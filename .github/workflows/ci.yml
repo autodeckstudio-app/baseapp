@@ -3,8 +3,9 @@ name: CI
 on:
   pull_request:
   push:
-    # Preview incorporation branch: hosted CI on push without involving main.
-    branches: [main, preview/gauri-basket, qa/quote-fixtures-20261106]
+    # Two long-lived branches: staging (test) and main (live). Every push to
+    # either runs the full suite, including emulator integration tests.
+    branches: [main, staging]
 
 concurrency:
   group: ci-${{ github.ref }}
