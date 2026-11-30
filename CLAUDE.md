@@ -1,43 +1,89 @@
-# AutoDeck OS — Engineering Constitution
+# AutoDeck — engineering rules
 
-This repository is the new AutoDeck product.
+AutoDeck is a car care studio in Ahmedabad (PPF, ceramic, detailing, washing,
+garage, modifications) with its own software. This repository is the live
+product, not a scaffold.
 
-## Current phase
+## What is here
 
-Repository and architecture setup only.
+| Part | Folder | Tech | Ships as |
+| --- | --- | --- | --- |
+| Customer app | `apps/customer` | Expo (React Native + web) | Web app on Vercel (app.autodeck.in) |
+| Studio floor app | `apps/studio` | Expo | Web app on Vercel |
+| Admin | `apps/admin` | Next.js | Web app on Vercel |
+| Public site | `apps/site` | Static | Vercel (autodeck.in) |
+| Backend | `functions` | Firebase Cloud Functions (asia-south1) | Firebase project `autodeck-studio` |
+| Shared code | `packages/*` | TypeScript | Bundled into the above |
 
-Do not implement application features until the architecture, product specification, repository structure, environments, security model, and development workflow have been approved.
+Native iOS and Android store builds are a later decision. Today every app
+ships as a web app.
 
-## Existing AutoModz product
+## Branches
 
-The existing AutoModz PWA is a separate product and must remain untouched.
+There are two long-lived branches. Nothing else lives longer than a pull
+request.
 
-It may be inspected later as a reference for existing business logic, services, pricing, workflows, and requirements.
+- `main` is live. Vercel builds the apps from it automatically.
+- `staging` is the test copy. All work merges here first.
 
-Do not copy its implementation blindly.
+Flow:
 
-## Product direction
+1. Branch from `staging` with a short name (`fix/...`, `feat/...`).
+2. Open a pull request into `staging`. CI must pass.
+3. Check the change on the staging preview.
+4. Release: one pull request from `staging` into `main`.
+5. Urgent live fix: branch from `main`, merge into `main`, then merge `main`
+   back into `staging`.
+6. Delete the work branch after it merges.
 
-AutoDeck will be a native mobile product for iOS and Android, with a separate web-based admin application.
+Never push straight to `main` or `staging`. Never add branch-specific rules to
+`scripts/vercel-ignore.sh`; that per-branch release fencing is retired.
 
-The product should provide GoMechanic-level automotive service functionality while maintaining an independent AutoDeck product architecture, UX, branding, terminology, and design system.
+## Deploying the backend
+
+Vercel deploys apps; it does not deploy Cloud Functions. Functions are
+deployed by hand, and the order matters:
+
+1. Deploy functions (and rules or indexes if they changed) from the commit
+   being released.
+2. Then release the apps (merge `staging` into `main`).
+
+Apps may call server fields that only the new functions accept (schemas are
+`.strict()`), so apps before functions breaks live screens.
+
+After a backend deploy, tag the commit `deployed-functions` and push the tag.
+Follow `docs/PAYMENTS-DEPLOY.md` for any payment change.
+
+## Checks before any merge
+
+```bash
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+CI also runs the Firebase emulator suite (`pnpm --filter functions test:emulator`).
+A pull request merges only when all of it is green.
 
 ## Non-negotiables
 
-- Native iOS and Android applications.
-- No PWA wrapper for the customer or studio applications.
-- Admin remains web-based.
-- Separate production infrastructure from the existing AutoModz PWA.
-- Strong role-based permissions.
-- Operational data must be protected from unauthorized customer modification.
-- All important operational mutations must be auditable.
+- Business-critical writes go through Cloud Functions. Firestore and Storage
+  rules deny direct client writes to operational data.
+- Every important operational change is audit-logged.
+- Prices, taxes and money are computed on the server only, in paise as
+  integers.
+- No secrets in the repo or in chat. Keys live in Firebase Secret Manager.
 - Do not copy GoMechanic's visual identity or implementation.
-- Do not preserve existing AutoModz features merely because they already exist.
-- Every existing feature must eventually be classified as KEEP, MODIFY, REBUILD, REPLACE, or REMOVE.
-- Do not begin feature implementation before the architecture audit is complete.
 
-## Development principle
+## Working principles
 
-Prefer a clean, scalable architecture over fast accumulation of UI features.
+- Finish complete customer journeys before adding new surface area.
+- Do not overwrite work that is live: check what is deployed before replacing
+  a function.
+- Prefer small pull requests with tests over large batches.
+- When a requirement conflicts with these rules, say so and recommend the
+  better option before building.
 
-When requirements conflict, identify the conflict and recommend the better system before implementing it.
+Local setup: see `LOCAL-DEV.md`. Product and status history: `docs/`.
