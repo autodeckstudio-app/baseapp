@@ -1,5 +1,4 @@
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FloatingObject } from "./FloatingObject";
 // Customer tab bar: short labels, official AD centre mark, and theme-aware raised material.
 // It shrinks while the page scrolls down and returns on scroll up.
 import { useEffect, useRef } from "react";
@@ -75,7 +74,7 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
                 </View>
               ) : (
               <View style={{ width: 52, height: 32, borderRadius: 9999, alignItems: "center", justifyContent: "center" }}>
-                {route.name === "profile" ? <NavIcon name="profile" color={focused ? "#FFFFFF" : "rgba(255,255,255,0.55)"} size={22} filled={focused} cut="#16181C" /> : <View style={{opacity:focused?1:.72}}><FloatingObject name={route.name === "bookings" ? "bookings" : route.name === "garage" ? "garage" : "services"} size={26} /></View>}
+                <NavIcon name={icons[route.name] ?? "services"} color={focused ? "#FFFFFF" : "rgba(255,255,255,0.55)"} size={24} filled={focused} cut="#16181C" />
               </View>
               )}
               {focused && route.name !== "index" ? <View style={{position:"absolute",bottom:1,width:3,height:3,borderRadius:2,backgroundColor:"#EC8638"}} /> : null}
