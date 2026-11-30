@@ -1,4 +1,4 @@
 import{it,expect}from'vitest';import{readFileSync}from'node:fs';import{join}from'node:path';
 const files=['../../lib/catalogue-description-resolver-store.ts','../../lib/catalogue-description-runtime-gate.ts','../../lib/native-description/review.mts','../../lib/native-description/source-plan.mjs'];
 const expected=['svc-wash-regular','menu-coat-glass','svc-brand-kovalent-fabric','svc-ppf-garware-plus','svc-wash-premium','menu-wash-exterior','svc_a68025c3e10bfbe17ef6560ded766f18','menu-wash-interior','svc-wash-detail-spa'];
-it('every description allowlist carries the same nine approved services',()=>{for(const f of files){const src=readFileSync(join(__dirname,f),'utf8'),m=src.match(/new Set\(\[('svc[^\]]*)\]\)/);expect(m,f).toBeTruthy();expect(m?.[1]??''.split(',').map(s=>s.replace(/'/g,'').trim())).toEqual(expected)}});
+it('every description allowlist carries the same nine approved services',()=>{for(const f of files){const src=readFileSync(join(__dirname,f),'utf8'),m=src.match(/new Set\(\[('svc[^\]]*)\]\)/);expect(m,f).toBeTruthy();expect((m?.[1]??'').split(',').map(s=>s.replace(/'/g,'').trim())).toEqual(expected)}});
