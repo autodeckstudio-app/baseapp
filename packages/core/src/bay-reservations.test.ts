@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures are built so these values exist; a missing value fails the test. */
 import { describe, expect, it } from "vitest";
 import { activeReservationIntervals, bayReservationId, collectionEstimateOnRead, reservationsFromPlan, reservationsToRelease, type BayReservation } from "./bay-reservations.js";
 import { planVisit, type VisitService } from "./visit-plan.js";
