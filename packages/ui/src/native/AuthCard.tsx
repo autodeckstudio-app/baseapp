@@ -34,10 +34,18 @@ export function AuthCard({ role, title, copy, children, error }: { role: string;
   );
 }
 
-/** The sign-in button, identical in every app. */
-export function AuthButton({ label, onPress, busy, disabled, testID, dark: _darkProp = true, soft: _soft = false }: { dark?: boolean; soft?: boolean; label: string; onPress: () => void; busy?: boolean; disabled?: boolean; testID?: string }) {
+/** Solid ink button for sign-in cards on a light surface (the customer app). */
+export const AUTH_BUTTON_ON_LIGHT = { fallback: "#16181D", edge: "#16181D", ink: "#FFFFFF", web: { boxShadow: "0 6px 16px rgba(22,24,29,0.18)" } } as const;
+
+/**
+ * The sign-in button. On the dark staff cards it is a glass control; on a
+ * light card (surface="light") it is solid ink, so it never reads as disabled.
+ */
+export function AuthButton({ label, onPress, busy, disabled, testID, surface = "dark", dark: _darkProp = true, soft: _soft = false }: { surface?: "dark" | "light"; dark?: boolean; soft?: boolean; label: string; onPress: () => void; busy?: boolean; disabled?: boolean; testID?: string }) {
   const reduce=useReduceTransparency();
-  const look=material("night","control",{disabled:!!busy||!!disabled,reduce});
+  const glass=material("night","control",{disabled:!!busy||!!disabled,reduce});
+  const onLight=surface==="light";
+  const look=onLight?AUTH_BUTTON_ON_LIGHT:glass;
   return (
     <Pressable
       testID={testID}
@@ -46,9 +54,9 @@ export function AuthButton({ label, onPress, busy, disabled, testID, dark: _dark
       disabled={busy || disabled}
       onPress={onPress}
       accessibilityState={{disabled:!!busy||!!disabled,busy:!!busy}}
-      style={({ pressed }) => ({ minHeight:44,height:AUTH.buttonHeight,borderRadius:AUTH.buttonRadius,backgroundColor:Platform.OS==="ios"&&!reduce?"transparent":look.fallback,borderWidth:1,borderColor:look.edge,overflow:"hidden",flexDirection:"row",alignItems:"center",justifyContent:"center",opacity:busy||disabled?.64:1,transform:pressed?[{scale:.98}]:[],...(Platform.OS==="web"?look.web as object:{}) })}
+      style={({ pressed }) => ({ minHeight:44,height:AUTH.buttonHeight,borderRadius:AUTH.buttonRadius,backgroundColor:Platform.OS==="ios"&&!reduce&&!onLight?"transparent":look.fallback,borderWidth:1,borderColor:look.edge,overflow:"hidden",flexDirection:"row",alignItems:"center",justifyContent:"center",opacity:busy||disabled?.64:1,transform:pressed?[{scale:.98}]:[],...(Platform.OS==="web"?look.web as object:{}) })}
     >
-      {Platform.OS==="ios"&&!reduce?<BlurView pointerEvents="none" intensity={55} tint="dark" style={{position:"absolute",top:0,right:0,bottom:0,left:0}}/>:null}
+      {Platform.OS==="ios"&&!reduce&&!onLight?<BlurView pointerEvents="none" intensity={55} tint="dark" style={{position:"absolute",top:0,right:0,bottom:0,left:0}}/>:null}
       {Platform.OS === "web" ? createElement("svg", { width: 18, height: 18, viewBox: "0 0 48 48", "aria-hidden": true, style: { marginRight: 10 }, dangerouslySetInnerHTML: { __html: G } }) : null}
       <Text numberOfLines={1} style={{ textAlign:"center",color:look.ink, fontSize: 16, fontWeight: "600" }}>{busy ? "Please wait..." : label}</Text>
     </Pressable>

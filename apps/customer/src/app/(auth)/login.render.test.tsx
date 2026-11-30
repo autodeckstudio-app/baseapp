@@ -84,3 +84,12 @@ it("overlapping-provider code does not claim the user cancelled",async()=>{h.sig
 
 
 it("redirect completion error is displayed without claiming sign-in success",async()=>{h.redirect.mockRejectedValueOnce({code:"auth/invalid-credential"});let r:any;await act(async()=>{r=create(<Login/>)});expect(h.redirect).toHaveBeenCalledTimes(1);expect(r.root.findByType("login-stage").props.error).toBe("Couldn't sign you in. Please try again.");expect(r.root.findByType("auth-button").props.busy).toBe(false);expect(h.signin).not.toHaveBeenCalled();await act(async()=>r.unmount())});
+it("uses the solid light-surface sign-in button so it never looks disabled", async () => {
+  let r: any;
+  await act(async () => {
+    r = create(<Login />);
+  });
+  const button = r.root.findByType("auth-button");
+  expect(button.props.surface).toBe("light");
+  expect(button.props.disabled).toBeFalsy();
+});

@@ -59,7 +59,7 @@ function WebGoogleButton({ onError }: { onError: (m: string | null) => void }) {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   return (
-    <AuthButton dark soft
+    <AuthButton surface="light"
       testID="google-sign-in"
       label="Continue with Google"
       busy={busy}
@@ -113,7 +113,7 @@ function WebGoogleButton({ onError }: { onError: (m: string | null) => void }) {
 function GoogleButton({ onError }: { onError: (m: string | null) => void }) {
   const [busy, setBusy] = useState(false);
   return (
-    <AuthButton dark soft
+    <AuthButton surface="light"
       label="Continue with Google"
       busy={busy}
       onPress={() => {
