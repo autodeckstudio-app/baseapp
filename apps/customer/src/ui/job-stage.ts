@@ -1,12 +1,13 @@
+import { JOB_STATUS_LABEL } from "@autodeck/core";
 /** Customer-facing stages of a studio job. Four steps, plain words, one sentence each. */
-export const STAGES = ["Dropped off", "In progress", "Final checks", "Ready"] as const;
+export const STAGES = [JOB_STATUS_LABEL.VEHICLE_RECEIVED, JOB_STATUS_LABEL.IN_PROGRESS, JOB_STATUS_LABEL.QUALITY_CHECK, JOB_STATUS_LABEL.READY_FOR_DELIVERY] as const;
 
 const BY_STATUS: Record<string, { index: number; headline: string; line: string }> = {
   PENDING_VEHICLE: { index: -1, headline: "Waiting for your car", line: "Bring it in at your booked time." },
-  VEHICLE_RECEIVED: { index: 0, headline: "Car received", line: "The team has your car and will start shortly." },
-  IN_PROGRESS: { index: 1, headline: "Work in progress", line: "Your car is being worked on now." },
-  QUALITY_CHECK: { index: 2, headline: "Final checks", line: "Nearly done. The team is checking the finish." },
-  READY_FOR_DELIVERY: { index: 3, headline: "Collection pending", line: "Handover not recorded" },
+  VEHICLE_RECEIVED: { index: 0, headline: JOB_STATUS_LABEL.VEHICLE_RECEIVED, line: "The team has your car and will start shortly." },
+  IN_PROGRESS: { index: 1, headline: JOB_STATUS_LABEL.IN_PROGRESS, line: "Your car is being worked on now." },
+  QUALITY_CHECK: { index: 2, headline: JOB_STATUS_LABEL.QUALITY_CHECK, line: "Nearly done. The team is checking the finish." },
+  READY_FOR_DELIVERY: { index: 3, headline: JOB_STATUS_LABEL.READY_FOR_DELIVERY, line: "Your car is ready to collect from the studio." },
   DELIVERED: { index: 3, headline: "Delivered", line: "Thanks for choosing AutoDeck." },
 };
 

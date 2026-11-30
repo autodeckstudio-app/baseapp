@@ -24,7 +24,7 @@ import { getOffers, offerToCampaign } from "../../lib/offer-service";
 import type { OfferView } from "@autodeck/core";
 import { getStudioInfo } from "../../lib/booking-service";
 import { listenToJobsForVehicle } from "../../lib/job-service";
-import { normalizeSegment, FIRST_STUDIO_ID } from "@autodeck/core";
+import { normalizeSegment, FIRST_STUDIO_ID, JOB_STATUS_LABEL, IN_STUDIO_LABEL } from "@autodeck/core";
 import { useRouter } from "expo-router";
 import { greetingFor, type CustomerHomeModel } from "@autodeck/core";
 import { FadeUp, Icon, Logo, useExperienceTheme } from "@autodeck/ui/native";
@@ -54,24 +54,17 @@ const HERO_COPY: Record<CustomerHomeModel["heroState"], { kicker: string; line: 
   empty: { kicker: "Welcome", line: "Add your car to book care, track visits and keep its papers in one place." },
   idle: { kicker: "All good", line: "Nothing needs you right now." },
   booked: { kicker: "Booked", line: "Your next visit is set." },
-  inService: { kicker: "In the studio", line: "Your car is being looked after." },
+  inService: { kicker: IN_STUDIO_LABEL, line: "Your car is being looked after." },
   awaitingApproval: { kicker: "Your call", line: "The studio found extra work and needs your OK." },
   paymentDue: { kicker: "All good", line: "Nothing needs you right now." }, // unreachable: Home no longer ranks bills
   ready: { kicker: "Ready", line: "Your car is ready for pickup." },
 };
 
-const JOB_STAGE: Record<string, string> = {
-  STANDBY: "Arrived - standby",
-  PENDING_VEHICLE: "Waiting for your car",
-  VEHICLE_RECEIVED: "Checked in",
-  IN_PROGRESS: "Work under way",
-  QUALITY_CHECK: "Final checks",
-  READY_FOR_DELIVERY: "Ready for pickup",
-  DELIVERED: "Delivered",
-};
+// One name per job state, shared with Studio and Admin.
+const JOB_STAGE: Record<string, string> = JOB_STATUS_LABEL;
 
 const STAGES = ["PENDING_VEHICLE", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"] as const;
-const STAGE_SHORT = ["Booked", "Checked in", "Working", "Final check", "Ready", "Done"];
+const STAGE_SHORT = ["Booked", "Checked in", "In progress", "Quality check", "Ready", "Done"];
 
 function StatusRail({ status }: { status: string }) {
   const { colors } = useExperienceTheme();
