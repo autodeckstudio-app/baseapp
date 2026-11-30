@@ -25,6 +25,8 @@ import {
   type PendingMembershipRow,
 } from "../../../lib/membership-service";
 import {GiftVerification} from '../../../experience/GiftVerification';
+import {GiftVoid} from '../../../experience/GiftVoid';
+import {voidGiftByCode} from '../../../lib/gift-void-service';
 import {verifyEnteredGift} from '../../../lib/gift-verification-service';
 import { useAdminAuth } from "../../../lib/auth-context";
 
@@ -479,6 +481,7 @@ export default function MembershipPlansPage() {
           <PendingQueue tenantId={tenantId} plans={plans} onChanged={() => void refresh()} tick={members.map((m) => `${m.id}:${m.status}`).join("|")} />
           <MembersPanel members={members} plans={plans} />
           <GiftVerification lookup={verifyEnteredGift} />
+          {claims?.role === "admin" || claims?.role === "superadmin" ? <GiftVoid onVoid={voidGiftByCode} /> : null}
           <WalkinSale tenantId={tenantId} plans={plans} onChanged={() => void refresh()} />
         </>
       )}

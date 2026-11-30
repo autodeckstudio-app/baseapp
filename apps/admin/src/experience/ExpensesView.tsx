@@ -26,6 +26,20 @@ const PAID_VIA_NAME: Record<ExpensePaidVia, string> = {
   OTHER: "Other",
 };
 
+export type ExpensePatch = { amount?: number; category?: ExpenseCategory; paidVia?: ExpensePaidVia; vendor?: string | null; date?: string; notes?: string | null };
+
+/** The fields that differ from the saved entry; an empty object means nothing to save. */
+export function expensePatch(before: Expense, after: { amountPaise: number; category: ExpenseCategory; paidVia: ExpensePaidVia; vendor: string; date: string; notes: string }): ExpensePatch {
+  const patch: ExpensePatch = {};
+  if (after.amountPaise !== before.amount) patch.amount = after.amountPaise;
+  if (after.category !== before.category) patch.category = after.category;
+  if (after.paidVia !== before.paidVia) patch.paidVia = after.paidVia;
+  if (after.date !== before.date) patch.date = after.date;
+  if (after.vendor !== (before.vendor ?? "")) patch.vendor = after.vendor || null;
+  if (after.notes !== (before.notes ?? "")) patch.notes = after.notes || null;
+  return patch;
+}
+
 export function ExpensesView(p: {
   month: string;
   expenses: Expense[];
@@ -36,6 +50,8 @@ export function ExpensesView(p: {
   onMonthChange: (month: string) => void;
   onAdd: (input: { amountPaise: number; category: ExpenseCategory; paidVia: ExpensePaidVia; vendor: string; date: string; notes: string }) => void;
   onDelete: (expense: Expense) => void;
+  /** Only changed fields are sent. Null clears vendor or note. */
+  onUpdate: (expense: Expense, patch: ExpensePatch) => void;
 }) {
   const [amount, setAmount] = useState("");
   const [category, setCategory] = useState<ExpenseCategory>("SUPPLIES");
@@ -44,6 +60,23 @@ export function ExpensesView(p: {
   const [date, setDate] = useState(p.month + "-01");
   const [notes, setNotes] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Expense | null>(null);
+
+  function startEdit(e: Expense) {
+    setConfirmId(null);
+    setEditing(e);
+    setAmount(String(e.amount / 100));
+    setCategory(e.category);
+    setPaidVia(e.paidVia);
+    setVendor(e.vendor ?? "");
+    setDate(e.date);
+    setNotes(e.notes ?? "");
+  }
+  function clearForm() {
+    setEditing(null);
+    setAmount(""); setVendor(""); setNotes("");
+    setCategory("SUPPLIES"); setPaidVia("CASH"); setDate(p.month + "-01");
+  }
 
   const total = p.expenses.reduce((s, e) => s + e.amount, 0);
   const cashOut = p.expenses.filter((e) => e.paidVia === "CASH").reduce((s, e) => s + e.amount, 0);
@@ -97,7 +130,10 @@ export function ExpensesView(p: {
                         <button type="button" className="ax-button" onClick={() => setConfirmId(null)}>Keep</button>
                       </span>
                     ) : (
-                      <button type="button" className="ax-button" onClick={() => setConfirmId(e.id)}>Delete</button>
+                      <span className="ax-row-actions">
+                        <button type="button" className="ax-button" aria-pressed={editing?.id === e.id} disabled={p.busy} onClick={() => startEdit(e)}>Edit</button>
+                        <button type="button" className="ax-button" onClick={() => setConfirmId(e.id)}>Delete</button>
+                      </span>
                     )}
                   </li>
                 ))}
@@ -108,7 +144,7 @@ export function ExpensesView(p: {
 
         <div className="ax-detail-side">
           <section className="ax-panel">
-            <span className="ax-label">Record expense</span>
+            <span className="ax-label">{editing ? "Edit expense" : "Record expense"}</span>
             <div className="ax-form-section">
               <div className="ax-form-pair">
                 <input value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount ₹" inputMode="decimal" aria-label="Amount in rupees" disabled={p.busy} />
@@ -128,17 +164,36 @@ export function ExpensesView(p: {
               </div>
               <input value={vendor} onChange={(e) => setVendor(e.target.value)} placeholder="Vendor (optional)" aria-label="Vendor" disabled={p.busy} />
               <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Note (optional)" aria-label="Note" disabled={p.busy} />
-              <button
-                type="button"
-                className="ax-button ax-button--primary"
-                disabled={p.busy || !amountOk || !date}
-                onClick={() => {
-                  p.onAdd({ amountPaise: Math.round(amountRupees * 100), category, paidVia, vendor: vendor.trim(), date, notes: notes.trim() });
-                  setAmount(""); setVendor(""); setNotes("");
-                }}
-              >
-                Record expense
-              </button>
+              {editing ? (
+                <div className="ax-form-pair">
+                  <button
+                    type="button"
+                    className="ax-button ax-button--primary"
+                    disabled={p.busy || !amountOk || !date}
+                    onClick={() => {
+                      const patch = expensePatch(editing, { amountPaise: Math.round(amountRupees * 100), category, paidVia, vendor: vendor.trim(), date, notes: notes.trim() });
+                      if (Object.keys(patch).length > 0) p.onUpdate(editing, patch);
+                      clearForm();
+                    }}
+                  >
+                    Save changes
+                  </button>
+                  <button type="button" className="ax-button" disabled={p.busy} onClick={clearForm}>Cancel</button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="ax-button ax-button--primary"
+                  disabled={p.busy || !amountOk || !date}
+                  onClick={() => {
+                    p.onAdd({ amountPaise: Math.round(amountRupees * 100), category, paidVia, vendor: vendor.trim(), date, notes: notes.trim() });
+                    setAmount(""); setVendor(""); setNotes("");
+                  }}
+                >
+                  Record expense
+                </button>
+              )}
+              {editing && <p className="ax-note">Changing the date moves the entry to that month. The change is recorded in the audit log.</p>}
               <p className="ax-note">Cash expenses count against the drawer in Daily Close.</p>
             </div>
           </section>

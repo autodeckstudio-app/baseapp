@@ -89,3 +89,9 @@ export async function resolvePaperEvidence(paperId: string): Promise<string | nu
  const fn = httpsCallable<{kind:"paper";id:string},{url:string|null}>(functions,"getPrivateFileUrl");
  return (await fn({kind:"paper",id:paperId})).data.url;
 }
+
+/** Correct a document's details (studio and above). A reviewed document goes back to Needs review. */
+export async function updatePaper(input: { paperId: string; reference?: string; issuedOn?: string | null; expiresOn?: string | null; notes?: string | null }): Promise<void> {
+  const fn = httpsCallable<typeof input, { id: string }>(functions, "updatePaper");
+  await fn(input);
+}
