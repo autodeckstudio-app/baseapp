@@ -112,7 +112,10 @@ describe("one design system and one place for everything",()=>{
   it("keeps the bottom nav compact",()=>{
     const bar=read("src/ui/RaisedTabBar.tsx");
     expect(bar).toContain("maxWidth: 360");
-    expect(bar).toContain("size={26}");
+    // One icon style in the bar (owner, 30 Nov): line icons for every tab, AD monogram for Home.
+    expect(bar).toContain("<NavIcon name={icons[route.name]");
+    expect(bar).toContain("size={24}");
+    expect(bar).not.toContain("FloatingObject");
     expect(bar).toContain("onNavCompact");
     // Dark island bar with no per-tab labels and no circle behind the AD monogram (19 Nov user nav choice).
     expect(bar).toContain('"#16181C"');
