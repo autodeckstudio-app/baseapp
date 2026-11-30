@@ -51,7 +51,6 @@ export default function DashboardPage() {
   const stats = useMemo(() => {
     const todaysBookings = bookings.filter((b) => b.scheduledDate === today);
     const todaysJobs = jobs.filter((j) => j.scheduledDate === today);
-    const activeJobs = jobs.filter((j) => j.status !== "DELIVERED" && j.status !== "CANCELLED");
     const completedToday = todaysJobs.filter((j) => j.status === "DELIVERED");
     const walkinsToday = todaysJobs.filter((j) => j.isWalkIn);
     const revenueToday = payments
@@ -85,7 +84,6 @@ export default function DashboardPage() {
     return {
       floor,
       todaysBookingsCount: todaysBookings.length,
-      activeJobsCount: activeJobs.length,
       completedTodayCount: completedToday.length,
       walkinsTodayCount: walkinsToday.length,
       revenueToday,
@@ -109,7 +107,7 @@ export default function DashboardPage() {
       now={new Date()}
       revenueToday={stats.revenueToday}
       refundsOwedText={refundsOwedTotalText(stats.owed.paise, stats.owed.count, stats.owed.truncated)}
-      tiles={{ bookings: stats.todaysBookingsCount, active: stats.activeJobsCount, delivered: stats.completedTodayCount, walkins: stats.walkinsTodayCount, staffPresent }}
+      tiles={{ bookings: stats.todaysBookingsCount, delivered: stats.completedTodayCount, walkins: stats.walkinsTodayCount, staffPresent }}
       floor={stats.floor}
       counts={{
         failedPayments: stats.failedPayments.length,

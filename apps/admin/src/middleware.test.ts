@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { NextRequest } from "next/server";
-import { middleware } from "./middleware";
+import { middleware, config } from "./middleware";
 
 function requestTo(path: string, cookieHeader?: string): NextRequest {
   const headers: HeadersInit = cookieHeader ? { Cookie: cookieHeader } : {};
@@ -23,6 +23,17 @@ describe("middleware - session cookie presence gate", () => {
 
   it("redirects a cookie-less request to any matched admin path, not just /dashboard", () => {
     const res = middleware(requestTo("/staff"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("http://localhost:3000/login");
+  });
+
+  it("gates the /design sample screens like any other page", () => {
+    const matcher = new RegExp(`^${config.matcher[0]}$`);
+    expect(matcher.test("/design")).toBe(true);
+    expect(matcher.test("/design/dashboard")).toBe(true);
+    expect(matcher.test("/login")).toBe(false);
+    expect(matcher.test("/api/session")).toBe(false);
+    const res = middleware(requestTo("/design/dashboard"));
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("http://localhost:3000/login");
   });

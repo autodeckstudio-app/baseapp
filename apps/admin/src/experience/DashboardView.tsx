@@ -27,7 +27,7 @@ export interface DashboardViewProps {
   now: Date;
   revenueToday: number;
   refundsOwedText?: string | null;
-  tiles: { bookings: number; active: number; delivered: number; walkins: number; staffPresent: number };
+  tiles: { bookings: number; delivered: number; walkins: number; staffPresent: number };
   floor: { arriving: number; working: number; ready: number; delivered: number };
   counts: { failedPayments: number; unpaidDelivered: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number };
   onOpen: (href: string) => void;
@@ -42,7 +42,7 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
   if (counts.failedPayments) alerts.push({ tone: "danger", text: `${n(counts.failedPayments, "payment", "payments")} failed`, href: "/payments", action: "Review" });
   if (counts.unpaidDelivered) alerts.push({ tone: "danger", text: `${n(counts.unpaidDelivered, "delivered car", "delivered cars")} not paid for yet`, href: "/jobs", action: "Collect" });
   if (counts.pendingApprovals) alerts.push({ tone: "warning", text: `${n(counts.pendingApprovals, "extra-work request is", "extra-work requests are")} waiting on the customer`, href: "/jobs", action: "View" });
-  if (floor.ready) alerts.push({tone:"warning",text:`${n(floor.ready,"car has","cars have")} collection pending`,href:"/jobs",action:"Review"});
+  if (floor.ready) alerts.push({ tone: "warning", text: `${n(floor.ready, "car is", "cars are")} ready for pickup`, href: "/jobs", action: "Hand over" });
   if (counts.staleJobs) alerts.push({ tone: "warning", text: `${n(counts.staleJobs, "job hasn't", "jobs haven't")} moved in over 48 hours`, href: "/jobs", action: "Check" });
   if (counts.pendingPayments) alerts.push({ tone: "warning", text: `${n(counts.pendingPayments, "payment is", "payments are")} waiting for confirmation`, href: "/payments", action: "Confirm" });
   if (counts.expiringMemberships) alerts.push({ tone: "warning", text: `${n(counts.expiringMemberships, "membership ends", "memberships end")} within 7 days`, href: "/memberships", action: "View" });
@@ -64,7 +64,7 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
 
       <div className="ax-tiles">
         <Tile icon="calendar" featured value={tiles.bookings} label="Bookings today" onClick={() => onOpen("/bookings")} />
-        <Tile icon="wrench" value={tiles.active} label="Cars in progress" tone="accent" onClick={() => onOpen("/jobs")} />
+        <Tile icon="wrench" value={floor.working} label="In the studio" tone="accent" onClick={() => onOpen("/jobs")} />
         <Tile icon="check" value={tiles.delivered} label="Delivered today" tone="premium" onClick={() => onOpen("/jobs")} />
         <div className="ax-hero-side ax-hero-side--row">
           <span className="ax-label">Taken today</span>
@@ -100,18 +100,17 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
 
         <aside className="ax-detail-side">
           <section className="ax-panel">
-            <span className="ax-label">On the floor now</span>
+            <span className="ax-label">Today on the floor</span>
+            {/* Each number appears once on this screen: In the studio and Delivered today are tiles; Ready for pickup is in Needs attention. */}
             <div className="kv"><span>Arriving today</span><span className="ax-data">{floor.arriving}</span></div>
-            <div className="kv"><span>Being worked on</span><span className="ax-data" style={{ color: "var(--ad-accent)" }}>{floor.working}</span></div>
-            <div className="kv"><span>Ready for pickup</span><span className="ax-data" style={{ color: "var(--ad-premium)" }}>{floor.ready}</span></div>
-            <div className="kv"><span>Delivered today</span><span className="ax-data">{floor.delivered}</span></div>
+            <div className="kv"><span>Walk-ins today</span><span className="ax-data">{tiles.walkins}</span></div>
+            <div className="kv"><span>Staff in today</span><span className="ax-data">{tiles.staffPresent}</span></div>
             <div className="ax-panel-actions">
               <Link href="/jobs" className="ax-button ax-button--primary">Open studio floor</Link>
             </div>
           </section>
           <section className="ax-panel">
             <span className="ax-label">Money</span>
-            <div className="kv"><span>Taken today</span><span className="ax-data">{formatPaise(revenueToday)}</span></div>
             {refundsOwedText ? <p className="ax-label" role="note" style={{ color: "var(--ad-danger)" }}>{refundsOwedText}</p> : null}
             <div className="kv"><span>Awaiting confirmation</span><span className="ax-data">{counts.pendingPayments}</span></div>
             <div className="kv"><span>Failed</span><span className="ax-data" style={counts.failedPayments ? { color: "var(--ad-danger)" } : undefined}>{counts.failedPayments}</span></div>
