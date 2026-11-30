@@ -66,6 +66,7 @@ export const calculateServicePrice = onCall({ region: "asia-south1" , enforceApp
   // quote and transport options are chosen later at confirmation and are not part of this preview.
   let breakdown = primary;
   let durationMinutes = service.estimatedDurationMinutes;
+  let extraLines: ReturnType<typeof priceExtras> = [];
   if (data.extraServiceIds?.length) {
     const extraSnaps = await Promise.all(data.extraServiceIds.map((id) => db.collection(COLLECTIONS.services()).doc(id).get()));
     if (extraSnaps.some((x) => !x.exists)) throw new HttpsError("not-found", "Service not found.");
@@ -74,6 +75,7 @@ export const calculateServicePrice = onCall({ region: "asia-south1" , enforceApp
     const problem = extrasProblem({ ...service, id: snap.id }, extras, { gift: false });
     if (problem) throw new HttpsError("failed-precondition", problem);
     const lines = priceExtras(extras, { vehicleCategory: data.vehicleCategory, tax, currency });
+    extraLines = lines;
     breakdown = addExtrasToBreakdown(primary, lines);
     durationMinutes = totalMinutes(service.estimatedDurationMinutes, lines);
   }
@@ -96,5 +98,5 @@ export const calculateServicePrice = onCall({ region: "asia-south1" , enforceApp
   };
 
   // breakdown = the whole booking; snapshot = the main service alone (unchanged meaning).
-  return { breakdown, snapshot, ...(data.extraServiceIds?.length ? { durationMinutes } : {}) };
+  return { breakdown, snapshot, ...(data.extraServiceIds?.length ? { extraLines, durationMinutes } : {}) };
 });
