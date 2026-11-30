@@ -69,7 +69,7 @@ beforeEach(async () => {
     .collection("studioConfig")
     .doc(studio)
     .set({ id: studio, tenantId: tenant });
-  for (const [id, i] of services.map((id, i) => [id, i] as const))
+  for (const [id, i] of services.map((serviceId, index) => [serviceId, index] as const))
     await db
       .collection("services")
       .doc(id)
