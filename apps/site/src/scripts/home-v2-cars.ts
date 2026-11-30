@@ -26,7 +26,7 @@ async function load() {
     const v = document.createElement("em"); v.textContent = [l.variant, l.year].filter(Boolean).join(" \u00b7 ");
     const m = document.createElement("span"); m.className = "carm";
     m.textContent = [typeof l.kmDriven === "number" ? l.kmDriven.toLocaleString("en-IN") + "\u00a0km" : "", cap(l.fuel), cap(l.gearbox)].filter(Boolean).join(" \u00b7 ");
-    const c = document.createElement("span"); c.className = "carcta"; c.textContent = "Price and details in the app";
+    const c = document.createElement("span"); c.className = "carcta"; c.textContent = "Sign in for price";
     a.append(st, h, v, m, c); trk.append(a);
   }
   row.hidden = false; empty?.setAttribute("hidden", "");
