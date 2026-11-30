@@ -40,6 +40,14 @@
     "total": 90000,
     "currency": "INR"
   },
+  "lines": [
+    {
+      "serviceId": "svc-rule-fixture",
+      "name": "Rule Fixture Wash",
+      "price": 90000,
+      "durationMinutes": 60
+    }
+  ],
   "totalAmount": 90000,
   "paymentStatus": "unpaid",
   "isWalkIn": false,

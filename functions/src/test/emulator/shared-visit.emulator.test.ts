@@ -111,7 +111,7 @@ it('shared ready notification waits for every exact checked service and has a on
  expect(await event('wash','DELIVERED')).toBeNull();
  expect(await event('ceramic','READY_FOR_DELIVERY')).toBeNull();
  await db.collection('jobs').doc('ceramic').update({status:'DELIVERED'});
- expect(await event('ceramic','DELIVERED')).toMatchObject({type:'vehicle_delivered',dedupeKey:`visit-${start.visitId}-vehicle_delivered`});
+ expect(await event('ceramic','DELIVERED')).toBeNull(); // owner-approved quiet updates: only ready notifies
 });
 it('stored ready statuses without recorded work never create a shared collection notification',async()=>{
  const joined=await joinVisit.run(request(data()));const{buildNotification}=await import('../../lib/notification-events.js');

@@ -41,7 +41,7 @@ import {
   generateDaySlots,
   type OccupiedInterval,
 } from "../../lib/availability.js";
-import { readBayTypeLocks, writeBayTypeLocks, physicallyHeldBayIds, runCapacityTransaction } from "../../lib/bay-type-lock.js";
+import { readBayTypeLocks, writeBayTypeLocks, physicallyHeldBayIds, runCapacityTransaction, addPhysicalHolds } from "../../lib/bay-type-lock.js";
 import { activeReservationsForBays, createBayReservations } from "../../lib/bay-reservations.js";
 import { planStages, reservationsFromPlan, visitStages, type BayReservation } from "@autodeck/core";
 import { hashGiftCode } from "../../lib/gift-code.js";
@@ -325,6 +325,8 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     // Bays held by other bookings' stage reservations (bayReservations) are planned occupancy too.
     const reservedByBay = await activeReservationsForBays((q) => tx.get(q), db, data.studioId, candidateBays.map((b) => b.id));
     for (const [reservedBayId, list] of reservedByBay) bayOccupancy.set(reservedBayId, [...(bayOccupancy.get(reservedBayId) ?? []), ...list]);
+    // A car physically in a bay blocks it for the rest of today; later days stay bookable.
+    addPhysicalHolds(bayOccupancy, heldBays, new Date(), config.timezone);
 
     // Find the least-loaded available bay
     let assignedBayId: string | null = null;
@@ -336,7 +338,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       const stages = visitStages(ordered).flat();
       const allocations = planStages({
         startAt: requestedStart, stages, occupied: bayOccupancy, transferMinutes: 0,
-        bays: candidateBays.filter((b) => !heldBays.has(b.id)).map((b) => ({ id: b.id, bayType: b.bayType, active: b.active })),
+        bays: candidateBays.map((b) => ({ id: b.id, bayType: b.bayType, active: b.active })),
         workEnd: (start, minutes) => computeScheduleEnd(start, minutes, config.operatingHours, config.holidays, config.timezone),
       });
       if (!allocations) throw new HttpsError("resource-exhausted", "No bays available for the requested time slot. Please choose another time.");
@@ -346,7 +348,6 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       stageReservations = reservationsFromPlan({ arrivalAt: requestedStart.toISOString(), lines, collectionEstimateAt: allocations.at(-1)!.endAt }, { tenantId: user.claims.tenantId, studioId: data.studioId, bookingId: bookingRef.id, jobId: jobRef.id, createdAt: nowIso });
     }
     for (const bay of mixedVisit ? [] : compatibleBays) {
-      if (heldBays.has(bay.id)) continue;
       const occupied = bayOccupancy.get(bay.id) ?? [];
       const localDay=new Date(`${data.scheduledDate}T12:00:00Z`).getUTCDay();const hours=config.operatingHours.find(h=>h.dayOfWeek===localDay);
       const offered=hours&&!hours.closed&&!config.holidays.includes(data.scheduledDate)?generateDaySlots({date:data.scheduledDate,openTime:hours.open,closeTime:hours.close,serviceDurationMinutes:visitMinutes,occupiedIntervals:occupied,timezone:config.timezone,operatingHours:config.operatingHours,holidays:config.holidays}):[];

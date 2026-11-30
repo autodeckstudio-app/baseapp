@@ -1,6 +1,7 @@
 /**
  * Emulator behaviour tests for Stage D capacity rules (real handlers, real Firestore emulator):
- * - booking and availability never use a bay a vehicle is still physically in (overrun / long past its estimate);
+ * - a bay a vehicle is still physically in (overrun / long past its estimate) is blocked for the rest of today only:
+ *   later days stay bookable, and a free bay of the same type is preferred;
  * - every allocation writes the bay-type lock bayLocks/{tenant}__{studio}__type__{bayType};
  * - a bay cannot be retyped or deactivated while it has an upcoming booking or a vehicle in it, and a permitted
  *   retype locks BOTH the old and the new type;
@@ -91,18 +92,17 @@ describe("booking and availability respect physical holds", () => {
     expect((await lockDoc(s.studioId, "protection"))?.["lastAssignedAt"]).toBeTruthy();
   });
 
-  it("with its only bay physically held, availability offers no slot and booking is refused; after the release receipt both work", async () => {
+  it("with its only bay physically held, a later day still offers slots and can be booked; the release receipt keeps it working", async () => {
     const s = await seedStudio([{ id: "ppf-1", bayType: "protection" }]);
     const service = await seedService();
     const date = futureDate();
     const held = await seedPresentVehicle(s.studioId, s.bay("ppf-1"), service.id);
     const { customerId } = await seedCustomerVehicle();
     const slots = async () => ((await getAvailability.run({ data: { serviceId: service.id, studioId: s.studioId, startDate: date, lookAheadDays: 1 }, auth: customerAuth(customerId) } as never)) as { slots: unknown[] }).slots;
-    expect(await slots()).toHaveLength(0);
-    await expect(book(service, s.studioId, date)).rejects.toThrow(/No bays available/);
+    expect((await slots()).length).toBeGreaterThan(0); // the hold covers today only
+    expect((await book(service, s.studioId, date, "10:00")).booking.bayId).toBe(s.bay("ppf-1"));
     await db.collection("jobs").doc(held).update(releaseReceipt);
-    expect((await slots()).length).toBeGreaterThan(0);
-    expect((await book(service, s.studioId, date)).booking.bayId).toBe(s.bay("ppf-1"));
+    expect((await book(service, s.studioId, date, "15:00")).booking.bayId).toBe(s.bay("ppf-1"));
   });
 });
 

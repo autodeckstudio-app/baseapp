@@ -19,7 +19,7 @@ import {
   buildOccupiedInterval,
   type OccupiedInterval,
 } from "../../lib/availability.js";
-import { physicallyHeldBayIds } from "../../lib/bay-type-lock.js";
+import { physicallyHeldBayIds, addPhysicalHolds } from "../../lib/bay-type-lock.js";
 import { planStages, visitStages, SLOT_INTERVAL_MINUTES, TURNOVER_BUFFER_MINUTES } from "@autodeck/core";
 import type { AvailableSlot } from "../../lib/availability.js";
 import { computeScheduleEnd, getDayOfWeek, localToUTC, minutesToTime, timeToMinutes, utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
@@ -123,16 +123,17 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   const reservedByBay = await activeReservationsForBays((q) => q.get(), db, data.studioId, candidateBays.map((b) => b.id));
   for (const [reservedBayId, list] of reservedByBay) occupiedByBay.set(reservedBayId, [...(occupiedByBay.get(reservedBayId) ?? []), ...list]);
 
-  // A vehicle still physically in a bay keeps it whatever its estimate says (overrun, overnight, closed days), so
-  // that bay offers no slot until staff release or move it. Same rule as createBooking; no far-future dates.
+  // A vehicle still physically in a bay keeps it whatever its estimate says (overrun), so that bay offers no slot
+  // for the rest of today. Later days are planned from estimates and reservations. Same rule as createBooking.
   const heldBays = await physicallyHeldBayIds((q) => q.get(), db, data.studioId, candidateBays.map((b) => b.id));
+  addPhysicalHolds(occupiedByBay, heldBays, new Date(), config.timezone);
 
-  const slots: AvailableSlot[] = mixedVisit ? mixedVisitSlots({ startDate: data.startDate, lookAheadDays, ordered: [{ ...service, id: serviceSnap.id }, ...cartExtras], bays: candidateBays.filter((b) => !heldBays.has(b.id)), occupied: occupiedByBay, config }) : computeAvailability({
+  const slots: AvailableSlot[] = mixedVisit ? mixedVisitSlots({ startDate: data.startDate, lookAheadDays, ordered: [{ ...service, id: serviceSnap.id }, ...cartExtras], bays: candidateBays, occupied: occupiedByBay, config }) : computeAvailability({
     startDate: data.startDate,
     lookAheadDays,
     serviceDurationMinutes: visitMinutes,
     requiredBayType: service.requiredBayType,
-    bays: config.bays.filter((b) => !heldBays.has(b.id)),
+    bays: config.bays,
     operatingHours: config.operatingHours,
     holidays: config.holidays,
     timezone: config.timezone,

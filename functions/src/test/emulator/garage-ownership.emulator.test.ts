@@ -64,7 +64,7 @@ async function seedStudio(studioId: string, tenantId: string) {
     currency: "INR",
     taxRatePercent: 18,
     taxDescription: "GST 18%",
-    operatingHours: [],
+    operatingHours: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek: dayOfWeek as StudioConfig["operatingHours"][number]["dayOfWeek"], open: "09:00", close: "19:00", closed: false })),
     holidays: [],
     vehiclePlateRegex: "^[A-Z]{2}[0-9]{2}[A-Z]{1,2}[0-9]{4}$",
     slotIntervalMinutes: 30,
