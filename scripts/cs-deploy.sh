@@ -2,7 +2,10 @@ exec > /tmp/dpl4.log 2>&1
 set -x
 cd ~/baseapp
 git checkout -- functions/package.json
-git pull -q origin instinct/preview
+# Backend deploys come from the commit being released: staging, before it
+# is merged into main (functions first, then apps). See CLAUDE.md.
+git fetch -q origin staging
+git checkout -q origin/staging
 git log --oneline | head -1
 # Guardrail: keep in sync with scripts/cors.json (enforced by
 # functions/src/test/unit/cors-guardrail.test.ts). The two newer headers are
@@ -14,11 +17,12 @@ J
 gcloud storage buckets update gs://autodeck-studio.firebasestorage.app --cors-file=/tmp/cors.json --project autodeck-studio
 sed -i '/workspace:\*/d' functions/package.json
 (cd functions && npm install --no-audit --no-fund --silent)
-firebase deploy --only firestore:rules,storage,functions --project autodeck-studio --non-interactive
+firebase deploy --only firestore:rules,firestore:indexes,storage,functions --project autodeck-studio --non-interactive
 git checkout -- functions/package.json
 # Post-deploy invoker guardrail (read-only, fail-closed; grants nothing):
 # every reviewed public callable in scripts/public-callables.manifest must
 # still have roles/run.invoker on allUsers. A missing binding fails the
 # feature at ingress while deploy output says success (2026-11-01, 2026-11-03).
 scripts/verify-callable-invoker.sh
+git tag -f deployed-functions HEAD
 echo FINISHED
