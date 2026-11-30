@@ -1,8 +1,8 @@
 import {readPublicCatalogue} from './getPublicCatalogue.js';
 import { customerCatalogueEligible, customerRatingPrivacy } from "@autodeck/core";
-import { onCall, HttpsError } from "firebase-functions/v2/https";
+import { onCall, HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Service } from "@autodeck/core";
+import type { Service, VehicleCategory } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -13,7 +13,50 @@ import { calculatePrice, taxFor } from "../../lib/pricing.js";
 import { isSizePriced } from "@autodeck/core";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
+// The live customer menu belongs to this tenant. Signed-out visitors browse it.
+export const GUEST_CATALOGUE_TENANT = "automodz";
+
+/** Display totals for list tiles, computed with the same engine bookings use. */
+export function catalogueDisplayTotals(services: Service[], vehicleCategory: VehicleCategory): Record<string, number> {
+  const displayTotals: Record<string, number> = {};
+  for (const svc of services) {
+    if (svc.priceOnRequest === true) continue;
+    // A size-priced service whose document lacks this size's pricing row must not present
+    // its flat base as if it were the size-adjusted price: omit the display total so the
+    // tile falls back to "From <base>".
+    if (isSizePriced(svc.category) && !(svc.vehicleCategoryPricing ?? []).some((r) => r.vehicleCategory === vehicleCategory)) continue;
+    const breakdown = calculatePrice({
+      basePrice: svc.basePrice,
+      serviceCategory: svc.category,
+      vehicleCategory,
+      vehicleCategoryPricing: svc.vehicleCategoryPricing ?? [],
+      currency: svc.currency,
+      ...taxFor(null),
+    });
+    displayTotals[svc.id] = breakdown.total;
+  }
+  return displayTotals;
+}
+
+/**
+ * Signed-out browsing: the same published customer menu (with prices) a signed-in
+ * customer sees, rate-limited per IP. Staff-only options stay closed.
+ */
+async function guestCatalogue(request: CallableRequest) {
+  const data = validate(getServiceCatalogueSchema, request.data);
+  if (data.customerPublication || data.staffPublication || data.includeInactive) throw new HttpsError("unauthenticated", "Authentication required.");
+  const ip = String(request.rawRequest?.headers?.["x-forwarded-for"] ?? request.rawRequest?.ip ?? "anon").split(",")[0]?.trim() || "anon";
+  await enforceRateLimit({ uid: `ip:${ip}`, tenantId: "public", role: null }, "read.catalogue");
+  const published = await readPublicCatalogue(GUEST_CATALOGUE_TENANT);
+  const services = published.services.filter((s) => data.category === undefined || s.category === data.category);
+  const cataloguePublication = { publishId: published.publishId, hash: published.hash };
+  return data.vehicleCategory === undefined
+    ? { services, references: published.references, cataloguePublication }
+    : { services, references: published.references, displayTotals: catalogueDisplayTotals(services, data.vehicleCategory), cataloguePublication };
+}
+
 export const getServiceCatalogue = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+  if (!request.auth) return guestCatalogue(request);
   const user = extractUser(request);
   // Any authenticated user of the correct tenant can browse the catalogue
   assertTenant(user, user.claims.tenantId);
@@ -59,26 +102,9 @@ export const getServiceCatalogue = onCall({ region: "asia-south1" , enforceAppCh
   // Display totals for list tiles, computed with the same engine bookings use while the
   // documents are already loaded. Replaces one calculateServicePrice round trip per visible
   // service on car-size selection. Booking confirm still prices server-side at write time.
-  let displayTotals: Record<string, number> | undefined;
-  if (data.vehicleCategory !== undefined) {
-    displayTotals = {};
-    for (const svc of services) {
-      if (svc.priceOnRequest === true) continue;
-      // A size-priced service whose document lacks this size's pricing row must not present
-      // its flat base as if it were the size-adjusted price: omit the display total so the
-      // tile falls back to "From <base>". Booking math is untouched (separate review).
-      if (isSizePriced(svc.category) && !(svc.vehicleCategoryPricing ?? []).some((r) => r.vehicleCategory === data.vehicleCategory)) continue;
-      const breakdown = calculatePrice({
-        basePrice: svc.basePrice,
-        serviceCategory: svc.category,
-        vehicleCategory: data.vehicleCategory,
-        vehicleCategoryPricing: svc.vehicleCategoryPricing ?? [],
-        currency: svc.currency,
-        ...taxFor(null),
-      });
-      displayTotals[svc.id] = breakdown.total;
-    }
-  }
+  // Display totals for list tiles, computed while the documents are already loaded.
+  // Booking confirm still prices server-side at write time.
+  const displayTotals = data.vehicleCategory === undefined ? undefined : catalogueDisplayTotals(services, data.vehicleCategory);
 
   return displayTotals === undefined ? { services, references, cataloguePublication } : { services, references, displayTotals, cataloguePublication };
 });

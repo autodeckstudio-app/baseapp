@@ -212,9 +212,12 @@ describe("getServiceCatalogue", () => {
     expect(result.services[0]?.category).toBe("ppf");
   });
 
-  it("rejects an unauthenticated call", async () => {
+  it("serves the published customer menu to a signed-out visitor, but never staff options", async () => {
+    // Owner decision (30 Nov 2026): the catalogue and prices are public.
+    const result = (await getServiceCatalogue.run({ data: {}, auth: undefined } as never)) as { services: Service[] };
+    expect(Array.isArray(result.services)).toBe(true);
     await expect(
-      getServiceCatalogue.run({ data: {}, auth: undefined } as never),
+      getServiceCatalogue.run({ data: { includeInactive: true }, auth: undefined } as never),
     ).rejects.toThrow(/Authentication required/);
   });
 });
