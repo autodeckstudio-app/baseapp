@@ -6,7 +6,11 @@ import { useAdminAuth, MFA_RECAPTCHA_CONTAINER_ID } from "../../lib/auth-context
 import { homeFor } from "../../lib/staff-access";
 import { Ambient } from "../../experience/Ambient";
 import "../../experience/shell.css";
-import { AUTH, AUTH_FOOTNOTE, LOGO_STACKED_SVG, LOGO_STACKED_ON_DARK_SVG, logoDataUri } from "@autodeck/ui/theme";
+import { AUTH, AUTH_FOOTNOTE, LOGO_STACKED_SVG, logoDataUri } from "@autodeck/ui/theme";
+
+// Admin is light-only (brand rule: website dark, customer app day/night, Studio and Admin light).
+// Same layout as the customer and Studio light sign-in: logo, studio photo panel, one white card.
+const LIGHT = { card: "#FFFFFF", edge: "rgba(29,27,38,0.08)", role: "#9C4108", title: "#1D1B26", copy: "#4A4655", foot: "#4A4655", shadow: "0 18px 50px rgba(29,27,38,0.10)", button: "#16181D" } as const;
 
 // Google-only sign-in. The studio owner's account opens the full app; Gmail
 // addresses on the staff roster open the Studio floor; anyone else is told
@@ -58,13 +62,14 @@ export default function LoginPage() {
   return (
     <div className="ax-shell">
       <Ambient>
-        <main className="ax-login" style={{ background: "linear-gradient(180deg, rgba(5,5,6,0.55) 0%, rgba(5,5,6,0.92) 100%), url(/hero-studio.jpg) center / cover no-repeat" }}>
+        <main className="ax-login">
           <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-            <img src={logoDataUri(LOGO_STACKED_ON_DARK_SVG)} alt="AutoDeck" style={{ height: 84, width: "auto" }} />
-            <div className="ax-login-card" style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: 24, borderRadius: 32, background: "rgba(18,18,20,0.55)", border: "1px solid rgba(255,255,255,0.16)", backdropFilter: "blur(26px) saturate(140%)", WebkitBackdropFilter: "blur(26px) saturate(140%)", boxShadow: "0 18px 50px rgba(0,0,0,0.5)", textAlign: "center" }}>
-            <span style={{ color: "#F59A45", fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 600 }}>Office and studio</span>
-            <h1 style={{ margin: 0, color: "#F6F4F1", fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: 700 }}>Sign in to AutoDeck Admin</h1>
-            <p style={{ margin: 0, color: "#CDCBC8", fontSize: 15, lineHeight: "22px" }}>
+            <img src={logoDataUri(LOGO_STACKED_SVG)} alt="AutoDeck" style={{ height: 84, width: "auto" }} />
+            <div aria-hidden="true" style={{ width: "100%", height: 180, borderRadius: 28, background: "url(/hero-studio.jpg) center / cover no-repeat" }} />
+            <div className="ax-login-card" style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: 24, borderRadius: 32, background: LIGHT.card, border: `1px solid ${LIGHT.edge}`, boxShadow: LIGHT.shadow, textAlign: "center" }}>
+            <span style={{ color: LIGHT.role, fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 600 }}>Office and studio</span>
+            <h1 style={{ margin: 0, color: LIGHT.title, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: 700 }}>Sign in to AutoDeck Admin</h1>
+            <p style={{ margin: 0, color: LIGHT.copy, fontSize: 15, lineHeight: "22px" }}>
               {mfaRequired ? "Enter the verification code sent to your phone." : "Bookings, payments and the team, for the people who run the studio."}
             </p>
             <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10, marginTop: 6 }}>
@@ -102,7 +107,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => void handleGoogle()}
                   disabled={submitting || loading}
-                  style={{ height: AUTH.buttonHeight, borderRadius: AUTH.buttonRadius, background: "#F3F1EC", color: "#0C0D0F", border: 0, fontFamily: "inherit", fontSize: 16, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, opacity: submitting || loading ? 0.6 : 1 }}
+                  style={{ height: AUTH.buttonHeight, borderRadius: AUTH.buttonRadius, background: LIGHT.button, color: "#FFFFFF", border: 0, fontFamily: "inherit", fontSize: 16, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, opacity: submitting || loading ? 0.6 : 1 }}
                 >
                   <GoogleMark />
                   {submitting && user && claims ? "Opening admin…" : submitting ? "Opening Google…" : "Continue with Google"}
@@ -118,7 +123,7 @@ export default function LoginPage() {
                 that enrolled one. Never visibly rendered. */}
             <div id={MFA_RECAPTCHA_CONTAINER_ID} />
             </div>
-            <span style={{ color: "#A9A7A4", fontSize: 12 }}>{AUTH_FOOTNOTE}</span>
+            <span style={{ color: LIGHT.foot, fontSize: 12 }}>{AUTH_FOOTNOTE}</span>
             </div>
           </div>
         </main>

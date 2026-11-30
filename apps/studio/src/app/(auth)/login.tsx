@@ -66,14 +66,14 @@ export default function StudioLoginScreen() {
   }
 
   return (
-    <AuthCard role="Studio staff" title="Sign in to the studio" copy="Today's cars, walk-ins and bays, for the studio team." error={problem}>
+    <AuthCard tone="light" role="Studio staff" title="Sign in to the studio" copy="Today's cars, walk-ins and bays, for the studio team." error={problem}>
       {Platform.OS === "web" ? (
-        <AuthButton label="Continue with Google" onPress={() => void handleGoogle()} busy={loading} />
+        <AuthButton surface="light" label="Continue with Google" onPress={() => void handleGoogle()} busy={loading} />
       ) : (
         <>
           <TextInput placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} editable={!loading} />
           <TextInput placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry editable={!loading} />
-          <AuthButton label="Sign In" onPress={() => void handleLogin()} busy={loading} />
+          <AuthButton surface="light" label="Sign In" onPress={() => void handleLogin()} busy={loading} />
         </>
       )}
     </AuthCard>

@@ -55,15 +55,15 @@ export default function AccessScreen() {
   const leave = () => void signOut(auth).then(() => router.replace("/(auth)/login"));
   const pending = req?.status === "pending";
   return (
-    <AuthCard role="Studio staff" title={pending ? "Request sent" : "Ask for studio access"} copy={pending ? `Your admin will review it. You are signed in as ${user?.email ?? ""}. This page updates by itself when you are approved.` : `You are signed in as ${user?.email ?? ""}, which is not on the studio team yet. Send a request and your admin can approve it.`} error={problem}>
+    <AuthCard tone="light" role="Studio staff" title={pending ? "Request sent" : "Ask for studio access"} copy={pending ? `Your admin will review it. You are signed in as ${user?.email ?? ""}. This page updates by itself when you are approved.` : `You are signed in as ${user?.email ?? ""}, which is not on the studio team yet. Send a request and your admin can approve it.`} error={problem}>
       {req === undefined ? null : pending ? (
-        <AuthButton label="Sign out" onPress={leave} />
+        <AuthButton surface="light" label="Sign out" onPress={leave} />
       ) : (
         <View style={{ gap: 10 }}>
           {req?.status === "rejected" ? <Text style={{ color: colors.textSecondary, fontSize: 14 }}>Your last request was declined{req.decisionNote ? `: ${req.decisionNote}` : "."} You can send a new one.</Text> : null}
           <TextInput placeholder="Full name" value={name} onChangeText={setName} editable={!busy} />
           <TextInput placeholder="Phone (optional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" editable={!busy} />
-          <AuthButton label="Send request" onPress={() => void send()} busy={busy} />
+          <AuthButton surface="light" label="Send request" onPress={() => void send()} busy={busy} />
           <Text onPress={leave} style={{ color: colors.textSecondary, fontSize: 13, textAlign: "center", textDecorationLine: "underline" }}>Sign out</Text>
         </View>
       )}
