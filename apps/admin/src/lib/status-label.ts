@@ -1,21 +1,17 @@
 // People-facing names for stored status values. Stored enums never reach the
-// screen raw; unknown values fall back to sentence case.
+// screen raw; unknown values fall back to sentence case. Job states use the one
+// shared vocabulary from @autodeck/core.
+import { JOB_STATUS_LABEL } from "@autodeck/core";
+
 const LABELS: Record<string, string> = {
   PENDING: "Pending",
   CONFIRMED: "Confirmed",
   ACTIVE: "Active",
   COMPLETED: "Completed",
-  CANCELLED: "Cancelled",
   EXPIRED: "Expired",
   NO_SHOW: "No-show",
   MISSED: "Missed",
-  STANDBY: "Arrived - standby",
-  PENDING_VEHICLE: "Awaiting vehicle",
-  VEHICLE_RECEIVED: "Checked in",
-  IN_PROGRESS: "In progress",
-  QUALITY_CHECK: "Quality check",
-  READY_FOR_DELIVERY: "Ready for pickup",
-  DELIVERED: "Delivered",
+  ...JOB_STATUS_LABEL,
   pending: "Pending",
   processing: "Processing",
   completed: "Completed",

@@ -11,6 +11,7 @@ import { useRouter } from "expo-router";
 import { useAuth } from "../../hooks/useAuth";
 import { listenToJobsByDate, listenToStandby } from "../../lib/studio-service";
 import type { ServiceJob } from "@autodeck/core";
+import { IN_STUDIO_LABEL, JOB_STATUS_LABEL, isInStudio } from "@autodeck/core";
 import { colors, spacing, radius, typography, phoneFont, JobCard, LoadingState, ErrorState, Button } from "@autodeck/ui";
 import { Icon, FadeUp } from "@autodeck/ui/native";
 import { useJobLabels } from "../../hooks/useBayNames";
@@ -68,10 +69,10 @@ export default function TodaysJobsScreen() {
   const activeJobs = jobs.filter((j) => j.status !== "STANDBY" && j.status !== "DELIVERED" && j.status !== "CANCELLED");
 
   const ready = activeJobs.filter((j) => j.status === "READY_FOR_DELIVERY").length;
-  const inProgress = activeJobs.filter((j) => j.status === "IN_PROGRESS" || j.status === "QUALITY_CHECK").length;
+  const inStudio = activeJobs.filter((j) => isInStudio(j.status)).length;
   const longDate = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 
-  const STATE: Record<string, string> = { PENDING_VEHICLE: "Expected", VEHICLE_RECEIVED: "Arrived", IN_PROGRESS: "Working", QUALITY_CHECK: "Finishing", READY_FOR_DELIVERY: "Ready" };
+  const STATE: Record<string, string> = JOB_STATUS_LABEL;
   const glass = { backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}) };
   const Stat = ({ label, value }: { label: string; value: number }) => (
     <View style={{ flex: 1, ...glass, borderRadius: 20, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: "center" }}>
@@ -151,8 +152,8 @@ export default function TodaysJobsScreen() {
       </View>
       <View style={{ flexDirection: "row", gap: spacing.sm }}>
         <Stat label="On the floor" value={activeJobs.length} />
-        <Stat label="In progress" value={inProgress} />
-        <Stat label="Ready" value={ready} />
+        <Stat label={IN_STUDIO_LABEL} value={inStudio} />
+        <Stat label={JOB_STATUS_LABEL.READY_FOR_DELIVERY} value={ready} />
         <Stat label="Waiting" value={standby.length} />
       </View>
       {standby.length > 0 && (

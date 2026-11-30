@@ -1,7 +1,7 @@
 "use client";
 import { parseSavedJobsView, JOBS_VIEW_KEY, type SavedJobsView } from "../../../lib/jobs-view-state";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { membershipCoveredLabel, visitTiming, hasTimingLabel } from "@autodeck/core";
+import { membershipCoveredLabel, visitTiming, hasTimingLabel, isInStudio, IN_STUDIO_LABEL } from "@autodeck/core";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -107,7 +107,7 @@ export default function JobsPage() {
   if (loading) return <div className="ax-panel" role="status">Loading the studio floor...</div>;
   const activeToday = jobs.filter((j) => j.scheduledDate <= today && j.estimatedEndDate >= today);
   // Every started job counts, whatever day it was booked for: an older unfinished job is still in the studio.
-  const inStudio = jobs.filter((j) => ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK"].includes(j.status)).length;
+  const inStudio = jobs.filter((j) => isInStudio(j.status)).length;
   const ready = jobs.filter((j) => j.status === "READY_FOR_DELIVERY").length;
   const awaiting = activeToday.filter((j) => j.status === "PENDING_VEHICLE").length;
 
@@ -136,7 +136,7 @@ export default function JobsPage() {
         </div>
         <div className="ax-kpis" aria-label="Today at a glance">
           <div><span className="ax-kpi-v">{awaiting}</span><span className="ax-label">Arriving today</span></div>
-          <div><span className="ax-kpi-v ax-kpi-v--accent">{inStudio}</span><span className="ax-label">In the studio</span></div>
+          <div><span className="ax-kpi-v ax-kpi-v--accent">{inStudio}</span><span className="ax-label">{IN_STUDIO_LABEL}</span></div>
           <div><span className="ax-kpi-v ax-kpi-v--premium">{ready}</span><span className="ax-label">Ready for pickup</span></div>
         </div>
       </header>

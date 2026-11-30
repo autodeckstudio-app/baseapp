@@ -2,6 +2,7 @@
 
 // Studio floor board: one column per stage the car moves through. Pure view;
 // the Jobs page supplies rows and handles navigation.
+import { JOB_STATUS_LABEL } from "@autodeck/core";
 import { bayChip } from "../lib/bay-label";
 import { StatusBadge } from "../components/StatusBadge";
 
@@ -19,12 +20,12 @@ export interface BoardJob {
 }
 
 export const BOARD_COLUMNS: { status: string; title: string; tone: "wait" | "active" | "done" }[] = [
-  { status: "STANDBY", title: "Arrived - standby", tone: "wait" },
-  { status: "PENDING_VEHICLE", title: "Awaiting vehicle", tone: "wait" },
-  { status: "VEHICLE_RECEIVED", title: "Checked in", tone: "active" },
-  { status: "IN_PROGRESS", title: "In progress", tone: "active" },
-  { status: "QUALITY_CHECK", title: "Quality check", tone: "active" },
-  { status: "READY_FOR_DELIVERY", title: "Ready for pickup", tone: "done" },
+  { status: "STANDBY", title: JOB_STATUS_LABEL.STANDBY, tone: "wait" },
+  { status: "PENDING_VEHICLE", title: JOB_STATUS_LABEL.PENDING_VEHICLE, tone: "wait" },
+  { status: "VEHICLE_RECEIVED", title: JOB_STATUS_LABEL.VEHICLE_RECEIVED, tone: "active" },
+  { status: "IN_PROGRESS", title: JOB_STATUS_LABEL.IN_PROGRESS, tone: "active" },
+  { status: "QUALITY_CHECK", title: JOB_STATUS_LABEL.QUALITY_CHECK, tone: "active" },
+  { status: "READY_FOR_DELIVERY", title: JOB_STATUS_LABEL.READY_FOR_DELIVERY, tone: "done" },
 ];
 
 export function JobBoard({ jobs, loading, onOpen }: { jobs: BoardJob[]; loading?: boolean; onOpen: (id: string) => void }) {
