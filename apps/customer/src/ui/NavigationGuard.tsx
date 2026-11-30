@@ -44,6 +44,12 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
       const browsingCars =
         (group === "(tabs)" && segs[1] === "cars" && segs[2] !== "sell") ||
         group === "shop";
+      // Owner decision (30 Nov 2026): services and prices are public. Guests
+      // browse the catalogue and service detail; sign-in is asked for when they
+      // book or send an enquiry (those routes still land on login, with return).
+      const browsingServices =
+        (group === "(tabs)" && segs[1] === "catalogue" && segs[2] !== "enquiry") ||
+        group === "services";
       // Dev preview only: ?mock=1 renders the GARAGE sample screens without a session
       // (__DEV__ stripped in prod). The bypass is deliberately narrow: navigating away
       // (Book a service, history, tabs) hits the normal signed-out gate, so a sample
@@ -58,6 +64,7 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
       if (
         !devMockPreview &&
         !browsingCars &&
+        !browsingServices &&
         (!inAuth || (segs[1] !== "login" && segs[1] !== "welcome"))
       ) {
         // Remember where this signed-out visitor was heading (web deep link,

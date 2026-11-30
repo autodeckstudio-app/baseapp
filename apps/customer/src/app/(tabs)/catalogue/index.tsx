@@ -5,6 +5,7 @@ import{ServiceSelectionBar}from'../../../ui/ServiceSelectionBar';
 import {ServicePageHeader,ServiceHeaderHidden} from '../../../ui/ServicePageHeader';
 import ServiceDetailScreen from './[id]';
 import{ServiceDetailPopup}from'../../../ui/ServiceDetailPopup';
+import{GuestBar}from'../../../ui/GuestBar';
 import{useCataloguePublication}from'../../../hooks/useCataloguePublication';
 import {useAuth} from '../../../hooks/useAuth';
 import {useForegroundRefresh} from '../../../hooks/useForegroundRefresh';
@@ -43,7 +44,7 @@ export default function CatalogueScreen() {
     params = useLocalSearchParams<{home?:string;family?:string;brand?:string;work?:string;cat?:string;need?:string;p?:string;mock?:string;theme?:string;returnTo?:string;homeEntry?:string}>();
   const { colors } = useExperienceTheme();
   const auth=useAuth();
-  const ownerScope=auth.status==='ready'?`${auth.user.uid}:${auth.claims.tenantId}`:__DEV__&&params.mock==='1'?'preview':null;
+  const ownerScope=auth.status==='ready'?`${auth.user.uid}:${auth.claims.tenantId}`:__DEV__&&params.mock==='1'?'preview':auth.status==='unauthenticated'?'guest':null;
   const ownerRef=useRef(ownerScope);ownerRef.current=ownerScope;
   const loadedScope=useRef(ownerScope);
   const [services, setServices] = useState<Service[] | null>(() =>
@@ -134,6 +135,7 @@ export default function CatalogueScreen() {
     </View>
   );
   if(Platform.OS==='web')return <View style={{flex:1,minHeight:0}}>
+    <GuestBar/>
     {!services&&!error?<Screen><Skeleton height={64}/><Skeleton height={180}/></Screen>:<ServiceExperience key={selection.scope??ownerScope??'signed-out'} services={all} path={path} selection={selection} pricingVehicle={pricingVehicle} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} refreshError={error} onRefresh={()=>void load()} onPath={next=>{setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:'/(tabs)/help',params:{service:text}})} onCoordinate={ids=>router.push({pathname:'/(tabs)/coordinate',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:'/(tabs)/book/[serviceId]',params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(',')}:{})}})}} onChooseCar={()=>router.navigate('/(tabs)/garage')} onVisitRequests={()=>router.navigate('/(tabs)/coordinate')} onBack={params.returnTo==='home'?()=>{const parent=homeCatalogueBack(path,params.homeEntry);if(parent)navigate(parent,true);else router.navigate('/(tabs)')}:path.home?()=>router.canGoBack()?router.back():navigate(parentPath(path),true):undefined}/>}
     <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded/>:null}</ServiceDetailPopup>
   </View>;
@@ -145,6 +147,7 @@ export default function CatalogueScreen() {
       header={sharedRootHeader?<PageHeader title="Care for your car" sub="Choose a service area or search all services."/>:undefined}
       onBack={reviewing?()=>reviewSelection(false):innerBack??(params.returnTo==="home" ? () => {const parent=homeCatalogueBack(path,params.homeEntry);if(parent)navigate(parent,true);else router.navigate("/(tabs)");} : fromRoute ? () => router.canGoBack() ? router.back() : navigate(parentPath(path), true) : undefined)}
     >
+      <GuestBar/>
       {sharedRootHeader?top:null}
       <View
                 testID="services-swipe-area"

@@ -84,3 +84,23 @@ it("revoked session leaves a private screen for login; pending auth never naviga
   expect(h.router.replace).toHaveBeenCalledWith("/(auth)/login");
   r.unmount();
 });
+it("signed-out visitors browse the catalogue and service detail without being sent to login", async () => {
+  for (const segs of [["(tabs)", "catalogue"], ["(tabs)", "catalogue", "[id]"], ["(tabs)", "catalogue", "brands"], ["services"]]) {
+    h.segments = segs;
+    h.router.replace.mockClear();
+    const r = await mount();
+    expect(h.router.replace, segs.join("/")).not.toHaveBeenCalled();
+    r.unmount();
+  }
+});
+it("booking and enquiries still ask a signed-out visitor to sign in, remembering where they were", async () => {
+  for (const segs of [["(tabs)", "book", "[serviceId]"], ["(tabs)", "catalogue", "enquiry"]]) {
+    h.segments = segs;
+    h.router.replace.mockClear();
+    h.capture.mockClear();
+    const r = await mount();
+    expect(h.capture).toHaveBeenCalled();
+    expect(h.router.replace).toHaveBeenCalledWith("/(auth)/login");
+    r.unmount();
+  }
+});

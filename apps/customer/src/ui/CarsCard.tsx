@@ -1,12 +1,14 @@
 import { Image, Pressable, ScrollView, Text, View } from "react-native";
 import type { CarListingView } from "@autodeck/core";
 import { useExperienceTheme } from "@autodeck/ui/native";
-import { hasCarPrice } from "../lib/cars-home";
+import { carPriceText } from "../lib/cars-home";
+import { useAuth } from "../hooks/useAuth";
 import { inr, kmLabel } from "../lib/carsale-service";
 import { PhotoCard, TILE_GAP } from "./HomeView";
 
 /** Home section "Cars for sale": every live listing in a sideways scrolling list, then Buy and Sell. Real photos only. Same tile language as the services cards. */
 export function CarsCard({ cars, onOpen, onBuy, onSell }: { cars: CarListingView[]; onOpen: (id: string) => void; onBuy: () => void; onSell: () => void }) {
+  const signedIn = useAuth().status === "ready";
   const day = useExperienceTheme().name === "light";
   const ink = day ? "#1D1B26" : "#FAF8F5";
   return (
@@ -26,7 +28,7 @@ export function CarsCard({ cars, onOpen, onBuy, onSell }: { cars: CarListingView
             <PhotoCard
               hearted={false}
               title={`${car.year} ${car.make} ${car.model}\n${kmLabel(car.kmDriven)}`}
-              pill={hasCarPrice(car) ? inr(car.askingPrice) : "Price on request"}
+              pill={carPriceText(car, signedIn, inr)}
               onPress={() => onOpen(car.id)}
               media={<Image source={{ uri: car.photoUrls[0] }} resizeMode="cover" style={{ width: "100%", height: "100%" }} />}
             />
