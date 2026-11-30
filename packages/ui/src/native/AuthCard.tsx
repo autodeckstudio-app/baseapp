@@ -7,27 +7,35 @@ import { AUTH, AUTH_FOOTNOTE } from "../theme/auth.js";
 import { createElement } from "react";
 import { Logo } from "./Logo.js";
 
-/** The one sign-in layout for every AutoDeck app: static studio photo, dark veil, logo, one glass card. Same in day and night; only role, title and copy differ. */
+/** The one sign-in layout for every AutoDeck app: static studio photo, logo, one card. Same in day and night; only role, title and copy differ. */
 export const AUTH_PHOTO_GROUND = "linear-gradient(180deg, rgba(5,5,6,0.55) 0%, rgba(5,5,6,0.92) 100%), url(/hero-studio.jpg)";
-export function AuthCard({ role, title, copy, children, error }: { role: string; title: string; copy: string; children: ReactNode; error?: string | null; dark?: boolean }) {
+/**
+ * Light sign-in for the staff apps, which are light-only (brand rule: website
+ * dark, customer app day/night, Studio and Admin light). Same layout as the
+ * customer app's day sign-in: logo, studio photo panel, one white card.
+ */
+export const AUTH_LIGHT = { canvas: "#ECEBF8", card: "#FFFFFF", edge: "rgba(29,27,38,0.08)", role: "#9C4108", title: "#1D1B26", copy: "#4A4655", error: "#B93838", foot: "#4A4655", shadow: "0 18px 50px rgba(29,27,38,0.10)" } as const;
+export function AuthCard({ role, title, copy, children, error, tone = "dark" }: { role: string; title: string; copy: string; children: ReactNode; error?: string | null; dark?: boolean; tone?: "dark" | "light" }) {
   const web = Platform.OS === "web";
+  const light = tone === "light";
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20, backgroundColor: "#050506", ...(web ? ({ backgroundImage: AUTH_PHOTO_GROUND, backgroundSize: "cover", backgroundPosition: "center", minHeight: "100vh" } as object) : {}) }}>
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20, backgroundColor: light ? (web ? "transparent" : AUTH_LIGHT.canvas) : "#050506", ...(web && !light ? ({ backgroundImage: AUTH_PHOTO_GROUND, backgroundSize: "cover", backgroundPosition: "center", minHeight: "100vh" } as object) : web ? ({ minHeight: "100vh" } as object) : {}) }}>
       <View style={{ width: "100%", maxWidth: 420, alignItems: "center", gap: 18 }}>
-        <Logo onDark variant="stacked" height={84} />
+        <Logo onDark={!light} variant="stacked" height={84} />
+        {light && web ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: "100%", height: 180, borderRadius: 28, overflow: "hidden", ...({ backgroundImage: "url(/hero-studio.jpg)", backgroundSize: "cover", backgroundPosition: "center" } as object) }} /> : null}
         <View
           style={{
             width: "100%", borderRadius: 32, padding: 24, gap: 14, alignItems: "center",
-            backgroundColor: "rgba(18,18,20,0.55)", borderWidth: 1, borderColor: "rgba(255,255,255,0.16)",
-            ...(web ? ({ backdropFilter: "blur(26px) saturate(140%)", WebkitBackdropFilter: "blur(26px) saturate(140%)", boxShadow: "0 18px 50px rgba(0,0,0,0.5)" } as object) : {}),
+            backgroundColor: light ? AUTH_LIGHT.card : "rgba(18,18,20,0.55)", borderWidth: 1, borderColor: light ? AUTH_LIGHT.edge : "rgba(255,255,255,0.16)",
+            ...(web ? (light ? ({ boxShadow: AUTH_LIGHT.shadow } as object) : ({ backdropFilter: "blur(26px) saturate(140%)", WebkitBackdropFilter: "blur(26px) saturate(140%)", boxShadow: "0 18px 50px rgba(0,0,0,0.5)" } as object)) : {}),
           }}
         >
-          <Text style={{ color: "#F59A45", fontSize: 12, letterSpacing: 1.6, textTransform: "uppercase", fontWeight: "600" }}>{role}</Text>
-          <Text style={{ color: "#F6F4F1", fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: "700", textAlign: "center" }}>{title}</Text>
-          <Text style={{ color: "#CDCBC8", fontSize: 15, lineHeight: 22, textAlign: "center" }}>{copy}</Text>
+          <Text style={{ color: light ? AUTH_LIGHT.role : "#F59A45", fontSize: 12, letterSpacing: 1.6, textTransform: "uppercase", fontWeight: "600" }}>{role}</Text>
+          <Text accessibilityRole="header" style={{ color: light ? AUTH_LIGHT.title : "#F6F4F1", fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: "700", textAlign: "center" }}>{title}</Text>
+          <Text style={{ color: light ? AUTH_LIGHT.copy : "#CDCBC8", fontSize: 15, lineHeight: 22, textAlign: "center" }}>{copy}</Text>
           <View style={{ width: "100%", gap: 10, marginTop: 6 }}>{children}</View>
-          {error ? <Text style={{ color: "#FF8D7A", fontSize: 13, textAlign: "center" }}>{error}</Text> : null}
-          <Text style={{ color: "#A9A7A4", fontSize: 12, textAlign: "center" }}>{AUTH_FOOTNOTE}</Text>
+          {error ? <Text accessibilityRole="alert" style={{ color: light ? AUTH_LIGHT.error : "#FF8D7A", fontSize: 13, textAlign: "center" }}>{error}</Text> : null}
+          <Text style={{ color: light ? AUTH_LIGHT.foot : "#A9A7A4", fontSize: 12, textAlign: "center" }}>{AUTH_FOOTNOTE}</Text>
         </View>
       </View>
     </View>
