@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures are built so these values exist; a missing value fails the test. */
 import { describe, expect, it } from "vitest";
 import { TURNOVER_BUFFER_MINUTES } from "./constants.js";
 import { bayOccupancy, type BayOccupancy, type OccupancyJob, type PlannedReservation } from "./occupancy.js";
