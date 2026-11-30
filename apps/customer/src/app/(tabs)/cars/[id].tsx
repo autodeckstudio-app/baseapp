@@ -10,7 +10,8 @@ import { space } from "@autodeck/ui/theme";
 import { Button, Field, Kicker, Notice, Pane, Screen, Skeleton, T } from "../../../ui/kit";
 import { getCarListings, inr, kmLabel, markListingSold, removeListingPhoto, replaceListingPhoto, sendCarLead } from "../../../lib/carsale-service";
 import { LISTING_PHOTO_EDIT_ENABLED } from "../../../lib/backend-features";
-import { hasCarPrice } from "../../../lib/cars-home";
+import { carPriceText, hasCarPrice } from "../../../lib/cars-home";
+import { requireSignIn } from "../../../lib/require-sign-in";
 import { FileUploader } from "../../../ui/inputs";
 import { IconAction } from "../../../ui/IconAction";
 import { useAuth } from "../../../hooks/useAuth";
@@ -125,7 +126,7 @@ export default function CarDetail() {
       <View style={{ gap: 8 }}>
         <Kicker tone="accent">{car.status === "reserved" ? "Reserved" : car.status === "live" ? "For sale" : car.status}</Kicker>
         <T role="title" numberOfLines={2}>{car.year} {car.make} {car.model}{car.variant ? ` ${car.variant}` : ""}</T>
-        <T role="display" tone="accent">{hasCarPrice(car) ? inr(car.askingPrice) : "Price on request"}</T>{!hasCarPrice(car) ? <T role="caption" tone="secondary">Ask the studio and the price is shown here once you have requested it.</T> : null}
+        <T role="display" tone="accent">{carPriceText(car, authState.status !== "unauthenticated", inr)}</T>{!hasCarPrice(car) ? <T role="caption" tone="secondary">{authState.status === "unauthenticated" ? "Asking prices are shown to signed-in AutoDeck members." : "Ask the studio and the price is shown here once you have requested it."}</T> : null}
       </View>
       <Pane pad="inset">
         <View style={{ flexDirection: "row", flexWrap: "wrap", rowGap: 22 }}>
@@ -154,7 +155,7 @@ export default function CarDetail() {
       ) : (
         <Pane pad="inset"><View style={{ gap: 20 }}>
           <View style={{gap:8}}><Kicker>Interested?</Kicker><T role="heading">See if this is your next car</T><T tone="secondary">Ask the studio about this car. Your number is not shown to the seller.</T></View>
-          {authState.status === "unauthenticated" ? <Button label="Sign in to enquire" onPress={() => router.push("/(auth)/login")}/> : !showEnquiry ? <Button label={!hasCarPrice(car) ? "Request the price" : "I am interested"} onPress={() => setShowEnquiry(true)}/> : <View style={{gap:12}}><Field label="Your phone number (required for enquiries)" value={phone} error={phoneError} onChangeText={(v) => { setPhone(v); setPhoneError(undefined); }} keyboardType="phone-pad" placeholder="So the studio can reach you" maxLength={15} />
+          {authState.status === "unauthenticated" ? <Button label="Sign in to see the price" onPress={() => requireSignIn(router)}/> : !showEnquiry ? <Button label={!hasCarPrice(car) ? "Request the price" : "I am interested"} onPress={() => setShowEnquiry(true)}/> : <View style={{gap:12}}><Field label="Your phone number (required for enquiries)" value={phone} error={phoneError} onChangeText={(v) => { setPhone(v); setPhoneError(undefined); }} keyboardType="phone-pad" placeholder="So the studio can reach you" maxLength={15} />
           <Field label="Message (optional)" value={note} onChangeText={setNote} maxLength={300} />
           {error ? <Notice title="Not sent" body={error} /> : null}
           <Button label="Send enquiry to the studio" busy={busy&&busyAction==="interest"} disabled={busy||photoBusy} onPress={() => void send("interest")} /></View>}

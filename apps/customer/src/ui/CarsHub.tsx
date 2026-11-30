@@ -8,7 +8,8 @@ import { useExperienceTheme } from "@autodeck/ui/native";
 import type { CarListingView } from "@autodeck/core";
 import { space } from "@autodeck/ui/theme";
 import { Button, Chip, Field, Kicker, Notice, PageHeader, Screen, Skeleton, T } from "./kit";
-import { hasCarPrice } from "../lib/cars-home";
+import { carPriceText } from "../lib/cars-home";
+import { useAuth } from "../hooks/useAuth";
 import { glassPane } from "../lib/glass-pane";
 import { filterCars } from "../lib/car-filters";
 import { inr, kmLabel } from "../lib/carsale-service";
@@ -56,9 +57,10 @@ function Photo({ l, style }: { l: CarListingView; style: object }) {
 
 /** The first car: a wide photo with the studio or customer tag, name and price underneath. */
 function FeatureCard({ l, onPress }: { l: CarListingView; onPress: () => void }) {
+  const signedIn = useAuth().status === "ready";
   const day = useExperienceTheme().name === "light";
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`View ${l.year} ${l.make} ${l.model}, ${hasCarPrice(l) ? inr(l.askingPrice) : "price on request"}`} onPress={onPress} style={({ pressed }) => ({ width: "100%", overflow: "hidden", opacity: pressed ? 0.85 : 1, ...glassPane(day) })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`View ${l.year} ${l.make} ${l.model}, ${carPriceText(l, signedIn, inr, "price on request")}`} onPress={onPress} style={({ pressed }) => ({ width: "100%", overflow: "hidden", opacity: pressed ? 0.85 : 1, ...glassPane(day) })}>
       <View>
         <Photo l={l} style={{ width: "100%", height: 210 }} />
         <View style={{ position: "absolute", top: 12, left: 12, backgroundColor: "rgba(10,10,12,.82)", borderRadius: 9999, paddingHorizontal: 12, paddingVertical: 6 }}><T role="caption" style={{ color: "#FFFFFF" }}>{l.status === "reserved" ? "Reserved" : l.source === "studio" ? "Studio listing" : "Customer listing"}</T></View>
@@ -66,7 +68,7 @@ function FeatureCard({ l, onPress }: { l: CarListingView; onPress: () => void })
       <View style={{ paddingHorizontal: 20, paddingVertical: 20, gap: 10 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
           <T role="heading" numberOfLines={2} style={{ flex: 1 }}>{l.make} {l.model}</T>
-          <T role="bodyStrong">{hasCarPrice(l) ? inr(l.askingPrice) : "Ask price"}</T>
+          <T role="bodyStrong">{carPriceText(l, signedIn, inr, "Ask price")}</T>
         </View>
         <T role="caption" tone="tertiary" numberOfLines={1}>{carFacts(l)}{l.variant ? ` · ${l.variant}` : ""}</T>
       </View>
@@ -76,14 +78,15 @@ function FeatureCard({ l, onPress }: { l: CarListingView; onPress: () => void })
 
 /** Every other car: a compact row with a small photo. */
 function RowCard({ l, onPress }: { l: CarListingView; onPress: () => void }) {
+  const signedIn = useAuth().status === "ready";
   const day = useExperienceTheme().name === "light";
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`View ${l.year} ${l.make} ${l.model}, ${hasCarPrice(l) ? inr(l.askingPrice) : "price on request"}`} onPress={onPress} style={({ pressed }) => ({ width: "100%", flexDirection: "row", alignItems: "center", gap: 14, padding: 16, opacity: pressed ? 0.85 : 1, ...glassPane(day) })}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`View ${l.year} ${l.make} ${l.model}, ${carPriceText(l, signedIn, inr, "price on request")}`} onPress={onPress} style={({ pressed }) => ({ width: "100%", flexDirection: "row", alignItems: "center", gap: 14, padding: 16, opacity: pressed ? 0.85 : 1, ...glassPane(day) })}>
       <Photo l={l} style={{ width: 104, height: 90, borderRadius: 12 }} />
       <View style={{ flex: 1, gap: 4 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
           <T role="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>{l.make} {l.model}</T>
-          <T role="bodyStrong">{hasCarPrice(l) ? inr(l.askingPrice) : "Ask price"}</T>
+          <T role="bodyStrong">{carPriceText(l, signedIn, inr, "Ask price")}</T>
         </View>
         <T role="caption" tone="tertiary" numberOfLines={1}>{l.status === "reserved" ? "Reserved · " : ""}{carFacts(l)}</T>
       </View>
@@ -130,6 +133,7 @@ const SELL_STEPS: Array<{ n: string; title: string; body: string }> = [
 ];
 
 function SellHub({ mine, onSell, onOpen }: { mine: CarListingView[]; onSell: () => void; onOpen: (id: string) => void }) {
+  const signedIn = useAuth().status === "ready";
   const night = useExperienceTheme().name === "night";
   return (
     <View style={{ gap: space.inset }}>
@@ -155,7 +159,7 @@ function SellHub({ mine, onSell, onOpen }: { mine: CarListingView[]; onSell: () 
               <Photo l={l} style={{ width: 72, height: 72, borderRadius: 12 }} />
               <View style={{ flex: 1, gap: 2 }}>
                 <T role="bodyStrong" numberOfLines={1}>{l.year} {l.make} {l.model}</T>
-                <T role="caption" tone="tertiary">{hasCarPrice(l) ? inr(l.askingPrice) : "Price on request"}</T>
+                <T role="caption" tone="tertiary">{carPriceText(l, signedIn, inr)}</T>
                 {l.status === "rejected" && l.rejectionReason ? <T role="caption" tone="secondary" numberOfLines={2}>{l.rejectionReason}</T> : null}
               </View>
               <Chip label={STATE[l.status] ?? l.status} tone={l.status === "live" ? "accent" : l.status === "rejected" ? "danger" : "neutral"} />
