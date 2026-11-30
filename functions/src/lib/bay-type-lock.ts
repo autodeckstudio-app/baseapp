@@ -9,12 +9,15 @@
 // The existing per-bay locks are kept unchanged alongside, so older code paths keep their existing behaviour.
 //
 // Physical holds: a vehicle recorded in a bay in VEHICLE_RECEIVED .. READY_FOR_DELIVERY without a release receipt
-// occupies that bay whatever its estimated end says (overrun, overnight, closed days). Such a bay is not offered or
-// allocated to another vehicle until staff release or move it. No far-future dates are used: the bay is excluded.
+// occupies that bay whatever its estimated end says (overrun, overnight). The hold blocks the bay from now to the end
+// of today's studio day, on top of the job's own planned interval. Later days are planned from estimates and stage
+// reservations, so one car in a bay does not close that bay type for every future date.
 // Emulator tests prove behaviour only; they do not prove production concurrency safety.
 import type { DocumentReference, Firestore, Query, QuerySnapshot, Transaction } from "firebase-admin/firestore";
 import { hasReleasedBay, type BayType, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import type { OccupiedInterval } from "./availability.js";
+import { addDays, localToUTC, utcToLocalDate } from "./schedule.js";
 
 export const PRESENT_IN_BAY_STATUSES = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"] as const;
 
@@ -79,4 +82,15 @@ export async function cancelledHeldJobIds(get: (q: Query) => Promise<QuerySnapsh
   const snap = await get(db.collection(COLLECTIONS.jobs()).where("studioId", "==", studioId).where("bayId", "==", bayId).where("heldAfterCancel", "==", true));
   // Re-checked in memory, never trusting the query filter alone: only a cancelled job still holding THIS bay counts.
   return snap.docs.filter((d) => { const j = d.data() as ServiceJob; return j.status === "CANCELLED" && j.heldAfterCancel === true && j.studioId === studioId && j.bayId === bayId; }).map((d) => d.id);
+}
+
+/** The interval a physically held bay is blocked for: from now to the start of tomorrow in the studio's timezone. */
+export function physicalHoldInterval(now: Date, timezone: string): OccupiedInterval {
+  const tomorrow = addDays(utcToLocalDate(now, timezone), 1);
+  return { startAt: now, endAt: localToUTC(tomorrow, "00:00", timezone) };
+}
+
+/** Adds the physical-hold interval to each held bay's occupancy, so held bays stay bookable on later days. */
+export function addPhysicalHolds(occupied: Map<string, OccupiedInterval[]>, held: ReadonlySet<string>, now: Date, timezone: string): void {
+  for (const bayId of held) occupied.set(bayId, [...(occupied.get(bayId) ?? []), physicalHoldInterval(now, timezone)]);
 }

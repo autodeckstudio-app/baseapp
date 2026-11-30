@@ -155,7 +155,8 @@ describe("mixed-bay rescheduling and cancellation", () => {
     const job = (await jobRef.get()).data() as ServiceJob;
     expect([job.status, job.heldAfterCancel]).toEqual(["CANCELLED", true]);
     expect((await reservationsOf(booking.id)).every((r) => r["status"] === "released")).toBe(true); // future stages freed
-    expect(await slotTimes([wash.id], s.studioId, date)).toHaveLength(0); // the Wash Bay is still physically held
+    // The Wash Bay is still physically held, which blocks it for the rest of today only; this later date stays bookable.
+    expect(await slotTimes([wash.id], s.studioId, date)).toContain("11:00");
     expect(await slotTimes([ppf.id], s.studioId, date)).toContain("11:00"); // the released PPF stage is bookable
     await releaseCompletedBay.run({ data: { jobId: job.id, confirmWorkCompleteAndBayEmpty: true }, auth: studioAuth(uid("staff"), s.studioId) } as never);
     expect(((await jobRef.get()).data() as ServiceJob).heldAfterCancel).toBe(false);

@@ -16,7 +16,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { writeAuditLog } from "../middleware/audit.js";
 import { buildOccupiedInterval, generateDaySlots, type OccupiedInterval } from "./availability.js";
 import { utcToLocalDate, utcToLocalTime, addDays } from "./schedule.js";
-import { readBayTypeLocks, writeBayTypeLocks, physicallyHeldBayIds } from "./bay-type-lock.js";
+import { readBayTypeLocks, writeBayTypeLocks, physicallyHeldBayIds, addPhysicalHolds } from "./bay-type-lock.js";
 import { activeReservationsForBays } from "./bay-reservations.js";
 
 export type RescheduleMoveParams = {
@@ -113,10 +113,11 @@ export async function runRescheduleMove(
     // Other bookings' stage reservations are planned occupancy; this booking's own are being moved.
     const reservedByBay = await activeReservationsForBays((q) => tx.get(q), db, booking.studioId, compatibleBays.map((b) => b.id), params.bookingId);
     for (const [reservedBayId, list] of reservedByBay) bayOccupancy.set(reservedBayId, [...(bayOccupancy.get(reservedBayId) ?? []), ...list]);
+    // A car physically in a bay blocks it for the rest of today; later days stay bookable.
+    addPhysicalHolds(bayOccupancy, heldBays, new Date(), config.timezone);
     let assignedBayId: string | null = null;
     let minJobs = Infinity;
     for (const bay of compatibleBays) {
-      if (heldBays.has(bay.id)) continue;
       const occupied = bayOccupancy.get(bay.id) ?? [];
       const localDay = new Date(`${params.newDate}T12:00:00Z`).getUTCDay();
       const hours = config.operatingHours.find(h => h.dayOfWeek === localDay);
