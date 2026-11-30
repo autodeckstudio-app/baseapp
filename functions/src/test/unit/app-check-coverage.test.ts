@@ -55,6 +55,8 @@ function listTsFilesRecursive(dir: string): string[] {
 // the admin app gets a genuine free App Check provider (ReCaptchaV3Provider)
 // with no native/EAS blocker.
 const ENFORCED = [
+  "job/reportJobDelay.ts",
+  "visit/coordinationRequests.ts",
   "visit/getRetainedTransportList.ts",
   "visit/retainedTransportOperations.ts",
   "visit/visitServiceOperations.ts",
@@ -164,6 +166,8 @@ const ENFORCED = [
   "membership/cancelMembership.ts",
   "membership/confirmMembershipPayment.ts",
   "membership/createMembershipPlan.ts",
+  "membership/recordMembershipRefresh.ts",
+  "membership/restoreMembershipRefresh.ts",
   "membership/createWalkinMembership.ts",
   "membership/expireStaleMemberships.ts",
   "membership/getMembershipPlans.ts",

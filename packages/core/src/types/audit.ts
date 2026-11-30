@@ -1,4 +1,6 @@
 export type AuditAction =
+  | "visit.coordination_requested" | "visit.coordination_replied" | "visit.coordination_withdrawn"
+  | "job.delay_reported"
   | "visit.bayReleased" | "visit.bayMoved"
   | "visit.intakeCancelled" | "visit.intakePrepared" | "visit.intakeOffered" | "visit.intakeAccepted" | "visit.intakeDeclined"
   | "visit.cancellationChargeReceiptRecorded" | "visit.receiptRecorded" | "visit.billPrepared" | "visit.serviceCancelled" | "visit.returnApproved"
@@ -62,6 +64,8 @@ export type AuditAction =
   | "membership.activated"
   | "membership.cancelled"
   | "membership.wash_used"
+  | "membership.refresh_used"
+  | "membership.refresh_restored"
   | "membership.discount_applied"
   | "membership.wash_restored"
   | "membership.restored"

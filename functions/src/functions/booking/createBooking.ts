@@ -1,6 +1,9 @@
+import { membershipDay } from "@autodeck/core";
+import{serviceOnlineBookingIssue}from'@autodeck/core';
 import{isDeepStrictEqual}from "node:util";
 import{combinedCheckoutEnabled,combinedGiftCheckoutEnabled,combinedWashCheckoutEnabled,combinedPickupBenefitEnabled,combinedQuoteCheckoutEnabled,reviewCombinedBooking,combinedReviewIdentity}from'../../lib/combined-booking.js';
 import { membershipForFreePickup } from "../../lib/pickup-benefit.js";
+import { membershipCoversWashService } from "../../lib/membership-eligibility.js";
 import{pickupRoadKmForDisplay}from'@autodeck/core';
 import { freezeConsultQuoteApproval } from "../../lib/consult-approval-binding.js";
 import {acceptedServiceQuote,acceptedQuoteBreakdown} from "../../lib/accepted-service-quote.js";
@@ -35,7 +38,7 @@ import { createBookingSchema } from "../../schemas/booking.js";
 import { calculatePrice, applyMembershipBenefit, taxFor } from "../../lib/pricing.js";
 import {
   buildOccupiedInterval,
-  hasConflict,
+  generateDaySlots,
   type OccupiedInterval,
 } from "../../lib/availability.js";
 import { hashGiftCode } from "../../lib/gift-code.js";
@@ -99,6 +102,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   if (vehicle.ownerId !== customerDocId) {
     throw new HttpsError("permission-denied", "Vehicle does not belong to this customer.");
   }
+  if(serviceOnlineBookingIssue(service))throw new HttpsError('failed-precondition',service.customerMenu?.bookingMode==='walk_in'?'This check is walk-in only. No online slot is created.':'The studio must coordinate this service. Confirm timing before work.');
   if (service.customerMenu?.priceMode==='inspection'&&!data.quoteJourneyId) throw new HttpsError('failed-precondition','Bring your car to the studio for inspection. Agree work and price before service.');
   if (!service.active || service.catalogueEntryKind==='enquiry') {
     throw new HttpsError("failed-precondition", "Service is not currently available.");
@@ -115,9 +119,11 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   let extraLines: BookingLine[] = [];
   // Categories of the whole visit, saved on the booking so the cancel band cannot change if a service is edited later.
   const cancelCategories: string[] = [String((service as { category?: string }).category ?? "")];
+  let selectedExtraPreimages:Array<{ref:FirebaseFirestore.DocumentReference;value:unknown}>=[];
   if (data.extraServiceIds?.length) {
     const extraSnaps = await Promise.all(data.extraServiceIds.map((id) => db.collection(COLLECTIONS.services()).doc(id).get()));
     if (extraSnaps.some((x) => !x.exists)) throw new HttpsError("not-found", "Service not found.");
+    selectedExtraPreimages=extraSnaps.map(s=>({ref:s.ref,value:s.data()}));
     const extras = extraSnaps.map((x) => ({ ...(x.data() as Service), id: x.id }));
     if (extras.some((e) => e.tenantId !== user.claims.tenantId)) throw new HttpsError("permission-denied", "Cross-tenant access denied.");
     const problem = extrasProblem({ ...service, id: serviceSnap.id }, extras, { gift: data.giftCode !== undefined });
@@ -153,7 +159,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   // Membership pre-validation (cheap, non-transactional fail-fast). The
   // authoritative check happens again inside the transaction against a fresh
   // read, since washesUsed is mutable and racy across concurrent bookings.
-  const todayStr = now.toISOString().slice(0, 10);
+  const todayStr = membershipDay(now);
   if (data.membershipId !== undefined) {
     const membershipSnap = await db.collection(COLLECTIONS.memberships()).doc(data.membershipId).get();
     if (!membershipSnap.exists) {
@@ -219,7 +225,10 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       const existingSnap = await tx.get(
         db.collection(COLLECTIONS.bookings()).doc(existingBookingId),
       );
-      const existing=existingSnap.data() as Booking|undefined;if(!existing||existing.serviceId!==data.serviceId||existing.vehicleId!==data.vehicleId||existing.studioId!==data.studioId||existing.scheduledDate!==data.scheduledDate||existing.scheduledTime!==data.scheduledTime)throw new HttpsError("already-exists","This request already confirmed different booking details.");return { booking: existing };
+      const existing=existingSnap.data() as Booking|undefined;if(!existing||existing.serviceId!==data.serviceId||existing.vehicleId!==data.vehicleId||existing.studioId!==data.studioId||existing.scheduledDate!==data.scheduledDate||existing.scheduledTime!==data.scheduledTime)throw new HttpsError("already-exists","This request already confirmed different booking details.");
+      const bookedExtras=(existing.lines?.filter(line=>line.serviceId!==existing.serviceId).map(line=>line.serviceId)??existing.priceBreakdown?.addOns?.map(line=>line.id)??[]).sort();
+      if(!isDeepStrictEqual(bookedExtras,[...(data.extraServiceIds??[])].sort()))throw new HttpsError("already-exists","This request already confirmed different services.");
+      return { booking: existing };
     }
 
     if(data.combinedReview&&data.combinedReview.version!==3)throw new HttpsError('failed-precondition','Refresh the combined payment review before booking.');
@@ -238,6 +247,8 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     let transportQuote:unknown=null;
     let reservedPickup:{ref:FirebaseFirestore.DocumentReference;membership:Membership}|null=null;
     const [freshService,freshConfig]=await Promise.all([tx.get(serviceSnap.ref),tx.get(configSnap.ref)]);
+    const freshExtras=await Promise.all(selectedExtraPreimages.map(p=>tx.get(p.ref)));
+    if(freshExtras.some((s,index)=>!isDeepStrictEqual(s.data(),selectedExtraPreimages[index]!.value)))throw new HttpsError('aborted','A selected extra service changed. Review again.');
     if(!isDeepStrictEqual(freshService.data(),service)||!isDeepStrictEqual(freshConfig.data(),config))throw new HttpsError('aborted','Service pricing or studio settings changed. Review again.');
     if(data.combinedReview){
       if(transportRef){
@@ -289,7 +300,9 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
 
     for (const bay of compatibleBays) {
       const occupied = bayOccupancy.get(bay.id) ?? [];
-      if (!hasConflict(requestedStart, estimatedEndAt, occupied)) {
+      const localDay=new Date(`${data.scheduledDate}T12:00:00Z`).getUTCDay();const hours=config.operatingHours.find(h=>h.dayOfWeek===localDay);
+      const offered=hours&&!hours.closed&&!config.holidays.includes(data.scheduledDate)?generateDaySlots({date:data.scheduledDate,openTime:hours.open,closeTime:hours.close,serviceDurationMinutes:visitMinutes,occupiedIntervals:occupied,timezone:config.timezone,operatingHours:config.operatingHours,holidays:config.holidays}):[];
+      if (offered.some(slot=>slot.startAt===requestedStart.toISOString())) {
         if (occupied.length < minJobs) {
           minJobs = occupied.length;
           assignedBayId = bay.id;
@@ -351,15 +364,15 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       if (membership.tenantId !== user.claims.tenantId || membership.customerId !== customerDocId) {
         throw new HttpsError("permission-denied", "Cannot use another customer's membership.");
       }
-      if (membership.status !== "active" || !membership.endDate || membership.endDate < data.scheduledDate) {
+      if (membership.status !== "active" || !membership.endDate || membership.endDate < membershipDay() || membership.endDate < data.scheduledDate) {
         throw new HttpsError("failed-precondition", "Membership is not active or has expired.");
       }
 
       if(data.combinedReview){
         if(membership.startDate&&membership.startDate.slice(0,10)>data.scheduledDate)throw new HttpsError("failed-precondition","Membership has not started for this visit.");
-        if(!service.membershipWashEligible||!Number.isSafeInteger(membership.washesTotal)||!Number.isSafeInteger(membership.washesUsed)||membership.washesUsed<0||membership.washesUsed>=membership.washesTotal)throw new HttpsError("failed-precondition","This included wash is no longer available. Review the price again.");
+        if(!membershipCoversWashService(service,membership)||!Number.isSafeInteger(membership.washesTotal)||!Number.isSafeInteger(membership.washesUsed)||membership.washesUsed<0||membership.washesUsed>=membership.washesTotal)throw new HttpsError("failed-precondition","This included wash is no longer available. Review the price again.");
       }
-      const consumeWash = service.membershipWashEligible && membership.washesUsed < membership.washesTotal;
+      const consumeWash = membershipCoversWashService(service,membership) && membership.washesUsed < membership.washesTotal;
       finalBreakdown = applyMembershipBenefit(breakdown, {
         discountPercent: membership.discountPercent,
         consumeWash,
@@ -420,7 +433,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     const combined=data.combinedReview?(()=>{try{return reviewCombinedBooking(finalBreakdown,data.combinedReview,transportQuote,{tenantId:user.claims.tenantId,customerId:customerDocId,nowMs:Date.now()},reservedPickup!==null)}catch(e){throw new HttpsError('failed-precondition',e instanceof Error?e.message:'Review checkout again.')}})():null;
     if(combined)finalBreakdown=combined.breakdown;
     if(reservedPickup)tx.update(reservedPickup.ref,{pickupsUsed:(reservedPickup.membership.pickupsUsed??0)+1,updatedAt:nowIso});
-    const lines = extraLines.length ? [{ serviceId: data.serviceId, name: customerServiceName(service.name), price: breakdown.subtotal, durationMinutes: service.estimatedDurationMinutes }, ...extraLines] : undefined;
+    const lines = [{ serviceId: data.serviceId, name: customerServiceName(service.name), price: breakdown.subtotal, durationMinutes: acceptedOffer?.workingMinutes??service.estimatedDurationMinutes }, ...extraLines];
 
     // R3: with the advance flag ON, pay-at-studio goes through the existing
     // verified PENDING hold (15 min, same sweep) - confirmed ONLY by the

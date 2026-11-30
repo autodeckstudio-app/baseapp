@@ -1,3 +1,4 @@
+import { currentGiftOffers, giftServiceEligible } from "../../lib/gift-offers.js";
 // Gift a wash. Buyer side: createGift, listMyGifts, cancelGift. Recipient side: redeemGift (claims the code for the
 // account; the wash itself is booked through createBooking with giftCode). Studio side: lookupGift, voidGift.
 // Buying: createGift makes a PENDING_PAYMENT gift and its payment (amount from the catalogue, never from the client). The
@@ -22,17 +23,21 @@ import { hashGiftCode } from "../../lib/gift-code.js";
 import { assertNotLocked, attemptKeys, findGiftByHash, giftBlockReason, recordFailure } from "../../lib/gift-store.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
+import { requireCustomerDocId } from "../../lib/customer-identity.js";
+
 const empty = z.object({}).strict();
+const purchaseSchema = z.object({serviceId:z.string().min(1).max(150).optional()}).strict();
 const codeSchema = z.object({ code: z.string().min(1).max(40) }).strict();
 const idSchema = z.object({ giftId: z.string().min(1) }).strict();
 const voidSchema = z.object({ giftId: z.string().min(1), reason: z.string().min(1).max(300) }).strict();
 
 /** The price of the gift: the server catalogue's gifted wash at the flat any-car rate. Clients never send a price. */
-export async function giftPricePaise(db: FirebaseFirestore.Firestore, tenantId: string): Promise<number> {
-  const svc = await db.collection(COLLECTIONS.services()).doc(GIFT_SERVICE_ID).get();
+export async function giftPricePaise(db: FirebaseFirestore.Firestore, tenantId: string, serviceId = GIFT_SERVICE_ID): Promise<number> {
+  const svc = await db.collection(COLLECTIONS.services()).doc(serviceId).get();
   if (!svc.exists) throw new HttpsError("failed-precondition", "Gifts are not available right now.");
   const service = svc.data() as Service;
   if (service.tenantId !== tenantId || !service.active || service.catalogueEntryKind==='enquiry') throw new HttpsError("failed-precondition", "Gifts are not available right now.");
+  if(serviceId!==GIFT_SERVICE_ID&&!giftServiceEligible(service,tenantId))throw new HttpsError("failed-precondition","This service is not available to gift.");
   const cfg = await db.collection(COLLECTIONS.studioConfig()).where("tenantId", "==", tenantId).limit(1).get();
   const config = cfg.empty ? null : (cfg.docs[0]!.data() as StudioConfig);
   return calculatePrice({
@@ -47,59 +52,68 @@ export async function giftPricePaise(db: FirebaseFirestore.Firestore, tenantId: 
 
 /** What a client may see of a gift. Never the hash. */
 function view(g: Gift, now: number) {
-  return { id: g.id, state: giftState(g, now), tail: g.codeTail, amountPaise: g.amountPaise, expiresAt: g.expiresAt, purchasedAt: g.purchasedAt, redeemedAt: g.redeemedAt, refundRequested: g.refundRequested, refundable: false };
+  return { id: g.id, serviceId:g.serviceId, serviceName:g.serviceName ?? (g.serviceId===GIFT_SERVICE_ID?"Foam wash":"Gifted service"), state: giftState(g, now), tail: g.codeTail, amountPaise: g.amountPaise, expiresAt: g.expiresAt, purchasedAt: g.purchasedAt, redeemedAt: g.redeemedAt, refundRequested: g.refundRequested, refundable: false };
 }
 
 /** Buyer starts a gift. Makes the gift and its payment (both unpaid) and returns the payment id for checkout. The code is made now but
  *  is only handed out by getGiftCode after the payment is verified. A buyer who retries gets the same unpaid gift back. */
 export const createGift = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer");
-  validate(empty, request.data ?? {});
+  assertRole(user, "customer", "studio", "admin", "superadmin");
+  const data = validate(purchaseSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "gift.create");
   const db = getFirestore();
-  const amountPaise = await giftPricePaise(db, user.claims.tenantId);
-  const { giftId, paymentId } = await createGiftPurchase(db, user, amountPaise);
-  return { giftId, paymentId, amountPaise };
+  const customerDocId = await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
+  // Legacy clients remain bound to the legacy service, never silently substituted.
+  const selected = data.serviceId ? (await currentGiftOffers(db,user.claims.tenantId)).find(o=>o.serviceId===data.serviceId) : null;
+  if(data.serviceId&&!selected)throw new HttpsError("failed-precondition","This service is not available to gift. Refresh the service choices.");
+  const amountPaise = await giftPricePaise(db, user.claims.tenantId, selected?.serviceId);
+  if(selected&&selected.amountPaise!==amountPaise)throw new HttpsError("failed-precondition","The price changed. Refresh the service choices.");
+  const { giftId, paymentId } = await createGiftPurchase(db, user, customerDocId, amountPaise, selected?{serviceId:selected.serviceId,serviceName:selected.serviceName}:undefined);
+  return { giftId, paymentId, amountPaise, serviceId:selected?.serviceId??GIFT_SERVICE_ID,serviceName:selected?.serviceName??"Foam wash" };
 });
 
 /** The buyer's code, only once the payment is verified (gift ACTIVE) and only to the buyer. This is how a buyer who closed the app
  *  after paying gets it again. An unpaid, void, used or expired gift never returns a code. */
 export const getGiftCode = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer");
+  assertRole(user, "customer", "studio", "admin", "superadmin");
   const data = validate(idSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gift.read");
   const db = getFirestore();
+  const customerDocId = await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
   const snap = await db.collection(COLLECTIONS.gifts()).doc(data.giftId).get();
   const g = snap.exists ? (snap.data() as Gift) : null;
-  if (!g || g.buyerId !== user.uid || g.tenantId !== user.claims.tenantId) throw new HttpsError("not-found", "Gift not found.");
+  if (!g || g.buyerId !== customerDocId || g.tenantId !== user.claims.tenantId) throw new HttpsError("not-found", "Gift not found.");
   if (giftState(g, Date.now()) !== "unused") throw new HttpsError("failed-precondition", "This gift has no code to show.");
   const sec = await db.collection(COLLECTIONS.giftSecrets()).doc(g.id).get();
   const code = sec.exists ? ((sec.data() as { code?: string }).code ?? null) : null;
   if (!code || hashGiftCode(code) !== g.codeHash) throw new HttpsError("not-found", "Gift not found.");
-  return { code, expiresAt: g.expiresAt };
+  return { code, expiresAt: g.expiresAt, serviceId:g.serviceId,serviceName:g.serviceName??(g.serviceId===GIFT_SERVICE_ID?"Foam wash":"Gifted service") };
 });
 
 export const listMyGifts = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer");
+  assertRole(user, "customer", "studio", "admin", "superadmin");
   await enforceRateLimit(subjectFrom(user), "gift.read");
   const db = getFirestore();
-  const snap = await db.collection(COLLECTIONS.gifts()).where("buyerId", "==", user.uid).orderBy("createdAt", "desc").limit(50).get();
+  const customerDocId = await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
+  const snap = await db.collection(COLLECTIONS.gifts()).where("buyerId", "==", customerDocId).orderBy("createdAt", "desc").limit(50).get();
   const now = Date.now();
   const offer = await giftPricePaise(db, user.claims.tenantId).then((amountPaise) => ({ amountPaise })).catch(() => null);
-  return { gifts: snap.docs.map((d) => d.data() as Gift).filter((g) => g.status !== "PENDING_PAYMENT" || now - Date.parse(g.createdAt) <= 24 * 3_600_000).map((g) => view(g, now)), offer };
+  const offers = await currentGiftOffers(db,user.claims.tenantId).catch(()=>[]);
+  return { offers, gifts: snap.docs.map((d) => d.data() as Gift).filter((g) => g.status !== "PENDING_PAYMENT" || now - Date.parse(g.createdAt) <= 24 * 3_600_000).map((g) => view(g, now)), offer };
 });
 
 /** Recipient claims a code. It binds to this account; a second account cannot claim it. Wrong codes are counted and locked out. */
 export const redeemGift = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer");
+  assertRole(user, "customer", "studio", "admin", "superadmin");
   if (!user.phone && !user.email) throw new HttpsError("failed-precondition", "Sign in with your phone number or Google account to redeem a gift.");
   const data = validate(codeSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gift.redeem");
   const db = getFirestore();
+  const customerDocId = await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
   const keys = attemptKeys(user.uid, request);
   const now = Date.now();
   await assertNotLocked(db, keys, now);
@@ -111,13 +125,13 @@ export const redeemGift = onCall({ region: "asia-south1" , enforceAppCheck: shou
     if (!doc) return { error: "missing" as const };
     const g = doc.data() as Gift;
     if (g.tenantId !== user.claims.tenantId) return { error: "missing" as const };
-    const reason = giftBlockReason(g, user.uid, now);
+    const reason = giftBlockReason(g, customerDocId, now);
     if (reason) return { error: reason };
     if (!g.claimedBy) {
-      tx.update(doc.ref, { claimedBy: user.uid });
+      tx.update(doc.ref, { claimedBy: customerDocId });
       writeAuditLog(tx, { action: "gift.claimed", entityType: "Gift", entityId: g.id, user, studioId: null, after: { tail: g.codeTail } });
     }
-    return { ok: view({ ...g, claimedBy: user.uid }, now) };
+    return { ok: view({ ...g, claimedBy: customerDocId }, now) };
   });
   if ("error" in result) {
     if (result.error === "missing") { await recordFailure(db, keys, now); throw bad; }

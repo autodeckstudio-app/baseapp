@@ -30,6 +30,7 @@ export type RateLimitAction =
   | "job.walkinCreate"
   | "job.walkinCancel"
   | "job.settleMembershipCovered"
+  | "job.reportDelay"
   | "job.advanceStatus"
   | "job.assignBay"
   | "approval.create"
@@ -51,6 +52,8 @@ export type RateLimitAction =
   | "membership.planCreate"
   | "membership.planUpdate"
   | "membership.planSetActive"
+  | "membership.refreshRecord"
+  | "membership.refreshRestore"
   | "service.create"
   | "service.update"
   | "service.setActive"
@@ -172,6 +175,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "job.walkinCreate": { limit: 60, windowMs: 60_000 },
   "job.walkinCancel": { limit: 30, windowMs: 60_000 },
   "job.settleMembershipCovered": { limit: 60, windowMs: 60_000 },
+  "job.reportDelay": { limit: 10, windowMs: 60_000 },
   "job.advanceStatus": { limit: 60, windowMs: 60_000 },
   "job.assignBay": { limit: 60, windowMs: 60_000 },
   "approval.create": { limit: 60, windowMs: 60_000 },
@@ -193,6 +197,8 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "membership.planCreate": { limit: 30, windowMs: 60_000 },
   "membership.planUpdate": { limit: 60, windowMs: 60_000 },
   "membership.planSetActive": { limit: 60, windowMs: 60_000 },
+  "membership.refreshRecord": { limit: 30, windowMs: 60_000 },
+  "membership.refreshRestore": { limit: 30, windowMs: 60_000 },
   "vehicle.photoUpload": { limit: 20, windowMs: 60_000 },
   "customer.licenseUpload": { limit: 20, windowMs: 60_000 },
   "booking.review": { limit: 10, windowMs: 60_000 },
