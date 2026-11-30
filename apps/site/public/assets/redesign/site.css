@@ -592,3 +592,18 @@ html{scroll-behavior:smooth}html,body,#root{margin:0;min-height:100%}body{backgr
 
 /* Keep existing service-page layout; separate family navigation and app CTA. */
 .autodeck .service-decision>.solid{margin-top:24px}.autodeck .service-next>.text-link{display:inline-flex;margin-top:20px}.autodeck .service-decision .service-links a{line-height:1.4}
+
+
+/* Plain call-to-action buttons (replace the slide-to-book and slide-to-download controls). */
+.autodeck .hero-cta{display:flex;gap:12px;width:min(460px,100%);margin:0 auto;height:auto!important;min-height:0!important}
+.autodeck .hero-cta>a,.autodeck .hero-cta>button{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 20px;border-radius:999px;font:600 15px/1.2 ADBody,Arial,sans-serif;letter-spacing:.01em;text-decoration:none!important;cursor:pointer;box-sizing:border-box;white-space:nowrap;touch-action:manipulation}
+.autodeck .hero-cta>.cta-primary{background:linear-gradient(150deg,#ffffff,#dedad2);color:#121314!important;border:0;box-shadow:inset 0 1px 0 #fff,0 6px 18px #0006}
+.autodeck .hero-cta>.cta-primary:hover{background:#ffffff}
+.autodeck .hero-cta>.cta-secondary{background:#ffffff0d;color:#f2f0eb!important;border:1px solid #ffffff33}
+.autodeck .hero-cta>.cta-secondary:hover{background:#ffffff1a}
+.autodeck .hero-cta>a:focus-visible,.autodeck .hero-cta>button:focus-visible,.autodeck a.nav-book:focus-visible{outline:2px solid #e3b47e;outline-offset:3px}
+.autodeck a.nav-book{text-decoration:none!important}
+@media(max-width:700px){.autodeck .hero-cinema .hero-actions>.hero-cta,.autodeck .hero-cta{width:100%}}
+/* Keep the 3D car inside its own stage so it can never cover the step tabs. */
+.autodeck .kinetic-guide .rover-stage{overflow:hidden;contain:paint}
+.autodeck .kinetic-guide .guide-content{position:relative;z-index:2}
