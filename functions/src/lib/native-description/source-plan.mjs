@@ -4,7 +4,7 @@ import{qualifyNativeBindings,structuralUserState}from'./preservation.mjs';
 import{bindingHash}from'../price-list-sync-plan.js';
 const copy=structuredClone,fail=m=>{throw Error(m)},id=/^[A-Za-z0-9_-]{1,128}$/,digest=/^[a-f0-9]{64}$/;
 const descriptionColumns=Object.freeze({Ceramic:'B',PPF:'C',Detailing:'D',Washing:'C',Garage:'C',PPS:'B','Modifications & Wraps':'D'});
-const allowedDescriptionIds=new Set(['svc-wash-regular','menu-coat-glass','svc-brand-kovalent-fabric','svc-ppf-garware-plus']);
+const allowedDescriptionIds=new Set(['svc-wash-regular','menu-coat-glass','svc-brand-kovalent-fabric','svc-ppf-garware-plus','svc-wash-premium','menu-wash-exterior','svc_a68025c3e10bfbe17ef6560ded766f18','menu-wash-interior','svc-wash-detail-spa']);
 const withoutDescription=s=>{const out=copy(s);delete out.description;return out};
 const requestFor=(b,description,row=b.row)=>({updateCells:{range:{sheetId:b.sheetId,startRowIndex:row-1,endRowIndex:row,startColumnIndex:descriptionColumns[b.tab].charCodeAt(0)-65,endColumnIndex:descriptionColumns[b.tab].charCodeAt(0)-64},rows:[{values:[{userEnteredValue:{stringValue:description}}]}],fields:'userEnteredValue'}});
 function exactRegistry(r){if(!r||r.tenantId!=='automodz'||r.schema!==1||r.version!==registryBody(r.bindings).version)fail('Exact accepted native registry required')}
