@@ -50,6 +50,17 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
       const browsingServices =
         (group === "(tabs)" && segs[1] === "catalogue" && segs[2] !== "enquiry") ||
         group === "services";
+      // app.autodeck.in/ resolves to the Home tab, which is personal. Guests start
+      // in the public catalogue instead (owner decision, 30 Nov 2026); sending them
+      // to login here was the first thing every new visitor saw.
+      const landing =
+        segs.length === 0 ||
+        (segs.length === 1 && segs[0] === "index") ||
+        (group === "(tabs)" && (segs.length === 1 || segs[1] === "index"));
+      if (landing) {
+        router.replace("/(tabs)/catalogue");
+        return;
+      }
       // Dev preview only: ?mock=1 renders the GARAGE sample screens without a session
       // (__DEV__ stripped in prod). The bypass is deliberately narrow: navigating away
       // (Book a service, history, tabs) hits the normal signed-out gate, so a sample
