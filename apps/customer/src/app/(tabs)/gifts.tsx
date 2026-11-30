@@ -11,6 +11,7 @@ import { Button, Field, Kicker, Notice, PageHeader, Pane, Row, Screen, T, rupees
 import { giftCodeProblem } from '../../lib/gift-code-feedback';
 import { GiftCard } from "../../ui/GiftCard";
 import { GiftBuy } from "../../ui/GiftBuy";
+import { GiftHelp } from "../../ui/GiftHelp";
 import { GIFT_LIVE, GIFT_SERVICE_ROUTE, GIFT_STATE_LABEL, setPendingGiftCode } from "../../lib/gift";
 import { claimGift, fetchGiftCode, listMyGifts, startGiftPurchase, requestGiftPaymentLink, type GiftOffer, type GiftView } from "../../lib/gift-service";
 import { checkoutSupported, payOnline } from "../../lib/razorpay-checkout";
@@ -134,6 +135,7 @@ export default function GiftsScreen() {
             })}
           </Pane>
           {gifts.some((g) => g.state === "unused") ? <T role="caption">Tap an unused gift to see its code and share it.</T> : null}
+          <GiftHelp {...(gifts.length === 1 && gifts[0] ? { tail: gifts[0].tail } : {})} />
         </>
       ) : null}
     </Screen>
