@@ -19,6 +19,10 @@ export function CarsView(p: {
   listings: AdminListing[]; leads: CarLead[]; loading: boolean; busy: boolean; error: string | null; message: string | null;
   onSave: (input: ListingInput, newFiles: File[]) => void;
   onReview: (l: AdminListing, decision: "approve" | "reject", reason?: string) => void;
+  /** Approve one photo for the public website (one per listing). */
+  onApprovePhoto?: (l: AdminListing, photoPath: string) => void;
+  /** Photos approved in this session, by listing id. */
+  approvedPhotos?: Record<string, string>;
   onLead: (l: CarLead, status: CarLead["status"]) => void;
 }) {
   const [tab, setTab] = useState<"listings" | "review" | "leads">("listings");
@@ -26,6 +30,7 @@ export function CarsView(p: {
   const [files, setFiles] = useState<File[]>([]);
   const [rejectId, setRejectId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [photoPickId, setPhotoPickId] = useState<string | null>(null);
   const pending = p.listings.filter((l) => l.status === "pending");
   const others = p.listings.filter((l) => l.status !== "pending");
   const newLeads = p.leads.filter((l) => l.status === "new").length;
@@ -74,8 +79,32 @@ export function CarsView(p: {
             </>
           )
         ) : null}
+        {p.onApprovePhoto && l.photoPaths.length > 0 ? (
+          <button type="button" className="ax-button" aria-expanded={photoPickId === l.id} onClick={() => setPhotoPickId(photoPickId === l.id ? null : l.id)}>Website photo</button>
+        ) : null}
         <button type="button" className="ax-button" onClick={() => { setForm(fromListing(l)); setFiles([]); }}>Edit</button>
       </div>
+      {photoPickId === l.id && p.onApprovePhoto ? (
+        <div className="ax-car-photos" role="group" aria-label={`Website photo for ${l.year} ${l.make} ${l.model}`}>
+          <span className="ax-sub">Pick the one photo the public website shows for this car. No plate, people or paperwork in shot. The site never shows the price.</span>
+          <ul className="ax-car-photo-grid">
+            {l.photoPaths.map((path, i) => {
+              const url = l.photoUrls[i];
+              const approved = p.approvedPhotos?.[l.id] === path;
+              return (
+                <li key={path} className={`ax-car-photo${approved ? " is-approved" : ""}`}>
+                  {url ? <img src={thumb(url)} alt={`Photo ${i + 1}`} loading="lazy" decoding="async" /> : <span className="ax-car-nophoto">Photo {i + 1}</span>}
+                  {approved ? (
+                    <span className="ax-car-photo-tag" role="status">On the website</span>
+                  ) : (
+                    <button type="button" className="ax-button" disabled={p.busy} onClick={() => p.onApprovePhoto?.(l, path)}>Use on website</button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
     </li>
   );
 

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { FIRST_STUDIO_ID } from "@autodeck/core";
 import type { Expense } from "@autodeck/core";
-import { listenToExpenses, createExpense, deleteExpense } from "../../../lib/expense-service";
+import { listenToExpenses, createExpense, deleteExpense, updateExpense } from "../../../lib/expense-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { ExpensesView } from "../../../experience/ExpensesView";
 
@@ -75,6 +75,7 @@ export default function ExpensesPage() {
         )
       }
       onDelete={(e) => void run(() => deleteExpense(e.id), "Expense deleted.", "Couldn't delete the expense.")}
+      onUpdate={(e, patch) => void run(() => updateExpense({ expenseId: e.id, ...patch }), "Expense updated.", "Couldn't update the expense.")}
     />
   );
 }

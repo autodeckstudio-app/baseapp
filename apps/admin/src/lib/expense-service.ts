@@ -45,3 +45,17 @@ export async function deleteExpense(expenseId: string): Promise<void> {
   const fn = httpsCallable<{ expenseId: string }, { id: string }>(functions, "deleteExpense");
   await fn({ expenseId });
 }
+
+/** Correct an entry (admin). Send only the fields that changed; null clears vendor or note. */
+export async function updateExpense(input: {
+  expenseId: string;
+  amount?: number; // paise
+  category?: ExpenseCategory;
+  paidVia?: ExpensePaidVia;
+  vendor?: string | null;
+  date?: string;
+  notes?: string | null;
+}): Promise<void> {
+  const fn = httpsCallable<typeof input, unknown>(functions, "updateExpense");
+  await fn(input);
+}
