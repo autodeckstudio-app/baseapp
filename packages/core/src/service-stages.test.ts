@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures are built so these values exist; a missing value fails the test. */
 import { describe, expect, it } from "vitest";
 import {
   cartStages, duplicateWash, planStages, serviceStages, shouldAskDuplicateWash, withoutStandaloneWash,

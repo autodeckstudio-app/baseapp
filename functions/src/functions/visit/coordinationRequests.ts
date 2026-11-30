@@ -231,7 +231,7 @@ export const getVisitCoordinationRequests = onCall(options, async (request) => {
     .limit(26);
   if (d.cursor) page = page.startAfter(d.cursor.createdAt, d.cursor.id);
   const docs = (await page.get()).docs,
-    rows = docs.slice(0, 25).map((d) => d.data() as Row),
+    rows = docs.slice(0, 25).map((doc) => doc.data() as Row),
     last = rows.at(-1);
   return {
     requests: rows.map(view),

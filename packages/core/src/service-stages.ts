@@ -119,7 +119,8 @@ export function planStages(input: PlanInput): StageAllocation[] | null {
     if (free.length === 0) return null;
     // Keep the car in the bay it is already in when that bay suits the stage; otherwise the least-loaded bay.
     const bay = free.find((b) => b.id === previousBay)
-      ?? [...free].sort((a, b) => (occupied.get(a.id)?.length ?? 0) - (occupied.get(b.id)?.length ?? 0))[0]!;
+      ?? [...free].sort((a, b) => (occupied.get(a.id)?.length ?? 0) - (occupied.get(b.id)?.length ?? 0))[0];
+    if (!bay) return null;
     out.push({ serviceId: stage.serviceId, kind: stage.kind, resource: stage.resource, label: stage.label, bayId: bay.id, startAt: start.toISOString(), endAt: end.toISOString(), blockedUntil: blocked.endAt.toISOString() });
     previousBay = bay.id;
     cursor = end;
