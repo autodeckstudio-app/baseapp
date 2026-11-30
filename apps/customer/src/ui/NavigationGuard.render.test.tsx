@@ -104,3 +104,15 @@ it("booking and enquiries still ask a signed-out visitor to sign in, remembering
     r.unmount();
   }
 });
+it("a signed-out visitor at app.autodeck.in/ (the Home tab) is sent to the public catalogue, not login", async () => {
+  for (const segs of [[], ["index"], ["(tabs)"], ["(tabs)", "index"]]) {
+    h.segments = segs;
+    h.router.replace.mockClear();
+    h.capture.mockClear();
+    const r = await mount();
+    expect(h.router.replace, JSON.stringify(segs)).toHaveBeenCalledWith("/(tabs)/catalogue");
+    expect(h.router.replace).not.toHaveBeenCalledWith("/(auth)/login");
+    expect(h.capture).not.toHaveBeenCalled();
+    r.unmount();
+  }
+});
