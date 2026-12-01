@@ -5,6 +5,7 @@ import { FIRST_STUDIO_ID } from "@autodeck/core";
 import { getOfficeReport, type OfficeReport } from "../../../lib/office-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { ReportsView } from "../../../experience/ReportsView";
+import { readableErrorMessage } from "@autodeck/ui/readable-error";
 
 function kolkataMonth(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7);
@@ -33,7 +34,7 @@ export default function ReportsPage() {
     } catch (err) {
       if (version === generation.current) {
         setReport(null);
-        setError(err instanceof Error && err.message ? err.message : "Couldn't build the report.");
+        setError(readableErrorMessage(err instanceof Error ? err.message : undefined, "Couldn't build the report. Check your connection and try again.") ?? "Couldn't build the report.");
       }
     } finally {
       if (version === generation.current) setLoading(false);

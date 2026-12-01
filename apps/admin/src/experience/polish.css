@@ -8,7 +8,7 @@ html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-page-head .ax-label { m
 html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis { display: flex !important; flex-wrap: wrap; gap: 10px; align-self: flex-end; margin-left: auto; }
 html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis > * { flex: 0 0 auto !important; min-width: 96px; padding: 10px 16px !important; border-radius: 16px !important; gap: 2px; }
 html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis .ax-kpi-v { font-size: 24px !important; line-height: 28px !important; }
-html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis .ax-label { font-size: 10.5px; letter-spacing: .8px; white-space: nowrap; }
+html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis .ax-label { font-size: 12px; letter-spacing: .8px; white-space: nowrap; }
 
 /* ---- fields: readable text, clear edge, nothing wider than its card ---- */
 html:root:root .ax-shell input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
@@ -112,7 +112,9 @@ html:root:root .ax-shell .ax-list .ax-row-actions button, html:root:root .ax-she
   html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-page-head h1 { font-size: 30px !important; }
   html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis { width: 100%; margin-left: 0; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-flow: row !important; grid-auto-columns: auto !important; gap: 8px; }
   html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis > * { min-width: 0; padding: 8px 12px !important; border-left: 0 !important; flex: none !important; }
-  html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis .ax-label { white-space: normal; font-size: 9.5px; letter-spacing: .4px; }
+  html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis .ax-label { white-space: normal; font-size: 12px; letter-spacing: .4px; }
+  /* Three KPIs sit on one row of three instead of two plus an orphan. */
+  html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   html:root:root .ax-shell .ax-seg { flex-wrap: wrap; max-width: 100%; }
   html:root:root .ax-shell .ax-panel { padding: 16px; }
   html:root:root .ax-shell [role="list"][aria-label="Story circles"] { flex-wrap: wrap !important; overflow: visible !important; row-gap: 12px; }
@@ -185,7 +187,7 @@ html:root:root .ax-shell .ax-job-page .ax-job-summary {display:grid;grid-templat
 html:root:root .ax-shell .ax-job-page .ax-job-highlight {display:flex;gap:9px;align-items:flex-start;min-width:0;}
 html:root:root .ax-shell .ax-job-page .ax-job-highlight>svg {flex:0 0 auto;margin-top:2px;color:var(--ad-text-secondary);}
 html:root:root .ax-shell .ax-job-page .ax-job-highlight>div {display:grid;gap:6px;min-width:0;}
-html:root:root .ax-shell .ax-job-page .ax-job-highlight .ax-label {font-size:11px;letter-spacing:1px;}
+html:root:root .ax-shell .ax-job-page .ax-job-highlight .ax-label {font-size: 12px;letter-spacing:1px;}
 html:root:root .ax-shell .ax-job-page .ax-job-summary .ax-hero-total {font-size:24px;line-height:1.2;}
 html:root:root .ax-shell .ax-job-page .ax-job-price-details {padding-top:10px;}
 @media(max-width:600px){html:root:root .ax-shell .ax-job-page .ax-job-hero{padding:16px;gap:12px;}html:root:root .ax-shell .ax-job-page .ax-job-summary{grid-template-columns:1fr 1fr;gap:14px 10px;}html:root:root .ax-shell .ax-job-page .ax-job-highlight:last-of-type{grid-column:1/-1;}html:root:root .ax-shell .ax-job-page .ax-job-hero h1{font-size:28px!important;}}

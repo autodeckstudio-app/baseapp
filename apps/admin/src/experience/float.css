@@ -155,7 +155,7 @@ html[data-theme="night"] .ax-car-price { color: #FFD0A6; }
 @media (max-width: 860px) {
   .ax-shell .ax-tab { height: 54px; gap: 1px; line-height: 1.1; }
   .ax-shell .ax-tab svg { width: 22px; height: 22px; }
-  .ax-shell .ax-tab span { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 11px; font-weight: 600; letter-spacing: .1px; }
+  .ax-shell .ax-tab span { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 12px; font-weight: 600; letter-spacing: .1px; }
 }
 
 /* Website photo picker on a car card */

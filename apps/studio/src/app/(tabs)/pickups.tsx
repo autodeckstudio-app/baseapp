@@ -153,8 +153,8 @@ export default function PickupsScreen() {
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: "transparent" }}
-      ListHeaderComponent={<View><CanvasTitle eyebrow="Pickup and drop" title={history?RETAINED_TRANSPORT_PREVIEW?"History":"Completed requests":"Requests"}/>{PICKUP_HANDOVER_ENABLED||RETAINED_TRANSPORT_PREVIEW?<Button label={history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"} variant="secondary" size="md" onPress={()=>setHistory(v=>!v)}/>:null}</View>}
-      contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.sm }}
+      ListHeaderComponent={<View><CanvasTitle eyebrow="Pickup and drop" title={history?RETAINED_TRANSPORT_PREVIEW?"History":"Completed pickups":"Pickups"}/>{PICKUP_HANDOVER_ENABLED||RETAINED_TRANSPORT_PREVIEW?<Button label={history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"} variant="secondary" size="md" onPress={()=>setHistory(v=>!v)}/>:null}</View>}
+      contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.sm }}
       data={shownRows}
       keyExtractor={(r) => r.id}
       ListFooterComponent={!RETAINED_TRANSPORT_PREVIEW&&hidden > 0 ? <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", marginTop: spacing.md }}>{hidden} request{hidden === 1 ? "" : "s"} hidden (booking cancelled, expired, missing, or nothing left to do).</Text> : null}

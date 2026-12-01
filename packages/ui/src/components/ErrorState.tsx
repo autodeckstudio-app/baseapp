@@ -3,6 +3,7 @@ import { colors } from "../tokens/colors.js";
 import { spacing } from "../tokens/spacing.js";
 import { typography } from "../tokens/typography.js";
 import { Button } from "./Button.js";
+import { readableErrorMessage } from "./readable-error.js";
 
 export interface ErrorStateProps {
   title?: string;
@@ -33,10 +34,10 @@ export function ErrorState({ title = "Something went wrong", message, onRetry, f
             marginBottom: spacing.lg,
           }}
         >
-          {message}
+          {readableErrorMessage(message)}
         </Text>
       )}
-      {onRetry && <Button label="Retry" onPress={onRetry} variant="secondary" size="md" fullWidth={false} />}
+      {onRetry && <View style={{ alignSelf: "center" }}><Button label="Retry" onPress={onRetry} variant="secondary" size="md" fullWidth={false} /></View>}
     </View>
   );
 }

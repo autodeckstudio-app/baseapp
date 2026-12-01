@@ -19,3 +19,6 @@ export const MIN_TYPE_PX=12;
 export function withMinType(css:string):string{
  return css.replace(/font-size:\s*(\d+(?:\.\d+)?)px/g,(whole,size)=>Number(size)<MIN_TYPE_PX?'font-size:'+MIN_TYPE_PX+'px':whole);
 }
+
+/** The Services tab uses the same header as every other tab (AppBar), with the cart beside Help and notifications. */
+export const sharedHeaderCSS=".services-experience header.shared-header{height:auto;min-height:64px;padding:18px 20px 4px;gap:0}.services-experience .shared-header-bar{flex:1;min-width:0}.services-experience .shared-header .cart-counter{min-width:0;min-height:44px;padding:0 4px}@media (min-width:760px){.services-experience header.shared-header{height:auto;padding:18px 40px 4px}}@media (max-width:359px){.services-experience header.shared-header{padding:18px 14px 4px}.services-experience .shared-header .cart-counter span{display:none}}.services-experience .catalogue-refresh{margin:12px 20px 0;padding:12px 14px;border-radius:14px;background:var(--panel);color:var(--ink);font-size:14px;line-height:20px}@media (min-width:760px){.services-experience .catalogue-refresh{margin:12px 40px 0}}.services-experience .root-screen h1{font-size:22px;line-height:28px;font-weight:700;letter-spacing:0;margin:0 0 6px}.services-experience .root-screen .root-intro{font-size:15px;line-height:22px}";
