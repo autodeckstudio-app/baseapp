@@ -609,3 +609,5 @@ html{scroll-behavior:smooth}html,body,#root{margin:0;min-height:100%}body{backgr
 .autodeck .kinetic-guide .rover-stage{overflow:hidden;contain:paint}
 .autodeck .kinetic-guide .guide-content{position:relative;z-index:2}
 .inventory-pagination[hidden]{display:none}
+/* Desktop: the hero film has a caption burned into its lower half. Fade it out so it never sits visibly behind the headline and buttons. */
+@media(min-width:1024px){.hero-studio .hero-film::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(to top,rgba(8,9,9,.98) 0%,rgba(8,9,9,.94) 32%,rgba(8,9,9,.5) 55%,rgba(8,9,9,0) 78%)}}
