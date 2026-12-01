@@ -31,6 +31,6 @@ export function HomeOwnedCars({p}:{p:HomeViewProps}) {
  onMomentumScrollEnd={e=>{offset.current=e.nativeEvent.contentOffset.x;dragging.current=false;settle()}}
  onScroll={e=>{offset.current=e.nativeEvent.contentOffset.x;settle()}}>
  {p.cars.map(c=><View key={c.id} style={{width:measure,...(Platform.OS==='web'?{scrollSnapAlign:'start'} as ViewStyle:{})}}><CarChips contained cars={[c]} active={0} onActive={()=>{}} onOpen={p.onCar} onAdd={p.onAddCar}/></View>)}
- </ScrollView><View accessible accessibilityLabel={`Selected car ${active+1} of ${p.cars.length}`} style={{flexDirection:'row',justifyContent:'center',alignItems:'center',gap:8}}><View style={{height:4,width:16,borderRadius:2,backgroundColor:colors.accentStrong}}/><Text style={{...textStyle('caption'),color:colors.textSecondary,fontSize:10}}>Swipe to switch · {active+1} / {p.cars.length}</Text></View>
+ </ScrollView><View accessible accessibilityLabel={`Selected car ${active+1} of ${p.cars.length}`} style={{flexDirection:'row',justifyContent:'center',alignItems:'center',gap:8}}><View style={{height:4,width:16,borderRadius:2,backgroundColor:colors.accentStrong}}/><Text style={{...textStyle('caption'),color:colors.textSecondary,fontSize:12}}>Swipe to switch · {active+1} / {p.cars.length}</Text></View>
  </View>;
 }

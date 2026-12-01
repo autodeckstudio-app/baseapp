@@ -9,7 +9,7 @@ describe("unified product design contract",()=>{
     expect(read("src/ui/ServicePhoto.tsx")).not.toContain("filter:");
   });
   it("labels shared input controls and preserves minimum back target",()=>{
-    const source=read("src/ui/kit.tsx");expect(source).toContain("accessibilityLabel={label}");expect(read("src/ui/AppBar.tsx")).toMatch(/accessibilityLabel="Back"[^\n]*width: 46, height: 46/);
+    const source=read("src/ui/kit.tsx");expect(source).toContain("accessibilityLabel={label}");expect(read("src/ui/AppBarView.tsx")).toMatch(/accessibilityLabel="Back"[^\n]*width: 46, height: 46/);
   });
   it("does not send or upload before the staged sell review",()=>{
     const source=read("src/app/(tabs)/cars/sell.tsx");expect(source).toContain("step===2 ? <Button");expect(source).toContain("if (busy) return");expect(source).toContain("validateSellStep(f, step, photos.length)");expect(read("src/lib/sell-validation.ts")).toContain("if (!photoCount)");
@@ -112,7 +112,10 @@ describe("one design system and one place for everything",()=>{
   it("keeps the bottom nav compact",()=>{
     const bar=read("src/ui/RaisedTabBar.tsx");
     expect(bar).toContain("maxWidth: 360");
-    expect(bar).toContain("size={26}");
+    // One icon style in the bar (owner, 30 Nov): line icons for every tab, AD monogram for Home.
+    expect(bar).toContain("<NavIcon name={icons[route.name]");
+    expect(bar).toContain("size={24}");
+    expect(bar).not.toContain("FloatingObject");
     expect(bar).toContain("onNavCompact");
     // Dark island bar with no per-tab labels and no circle behind the AD monogram (19 Nov user nav choice).
     expect(bar).toContain('"#16181C"');
@@ -344,7 +347,7 @@ describe("actionable notifications", () => {
 
 describe("one icon set", () => {
   it("drawer, app bar, home bell, top picks and notifications draw the thin-line set", () => {
-    for (const f of ["src/ui/SideDrawer.tsx", "src/ui/AppBar.tsx", "src/ui/HomeView.tsx", "src/app/(tabs)/notifications/index.tsx"]) {
+    for (const f of ["src/ui/SideDrawer.tsx", "src/ui/HomeView.tsx", "src/app/(tabs)/notifications/index.tsx"]) {
       expect(read(f)).toContain("NavIcon");
     }
   });
@@ -424,7 +427,7 @@ describe("nav order and drawer", () => {
     for (const t of ["bookings", "catalogue", "garage", "profile", "membership", "notifications", "studio", "help", "cars", "book", "approvals", "invoice"]) expect(kit).toMatch(new RegExp(`\\b${t}: "`));
   });
   it("booking detail hero always has a title, even when the service record is gone", () => {
-    expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('svc?.name ?? "Your visit"');
+    expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('svc?.name ?? "Service visit"');
   });
   it("plan page never claims a discount the plan does not have", () => {
     expect(read("src/app/(tabs)/membership/purchase.tsx")).toContain("discounted={plan.discountPercent>0}");
@@ -490,7 +493,7 @@ it("profile settings sit in glass panes (concept A), Help in header only, no rep
   expect(p).toContain("<Kicker>Appearance</Kicker>");expect(p).toContain("<LicenceSection");expect(readFileSync(resolve(".", "src/ui/LicenceSection.tsx"), "utf8")).toContain('title="Driving licence"');
   expect((p.match(/glassPane\(light\)/g)??[]).length).toBeGreaterThanOrEqual(2);
   expect(p).not.toContain('title="Help & contact"');
-  expect(read("src/ui/AppBar.tsx")).toContain('accessibilityLabel="Help & contact"');
+  expect(read("src/ui/AppBarView.tsx")).toContain('accessibilityLabel="Help & contact"');
 });
 
 it("car overview shows a concrete Next due, not vague count tiles or a one-row details card",()=>{

@@ -6,7 +6,7 @@ import { FIRST_STUDIO_ID } from "@autodeck/core";
 import type { PaperVerification, Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db } from "../../../lib/firebase";
-import { listenToPapers, findVehicleByPlate, submitPaper, reviewPaper, resolvePaperEvidence } from "../../../lib/papers-service";
+import { listenToPapers, findVehicleByPlate, submitPaper, reviewPaper, resolvePaperEvidence, updatePaper } from "../../../lib/papers-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { PapersView } from "../../../experience/PapersView";
 
@@ -115,6 +115,13 @@ export default function PapersPage() {
           () => reviewPaper({ paperId: paper.id, decision, ...(decision === "VERIFIED" ? { ...(inspectedPlate ? { inspectedPlate } : {}), originalInspected: true } : {}), ...(reason ? { rejectionReason: reason } : {}) }),
           decision === "VERIFIED" ? "Marked verified." : "Marked rejected.",
           "Couldn't save the review.",
+        )
+      }
+      onUpdate={(paper, patch) =>
+        run(
+          () => updatePaper({ paperId: paper.id, ...patch }),
+          paper.status === "PENDING" ? "Document details updated." : "Document details updated. It's back in Needs review.",
+          "Couldn't update the document.",
         )
       }
     />

@@ -1,7 +1,7 @@
 vi.mock("@autodeck/ui", () => ({ TextInput: () => null }));
 vi.mock("@autodeck/ui/theme", () => ({ space: {} }));
 vi.mock("../../ui/kit", () => ({
-  Button: () => null,
+  Button: (p: any) => React.createElement("kit-button", p),
   Kicker: () => null,
   T: () => null,
 }));
@@ -9,7 +9,9 @@ vi.mock("../../ui/kit", () => ({
 import React from "react";
 import { act, create } from "react-test-renderer";
 import { vi, it, expect, beforeEach, afterEach } from "vitest";
-const h = vi.hoisted(() => ({ signin: vi.fn(), redirect: vi.fn() }));
+const h = vi.hoisted(() => ({ signin: vi.fn(), redirect: vi.fn(), replace: vi.fn(), consume: vi.fn() }));
+vi.mock("expo-router", () => ({ useRouter: () => ({ replace: h.replace }) }));
+vi.mock("../../lib/auth-return", () => ({ consumeAuthReturn: () => h.consume() }));
 vi.mock("expo-web-browser", () => ({ maybeCompleteAuthSession: () => {} }));
 vi.mock("../../lib/native-google-signin", () => ({
   signInWithNativeGoogle: vi.fn(),
@@ -92,4 +94,15 @@ it("uses the solid light-surface sign-in button so it never looks disabled", asy
   const button = r.root.findByType("auth-button");
   expect(button.props.surface).toBe("light");
   expect(button.props.disabled).toBeFalsy();
+});
+it("offers Back to browsing, which drops the pending return and opens the public catalogue", async () => {
+  let r: any;
+  await act(async () => {
+    r = create(<Login />);
+  });
+  const back = r.root.findAllByType("kit-button").find((n: any) => n.props.label === "Back to browsing");
+  expect(back).toBeTruthy();
+  await act(async () => back.props.onPress());
+  expect(h.consume).toHaveBeenCalled();
+  expect(h.replace).toHaveBeenCalledWith("/(tabs)/catalogue");
 });

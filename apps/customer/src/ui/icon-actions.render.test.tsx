@@ -29,3 +29,8 @@ it("plain customer rows retain callbacks and expanded state without decorative f
  const click=vi.fn();let r:any;await act(async()=>{r=create(<Row title="Work record" detail="View performed work and QC" expanded={false} onPress={click}/>)});
  const p=r.root.findByType(Pressable);expect(p.props.accessibilityState.expanded).toBe(false);await act(async()=>p.props.onPress());expect(click).toHaveBeenCalledOnce();await act(async()=>r.unmount());
 });
+
+it("retry keeps its words beside the refresh icon", () => {
+ const h=renderToStaticMarkup(<Button icon="refresh" kind="quiet" label="Try again" onPress={()=>{}}/>);
+ expect(h).toContain('<svg');expect(h).toContain('>Try again<');expect(h).not.toContain('width:48px');
+});

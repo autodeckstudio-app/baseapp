@@ -1,5 +1,5 @@
 import{createHash}from'node:crypto';import type{Firestore,Transaction}from'firebase-admin/firestore';
-const ids=new Set(['svc-wash-regular','menu-coat-glass','svc-brand-kovalent-fabric','svc-ppf-garware-plus']);
+const ids=new Set(['svc-wash-regular','menu-coat-glass','svc-brand-kovalent-fabric','svc-ppf-garware-plus','svc-wash-premium','menu-wash-exterior','svc_a68025c3e10bfbe17ef6560ded766f18','menu-wash-interior','svc-wash-detail-spa']);
 const stable=(x:any):any=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
 const hash=(x:unknown)=>createHash('sha256').update(JSON.stringify(stable(x))).digest('hex');
 function fail(m:string):never{throw Error(m)}

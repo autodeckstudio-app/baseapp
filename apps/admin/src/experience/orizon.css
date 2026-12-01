@@ -115,7 +115,7 @@ html[data-theme="night"] .ax-shell .ax-kpis { background: linear-gradient(150deg
 .ax-shell .ax-kpis > div + div { border-left: 1px solid rgba(120,100,80,.18); }
 html[data-theme="night"] .ax-shell .ax-kpis > div + div { border-left-color: rgba(255,255,255,.14); }
 .ax-shell .ax-kpis .ax-kpi-v { font-size: 32px; line-height: 36px; white-space: nowrap; }
-.ax-shell .ax-kpis .ax-label { font-size: 11px; letter-spacing: .9px; line-height: 1.25; min-height: 2.5em; }
+.ax-shell .ax-kpis .ax-label { font-size: 12px; letter-spacing: .9px; line-height: 1.25; min-height: 2.5em; }
 
 /* Empty board columns stay compact. */
 .ax-shell .ax-col:has(.ax-col-empty) { padding: 12px 20px; gap: 0; min-height: 0; }
@@ -132,7 +132,7 @@ html[data-theme="night"] .ax-shell .ax-kpis > div + div { border-left-color: rgb
   .ax-shell .ax-kpis { width: 100%; box-sizing: border-box; }
   .ax-shell .ax-kpis > div { padding: 2px 12px; }
   .ax-shell .ax-kpis .ax-kpi-v { font-size: 28px; line-height: 32px; }
-  .ax-shell .ax-kpis .ax-label { font-size: 10px; letter-spacing: .7px; }
+  .ax-shell .ax-kpis .ax-label { font-size: 12px; letter-spacing: .7px; }
 
   /* List rows become synced two-column cards. */
   .ax-shell .ax-list-row[role="row"] { grid-template-columns: minmax(0, 1fr) auto !important; align-items: center; column-gap: 12px; row-gap: 6px; padding: 14px 18px; min-height: 0; }

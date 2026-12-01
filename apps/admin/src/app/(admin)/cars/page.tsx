@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { CarLead } from "@autodeck/core";
-import { listAllListings, listLeads, reviewListing, saveListing, setLeadStatus, uploadListingPhoto, type AdminListing } from "../../../lib/carsale-service";
+import { approveListingPhoto, listAllListings, listLeads, reviewListing, saveListing, setLeadStatus, uploadListingPhoto, type AdminListing } from "../../../lib/carsale-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { CarsView } from "../../../experience/CarsView";
 
@@ -14,6 +14,7 @@ export default function CarsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [approvedPhotos, setApprovedPhotos] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
@@ -44,6 +45,11 @@ export default function CarsPage() {
       }, "Car saved.", "Couldn't save the car.")}
       onReview={(l, d, reason) => void run(() => reviewListing(l.id, d, reason), d === "approve" ? "Approved. It is live for 60 days." : "Rejected. The seller can see the reason.", "Couldn't review the car.")}
       onLead={(l, s) => void run(() => setLeadStatus(l.id, s), "Updated.", "Couldn't update.")}
+      approvedPhotos={approvedPhotos}
+      onApprovePhoto={(l, path) => void run(async () => {
+        await approveListingPhoto(l.id, path);
+        setApprovedPhotos((prev) => ({ ...prev, [l.id]: path }));
+      }, l.status === "live" || l.status === "reserved" ? "Photo approved. It shows on the website now." : "Photo approved. It shows on the website once the car is live.", "Couldn't approve the photo.")}
     />
   );
 }

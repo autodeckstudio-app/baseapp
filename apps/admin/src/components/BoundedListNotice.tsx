@@ -1,8 +1,7 @@
-/** Scope stays visible: loaded records are not the full history or ledger. */
+/** Scope stays visible: loaded records are not the full history or ledger. One quiet line, not a box above the work. */
 export function BoundedListNotice({kind,limit}:{kind:'bookings'|'payments';limit:number}){
  const booking=kind==='bookings';
- return <aside role="note" className="ax-feed-scope" aria-label="Loaded view limits">
-  <div><strong>Up to {limit} {kind}</strong><span>{booking?'Newest scheduled slot first':'Newest created first'}</span></div>
-  <dl className="ax-scope-facts"><div><dt>{booking?'Counts, filters & search':'Filters & figures'}</dt><dd>Loaded {kind} only</dd></div><div><dt>{booking?'Full history':'Full ledger & historical balance'}</dt><dd>Not included in this view</dd></div></dl>
+ return <aside role="note" className="ax-feed-scope-line" aria-label="Loaded view limits">
+  <p><strong>Up to {limit} {kind}</strong>, {booking?'newest scheduled slot first':'newest created first'}. {booking?'Counts, filters & search':'Filters & figures'}: Loaded {kind} only. {booking?'Full history':'Full ledger & historical balance'}: Not included in this view.</p>
  </aside>;
 }

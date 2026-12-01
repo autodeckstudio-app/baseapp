@@ -155,5 +155,14 @@ html[data-theme="night"] .ax-car-price { color: #FFD0A6; }
 @media (max-width: 860px) {
   .ax-shell .ax-tab { height: 54px; gap: 1px; line-height: 1.1; }
   .ax-shell .ax-tab svg { width: 22px; height: 22px; }
-  .ax-shell .ax-tab span { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 11px; font-weight: 600; letter-spacing: .1px; }
+  .ax-shell .ax-tab span { position: static; width: auto; height: auto; overflow: visible; clip: auto; font-size: 12px; font-weight: 600; letter-spacing: .1px; }
 }
+
+/* Website photo picker on a car card */
+.ax-car-photos { display: grid; gap: 10px; padding: 0 16px 16px; }
+.ax-car-photo-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.ax-car-photo { display: grid; gap: 6px; }
+.ax-car-photo img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; border: 2px solid transparent; }
+.ax-car-photo.is-approved img { border-color: var(--ad-accent); }
+.ax-car-photo .ax-button { width: 100%; justify-content: center; }
+.ax-car-photo-tag { font-size: 13px; font-weight: 600; color: var(--ad-accent); text-align: center; min-height: 44px; display: grid; place-items: center; }

@@ -208,7 +208,7 @@ export function StaffDocumentReview({
           </span>
           <button
             type="button"
-            className="ax-button"
+            className="ax-retry-link"
             disabled={busy}
             onClick={() => {
               setError(null);

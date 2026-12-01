@@ -9,6 +9,7 @@ export { Divider, type DividerProps } from "./Divider.js";
 export { ListRow, type ListRowProps } from "./ListRow.js";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.js";
 export { ErrorState, type ErrorStateProps } from "./ErrorState.js";
+export { readableErrorMessage, TECHNICAL_ERROR_FALLBACK } from "./readable-error.js";
 export { LoadingState, type LoadingStateProps } from "./LoadingState.js";
 export { Modal, type ModalProps } from "./Modal.js";
 export { BottomSheet, type BottomSheetProps } from "./BottomSheet.js";

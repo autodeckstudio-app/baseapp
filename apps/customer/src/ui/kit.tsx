@@ -294,6 +294,8 @@ export function Button({
   const inButtonRow = useContext(ButtonRowContext);
   const primary = kind === "primary";
   const off = disabled || busy;
+  // Retry is not obvious from an icon alone: refresh buttons keep their words beside the icon.
+  const iconOnly = !!icon && icon !== "refresh";
   return (
     <Pressable
       testID={testID}
@@ -321,12 +323,13 @@ export function Button({
           transform: pressed && !off ? [{ scale: 0.97 }] : [],
           ...(Platform.OS === "web" ? ({ transition: "transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease", cursor: "pointer" } as object) : {}),
         },
-        ...(icon ? [{ minWidth:48, width:48, paddingHorizontal:0, marginTop:0, borderWidth:0, backgroundColor:"transparent", borderRadius:0, ...(Platform.OS==="web"?{backgroundImage:"none",boxShadow:"none",backdropFilter:"none"}: {}) } as ViewStyle] : []),
+        ...(iconOnly ? [{ minWidth:48, width:48, paddingHorizontal:0, marginTop:0, borderWidth:0, backgroundColor:"transparent", borderRadius:0, ...(Platform.OS==="web"?{backgroundImage:"none",boxShadow:"none",backdropFilter:"none"}: {}) } as ViewStyle] : []),
         style,
       ]}
     >
       {busy ? <ActivityIndicator color={primary?(name==="light"?"#ffffff":"#202831"):colors.textPrimary} /> : null}
-      {icon ? (!busy ? <NavIcon name={icon} size={24} color={kind === "danger" ? colors.danger : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null) : <T numberOfLines={1} role="bodyStrong" tone={kind === "danger" ? "danger" : "primary"} style={[{textAlign:"center",flexShrink:1},{fontWeight:"600",fontSize:13,color:kind === "danger" ? undefined : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary}]}>
+      {icon && !iconOnly && !busy ? <NavIcon name={icon} size={18} color={kind === "danger" ? colors.danger : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
+      {iconOnly ? (!busy ? <NavIcon name={icon} size={24} color={kind === "danger" ? colors.danger : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null) : <T numberOfLines={1} role="bodyStrong" tone={kind === "danger" ? "danger" : "primary"} style={[{textAlign:"center",flexShrink:1},{fontWeight:"600",fontSize:13,color:kind === "danger" ? undefined : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary}]}>
         {label}
       </T>}
     </Pressable>

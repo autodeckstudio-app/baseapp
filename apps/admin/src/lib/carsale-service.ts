@@ -67,3 +67,9 @@ export async function reviewListing(listingId: string, decision: "approve" | "re
 export async function setLeadStatus(leadId: string, status: "new" | "contacted" | "closed"): Promise<void> {
   await httpsCallable(functions, "setCarLeadStatus")({ leadId, status });
 }
+
+/** Approve one listing photo for the public website (admin). Returns the approved photo's hash. */
+export async function approveListingPhoto(listingId: string, photoPath: string): Promise<{ contentSha256: string }> {
+  const fn = httpsCallable<{ listingId: string; photoPath: string }, { listingId: string; contentSha256: string }>(functions, "approveListingPhoto");
+  return (await fn({ listingId, photoPath })).data;
+}

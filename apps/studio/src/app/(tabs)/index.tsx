@@ -1,9 +1,10 @@
 import {useStudioDay} from '../../hooks/useStudioDay';
 import{MyDayActions,type MyDayAction}from'../../components/MyDayActions';
+import { CanvasTitle } from "../../components/CanvasTitle";
 import { useMinuteNow } from "@autodeck/ui/clock";
 import { bayOccupancy } from "../../lib/bay-holders";
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform } from "react-native";
+import { Platform as NightPlatform, Pressable } from "react-native";
 import { floatCard } from "@autodeck/ui/theme";
 import { useState, useEffect } from "react";
 import { View, Text, ScrollView, useWindowDimensions } from "react-native";
@@ -75,9 +76,9 @@ export default function TodaysJobsScreen() {
   const STATE: Record<string, string> = JOB_STATUS_LABEL;
   const glass = { backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}) };
   const Stat = ({ label, value }: { label: string; value: number }) => (
-    <View style={{ flex: 1, ...glass, borderRadius: 20, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: "center" }}>
+    <View style={{ flexGrow: 1, flexBasis: wide ? 0 : "45%", ...glass, borderRadius: 20, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: "center" }}>
       <Text style={{ fontSize: phoneFont(34, 26), fontWeight: "700", color: colors.textPrimary }}>{value}</Text>
-      <Text style={{ ...typography.caption, color: colors.textMuted }}>{label}</Text>
+      <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{label}</Text>
     </View>
   );
   const bayIds = Object.keys(labels.bays);
@@ -126,14 +127,15 @@ export default function TodaysJobsScreen() {
     <View style={{ flex: 1 }}>
     {day.confirmDialog}
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, flexGrow: 1, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
-      <View style={{ flexDirection: wide ? "row" : "column", alignItems: wide ? "flex-end" : "flex-start", justifyContent: "space-between", gap: spacing.md, minHeight: wide ? 180 : phoneFont(150, 108) }}>
-        <View style={{ justifyContent: "flex-end" }}>
-          <Text style={{ ...typography.caption, color: colors.textSecondary, textTransform: "uppercase", letterSpacing: 1.6, fontWeight: "600" } as never}>{longDate}</Text>
-          <Text style={{ fontSize: wide ? 72 : phoneFont(56, 40), lineHeight: wide ? 74 : phoneFont(58, 44), fontWeight: "500", letterSpacing: wide ? -3 : phoneFont(-3, -1.8), color: colors.textPrimary } as never}>Today</Text>
-        </View>
+      <View style={{ flexDirection: wide ? "row" : "column", alignItems: wide ? "flex-end" : "flex-start", justifyContent: "space-between", gap: spacing.md, }}>
+        {/* Same title block as Bays, Pickups, Calendar, Lookup and Account. */}
+        <CanvasTitle eyebrow={longDate} title="Today" />
         <View style={{ width: wide ? 260 : "100%" }}>
           <Button label="New walk-in" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
-          <Button label="Visit requests" variant="ghost" onPress={() => router.push("/(tabs)/visit-requests")} fullWidth />
+          {/* One main action (walk-in); visit requests is a quiet link, not a second equal button. */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Visit requests" onPress={() => router.push("/(tabs)/visit-requests")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
+            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Visit requests</Text>
+          </Pressable>
         </View>
       </View>
       <View accessibilityLabel="My day" style={{ ...glass, borderRadius: 20, padding: spacing.lg, gap: spacing.sm }}>
@@ -150,7 +152,8 @@ export default function TodaysJobsScreen() {
           {key:'account',label:'Account',icon:'profile',onPress:()=>router.push('/(tabs)/account')},
         ] as MyDayAction[]}/>
       </View>
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
+      {/* Four tiles in one row on wide screens, two by two on phones so labels stay on one line. */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         <Stat label="On the floor" value={activeJobs.length} />
         <Stat label={IN_STUDIO_LABEL} value={inStudio} />
         <Stat label={JOB_STATUS_LABEL.READY_FOR_DELIVERY} value={ready} />

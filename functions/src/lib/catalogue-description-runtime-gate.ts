@@ -1,5 +1,5 @@
 import type{Firestore}from'firebase-admin/firestore';import{z}from'zod';
-const digest=z.string().regex(/^[a-f0-9]{64}$/),ids=new Set(['svc-wash-regular','menu-coat-glass','svc-brand-kovalent-fabric','svc-ppf-garware-plus']);
+const digest=z.string().regex(/^[a-f0-9]{64}$/),ids=new Set(['svc-wash-regular','menu-coat-glass','svc-brand-kovalent-fabric','svc-ppf-garware-plus','svc-wash-premium','menu-wash-exterior','svc_a68025c3e10bfbe17ef6560ded766f18','menu-wash-interior','svc-wash-detail-spa']);
 /** Server-owned deployment receipt is required. A request body, env flag,
  * source label or missing marker cannot manufacture qualified runtime state.
  * Called before review and each physical-effect lifecycle phase. */

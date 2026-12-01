@@ -4,7 +4,7 @@ import{cataloguePayloadSchema,catalogueReviewHash}from'../catalogue-draft.js';
 import{prepareNativeDescriptionUpdate}from'./source-plan.mjs';
 import{hash}from'./fingerprint.mjs';
 const id=z.string().regex(/^[A-Za-z0-9_-]{1,128}$/),input=z.object({draftId:id,expectedVersion:z.number().int().positive()}).strict();
-const approvedIds=new Set(['svc-wash-regular','menu-coat-glass','svc-brand-kovalent-fabric','svc-ppf-garware-plus']);
+const approvedIds=new Set(['svc-wash-regular','menu-coat-glass','svc-brand-kovalent-fabric','svc-ppf-garware-plus','svc-wash-premium','menu-wash-exterior','svc_a68025c3e10bfbe17ef6560ded766f18','menu-wash-interior','svc-wash-detail-spa']);
 const fail=(message:string):never=>{throw Error(message)};
 /** NEW bounded caller integration. Runs the real canonical existing-service
  * review, then prepares one server-owned original-source description plan.

@@ -21,6 +21,8 @@ import {
   shouldFallBackToRedirect,
 } from "../../lib/browser";
 import { Button, Kicker, T } from "../../ui/kit";
+import { useRouter } from "expo-router";
+import { consumeAuthReturn } from "../../lib/auth-return";
 
 // Lets the auth browser session hand its result back to the app.
 WebBrowser.maybeCompleteAuthSession();
@@ -39,6 +41,12 @@ function friendly(err: unknown): string {
 export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const web = Platform.OS === "web";
+  const router = useRouter();
+  // Services and prices are public, so a visitor can always step back out of sign-in.
+  const backToBrowsing = () => {
+    consumeAuthReturn();
+    router.replace("/(tabs)/catalogue");
+  };
   // Returning from a redirect sign-in: surface its error, if any. A
   // successful result reaches the auth listener and the navigation guard
   // routes into the app, exactly as after a successful popup.
@@ -51,6 +59,7 @@ export default function LoginScreen() {
       {web ? <WebGoogleButton onError={setError} /> : googleSignInConfigured() ? <GoogleButton onError={setError} /> : null}
       {useEmulator ? <DevSignIn onError={setError} /> : null}
       {!web && !googleSignInConfigured() && !useEmulator ? <T tone="tertiary">Sign-in isn't set up in this build yet.</T> : null}
+      <Button kind="quiet" label="Back to browsing" onPress={backToBrowsing} testID="login-back-to-browsing" />
     </LoginStage>
   );
 }
