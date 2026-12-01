@@ -156,14 +156,9 @@ export function StaffDocument({
       <Text style={{ ...typography.caption, color: colors.textMuted }}>
         {status}
       </Text>
+      {/* One short note instead of three separate lines of fine print. */}
       <Text style={{ ...typography.caption, color: colors.textMuted }}>
-        Use a masked copy. No Aadhaar number field.
-      </Text>
-      <Text style={{ ...typography.caption, color: colors.textMuted }}>
-        Private employee document for Admin review.
-      </Text>
-      <Text style={{ ...typography.caption, color: colors.textMuted }}>
-        Not government verification or a sign-in requirement.
+        {"Use a masked copy. No Aadhaar number field. Private employee document for Admin review. Not government verification or a sign-in requirement."}
       </Text>
       {!off ? (
       <>
