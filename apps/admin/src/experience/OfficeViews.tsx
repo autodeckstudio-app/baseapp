@@ -109,8 +109,9 @@ function PlateLookup({ onLookup }: { onLookup: (plate: string) => void }) {
   const [plate, setPlate] = useState("");
   return (
     <form className="ax-inline-form" onSubmit={(e) => { e.preventDefault(); onLookup(plate); }}>
-      <input className="ax-search ax-search--plate" aria-label="Vehicle registration" placeholder="Number plate" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} />
-      <button type="submit" className="ax-button" disabled={plate.trim().length < 4}>Find</button>
+      {/* The box above filters the loaded list; this one looks a plate up across all records. */}
+      <input className="ax-search ax-search--plate" aria-label="Vehicle registration" placeholder="Any plate, all records" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} />
+      <button type="submit" className="ax-button" disabled={plate.trim().length < 4}>Look up plate</button>
     </form>
   );
 }

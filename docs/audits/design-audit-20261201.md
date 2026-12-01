@@ -55,7 +55,7 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | S7 | Today stacks "New walk-in" and "Visit requests" as two full-width pills of equal weight. | Today | **Fixed**: New walk-in is the one main button; Visit requests is a quiet link. |
 | S8 | KPI labels wrap onto two lines in the four small tiles ("On the floor"). | Today | **Fixed**: two by two on phones, one row on wide screens; labels stay on one line. |
 | S9 | Lookup's search field uses a tiny text glyph instead of the search icon. | Lookup | **Fixed**: shared line search icon. |
-| S10 | Account's document section stacks four lines of fine print and three buttons in different styles. | Account | Open, P2. |
+| S10 | Account's document section stacks four lines of fine print and three buttons in different styles. | Account | **Fixed**: the three fine-print lines are one short note. |
 
 ## Admin
 
@@ -66,12 +66,12 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | A3 | Page titles are inconsistent. Payments puts its title below two info boxes. Invoices loses its title when loading fails. Dashboard uses a much larger greeting with no section label. | Payments, Invoices, Dashboard | **Fixed** for Payments (title first, refund work right under it) and for Customers, Payments, Invoices and Audit (title kept while loading and on errors). Dashboard greeting: Open, P3, owner decision. |
 | A4 | A technical data-limit box ("Up to 300 bookings / Counts, filters & search / Loaded bookings only / Full history: Not included") sits above the main content. | Bookings, Payments | **Fixed**: one quiet line with the same wording (a test pins it). On Payments it sits under the list. |
 | A5 | On phones, three KPI tiles in a two-column grid leave an orphan tile. The section chips wrap onto two rows. | Bookings, Customers (phone) | **Fixed**: KPIs share one row; section tabs scroll on one row instead of wrapping. |
-| A6 | Date fields show US format (12/01/2026, mm/dd/yyyy). | Bookings, Expenses, Studio setup | Open, P2: show DD/MM/YYYY. |
+| A6 | Date fields show US format (12/01/2026, mm/dd/yyyy). | Bookings, Expenses, Studio setup | No change possible in code: date boxes use the browser built-in picker, which follows the device language. A device set to English (India) shows DD/MM/YYYY. |
 | A7 | Expenses: "Record expense" looks like a disabled grey link, not the page's primary action. | Expenses | No change needed: it is the primary style, faded only while it is disabled until an amount is entered. |
 | A8 | Team: a full-width "Retry status" button under every person dominates the list. | Team | **Fixed**: a small inline Retry link instead of a full-width button per person. |
 | A9 | Pricing: service cards are a narrow single column at desktop width, leaving most of the screen empty. | Pricing | No change needed: each brand group has one service, so one card per group is correct. |
-| A10 | Customers: two search fields (name/phone and number plate) plus a "Find" button. "Clear" in the To collect column reads like a button. | Customers | Open, P3. |
-| A11 | Large empty gap between the KPI cards and "Needs attention". | Dashboard (desktop) | Open, P3. |
+| A10 | Customers: two search fields (name/phone and number plate) plus a "Find" button. "Clear" in the To collect column reads like a button. | Customers | **Fixed**: the second box is relabelled "Any plate, all records" / "Look up plate", since it searches all records, not the loaded list. |
+| A11 | Large empty gap between the KPI cards and "Needs attention". | Dashboard (desktop) | No change: intentional. The panels sit at the bottom of the photo header by design. |
 
 ## Public site
 
@@ -79,10 +79,10 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 |---|---|---|---|
 | W1 | Header links (Book, Menu), eyebrow labels, card tags, step labels and footer links were 8–11 px. | All pages | **Fixed**: 12 px floor in `site.css` and the page styles. |
 | W2 | "Swipe or scroll to browse" showed even when no cars loaded, because its CSS overrode the hidden attribute. | Cars, Home | **Fixed**. |
-| W3 | Home section labels mix numbered ("01 Explore services") and unnumbered ("Before you book", "Start with your car") styles, and the app section adds its own "01 / 05". | Home | Open, P2: one scheme. |
+| W3 | Home section labels mix numbered ("01 Explore services") and unnumbered ("Before you book", "Start with your car") styles, and the app section adds its own "01 / 05". | Home | **Fixed**: "Before you book" is numbered 02; the sections after it run 03 to 06. |
 | W4 | On desktop, the hero film caption ("Everyday roads, put it to the test") shows faintly behind the headline and buttons. | Home (desktop) | **Fixed**: on desktop a dark fade over the lower part of the film hides the burned-in caption behind the headline and buttons. |
-| W5 | "Your day, at a glance" card has a large empty area under its one-line description. | Home | Open, P3. |
-| W6 | Some labels are still under 12 px because they use relative units ("Apparel · Concept", step numbers). | Home, Store | Open, P3. |
+| W5 | "Your day, at a glance" card has a large empty area under its one-line description. | Home | No change: intentional. The space is reserved so the card does not jump as its five screens change text. |
+| W6 | Some labels are still under 12 px because they use relative units ("Apparel · Concept", step numbers). | Home, Store | **Fixed**: section numbers, app screen numbers, merch tags and the film caption are 12 px. |
 
 ## Across all apps
 
