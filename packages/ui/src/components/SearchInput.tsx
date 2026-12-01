@@ -1,4 +1,5 @@
-import { View, Text, TextInput as RNTextInput, TouchableOpacity, Platform } from "react-native";
+import { View, Text, TextInput as RNTextInput, TouchableOpacity, Platform, Image } from "react-native";
+import { iconInner } from "../theme/icons.js";
 import { colors } from "../tokens/colors.js";
 import { spacing } from "../tokens/spacing.js";
 import { radius } from "../tokens/radius.js";
@@ -10,6 +11,8 @@ export interface SearchInputProps {
   placeholder?: string;
   autoFocus?: boolean;
 }
+
+const searchSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="${colors.textMuted}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${iconInner("search")}</svg>`;
 
 /** Pill-shaped search field with a clear button once text is entered. */
 export function SearchInput({ value, onChangeText, placeholder = "Search", autoFocus }: SearchInputProps) {
@@ -24,7 +27,8 @@ export function SearchInput({ value, onChangeText, placeholder = "Search", autoF
         height: 44,
       }}
     >
-      <Text style={{ color: colors.textMuted, marginRight: spacing.xs, fontSize: 16 }}>⌕</Text>
+      {/* Line search icon from the shared set (was a small text glyph). */}
+      <Image accessibilityElementsHidden source={{ uri: `data:image/svg+xml;utf8,${encodeURIComponent(searchSvg)}` }} style={{ width: 18, height: 18, marginRight: spacing.xs }} />
       <RNTextInput
         value={value}
         onChangeText={onChangeText}

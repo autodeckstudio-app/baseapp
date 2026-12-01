@@ -427,7 +427,7 @@ describe("nav order and drawer", () => {
     for (const t of ["bookings", "catalogue", "garage", "profile", "membership", "notifications", "studio", "help", "cars", "book", "approvals", "invoice"]) expect(kit).toMatch(new RegExp(`\\b${t}: "`));
   });
   it("booking detail hero always has a title, even when the service record is gone", () => {
-    expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('svc?.name ?? "Your visit"');
+    expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('svc?.name ?? "Service visit"');
   });
   it("plan page never claims a discount the plan does not have", () => {
     expect(read("src/app/(tabs)/membership/purchase.tsx")).toContain("discounted={plan.discountPercent>0}");

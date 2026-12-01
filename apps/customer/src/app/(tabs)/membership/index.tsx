@@ -110,6 +110,7 @@ export default function MembershipScreen() {
   if (error) {
     return (
       <Screen onBack={originBack}>
+        <PageHeader kicker="Membership" title="Your membership" />
         <Notice
           title="Could not load membership"
           body={error}

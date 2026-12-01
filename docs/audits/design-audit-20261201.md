@@ -38,7 +38,7 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | C9 | Garage puts a filled "Book a service" next to "SERVICE HISTORY" as uppercase plain text. These are two different button styles side by side. | Garage | **Fixed**: Service history is a quiet button in the same shape as Book a service. |
 | C10 | Mixed icon families: the bell and the You-page list use 3D objects, while the tab bar and Help use line icons. "Driving licence" uses a magnifier icon. | Header, You | Partly fixed: the licence row uses a person icon instead of a magnifier. One icon family for list rows is still open, P2. |
 | C11 | Retry on error cards is a lone refresh icon with no label. | Home, Membership, Gifts and about 20 other screens | **Fixed**: the shared Button always shows the words beside the refresh icon. |
-| C12 | Inner screens are inconsistent. Some have a small heading above the title (Notifications, Add a car, Your visit), some don't (Gifts). Membership has no title when loading fails. Booking detail repeats "YOUR VISIT / Your visit". | Inner screens | Open, P2: one rule. Small heading only where it adds a level; always render the title, even on errors. |
+| C12 | Inner screens are inconsistent. Some have a small heading above the title (Notifications, Add a car, Your visit), some don't (Gifts). Membership has no title when loading fails. Booking detail repeats "YOUR VISIT / Your visit". | Inner screens | Partly fixed: Membership keeps its title when loading fails; booking detail no longer repeats "Your visit" as the title. One rule for the small heading across inner screens: Open, P3. |
 | C13 | Home still has text at 9–10 px: category labels under the circles, "Swipe to switch". | Home | Partly fixed: shortcut labels, car swipe hint and Home cards are 12 px. The story-circle labels stay at 8-9 px because "Modifications" does not fit under a circle at 12 px; that needs a shorter label (owner wording), P3. |
 | C14 | The tab bar is icons only. The labels exist for screen readers but aren't visible. | Tab bar | Open, P3, owner decision: visible labels would help first-time users. |
 
@@ -52,9 +52,9 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | S4 | Raw database errors reached staff, e.g. "evaluation error at L236:22 for 'get'...". | Job, and any screen using `ErrorState` | **Fixed**: technical text is replaced by a plain sentence. Retry is centred. |
 | S5 | Account showed the email as the name and the internal studio id ("Studio-Ahmedabad"). | Account | **Fixed**: name first, then email and role. |
 | S6 | Tab labels were 11 px. | Tab bar | **Fixed**: 12 px. |
-| S7 | Today stacks "New walk-in" and "Visit requests" as two full-width pills of equal weight. | Today | Open, P2: walk-in primary, Visit requests as a quiet link or a counted row. |
-| S8 | KPI labels wrap onto two lines in the four small tiles ("On the floor"). | Today | Open, P3: two-by-two grid on phones. |
-| S9 | Lookup's search field uses a tiny text glyph instead of the search icon. | Lookup | Open, P3. |
+| S7 | Today stacks "New walk-in" and "Visit requests" as two full-width pills of equal weight. | Today | **Fixed**: New walk-in is the one main button; Visit requests is a quiet link. |
+| S8 | KPI labels wrap onto two lines in the four small tiles ("On the floor"). | Today | **Fixed**: two by two on phones, one row on wide screens; labels stay on one line. |
+| S9 | Lookup's search field uses a tiny text glyph instead of the search icon. | Lookup | **Fixed**: shared line search icon. |
 | S10 | Account's document section stacks four lines of fine print and three buttons in different styles. | Account | Open, P2. |
 
 ## Admin
@@ -65,11 +65,11 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | A2 | Error boxes showed backend codes ("internal"). | Payments, Invoices, Customers, Audit, Reports | **Fixed** on all five. |
 | A3 | Page titles are inconsistent. Payments puts its title below two info boxes. Invoices loses its title when loading fails. Dashboard uses a much larger greeting with no section label. | Payments, Invoices, Dashboard | **Fixed** for Payments (title first, refund work right under it) and for Customers, Payments, Invoices and Audit (title kept while loading and on errors). Dashboard greeting: Open, P3, owner decision. |
 | A4 | A technical data-limit box ("Up to 300 bookings / Counts, filters & search / Loaded bookings only / Full history: Not included") sits above the main content. | Bookings, Payments | **Fixed**: one quiet line with the same wording (a test pins it). On Payments it sits under the list. |
-| A5 | On phones, three KPI tiles in a two-column grid leave an orphan tile. The section chips wrap onto two rows. | Bookings, Customers (phone) | **Fixed** for the KPIs (three tiles share one row). Section chips wrapping to two rows: Open, P3. |
+| A5 | On phones, three KPI tiles in a two-column grid leave an orphan tile. The section chips wrap onto two rows. | Bookings, Customers (phone) | **Fixed**: KPIs share one row; section tabs scroll on one row instead of wrapping. |
 | A6 | Date fields show US format (12/01/2026, mm/dd/yyyy). | Bookings, Expenses, Studio setup | Open, P2: show DD/MM/YYYY. |
 | A7 | Expenses: "Record expense" looks like a disabled grey link, not the page's primary action. | Expenses | No change needed: it is the primary style, faded only while it is disabled until an amount is entered. |
-| A8 | Team: a full-width "Retry status" button under every person dominates the list. | Team | Open, P3: one retry for the section. |
-| A9 | Pricing: service cards are a narrow single column at desktop width, leaving most of the screen empty. | Pricing | Open, P2: responsive grid. |
+| A8 | Team: a full-width "Retry status" button under every person dominates the list. | Team | **Fixed**: a small inline Retry link instead of a full-width button per person. |
+| A9 | Pricing: service cards are a narrow single column at desktop width, leaving most of the screen empty. | Pricing | No change needed: each brand group has one service, so one card per group is correct. |
 | A10 | Customers: two search fields (name/phone and number plate) plus a "Find" button. "Clear" in the To collect column reads like a button. | Customers | Open, P3. |
 | A11 | Large empty gap between the KPI cards and "Needs attention". | Dashboard (desktop) | Open, P3. |
 
