@@ -2,7 +2,7 @@
 .pp-photo{border-radius:20px;overflow:hidden;background:#0d0d10;border:1px solid #ffffff1c}.pp-photo img{display:block;width:100%;height:auto}
 .pp-copy h1{font-size:clamp(28px,3.4vw,42px);margin:10px 0 12px;line-height:1.1}.pp-copy p{color:var(--muted)}
 .pp-price{font-size:26px;font-weight:700;color:#fff;margin:18px 0 4px}.pp-sub{font-size:12px;color:var(--muted);margin:0 0 18px}
-.fx-tag{display:inline-flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;border:1px solid #ffffff2a;border-radius:999px;padding:7px 12px;color:#ffb27a}
+.fx-tag{display:inline-flex;align-items:center;gap:8px;font-size: 12px;letter-spacing:.08em;text-transform:uppercase;border:1px solid #ffffff2a;border-radius:999px;padding:7px 12px;color:#ffb27a}
 .sizes{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}.sizes label{cursor:pointer}.sizes input{position:absolute;opacity:0}
 .sizes span{display:inline-block;min-width:48px;text-align:center;padding:11px 14px;border-radius:12px;border:1px solid #ffffff2e;color:#fff;font-size:14px}
 .sizes input:checked+span{background:#fff;color:#000;border-color:#fff}.sizes input:disabled+span{opacity:.35;text-decoration:line-through;cursor:not-allowed}
