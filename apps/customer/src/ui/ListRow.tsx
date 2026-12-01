@@ -5,7 +5,7 @@ import { NavIcon } from "./NavIcon";
 
 const FONT = "Inter, system-ui, sans-serif";
 
-export function ListRow({ icon, title, detail, action, expanded, onPress, last }: { icon: "search" | "chat"; title: string; detail: string; action?: string; expanded?: boolean; onPress: () => void; last?: boolean }) {
+export function ListRow({ icon, title, detail, action, expanded, onPress, last }: { icon: "search" | "chat" | "profile"; title: string; detail: string; action?: string; expanded?: boolean; onPress: () => void; last?: boolean }) {
   const { colors, name } = useExperienceTheme();
   const tile = name === "light" ? "#E7EDF5" : "#29384C";
   return (

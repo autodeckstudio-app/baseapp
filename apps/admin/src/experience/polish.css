@@ -113,6 +113,8 @@ html:root:root .ax-shell .ax-list .ax-row-actions button, html:root:root .ax-she
   html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis { width: 100%; margin-left: 0; display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-flow: row !important; grid-auto-columns: auto !important; gap: 8px; }
   html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis > * { min-width: 0; padding: 8px 12px !important; border-left: 0 !important; flex: none !important; }
   html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis .ax-label { white-space: normal; font-size: 12px; letter-spacing: .4px; }
+  /* Three KPIs sit on one row of three instead of two plus an orphan. */
+  html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
   html:root:root .ax-shell .ax-seg { flex-wrap: wrap; max-width: 100%; }
   html:root:root .ax-shell .ax-panel { padding: 16px; }
   html:root:root .ax-shell [role="list"][aria-label="Story circles"] { flex-wrap: wrap !important; overflow: visible !important; row-gap: 12px; }
