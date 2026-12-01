@@ -110,14 +110,14 @@ export default function AccountScreen() {
     <View style={{ flex: 1 }}>
     {checkoutConfirmation.dialog}
     <CanvasBackdrop />
-    <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center" }}>
+    <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center" }}>
       <CanvasTitle eyebrow="Signed in" title="Account" />
       <View style={{ alignItems: "center", backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, paddingVertical: spacing.xl, marginBottom: spacing.xl }}>
-        <Avatar name={email} size={64} />
-        <Text style={{ ...typography.title, color: colors.textPrimary, marginTop: spacing.md }}>{email}</Text>
-        <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xxs, textTransform: "capitalize" }}>
-          {authState.claims.role}
-          {authState.claims.studioId ? `  |  ${authState.claims.studioId}` : ""}
+        {/* Name first, like every other staff card; email and role underneath. The internal studio id is not shown. */}
+        <Avatar name={me?.name ?? email} size={64} />
+        <Text style={{ ...typography.title, color: colors.textPrimary, marginTop: spacing.md }}>{me?.name ?? email}</Text>
+        <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xxs }}>
+          {me?.name ? `${email} · ` : ""}{authState.claims.role === "admin" ? "Office" : "Studio"}
         </Text>
       </View>
 

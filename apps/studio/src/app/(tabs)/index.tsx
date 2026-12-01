@@ -1,5 +1,6 @@
 import {useStudioDay} from '../../hooks/useStudioDay';
 import{MyDayActions,type MyDayAction}from'../../components/MyDayActions';
+import { CanvasTitle } from "../../components/CanvasTitle";
 import { useMinuteNow } from "@autodeck/ui/clock";
 import { bayOccupancy } from "../../lib/bay-holders";
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
@@ -126,11 +127,9 @@ export default function TodaysJobsScreen() {
     <View style={{ flex: 1 }}>
     {day.confirmDialog}
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, flexGrow: 1, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
-      <View style={{ flexDirection: wide ? "row" : "column", alignItems: wide ? "flex-end" : "flex-start", justifyContent: "space-between", gap: spacing.md, minHeight: wide ? 180 : phoneFont(150, 108) }}>
-        <View style={{ justifyContent: "flex-end" }}>
-          <Text style={{ ...typography.caption, color: colors.textSecondary, textTransform: "uppercase", letterSpacing: 1.6, fontWeight: "600" } as never}>{longDate}</Text>
-          <Text style={{ fontSize: wide ? 72 : phoneFont(56, 40), lineHeight: wide ? 74 : phoneFont(58, 44), fontWeight: "500", letterSpacing: wide ? -3 : phoneFont(-3, -1.8), color: colors.textPrimary } as never}>Today</Text>
-        </View>
+      <View style={{ flexDirection: wide ? "row" : "column", alignItems: wide ? "flex-end" : "flex-start", justifyContent: "space-between", gap: spacing.md, }}>
+        {/* Same title block as Bays, Pickups, Calendar, Lookup and Account. */}
+        <CanvasTitle eyebrow={longDate} title="Today" />
         <View style={{ width: wide ? 260 : "100%" }}>
           <Button label="New walk-in" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
           <Button label="Visit requests" variant="ghost" onPress={() => router.push("/(tabs)/visit-requests")} fullWidth />
