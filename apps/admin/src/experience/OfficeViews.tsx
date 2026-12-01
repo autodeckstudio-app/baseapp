@@ -7,7 +7,7 @@ import { customerMatches, plateIndex } from "../lib/customer-search";
 import Link from "next/link";
 import { auditActor, auditTarget, auditVerb } from "../lib/audit-display";
 import{JobSummaryIcon}from"../components/JobSummaryIcon";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { AuditLog, Customer, Invoice, InvoiceStatus, Payment, PaymentStatus, ServiceJob } from "@autodeck/core";
 import { PageHead, Toolbar, Segmented, ListPane, Drawer, type Column } from "./Office";
 import { StatusBadge } from "../components/StatusBadge";
@@ -75,8 +75,8 @@ export function CustomersView(p: {
     ] : []),
   ];
   const owing = Array.from(stats.values()).filter((x) => x.due > 0).length;
-  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
-  if (p.loading) return <div className="ax-panel" role="status">Loading records...</div>;
+  if (p.error) return <div className="ax-page"><PageHead eyebrow="Office" title="Customers" /><div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
+  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Office" title="Customers" /><div className="ax-panel" role="status">Loading records...</div></div>;
   return (
     <div className="ax-page">
       <PageHead
@@ -142,6 +142,10 @@ export function PaymentsView(p: {
   onConfirmReceived: (payment: Payment) => void;
   onOpenInvoice: (id: string) => void;
   today: string;
+  /** Shown right under the title, e.g. refund work that needs attention. */
+  attention?: ReactNode;
+  /** Shown under the list, e.g. how many records are loaded. */
+  footer?: ReactNode;
 }) {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
@@ -202,8 +206,8 @@ export function PaymentsView(p: {
       ),
     },
   ];
-  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
-  if (p.loading) return <div className="ax-panel" role="status">Loading records...</div>;
+  if (p.error) return <div className="ax-page"><PageHead eyebrow="Money" title="Payments" />{p.attention}<div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
+  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Money" title="Payments" />{p.attention}<div className="ax-panel" role="status">Loading records...</div></div>;
   return (
     <div className="ax-page">
       <PageHead
@@ -215,6 +219,7 @@ export function PaymentsView(p: {
           { value: failed, label: "Failed (loaded)", tone: failed ? "danger" : undefined },
         ]}
       />
+      {p.attention}
       <Toolbar count={{ shown: rows.length, total: p.payments.length }}>
         <Segmented value={p.status} options={PAYMENT_FILTERS} onChange={p.onStatus} />
         <input className="ax-search" type="search" aria-label="Search payments" placeholder="Search customer, job or booking" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
@@ -228,6 +233,7 @@ export function PaymentsView(p: {
         error={p.error}
         empty={p.payments.length ? { title: "Nothing matches these filters", body: "Clear the search or pick a different status." } : { title: "No payments in this loaded view", body: "This is a bounded live feed, not a complete payment history." }}
       />
+      {p.footer}
     </div>
   );
 }
@@ -269,8 +275,8 @@ export function InvoicesView(p: {
     { key: "issued", head: "Issued", kind: "muted", width: "150px", cell: (i) => formatDateTime(i.issuedAt) },
     { key: "total", head: "Total", kind: "data", align: "end", width: "120px", cell: (i) => formatPaise(i.total) },
   ];
-  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
-  if (p.loading) return <div className="ax-panel" role="status">Loading records...</div>;
+  if (p.error) return <div className="ax-page"><PageHead eyebrow="Money" title="Invoices" /><div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
+  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Money" title="Invoices" /><div className="ax-panel" role="status">Loading records...</div></div>;
   return (
     <div className="ax-page">
       <PageHead
@@ -331,8 +337,8 @@ export function AuditView(p: {
       return <span style={{ whiteSpace: "normal", overflowWrap: "anywhere", display: "block", padding: "12px 0" }}><strong>{auditActor(e, p.who)}</strong> <span className="ax-sub" style={{ display: "inline" }}>({e.metadata?.automatic ? "automatic" : statusLabel(e.performedByRole)})</span> {auditVerb(e)} {target.href ? <Link href={target.href} onClick={(event) => event.stopPropagation()}>{target.label}</Link> : target.label}.<span className="ax-sub">{String(e.after?.reason ?? e.after?.rejectionReason ?? "")}</span></span>;
     } },
   ];
-  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
-  if (p.loading) return <div className="ax-panel" role="status">Loading records...</div>;
+  if (p.error) return <div className="ax-page"><PageHead eyebrow="Office" title="Audit log" /><div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
+  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Office" title="Audit log" /><div className="ax-panel" role="status">Loading records...</div></div>;
   return (
     <div className="ax-page">
       <PageHead eyebrow="Office" title="Audit log" kpis={[{ value: p.entries.length, label: "Entries" }]} />

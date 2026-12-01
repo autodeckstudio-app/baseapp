@@ -34,10 +34,10 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | C5 | The Services page title was 30 px. The other tabs use 22 px. | Services (web) | **Fixed**: 22 px, same as the other tabs. |
 | C6 | Guests saw a notifications bell that leads to a sign-in wall. | Services as a guest | **Fixed**: guests see Help only. |
 | C7 | The profile email broke mid-word ("autode / ck.dev"). | You | **Fixed**: long emails stack under the name instead of wrapping beside the photo. An existing rule forbids shortening the email with "...". |
-| C8 | The next-visit card has icon-only cancel (X) and edit (pencil) buttons, misaligned, with a large empty gap under them. | Bookings | Open, P1: use labelled "Change" and "Cancel" buttons on one row under the status. |
+| C8 | The next-visit card has icon-only cancel (X) and edit (pencil) buttons, misaligned, with a large empty gap under them. | Bookings | **Fixed**: labelled "Reschedule" and "Cancel" buttons on the status row; the empty row is gone. |
 | C9 | Garage puts a filled "Book a service" next to "SERVICE HISTORY" as uppercase plain text. These are two different button styles side by side. | Garage | Open, P2: make Service history a quiet button in the same shape. |
 | C10 | Mixed icon families: the bell and the You-page list use 3D objects, while the tab bar and Help use line icons. "Driving licence" uses a magnifier icon. | Header, You | Open, P2: pick one family for list rows and replace the licence icon. |
-| C11 | Retry on error cards is a lone refresh icon with no label. | Home, Membership, Gifts | Open, P2: add "Try again" text to the button. |
+| C11 | Retry on error cards is a lone refresh icon with no label. | Home, Membership, Gifts and about 20 other screens | **Fixed**: the shared Button always shows the words beside the refresh icon. |
 | C12 | Inner screens are inconsistent. Some have a small heading above the title (Notifications, Add a car, Your visit), some don't (Gifts). Membership has no title when loading fails. Booking detail repeats "YOUR VISIT / Your visit". | Inner screens | Open, P2: one rule. Small heading only where it adds a level; always render the title, even on errors. |
 | C13 | Home still has text at 9–10 px: category labels under the circles, "Swipe to switch". | Home | Open, P3. |
 | C14 | The tab bar is icons only. The labels exist for screen readers but aren't visible. | Tab bar | Open, P3, owner decision: visible labels would help first-time users. |
@@ -62,9 +62,9 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | # | Finding | Where | Status |
 |---|---|---|---|
 | A1 | KPI labels, table headers, chips and tab labels were 9–11 px, set separately across six stylesheets. | All pages | **Fixed**: raised to 12 px everywhere. |
-| A2 | Error boxes showed backend codes ("internal"). | Payments, Invoices, Customers, Audit, Reports | **Fixed** on Payments, Invoices, Customers and Audit. Reports still shows the raw code in its banner: Open, P1. |
-| A3 | Page titles are inconsistent. Payments puts its title below two info boxes. Invoices loses its title when loading fails. Dashboard uses a much larger greeting with no section label. | Payments, Invoices, Dashboard | Open, P1: title block always first; errors render under it. |
-| A4 | A technical data-limit box ("Up to 300 bookings / Counts, filters & search / Loaded bookings only / Full history: Not included") sits above the main content. | Bookings, Payments | Open, P1: one quiet line under the list, e.g. "Showing the latest 300". |
+| A2 | Error boxes showed backend codes ("internal"). | Payments, Invoices, Customers, Audit, Reports | **Fixed** on all five. |
+| A3 | Page titles are inconsistent. Payments puts its title below two info boxes. Invoices loses its title when loading fails. Dashboard uses a much larger greeting with no section label. | Payments, Invoices, Dashboard | **Fixed** for Payments (title first, refund work right under it) and for Customers, Payments, Invoices and Audit (title kept while loading and on errors). Dashboard greeting: Open, P3, owner decision. |
+| A4 | A technical data-limit box ("Up to 300 bookings / Counts, filters & search / Loaded bookings only / Full history: Not included") sits above the main content. | Bookings, Payments | **Fixed**: one quiet line with the same wording (a test pins it). On Payments it sits under the list. |
 | A5 | On phones, three KPI tiles in a two-column grid leave an orphan tile. The section chips wrap onto two rows. | Bookings, Customers (phone) | Open, P2: three columns for three KPIs; scroll the chips on one row. |
 | A6 | Date fields show US format (12/01/2026, mm/dd/yyyy). | Bookings, Expenses, Studio setup | Open, P2: show DD/MM/YYYY. |
 | A7 | Expenses: "Record expense" looks like a disabled grey link, not the page's primary action. | Expenses | Open, P2. |
@@ -80,7 +80,7 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | W1 | Header links (Book, Menu), eyebrow labels, card tags, step labels and footer links were 8–11 px. | All pages | **Fixed**: 12 px floor in `site.css` and the page styles. |
 | W2 | "Swipe or scroll to browse" showed even when no cars loaded, because its CSS overrode the hidden attribute. | Cars, Home | **Fixed**. |
 | W3 | Home section labels mix numbered ("01 Explore services") and unnumbered ("Before you book", "Start with your car") styles, and the app section adds its own "01 / 05". | Home | Open, P2: one scheme. |
-| W4 | On desktop, the hero film caption ("Everyday roads, put it to the test") shows faintly behind the headline and buttons. | Home (desktop) | Open, P2: move the caption clear of the buttons, or hide it on wide screens. |
+| W4 | On desktop, the hero film caption ("Everyday roads, put it to the test") shows faintly behind the headline and buttons. | Home (desktop) | Open, P2: the words are part of the video itself, not page text, so this needs a re-cut or a different crop of the film on wide screens. |
 | W5 | "Your day, at a glance" card has a large empty area under its one-line description. | Home | Open, P3. |
 | W6 | Some labels are still under 12 px because they use relative units ("Apparel · Concept", step numbers). | Home, Store | Open, P3. |
 

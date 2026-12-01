@@ -10,5 +10,6 @@ it("replaces database rule errors, bare error codes and long internals with a pl
 
 it("keeps plain sentences written for staff", () => {
   expect(readableErrorMessage("Could not refresh services. Try again before continuing.")).toBe("Could not refresh services. Try again before continuing.");
+  expect(readableErrorMessage("Unavailable")).toBe("Unavailable");
   expect(readableErrorMessage(undefined)).toBeUndefined();
 });

@@ -128,7 +128,8 @@ function PaymentsPageContent() {
 
   return (
     <>
-    <RefundWorkPanel
+    <PaymentsView
+      attention={<RefundWorkPanel
       work={refundWork ? { ...refundWork, legacyClaims: [...legacyAccum.values()] } : refundWork}
       loading={refundWorkLoading}
       error={refundWorkError}
@@ -140,9 +141,8 @@ function PaymentsPageContent() {
       names={names}
       onRun={() => void handleRunOutbox()}
       onOpenInvoice={(id) => router.push(`/invoices/${id}`)}
-    />
-    <BoundedListNotice kind="payments" limit={PAYMENTS_LIST_LIMIT}/>
-    <PaymentsView
+    />}
+      footer={<BoundedListNotice kind="payments" limit={PAYMENTS_LIST_LIMIT}/>}
       confirmingId={confirmingId}
       onConfirmReceived={(id) => void handleConfirmReceived(id)}
       payments={payments}
