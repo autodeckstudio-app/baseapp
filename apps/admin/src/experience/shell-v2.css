@@ -10,7 +10,7 @@
   .ax-shell .ax-tab { height: 56px !important; gap: 2px !important; line-height: 1.1 !important; }
   .ax-shell .ax-tab span {
     position: static !important; width: auto !important; height: auto !important; overflow: visible !important; clip: auto !important;
-    font-size: 11px !important; font-weight: 600 !important; letter-spacing: .1px;
+    font-size: 12px !important; font-weight: 600 !important; letter-spacing: .1px;
   }
   .ax-shell .ax-tab svg { width: 22px; height: 22px; }
   .ax-shell .ax-sheet { max-height: 82vh; overflow-y: auto; }
@@ -31,6 +31,6 @@
   .ax-shell .ax-title { font-size: 18px; line-height: 24px; }
   .ax-shell .ax-kpis .ax-kpi-v, .ax-shell-frame[data-hero="on"] .ax-hero-total, .ax-shell .ax-hero-total { font-size: 22px !important; line-height: 28px !important; }
   .ax-shell .ax-main { font-size: 14px; }
-  .ax-shell .ax-label { font-size: 11px; }
+  .ax-shell .ax-label { font-size: 12px; }
   .ax-shell .ax-note, .ax-shell .kv { font-size: 13px; }
 }

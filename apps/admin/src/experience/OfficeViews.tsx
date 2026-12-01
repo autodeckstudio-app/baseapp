@@ -2,6 +2,7 @@
 
 // Presentational office lists. Pages own data and actions; these own the
 // look, so the /design previews render exactly what staff see.
+import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { customerMatches, plateIndex } from "../lib/customer-search";
 import Link from "next/link";
 import { auditActor, auditTarget, auditVerb } from "../lib/audit-display";
@@ -13,6 +14,8 @@ import { StatusBadge } from "../components/StatusBadge";
 import { formatPaise, formatDate, formatDateTime, studioToday } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
 import type { RefundWork } from "../lib/refund-work-service";
+/** Office screens show a plain sentence, never a backend code such as "internal". */
+const officeError = (e: string) => readableErrorMessage(e, "These records could not load. Check your connection and retry.") ?? e;
 
 type Names = Record<string, string>;
 
@@ -72,7 +75,7 @@ export function CustomersView(p: {
     ] : []),
   ];
   const owing = Array.from(stats.values()).filter((x) => x.due > 0).length;
-  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{p.error}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
+  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
   if (p.loading) return <div className="ax-panel" role="status">Loading records...</div>;
   return (
     <div className="ax-page">
@@ -199,7 +202,7 @@ export function PaymentsView(p: {
       ),
     },
   ];
-  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{p.error}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
+  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
   if (p.loading) return <div className="ax-panel" role="status">Loading records...</div>;
   return (
     <div className="ax-page">
@@ -266,7 +269,7 @@ export function InvoicesView(p: {
     { key: "issued", head: "Issued", kind: "muted", width: "150px", cell: (i) => formatDateTime(i.issuedAt) },
     { key: "total", head: "Total", kind: "data", align: "end", width: "120px", cell: (i) => formatPaise(i.total) },
   ];
-  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{p.error}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
+  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
   if (p.loading) return <div className="ax-panel" role="status">Loading records...</div>;
   return (
     <div className="ax-page">
@@ -328,7 +331,7 @@ export function AuditView(p: {
       return <span style={{ whiteSpace: "normal", overflowWrap: "anywhere", display: "block", padding: "12px 0" }}><strong>{auditActor(e, p.who)}</strong> <span className="ax-sub" style={{ display: "inline" }}>({e.metadata?.automatic ? "automatic" : statusLabel(e.performedByRole)})</span> {auditVerb(e)} {target.href ? <Link href={target.href} onClick={(event) => event.stopPropagation()}>{target.label}</Link> : target.label}.<span className="ax-sub">{String(e.after?.reason ?? e.after?.rejectionReason ?? "")}</span></span>;
     } },
   ];
-  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{p.error}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
+  if (p.error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div>;
   if (p.loading) return <div className="ax-panel" role="status">Loading records...</div>;
   return (
     <div className="ax-page">
@@ -379,7 +382,7 @@ export function AuditView(p: {
 const REFUND_STATUS_LABEL:Record<string,string>={reserved:"Ready to send",submitting:"Sending",submitted:"Sent to Razorpay",accepted:"Accepted by Razorpay",ambiguous:"Needs checking",failed:"On hold"};
 export function RefundWorkPanel(p:{work:RefundWork|null;loading:boolean;error:string|null;running:boolean;reconciling?:boolean;actionsEnabled:boolean;names?:Names;onRun:()=>void;onReconcile?:()=>void;onContinueScan?:()=>void;onOpenInvoice:(id:string)=>void}){
  const[confirmSend,setConfirmSend]=useState(false);
- if(p.error)return <div className="ax-panel" role="alert"><strong>Can't load refunds</strong><p>{p.error}</p></div>;
+ if(p.error)return <div className="ax-panel" role="alert"><strong>Can't load refunds</strong><p>{officeError(p.error)}</p></div>;
  if(p.loading||!p.work)return <div className="ax-panel" role="status">Checking refunds…</div>;
  const{requests,reviewPayments,legacyClaims,legacyScanComplete}=p.work;
  if(!requests.length&&!reviewPayments.length&&!legacyClaims.length&&legacyScanComplete)return null;
