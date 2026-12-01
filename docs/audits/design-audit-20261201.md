@@ -39,8 +39,8 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | C10 | Mixed icon families: the bell and the You-page list use 3D objects, while the tab bar and Help use line icons. "Driving licence" uses a magnifier icon. | Header, You | Partly fixed: the licence row uses a person icon instead of a magnifier. One icon family for list rows is still open, P2. |
 | C11 | Retry on error cards is a lone refresh icon with no label. | Home, Membership, Gifts and about 20 other screens | **Fixed**: the shared Button always shows the words beside the refresh icon. |
 | C12 | Inner screens are inconsistent. Some have a small heading above the title (Notifications, Add a car, Your visit), some don't (Gifts). Membership has no title when loading fails. Booking detail repeats "YOUR VISIT / Your visit". | Inner screens | Partly fixed: Membership keeps its title when loading fails; booking detail no longer repeats "Your visit" as the title. One rule for the small heading across inner screens: Open, P3. |
-| C13 | Home still has text at 9–10 px: category labels under the circles, "Swipe to switch". | Home | Partly fixed: shortcut labels, car swipe hint and Home cards are 12 px. The story-circle labels stay at 8-9 px because "Modifications" does not fit under a circle at 12 px; that needs a shorter label (owner wording), P3. |
-| C14 | The tab bar is icons only. The labels exist for screen readers but aren't visible. | Tab bar | Open, P3, owner decision: visible labels would help first-time users. |
+| C13 | Home still has text at 9–10 px: category labels under the circles, "Swipe to switch". | Home | Partly fixed: shortcut labels, hints and Home cards are 12 px. Story-circle labels stay small: the owner keeps the full word "Modifications" (1 Dec), which does not fit under a circle at 12 px. |
+| C14 | The tab bar is icons only. The labels exist for screen readers but aren't visible. | Tab bar | Decided (owner, 1 Dec): no visible labels; icons only. |
 
 ## Studio app
 
@@ -80,7 +80,7 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | W1 | Header links (Book, Menu), eyebrow labels, card tags, step labels and footer links were 8–11 px. | All pages | **Fixed**: 12 px floor in `site.css` and the page styles. |
 | W2 | "Swipe or scroll to browse" showed even when no cars loaded, because its CSS overrode the hidden attribute. | Cars, Home | **Fixed**. |
 | W3 | Home section labels mix numbered ("01 Explore services") and unnumbered ("Before you book", "Start with your car") styles, and the app section adds its own "01 / 05". | Home | Open, P2: one scheme. |
-| W4 | On desktop, the hero film caption ("Everyday roads, put it to the test") shows faintly behind the headline and buttons. | Home (desktop) | Open, P2: the words are part of the video itself, not page text, so this needs a re-cut or a different crop of the film on wide screens. |
+| W4 | On desktop, the hero film caption ("Everyday roads, put it to the test") shows faintly behind the headline and buttons. | Home (desktop) | **Fixed**: on desktop a dark fade over the lower part of the film hides the burned-in caption behind the headline and buttons. |
 | W5 | "Your day, at a glance" card has a large empty area under its one-line description. | Home | Open, P3. |
 | W6 | Some labels are still under 12 px because they use relative units ("Apparel · Concept", step numbers). | Home, Store | Open, P3. |
 
