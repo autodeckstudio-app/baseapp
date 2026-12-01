@@ -4,7 +4,7 @@ import { CanvasTitle } from "../../components/CanvasTitle";
 import { useMinuteNow } from "@autodeck/ui/clock";
 import { bayOccupancy } from "../../lib/bay-holders";
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform } from "react-native";
+import { Platform as NightPlatform, Pressable } from "react-native";
 import { floatCard } from "@autodeck/ui/theme";
 import { useState, useEffect } from "react";
 import { View, Text, ScrollView, useWindowDimensions } from "react-native";
@@ -76,9 +76,9 @@ export default function TodaysJobsScreen() {
   const STATE: Record<string, string> = JOB_STATUS_LABEL;
   const glass = { backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}) };
   const Stat = ({ label, value }: { label: string; value: number }) => (
-    <View style={{ flex: 1, ...glass, borderRadius: 20, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: "center" }}>
+    <View style={{ flexGrow: 1, flexBasis: wide ? 0 : "45%", ...glass, borderRadius: 20, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: "center" }}>
       <Text style={{ fontSize: phoneFont(34, 26), fontWeight: "700", color: colors.textPrimary }}>{value}</Text>
-      <Text style={{ ...typography.caption, color: colors.textMuted }}>{label}</Text>
+      <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{label}</Text>
     </View>
   );
   const bayIds = Object.keys(labels.bays);
@@ -132,7 +132,10 @@ export default function TodaysJobsScreen() {
         <CanvasTitle eyebrow={longDate} title="Today" />
         <View style={{ width: wide ? 260 : "100%" }}>
           <Button label="New walk-in" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
-          <Button label="Visit requests" variant="ghost" onPress={() => router.push("/(tabs)/visit-requests")} fullWidth />
+          {/* One main action (walk-in); visit requests is a quiet link, not a second equal button. */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Visit requests" onPress={() => router.push("/(tabs)/visit-requests")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
+            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Visit requests</Text>
+          </Pressable>
         </View>
       </View>
       <View accessibilityLabel="My day" style={{ ...glass, borderRadius: 20, padding: spacing.lg, gap: spacing.sm }}>
@@ -149,7 +152,8 @@ export default function TodaysJobsScreen() {
           {key:'account',label:'Account',icon:'profile',onPress:()=>router.push('/(tabs)/account')},
         ] as MyDayAction[]}/>
       </View>
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
+      {/* Four tiles in one row on wide screens, two by two on phones so labels stay on one line. */}
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
         <Stat label="On the floor" value={activeJobs.length} />
         <Stat label={IN_STUDIO_LABEL} value={inStudio} />
         <Stat label={JOB_STATUS_LABEL.READY_FOR_DELIVERY} value={ready} />
