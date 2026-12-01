@@ -39,7 +39,7 @@ These come from `docs/30-unified-design-system.md` and from what the customer ap
 | C10 | Mixed icon families: the bell and the You-page list use 3D objects, while the tab bar and Help use line icons. "Driving licence" uses a magnifier icon. | Header, You | Partly fixed: the licence row uses a person icon instead of a magnifier. One icon family for list rows is still open, P2. |
 | C11 | Retry on error cards is a lone refresh icon with no label. | Home, Membership, Gifts and about 20 other screens | **Fixed**: the shared Button always shows the words beside the refresh icon. |
 | C12 | Inner screens are inconsistent. Some have a small heading above the title (Notifications, Add a car, Your visit), some don't (Gifts). Membership has no title when loading fails. Booking detail repeats "YOUR VISIT / Your visit". | Inner screens | Open, P2: one rule. Small heading only where it adds a level; always render the title, even on errors. |
-| C13 | Home still has text at 9–10 px: category labels under the circles, "Swipe to switch". | Home | Open, P3. |
+| C13 | Home still has text at 9–10 px: category labels under the circles, "Swipe to switch". | Home | Partly fixed: shortcut labels, car swipe hint and Home cards are 12 px. The story-circle labels stay at 8-9 px because "Modifications" does not fit under a circle at 12 px; that needs a shorter label (owner wording), P3. |
 | C14 | The tab bar is icons only. The labels exist for screen readers but aren't visible. | Tab bar | Open, P3, owner decision: visible labels would help first-time users. |
 
 ## Studio app
