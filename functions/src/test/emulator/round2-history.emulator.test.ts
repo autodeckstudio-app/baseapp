@@ -19,7 +19,8 @@ describe('Round 2 retained history on real Firestore emulator',()=>{
  expect((await db.collection('vehicles').doc(car.id).get()).exists).toBe(false);
  const owner=env.authenticatedContext('owner',{role:'customer',tenantId:'t'}).firestore();
  await assertSucceeds(owner.collection('deletedVehicles').doc(car.id).get());
- await assertSucceeds(owner.collection('jobs').doc('r2-job').get());
+ // Job records are staff-only; the owner sees this job through getCustomerJobs, without staff notes.
+ await assertFails(owner.collection('jobs').doc('r2-job').get());
  const inv=await assertSucceeds(owner.collection('invoices').doc('r2-invoice').get());expect(inv.data()?.total).toBe(118000);expect(inv.data()?.vehicleSnapshot.registrationNumber).toBe(car.registrationNumber);
  await assertFails(owner.collection('deletedVehicles').doc(car.id).delete());
  await assertFails(env.authenticatedContext('stranger',{role:'customer',tenantId:'t'}).firestore().collection('deletedVehicles').doc(car.id).get());
