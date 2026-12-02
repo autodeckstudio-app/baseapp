@@ -1,4 +1,4 @@
-import {customerServiceName,hasReleasedBay} from "@autodeck/core";
+import {customerServiceName,hasReleasedBay,normalizeSegment,segmentLabel} from "@autodeck/core";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { Service, StudioConfig, ServiceJob, Vehicle, Customer, Booking } from "@autodeck/core";
@@ -60,6 +60,13 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
   assertTenant(user, customer.tenantId);
   if (vehicle.ownerId !== data.customerId) {
     throw new HttpsError("failed-precondition", "Vehicle does not belong to the given customer.");
+  }
+
+  // Size-priced work (PPF) follows the car's saved size. A different size picked at the
+  // counter would change the price, so it is refused; staff correct the car first.
+  const savedSize = normalizeSegment(vehicle.category);
+  if (savedSize && savedSize !== normalizeSegment(data.vehicleCategory)) {
+    throw new HttpsError("failed-precondition", `This car is saved as ${segmentLabel(savedSize)}. Update the car's size before starting the job.`);
   }
 
   if(service.customerMenu?.bookingMode)throw new HttpsError('failed-precondition','This catalogue entry is informational or coordinated offline. It cannot create a scheduled bay job.');

@@ -106,6 +106,17 @@ describe("/attendance — staff tenant read, employee own read, no client writes
     await assertFails(customerCtx("uid-emp-2").firestore().collection("attendance").doc("att-1").get());
   });
 
+  it("Before check-in, staff can read their own tenant's not-yet-created record id", async () => {
+    const id = `${FIRST_TENANT_ID}__emp-1__2026-09-24`;
+    const snap = await assertSucceeds(studioCtx().firestore().collection("attendance").doc(id).get());
+    if (snap.exists) throw new Error("expected no record before check-in");
+  });
+
+  it("A missing record id of another tenant stays unreadable, and customers cannot probe ids", async () => {
+    await assertFails(studioCtx().firestore().collection("attendance").doc(`${OTHER_TENANT}__emp-1__2026-09-24`).get());
+    await assertFails(customerCtx("uid-emp-1").firestore().collection("attendance").doc(`${FIRST_TENANT_ID}__emp-1__2026-09-24`).get());
+  });
+
   it("No client writes, even from staff in the same tenant", async () => {
     await assertFails(studioCtx().firestore().collection("attendance").doc("att-x").set(rec));
     await seed("attendance", "att-1", rec);
