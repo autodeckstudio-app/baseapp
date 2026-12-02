@@ -1,3 +1,4 @@
+import type { SentQuote } from "../quote-draft.js";
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
 import type { VehicleCategory } from "./service.js";
 
@@ -47,7 +48,7 @@ export interface Booking {
   quoteExpiresAt?: string;
   quoteRespondedAt?: string;
   /** Garage quote the office sent: staff-drafted lines and findings, shown to the customer. */
-  sentQuote?: import("../quote-draft.js").SentQuote;
+  sentQuote?: SentQuote;
   priceOnRequest?: boolean;
   /** Revised pickup/drop total requires exact customer consent before payment. */
   requiresPriceApproval?: boolean;
