@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-vi.mock("../lib/bookings-service", () => ({ setBookingQuote: async () => undefined }));
+vi.mock("../lib/bookings-service", () => ({ setBookingQuote: async () => undefined, listenToQuoteDraft: () => () => undefined, decideQuoteDraft: async () => undefined }));
 import { renderToStaticMarkup } from "react-dom/server";
 import * as React from "react";
 (globalThis as unknown as { React: typeof React }).React = React;

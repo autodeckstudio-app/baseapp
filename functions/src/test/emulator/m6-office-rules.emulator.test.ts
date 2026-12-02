@@ -265,3 +265,27 @@ describe("/gallery — public read of active only, staff tenant read, no client 
     await assertFails(adminCtx().firestore().collection("gallery").doc("gal-1").update({ active: false }));
   });
 });
+
+// ─── /quoteDrafts ─────────────────────────────────────────────────────────────
+
+describe("/quoteDrafts — studio staff and office read, customers never, no client writes", () => {
+  const rec = { bookingId: "bk-1", jobId: "job-1", customerId: "uid-cust", revision: 1, state: "with_office", lines: [{ kind: "part", label: "Pads", amountPaise: 1000 }], findings: "Worn" };
+  it("Studio staff of the same studio and the office can read", async () => {
+    await seed("quoteDrafts", "bk-1", rec);
+    await assertSucceeds(studioCtx().firestore().collection("quoteDrafts").doc("bk-1").get());
+    await assertSucceeds(adminCtx().firestore().collection("quoteDrafts").doc("bk-1").get());
+  });
+  it("Staff of another studio or tenant cannot read", async () => {
+    await seed("quoteDrafts", "bk-1", rec);
+    await assertFails(testEnv.authenticatedContext("uid-s2", { role: "studio", tenantId: FIRST_TENANT_ID, studioId: "studio-other" }).firestore().collection("quoteDrafts").doc("bk-1").get());
+    await assertFails(studioCtx("uid-x", OTHER_TENANT).firestore().collection("quoteDrafts").doc("bk-1").get());
+  });
+  it("The customer cannot read a draft, even for their own booking", async () => {
+    await seed("quoteDrafts", "bk-1", rec);
+    await assertFails(customerCtx("uid-cust").firestore().collection("quoteDrafts").doc("bk-1").get());
+  });
+  it("No client writes", async () => {
+    await assertFails(studioCtx().firestore().collection("quoteDrafts").doc("bk-2").set(rec));
+    await assertFails(adminCtx().firestore().collection("quoteDrafts").doc("bk-2").set(rec));
+  });
+});

@@ -123,6 +123,7 @@ const ENFORCED = [
   "booking/rescheduleBooking.ts",
   "booking/respondToBookingQuote.ts",
   "booking/setBookingQuote.ts",
+  "booking/garageQuote.ts",
   "booking/submitReview.ts",
   "booking/getVisitFeedback.ts",
   "carsale/carsale.ts",

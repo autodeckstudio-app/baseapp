@@ -12,6 +12,7 @@ import {useSharedVisit} from '../../../lib/use-shared-visit';
 import {visitReviewedServiceStage} from "@autodeck/core";
 import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { JobWorkSession } from "../../../components/JobWorkSession";
+import { GarageQuotation } from "../../../components/GarageQuotation";
 import {ReleaseCompletedBayPane} from "../../../components/ReleaseCompletedBayPane";
 import { httpsCallable } from "firebase/functions";
 import { MEMBERSHIP_SETTLEMENT_ENABLED, ADMIN_APPROVAL_ENABLED, UPI_RECORD_ENABLED } from "../../../lib/backend-features";
@@ -733,6 +734,7 @@ export default function JobDetailScreen() {
         />
       ) : null}
 
+      {booking?.priceOnRequest===true&&job.status!=="CANCELLED"?<><Text style={sectionTitle}>Quotation</Text><Section><GarageQuotation booking={booking}/></Section></>:null}
       {job.statusHistory.length?<><Text style={sectionTitle}>Job stage history</Text>
       <Section>
         {job.statusHistory.map((entry, i) => (
