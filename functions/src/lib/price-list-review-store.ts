@@ -1,3 +1,4 @@
+import { TENANT_ID } from './tenant.js';
 import{assertExistingPublisherTransaction}from'./catalogue-source-maintenance.js';
 import{catalogueReviewHash}from'./catalogue-draft.js';import type{Firestore}from'firebase-admin/firestore';
 import{bindingHash,type PriceBinding,type PriceChange}from'./price-list-sync-plan.js';import{applySourcePriceReview,type PriceListPort}from'./price-list-sheet-adapter.js';
@@ -12,11 +13,11 @@ const exactReviews=(a:unknown,b:CanonicalReview[])=>hash(a)===hash(b);
  */
 export function priceListReviewStore(db:Firestore,config:{mappingVersion:string;bindings:readonly PriceBinding[]},port:PriceListPort){
  if(!config.mappingVersion||!config.bindings.length)throw Error('Versioned server source mapping required');
- async function ticket(ref:SourceReviewRef,reviews:CanonicalReview[],tenantId:string){const row=(await db.collection('catalogueSourcePriceReviews').doc(ref.id).get()).data();if(!row||tenantId!=='automodz'||row['tenantId']!==tenantId||row['hash']!==ref.hash||hash(row['body'])!==ref.hash||!exactReviews(row['body'].reviews,reviews)||row['body'].mappingVersion!==config.mappingVersion)throw Error('Exact trusted source-price review required');return row['body']as{reviews:CanonicalReview[];mappingVersion:string;changes:PriceChange[]};}
+ async function ticket(ref:SourceReviewRef,reviews:CanonicalReview[],tenantId:string){const row=(await db.collection('catalogueSourcePriceReviews').doc(ref.id).get()).data();if(!row||tenantId!==TENANT_ID||row['tenantId']!==tenantId||row['hash']!==ref.hash||hash(row['body'])!==ref.hash||!exactReviews(row['body'].reviews,reviews)||row['body'].mappingVersion!==config.mappingVersion)throw Error('Exact trusted source-price review required');return row['body']as{reviews:CanonicalReview[];mappingVersion:string;changes:PriceChange[]};}
  return{
  async validate(input:{tenantId:string;reviews:CanonicalReview[];sourceReview:SourceReviewRef}){await ticket(input.sourceReview,input.reviews,input.tenantId);},
  async review(input:{tenantId:string;actor:string;role:string;reviews:CanonicalReview[]}):Promise<SourceReviewSummary>{
- if(input.tenantId!=='automodz'||!input.actor||!['admin','superadmin'].includes(input.role)||!input.reviews.length||input.reviews.length>120||new Set(input.reviews.map(r=>r.draftId)).size!==input.reviews.length)throw Error('Scoped source review required');
+ if(input.tenantId!==TENANT_ID||!input.actor||!['admin','superadmin'].includes(input.role)||!input.reviews.length||input.reviews.length>120||new Set(input.reviews.map(r=>r.draftId)).size!==input.reviews.length)throw Error('Scoped source review required');
  const drafts=await Promise.all(input.reviews.map(async r=>{const d=(await db.collection('catalogueDrafts').doc(r.draftId).get()).data();if(!d||d['tenantId']!==input.tenantId||d['state']!=='reviewed'||d['reviewHash']!==r.reviewHash||!d['serviceId'])throw Error('Reviewed mapped existing service required');return d;}));
  const selected=drafts.map(d=>{const matches=config.bindings.filter(b=>b.serviceId===d['serviceId']);if(matches.length!==1)throw Error('Service lacks an exact source mapping');return matches[0]!;});
  const fixed=selected.map((b,i)=>({b,d:drafts[i]!})).filter(x=>x.b.policy==='fixed');const cells=fixed.length?await port.read(fixed.map(x=>x.b)):[];if(cells.length!==fixed.length)throw Error('Complete source-price preimage required');

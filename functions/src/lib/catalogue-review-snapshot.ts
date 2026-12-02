@@ -1,3 +1,4 @@
+import { TENANT_ID } from './tenant.js';
 import{assertSourceMaintenanceTransaction}from'./catalogue-source-maintenance.js';
 import{publicRowHash,publicDestinationForCategory}from'./catalogue-public-sheet.js';
 import type{Firestore}from'firebase-admin/firestore';import{reviewCatalogueDraft,type CatalogueDraft}from'./catalogue-draft.js';
@@ -7,7 +8,7 @@ import type{Firestore}from'firebase-admin/firestore';import{reviewCatalogueDraft
  * AppCheck/caller role/tenant/rate limit/authenticated worker port remain required.
  */
 export async function reviewCatalogueWithPublicSnapshot(db:Firestore,input:{draftId:string;tenantId:string;actor:string;role:string;expectedVersion:number},sheet:{read:(serviceId:string)=>Promise<{hash:string;cells:unknown[];serviceId?:string}>;inspectNewRow?:(serviceId:string,destination:string)=>Promise<{serviceId?:string;destination?:string;expectedTabHash:string}>;inspectExistingRow?:(serviceId:string)=>Promise<{serviceId:string;present:true;rowHash:string;cells:string[]}|{serviceId:string;present:false}>}){
- if(!['admin','superadmin'].includes(input.role)||input.tenantId!=='automodz')throw Error('Managed catalogue review denied');
+ if(!['admin','superadmin'].includes(input.role)||input.tenantId!==TENANT_ID)throw Error('Managed catalogue review denied');
  const ref=db.collection('catalogueDrafts').doc(input.draftId),initial=(await ref.get()).data()as CatalogueDraft|undefined;
  if(!initial||initial.tenantId!==input.tenantId||!initial.serviceId||initial.version!==input.expectedVersion||initial.state!=='draft')throw Error('Exact draft unavailable');
  let publicRowHash_:string|null=null,missingRowTabHash:string|null=null,missingRowDestination:ReturnType<typeof publicDestinationForCategory>=null;

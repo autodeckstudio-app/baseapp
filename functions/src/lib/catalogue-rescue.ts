@@ -1,3 +1,4 @@
+import { TENANT_ID } from './tenant.js';
 import{assertExistingPublisherTransaction}from'./catalogue-source-maintenance.js';
 import type{Firestore}from'firebase-admin/firestore';
 import{catalogueReviewHash,type CatalogueDraft}from'./catalogue-draft.js';
@@ -52,23 +53,23 @@ const frozenHash=(d:CatalogueDraft)=>catalogueReviewHash({id:d.id,tenantId:d.ten
 
 export async function rescueCataloguePublish(db:Firestore,port:RescuePort,input:RescueInput,now:()=>number=()=>Date.now()):Promise<RescueResult>{
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId)||!['admin','superadmin'].includes(input.actorRole)||!input.actor)throw Error('Scoped office recovery required');
-  const ref=db.collection('cataloguePublishes').doc(input.publishId),lockRef=db.collection('cataloguePublishLocks').doc('automodz');
+  const ref=db.collection('cataloguePublishes').doc(input.publishId),lockRef=db.collection('cataloguePublishLocks').doc(TENANT_ID);
   const p=(await ref.get()).data();
-  if(!p||p['tenantId']!=='automodz')throw Error('Publish unavailable');
+  if(!p||p['tenantId']!==TENANT_ID)throw Error('Publish unavailable');
   const lock=(await lockRef.get()).data();
   if(lock?.['activePublishId']!==input.publishId)throw Error('Recovery lock mismatch');
   const reviews=p['reviews'] as {draftId:string;reviewHash:string}[];
   const drafts:CatalogueDraft[]=[];
   for(const r of reviews){
     const d=(await db.collection('catalogueDrafts').doc(r.draftId).get()).data() as CatalogueDraft|undefined;
-    if(!d||d.tenantId!=='automodz'||d.state!=='publishing'||d.reviewHash!==r.reviewHash||frozenHash(d)!==r.reviewHash)throw Error('Frozen review unavailable');
+    if(!d||d.tenantId!==TENANT_ID||d.state!=='publishing'||d.reviewHash!==r.reviewHash||frozenHash(d)!==r.reviewHash)throw Error('Frozen review unavailable');
     if(!(d.serviceId??d.newServiceId))throw Error('Frozen review unavailable');
     drafts.push(d);
   }
 
   if(input.op==='commit'){
     if(p['phase']!=='sheet-verified')throw Error('Sheet verification incomplete');
-    await commitCataloguePublish(db,{id:input.publishId,tenantId:'automodz'});
+    await commitCataloguePublish(db,{id:input.publishId,tenantId:TENANT_ID});
     return{op:'commit',done:true,nextCursor:drafts.length,total:drafts.length,written:0,skipped:0,checked:0,conflicts:[]};
   }
 
@@ -78,7 +79,7 @@ export async function rescueCataloguePublish(db:Firestore,port:RescuePort,input:
   const loadService=async(d:CatalogueDraft)=>{
     const id4=(d.serviceId??d.newServiceId)!;
     const service=(await db.collection('services').doc(id4).get()).data();
-    if(d.serviceId?(!service||service['tenantId']!=='automodz'||service['updatedAt']!==d.expectedServiceUpdatedAt):!!service)throw Error('Service changed after Sheet write. Recovery required');
+    if(d.serviceId?(!service||service['tenantId']!==TENANT_ID||service['updatedAt']!==d.expectedServiceUpdatedAt):!!service)throw Error('Service changed after Sheet write. Recovery required');
     return{id4,service};
   };
 
@@ -86,11 +87,11 @@ export async function rescueCataloguePublish(db:Firestore,port:RescuePort,input:
     if(p['phase']!=='needs-recovery-readback'&&p['phase']!=='sheet-write-in-flight')throw Error('Write phase unavailable');
     if(p['phase']==='needs-recovery-readback'){
       const iso=new Date().toISOString();
-      await db.runTransaction(async tx=>{await assertExistingPublisherTransaction(tx,db,'automodz',input.publishId);
+      await db.runTransaction(async tx=>{await assertExistingPublisherTransaction(tx,db,TENANT_ID,input.publishId);
         const snap=await tx.get(ref),row=snap.data(),lockSnap=await tx.get(lockRef);
         if(!row||row['phase']!=='needs-recovery-readback'||lockSnap.data()?.['activePublishId']!==input.publishId)throw Error('Recovery state changed');
         tx.update(ref,{phase:'sheet-write-in-flight',updatedAt:iso,rescueResumedAt:iso});
-        tx.set(db.collection('auditLog').doc(),{tenantId:'automodz',action:'service.catalogue_recovery_resumed',entityType:'CataloguePublish',entityId:input.publishId,performedBy:input.actor,performedByRole:input.actorRole,createdAt:iso,metadata:{mode:'sliced-write-resume',reviews:reviews.length}});
+        tx.set(db.collection('auditLog').doc(),{tenantId:TENANT_ID,action:'service.catalogue_recovery_resumed',entityType:'CataloguePublish',entityId:input.publishId,performedBy:input.actor,performedByRole:input.actorRole,createdAt:iso,metadata:{mode:'sliced-write-resume',reviews:reviews.length}});
       });
     }
     let cursor=input.cursor??(typeof p['rescueWriteCursor']==='number'?p['rescueWriteCursor']as number:0);
@@ -132,7 +133,7 @@ export async function rescueCataloguePublish(db:Firestore,port:RescuePort,input:
   }
   if(conflicts.length)throw Error('Sheet readback mismatch: '+conflicts.join(','));
   if(p['phase']==='sheet-write-in-flight'){
-    await recordCatalogueSheetPhase(db,{id:input.publishId,tenantId:'automodz',phase:'sheet-verified',verifiedHashes:Object.fromEntries(reviews.map(r=>[r.draftId,r.reviewHash]))});
+    await recordCatalogueSheetPhase(db,{id:input.publishId,tenantId:TENANT_ID,phase:'sheet-verified',verifiedHashes:Object.fromEntries(reviews.map(r=>[r.draftId,r.reviewHash]))});
   }
   return{op:'verify',done:true,nextCursor:drafts.length,total:drafts.length,written:0,skipped:0,checked,conflicts};
 }

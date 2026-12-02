@@ -1,4 +1,5 @@
 'use client';
+import { FIRST_TENANT_ID } from "@autodeck/core";
 import React,{useEffect,useRef,useState}from'react';import{cataloguePublishState,type CataloguePublishState}from'./catalogue-publish-state';
 type Phase='reserved'|'sheet-write-in-flight'|'sheet-verified'|'needs-recovery-readback'|'complete';
 /** Read-only receipt binding. It cannot issue a publish/retry or clear a lock.
@@ -8,4 +9,4 @@ export function CataloguePublishStatus({state,onCheck}:{state:CataloguePublishSt
 
 /** This boundary must be used by route integration so auth/tenant changes
  * unmount old state synchronously, not only after an effect callback. */
-export function ScopedCataloguePublishStatus({principal,tenantId,state,onCheck}:{principal:string|null;tenantId:string|null;state:CataloguePublishState;onCheck:(operationId:string)=>Promise<{publishId:string;phase:Phase}>}){if(!principal||tenantId!=='automodz'||!state.operationId)return null;return<CataloguePublishStatus key={principal+'|'+tenantId+'|'+state.operationId} state={state} onCheck={onCheck}/>;}
+export function ScopedCataloguePublishStatus({principal,tenantId,state,onCheck}:{principal:string|null;tenantId:string|null;state:CataloguePublishState;onCheck:(operationId:string)=>Promise<{publishId:string;phase:Phase}>}){if(!principal||tenantId!==FIRST_TENANT_ID||!state.operationId)return null;return<CataloguePublishStatus key={principal+'|'+tenantId+'|'+state.operationId} state={state} onCheck={onCheck}/>;}

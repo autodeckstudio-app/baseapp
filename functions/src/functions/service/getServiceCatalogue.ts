@@ -1,3 +1,4 @@
+import { TENANT_ID } from '../../lib/tenant.js';
 import {readPublicCatalogue} from './getPublicCatalogue.js';
 import { customerCatalogueEligible, customerRatingPrivacy } from "@autodeck/core";
 import { onCall, HttpsError, type CallableRequest } from "firebase-functions/v2/https";
@@ -14,7 +15,7 @@ import { isSizePriced } from "@autodeck/core";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 // The live customer menu belongs to this tenant. Signed-out visitors browse it.
-export const GUEST_CATALOGUE_TENANT = "automodz";
+export const GUEST_CATALOGUE_TENANT = TENANT_ID;
 
 /** Display totals for list tiles, computed with the same engine bookings use. */
 export function catalogueDisplayTotals(services: Service[], vehicleCategory: VehicleCategory): Record<string, number> {
@@ -67,11 +68,11 @@ export const getServiceCatalogue = onCall({ region: "asia-south1" , enforceAppCh
   const db = getFirestore();
   const isAdmin = user.claims.role === "admin" || user.claims.role === "superadmin";
   if(data.customerPublication){
-    if(!isAdmin||user.claims.tenantId!=='automodz')throw new HttpsError('permission-denied','Admin publication readback required');
+    if(!isAdmin||user.claims.tenantId!==TENANT_ID)throw new HttpsError('permission-denied','Admin publication readback required');
     const published=await readPublicCatalogue(user.claims.tenantId);
     return {services:published.services,references:published.references,cataloguePublication:{publishId:published.publishId,hash:published.hash}};
   }
-  if(data.staffPublication&&user.claims.tenantId==='automodz'){const published=await readPublicCatalogue(user.claims.tenantId);return{services:published.services.filter(s=>data.category===undefined||s.category===data.category),references:published.references,cataloguePublication:{publishId:published.publishId,hash:published.hash}};}
+  if(data.staffPublication&&user.claims.tenantId===TENANT_ID){const published=await readPublicCatalogue(user.claims.tenantId);return{services:published.services.filter(s=>data.category===undefined||s.category===data.category),references:published.references,cataloguePublication:{publishId:published.publishId,hash:published.hash}};}
   if(data.includeInactive && !isAdmin) throw new HttpsError("permission-denied", "Staff catalogue access required");
   // Preserve existing indexed query shapes; no new tenant+order-only index is assumed.
   const queryFor=(active:boolean)=>{
@@ -97,7 +98,7 @@ export const getServiceCatalogue = onCall({ region: "asia-south1" , enforceAppCh
 
   let references:Awaited<ReturnType<typeof readPublicCatalogue>>['references']|undefined;
   let cataloguePublication:{publishId:string;hash:string}|undefined;
-  if(!isAdmin&&user.claims.tenantId==='automodz'){const published=await readPublicCatalogue(user.claims.tenantId);references=published.references;cataloguePublication={publishId:published.publishId,hash:published.hash};services=published.services.filter(s=>data.category===undefined||s.category===data.category);}
+  if(!isAdmin&&user.claims.tenantId===TENANT_ID){const published=await readPublicCatalogue(user.claims.tenantId);references=published.references;cataloguePublication={publishId:published.publishId,hash:published.hash};services=published.services.filter(s=>data.category===undefined||s.category===data.category);}
 
   // Display totals for list tiles, computed with the same engine bookings use while the
   // documents are already loaded. Replaces one calculateServicePrice round trip per visible

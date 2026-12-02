@@ -1,4 +1,5 @@
 "use client";
+import { FIRST_TENANT_ID } from "@autodeck/core";
 import{CatalogueProtocolProbe}from'../../../experience/CatalogueProtocolProbe';
 
 import { useEffect, useState, useRef, useCallback } from "react";
@@ -24,7 +25,7 @@ import{CataloguePublishInspector}from '../../../experience/CataloguePublishInspe
 import{preserveUneditedServiceFields}from '../../../experience/service-edit-preservation';
 import{draftFromService,toServicePayload}from '../../../experience/services-draft';
 
-export default function ServiceCataloguePage(){const{user,claims}=useAdminAuth();if(!user||claims?.tenantId!=='automodz'||!['admin','superadmin'].includes(claims.role))return <p>Sign in with an authorized catalogue admin account.</p>;return <ServiceCatalogueScope key={user.uid+'|'+claims.tenantId+'|'+claims.role} principal={user.uid} tenantId={claims.tenantId}/>;}
+export default function ServiceCataloguePage(){const{user,claims}=useAdminAuth();if(!user||claims?.tenantId!==FIRST_TENANT_ID||!['admin','superadmin'].includes(claims.role))return <p>Sign in with an authorized catalogue admin account.</p>;return <ServiceCatalogueScope key={user.uid+'|'+claims.tenantId+'|'+claims.role} principal={user.uid} tenantId={claims.tenantId}/>;}
 export function ServiceCatalogueScope({principal,tenantId}:{principal:string;tenantId:string}) {
   const[unconfirmedOperation,setUnconfirmedOperation]=useState<string|null>(null);
   const publishFlight=useRef(false);
