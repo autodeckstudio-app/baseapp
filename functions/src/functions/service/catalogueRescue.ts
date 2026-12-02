@@ -1,3 +1,4 @@
+import { TENANT_ID } from '../../lib/tenant.js';
 import{onCall,HttpsError}from'firebase-functions/v2/https';
 import{getFirestore}from'firebase-admin/firestore';
 import{z}from'zod';
@@ -25,7 +26,7 @@ const rescueInput=z.object({
 export const recoverManagedCataloguePublish=onCall({region:'asia-south1',enforceAppCheck:true,serviceAccount:'catalogue-publish-controller@autodeck-studio.iam.gserviceaccount.com',invoker:'public',maxInstances:1,minInstances:0,timeoutSeconds:540},async(request)=>{
   const user=extractUser(request);
   assertRole(user,'admin','superadmin');
-  if(user.claims.tenantId!=='automodz')throw new HttpsError('permission-denied','Managed catalogue tenant required.');
+  if(user.claims.tenantId!==TENANT_ID)throw new HttpsError('permission-denied','Managed catalogue tenant required.');
   if(!request.app?.appId)throw new HttpsError('failed-precondition','Verified App Check required for managed catalogue publishing.');
   const data=rescueInput.parse(request.data);
   await enforceRateLimit(subjectFrom(user),data.op==='verify'?'read.catalogue':'service.update');

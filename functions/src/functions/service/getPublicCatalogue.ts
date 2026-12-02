@@ -1,3 +1,4 @@
+import { TENANT_ID } from '../../lib/tenant.js';
 import{websiteCatalogueProjection}from'../../lib/catalogue-website-projection.js';
 import {onRequest}from'firebase-functions/v2/https';
 import {getFirestore}from'firebase-admin/firestore';
@@ -5,7 +6,7 @@ import {buildCustomerCatalogueSnapshot,type CustomerCatalogueSnapshot}from'../..
 import type{Service}from'@autodeck/core';
 // Shared internal reader. The anonymous HTTP handler projects a separate
 // price-free website allowlist; the signed-in Customer reader remains unchanged.
-export async function readPublicCatalogue(tenantId='automodz'):Promise<CustomerCatalogueSnapshot>{
+export async function readPublicCatalogue(tenantId=TENANT_ID):Promise<CustomerCatalogueSnapshot>{
  const db=getFirestore();return db.runTransaction(async tx=>{
   const snapshot=await tx.get(db.collection('catalogueCustomerSnapshots').doc(tenantId));
   if(snapshot.exists){const row=snapshot.data()as CustomerCatalogueSnapshot;if(row.tenantId!==tenantId||!row.publishId||!row.hash)throw Error('Invalid customer snapshot');return row;}

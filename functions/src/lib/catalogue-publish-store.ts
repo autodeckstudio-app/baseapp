@@ -1,3 +1,4 @@
+import { TENANT_ID } from './tenant.js';
 import{assertExistingPublisherTransaction}from'./catalogue-source-maintenance.js';
 import{sourcePriceReviewBodyHash}from'./price-list-review-store.js';
 import{FieldValue}from'firebase-admin/firestore';
@@ -10,7 +11,7 @@ const hash=(d:CatalogueDraft)=>catalogueReviewHash({id:d.id,tenantId:d.tenantId,
 export async function reserveCataloguePublish(db:Firestore,{id,tenantId,actor,actorRole='admin',reviews,sourcePriceReview,sourcePriceWindowId}:{id:string;tenantId:string;actor:string;actorRole?:string;reviews:{draftId:string;reviewHash:string}[];sourcePriceReview?:{id:string;hash:string};sourcePriceWindowId?:string}){
  if(!['admin','superadmin'].includes(actorRole))throw Error('Publisher role denied');
 
- if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)||tenantId!=='automodz'||!actor||!reviews.length||reviews.length>120||new Set(reviews.map(r=>r.draftId)).size!==reviews.length)throw Error('Exact managed batch required');
+ if(!/^[A-Za-z0-9_-]{1,128}$/.test(id)||tenantId!==TENANT_ID||!actor||!reviews.length||reviews.length>120||new Set(reviews.map(r=>r.draftId)).size!==reviews.length)throw Error('Exact managed batch required');
  if(sourcePriceReview&&(!/^source_review_[a-f0-9]{40}$/.test(sourcePriceReview.id)||!/^([a-f0-9]{64})$/.test(sourcePriceReview.hash)||!sourcePriceWindowId))throw Error('Exact source-price review and no-edit window required');
  const receiptRef=db.collection('cataloguePublishes').doc(id),lockRef=db.collection('cataloguePublishLocks').doc(tenantId);return db.runTransaction(async tx=>{await assertExistingPublisherTransaction(tx,db,tenantId,id);
   const prior=await tx.get(receiptRef);if(prior.exists){const p=prior.data()!;if(p['tenantId']!==tenantId||JSON.stringify(p['reviews'])!==JSON.stringify(reviews)||JSON.stringify(p['sourcePriceReview'])!==JSON.stringify(sourcePriceReview))throw Error('Publish identity collision');return p;}

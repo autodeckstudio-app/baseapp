@@ -1,3 +1,4 @@
+import { TENANT_ID } from './tenant.js';
 import type {PublicBatchReadRequest as ReviewedType0} from './catalogue-public-sheet.js';
 import type {PublicBatchReadResult as ReviewedType1} from './catalogue-public-sheet.js';
 import type{Firestore}from'firebase-admin/firestore';import{catalogueReviewHash,type CatalogueDraft}from'./catalogue-draft.js';import{publicRowHash}from'./catalogue-public-sheet.js';
@@ -6,7 +7,7 @@ import type{Firestore}from'firebase-admin/firestore';import{catalogueReviewHash,
  * current DB source must both verify before even presenting recovery choices.
  */
 export async function inspectCatalogueRecovery(db:Firestore,input:{publishId:string;tenantId:string;actorRole:string},sheet:{readMany?:(requests:ReviewedType0[])=>Promise<ReviewedType1[]>;read:(id:string)=>Promise<{hash:string;cells:unknown[]}>;inspectNewRow?:(id:string,destination:string)=>Promise<{expectedTabHash:string}>}){
- if(!['admin','superadmin'].includes(input.actorRole)||input.tenantId!=='automodz'||!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId))throw Error('Scoped office recovery required');
+ if(!['admin','superadmin'].includes(input.actorRole)||input.tenantId!==TENANT_ID||!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId))throw Error('Scoped office recovery required');
  const p=(await db.collection('cataloguePublishes').doc(input.publishId).get()).data();if(!p||p['tenantId']!==input.tenantId||p['phase']==='complete')throw Error('Unfinished publish required');
  const lock=(await db.collection('cataloguePublishLocks').doc(input.tenantId).get()).data();if(lock?.['activePublishId']!==input.publishId)throw Error('Recovery lock mismatch');
  const rows: {draftId:string;serviceId:string;sheet:'before'|'after'|'conflict';sourceUnchanged:boolean}[]=[];
