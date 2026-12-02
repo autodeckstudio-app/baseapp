@@ -6,6 +6,7 @@ import { Platform, Pressable, Text, View } from "react-native";
 import { AUTH, AUTH_FOOTNOTE } from "../theme/auth.js";
 import { createElement } from "react";
 import { Logo } from "./Logo.js";
+import { AnimatedWordmark, LoginIntro } from "../web/LoginIntro.js";
 
 /** The one sign-in layout for every AutoDeck app: static studio photo, logo, one card. Same in day and night; only role, title and copy differ. */
 export const AUTH_PHOTO_GROUND = "linear-gradient(180deg, rgba(5,5,6,0.55) 0%, rgba(5,5,6,0.92) 100%), url(/hero-studio.jpg)";
@@ -20,8 +21,9 @@ export function AuthCard({ role, title, copy, children, error, tone = "dark" }: 
   const light = tone === "light";
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20, backgroundColor: light ? (web ? "transparent" : AUTH_LIGHT.canvas) : "#050506", ...(web && !light ? ({ backgroundImage: AUTH_PHOTO_GROUND, backgroundSize: "cover", backgroundPosition: "center", minHeight: "100vh" } as object) : web ? ({ minHeight: "100vh" } as object) : {}) }}>
+      {web ? <LoginIntro /> : null}
       <View style={{ width: "100%", maxWidth: 420, alignItems: "center", gap: 18 }}>
-        <Logo onDark={!light} variant="stacked" height={84} />
+        {web ? <AnimatedWordmark onDark={!light} height={52} id="adauth" /> : <Logo onDark={!light} variant="stacked" height={84} />}
         {light && web ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: "100%", height: 180, borderRadius: 28, overflow: "hidden", ...({ backgroundImage: "url(/hero-studio.jpg)", backgroundSize: "cover", backgroundPosition: "center" } as object) }} /> : null}
         <View
           style={{

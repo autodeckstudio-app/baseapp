@@ -2,6 +2,7 @@ import { LegalLinks } from "./LegalLinks";
 import { useEffect, useState, type ReactNode } from "react";
 import { Image, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { Logo, useExperienceTheme } from "@autodeck/ui/native";
+import { AnimatedWordmark, LoginIntro } from "@autodeck/ui/web";
 import { sceneImagery } from "../lib/imagery";
 import { NavIcon } from "./NavIcon";
 import { useReduceMotion } from "../lib/reduce-motion";
@@ -22,8 +23,8 @@ function PerkRotator() {
 export function LoginStage({ title, copy, error, children }: { title: string; copy?: string; error?: string | null; children: ReactNode }) {
   const { height } = useWindowDimensions(), { name, colors } = useExperienceTheme();
   const compact = height < 700, web = Platform.OS === "web";
-  return <Ambient><ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 20, paddingTop: web ? "calc(24px + env(safe-area-inset-top, 0px))" as never : 24, paddingBottom: web ? "calc(24px + env(safe-area-inset-bottom, 0px))" as never : 24 }}><View style={{ width: "100%", maxWidth: 440, gap: 24 }}>
-    <View style={{ alignItems: "center", paddingVertical: 10 }}><Logo onDark={name !== "light"} variant="stacked" height={compact ? 56 : 72} /></View>
+  return <Ambient>{web ? <LoginIntro /> : null}<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 20, paddingTop: web ? "calc(24px + env(safe-area-inset-top, 0px))" as never : 24, paddingBottom: web ? "calc(24px + env(safe-area-inset-bottom, 0px))" as never : 24 }}><View style={{ width: "100%", maxWidth: 440, gap: 24 }}>
+    <View style={{ alignItems: "center", paddingVertical: 10 }}>{web ? <AnimatedWordmark onDark={name !== "light"} height={compact ? 40 : 52} id="adcust" /> : <Logo onDark={name !== "light"} variant="stacked" height={compact ? 56 : 72} />}</View>
     <View style={{ height: compact ? 120 : 180, borderRadius: 28, overflow: "hidden", backgroundColor: colors.surface }}><Image source={sceneImagery.login} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></View>
     <Pane pad="inset"><View style={{ gap: 24 }}><T role="title" style={{ fontSize: 28, lineHeight: 34 }}>{title}</T>{copy ? <T tone="secondary">{copy}</T> : <PerkRotator />}<View style={{ gap: 12 }}>{children}</View>{error ? <View accessibilityRole="alert" style={{ padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.danger }}><T role="caption" tone="danger">{error}</T></View> : null}<T role="caption" tone="secondary">Google sign-in only. We never ask for a password.</T></View></Pane>
     <LegalLinks onDark={name !== "light"} />
