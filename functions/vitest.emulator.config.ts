@@ -1,6 +1,9 @@
+import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // Plain .mjs files import "../tenant.js"; only tenant.ts exists until the build.
+  resolve: { alias: [{ find: "../tenant.js", replacement: resolve(__dirname, "src/lib/tenant.ts") }] },
   test: {
     name: "emulator",
     include: ["src/**/*.emulator.test.ts"],
