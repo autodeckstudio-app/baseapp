@@ -19,8 +19,8 @@ import { bayOccupancy } from "../../lib/bay-holders";
 
 const BAY_TYPE_LABELS: Record<BayType, string> = {
   wash: "Washing",
-  protection: "Protection & Detailing",
-  general: "General",
+  protection: "Protection",
+  general: "Garage",
 };
 
 function todayIST(): string {

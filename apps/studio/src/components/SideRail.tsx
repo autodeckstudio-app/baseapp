@@ -18,6 +18,7 @@ const MAIN: { name: string; label: string; icon: "home" | "wrench" | "calendar" 
   { name: "lookup", label: "Lookup", icon: "search" },
 ];
 const MORE: { name: string; label: string }[] = [
+  { name: "service-quotes", label: "Garage inspections" },
   { name: "memberships", label: "Memberships" },
   { name: "account", label: "Account" },
 ];

@@ -3,7 +3,7 @@ import{JobDelayControl}from'../../../components/JobDelayControl';
 import{VisitReceiptControl}from'../../../components/VisitReceiptControl';
 import{useVisitBill}from'../../../lib/use-visit-bill';
 import{visitFundingLabel}from'@autodeck/core';
-import {jobStageCommand} from "@autodeck/core";
+import {jobStageCommand,JOB_STATUS_LABEL} from "@autodeck/core";
 import{VisitCharges}from'../../../components/VisitCharges';
 import{VisitScheduleControl}from'../../../components/VisitScheduleControl';
 import {VisitBayControl} from '../../../components/VisitBayControl';
@@ -78,16 +78,7 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
   refunded: "Refunded",
 };
 
-const JOB_STATUS_LABELS: Record<string, string> = {
-  STANDBY: "Arrived - standby",
-  PENDING_VEHICLE: "Awaiting Vehicle",
-  VEHICLE_RECEIVED: "Vehicle Received",
-  IN_PROGRESS: "In Progress",
-  QUALITY_CHECK: "Quality Check",
-  READY_FOR_DELIVERY: "Ready for Delivery",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-};
+const JOB_STATUS_LABELS: Record<string, string> = JOB_STATUS_LABEL; // one shared name per state
 
 const ADVANCE_ACTION_LABELS: Record<string, string> = {
   PENDING_VEHICLE: "Mark car arrived",
@@ -963,7 +954,7 @@ export default function JobDetailScreen() {
       {job.status === "PENDING_VEHICLE" && job.bookingId ? <Button label="Arrived - standby" variant="secondary" disabled={Date.parse(job.scheduledAt) > Date.now()} onPress={() => setStaffAction("enqueue")} style={{marginBottom: spacing.lg}} /> : null}
       {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <Button label="Send back for rework" variant="ghost" onPress={() => setStaffAction("rework")} style={{marginBottom: spacing.lg}} /> : null}
       <JobDelayControl key={JSON.stringify([job.id,job.updatedAt])} job={job}/>
-      {['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
+      {requiredBayType==='protection'&&['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
       {ADMIN_APPROVAL_ENABLED && job ? <AdminRequestPanel targetType="job" targetId={job.id} tenantId={job.tenantId} studioId={job.studioId} /> : null}
       {advanceConfirm && job ? <Section>{job.status === "READY_FOR_DELIVERY" ? <DeliveryConfirmPane key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)}/> : <><Text style={{color:colors.textPrimary}}>{advanceLabel}? This updates the studio floor and customer tracker.</Text><Button label={`Confirm ${advanceLabel.toLowerCase()}`} onPress={()=>void handleAdvance()} loading={advancing}/><Button label="Cancel" variant="secondary" disabled={advancing} onPress={()=>setAdvanceConfirm(null)}/></>}</Section> : null}
       {!job.visitId&&job.status === "READY_FOR_DELIVERY" ? <Section><ReleaseCompletedBayPane key={`${job.id}:${job.status}:${job.bayReleasedAt??''}`} job={job}/></Section> : null}

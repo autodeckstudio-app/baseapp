@@ -19,7 +19,7 @@ const CATEGORY_ICON: Record<ServiceCategory, IconName> = { washing: "wash", cera
 const CATEGORIES: ServiceCategory[] = ["washing", "ceramic", "coating", "ppf", "garage", "modifications", "pickup", "tinting", "inspection", "other"];
 const SIZE_NAME: Record<VehicleCategory, string> = { hatchback: "Hatchback", sedan: "Sedan", suv: "SUV", luxury: "SUV (old)", commercial: "Commercial", van: "MUV / XUV" };
 const SIZES = Object.keys(SIZE_NAME) as VehicleCategory[];
-const BAY_NAME: Record<BayType, string> = { wash: "Wash bay", protection: "Protection bay", general: "Any bay" };
+const BAY_NAME: Record<BayType, string> = { wash: "Wash bay", protection: "Protection bay", general: "Garage bay" };
 const UNIT_NAME: Record<WarrantyDurationUnit, string> = { days: "Days", months: "Months", years: "Years", lifetime: "Lifetime" };
 
 export function duration(mins: number): string {
