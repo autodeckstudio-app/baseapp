@@ -469,10 +469,10 @@ describe("/bookings — ownership and isolation", () => {
 // ─── Job rules ────────────────────────────────────────────────────────────────
 
 describe("/jobs — customer cannot mutate, studio can", () => {
-  it("Customer can read their own job", async () => {
+  it("Customer cannot read even their own job record directly (staff notes stay private; the app uses getCustomerJobs)", async () => {
     await seedJob("job-alice", "uid-alice", "studio-ahmedabad");
     const alice = testEnv.authenticatedContext("uid-alice", makeCustomerClaims("uid-alice"));
-    await assertSucceeds(alice.firestore().collection("jobs").doc("job-alice").get());
+    await assertFails(alice.firestore().collection("jobs").doc("job-alice").get());
   });
 
   it("Customer cannot read another customer's job", async () => {

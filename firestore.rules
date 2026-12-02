@@ -232,10 +232,11 @@ service cloud.firestore {
 
     // âââ /jobs/{jobId} ââââââââââââââââââââââââââââââââââââââââââââââââââââââ
     match /jobs/{jobId} {
-      // Customer can only read their own job â restricted field set enforced in app layer
+      // Staff only. Customers read their jobs through the getCustomerJobs function,
+      // which leaves out staff notes, the assigned employee and the status history.
       allow read: if isAuthenticated()
                   && (isSuperadmin() || ownTenant(resource.data))
-                  && (isStudioOrAbove() || ownsCustomerRef(resource.data.customerId));
+                  && isStudioOrAbove();
       allow create: if false; // Cloud Function only
       // Cloud Function only (advanceJobStatus/assignBay/confirmManualPayment/
       // etc.) â the previous rule had no ownStudio() check and no field
