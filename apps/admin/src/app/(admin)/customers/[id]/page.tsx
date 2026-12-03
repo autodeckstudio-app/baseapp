@@ -21,6 +21,7 @@ import {
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../../../../lib/firebase";
 import { getServicesIncludingHidden } from "../../../../lib/catalogue-service";
+import { CustomerMessage } from "../../../../components/CustomerMessage";
 import { CustomerView, type ContactPatch, type VehiclePatch } from "../../../../experience/CustomerView";
 
 export default function CustomerDetailPage(){
@@ -86,6 +87,7 @@ function CustomerDetailBody() {
   if (customer === null) return <div className="ax-panel ax-empty"><p className="ax-title">Customer not found</p><p>They may have been merged or removed.</p></div>;
 
   return (
+    <>
     <CustomerView
       d={{ customer, vehicles, bookings, jobs, memberships, payments, invoices, notifications, audit, warranties, protections }}
       services={services}
@@ -102,5 +104,7 @@ function CustomerDetailBody() {
       onBack={() => goBackOrTo(router, "/customers")}
       onOpen={(href) => router.push(href)}
     />
+    <div className="ax-page" style={{ paddingTop: 0 }}><CustomerMessage customerId={id} onApp={Boolean((customer as { authUid?: string | null }).authUid)} /></div>
+    </>
   );
 }

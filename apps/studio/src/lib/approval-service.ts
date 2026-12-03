@@ -5,7 +5,7 @@ import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
 import type { ApprovalRequest, Service } from "@autodeck/core";
 
-type CreateApprovalInput = { jobId: string; serviceId: string; quantity?: number; reason: string };
+type CreateApprovalInput = { jobId: string; reason: string; quantity?: number } & ({ serviceId: string } | { lines: { kind: "part" | "labour"; label: string; amountPaise: number }[]; workMinutes?: number });
 type CreateApprovalOutput = { approvalId: string };
 
 type CancelApprovalInput = { approvalId: string };

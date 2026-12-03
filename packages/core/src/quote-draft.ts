@@ -90,3 +90,6 @@ export function rupeesToPaise(text: string): number | null {
   const paise = Number(whole) * 100 + Number(frac.padEnd(2, "0"));
   return Number.isSafeInteger(paise) && paise > 0 ? paise : null;
 }
+
+/** serviceId on an extra-work approval made of typed garage lines rather than a catalogue service. */
+export const GARAGE_EXTRA_SERVICE_ID = "garage-extra";

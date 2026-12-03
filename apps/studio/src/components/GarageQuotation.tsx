@@ -10,12 +10,12 @@ import { listenToQuoteDraft, submitQuoteDraft } from "../lib/garage-quote";
 
 type Row = { key: number; kind: QuoteLineKind; label: string; amount: string };
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-const STEPS = ["Inspect", "Office", "Customer", "Approved"] as const;
+const STEPS = ["Check car", "Office", "Customer", "Said yes"] as const;
 
 /** Which of the four steps the quotation is on (0-based). */
 export function quoteStep(draft: QuoteDraft | null, booking: Pick<Booking, "quoteStatus">): number {
   if (booking.quoteStatus === "approved") return 3;
-  if (booking.quoteStatus === "quoted") return 2;
+  if (booking.quoteStatus === "quoted" || booking.quoteStatus === "declined") return 2;
   if (draft?.state === "with_office") return 1;
   return 0;
 }
@@ -41,7 +41,6 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
   const [findings, setFindings] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [nextKey, setNextKey] = useState(1);
 
   useEffect(() => {
     setDraft(null); setReadError(false); setEditing(false);
@@ -50,7 +49,7 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
 
   const current = draft?.id === booking.id ? draft.value : null;
   const loaded = draft?.id === booking.id;
-  const locked = booking.quoteStatus === "approved" || booking.quoteStatus === "quoted";
+  const locked = booking.quoteStatus === "approved" || booking.quoteStatus === "quoted" || booking.quoteStatus === "declined";
   const step = quoteStep(current, booking);
   const showForm = !locked && (editing || (loaded && (!current || current.state === "returned")));
 
@@ -59,15 +58,13 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
     if (!showForm) return;
     if (rows.length) return;
     const start = current?.lines.length ? current.lines.map((l, i) => ({ key: i + 1, kind: l.kind, label: l.label, amount: String(l.amountPaise / 100) })) : [{ key: 1, kind: "part" as const, label: "", amount: "" }];
-    setRows(start); setNextKey(start.length + 1); setFindings(current?.findings ?? "");
+    setRows(start); setFindings(current?.findings ?? "");
   }, [showForm, current?.revision]);
 
   const parsed = useMemo(() => rows.map((r) => ({ kind: r.kind, label: r.label.trim(), amountPaise: rupeesToPaise(r.amount) ?? 0 })), [rows]);
   const subtotal = quoteDraftSubtotal(parsed);
   const problem = quoteDraftProblem(parsed, findings);
 
-  const add = (kind: QuoteLineKind) => { setRows((old) => [...old, { key: nextKey, kind, label: "", amount: "" }]); setNextKey((k) => k + 1); };
-  const patch = (key: number, change: Partial<Row>) => setRows((old) => old.map((r) => (r.key === key ? { ...r, ...change } : r)));
 
   async function send() {
     if (busy || problem) return;
@@ -98,22 +95,7 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
       {showForm ? (
         <View style={{ gap: spacing.sm }}>
           <TextInput accessibilityLabel="What the inspection found" multiline value={findings} onChangeText={setFindings} placeholder="What did the inspection find? The customer reads this." placeholderTextColor={colors.textMuted} style={{ ...input, minHeight: 88, paddingVertical: spacing.sm, textAlignVertical: "top" }} />
-          {rows.map((r, i) => (
-            <View key={r.key} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-              <Pressable accessibilityRole="button" accessibilityLabel={`Line ${i + 1}: ${QUOTE_LINE_KIND_LABEL[r.kind]}. Tap to switch.`} onPress={() => patch(r.key, { kind: r.kind === "part" ? "labour" : "part" })} style={{ minHeight: 44, minWidth: 68, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", backgroundColor: r.kind === "part" ? colors.surface : colors.accentMuted }}>
-                <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>{QUOTE_LINE_KIND_LABEL[r.kind]}</Text>
-              </Pressable>
-              <TextInput accessibilityLabel={`Line ${i + 1} description`} value={r.label} onChangeText={(t) => patch(r.key, { label: t })} placeholder={r.kind === "part" ? "Part" : "Work"} placeholderTextColor={colors.textMuted} style={{ ...input, flex: 1, minWidth: 0 }} />
-              <TextInput accessibilityLabel={`Line ${i + 1} amount in rupees`} value={r.amount} onChangeText={(t) => patch(r.key, { amount: t })} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={colors.textMuted} style={{ ...input, width: 92, textAlign: "right" }} />
-              <Pressable accessibilityRole="button" accessibilityLabel={`Remove line ${i + 1}`} disabled={rows.length === 1} onPress={() => setRows((old) => old.filter((x) => x.key !== r.key))} style={{ minHeight: 44, minWidth: 36, alignItems: "center", justifyContent: "center", opacity: rows.length === 1 ? 0.3 : 1 }}>
-                <Text style={{ ...typography.title, color: colors.textSecondary }}>×</Text>
-              </Pressable>
-            </View>
-          ))}
-          <View style={{ flexDirection: "row", gap: spacing.sm }}>
-            <Button label="+ Part" variant="ghost" size="md" fullWidth={false} onPress={() => add("part")} />
-            <Button label="+ Labour" variant="ghost" size="md" fullWidth={false} onPress={() => add("labour")} />
-          </View>
+          <QuoteLines rows={rows} setRows={setRows} input={input} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border }}>
             <Text style={{ ...typography.caption, color: colors.textSecondary }}>Subtotal · GST added by the office</Text>
             <Text style={{ ...typography.priceSmall, color: colors.textPrimary }}>{rupees(subtotal)}</Text>
@@ -136,11 +118,38 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
             <Text style={{ ...typography.priceSmall, color: colors.textPrimary }}>{rupees(locked ? booking.totalAmount : quoteDraftSubtotal(current.lines))}</Text>
           </View>
           <Text style={{ ...typography.caption, color: colors.textSecondary }}>
-            {booking.quoteStatus === "approved" ? "The customer approved. Start work when ready." : booking.quoteStatus === "quoted" ? "Sent to the customer. Work starts once they approve." : "With the office for approval."}
+            {booking.quoteStatus === "approved" ? "Customer said yes. Start the work." : booking.quoteStatus === "declined" ? "Customer said no. Do no work: give the car back. The customer has been told to collect it." : booking.quoteStatus === "quoted" ? "Sent to the customer. Wait for their yes before any work." : "Waiting for the office OK."}
           </Text>
           {!locked && current.state === "with_office" ? <Button label="Edit quotation" variant="secondary" size="md" onPress={() => setEditing(true)} /> : null}
         </View>
       ) : null}
     </View>
+  );
+}
+
+export type QuoteRow = Row;
+/** Editable parts and labour lines, shared by the price form and "Add more work". */
+export function QuoteLines({ rows, setRows, input }: { rows: Row[]; setRows: (f: (old: Row[]) => Row[]) => void; input: object }) {
+  const add = (kind: QuoteLineKind) => setRows((old) => [...old, { key: Math.max(0, ...old.map((r) => r.key)) + 1, kind, label: "", amount: "" }]);
+  const patch = (key: number, change: Partial<Row>) => setRows((old) => old.map((r) => (r.key === key ? { ...r, ...change } : r)));
+  return (
+    <>
+      {rows.map((r, i) => (
+        <View key={r.key} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Pressable accessibilityRole="button" accessibilityLabel={`Line ${i + 1}: ${QUOTE_LINE_KIND_LABEL[r.kind]}. Tap to switch.`} onPress={() => patch(r.key, { kind: r.kind === "part" ? "labour" : "part" })} style={{ minHeight: 44, minWidth: 68, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", backgroundColor: r.kind === "part" ? colors.surface : colors.accentMuted }}>
+            <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>{QUOTE_LINE_KIND_LABEL[r.kind]}</Text>
+          </Pressable>
+          <TextInput accessibilityLabel={`Line ${i + 1} description`} value={r.label} onChangeText={(t) => patch(r.key, { label: t })} placeholder={r.kind === "part" ? "Part" : "Work"} placeholderTextColor={colors.textMuted} style={{ ...input, flex: 1, minWidth: 0 }} />
+          <TextInput accessibilityLabel={`Line ${i + 1} amount in rupees`} value={r.amount} onChangeText={(t) => patch(r.key, { amount: t })} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={colors.textMuted} style={{ ...input, width: 92, textAlign: "right" }} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Remove line ${i + 1}`} disabled={rows.length === 1} onPress={() => setRows((old) => old.filter((x) => x.key !== r.key))} style={{ minHeight: 44, minWidth: 36, alignItems: "center", justifyContent: "center", opacity: rows.length === 1 ? 0.3 : 1 }}>
+            <Text style={{ ...typography.title, color: colors.textSecondary }}>×</Text>
+          </Pressable>
+        </View>
+      ))}
+      <View style={{ flexDirection: "row", gap: spacing.sm }}>
+        <Button label="+ Part" variant="ghost" size="md" fullWidth={false} onPress={() => add("part")} />
+        <Button label="+ Labour" variant="ghost" size="md" fullWidth={false} onPress={() => add("labour")} />
+      </View>
+    </>
   );
 }

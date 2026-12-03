@@ -4,7 +4,7 @@
 // trusted from the client (Phase 3 requirement).
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { ServiceJob, Service } from "@autodeck/core";
+import { GARAGE_EXTRA_SERVICE_ID, type ServiceJob, type Service } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -36,11 +36,19 @@ export const createApproval = onCall({ region: "asia-south1" , enforceAppCheck: 
     throw new HttpsError("failed-precondition", `Cannot request approval on a job that is ${job.status}.`);
   }
 
-  const serviceSnap = await db.collection(COLLECTIONS.services()).doc(data.serviceId).get();
-  if (!serviceSnap.exists) throw new HttpsError("not-found", "Service not found.");
-  const service = serviceSnap.data() as Service;
-  assertTenant(user, service.tenantId);
-  if (!service.active || service.catalogueEntryKind==='enquiry') throw new HttpsError("failed-precondition", "Service is not active.");
+  let service: Service;
+  if (data.lines) {
+    // Typed garage extras: only on jobs priced by quote. Price = sum of lines, tax added by the pricing engine.
+    const b = job.bookingId ? (await db.collection(COLLECTIONS.bookings()).doc(job.bookingId).get()).data() : undefined;
+    if (b?.["priceOnRequest"] !== true) throw new HttpsError("failed-precondition", "Typed extra work is only for garage cars priced by quote.");
+    service = { id: GARAGE_EXTRA_SERVICE_ID, tenantId: job.tenantId, name: "Extra work", category: "garage", basePrice: data.lines.reduce((t, l) => t + l.amountPaise, 0), vehicleCategoryPricing: [], estimatedDurationMinutes: data.workMinutes ?? 60, active: true } as unknown as Service;
+  } else {
+    const serviceSnap = await db.collection(COLLECTIONS.services()).doc(data.serviceId!).get();
+    if (!serviceSnap.exists) throw new HttpsError("not-found", "Service not found.");
+    service = serviceSnap.data() as Service;
+    assertTenant(user, service.tenantId);
+    if (!service.active || service.catalogueEntryKind==='enquiry') throw new HttpsError("failed-precondition", "Service is not active.");
+  }
 
   const now = new Date().toISOString();
   const ref = db.collection(COLLECTIONS.approvals()).doc();
@@ -56,6 +64,7 @@ export const createApproval = onCall({ region: "asia-south1" , enforceAppCheck: 
     requestedBy: user.uid,
     createdAt: now,
   });
+  if (data.lines) approval.lines = data.lines.map((l) => ({ kind: l.kind, label: l.label, amountPaise: l.amountPaise }));
 
   await db.runTransaction(async (tx) => {
     // Financial integrity guard: no existing architecture supports charging

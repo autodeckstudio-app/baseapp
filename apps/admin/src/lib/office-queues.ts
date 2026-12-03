@@ -1,0 +1,34 @@
+"use client";
+// Office queues fed by the customer and studio apps: booked visits and garage prices waiting for the office.
+import { collection, doc, getDoc, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
+import { httpsCallable } from "firebase/functions";
+import { quoteDraftSubtotal, type Booking, type QuoteDraft, type VisitRequestRead } from "@autodeck/core";
+import { COLLECTIONS } from "@autodeck/database";
+import { db, functions } from "./firebase";
+
+export async function getExpectedVisits(studioId: string, day?: string) {
+  return (await httpsCallable<unknown, { day: string; requests: VisitRequestRead[] }>(functions, "getExpectedVisits")({ studioId, ...(day ? { day } : {}) })).data;
+}
+export async function markVisitNoShow(row: VisitRequestRead) {
+  return (await httpsCallable<unknown, VisitRequestRead>(functions, "updateVisitRequest")({ id: row.id, expectedVersion: row.version, operationId: crypto.randomUUID(), action: "no_show" })).data;
+}
+
+export type GaragePriceRow = { draft: QuoteDraft; car: string; subtotalPaise: number };
+/** Staff prices waiting for the office, oldest first. Equality filters only, so no composite index. */
+export function listenToGaragePrices(tenantId: string, onData: (rows: GaragePriceRow[]) => void, onError: () => void): Unsubscribe {
+  const q = query(collection(db, COLLECTIONS.quoteDrafts()), where("tenantId", "==", tenantId), where("state", "==", "with_office"));
+  return onSnapshot(q, (s) => {
+    const drafts = s.docs.map((d) => d.data() as QuoteDraft).sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+    void Promise.all(drafts.map(async (draft) => {
+      const b = (await getDoc(doc(db, COLLECTIONS.bookings(), draft.bookingId)).catch(() => null))?.data() as Booking | undefined;
+      const v = b?.vehicleSnapshot;
+      return { draft, car: v ? `${v.make} ${v.model} · ${v.registrationNumber}` : "Car", subtotalPaise: quoteDraftSubtotal(draft.lines) };
+    })).then(onData, onError);
+  }, onError);
+}
+
+export type ReviewRow = { id: string; bookingId: string | null; jobId: string | null; rating: number; comment: string; createdAt: string };
+/** Customer ratings, newest first. Equality filter only. */
+export function listenToReviews(tenantId: string, onData: (rows: ReviewRow[]) => void, onError: () => void): Unsubscribe {
+  return onSnapshot(query(collection(db, COLLECTIONS.reviews()), where("tenantId", "==", tenantId)), (s) => onData(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ReviewRow, "id">) })).sort((a, b) => b.createdAt.localeCompare(a.createdAt))), onError);
+}

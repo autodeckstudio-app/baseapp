@@ -1,27 +1,19 @@
 import { ADMIN_APPROVAL_REVIEW_ENABLED } from "../lib/backend-features";
+import type { IconName } from "@autodeck/ui/theme";
 // Admin navigation: one source for the sidebar, phone bottom bar and Menu sheet.
 // Sidebar and More sheet: sections ordered by daily use. Studio-role staff only see sections with office:false links.
 export type NavLink = { href: string; label: string; office: boolean };
-export const SECTIONS: { group: string; key: string; label: string; icon: string; links: NavLink[] }[] = [
-  { group: "Daily", key: "today", label: "Today", icon: "home", links: [{ href: "/dashboard", label: "Dashboard", office: true }] },
-  { group: "Daily", key: "floor", label: "Floor", icon: "wrench", links: [{ href: "/jobs", label: "Jobs", office: false }, { href: "/bookings", label: "Bookings", office: false }, { href: "/pickups", label: "Pickup and drop", office: true }, ...(ADMIN_APPROVAL_REVIEW_ENABLED ? [{ href: "/office-requests", label: "Staff requests", office: true }] : []), { href: "/attendance", label: "Attendance", office: false }] },
-  { group: "Daily", key: "people", label: "People", icon: "users", links: [{ href: "/customers", label: "Customers", office: true }, { href: "/staff", label: "Staff", office: true }, { href: "/vehicles", label: "Cars", office: true }, { href: "/papers", label: "Documents", office: true }, { href: "/memberships", label: "Memberships", office: true }] },
-  { group: "Daily", key: "money", label: "Money", icon: "payments", links: [{ href: "/payments", label: "Payments", office: true }, { href: "/invoices", label: "Invoices", office: true }, { href: "/expenses", label: "Expenses", office: true }, { href: "/daily-close", label: "Day close", office: true }, { href: "/reports", label: "Reports", office: true }] },
-  { group: "Grow", key: "marketing", label: "Marketing", icon: "star", links: [{ href: "/stories", label: "Stories", office: true }, { href: "/offers", label: "Offers", office: true }, { href: "/cars", label: "Cars for sale", office: true }] },
-  { group: "Set up", key: "catalogue", label: "Catalogue", icon: "services", links: [{ href: "/services", label: "Pricing", office: true }, { href: "/inventory", label: "Inventory", office: true }] },
-  { group: "Set up", key: "admin", label: "Studio and team", icon: "profile", links: [{ href: "/studio", label: "Studio setup", office: true }, { href: "/audit", label: "Audit log", office: true }] },
+const L = (href: string, label: string, office = true): NavLink => ({ href, label, office });
+// Five groups in plain words (owner, 3 Dec 2026): Today, Cars, People, Money, Set up.
+export const SECTIONS: { group: string; key: string; label: string; icon: IconName; links: NavLink[] }[] = [
+  { group: "Daily", key: "today", label: "Today", icon: "home", links: [L("/dashboard", "Dashboard")] },
+  { group: "Daily", key: "floor", label: "Cars", icon: "wrench", links: [L("/coming-in", "Coming in"), L("/jobs", "On the floor", false), L("/bookings", "Bookings", false), L("/garage-prices", "Garage prices"), L("/pickups", "Pickup and drop"), L("/vehicles", "Car records")] },
+  { group: "Daily", key: "people", label: "People", icon: "users", links: [L("/customers", "Customers"), L("/staff", "Staff"), L("/attendance", "Attendance", false), L("/papers", "Documents"), ...(ADMIN_APPROVAL_REVIEW_ENABLED ? [L("/office-requests", "Staff requests")] : []), L("/memberships", "Memberships"), L("/reviews", "Reviews")] },
+  { group: "Daily", key: "money", label: "Money", icon: "payments", links: [L("/invoices", "Bills"), L("/payments", "Payments"), L("/expenses", "Expenses"), L("/daily-close", "Day close"), L("/reports", "Reports")] },
+  { group: "Set up", key: "setup", label: "Set up", icon: "services", links: [L("/services", "Services and prices"), L("/inventory", "Stock"), L("/studio", "Studio setup"), L("/stories", "Stories"), L("/offers", "Offers"), L("/cars", "Cars for sale"), L("/audit", "Audit log")] },
 ];
 
 // Phone bottom bar: four groups plus Menu. A group lights up for any page inside it.
-export const GROUPS = [
-  { key: "today", label: "Today", icon: "home", links: [{ href: "/dashboard", label: "Dashboard" }], office: true },
-  { key: "floor", label: "Floor", icon: "wrench", links: [{ href: "/jobs", label: "Jobs" }, { href: "/bookings", label: "Bookings" }, { href: "/pickups", label: "Pickup and drop" }, { href: "/attendance", label: "Attendance" }], office: false },
-  { key: "people", label: "People", icon: "users", links: [{ href: "/customers", label: "Customers" }, { href: "/staff", label: "Staff" }, { href: "/vehicles", label: "Cars" }, { href: "/papers", label: "Documents" }, { href: "/memberships", label: "Memberships" }], office: true },
-  { key: "money", label: "Money", icon: "payments", links: [{ href: "/payments", label: "Payments" }, { href: "/invoices", label: "Invoices" }, { href: "/expenses", label: "Expenses" }, { href: "/daily-close", label: "Day close" }, { href: "/reports", label: "Reports" }], office: true },
-] as const;
-export const MORE_LINKS = [
-  { href: "/papers", label: "Documents" }, { href: "/inventory", label: "Inventory" }, { href: "/services", label: "Services" },
-  { href: "/studio", label: "Studio" }, { href: "/stories", label: "Stories" }, { href: "/offers", label: "Offers" },
-  { href: "/cars", label: "Cars for sale" }, { href: "/pickups", label: "Pickup and drop" }, { href: "/audit", label: "Audit log" },
-] as const;
-
+const phone = (key: string) => { const s = SECTIONS.find((x) => x.key === key)!; return { key: s.key, label: s.label, icon: s.icon, links: s.links, office: s.links.every((l) => l.office) }; };
+export const GROUPS = (["today", "floor", "people", "money"] as const).map(phone);
+export const MORE_LINKS = SECTIONS.find((s) => s.key === "setup")!.links.map(({ href, label }) => ({ href, label }));

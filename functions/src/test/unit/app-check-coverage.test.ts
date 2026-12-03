@@ -58,6 +58,7 @@ const ENFORCED = [
   "job/reportJobDelay.ts",
   "visit/coordinationRequests.ts",
   "visit/visitRequests.ts",
+  "customer/sendCustomerMessage.ts",
   "visit/getRetainedTransportList.ts",
   "visit/retainedTransportOperations.ts",
   "visit/visitServiceOperations.ts",

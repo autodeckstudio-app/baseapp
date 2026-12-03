@@ -290,4 +290,5 @@ export {reportJobDelay} from './functions/job/reportJobDelay.js';
 
 export{requestVisitCoordination,getVisitCoordinationRequests,updateVisitCoordinationRequest}from'./functions/visit/coordinationRequests.js';
 export{requestVisit,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateVisitRequest}from'./functions/visit/visitRequests.js';
-export { submitQuoteDraft, decideQuoteDraft } from "./functions/booking/garageQuote.js";
+export { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "./functions/booking/garageQuote.js";
+export { sendCustomerMessage } from "./functions/customer/sendCustomerMessage.js";

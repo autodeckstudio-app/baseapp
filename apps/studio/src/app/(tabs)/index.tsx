@@ -1,7 +1,6 @@
 import {useStudioDay} from '../../hooks/useStudioDay';
 import{MyDayActions,type MyDayAction}from'../../components/MyDayActions';
 import { CanvasTitle } from "../../components/CanvasTitle";
-import { useMinuteNow } from "@autodeck/ui/clock";
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform, Pressable } from "react-native";
 import { floatCard } from "@autodeck/ui/theme";
@@ -11,22 +10,20 @@ import { useRouter } from "expo-router";
 import { useAuth } from "../../hooks/useAuth";
 import { listenToJobsByDate, listenToStandby } from "../../lib/studio-service";
 import type { ServiceJob } from "@autodeck/core";
-import { IN_STUDIO_LABEL, JOB_STATUS_LABEL, isInStudio } from "@autodeck/core";
-import { colors, spacing, radius, typography, phoneFont, JobCard, LoadingState, ErrorState, Button } from "@autodeck/ui";
-import { Icon, FadeUp } from "@autodeck/ui/native";
+import { colors, spacing, typography, JobCard, LoadingState, ErrorState, Button } from "@autodeck/ui";
+import { FadeUp } from "@autodeck/ui/native";
 import { useJobLabels } from "../../hooks/useBayNames";
 import { useJobPeople } from "../../hooks/useJobPeople";
 import { useMyDay } from "../../hooks/useMyDay";
-import { BayRings, StagePipeline } from "../../components/FloorPulse";
-import { bayLoadByKind, stagePipeline } from "../../lib/floor-summary";
 import { useFloorScope } from "../../hooks/useFloorScope";
 import { jobInScope } from "../../lib/team-scope";
 import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
+import { useComingToday } from "../../hooks/useComingToday";
+import { VISIT_WINDOW_LABEL } from "@autodeck/core";
 
 export default function TodaysJobsScreen() {
   const router = useRouter();
   const authState = useAuth();
-  const minuteNow = useMinuteNow();
   const dayKey=useStudioDay();
   const [standby, setStandby] = useState<ServiceJob[]>([]);
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
@@ -43,6 +40,7 @@ export default function TodaysJobsScreen() {
   const { width } = useWindowDimensions();
   const day = useMyDay();
   const floor = useFloorScope();
+  const coming = useComingToday(studioId);
   const labels = useJobLabels(studioId,owner,tenantId);
   const people = useJobPeople([...jobs, ...standby],owner,tenantId);
   useEffect(() => {
@@ -78,34 +76,44 @@ export default function TodaysJobsScreen() {
   const activeJobs = jobs.filter((j) => j.status !== "STANDBY" && j.status !== "DELIVERED" && j.status !== "CANCELLED").filter(mine);
   const waiting = standby.filter(mine);
 
-  const ready = activeJobs.filter((j) => j.status === "READY_FOR_DELIVERY").length;
-  const inStudio = activeJobs.filter((j) => isInStudio(j.status)).length;
   const longDate = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 
   const glass = { backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}) };
-  const Stat = ({ label, value }: { label: string; value: number }) => (
-    <View style={{ flexGrow: 1, flexBasis: wide ? 0 : "45%", ...glass, borderRadius: 20, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: "center" }}>
-      <Text style={{ fontSize: phoneFont(34, 26), fontWeight: "700", color: colors.textPrimary }}>{value}</Text>
-      <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{label}</Text>
+  const wide = width >= 900;
+  // Today as a to-do list, in the order cars move: coming, parked, working, ready to give back.
+  const working = activeJobs.filter((j) => j.status !== "READY_FOR_DELIVERY");
+  const readyJobs = activeJobs.filter((j) => j.status === "READY_FOR_DELIVERY");
+  const card = (j: ServiceJob, index: number) => (
+    <FadeUp key={j.id} delay={Math.min(index, 5) * 50}>
+      <JobCard job={j} carName={people.car(j)} customerName={people.customer(j)} viewDate={dayKey} bayName={labels.bays[j.bayId]} serviceName={labels.services[j.serviceId]} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />
+    </FadeUp>
+  );
+  const Lane = ({ title, count, children, more }: { title: string; count: number; children?: React.ReactNode; more?: { label: string; to: string } }) => (
+    <View style={{ gap: spacing.sm }}>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+        <Text style={{ ...typography.title, color: colors.textPrimary }}>{title}</Text>
+        <Text style={{ ...typography.caption, color: colors.textMuted }}>{count} {count === 1 ? "car" : "cars"}</Text>
+      </View>
+      {children}
+      {more ? <Pressable accessibilityRole="button" accessibilityLabel={more.label} onPress={() => router.push(more.to as never)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}><Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>{more.label}</Text></Pressable> : null}
     </View>
   );
-  const wide = width >= 900;
+  const empty = (text: string) => <Text style={{ ...typography.body, color: colors.textMuted, ...glass, borderRadius: 16, padding: spacing.md }}>{text}</Text>;
   const jobsList = (
-    <View style={{ flex: 1, gap: spacing.sm }}>
-      <Text style={{ ...typography.title, color: colors.textPrimary }}>On the floor</Text>
-      {activeJobs.length === 0 ? (
-        <View style={{ alignItems: "center", ...glass, borderRadius: 20, paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.sm }}>
-          <View style={{ width: 56, height: 56, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(236,134,56,0.16)" }}>
-            <Icon name="check" color={colors.accent} size={28} />
-          </View>
-          <Text style={{ ...typography.title, color: colors.textPrimary }}>All clear</Text>
-          <Text style={{ ...typography.body, color: colors.textMuted, textAlign: "center" }}>No cars on the floor. Bookings and walk-ins land here the moment they arrive.</Text>
-        </View>
-      ) : activeJobs.map((item, index) => (
-        <FadeUp key={item.id} delay={Math.min(index, 5) * 50}>
-          <JobCard job={item} carName={people.car(item)} customerName={people.customer(item)} viewDate={dayKey} bayName={labels.bays[item.bayId]} serviceName={labels.services[item.serviceId]} onPress={() => router.push(`/(tabs)/jobs/${item.id}`)} />
-        </FadeUp>
-      ))}
+    <View style={{ flex: 1, gap: spacing.lg }}>
+      <Lane title="Coming today" count={coming.length} more={{ label: "See all cars coming in", to: "/(tabs)/expected" }}>
+        {coming.slice(0, 3).map((v) => <View key={v.id} style={{ ...glass, borderRadius: 16, padding: spacing.md, gap: 2 }}><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{v.vehicleLabel}</Text><Text style={{ ...typography.caption, color: colors.textMuted }}>{VISIT_WINDOW_LABEL[v.window]} · {v.lines.map((l) => l.name).join(", ")}</Text></View>)}
+        {coming.length ? null : empty("No booked cars coming today.")}
+      </Lane>
+      <Lane title="Parked, waiting" count={waiting.length} more={{ label: "Cars waiting for a price", to: "/(tabs)/service-quotes" }}>
+        {waiting.length ? waiting.map(card) : empty("No car is waiting for a bay.")}
+      </Lane>
+      <Lane title="Working now" count={working.length}>
+        {working.length ? working.map(card) : empty("No car is being worked on. New cars show here when they arrive.")}
+      </Lane>
+      <Lane title="Ready to give back" count={readyJobs.length}>
+        {readyJobs.length ? readyJobs.map(card) : empty("Nothing ready yet.")}
+      </Lane>
     </View>
   );
   return (
@@ -116,17 +124,7 @@ export default function TodaysJobsScreen() {
         {/* Same title block as Bays, Pickups, Calendar, Lookup and Account. */}
         <CanvasTitle eyebrow={longDate} title="Today" />
         <View style={{ width: wide ? 260 : "100%" }}>
-          <Button label="New walk-in" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
-          {/* One main action (walk-in); visit requests is a quiet link, not a second equal button. */}
-          <Pressable accessibilityRole="button" accessibilityLabel="Expected cars" onPress={() => router.push("/(tabs)/expected")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
-            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Expected cars</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Visit requests" onPress={() => router.push("/(tabs)/visit-requests")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
-            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Visit requests</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel="Garage inspections" onPress={() => router.push("/(tabs)/service-quotes")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
-            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Garage inspections</Text>
-          </Pressable>
+          <Button label="New car" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
         </View>
       </View>
       <FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} />
@@ -140,28 +138,9 @@ export default function TodaysJobsScreen() {
             ...(day.actions.in?[{key:'in',label:'Check in',icon:'check' as const,busy:day.busy==='in',disabled:day.busy!==null,onPress:()=>void day.run('in')}]:[]),
             ...(day.actions.out?[{key:'out',label:'Check out',accessibilityLabel:day.onBreak?'End break & check out':'Check out',icon:'close' as const,busy:day.busy==='out',disabled:day.busy!==null,onPress:()=>void day.run('out')}]:[]),
           ]:[]),
-          {key:'pickups',label:'Pickups',icon:'car',onPress:()=>router.push('/(tabs)/pickups')},
-          {key:'account',label:'Account',icon:'profile',onPress:()=>router.push('/(tabs)/account')},
-        ] as MyDayAction[]}/>
+          {key:'pickups',label:'Pickup and drop',icon:'car',onPress:()=>router.push('/(tabs)/pickups')},
+                  ] as MyDayAction[]}/>
       </View>
-      {/* Four tiles in one row on wide screens, two by two on phones so labels stay on one line. */}
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <Stat label="On the floor" value={activeJobs.length} />
-        <Stat label={IN_STUDIO_LABEL} value={inStudio} />
-        <Stat label={JOB_STATUS_LABEL.READY_FOR_DELIVERY} value={ready} />
-        <Stat label="Waiting" value={waiting.length} />
-      </View>
-      {/* Where every car is, and how full each bay type is (2 wash, 3 protection, 3 garage). */}
-      <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.sm, alignItems: "stretch" }}>
-        <View style={{ flex: wide ? 1 : undefined }}><StagePipeline stages={stagePipeline(activeJobs)} cardStyle={glass} /></View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Open bays" onPress={() => router.push("/(tabs)/bays")} style={{ flex: wide ? 1 : undefined }}><BayRings loads={bayLoadByKind(labels.bayList.filter((b) => !floor.types || floor.types.includes(b.bayType)), activeJobs, minuteNow)} cardStyle={glass} /></Pressable>
-      </View>
-      {waiting.length > 0 && (
-        <View style={{ gap: spacing.sm }}>
-          <Text style={{ ...typography.title, color: colors.textPrimary }}>Waiting for a bay ({waiting.length})</Text>
-          {waiting.map((j) => <JobCard key={j.id} job={j} carName={people.car(j)} customerName={people.customer(j)} serviceName={labels.services[j.serviceId]} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />)}
-        </View>
-      )}
       <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.lg, alignItems: wide ? "flex-start" : "stretch" }}>
         {jobsList}
       </View>

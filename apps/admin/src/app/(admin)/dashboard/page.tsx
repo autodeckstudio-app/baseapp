@@ -14,7 +14,11 @@ import { listenToPayments } from "../../../lib/payments-service";
 import { listenToPendingApprovals, listenToExpiringMemberships, listenToTodayAttendance, listenToLowStock, listenToPendingPapers } from "../../../lib/dashboard-service";
 import { studioToday } from "../../../lib/format";
 import { DashboardView } from "../../../experience/DashboardView";
-import { FIRST_STUDIO_ID } from "@autodeck/core";
+import { FIRST_STUDIO_ID, jobStatusLabel } from "@autodeck/core";
+import { listenToGaragePrices, getExpectedVisits } from "../../../lib/office-queues";
+import { listenToOfficeRequests } from "../../../lib/office-request-service";
+import { getStudioConfig } from "../../../lib/studio-service";
+import { bayLabel } from "../../../lib/bay-label";
 import type { Booking, ServiceJob, Payment, ApprovalRequest, Membership } from "@autodeck/core";
 
 export default function DashboardPage() {
@@ -33,6 +37,8 @@ export default function DashboardPage() {
   const [staffPresent, setStaffPresent] = useState(0);
   const [lowStock, setLowStock] = useState(0);
   const [pendingPapers, setPendingPapers] = useState(0);
+  const [queues, setQueues] = useState({ garagePrices: 0, staffRequests: 0, comingIn: 0 });
+  const [bays, setBays] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
     if (!claims) return undefined;
@@ -42,7 +48,12 @@ export default function DashboardPage() {
       listenToPayments(claims.tenantId, data => {setPayments(data);setLoaded(l => ({...l, payments: true}));}, err => setLoadError(err.message)),
       listenToPendingApprovals(claims.tenantId, data => {setPendingApprovals(data);setLoaded(l => ({...l, approvals: true}));}, err => setLoadError(err.message)),
       listenToExpiringMemberships(claims.tenantId, setExpiringMemberships, () => undefined),
+      listenToGaragePrices(claims.tenantId, (r) => setQueues((q) => ({ ...q, garagePrices: r.length })), () => undefined),
+      listenToOfficeRequests(claims.tenantId, (r) => setQueues((q) => ({ ...q, staffRequests: r.filter((x) => x.status === "pending").length })), () => undefined),
     ];
+    const studioId = claims.studioId ?? FIRST_STUDIO_ID;
+    void getExpectedVisits(studioId).then((r) => setQueues((q) => ({ ...q, comingIn: r.requests.filter((x) => x.status === "expected").length })), () => undefined);
+    void getStudioConfig(studioId).then((c) => setBays(c?.bays ?? []), () => undefined);
     return () => unsubs.forEach((u) => u());
   }, [claims]);
 
@@ -81,7 +92,16 @@ export default function DashboardPage() {
       delivered: completedToday.length,
     };
 
+    const answerCutoff = Date.now() - 2 * 3600_000;
+    const open = (b: Booking) => !["CANCELLED", "COMPLETED", "EXPIRED"].includes(b.status);
+    const awaitingAnswer = bookings.filter((b) => open(b) && b.quoteStatus === "quoted" && Date.parse(b.updatedAt) < answerCutoff).length;
+    const toCollect = bookings.filter((b) => open(b) && b.quoteStatus === "declined").length;
+    const floorNow = jobs.filter((j) => j.bayId && ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"].includes(j.status))
+      .map((j) => ({ bay: bayLabel(j.bayId, bays) ?? "Bay", car: j.vehicleSnapshot ? `${j.vehicleSnapshot.make} ${j.vehicleSnapshot.model}` : "Car", status: jobStatusLabel(j.status) ?? "" }))
+      .sort((a, b) => a.bay.localeCompare(b.bay));
+
     return {
+      awaitingAnswer, toCollect, floorNow,
       floor,
       todaysBookingsCount: todaysBookings.length,
       completedTodayCount: completedToday.length,
@@ -94,7 +114,7 @@ export default function DashboardPage() {
       staleJobs,
       soonExpiring,
     };
-  }, [bookings, jobs, payments, expiringMemberships, today]);
+  }, [bookings, jobs, payments, expiringMemberships, today, bays]);
 
   if (loadError) return <div className="ax-panel" role="alert">Could not load today: {loadError}. Refresh to try again.</div>;
   if (!Object.values(loaded).every(Boolean)) return <div className="ax-panel" role="status">Loading today's studio and payments...</div>;
@@ -109,7 +129,11 @@ export default function DashboardPage() {
       refundsOwedText={refundsOwedTotalText(stats.owed.paise, stats.owed.count, stats.owed.truncated)}
       tiles={{ bookings: stats.todaysBookingsCount, delivered: stats.completedTodayCount, walkins: stats.walkinsTodayCount, staffPresent }}
       floor={stats.floor}
+      floorNow={stats.floorNow}
       counts={{
+        ...queues,
+        awaitingAnswer: stats.awaitingAnswer,
+        toCollect: stats.toCollect,
         failedPayments: stats.failedPayments.length,
         paymentsToReview: staffAlerts.length,
         unpaidDelivered: stats.unpaidCompletedJobs.length,
