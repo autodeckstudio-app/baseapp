@@ -8,7 +8,6 @@ import { useMinuteNow } from "../clock/useMinuteNow.js";
 import type { ServiceJob } from "@autodeck/core";
 import { colors } from "../tokens/colors.js";
 import { spacing } from "../tokens/spacing.js";
-import { radius } from "../tokens/radius.js";
 import { typography } from "../tokens/typography.js";
 import { Card } from "./Card.js";
 import { StatusBadge, statusTone } from "./StatusBadge.js";
@@ -52,34 +51,15 @@ export function JobCard({ job, onPress, viewDate, bayName, serviceName, carName,
         <StatusBadge label={jobStatusLabel(job.status)} tone={statusTone(job.status)} />
       </View>
       {carName ? <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }} numberOfLines={1}>{carName}</Text> : null}
-      {customerName ? <Text style={{ ...typography.caption, color: colors.textSecondary }} numberOfLines={1}>{customerName}</Text> : null}
-      <Text style={{ ...typography.caption, color: colors.textSecondary }}>{serviceName ? `${serviceName} · ` : ""}{job.status === "STANDBY" ? "No bay reserved" : bayName ?? "Bay"}</Text>
+      {/* Who, what and where on one quiet line; walk-in and multi-day are words, not extra badges. */}
+      <Text style={{ ...typography.caption, color: colors.textSecondary, marginTop: 2 }} numberOfLines={2}>
+        {[customerName, serviceName, job.status === "STANDBY" ? "No bay reserved" : bayName ?? "Bay", job.isWalkIn ? "Walk-in" : null, isMultiDay ? `until ${shortDate(job.estimatedEndDate)}` : null].filter(Boolean).join(" · ")}
+      </Text>
       {hasTimingLabel(timing) && !(job.status === "STANDBY") ? (
-        <View style={{ flexDirection: "row", marginTop: spacing.xs }}>
-          <StatusBadge label={timing.label} tone={timing.tone} />
-        </View>
+        <Text style={{ ...typography.captionMedium, marginTop: spacing.xs, color: timing.tone === "error" ? colors.error : timing.tone === "warning" ? colors.warning : colors.textMuted }} numberOfLines={1}>
+          {timing.label}
+        </Text>
       ) : null}
-      <View style={{ flexDirection: "row", gap: spacing.xs, marginTop: spacing.xs }}>
-        {job.isWalkIn && <Tag label="WALK-IN" />}
-        {isMultiDay && <Tag label={`MULTI-DAY · until ${shortDate(job.estimatedEndDate)}`} />}
-      </View>
     </Card>
   );
 }
-
-function Tag({ label }: { label: string }) {
-  return (
-    <View
-      style={{
-        alignSelf: "flex-start",
-        backgroundColor: colors.accentMuted,
-        borderRadius: radius.sm,
-        paddingHorizontal: spacing.xs,
-        paddingVertical: 2,
-      }}
-    >
-      <Text style={{ ...typography.label, color: colors.accentPressed }}>{label}</Text>
-    </View>
-  );
-}
-

@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FIRST_STUDIO_ID } from "@autodeck/core";
+import { FIRST_STUDIO_ID, STAFF_TEAM_LABEL } from "@autodeck/core";
 import type { Employee, StaffAccessRequest } from "@autodeck/core";
-import { listStaff, listAccessRequests, decideAccessRequest, addStaffMember, updateStaffRole, deactivateStaffMember } from "../../../lib/staff-service";
+import { listStaff, listAccessRequests, decideAccessRequest, addStaffMember, updateStaffRole, deactivateStaffMember, setStaffTeam } from "../../../lib/staff-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { TeamView } from "../../../experience/TeamView";
 
@@ -70,6 +70,13 @@ export default function StaffPage() {
           () => updateStaffRole(emp.id, role, role === "studio" ? (emp.studioId ?? FIRST_STUDIO_ID) : null),
           `${emp.name} now has ${role === "admin" ? "Office" : "Studio"} access.`,
           "Couldn't change their access.",
+        )
+      }
+      onTeam={(emp, team) =>
+        void run(
+          () => setStaffTeam(emp.id, team),
+          team === "both" ? `${emp.name} now sees the whole floor first.` : `${emp.name} now sees the ${STAFF_TEAM_LABEL[team]} floor first.`,
+          "Couldn't change their team.",
         )
       }
       onRemove={(emp) => void run(() => deactivateStaffMember(emp.id), `${emp.name} can no longer sign in.`, "Couldn't remove their access.")}

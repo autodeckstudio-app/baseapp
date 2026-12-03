@@ -26,7 +26,8 @@ export type {
   PaymentTargetType,
   InvoiceStatus,
 } from "./payment.js";
-export type { Bay, OperatingHours, StudioConfig, Employee } from "./studio.js";
+export type { Bay, OperatingHours, StudioConfig, Employee, StaffTeam } from "./studio.js";
+export { STAFF_TEAM_LABEL, TEAM_BAY_TYPES } from "./studio.js";
 export type {
   AdminApprovalRequest,
   AdminApprovalStatus,

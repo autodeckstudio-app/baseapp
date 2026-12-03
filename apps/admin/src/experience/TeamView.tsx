@@ -3,7 +3,7 @@
 // Team: who can sign in and what they see. Studio staff get the floor app;
 // Office staff get everything. Access is by Google account on this roster.
 import { useState } from "react";
-import type { Employee, StaffAccessRequest } from "@autodeck/core";
+import type { Employee, StaffAccessRequest, StaffTeam } from "@autodeck/core";
 import { StaffDocumentReview } from "./StaffDocumentReview";
 import { PageHead } from "./Office";
 
@@ -23,6 +23,8 @@ export function TeamView(p: {
   busy: boolean;
   onAdd: (input: { name: string; email: string; phone?: string; role: Role }) => void;
   onRole: (emp: Employee, role: Role) => void;
+  /** Studio staff only: which part of the floor they see first in the studio app. */
+  onTeam?: (emp: Employee, team: StaffTeam) => void;
   onRemove: (emp: Employee) => void;
   requests?: StaffAccessRequest[];
   onDecide?: (req: StaffAccessRequest, decision: "approve" | "reject", role: Role) => void;
@@ -100,6 +102,13 @@ export function TeamView(p: {
                       <option value="studio">Studio</option>
                       <option value="admin">Admin</option>
                     </select>
+                    {emp.role === "studio" && p.onTeam ? (
+                      <select value={emp.team ?? "both"} onChange={(e) => p.onTeam?.(emp, e.target.value as StaffTeam)} aria-label={`Team for ${emp.name}`} title="What they see first in the studio app" disabled={p.busy}>
+                        <option value="studio">Studio team</option>
+                        <option value="garage">Garage team</option>
+                        <option value="both">Both teams</option>
+                      </select>
+                    ) : null}
                     {confirmId === emp.id ? (
                       <span className="ax-row-actions">
                         <button type="button" className="ax-button ax-button--danger" disabled={p.busy} onClick={() => { p.onRemove(emp); setConfirmId(null); }}>Remove access</button>
