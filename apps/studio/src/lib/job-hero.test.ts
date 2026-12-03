@@ -16,9 +16,10 @@ describe("job card header", () => {
     expect(jobTimeProgress(job("IN_PROGRESS", [["IN_PROGRESS", 10]]), at(10, 30))).toEqual({ fraction: 0.5, overdue: false, label: "30 min left" });
     expect(jobTimeProgress(job("QUALITY_CHECK", [["IN_PROGRESS", 10]]), at(11, 15))).toEqual({ fraction: 1, overdue: true, label: "15 min over estimate" });
   });
-  it("falls back to the scheduled time, and shows nothing before check-in or after delivery", () => {
-    expect(jobTimeProgress(job("VEHICLE_RECEIVED"), at(10))?.label).toBe("1 h 0 min left");
+  it("falls back to the scheduled time, and shows nothing before check-in or once the car is ready", () => {
+    expect(jobTimeProgress(job("VEHICLE_RECEIVED"), at(10))?.label).toBe("1 h left");
     expect(jobTimeProgress(job("PENDING_VEHICLE"), at(10))).toBeNull();
     expect(jobTimeProgress(job("DELIVERED"), at(10))).toBeNull();
+    expect(jobTimeProgress(job("READY_FOR_DELIVERY"), at(12))).toBeNull();
   });
 });

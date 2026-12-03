@@ -6,7 +6,6 @@ import { colors, isNightPalette, phoneFont } from "@autodeck/ui";
 import { PillTabBar } from "@autodeck/ui/native";
 import { useWindowDimensions } from "react-native";
 import { SideRail } from "../../components/SideRail";
-import { BackButton } from "../../components/BackButton";
 
 const TAB_ICON: Record<string, "home" | "wrench" | "calendar" | "search" | "profile" | "pin"> = { index: "home", bays: "wrench", pickups: "pin", calendar: "calendar", lookup: "search" };
 
@@ -60,8 +59,8 @@ export default function StudioTabsLayout() {
       />
       <Tabs.Screen
         name="walkin"
-        // Same header as the Job and Inspection screens: Back on the left, bold title.
-        options={{ title: "New walk-in", href: null, headerShadowVisible: false, headerTitleStyle: { color: colors.textPrimary, fontWeight: "700" }, headerLeft: () => <BackButton fallback="/(tabs)" /> }} // accessed via Today and Bays, hidden from tab bar
+        // The walk-in draws its own single Back (steps back, then leaves), so no header here.
+        options={{ title: "New walk-in", href: null, headerShown: false }} // accessed via Today and Bays, hidden from tab bar
       />
       <Tabs.Screen
         name="account"
