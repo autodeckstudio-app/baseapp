@@ -79,6 +79,11 @@ export const standbyBooking = onCall({ region: "asia-south1", enforceAppCheck: s
     // FIFO per compatible bay type. A wash queue cannot block a protection bay.
     for (const waiting of queue) {
       if (waiting.id === job.id) break;
+      // A garage car still waiting for its quote approval cannot be admitted, so it does not hold the queue.
+      if (waiting.bookingId) {
+        const wb = (await tx.get(db.collection(COLLECTIONS.bookings()).doc(waiting.bookingId))).data() as Booking | undefined;
+        if (wb?.priceOnRequest && wb.quoteStatus !== "approved") continue;
+      }
       const waitingService = await tx.get(db.collection(COLLECTIONS.services()).doc(waiting.serviceId));
       if ((waitingService.data() as Service | undefined)?.requiredBayType === bay.bayType) throw new HttpsError("failed-precondition", "Admit the first waiting car for this bay type before this car.");
     }

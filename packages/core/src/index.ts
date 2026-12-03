@@ -113,3 +113,4 @@ export{selectionScopeIssue}from'./service-selection-scope';
 export type{CoordinationRequestRead}from'./types/coordination-request.js';
 export { JOB_STATUS_LABEL, IN_STUDIO_STATUSES, IN_STUDIO_LABEL, isInStudio, jobStatusLabel } from "./job-state-labels";
 export * from "./quote-draft.js";
+export * from "./inspection-request.js";

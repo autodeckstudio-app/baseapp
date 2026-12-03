@@ -40,11 +40,10 @@ type CreateWalkinJobInput = {
   serviceId: string;
   vehicleId: string;
   vehicleCategory: string;
-  bayId: string;
   customerId: string;
   studioId: string;
   notes?: string;
-};
+} & ({ bayId: string; waitingArea?: never } | { waitingArea: true; bayId?: never });
 type CreateWalkinJobOutput = { job: ServiceJob };
 
 type AssignBayInput = { jobId: string; bayId: string; reason?: string };

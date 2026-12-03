@@ -37,7 +37,7 @@ describe("bay-type lock helper", () => {
       ["src/functions/booking/createBooking.ts", /__\$\{assignedBayId\}`/, /where\("bayId", "==", bay\.id\)/],
       ["src/lib/reschedule-move.ts", null, /where\("bayId", "==", bay\.id\)/],
       ["src/functions/job/assignBay.ts", /__\$\{data\.bayId\}`\);/, /where\("bayId", "==", data\.bayId\)/],
-      ["src/functions/job/createWalkinJob.ts", /__\$\{data\.bayId\}`\);/, /where\("bayId", "==", data\.bayId\)/],
+      ["src/functions/job/createWalkinJob.ts", /__\$\{bayId\}`\);/, /where\("bayId", "==", bayId\)/],
       ["src/functions/job/standbyBooking.ts", /const bayLock = db\.collection/, /const allJobs = await tx\.get/],
       ["src/functions/visit/visitBay.ts", /const locks=\[\.\.\.new Set\(\[bay\.id,/, /const occupancy=await tx\.get/],
       ["src/functions/visit/visitSchedule.ts", /const locks=\[\.\.\.new Set\(\[\.\.\.r\.active/, /where\('bayId','==',p\.bay\.id\)/],

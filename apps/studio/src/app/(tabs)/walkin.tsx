@@ -113,6 +113,8 @@ export default function WalkinScreen() {
   }, [auth.status, studioId,retryTick]);
 
   const selectedService = services.find((s) => s.id === selectedServiceId) ?? null;
+  // Garage inspection (owner flow, 3 Dec 2026): work priced by quote waits in the waiting area. No bay until the customer approves.
+  const toWaitingArea = !multi && selectedService?.priceOnRequest === true;
   const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId) ?? null;
   const savedSize = normalizeSegment(selectedVehicle?.category ?? null);
   const intakeScope=auth.status==='ready'?JSON.stringify([auth.user.uid,auth.claims,catalogue.revision,customer?.id,selectedVehicleId,selectedServiceId,additionalServices,notes]):null;
@@ -238,14 +240,14 @@ export default function WalkinScreen() {
       const operationId=estimateOperation??randomUUID();setEstimateOperation(operationId);
       try{const saved=await prepareVisitIntake({operationId,studioId,customerId:customer.id,vehicleId:selectedVehicleId,serviceIds:[selectedServiceId,...additionalServices],...(notes.trim()?{notes:notes.trim()}:{})});if(intakeLive.current===scope){setEstimateScope(scope);setEstimate(saved)}}catch(err){if(intakeLive.current===scope)showActionError("Estimate not confirmed",err instanceof Error?err.message:"Try again.")}finally{intakeLock.current=false;setSubmitting(false)}return;
     }
-    if (submitting || feedError || !vehicleCategory || !studioId || !customer || !selectedVehicleId || !selectedServiceId || !selectedBayId) return;
+    if (submitting || feedError || !vehicleCategory || !studioId || !customer || !selectedVehicleId || !selectedServiceId || (!toWaitingArea && !selectedBayId)) return;
     setActionError(null);setSubmitting(true);
     try {
       const result = await createWalkinJobCall({
         serviceId: selectedServiceId,
         vehicleId: selectedVehicleId,
         vehicleCategory,
-        bayId: selectedBayId,
+        ...(toWaitingArea ? { waitingArea: true as const } : { bayId: selectedBayId! }),
         customerId: customer.id,
         studioId,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
@@ -269,7 +271,7 @@ export default function WalkinScreen() {
   }
 
   const shownCustomers = directory ? filterDirectory(directory, phone) : [];
-  const canSubmit = Boolean(vehicleCategory && customer && selectedVehicleId && selectedServiceId && (multi?selectedVehicle?.category:selectedBayId) && !feedError);
+  const canSubmit = Boolean(vehicleCategory && customer && selectedVehicleId && selectedServiceId && (multi?selectedVehicle?.category:toWaitingArea||selectedBayId) && !feedError);
 
   // Guided flow: one decision per screen, big tap targets, back always available.
   type Step = "customer" | "vehicle" | "service" | "review";
@@ -280,7 +282,7 @@ export default function WalkinScreen() {
   // Preselect a free bay for a single-service walk-in: the bay it was opened from when still free, else the first free one.
   const freeKey = freeBays.map((b) => b.id).join(",");
   useEffect(() => {
-    if (step !== "review" || multi || !selectedServiceId) return;
+    if (step !== "review" || multi || !selectedServiceId || toWaitingArea) return;
     if (selectedBayId && freeBays.some((b) => b.id === selectedBayId)) return;
     const pick = pickFreeBay(freeBays.map((b) => b.id), params.bayId);
     if (pick !== selectedBayId) setSelectedBayId(pick);
@@ -500,7 +502,11 @@ export default function WalkinScreen() {
             </View>
           </View>
 
-          {!multi?<View style={panel}>
+          {toWaitingArea?<View style={panel}>
+            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Waiting area</Text>
+            <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: 2 }}>Inspect the car and fill the quote. It moves into a garage bay once the customer approves.</Text>
+          </View>:null}
+          {!multi&&!toWaitingArea?<View style={panel}>
             <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, marginBottom: spacing.sm }}>Pick a bay</Text>
             {freeBays.length === 0 ? (
               <View style={{ gap: spacing.sm }}>
@@ -530,10 +536,11 @@ export default function WalkinScreen() {
           <View style={{ ...panel, ...(NightPlatform.OS === "web" ? ({ position: "sticky", bottom: wide ? spacing.md : 104, zIndex: 5, boxShadow: "0 12px 30px -14px rgba(0,0,0,.45)" } as object) : {}), flexDirection: "row", alignItems: "center", gap: spacing.md }}>
             <View style={{ flex: 1 }}>
               {multi ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Customer approves the estimate first</Text>
+                : toWaitingArea ? <><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Free inspection</Text><Text style={{ ...typography.caption, color: colors.textMuted }} numberOfLines={1}>Price comes from the quote</Text></>
                 : priceBreakdown ? <><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>₹{(priceBreakdown.total / 100).toLocaleString("en-IN")}</Text><Text style={{ ...typography.caption, color: colors.textMuted }} numberOfLines={1}>{[priceBreakdown.tax > 0 ? `incl. ${priceBreakdown.taxDescription}` : null, freeBays.find((b) => b.id === selectedBayId)?.name].filter(Boolean).join(" · ")}</Text></>
                 : <Text style={{ ...typography.caption, color: colors.textMuted }}>{priceLoading ? "Checking price…" : vehicleCategory ? "Price unavailable" : "Pick the car type for the price"}</Text>}
             </View>
-            <Button label={multi?"Prepare estimate":"Start job"} onPress={() => void handleCreateJob()} loading={submitting} disabled={!canSubmit} />
+            <Button label={multi?"Prepare estimate":toWaitingArea?"Check in for inspection":"Start job"} onPress={() => void handleCreateJob()} loading={submitting} disabled={!canSubmit} />
           </View>
         </View>
       )}
