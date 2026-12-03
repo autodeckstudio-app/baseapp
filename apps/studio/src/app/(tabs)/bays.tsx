@@ -18,6 +18,8 @@ import { useAuth } from "../../hooks/useAuth";
 import { bayOccupancy } from "../../lib/bay-holders";
 import { jobKind, jobTimeProgress } from "../../lib/job-hero";
 import { kindColor } from "../../components/FloorPulse";
+import { useFloorScope } from "../../hooks/useFloorScope";
+import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
 
 const BAY_TYPE_LABELS: Record<BayType, string> = {
   wash: "Washing",
@@ -35,6 +37,7 @@ export default function BayBoardScreen() {
   const tickNow = useMinuteNow();
   const auth = useAuth();
   const router = useRouter();
+  const floor = useFloorScope();
   const [config, setConfig] = useState<StudioConfig | null>(null);
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<ApprovalRequest[]>([]);
@@ -116,7 +119,8 @@ export default function BayBoardScreen() {
   if (!config) return <ErrorState title="Studio not configured" message="The studio configuration is missing. Ask the owner to set up bays." onRetry={() => setAttempt(n => n + 1)} />;
 
   const groups = new Map<BayType, Bay[]>();
-  for (const bay of config.bays) {
+  // Studio or garage staff see their own bays first; "All" shows the whole floor.
+  for (const bay of config.bays.filter((b) => !floor.types || floor.types.includes(b.bayType))) {
     const list = groups.get(bay.bayType) ?? [];
     list.push(bay);
     groups.set(bay.bayType, list);
@@ -127,6 +131,7 @@ export default function BayBoardScreen() {
       <CanvasBackdrop />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center" }}>
         <CanvasTitle eyebrow="Studio floor" title="Bays" />
+        <View style={{ marginBottom: spacing.md }}><FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} /></View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.lg }}>
           <Text style={{ ...typography.caption, color: colors.textMuted }}>{jobs.filter((j) => jobHoldsBay(j)).length} on the floor</Text>
           <Button label="New walk-in" size="md" onPress={() => router.push("/(tabs)/walkin")} />

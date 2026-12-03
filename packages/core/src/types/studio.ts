@@ -37,6 +37,11 @@ export interface StudioConfig {
   updatedAt: string; // ISO timestamp — last admin mutation
 }
 
+export type StaffTeam = "studio" | "garage" | "both";
+export const STAFF_TEAM_LABEL: Record<StaffTeam, string> = { studio: "Studio", garage: "Garage", both: "Both" };
+/** Bay types each team works in. Garage bays are stored as `general`. */
+export const TEAM_BAY_TYPES: Record<StaffTeam, readonly string[]> = { studio: ["wash", "protection"], garage: ["general"], both: ["wash", "protection", "general"] };
+
 export interface Employee {
   documentReview?:{revision:string;status:"submitted"|"reviewed"|"needs_resubmission";submittedAt:string;reviewedAt:string|null};
   id: string;
@@ -54,6 +59,9 @@ export interface Employee {
   // Any roster entry with this role is fixture or owner-approved data; edits and deactivation are owner or superadmin only.
   // Access still requires an ACTIVE roster entry matching a verified email at sign-in.
   role: "studio" | "admin" | "accountant";
+  // Which part of the floor this person works: studio (wash, detailing, protection, modifications),
+  // garage, or both. Missing means both. Only changes what the studio app shows first; it never blocks work.
+  team?: StaffTeam;
   active: boolean;
   createdAt: string;
   updatedAt: string;

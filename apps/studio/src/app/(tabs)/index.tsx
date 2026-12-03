@@ -20,6 +20,9 @@ import { useJobPeople } from "../../hooks/useJobPeople";
 import { useMyDay } from "../../hooks/useMyDay";
 import { BayRings, StagePipeline } from "../../components/FloorPulse";
 import { bayLoadByKind, stagePipeline } from "../../lib/floor-summary";
+import { useFloorScope } from "../../hooks/useFloorScope";
+import { jobInScope } from "../../lib/team-scope";
+import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
 
 export default function TodaysJobsScreen() {
   const router = useRouter();
@@ -40,6 +43,7 @@ export default function TodaysJobsScreen() {
   const [sourceScope,setSourceScope]=useState<string|null>(null);
   const { width } = useWindowDimensions();
   const day = useMyDay();
+  const floor = useFloorScope();
   const labels = useJobLabels(studioId,owner,tenantId);
   const people = useJobPeople([...jobs, ...standby],owner,tenantId);
   useEffect(() => {
@@ -69,7 +73,11 @@ export default function TodaysJobsScreen() {
   if (error) return <ErrorState title="Floor unavailable" message={error} onRetry={() => setAttempt(n => n + 1)} />;
   if (loading || !queueReady) return <LoadingState label="Loading studio floor" />;
 
-  const activeJobs = jobs.filter((j) => j.status !== "STANDBY" && j.status !== "DELIVERED" && j.status !== "CANCELLED");
+  // Studio or garage staff see their own floor first; "All" shows everything. Office and "both" always see all.
+  const bayType: Record<string, string> = Object.fromEntries(labels.bayList.map((b) => [b.id, b.bayType]));
+  const mine = (j: ServiceJob) => jobInScope(j, floor.types, bayType, labels.serviceBayType);
+  const activeJobs = jobs.filter((j) => j.status !== "STANDBY" && j.status !== "DELIVERED" && j.status !== "CANCELLED").filter(mine);
+  const waiting = standby.filter(mine);
 
   const ready = activeJobs.filter((j) => j.status === "READY_FOR_DELIVERY").length;
   const inStudio = activeJobs.filter((j) => isInStudio(j.status)).length;
@@ -83,7 +91,7 @@ export default function TodaysJobsScreen() {
       <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{label}</Text>
     </View>
   );
-  const bayIds = Object.keys(labels.bays);
+  const bayIds = labels.bayList.filter((b) => !floor.types || floor.types.includes(b.bayType)).map((b) => b.id);
   const wide = width >= 900;
   const jobsList = (
     <View style={{ flex: 1, gap: spacing.sm }}>
@@ -143,6 +151,7 @@ export default function TodaysJobsScreen() {
           </Pressable>
         </View>
       </View>
+      <FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} />
       <View accessibilityLabel="My day" style={{ ...glass, borderRadius: 20, padding: spacing.lg, gap: spacing.sm }}>
         <Text style={{ ...typography.caption, color: colors.textMuted, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: "600" } as never}>My day</Text>
         <Text style={{ ...typography.title, color: colors.textPrimary }}>{day.ready ? day.state : day.readError ? "Your day is unavailable" : day.noProfile ? "No staff profile is linked to this account yet. Ask your admin." : "Checking your day..."}</Text>
@@ -162,17 +171,17 @@ export default function TodaysJobsScreen() {
         <Stat label="On the floor" value={activeJobs.length} />
         <Stat label={IN_STUDIO_LABEL} value={inStudio} />
         <Stat label={JOB_STATUS_LABEL.READY_FOR_DELIVERY} value={ready} />
-        <Stat label="Waiting" value={standby.length} />
+        <Stat label="Waiting" value={waiting.length} />
       </View>
       {/* Where every car is, and how full each bay type is (2 wash, 3 protection, 3 garage). */}
       <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.sm, alignItems: "stretch" }}>
         <View style={{ flex: wide ? 1 : undefined }}><StagePipeline stages={stagePipeline(activeJobs)} cardStyle={glass} /></View>
-        <View style={{ flex: wide ? 1 : undefined }}><BayRings loads={bayLoadByKind(labels.bayList, activeJobs, minuteNow)} cardStyle={glass} /></View>
+        <View style={{ flex: wide ? 1 : undefined }}><BayRings loads={bayLoadByKind(labels.bayList.filter((b) => !floor.types || floor.types.includes(b.bayType)), activeJobs, minuteNow)} cardStyle={glass} /></View>
       </View>
-      {standby.length > 0 && (
+      {waiting.length > 0 && (
         <View style={{ gap: spacing.sm }}>
-          <Text style={{ ...typography.title, color: colors.textPrimary }}>Waiting for a bay ({standby.length})</Text>
-          {standby.map((j) => <JobCard key={j.id} job={j} carName={people.car(j)} customerName={people.customer(j)} serviceName={labels.services[j.serviceId]} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />)}
+          <Text style={{ ...typography.title, color: colors.textPrimary }}>Waiting for a bay ({waiting.length})</Text>
+          {waiting.map((j) => <JobCard key={j.id} job={j} carName={people.car(j)} customerName={people.customer(j)} serviceName={labels.services[j.serviceId]} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />)}
         </View>
       )}
       <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.lg, alignItems: wide ? "flex-start" : "stretch" }}>
