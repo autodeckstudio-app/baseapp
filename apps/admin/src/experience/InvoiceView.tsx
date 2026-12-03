@@ -17,7 +17,8 @@ export function InvoiceView(p: {
   invoice: Invoice;
   customer: Customer | null;
   vehicle: Vehicle | null;
-  payment: Payment | null;
+  /** undefined while the linked payment is still loading. */
+  payment: Payment | null | undefined;
   studioName: string;
   message: string | null;
   voiding: boolean;
@@ -63,7 +64,7 @@ export function InvoiceView(p: {
         <aside className="ax-detail-side ax-noprint">
           <section className="ax-panel">
             <span className="ax-label">Payment</span>
-            {p.payment ? (
+            {p.payment === undefined ? <p className="ax-note" style={{ marginTop: 0 }} role="status">Checking payment</p> : p.payment ? (
               <>
                 <div className="kv"><span>Status</span><StatusBadge label={p.payment.status} /></div>
                 <div className="kv"><span>Method</span><span>{methodLabel(p.payment.method)}</span></div>
@@ -84,7 +85,7 @@ export function InvoiceView(p: {
           {inv.status !== "void" && inv.settlementKind !== "membership_covered" && (
             <section className="ax-panel">
               <span className="ax-label">Void</span>
-              {inv.status === "paid" ? (
+              {p.payment === undefined ? null : inv.status === "paid" || p.payment?.status === "completed" ? (
                 <p className="ax-note" style={{ marginTop: 0 }}>A paid invoice can&apos;t be voided. Refund the payment first.</p>
               ) : confirming ? (
                 <form onSubmit={(e) => { e.preventDefault(); if (reason.trim()) p.onVoid(reason.trim()); }}>

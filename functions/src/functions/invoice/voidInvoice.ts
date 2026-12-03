@@ -17,7 +17,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Invoice } from "@autodeck/core";
+import type { Invoice, Payment } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -73,6 +73,15 @@ export const voidInvoice = onCall({ region: "asia-south1", enforceAppCheck: shou
         "failed-precondition",
         "Cannot void a paid invoice. Initiate a refund first.",
       );
+    }
+
+    // QA 3 Dec 2026 (D4): a bill can still be "issued" after its cash or UPI
+    // payment completed. Voiding it then left the job and payment saying Paid.
+    // Money taken against the bill means the refund path must be used; it
+    // moves the payment, syncs the job and voids this invoice itself.
+    const paid = await tx.get(db.collection(COLLECTIONS.payments()).where("tenantId", "==", invoice.tenantId).where("invoiceId", "==", invoice.id));
+    if (paid.docs.some((d) => (d.data() as Payment).status === "completed")) {
+      throw new HttpsError("failed-precondition", "Money was taken against this bill. Refund the payment instead; that voids the bill too.");
     }
 
     const now = new Date().toISOString();

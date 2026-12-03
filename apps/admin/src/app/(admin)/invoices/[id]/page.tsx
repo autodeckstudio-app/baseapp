@@ -25,7 +25,7 @@ export default function InvoiceDetailPage() {
   const [invoice, setInvoice] = useState<Invoice | null | undefined>(undefined);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
-  const [payment, setPayment] = useState<Payment | null>(null);
+  const [payment, setPayment] = useState<Payment | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   const [voiding, setVoiding] = useState(false);
@@ -38,7 +38,7 @@ export default function InvoiceDetailPage() {
 
   useEffect(() => {
     if (!id) return undefined;
-    setInvoice(undefined);setError(null);setCustomer(null);setVehicle(null);setPayment(null);setStatus(null);
+    setInvoice(undefined);setError(null);setCustomer(null);setVehicle(null);setPayment(undefined);setStatus(null);
     const current=scope;
     return listenToInvoice(id, value=>{if(live.current===current){setInvoice(value);setResolved(current)}}, (err) => {if(live.current===current)setError(err.message)});
   }, [id,scope]);
@@ -48,7 +48,7 @@ export default function InvoiceDetailPage() {
     let alive=true;const current=scope;
     void getCustomer(invoice.customerId).then(c=>{if(alive&&live.current===current)setCustomer(c)}).catch(()=>undefined);
     void getVehicle(invoice.vehicleId).then(v=>{if(alive&&live.current===current)setVehicle(v)}).catch(()=>undefined);
-    if (!claims || !invoice.paymentId) return ()=>{alive=false};
+    if (!claims || !invoice.paymentId) { setPayment(null); return ()=>{alive=false}; }
     const q = query(collection(db, COLLECTIONS.payments()), where("tenantId", "==", claims.tenantId), where("invoiceId", "==", invoice.id));
     const stop=onSnapshot(q, (snap) => {if(alive&&live.current===current)setPayment(snap.empty ? null : (snap.docs[0]?.data() as Payment))}, (err) => {if(alive&&live.current===current)setError(err.message)});
     return()=>{alive=false;stop()};

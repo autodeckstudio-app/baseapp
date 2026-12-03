@@ -15,12 +15,13 @@ export function listenToPayments(
   tenantId: string,
   onData: (payments: Payment[]) => void,
   onError: (err: Error) => void,
+  max: number = LIST_LIMIT,
 ): Unsubscribe {
   const q = query(
     collection(db, COLLECTIONS.payments()),
     where("tenantId", "==", tenantId),
     orderBy("createdAt", "desc"),
-    limit(LIST_LIMIT),
+    limit(max),
   );
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Payment)), onError);
 }
