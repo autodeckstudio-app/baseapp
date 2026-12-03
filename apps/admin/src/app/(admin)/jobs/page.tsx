@@ -147,20 +147,13 @@ export default function JobsPage() {
         {!jobs.some(j => j.status === "STANDBY") ? <p>No cars waiting.</p> : null}
       </section>}
       <div className="ax-toolbar">
-        <div className="ax-seg" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === "board"} onClick={() => setView("board")}>Board</button>
-          <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>List</button>
+        <div className="ax-fchips" role="group" aria-label="Filters">
+          <button type="button" className="ax-fchip" aria-pressed={view === "board"} onClick={() => setView(view === "board" ? "list" : "board")}>{view === "board" ? "Board" : "List"}</button>
+          <span className="ax-fchips-sep" aria-hidden="true" />
+          {([["today", "Today"], ["upcoming", "Upcoming"], ["", "All days"]] as const).map(([v, l]) => <button key={l} type="button" className="ax-fchip" aria-pressed={when === v} onClick={() => setWhen(v)}>{l}</button>)}
+          <span className="ax-fchips-sep" aria-hidden="true" />
+          {([["booking", "Booked"], ["walkin", "Walk-in"]] as const).map(([v, l]) => <button key={v} type="button" className="ax-fchip" aria-pressed={source === v} onClick={() => setSource(source === v ? "" : v)}>{l}</button>)}
         </div>
-        <div className="ax-seg" role="group" aria-label="Date">
-          <button type="button" aria-pressed={when === "today"} onClick={() => setWhen("today")}>Today</button>
-          <button type="button" aria-pressed={when === "upcoming"} onClick={() => setWhen("upcoming")}>Upcoming</button>
-          <button type="button" aria-pressed={when === ""} onClick={() => setWhen("")}>All</button>
-        </div>
-        <select aria-label="Source" value={source} onChange={(e) => setSource(e.target.value as typeof source)}>
-          <option value="">Bookings and walk-ins</option>
-          <option value="booking">Bookings only</option>
-          <option value="walkin">Walk-ins only</option>
-        </select>
         {view === "list" && (
           <select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value as JobStatus | "")}>
             <option value="">All statuses</option>
@@ -170,7 +163,7 @@ export default function JobsPage() {
           </select>
         )}
         <input className="ax-search" type="search" aria-label="Search" placeholder="Search plate, customer or job" value={search} onChange={(e) => setSearch(e.target.value)} />
-        <span className="ax-count">{filtered.length} of {jobs.length}</span>
+        <span className="ax-count">Showing {filtered.length} of {jobs.length} jobs</span>
       </div>
 
       {loading ? (

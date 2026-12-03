@@ -49,3 +49,13 @@ describe("bayOccupancy", () => {
     expect(bayOccupancy([b, a], "b1", NOW).jobs.map((j) => j.id)).toEqual(["a", "b"]);
   });
 });
+
+describe("bayOccupancy keeps a cancelled car that is still parked", () => {
+  const NOW2 = Date.parse("2026-12-03T10:00:00Z");
+  const base = { id: "c", bayId: "b1", status: "CANCELLED", scheduledAt: "2026-12-03T09:00:00Z", estimatedEndAt: "2026-12-03T09:30:00Z" } as unknown as ServiceJob;
+  it("shows it until the bay is released", () => {
+    expect(bayOccupancy([{ ...base, heldAfterCancel: true }], "b1", NOW2).jobs).toHaveLength(1);
+    expect(bayOccupancy([{ ...base, heldAfterCancel: true, bayReleasedAt: "2026-12-03T09:50:00Z" }], "b1", NOW2).jobs).toHaveLength(0);
+    expect(bayOccupancy([base], "b1", NOW2).jobs).toHaveLength(0);
+  });
+});

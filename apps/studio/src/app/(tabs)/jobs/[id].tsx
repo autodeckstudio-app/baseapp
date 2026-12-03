@@ -13,6 +13,7 @@ import {visitReviewedServiceStage} from "@autodeck/core";
 import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { JobWorkSession } from "../../../components/JobWorkSession";
 import { JobHero } from "../../../components/JobHero";
+import { JobTabs, type JobTab } from "../../../components/JobTabs";
 import { GarageQuotation } from "../../../components/GarageQuotation";
 import { GarageExtraWork } from "../../../components/GarageExtraWork";
 import { FinalChecklist } from "../../../components/FinalChecklist";
@@ -191,6 +192,12 @@ export default function JobDetailScreen() {
   useEffect(()=>{setCreatingApproval(false)},[approvalScope]);
   const [approvalSent, setApprovalSent] = useState(false);
   const [approvalsBefore, setApprovalsBefore] = useState(0);
+  // QA brief S6: which section is open, kept per job so another job opens on its own default.
+  const [tabPick, setTabPick] = useState<{ jobId: string; tab: JobTab } | null>(null);
+  // QA D6: what the floor just did, shown at once until the live record catches up. Display only: every guard
+  // and button still reads the real job and payment records, so nothing can be collected or advanced twice.
+  const [stageSent, setStageSent] = useState<{ jobId: string; from: string; updatedAt: string; to: string } | null>(null);
+  const [paySent, setPaySent] = useState<{ jobId: string; key: string; label: string } | null>(null);
 
   useEffect(() => {
     if (!id) {setLoading(false);return;}
@@ -535,6 +542,8 @@ export default function JobDetailScreen() {
     try {
       if (mode === "record") { if (!jobId) return; { if (UPI_RECORD_ENABLED) { if (payMethod === "upi_manual") { await claimUpiPayment(jobId); } else { const bad = canRecordPayment({ method: payMethod, verified: payVerified, reference: payRef }); if (bad) { setCashError(bad); return; } await recordManualPayment(recordInput(jobId, { method: payMethod, reference: payRef })); } } else await recordManualPayment({ jobId, method: "cash" }); } }
       else if (binding.paymentId) await confirmManualPayment(binding.paymentId);
+      const latest = payLatestRef.current;
+      setPaySent({ jobId: jobId ?? "", key: `${latest.payment?.id ?? ""}:${latest.payment?.status ?? ""}`, label: mode === "confirm" ? "Cash received - updating" : UPI_RECORD_ENABLED && payMethod === "upi_manual" ? "Sent to the office - updating" : "Cash recorded - updating" });
       setCashConfirm(null);
     } catch (err) {
       setCashError(payErrorNote(err, mode));
@@ -601,7 +610,8 @@ export default function JobDetailScreen() {
     if (!job || !id || advancing) return;
     setActionError(null);setAdvancing(true);
     try {
-      await advanceJobStatus(id,undefined,undefined,undefined,undefined,undefined,jobStageCommand(job));
+      const res = await advanceJobStatus(id,undefined,undefined,undefined,undefined,undefined,jobStageCommand(job));
+      if (res && typeof (res as { newStatus?: unknown }).newStatus === "string") setStageSent({ jobId: job.id, from: job.status, updatedAt: job.updatedAt, to: (res as { newStatus: string }).newStatus });
       setAdvanceConfirm(null);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Failed to advance status.");
@@ -637,6 +647,9 @@ export default function JobDetailScreen() {
   if (!job) return <ErrorState title="Job not found" />;
 
   const transitions = JOB_STATUS_TRANSITIONS[job.status] ?? [];
+  const jobTab: JobTab = tabPick?.jobId === job.id ? tabPick.tab : job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" ? "money" : "work";
+  const shownStatus = stageSent && stageSent.jobId === job.id && stageSent.from === job.status && stageSent.updatedAt === job.updatedAt ? stageSent.to : job.status;
+  const payOptimistic = paySent && paySent.jobId === job.id && paySent.key === `${payment?.id ?? ""}:${payment?.status ?? ""}` && job.paymentStatus !== "paid" ? paySent.label : null;
   const canAdvance = !job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE')&&job.status !== "STANDBY" && transitions.some((s) => s !== "CANCELLED");
   const quotePaymentHold=Boolean(job.bookingId)&&(!booking||(booking.priceOnRequest===true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true)&&booking.quoteStatus!=='approved');
   const quoteWorkHold=job.status==='VEHICLE_RECEIVED'&&Boolean(job.bookingId)&&(!booking||(booking.priceOnRequest===true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true)&&booking.quoteStatus!=='approved');
@@ -679,7 +692,7 @@ export default function JobDetailScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, width:"100%",maxWidth: 1040,alignSelf:"center" }}>
-      <JobHero job={job} bayType={requiredBayType} registration={vehicle?.registrationNumber??"Vehicle details"} vehicleLine={`${vehicle?`${vehicle.make} ${vehicle.model}`:"Loading vehicle..."}${customerName?` · ${customerName}`:""}`} serviceName={serviceName} bayName={job.status === "STANDBY" ? "No bay reserved" : currentConfigRead==='loading'?"Checking bay…":currentConfigRead==='error'?"Bay unavailable":!job.bayId?"No bay assigned":config?.bays.find(b=>b.id===job.bayId)?.name??"Bay needs review"} paymentLabel={job.visitId?"On the visit bill":membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null) ?? unifiedPaymentLabel} paid={job.paymentStatus==="paid"} isWalkIn={Boolean(job.isWalkIn)} now={now} />
+      <JobHero job={shownStatus === job.status ? job : { ...job, status: shownStatus as ServiceJob["status"] }} bayType={requiredBayType} registration={vehicle?.registrationNumber??"Vehicle details"} vehicleLine={`${vehicle?`${vehicle.make} ${vehicle.model}`:"Loading vehicle..."}${customerName?` · ${customerName}`:""}`} serviceName={serviceName} bayName={job.status === "STANDBY" ? "No bay reserved" : currentConfigRead==='loading'?"Checking bay…":currentConfigRead==='error'?"Bay unavailable":!job.bayId?"No bay assigned":config?.bays.find(b=>b.id===job.bayId)?.name??"Bay needs review"} paymentLabel={job.visitId?"On the visit bill":membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null) ?? payOptimistic ?? unifiedPaymentLabel} paid={job.paymentStatus==="paid"} isWalkIn={Boolean(job.isWalkIn)} now={now} />
       {job.visitId?<View style={{marginBottom:spacing.md}}><StatusBadge label={'Service · '+visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error)} tone={statusTone(job.status)} /></View>:null}
 
       {advanceConfirm && job ? <Section>{job.status === "READY_FOR_DELIVERY" ? <DeliveryConfirmPane key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)}/> : <><Text style={{color:colors.textPrimary}}>{advanceLabel}? This updates the studio floor and customer tracker.</Text><Button label={`Confirm ${advanceLabel.toLowerCase()}`} onPress={()=>void handleAdvance()} loading={advancing}/><Button label="Cancel" variant="secondary" disabled={advancing} onPress={()=>setAdvanceConfirm(null)}/></>}</Section> : null}
@@ -689,9 +702,20 @@ export default function JobDetailScreen() {
           hidden: only the confirmation's Confirm/Cancel may act - no second
           arm/reset path competing with it. */}
       {canAdvance && !advanceConfirm ? (
-        <>{job.status === "QUALITY_CHECK" ? <FinalChecklist key={job.id} onChange={setFinalChecked} /> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void handleAdvance())} loading={advancing} style={{ marginBottom: spacing.lg }} /></>
+        <>{job.status === "QUALITY_CHECK" ? <FinalChecklist key={job.id} onChange={setFinalChecked} /> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void handleAdvance())} loading={advancing} style={{ marginBottom: spacing.lg }} /></View></>
       ) : null}
 
+      {actionError?<ErrorState title="Action not completed" message={actionError} fill={false}/>:null}
+      <JobTabs value={jobTab} onChange={(t)=>setTabPick({jobId:job.id,tab:t})} flags={{money:job.paymentStatus!=="paid"&&job.status!=="CANCELLED"&&!job.visitId&&job.totalAmount>0,office:approvals.some(a=>a.status==="pending")}} />
+
+      <View style={{display: jobTab === "work" ? "flex" : "none"}}>
+      {staffAction ? <Section>
+        <Text style={{color: colors.textPrimary}}>{staffAction === "enqueue" ? "Mark arrived - standby? Releases the old bay reservation. No slot or service start is promised." : staffAction === "rework" ? "Send back to Work in progress for QC rework?" : "Admit at the actual time? Queue order, occupancy and upcoming reservations are checked before saving."}</Text>
+        {staffAction === "admit" ? compatibleBays.map(b => <Button key={b.id} label={b.name} variant={standbyBay === b.id ? "primary" : "secondary"} onPress={() => setStandbyBay(b.id)} />) : null}
+        <Button label="Confirm" disabled={staffAction === "admit" && !standbyBay} loading={advancing} onPress={() => void performStaffAction()} />
+        <Button label="Cancel" variant="secondary" onPress={() => setStaffAction(null)} disabled={advancing} />
+      </Section> : null}
+      {!job.visitId&&job.status === "STANDBY" ? <Section><Text style={{color: colors.textPrimary}}>Waiting since {new Date(job.standbyArrivedAt ?? job.createdAt).toLocaleString("en-IN", {timeZone: "Asia/Kolkata"})}. No bay or time reserved.</Text>{quotePaymentHold?<Text style={{color: colors.textSecondary}}>Moves into a bay once the customer approves the quote.</Text>:<Button label="Move into a bay" onPress={() => setStaffAction("admit")} />}</Section> : null}
       <Section>
         {job.visitId?<Row label="Visit" value={sharedVisit.progress?.headline??(sharedVisit.error?"Visit unavailable":"Checking visit…")}/>:null}
         {sharedVisit.progress?.services.map(s=><Row key={s.id} label={s.name} value={s.status}/>)}
@@ -699,18 +723,111 @@ export default function JobDetailScreen() {
         <Row label="Duration" value={durationLabel} />
         <Row label={job.visitId?"Service estimate":"Expected ready"} value={job.status === "STANDBY" ? "Set on admission" : estimatedEndTime} />
       </Section>
-
-      <VisitCharges view={sharedVisit.data} funding={visitFunding}/>
-      {job.visitId?<VisitReceiptControl key={JSON.stringify([job.id,job.visitId])} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onRecorded={sharedVisit.refresh}/>:null}
-      <JoinVisit key={job.id} job={job}/>
-      {actionError?<ErrorState title="Action not completed" message={actionError} fill={false}/>:null}
       {isMultiDay && (
         <Section>
           <Text style={{ ...typography.title, color: colors.textPrimary }}>Day {dayCount.at} of {dayCount.of}</Text>
           <Text style={{ ...typography.caption, color: colors.textMuted }}>The bay stays kept for this car from {job.scheduledDate} to {job.estimatedEndDate}.</Text>
         </Section>
       )}
+      {job.visitId&&!["DELIVERED","CANCELLED"].includes(job.status)?<Section><VisitBayControl job={job}/><VisitScheduleControl job={job}/></Section>:null}
+      {job.status === "PENDING_VEHICLE" && job.bookingId ? <Button label="Arrived - standby" variant="secondary" disabled={Date.parse(job.scheduledAt) > Date.now()} onPress={() => setStaffAction("enqueue")} style={{marginBottom: spacing.lg}} /> : null}
+      {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <Button label="Send back for rework" variant="ghost" onPress={() => setStaffAction("rework")} style={{marginBottom: spacing.lg}} /> : null}
+      <JobDelayControl key={JSON.stringify([job.id,job.updatedAt])} job={job}/>
+      {requiredBayType==='protection'&&['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
+      {booking?.priceOnRequest===true&&job.status!=="CANCELLED"?<><Text style={sectionTitle}>Quotation</Text><Section><GarageQuotation booking={booking}/>{booking.quoteStatus==="approved"&&!["DELIVERED","READY_FOR_DELIVERY"].includes(job.status)?<GarageExtraWork jobId={job.id}/>:null}</Section></>:null}
+      <Text style={sectionTitle}>Photos and damage note (optional)</Text>
+      <Section>
+        {inspection ? (
+          <>
+            <Row label="Status" value={inspection.status === "finalized" ? "Finalized" : "In progress"} />
+            <Button
+              label={inspection.status === "finalized" ? "View inspection" : "Continue inspection"}
+              variant="secondary"
+              onPress={() => router.push(`/(tabs)/jobs/inspection/${job.id}`)}
+            />
+          </>
+        ) : job.status === "CANCELLED" || job.status === "DELIVERED" ? (
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>No photos or damage note were recorded.</Text>
+        ) : (
+          <Button label="Photos / damage note" accessibilityLabel="Add photos or a damage note" onPress={() => void handleStartInspection()} loading={startingInspection} />
+        )}
+      </Section>
+      <JoinVisit key={job.id} job={job}/>
+      {job.statusHistory.length?<><Text style={sectionTitle}>Job stage history</Text>
+      <Section>
+        {job.statusHistory.map((entry, i) => (
+          <View key={i} style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            <Text style={{ ...typography.caption, color: colors.textPrimary }}>{JOB_STATUS_LABELS[entry.status] ?? entry.status}</Text>
+            <Text style={{ ...typography.caption, color: colors.textMuted }}>{formatTime(entry.changedAt)}</Text>
+          </View>
+        ))}
+      </Section></>:null}
+      {(!job.visitId&&job.status === "PENDING_VEHICLE" && Boolean(job.bookingId)) || (Boolean(job.isWalkIn) && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") || (!job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status)) ? (
+        <View style={{marginTop: spacing.sm}}>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: moreOpen}} onPress={() => setMoreOpen((o) => !o)} style={{flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.md, marginBottom: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider}}>
+            <Text style={{...typography.bodyMedium, color: colors.textPrimary}}>More actions</Text>
+            <Text style={{...typography.body, color: colors.textMuted}}>{moreOpen ? "Hide" : [!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? "Reschedule" : null, !job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status) ? "Bay" : null, job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid" ? "Cancel" : null].filter(Boolean).join(", ")}</Text>
+          </TouchableOpacity>
+          {moreOpen ? <>
+      {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? (
+        <Section>
+          <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Reschedule booking</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>Late arrival? Move this booking to an upcoming slot before check-in. Same booking and job kept.</Text>
+          {reslotDone ? <Text style={{ ...typography.caption, color: colors.textPrimary }}>Booking rescheduled. The new time is shown above.</Text> : null}
+          {!reslotOpen ? <Button label="Reschedule" variant="secondary" onPress={() => void openReslot()} /> : (
+            <View style={{ gap: spacing.sm }}>
+              {reslotLoading ? <Text style={{ color: colors.textMuted }}>Loading upcoming slots...</Text> : null}
+              {reslotError ? <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{reslotError}</Text> : null}
+              {!reslotLoading && !reslotError && reslotOptions.length === 0 ? <Text style={{ color: colors.textMuted }}>No upcoming slots in the next 14 days.</Text> : null}
+              <ScrollView style={{ maxHeight: 260 }}>
+                {reslotOptions.map(slot => <TouchableOpacity key={slot.startAt} disabled={reslotBusy} accessibilityRole="button" accessibilityState={{ selected: reslotPick?.startAt === slot.startAt }} onPress={() => setReslotPick(slot)} style={{ padding: spacing.md, marginBottom: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: reslotPick?.startAt === slot.startAt ? colors.accent : colors.textMuted }}><Text style={{ color: colors.textPrimary }}>{slotLabel(slot)}</Text></TouchableOpacity>)}
+              </ScrollView>
+              {reslotPick ? <><Text style={{ color: colors.textPrimary }}>Move this booking to {slotLabel(reslotPick)}? The studio will recheck bay capacity before saving.</Text><Button label="Confirm reschedule" onPress={() => void confirmReslot()} loading={reslotBusy} /></> : null}
+              <Button label="Reload available times" variant="secondary" onPress={() => void openReslot()} disabled={reslotBusy || reslotLoading} />
+              <Button label="Cancel" variant="secondary" onPress={() => { setReslotOpen(false); setReslotPick(null); }} disabled={reslotBusy} />
+            </View>
+          )}
+        </Section>
+      ) : null}
 
+      {job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid" ? (
+        cancelConfirm
+          ? <Section><Text style={{color:colors.textPrimary}}>Cancel this walk-in? It was started by mistake. The bay is freed and nothing is charged.</Text><Button label="Confirm cancel" onPress={()=>void handleCancelWalkin()} loading={advancing}/><Button label="Keep walk-in" variant="secondary" disabled={advancing} onPress={()=>setCancelConfirm(false)}/></Section>
+          : <Button label="Cancel walk-in" variant="secondary" onPress={()=>setCancelConfirm(true)} style={{marginBottom: spacing.lg}} />
+      ) : null}
+
+      {!(job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") && !["DELIVERED","CANCELLED"].includes(job.status) ? <Text style={{...typography.caption, color: colors.textMuted, marginBottom: spacing.md}}>To cancel this job once work has started, ask the office. They cancel it with a reason and handle any refund.</Text> : null}
+      {!job.visitId&&compatibleBays.length > 0 && job.status !== "STANDBY" && job.status !== "DELIVERED" && job.status !== "CANCELLED" && (
+        <>
+          <Text style={sectionTitle}>Reassign Bay</Text>
+          {reassignPick?<Section><Text style={{color:colors.textPrimary}}>Move this job to {reassignPick.name}?</Text><Button label="Confirm bay change" loading={reassigning} onPress={()=>void handleReassignBay(reassignPick.id)}/><Button label="Keep current bay" variant="secondary" disabled={reassigning} onPress={()=>setReassignPick(null)}/></Section>:null}
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.lg }}>
+            {compatibleBays.map((bay) => (
+              <TouchableOpacity
+                key={bay.id}
+                style={{
+                  paddingHorizontal: spacing.md,
+                  paddingVertical: spacing.sm,
+                  borderRadius: radius.md,
+                  borderWidth: 1,
+                  borderColor: colors.textPrimary,
+                  opacity: reassigning ? 0.5 : 1,
+                }}
+                onPress={() => setReassignPick({id:bay.id,name:bay.name})}
+                disabled={reassigning}
+              >
+                <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>{bay.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </>
+      )}
+          </> : null}
+        </View>
+      ) : null}
+      </View>
+
+      <View style={{display: jobTab === "money" ? "flex" : "none"}}>
       {bookingMembership && (
         <View
           style={{
@@ -735,7 +852,6 @@ export default function JobDetailScreen() {
           )}
         </View>
       )}
-
       {bookingMembership?.refresh ? (
         <RefreshBenefitPanel
           used={bookingMembership.refresh.used}
@@ -748,43 +864,15 @@ export default function JobDetailScreen() {
           onRecord={() => void handleRecordRefresh()}
         />
       ) : null}
-
-      {booking?.priceOnRequest===true&&job.status!=="CANCELLED"?<><Text style={sectionTitle}>Quotation</Text><Section><GarageQuotation booking={booking}/>{booking.quoteStatus==="approved"&&!["DELIVERED","READY_FOR_DELIVERY"].includes(job.status)?<GarageExtraWork jobId={job.id}/>:null}</Section></>:null}
-      {job.statusHistory.length?<><Text style={sectionTitle}>Job stage history</Text>
-      <Section>
-        {job.statusHistory.map((entry, i) => (
-          <View key={i} style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Text style={{ ...typography.caption, color: colors.textPrimary }}>{JOB_STATUS_LABELS[entry.status] ?? entry.status}</Text>
-            <Text style={{ ...typography.caption, color: colors.textMuted }}>{formatTime(entry.changedAt)}</Text>
-          </View>
-        ))}
-      </Section></>:null}
-
-      <Text style={sectionTitle}>Photos and damage note (optional)</Text>
-      <Section>
-        {inspection ? (
-          <>
-            <Row label="Status" value={inspection.status === "finalized" ? "Finalized" : "In progress"} />
-            <Button
-              label={inspection.status === "finalized" ? "View inspection" : "Continue inspection"}
-              variant="secondary"
-              onPress={() => router.push(`/(tabs)/jobs/inspection/${job.id}`)}
-            />
-          </>
-        ) : job.status === "CANCELLED" || job.status === "DELIVERED" ? (
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>No photos or damage note were recorded.</Text>
-        ) : (
-          <Button label="Photos / damage note" accessibilityLabel="Add photos or a damage note" onPress={() => void handleStartInspection()} loading={startingInspection} />
-        )}
-      </Section>
-
+      <VisitCharges view={sharedVisit.data} funding={visitFunding}/>
+      {job.visitId?<VisitReceiptControl key={JSON.stringify([job.id,job.visitId])} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onRecorded={sharedVisit.refresh}/>:null}
       {MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && booking.totalAmount === 0 && job.totalAmount === 0 && !(job as { settlementKind?: string }).settlementKind && job.status !== "CANCELLED" && !["CANCELLED","EXPIRED"].includes(booking.status) ? <Section>
         <Text style={{color:colors.textPrimary}}>Membership-covered, not yet settled</Text>
         <Button label="Settle membership-covered visit" loading={paymentActionLoading} onPress={()=>{setPaymentActionLoading(true);setActionError(null);void httpsCallable(functions,"settleMembershipCoveredJob")({jobId:job.id}).catch(e=>setActionError(e instanceof Error?e.message:"Could not settle this visit.")).finally(()=>setPaymentActionLoading(false));}} />
       </Section> : null}
       <Text style={sectionTitle}>{job.visitId?"Service payment":"Payment"}</Text>
       <Section>
-        <Row label="Status" value={job.cashReconciliationId&&job.paymentStatus!=="paid"?"Cash receipt under review - do not collect again":membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null) ?? (paymentRead === "loading" ? "Checking payment status..." : paymentRead === "error" ? "Payment status unavailable" : unifiedPaymentLabel)} />
+        <Row label="Status" value={job.cashReconciliationId&&job.paymentStatus!=="paid"?"Cash receipt under review - do not collect again":membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null) ?? payOptimistic ?? (paymentRead === "loading" ? "Checking payment status..." : paymentRead === "error" ? "Payment status unavailable" : unifiedPaymentLabel)} />
         {paymentRead === "error" && (
           <>
             <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}>
@@ -807,7 +895,7 @@ export default function JobDetailScreen() {
         {invoice && <Row label="Invoice" value={invoice.invoiceNumber} />}
         {paymentRead === "ready" && payment?.method === "razorpay_payment_link" && ["pending","processing"].includes(payment.status)?<Button label="Refresh recorded payment status" size="md" variant="secondary" onPress={()=>setPaymentRetryTick(t=>t+1)}/>:null}
 
-        {!job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED" && (
+        {!job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED" && (
           <Button
             label={UPI_RECORD_ENABLED ? "Record payment" : "Record cash payment"}
             disabled={quotePaymentHold}
@@ -817,7 +905,7 @@ export default function JobDetailScreen() {
             style={{ marginTop: spacing.xs }}
           />
         )}
-        {!job.cashReconciliationId&&!cashConfirmLive && paymentRead === "ready" && payment &&
+        {!job.cashReconciliationId&&!cashConfirmLive && !payOptimistic && paymentRead === "ready" && payment &&
           payment.jobId === job.id &&
           payment.tenantId === job.tenantId &&
           job.paymentStatus !== "paid" &&
@@ -854,7 +942,9 @@ export default function JobDetailScreen() {
         <Button label="Cancel" variant="secondary" disabled={paymentActionLoading} onPress={() => { setCashConfirm(null); setCashError(null); }} />
       </View> : null}
       </Section>
+      </View>
 
+      <View style={{display: jobTab === "office" ? "flex" : "none"}}>
       <Text style={sectionTitle}>Approvals</Text>
       {pendingApprovalNote(creatingApproval ? "sending" : approvalSent ? "sent" : "idle", approvals.length, approvalsBefore) ? (
         <Section>
@@ -966,86 +1056,14 @@ export default function JobDetailScreen() {
           )}
         </>
       )}
-
-      {staffAction ? <Section>
-        <Text style={{color: colors.textPrimary}}>{staffAction === "enqueue" ? "Mark arrived - standby? Releases the old bay reservation. No slot or service start is promised." : staffAction === "rework" ? "Send back to Work in progress for QC rework?" : "Admit at the actual time? Queue order, occupancy and upcoming reservations are checked before saving."}</Text>
-        {staffAction === "admit" ? compatibleBays.map(b => <Button key={b.id} label={b.name} variant={standbyBay === b.id ? "primary" : "secondary"} onPress={() => setStandbyBay(b.id)} />) : null}
-        <Button label="Confirm" disabled={staffAction === "admit" && !standbyBay} loading={advancing} onPress={() => void performStaffAction()} />
-        <Button label="Cancel" variant="secondary" onPress={() => setStaffAction(null)} disabled={advancing} />
-      </Section> : null}
-      {!job.visitId&&job.status === "STANDBY" ? <Section><Text style={{color: colors.textPrimary}}>Waiting since {new Date(job.standbyArrivedAt ?? job.createdAt).toLocaleString("en-IN", {timeZone: "Asia/Kolkata"})}. No bay or time reserved.</Text>{quotePaymentHold?<Text style={{color: colors.textSecondary}}>Moves into a bay once the customer approves the quote.</Text>:<Button label="Move into a bay" onPress={() => setStaffAction("admit")} />}</Section> : null}
-      {job.visitId&&!["DELIVERED","CANCELLED"].includes(job.status)?<Section><VisitBayControl job={job}/><VisitScheduleControl job={job}/></Section>:null}
-      {job.status === "PENDING_VEHICLE" && job.bookingId ? <Button label="Arrived - standby" variant="secondary" disabled={Date.parse(job.scheduledAt) > Date.now()} onPress={() => setStaffAction("enqueue")} style={{marginBottom: spacing.lg}} /> : null}
-      {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <Button label="Send back for rework" variant="ghost" onPress={() => setStaffAction("rework")} style={{marginBottom: spacing.lg}} /> : null}
-      <JobDelayControl key={JSON.stringify([job.id,job.updatedAt])} job={job}/>
-      {requiredBayType==='protection'&&['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
-      {ADMIN_APPROVAL_ENABLED && job ? <AdminRequestPanel targetType="job" targetId={job.id} tenantId={job.tenantId} studioId={job.studioId} /> : null}
-      {(!job.visitId&&job.status === "PENDING_VEHICLE" && Boolean(job.bookingId)) || (Boolean(job.isWalkIn) && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") || (!job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status)) ? (
-        <View style={{marginTop: spacing.sm}}>
-          <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: moreOpen}} onPress={() => setMoreOpen((o) => !o)} style={{flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.md, marginBottom: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider}}>
-            <Text style={{...typography.bodyMedium, color: colors.textPrimary}}>More actions</Text>
-            <Text style={{...typography.body, color: colors.textMuted}}>{moreOpen ? "Hide" : "Reschedule, bay, cancel"}</Text>
-          </TouchableOpacity>
-          {moreOpen ? <>
-      {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? (
-        <Section>
-          <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Reschedule booking</Text>
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>Late arrival? Move this booking to an upcoming slot before check-in. Same booking and job kept.</Text>
-          {reslotDone ? <Text style={{ ...typography.caption, color: colors.textPrimary }}>Booking rescheduled. The new time is shown above.</Text> : null}
-          {!reslotOpen ? <Button label="Reschedule" variant="secondary" onPress={() => void openReslot()} /> : (
-            <View style={{ gap: spacing.sm }}>
-              {reslotLoading ? <Text style={{ color: colors.textMuted }}>Loading upcoming slots...</Text> : null}
-              {reslotError ? <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{reslotError}</Text> : null}
-              {!reslotLoading && !reslotError && reslotOptions.length === 0 ? <Text style={{ color: colors.textMuted }}>No upcoming slots in the next 14 days.</Text> : null}
-              <ScrollView style={{ maxHeight: 260 }}>
-                {reslotOptions.map(slot => <TouchableOpacity key={slot.startAt} disabled={reslotBusy} accessibilityRole="button" accessibilityState={{ selected: reslotPick?.startAt === slot.startAt }} onPress={() => setReslotPick(slot)} style={{ padding: spacing.md, marginBottom: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: reslotPick?.startAt === slot.startAt ? colors.accent : colors.textMuted }}><Text style={{ color: colors.textPrimary }}>{slotLabel(slot)}</Text></TouchableOpacity>)}
-              </ScrollView>
-              {reslotPick ? <><Text style={{ color: colors.textPrimary }}>Move this booking to {slotLabel(reslotPick)}? The studio will recheck bay capacity before saving.</Text><Button label="Confirm reschedule" onPress={() => void confirmReslot()} loading={reslotBusy} /></> : null}
-              <Button label="Reload available times" variant="secondary" onPress={() => void openReslot()} disabled={reslotBusy || reslotLoading} />
-              <Button label="Cancel" variant="secondary" onPress={() => { setReslotOpen(false); setReslotPick(null); }} disabled={reslotBusy} />
-            </View>
-          )}
-        </Section>
-      ) : null}
-
-      {job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid" ? (
-        cancelConfirm
-          ? <Section><Text style={{color:colors.textPrimary}}>Cancel this walk-in? It was started by mistake. The bay is freed and nothing is charged.</Text><Button label="Confirm cancel" onPress={()=>void handleCancelWalkin()} loading={advancing}/><Button label="Keep walk-in" variant="secondary" disabled={advancing} onPress={()=>setCancelConfirm(false)}/></Section>
-          : <Button label="Cancel walk-in" variant="secondary" onPress={()=>setCancelConfirm(true)} style={{marginBottom: spacing.lg}} />
-      ) : null}
-
-      {!job.visitId&&compatibleBays.length > 0 && job.status !== "STANDBY" && job.status !== "DELIVERED" && job.status !== "CANCELLED" && (
-        <>
-          <Text style={sectionTitle}>Reassign Bay</Text>
-          {reassignPick?<Section><Text style={{color:colors.textPrimary}}>Move this job to {reassignPick.name}?</Text><Button label="Confirm bay change" loading={reassigning} onPress={()=>void handleReassignBay(reassignPick.id)}/><Button label="Keep current bay" variant="secondary" disabled={reassigning} onPress={()=>setReassignPick(null)}/></Section>:null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.lg }}>
-            {compatibleBays.map((bay) => (
-              <TouchableOpacity
-                key={bay.id}
-                style={{
-                  paddingHorizontal: spacing.md,
-                  paddingVertical: spacing.sm,
-                  borderRadius: radius.md,
-                  borderWidth: 1,
-                  borderColor: colors.textPrimary,
-                  opacity: reassigning ? 0.5 : 1,
-                }}
-                onPress={() => setReassignPick({id:bay.id,name:bay.name})}
-                disabled={reassigning}
-              >
-                <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>{bay.name}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </>
-      )}
-          </> : null}
-        </View>
-      ) : null}
+      {ADMIN_APPROVAL_ENABLED && job ? <Section><AdminRequestPanel targetType="job" targetId={job.id} tenantId={job.tenantId} studioId={job.studioId} /></Section> : null}
+      </View>
     </ScrollView>
   );
 }
 
+// QA brief S6: the one primary action stays in reach while the sections scroll (web; native keeps it in place).
+const stickyAction = (Platform.OS === "web" ? { position: "sticky", top: 8, zIndex: 5 } : {}) as object;
 const sectionTitle = { ...typography.title, color: colors.textPrimary, marginBottom: spacing.sm } as const;
 
 function Section({ children }: { children: React.ReactNode }) {

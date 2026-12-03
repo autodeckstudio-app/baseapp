@@ -48,6 +48,7 @@ export { createWalkinJob } from "./functions/job/createWalkinJob.js";
 export { advanceJobStatus } from "./functions/job/advanceJobStatus.js";
 export { getStudioJobs } from "./functions/job/getStudioJobs.js";
 export { cancelWalkinJob } from "./functions/job/cancelWalkinJob.js";
+export { cancelStartedJob } from "./functions/job/cancelStartedJob.js";
 export { assignBay } from "./functions/job/assignBay.js";
 
 // âââ Payments ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ

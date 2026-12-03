@@ -8,7 +8,7 @@ export function RecordPaymentFields({ totalPaise, method, onMethod, verified, on
   const upi = method === "upi_manual";
   return (
     <View style={{ gap: spacing.sm }}>
-      <View style={{ flexDirection: "row", gap: spacing.sm }}>
+      <View accessibilityRole="radiogroup" style={{ flexDirection: "row", alignSelf: "flex-start", gap: 4, padding: 4, borderRadius: 999, backgroundColor: "rgba(128,128,128,0.14)" }}>
         <Button label="Cash" size="md" fullWidth={false} variant={method === "cash" ? "primary" : "secondary"} onPress={() => { onMethod("cash"); onVerified(false); }} />
         <Button label="UPI" size="md" fullWidth={false} variant={upi ? "primary" : "secondary"} onPress={() => { onMethod("upi_manual"); onVerified(false); }} />
       </View>

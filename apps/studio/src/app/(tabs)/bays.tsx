@@ -12,7 +12,7 @@ import { listenToJobsByDate, listenToStandby, getStudioConfig } from "../../lib/
 import { listenToPendingApprovalsForStudio, getActiveServices } from "../../lib/approval-service";
 import { jobHoldsBay, visitTiming, hasTimingLabel } from "@autodeck/core";
 import type { ServiceJob, StudioConfig, Bay, ApprovalRequest, Vehicle, Customer, BayType } from "@autodeck/core";
-import { colors, spacing, radius, typography, Button, StatusBadge, statusTone, LoadingState, ErrorState, jobStatusLabel } from "@autodeck/ui";
+import { colors, spacing, radius, typography, Button, StatusBadge, statusTone, ErrorState, jobStatusLabel } from "@autodeck/ui";
 import { useMinuteNow } from "@autodeck/ui/clock";
 import { useAuth } from "../../hooks/useAuth";
 import { bayOccupancy } from "../../lib/bay-holders";
@@ -121,7 +121,16 @@ export default function BayBoardScreen() {
   }, [jobs, parked]);
 
   if (error) return <ErrorState title="Bay board unavailable" message={error} onRetry={() => setAttempt(n => n + 1)} />;
-  if (loading || !jobsReady || !approvalsReady) return <LoadingState label="Loading bays and current work" />;
+  // QA brief S2: the board's shape shows at once while the floor loads, instead of a spinner.
+  if (loading || !jobsReady || !approvalsReady) return (
+    <View style={{ flex: 1 }} accessibilityLabel="Loading bays and current work" accessibilityRole="progressbar">
+      <CanvasBackdrop />
+      <View style={{ padding: spacing.lg, paddingTop: spacing.xl, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.sm }}>
+        <CanvasTitle eyebrow="Studio floor" title="Bays" />
+        {[0.35, 1, 1, 0.35, 1, 1, 1].map((w, i) => <View key={i} style={{ ...glassCard(), borderRadius: w < 1 ? 8 : radius.lg, height: w < 1 ? 22 : 76, width: `${w * 100}%`, opacity: 0.6, marginTop: w < 1 && i ? spacing.lg : 0 }} />)}
+      </View>
+    </View>
+  );
   if (!config) return <ErrorState title="Studio not configured" message="The studio configuration is missing. Ask the owner to set up bays." onRetry={() => setAttempt(n => n + 1)} />;
 
   const groups = new Map<BayType, Bay[]>();
@@ -225,7 +234,7 @@ export default function BayBoardScreen() {
                         {/* One status, one line each for car and work, then the clock. No stacked badges. */}
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
                           <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{bay.name}</Text>
-                          <StatusBadge label={jobStatusLabel(j.status)} tone={statusTone(j.status)} />
+                          <StatusBadge label={j.status === "CANCELLED" ? "Cancelled · car still here" : jobStatusLabel(j.status)} tone={statusTone(j.status)} />
                         </View>
                         <Text style={{ ...typography.body, color: colors.textPrimary, marginTop: spacing.xxs }} numberOfLines={1}>
                           {vehicleLabels[j.vehicleId] ?? "…"} · {customerNames[j.customerId] ?? "…"}

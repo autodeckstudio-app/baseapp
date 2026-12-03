@@ -75,7 +75,7 @@ async function renderScreen() {
 async function registerNew(el: ReturnType<typeof create>, name: string, email: string) {
   await act(async () => { el.root.findByProps({ label: "Add new customer" }).props.onPress(); });
   await act(async () => { el.root.findByProps({ label: "Name" }).props.onChangeText(name); });
-  await act(async () => { el.root.findByProps({ label: "Email (their Google account)" }).props.onChangeText(email); });
+  await act(async () => { el.root.findByProps({ label: "Email (optional)" }).props.onChangeText(email); });
   await act(async () => { el.root.findByProps({ label: "Save and continue" }).props.onPress(); });
 }
 

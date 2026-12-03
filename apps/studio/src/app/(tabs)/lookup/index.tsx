@@ -111,7 +111,7 @@ export default function LookupScreen() {
         {query.trim().length < 2 ? (
           <View style={{ gap: spacing.sm }}>
             <Text style={{ ...typography.title, color: colors.textPrimary }}>{directory ? `All customers (${directory.customers.length})` : "All customers"}</Text>
-            {directory === null ? <LoadingState fill={false} /> : directory.customers.length === 0 ? <Text style={{ ...typography.body, color: colors.textMuted }}>No customers yet. Add the first one below.</Text> : filterDirectory(directory, "").slice(0, 60).map(customerRow)}
+            {directory === null ? <View accessibilityRole="progressbar" accessibilityLabel="Loading customers" style={{ gap: spacing.sm }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ height: 56, borderRadius: 16, backgroundColor: colors.divider, opacity: 0.5 }} />)}</View> : directory.customers.length === 0 ? <Text style={{ ...typography.body, color: colors.textMuted }}>No customers yet. Add the first one below.</Text> : filterDirectory(directory, "").slice(0, 60).map(customerRow)}
             {directory && directory.customers.length > 60 ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Showing the first 60. Search to find the rest.</Text> : null}
           </View>
         ) : null}

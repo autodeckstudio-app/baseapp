@@ -1,0 +1,69 @@
+/* QA brief fixes (3 Dec 2026). Loaded last so it wins over earlier layers.
+   Rules: nothing clipped at 360 to 430px, section pages always visible, active page always highlighted. */
+
+/* Section strip: every page visible as a grid on phones. Never a hidden sideways scroll. */
+@media (max-width: 860px) {
+  html:root:root .ax-shell .ax-main > .ax-subtabs,
+  html:root:root .ax-shell .ax-main:has(> .ax-job-page) > .ax-subtabs {
+    display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible !important;
+    flex-wrap: wrap !important; padding: 0 !important; margin: 0 0 14px; min-height: 0; flex: none !important;
+  }
+  html:root:root .ax-shell .ax-main > .ax-subtabs > .ax-subtab {
+    flex: none !important; min-width: 0; min-height: 36px !important; padding: 4px 8px !important; justify-content: center;
+    text-align: center; font-size: 13px; line-height: 1.2; border-radius: 12px; white-space: normal;
+  }
+  html:root:root .ax-shell .ax-main > .ax-subtabs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+html:root:root .ax-shell .ax-subtab[aria-current="page"] { background: #1A1410; border-color: #1A1410; color: #fff; font-weight: 650; }
+html[data-theme="night"] .ax-shell .ax-subtab[aria-current="page"] { background: #FFD9B8; border-color: #FFD9B8; color: #1A1410; }
+
+/* Menu sheet: title and close sit on one row inside the rounded edge. */
+.ax-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ax-sheet-head .ax-title { margin: 0; font-size: 20px; font-weight: 700; }
+.ax-sheet-close { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 999px; border: 1px solid var(--ad-border-subtle, rgba(0,0,0,.12)); background: transparent; color: inherit; cursor: pointer; flex: none; }
+.ax-menu-search { width: 100%; box-sizing: border-box; }
+.ax-menu-page { display: flex; flex-direction: column; gap: 16px; }
+.ax-menu-page .ax-sheet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.ax-menu-page .ax-sheet-link { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 16px; border: 1px solid var(--ad-border-subtle, rgba(0,0,0,.12)); text-decoration: none; color: inherit; font-size: 15px; }
+.ax-menu-page .ax-sheet-link[aria-current="page"] { background: var(--ad-accent-haze); color: var(--ad-accent-strong); }
+.ax-menu-page .ax-label { margin: 0 0 8px; }
+
+/* Toolbars: search and plate lookup stack instead of clipping. */
+@media (max-width: 700px) {
+  html:root:root .ax-shell .ax-toolbar { flex-direction: column; align-items: stretch; }
+  html:root:root .ax-shell .ax-toolbar > * { max-width: 100% !important; min-width: 0 !important; }
+  html:root:root .ax-shell .ax-toolbar .ax-search { flex: 0 0 auto; width: 100% !important; max-width: none !important; }
+  html:root:root .ax-shell .ax-inline-form { display: flex; width: 100%; }
+  html:root:root .ax-shell .ax-inline-form .ax-search { flex: 1 1 auto; min-width: 0 !important; }
+  html:root:root .ax-shell .ax-inline-form .ax-button { flex: none; }
+  html:root:root .ax-shell .ax-search::placeholder { text-overflow: ellipsis; }
+}
+
+/* KPI tiles: money never truncates; the value shrinks instead. */
+html:root:root .ax-shell .ax-kpis .ax-kpi-v { white-space: nowrap; overflow: visible; text-overflow: clip; font-size: clamp(17px, 5vw, 28px); font-variant-numeric: tabular-nums; }
+html:root:root .ax-shell .ax-kpis > * { min-width: 0; overflow: visible; }
+
+/* Vercel toolbar is hidden on QA builds so it never covers right-edge controls. */
+vercel-live-feedback, #vercel-live-feedback { display: none !important; }
+
+/* One row of filter chips (On the floor). Wraps instead of scrolling sideways. */
+.ax-fchips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 100%; }
+.ax-fchip { min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(60,50,40,.14); background: #fff; color: #3A322B; font: inherit; font-size: 13px; font-weight: 550; cursor: pointer; }
+.ax-fchip[aria-pressed="true"] { background: #1A1410; border-color: #1A1410; color: #fff; }
+.ax-fchips-sep { width: 1px; height: 20px; background: rgba(60,50,40,.18); }
+html[data-theme="night"] .ax-fchip { background: rgba(255,255,255,.06); color: #EEE; border-color: rgba(255,255,255,.14); }
+html[data-theme="night"] .ax-fchip[aria-pressed="true"] { background: #FFD9B8; color: #1A1410; }
+
+/* Car records: one card per car, plate and car on the left, owner on the right. */
+.ax-fleet-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 8px; }
+.ax-fleet-head .ax-search { flex: 1 1 200px; max-width: 320px; }
+.ax-fleet { list-style: none; margin: 0; padding: 0; }
+.ax-fleet li + li { border-top: 1px solid var(--gl-divider, rgba(0,0,0,.08)); }
+html:root:root .ax-shell .ax-fleet-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; cursor: pointer; }
+.ax-fleet-row:focus-visible { outline: 2px solid var(--ad-accent-strong); outline-offset: 2px; border-radius: 8px; }
+.ax-fleet-l, .ax-fleet-r { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ax-fleet-l .ax-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ax-fleet-r { align-items: flex-end; text-align: right; font-size: 14px; flex: 0 1 45%; }
+.ax-fleet-r > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.ax-dup { font-size: 12px; font-weight: 600; color: #9A3B00; background: rgba(232,106,26,.12); border-radius: 999px; padding: 2px 8px; }
+.ax-car-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

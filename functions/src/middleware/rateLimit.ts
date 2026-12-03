@@ -31,6 +31,7 @@ export type RateLimitAction =
   | "booking.noshow"
   | "job.walkinCreate"
   | "job.walkinCancel"
+  | "job.cancel"
   | "job.settleMembershipCovered"
   | "job.reportDelay"
   | "job.advanceStatus"
@@ -178,6 +179,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "booking.noshow": { limit: 10, windowMs: 60_000 },
   "job.walkinCreate": { limit: 60, windowMs: 60_000 },
   "job.walkinCancel": { limit: 30, windowMs: 60_000 },
+  "job.cancel": { limit: 30, windowMs: 60_000 },
   "job.settleMembershipCovered": { limit: 60, windowMs: 60_000 },
   "job.reportDelay": { limit: 10, windowMs: 60_000 },
   "job.advanceStatus": { limit: 60, windowMs: 60_000 },

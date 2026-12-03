@@ -354,6 +354,8 @@ export function Row({
   last?: boolean | undefined;
 }) {
   const { colors, name } = useExperienceTheme();
+  // A short read-only fact sits on one line: label left, value right. Longer text or a tappable row keeps two lines.
+  const inline = !onPress && !trailing && typeof detail === "string" && detail.length <= 42;
   // Never nest interactive elements: the row's press target closes before any
   // trailing content renders, so trailing IconAction buttons (edit/delete) are
   // siblings of the row pressable, never children (invalid nested <button> on web).
@@ -363,7 +365,7 @@ export function Row({
         flexDirection: "row",
         alignItems: "center",
         gap: space.line,
-        paddingVertical: space.line,
+        paddingVertical: onPress ? space.line : 10,
         borderBottomWidth: last ? 0 : 1,
         borderBottomColor: colors.borderSubtle,
       }}
@@ -373,11 +375,11 @@ export function Row({
         onPress={onPress}
         accessibilityRole={onPress ? "button" : undefined}
         accessibilityState={expanded===undefined?undefined:{expanded}}
-        style={({ pressed }) => ({ flex: 1, minHeight:48, flexDirection: "row", alignItems: "center", gap: space.line, opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({ flex: 1, minHeight: onPress ? 48 : 24, flexDirection: "row", alignItems: "center", gap: space.line, opacity: pressed ? 0.7 : 1 })}
       >
-        <View style={{ flex: 1, gap: 2 }}>
-          {typeof title === "string" ? <T role="bodyStrong">{title}</T> : title}
-          {detail ? typeof detail === "string" ? <T role="caption" tone={detailTone}>{detail}</T> : detail : null}
+        <View style={inline ? { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 } : { flex: 1, gap: 2 }}>
+          {typeof title === "string" ? <T role={inline ? "body" : "bodyStrong"} tone={inline ? "secondary" : "primary"}>{title}</T> : title}
+          {detail ? typeof detail === "string" ? <T role={inline ? "bodyStrong" : "caption"} tone={inline ? "primary" : detailTone} style={inline ? { textAlign: "right", flexShrink: 1 } : undefined}>{detail}</T> : detail : null}
         </View>
         {onPress && !trailing && expanded ? <NavIcon name="close" size={22} color={colors.textSecondary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
       </Pressable>
