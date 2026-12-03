@@ -8,7 +8,7 @@ import { PageHead } from "./Office";
 import { formatDayLong } from "../lib/format";
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const BAY_NAME: Record<BayType, string> = { wash: "Wash", protection: "Protection", general: "General" };
+const BAY_NAME: Record<BayType, string> = { wash: "Wash", protection: "Protection", general: "Garage" };
 // Monday-first reads like a shop week.
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 

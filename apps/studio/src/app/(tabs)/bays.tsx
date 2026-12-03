@@ -16,11 +16,13 @@ import { colors, spacing, radius, typography, Button, StatusBadge, statusTone, L
 import { useMinuteNow } from "@autodeck/ui/clock";
 import { useAuth } from "../../hooks/useAuth";
 import { bayOccupancy } from "../../lib/bay-holders";
+import { jobKind, jobTimeProgress } from "../../lib/job-hero";
+import { kindColor } from "../../components/FloorPulse";
 
 const BAY_TYPE_LABELS: Record<BayType, string> = {
   wash: "Washing",
-  protection: "Protection & Detailing",
-  general: "General",
+  protection: "Protection",
+  general: "Garage",
 };
 
 function todayIST(): string {
@@ -133,10 +135,11 @@ export default function BayBoardScreen() {
         {[...groups.entries()].map(([bayType, bays]) => (
           <View key={bayType} style={{ marginBottom: spacing.xl }}>
             <Text style={sectionTitle}>
-              {BAY_TYPE_LABELS[bayType] ?? bayType} ({bays.length})
+              {BAY_TYPE_LABELS[bayType] ?? bayType} · {bays.filter((b) => b.active && bayOccupancy(jobs, b.id, tickNow).jobs.length > 0).length} of {bays.filter((b) => b.active).length} in use
             </Text>
             {bays.map((bay) => {
               const occupancy = bayOccupancy(jobs, bay.id, tickNow);
+              const kind = jobKind(bay.bayType);
               const job = occupancy.jobs[0];
 
               if (!bay.active) {
@@ -184,11 +187,12 @@ export default function BayBoardScreen() {
                   )}
                   {occupancy.jobs.map((j) => {
                     const hasPendingApproval = pendingApprovals.some((a) => a.jobId === j.id);
+                    const time = jobTimeProgress(j, tickNow);
                     return (
                       <TouchableOpacity
                         key={j.id}
                         onPress={() => router.push(`/(tabs)/jobs/${j.id}`)}
-                        style={{ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, padding: spacing.md, marginBottom: occupancy.conflict ? spacing.xs : spacing.sm }}
+                        style={{ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, padding: spacing.md, marginBottom: occupancy.conflict ? spacing.xs : spacing.sm, borderLeftWidth: 4, borderLeftColor: kind ? kindColor(kind) : colors.border }}
                       >
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
                           <View style={{ flex: 1 }}>
@@ -211,6 +215,15 @@ export default function BayBoardScreen() {
                       {hasPendingApproval && <StatusBadge label="Approval pending" tone="warning" />}
                           </View>
                         </View>
+                        {/* Time used against the estimate; red once it runs over. */}
+                        {time ? (
+                          <View style={{ marginTop: spacing.sm, gap: 4 }}>
+                            <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: "hidden" }}>
+                              <View style={{ width: `${Math.round(time.fraction * 100)}%`, height: 6, backgroundColor: time.overdue ? colors.error : kind ? kindColor(kind) : colors.textSecondary }} />
+                            </View>
+                            <Text style={{ ...typography.caption, color: time.overdue ? colors.error : colors.textMuted }}>{time.label}</Text>
+                          </View>
+                        ) : null}
                       </TouchableOpacity>
                     );
                   })}

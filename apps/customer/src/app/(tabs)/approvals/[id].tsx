@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { listenToSafeJobs } from "../../../lib/customer-job-read";
 import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
@@ -70,7 +71,7 @@ export default function ApprovalDetailScreen() {
     }).catch(()=>{if(alive)setVehicle(null)});return()=>{alive=false};
   }, [approval?.vehicleId]);
 
-  useEffect(()=>{setQuoteScopeRead(approval?.jobId?"loading":"ready");setLinkedBooking(null);let active=true;let stop:(()=>void)|undefined;if(approval?.jobId){void getDoc(doc(db,COLLECTIONS.jobs(),approval.jobId)).then(snap=>{const job=snap.data() as ServiceJob|undefined;if(active&&!job?.bookingId)setQuoteScopeRead(snap.exists()?"ready":"error");if(active&&job?.bookingId)stop=onSnapshot(doc(db,COLLECTIONS.bookings(),job.bookingId),b=>{if(active){setLinkedBooking(b.exists()?b.data() as Booking:null);setQuoteScopeRead(b.exists()?"ready":"error")}},()=>{if(active){setLinkedBooking(null);setQuoteScopeRead("error")}});}).catch(()=>{if(active){setLinkedBooking(null);setQuoteScopeRead("error")}});}return()=>{active=false;stop?.()};},[approval?.jobId]);
+  useEffect(()=>{setQuoteScopeRead(approval?.jobId?"loading":"ready");setLinkedBooking(null);let active=true;let stop:(()=>void)|undefined;if(approval?.jobId){/* Customers read jobs only through the safe server view (no staff notes or history). */let done=false;const stopJob=listenToSafeJobs({jobId:approval.jobId},rows=>{if(done)return;done=true;stopJob();const job=rows[0];if(active&&!job?.bookingId)setQuoteScopeRead(job?"ready":"error");if(active&&job?.bookingId)stop=onSnapshot(doc(db,COLLECTIONS.bookings(),job.bookingId),b=>{if(active){setLinkedBooking(b.exists()?b.data() as Booking:null);setQuoteScopeRead(b.exists()?"ready":"error")}},()=>{if(active){setLinkedBooking(null);setQuoteScopeRead("error")}});},()=>{if(done)return;done=true;stopJob();if(active){setLinkedBooking(null);setQuoteScopeRead("error")}});const prev=stop;stop=()=>{done=true;stopJob();prev?.()};}return()=>{active=false;stop?.()};},[approval?.jobId]);
   const initialQuotePending=Boolean(linkedBooking&&(linkedBooking.priceOnRequest||(linkedBooking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval)&&linkedBooking.quoteStatus!=="approved");
   async function handleDecision(decision: "approved" | "rejected") {
     if(decision==="approved"&&(initialQuotePending||quoteScopeRead!=="ready"))return;

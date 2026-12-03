@@ -194,6 +194,13 @@ describe("Walk-in financial flow", () => {
     expect(result.job.status).toBe("VEHICLE_RECEIVED");
   });
 
+  it("1b. a size different from the car's saved size is refused (size-priced work cannot be under-charged)", async () => {
+    await expect(createWalkinJob.run({
+      data: { serviceId: service.id, vehicleId: vehicle.id, vehicleCategory: "suv", bayId: nextBay(), customerId, studioId: STUDIO_ID },
+      auth: studioAuth(studioUid),
+    } as never)).rejects.toThrow("This car is saved as Hatchback");
+  });
+
   it("2. walk-in price snapshot is server-computed via the shared pricing engine (basePrice, GST off)", async () => {
     const result = await createWalkinJob.run({
       data: {

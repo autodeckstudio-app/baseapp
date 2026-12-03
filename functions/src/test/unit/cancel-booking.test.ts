@@ -145,11 +145,11 @@ describe("every bookable bay type has a bay in the studio seed", () => {
   });
 });
 
-describe("studio layout: 6 bays as lanes (owner 18 Oct 6:25)", () => {
-  it("seed has 2 wash, 2 protection, 2 general bays", () => {
+describe("studio layout: 8 bays as lanes (owner 2 Dec 2026: 2 wash, 3 protection, 3 garage)", () => {
+  it("seed has 2 wash, 3 protection, 3 garage (stored as general) bays", () => {
     const seed = src("scripts/seed-studio.ts");
     const n = (t: string) => (seed.match(new RegExp(`bayType: "${t}"`, "g")) ?? []).length;
-    expect([n("wash"), n("protection"), n("general")]).toEqual([2, 2, 2]);
+    expect([n("wash"), n("protection"), n("general")]).toEqual([2, 3, 3]);
   });
 });
 

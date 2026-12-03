@@ -1,10 +1,11 @@
+import { TENANT_ID } from './tenant.js';
 import{z}from'zod';import{panelSaveSchema}from'./catalogue-panel-store.js';
 import type{Firestore}from'firebase-admin/firestore';import{catalogueReviewHash}from'./catalogue-draft.js';import{cataloguePanelStore}from'./catalogue-panel-store.js';import{priceListImportStore,stageSheetPriceImport,inspectSheetPriceImport,type PriceImportRequest}from'./price-list-import.js';import{planPrice,pricePlanHash,type PriceBinding,type AcceptedPrice,type PriceChange}from'./price-list-sync-plan.js';import type{PriceListPort}from'./price-list-sheet-adapter.js';
 /** Dormant source-import controller. A verified business bridge supplies the
  * actor. No workbook, mapping, price or coordinate comes from its client body.
  */
 export function priceListSheetController(db:Firestore,actor:{uid:string;tenantId:string;role:string},mapping:{version:string;bindings:readonly PriceBinding[]},source:PriceListPort){
- if(actor.tenantId!=='automodz'||!actor.uid||!['admin','superadmin'].includes(actor.role)||!mapping.version||!mapping.bindings.length)throw Error('Mapped business admin required');const fixed=mapping.bindings.filter(b=>b.policy==='fixed'),ids=fixed.map(b=>b.serviceId),panel=cataloguePanelStore(db,actor,ids,{allowZeroPrice:true}),imports=priceListImportStore(db,actor,ids);const previews=db.collection('catalogueSourcePriceImports');
+ if(actor.tenantId!==TENANT_ID||!actor.uid||!['admin','superadmin'].includes(actor.role)||!mapping.version||!mapping.bindings.length)throw Error('Mapped business admin required');const fixed=mapping.bindings.filter(b=>b.policy==='fixed'),ids=fixed.map(b=>b.serviceId),panel=cataloguePanelStore(db,actor,ids,{allowZeroPrice:true}),imports=priceListImportStore(db,actor,ids);const previews=db.collection('catalogueSourcePriceImports');
  return{
  async list(){return Promise.all(mapping.bindings.map(async b=>{const row=(await db.collection('services').doc(b.serviceId).get()).data();if(!row||row['tenantId']!==actor.tenantId)throw Error('Mapped service unavailable');return{id:b.serviceId,name:row['name']as string,editable:b.policy==='fixed'};}));},
  read:panel.read,save:panel.save,status:panel.status,

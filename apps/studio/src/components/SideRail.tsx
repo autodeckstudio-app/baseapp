@@ -1,6 +1,7 @@
 import { Pressable, View, Text } from "react-native";
 import { colors, isNightPalette } from "@autodeck/ui";
 import { Icon } from "@autodeck/ui/native";
+import { railActive } from "../lib/rail-active";
 
 type Route = { key: string; name: string };
 type Props = {
@@ -18,12 +19,13 @@ const MAIN: { name: string; label: string; icon: "home" | "wrench" | "calendar" 
   { name: "lookup", label: "Lookup", icon: "search" },
 ];
 const MORE: { name: string; label: string }[] = [
+  { name: "service-quotes", label: "Garage inspections" },
   { name: "memberships", label: "Memberships" },
   { name: "account", label: "Account" },
 ];
 
 export function SideRail({ state, navigation }: Props) {
-  const active = state.routes[state.index]?.name;
+  const active = railActive(state.routes[state.index]?.name);
   const item = (name: string, label: string, big: boolean, icon?: (typeof MAIN)[number]["icon"]) => {
     const on = active === name;
     return (

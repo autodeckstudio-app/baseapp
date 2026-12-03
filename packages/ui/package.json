@@ -11,7 +11,8 @@
     "./native": "./src/native/index.ts",
     "./invoice": "./src/invoice/index.ts",
     "./clock": "./src/clock/useMinuteNow.ts",
-    "./readable-error": "./src/components/readable-error.ts"
+    "./readable-error": "./src/components/readable-error.ts",
+    "./web": "./src/web/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

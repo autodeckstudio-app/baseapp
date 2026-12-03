@@ -14,6 +14,8 @@ export const COLLECTIONS = {
   // Tombstones for permanently deleted cars (doc id == old vehicleId); Cloud Functions write only.
   deletedVehicles: () => "deletedVehicles",
   bookings: () => "bookings",
+  // Garage quotation drafts (doc id == bookingId). Staff and office read; Cloud Functions write only.
+  quoteDrafts: () => "quoteDrafts",
   pickupRequests: () => "pickupRequests",
   // Server-only pickup fee quotes (getPickupQuote): default-deny rules, never read by clients.
   pickupQuotes: () => "pickupQuotes",

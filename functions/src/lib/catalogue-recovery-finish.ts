@@ -1,3 +1,4 @@
+import { TENANT_ID } from './tenant.js';
 import{assertExistingPublisherTransaction}from'./catalogue-source-maintenance.js';
 import type{Firestore}from'firebase-admin/firestore';import{catalogueReviewHash}from'./catalogue-draft.js';import{inspectCatalogueRecovery}from'./catalogue-recovery.js';import{commitCataloguePublish}from'./catalogue-publish-store.js';
 /** Internal explicit recovery path for exact ALL-AFTER state ONLY. No remote
@@ -10,7 +11,7 @@ export async function reviewCatalogueRecoveryFinish(db:Firestore,input:{publishI
  const digest=catalogueReviewHash(assessment),ref=db.collection('catalogueRecoveryReviews').doc(input.publishId);const now=new Date().toISOString();await ref.set({publishId:input.publishId,tenantId:input.tenantId,actor:input.actor,actorRole:input.actorRole,assessmentDigest:digest,reviewedAt:now,state:'reviewed'});return{publishId:input.publishId,assessmentDigest:digest,reviewedAt:now};
 }
 export async function finishCatalogueRecovery(db:Firestore,input:{publishId:string;tenantId:string;actor:string;actorRole:string;assessmentDigest:string},sheet:Parameters<typeof inspectCatalogueRecovery>[2]){
- if(input.tenantId!=='automodz'||!['admin','superadmin'].includes(input.actorRole)||!input.actor||!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId)||!/^[a-f0-9]{64}$/.test(input.assessmentDigest))throw Error('Scoped office recovery required');
+ if(input.tenantId!==TENANT_ID||!['admin','superadmin'].includes(input.actorRole)||!input.actor||!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId)||!/^[a-f0-9]{64}$/.test(input.assessmentDigest))throw Error('Scoped office recovery required');
  const prior=(await db.collection('cataloguePublishes').doc(input.publishId).get()).data();if(prior?.['tenantId']===input.tenantId&&prior?.['phase']==='complete'&&prior?.['recoveryAssessmentDigest']===input.assessmentDigest)return commitCataloguePublish(db,{id:input.publishId,tenantId:input.tenantId});if(prior?.['tenantId']===input.tenantId&&prior?.['phase']==='sheet-verified'&&prior?.['recoveryAssessmentDigest']===input.assessmentDigest){const fresh=await inspectCatalogueRecovery(db,input,sheet);if(fresh.assessment!=='all-after')throw Error('Recovery state changed');return commitCataloguePublish(db,{id:input.publishId,tenantId:input.tenantId});}
  const assessment=await inspectCatalogueRecovery(db,input,sheet);if(assessment.assessment!=='all-after'||catalogueReviewHash(assessment)!==input.assessmentDigest)throw Error('Recovery state changed since review');
  const ref=db.collection('cataloguePublishes').doc(input.publishId),reviewRef=db.collection('catalogueRecoveryReviews').doc(input.publishId),lockRef=db.collection('cataloguePublishLocks').doc(input.tenantId);

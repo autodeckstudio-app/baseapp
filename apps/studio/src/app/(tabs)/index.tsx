@@ -18,6 +18,8 @@ import { Icon, FadeUp } from "@autodeck/ui/native";
 import { useJobLabels } from "../../hooks/useBayNames";
 import { useJobPeople } from "../../hooks/useJobPeople";
 import { useMyDay } from "../../hooks/useMyDay";
+import { BayRings, StagePipeline } from "../../components/FloorPulse";
+import { bayLoadByKind, stagePipeline } from "../../lib/floor-summary";
 
 export default function TodaysJobsScreen() {
   const router = useRouter();
@@ -136,6 +138,9 @@ export default function TodaysJobsScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Visit requests" onPress={() => router.push("/(tabs)/visit-requests")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
             <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Visit requests</Text>
           </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Garage inspections" onPress={() => router.push("/(tabs)/service-quotes")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
+            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Garage inspections</Text>
+          </Pressable>
         </View>
       </View>
       <View accessibilityLabel="My day" style={{ ...glass, borderRadius: 20, padding: spacing.lg, gap: spacing.sm }}>
@@ -158,6 +163,11 @@ export default function TodaysJobsScreen() {
         <Stat label={IN_STUDIO_LABEL} value={inStudio} />
         <Stat label={JOB_STATUS_LABEL.READY_FOR_DELIVERY} value={ready} />
         <Stat label="Waiting" value={standby.length} />
+      </View>
+      {/* Where every car is, and how full each bay type is (2 wash, 3 protection, 3 garage). */}
+      <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.sm, alignItems: "stretch" }}>
+        <View style={{ flex: wide ? 1 : undefined }}><StagePipeline stages={stagePipeline(activeJobs)} cardStyle={glass} /></View>
+        <View style={{ flex: wide ? 1 : undefined }}><BayRings loads={bayLoadByKind(labels.bayList, activeJobs, minuteNow)} cardStyle={glass} /></View>
       </View>
       {standby.length > 0 && (
         <View style={{ gap: spacing.sm }}>

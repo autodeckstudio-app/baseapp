@@ -106,6 +106,17 @@ describe("/attendance — staff tenant read, employee own read, no client writes
     await assertFails(customerCtx("uid-emp-2").firestore().collection("attendance").doc("att-1").get());
   });
 
+  it("Before check-in, staff can read their own tenant's not-yet-created record id", async () => {
+    const id = `${FIRST_TENANT_ID}__emp-1__2026-09-24`;
+    const snap = await assertSucceeds(studioCtx().firestore().collection("attendance").doc(id).get());
+    if (snap.exists) throw new Error("expected no record before check-in");
+  });
+
+  it("A missing record id of another tenant stays unreadable, and customers cannot probe ids", async () => {
+    await assertFails(studioCtx().firestore().collection("attendance").doc(`${OTHER_TENANT}__emp-1__2026-09-24`).get());
+    await assertFails(customerCtx("uid-emp-1").firestore().collection("attendance").doc(`${FIRST_TENANT_ID}__emp-1__2026-09-24`).get());
+  });
+
   it("No client writes, even from staff in the same tenant", async () => {
     await assertFails(studioCtx().firestore().collection("attendance").doc("att-x").set(rec));
     await seed("attendance", "att-1", rec);
@@ -252,5 +263,29 @@ describe("/gallery — public read of active only, staff tenant read, no client 
     await assertFails(adminCtx().firestore().collection("gallery").doc("gal-x").set(activeImg));
     await seed("gallery", "gal-1", activeImg);
     await assertFails(adminCtx().firestore().collection("gallery").doc("gal-1").update({ active: false }));
+  });
+});
+
+// ─── /quoteDrafts ─────────────────────────────────────────────────────────────
+
+describe("/quoteDrafts — studio staff and office read, customers never, no client writes", () => {
+  const rec = { bookingId: "bk-1", jobId: "job-1", customerId: "uid-cust", revision: 1, state: "with_office", lines: [{ kind: "part", label: "Pads", amountPaise: 1000 }], findings: "Worn" };
+  it("Studio staff of the same studio and the office can read", async () => {
+    await seed("quoteDrafts", "bk-1", rec);
+    await assertSucceeds(studioCtx().firestore().collection("quoteDrafts").doc("bk-1").get());
+    await assertSucceeds(adminCtx().firestore().collection("quoteDrafts").doc("bk-1").get());
+  });
+  it("Staff of another studio or tenant cannot read", async () => {
+    await seed("quoteDrafts", "bk-1", rec);
+    await assertFails(testEnv.authenticatedContext("uid-s2", { role: "studio", tenantId: FIRST_TENANT_ID, studioId: "studio-other" }).firestore().collection("quoteDrafts").doc("bk-1").get());
+    await assertFails(studioCtx("uid-x", OTHER_TENANT).firestore().collection("quoteDrafts").doc("bk-1").get());
+  });
+  it("The customer cannot read a draft, even for their own booking", async () => {
+    await seed("quoteDrafts", "bk-1", rec);
+    await assertFails(customerCtx("uid-cust").firestore().collection("quoteDrafts").doc("bk-1").get());
+  });
+  it("No client writes", async () => {
+    await assertFails(studioCtx().firestore().collection("quoteDrafts").doc("bk-2").set(rec));
+    await assertFails(adminCtx().firestore().collection("quoteDrafts").doc("bk-2").set(rec));
   });
 });
