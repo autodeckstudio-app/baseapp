@@ -29,14 +29,21 @@ export interface DashboardViewProps {
   refundsOwedText?: string | null;
   tiles: { bookings: number; delivered: number; walkins: number; staffPresent: number };
   floor: { arriving: number; working: number; ready: number; delivered: number };
-  counts: { failedPayments: number; unpaidDelivered: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number };
+  counts: { garagePrices?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; comingIn?: number; failedPayments: number; unpaidDelivered: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number };
+  /** Live floor: one row per bay in use. */
+  floorNow?: { bay: string; car: string; status: string }[];
   onOpen: (href: string) => void;
 }
 
-export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles, floor, counts, onOpen }: DashboardViewProps) {
+export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles, floor, counts, floorNow = [], onOpen }: DashboardViewProps) {
   const alerts: { tone: "danger" | "warning"; text: string; href: string; action: string }[] = [];
   const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
   // Refunds owed is already computed upstream (loaded bookings). Shown here so "All clear" is never claimed while money is owed; this panel is the one that stays visible on wide screens.
+  if (counts.garagePrices) alerts.push({ tone: "danger", text: `${n(counts.garagePrices, "garage price is", "garage prices are")} waiting for your OK`, href: "/garage-prices", action: "Check and send" });
+  if (counts.staffRequests) alerts.push({ tone: "danger", text: `${n(counts.staffRequests, "staff request is", "staff requests are")} waiting`, href: "/office-requests", action: "Decide" });
+  if (counts.toCollect) alerts.push({ tone: "warning", text: `${n(counts.toCollect, "customer", "customers")} said no to the price: car to give back`, href: "/bookings", action: "View" });
+  if (counts.awaitingAnswer) alerts.push({ tone: "warning", text: `${n(counts.awaitingAnswer, "customer has", "customers have")} not answered a price for 2 hours`, href: "/bookings", action: "Call" });
+  if (counts.comingIn) alerts.push({ tone: "warning", text: `${n(counts.comingIn, "car is", "cars are")} booked to come in today`, href: "/coming-in", action: "See" });
   if (refundsOwedText) alerts.push({ tone: "warning", text: refundsOwedText, href: "/bookings", action: "View" });
   if (counts.paymentsToReview) alerts.push({ tone: "danger", text: `${n(counts.paymentsToReview, "payment needs", "payments need")} a manual check`, href: "/payments", action: "Review" });
   if (counts.failedPayments) alerts.push({ tone: "danger", text: `${n(counts.failedPayments, "payment", "payments")} failed`, href: "/payments", action: "Review" });
@@ -75,7 +82,7 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
       <div className="ax-detail" style={{ marginTop: "var(--ad-space-inset)" }}>
         <div className="ax-detail-main">
           <section className="ax-panel">
-            <span className="ax-label">Needs attention</span>
+            <span className="ax-label">Needs you</span>
             {alerts.length === 0 ? (
               <div className="ax-allclear">
                 <span className="ax-allclear-dot" aria-hidden="true" />
@@ -100,8 +107,10 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
 
         <aside className="ax-detail-side">
           <section className="ax-panel">
-            <span className="ax-label">Today on the floor</span>
+            <span className="ax-label">Floor now</span>
             {/* Each number appears once on this screen: In the studio and Delivered today are tiles; Ready for pickup is in Needs attention. */}
+            {floorNow.map((r) => <div key={r.bay} className="kv"><span><strong>{r.bay}</strong> · {r.car}</span><span className="ax-note">{r.status}</span></div>)}
+            {floorNow.length ? null : <p className="ax-note">No car in a bay right now.</p>}
             <div className="kv"><span>Arriving today</span><span className="ax-data">{floor.arriving}</span></div>
             <div className="kv"><span>Walk-ins today</span><span className="ax-data">{tiles.walkins}</span></div>
             <div className="kv"><span>Staff in today</span><span className="ax-data">{tiles.staffPresent}</span></div>

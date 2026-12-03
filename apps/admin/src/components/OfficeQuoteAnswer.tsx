@@ -2,9 +2,8 @@
 // Customer not on the app: the office records their yes or no (phone, WhatsApp or at the counter). The server checks
 // the exact price shown here and logs who answered, how and why.
 import { useState } from "react";
-import { httpsCallable } from "firebase/functions";
 import type { Booking } from "@autodeck/core";
-import { functions } from "../lib/firebase";
+import { officeAnswerQuote } from "../lib/bookings-service";
 import { formatPaise } from "../lib/format";
 
 const CHANNELS = { phone: "On the phone", whatsapp: "On WhatsApp", in_person: "At the counter" } as const;
@@ -24,7 +23,7 @@ export function OfficeQuoteAnswer({ booking }: { booking: Booking }) {
     if (note.trim().length < 3) { setMsg("Write who said it, for example: Rakesh said yes on a call at 4 pm."); return; }
     setBusy(true); setMsg(null);
     try {
-      await httpsCallable(functions, "officeAnswerQuote")({ bookingId: booking.id, expectedTotalPaise: booking.totalAmount, expectedUpdatedAt: booking.updatedAt, decision, channel, note: note.trim() });
+      await officeAnswerQuote({ bookingId: booking.id, expectedTotalPaise: booking.totalAmount, expectedUpdatedAt: booking.updatedAt, decision, channel, note: note.trim() });
       setMsg(decision === "approved" ? "Saved. Staff can start the work." : "Saved. The customer is told to collect the car.");
     } catch (e) { setMsg(e instanceof Error && e.message ? e.message : "Not saved. Refresh and try again."); }
     finally { setBusy(false); }
