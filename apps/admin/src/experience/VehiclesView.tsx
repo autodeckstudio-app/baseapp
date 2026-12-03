@@ -114,7 +114,9 @@ export function VehiclesView(p: {
   // parent can refuse retained invocations; they never read current state.
   onStatus: (vehicle: Vehicle, prot: Protection, status: ProtectionStatus, capturedFp: string) => void;
   onCorrect: (vehicle: Vehicle, prot: Protection, draft: CorrectionDraft, capturedFp: string) => void;
+  onRemove?: (vehicle: Vehicle, how: "archive" | "delete") => void;
 }) {
+  const [removing, setRemoving] = useState<"archive" | "delete" | null>(null);
   const [plate, setPlate] = useState("");
   const [draft, setDraft] = useState<ProtectionDraft>(EMPTY);
   const [adding, setAdding] = useState(false);
@@ -229,6 +231,25 @@ export function VehiclesView(p: {
               <h1>{p.vehicle.registrationNumber}</h1>
               <p className="ax-hero-sub">{[p.vehicle.make, p.vehicle.model, p.vehicle.color].filter(Boolean).join(" ")}{p.vehicle.ownerId ? <> · Owner: <button type="button" className="ax-linkbtn" onClick={() => p.onOpenOwner(p.vehicle!.ownerId)}>{p.ownerNames[p.vehicle.ownerId] ?? "Open customer"}</button></> : null}</p>
             </div>
+            {p.onRemove ? (
+              <div className="ax-car-actions">
+                {removing ? (
+                  <span className="ax-confirm-panel">
+                    <span className="ax-confirm-q">{removing === "archive" ? "Hide this car from lists? You can restore it later." : "Delete this car record? Old jobs and bills keep its details."}</span>
+                    <span className="ax-confirm-buttons">
+                      <button type="button" className={`ax-button${removing === "delete" ? " ax-button--danger" : ""}`} onClick={() => { p.onRemove?.(p.vehicle!, removing); setRemoving(null); }}>{removing === "archive" ? "Archive" : "Delete"}</button>
+                      <button type="button" className="ax-button" onClick={() => setRemoving(null)}>Keep</button>
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    {p.vehicle.ownerId ? <button type="button" className="ax-button" onClick={() => p.onOpenOwner(p.vehicle!.ownerId)}>Edit</button> : null}
+                    <button type="button" className="ax-button" onClick={() => setRemoving("archive")}>Archive</button>
+                    <button type="button" className="ax-button" onClick={() => setRemoving("delete")}>Delete</button>
+                  </>
+                )}
+              </div>
+            ) : null}
             <div className="ax-kpis">
               <div><span className="ax-kpi-v">{p.protections.length}</span><span className="ax-label">Studio papers</span></div>
               <div><span className="ax-kpi-v">{p.documents.length}</span><span className="ax-label">Customer documents</span></div>

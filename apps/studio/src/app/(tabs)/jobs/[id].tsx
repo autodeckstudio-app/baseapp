@@ -984,7 +984,7 @@ export default function JobDetailScreen() {
         <View style={{marginTop: spacing.sm}}>
           <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: moreOpen}} onPress={() => setMoreOpen((o) => !o)} style={{flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.md, marginBottom: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider}}>
             <Text style={{...typography.bodyMedium, color: colors.textPrimary}}>More actions</Text>
-            <Text style={{...typography.body, color: colors.textMuted}}>{moreOpen ? "Hide" : "Reschedule, bay, cancel"}</Text>
+            <Text style={{...typography.body, color: colors.textMuted}}>{moreOpen ? "Hide" : [!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? "Reschedule" : null, !job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status) ? "Bay" : null, job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid" ? "Cancel" : null].filter(Boolean).join(", ")}</Text>
           </TouchableOpacity>
           {moreOpen ? <>
       {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? (
@@ -1014,6 +1014,7 @@ export default function JobDetailScreen() {
           : <Button label="Cancel walk-in" variant="secondary" onPress={()=>setCancelConfirm(true)} style={{marginBottom: spacing.lg}} />
       ) : null}
 
+      {!(job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") && !["DELIVERED","CANCELLED"].includes(job.status) ? <Text style={{...typography.caption, color: colors.textMuted, marginBottom: spacing.md}}>To cancel this job once work has started, ask the office. They cancel it with a reason and handle any refund.</Text> : null}
       {!job.visitId&&compatibleBays.length > 0 && job.status !== "STANDBY" && job.status !== "DELIVERED" && job.status !== "CANCELLED" && (
         <>
           <Text style={sectionTitle}>Reassign Bay</Text>

@@ -6,7 +6,7 @@ import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
 import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { View, Text, ScrollView, TouchableOpacity, useWindowDimensions } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, Pressable, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   listenToJobsByDate,
@@ -58,6 +58,7 @@ export default function WalkinScreen() {
   const [newCust, setNewCust] = useState({ name: "", email: "", phone: "" });
   const [registering, setRegistering] = useState(false);
   const [justRegistered, setJustRegistered] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [claimCode, setClaimCode] = useState<{ code: string; expiresAt: string } | null>(null);
 
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -144,7 +145,9 @@ export default function WalkinScreen() {
   // Bays compatible with the selected service's required type and currently
   // free — the server re-validates this transactionally at submit time
   // regardless, so this is a helpful preview, not the authority.
-  const occupiedBayIds = new Set(jobs.filter((j) => jobHoldsBay(j)).map((j) => j.bayId));
+  // A cancelled car still parked in its bay (held until staff release it) counts as occupying it too.
+  const holders = jobs.filter((j) => jobHoldsBay(j) || (j.status === "CANCELLED" && j.heldAfterCancel === true));
+  const occupiedBayIds = new Set(holders.map((j) => j.bayId));
   const compatibleBays =
     config?.bays.filter((b) => b.active && (!selectedService || b.bayType === selectedService.requiredBayType)) ?? [];
   const freeBays = compatibleBays.filter((b) => !occupiedBayIds.has(b.id));
@@ -186,19 +189,20 @@ export default function WalkinScreen() {
   async function handleRegister() {
     if(registering) return;
     const email = newCust.email.trim().toLowerCase();
-    if (newCust.name.trim().length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
-      showActionError("Missing details", "Enter the customer's name and a valid email.");
-      return;
-    }
+    const phoneDigits = newCust.phone.replace(/[^\d+]/g, "");
+    if (newCust.name.trim().length < 2) { showActionError("Missing details", "Enter the customer's name."); return; }
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showActionError("Check the email", "That email does not look right. Leave it empty if they have none."); return; }
+    if (phoneDigits && !/^\+?[0-9]{10,13}$/.test(phoneDigits)) { showActionError("Check the phone", "Enter a 10 digit mobile number, or leave it empty."); return; }
     setActionError(null);setRegistering(true);
     try {
-      const { customer: c, created } = await registerWalkinCustomer({ name: newCust.name.trim(), email, ...(newCust.phone.trim() ? { phone: newCust.phone.trim() } : {}) });
+      const { customer: c, created } = await registerWalkinCustomer({ name: newCust.name.trim(), ...(email ? { email } : {}), ...(phoneDigits ? { phone: phoneDigits } : {}) });
       setCustomer(c);
       setJustRegistered(created);
+      setNotice(created ? `${c.name} added.${!c.email && !c.phone ? " No contact, so no messages will be sent." : !c.email ? " No email, so no app sign-in yet." : ""}` : `${c.name} was already on file.`);
       // Fresh staged record: issue the one-time counter code NOW and show it
       // once. The customer claims the record with this code plus their own
       // Google sign-in; a reissue later (from the admin page) revokes it.
-      if (created) {
+      if (created && c.email) {
         try {
           setClaimCode(await issueClaimCode(c.id));
         } catch {
@@ -218,6 +222,13 @@ export default function WalkinScreen() {
     }
   }
 
+  // Indian plate, spaces and dashes ignored: two letters, two digits, one to three letters, four digits.
+  const plateClean = newVehicle.registrationNumber.replace(/[^a-z0-9]/gi, "").toUpperCase();
+  const plateProblem = plateClean && !/^[A-Z]{2}\d{2}[A-Z]{1,3}\d{4}$/.test(plateClean) ? "Use the format GJ 01 AB 1234. Spaces are fine." : null;
+
+  // Same plate already on file (QA D18): warn, never block; the car may have changed hands.
+  const plateOwners = plateClean.length >= 8 && directory ? directory.customers.filter((c) => (directory.plates.get(c.id) ?? []).some((pl) => pl.replace(/[^a-z0-9]/gi, "").toUpperCase() === plateClean)) : [];
+
   async function handleAddVehicle() {
     if (!customer || addingVehicle) return;
     const yearNum = parseInt(newVehicle.year, 10);
@@ -225,11 +236,12 @@ export default function WalkinScreen() {
       showActionError("Missing details", "Fill in registration, make, model, year and car type.");
       return;
     }
+    if (plateProblem) { showActionError("Check the number plate", plateProblem); return; }
     setActionError(null);setAddingVehicle(true);
     try {
       const vehicle = await createVehicleForCustomer({
         ownerId: customer.id,
-        registrationNumber: newVehicle.registrationNumber.toUpperCase(),
+        registrationNumber: plateClean,
         make: newVehicle.make.trim(),
         model: newVehicle.model.trim(),
         year: yearNum,
@@ -237,6 +249,7 @@ export default function WalkinScreen() {
         category: newVehicleType,
       });
       setVehicles((prev) => [...prev, vehicle]);
+      setNotice(`${vehicle.registrationNumber} saved.`);
       setSelectedVehicleId(vehicle.id);
       setShowAddVehicle(false);
       setStep("service");
@@ -328,13 +341,15 @@ export default function WalkinScreen() {
   // One Back for the whole walk-in: a step back, or out of the walk-in from the first step.
   function goBack() {
     setActionError(null);
-    if (stepIndex > 0) setStep(STEPS[stepIndex - 1]!);
-    else if (router.canGoBack()) router.back();
+    if (stepIndex > 0) { setStep(STEPS[stepIndex - 1]!); return; }
+    // Leaving the walk-in clears it, so the tab never holds an old customer behind another screen.
+    startOver();
+    if (router.canGoBack()) router.back();
     else router.replace("/(tabs)");
   }
   function startOver() {
     setSubmitting(false);setAdditionalServices([]);setAddingService(false);setEstimate(null);setEstimateScope(null);setEstimateOperation(null);setStep("customer"); setPhone(""); setSearched(false); setCustomer(null); setVehicles([]);
-    setSelectedVehicleId(null); setSelectedServiceId(null); setSelectedBayId(null); setNotes(""); setJustRegistered(false);
+    setSelectedVehicleId(null); setSelectedServiceId(null); setSelectedBayId(null); setNotes(""); setJustRegistered(false); setNotice(null);
     setShowNew(false); setShowAddVehicle(false); setActionError(null); setVehicleCategory(null); setNewVehicleType(null); setCatFilter("all"); setPriceBreakdown(null);
     reloadDirectory();
   }
@@ -378,6 +393,12 @@ export default function WalkinScreen() {
         </View>
       ) : null}
 
+      {notice ? (
+        <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginBottom: spacing.sm }}>
+          <Text style={{ ...typography.captionMedium, color: colors.success, flexShrink: 1 }}>{notice}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Hide" onPress={() => setNotice(null)} hitSlop={10}><Text style={{ ...typography.caption, color: colors.textMuted }}>Hide</Text></Pressable>
+        </View>
+      ) : null}
       {justRegistered && customer?.email ? (
         <View style={{ gap: spacing.xs }}>
           <Text style={{ ...typography.caption, color: colors.success }}>Added. Tell them to open the AutoDeck app and continue with Google using {customer.email}. They will see this same record.</Text>
@@ -400,8 +421,8 @@ export default function WalkinScreen() {
           {showNew && (
             <View style={panel}>
               <TextInput label="Name" value={newCust.name} onChangeText={(v) => setNewCust((p) => ({ ...p, name: v }))} />
-              <TextInput label="Email (their Google account)" keyboardType="email-address" autoCapitalize="none" value={newCust.email} onChangeText={(v) => setNewCust((p) => ({ ...p, email: v }))} />
               <TextInput label="Phone (optional)" keyboardType="phone-pad" value={newCust.phone} onChangeText={(v) => setNewCust((p) => ({ ...p, phone: v }))} />
+              <TextInput label="Email (optional)" helperText="Their Google email lets them see this visit in the AutoDeck app. Without phone or email, no messages are sent." keyboardType="email-address" autoCapitalize="none" value={newCust.email} onChangeText={(v) => setNewCust((p) => ({ ...p, email: v }))} />
               <Button label="Save and continue" loading={registering} onPress={() => void handleRegister()} />
             </View>
           )}
@@ -439,7 +460,8 @@ export default function WalkinScreen() {
             <Button label="+ Add a vehicle" variant="secondary" onPress={() => setShowAddVehicle(true)} />
           ) : (
             <View style={panel}>
-              <TextInput label="Registration" placeholder="GJ01AB1234" autoCapitalize="characters" value={newVehicle.registrationNumber} onChangeText={(v) => setNewVehicle((p) => ({ ...p, registrationNumber: v }))} />
+              <TextInput label="Number plate" placeholder="GJ 01 AB 1234" autoCapitalize="characters" helperText="Spaces are fine" error={newVehicle.registrationNumber.trim().length >= 8 ? plateProblem : null} value={newVehicle.registrationNumber} onChangeText={(v) => setNewVehicle((p) => ({ ...p, registrationNumber: v }))} />
+              {plateOwners.length ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.warning }}>This plate is already on file for {plateOwners.map((c) => c.name).join(", ")}. Check before saving it again.</Text> : null}
               <TextInput label="Make" value={newVehicle.make} onChangeText={(v) => setNewVehicle((p) => ({ ...p, make: v }))} />
               <TextInput label="Model" value={newVehicle.model} onChangeText={(v) => setNewVehicle((p) => ({ ...p, model: v }))} />
               <TextInput label="Year" keyboardType="numeric" value={newVehicle.year} onChangeText={(v) => setNewVehicle((p) => ({ ...p, year: v }))} />
@@ -449,9 +471,9 @@ export default function WalkinScreen() {
                 {VEHICLE_CATEGORIES.map(({ value, label }) => {
                   const on = newVehicleType === value;
                   return (
-                    <TouchableOpacity key={value} onPress={() => setNewVehicleType(value)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.accent : colors.border, backgroundColor: on ? colors.accentMuted : "transparent" }}>
-                      <Text style={{ ...typography.caption, color: on ? colors.accentPressed : colors.textSecondary }}>{label}</Text>
-                    </TouchableOpacity>
+                    <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPressIn={() => setNewVehicleType(value)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.textPrimary : colors.border, backgroundColor: on ? colors.textPrimary : "transparent" }}>
+                      <Text style={{ ...typography.captionMedium, color: on ? colors.surface : colors.textSecondary }}>{on ? `✓ ${label}` : label}</Text>
+                    </Pressable>
                   );
                 })}
               </View>
@@ -534,11 +556,13 @@ export default function WalkinScreen() {
               </View>
             ) : (
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-                {freeBays.map((bay) => {
+                {compatibleBays.map((bay) => {
                   const on = selectedBayId === bay.id;
+                  const busy = occupiedBayIds.has(bay.id);
                   return (
-                    <TouchableOpacity key={bay.id} onPress={() => setSelectedBayId(bay.id)} style={{ ...tapRow(on), minWidth: 96, alignItems: "center" }}>
+                    <TouchableOpacity key={bay.id} disabled={busy} accessibilityState={{ selected: on, disabled: busy }} accessibilityLabel={busy ? `${bay.name}, in use` : bay.name} onPress={() => setSelectedBayId(bay.id)} style={{ ...tapRow(on), minWidth: 96, alignItems: "center", opacity: busy ? 0.5 : 1 }}>
                       <Text style={{ ...typography.bodyMedium, color: on ? colors.accentPressed : colors.textPrimary }}>{bay.name}</Text>
+                      {busy ? <Text style={{ ...typography.caption, color: colors.textMuted }}>In use</Text> : null}
                     </TouchableOpacity>
                   );
                 })}

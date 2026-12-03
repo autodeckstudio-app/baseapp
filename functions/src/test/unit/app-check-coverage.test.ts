@@ -160,6 +160,7 @@ const ENFORCED = [
   "invoice/voidInvoice.ts",
   "job/advanceJobStatus.ts",
   "job/assignBay.ts",
+  "job/cancelStartedJob.ts",
   "job/cancelWalkinJob.ts",
   "job/createWalkinJob.ts",
   "job/getStudioJobs.ts",

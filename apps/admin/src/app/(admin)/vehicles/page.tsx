@@ -7,6 +7,8 @@ import { COLLECTIONS } from "@autodeck/database";
 import { useLabels } from "../../../lib/use-labels";
 import { listenToTenantVehicles } from "../../../lib/customers-service";
 import type { Vehicle, Protection, ProtectionStatus } from "@autodeck/core";
+import { httpsCallable } from "firebase/functions";
+import { functions } from "../../../lib/firebase";
 import { VehiclesView, KIND_LABEL, type ProtectionDraft, type CorrectionDraft } from "../../../experience/VehiclesView";
 import { studioToday } from "../../../lib/format";
 import { useAdminAuth } from "../../../lib/auth-context";
@@ -267,6 +269,20 @@ export default function VehicleLookupPage() {
     }
   }
 
+  // Archive hides the car from lists; Delete removes the record and copies its details onto old jobs and bills.
+  async function handleRemove(v: Vehicle, how: "archive" | "delete") {
+    const g = authGenRef.current;
+    setError(null); setStatus(null);
+    try {
+      await httpsCallable(functions, how === "archive" ? "archiveVehicle" : "deleteVehicle")({ vehicleId: v.id });
+      if (authGenRef.current !== g) return;
+      setVehicleS({ gen: g, v: null });
+      setStatus(`${v.registrationNumber || "Car"} ${how === "archive" ? "archived" : "deleted"}. Old jobs and bills keep its details.`);
+    } catch (e) {
+      if (authGenRef.current === g) setError(e instanceof Error ? e.message : "Couldn't change this car.");
+    }
+  }
+
   return (
     <VehiclesView
       today={studioToday()}
@@ -286,6 +302,7 @@ export default function VehicleLookupPage() {
       selectionKey={String(epochRef.current)}
       onStatus={(v, prot, next, fp) => void handleStatusChange(v, prot, next, fp)}
       onCorrect={(v, prot, draft, fp) => void handleCorrection(v, prot, draft, fp)}
+      onRemove={(v, how) => void handleRemove(v, how)}
     />
   );
 }

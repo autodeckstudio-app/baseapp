@@ -19,7 +19,7 @@ import { useFloorScope } from "../../hooks/useFloorScope";
 import { jobInScope } from "../../lib/team-scope";
 import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
 import { useComingToday } from "../../hooks/useComingToday";
-import { VISIT_WINDOW_LABEL } from "@autodeck/core";
+import { VISIT_WINDOW_LABEL, visitTiming } from "@autodeck/core";
 
 export default function TodaysJobsScreen() {
   const router = useRouter();
@@ -31,6 +31,8 @@ export default function TodaysJobsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [queueReady, setQueueReady] = useState(false);
+  const [focus, setFocus] = useState<null | "coming" | "parked" | "late" | "working" | "ready">(null);
+  const [hintClosed, setHintClosed] = useState(false);
   const studioId = authState.status === "ready" ? authState.claims.studioId : null;
   const tenantId = authState.status === "ready" ? authState.claims.tenantId : null;
 
@@ -81,7 +83,9 @@ export default function TodaysJobsScreen() {
   const glass = { backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}) };
   const wide = width >= 900;
   // Today as a to-do list, in the order cars move: coming, parked, working, ready to give back.
-  const working = activeJobs.filter((j) => j.status !== "READY_FOR_DELIVERY");
+  const nowMs = Date.now();
+  const late = activeJobs.filter((j) => j.status !== "READY_FOR_DELIVERY" && visitTiming(j, nowMs).phase === "overrun");
+  const working = activeJobs.filter((j) => j.status !== "READY_FOR_DELIVERY" && !late.includes(j));
   const readyJobs = activeJobs.filter((j) => j.status === "READY_FOR_DELIVERY");
   const card = (j: ServiceJob, index: number) => (
     <FadeUp key={j.id} delay={Math.min(index, 5) * 50}>
@@ -99,21 +103,47 @@ export default function TodaysJobsScreen() {
     </View>
   );
   const empty = (text: string) => <Text style={{ ...typography.body, color: colors.textMuted, ...glass, borderRadius: 16, padding: spacing.md }}>{text}</Text>;
+  const show = (k: NonNullable<typeof focus>) => focus === null || focus === k;
+  // Tap a tile to see only that lane; tap it again to see everything.
+  const tiles: { key: NonNullable<typeof focus>; label: string; n: number; tone?: string }[] = [
+    { key: "coming", label: "Arriving", n: coming.length },
+    { key: "parked", label: "Parked", n: waiting.length },
+    ...(late.length ? [{ key: "late" as const, label: "Overdue", n: late.length, tone: colors.error }] : []),
+    { key: "working", label: "On the floor", n: working.length },
+    { key: "ready", label: "Ready", n: readyJobs.length },
+  ];
+  const strip = (
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      {tiles.map((t) => (
+        <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: focus === t.key }} accessibilityLabel={`${t.label}, ${t.n}`} onPress={() => setFocus(focus === t.key ? null : t.key)}
+          style={{ ...glass, flexGrow: 1, flexBasis: 0, minWidth: 62, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, gap: 0, borderWidth: 1.5, borderColor: focus === t.key ? colors.textPrimary : "transparent" }}>
+          <Text style={{ ...typography.title, color: t.tone ?? colors.textPrimary, fontVariant: ["tabular-nums"] } as never}>{t.n}</Text>
+          <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{t.label}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
   const jobsList = (
     <View style={{ flex: 1, gap: spacing.lg }}>
-      <Lane title="Coming today" count={coming.length} more={{ label: "See all cars coming in", to: "/(tabs)/expected" }}>
-        {coming.slice(0, 3).map((v) => <View key={v.id} style={{ ...glass, borderRadius: 16, padding: spacing.md, gap: 2 }}><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{v.vehicleLabel}</Text><Text style={{ ...typography.caption, color: colors.textMuted }}>{VISIT_WINDOW_LABEL[v.window]} · {v.lines.map((l) => l.name).join(", ")}</Text></View>)}
+      {late.length && show("late") ? (
+        <Lane title="Past planned end" count={late.length}>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>Open each car to finish it, move it on, or ask the office to cancel.</Text>
+          {late.map(card)}
+        </Lane>
+      ) : null}
+      {show("coming") ? <Lane title="Coming today" count={coming.length} more={{ label: "See all cars coming in", to: "/(tabs)/expected" }}>
+        {coming.slice(0, 3).map((v) => <View key={v.id} style={{ ...glass, borderRadius: 16, padding: spacing.md, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}><Text numberOfLines={1} style={{ ...typography.bodyMedium, color: colors.textPrimary, flexShrink: 1 }}>{v.vehicleLabel}</Text><Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted, flexShrink: 1, textAlign: "right" }}>{VISIT_WINDOW_LABEL[v.window]} · {v.lines.map((l) => l.name).join(", ")}</Text></View>)}
         {coming.length ? null : empty("No booked cars coming today.")}
-      </Lane>
-      <Lane title="Parked, waiting" count={waiting.length} more={{ label: "Cars waiting for a price", to: "/(tabs)/service-quotes" }}>
+      </Lane> : null}
+      {show("parked") ? <Lane title="Parked, waiting" count={waiting.length} more={{ label: "Cars waiting for a price", to: "/(tabs)/service-quotes" }}>
         {waiting.length ? waiting.map(card) : empty("No car is waiting for a bay.")}
-      </Lane>
-      <Lane title="Working now" count={working.length}>
+      </Lane> : null}
+      {show("working") ? <Lane title="Working now" count={working.length}>
         {working.length ? working.map(card) : empty("No car is being worked on. New cars show here when they arrive.")}
-      </Lane>
-      <Lane title="Ready to give back" count={readyJobs.length}>
+      </Lane> : null}
+      {show("ready") ? <Lane title="Ready to give back" count={readyJobs.length}>
         {readyJobs.length ? readyJobs.map(card) : empty("Nothing ready yet.")}
-      </Lane>
+      </Lane> : null}
     </View>
   );
   return (
@@ -128,9 +158,18 @@ export default function TodaysJobsScreen() {
         </View>
       </View>
       <FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} />
+      {strip}
+      {day.noProfile && !day.ready ? (hintClosed ? null : (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 4 }}>
+          <Text style={{ ...typography.caption, color: colors.textMuted, flexShrink: 1 }}>No staff profile on this account, so check in is off. Ask the office to link one.</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Hide this note" onPress={() => setHintClosed(true)} hitSlop={10} style={{ minWidth: 32, minHeight: 32, alignItems: "center", justifyContent: "center" }}><Text style={{ ...typography.bodyMedium, color: colors.textMuted }}>✕</Text></Pressable>
+        </View>
+      )) : (
       <View accessibilityLabel="My day" style={{ ...glass, borderRadius: 20, padding: spacing.lg, gap: spacing.sm }}>
-        <Text style={{ ...typography.caption, color: colors.textMuted, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: "600" } as never}>My day</Text>
-        <Text style={{ ...typography.title, color: colors.textPrimary }}>{day.ready ? day.state : day.readError ? "Your day is unavailable" : day.noProfile ? "No staff profile is linked to this account yet. Ask your admin." : "Checking your day..."}</Text>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <Text style={{ ...typography.caption, color: colors.textMuted, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: "600" } as never}>My day</Text>
+        </View>
+        <Text style={{ ...typography.title, color: colors.textPrimary }}>{day.ready ? day.state : day.readError ? "Your day is unavailable" : "Checking your day..."}</Text>
         {day.readError?<Button label="Retry your day" variant="secondary" onPress={day.retry}/>:null}
         {day.note ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{day.note}</Text> : null}
         <MyDayActions actions={[
@@ -141,6 +180,7 @@ export default function TodaysJobsScreen() {
           {key:'pickups',label:'Pickup and drop',icon:'car',onPress:()=>router.push('/(tabs)/pickups')},
                   ] as MyDayAction[]}/>
       </View>
+      )}
       <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.lg, alignItems: wide ? "flex-start" : "stretch" }}>
         {jobsList}
       </View>

@@ -17,6 +17,16 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const segments = useSegments();
 
+  // Staging QA (S8, D19): the Vercel feedback bubble covers right-edge controls, so it is hidden.
+  useEffect(() => {
+    const doc = (globalThis as { document?: { createElement(t: string): { textContent: string; remove(): void }; head: { appendChild(n: unknown): void } } }).document;
+    if (Platform.OS !== "web" || !doc) return;
+    const s = doc.createElement("style");
+    s.textContent = "vercel-live-feedback,#vercel-live-feedback{display:none!important}";
+    doc.head.appendChild(s);
+    return () => { s.remove(); };
+  }, []);
+
   useEffect(() => {
     if (authState.status === "loading") return;
 
