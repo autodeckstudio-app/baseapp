@@ -89,7 +89,11 @@ export default function LookupScreen() {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, flexGrow: 1, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
-        <CanvasTitle eyebrow="Customers and cars" title="Lookup" />
+        <CanvasTitle eyebrow="Customers, cars and plans" title="Find" />
+        <Pressable accessibilityRole="button" accessibilityLabel="Memberships" onPress={() => router.push("/(tabs)/memberships")} style={{ ...glass, borderRadius: 20, padding: spacing.md, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Memberships</Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Sell a plan or check a member</Text></View>
+          <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
+        </Pressable>
         <View style={{ ...glass, borderRadius: 28, padding: spacing.md, gap: spacing.sm }}>
           <SearchInput value={query} onChangeText={setQuery} placeholder="Name, phone, email or number plate" />
           <Text style={{ ...typography.caption, color: colors.textMuted, paddingHorizontal: spacing.sm }}>{searching ? "Searching..." : "Results appear as you type. Cars and customers are searched together."}</Text>

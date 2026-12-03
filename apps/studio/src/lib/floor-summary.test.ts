@@ -39,6 +39,7 @@ describe("floor summary", () => {
     expect(railActive("jobs")).toBe("bays");
     expect(railActive("walkin")).toBe("walkin");
     expect(railActive("visit-requests")).toBe("expected");
-    expect(railActive("calendar")).toBe("calendar");
+    expect(railActive("calendar")).toBe("bays");
+    expect(railActive("memberships")).toBe("lookup");
   });
 });
