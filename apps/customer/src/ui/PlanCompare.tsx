@@ -24,8 +24,7 @@ export function PlanCompare({cols,onOpen}:{cols:CompareCol[];onOpen:(planId:stri
  </View>
  <View style={{alignItems:'flex-end',justifyContent:'center',alignSelf:'center',gap:6}}>
  <Text style={[text,{fontSize:26,lineHeight:32,letterSpacing:-.7,fontWeight:'700',textAlign:'right'}]}>{rupees(c.price)}<Text style={{fontSize:12,letterSpacing:0,color:muted}}> /month</Text></Text>
- {!starter&&c.perWash!==null?<Text style={[text,{fontSize:10,lineHeight:16,color:muted,textAlign:'right'}]}>{c.perWash%100!==0?'Approx. ':''}{rupees(Math.round(c.perWash/100)*100)}/wash</Text>:null}
- <Text style={[text,{fontSize:12,fontWeight:'700',textAlign:'right'}]}>View plan</Text></View>
+ <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'flex-end',gap:8}}>{!starter&&c.perWash!==null?<Text style={[text,{fontSize:10,lineHeight:16,color:muted}]}>{c.perWash%100!==0?'Approx. ':''}{rupees(Math.round(c.perWash/100)*100)}/wash</Text>:null}<Text style={[text,{fontSize:12,fontWeight:'700'}]}>View plan ›</Text></View></View>
  </View>
  </Pressable>;
  })}</View>;

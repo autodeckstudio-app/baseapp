@@ -35,6 +35,8 @@ export interface JobCardProps {
   viewDate?: string;
 }
 
+const row = { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, gap: spacing.sm };
+
 /** Dense job summary for the studio app's Today's Jobs / Calendar lists. */
 export function JobCard({ job, onPress, viewDate, bayName, serviceName, carName, customerName }: JobCardProps) {
   const isMultiDay = job.scheduledDate !== job.estimatedEndDate;
@@ -44,22 +46,29 @@ export function JobCard({ job, onPress, viewDate, bayName, serviceName, carName,
 
   return (
     <Card onPress={onPress} padding="md" flat style={Platform.OS === "web" ? (floatCard(isNightPalette) as unknown as ViewStyle) : undefined}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.xs }}>
-        <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>
-          {job.status === "STANDBY" ? `Waiting since ${formatTime(job.standbyArrivedAt ?? job.createdAt)}` : isOngoingFromEarlierDay ? `Started ${shortDate(job.scheduledDate)}` : formatTime(job.scheduledAt)}
-        </Text>
+      {/* Car and status on top, then what and when, then where and how late: label left, value right, no empty lines. */}
+      <View style={row}>
+        <Text style={{ ...typography.title, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{carName ?? serviceName ?? "Car"}</Text>
         <StatusBadge label={jobStatusLabel(job.status)} tone={statusTone(job.status)} />
       </View>
-      {carName ? <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }} numberOfLines={1}>{carName}</Text> : null}
-      {/* Who, what and where on one quiet line; walk-in and multi-day are words, not extra badges. */}
-      <Text style={{ ...typography.caption, color: colors.textSecondary, marginTop: 2 }} numberOfLines={2}>
-        {[customerName, serviceName, job.status === "STANDBY" ? "No bay reserved" : bayName ?? "Bay", job.isWalkIn ? "Walk-in" : null, isMultiDay ? `until ${shortDate(job.estimatedEndDate)}` : null].filter(Boolean).join(" · ")}
-      </Text>
-      {hasTimingLabel(timing) && !(job.status === "STANDBY") ? (
-        <Text style={{ ...typography.captionMedium, marginTop: spacing.xs, color: timing.tone === "error" ? colors.error : timing.tone === "warning" ? colors.warning : colors.textMuted }} numberOfLines={1}>
-          {timing.label}
+      <View style={[row, { marginTop: 4 }]}>
+        <Text style={{ ...typography.caption, color: colors.textSecondary, flex: 1 }} numberOfLines={1}>
+          {[carName ? serviceName : null, customerName, job.isWalkIn ? "Walk-in" : null].filter(Boolean).join(" · ")}
         </Text>
-      ) : null}
+        <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>
+          {job.status === "STANDBY" ? `Waiting since ${formatTime(job.standbyArrivedAt ?? job.createdAt)}` : isOngoingFromEarlierDay ? `Started ${shortDate(job.scheduledDate)}` : formatTime(job.scheduledAt)}
+        </Text>
+      </View>
+      <View style={[row, { marginTop: 2 }]}>
+        <Text style={{ ...typography.caption, color: colors.textMuted, flex: 1 }} numberOfLines={1}>
+          {[job.status === "STANDBY" ? "No bay reserved" : bayName ?? "Bay", isMultiDay ? `until ${shortDate(job.estimatedEndDate)}` : null].filter(Boolean).join(" · ")}
+        </Text>
+        {hasTimingLabel(timing) && job.status !== "STANDBY" ? (
+          <Text style={{ ...typography.captionMedium, color: timing.tone === "error" ? colors.error : timing.tone === "warning" ? colors.warning : colors.textMuted }} numberOfLines={1}>
+            {timing.label}
+          </Text>
+        ) : null}
+      </View>
     </Card>
   );
 }
