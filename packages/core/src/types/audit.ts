@@ -40,6 +40,7 @@ export type AuditAction =
   | "quote.draft_sent"
   | "booking.quote_approved"
   | "booking.quote_declined"
+  | "booking.quote_approved_by_office"
   | "job.status_advanced"
   | "job.membership_covered"
   | "job.sealed"

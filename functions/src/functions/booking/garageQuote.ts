@@ -16,6 +16,7 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { applyBookingQuote } from "./setBookingQuote.js";
+import { answerBookingQuote } from "./respondToBookingQuote.js";
 
 const options = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() } as const;
 const id = z.string().min(1).max(128);
@@ -126,4 +127,31 @@ export const decideQuoteDraft = onCall(options, async (request) => {
     });
     return { bookingId: data.bookingId, state: "sent" as const };
   });
+});
+
+const officeAnswerSchema = z.object({
+  bookingId: id,
+  expectedTotalPaise: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  expectedUpdatedAt: z.string().min(1),
+  decision: z.enum(["approved", "declined"]),
+  channel: z.enum(["phone", "whatsapp", "in_person"]),
+  note: z.string().trim().min(3).max(300),
+}).strict();
+
+/** Office records the customer's yes or no for a customer who is not on the app (phone, WhatsApp, at the counter). */
+export const officeAnswerQuote = onCall(options, async (request) => {
+  const user = extractUser(request);
+  assertRole(user, "admin", "superadmin");
+  const data = validate(officeAnswerSchema, request.data);
+  await enforceRateLimit(subjectFrom(user), "booking.quoteRespond");
+  const db = getFirestore();
+  const ref = db.collection(COLLECTIONS.bookings()).doc(data.bookingId);
+  await db.runTransaction(async (tx) => {
+    const b = (await tx.get(ref)).data() as Booking | undefined;
+    if (!b) throw new HttpsError("not-found", "Booking not found.");
+    assertTenant(user, b.tenantId);
+    if (!b.priceOnRequest || ["CANCELLED", "COMPLETED", "EXPIRED"].includes(b.status)) throw new HttpsError("failed-precondition", "This booking is not open for a price answer.");
+    await answerBookingQuote(db, tx, ref, b, b.customerId, data, user, { channel: data.channel, note: data.note });
+  });
+  return { bookingId: data.bookingId, decision: data.decision };
 });

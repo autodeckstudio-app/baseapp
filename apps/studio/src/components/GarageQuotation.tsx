@@ -10,12 +10,12 @@ import { listenToQuoteDraft, submitQuoteDraft } from "../lib/garage-quote";
 
 type Row = { key: number; kind: QuoteLineKind; label: string; amount: string };
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-const STEPS = ["Inspect", "Office", "Customer", "Approved"] as const;
+const STEPS = ["Check car", "Office", "Customer", "Said yes"] as const;
 
 /** Which of the four steps the quotation is on (0-based). */
 export function quoteStep(draft: QuoteDraft | null, booking: Pick<Booking, "quoteStatus">): number {
   if (booking.quoteStatus === "approved") return 3;
-  if (booking.quoteStatus === "quoted") return 2;
+  if (booking.quoteStatus === "quoted" || booking.quoteStatus === "declined") return 2;
   if (draft?.state === "with_office") return 1;
   return 0;
 }
@@ -50,7 +50,7 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
 
   const current = draft?.id === booking.id ? draft.value : null;
   const loaded = draft?.id === booking.id;
-  const locked = booking.quoteStatus === "approved" || booking.quoteStatus === "quoted";
+  const locked = booking.quoteStatus === "approved" || booking.quoteStatus === "quoted" || booking.quoteStatus === "declined";
   const step = quoteStep(current, booking);
   const showForm = !locked && (editing || (loaded && (!current || current.state === "returned")));
 
@@ -136,7 +136,7 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
             <Text style={{ ...typography.priceSmall, color: colors.textPrimary }}>{rupees(locked ? booking.totalAmount : quoteDraftSubtotal(current.lines))}</Text>
           </View>
           <Text style={{ ...typography.caption, color: colors.textSecondary }}>
-            {booking.quoteStatus === "approved" ? "The customer approved. Start work when ready." : booking.quoteStatus === "quoted" ? "Sent to the customer. Work starts once they approve." : "With the office for approval."}
+            {booking.quoteStatus === "approved" ? "Customer said yes. Start the work." : booking.quoteStatus === "declined" ? "Customer said no. Do no work: give the car back. The customer has been told to collect it." : booking.quoteStatus === "quoted" ? "Sent to the customer. Wait for their yes before any work." : "Waiting for the office OK."}
           </Text>
           {!locked && current.state === "with_office" ? <Button label="Edit quotation" variant="secondary" size="md" onPress={() => setEditing(true)} /> : null}
         </View>

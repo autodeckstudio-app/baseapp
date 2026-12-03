@@ -27,7 +27,10 @@ export type NotificationType =
   | "expiry_reminder"
   | "booking_reminder"
   | "job_message"
-  | "job_message_staff";
+  | "job_message_staff"
+  | "quote_ready"
+  | "quote_approved"
+  | "quote_declined";
 
 // Entities the customer app can navigate to from a notification. Job/Payment
 // source events are resolved down to their owning Booking at write time
