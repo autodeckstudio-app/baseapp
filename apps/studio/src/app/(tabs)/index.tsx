@@ -116,10 +116,10 @@ export default function TodaysJobsScreen() {
         {/* Same title block as Bays, Pickups, Calendar, Lookup and Account. */}
         <CanvasTitle eyebrow={longDate} title="Today" />
         <View style={{ width: wide ? 260 : "100%" }}>
-          <Button label="New walk-in" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
+          <Button label="New car" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
           {/* One main action (walk-in); visit requests is a quiet link, not a second equal button. */}
-          <Pressable accessibilityRole="button" accessibilityLabel="Expected cars" onPress={() => router.push("/(tabs)/expected")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
-            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Expected cars</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Cars coming in" onPress={() => router.push("/(tabs)/expected")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
+            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Cars coming in</Text>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Visit requests" onPress={() => router.push("/(tabs)/visit-requests")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
             <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Visit requests</Text>
@@ -140,9 +140,8 @@ export default function TodaysJobsScreen() {
             ...(day.actions.in?[{key:'in',label:'Check in',icon:'check' as const,busy:day.busy==='in',disabled:day.busy!==null,onPress:()=>void day.run('in')}]:[]),
             ...(day.actions.out?[{key:'out',label:'Check out',accessibilityLabel:day.onBreak?'End break & check out':'Check out',icon:'close' as const,busy:day.busy==='out',disabled:day.busy!==null,onPress:()=>void day.run('out')}]:[]),
           ]:[]),
-          {key:'pickups',label:'Pickups',icon:'car',onPress:()=>router.push('/(tabs)/pickups')},
-          {key:'account',label:'Account',icon:'profile',onPress:()=>router.push('/(tabs)/account')},
-        ] as MyDayAction[]}/>
+          {key:'pickups',label:'Pickup and drop',icon:'car',onPress:()=>router.push('/(tabs)/pickups')},
+                  ] as MyDayAction[]}/>
       </View>
       {/* Four tiles in one row on wide screens, two by two on phones so labels stay on one line. */}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>

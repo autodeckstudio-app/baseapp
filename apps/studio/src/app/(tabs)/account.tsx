@@ -18,7 +18,7 @@ import { Icon } from "@autodeck/ui/native";
 import { StaffDocument } from "../../components/StaffDocument";
 import { dayActions } from "../../lib/my-day";
 
-type IconName = "home" | "wrench" | "calendar" | "search" | "profile" | "plus" | "check" | "pin" | "close" | "bell" | "users";
+type IconName = "home" | "wrench" | "calendar" | "search" | "profile" | "plus" | "check" | "pin" | "close" | "bell" | "users" | "bookings";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -111,7 +111,7 @@ export default function AccountScreen() {
     {checkoutConfirmation.dialog}
     <CanvasBackdrop />
     <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center" }}>
-      <CanvasTitle eyebrow="Signed in" title="Account" />
+      <CanvasTitle eyebrow="Signed in" title="Me" />
       <View style={{ alignItems: "center", backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, paddingVertical: spacing.xl, marginBottom: spacing.xl }}>
         {/* Name first, like every other staff card; email and role underneath. The internal studio id is not shown. */}
         <Avatar name={me?.name ?? email} size={64} />
@@ -135,15 +135,13 @@ export default function AccountScreen() {
         {note ? <Text style={{ ...typography.caption, color: colors.textMuted, padding: spacing.md }}>{note}</Text> : null}
       </Section>
 
-      <Section title="Shortcuts">
-        <Row icon="plus" label="New walk-in" hint="Add a car that just arrived" onPress={() => router.push("/(tabs)/walkin")} />
-        <Row icon="wrench" label="Bay board" onPress={() => router.push("/(tabs)/bays")} />
-        <Row icon="pin" label="Pickup requests" hint="Customers asking for pickup or drop" onPress={() => router.push("/(tabs)/pickups")} />
-        <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} />
-        <Row icon="calendar" label="Calendar" onPress={() => router.push("/(tabs)/calendar")} />
-        <Row icon="search" label="Lookup" hint="Find a customer or car" onPress={() => router.push("/(tabs)/lookup")} last />
+      <Section title="More">
+        <Row icon="calendar" label="Cars coming in" hint="Customers who booked a visit" onPress={() => router.push("/(tabs)/expected")} />
+        <Row icon="wrench" label="Cars waiting for a price" hint="Check the car and write the price" onPress={() => router.push("/(tabs)/service-quotes")} />
+        <Row icon="pin" label="Pickup and drop" hint="Customers asking for pickup or drop" onPress={() => router.push("/(tabs)/pickups")} />
+        <Row icon="bookings" label="Later days" hint="Bookings for the coming days" onPress={() => router.push("/(tabs)/calendar")} />
+        <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} last />
       </Section>
-
       <Section title="Account">
         <Row icon="profile" label="Sign out" onPress={handleSignOut} danger last />
       </Section>
