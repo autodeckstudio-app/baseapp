@@ -14,6 +14,7 @@ import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { JobWorkSession } from "../../../components/JobWorkSession";
 import { JobHero } from "../../../components/JobHero";
 import { GarageQuotation } from "../../../components/GarageQuotation";
+import { GarageExtraWork } from "../../../components/GarageExtraWork";
 import {ReleaseCompletedBayPane} from "../../../components/ReleaseCompletedBayPane";
 import { httpsCallable } from "firebase/functions";
 import { MEMBERSHIP_SETTLEMENT_ENABLED, ADMIN_APPROVAL_ENABLED, UPI_RECORD_ENABLED } from "../../../lib/backend-features";
@@ -744,7 +745,7 @@ export default function JobDetailScreen() {
         />
       ) : null}
 
-      {booking?.priceOnRequest===true&&job.status!=="CANCELLED"?<><Text style={sectionTitle}>Quotation</Text><Section><GarageQuotation booking={booking}/></Section></>:null}
+      {booking?.priceOnRequest===true&&job.status!=="CANCELLED"?<><Text style={sectionTitle}>Quotation</Text><Section><GarageQuotation booking={booking}/>{booking.quoteStatus==="approved"&&!["DELIVERED","READY_FOR_DELIVERY"].includes(job.status)?<GarageExtraWork jobId={job.id}/>:null}</Section></>:null}
       {job.statusHistory.length?<><Text style={sectionTitle}>Job stage history</Text>
       <Section>
         {job.statusHistory.map((entry, i) => (

@@ -8,6 +8,7 @@ import type { Booking, QuoteDraft, ServiceJob, StudioConfig } from "@autodeck/co
 import { createWalkinJob } from "../../functions/job/createWalkinJob.js";
 import { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "../../functions/booking/garageQuote.js";
 import { respondToBookingQuote } from "../../functions/booking/respondToBookingQuote.js";
+import { createApproval } from "../../functions/approval/createApproval.js";
 import { stageFixture as advanceJobStatus } from "./stage-fixture.js";
 
 const db = getFirestore();
@@ -141,5 +142,23 @@ describe("garage quotation: staff fill, office sends, customer approves", () => 
     expect((await booking(no.bookingId)).quoteStatus).toBe("declined");
     const logs = await db.collection("auditLog").where("entityId", "==", no.bookingId).where("action", "==", "booking.quote_declined").get();
     expect(logs.docs[0]?.data()["metadata"]).toMatchObject({ channel: "in_person" });
+  });
+
+  it("extra work is typed lines on a garage car: priced on the server, catalogue mix refused", async () => {
+    const office = adminAuth(uid("office"));
+    const { job, bookingId, customerId } = await walkIn();
+    const staff = studioAuth(uid("staff"));
+    await submitQuoteDraft.run({ data: { bookingId, expectedRevision: 0, lines, findings: "Pads worn." }, auth: staff } as never);
+    await decideQuoteDraft.run({ data: { bookingId, revision: 1, decision: "send" }, auth: office } as never);
+    const b = await booking(bookingId);
+    await respondToBookingQuote.run({ data: { bookingId, expectedTotalPaise: b.totalAmount, expectedUpdatedAt: b.updatedAt }, auth: customerAuth(customerId) } as never);
+    const extra = [{ kind: "labour", label: "Disc skimming", amountPaise: 60000 }];
+    await expect(createApproval.run({ data: { jobId: job.id, serviceId: "garage-repairs", lines: extra, reason: "Discs scored" }, auth: staff } as never)).rejects.toThrow(/Invalid input/);
+    const { approvalId } = await createApproval.run({ data: { jobId: job.id, lines: extra, reason: "Discs scored" }, auth: staff } as never) as { approvalId: string };
+    const a = (await db.collection("approvals").doc(approvalId).get()).data()!;
+    expect(a["lines"]).toEqual(extra);
+    expect(a["serviceName"]).toBe("Extra work");
+    const rate = ((await db.collection("jobs").doc(job.id).get()).data() as ServiceJob).priceBreakdown.taxRatePercent;
+    expect(a["priceImpact"]).toBe(60000 + Math.round((60000 * rate) / 100)); // same tax as the agreed price
   });
 });
