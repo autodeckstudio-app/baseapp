@@ -109,7 +109,7 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
     document.addEventListener("keydown",key);
     return () => {document.removeEventListener("keydown",key);previous?.focus();};
   },[moreOpen]);
-  const groups = GROUPS.filter((g) => office || !g.office);
+  const groups = GROUPS.map((g) => ({ ...g, links: g.links.filter((l) => office || !l.office) })).filter((g) => g.links.length > 0);
   const activeGroup = groups.find((g) => g.links.some((l) => isActive(pathname, l.href)));
   const moreActive = !activeGroup && MORE_LINKS.some((l) => isActive(pathname, l.href));
   const sections = SECTIONS.map((sec) => ({ ...sec, links: sec.links.filter((l) => office || !l.office) })).filter((sec) => sec.links.length > 0);
