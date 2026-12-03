@@ -26,7 +26,7 @@ it("shared headings stay compact, full detail stays visible, profile Edit label 
 it('Home removes only the redundant search bar, preserving official tagline, menu and notifications',async()=>{
  const search=vi.fn();let r:any;await act(async()=>{r=create(<HomeView {...{greeting:'Good evening',initial:'S',unread:0,cars:[],services:[],reminders:[],progress:null,live:null,membership:null,studio:{address:'',hours:'Hours'},onAvatar:()=>{},onBell:()=>{},onSearch:search,onAllServices:()=>{},onService:()=>{},onCar:()=>{},onAddCar:()=>{},onBook:()=>{},onMembership:()=>{},onReminders:()=>{}}as any}/>)});
  expect(r.root.findAllByType(Pressable).some((p:any)=>p.props.accessibilityLabel==='Search services')).toBe(false);
- const json=JSON.stringify(r.toJSON());expect(json).toContain('Welcome to AutoDeck');expect(json).toContain('Car care &');
+ const json=JSON.stringify(r.toJSON());expect(json).not.toContain('Welcome to AutoDeck');expect(json).toContain('Car care &');
  expect(r.root.findAllByType(Pressable).some((p:any)=>p.props.accessibilityLabel==='Notifications')).toBe(true);expect(r.root.findAllByType(Pressable).some((p:any)=>p.props.accessibilityLabel==='Menu')).toBe(false);expect(search).not.toHaveBeenCalled();await act(async()=>r.unmount());
 });
 

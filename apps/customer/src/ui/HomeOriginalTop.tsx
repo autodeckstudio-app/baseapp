@@ -11,9 +11,9 @@ export function HomeOriginalTop({p}:{p:HomeViewProps}){
  const router=useRouter();
  const{name,colors}=useExperienceTheme(),r=raised(name);
  return <View testID="home-original-top" style={{gap:18}}>
-  {/* Same header as every other tab: wordmark and screen name centred, Help and notifications on the right. */}
+  {/* Same static header as every other screen; the greeting is Home's page heading. */}
   <AppBarView title="Home" onHelp={()=>router.push("/(tabs)/help" as never)} onBell={p.onBell} unread={p.unread}/>
-  <View style={{gap:8}}><Text testID="home-greeting" style={{color:colors.textSecondary,fontSize:12,letterSpacing:1.2,textTransform:'uppercase'}}>{p.greeting}</Text><Text accessibilityRole="header" style={{fontSize:30,lineHeight:37,fontWeight:'600',letterSpacing:-1.2,color:colors.textPrimary}}>Welcome to AutoDeck</Text></View>
+  <Text testID="home-greeting" accessibilityRole="header" style={{fontSize:22,lineHeight:28,fontWeight:'700',color:colors.textPrimary}}>{p.greeting}</Text>
   {p.stories}
   <Pressable accessibilityRole="button" accessibilityLabel="Explore services" onPress={p.onAllServices} style={{height:170,borderRadius:28,overflow:'hidden',backgroundColor:'#19232d'}}>
    <Image source={hero} accessibilityLabel="Illustrative car photography" resizeMode="cover" style={{position:'absolute',width:'100%',height:'100%'}}/>
