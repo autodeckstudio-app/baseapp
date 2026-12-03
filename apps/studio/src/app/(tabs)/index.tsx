@@ -118,6 +118,9 @@ export default function TodaysJobsScreen() {
         <View style={{ width: wide ? 260 : "100%" }}>
           <Button label="New walk-in" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
           {/* One main action (walk-in); visit requests is a quiet link, not a second equal button. */}
+          <Pressable accessibilityRole="button" accessibilityLabel="Expected cars" onPress={() => router.push("/(tabs)/expected")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
+            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Expected cars</Text>
+          </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Visit requests" onPress={() => router.push("/(tabs)/visit-requests")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
             <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Visit requests</Text>
           </Pressable>

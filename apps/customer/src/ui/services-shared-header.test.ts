@@ -22,11 +22,11 @@ describe('Services root shared-header wiring', () => {
 
 const garage = readFileSync(new URL('../app/(tabs)/garage/index.tsx', import.meta.url), 'utf8');
 it('Garage tab shares PageHeader without a second SceneIntro', () => {
-  expect(garage).toContain('<Screen appBar="Garage" header={<PageHeader title="Your cars"');
+  expect(garage).toContain('<Screen appBar="Garage" header={<PageHeader title="Garage"');
   expect(garage).not.toContain('<SceneIntro');
   expect(garage).toContain('testID="garage-swipe-area"');
   expect(garage).toContain('testID="garage-car-stack"');
 });
 
 it('inner category menus use open sections while search and cart keep compact rows',()=>{expect(journey).toContain('testID="category-editorial-section"');expect(journey).toContain('path.home&&!q?groups.map(categorySection)');expect(journey).not.toContain("'Compare services'");expect(journey).toContain('shown.filter(s=>group(s)===g).map(row)');expect(journey).toContain("selected.map(row)");});
-it('Back is plain text with an invisible target, no rounded surface',()=>{const bar=readFileSync(new URL('./AppBarView.tsx',import.meta.url),'utf8');const back=bar.slice(bar.indexOf('accessibilityLabel="Back"'),bar.indexOf(') : ('));expect(back).toContain('width: 46, height: 46');expect(back).toContain('backgroundColor:"transparent"');expect(back).not.toContain('borderRadius');expect(back).not.toContain('r.round');});
+it('Back is plain text with an invisible target, no rounded surface',()=>{const bar=readFileSync(new URL('./AppBarView.tsx',import.meta.url),'utf8');const back=bar.slice(bar.indexOf('accessibilityLabel="Back"'),bar.indexOf('</Pressable>',bar.indexOf('accessibilityLabel="Back"')));expect(back).toContain('width: 46, height: 46');expect(back).toContain('backgroundColor:"transparent"');expect(back).not.toContain('borderRadius');expect(back).not.toContain('r.round');});

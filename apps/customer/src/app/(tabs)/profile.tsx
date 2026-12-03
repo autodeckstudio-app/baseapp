@@ -76,7 +76,7 @@ export default function YouScreen() {
 
   const light = themeName === "light";
   return (
-    <Screen appBar="You" header={<PageHeader title="Your account" sub="Your AutoDeck profile and preferences." />}>
+    <Screen appBar="You" header={<PageHeader title="Profile" sub="Your AutoDeck profile and preferences." />}>
       <ProfileHero
         photoScope={scopeKey}
         name={name}

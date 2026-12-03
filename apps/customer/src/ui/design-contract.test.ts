@@ -172,7 +172,7 @@ it("every journey element has a reason: no None status rows, a call route when o
 it("audit batch: no spinner price labels, no icon placeholders over titles, labelled remove, headline on You, action on every notification",()=>{
   expect(read("src/app/(tabs)/catalogue/index.tsx")).not.toContain("Checking price");
   expect(read("src/ui/GarageCard.tsx")).toContain(">Remove<");expect(read("src/ui/GarageCard.tsx")).not.toContain('name="close"');
-  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen appBar="You" header={<PageHeader title="Your account"'); // the common header is the only title (no second "Your account")
+  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen appBar="You" header={<PageHeader title="Profile"'); // the common header is the only title (no second "Your account")
   expect(read("src/app/(tabs)/notifications/index.tsx")).toContain("NOTIFICATION_ACTION");
   const home=read("src/ui/HomeView.tsx");expect(home).toContain("isCompactCarRow");expect(home).not.toContain("{car ? car.title : p.greeting}");
   expect(read("src/ui/kit.tsx")).toContain("calc(${bottomClearance}px + env(safe-area-inset-bottom))");
