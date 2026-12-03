@@ -9,6 +9,9 @@ import { RaisedTabBar } from "../../ui/RaisedTabBar";
 
 const TAB_ICON: Record<string, "home" | "services" | "bookings" | "garage" | "profile"> = { index: "home", catalogue: "services", bookings: "bookings", garage: "garage", profile: "profile" };
 
+// Fixed start screen: without it the navigator may mount whichever route sorts first for a frame.
+export const unstable_settings = { initialRouteName: "index" };
+
 export default function TabsLayout() {
   const { colors } = useExperienceTheme();
   return (
