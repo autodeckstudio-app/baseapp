@@ -24,6 +24,7 @@ export type RateLimitAction =
   | "booking.purgeTest"
   | "booking.quote"
   | "quote.draft"
+  | "customer.message"
   | "booking.quoteRespond"
   | "booking.reschedule"
   | "booking.rescheduleRequest"
@@ -170,6 +171,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "booking.purgeTest": { limit: 5, windowMs: 60_000 },
   "booking.quote": { limit: 60, windowMs: 60_000 },
   "quote.draft": { limit: 60, windowMs: 60_000 },
+  "customer.message": { limit: 30, windowMs: 60_000 },
   "booking.quoteRespond": { limit: 20, windowMs: 60_000 },
   "booking.reschedule": { limit: 10, windowMs: 60_000 },
   "booking.rescheduleRequest": { limit: 10, windowMs: 60_000 },

@@ -26,3 +26,9 @@ export function listenToGaragePrices(tenantId: string, onData: (rows: GaragePric
     })).then(onData, onError);
   }, onError);
 }
+
+export type ReviewRow = { id: string; bookingId: string | null; jobId: string | null; rating: number; comment: string; createdAt: string };
+/** Customer ratings, newest first. Equality filter only. */
+export function listenToReviews(tenantId: string, onData: (rows: ReviewRow[]) => void, onError: () => void): Unsubscribe {
+  return onSnapshot(query(collection(db, COLLECTIONS.reviews()), where("tenantId", "==", tenantId)), (s) => onData(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ReviewRow, "id">) })).sort((a, b) => b.createdAt.localeCompare(a.createdAt))), onError);
+}

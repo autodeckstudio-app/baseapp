@@ -178,6 +178,11 @@ export async function buildNotification(
       return { userId: booking.customerId, type, title, body, entityType: "Booking", entityId: booking.id };
     }
 
+    case "customer.message_sent": {
+      const text = String(log.metadata?.["text"] ?? "").trim();
+      return text ? { userId: log.entityId, type: "office_message", title: "Message from AutoDeck", body: text, entityType: "Message", entityId: log.id } : null;
+    }
+
     case "booking.missed": {
       const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as
         | Booking
