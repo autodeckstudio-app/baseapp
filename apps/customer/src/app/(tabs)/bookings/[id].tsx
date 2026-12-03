@@ -23,6 +23,7 @@ import type { Vehicle } from "@autodeck/core";
 import { Linking, Platform, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { listenToBooking, cancelBooking, approveBookingQuote, declineBookingQuote } from "../../../lib/booking-service";
+import { SentQuoteLines } from "../../../ui/SentQuoteLines";
 import { getJobIdForBooking } from "../../../lib/job-service";
 import { initiatePayment, requestAdvancePayment } from "../../../lib/payment-service";
 import { payOnline, payWithPaymentLink } from "../../../lib/razorpay-checkout";
@@ -539,6 +540,7 @@ export default function BookingDetailScreen() {
         {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "quoted" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
           <Pane pad="gap">
             <Row title="Studio quote" detail={<T role="caption" tone="secondary">Approve this exact total before payment.</T>} trailing={<T role="heading">{rupees(booking.totalAmount)}</T>} />
+            {booking.sentQuote ? <SentQuoteLines quote={booking.sentQuote} /> : null}
             <T role="caption" tone="secondary">{booking.quoteExpiresAt && Number.isFinite(Date.parse(booking.quoteExpiresAt)) ? `Valid until ${new Date(booking.quoteExpiresAt).toLocaleString("en-IN")}.` : "Ask the office to reissue this quote with a validity date."}</T>
             {!quoteWorkOpen ? <T role="body" tone="secondary">This job needs an office review before the quote can be answered.</T> : null}
             {quoteExpired ? <T role="body" tone="secondary">This quote expired or needs a validity date. Ask the office for a new quote. No work is approved.</T> : null}

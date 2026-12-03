@@ -23,7 +23,7 @@ import {
 } from "../../lib/walkin-service";
 import { loadCustomerDirectory, filterDirectory, type CustomerDirectory } from "../../lib/lookup-service";
 
-import { STAFF_SEGMENTS, normalizeSegment, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
+import { STAFF_SEGMENTS, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
 import type { Customer, Vehicle, Service, ServiceJob, StudioConfig, VehicleCategory, PriceBreakdown } from "@autodeck/core";
 import { colors, spacing, radius, typography, Button, TextInput, StatusBadge, LoadingState, ErrorState } from "@autodeck/ui";
 import { useAuth } from "../../hooks/useAuth";
@@ -112,6 +112,7 @@ export default function WalkinScreen() {
 
   const selectedService = services.find((s) => s.id === selectedServiceId) ?? null;
   const selectedVehicle = vehicles.find((v) => v.id === selectedVehicleId) ?? null;
+  const savedSize = normalizeSegment(selectedVehicle?.category ?? null);
   const intakeScope=auth.status==='ready'?JSON.stringify([auth.user.uid,auth.claims,catalogue.revision,customer?.id,selectedVehicleId,selectedServiceId,additionalServices,notes]):null;
   const intakeLive=useRef(intakeScope);intakeLive.current=intakeScope;const intakeLock=useRef(false);
   const staffKey=auth.status==='ready'?JSON.stringify([auth.user.uid,auth.claims]):null;
@@ -464,6 +465,7 @@ export default function WalkinScreen() {
             {additionalServices.map(id=><View key={id} style={{flexDirection:'row',alignItems:'center',gap:spacing.sm}}><Text style={{...typography.bodyMedium,color:colors.textPrimary,flex:1}}>{services.find(s=>s.id===id)?.name??'Service'}</Text><Button label="Remove" variant="ghost" onPress={()=>{setAdditionalServices(old=>old.filter(x=>x!==id));setEstimateOperation(null)}}/></View>)}
             <Button label="Add another service" variant="ghost" onPress={()=>{setAddingService(true);setStep('service')}}/>
             {multi?<Text style={{...typography.caption,color:colors.textMuted}}>One estimate · customer approval first</Text>:null}
+            {savedSize ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{`Priced as ${segmentLabel(savedSize)} (saved size)`}</Text> : <>
             <Text style={{ ...typography.caption, color: colors.textMuted, marginBottom: spacing.sm }}>{vehicleCategory ? "Vehicle type" : "This car has no type saved. Pick one to see the price."}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
               {VEHICLE_CATEGORIES.map(({ value, label }) => {
@@ -474,7 +476,7 @@ export default function WalkinScreen() {
                   </TouchableOpacity>
                 );
               })}
-            </View>
+            </View></>}
             <View style={{ marginTop: spacing.md }}>
               {multi?<Text style={{...typography.caption,color:colors.textMuted}}>{selectedVehicle?.category?"Prices checked on estimate":"Save this car's type first"}</Text>:priceLoading ? (
                 <LoadingState fill={false} />

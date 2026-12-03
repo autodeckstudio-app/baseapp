@@ -3,7 +3,7 @@
 import { collection, query, where, orderBy, limit, doc, getDoc, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { db } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Customer, Vehicle, Service } from "@autodeck/core";
+import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Customer, Vehicle, Service, QuoteDraft } from "@autodeck/core";
 
 const LIST_LIMIT = 300;
 export const BOOKINGS_LIST_LIMIT = LIST_LIMIT;
@@ -123,6 +123,18 @@ export async function setBookingQuote(bookingId: string, basePricePaise: number)
   const { httpsCallable } = await import("firebase/functions");
   const { functions } = await import("./firebase");
   await httpsCallable<{ bookingId: string; basePricePaise: number }, { bookingId: string }>(functions, "setBookingQuote")({ bookingId, basePricePaise });
+}
+
+/** Live staff garage quotation for a price-on-request booking (doc id == bookingId); null when none. */
+export function listenToQuoteDraft(bookingId: string, onData: (draft: QuoteDraft | null) => void, onError: (err: Error) => void): Unsubscribe {
+  return onSnapshot(doc(db, COLLECTIONS.quoteDrafts(), bookingId), (s) => onData(s.exists() ? (s.data() as QuoteDraft) : null), onError);
+}
+
+/** Office approves (sends to the customer) or returns the staff quotation. The server prices it. */
+export async function decideQuoteDraft(input: { bookingId: string; revision: number; decision: "send" | "return"; note?: string }): Promise<void> {
+  const { httpsCallable } = await import("firebase/functions");
+  const { functions } = await import("./firebase");
+  await httpsCallable(functions, "decideQuoteDraft")(input);
 }
 
 export interface CancelSummary { cancellationPending?:boolean; paidPaise: number; policyFeePaise: number; feePaise: number; feeStatus: string; refundPaise: number; method: string | null; manualRefund?: boolean }

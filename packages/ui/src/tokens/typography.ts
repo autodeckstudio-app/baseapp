@@ -8,7 +8,7 @@
 export const PHONE_MAX_WIDTH = 430;
 export const PHONE_SIZES: Record<string, [number, number]> = {
   display: [28, 34], heading: [20, 26], title: [16, 22], body: [14, 20], bodyMedium: [14, 20],
-  caption: [12, 17], captionMedium: [12, 17], label: [11, 15], price: [22, 28], priceSmall: [16, 20],
+  caption: [12, 17], captionMedium: [12, 17], label: [12, 16], price: [22, 28], priceSmall: [16, 20],
 };
 
 /** Current window width in points, or 0 when unknown (server render, tests). */

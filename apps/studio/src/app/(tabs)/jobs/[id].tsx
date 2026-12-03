@@ -3,7 +3,7 @@ import{JobDelayControl}from'../../../components/JobDelayControl';
 import{VisitReceiptControl}from'../../../components/VisitReceiptControl';
 import{useVisitBill}from'../../../lib/use-visit-bill';
 import{visitFundingLabel}from'@autodeck/core';
-import {jobStageCommand} from "@autodeck/core";
+import {jobStageCommand,JOB_STATUS_LABEL} from "@autodeck/core";
 import{VisitCharges}from'../../../components/VisitCharges';
 import{VisitScheduleControl}from'../../../components/VisitScheduleControl';
 import {VisitBayControl} from '../../../components/VisitBayControl';
@@ -12,6 +12,8 @@ import {useSharedVisit} from '../../../lib/use-shared-visit';
 import {visitReviewedServiceStage} from "@autodeck/core";
 import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { JobWorkSession } from "../../../components/JobWorkSession";
+import { JobHero } from "../../../components/JobHero";
+import { GarageQuotation } from "../../../components/GarageQuotation";
 import {ReleaseCompletedBayPane} from "../../../components/ReleaseCompletedBayPane";
 import { httpsCallable } from "firebase/functions";
 import { MEMBERSHIP_SETTLEMENT_ENABLED, ADMIN_APPROVAL_ENABLED, UPI_RECORD_ENABLED } from "../../../lib/backend-features";
@@ -78,16 +80,7 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
   refunded: "Refunded",
 };
 
-const JOB_STATUS_LABELS: Record<string, string> = {
-  STANDBY: "Arrived - standby",
-  PENDING_VEHICLE: "Awaiting Vehicle",
-  VEHICLE_RECEIVED: "Vehicle Received",
-  IN_PROGRESS: "In Progress",
-  QUALITY_CHECK: "Quality Check",
-  READY_FOR_DELIVERY: "Ready for Delivery",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-};
+const JOB_STATUS_LABELS: Record<string, string> = JOB_STATUS_LABEL; // one shared name per state
 
 const ADVANCE_ACTION_LABELS: Record<string, string> = {
   PENDING_VEHICLE: "Mark car arrived",
@@ -123,6 +116,9 @@ export default function JobDetailScreen() {
   const [customerName,setCustomerName] = useState<string|null>(null);
   const [serviceName,setServiceName] = useState<string|null>(null);
   const [requiredBayType, setRequiredBayType] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [configRaw, setConfig] = useState<StudioConfig | null>(null);const[configStudio,setConfigStudio]=useState<string|null>(null);const config=configStudio===job?.studioId?configRaw:null;
   const[configRead,setConfigRead]=useState<'loading'|'ready'|'error'>('loading');
   const currentConfigRead=configStudio===job?.studioId?configRead:'loading';
@@ -674,21 +670,25 @@ export default function JobDetailScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, width:"100%",maxWidth: 1040,alignSelf:"center" }}>
-      <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
-        <View style={{gap:spacing.xs}}><Text style={{...typography.title,color:colors.textPrimary}}>{vehicle?.registrationNumber??"Vehicle details"}</Text><Text style={{...typography.body,color:colors.textMuted}}>{vehicle?`${vehicle.make} ${vehicle.model}`:"Loading vehicle..."}{customerName?` · ${customerName}`:""}</Text></View>
-      <StatusBadge label={job.visitId?'Service · '+visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error):statusLabel} tone={statusTone(job.status)} />
-        {job.isWalkIn && <StatusBadge label="Walk-in" tone="accent" />}
-      </View>
+      <JobHero job={job} bayType={requiredBayType} registration={vehicle?.registrationNumber??"Vehicle details"} vehicleLine={`${vehicle?`${vehicle.make} ${vehicle.model}`:"Loading vehicle..."}${customerName?` · ${customerName}`:""}`} serviceName={serviceName} bayName={job.status === "STANDBY" ? "No bay reserved" : currentConfigRead==='loading'?"Checking bay…":currentConfigRead==='error'?"Bay unavailable":!job.bayId?"No bay assigned":config?.bays.find(b=>b.id===job.bayId)?.name??"Bay needs review"} paymentLabel={job.visitId?"On the visit bill":membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null) ?? unifiedPaymentLabel} paid={job.paymentStatus==="paid"} isWalkIn={Boolean(job.isWalkIn)} now={now} />
+      {job.visitId?<View style={{marginBottom:spacing.md}}><StatusBadge label={'Service · '+visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error)} tone={statusTone(job.status)} /></View>:null}
+
+      {advanceConfirm && job ? <Section>{job.status === "READY_FOR_DELIVERY" ? <DeliveryConfirmPane key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)}/> : <><Text style={{color:colors.textPrimary}}>{advanceLabel}? This updates the studio floor and customer tracker.</Text><Button label={`Confirm ${advanceLabel.toLowerCase()}`} onPress={()=>void handleAdvance()} loading={advancing}/><Button label="Cancel" variant="secondary" disabled={advancing} onPress={()=>setAdvanceConfirm(null)}/></>}</Section> : null}
+      {!job.visitId&&job.status === "READY_FOR_DELIVERY" ? <Section><ReleaseCompletedBayPane key={`${job.id}:${job.status}:${job.bayReleasedAt??''}`} job={job}/></Section> : null}
+      {job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" ? <Text style={{color: colors.textPrimary, marginBottom: spacing.md}}>{MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && job.totalAmount === 0 ? "Settle the membership-covered visit before marking delivered." : "Collect and confirm full payment before marking delivered."}</Text> : null}
+      {/* While a confirmation is open the original advance control stays
+          hidden: only the confirmation's Confirm/Cancel may act - no second
+          arm/reset path competing with it. */}
+      {canAdvance && !advanceConfirm ? (
+        <>{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void handleAdvance())} loading={advancing} style={{ marginBottom: spacing.lg }} /></>
+      ) : null}
 
       <Section>
         {job.visitId?<Row label="Visit" value={sharedVisit.progress?.headline??(sharedVisit.error?"Visit unavailable":"Checking visit…")}/>:null}
         {sharedVisit.progress?.services.map(s=><Row key={s.id} label={s.name} value={s.status}/>)}
-        <Row label="Bay" value={job.status === "STANDBY" ? "No bay reserved" : currentConfigRead==='loading'?"Checking bay…":currentConfigRead==='error'?"Bay unavailable":!job.bayId?"No bay assigned":config?.bays.find(b=>b.id===job.bayId)?.name??"Bay needs review"} />
-        <Row label="Service" value={serviceName??"Loading service..."} />
         <Row label="Scheduled" value={job.status === "STANDBY" ? "Waiting - no slot reserved" : scheduledTime} />
         <Row label="Duration" value={durationLabel} />
         <Row label={job.visitId?"Service estimate":"Expected ready"} value={job.status === "STANDBY" ? "Set on admission" : estimatedEndTime} />
-        {!job.visitId?<Row label="Payment" value={membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null) ?? unifiedPaymentLabel} />:null}
       </Section>
 
       <VisitCharges view={sharedVisit.data} funding={visitFunding}/>
@@ -742,6 +742,7 @@ export default function JobDetailScreen() {
         />
       ) : null}
 
+      {booking?.priceOnRequest===true&&job.status!=="CANCELLED"?<><Text style={sectionTitle}>Quotation</Text><Section><GarageQuotation booking={booking}/></Section></>:null}
       {job.statusHistory.length?<><Text style={sectionTitle}>Job stage history</Text>
       <Section>
         {job.statusHistory.map((entry, i) => (
@@ -963,18 +964,15 @@ export default function JobDetailScreen() {
       {job.status === "PENDING_VEHICLE" && job.bookingId ? <Button label="Arrived - standby" variant="secondary" disabled={Date.parse(job.scheduledAt) > Date.now()} onPress={() => setStaffAction("enqueue")} style={{marginBottom: spacing.lg}} /> : null}
       {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <Button label="Send back for rework" variant="ghost" onPress={() => setStaffAction("rework")} style={{marginBottom: spacing.lg}} /> : null}
       <JobDelayControl key={JSON.stringify([job.id,job.updatedAt])} job={job}/>
-      {['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
+      {requiredBayType==='protection'&&['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
       {ADMIN_APPROVAL_ENABLED && job ? <AdminRequestPanel targetType="job" targetId={job.id} tenantId={job.tenantId} studioId={job.studioId} /> : null}
-      {advanceConfirm && job ? <Section>{job.status === "READY_FOR_DELIVERY" ? <DeliveryConfirmPane key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)}/> : <><Text style={{color:colors.textPrimary}}>{advanceLabel}? This updates the studio floor and customer tracker.</Text><Button label={`Confirm ${advanceLabel.toLowerCase()}`} onPress={()=>void handleAdvance()} loading={advancing}/><Button label="Cancel" variant="secondary" disabled={advancing} onPress={()=>setAdvanceConfirm(null)}/></>}</Section> : null}
-      {!job.visitId&&job.status === "READY_FOR_DELIVERY" ? <Section><ReleaseCompletedBayPane key={`${job.id}:${job.status}:${job.bayReleasedAt??''}`} job={job}/></Section> : null}
-      {job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" ? <Text style={{color: colors.textPrimary, marginBottom: spacing.md}}>{MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && job.totalAmount === 0 ? "Settle the membership-covered visit before marking delivered." : "Collect and confirm full payment before marking delivered."}</Text> : null}
-      {/* While a confirmation is open the original advance control stays
-          hidden: only the confirmation's Confirm/Cancel may act - no second
-          arm/reset path competing with it. */}
-      {canAdvance && !advanceConfirm ? (
-        <>{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void handleAdvance())} loading={advancing} style={{ marginBottom: spacing.lg }} /></>
-      ) : null}
-
+      {(!job.visitId&&job.status === "PENDING_VEHICLE" && Boolean(job.bookingId)) || (Boolean(job.isWalkIn) && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") || (!job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status)) ? (
+        <View style={{marginTop: spacing.sm}}>
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: moreOpen}} onPress={() => setMoreOpen((o) => !o)} style={{flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.md, marginBottom: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider}}>
+            <Text style={{...typography.bodyMedium, color: colors.textPrimary}}>More actions</Text>
+            <Text style={{...typography.body, color: colors.textMuted}}>{moreOpen ? "Hide" : "Reschedule, bay, cancel"}</Text>
+          </TouchableOpacity>
+          {moreOpen ? <>
       {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? (
         <Section>
           <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Reschedule booking</Text>
@@ -1027,6 +1025,9 @@ export default function JobDetailScreen() {
           </View>
         </>
       )}
+          </> : null}
+        </View>
+      ) : null}
     </ScrollView>
   );
 }

@@ -1,3 +1,4 @@
+import { jobStatusLabel as coreJobStatusLabel } from "@autodeck/core";
 import { View, Text, Platform } from "react-native";
 import type { ViewStyle } from "react-native";
 import { floatCard } from "../theme/float.js";
@@ -14,19 +15,10 @@ import { StatusBadge, statusTone } from "./StatusBadge.js";
 import { formatTime } from "../format.js";
 import { shortDate } from "./shortDate";
 
-const JOB_STATUS_LABELS: Record<string, string> = {
-  STANDBY: "Arrived - standby",
-  PENDING_VEHICLE: "Awaiting vehicle",
-  VEHICLE_RECEIVED: "Vehicle in",
-  IN_PROGRESS: "In progress",
-  QUALITY_CHECK: "Quality check",
-  READY_FOR_DELIVERY: "Ready",
-  DELIVERED: "Delivered",
-  CANCELLED: "Cancelled",
-};
+// One name per job state, shared with Admin, Studio and the Customer app (JOB_STATUS_LABEL in @autodeck/core).
 
 export function jobStatusLabel(status: string): string {
-  return JOB_STATUS_LABELS[status] ?? status;
+  return coreJobStatusLabel(status) ?? status;
 }
 
 export interface JobCardProps {
@@ -57,7 +49,7 @@ export function JobCard({ job, onPress, viewDate, bayName, serviceName, carName,
         <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>
           {job.status === "STANDBY" ? `Waiting since ${formatTime(job.standbyArrivedAt ?? job.createdAt)}` : isOngoingFromEarlierDay ? `Started ${shortDate(job.scheduledDate)}` : formatTime(job.scheduledAt)}
         </Text>
-        <StatusBadge label={JOB_STATUS_LABELS[job.status] ?? job.status} tone={statusTone(job.status)} />
+        <StatusBadge label={jobStatusLabel(job.status)} tone={statusTone(job.status)} />
       </View>
       {carName ? <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }} numberOfLines={1}>{carName}</Text> : null}
       {customerName ? <Text style={{ ...typography.caption, color: colors.textSecondary }} numberOfLines={1}>{customerName}</Text> : null}

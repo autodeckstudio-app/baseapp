@@ -136,6 +136,9 @@ export default function TodaysJobsScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="Visit requests" onPress={() => router.push("/(tabs)/visit-requests")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
             <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Visit requests</Text>
           </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Garage inspections" onPress={() => router.push("/(tabs)/service-quotes")} style={{ minHeight: 44, justifyContent: "center", alignSelf: wide ? "flex-end" : "flex-start", paddingHorizontal: 4 }}>
+            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>Garage inspections</Text>
+          </Pressable>
         </View>
       </View>
       <View accessibilityLabel="My day" style={{ ...glass, borderRadius: 20, padding: spacing.lg, gap: spacing.sm }}>

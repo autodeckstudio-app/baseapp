@@ -214,6 +214,14 @@ service cloud.firestore {
 
     // âââ /bookings/{bookingId} ââââââââââââââââââââââââââââââââââââââââââââââ
     match /bookingCancelIntents/{id} { allow read, write: if false; }
+    // Garage quotation drafts (doc id == bookingId). Staff of the studio and the office read;
+    // customers never see a draft. Only Cloud Functions write (submitQuoteDraft, decideQuoteDraft).
+    match /quoteDrafts/{bookingId} {
+      allow read: if ownTenant(resource.data)
+                  && (isAdminOrAbove() || (isStudio() && ownStudio(resource.data)));
+      allow write: if false;
+    }
+
 
     match /bookings/{bookingId} {
       allow read: if isAuthenticated()
@@ -508,9 +516,14 @@ service cloud.firestore {
 
     // writes go through Cloud Functions (check-in/out, breaks, admin mark).
     match /attendance/{recordId} {
+      // Record ids are "<tenantId>__<employeeId>__<date>" and exist only after check-in.
+      // Staff may read a not-yet-created id in their own tenant, so My day shows "Check in"
+      // instead of an error before the first check-in of the day. It reveals nothing.
       allow read: if isStudioOrAbove() && ownTenant(resource.data)
                   || (isAuthenticated() && ownTenant(resource.data)
-                      && request.auth.uid == resource.data.employeeAuthUid);
+                      && request.auth.uid == resource.data.employeeAuthUid)
+                  || (resource == null && isStudioOrAbove()
+                      && recordId.matches(request.auth.token.tenantId + '__.*'));
       allow write: if false;
     }
 

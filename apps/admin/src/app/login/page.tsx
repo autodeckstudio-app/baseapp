@@ -6,7 +6,8 @@ import { useAdminAuth, MFA_RECAPTCHA_CONTAINER_ID } from "../../lib/auth-context
 import { homeFor } from "../../lib/staff-access";
 import { Ambient } from "../../experience/Ambient";
 import "../../experience/shell.css";
-import { AUTH, AUTH_FOOTNOTE, LOGO_STACKED_SVG, logoDataUri } from "@autodeck/ui/theme";
+import { AUTH, AUTH_FOOTNOTE } from "@autodeck/ui/theme";
+import { AnimatedWordmark, LoginIntro } from "@autodeck/ui/web";
 
 // Admin is light-only (brand rule: website dark, customer app day/night, Studio and Admin light).
 // Same layout as the customer and Studio light sign-in: logo, studio photo panel, one white card.
@@ -61,10 +62,11 @@ export default function LoginPage() {
 
   return (
     <div className="ax-shell">
+      <LoginIntro />
       <Ambient>
         <main className="ax-login">
           <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-            <img src={logoDataUri(LOGO_STACKED_SVG)} alt="AutoDeck" style={{ height: 84, width: "auto" }} />
+            <AnimatedWordmark onDark={false} height={52} id="adadmin" />
             <div aria-hidden="true" style={{ width: "100%", height: 180, borderRadius: 28, background: "url(/hero-studio.jpg) center / cover no-repeat" }} />
             <div className="ax-login-card" style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: 24, borderRadius: 32, background: LIGHT.card, border: `1px solid ${LIGHT.edge}`, boxShadow: LIGHT.shadow, textAlign: "center" }}>
             <span style={{ color: LIGHT.role, fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 600 }}>Office and studio</span>
