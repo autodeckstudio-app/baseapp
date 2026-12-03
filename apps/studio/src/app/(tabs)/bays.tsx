@@ -27,6 +27,8 @@ const BAY_TYPE_LABELS: Record<BayType, string> = {
   general: "Garage",
 };
 
+const dayLabel = (d: string) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
+
 function todayIST(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
@@ -147,18 +149,7 @@ export default function BayBoardScreen() {
               const kind = jobKind(bay.bayType);
               const job = occupancy.jobs[0];
 
-              if (!bay.active) {
-                return (
-                  <View
-                    key={bay.id}
-                    style={{ backgroundColor: colors.surfaceSunken, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.sm }}
-                  >
-                    <Text style={{ ...typography.bodyMedium, color: colors.textMuted }}>{bay.name}</Text>
-                    <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xxs }}>Inactive</Text>
-                  </View>
-                );
-              }
-
+              if (!bay.active) return null; // listed once below the section instead of as a card
               if (!job) {
                 return (
                   <TouchableOpacity
@@ -167,15 +158,18 @@ export default function BayBoardScreen() {
                     style={{
                       backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}),
                       borderRadius: radius.lg,
-                      padding: spacing.md,
+                      paddingHorizontal: spacing.md,
+                      minHeight: 52,
                       marginBottom: spacing.sm,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                      borderStyle: "dashed",
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: spacing.sm,
                     }}
+                    accessibilityLabel={`${bay.name} is free. Start a walk-in here`}
                   >
                     <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{bay.name}</Text>
-                    <StatusBadge label="Available" tone="success" />
+                    <Text style={{ ...typography.captionMedium, color: colors.success }}>Free · start walk-in ›</Text>
                   </TouchableOpacity>
                 );
               }
@@ -199,42 +193,46 @@ export default function BayBoardScreen() {
                         onPress={() => router.push(`/(tabs)/jobs/${j.id}`)}
                         style={{ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, padding: spacing.md, marginBottom: occupancy.conflict ? spacing.xs : spacing.sm, borderLeftWidth: 4, borderLeftColor: kind ? kindColor(kind) : colors.border }}
                       >
-                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
-                          <View style={{ flex: 1 }}>
-                            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{bay.name}</Text>
-                            <Text style={{ ...typography.caption, color: colors.textSecondary, marginTop: spacing.xxs }}>
-                              {vehicleLabels[j.vehicleId] ?? "…"} · {customerNames[j.customerId] ?? "…"}
-                            </Text>
-                            <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xxs }}>
-                              {serviceNames[j.serviceId] ?? "Service"}
-                              {j.isWalkIn ? " · Walk-in" : ""}
-                              {j.scheduledDate !== todayIST() ? ` · since ${j.scheduledDate}` : ""}
-                              {j.scheduledDate !== j.estimatedEndDate ? ` · until ${j.estimatedEndDate}` : ""}
-                          {occupancy.conflict ? ` · slot ${new Date(j.scheduledAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : ""}
-                            </Text>
-                          </View>
-                          <View style={{ alignItems: "flex-end", gap: spacing.xxs }}>
-                            <StatusBadge label={jobStatusLabel(j.status)} tone={statusTone(j.status)} />
-                            <StatusBadge label={j.paymentStatus} tone={statusTone(j.paymentStatus)} />
-                            {hasTimingLabel(visitTiming(j, tickNow)) && <StatusBadge label={visitTiming(j, tickNow).label} tone={visitTiming(j, tickNow).tone} />}
-                      {hasPendingApproval && <StatusBadge label="Approval pending" tone="warning" />}
-                          </View>
+                        {/* One status, one line each for car and work, then the clock. No stacked badges. */}
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
+                          <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{bay.name}</Text>
+                          <StatusBadge label={jobStatusLabel(j.status)} tone={statusTone(j.status)} />
                         </View>
-                        {/* Time used against the estimate; red once it runs over. */}
+                        <Text style={{ ...typography.body, color: colors.textPrimary, marginTop: spacing.xxs }} numberOfLines={1}>
+                          {vehicleLabels[j.vehicleId] ?? "…"} · {customerNames[j.customerId] ?? "…"}
+                        </Text>
+                        <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: 2 }} numberOfLines={1}>
+                          {[
+                            serviceNames[j.serviceId] ?? "Service",
+                            j.isWalkIn ? "Walk-in" : null,
+                            j.scheduledDate !== todayIST() ? `since ${dayLabel(j.scheduledDate)}` : null,
+                            j.scheduledDate !== j.estimatedEndDate ? `until ${dayLabel(j.estimatedEndDate)}` : null,
+                            occupancy.conflict ? `slot ${new Date(j.scheduledAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : null,
+                          ].filter(Boolean).join(" · ")}
+                        </Text>
+                        {/* Time used against the estimate; red once it runs over. Ready cars show their pickup note instead. */}
                         {time ? (
                           <View style={{ marginTop: spacing.sm, gap: 4 }}>
                             <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: "hidden" }}>
                               <View style={{ width: `${Math.round(time.fraction * 100)}%`, height: 6, backgroundColor: time.overdue ? colors.error : kind ? kindColor(kind) : colors.textSecondary }} />
                             </View>
-                            <Text style={{ ...typography.caption, color: time.overdue ? colors.error : colors.textMuted }}>{time.label}</Text>
                           </View>
                         ) : null}
+                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, marginTop: time ? 4 : spacing.xs }}>
+                          <Text style={{ ...typography.caption, color: time?.overdue ? colors.error : colors.textMuted, flex: 1 }} numberOfLines={1}>
+                            {time ? time.label : hasTimingLabel(visitTiming(j, tickNow)) ? visitTiming(j, tickNow).label : ""}
+                          </Text>
+                          {hasPendingApproval ? <StatusBadge label="Approval pending" tone="warning" /> : j.paymentStatus === "paid" ? <Text style={{ ...typography.caption, color: colors.success }}>Paid</Text> : <Text style={{ ...typography.caption, color: colors.textMuted }}>Unpaid</Text>}
+                        </View>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
               );
             })}
+            {bays.some((b) => !b.active) ? (
+              <Text style={{ ...typography.caption, color: colors.textMuted }}>Switched off: {bays.filter((b) => !b.active).map((b) => b.name).join(", ")}</Text>
+            ) : null}
           </View>
         ))}
       </ScrollView>

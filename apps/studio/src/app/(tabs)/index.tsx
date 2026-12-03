@@ -2,7 +2,6 @@ import {useStudioDay} from '../../hooks/useStudioDay';
 import{MyDayActions,type MyDayAction}from'../../components/MyDayActions';
 import { CanvasTitle } from "../../components/CanvasTitle";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { bayOccupancy } from "../../lib/bay-holders";
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform, Pressable } from "react-native";
 import { floatCard } from "@autodeck/ui/theme";
@@ -83,7 +82,6 @@ export default function TodaysJobsScreen() {
   const inStudio = activeJobs.filter((j) => isInStudio(j.status)).length;
   const longDate = new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 
-  const STATE: Record<string, string> = JOB_STATUS_LABEL;
   const glass = { backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}) };
   const Stat = ({ label, value }: { label: string; value: number }) => (
     <View style={{ flexGrow: 1, flexBasis: wide ? 0 : "45%", ...glass, borderRadius: 20, paddingVertical: spacing.lg, paddingHorizontal: spacing.md, alignItems: "center" }}>
@@ -91,7 +89,6 @@ export default function TodaysJobsScreen() {
       <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{label}</Text>
     </View>
   );
-  const bayIds = labels.bayList.filter((b) => !floor.types || floor.types.includes(b.bayType)).map((b) => b.id);
   const wide = width >= 900;
   const jobsList = (
     <View style={{ flex: 1, gap: spacing.sm }}>
@@ -111,28 +108,6 @@ export default function TodaysJobsScreen() {
       ))}
     </View>
   );
-  const baysBoard = bayIds.length === 0 ? null : (
-    <View style={{ width: wide ? 340 : "100%", gap: spacing.sm }}>
-      <Text style={{ ...typography.title, color: colors.textPrimary }}>Bays</Text>
-      {bayIds.map((id) => {
-        const occ = bayOccupancy(activeJobs, id, minuteNow);
-        const j = occ.jobs[0];
-        const plate = occ.conflict ? occ.jobs.map((x) => x.vehicleSnapshot?.registrationNumber).filter(Boolean).join(" + ") : j?.vehicleSnapshot?.registrationNumber;
-        return (
-          <View key={id} style={{ ...glass, borderRadius: 20, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.md }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ ...typography.body, fontWeight: "600", color: colors.textPrimary }}>{labels.bays[id]}</Text>
-              <Text style={{ ...typography.caption, color: colors.textMuted }} numberOfLines={1}>{j ? [plate, labels.services[j.serviceId]].filter(Boolean).join(" · ") || "In use" : "Free"}</Text>
-            </View>
-            <View style={{ paddingVertical: 4, paddingHorizontal: 12, borderRadius: 999, backgroundColor: j ? "rgba(236,134,56,0.18)" : "rgba(120,200,140,0.16)" }}>
-              <Text style={{ ...typography.caption, color: j ? colors.accent : "#8fd4a0", fontWeight: "600" }}>{occ.conflict ? `${occ.jobs.length} jobs` : j ? STATE[j.status] ?? "Busy" : "Free"}</Text>
-            </View>
-          </View>
-        );
-      })}
-    </View>
-  );
-
   return (
     <View style={{ flex: 1 }}>
     {day.confirmDialog}
@@ -176,7 +151,7 @@ export default function TodaysJobsScreen() {
       {/* Where every car is, and how full each bay type is (2 wash, 3 protection, 3 garage). */}
       <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.sm, alignItems: "stretch" }}>
         <View style={{ flex: wide ? 1 : undefined }}><StagePipeline stages={stagePipeline(activeJobs)} cardStyle={glass} /></View>
-        <View style={{ flex: wide ? 1 : undefined }}><BayRings loads={bayLoadByKind(labels.bayList.filter((b) => !floor.types || floor.types.includes(b.bayType)), activeJobs, minuteNow)} cardStyle={glass} /></View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Open bays" onPress={() => router.push("/(tabs)/bays")} style={{ flex: wide ? 1 : undefined }}><BayRings loads={bayLoadByKind(labels.bayList.filter((b) => !floor.types || floor.types.includes(b.bayType)), activeJobs, minuteNow)} cardStyle={glass} /></Pressable>
       </View>
       {waiting.length > 0 && (
         <View style={{ gap: spacing.sm }}>
@@ -186,7 +161,6 @@ export default function TodaysJobsScreen() {
       )}
       <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.lg, alignItems: wide ? "flex-start" : "stretch" }}>
         {jobsList}
-        {baysBoard}
       </View>
     </ScrollView>
     </View>

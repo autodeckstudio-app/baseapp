@@ -47,6 +47,7 @@ import { listenToInspection, startInspection } from "../../../lib/inspection-ser
 import type { Vehicle, Customer, ServiceJob, StudioConfig, Payment, Invoice, Booking, Membership, ApprovalRequest, Service, Inspection } from "@autodeck/core";
 import { JOB_STATUS_TRANSITIONS, formatDuration } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import { pickList } from "../../../lib/pick-list";
 import {
   colors,
   isNightPalette,
@@ -180,6 +181,7 @@ export default function JobDetailScreen() {
   const services=catalogue.services;
   useEffect(()=>{setSelectedServiceId(null)},[catalogue.revision]);
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [serviceQuery, setServiceQuery] = useState("");
   const [approvalReason, setApprovalReason] = useState("");
   const approvalScope=JSON.stringify([id,job?.id,job?.tenantId,staffAuthFingerprint(advanceAuth),catalogue.revision]);const approvalLive=useRef(approvalScope);approvalLive.current=approvalScope;
   const [creatingApproval, setCreatingApproval] = useState(false);
@@ -902,28 +904,34 @@ export default function JobDetailScreen() {
               <Text style={{ ...typography.captionMedium, color: colors.textSecondary, marginBottom: spacing.xs }}>
                 Additional service
               </Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.sm }}>
-                {catalogue.loading?<Text>Checking the accepted service list…</Text>:null}{catalogue.error?<Text>{catalogue.error}</Text>:null}{catalogue.error?<Button label="Refresh services" variant="secondary" onPress={catalogue.refresh}/>:null}{services.map((s) => {
+              {/* A long catalogue is searched, not shown as a wall of buttons: at most 6 matches, the chosen one first. */}
+              {services.length > 6 ? <TextInput label="Find a service" placeholder="Type a name, e.g. ceramic" value={serviceQuery} onChangeText={setServiceQuery} /> : null}
+              <View style={{ gap: spacing.xs, marginBottom: spacing.sm }}>
+                {catalogue.loading?<Text>Checking the accepted service list…</Text>:null}{catalogue.error?<Text>{catalogue.error}</Text>:null}{catalogue.error?<Button label="Refresh services" variant="secondary" onPress={catalogue.refresh}/>:null}{pickList(services, serviceQuery, selectedServiceId).map((s) => {
                   const selected = selectedServiceId === s.id;
                   return (
                     <TouchableOpacity
                       key={s.id}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
                       onPress={() => setSelectedServiceId(s.id)}
                       style={{
+                        minHeight: 48,
+                        justifyContent: "center",
                         paddingHorizontal: spacing.md,
-                        paddingVertical: spacing.sm,
                         borderRadius: radius.md,
-                        borderWidth: 1,
-                        borderColor: selected ? colors.accent : colors.textMuted,
+                        borderWidth: 1.5,
+                        borderColor: selected ? colors.accent : colors.border,
                         backgroundColor: selected ? colors.accentMuted : colors.surface,
                       }}
                     >
-                      <Text style={{ ...typography.caption, color: selected ? colors.accentPressed : colors.textPrimary }}>
+                      <Text style={{ ...typography.body, color: selected ? colors.accentPressed : colors.textPrimary }} numberOfLines={1}>
                         {s.name}
                       </Text>
                     </TouchableOpacity>
                   );
                 })}
+                {services.length > 6 && serviceQuery.trim() && pickList(services, serviceQuery, null).length === 0 ? <Text style={{ ...typography.caption, color: colors.textMuted }}>No service matches “{serviceQuery.trim()}”.</Text> : null}
               </View>
               <TextInput
                 label="Reason"
@@ -946,6 +954,7 @@ export default function JobDetailScreen() {
                   setShowApprovalForm(false);
                   setSelectedServiceId(null);
                   setApprovalReason("");
+                  setServiceQuery("");
                 }}
               />
             </Section>

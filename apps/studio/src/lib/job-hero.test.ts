@@ -22,4 +22,7 @@ describe("job card header", () => {
     expect(jobTimeProgress(job("DELIVERED"), at(10))).toBeNull();
     expect(jobTimeProgress(job("READY_FOR_DELIVERY"), at(12))).toBeNull();
   });
+  it("long overruns read in days", () => {
+    expect(jobTimeProgress(job("VEHICLE_RECEIVED"), at(11) + (7 * 24 + 22) * 3600000)?.label).toBe("7 d 22 h over estimate");
+  });
 });
