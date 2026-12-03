@@ -25,7 +25,6 @@ const MORE: { name: string; label: string }[] = [
   { name: "expected", label: "Cars coming in" },
   { name: "service-quotes", label: "Cars waiting for a price" },
   { name: "pickups", label: "Pickup and drop" },
-  { name: "calendar", label: "Later days" },
   { name: "memberships", label: "Memberships" },
 ];
 
