@@ -10,7 +10,7 @@ import { db } from "../../lib/firebase";
 import { COLLECTIONS } from "@autodeck/database";
 import { listenToJobsByDate, listenToStandby, getStudioConfig } from "../../lib/studio-service";
 import { listenToPendingApprovalsForStudio, getActiveServices } from "../../lib/approval-service";
-import { visitTiming, hasTimingLabel } from "@autodeck/core";
+import { jobHoldsBay, visitTiming, hasTimingLabel } from "@autodeck/core";
 import type { ServiceJob, StudioConfig, Bay, ApprovalRequest, Vehicle, Customer, BayType } from "@autodeck/core";
 import { colors, spacing, radius, typography, Button, StatusBadge, statusTone, LoadingState, ErrorState, jobStatusLabel } from "@autodeck/ui";
 import { useMinuteNow } from "@autodeck/ui/clock";
@@ -162,7 +162,7 @@ export default function BayBoardScreen() {
         {[...groups.entries()].map(([bayType, bays]) => (
           <View key={bayType} style={{ marginBottom: spacing.xl }}>
             <Text style={sectionTitle}>
-              {BAY_TYPE_LABELS[bayType] ?? bayType} · {tomorrow ? `${bays.filter((b) => b.active && jobs.some((j) => j.bayId === b.id && j.status !== "CANCELLED")).length} of ${bays.filter((b) => b.active).length} booked` : `${bays.filter((b) => b.active && bayOccupancy(jobs, b.id, tickNow).jobs.length > 0).length} of ${bays.filter((b) => b.active).length} in use`}
+              {BAY_TYPE_LABELS[bayType] ?? bayType} · {tomorrow ? `${bays.filter((b) => b.active && jobs.some((j) => j.bayId === b.id && jobHoldsBay(j, Date.parse(j.scheduledAt)))).length} of ${bays.filter((b) => b.active).length} booked` : `${bays.filter((b) => b.active && bayOccupancy(jobs, b.id, tickNow).jobs.length > 0).length} of ${bays.filter((b) => b.active).length} in use`}
             </Text>
             {bays.map((bay) => {
               const occupancy = bayOccupancy(jobs, bay.id, tickNow);
@@ -171,7 +171,7 @@ export default function BayBoardScreen() {
 
               if (!bay.active) return null; // listed once below the section instead of as a card
               if (tomorrow) {
-                const booked = jobs.filter((j) => j.bayId === bay.id && j.status !== "CANCELLED");
+                const booked = jobs.filter((j) => j.bayId === bay.id && jobHoldsBay(j, Date.parse(j.scheduledAt)));
                 return (
                   <View key={bay.id} style={{ ...glassCard(), borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.sm, gap: 2 }}>
                     <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{bay.name}</Text>

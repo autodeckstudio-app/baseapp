@@ -15,6 +15,7 @@ import { JobWorkSession } from "../../../components/JobWorkSession";
 import { JobHero } from "../../../components/JobHero";
 import { GarageQuotation } from "../../../components/GarageQuotation";
 import { GarageExtraWork } from "../../../components/GarageExtraWork";
+import { FinalChecklist } from "../../../components/FinalChecklist";
 import {ReleaseCompletedBayPane} from "../../../components/ReleaseCompletedBayPane";
 import { httpsCallable } from "firebase/functions";
 import { MEMBERSHIP_SETTLEMENT_ENABLED, ADMIN_APPROVAL_ENABLED, UPI_RECORD_ENABLED } from "../../../lib/backend-features";
@@ -129,6 +130,7 @@ export default function JobDetailScreen() {
   const [attempt,setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [advancing, setAdvancing] = useState(false);
+  const [finalChecked, setFinalChecked] = useState(false);
   const [reassignPick,setReassignPick] = useState<{id:string;name:string}|null>(null);
   const [actionError,setActionError] = useState<string|null>(null);
   const [reassigning, setReassigning] = useState(false);
@@ -655,6 +657,10 @@ export default function JobDetailScreen() {
   const paymentSyncing=paymentRead==='ready'&&!paymentReview&&((payment?.status==='completed'&&job.paymentStatus!=='paid')||(job.paymentStatus==='paid'&&payment?.status!=='completed'));
   const unifiedPaymentLabel=groupedPaymentLabel??(!payment&&paymentRead==='ready'?(job.paymentStatus==='paid'?'No payment record found':'Not yet initiated'):paymentReview?'Received - needs office review':paymentSyncing?'Payment records syncing - do not collect again':job.paymentStatus==='paid'?'Paid':payment?.status==='completed'?'Checking payment status':payment?PAYMENT_STATUS_LABELS[payment.status]??payment.status:job.paymentStatus==='unpaid'?'Unpaid':job.paymentStatus);
   const isMultiDay = job.scheduledDate !== job.estimatedEndDate;
+  const dayNo = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / 864e5);
+  const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const dayCount = { at: Math.min(Math.max(dayNo(todayKey) - dayNo(job.scheduledDate) + 1, 1), dayNo(job.estimatedEndDate) - dayNo(job.scheduledDate) + 1), of: dayNo(job.estimatedEndDate) - dayNo(job.scheduledDate) + 1 };
+  const checkHold = job.status === "QUALITY_CHECK" && !finalChecked;
   const estimatedEndTime = new Date(job.estimatedEndAt).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     weekday: "short",
@@ -683,7 +689,7 @@ export default function JobDetailScreen() {
           hidden: only the confirmation's Confirm/Cancel may act - no second
           arm/reset path competing with it. */}
       {canAdvance && !advanceConfirm ? (
-        <>{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void handleAdvance())} loading={advancing} style={{ marginBottom: spacing.lg }} /></>
+        <>{job.status === "QUALITY_CHECK" ? <FinalChecklist key={job.id} onChange={setFinalChecked} /> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void handleAdvance())} loading={advancing} style={{ marginBottom: spacing.lg }} /></>
       ) : null}
 
       <Section>
@@ -699,12 +705,10 @@ export default function JobDetailScreen() {
       <JoinVisit key={job.id} job={job}/>
       {actionError?<ErrorState title="Action not completed" message={actionError} fill={false}/>:null}
       {isMultiDay && (
-        <View style={{ backgroundColor: colors.accentMuted, borderRadius: radius.lg, padding: spacing.lg, marginBottom: spacing.lg }}>
-          <Text style={{ ...typography.bodyMedium, color: colors.accentPressed, marginBottom: spacing.xs }}>Multi-day job</Text>
-          <Text style={{ ...typography.caption, color: colors.accentPressed }}>
-            This job spans multiple days. The bay stays reserved from {job.scheduledDate} through {job.estimatedEndDate}.
-          </Text>
-        </View>
+        <Section>
+          <Text style={{ ...typography.title, color: colors.textPrimary }}>Day {dayCount.at} of {dayCount.of}</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>The bay stays kept for this car from {job.scheduledDate} to {job.estimatedEndDate}.</Text>
+        </Section>
       )}
 
       {bookingMembership && (
