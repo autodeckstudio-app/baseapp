@@ -6,7 +6,7 @@ import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
 import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
 import { useState, useEffect, useMemo, useRef } from "react";
-import { View, Text, ScrollView, TouchableOpacity } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   listenToJobsByDate,
@@ -27,6 +27,8 @@ import { STAFF_SEGMENTS, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HO
 import type { Customer, Vehicle, Service, ServiceJob, StudioConfig, VehicleCategory, PriceBreakdown } from "@autodeck/core";
 import { colors, spacing, radius, typography, Button, TextInput, StatusBadge, LoadingState, ErrorState } from "@autodeck/ui";
 import { useAuth } from "../../hooks/useAuth";
+import { BackButton } from "../../components/BackButton";
+import { pickFreeBay } from "../../lib/floor-summary";
 
 const VEHICLE_CATEGORIES = STAFF_SEGMENTS;
 
@@ -275,6 +277,16 @@ export default function WalkinScreen() {
   const [step, setStep] = useState<Step>("customer");
   const [catFilter, setCatFilter] = useState<string>("all");
   const stepIndex = STEPS.indexOf(step);
+  // Preselect a free bay for a single-service walk-in: the bay it was opened from when still free, else the first free one.
+  const freeKey = freeBays.map((b) => b.id).join(",");
+  useEffect(() => {
+    if (step !== "review" || multi || !selectedServiceId) return;
+    if (selectedBayId && freeBays.some((b) => b.id === selectedBayId)) return;
+    const pick = pickFreeBay(freeBays.map((b) => b.id), params.bayId);
+    if (pick !== selectedBayId) setSelectedBayId(pick);
+  }, [step, multi, selectedServiceId, freeKey, selectedBayId]);
+  const { width } = useWindowDimensions();
+  const wide = NightPlatform.OS === "web" && width >= 900;
   const night = NightPlatform.OS === "web" && nightMaterial;
   const panel = { backgroundColor: colors.surface, ...(night ? nightSurfaceStyle : {}), borderRadius: radius.lg, padding: spacing.md } as const;
   const tapRow = (selected: boolean) => ({
@@ -292,9 +304,12 @@ export default function WalkinScreen() {
   const categoriesPresent=useMemo(()=>SERVICE_HOMES.filter(h=>services.some(s=>servicePlacement(s)?.home===h.key)).map(h=>h.key),[services]);
   const visibleServices = services.filter((s) => !s.customerMenu?.bookingMode).filter((s) => catFilter === "all" || servicePlacement(s)?.home === catFilter);
 
+  // One Back for the whole walk-in: a step back, or out of the walk-in from the first step.
   function goBack() {
     setActionError(null);
     if (stepIndex > 0) setStep(STEPS[stepIndex - 1]!);
+    else if (router.canGoBack()) router.back();
+    else router.replace("/(tabs)");
   }
   function startOver() {
     setSubmitting(false);setAdditionalServices([]);setAddingService(false);setEstimate(null);setEstimateScope(null);setEstimateOperation(null);setStep("customer"); setPhone(""); setSearched(false); setCustomer(null); setVehicles([]);
@@ -317,6 +332,7 @@ export default function WalkinScreen() {
       style={{ flex: 1, backgroundColor: "transparent" }}
       contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, width: "100%", maxWidth: 640, alignSelf: "center" }}
     >
+      <View style={{ alignSelf: "flex-start", marginBottom: spacing.sm }}><BackButton onPress={goBack} /></View>
       {/* progress */}
       <View style={{ flexDirection: "row", gap: 6, marginBottom: spacing.md }}>
         {STEPS.map((s, k) => (
@@ -328,11 +344,6 @@ export default function WalkinScreen() {
           <Text style={{ ...typography.caption, color: colors.textMuted }}>Walk-in · step {stepIndex + 1} of 4</Text>
           <Text style={{ ...typography.title, color: colors.textPrimary }}>{titles[step]}</Text>
         </View>
-        {stepIndex > 0 ? (
-          <TouchableOpacity onPress={goBack} accessibilityRole="button" accessibilityLabel="Back" style={{ minHeight: 44, minWidth: 64, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border }}>
-            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Back</Text>
-          </TouchableOpacity>
-        ) : null}
       </View>
 
       {customer && step !== "customer" ? (
@@ -463,7 +474,7 @@ export default function WalkinScreen() {
           <View style={panel}>
             <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{selectedService.name}</Text>
             {additionalServices.map(id=><View key={id} style={{flexDirection:'row',alignItems:'center',gap:spacing.sm}}><Text style={{...typography.bodyMedium,color:colors.textPrimary,flex:1}}>{services.find(s=>s.id===id)?.name??'Service'}</Text><Button label="Remove" variant="ghost" onPress={()=>{setAdditionalServices(old=>old.filter(x=>x!==id));setEstimateOperation(null)}}/></View>)}
-            <Button label="Add another service" variant="ghost" onPress={()=>{setAddingService(true);setStep('service')}}/>
+            <View style={{ marginVertical: spacing.sm }}><Button label="Add another service" variant="ghost" onPress={()=>{setAddingService(true);setStep('service')}}/></View>
             {multi?<Text style={{...typography.caption,color:colors.textMuted}}>One estimate · customer approval first</Text>:null}
             {savedSize ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{`Priced as ${segmentLabel(savedSize)} (saved size)`}</Text> : <>
             <Text style={{ ...typography.caption, color: colors.textMuted, marginBottom: spacing.sm }}>{vehicleCategory ? "Vehicle type" : "This car has no type saved. Pick one to see the price."}</Text>
@@ -514,8 +525,16 @@ export default function WalkinScreen() {
             <TextInput label="Notes (optional)" placeholder="Anything the studio should know" value={notes} onChangeText={setNotes} multiline />
           </View>
 
-          <Button label={multi?"Prepare estimate":"Start job"} onPress={() => void handleCreateJob()} loading={submitting} disabled={!canSubmit} />
           <Button label="Start over" variant="ghost" onPress={startOver} />
+          {/* Pinned: the exact price and the main action stay in view while staff scroll the review. */}
+          <View style={{ ...panel, ...(NightPlatform.OS === "web" ? ({ position: "sticky", bottom: wide ? spacing.md : 104, zIndex: 5, boxShadow: "0 12px 30px -14px rgba(0,0,0,.45)" } as object) : {}), flexDirection: "row", alignItems: "center", gap: spacing.md }}>
+            <View style={{ flex: 1 }}>
+              {multi ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Customer approves the estimate first</Text>
+                : priceBreakdown ? <><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>₹{(priceBreakdown.total / 100).toLocaleString("en-IN")}</Text><Text style={{ ...typography.caption, color: colors.textMuted }} numberOfLines={1}>{[priceBreakdown.tax > 0 ? `incl. ${priceBreakdown.taxDescription}` : null, freeBays.find((b) => b.id === selectedBayId)?.name].filter(Boolean).join(" · ")}</Text></>
+                : <Text style={{ ...typography.caption, color: colors.textMuted }}>{priceLoading ? "Checking price…" : vehicleCategory ? "Price unavailable" : "Pick the car type for the price"}</Text>}
+            </View>
+            <Button label={multi?"Prepare estimate":"Start job"} onPress={() => void handleCreateJob()} loading={submitting} disabled={!canSubmit} />
+          </View>
         </View>
       )}
       {step==='review'&&estimate&&estimateScope===intakeScope?<View style={{gap:spacing.md}}><View style={panel}><Text style={{...typography.bodyMedium,color:colors.textPrimary}}>{estimate.status==='draft'?'Office quote needed':'Awaiting customer approval'}</Text>{estimate.lines.map(l=><Text key={l.id} style={{...typography.body,color:colors.textPrimary}}>{l.name} · {l.totalAmount===null?'Quote needed':`₹${(l.totalAmount/100).toLocaleString('en-IN')}`}</Text>)}{estimate.totalAmount!==null?<Text style={{...typography.price,color:colors.textPrimary}}>₹{(estimate.totalAmount/100).toLocaleString('en-IN')}</Text>:null}<Text style={{...typography.caption,color:colors.textMuted}}>No work started · no bay reserved</Text></View><Button label="Next customer" onPress={startOver}/></View>:null}

@@ -17,13 +17,14 @@ export function jobStageIndex(status: string): number {
 
 /** Time used against the estimate, from the moment work started (or check-in) to the estimated end. */
 export function jobTimeProgress(job: Pick<ServiceJob, "status" | "scheduledAt" | "estimatedEndAt" | "statusHistory">, now: number): { fraction: number; overdue: boolean; label: string } | null {
-  if (jobStageIndex(job.status) < 0 || job.status === "DELIVERED") return null;
+  // Work is finished once the car is ready: no clock against the estimate after that.
+  if (jobStageIndex(job.status) < 0 || job.status === "DELIVERED" || job.status === "READY_FOR_DELIVERY") return null;
   const started = job.statusHistory.find((h) => h.status === "IN_PROGRESS")?.changedAt ?? job.statusHistory.find((h) => h.status === "VEHICLE_RECEIVED")?.changedAt ?? job.scheduledAt;
   const start = Date.parse(started);
   const end = Date.parse(job.estimatedEndAt);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
   const fraction = Math.min(1, Math.max(0, (now - start) / (end - start)));
   const left = Math.round((end - now) / 60000);
-  const span = (m: number) => (m >= 120 ? `${Math.round(m / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
+  const span = (m: number) => (m >= 120 ? `${Math.round(m / 60)} h` : m >= 60 ? (m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`) : `${m} min`);
   return { fraction, overdue: now > end, label: now > end ? `${span(-left)} over estimate` : `${span(left)} left` };
 }
