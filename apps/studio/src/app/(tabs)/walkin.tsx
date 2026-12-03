@@ -43,7 +43,7 @@ export default function WalkinScreen() {
   useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 60000); return () => clearInterval(t); }, []);
   const auth = useAuth();
   const router = useRouter();
-  const params = useLocalSearchParams<{ bayId?: string }>();
+  const params = useLocalSearchParams<{ bayId?: string; customerId?: string; vehicleId?: string; services?: string }>();
 
   const [actionError,setActionError] = useState<string|null>(null);
   function showActionError(title:string,message:string){setActionError(`${title}: ${message}`);}
@@ -163,6 +163,25 @@ export default function WalkinScreen() {
       showActionError("Could not load their cars", err instanceof Error ? err.message : "Please try again.");
     }
   }
+
+  // "Car arrived" from the Expected list: open this screen with the planned customer, car and services filled in.
+  const prefilled = useRef<string | null>(null);
+  useEffect(() => {
+    const plan = params.customerId && params.vehicleId ? `${params.customerId}|${params.vehicleId}|${params.services ?? ""}` : null;
+    if (!plan || prefilled.current === plan || !directory || catalogue.loading || auth.status !== "ready") return;
+    const found = directory.customers.find((c) => c.id === params.customerId);
+    if (!found) return;
+    prefilled.current = plan;
+    const wanted = (params.services ?? "").split(",").filter((id) => services.some((s) => s.id === id));
+    void (async () => {
+      await chooseCustomer(found);
+      setSelectedVehicleId(params.vehicleId!);
+      if (!wanted.length) { setStep("service"); return; }
+      setSelectedServiceId(wanted[0]!);
+      setAdditionalServices(wanted.slice(1));
+      setStep("review");
+    })();
+  }, [params.customerId, params.vehicleId, params.services, directory, catalogue.loading, services, auth.status]);
 
   async function handleRegister() {
     if(registering) return;

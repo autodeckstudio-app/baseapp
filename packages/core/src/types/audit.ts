@@ -1,5 +1,6 @@
 export type AuditAction =
   | "visit.coordination_requested" | "visit.coordination_replied" | "visit.coordination_withdrawn"
+  | "visit.requested" | "visit.request_withdrawn" | "visit.request_arrived" | "visit.request_no_show"
   | "job.delay_reported"
   | "visit.bayReleased" | "visit.bayMoved"
   | "visit.intakeCancelled" | "visit.intakePrepared" | "visit.intakeOffered" | "visit.intakeAccepted" | "visit.intakeDeclined"
