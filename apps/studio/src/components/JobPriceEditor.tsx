@@ -11,8 +11,9 @@ import { setJobPrices } from "../lib/job-price-service";
 const rupees = (p: number) => (p / 100).toFixed(2).replace(/\.00$/, "");
 
 export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals: ApprovalRequest[] }) {
-  const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string };
-  const locked = job.paymentStatus !== "unpaid" || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind;
+  const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string; offlineSettlement?: { appliedPaise: number; officeReturnDuePaise: number } };
+  const partialPaid = job.paymentStatus === "partial" && (j.offlineSettlement?.appliedPaise ?? 0) > 0 && !j.offlineSettlement?.officeReturnDuePaise;
+  const locked = (job.paymentStatus !== "unpaid" && !partialPaid) || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind;
   const [open, setOpen] = useState(false);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [why, setWhy] = useState("");
@@ -54,7 +55,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
   if (!open) return <View style={{ gap: spacing.xs }}><Button label="Edit prices" variant="secondary" size="md" onPress={() => setOpen(true)} />{msg ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{msg}</Text> : null}</View>;
   return (
     <View style={{ gap: spacing.sm }}>
-      <Text style={{ ...typography.caption, color: colors.textMuted }}>Set the price you will charge. It applies to this job only and can go up or down. Allowed until a payment or invoice exists.</Text>
+      <Text style={{ ...typography.caption, color: colors.textMuted }}>Set the price you will charge. It applies to this job only. {partialPaid ? `The customer has already paid Rs ${rupees(j.offlineSettlement!.appliedPaise)}. Only a price increase is allowed; the difference is collected as the balance due.` : "It can go up or down until a payment or invoice exists."}</Text>
       {parsed.map((r) => (
         <View key={r.key} style={{ gap: spacing.xs }}>
           <Text style={{ ...typography.caption, color: colors.textMuted }}>{r.label} (now Rs {rupees(r.current)})</Text>
