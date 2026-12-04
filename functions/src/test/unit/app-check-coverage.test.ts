@@ -165,6 +165,7 @@ const ENFORCED = [
   "job/createWalkinJob.ts",
   "job/getStudioJobs.ts",
   "job/settleMembershipCoveredJob.ts",
+  "job/setJobPrices.ts",
   "job/standbyBooking.ts",
   "membership/activateMembership.ts",
   "membership/cancelMembership.ts",
