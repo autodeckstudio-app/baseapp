@@ -12,8 +12,9 @@ const rupees = (p: number) => (p / 100).toFixed(2).replace(/\.00$/, "");
 type In = { jobId: string; reason: string; mainPaise?: number; addOns?: { id: string; pricePaise: number }[]; extras?: { approvalId: string; unitPaise: number }[] };
 
 export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals: ApprovalRequest[] }) {
-  const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string };
-  const locked = job.paymentStatus !== "unpaid" || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind;
+  const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string; offlineSettlement?: { appliedPaise: number; officeReturnDuePaise: number } };
+  const partialPaid = job.paymentStatus === "partial" && (j.offlineSettlement?.appliedPaise ?? 0) > 0 && !j.offlineSettlement?.officeReturnDuePaise;
+  const locked = (job.paymentStatus !== "unpaid" && !partialPaid) || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind;
   const [open, setOpen] = useState(false);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [why, setWhy] = useState("");
@@ -54,7 +55,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
   return (
     <section className="ax-panel">
       <span className="ax-label">Edit prices for this job</span>
-      <p className="ax-label">Applies to this job only, up or down. Allowed until a payment or invoice exists. Job total now {formatPaise(job.totalAmount)}.</p>
+      <p className="ax-label">Applies to this job only. {partialPaid ? `The customer has already paid ${formatPaise(j.offlineSettlement!.appliedPaise)}. Only a price increase is allowed; the difference is collected as the balance due.` : "Up or down, allowed until a payment or invoice exists."} Job total now {formatPaise(job.totalAmount)}.</p>
       {parsed.map((r) => (
         <label key={r.key} style={{ display: "block", marginTop: 8 }}>
           <span className="ax-label">{r.label} (now Rs {rupees(r.current)})</span>

@@ -87,4 +87,48 @@ describe("setJobPrices", () => {
     await expect(call(studio(), { jobId, mainPaise: 5000, reason: "x" })).rejects.toThrow();
     expect((await db.collection("jobs").doc(jobId).get()).data()!["totalAmount"]).toBe(120000);
   });
+
+  const seedPartial = async (over: { settlement?: Record<string, unknown>; receipts?: Record<string, unknown>[] } = {}) => {
+    const seeded = await seed({ job: { paymentStatus: "partial", offlineSettlement: { appliedPaise: 100000, officeReturnDuePaise: 0, receiptCount: 1, ...over.settlement } } });
+    const receipts = over.receipts ?? [{ appliedPaise: 100000, officeReturnDuePaise: 0 }];
+    for (const [i, r] of receipts.entries()) {
+      await db.collection("offlineReceipts").doc(`r-${seeded.jobId}-${i}`).set({ id: `r-${seeded.jobId}-${i}`, jobId: seeded.jobId, bookingId: seeded.bookingId, tenantId: T, studioId: S, customerId: "cust-1", method: "cash", receivedPaise: (r["appliedPaise"] as number) + ((r["officeReturnDuePaise"] as number) ?? 0), ...r });
+    }
+    await db.collection("bookings").doc(seeded.bookingId).update({ paymentStatus: "partial" });
+    return seeded;
+  };
+
+  it("can raise the price after a partial receipt payment; the paid amount never changes", async () => {
+    const { jobId, bookingId } = await seedPartial();
+    await call(studio(), { jobId, mainPaise: 150000, reason: "extra work found during service" });
+    const job = (await db.collection("jobs").doc(jobId).get()).data()!;
+    expect(job["totalAmount"]).toBe(170000);
+    expect(job["paymentStatus"]).toBe("partial");
+    expect(job["offlineSettlement"].appliedPaise).toBe(100000);
+    expect((await db.collection("bookings").doc(bookingId).get()).data()!["totalAmount"]).toBe(170000);
+    const logs = await db.collection("auditLog").where("entityId", "==", jobId).get();
+    const log = logs.docs.map((d) => d.data()).find((l) => l["action"] === "job.price_overridden")!;
+    expect(log["metadata"].mode).toBe("raise_after_partial_payment");
+    expect(log["metadata"].paidPaise).toBe(100000);
+    expect(log["metadata"].balanceDuePaise).toBe(70000);
+  });
+
+  it("never lowers a price after a partial payment, not even above the paid amount", async () => {
+    const { jobId } = await seedPartial();
+    await expect(call(studio(), { jobId, mainPaise: 90000, reason: "still above paid" })).rejects.toThrow();
+    await expect(call(studio(), { jobId, mainPaise: 50000, reason: "below paid" })).rejects.toThrow();
+    expect((await db.collection("jobs").doc(jobId).get()).data()!["totalAmount"]).toBe(120000);
+  });
+
+  it("stays blocked after a partial payment when receipts do not reconcile, money is owed back, or an invoice exists", async () => {
+    const bad1 = await seedPartial({ settlement: { receiptCount: 2 } });
+    await expect(call(studio(), { jobId: bad1.jobId, mainPaise: 150000, reason: "count mismatch" })).rejects.toThrow();
+    const bad2 = await seedPartial({ settlement: { appliedPaise: 90000 } });
+    await expect(call(studio(), { jobId: bad2.jobId, mainPaise: 150000, reason: "applied mismatch" })).rejects.toThrow();
+    const bad3 = await seedPartial({ settlement: { appliedPaise: 95000, officeReturnDuePaise: 5000 }, receipts: [{ appliedPaise: 95000, officeReturnDuePaise: 5000 }] });
+    await expect(call(studio(), { jobId: bad3.jobId, mainPaise: 150000, reason: "return due" })).rejects.toThrow();
+    const bad4 = await seedPartial();
+    await db.collection("invoices").doc(`i-${bad4.jobId}`).set({ jobId: bad4.jobId, status: "issued" });
+    await expect(call(studio(), { jobId: bad4.jobId, mainPaise: 150000, reason: "invoice issued" })).rejects.toThrow();
+  });
 });
