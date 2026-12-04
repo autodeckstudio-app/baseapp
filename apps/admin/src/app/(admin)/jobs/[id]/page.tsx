@@ -17,6 +17,7 @@ import {OfflineReceiptPanel} from "../../../../components/OfflineReceiptPanel";
 import {OFFLINE_RECEIPT_REGISTER_ENABLED} from "../../../../lib/backend-features";
 import { MembershipSettlement } from "../../../../components/MembershipSettlement";
 import { JobPaymentPanel } from "../../../../components/JobPaymentPanel";
+import { JobPriceEditor } from "../../../../components/JobPriceEditor";
 import { membershipCoveredLabel } from "@autodeck/core";
 
 import { goBackOrTo } from "../../../../lib/go-back";
@@ -246,6 +247,7 @@ export default function JobDetailPage() {
           )}
 
 
+          <JobPriceEditor job={job} approvals={approvals} />
           {approvals.length > 0 && (
             <section className="ax-panel">
               <span className="ax-label">Extra work approvals</span>

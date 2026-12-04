@@ -105,6 +105,7 @@ export { deactivateStaffMember } from "./functions/employee/deactivateStaffMembe
 
 // âââ Approvals (Phase 3) ââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { createApproval } from "./functions/approval/createApproval.js";
+export { setJobPrices } from "./functions/job/setJobPrices.js";
 export { respondToApproval } from "./functions/approval/respondToApproval.js";
 export { setBookingQuote } from "./functions/booking/setBookingQuote.js";
 export { respondToBookingQuote } from "./functions/booking/respondToBookingQuote.js";
