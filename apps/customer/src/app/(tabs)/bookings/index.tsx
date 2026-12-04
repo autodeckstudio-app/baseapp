@@ -180,7 +180,7 @@ export default function BookingsScreen() {
   };
 
   return (
-    <Screen appBar="Bookings" header={<PageHeader title="Your bookings" sub={error || bookings === null ? "" : [upcoming.length > 0 ? `${upcoming.length} coming up` : "", past.length > 0 ? `${past.length} past` : ""].filter(Boolean).join(" · ") || "Bookings, progress and visit records."} />}>
+    <Screen appBar="Bookings" header={<PageHeader title="Bookings" sub={error || bookings === null ? "" : [upcoming.length > 0 ? `${upcoming.length} coming up` : "", past.length > 0 ? `${past.length} past` : ""].filter(Boolean).join(" · ") || "Bookings, progress and visit records."} />}>
       <View {...swipe.handlers} style={[{ gap: 20, minHeight: Math.max(winH - 220, 480) }, swipe.style]}>
       {error ? <Notice title="Can't load bookings" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => void load()} />} /> : null}
 
@@ -193,14 +193,19 @@ export default function BookingsScreen() {
       {seg === "active" && liveJob && stage ? (
         <Pane pad="inset">
           <View style={{ gap: metrics.innerGap }}>
-            <Kicker tone="accent">In the studio</Kicker>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <Kicker tone="accent">In the studio</Kicker>
+              <T role="caption" tone="secondary">Step {Math.max(stage.index + 1, 1)} of {STAGES.length}</T>
+            </View>
             <T role="heading">{stage.headline}</T>
             <T role="body" tone="secondary">{stage.line}</T>
             <View accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(stage.index + 1, 0)} of ${STAGES.length}`} style={{ flexDirection: "row", gap: 6 }}>
               {STAGES.map((st, i) => <View key={st} style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: i <= stage.index ? "#EC8638" : glassInner.backgroundColor }} />)}
             </View>
-            {readyText ? <T role="bodyStrong">Expected ready {readyText}</T> : null}
-            <Button label="Track" onPress={() => router.push(`/(tabs)/bookings/${liveJob.bookingId ?? liveJob.id}`)} />
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <T role="bodyStrong" style={{ flex: 1 }}>{readyText ? `Ready ${readyText}` : ""}</T>
+              <Button label="Track" onPress={() => router.push(`/(tabs)/bookings/${liveJob.bookingId ?? liveJob.id}`)} style={{ marginTop: 0 }} />
+            </View>
           </View>
         </Pane>
       ) : null}

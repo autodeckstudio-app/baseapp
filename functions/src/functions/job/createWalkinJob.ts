@@ -74,15 +74,22 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
     throw new HttpsError("failed-precondition", "Service is not currently available.");
   }
 
+  // Garage inspection (owner flow, 3 Dec 2026): a quote-priced car can wait in the waiting area with no bay.
+  // It gets a bay only at admission (standbyBooking "admit"), which needs the customer's approved quote.
+  const waiting = data.waitingArea === true;
+  if (waiting && service.priceOnRequest !== true) throw new HttpsError("failed-precondition", "Only work priced by quote can wait in the waiting area. Choose a bay.");
+  const bayId = data.bayId ?? "";
   // Verify the requested bay exists, is active, and matches the service's required type
-  const bay = config.bays.find((b) => b.id === data.bayId);
-  if (!bay) throw new HttpsError("not-found", "Bay not found in studio configuration.");
-  if (!bay.active) throw new HttpsError("failed-precondition", "Bay is not active.");
-  if (bay.bayType !== service.requiredBayType) {
-    throw new HttpsError(
-      "failed-precondition",
-      `Bay type '${bay.bayType}' is not compatible with service requiring '${service.requiredBayType}'.`,
-    );
+  const bay = waiting ? null : config.bays.find((b) => b.id === bayId);
+  if (!waiting) {
+    if (!bay) throw new HttpsError("not-found", "Bay not found in studio configuration.");
+    if (!bay.active) throw new HttpsError("failed-precondition", "Bay is not active.");
+    if (bay.bayType !== service.requiredBayType) {
+      throw new HttpsError(
+        "failed-precondition",
+        `Bay type '${bay.bayType}' is not compatible with service requiring '${service.requiredBayType}'.`,
+      );
+    }
   }
 
   // Server-authoritative price snapshot — same pricing engine used by createBooking.
@@ -121,62 +128,69 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
     if(currentVehicle.tenantId!==user.claims.tenantId || currentVehicle.ownerId!==data.customerId)throw new HttpsError("permission-denied","Vehicle does not belong to this customer.");
     if(currentVehicle.deletedAt)throw new HttpsError("failed-precondition","Restore this car before starting a visit.");
 
-    // Deterministic-document touch for the bay we're about to occupy — see
-    // COLLECTIONS.bayLocks' doc comment for why this exists and its HONEST,
-    // tested limitation (measurably reduces but does NOT fully eliminate the
-    // bay race). Same pattern as createBooking.ts (Phase 5B fix — this file
-    // previously had no mitigation at all for the identical race).
-    // Consistent mapping inside the transaction, then the type lock before any occupancy read (lib/bay-type-lock.ts).
-    const txBay = ((await tx.get(db.collection(COLLECTIONS.studioConfig()).doc(data.studioId))).data() as StudioConfig | undefined)?.bays.find((b) => b.id === data.bayId);
-    if (!txBay || !txBay.active || txBay.bayType !== bay.bayType) throw new HttpsError("aborted", "Studio bays changed. Reload before registering the walk-in.");
-    const typeLocks = await readBayTypeLocks(tx, db, user.claims.tenantId, data.studioId, [bay.bayType]);
-    const bayLockRef = db
-      .collection(COLLECTIONS.bayLocks())
-      .doc(`${user.claims.tenantId}__${data.studioId}__${data.bayId}`);
-    await tx.get(bayLockRef);
+    // Waiting area: no bay is held, so only the studio-wide standby lock is touched (same lock standbyBooking uses).
+    let typeLocks: Awaited<ReturnType<typeof readBayTypeLocks>> | null = null;
+    let bayLockRef: FirebaseFirestore.DocumentReference | null = null;
+    const standbyLockRef = waiting ? db.collection(COLLECTIONS.bayLocks()).doc(`${user.claims.tenantId}__${data.studioId}__standby`) : null;
+    if (standbyLockRef) await tx.get(standbyLockRef);
+    if (!waiting) {
+      // Deterministic-document touch for the bay we're about to occupy — see
+      // COLLECTIONS.bayLocks' doc comment for why this exists and its HONEST,
+      // tested limitation (measurably reduces but does NOT fully eliminate the
+      // bay race). Same pattern as createBooking.ts (Phase 5B fix — this file
+      // previously had no mitigation at all for the identical race).
+      // Consistent mapping inside the transaction, then the type lock before any occupancy read (lib/bay-type-lock.ts).
+      const txBay = ((await tx.get(db.collection(COLLECTIONS.studioConfig()).doc(data.studioId))).data() as StudioConfig | undefined)?.bays.find((b) => b.id === bayId);
+      if (!txBay || !txBay.active || txBay.bayType !== bay!.bayType) throw new HttpsError("aborted", "Studio bays changed. Reload before registering the walk-in.");
+      typeLocks = await readBayTypeLocks(tx, db, user.claims.tenantId, data.studioId, [bay!.bayType]);
+      bayLockRef = db
+        .collection(COLLECTIONS.bayLocks())
+        .doc(`${user.claims.tenantId}__${data.studioId}__${bayId}`);
+      await tx.get(bayLockRef!);
 
-    // Transactional bay check, two honest layers on ONE status-based query
-    // (no scheduledDate window — a job that started weeks ago and was never
-    // closed still physically holds its bay, and a date range around today
-    // would miss it):
-    //  1. Physical presence: any ACTIVE-status job on the bay holds it until
-    //     delivered/cancelled, regardless of its scheduled interval.
-    //  2. Reservations: a PENDING_VEHICLE booking whose slot still holds
-    //     (jobHoldsBay) keeps its scheduled-interval conflict check, so a
-    //     walk-in is not admitted over a car expected now/soon.
-    const activeJobsSnap = await tx.get(
-      db
-        .collection(COLLECTIONS.jobs())
-        .where("studioId", "==", data.studioId)
-        .where("bayId", "==", data.bayId)
-        .where("status", "in", ["PENDING_VEHICLE", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"]),
-    );
-
-    const bayJobs = activeJobsSnap.docs.map((d) => ({ ...(d.data() as ServiceJob), id: d.id })).filter(j=>!hasReleasedBay(j));
-    const holder = bayJobs.find((j) => ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"].includes(j.status));
-    if (holder) {
-      throw new HttpsError(
-        "resource-exhausted",
-        `Bay is still occupied by job ${holder.id} (${holder.status}). Close that job or select a different bay.`,
+      // Transactional bay check, two honest layers on ONE status-based query
+      // (no scheduledDate window — a job that started weeks ago and was never
+      // closed still physically holds its bay, and a date range around today
+      // would miss it):
+      //  1. Physical presence: any ACTIVE-status job on the bay holds it until
+      //     delivered/cancelled, regardless of its scheduled interval.
+      //  2. Reservations: a PENDING_VEHICLE booking whose slot still holds
+      //     (jobHoldsBay) keeps its scheduled-interval conflict check, so a
+      //     walk-in is not admitted over a car expected now/soon.
+      const activeJobsSnap = await tx.get(
+        db
+          .collection(COLLECTIONS.jobs())
+          .where("studioId", "==", data.studioId)
+          .where("bayId", "==", bayId)
+          .where("status", "in", ["PENDING_VEHICLE", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"]),
       );
-    }
-    const occupied: OccupiedInterval[] = [];
-    for (const job of bayJobs) {
-      // A booked car that never came and whose slot has ended no longer holds the bay.
-      if (job.status === "PENDING_VEHICLE" && jobHoldsBay(job, now.getTime()) && !isReservationBackedPending(job)) {
-        occupied.push(buildOccupiedInterval(job.scheduledAt, job.estimatedEndAt));
+
+      const bayJobs = activeJobsSnap.docs.map((d) => ({ ...(d.data() as ServiceJob), id: d.id })).filter(j=>!hasReleasedBay(j));
+      const holder = bayJobs.find((j) => ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"].includes(j.status));
+      if (holder) {
+        throw new HttpsError(
+          "resource-exhausted",
+          `Bay is still occupied by job ${holder.id} (${holder.status}). Close that job or select a different bay.`,
+        );
       }
-    }
+      const occupied: OccupiedInterval[] = [];
+      for (const job of bayJobs) {
+        // A booked car that never came and whose slot has ended no longer holds the bay.
+        if (job.status === "PENDING_VEHICLE" && jobHoldsBay(job, now.getTime()) && !isReservationBackedPending(job)) {
+          occupied.push(buildOccupiedInterval(job.scheduledAt, job.estimatedEndAt));
+        }
+      }
 
-    const heldCancelled = await cancelledHeldJobIds((q) => tx.get(q), db, data.studioId, data.bayId);
-    if (heldCancelled.length) throw new HttpsError("resource-exhausted", `Bay is still occupied by job ${heldCancelled[0]} (cancelled, car still in the bay). Release that bay or select a different bay.`);
-    // Bookings' stage reservations on this bay are planned occupancy too.
-    for (const i of (await activeReservationsForBays((q) => tx.get(q), db, data.studioId, [data.bayId])).get(data.bayId) ?? []) occupied.push(i);
-    if (hasConflict(now, estimatedEndAt, occupied)) {
-      throw new HttpsError(
-        "resource-exhausted",
-        "Bay is currently occupied. Please select a different bay.",
-      );
+      const heldCancelled = await cancelledHeldJobIds((q) => tx.get(q), db, data.studioId, bayId);
+      if (heldCancelled.length) throw new HttpsError("resource-exhausted", `Bay is still occupied by job ${heldCancelled[0]} (cancelled, car still in the bay). Release that bay or select a different bay.`);
+      // Bookings' stage reservations on this bay are planned occupancy too.
+      for (const i of (await activeReservationsForBays((q) => tx.get(q), db, data.studioId, [bayId])).get(bayId) ?? []) occupied.push(i);
+      if (hasConflict(now, estimatedEndAt, occupied)) {
+        throw new HttpsError(
+          "resource-exhausted",
+          "Bay is currently occupied. Please select a different bay.",
+        );
+      }
     }
 
     const lines=[{serviceId:data.serviceId,name:customerServiceName(service.name),price:priceBreakdown.subtotal,durationMinutes:service.estimatedDurationMinutes}];
@@ -189,17 +203,18 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       vehicleId: data.vehicleId,
       serviceId: data.serviceId,
       lines,
-      bayId: data.bayId,
+      bayId: waiting ? "" : bayId,
       assignedEmployeeId: user.uid,
-      status: "VEHICLE_RECEIVED",
+      status: waiting ? "STANDBY" : "VEHICLE_RECEIVED",
       statusHistory: [
         {
-          status: "VEHICLE_RECEIVED",
+          status: waiting ? "STANDBY" : "VEHICLE_RECEIVED",
           changedAt: nowIso,
           changedBy: user.uid,
-          notes: data.notes ?? null,
+          notes: waiting ? ["Arrived for inspection - waiting area. No bay until the quote is approved.", data.notes].filter(Boolean).join(" ") : data.notes ?? null,
         },
       ],
+      ...(waiting ? { standbyArrivedAt: nowIso, standbyAdmittedAt: null } : {}),
       scheduledAt: nowIso,
       scheduledDate,
       estimatedEndAt: estimatedEndAt.toISOString(),
@@ -216,12 +231,13 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       sealedAt: null,
     };
 
-    if(quoteBookingRef){const b:Booking={id:quoteBookingRef.id,tenantId:user.claims.tenantId,studioId:data.studioId,customerId:data.customerId,vehicleId:data.vehicleId,serviceId:data.serviceId,lines,vehicleCategory:data.vehicleCategory,scheduledAt:nowIso,scheduledDate,scheduledTime:utcToLocalTime(now,config.timezone),estimatedEndAt:estimatedEndAt.toISOString(),estimatedEndDate,estimatedEndTime:utcToLocalTime(estimatedEndAt,config.timezone),durationMinutes:service.estimatedDurationMinutes,bayId:data.bayId,assignedEmployeeId:user.uid,status:'ACTIVE',priceOnRequest:true,quoteStatus:'requested',priceBreakdown,totalAmount:priceBreakdown.total,membershipId:null,membershipDiscountApplied:false,membershipWashUsed:false,paymentStatus:'unpaid',payMode:'studio',holdExpiresAt:null,notes:data.notes??null,idempotencyKey:'walkin-'+jobRef.id,rescheduleCount:0,confirmedAt:nowIso,cancelledAt:null,cancellationReason:null,createdAt:nowIso,updatedAt:nowIso};tx.set(quoteBookingRef,b);}
+    if(quoteBookingRef){const b:Booking={id:quoteBookingRef.id,tenantId:user.claims.tenantId,studioId:data.studioId,customerId:data.customerId,vehicleId:data.vehicleId,serviceId:data.serviceId,lines,vehicleCategory:data.vehicleCategory,scheduledAt:nowIso,scheduledDate,scheduledTime:utcToLocalTime(now,config.timezone),estimatedEndAt:estimatedEndAt.toISOString(),estimatedEndDate,estimatedEndTime:utcToLocalTime(estimatedEndAt,config.timezone),durationMinutes:service.estimatedDurationMinutes,bayId:waiting?"":bayId,...(waiting?{standbyArrivedAt:nowIso,standbyAdmittedAt:null}:{}),assignedEmployeeId:user.uid,status:'ACTIVE',priceOnRequest:true,quoteStatus:'requested',priceBreakdown,totalAmount:priceBreakdown.total,membershipId:null,membershipDiscountApplied:false,membershipWashUsed:false,paymentStatus:'unpaid',payMode:'studio',holdExpiresAt:null,notes:data.notes??null,idempotencyKey:'walkin-'+jobRef.id,rescheduleCount:0,confirmedAt:nowIso,cancelledAt:null,cancellationReason:null,createdAt:nowIso,updatedAt:nowIso};tx.set(quoteBookingRef,b);}
     tx.set(jobRef, walkinJob);
     // Write the bay lock read above — forces Firestore to detect a conflict
     // and retry a genuinely concurrent second caller racing for this bay.
-    tx.set(bayLockRef, { lastAssignedAt: nowIso });
-    writeBayTypeLocks(tx, typeLocks, nowIso);
+    if (bayLockRef) tx.set(bayLockRef, { lastAssignedAt: nowIso });
+    if (typeLocks) writeBayTypeLocks(tx, typeLocks, nowIso);
+    if (standbyLockRef) tx.set(standbyLockRef, { lastAssignedAt: nowIso });
     writeAuditLog(tx, {
       action: "job.walkin_created",
       entityType: "ServiceJob",
@@ -230,7 +246,8 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       studioId: data.studioId,
       after: {
         id: jobRef.id,
-        bayId: data.bayId,
+        bayId: waiting ? null : bayId,
+        waitingArea: waiting,
         serviceId: data.serviceId,
         vehicleId: data.vehicleId,
         customerId: data.customerId,

@@ -130,6 +130,13 @@ export function listenToQuoteDraft(bookingId: string, onData: (draft: QuoteDraft
   return onSnapshot(doc(db, COLLECTIONS.quoteDrafts(), bookingId), (s) => onData(s.exists() ? (s.data() as QuoteDraft) : null), onError);
 }
 
+/** Office records a customer's yes or no to the price (customer not on the app). Server checks and logs it. */
+export async function officeAnswerQuote(input: { bookingId: string; expectedTotalPaise: number; expectedUpdatedAt: string; decision: "approved" | "declined"; channel: "phone" | "whatsapp" | "in_person"; note: string }): Promise<void> {
+  const { httpsCallable } = await import("firebase/functions");
+  const { functions } = await import("./firebase");
+  await httpsCallable(functions, "officeAnswerQuote")(input);
+}
+
 /** Office approves (sends to the customer) or returns the staff quotation. The server prices it. */
 export async function decideQuoteDraft(input: { bookingId: string; revision: number; decision: "send" | "return"; note?: string }): Promise<void> {
   const { httpsCallable } = await import("firebase/functions");

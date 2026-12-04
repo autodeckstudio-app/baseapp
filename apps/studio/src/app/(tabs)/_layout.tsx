@@ -7,9 +7,10 @@ import { PillTabBar } from "@autodeck/ui/native";
 import { useWindowDimensions } from "react-native";
 import { SideRail } from "../../components/SideRail";
 
-const TAB_ICON: Record<string, "home" | "wrench" | "calendar" | "search" | "profile" | "pin"> = { index: "home", bays: "wrench", pickups: "pin", calendar: "calendar", lookup: "search" };
+// Five tabs in plain words: Today, Bays, New car, Find, Me. Everything else opens from these.
+const TAB_ICON: Record<string, "home" | "bay" | "plus" | "search" | "profile"> = { index: "home", bays: "bay", walkin: "plus", lookup: "search", account: "profile" };
 
-const TAB_LABEL: Record<string, string> = { index: "Today", bays: "Bays", pickups: "Pickups", calendar: "Calendar", lookup: "Lookup" };
+const TAB_LABEL: Record<string, string> = { index: "Today", bays: "Bays", walkin: "New car", lookup: "Find", account: "Me" };
 
 export default function StudioTabsLayout() {
   const { width } = useWindowDimensions();
@@ -36,17 +37,21 @@ export default function StudioTabsLayout() {
         options={{ title: "Bay Board", tabBarLabel: "Bays", headerShown: false }}
       />
       <Tabs.Screen
-        name="pickups"
-        options={{ title: "Pickups", tabBarLabel: "Pickups", headerShown: false }}
-      />
-      <Tabs.Screen
-        name="calendar"
-        options={{ title: "Calendar", tabBarLabel: "Calendar", headerShown: false }}
+        name="walkin"
+        // The New car screen draws its own single Back (steps back, then leaves), so no header here.
+        options={{ title: "New car", tabBarLabel: "New car", headerShown: false }}
       />
       <Tabs.Screen
         name="lookup"
-        options={{ title: "Lookup", tabBarLabel: "Lookup", headerShown: false }}
+        options={{ title: "Find", tabBarLabel: "Find", headerShown: false }}
       />
+      <Tabs.Screen
+        name="account"
+        options={{ title: "Me", tabBarLabel: "Me", headerShown: false }}
+      />
+      <Tabs.Screen name="pickups" options={{ title: "Pickup and drop", href: null, headerShown: false }} />
+      <Tabs.Screen name="calendar" options={{ title: "Later days", href: null, headerShown: false }} />
+      <Tabs.Screen name="expected" options={{ title: "Expected cars", href: null, headerShown: false }} />
       <Tabs.Screen name="visit-requests" options={{ title: "Visit requests", href: null, headerShown: false }} />
       <Tabs.Screen name="service-quotes" options={{ title: "Garage inspections", href: null, headerShown: false }} />
       <Tabs.Screen
@@ -56,15 +61,6 @@ export default function StudioTabsLayout() {
       <Tabs.Screen
         name="memberships"
         options={{ title: "Memberships", href: null, headerShown: false }}
-      />
-      <Tabs.Screen
-        name="walkin"
-        // The walk-in draws its own single Back (steps back, then leaves), so no header here.
-        options={{ title: "New walk-in", href: null, headerShown: false }} // accessed via Today and Bays, hidden from tab bar
-      />
-      <Tabs.Screen
-        name="account"
-        options={{ title: "Account", href: null, headerShown: false }} // reached from Today (My day) and the side rail
       />
     </Tabs>
   );

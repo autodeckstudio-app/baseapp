@@ -57,11 +57,11 @@ export function CustomersView(p: {
   const haveJobs = p.jobs !== undefined;
   const cols: Column<Customer>[] = [
     { key: "name", head: "Customer", kind: "strong", width: "minmax(0, 1.7fr)", cell: (c) => (
-      <span className="ax-cust-cell"><span className="ax-cust-name">{c.name || "Unnamed customer"}</span><span className="ax-cust-sub">{c.phone || "No phone"}</span></span>
+      <span className="ax-cust-cell"><span className="ax-cust-name">{c.name || "Unnamed customer"}</span>{c.phone ? <span className="ax-cust-sub">{c.phone}</span> : null}</span>
     ) },
     { key: "cars", head: "Cars", kind: "data", width: "minmax(0, 1.9fr)", cell: (c) => {
       const cars = carsOf.get(c.id) ?? [];
-      if (cars.length === 0) return <span className="ax-cust-sub">None added</span>;
+      if (cars.length === 0) return null;
       return <span className="ax-cust-cars">{cars.slice(0, 2).map((r) => <span key={r} className="ax-plate-chip">{r}</span>)}{cars.length > 2 ? <span className="ax-cust-sub">+{cars.length - 2}</span> : null}</span>;
     } },
     ...(haveJobs ? [
@@ -70,7 +70,7 @@ export function CustomersView(p: {
       { key: "due", head: "To collect", kind: "data" as const, width: "minmax(0, 1fr)", align: "end" as const, cell: (c: Customer) => {
         const st = stats.get(c.id);
         if (st && st.due > 0) return <span className="ax-due">{formatPaise(st.due)}</span>;
-        return st?.partial ? <span className="ax-cust-sub">Part paid</span> : <span className="ax-cust-sub">Clear</span>;
+        return st?.partial ? <span className="ax-cust-sub">Part paid</span> : <span className="ax-cust-sub">Nothing due</span>;
       } },
     ] : []),
   ];
@@ -111,7 +111,7 @@ function PlateLookup({ onLookup }: { onLookup: (plate: string) => void }) {
     <form className="ax-inline-form" onSubmit={(e) => { e.preventDefault(); onLookup(plate); }}>
       {/* The box above filters the loaded list; this one looks a plate up across all records. */}
       <input className="ax-search ax-search--plate" aria-label="Vehicle registration" placeholder="Any plate, all records" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} />
-      <button type="submit" className="ax-button" disabled={plate.trim().length < 4}>Look up plate</button>
+      <button type="submit" className="ax-button" disabled={plate.trim().length < 4}>Find plate</button>
     </form>
   );
 }
@@ -165,7 +165,7 @@ export function PaymentsView(p: {
   const cols: Column<Payment>[] = [
     { key: "when", head: "When", kind: "muted", width: "142px", cell: (x) => formatDateTime(x.createdAt) },
     { key: "who", head: "Customer", kind: "strong", width: "minmax(96px, 1.6fr)", cell: (x) => p.names[x.customerId] ?? "Customer" },
-    { key: "inv", head: "Invoice", kind: "data", width: "minmax(84px, 1fr)", cell: (x) => (x.invoiceId ? (p.invoiceNos?.[x.invoiceId] || "Invoice") : "-") },
+    { key: "inv", head: "Invoice", kind: "data", width: "minmax(84px, 1fr)", cell: (x) => (x.invoiceId ? (p.invoiceNos?.[x.invoiceId] || "Invoice") : null) },
     { key: "how", head: "Method", width: "66px", cell: (x) => methodLabel(x.method) },
     { key: "status", head: "Status", width: "104px", cell: (x) => x.externalReturnRecordId ? <span className="badge badge-neutral" style={{ whiteSpace: "normal" }} title="External return recorded">External return recorded</span> : <StatusBadge label={x.status} /> },
     { key: "amt", head: "Amount", kind: "data", align: "end", width: "72px", cell: (x) => formatPaise(x.amount) },
@@ -215,15 +215,15 @@ export function PaymentsView(p: {
         eyebrow="Money"
         title="Payments"
         kpis={[
-          { value: formatPaise(takenToday), label: "Taken today (loaded)", tone: "premium" },
-          { value: waiting, label: "Awaiting confirmation (loaded)", tone: waiting ? "accent" : undefined },
-          { value: failed, label: "Failed (loaded)", tone: failed ? "danger" : undefined },
+          { value: formatPaise(takenToday), label: "Taken today", tone: "premium" },
+          { value: waiting, label: "To confirm", tone: waiting ? "accent" : undefined },
+          { value: failed, label: "Failed", tone: failed ? "danger" : undefined },
         ]}
       />
       {p.attention}
       <Toolbar count={{ shown: rows.length, total: p.payments.length }}>
         <Segmented value={p.status} options={PAYMENT_FILTERS} onChange={p.onStatus} />
-        <input className="ax-search" type="search" aria-label="Search payments" placeholder="Search customer, job or booking" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
+        <input className="ax-search" type="search" aria-label="Search payments" placeholder="Name, job or booking" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
       </Toolbar>
       {p.message && <p className="ax-status-msg">{p.message}</p>}
       {p.payments.some((x)=>x.externalReturnRecordId)&&<section className="ax-panel ax-return-note" role="note"><div className="ax-return-title"><JobSummaryIcon name="payments"/><strong>Returned outside Razorpay</strong><StatusBadge label="Reported by owner"/></div><span className="ax-return-guard"><JobSummaryIcon name="shield"/>Check return before refunding</span><details><summary>Details</summary><p className="ax-note">Linked payments share one return record; no individual split is recorded. Provider capture and refund amounts are unchanged. Further provider refunds are blocked pending reconciliation.</p></details></section>}

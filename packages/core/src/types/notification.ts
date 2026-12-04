@@ -27,12 +27,16 @@ export type NotificationType =
   | "expiry_reminder"
   | "booking_reminder"
   | "job_message"
-  | "job_message_staff";
+  | "job_message_staff"
+  | "quote_ready"
+  | "quote_approved"
+  | "quote_declined"
+  | "office_message";
 
 // Entities the customer app can navigate to from a notification. Job/Payment
 // source events are resolved down to their owning Booking at write time
 // (the customer app has no standalone job or payment detail screen).
-export type NotificationEntityType = "VisitIntake" | "Booking" | "Invoice" | "Membership" | "Gift" | "Approval" | "Job";
+export type NotificationEntityType = "VisitIntake" | "Booking" | "Invoice" | "Membership" | "Gift" | "Approval" | "Job" | "Message";
 
 export interface Notification {
   id: string; // == auditLogId â deterministic idempotency key (see spec)

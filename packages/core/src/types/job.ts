@@ -117,6 +117,8 @@ export interface ApprovalRequest {
   reason: string; // free text — why this work is needed
   serviceId: string; // the additional service, selected from the catalogue
   serviceName: string; // SNAPSHOT
+  /** Garage extra work typed by staff (parts and labour, paise before tax). serviceId is GARAGE_EXTRA_SERVICE_ID then. */
+  lines?: { kind: "part" | "labour"; label: string; amountPaise: number }[];
   quantity: number; // >= 1
   unitPrice: number; // paise — from the pricing engine, per unit
   priceImpact: number; // paise — unitPrice * quantity

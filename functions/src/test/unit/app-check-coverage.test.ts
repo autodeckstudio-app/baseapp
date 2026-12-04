@@ -57,6 +57,8 @@ function listTsFilesRecursive(dir: string): string[] {
 const ENFORCED = [
   "job/reportJobDelay.ts",
   "visit/coordinationRequests.ts",
+  "visit/visitRequests.ts",
+  "customer/sendCustomerMessage.ts",
   "visit/getRetainedTransportList.ts",
   "visit/retainedTransportOperations.ts",
   "visit/visitServiceOperations.ts",
@@ -158,6 +160,7 @@ const ENFORCED = [
   "invoice/voidInvoice.ts",
   "job/advanceJobStatus.ts",
   "job/assignBay.ts",
+  "job/cancelStartedJob.ts",
   "job/cancelWalkinJob.ts",
   "job/createWalkinJob.ts",
   "job/getStudioJobs.ts",

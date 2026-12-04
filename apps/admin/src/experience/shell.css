@@ -830,3 +830,26 @@ html[data-theme="night"] .ax-due { color: #F5A15C; }
 .ax-job-summary{min-width:190px;display:grid;gap:6px;align-content:start;justify-items:start;padding:18px;border-radius:22px;background:rgba(255,255,255,.65)}
 .ax-job-summary .ax-hero-total{font-size:30px;line-height:1.15;white-space:nowrap}
 @media(max-width:600px){.ax-job-hero{display:flex;flex-direction:column;align-items:stretch;gap:18px}.ax-job-summary{min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}.ax-job-summary .ax-label{align-self:center}.ax-job-summary .ax-hero-total{font-size:28px}}
+
+/* Owner, 3 Dec 2026: Apple-style light glass. No solid orange or black blocks: primary actions and the active
+   menu item are translucent glass with a soft orange tint, a top shine and dark readable text. */
+.ax-shell { --ax-gloss: linear-gradient(180deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,.18) 50%, rgba(255,255,255,0) 51%); }
+html:not([data-theme="night"]) .ax-shell .ax-button--primary,
+html:not([data-theme="night"]) .ax-shell button[type="submit"],
+html:not([data-theme="night"]) .ax-side .ax-nav-link[aria-current="page"] {
+  color: #7A3A06; background: var(--ax-gloss), rgba(224,112,15,.12); border: 1px solid rgba(224,112,15,.24);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 6px 16px -8px rgba(224,112,15,.45);
+  backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); font-weight: 600;
+}
+html:not([data-theme="night"]) .ax-shell a.ax-button--primary { color: #7A3A06; }
+html:not([data-theme="night"]) .ax-side .ax-nav-link[aria-current="page"] svg { color: #7A3A06; }
+/* Night glass: same translucent orange tint, light ink, no solid white block. */
+html[data-theme="night"] .ax-shell .ax-button--primary,
+html[data-theme="night"] .ax-shell button[type="submit"],
+html[data-theme="night"] .ax-shell button[type="submit"]:hover:not(:disabled),
+html[data-theme="night"] .ax-side .ax-nav-link[aria-current="page"] {
+  color: #FFD9B8 !important; background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0) 55%), rgba(236,134,56,.18) !important;
+  border: 1px solid rgba(236,134,56,.34); box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 6px 18px -8px rgba(0,0,0,.5);
+  backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); font-weight: 600;
+}
+html[data-theme="night"] .ax-side .ax-nav-link[aria-current="page"] svg { color: #FFD9B8; }

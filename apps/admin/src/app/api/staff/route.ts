@@ -8,9 +8,11 @@ import {
   StaffError,
   addStaff,
   changeRole,
+  changeTeam,
   deactivate,
   parseAddStaff,
   parseRoleChange,
+  parseTeamChange,
 } from "../../../lib/staff-admin";
 
 type Caller = NonNullable<Awaited<ReturnType<typeof requireSession>>>;
@@ -43,6 +45,11 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
 export async function PATCH(request: NextRequest): Promise<NextResponse> {
   return run(request, (user, body) => changeRole(getAdminAuth(), getAdminDb(), user, parseRoleChange(body)));
+}
+
+// Team (studio, garage or both): what the studio app shows each person first.
+export async function PUT(request: NextRequest): Promise<NextResponse> {
+  return run(request, (user, body) => changeTeam(getAdminDb(), user, parseTeamChange(body)));
 }
 
 export async function DELETE(request: NextRequest): Promise<NextResponse> {

@@ -1,32 +1,33 @@
-import React,{useEffect,useRef} from 'react';
+import React from 'react';
 import {Asset} from 'expo-asset';
+import {media} from './assets';
 import detailing from '../../../assets/imagery/category/detailing.jpg';
 import paint from '../../../assets/imagery/category/paint-protection.jpg';
 import garage from '../../../assets/imagery/category/garage.jpg';
 import modifications from '../../../assets/imagery/category/modifications.jpg';
 const uri=(source:string|number)=>typeof source==='string'?source:Asset.fromModule(source).uri;
-const scenes={detailing:uri(detailing),paint:uri(paint),garage:uri(garage),modifications:uri(modifications)};
+const scenes={washing:media.washing,detailing:uri(detailing),paint:uri(paint),garage:uri(garage),modifications:uri(modifications)};
 import type {Home} from "./model";
-import {labels} from './model';
 
 const categoryTabs:[Home|null,string][]=[[null,'All'],['washing','Wash & care'],['paint','Paint protection'],['detailing','Detailing'],['garage','Garage'],['modifications','Modifications']];
 export function ServiceCategoryTabs({selected,onBrowse}:{selected:Home|null;onBrowse:(home:Home|null)=>void}){
- const nav=useRef<HTMLElement>(null);
- useEffect(()=>{nav.current?.querySelector('[aria-current="page"]')?.scrollIntoView({inline:'nearest',block:'nearest',behavior:'instant'})},[selected]);
- return <nav ref={nav} className="service-area-shortcuts" aria-label="Service areas">{categoryTabs.map(([home,label])=><button type="button" key={home??'all'} aria-current={selected===home?'page':undefined} onClick={()=>onBrowse(home)}>{label}</button>)}</nav>;
+ return <nav className="service-area-shortcuts" aria-label="Service areas">{categoryTabs.map(([home,label])=><button type="button" key={home??'all'} aria-current={selected===home?'page':undefined} onClick={()=>onBrowse(home)}>{label}</button>)}</nav>;
 }
 /** Photo-led entry only. All routes continue through the existing catalogue flow. */
 export function ServicesLanding({onBrowse}:{onBrowse:(home:Home)=>void}){
- const tile=(home:Home,title:string,kind:string)=><button type="button" className={'service-scene '+kind} onClick={()=>onBrowse(home)} aria-label={'Browse '+labels[home]}><img src={scenes[home as keyof typeof scenes]} alt=""/><span className="service-scene-shade"/><span className="service-scene-copy">{kind==='service-scene-hero'?<small>DETAILING</small>:null}<strong>{title}</strong></span></button>;
- return <div className="services-editorial"><div className="service-scene-grid">{tile('detailing','Complete detailing','service-scene-hero')}{tile('paint','Paint protection','service-scene-half')}{tile('garage','Garage','service-scene-half')}{tile('modifications','Modifications','service-scene-wide')}</div><p className="service-scene-note">Service illustrations</p></div>;
+ const tile=(home:Home,title:string,kind:string)=><button type="button" className={'service-scene '+kind} onClick={()=>onBrowse(home)} aria-label={'Browse '+title}><img src={scenes[home as keyof typeof scenes]} alt=""/><span className="service-scene-shade"/><span className="service-scene-copy">{kind==='service-scene-hero'?<small>MOST BOOKED</small>:null}<strong>{title}</strong></span></button>;
+ return <div className="services-editorial"><div className="service-scene-grid">{tile('washing','Wash & care','service-scene-hero')}{tile('paint','Paint protection','service-scene-half')}{tile('detailing','Detailing','service-scene-half')}{tile('garage','Garage','service-scene-half')}{tile('modifications','Modifications','service-scene-half')}</div><p className="service-scene-note">Service illustrations</p></div>;
 }
 export const servicesLandingCSS=`
-.services-experience .root-screen{max-width:1040px;margin:0 auto;padding:24px 20px 30px}
-.services-experience .root-screen h1{font-size:30px;letter-spacing:-.7px;margin:0 0 8px}
-.services-experience .root-intro{margin:0 0 18px;color:var(--muted);font-size:14px}
-.services-experience .root-screen .search-field{margin:0 0 15px}
-.services-experience .root-screen .search-field>span{display:none}
-.services-experience .service-area-shortcuts{display:flex;flex-wrap:nowrap;gap:22px;align-items:center;margin:0 0 20px;min-height:44px;font-size:13px;max-width:100%;overflow-x:auto;overflow-y:hidden;touch-action:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;white-space:nowrap;scrollbar-width:none}.services-experience .service-area-shortcuts::-webkit-scrollbar{display:none}.services-experience .service-area-shortcuts>*{flex-shrink:0}.services-experience .category-tabs-wrap{max-width:1040px;margin:0 auto;padding:0 20px}.services-experience .service-area-shortcuts button[aria-current="page"]{color:var(--ink);border-bottom:2px solid var(--accent)}
+.services-experience .root-screen{max-width:1280px;margin:0 auto;padding:0 20px 30px}
+.services-experience .service-area-shortcuts{display:flex;flex-wrap:nowrap;gap:22px;align-items:center;margin:0 0 20px;min-height:44px;font-size:13px;max-width:100%;overflow-x:auto;overflow-y:hidden;touch-action:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;white-space:nowrap;scrollbar-width:none}.services-experience .service-area-shortcuts::-webkit-scrollbar{display:none}.services-experience .service-area-shortcuts>*{flex-shrink:0}.services-experience .category-tabs-wrap{position:sticky;top:0;z-index:5;max-width:1280px;margin:0 auto;padding:0 20px;background:var(--bg)}
+.services-experience .service-area-shortcuts{margin:0}
+.services-experience .page-heading{align-items:center;flex-wrap:nowrap}
+.services-experience .page-heading h1{margin:0;flex:1 1 auto;min-width:0;font-size:clamp(21px,5.6vw,30px);line-height:1.15}
+.services-experience .page-heading .search-field{margin:0;flex:0 0 clamp(128px,34vw,300px)}
+.services-experience .page-heading .search-field input{min-height:44px;padding:10px 14px 10px 36px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='2' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:13px center}
+.services-experience .search-results{max-width:1280px;margin:0 auto;padding:0 20px 24px}
+.services-experience .facts-title{font-size:13px;line-height:18px;font-weight:650;margin:14px 0 6px;color:var(--ink)}.services-experience .service-area-shortcuts button[aria-current="page"]{color:var(--ink);font-weight:650;border-bottom:2px solid var(--accent)}
 .services-experience .service-area-shortcuts>span{align-self:stretch;display:flex;align-items:center;position:relative;color:var(--ink)}
 .services-experience .service-area-shortcuts>span:after{content:'';position:absolute;height:2px;bottom:0;left:0;right:0;background:var(--accent)}
 .services-experience .service-area-shortcuts button{padding:0;min-height:44px;border:0;background:transparent;color:var(--muted);font:inherit}
@@ -42,13 +43,11 @@ export const servicesLandingCSS=`
 @keyframes service-photo-settle{from{transform:scale(1.065)}to{transform:scale(1)}}
 .services-experience .service-scene-hero .service-scene-copy strong{font-size:25px}
 .services-experience .service-scene-half{height:160px;animation-delay:.06s}
-.services-experience .service-scene-half+.service-scene-half{animation-delay:.11s}
-.services-experience .service-scene-wide{grid-column:1/-1;height:130px;animation-delay:.16s}
-.services-experience .service-scene-wide img{object-position:center}
+.services-experience .service-scene-half:nth-child(odd){animation-delay:.11s}
 .services-experience .service-scene-note{font-size:10px;line-height:1.4;color:var(--muted);margin:14px 0 0}
 .services-experience .service-scene:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 @media(hover:hover){.services-experience .service-scene:hover img{transform:scale(1.035)}.services-experience .service-scene:hover{border-color:var(--accent)}}
 @keyframes service-scene-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-@media(min-width:760px){.services-experience .service-scene-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.services-experience .service-scene-hero{grid-column:1/3;grid-row:1/3;height:420px}.services-experience .service-scene-half{height:204px}.services-experience .service-scene-wide{grid-column:3/5;height:204px}}
+@media(min-width:760px){.services-experience .service-scene-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.services-experience .service-scene-hero{grid-column:1/3;grid-row:1/3;height:420px}.services-experience .service-scene-half{height:204px}}
 @media(prefers-reduced-motion:reduce){.services-experience .service-scene{animation:none}.services-experience .service-scene img{transition:none;animation:none}.services-experience .service-scene:hover img{transform:none}}
 `;

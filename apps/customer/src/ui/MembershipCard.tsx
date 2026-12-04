@@ -30,12 +30,15 @@ export function MembershipCard({ membership, today }: { membership: Membership; 
             <View key={i} style={{ flex: 1, height: 5, borderRadius: 9999, backgroundColor: !pending && i < s.left ? "#8DACC8" : glassInner.backgroundColor }} />
           ))}
         </View>:null}
-        <T tone="secondary">
-          {pending
-            ? `${discountLine(membership.discountPercent) ? `${discountLine(membership.discountPercent)}. ` : ""}Benefits unlock once payment is confirmed.`
-            : `${s.used} used this cycle${membership.endDate ? ` · valid until ${new Date(membership.endDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : ""}${discountLine(membership.discountPercent) ? ` · ${discountLine(membership.discountPercent)}` : ""}`}
-        </T>
-        {!pending && (pickupsLeftLine(membership) || refreshesLeftLine(membership) || membership.prioritySlot) ? <T tone="secondary">{[pickupsLeftLine(membership), refreshesLeftLine(membership), membership.prioritySlot ? "Priority slot" : null].filter((x): x is string => x !== null).join(" · ")}</T> : null}
+        {pending ? (
+          <T tone="secondary">{`${discountLine(membership.discountPercent) ? `${discountLine(membership.discountPercent)}. ` : ""}Benefits unlock once payment is confirmed.`}</T>
+        ) : (
+          // Usage left, expiry right: one line instead of three.
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+            <T tone="secondary" style={{ flex: 1 }}>{[`${s.used} used`, pickupsLeftLine(membership), refreshesLeftLine(membership), membership.prioritySlot ? "Priority slot" : null, discountLine(membership.discountPercent)].filter(Boolean).join(" · ")}</T>
+            {membership.endDate ? <T role="bodyStrong">Until {new Date(membership.endDate).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</T> : null}
+          </View>
+        )}
         {!pending && s.noWashes && !s.ended ? <T tone="secondary">All washes used for this cycle.</T> : null}
         {!pending && s.endingSoon && !s.ended ? <T tone="secondary">Your plan is ending. You can join the next plan once it ends.</T> : null}
         {rule ? <T role="caption" tone="tertiary">{rule}</T> : null}

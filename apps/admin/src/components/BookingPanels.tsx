@@ -10,6 +10,7 @@ import { formatDuration, intentKey } from "@autodeck/core";
 import { setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
 import { CancelBookingPanel } from "./CancelBookingPanel";
 import { StaffQuoteDraftPanel } from "./StaffQuoteDraftPanel";
+import { OfficeQuoteAnswer } from "./OfficeQuoteAnswer";
 import { NoShowPanel } from "./NoShowPanel";
 import { NO_SHOW_REVIEW_ENABLED } from "../lib/backend-features";
 import { formatPaise, formatDayLong, formatTime } from "../lib/format";
@@ -103,6 +104,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
             </div>
           )}
           <StaffQuoteDraftPanel bookingId={booking.id} quoteStatus={booking.quoteStatus} />
+          <OfficeQuoteAnswer booking={booking} />
           <p className="ax-note">Quotes are valid for 7 days. Work waits for customer approval. Changed scope or price needs fresh approval.</p>
           {booking.quoteStatus === "quoted" && <><p className="ax-note">{booking.quoteExpiresAt ? `Valid until ${new Date(booking.quoteExpiresAt).toLocaleString("en-IN")}` : "Reissue this quote to add its validity date."}</p><p><a className="ax-button" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Open customer approval link</a></p><p className="ax-note">For the customer to open in their browser and sign in. No installation needed. This link does not approve or send anything.</p></>}
 

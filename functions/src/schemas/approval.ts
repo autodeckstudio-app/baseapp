@@ -1,11 +1,17 @@
 import { z } from "zod";
 
+import { QUOTE_LABEL_MAX, QUOTE_LINE_LIMIT, QUOTE_LINE_MAX_PAISE } from "@autodeck/core";
+
+// Extra work is either a catalogue service, or (garage cars priced by quote) typed parts and labour lines.
+const extraLine = z.object({ kind: z.enum(["part", "labour"]), label: z.string().trim().min(1).max(QUOTE_LABEL_MAX), amountPaise: z.number().int().min(1).max(QUOTE_LINE_MAX_PAISE) }).strict();
 export const createApprovalSchema = z.object({
   jobId: z.string().min(1),
-  serviceId: z.string().min(1),
+  serviceId: z.string().min(1).optional(),
+  lines: z.array(extraLine).min(1).max(QUOTE_LINE_LIMIT).optional(),
+  workMinutes: z.number().int().min(15).max(7 * 24 * 60).optional(),
   quantity: z.number().int().min(1).max(20).optional(),
   reason: z.string().min(1).max(1000).trim(),
-}).strict();
+}).strict().refine((d) => !d.serviceId !== !d.lines, "Choose a service or type the extra work, not both.");
 
 export const respondToApprovalSchema = z.object({
   approvalId: z.string().min(1),

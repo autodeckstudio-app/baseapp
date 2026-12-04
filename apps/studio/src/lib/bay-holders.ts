@@ -15,7 +15,8 @@ export interface BayOccupancy {
  * With no arrived car, the waiting booking is shown as before.
  */
 export function bayOccupancy(jobs: ServiceJob[], bayId: string, now: number = Date.now()): BayOccupancy {
-  const holders = jobs.filter((j) => j.bayId === bayId && jobHoldsBay(j, now));
+  // QA D12: a job cancelled after the car arrived keeps the bay until someone releases it; it still occupies it here.
+  const holders = jobs.filter((j) => j.bayId === bayId && (jobHoldsBay(j, now) || (j.status === "CANCELLED" && j.heldAfterCancel === true && !j.bayReleasedAt)));
   const arrived = holders.filter((j) => j.status !== "PENDING_VEHICLE");
   // Parse before comparing: stored values are ISO strings but may carry different offsets, so text order is not time order.
   const at = (j: ServiceJob): number => { const t = Date.parse(j.scheduledAt); return Number.isFinite(t) ? t : Number.MAX_SAFE_INTEGER; };

@@ -13,11 +13,13 @@ export const createWalkinJobSchema = z.object({
   serviceId: z.string().min(1),
   vehicleId: z.string().min(1),
   vehicleCategory: vehicleCategoryEnum,
-  bayId: z.string().min(1),
+  bayId: z.string().min(1).optional(),
+  // Quote-priced work only: the car waits in the waiting area with no bay until its quote is approved.
+  waitingArea: z.literal(true).optional(),
   customerId: z.string().min(1),
   studioId: z.string().min(1),
   notes: z.string().max(500).optional(),
-}).strict();
+}).strict().refine((d) => (d.bayId === undefined) === (d.waitingArea === true), { message: "Choose a bay or the waiting area, not both." });
 
 export const standbyBookingSchema = z.object({
   jobId: z.string().min(1),
@@ -64,6 +66,11 @@ export const advanceJobStatusSchema = z.object({
 }).strict();
 
 export const cancelWalkinJobSchema = z.object({
+  jobId: z.string().min(1),
+  reason: z.string().trim().min(3).max(300),
+}).strict();
+
+export const cancelStartedJobSchema = z.object({
   jobId: z.string().min(1),
   reason: z.string().trim().min(3).max(300),
 }).strict();

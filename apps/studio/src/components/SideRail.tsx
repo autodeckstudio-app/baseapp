@@ -9,19 +9,22 @@ type Props = {
   navigation: { navigate: (name: string) => void };
 };
 
+// Active item is light orange glass with dark orange text (no solid orange block).
+const ACTIVE_INK = "#8A4208";
+
 // Desktop and tablet navigation: the same idea as the admin sidebar. Daily pages big,
-// the rest quieter, one orange active pill. Phones keep the bottom bar.
-const MAIN: { name: string; label: string; icon: "home" | "wrench" | "calendar" | "search" | "profile" | "pin" }[] = [
+// the rest quieter, one glass active pill. Phones keep the bottom bar.
+const MAIN: { name: string; label: string; icon: "home" | "bay" | "plus" | "search" | "profile" }[] = [
   { name: "index", label: "Today", icon: "home" },
-  { name: "bays", label: "Bays", icon: "wrench" },
-  { name: "pickups", label: "Pickups", icon: "pin" },
-  { name: "calendar", label: "Calendar", icon: "calendar" },
-  { name: "lookup", label: "Lookup", icon: "search" },
+  { name: "bays", label: "Bays", icon: "bay" },
+  { name: "walkin", label: "New car", icon: "plus" },
+  { name: "lookup", label: "Find", icon: "search" },
+  { name: "account", label: "Me", icon: "profile" },
 ];
 const MORE: { name: string; label: string }[] = [
-  { name: "service-quotes", label: "Garage inspections" },
-  { name: "memberships", label: "Memberships" },
-  { name: "account", label: "Account" },
+  { name: "expected", label: "Cars coming in" },
+  { name: "service-quotes", label: "Cars waiting for a price" },
+  { name: "pickups", label: "Pickup and drop" },
 ];
 
 export function SideRail({ state, navigation }: Props) {
@@ -34,10 +37,10 @@ export function SideRail({ state, navigation }: Props) {
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={() => navigation.navigate(name)}
-        style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: big ? 48 : 38, paddingHorizontal: 14, borderRadius: 14, ...(on ? ({ backgroundImage: "linear-gradient(180deg, #F08A3C, #D9701F)", boxShadow: "0 10px 22px -10px rgba(217,112,31,.7)" } as object) : {}) }}
+        style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: big ? 48 : 38, paddingHorizontal: 14, borderRadius: 14, ...(on ? ({ backgroundColor: "rgba(217,112,31,.10)", backgroundImage: "linear-gradient(180deg, rgba(255,255,255,.75) 0%, rgba(255,255,255,.18) 50%, rgba(255,255,255,0) 51%)", border: "1px solid rgba(217,112,31,.18)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.95), 0 8px 18px -12px rgba(217,112,31,.5)" } as object) : {}) }}
       >
-        {icon ? <Icon name={icon} size={20} mono={!on} color={on ? "#FFFFFF" : colors.textPrimary} /> : null}
-        <Text style={{ fontSize: big ? 16 : 13, fontWeight: big ? "600" : "500", color: on ? "#FFFFFF" : colors.textPrimary, opacity: big || on ? 1 : 0.82 }}>{label}</Text>
+        {icon ? <Icon name={icon} size={20} mono={!on} color={on ? ACTIVE_INK : colors.textPrimary} /> : null}
+        <Text style={{ fontSize: big ? 16 : 13, fontWeight: big ? "600" : "500", color: on ? ACTIVE_INK : colors.textPrimary, opacity: big || on ? 1 : 0.82 }}>{label}</Text>
       </Pressable>
     );
   };

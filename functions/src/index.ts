@@ -48,6 +48,7 @@ export { createWalkinJob } from "./functions/job/createWalkinJob.js";
 export { advanceJobStatus } from "./functions/job/advanceJobStatus.js";
 export { getStudioJobs } from "./functions/job/getStudioJobs.js";
 export { cancelWalkinJob } from "./functions/job/cancelWalkinJob.js";
+export { cancelStartedJob } from "./functions/job/cancelStartedJob.js";
 export { assignBay } from "./functions/job/assignBay.js";
 
 // âââ Payments ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
@@ -289,4 +290,6 @@ export{cataloguePriceSourceWorker}from'./functions/service/cataloguePriceWorker.
 export {reportJobDelay} from './functions/job/reportJobDelay.js';
 
 export{requestVisitCoordination,getVisitCoordinationRequests,updateVisitCoordinationRequest}from'./functions/visit/coordinationRequests.js';
-export { submitQuoteDraft, decideQuoteDraft } from "./functions/booking/garageQuote.js";
+export{requestVisit,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateVisitRequest}from'./functions/visit/visitRequests.js';
+export { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "./functions/booking/garageQuote.js";
+export { sendCustomerMessage } from "./functions/customer/sendCustomerMessage.js";

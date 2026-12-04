@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import { View } from "react-native";
 import { useRouter, useSegments } from "expo-router";
 import { useAuth } from "../hooks/useAuth";
 import { captureAuthReturn, consumeAuthReturn } from "../lib/auth-return";
+import { Loading } from "./kit";
 // Any signed-in account may use the customer app. Staff access stays additive.
 export function NavigationGuard({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
@@ -96,5 +98,18 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
     }
   }, [auth, segments, router]);
 
-  return <>{children}</>;
+  // Signed in but still inside (auth): the guard is about to replace this route.
+  // Cover the screen meanwhile so no (auth) or (tabs) screen can flash for a frame.
+  // The navigator stays mounted underneath so router.replace keeps working.
+  const leavingAuth = auth.status === "ready" && (segments as string[])[0] === "(auth)";
+  return (
+    <>
+      {children}
+      {leavingAuth ? (
+        <View testID="auth-handoff-cover" style={{ position: "absolute", top: 0, right: 0, bottom: 0, left: 0, zIndex: 100 }}>
+          <Loading label="Loading your session" />
+        </View>
+      ) : null}
+    </>
+  );
 }

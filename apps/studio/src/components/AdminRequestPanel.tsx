@@ -27,7 +27,7 @@ export function AdminRequestPanel({ targetType, targetId, tenantId, studioId }: 
     finally { setBusy(false); }
   }
   return (
-    <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm }}>
+    <View style={{ gap: spacing.sm }}>
       <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Ask the office</Text>
       <Text style={{ ...typography.caption, color: colors.textMuted }}>{ADMIN_REQUEST_NOTE}</Text>
       {mine.map((r) => { const d = decisionLabel(r); return (
@@ -35,6 +35,7 @@ export function AdminRequestPanel({ targetType, targetId, tenantId, studioId }: 
           <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{`${d.title}: ${r.reason}`}</Text>
           {d.detail ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{d.detail}</Text> : null}
         </View>); })}
+      {!mine.length && !readFailed ? <Text style={{ ...typography.caption, color: colors.textMuted }}>No questions sent for this job yet.</Text> : null}
       {readFailed ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Could not load earlier requests.</Text> : null}
       <TextInput value={reason} onChangeText={(v) => { setReason(v); setSent(false); }} editable={!busy} multiline placeholder="What do you need approved?" placeholderTextColor={colors.textMuted} style={{ ...typography.body, color: colors.textPrimary, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: spacing.sm, minHeight: 64 }} />
       {msg ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: sent ? colors.textMuted : colors.error }}>{msg}</Text> : null}

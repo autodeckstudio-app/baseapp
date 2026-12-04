@@ -1,0 +1,68 @@
+"use client";
+// Cars customers booked in the app ("Book a visit"), by day and time window. The studio marks arrival.
+import { useEffect, useState } from "react";
+import { FIRST_STUDIO_ID, VISIT_STATUS_LABEL, VISIT_WINDOW_LABEL, VISIT_WINDOWS, type VisitRequestRead } from "@autodeck/core";
+import { PageHead } from "../../../experience/Office";
+import { useAdminAuth } from "../../../lib/auth-context";
+import { getExpectedVisits, markVisitNoShow } from "../../../lib/office-queues";
+
+const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+const dayName = (day: string, today: string) => day === today ? "Today" : day === addDays(today, 1) ? "Tomorrow" : new Date(`${day}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+
+export default function ComingInPage() {
+  const { claims } = useAdminAuth();
+  const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
+  const [today, setToday] = useState("");
+  const [day, setDay] = useState<string | undefined>();
+  const [rows, setRows] = useState<VisitRequestRead[] | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!claims) return;
+    let alive = true;
+    setRows(null); setError("");
+    getExpectedVisits(studioId, day).then((r) => { if (!alive) return; setRows(r.requests); setToday((t) => t || r.day); }, () => alive && setError("Booked visits could not load. Refresh to try again."));
+    return () => { alive = false; };
+  }, [claims, studioId, day]);
+
+  async function noShow(row: VisitRequestRead) {
+    setBusy(row.id); setError("");
+    try { const next = await markVisitNoShow(row); setRows((old) => old?.map((r) => (r.id === next.id ? next : r)) ?? null); }
+    catch { setError("That was not saved. Refresh and try again."); }
+    finally { setBusy(null); }
+  }
+
+  const days = today ? [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(today, n)) : [];
+  const current = day ?? today;
+  return (
+    <main className="ax-page">
+      <PageHead eyebrow="Cars" title="Coming in" />
+      <p className="ax-note">Cars customers booked in the app. The studio taps "Car arrived" when the car comes in.</p>
+      <div role="tablist" style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "12px 0" }}>{days.map((d) => <button key={d} role="tab" aria-selected={d === current} className={`ax-chip${d === current ? " ax-chip--accent" : ""}`} onClick={() => setDay(d)}>{dayName(d, today)}</button>)}</div>
+      {error ? <p role="alert" className="ax-note">{error}</p> : null}
+      {rows === null && !error ? <p className="ax-note">Loading…</p> : null}
+      {rows && !rows.length ? <section className="ax-empty"><p className="ax-title">No cars booked for this day</p></section> : null}
+      {VISIT_WINDOWS.map((w) => {
+        const list = (rows ?? []).filter((r) => r.window === w);
+        return list.length ? (
+          <section key={w} className="ax-panel" style={{ marginTop: 16 }}>
+            <h2>{VISIT_WINDOW_LABEL[w]} · {list.length}</h2>
+            {list.map((r) => (
+              <div key={r.id} style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between", padding: "12px 0", borderTop: "1px solid var(--ad-border, rgba(0,0,0,.08))" }}>
+                <div style={{ minWidth: 0 }}>
+                  <strong>{r.vehicleLabel}</strong> <span className="ax-chip">{VISIT_STATUS_LABEL[r.status]}</span>
+                  <p className="ax-note" style={{ margin: "4px 0 0" }}>{r.customerName} · {r.lines.map((l) => l.name + (l.inspection ? " (free check-up)" : "")).join(", ")}{r.problem ? ` · "${r.problem}"` : ""}</p>
+                </div>
+                <div style={{ display: "flex", gap: 8 }}>
+                  {r.customerPhone ? <a className="ax-button ax-button--secondary" href={`tel:${r.customerPhone}`}>Call</a> : null}
+                  {r.status === "expected" ? <button className="ax-button ax-button--secondary" disabled={busy !== null} onClick={() => void noShow(r)}>Did not come</button> : null}
+                </div>
+              </div>
+            ))}
+          </section>
+        ) : null;
+      })}
+    </main>
+  );
+}

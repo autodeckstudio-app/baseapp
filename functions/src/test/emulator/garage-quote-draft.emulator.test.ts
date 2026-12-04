@@ -6,8 +6,9 @@ import { describe, it, expect, beforeAll } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import type { Booking, QuoteDraft, ServiceJob, StudioConfig } from "@autodeck/core";
 import { createWalkinJob } from "../../functions/job/createWalkinJob.js";
-import { submitQuoteDraft, decideQuoteDraft } from "../../functions/booking/garageQuote.js";
+import { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "../../functions/booking/garageQuote.js";
 import { respondToBookingQuote } from "../../functions/booking/respondToBookingQuote.js";
+import { createApproval } from "../../functions/approval/createApproval.js";
 import { stageFixture as advanceJobStatus } from "./stage-fixture.js";
 
 const db = getFirestore();
@@ -115,5 +116,49 @@ describe("garage quotation: staff fill, office sends, customer approves", () => 
     await expect(submitQuoteDraft.run({ data: { bookingId, expectedRevision: 0, lines, findings: "x" }, auth: studioAuth(uid("staff"), "other-studio") } as never)).rejects.toThrow(/different studio/);
     await expect(submitQuoteDraft.run({ data: { bookingId, expectedRevision: 0, lines: [{ kind: "part", label: "Pads", amountPaise: 0 }], findings: "x" }, auth: studioAuth(uid("staff")) } as never)).rejects.toThrow();
     await expect(submitQuoteDraft.run({ data: { bookingId, expectedRevision: 0, lines, findings: "   " }, auth: studioAuth(uid("staff")) } as never)).rejects.toThrow(/inspection found/);
+  });
+
+  it("the office answers for a customer not on the app: yes unlocks work, no is logged with how", async () => {
+    const office = adminAuth(uid("office"));
+    const sent = async () => {
+      const w = await walkIn();
+      await submitQuoteDraft.run({ data: { bookingId: w.bookingId, expectedRevision: 0, lines, findings: "Pads worn." }, auth: studioAuth(uid("staff")) } as never);
+      await decideQuoteDraft.run({ data: { bookingId: w.bookingId, revision: 1, decision: "send" }, auth: office } as never);
+      return { ...w, b: await booking(w.bookingId) };
+    };
+    const yes = await sent();
+    const answer = (b: Booking, decision: string, extra: object = {}) => ({ bookingId: b.id, expectedTotalPaise: b.totalAmount, expectedUpdatedAt: b.updatedAt, decision, channel: "phone", note: "Rakesh said it on a call", ...extra });
+    await expect(officeAnswerQuote.run({ data: answer(yes.b, "approved"), auth: studioAuth(uid("staff")) } as never)).rejects.toThrow(/not authorized/);
+    await expect(officeAnswerQuote.run({ data: answer(yes.b, "approved", { expectedTotalPaise: 1 }), auth: office } as never)).rejects.toThrow(/changed/);
+    await officeAnswerQuote.run({ data: answer(yes.b, "approved"), auth: office } as never);
+    const approved = await booking(yes.bookingId);
+    expect(approved.quoteStatus).toBe("approved");
+    expect(approved.quoteAnsweredByOffice).toMatchObject({ channel: "phone", note: "Rakesh said it on a call" });
+    await advanceJobStatus.run({ data: { jobId: yes.job.id }, auth: studioAuth(uid("staff")) } as never);
+    expect(((await db.collection("jobs").doc(yes.job.id).get()).data() as ServiceJob).status).toBe("IN_PROGRESS");
+
+    const no = await sent();
+    await officeAnswerQuote.run({ data: answer(no.b, "declined", { channel: "in_person" }), auth: office } as never);
+    expect((await booking(no.bookingId)).quoteStatus).toBe("declined");
+    const logs = await db.collection("auditLog").where("entityId", "==", no.bookingId).where("action", "==", "booking.quote_declined").get();
+    expect(logs.docs[0]?.data()["metadata"]).toMatchObject({ channel: "in_person" });
+  });
+
+  it("extra work is typed lines on a garage car: priced on the server, catalogue mix refused", async () => {
+    const office = adminAuth(uid("office"));
+    const { job, bookingId, customerId } = await walkIn();
+    const staff = studioAuth(uid("staff"));
+    await submitQuoteDraft.run({ data: { bookingId, expectedRevision: 0, lines, findings: "Pads worn." }, auth: staff } as never);
+    await decideQuoteDraft.run({ data: { bookingId, revision: 1, decision: "send" }, auth: office } as never);
+    const b = await booking(bookingId);
+    await respondToBookingQuote.run({ data: { bookingId, expectedTotalPaise: b.totalAmount, expectedUpdatedAt: b.updatedAt }, auth: customerAuth(customerId) } as never);
+    const extra = [{ kind: "labour", label: "Disc skimming", amountPaise: 60000 }];
+    await expect(createApproval.run({ data: { jobId: job.id, serviceId: "garage-repairs", lines: extra, reason: "Discs scored" }, auth: staff } as never)).rejects.toThrow(/Invalid input/);
+    const { approvalId } = await createApproval.run({ data: { jobId: job.id, lines: extra, reason: "Discs scored" }, auth: staff } as never) as { approvalId: string };
+    const a = (await db.collection("approvals").doc(approvalId).get()).data()!;
+    expect(a["lines"]).toEqual(extra);
+    expect(a["serviceName"]).toBe("Extra work");
+    const rate = ((await db.collection("jobs").doc(job.id).get()).data() as ServiceJob).priceBreakdown.taxRatePercent;
+    expect(a["priceImpact"]).toBe(60000 + Math.round((60000 * rate) / 100)); // same tax as the agreed price
   });
 });

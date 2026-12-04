@@ -165,6 +165,24 @@ export async function buildNotification(
       };
     }
 
+    case "quote.draft_sent":
+    case "booking.quote_approved_by_office":
+    case "booking.quote_declined": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      if (!booking) return null;
+      const vehicle = await vehicleLabel(db, booking.vehicleId);
+      const [type, title, body]: [NotificationType, string, string] =
+        log.action === "quote.draft_sent" ? ["quote_ready", "Your price is ready", `We checked your ${vehicle}. Open the price to see the work and say yes or no. Work starts only after you say yes.`]
+        : log.action === "booking.quote_approved_by_office" ? ["quote_approved", "Work is approved", `As agreed with our office, we will start the work on your ${vehicle}.`]
+        : ["quote_declined", "Please collect your car", `You said no to the price for your ${vehicle}. No work was done. Your car is ready to collect.`];
+      return { userId: booking.customerId, type, title, body, entityType: "Booking", entityId: booking.id };
+    }
+
+    case "customer.message_sent": {
+      const text = String(log.metadata?.["text"] ?? "").trim();
+      return text ? { userId: log.entityId, type: "office_message", title: "Message from AutoDeck", body: text, entityType: "Message", entityId: log.id } : null;
+    }
+
     case "booking.missed": {
       const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as
         | Booking

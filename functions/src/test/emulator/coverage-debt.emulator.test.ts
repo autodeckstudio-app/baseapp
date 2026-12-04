@@ -562,6 +562,19 @@ describe("voidInvoice", () => {
     ).rejects.toThrow(/Initiate a refund first/);
   });
 
+  it("QA D4: rejects voiding an issued invoice whose payment already completed", async () => {
+    const invoice = await seedInvoice(uid("inv-cash"), TENANT_A, STUDIO_A, "issued");
+    const paymentId = uid("pay-cash");
+    await db.collection(COLLECTIONS.payments()).doc(paymentId).set({ id: paymentId, tenantId: TENANT_A, studioId: STUDIO_A, invoiceId: invoice.id, status: "completed", method: "cash", amount: 30000 });
+    await expect(
+      voidInvoice.run({
+        data: { invoiceId: invoice.id, reason: "test" },
+        auth: adminAuth(uid("admin")),
+      } as never),
+    ).rejects.toThrow(/Refund the payment instead/);
+    expect(((await db.collection(COLLECTIONS.invoices()).doc(invoice.id).get()).data() as Invoice).status).toBe("issued");
+  });
+
   it("rejects a cross-tenant invoice", async () => {
     const invoice = await seedInvoice(uid("inv"), TENANT_B, STUDIO_B, "issued");
     await expect(

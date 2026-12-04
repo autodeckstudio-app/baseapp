@@ -114,7 +114,9 @@ export function VehiclesView(p: {
   // parent can refuse retained invocations; they never read current state.
   onStatus: (vehicle: Vehicle, prot: Protection, status: ProtectionStatus, capturedFp: string) => void;
   onCorrect: (vehicle: Vehicle, prot: Protection, draft: CorrectionDraft, capturedFp: string) => void;
+  onRemove?: (vehicle: Vehicle, how: "archive" | "delete") => void;
 }) {
+  const [removing, setRemoving] = useState<"archive" | "delete" | null>(null);
   const [plate, setPlate] = useState("");
   const [draft, setDraft] = useState<ProtectionDraft>(EMPTY);
   const [adding, setAdding] = useState(false);
@@ -197,6 +199,15 @@ export function VehiclesView(p: {
     }, capturedFp);
     setTarget(null);
   }
+  const [filter, setFilter] = useState("");
+  const plateKey = (r: string | undefined) => (r ?? "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+  const counts = new Map<string, number>();
+  for (const v of p.fleet) { const k = plateKey(v.registrationNumber); if (k) counts.set(k, (counts.get(k) ?? 0) + 1); }
+  const dupes = new Set([...counts].filter(([, n]) => n > 1).map(([k]) => k));
+  const f = filter.trim().toLowerCase();
+  const fleetRows = [...p.fleet]
+    .filter((v) => !f || plateKey(v.registrationNumber).toLowerCase().includes(f.replace(/[^a-z0-9]/g, "")) || [v.make, v.model, p.ownerNames[v.ownerId]].filter(Boolean).join(" ").toLowerCase().includes(f))
+    .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
   const expiring = p.protections.filter((x) => x.expiryDate && daysLeft(x.expiryDate, p.today) <= 30).length;
 
   return (
@@ -220,6 +231,25 @@ export function VehiclesView(p: {
               <h1>{p.vehicle.registrationNumber}</h1>
               <p className="ax-hero-sub">{[p.vehicle.make, p.vehicle.model, p.vehicle.color].filter(Boolean).join(" ")}{p.vehicle.ownerId ? <> · Owner: <button type="button" className="ax-linkbtn" onClick={() => p.onOpenOwner(p.vehicle!.ownerId)}>{p.ownerNames[p.vehicle.ownerId] ?? "Open customer"}</button></> : null}</p>
             </div>
+            {p.onRemove ? (
+              <div className="ax-car-actions">
+                {removing ? (
+                  <span className="ax-confirm-panel">
+                    <span className="ax-confirm-q">{removing === "archive" ? "Hide this car from lists? You can restore it later." : "Delete this car record? Old jobs and bills keep its details."}</span>
+                    <span className="ax-confirm-buttons">
+                      <button type="button" className={`ax-button${removing === "delete" ? " ax-button--danger" : ""}`} onClick={() => { p.onRemove?.(p.vehicle!, removing); setRemoving(null); }}>{removing === "archive" ? "Archive" : "Delete"}</button>
+                      <button type="button" className="ax-button" onClick={() => setRemoving(null)}>Keep</button>
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    {p.vehicle.ownerId ? <button type="button" className="ax-button" onClick={() => p.onOpenOwner(p.vehicle!.ownerId)}>Edit</button> : null}
+                    <button type="button" className="ax-button" onClick={() => setRemoving("archive")}>Archive</button>
+                    <button type="button" className="ax-button" onClick={() => setRemoving("delete")}>Delete</button>
+                  </>
+                )}
+              </div>
+            ) : null}
             <div className="ax-kpis">
               <div><span className="ax-kpi-v">{p.protections.length}</span><span className="ax-label">Studio papers</span></div>
               <div><span className="ax-kpi-v">{p.documents.length}</span><span className="ax-label">Customer documents</span></div>
@@ -347,24 +377,22 @@ export function VehiclesView(p: {
         </>
       )}
       <section className="ax-panel" style={{ marginTop: "var(--ad-space-inset)" }}>
-        <span className="ax-label">All cars on file ({p.fleet.length})</span>
-        {p.fleet.length === 0 ? <p className="ax-note">No cars yet.</p> : (
-          <div style={{ overflowX: "auto" }}>
-            <table>
-              <thead><tr><th>Plate</th><th>Car</th><th>Colour</th><th>Owner</th><th>Added</th></tr></thead>
-              <tbody>
-                {[...p.fleet].sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? "")).map((v) => (
-                  <tr key={v.id} className="row-link" tabIndex={0} role="link" onClick={() => p.onPick(v)} onKeyDown={(e) => { if (e.key === "Enter") p.onPick(v); }}>
-                    <td className="ax-data">{v.registrationNumber}</td>
-                    <td>{[v.year, v.make, v.model].filter(Boolean).join(" ")}</td>
-                    <td>{v.color || "-"}</td>
-                    <td>{p.ownerNames[v.ownerId] ?? "..."}</td>
-                    <td>{v.createdAt ? formatDate(v.createdAt) : "-"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div className="ax-fleet-head">
+          <span className="ax-label">All cars on file ({p.fleet.length})</span>
+          <input className="ax-search" type="search" aria-label="Filter cars" placeholder="Plate, car or owner" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        </div>
+        {dupes.size > 0 ? <p className="ax-status-msg ax-status-msg--warn" role="note">{dupes.size === 1 ? "One plate is" : `${dupes.size} plates are`} on more than one car record. Check the owner before you book.</p> : null}
+        {p.fleet.length === 0 ? <p className="ax-note">No cars yet.</p> : fleetRows.length === 0 ? <p className="ax-note">No car matches that.</p> : (
+          <ul className="ax-fleet">
+            {fleetRows.map((v) => (
+              <li key={v.id}>
+                <button type="button" className="ax-fleet-row" onClick={() => p.onPick(v)}>
+                  <span className="ax-fleet-l"><strong className="ax-data">{v.registrationNumber || "No plate"}</strong><span className="ax-sub">{[v.year, v.make, v.model, v.color].filter(Boolean).join(" ") || "Car details missing"}</span></span>
+                  <span className="ax-fleet-r"><span>{p.ownerNames[v.ownerId] ?? ""}</span>{dupes.has(plateKey(v.registrationNumber)) ? <span className="ax-dup">Same plate twice</span> : <span className="ax-sub">{v.createdAt ? `Added ${formatDate(v.createdAt)}` : ""}</span>}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
       </section>
       {!p.vehicle && !p.error && (

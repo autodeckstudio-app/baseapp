@@ -22,6 +22,7 @@ function PaymentsPageContent() {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<PaymentStatus | "">("");
   const [search, setSearch] = useState("");
+  const [max, setMax] = useState(PAYMENTS_LIST_LIMIT);
   const searchParams = useSearchParams();
   useEffect(() => {
     const q = searchParams.get("search");
@@ -92,8 +93,9 @@ function PaymentsPageContent() {
         setError(err.message);
         setLoading(false);
       },
+      max,
     );
-  }, [claims]);
+  }, [claims, max]);
 
   const names = useLabels(COLLECTIONS.customers(), payments.map((p) => p.customerId), (d) => (d as Customer).name);
 
@@ -142,13 +144,13 @@ function PaymentsPageContent() {
       onRun={() => void handleRunOutbox()}
       onOpenInvoice={(id) => router.push(`/invoices/${id}`)}
     />}
-      footer={<BoundedListNotice kind="payments" limit={PAYMENTS_LIST_LIMIT}/>}
+      footer={<BoundedListNotice kind="payments" limit={max} onMore={payments.length >= max ? () => setMax((m) => m + PAYMENTS_LIST_LIMIT) : undefined}/>}
       confirmingId={confirmingId}
       onConfirmReceived={(id) => void handleConfirmReceived(id)}
       payments={payments}
       names={names}
       invoiceNos={invoiceNos}
-      loading={loading}
+      loading={loading || payments.some((x) => !!x.customerId && !(x.customerId in names))}
       error={error}
       status={status}
       onStatus={setStatus}

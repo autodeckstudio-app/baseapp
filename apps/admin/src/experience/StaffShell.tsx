@@ -15,6 +15,7 @@ import "./canvas.css";
 import "./shell-v2.css";
 import "./polish.css";
 import "./actions.css";
+import "./brief.css";
 
 export const STUDIO_LINKS = [
   { href: "/bookings", label: "Bookings" },
@@ -65,6 +66,29 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/** Grouped list of every page with a search box. Used by the Menu sheet and the /menu page. */
+export function MenuGrid({ sections, pathname }: { sections: typeof SECTIONS; pathname: string }) {
+  const [q, setQ] = useState("");
+  const t = q.trim().toLowerCase();
+  const shown = sections.map((sec) => ({ ...sec, links: sec.links.filter((l) => !t || l.label.toLowerCase().includes(t) || sec.label.toLowerCase().includes(t)) })).filter((sec) => sec.links.length > 0);
+  return (
+    <>
+      <input className="ax-search ax-menu-search" type="search" aria-label="Search pages" placeholder="Find a page" value={q} onChange={(e) => setQ(e.target.value)} />
+      {shown.map((sec) => (
+        <div key={sec.key}>
+          <p className="ax-label">{sec.label}</p>
+          <div className="ax-sheet-grid">
+            {sec.links.map((l) => (
+              <Link key={l.href} href={l.href} className="ax-sheet-link" aria-current={isActive(pathname, l.href) ? "page" : undefined}><Icon name={(RAIL_ICON[l.href] ?? LINK_ICON[l.href] ?? "dot") as never} size={18} /><span>{l.label}</span></Link>
+            ))}
+          </div>
+        </div>
+      ))}
+      {shown.length === 0 ? <p className="ax-cust-sub">No page matches that.</p> : null}
+    </>
+  );
+}
+
 export interface StaffShellProps {
   pathname: string;
   office: boolean;
@@ -109,7 +133,7 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
     document.addEventListener("keydown",key);
     return () => {document.removeEventListener("keydown",key);previous?.focus();};
   },[moreOpen]);
-  const groups = GROUPS.filter((g) => office || !g.office);
+  const groups = GROUPS.map((g) => ({ ...g, links: g.links.filter((l) => office || !l.office) })).filter((g) => g.links.length > 0);
   const activeGroup = groups.find((g) => g.links.some((l) => isActive(pathname, l.href)));
   const moreActive = !activeGroup && MORE_LINKS.some((l) => isActive(pathname, l.href));
   const sections = SECTIONS.map((sec) => ({ ...sec, links: sec.links.filter((l) => office || !l.office) })).filter((sec) => sec.links.length > 0);
@@ -164,7 +188,7 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
                 <span>{g.label}</span>
               </Link>
             ))}
-            <button type="button" className="ax-tab" aria-label="Menu" title="Menu" aria-current={moreActive || moreOpen ? "page" : undefined} onClick={() => setMoreOpen((v) => !v)}>
+            <button type="button" className="ax-tab" aria-label="Menu" title="Menu" aria-current={moreActive || moreOpen || pathname === "/menu" ? "page" : undefined} onClick={() => setMoreOpen((v) => !v)}>
               <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
               <span>Menu</span>
             </button>
@@ -172,17 +196,13 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
           {moreOpen ? (
             <div className="ax-sheet-back" onClick={() => setMoreOpen(false)}>
               <div ref={sheet} className="ax-sheet" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
-                <button type="button" className="ax-button" style={{alignSelf:"flex-end"}} onClick={() => setMoreOpen(false)}>Close</button>
-                {moreSections.map((sec) => (
-                  <div key={sec.key}>
-                    <p className="ax-label">{sec.label}</p>
-                    <div className="ax-sheet-grid">
-                      {sec.links.map((l) => (
-                        <Link key={l.href} href={l.href} className="ax-sheet-link" aria-current={isActive(pathname, l.href) ? "page" : undefined}><Icon name={(RAIL_ICON[l.href] ?? LINK_ICON[l.href] ?? "dot") as never} size={18} /><span>{l.label}</span></Link>
-                      ))}
-                    </div>
-                  </div>
-                ))}
+                <div className="ax-sheet-head">
+                  <p className="ax-title">Menu</p>
+                  <button type="button" className="ax-sheet-close" aria-label="Close menu" onClick={() => setMoreOpen(false)}>
+                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
+                  </button>
+                </div>
+                <MenuGrid sections={moreSections} pathname={pathname} />
                 <div className="ax-sheet-foot">
                   <span>{who} · {ROLE_LABEL[role] ?? role}</span>
                   <button type="button" className="ax-button" onClick={onSignOut}>Sign out</button>

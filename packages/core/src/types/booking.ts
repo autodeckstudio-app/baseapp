@@ -47,6 +47,8 @@ export interface Booking {
   quoteStatus?: QuoteStatus;
   quoteExpiresAt?: string;
   quoteRespondedAt?: string;
+  /** Set when the office recorded the customer's answer for them (customer not on the app). */
+  quoteAnsweredByOffice?: { by: string; channel: "phone" | "whatsapp" | "in_person"; note: string; at: string };
   /** Garage quote the office sent: staff-drafted lines and findings, shown to the customer. */
   sentQuote?: SentQuote;
   priceOnRequest?: boolean;

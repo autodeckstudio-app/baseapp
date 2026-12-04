@@ -408,8 +408,8 @@ export default function BookingDetailScreen() {
           <View style={{gap:8}}><Kicker>Your visit</Kicker><T role="title">{svc?.name ?? "Service visit"}</T></View>
           <Pane pad="inset"><View testID="booking-identity-stack" style={{gap:metrics.identityGap}}>
             <View style={{alignSelf:"flex-start",flexDirection:"row",flexWrap:"wrap",gap: 8}}><Chip label={missed ? "Missed" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : BOOKING_CHIP_TONE[booking.status] ?? "neutral"} /></View>
-            <T role="heading">{displayDate}</T><T role="bodyStrong">{displayTime}</T>
-            <View style={{paddingTop:12,borderTopWidth:1,borderTopColor:"rgba(128,128,128,.2)",gap:6}}><T tone="secondary">{car ? `${car.make} ${car.model}` : booking.vehicleSnapshot ? `${booking.vehicleSnapshot.make} ${booking.vehicleSnapshot.model}` : "Your car"}</T><T role="caption" tone="tertiary">Booking ID {bookingCode(booking.id)}</T></View>
+            <View style={{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><T role="heading">{displayDate}</T><T role="bodyStrong">{displayTime}</T></View>
+            <View style={{paddingTop:12,borderTopWidth:1,borderTopColor:"rgba(128,128,128,.2)",flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><T tone="secondary" style={{flexShrink:1}}>{car ? `${car.make} ${car.model}` : booking.vehicleSnapshot ? `${booking.vehicleSnapshot.make} ${booking.vehicleSnapshot.model}` : "Your car"}</T><T role="caption" tone="tertiary">Booking ID {bookingCode(booking.id)}</T></View>
           </View></Pane>
         </View>
       }

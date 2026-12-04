@@ -17,7 +17,11 @@ vi.mock("../lib/auth-return", () => ({
   captureAuthReturn: (p: string) => h.capture(p),
   consumeAuthReturn: () => h.consume(),
 }));
+vi.mock("react-native", () => ({ View: (p: any) => <div data-testid={p.testID}>{p.children}</div> }));
+vi.mock("./kit", () => ({ Loading: (p: any) => <span>{p.label}</span> }));
 import { NavigationGuard } from "./NavigationGuard";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 beforeEach(() => {
   h.auth = { status: "unauthenticated" };
   h.segments = ["(tabs)", "bookings"];
@@ -115,4 +119,31 @@ it("a signed-out visitor at app.autodeck.in/ (the Home tab) is sent to the publi
     expect(h.capture).not.toHaveBeenCalled();
     r.unmount();
   }
+});
+
+it("a signed-in user still inside (auth) sees only the loading cover, never an auth or tab screen", async () => {
+  h.auth = { status: "ready" };
+  h.segments = ["(auth)", "login"];
+  const r = await mount();
+  expect(r.root.findAllByProps({ "data-testid": "auth-handoff-cover" }).length).toBeGreaterThan(0);
+  expect(JSON.stringify(r.toJSON())).toContain("Loading your session");
+  r.unmount();
+});
+it("no cover for signed-out visitors, signed-in users in the app, or while loading", async () => {
+  for (const [auth, segs] of [
+    [{ status: "unauthenticated" }, ["(auth)", "login"]],
+    [{ status: "ready" }, ["(tabs)", "bookings"]],
+    [{ status: "loading" }, ["(auth)", "login"]],
+  ] as const) {
+    h.auth = auth;
+    h.segments = [...segs];
+    const r = await mount();
+    expect(r.root.findAllByProps({ "data-testid": "auth-handoff-cover" }).length).toBe(0);
+    r.unmount();
+  }
+});
+it("(auth) starts on login and (tabs) starts on Home so no other screen can flash first", () => {
+  const read = (f: string) => readFileSync(resolve(__dirname, "..", "app", f), "utf8");
+  expect(read("(auth)/_layout.tsx")).toMatch(/unstable_settings\s*=\s*\{\s*initialRouteName:\s*"login"\s*\}/);
+  expect(read("(tabs)/_layout.tsx")).toMatch(/unstable_settings\s*=\s*\{\s*initialRouteName:\s*"index"\s*\}/);
 });

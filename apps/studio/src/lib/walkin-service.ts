@@ -77,7 +77,7 @@ type WalkinIntakeResult =
   | { existingAccount: true }
   | { existingAccount: false; customerId: string; alreadyRegistered: boolean };
 
-export async function registerWalkinCustomer(input: { name: string; email: string; phone?: string }): Promise<{ customer: Customer; created: boolean }> {
+export async function registerWalkinCustomer(input: { name: string; email?: string; phone?: string }): Promise<{ customer: Customer; created: boolean }> {
   const fn = httpsCallable<typeof input, WalkinIntakeResult>(functions, "createWalkinCustomer");
   const result = (await fn(input)).data;
   if (result.existingAccount) {

@@ -8,7 +8,6 @@ import { useMinuteNow } from "../clock/useMinuteNow.js";
 import type { ServiceJob } from "@autodeck/core";
 import { colors } from "../tokens/colors.js";
 import { spacing } from "../tokens/spacing.js";
-import { radius } from "../tokens/radius.js";
 import { typography } from "../tokens/typography.js";
 import { Card } from "./Card.js";
 import { StatusBadge, statusTone } from "./StatusBadge.js";
@@ -36,6 +35,8 @@ export interface JobCardProps {
   viewDate?: string;
 }
 
+const row = { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, gap: spacing.sm };
+
 /** Dense job summary for the studio app's Today's Jobs / Calendar lists. */
 export function JobCard({ job, onPress, viewDate, bayName, serviceName, carName, customerName }: JobCardProps) {
   const isMultiDay = job.scheduledDate !== job.estimatedEndDate;
@@ -45,41 +46,29 @@ export function JobCard({ job, onPress, viewDate, bayName, serviceName, carName,
 
   return (
     <Card onPress={onPress} padding="md" flat style={Platform.OS === "web" ? (floatCard(isNightPalette) as unknown as ViewStyle) : undefined}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.xs }}>
-        <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>
-          {job.status === "STANDBY" ? `Waiting since ${formatTime(job.standbyArrivedAt ?? job.createdAt)}` : isOngoingFromEarlierDay ? `Started ${shortDate(job.scheduledDate)}` : formatTime(job.scheduledAt)}
-        </Text>
+      {/* Car and status on top, then what and when, then where and how late: label left, value right, no empty lines. */}
+      <View style={row}>
+        <Text style={{ ...typography.title, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{carName ?? serviceName ?? "Car"}</Text>
         <StatusBadge label={jobStatusLabel(job.status)} tone={statusTone(job.status)} />
       </View>
-      {carName ? <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }} numberOfLines={1}>{carName}</Text> : null}
-      {customerName ? <Text style={{ ...typography.caption, color: colors.textSecondary }} numberOfLines={1}>{customerName}</Text> : null}
-      <Text style={{ ...typography.caption, color: colors.textSecondary }}>{serviceName ? `${serviceName} · ` : ""}{job.status === "STANDBY" ? "No bay reserved" : bayName ?? "Bay"}</Text>
-      {hasTimingLabel(timing) && !(job.status === "STANDBY") ? (
-        <View style={{ flexDirection: "row", marginTop: spacing.xs }}>
-          <StatusBadge label={timing.label} tone={timing.tone} />
-        </View>
-      ) : null}
-      <View style={{ flexDirection: "row", gap: spacing.xs, marginTop: spacing.xs }}>
-        {job.isWalkIn && <Tag label="WALK-IN" />}
-        {isMultiDay && <Tag label={`MULTI-DAY · until ${shortDate(job.estimatedEndDate)}`} />}
+      <View style={[row, { marginTop: 4 }]}>
+        <Text style={{ ...typography.caption, color: colors.textSecondary, flex: 1 }} numberOfLines={1}>
+          {[carName ? serviceName : null, customerName, job.isWalkIn ? "Walk-in" : null].filter(Boolean).join(" · ")}
+        </Text>
+        <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>
+          {job.status === "STANDBY" ? `Waiting since ${formatTime(job.standbyArrivedAt ?? job.createdAt)}` : isOngoingFromEarlierDay ? `Started ${shortDate(job.scheduledDate)}` : formatTime(job.scheduledAt)}
+        </Text>
+      </View>
+      <View style={[row, { marginTop: 2 }]}>
+        <Text style={{ ...typography.caption, color: colors.textMuted, flex: 1 }} numberOfLines={1}>
+          {[job.status === "STANDBY" ? "No bay reserved" : bayName ?? "Bay", isMultiDay ? `until ${shortDate(job.estimatedEndDate)}` : null].filter(Boolean).join(" · ")}
+        </Text>
+        {hasTimingLabel(timing) && job.status !== "STANDBY" ? (
+          <Text style={{ ...typography.captionMedium, color: timing.tone === "error" ? colors.error : timing.tone === "warning" ? colors.warning : colors.textMuted }} numberOfLines={1}>
+            {timing.label}
+          </Text>
+        ) : null}
       </View>
     </Card>
   );
 }
-
-function Tag({ label }: { label: string }) {
-  return (
-    <View
-      style={{
-        alignSelf: "flex-start",
-        backgroundColor: colors.accentMuted,
-        borderRadius: radius.sm,
-        paddingHorizontal: spacing.xs,
-        paddingVertical: 2,
-      }}
-    >
-      <Text style={{ ...typography.label, color: colors.accentPressed }}>{label}</Text>
-    </View>
-  );
-}
-

@@ -8,7 +8,7 @@
 import { ownerEmail } from "./role-resolver";
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
-import type { AuditAction, AuditLog, Employee } from "@autodeck/core";
+import type { AuditAction, AuditLog, Employee, StaffTeam } from "@autodeck/core";
 import type { AuthorizedUser } from "@autodeck/auth";
 
 export class StaffError extends Error {
@@ -67,6 +67,29 @@ export function parseRoleChange(body: unknown): { employeeId: string; role: Staf
   if (!employeeId) throw new StaffError(400, "invalid-argument", "employeeId is required.");
   const role = parseRole(b["role"]);
   return { employeeId, role, studioId: parseStudio(role, b["studioId"]) };
+}
+
+export function parseTeamChange(body: unknown): { employeeId: string; team: StaffTeam } {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const employeeId = typeof b["employeeId"] === "string" ? b["employeeId"] : "";
+  if (!employeeId) throw new StaffError(400, "invalid-argument", "employeeId is required.");
+  const team = b["team"];
+  if (team !== "studio" && team !== "garage" && team !== "both") throw new StaffError(400, "invalid-argument", "team must be 'studio', 'garage' or 'both'.");
+  return { employeeId, team };
+}
+
+/** Sets which part of the floor a staff member works (studio, garage or both). Display only: no claims change. Audit-logged. */
+export async function changeTeam(db: Firestore, user: AuthorizedUser, input: { employeeId: string; team: StaffTeam }) {
+  const { ref, existing } = await loadInTenant(db, user, input.employeeId);
+  if (existing.terminatedAt) throw new StaffError(409, "failed-precondition", "Cannot change the team of a former employee.");
+  if (existing.role !== "studio") throw new StaffError(409, "failed-precondition", "Only studio staff have a team. Office staff see everything.");
+  const before = existing.team ?? "both";
+  if (before === input.team) return { employeeId: input.employeeId, team: input.team, unchanged: true };
+  await db.runTransaction(async (tx) => {
+    tx.update(ref, { team: input.team, updatedAt: new Date().toISOString() });
+    audit(db, tx, user, "employee.team_changed", input.employeeId, existing.studioId, { team: before }, { team: input.team });
+  });
+  return { employeeId: input.employeeId, team: input.team };
 }
 
 function audit(

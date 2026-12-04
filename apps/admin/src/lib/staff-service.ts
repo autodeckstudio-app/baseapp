@@ -1,7 +1,7 @@
 "use client";
 
 import { collection, getDocs, query, where } from "firebase/firestore";
-import type { Employee, StaffAccessRequest } from "@autodeck/core";
+import type { Employee, StaffAccessRequest, StaffTeam } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db } from "./firebase";
 
@@ -23,7 +23,7 @@ interface AddStaffMemberInput {
 // Roster changes go through the admin app's own server route (Admin SDK,
 // session-cookie gated) so they work before Cloud Functions are deployed.
 // The matching callables stay in functions/ for the mobile apps.
-async function callStaffRoute<T>(method: "POST" | "PATCH" | "DELETE", body: unknown, url = "/api/staff"): Promise<T> {
+async function callStaffRoute<T>(method: "POST" | "PATCH" | "PUT" | "DELETE", body: unknown, url = "/api/staff"): Promise<T> {
   const res = await fetch(url, {
     method,
     headers: { "Content-Type": "application/json" },
@@ -45,6 +45,10 @@ export async function updateStaffRole(
   studioId: string | null,
 ): Promise<void> {
   await callStaffRoute("PATCH", { employeeId, role, studioId });
+}
+
+export async function setStaffTeam(employeeId: string, team: StaffTeam): Promise<void> {
+  await callStaffRoute("PUT", { employeeId, team });
 }
 
 export async function deactivateStaffMember(employeeId: string): Promise<void> {
