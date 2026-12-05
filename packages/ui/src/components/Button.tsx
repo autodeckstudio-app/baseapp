@@ -4,6 +4,7 @@ import{material}from"../theme/material.js";
 import{useReduceTransparency}from"../native/LiquidGlass.js";
 import { ActivityIndicator, Platform, Pressable, Text, type StyleProp, type ViewStyle } from "react-native";
 import { colors } from "../tokens/colors.js";
+import { isStaffLight } from "../theme/autoMode.js";
 import { spacing } from "../tokens/spacing.js";
 import { typography } from "../tokens/typography.js";
 
@@ -71,6 +72,7 @@ export function Button({
           transform: pressed && !isDisabled ? [{ translateY: 2 }] : [],
         },
         web ? look(pressed).web as ViewStyle : {},
+        web && isStaffLight() && variant !== "destructive" ? (variant === "primary" ? ({ backgroundColor: "#EE7420", backgroundImage: "linear-gradient(135deg,#F9A55C 0%,#EE7420 55%,#D95A0A 100%)", backdropFilter: "none", WebkitBackdropFilter: "none", borderWidth: 0, boxShadow: "0 12px 26px rgba(232,101,15,.30)" } as unknown as ViewStyle) : ({ backgroundColor: "#FFFFFF", backgroundImage: "none", backdropFilter: "none", WebkitBackdropFilter: "none", borderColor: "#E3E5EB", boxShadow: "0 2px 6px rgba(30,34,50,.06)" } as unknown as ViewStyle)) : {},
         variant === "primary" ? {borderColor:mode==="light"?"rgba(194,84,10,.45)":"rgba(236,134,56,.55)"}:variant==="destructive"?{borderColor:colors.error}:{},
         style,
       ]}
@@ -79,7 +81,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={variant === "destructive" ? colors.error : look(false).ink} />
       ) : (
-        <Text numberOfLines={1} style={{ textAlign:"center",flexShrink:1,color: variant === "destructive" ? colors.error : look(false).ink, fontSize: s.fontSize, fontWeight: "600" }}>{label}</Text>
+        <Text numberOfLines={1} style={{ textAlign:"center",flexShrink:1,color: variant === "destructive" ? colors.error : web && isStaffLight() && variant === "primary" ? "#FFFFFF" : look(false).ink, fontSize: s.fontSize, fontWeight: "600" }}>{label}</Text>
       )}
     </Pressable>
   );
