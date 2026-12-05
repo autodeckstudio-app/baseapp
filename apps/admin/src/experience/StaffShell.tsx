@@ -16,6 +16,7 @@ import "./shell-v2.css";
 import "./polish.css";
 import "./actions.css";
 import "./brief.css";
+import "./redesign.css";
 
 export const STUDIO_LINKS = [
   { href: "/bookings", label: "Bookings" },

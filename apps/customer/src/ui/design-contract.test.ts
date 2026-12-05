@@ -579,7 +579,7 @@ describe("car lists wait for the sign-in to load", () => {
 
 import { DAY_ATMOSPHERE } from "@autodeck/ui/theme";
 describe("one Day background across the apps", () => {
-  it('approved customer ground is isolated from the staff atmosphere',()=>{expect(read('src/lib/raised.ts')).toContain('glacierGround(night)');expect(read('src/lib/boot-theme.ts')).toContain('applyCustomerGlacier()');expect(read('../studio/src/app/_layout.tsx')).toContain('rs.backgroundImage = DAY_ATMOSPHERE')});
+  it('approved customer ground is isolated from the staff atmosphere',()=>{expect(read('src/lib/raised.ts')).toContain('glacierGround(night)');expect(read('src/lib/boot-theme.ts')).toContain('applyCustomerGlacier()');expect(read('../studio/src/app/_layout.tsx')).toContain('rs.backgroundImage = STUDIO_WHITE_GROUND')});
   it("the atmosphere is warm off-white with only a faint orange glow", () => {
     expect(DAY_ATMOSPHERE).toContain("#FFFFFF");
     expect((DAY_ATMOSPHERE.match(/rgba\(255,178,122/g) ?? []).length).toBe(1);
