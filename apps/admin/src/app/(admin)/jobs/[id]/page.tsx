@@ -36,6 +36,7 @@ import { formatPaise, formatDateTime, formatDate } from "../../../../lib/format"
 import { statusLabel } from "../../../../lib/status-label";
 import { BookingPanels } from "../../../../components/BookingPanels";
 import { JobControls } from "../../../../components/JobControls";
+import { JobFinalChecks } from "../../../../components/JobFinalChecks";
 import {JobSummaryIcon}from"../../../../components/JobSummaryIcon";
 import { StageTrack } from "../../../../experience/StageTrack";
 
@@ -198,6 +199,7 @@ export default function JobDetailPage() {
       {job.visitId&&!sharedVisit.progress?<div role="status">{sharedVisit.error?"Visit unavailable":"Checking visit…"}</div>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} compact />}
       <VisitCharges view={sharedVisit.data} funding={visitFunding}/>{job.visitId?<VisitOriginalMoneyControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId,job.id])} visitId={job.visitId} jobId={job.id} onChanged={()=>{sharedVisit.refresh();setAttempt(n=>n+1)}}/>:null}{job.visitId?<VisitReceiptControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onRecorded={sharedVisit.refresh}/>:null}{job.visitId?<VisitCancelControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])+"cancel"} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onCancelled={()=>setAttempt(n=>n+1)}/>:null}
       <JobControls job={job} routeId={id} />
+      <JobFinalChecks key={job.id} job={job} />
       <JobDelayControl key={JSON.stringify([user?.uid,claims?.tenantId,job.id,job.updatedAt])} job={job}/>
       <JobCancelControl key={job.id + job.status} job={job}/>
       <MembershipSettlement job={job} booking={booking ?? null} />

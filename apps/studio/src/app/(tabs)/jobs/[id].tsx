@@ -18,6 +18,7 @@ import { GarageQuotation } from "../../../components/GarageQuotation";
 import { GarageExtraWork } from "../../../components/GarageExtraWork";
 import { JobPriceEditor } from "../../../components/JobPriceEditor";
 import { FinalChecklist } from "../../../components/FinalChecklist";
+import { finalChecksForServices, type FinalCheck } from "@autodeck/core";
 import {ReleaseCompletedBayPane} from "../../../components/ReleaseCompletedBayPane";
 import { httpsCallable } from "firebase/functions";
 import { MEMBERSHIP_SETTLEMENT_ENABLED, ADMIN_APPROVAL_ENABLED, UPI_RECORD_ENABLED } from "../../../lib/backend-features";
@@ -132,7 +133,23 @@ export default function JobDetailScreen() {
   const [attempt,setAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [advancing, setAdvancing] = useState(false);
-  const [finalChecked, setFinalChecked] = useState(false);
+  const [finalMissing, setFinalMissing] = useState(0);
+  const [warnedMissing, setWarnedMissing] = useState(false);
+  const [checkRefs, setCheckRefs] = useState<{ name: string; category: string }[]>([]);
+  const checkServiceKey = job ? [job.serviceId, ...(job.lines ?? []).map((l) => l.serviceId)].join("|") : "";
+  useEffect(() => {
+    let alive = true;
+    setCheckRefs([]);
+    const ids = checkServiceKey ? [...new Set(checkServiceKey.split("|").filter(Boolean))] : [];
+    if (ids.length === 0) return;
+    void Promise.all(ids.map((sid) => getDoc(doc(db, COLLECTIONS.services(), sid)))).then((snaps) => {
+      if (!alive) return;
+      setCheckRefs(snaps.filter((x) => x.exists()).map((x) => { const d = x.data() as Service; return { name: d.name, category: d.category }; }));
+    }).catch(() => { if (alive) setCheckRefs([]); });
+    return () => { alive = false; };
+  }, [checkServiceKey]);
+  const finalChecks: FinalCheck[] = checkRefs.length ? finalChecksForServices(checkRefs) : [];
+  useEffect(() => { setWarnedMissing(false); }, [finalMissing, job?.status]);
   const [reassignPick,setReassignPick] = useState<{id:string;name:string}|null>(null);
   const [actionError,setActionError] = useState<string|null>(null);
   const [reassigning, setReassigning] = useState(false);
@@ -674,7 +691,9 @@ export default function JobDetailScreen() {
   const dayNo = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / 864e5);
   const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const dayCount = { at: Math.min(Math.max(dayNo(todayKey) - dayNo(job.scheduledDate) + 1, 1), dayNo(job.estimatedEndDate) - dayNo(job.scheduledDate) + 1), of: dayNo(job.estimatedEndDate) - dayNo(job.scheduledDate) + 1 };
-  const checkHold = job.status === "QUALITY_CHECK" && !finalChecked;
+  const checkHold = false; // Missing final checks warn before Mark ready, they never block it.
+  const showFinalChecks = (job.status === "IN_PROGRESS" || job.status === "QUALITY_CHECK" || job.status === "READY_FOR_DELIVERY") && finalChecks.length > 0;
+  const missingWarning = job.status === "QUALITY_CHECK" && showFinalChecks && finalMissing > 0;
   const estimatedEndTime = new Date(job.estimatedEndAt).toLocaleString("en-IN", {
     timeZone: "Asia/Kolkata",
     weekday: "short",
@@ -703,7 +722,7 @@ export default function JobDetailScreen() {
           hidden: only the confirmation's Confirm/Cancel may act - no second
           arm/reset path competing with it. */}
       {canAdvance && !advanceConfirm ? (
-        <>{job.status === "QUALITY_CHECK" ? <FinalChecklist key={job.id} onChange={setFinalChecked} /> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void handleAdvance())} loading={advancing} style={{ marginBottom: spacing.lg }} /></View></>
+        <>{showFinalChecks ? <FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg }} /></View></>
       ) : null}
 
       {actionError?<ErrorState title="Action not completed" message={actionError} fill={false}/>:null}

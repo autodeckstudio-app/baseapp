@@ -194,6 +194,11 @@ export async function assignBay(input: AssignBayInput): Promise<AssignBayOutput>
   return result.data;
 }
 
+export async function saveJobFinalChecks(input: { jobId: string; tick: string[]; untick: string[] }): Promise<void> {
+  const fn = httpsCallable<typeof input, unknown>(functions, "saveJobFinalChecks");
+  await fn(input);
+}
+
 export async function getStudioConfig(studioId: string): Promise<StudioConfig | null> {
   const snap = await getDoc(doc(db, COLLECTIONS.studioConfig(), studioId));
   if (!snap.exists()) return null;
