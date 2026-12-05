@@ -45,6 +45,7 @@ export * from "./quote-journey.js";
 export * from "./service-homes.js";
 
 export * from "./customer-job.js";
+export * from "./final-checks.js";
 
 export * from './reference-ranges.js';
 

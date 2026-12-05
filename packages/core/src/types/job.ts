@@ -1,6 +1,7 @@
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
 import type { PriceBreakdown } from "./booking.js";
 import type { VehicleSnapshot } from "./customer.js";
+import type { FinalCheckTicks } from "../final-checks.js";
 
 export type JobStatus =
   | "PENDING_VEHICLE"      // Created from booking; vehicle not yet arrived
@@ -20,6 +21,8 @@ export interface JobStatusHistoryEntry {
 }
 
 export interface ServiceJob {
+  /** Final checks ticked so far, keyed by check id (see final-checks.ts). Partial saves are normal. */
+  finalChecks?: FinalCheckTicks;
   delayReported?: { at: string; by: string; auditId: string };
   combinedPayment?:CombinedPaymentSnapshot;
   combinedSettlement?:{advancePaymentId:string|null;advanceCapturedPaise:number;balanceDuePaise:number;settlementPaymentId:string|null;settledAt:string|null};

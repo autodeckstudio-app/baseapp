@@ -93,7 +93,8 @@ export const createVehicle = onCall({ region: "asia-south1" , enforceAppCheck: s
       entityId: ref.id,
       user,
       studioId: null,
-      after: { id: ref.id, tenantId: vehicle.tenantId, ownerId: vehicle.ownerId },
+      after: { id: ref.id, tenantId: vehicle.tenantId, ownerId: vehicle.ownerId, registrationNumber: vehicle.registrationNumber },
+      ...(user.claims.role !== "customer" ? { metadata: { onBehalfOf: ownerId } } : {}),
     });
   });
 

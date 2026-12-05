@@ -108,3 +108,13 @@ html:root .ax-shell .ax-nav-link[aria-current="page"] svg, html:root .ax-shell .
 html:root .ax-shell .ax-nav-link[aria-current="page"] svg *, html:root .ax-shell .ax-sheet-link[aria-current="page"] svg * { fill: #fff !important; stroke: none !important; opacity: 1 !important; }
 html:root .ax-shell .ax-nav-link[aria-current="page"] svg mask rect { fill: #fff !important; }
 html:root .ax-shell .ax-side [aria-current="page"] svg, html:root .ax-shell .ax-side [aria-current="page"] svg * { fill-opacity: 1 !important; stroke-opacity: 1 !important; }
+
+/* Dashboard: no docked-to-bottom layout. Cards sit under the stat row with the normal gap, same radius as the tiles. */
+@media (min-width: 861px) {
+  html:root:root .ax-dash .ax-detail { margin-top: var(--ax-gap) !important; padding-top: 0; align-items: start; }
+  html:root:root .ax-dash .ax-detail-main > .ax-panel,
+  html:root:root .ax-dash .ax-detail-side > .ax-panel { margin-bottom: 0 !important; padding: 26px 30px 28px !important; border-radius: 20px !important; }
+  html:root:root .ax-dash .ax-detail-main > .ax-panel::before,
+  html:root:root .ax-dash .ax-detail-main > .ax-panel::after { display: none !important; }
+  html:root:root .ax-dash .ax-detail-side { justify-content: flex-start; padding-bottom: 0; }
+}

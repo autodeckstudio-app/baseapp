@@ -50,6 +50,7 @@ export { getStudioJobs } from "./functions/job/getStudioJobs.js";
 export { cancelWalkinJob } from "./functions/job/cancelWalkinJob.js";
 export { cancelStartedJob } from "./functions/job/cancelStartedJob.js";
 export { assignBay } from "./functions/job/assignBay.js";
+export { saveJobFinalChecks } from "./functions/job/saveJobFinalChecks.js";
 
 // âââ Payments ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { initiatePayment } from "./functions/payment/initiatePayment.js";

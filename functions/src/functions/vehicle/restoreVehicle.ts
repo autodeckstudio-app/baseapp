@@ -47,7 +47,8 @@ export const restoreVehicle = onCall({ region: "asia-south1" , enforceAppCheck: 
       user,
       studioId: null,
       before: { deletedAt: v.deletedAt },
-      after: { deletedAt: null },
+      after: { deletedAt: null, registrationNumber: v.registrationNumber },
+      ...(user.claims.role !== "customer" ? { metadata: { onBehalfOf: v.ownerId } } : {}),
     });
   });
   return { vehicleId: data.vehicleId, restored: true };
