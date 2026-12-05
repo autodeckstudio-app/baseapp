@@ -4,6 +4,7 @@ import { collection, query, where, orderBy, limit, onSnapshot, type Unsubscribe 
 import { db } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
 import type { AuditLog } from "@autodeck/core";
+import { normalizeAuditEntry } from "./audit-normalize";
 
 const LIST_LIMIT = 500;
 
@@ -21,5 +22,6 @@ export function listenToAuditLog(
     orderBy("createdAt", "desc"),
     limit(LIST_LIMIT),
   );
-  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as AuditLog)), onError);
+  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => normalizeAuditEntry(d.id, d.data()))), onError);
 }
+
