@@ -43,7 +43,7 @@ export interface VehiclePatch { registrationNumber?: string; make?: string; mode
 
 export interface ContactPatch { name?: string; email?: string; phone?: string }
 
-export function CustomerView({ d, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void> }) {
+export function CustomerView({ d, onBook, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; onBook?: (() => void) | undefined; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void> }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -146,7 +146,7 @@ export function CustomerView({ d, services, onBack, onOpen, onSave, onSaveVehicl
         <div>
           <p className="ax-label">Customer since {formatDate(d.customer.createdAt)}</p>
           <h1 className="ax-hero-name">{d.customer.name || "Unnamed customer"}</h1>
-          <p className="ax-hero-sub">{activeMember ? `${statusLabel(activeMember.tier)} member` : "Customer"}{d.vehicles.length ? ` · ${d.vehicles.length} ${d.vehicles.length === 1 ? "car" : "cars"}` : ""}{onSave && !editing ? <> · <button type="button" className="ax-edit-details" onClick={startEdit}>Edit details</button></> : null}</p>
+          <p className="ax-hero-sub">{activeMember ? `${statusLabel(activeMember.tier)} member` : "Customer"}{d.vehicles.length ? ` · ${d.vehicles.length} ${d.vehicles.length === 1 ? "car" : "cars"}` : ""}{onSave && !editing ? <> · <button type="button" className="ax-edit-details" onClick={startEdit}>Edit details</button></> : null}{onBook ? <> · <button type="button" className="ax-edit-details" onClick={onBook}>Book a visit</button></> : null}</p>
         </div>
         <div className="ax-kpis">
           <div><span className="ax-kpi-v ax-kpi-v--premium">{formatPaise(paid)}</span><span className="ax-label">Completed payments</span></div>

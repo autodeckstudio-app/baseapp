@@ -91,6 +91,7 @@ function CustomerDetailBody() {
     <CustomerView
       d={{ customer, vehicles, bookings, jobs, memberships, payments, invoices, notifications, audit, warranties, protections }}
       services={services}
+      onBook={claims && ['admin','superadmin'].includes(claims.role) ? () => router.push(`/customers/${id}/book`) : undefined}
       onSave={async (patch: ContactPatch) => {
         await httpsCallable<{ customerId: string } & ContactPatch, { updated: boolean }>(functions, "updateCustomerContact")({ customerId: id, ...patch });
       }}
