@@ -50,7 +50,8 @@ export const archiveVehicle = onCall({ region: "asia-south1" , enforceAppCheck: 
       user,
       studioId: null,
       before: { deletedAt: null },
-      after: { deletedAt: now },
+      after: { deletedAt: now, registrationNumber: existing.registrationNumber },
+      ...(user.claims.role !== "customer" ? { metadata: { onBehalfOf: existing.ownerId } } : {}),
     });
   });
 

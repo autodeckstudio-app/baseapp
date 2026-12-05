@@ -39,11 +39,12 @@ export function fixRupee(text?: string | null): string {
   return text.replace(/â[\u0080-\u00bf\s]{0,4}(?=\d)/g, "\u20b9");
 }
 
+export interface NewCar { registrationNumber: string; make: string; model: string; year: number; color: string; category?: "hatchback" | "sedan" | "suv" | "luxury" | "commercial" | "van" }
 export interface VehiclePatch { registrationNumber?: string; make?: string; model?: string; year?: number; color?: string; category?: "hatchback" | "sedan" | "suv" | "luxury" | "commercial" | "van" }
 
 export interface ContactPatch { name?: string; email?: string; phone?: string }
 
-export function CustomerView({ d, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void> }) {
+export function CustomerView({ d, archivedCars, onAddCar, onArchiveCar, onRestoreCar, onUploadCarPhoto, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; archivedCars?: Vehicle[]; onAddCar?: (car: NewCar) => Promise<void>; onArchiveCar?: (vehicleId: string) => Promise<void>; onRestoreCar?: (vehicleId: string) => Promise<void>; onUploadCarPhoto?: (vehicleId: string, kind: "cover" | "rc", file: File) => Promise<void>; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void> }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -59,6 +60,22 @@ export function CustomerView({ d, services, onBack, onOpen, onSave, onSaveVehicl
     const win = window.open("", "_blank");
     try { const url = await onResolveDoc(doc); if (win) win.location.href = url; else window.location.href = url; }
     catch { win?.close(); setDocMsg("Could not open that photo."); }
+  }
+  const [newCar, setNewCar] = useState<{ reg: string; make: string; model: string; year: string; color: string; category: string } | null>(null);
+  const [confirmArchive, setConfirmArchive] = useState<string | null>(null);
+  const [busyCar, setBusyCar] = useState<string | null>(null);
+  const [actMsg, setActMsg] = useState<string | null>(null);
+  async function runCarAction(key: string, fn: () => Promise<void>, done?: () => void) {
+    setBusyCar(key); setActMsg(null);
+    try { await fn(); done?.(); } catch (e) { setActMsg(e instanceof Error && e.message ? e.message : "That did not work. Try again."); }
+    finally { setBusyCar(null); }
+  }
+  async function addCar() {
+    if (!newCar || !onAddCar) return;
+    const year = Number(newCar.year);
+    const reg = newCar.reg.trim().toUpperCase().replace(/[\s-]+/g, "");
+    if (!reg || !newCar.make.trim() || !newCar.model.trim() || !newCar.color.trim() || !Number.isInteger(year) || year < 1980) { setActMsg("Fill in plate, make, model, year and colour."); return; }
+    await runCarAction("new", () => onAddCar({ registrationNumber: reg, make: newCar.make.trim(), model: newCar.model.trim(), year, color: newCar.color.trim(), ...(newCar.category ? { category: newCar.category as NonNullable<NewCar["category"]> } : {}) }), () => setNewCar(null));
   }
   const [carMsg, setCarMsg] = useState<string | null>(null);
   const [carBusy, setCarBusy] = useState(false);
@@ -206,6 +223,16 @@ export function CustomerView({ d, services, onBack, onOpen, onSave, onSaveVehicl
                       <span className="ax-sub">{[v.year, v.make, v.model, v.color].filter(Boolean).join(" ")}{v.category ? ` · ${v.category === "suv" ? "SUV" : statusLabel(v.category)}` : ""}</span>
                     </div>
                     <p className="ax-sub" style={{ margin: "6px 0 0" }}>{v.rcPhotoUrl ? <button type="button" className="ax-button" onClick={() => void openDoc({ kind: "rc", vehicleId: v.id, path: v.rcPhotoUrl as string })}>View RC photo</button> : "No RC photo"}</p>
+                    {onUploadCarPhoto ? (
+                      <div className="ax-panel-actions" style={{ marginTop: 8 }}>
+                        <label className="ax-button" style={{ cursor: "pointer" }}>{busyCar === `${v.id}:rc` ? "Uploading" : v.rcPhotoUrl ? "Replace RC photo" : "Add RC photo"}
+                          <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busyCar !== null} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void runCarAction(`${v.id}:rc`, () => onUploadCarPhoto(v.id, "rc", f)); }} />
+                        </label>
+                        <label className="ax-button" style={{ cursor: "pointer" }}>{busyCar === `${v.id}:cover` ? "Uploading" : v.photoUrl ? "Replace car photo" : "Add car photo"}
+                          <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={busyCar !== null} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void runCarAction(`${v.id}:cover`, () => onUploadCarPhoto(v.id, "cover", f)); }} />
+                        </label>
+                      </div>
+                    ) : null}
                     {onSaveVehicle && carEdit?.id !== v.id ? <button type="button" className="ax-button" style={{ marginTop: 8 }} onClick={() => { setCarMsg(null); setCarEdit({ id: v.id, reg: v.registrationNumber ?? "", make: v.make ?? "", model: v.model ?? "", year: v.year ? String(v.year) : "", color: v.color ?? "", category: v.category ?? "" }); }}>Edit car</button> : null}
                     {carEdit?.id === v.id ? (
                       <form onSubmit={(e) => { e.preventDefault(); void saveCar(); }} style={{ marginTop: 10, display: "grid", gap: 8 }}>
@@ -232,6 +259,13 @@ export function CustomerView({ d, services, onBack, onOpen, onSave, onSaveVehicl
                         </div>
                       </form>
                     ) : null}
+                    {onArchiveCar ? (confirmArchive === v.id ? (
+                      <div className="ax-panel-actions" style={{ marginTop: 8 }}>
+                        <span className="ax-note" style={{ alignSelf: "center" }}>Archive this car? The customer can no longer see it.</span>
+                        <button type="button" className="ax-button" disabled={busyCar !== null} onClick={() => void runCarAction(`${v.id}:archive`, () => onArchiveCar(v.id), () => setConfirmArchive(null))}>{busyCar === `${v.id}:archive` ? "Archiving" : "Yes, archive"}</button>
+                        <button type="button" className="ax-button" onClick={() => setConfirmArchive(null)}>Keep</button>
+                      </div>
+                    ) : <button type="button" className="ax-button" style={{ marginTop: 8 }} onClick={() => { setActMsg(null); setConfirmArchive(v.id); }}>Archive car</button>) : null}
                     <p className="ax-sub" style={{ margin: "6px 0 0" }}>{d.jobs.filter((j) => j.vehicleId === v.id).length} jobs · {d.jobs.filter((j) => j.vehicleId === v.id && j.status === "DELIVERED").length} delivered</p>
                     {papers.length > 0 && (
                       <ul className="ax-chips-list" style={{ marginTop: 8 }}>
@@ -245,7 +279,44 @@ export function CustomerView({ d, services, onBack, onOpen, onSave, onSaveVehicl
                   </div>
                 );
               })}
+              {actMsg ? <p className="ax-note" role="alert" style={{ color: "var(--ad-warning)" }}>{actMsg}</p> : null}
+              {onAddCar && !newCar ? <button type="button" className="ax-button ax-button--primary" style={{ marginTop: 12 }} onClick={() => { setActMsg(null); setNewCar({ reg: "", make: "", model: "", year: "", color: "", category: "" }); }}>Add a car</button> : null}
+              {onAddCar && newCar ? (
+                <form onSubmit={(e) => { e.preventDefault(); void addCar(); }} style={{ marginTop: 12, display: "grid", gap: 8 }}>
+                  <div className="ax-form-pair">
+                    <label className="ax-form-row"><span>Plate</span><input value={newCar.reg} onChange={(e) => setNewCar({ ...newCar, reg: e.target.value })} placeholder="GJ01AB1234" /></label>
+                    <label className="ax-form-row"><span>Size</span>
+                      <select value={newCar.category} onChange={(e) => setNewCar({ ...newCar, category: e.target.value })}>
+                        <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                      </select>
+                    </label>
+                  </div>
+                  <div className="ax-form-pair">
+                    <label className="ax-form-row"><span>Make</span><input value={newCar.make} onChange={(e) => setNewCar({ ...newCar, make: e.target.value })} /></label>
+                    <label className="ax-form-row"><span>Model</span><input value={newCar.model} onChange={(e) => setNewCar({ ...newCar, model: e.target.value })} /></label>
+                  </div>
+                  <div className="ax-form-pair">
+                    <label className="ax-form-row"><span>Year</span><input inputMode="numeric" value={newCar.year} onChange={(e) => setNewCar({ ...newCar, year: e.target.value })} /></label>
+                    <label className="ax-form-row"><span>Colour</span><input value={newCar.color} onChange={(e) => setNewCar({ ...newCar, color: e.target.value })} /></label>
+                  </div>
+                  <div className="ax-panel-actions">
+                    <button type="submit" className="ax-button ax-button--primary" disabled={busyCar !== null}>{busyCar === "new" ? "Adding" : "Add car"}</button>
+                    <button type="button" className="ax-button" onClick={() => { setNewCar(null); setActMsg(null); }}>Cancel</button>
+                  </div>
+                </form>
+              ) : null}
             </section>
+            {archivedCars && archivedCars.length > 0 && onRestoreCar ? (
+              <section className="ax-panel">
+                <span className="ax-label">Archived cars</span>
+                {archivedCars.map((v) => (
+                  <div key={v.id} className="kv">
+                    <span><strong>{v.registrationNumber}</strong> · {[v.year, v.make, v.model].filter(Boolean).join(" ")}</span>
+                    <button type="button" className="ax-button" disabled={busyCar !== null} onClick={() => void runCarAction(`${v.id}:restore`, () => onRestoreCar(v.id))}>{busyCar === `${v.id}:restore` ? "Restoring" : "Restore"}</button>
+                  </div>
+                ))}
+              </section>
+            ) : null}
             <section className="ax-panel">
               <span className="ax-label">Warranties</span>
               {d.warranties.length === 0 ? <p className="ax-note" style={{ marginTop: 0 }}>No warranties issued.</p> : d.warranties.map((w) => (

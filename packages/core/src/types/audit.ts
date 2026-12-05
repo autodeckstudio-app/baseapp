@@ -24,6 +24,7 @@ export type AuditAction =
   | "vehicle.updated"
   | "vehicle.archived"
   | "vehicle.restored"
+  | "vehicle.photo_added"
   | "vehicle.deleted"
   | "booking.created"
   | "booking.confirmed"

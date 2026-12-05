@@ -25,7 +25,7 @@ const D = {
 export default function Preview() {
   return (
     <StaffShell pathname="/customers" office role="admin" who="studio@autodeck.example" home="/design/customer" onSignOut={() => {}}>
-      <CustomerView d={D} onSaveVehicle={async () => {}} onResolveDoc={async () => ""} onBack={() => {}} onOpen={() => {}} />
+      <CustomerView d={D} archivedCars={[{ id: "v9", registrationNumber: "GJ 05 ZZ 7788", make: "Honda", model: "City", year: 2017 }] as unknown as CustomerData["vehicles"]} onAddCar={async () => {}} onArchiveCar={async () => {}} onRestoreCar={async () => {}} onUploadCarPhoto={async () => {}} onSaveVehicle={async () => {}} onResolveDoc={async () => ""} onBack={() => {}} onOpen={() => {}} />
     </StaffShell>
   );
 }

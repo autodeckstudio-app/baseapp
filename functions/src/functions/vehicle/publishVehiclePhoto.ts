@@ -17,6 +17,7 @@ import type { Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
+import { writeAuditLog } from "../../middleware/audit.js";
 import { publishVehiclePhotoSchema } from "../../schemas/vehicle.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import {
@@ -117,6 +118,18 @@ export const publishVehiclePhoto = onCall({ region: "asia-south1" , enforceAppCh
       }
     }
     tx.update(ref, updates);
+    if (user.claims.role !== "customer") {
+      writeAuditLog(tx, {
+        action: "vehicle.photo_added",
+        entityType: "Vehicle",
+        entityId: ref.id,
+        user,
+        studioId: null,
+        before: null,
+        after: { registrationNumber: vehicle.registrationNumber, kind: kindKey },
+        metadata: { onBehalfOf: vehicle.ownerId },
+      });
+    }
   });
 
   if (!replay) {
