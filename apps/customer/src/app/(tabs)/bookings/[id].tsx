@@ -48,6 +48,7 @@ import { enablePush, pushPermission } from "../../../lib/push";
 import { shouldAskPush, PUSH_ASKED_KEY } from "../../../lib/push-ask";
 import { LiveJobCard } from "../../../ui/LiveJobCard";
 import { JobTimeline } from "../../../ui/JobTimeline";
+import { FinalChecksPane } from "../../../ui/FinalChecksPane";
 import { jobStage, readyIsAhead } from "../../../ui/job-stage";
 import { ServicePhoto } from "../../../ui/ServicePhoto";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
@@ -263,13 +264,14 @@ export default function BookingDetailScreen() {
   }, [authB, booking?.vehicleId,ownerVerified,booking?.customerId]);
   const [svc, setSvc] = useState<{ name: string; brand?: string | null; category: string; imageUrl?: string | null } | null>(null);
   const [svcLoaded, setSvcLoaded] = useState(false);
+  const [checkSvcs, setCheckSvcs] = useState<Array<{ name: string; category: string }>>([]);
   useEffect(() => {
     if (!booking) return;
     let alive = true;
     if (__DEV__ && mock === "1") return;
-    void getServiceCatalogue().then((all) => { if (alive) { setSvc(all.find((x) => x.id === booking.serviceId) ?? null); setSvcLoaded(true); } }).catch(() => { if (alive) setSvcLoaded(true); });
+    void getServiceCatalogue().then((all) => { if (alive) { setSvc(all.find((x) => x.id === booking.serviceId) ?? null); setSvcLoaded(true); const ids = [booking.serviceId, ...(job?.lines ?? []).map((l) => l.serviceId)]; setCheckSvcs(all.filter((x) => ids.includes(x.id)).map((x) => ({ name: x.name, category: x.category }))); } }).catch(() => { if (alive) setSvcLoaded(true); });
     return () => { alive = false; };
-  }, [booking?.serviceId]);
+  }, [booking?.serviceId, (job?.lines ?? []).map((l) => l.serviceId).join("|")]);
 
   const quoteWorkOpen = !!job && ["PENDING_VEHICLE", "VEHICLE_RECEIVED", "STANDBY"].includes(job.status);
   const quoteExpired = !booking?.quoteExpiresAt || !Number.isFinite(Date.parse(booking.quoteExpiresAt)) || Date.now() >= Date.parse(booking.quoteExpiresAt);
@@ -495,6 +497,7 @@ export default function BookingDetailScreen() {
 
       {job?.status==='READY_FOR_DELIVERY'&&!job.visitId&&!bookingClosed?<Button label="Confirm collection with studio" kind="quiet" onPress={()=>router.navigate('/(tabs)/studio')}/>:null}
       {job && !["CANCELLED","EXPIRED"].includes(booking.status) && jobStage(job.status) && job.status !== "PENDING_VEHICLE" ? job.visitId&&!sharedProgress?null:<JobTimeline status={sharedProgress?.status??job.status} history={sharedProgress?.history??job.statusHistory??[]} finalLabel={sharedProgress?.finalLabel} /> : null}
+      {job && !job.visitId && ["IN_PROGRESS","QUALITY_CHECK","READY_FOR_DELIVERY"].includes(job.status) && !["CANCELLED","EXPIRED"].includes(booking.status) ? <FinalChecksPane services={checkSvcs} ticks={job.finalChecks} /> : null}
 
 
 

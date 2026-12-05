@@ -90,3 +90,10 @@ export type CreateWalkinJobInput = z.infer<typeof createWalkinJobSchema>;
 export type AdvanceJobStatusInput = z.infer<typeof advanceJobStatusSchema>;
 export type GetStudioJobsInput = z.infer<typeof getStudioJobsSchema>;
 export type AssignBayInput = z.infer<typeof assignBaySchema>;
+
+export const saveJobFinalChecksSchema = z.object({
+  jobId: z.string().min(1).max(120),
+  tick: z.array(z.string().min(1).max(60)).max(60).default([]),
+  untick: z.array(z.string().min(1).max(60)).max(60).default([]),
+}).strict();
+export type SaveJobFinalChecksInput = z.infer<typeof saveJobFinalChecksSchema>;
