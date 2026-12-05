@@ -106,20 +106,21 @@ export default function ApprovalDetailScreen() {
   }
 
   const isPending = approval.status === "pending";
+  const isPriceRaise = approval.kind === "price_raise";
 
   return (
     <Screen onBack={originBack}
       header={
         <View style={{ gap: space.breath }}>
           <Chip label={approval.status} tone={STATUS_TONE[approval.status] ?? "neutral"} />
-          <T role="title">Additional work requested</T>
+          <T role="title">{isPriceRaise ? "Price update requested" : "Additional work requested"}</T>
           <T tone="secondary">{STATUS_LABELS[approval.status] ?? approval.status}</T>
         </View>
       }
     >
       <Pane pad="inset"><View style={{gap:16}}>
-        <T role="label" tone="tertiary">WORK TO REVIEW</T>
-        <T role="heading" style={{fontSize:24,lineHeight:30}}>{approval.serviceName}</T>
+        <T role="label" tone="tertiary">{isPriceRaise ? "PRICE UPDATE" : "WORK TO REVIEW"}</T>
+        <T role="heading" style={{fontSize:24,lineHeight:30}}>{isPriceRaise ? "New total for your visit" : approval.serviceName}</T>
         <T tone="secondary">{approval.reason}</T>
         {approval.lines?.map((l, i) => <Row key={i} title={l.label} detail={l.kind === "part" ? "Part" : "Labour"} trailing={<T role="data">{rupees(l.amountPaise)}</T>} />)}
         {approval.lines ? <T role="caption" tone="tertiary">Prices before GST. The additional cost below includes GST.</T> : null}
@@ -129,7 +130,7 @@ export default function ApprovalDetailScreen() {
 
       <Pane pad="inset"><View style={{gap:12}}><T role="label" tone="tertiary">PRICE CHANGE</T>
         <Row title="Current total" trailing={<T role="data">{rupees(approval.originalAmount)}</T>} />
-        <Row title="Additional cost" trailing={<T role="data" tone="accent">+{rupees(approval.priceImpact)}</T>} />
+        <Row title={isPriceRaise ? "Increase" : "Additional cost"} trailing={<T role="data" tone="accent">+{rupees(approval.priceImpact)}</T>} />
         <Row title={<T role="heading">New total</T>} trailing={<T role="heading">{rupees(approval.newTotal)}</T>} last />
       </View></Pane>
 
@@ -138,10 +139,13 @@ export default function ApprovalDetailScreen() {
       {isPending ? (
         confirming ? (
           <Notice
-            title={confirming === "approved" ? "Approve additional work?" : "Decline additional work?"}
+            title={confirming === "approved" ? (isPriceRaise ? "Approve the new total?" : "Approve additional work?") : (isPriceRaise ? "Decline the new total?" : "Decline additional work?")}
             facts={confirming === "approved" ? [
-              { label: "You authorize", text: `${approval.serviceName} for ${rupees(approval.priceImpact)}.` },
+              { label: "You authorize", text: isPriceRaise ? `A price increase of ${rupees(approval.priceImpact)}.` : `${approval.serviceName} for ${rupees(approval.priceImpact)}.` },
               { label: "New total", text: rupees(approval.newTotal) },
+            ] : isPriceRaise ? [
+              { label: "Total stays", text: `${rupees(approval.originalAmount)}, as agreed before.` },
+              { label: "Your visit", text: "Continues as planned." },
             ] : [
               { label: "Additional work", text: `The studio will not proceed with ${approval.serviceName}.` },
               { label: "Original service", text: "Continues as planned." },

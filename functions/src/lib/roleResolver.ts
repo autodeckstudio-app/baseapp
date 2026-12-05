@@ -56,13 +56,15 @@ export async function resolveClaims(auth: Auth, db: Firestore, token: TokenFacts
         role: data.role,
         tenantId: data.tenantId,
         studioId: data.role === "studio" ? (data.studioId ?? null) : null,
+        ...(data.role === "studio" && data.manager === true ? { studioManager: true } : {}),
       };
     }
   }
   const same =
     token["role"] === claims.role &&
     token["tenantId"] === claims.tenantId &&
-    (token["studioId"] ?? null) === claims.studioId;
+    (token["studioId"] ?? null) === claims.studioId &&
+    (token["studioManager"] === true) === (claims.studioManager === true);
   if (same) return { claims, changed: false };
 
   await auth.setCustomUserClaims(token.uid, { ...claims });

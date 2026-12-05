@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { FIRST_STUDIO_ID, STAFF_TEAM_LABEL } from "@autodeck/core";
 import type { Employee, StaffAccessRequest } from "@autodeck/core";
-import { listStaff, listAccessRequests, decideAccessRequest, addStaffMember, updateStaffRole, deactivateStaffMember, setStaffTeam } from "../../../lib/staff-service";
+import { listStaff, listAccessRequests, decideAccessRequest, addStaffMember, updateStaffRole, deactivateStaffMember, setStaffTeam, setStaffManager } from "../../../lib/staff-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { TeamView } from "../../../experience/TeamView";
 
@@ -77,6 +77,13 @@ export default function StaffPage() {
           () => setStaffTeam(emp.id, team),
           team === "both" ? `${emp.name} now sees the whole floor first.` : `${emp.name} now sees the ${STAFF_TEAM_LABEL[team]} floor first.`,
           "Couldn't change their team.",
+        )
+      }
+      onManager={(emp, manager) =>
+        void run(
+          () => setStaffManager(emp.id, manager),
+          manager ? `${emp.name} can now edit job prices.` : `${emp.name} can no longer edit job prices.`,
+          "Couldn't change their price editing.",
         )
       }
       onRemove={(emp) => void run(() => deactivateStaffMember(emp.id), `${emp.name} can no longer sign in.`, "Couldn't remove their access.")}

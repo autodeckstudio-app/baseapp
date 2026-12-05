@@ -9,7 +9,7 @@ export type SetJobPricesInput = {
   extras?: { approvalId: string; unitPaise: number }[];
 };
 
-export async function setJobPrices(input: SetJobPricesInput): Promise<{ jobId: string }> {
-  const fn = httpsCallable<SetJobPricesInput, { jobId: string }>(functions, "setJobPrices");
+export async function setJobPrices(input: SetJobPricesInput): Promise<{ jobId: string; awaitingCustomer?: boolean }> {
+  const fn = httpsCallable<SetJobPricesInput, { jobId: string; awaitingCustomer?: boolean }>(functions, "setJobPrices");
   return (await fn(input)).data;
 }

@@ -9,6 +9,8 @@ export interface AutoDeckClaims {
   role: UserRole;
   tenantId: string;
   studioId: string | null; // only for studio-scoped staff
+  // Studio staff only: true when the roster marks them a manager (price edits).
+  studioManager?: boolean;
 }
 
 export type AuthorizedUser = {

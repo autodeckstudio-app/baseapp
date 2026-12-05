@@ -70,6 +70,7 @@ function readUser(request: CallableRequest): AuthorizedUser {
     tenantId: rawClaims["tenantId"] as string,
     studioId:
       typeof rawClaims["studioId"] === "string" ? rawClaims["studioId"] : null,
+    ...(rawClaims["studioManager"] === true ? { studioManager: true } : {}),
   };
 
   return {
