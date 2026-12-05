@@ -67,8 +67,6 @@ export default function PriceChangesPage() {
             const up = after > before;
             const changes = Array.isArray(e.metadata?.["changes"]) ? (e.metadata["changes"] as Change[]) : [];
             const mode = e.metadata?.["mode"] === "raise_after_partial_payment" ? "Raise after part payment" : "Before payment";
-            const acked = e.metadata?.["customerAcknowledged"] === true;
-            const resets = Array.isArray(e.metadata?.["resetApprovalIds"]) ? (e.metadata["resetApprovalIds"] as unknown[]).length : 0;
             return (
               <div key={e.id} style={{ borderBottom: "1px solid var(--ax-border, #e5e2dc)", paddingBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
@@ -81,7 +79,7 @@ export default function PriceChangesPage() {
                 <div className="ax-sub" style={{ marginTop: 4 }}>
                   <Link href={`/jobs/${e.entityId}`}>Job {e.entityId.slice(0, 8)}</Link>
                   {" · "}{e.performedByName ?? e.performedBy}
-                  {" · "}{mode}{acked ? " · customer approved in app" : ""}{resets ? ` · ${resets} added service${resets > 1 ? "s" : ""} sent back for approval` : ""}
+                  {" · "}{mode}
                 </div>
                 {changes.length ? (
                   <div className="ax-sub" style={{ marginTop: 4 }}>

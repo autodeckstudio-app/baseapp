@@ -1,8 +1,6 @@
 // Staff/admin price edit on one job, before any payment or invoice exists.
 // Pure: takes the stored job and approved extras, returns the new snapshot.
-// Editing an approved extra's price resets that extra to pending re-approval
-// (the customer approved a price, not a blank cheque). Never reads the
-// catalogue. The server function re-checks every money guard.
+// Never reads the catalogue. The server function re-checks every money guard.
 import { roundedCombinedBreakdown, type PriceBreakdown } from "@autodeck/core";
 import { calculateTax } from "./pricing.js";
 
@@ -30,18 +28,13 @@ export interface PriceEditApproval {
   unitPrice: number;
   priceImpact: number;
   originalAmount: number;
-  serviceName?: string;
 }
 export interface PriceEditResult {
   priceBreakdown: PriceBreakdown;
   totalAmount: number;
   additionalWorkDelta: number;
   lines?: JobLine[];
-  // Approved extras whose price was edited. Each one is RESET to pending
-  // re-approval at the new price: the customer approved the old price, so a
-  // new price needs their yes again. Its impact leaves the job total until
-  // they re-approve (respondToApproval adds it back).
-  resetApprovals: Array<{ id: string; unitPrice: number; priceImpact: number; originalAmount: number; newTotal: number; previousUnitPrice: number }>;
+  approvals: Array<{ id: string; unitPrice: number; priceImpact: number; newTotal: number }>;
   changes: Array<{ label: string; fromPaise: number; toPaise: number }>;
 }
 
@@ -96,24 +89,21 @@ export function applyPriceEdit(job: PriceEditJob, approvals: PriceEditApproval[]
   const approved = approvals.filter((a) => a.status === "approved");
   if (approved.reduce((s, a) => s + a.priceImpact, 0) !== job.additionalWorkDelta) bad("Approved additions do not reconcile. Office review needed.");
   for (const id of extraEdits.keys()) if (!approved.some((a) => a.id === id)) bad("That added service is not approved on this job.");
-  // Edited extras reset to re-approval: they stop counting toward the job
-  // total until the customer approves the new price in the app.
-  const resetApprovals: PriceEditResult["resetApprovals"] = [];
+  const approvalUpdates: PriceEditResult["approvals"] = [];
   let delta = 0;
   for (const a of approved) {
     const to = extraEdits.get(a.id);
     if (to === undefined || to === a.unitPrice) { delta += a.priceImpact; continue; }
     const impact = to * a.quantity;
     if (!Number.isSafeInteger(impact)) bad("That price is too large.");
-    changes.push({ label: a.serviceName ?? "Added service", fromPaise: a.unitPrice, toPaise: to });
-    resetApprovals.push({ id: a.id, unitPrice: to, priceImpact: impact, originalAmount: 0, newTotal: 0, previousUnitPrice: a.unitPrice });
+    changes.push({ label: "Added service", fromPaise: a.unitPrice, toPaise: to });
+    approvalUpdates.push({ id: a.id, unitPrice: to, priceImpact: impact, newTotal: a.originalAmount + impact });
+    delta += impact;
   }
 
   if (changes.length === 0) bad("No price was changed.");
   const totalAmount = next.total + delta;
   if (!Number.isSafeInteger(totalAmount) || totalAmount < PRICE_EDIT_MIN_TOTAL_PAISE) bad("The job total must stay at Rs 1 or more.");
-  // Display totals on each reset approval: the job total without it, and with it.
-  for (const r of resetApprovals) { r.originalAmount = totalAmount; r.newTotal = totalAmount + r.priceImpact; }
 
   let lines: JobLine[] | undefined;
   if (job.lines) {
@@ -124,5 +114,5 @@ export function applyPriceEdit(job: PriceEditJob, approvals: PriceEditApproval[]
       return to === undefined ? l : { ...l, price: to };
     });
   }
-  return { priceBreakdown: next, totalAmount, additionalWorkDelta: delta, ...(lines ? { lines } : {}), resetApprovals, changes };
+  return { priceBreakdown: next, totalAmount, additionalWorkDelta: delta, ...(lines ? { lines } : {}), approvals: approvalUpdates, changes };
 }

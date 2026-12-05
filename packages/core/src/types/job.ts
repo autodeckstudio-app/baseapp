@@ -131,9 +131,4 @@ export interface ApprovalRequest {
   respondedBy: string | null; // customerId (approve/reject) or studio/admin uid (cancel)
   expiresAt: string; // APPROVAL_EXPIRY_HOURS from creation
   createdAt: string;
-  // "price_raise": not extra work — a requested price increase on a job the
-  // customer has already paid part of. Created by setJobPrices (the job price
-  // is untouched until the customer approves); approving applies priceEdit.
-  kind?: "price_raise";
-  priceEdit?: { mainPaise?: number; addOns?: { id: string; pricePaise: number }[] };
 }
