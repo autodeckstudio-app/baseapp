@@ -22,6 +22,7 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "../../../../lib/firebase";
 import { getServicesIncludingHidden } from "../../../../lib/catalogue-service";
 import { CustomerMessage } from "../../../../components/CustomerMessage";
+import { getMembershipPlans, createWalkinMembership } from "../../../../lib/membership-service";
 import { CustomerView, type ContactPatch, type VehiclePatch } from "../../../../experience/CustomerView";
 
 export default function CustomerDetailPage(){
@@ -46,6 +47,8 @@ function CustomerDetailBody() {
   const [warranties, setWarranties] = useState<Warranty[]>([]);
   const [protections, setProtections] = useState<Array<Protection & { vehicleId: string }>>([]);
   const [services, setServices] = useState<Service[]>([]);
+  const [plans, setPlans] = useState<Array<{ id: string; name: string; priceInPaise: number; active?: boolean }>>([]);
+  useEffect(() => { void getMembershipPlans().then((l) => setPlans(l.filter((p) => (p as { active?: boolean }).active !== false))).catch(() => setPlans([])); }, []);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { void getServicesIncludingHidden().then(setServices).catch(() => setServices([])); }, []);
@@ -91,6 +94,14 @@ function CustomerDetailBody() {
     <CustomerView
       d={{ customer, vehicles, bookings, jobs, memberships, payments, invoices, notifications, audit, warranties, protections }}
       services={services}
+      plans={claims && ['admin','superadmin'].includes(claims.role) ? plans : undefined}
+      onSellMembership={claims && ['admin','superadmin'].includes(claims.role) ? async (planId, method, reference) => { await createWalkinMembership({ customerId: id, planId, method, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
+      onLoadSlots={claims && ['admin','superadmin'].includes(claims.role) ? async (b) => {
+        const startDate = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+        const r = await httpsCallable<unknown, { slots: Array<{ date: string; startTime: string; startAt: string }> }>(functions, "getAvailability")({ serviceId: b.serviceId, studioId: b.studioId, startDate, lookAheadDays: 14 });
+        return r.data.slots.filter((s) => Date.parse(s.startAt) > Date.now());
+      } : undefined}
+      onReschedule={claims && ['admin','superadmin'].includes(claims.role) ? async (b, slot) => { await httpsCallable(functions, "rescheduleBooking")({ bookingId: b.id, newDate: slot.date, newTime: slot.startTime, idempotencyKey: `admin-${b.id}-${Date.now()}` }); } : undefined}
       onBook={claims && ['admin','superadmin'].includes(claims.role) ? () => router.push(`/customers/${id}/book`) : undefined}
       onSave={async (patch: ContactPatch) => {
         await httpsCallable<{ customerId: string } & ContactPatch, { updated: boolean }>(functions, "updateCustomerContact")({ customerId: id, ...patch });

@@ -43,7 +43,7 @@ export interface VehiclePatch { registrationNumber?: string; make?: string; mode
 
 export interface ContactPatch { name?: string; email?: string; phone?: string }
 
-export function CustomerView({ d, onBook, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; onBook?: (() => void) | undefined; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void> }) {
+export function CustomerView({ d, plans, onSellMembership, onLoadSlots, onReschedule, onBook, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; plans?: Array<{ id: string; name: string; priceInPaise: number }> | undefined; onSellMembership?: ((planId: string, method: "cash" | "upi_manual" | "bank_transfer", reference: string) => Promise<void>) | undefined; onLoadSlots?: ((b: Booking) => Promise<Array<{ date: string; startTime: string; startAt: string }>>) | undefined; onReschedule?: ((b: Booking, slot: { date: string; startTime: string }) => Promise<void>) | undefined; onBook?: (() => void) | undefined; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void> }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -59,6 +59,34 @@ export function CustomerView({ d, onBook, services, onBack, onOpen, onSave, onSa
     const win = window.open("", "_blank");
     try { const url = await onResolveDoc(doc); if (win) win.location.href = url; else window.location.href = url; }
     catch { win?.close(); setDocMsg("Could not open that photo."); }
+  }
+  const [resched, setResched] = useState<{ id: string; slots: Array<{ date: string; startTime: string; startAt: string }> | null; pick: string } | null>(null);
+  const [vMsg, setVMsg] = useState<string | null>(null);
+  const [vBusy, setVBusy] = useState(false);
+  const [sell, setSell] = useState<{ planId: string; method: "cash" | "upi_manual" | "bank_transfer"; ref: string } | null>(null);
+  const [sellMsg, setSellMsg] = useState<string | null>(null);
+  const [sellBusy, setSellBusy] = useState(false);
+  const upcoming = d.bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status) && Date.parse(b.scheduledAt) > Date.now()).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  async function openResched(b: Booking) {
+    if (!onLoadSlots) return;
+    setVMsg(null); setResched({ id: b.id, slots: null, pick: "" });
+    try { const slots = await onLoadSlots(b); setResched({ id: b.id, slots, pick: "" }); }
+    catch (e) { setResched(null); setVMsg(e instanceof Error && e.message ? e.message : "Could not load times."); }
+  }
+  async function doResched(b: Booking) {
+    const slot = resched?.slots?.find((s) => s.startAt === resched.pick);
+    if (!slot || !onReschedule) return;
+    setVBusy(true); setVMsg(null);
+    try { await onReschedule(b, slot); setResched(null); setVMsg("Visit moved. The customer is told."); }
+    catch (e) { setVMsg(e instanceof Error && e.message ? e.message : "Could not move the visit."); }
+    finally { setVBusy(false); }
+  }
+  async function doSell() {
+    if (!sell || !sell.planId || !onSellMembership) return;
+    setSellBusy(true); setSellMsg(null);
+    try { await onSellMembership(sell.planId, sell.method, sell.ref.trim()); setSell(null); setSellMsg("Membership sold and marked paid."); }
+    catch (e) { setSellMsg(e instanceof Error && e.message ? e.message : "Could not sell the membership."); }
+    finally { setSellBusy(false); }
   }
   const [carMsg, setCarMsg] = useState<string | null>(null);
   const [carBusy, setCarBusy] = useState(false);
@@ -194,6 +222,35 @@ export function CustomerView({ d, onBook, services, onBack, onOpen, onSave, onSa
       {tab === "overview" && (
         <div className="ax-detail">
           <div className="ax-detail-main">
+            {onLoadSlots && (upcoming.length > 0 || vMsg) ? (
+              <section className="ax-panel">
+                <span className="ax-label">Upcoming visits</span>
+                {upcoming.map((b) => (
+                  <div key={b.id} style={{ marginTop: 8 }}>
+                    <div className="kv" style={{ alignItems: "center" }}>
+                      <span><strong>{formatDateTime(b.scheduledAt)}</strong> · {serviceName(b.serviceId)} · {carLabel(b.vehicleId, b.vehicleSnapshot)}</span>
+                      <span className="ax-panel-actions">
+                        <button type="button" className="ax-button" disabled={vBusy} onClick={() => void openResched(b)}>Reschedule</button>
+                        <button type="button" className="ax-button" onClick={() => onOpen(`/bookings/${b.id}`)}>Open</button>
+                      </span>
+                    </div>
+                    {resched?.id === b.id ? (
+                      resched.slots === null ? <p className="ax-note">Loading times…</p> : resched.slots.length === 0 ? <p className="ax-note">No free times in the next two weeks.</p> : (
+                        <div style={{ marginTop: 8 }}>
+                          <div className="ax-panel-actions">{resched.slots.slice(0, 24).map((s) => <button key={s.startAt} type="button" className={`ax-button${s.startAt === resched.pick ? " ax-button--primary" : ""}`} onClick={() => setResched({ ...resched, pick: s.startAt })}>{s.date.slice(5)} {s.startTime}</button>)}</div>
+                          <div className="ax-panel-actions" style={{ marginTop: 8 }}>
+                            <button type="button" className="ax-button ax-button--primary" disabled={!resched.pick || vBusy} onClick={() => void doResched(b)}>{vBusy ? "Moving" : "Move visit"}</button>
+                            <button type="button" className="ax-button" onClick={() => setResched(null)}>Cancel</button>
+                          </div>
+                        </div>
+                      )
+                    ) : null}
+                  </div>
+                ))}
+                {vMsg ? <p className="ax-note" role="alert">{vMsg}</p> : null}
+                <p className="ax-note">Reschedule shows only times with a free bay. Cancel is on the booking page.</p>
+              </section>
+            ) : null}
             <section className="ax-panel">
               <span className="ax-label">Cars</span>
               <p className="ax-sub" style={{ margin: "4px 0 8px" }}>{d.customer.licensePhotoUrl ? <button type="button" className="ax-button" onClick={() => void openDoc({ kind: "licence", path: d.customer.licensePhotoUrl as string })}>View driving licence</button> : "No driving licence on file"}{docMsg ? ` · ${docMsg}` : ""}</p>
@@ -256,6 +313,20 @@ export function CustomerView({ d, onBook, services, onBack, onOpen, onSave, onSa
           <aside className="ax-detail-side">
             <section className="ax-panel">
               <span className="ax-label">Membership</span>
+              {onSellMembership && plans && plans.length > 0 ? (
+                <div style={{ margin: "8px 0 12px" }}>
+                  {!sell ? <button type="button" className="ax-button ax-button--primary" onClick={() => { setSellMsg(null); setSell({ planId: plans[0]!.id, method: "cash", ref: "" }); }}>Sell a membership</button> : (
+                    <form onSubmit={(e) => { e.preventDefault(); void doSell(); }} style={{ display: "grid", gap: 8 }}>
+                      <label className="ax-form-row"><span>Plan</span><select value={sell.planId} onChange={(e) => setSell({ ...sell, planId: e.target.value })}>{plans.map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {formatPaise(pl.priceInPaise)}</option>)}</select></label>
+                      <label className="ax-form-row"><span>Paid by</span><select value={sell.method} onChange={(e) => setSell({ ...sell, method: e.target.value as "cash" | "upi_manual" | "bank_transfer" })}><option value="cash">Cash</option><option value="upi_manual">UPI</option><option value="bank_transfer">Bank transfer</option></select></label>
+                      {sell.method !== "cash" ? <label className="ax-form-row"><span>Reference</span><input value={sell.ref} onChange={(e) => setSell({ ...sell, ref: e.target.value })} /></label> : null}
+                      <div className="ax-panel-actions"><button type="submit" className="ax-button ax-button--primary" disabled={sellBusy}>{sellBusy ? "Selling" : "Sell and mark paid"}</button><button type="button" className="ax-button" onClick={() => setSell(null)}>Cancel</button></div>
+                    </form>
+                  )}
+                  {sellMsg ? <p className="ax-note" role="alert">{sellMsg}</p> : null}
+                  <p className="ax-note">Take the money first. This records it as paid, the same as the Memberships screen.</p>
+                </div>
+              ) : null}
               {d.memberships.length === 0 ? <p className="ax-note" style={{ marginTop: 0 }}>Not a member.</p> : d.memberships.map((m) => (
                 <div key={m.id} style={{ marginBottom: 12 }}>
                   <div className="kv"><span>{statusLabel(m.tier)}</span><StatusBadge label={m.status} /></div>
