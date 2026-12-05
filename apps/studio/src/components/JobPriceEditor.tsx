@@ -1,7 +1,8 @@
 // Staff edit the price of this job's lines (up or down) until a payment or invoice exists.
+// A subtle pencil sits next to each price; there is no big edit button.
 // The server re-checks everything. The catalogue and Sheet are not changed.
 import { useState } from "react";
-import { Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { colors, spacing, radius, typography, Button } from "@autodeck/ui";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { rupeesToPaise } from "@autodeck/core";
@@ -14,7 +15,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
   const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string; offlineSettlement?: { appliedPaise: number; officeReturnDuePaise: number } };
   const partialPaid = job.paymentStatus === "partial" && (j.offlineSettlement?.appliedPaise ?? 0) > 0 && !j.offlineSettlement?.officeReturnDuePaise;
   const locked = (job.paymentStatus !== "unpaid" && !partialPaid) || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const [vals, setVals] = useState<Record<string, string>>({});
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,25 +48,42 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
       const addOns = changed.filter((r) => r.key.startsWith("a:")).map((r) => ({ id: r.key.slice(2), pricePaise: r.next as number }));
       const extras = changed.filter((r) => r.key.startsWith("x:")).map((r) => ({ approvalId: r.key.slice(2), unitPaise: r.next as number }));
       await setJobPrices({ jobId: job.id, reason: why.trim(), ...(main ? { mainPaise: main.next as number } : {}), ...(addOns.length ? { addOns } : {}), ...(extras.length ? { extras } : {}) });
-      setOpen(false); setVals({}); setWhy(""); setMsg("Price updated.");
+      setOpen(null); setVals({}); setWhy(""); setMsg("Price updated.");
     } catch (e) { setMsg(readableErrorMessage(e instanceof Error ? e.message : undefined, "Not saved. Try again.") ?? "Not saved. Try again."); }
     finally { setBusy(false); }
   }
 
-  if (!open) return <View style={{ gap: spacing.xs }}><Button label="Edit prices" variant="secondary" size="md" onPress={() => setOpen(true)} />{msg ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{msg}</Text> : null}</View>;
+  if (open === null) {
+    return (
+      <View style={{ gap: spacing.xs }}>
+        {rows.map((r) => (
+          <View key={r.key} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Text style={{ ...typography.caption, color: colors.textMuted }}>{r.label}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
+              <Text style={{ ...typography.body, color: colors.textPrimary }}>Rs {rupees(r.current)}</Text>
+              <Pressable onPress={() => setOpen(r.key)} accessibilityLabel={`Edit ${r.label} price`} hitSlop={8}>
+                <Text style={{ fontSize: 14, color: colors.textMuted }}>✎</Text>
+              </Pressable>
+            </View>
+          </View>
+        ))}
+        {msg ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{msg}</Text> : null}
+      </View>
+    );
+  }
   return (
     <View style={{ gap: spacing.sm }}>
       <Text style={{ ...typography.caption, color: colors.textMuted }}>Set the price you will charge. It applies to this job only. {partialPaid ? `The customer has already paid Rs ${rupees(j.offlineSettlement!.appliedPaise)}. Only a price increase is allowed; the difference is collected as the balance due.` : "It can go up or down until a payment or invoice exists."}</Text>
       {parsed.map((r) => (
         <View key={r.key} style={{ gap: spacing.xs }}>
           <Text style={{ ...typography.caption, color: colors.textMuted }}>{r.label} (now Rs {rupees(r.current)})</Text>
-          <TextInput value={vals[r.key] ?? ""} onChangeText={(t) => setVals((v) => ({ ...v, [r.key]: t }))} placeholder={rupees(r.current)} keyboardType="decimal-pad" style={input} accessibilityLabel={`${r.label} price in rupees`} />
+          <TextInput value={vals[r.key] ?? ""} onChangeText={(t) => setVals((v) => ({ ...v, [r.key]: t }))} placeholder={rupees(r.current)} keyboardType="decimal-pad" style={input} accessibilityLabel={`${r.label} price in rupees`} autoFocus={r.key === open} />
           {r.bad ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Enter an amount in rupees.</Text> : null}
         </View>
       ))}
       <TextInput value={why} onChangeText={setWhy} placeholder="Reason (kept in the audit log)" style={input} accessibilityLabel="Reason for the price change" />
       <Button label="Save prices" onPress={() => void save()} loading={busy} disabled={!ok || busy} />
-      <Button label="Cancel" variant="secondary" size="md" onPress={() => { setOpen(false); setMsg(null); }} />
+      <Button label="Cancel" variant="secondary" size="md" onPress={() => { setOpen(null); setMsg(null); }} />
       {msg ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{msg}</Text> : null}
     </View>
   );

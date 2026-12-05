@@ -13,7 +13,7 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { getFirestore } from "firebase-admin/firestore";
 import type { AuditLog, Notification } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { buildNotification } from "../../lib/notification-events.js";
+import { buildNotification, buildStaffAlerts } from "../../lib/notification-events.js";
 
 const FIRESTORE_ALREADY_EXISTS = 6;
 
@@ -28,30 +28,36 @@ export const onAuditLogCreated = onDocumentCreated(
     const db = getFirestore();
 
     const draft = await buildNotification(db, log);
-    if (!draft) return;
+    // Staff alerts (e.g. every price edit alerts the office admins) fan out
+    // alongside the customer notification; either or both may exist.
+    const staffDrafts = await buildStaffAlerts(db, log);
+    const drafts = [...(draft ? [draft] : []), ...staffDrafts];
+    if (drafts.length === 0) return;
 
-    // Invoice bills use a per-invoice key so re-issued audit events never duplicate the bill notification.
-    const notificationId = draft.dedupeKey ?? logId;
-    const notification: Notification = {
-      id: notificationId,
-      tenantId: log.tenantId,
-      userId: draft.userId,
-      auditLogId: logId,
-      type: draft.type,
-      title: draft.title,
-      body: draft.body,
-      entityType: draft.entityType,
-      entityId: draft.entityId,
-      createdAt: new Date().toISOString(),
-      readAt: null,
-    };
+    for (const d of drafts) {
+      // Invoice bills use a per-invoice key so re-issued audit events never duplicate the bill notification.
+      const notificationId = d.dedupeKey ?? logId;
+      const notification: Notification = {
+        id: notificationId,
+        tenantId: log.tenantId,
+        userId: d.userId,
+        auditLogId: logId,
+        type: d.type,
+        title: d.title,
+        body: d.body,
+        entityType: d.entityType,
+        entityId: d.entityId,
+        createdAt: new Date().toISOString(),
+        readAt: null,
+      };
 
-    try {
-      await db.collection(COLLECTIONS.notifications()).doc(notificationId).create(notification);
-    } catch (err) {
-      const code = (err as { code?: number }).code;
-      if (code === FIRESTORE_ALREADY_EXISTS) return;
-      throw err;
+      try {
+        await db.collection(COLLECTIONS.notifications()).doc(notificationId).create(notification);
+      } catch (err) {
+        const code = (err as { code?: number }).code;
+        if (code === FIRESTORE_ALREADY_EXISTS) continue;
+        throw err;
+      }
     }
   },
 );

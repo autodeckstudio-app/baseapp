@@ -328,6 +328,28 @@ export async function buildNotification(
       };
     }
 
+    case "job.price_overridden": {
+      const job = (await db.collection(COLLECTIONS.jobs()).doc(log.entityId).get()).data() as
+        | ServiceJob
+        | undefined;
+      if (!job) return null;
+      const before = Number(log.before?.["totalAmount"] ?? 0);
+      const after = Number(log.after?.["totalAmount"] ?? job.totalAmount);
+      const vehicle = await vehicleLabel(db, job.vehicleId);
+      const paid = Number(log.metadata?.["paidPaise"] ?? 0);
+      const body = paid > 0
+        ? `The new total for your ${vehicle} is ${formatPaise(after)}. You have paid ${formatPaise(paid)}; the balance is due at pickup.`
+        : `The total for your ${vehicle} is now ${formatPaise(after)} (was ${formatPaise(before)}).`;
+      return {
+        userId: job.customerId,
+        type: "price_changed",
+        title: "Price updated",
+        body,
+        entityType: job.bookingId ? "Booking" : null,
+        entityId: job.bookingId,
+      };
+    }
+
     case "approval.created": {
       const approval = (await db.collection(COLLECTIONS.approvals()).doc(log.entityId).get()).data() as
         | ApprovalRequest
@@ -416,4 +438,49 @@ export async function buildNotification(
     default:
       return null;
   }
+}
+
+/** Staff-facing alerts: one draft per active admin on the tenant. Price edits
+ * alert the office on every change (owner decision, 5 Dec 2026). Returns []
+ * for actions with no staff alert. */
+export async function buildStaffAlerts(
+  db: Firestore,
+  log: AuditLog,
+): Promise<NotificationDraft[]> {
+  let title: string;
+  let body: string;
+  let entityType: NotificationEntityType | null = null;
+  let entityId: string | null = null;
+
+  if (log.action === "job.price_overridden") {
+    const before = Number(log.before?.["totalAmount"] ?? 0);
+    const after = Number(log.after?.["totalAmount"] ?? 0);
+    const who = log.performedByName ?? log.performedBy;
+    const reason = String(log.metadata?.["reason"] ?? "").trim();
+    const mode = log.metadata?.["mode"] === "raise_after_partial_payment" ? "raise after part payment" : "price edit";
+    title = `Price changed: ${formatPaise(before)} to ${formatPaise(after)}`;
+    body = `${who} made a ${mode} on job ${log.entityId.slice(0, 8)}.${reason ? ` Reason: ${reason}.` : ""}`;
+    entityType = "Job";
+    entityId = log.entityId;
+  } else {
+    return [];
+  }
+
+  const staff = await db
+    .collection(COLLECTIONS.employees())
+    .where("tenantId", "==", log.tenantId)
+    .where("role", "==", "admin")
+    .where("active", "==", true)
+    .limit(50)
+    .get();
+  const uids = [...new Set(staff.docs.map((d) => String((d.data() as { authUid?: unknown }).authUid ?? "")).filter((u) => u.length > 0))];
+  return uids.map((uid) => ({
+    userId: uid,
+    type: "price_alert_staff" as NotificationDraft["type"],
+    title,
+    body,
+    entityType,
+    entityId,
+    dedupeKey: `${log.id}-staff-${uid}`,
+  }));
 }

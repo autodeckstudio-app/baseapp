@@ -9,7 +9,7 @@ export const SECTIONS: { group: string; key: string; label: string; icon: IconNa
   { group: "Daily", key: "today", label: "Today", icon: "home", links: [L("/dashboard", "Dashboard")] },
   { group: "Daily", key: "floor", label: "Cars", icon: "wrench", links: [L("/coming-in", "Coming in"), L("/jobs", "On the floor", false), L("/bookings", "Bookings", false), L("/garage-prices", "Garage prices"), L("/pickups", "Pickup and drop"), L("/vehicles", "Car records")] },
   { group: "Daily", key: "people", label: "People", icon: "users", links: [L("/customers", "Customers"), L("/staff", "Staff"), L("/attendance", "Attendance", false), L("/papers", "Documents"), ...(ADMIN_APPROVAL_REVIEW_ENABLED ? [L("/office-requests", "Staff requests")] : []), L("/memberships", "Memberships"), L("/reviews", "Reviews")] },
-  { group: "Daily", key: "money", label: "Money", icon: "payments", links: [L("/invoices", "Bills"), L("/payments", "Payments"), L("/expenses", "Expenses"), L("/daily-close", "Day close"), L("/reports", "Reports")] },
+  { group: "Daily", key: "money", label: "Money", icon: "payments", links: [L("/invoices", "Bills"), L("/payments", "Payments"), L("/expenses", "Expenses"), L("/daily-close", "Day close"), L("/reports", "Reports"), L("/price-changes", "Price changes")] },
   { group: "Set up", key: "setup", label: "Set up", icon: "services", links: [L("/services", "Services and prices"), L("/inventory", "Stock"), L("/studio", "Studio setup"), L("/stories", "Stories"), L("/offers", "Offers"), L("/cars", "Cars for sale"), L("/audit", "Audit log")] },
 ];
 

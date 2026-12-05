@@ -1,12 +1,14 @@
 // Studio/admin set the price of a job's service lines directly. No customer
-// approval step (owner decision, 4 Dec 2026). Allowed while no money or invoice
-// exists, up or down. After the customer has paid part of the bill as recorded
-// receipts (offline cash/UPI receipts, incl. visit bills), only a RAISE is
-// allowed and only while no invoice exists yet; the paid amount never changes
-// and the difference is collected as the balance due through the existing
-// final receipt / visit bill flow. Once an invoice is issued, prices stay
-// frozen. The catalogue and Sheet are never touched. Every change is
-// audit-logged with old and new.
+// approval step: edits happen when the customer asks verbally (owner
+// decision, 5 Dec 2026). Every change is audit-logged, alerts all admins,
+// notifies the customer of the new total, and shows in the admin Price
+// changes log. Allowed while no money or invoice exists, up or down. After
+// the customer has paid part of the bill as recorded receipts (offline
+// cash/UPI receipts, incl. visit bills), only a RAISE is allowed and only
+// while no invoice exists yet; the paid amount never changes and the
+// difference is collected as the balance due through the existing final
+// receipt / visit bill flow. Once an invoice is issued, prices stay frozen.
+// The catalogue and Sheet are never touched.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { ServiceJob, ApprovalRequest } from "@autodeck/core";
