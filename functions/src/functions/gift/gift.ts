@@ -8,6 +8,8 @@ import { currentGiftOffers, giftServiceEligible } from "../../lib/gift-offers.js
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { z } from "zod";
+import type { Customer, Payment } from "@autodeck/core";
+import { giftExpiry } from "@autodeck/core";
 import {
   GIFT_PRICE_CATEGORY, GIFT_SERVICE_ID, giftState, type Gift, type Service, type StudioConfig,
 } from "@autodeck/core";
@@ -19,7 +21,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { calculatePrice, taxFor } from "../../lib/pricing.js";
 import { planGiftActivation } from "../../lib/gift-activate.js";
 import { createGiftPurchase } from "../../lib/gift-purchase.js";
-import { hashGiftCode } from "../../lib/gift-code.js";
+import { generateGiftCode, hashGiftCode } from "../../lib/gift-code.js";
 import { assertNotLocked, attemptKeys, findGiftByHash, giftBlockReason, recordFailure } from "../../lib/gift-store.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
@@ -71,6 +73,60 @@ export const createGift = onCall({ region: "asia-south1" , enforceAppCheck: shou
   if(selected&&selected.amountPaise!==amountPaise)throw new HttpsError("failed-precondition","The price changed. Refresh the service choices.");
   const { giftId, paymentId } = await createGiftPurchase(db, user, customerDocId, amountPaise, selected?{serviceId:selected.serviceId,serviceName:selected.serviceName}:undefined);
   return { giftId, paymentId, amountPaise, serviceId:selected?.serviceId??GIFT_SERVICE_ID,serviceName:selected?.serviceName??"Foam wash" };
+});
+
+const adminSellSchema = z.object({
+  customerId: z.string().min(1),
+  serviceId: z.string().min(1).max(150).optional(),
+  method: z.enum(["cash", "bank_transfer"]),
+  manualReference: z.string().trim().max(100).nullish(),
+}).strict();
+
+/** Admin sells a gift at the studio for a customer who paid in person (cash or bank). No online payment is started.
+ *  Price comes from the catalogue. The gift is ACTIVE at once with its completed payment, the customer is the buyer, and the
+ *  code is returned once to the admin to hand over. The customer can also read it in the app (getGiftCode). Audit-logged. */
+export const adminSellGift = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+  const user = extractUser(request);
+  assertRole(user, "admin", "superadmin");
+  const data = validate(adminSellSchema, request.data);
+  await enforceRateLimit(subjectFrom(user), "gift.admin");
+  const db = getFirestore();
+  const cust = await db.collection(COLLECTIONS.customers()).doc(data.customerId).get();
+  if (!cust.exists) throw new HttpsError("not-found", "Customer not found.");
+  assertTenant(user, (cust.data() as Customer).tenantId);
+  const selected = data.serviceId ? (await currentGiftOffers(db, user.claims.tenantId)).find((o) => o.serviceId === data.serviceId) : null;
+  if (data.serviceId && !selected) throw new HttpsError("failed-precondition", "This service is not available to gift. Refresh the service choices.");
+  const amountPaise = await giftPricePaise(db, user.claims.tenantId, selected?.serviceId);
+  if (selected && selected.amountPaise !== amountPaise) throw new HttpsError("failed-precondition", "The price changed. Refresh the service choices.");
+  const serviceId = selected?.serviceId ?? GIFT_SERVICE_ID;
+  const serviceName = selected?.serviceName ?? "Foam wash";
+  const nowIso = new Date().toISOString();
+  const code = generateGiftCode();
+  const codeHash = hashGiftCode(code)!;
+  const ref = db.collection(COLLECTIONS.gifts()).doc();
+  const payRef = db.collection(COLLECTIONS.payments()).doc();
+  const gift: Gift = {
+    id: ref.id, tenantId: user.claims.tenantId, buyerId: data.customerId, serviceId, ...(selected ? { serviceName } : {}),
+    amountPaise, codeHash, codeTail: code.slice(-4),
+    status: "ACTIVE", createdAt: nowIso, purchasedAt: nowIso, expiresAt: giftExpiry(nowIso), claimedBy: null, redeemedBy: null, redeemedAt: null,
+    bookingId: null, voidedAt: null, voidReason: null, refundRequested: false, paymentId: payRef.id,
+  };
+  const payment: Payment = {
+    id: payRef.id, tenantId: user.claims.tenantId, studioId: null, targetType: "gift", jobId: null, bookingId: null, membershipId: null, giftId: ref.id,
+    customerId: data.customerId, amount: amountPaise, currency: "INR", method: data.method, status: "completed",
+    razorpayPaymentLinkId: null, razorpayPaymentId: null, razorpayOrderId: null, razorpayRefundId: null, refundAmount: null,
+    manualReference: data.manualReference ?? null, recordedBy: user.uid, invoiceId: null, providerEventId: null, completedAt: nowIso,
+    failedAt: null, cancelledAt: null, refundedAt: null, createdAt: nowIso, updatedAt: nowIso,
+  };
+  await db.runTransaction(async (tx) => {
+    tx.create(ref, gift);
+    tx.create(payRef, payment);
+    tx.create(db.collection(COLLECTIONS.giftSecrets()).doc(ref.id), { giftId: ref.id, buyerId: data.customerId, tenantId: user.claims.tenantId, code, createdAt: nowIso });
+    const meta = { onBehalfOf: data.customerId };
+    writeAuditLog(tx, { action: "gift.created", entityType: "Gift", entityId: ref.id, user, studioId: null, after: { amountPaise, tail: gift.codeTail, via: "admin_on_behalf", metadata: meta } });
+    writeAuditLog(tx, { action: "payment.completed", entityType: "Payment", entityId: payRef.id, user, studioId: null, after: { status: "completed", targetType: "gift", giftId: ref.id, method: data.method, metadata: meta } });
+  });
+  return { giftId: ref.id, paymentId: payRef.id, amountPaise, serviceId, serviceName, code, expiresAt: gift.expiresAt };
 });
 
 /** The buyer's code, only once the payment is verified (gift ACTIVE) and only to the buyer. This is how a buyer who closed the app
