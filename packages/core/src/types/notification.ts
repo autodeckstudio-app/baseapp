@@ -31,7 +31,9 @@ export type NotificationType =
   | "quote_ready"
   | "quote_approved"
   | "quote_declined"
-  | "office_message";
+  | "office_message"
+  | "price_changed"
+  | "price_alert_staff";
 
 // Entities the customer app can navigate to from a notification. Job/Payment
 // source events are resolved down to their owning Booking at write time

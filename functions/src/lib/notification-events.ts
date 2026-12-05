@@ -328,12 +328,44 @@ export async function buildNotification(
       };
     }
 
+    case "job.price_overridden": {
+      const job = (await db.collection(COLLECTIONS.jobs()).doc(log.entityId).get()).data() as
+        | ServiceJob
+        | undefined;
+      if (!job) return null;
+      const before = Number(log.before?.["totalAmount"] ?? 0);
+      const after = Number(log.after?.["totalAmount"] ?? job.totalAmount);
+      const vehicle = await vehicleLabel(db, job.vehicleId);
+      const paid = Number(log.metadata?.["paidPaise"] ?? 0);
+      const body = paid > 0
+        ? `The new total for your ${vehicle} is ${formatPaise(after)}. You have paid ${formatPaise(paid)}; the balance is due at pickup.`
+        : `The total for your ${vehicle} is now ${formatPaise(after)} (was ${formatPaise(before)}).`;
+      return {
+        userId: job.customerId,
+        type: "price_changed",
+        title: "Price updated",
+        body,
+        entityType: job.bookingId ? "Booking" : null,
+        entityId: job.bookingId,
+      };
+    }
+
     case "approval.created": {
       const approval = (await db.collection(COLLECTIONS.approvals()).doc(log.entityId).get()).data() as
         | ApprovalRequest
         | undefined;
       if (!approval) return null;
       const vehicle = await vehicleLabel(db, approval.vehicleId);
+      if (approval.kind === "price_raise") {
+        return {
+          userId: approval.customerId,
+          type: "approval_requested",
+          title: "Price update needs your OK",
+          body: `The studio asks ${formatPaise(approval.priceImpact)} more for your ${vehicle} (new total ${formatPaise(approval.newTotal)}). It applies only if you approve it here.`,
+          entityType: "Approval",
+          entityId: approval.id,
+        };
+      }
       return {
         userId: approval.customerId,
         type: "approval_requested",
@@ -349,6 +381,16 @@ export async function buildNotification(
         | ApprovalRequest
         | undefined;
       if (!approval) return null;
+      if (approval.kind === "price_raise") {
+        return {
+          userId: approval.customerId,
+          type: "approval_approved",
+          title: "New total confirmed",
+          body: `Your new total is ${formatPaise(approval.newTotal)}. The balance is due at pickup.`,
+          entityType: "Approval",
+          entityId: approval.id,
+        };
+      }
       return {
         userId: approval.customerId,
         type: "approval_approved",
@@ -364,6 +406,16 @@ export async function buildNotification(
         | ApprovalRequest
         | undefined;
       if (!approval) return null;
+      if (approval.kind === "price_raise") {
+        return {
+          userId: approval.customerId,
+          type: "approval_rejected",
+          title: "Price unchanged",
+          body: `Your total stays ${formatPaise(approval.originalAmount)}, as agreed before.`,
+          entityType: "Approval",
+          entityId: approval.id,
+        };
+      }
       return {
         userId: approval.customerId,
         type: "approval_rejected",
@@ -416,4 +468,59 @@ export async function buildNotification(
     default:
       return null;
   }
+}
+
+/** Staff-facing alerts: one draft per active admin on the tenant. Price edits
+ * alert the office on every change (owner decision, 5 Dec 2026). Returns []
+ * for actions with no staff alert. */
+export async function buildStaffAlerts(
+  db: Firestore,
+  log: AuditLog,
+): Promise<NotificationDraft[]> {
+  let title: string;
+  let body: string;
+  let entityType: NotificationEntityType | null = null;
+  let entityId: string | null = null;
+
+  if (log.action === "job.price_overridden") {
+    const before = Number(log.before?.["totalAmount"] ?? 0);
+    const after = Number(log.after?.["totalAmount"] ?? 0);
+    const who = log.performedByName ?? log.performedBy;
+    const reason = String(log.metadata?.["reason"] ?? "").trim();
+    const mode = log.metadata?.["mode"] === "raise_after_partial_payment" ? "raise after part payment" : "price edit";
+    title = `Price changed: ${formatPaise(before)} to ${formatPaise(after)}`;
+    body = `${who} made a ${mode} on job ${log.entityId.slice(0, 8)}.${reason ? ` Reason: ${reason}.` : ""}`;
+    entityType = "Job";
+    entityId = log.entityId;
+  } else if (log.action === "approval.created") {
+    const approval = (await db.collection(COLLECTIONS.approvals()).doc(log.entityId).get()).data() as
+      | ApprovalRequest
+      | undefined;
+    if (!approval || approval.kind !== "price_raise") return [];
+    const who = log.performedByName ?? log.performedBy;
+    title = `Price raise waiting on customer: ${formatPaise(approval.originalAmount)} to ${formatPaise(approval.newTotal)}`;
+    body = `${who} asked the customer to approve a higher total on job ${approval.jobId.slice(0, 8)}.`;
+    entityType = "Job";
+    entityId = approval.jobId;
+  } else {
+    return [];
+  }
+
+  const staff = await db
+    .collection(COLLECTIONS.employees())
+    .where("tenantId", "==", log.tenantId)
+    .where("role", "==", "admin")
+    .where("active", "==", true)
+    .limit(50)
+    .get();
+  const uids = [...new Set(staff.docs.map((d) => String((d.data() as { authUid?: unknown }).authUid ?? "")).filter((u) => u.length > 0))];
+  return uids.map((uid) => ({
+    userId: uid,
+    type: "price_alert_staff" as NotificationDraft["type"],
+    title,
+    body,
+    entityType,
+    entityId,
+    dedupeKey: `${log.id}-staff-${uid}`,
+  }));
 }

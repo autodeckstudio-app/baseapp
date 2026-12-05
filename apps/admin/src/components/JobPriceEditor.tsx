@@ -7,11 +7,14 @@ import { rupeesToPaise } from "@autodeck/core";
 import type { ApprovalRequest, ServiceJob } from "@autodeck/core";
 import { functions } from "../lib/firebase";
 import { formatPaise } from "../lib/format";
+import { useAdminAuth } from "../lib/auth-context";
 
 const rupees = (p: number) => (p / 100).toFixed(2).replace(/\.00$/, "");
 type In = { jobId: string; reason: string; mainPaise?: number; addOns?: { id: string; pricePaise: number }[]; extras?: { approvalId: string; unitPaise: number }[] };
 
 export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals: ApprovalRequest[] }) {
+  const { claims } = useAdminAuth();
+  const canEdit = !!claims && (claims.role === "admin" || claims.role === "superadmin" || (claims.role === "studio" && claims.studioManager === true));
   const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string; offlineSettlement?: { appliedPaise: number; officeReturnDuePaise: number } };
   const partialPaid = job.paymentStatus === "partial" && (j.offlineSettlement?.appliedPaise ?? 0) > 0 && !j.offlineSettlement?.officeReturnDuePaise;
   const locked = (job.paymentStatus !== "unpaid" && !partialPaid) || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind;
@@ -20,7 +23,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  if (locked) return null;
+  if (locked || !canEdit) return null;
 
   const pb = job.priceBreakdown;
   const approved = approvals.filter((a) => a.status === "approved");
@@ -44,9 +47,10 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
       const main = changed.find((r) => r.key === "main");
       const addOns = changed.filter((r) => r.key.startsWith("a:")).map((r) => ({ id: r.key.slice(2), pricePaise: r.next as number }));
       const extras = changed.filter((r) => r.key.startsWith("x:")).map((r) => ({ approvalId: r.key.slice(2), unitPaise: r.next as number }));
-      const fn = httpsCallable<In, { jobId: string }>(functions, "setJobPrices");
-      await fn({ jobId: job.id, reason: why.trim(), ...(main ? { mainPaise: main.next as number } : {}), ...(addOns.length ? { addOns } : {}), ...(extras.length ? { extras } : {}) });
-      setOpen(false); setVals({}); setWhy(""); setMsg("Price updated.");
+      const fn = httpsCallable<In, { jobId: string; awaitingCustomer?: boolean }>(functions, "setJobPrices");
+      const res = await fn({ jobId: job.id, reason: why.trim(), ...(main ? { mainPaise: main.next as number } : {}), ...(addOns.length ? { addOns } : {}), ...(extras.length ? { extras } : {}) });
+      setOpen(false); setVals({}); setWhy("");
+      setMsg(res.data.awaitingCustomer ? "Sent to the customer. The new total applies when they approve it in the app." : extras.length ? "Price updated. Re-priced added services go back to the customer for a fresh yes." : "Price updated.");
     } catch (e) { setMsg(e instanceof Error && e.message ? e.message : "Not saved. Try again."); }
     finally { setBusy(false); }
   }
@@ -55,7 +59,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
   return (
     <section className="ax-panel">
       <span className="ax-label">Edit prices for this job</span>
-      <p className="ax-label">Applies to this job only. {partialPaid ? `The customer has already paid ${formatPaise(j.offlineSettlement!.appliedPaise)}. Only a price increase is allowed; the difference is collected as the balance due.` : "Up or down, allowed until a payment or invoice exists."} Job total now {formatPaise(job.totalAmount)}.</p>
+      <p className="ax-label">Applies to this job only. {partialPaid ? `The customer has already paid ${formatPaise(j.offlineSettlement!.appliedPaise)}. Only an increase is allowed, and it applies only after the customer approves it in the app.` : "Up or down, allowed until a payment or invoice exists. If you change the price of an added service the customer already approved, they are asked to approve it again."} Job total now {formatPaise(job.totalAmount)}.</p>
       {parsed.map((r) => (
         <label key={r.key} style={{ display: "block", marginTop: 8 }}>
           <span className="ax-label">{r.label} (now Rs {rupees(r.current)})</span>

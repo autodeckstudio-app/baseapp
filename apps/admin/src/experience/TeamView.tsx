@@ -25,6 +25,7 @@ export function TeamView(p: {
   onRole: (emp: Employee, role: Role) => void;
   /** Studio staff only: which part of the floor they see first in the studio app. */
   onTeam?: (emp: Employee, team: StaffTeam) => void;
+  onManager?: (emp: Employee, manager: boolean) => void;
   onRemove: (emp: Employee) => void;
   requests?: StaffAccessRequest[];
   onDecide?: (req: StaffAccessRequest, decision: "approve" | "reject", role: Role) => void;
@@ -108,6 +109,12 @@ export function TeamView(p: {
                         <option value="garage">Garage team</option>
                         <option value="both">Both teams</option>
                       </select>
+                    ) : null}
+                    {emp.role === "studio" && p.onManager ? (
+                      <label className="ax-sub" style={{ display: "flex", alignItems: "center", gap: 6 }} title="Managers can edit job prices">
+                        <input type="checkbox" checked={emp.manager === true} onChange={(e) => p.onManager?.(emp, e.target.checked)} aria-label={`Price editing for ${emp.name}`} disabled={p.busy} />
+                        Can edit prices
+                      </label>
                     ) : null}
                     {confirmId === emp.id ? (
                       <span className="ax-row-actions">

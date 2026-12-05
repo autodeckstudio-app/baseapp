@@ -29,12 +29,21 @@ describe("applyPriceEdit", () => {
     expect(r.priceBreakdown.addOns[0]?.price).toBe(5000);
     expect(r.lines?.[1]?.price).toBe(5000);
   });
-  it("edits an approved extra and recomputes the delta and total", () => {
+  it("edits an approved extra: it resets to re-approval and leaves the total until then", () => {
     const j = job({ totalAmount: 180000, additionalWorkDelta: 60000 });
     const r = applyPriceEdit(j, [extra()], { extras: [{ approvalId: "ap1", unitPaise: 10000 }] });
-    expect(r.additionalWorkDelta).toBe(20000);
-    expect(r.totalAmount).toBe(140000);
-    expect(r.approvals[0]).toEqual({ id: "ap1", unitPrice: 10000, priceImpact: 20000, newTotal: 140000 });
+    expect(r.additionalWorkDelta).toBe(0);
+    expect(r.totalAmount).toBe(120000);
+    expect(r.resetApprovals[0]).toEqual({ id: "ap1", unitPrice: 10000, priceImpact: 20000, originalAmount: 120000, newTotal: 140000, previousUnitPrice: 30000 });
+  });
+  it("keeps untouched approved extras in the total while a re-priced one resets", () => {
+    const j = job({ totalAmount: 210000, additionalWorkDelta: 90000 });
+    const other = extra({ id: "ap2", quantity: 1, unitPrice: 30000, priceImpact: 30000 });
+    const r = applyPriceEdit(j, [extra(), other], { extras: [{ approvalId: "ap1", unitPaise: 10000 }] });
+    expect(r.additionalWorkDelta).toBe(30000);
+    expect(r.totalAmount).toBe(150000);
+    expect(r.resetApprovals[0]?.originalAmount).toBe(150000);
+    expect(r.resetApprovals[0]?.newTotal).toBe(170000);
   });
   it("applies tax and rupee round-off like a new checkout", () => {
     const j = job({ priceBreakdown: pb({ roundOffPaise: 0, taxRatePercent: 18, tax: 21600, total: 141600 }), totalAmount: 141600 });

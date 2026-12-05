@@ -22,6 +22,7 @@ export interface RosterMatch {
   role: Employee["role"];
   studioId: string | null;
   tenantId: string;
+  manager?: boolean;
 }
 
 // An unverified email is a claim, not an identity. Google always verifies,
@@ -43,6 +44,7 @@ export function claimsFor(email: string | null, roster: RosterMatch | null): Aut
       role: roster.role,
       tenantId: roster.tenantId,
       studioId: roster.role === "studio" ? roster.studioId : null,
+      ...(roster.role === "studio" && roster.manager === true ? { studioManager: true } : {}),
     };
   }
   return { role: "customer", tenantId: FIRST_TENANT_ID, studioId: null };
@@ -52,7 +54,8 @@ export function sameClaims(current: Record<string, unknown>, next: AutoDeckClaim
   return (
     current["role"] === next.role &&
     current["tenantId"] === next.tenantId &&
-    (current["studioId"] ?? null) === (next.studioId ?? null)
+    (current["studioId"] ?? null) === (next.studioId ?? null) &&
+    (current["studioManager"] === true) === (next.studioManager === true)
   );
 }
 
@@ -68,7 +71,7 @@ export async function findActiveRosterEntry(db: Firestore, email: string): Promi
   const data = doc.data() as Partial<Employee>;
   if (data.role !== "studio" && data.role !== "admin" && data.role !== "accountant") return null;
   if (typeof data.tenantId !== "string") return null;
-  return { id: doc.id, role: data.role, studioId: data.studioId ?? null, tenantId: data.tenantId };
+  return { id: doc.id, role: data.role, studioId: data.studioId ?? null, tenantId: data.tenantId, manager: data.manager === true };
 }
 
 export interface Resolution {
@@ -100,11 +103,7 @@ export async function resolveAndSyncClaims(
   const claims = claimsFor(email, roster);
   if (sameClaims(decoded, claims)) return { claims, changed: false };
 
-  await auth.setCustomUserClaims(decoded.uid, {
-    role: claims.role,
-    tenantId: claims.tenantId,
-    studioId: claims.studioId,
-  });
+  await auth.setCustomUserClaims(decoded.uid, { ...claims });
   if (roster) {
     await db.collection("employees").doc(roster.id).set(
       { authUid: decoded.uid, updatedAt: new Date().toISOString() },
