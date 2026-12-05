@@ -80,6 +80,7 @@ export { purchaseMembership } from "./functions/membership/purchaseMembership.js
 export { upgradeMembership } from "./functions/membership/upgradeMembership.js";
 export { confirmMembershipPayment } from "./functions/membership/confirmMembershipPayment.js";
 export { createWalkinMembership } from "./functions/membership/createWalkinMembership.js";
+export { createPastService } from "./functions/job/createPastService.js";
 export { adminUpgradeMembership } from "./functions/membership/adminUpgradeMembership.js";
 export { activateMembership } from "./functions/membership/activateMembership.js";
 export { cancelMembership } from "./functions/membership/cancelMembership.js";

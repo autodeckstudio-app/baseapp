@@ -86,6 +86,8 @@ export interface Payment {
 }
 
 export interface Invoice {
+  /** True when the office entered this invoice afterwards for a past service. issuedAt is the service date. */
+  pastService?: boolean;
   roundOffPaise?: number; // subtotal - discount + tax + roundOffPaise = total
   paymentAllocation?:{advancePaymentId:string;advancePaidPaise:number;settlementPaymentId:string;settlementPaidPaise:number};
   issuerSnapshot?: InvoiceIssuer;
