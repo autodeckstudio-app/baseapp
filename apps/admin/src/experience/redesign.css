@@ -1,0 +1,75 @@
+/* Redesign: white ground, frosted white cards, pill controls, one orange accent. Loaded last; the :root repeats raise specificity over the older shell sheets. */
+html:root:root .ax-shell, html:root:root .ax-shell-frame { background: radial-gradient(900px 500px at 85% -10%, rgba(255,150,70,.20), transparent 60%), radial-gradient(700px 500px at 0% 100%, rgba(200,210,225,.55), transparent 60%), #e9eaee !important; }
+html:root:root .ax-shell .ax-panel, html:root:root .ax-shell .ax-card, html:root:root .ax-shell .ax-col, html:root:root .ax-shell .detail-card, html:root:root .ax-shell .ax-tiles > * {
+  background: linear-gradient(160deg, rgba(255,255,255,.88), rgba(246,246,248,.72)) !important;
+  border: 1px solid rgba(255,255,255,.9) !important; border-radius: 30px !important;
+  box-shadow: 0 18px 40px rgba(40,44,60,.08), 0 2px 6px rgba(40,44,60,.04), inset 0 1px 0 #fff !important; padding-top: 22px; padding-bottom: 22px; }
+html:root:root .ax-side { background: linear-gradient(160deg, rgba(255,255,255,.9), rgba(244,244,247,.75)) !important; border-radius: 32px !important; box-shadow: 0 18px 40px rgba(40,44,60,.08), inset 0 1px 0 #fff !important; border: 1px solid #fff !important; }
+html:root:root .ax-shell .ax-nav-link[aria-current="page"], html:root:root .ax-side .ax-nav-link.is-active { background: #fff !important; color: #111 !important; box-shadow: 0 8px 20px rgba(40,44,60,.12) !important; border-radius: 999px !important; }
+html:root:root .ax-shell .ax-nav-link[aria-current="page"], html:root:root .ax-shell .ax-nav-link[aria-current="page"] * { color: #E8650F !important; }
+html:root:root .ax-shell :is(.ax-button,.ax-btn):not(.ax-button--primary):not(.ax-button--danger) { background: linear-gradient(160deg,#fff,#f1f1f4) !important; border: 1px solid rgba(255,255,255,.95) !important; border-radius: 999px !important; box-shadow: 0 6px 16px rgba(40,44,60,.10), inset 0 1px 0 #fff !important; min-height: 42px; font-weight: 600; letter-spacing: .01em; }
+html:root:root .ax-shell .ax-button--primary { background: linear-gradient(135deg,#FFB067 0%,#F27A1A 55%,#E8650F 100%) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; box-shadow: 0 12px 26px rgba(232,101,15,.34), inset 0 1px 0 rgba(255,255,255,.5) !important; }
+html:root:root .ax-shell .ax-button.ax-button--primary:not(.ax-button--danger), html:root:root .ax-shell .ax-button.ax-button--primary:not(.ax-button--danger) * { color: #fff !important; }
+html:root:root .ax-shell .ax-button--danger { border-radius: 999px !important; }
+html:root:root .ax-shell .ax-kpis > *, html:root:root .ax-shell .ax-kpi { border-radius: 26px !important; background: linear-gradient(160deg,#fff,#f3f3f6) !important; box-shadow: 0 14px 30px rgba(40,44,60,.08), inset 0 1px 0 #fff !important; border: 1px solid #fff !important; }
+html:root:root .ax-shell .ax-kpis > *:first-child { background: linear-gradient(150deg,#FFD2A8 0%,#F9A55C 45%,#E8650F 100%) !important; color: #fff !important; }
+html:root:root .ax-shell .ax-kpis > *:first-child * { color: #fff !important; }
+html:root:root .ax-shell input, html:root:root .ax-shell select, html:root:root .ax-shell textarea { background: rgba(255,255,255,.75) !important; border: 1px solid rgba(255,255,255,.95) !important; border-radius: 18px !important; box-shadow: inset 0 2px 6px rgba(40,44,60,.06) !important; }
+html:root:root .ax-shell .ax-person select { border-radius: 999px !important; }
+html:root:root .ax-shell .ax-avatar { background: linear-gradient(145deg,#FFE2C8,#FFB880) !important; border: 0 !important; color: #8A3A05 !important; box-shadow: 0 6px 14px rgba(232,101,15,.2); }
+html:root:root .ax-shell .ax-label { letter-spacing: .1em; }
+html:root:root .ax-shell .ax-choice-opt[aria-pressed="true"] { background: linear-gradient(145deg,#fff,#ffeede) !important; box-shadow: 0 0 0 2px #F27A1A, 0 10px 22px rgba(232,101,15,.18) !important; border-radius: 22px !important; }
+
+html:root:root .ax-shell .ax-tile { background: linear-gradient(160deg,#fff,#f2f2f5) !important; border: 1px solid #fff !important; border-radius: 28px !important; box-shadow: 0 16px 34px rgba(40,44,60,.08), inset 0 1px 0 #fff !important; }
+html:root:root .ax-shell .ax-tile--featured { background: linear-gradient(150deg,#FFD7B0 0%,#F9A55C 45%,#E8650F 100%) !important; box-shadow: 0 18px 38px rgba(232,101,15,.30), inset 0 1px 0 rgba(255,255,255,.6) !important; }
+html:root:root .ax-shell .ax-tile--featured, html:root:root .ax-shell .ax-tile--featured * { color: #fff !important; }
+html:root:root .ax-shell .ax-tile-ico { background: #fff !important; border-radius: 50% !important; box-shadow: 0 8px 18px rgba(40,44,60,.12) !important; }
+html:root:root .ax-shell .ax-nav-link[aria-current="page"] svg, html:root:root .ax-shell .ax-nav-link[aria-current="page"] svg * { stroke: #E8650F !important; color: #E8650F !important; fill: rgba(232,101,15,.15); }
+html:root:root:root:root .ax-shell .ax-tile:not(.ax-tile--featured) { background: linear-gradient(160deg,#fff,#f2f2f5) !important; color:#1b1b1f !important; }
+html:root:root:root:root .ax-shell .ax-tile:not(.ax-tile--featured) .ax-label { color:#5b5f6b !important; }
+html:root:root:root:root .ax-shell .ax-tile:not(.ax-tile--featured) .ax-kpi-v { color:#1b1b1f !important; }
+html:root:root:root:root .ax-shell .ax-tile--featured { background: linear-gradient(150deg,#F9A55C 0%,#EE7420 50%,#D95A0A 100%) !important; }
+html:root:root:root:root .ax-shell .ax-tile--featured .ax-kpi-v, html:root:root:root:root .ax-shell .ax-tile--featured .ax-label { color:#fff !important; }
+html:root:root:root:root .ax-shell .ax-nav-link[aria-current="page"], html:root:root:root:root .ax-shell .ax-nav-link[aria-current="page"] svg { color:#D95A0A !important; opacity:1 !important; }
+html:root:root:root:root .ax-shell .ax-nav-link[aria-current="page"] svg { stroke:#D95A0A !important; }
+html:root:root:root:root .ax-shell .ax-nav-link svg { opacity:1 !important; }
+html:root:root:root:root .ax-shell :is(button,.ax-button):disabled, html:root:root:root:root .ax-shell .ax-button[aria-disabled="true"] { background:#e6e7ec !important; color:#8a8d98 !important; box-shadow:none !important; border:1px solid #d9dbe2 !important; opacity:1 !important; }
+html:root:root:root:root .ax-shell :is(button,.ax-button):disabled * { color:#8a8d98 !important; }
+html:root:root:root:root .ax-shell .ax-nav-link[aria-current="page"] svg, html:root:root:root:root .ax-shell .ax-nav-link[aria-current="page"] svg * { fill:#D95A0A !important; fill-opacity:1 !important; stroke:#D95A0A !important; }
+html:root:root:root:root .ax-shell .ax-hero-side:not(.ax-hero-side--row):not(.ax-hero-side--head) { padding: 20px 28px !important; gap: 10px !important; min-width: 220px; width: max-content; max-width: 100%; box-sizing: border-box; align-items: center !important; border-radius: 28px !important; }
+html:root:root:root:root .ax-shell .ax-hero-side .ax-hero-total { white-space: nowrap; margin: 2px 0; }
+html:root:root:root:root .ax-shell .ax-hero-side [class*="badge"], html:root:root:root:root .ax-shell .ax-hero-side [class*="pill"], html:root:root:root:root .ax-shell .ax-hero-side > span:not(.ax-hero-total):not(.ax-label) { position: static !important; transform: none !important; margin: 0 !important; }
+html, body, html:root:root body { background:#fff !important; }
+html:root:root:root:root .ax-shell, html:root:root:root:root .ax-shell-frame, html:root:root:root:root .ax-shell-frame::before, html:root:root:root:root .ax-shell-frame::after { background:#fff !important; background-image:none !important; }
+html:root:root:root:root .ax-shell .ax-panel, html:root:root:root:root .ax-shell .ax-card, html:root:root:root:root .ax-shell .ax-col, html:root:root:root:root .ax-shell .detail-card, html:root:root:root:root .ax-shell .ax-tile:not(.ax-tile--featured), html:root:root:root:root .ax-shell .ax-hero-side, html:root:root:root:root .ax-shell .ax-side { background:#fff !important; border:1px solid #E9EBF0 !important; box-shadow:0 10px 28px rgba(30,34,50,.06) !important; }
+html:root:root:root:root .ax-shell .ax-hero-side:not(.ax-hero-side--row):not(.ax-hero-side--head) { background:#FFF6EE !important; border-color:#FBE3CF !important; }
+html:root:root:root:root .ax-shell .ax-nav-link[aria-current="page"] { background:#FFF1E6 !important; box-shadow:none !important; }
+html:root:root:root:root .ax-shell :is(.ax-button,.ax-btn):not(.ax-button--primary):not(.ax-button--danger):not(:disabled) { background:#fff !important; border:1px solid #E3E5EB !important; box-shadow:0 2px 6px rgba(30,34,50,.06) !important; }
+html:root:root:root:root .ax-ambient-root, html:root:root:root:root .ax-ambient { background:#fff !important; background-image:none !important; }
+html:root:root:root:root .ax-corner, html:root:root:root:root .ax-corner-out { background:#fff !important; }
+html:root:root:root:root .ax-shell select { background:#fff !important; border:1px solid #E3E5EB !important; border-radius:999px !important; }
+html:root:root:root:root .ax-shell .ax-tabbar { background:#fff !important; border-top:1px solid #E9EBF0 !important; box-shadow:0 -6px 20px rgba(30,34,50,.05) !important; }
+html:root:root:root:root .ax-shell input, html:root:root:root:root .ax-shell textarea { background:#F6F7F9 !important; border:1px solid #E3E5EB !important; border-radius:999px !important; }
+html:root:root:root:root .ax-shell .ax-allclear, html:root:root:root:root .ax-shell [class*="doc"], html:root:root:root:root .ax-shell [class*="choice"], html:root:root:root:root .ax-shell [class*="access"] { background-color:#F6F7F9 !important; }
+html:root:root:root:root .ax-shell .ax-subtab:not([aria-current="page"]) { background:#fff !important; }
+html:root:root:root:root:root .ax-shell input, html:root:root:root:root:root .ax-shell select { background:#fff !important; border:1px solid #DfE2E8 !important; box-shadow:none !important; }
+html:root:root:root:root:root .ax-shell button:not(.ax-button--primary):not(.ax-button--danger):not(:disabled):not(.ax-tile):not([class*="avatar"]):not(.ax-subtab):not([aria-current]):not([class*="tab"]) { background:#fff !important; border:1px solid #E3E5EB !important; box-shadow:0 2px 6px rgba(30,34,50,.05) !important; }
+html:root:root:root:root:root .ax-shell .ax-kpis > *, html:root:root:root:root:root .ax-shell .ax-tile:not(.ax-tile--featured) { box-shadow:0 8px 22px rgba(30,34,50,.06) !important; border:1px solid #E9EBF0 !important; }
+html:root:root:root:root:root:root .ax-shell .ax-tile.ax-tile--featured { background: linear-gradient(150deg,#F9A55C 0%,#EE7420 50%,#D95A0A 100%) !important; border:0 !important; box-shadow:0 18px 38px rgba(232,101,15,.28) !important; }
+html:root:root:root:root:root:root .ax-shell .ax-tile--featured, html:root:root:root:root:root:root .ax-shell .ax-tile--featured * { color:#fff !important; }
+html:root:root:root:root:root:root .ax-shell .ax-tile--featured .ax-tile-ico { background:#fff !important; }
+html:root:root:root:root:root:root .ax-shell .ax-tile--featured .ax-tile-ico * { color:#D95A0A !important; }
+html:root:root:root:root:root .ax-shell .ax-hero .ax-label, html:root:root:root:root:root .ax-shell .ax-hero-sub, html:root:root:root:root:root .ax-shell .ax-eyebrow, html:root:root:root:root:root .ax-shell header .ax-label:not(.ax-tile .ax-label) { color:#6b6f7b !important; text-shadow:none !important; }
+html:root:root:root:root:root .ax-shell input { background-image:none !important; background-color:#fff !important; }
+html:root:root:root:root:root .ax-shell .ax-page-head .ax-label { color:#6b6f7b !important; text-shadow:none !important; }
+html:root:root:root:root:root:root .ax-shell .ax-hero-side--head .ax-label, html:root:root:root:root:root:root .ax-shell .ax-hero-side--head { }
+html:root:root:root:root:root:root:root .ax-shell input.ax-search, html:root:root:root:root:root:root:root .ax-shell input, html:root:root:root:root:root:root:root .ax-shell input:not([type="checkbox"]):not([type="radio"]) { background:#fff !important; background-color:#fff !important; background-image:none !important; border:1px solid #DfE2E8 !important; box-shadow:none !important; }
+@media (max-width:600px){
+ html:root:root:root:root .ax-shell .ax-lg--mark{display:none !important;}
+ html:root:root:root:root .ax-shell .ax-lg--full.ax-lg-l{display:block !important;height:24px !important;width:auto !important;}
+ html:root:root:root:root .ax-shell .ax-lg--full.ax-lg-d{display:none !important;}
+ html:root:root:root:root .ax-shell .ax-hero-side:not(.ax-hero-side--row):not(.ax-hero-side--head){width:100% !important;min-width:0 !important;}
+}
+@media (max-width:600px){ html:root:root:root:root .ax-shell .ax-lg--full.ax-lg-l{margin-left:16px !important;height:20px !important;max-width:none !important;} html:root:root:root:root .ax-shell .ax-wordmark{overflow:visible !important;} }
+@media (max-width:600px){ html:root:root:root:root:root:root:root .ax-shell .ax-tile .ax-kpi-v{font-size:clamp(18px,5.4vw,24px) !important;white-space:nowrap !important;} html:root:root:root:root:root:root:root .ax-shell .ax-tile{min-width:0 !important;padding-left:12px !important;padding-right:12px !important;} }
+@media (max-width:600px){ html:root:root:root:root:root:root:root:root .ax-shell .ax-kpis > div:first-child{flex:2.2 1 0 !important;} html:root:root:root:root:root:root:root:root .ax-shell .ax-kpis .ax-kpi-v{font-size:20px !important;overflow:visible !important;text-overflow:clip !important;white-space:nowrap !important;} html:root:root:root:root:root:root:root:root .ax-shell .ax-kpis > div{padding-left:12px !important;padding-right:12px !important;} }
