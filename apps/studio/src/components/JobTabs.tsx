@@ -13,7 +13,7 @@ const TABS: { id: JobTab; label: string }[] = [
 /** A dot marks a section that needs someone: money still to collect, or an office question waiting. */
 export function JobTabs({ value, onChange, flags }: { value: JobTab; onChange: (t: JobTab) => void; flags: Partial<Record<JobTab, boolean>> }) {
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: "row", padding: 4, gap: 4, borderRadius: radius.full, backgroundColor: "rgba(128,128,128,0.14)", marginBottom: spacing.lg }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", padding: 4, gap: 4, borderRadius: radius.full, backgroundColor: "#F3F4F7", marginBottom: spacing.lg }}>
       {TABS.map((t) => {
         const on = t.id === value;
         return (
@@ -23,10 +23,10 @@ export function JobTabs({ value, onChange, flags }: { value: JobTab; onChange: (
             accessibilityState={{ selected: on }}
             accessibilityHint={flags[t.id] ? "Needs attention" : undefined}
             onPress={() => onChange(t.id)}
-            style={{ flex: 1, minHeight: 40, borderRadius: radius.full, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: on ? colors.textPrimary : "transparent" }}
+            style={{ flex: 1, minHeight: 40, borderRadius: radius.full, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 6, backgroundColor: on ? "#FFFFFF" : "transparent", ...(on ? ({ boxShadow: "0 2px 8px rgba(30,34,50,.10)" } as object) : {}) }}
           >
-            <Text style={{ ...typography.captionMedium, fontSize: 14, color: on ? colors.background : colors.textPrimary }}>{t.label}</Text>
-            {flags[t.id] ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? colors.background : colors.accent }} /> : null}
+            <Text style={{ ...typography.captionMedium, fontSize: 14, color: on ? "#D95A0A" : colors.textPrimary }}>{t.label}</Text>
+            {flags[t.id] ? <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.accent }} /> : null}
           </Pressable>
         );
       })}
