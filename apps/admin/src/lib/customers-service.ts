@@ -73,6 +73,20 @@ export function listenToCustomerVehicles(
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Vehicle).filter((v) => !v.deletedAt)), onError);
 }
 
+export function listenToCustomerArchivedVehicles(
+  customerId: string,
+  tenantId: string,
+  onData: (vehicles: Vehicle[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const q = query(
+    collection(db, COLLECTIONS.vehicles()),
+    where("ownerId", "==", customerId),
+    where("tenantId", "==", tenantId),
+  );
+  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Vehicle).filter((v) => !!v.deletedAt)), onError);
+}
+
 export function listenToCustomerBookings(
   customerId: string,
   tenantId: string,

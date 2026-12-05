@@ -8,6 +8,7 @@ import { useAdminAuth } from "../../../../lib/auth-context";
 import {
   listenToCustomer,
   listenToCustomerVehicles,
+  listenToCustomerArchivedVehicles,
   listenToCustomerBookings,
   listenToCustomerJobs,
   listenToCustomerMemberships,
@@ -22,7 +23,7 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "../../../../lib/firebase";
 import { getServicesIncludingHidden } from "../../../../lib/catalogue-service";
 import { CustomerMessage } from "../../../../components/CustomerMessage";
-import { CustomerView, type ContactPatch, type VehiclePatch } from "../../../../experience/CustomerView";
+import { CustomerView, type ContactPatch, type VehiclePatch, type NewCar } from "../../../../experience/CustomerView";
 
 export default function CustomerDetailPage(){
  const {id}=useParams<{id:string}>();const {user,claims,loading}=useAdminAuth();
@@ -36,6 +37,7 @@ function CustomerDetailBody() {
   const [loaded,setLoaded]=useState<Set<string>>(()=>new Set());
   const [customer, setCustomer] = useState<Customer | null | undefined>(undefined);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [archivedCars, setArchivedCars] = useState<Vehicle[]>([]);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
   const [memberships, setMemberships] = useState<Membership[]>([]);
@@ -58,6 +60,7 @@ function CustomerDetailBody() {
     const unsubs=[
       listenToCustomer(id,read('customer',setCustomer),fail),
       listenToCustomerVehicles(id,claims.tenantId,read('vehicles',setVehicles),fail),
+      listenToCustomerArchivedVehicles(id,claims.tenantId,setArchivedCars,fail),
       listenToCustomerBookings(id,claims.tenantId,read('bookings',setBookings),fail),
       listenToCustomerJobs(id,claims.tenantId,read('jobs',setJobs),fail),
       listenToCustomerMemberships(id,claims.tenantId,read('memberships',setMemberships),fail),
@@ -93,6 +96,27 @@ function CustomerDetailBody() {
       services={services}
       onSave={async (patch: ContactPatch) => {
         await httpsCallable<{ customerId: string } & ContactPatch, { updated: boolean }>(functions, "updateCustomerContact")({ customerId: id, ...patch });
+      }}
+      archivedCars={archivedCars}
+      onAddCar={async (car: NewCar) => {
+        try {
+          await httpsCallable(functions, "createVehicle")({ ...car, ownerId: id });
+        } catch (e) {
+          const err = e as { message?: string; details?: { vehicleId?: string } };
+          if (err.message === "archived-match" && err.details?.vehicleId) throw new Error("This customer already has this car archived. Restore it from Archived cars below.");
+          throw e;
+        }
+      }}
+      onArchiveCar={async (vehicleId: string) => { await httpsCallable(functions, "archiveVehicle")({ vehicleId }); }}
+      onRestoreCar={async (vehicleId: string) => { await httpsCallable(functions, "restoreVehicle")({ vehicleId }); }}
+      onUploadCarPhoto={async (vehicleId: string, kind: "cover" | "rc", file: File) => {
+        const contentType = file.type;
+        if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) throw new Error("Use a JPEG, PNG or WebP photo.");
+        if (file.size > 10 * 1024 * 1024) throw new Error("That photo is over 10 MB.");
+        const issued = (await httpsCallable<{ vehicleId: string; kind: "cover" | "rc"; contentType: string }, { uploadUrl: string; path: string; requiredHeaders: Record<string, string> }>(functions, "issueVehiclePhotoUploadUrl")({ vehicleId, kind, contentType })).data;
+        const put = await fetch(issued.uploadUrl, { method: "PUT", headers: issued.requiredHeaders, body: file });
+        if (!put.ok) throw new Error("The photo did not upload. Try again.");
+        await httpsCallable(functions, "publishVehiclePhoto")({ vehicleId, kind, path: issued.path, publish: true });
       }}
       onSaveVehicle={async (vehicleId: string, patch: VehiclePatch) => {
         await httpsCallable(functions, "updateVehicle")({ vehicleId, ...patch });
