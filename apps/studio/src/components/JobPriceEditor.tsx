@@ -7,14 +7,10 @@ import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { rupeesToPaise } from "@autodeck/core";
 import type { ApprovalRequest, ServiceJob } from "@autodeck/core";
 import { setJobPrices } from "../lib/job-price-service";
-import { useAuth } from "../hooks/useAuth";
 
 const rupees = (p: number) => (p / 100).toFixed(2).replace(/\.00$/, "");
 
 export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals: ApprovalRequest[] }) {
-  const auth = useAuth();
-  const claims = auth.status === "ready" ? auth.claims : null;
-  const canEdit = !!claims && (claims.role === "admin" || claims.role === "superadmin" || (claims.role === "studio" && claims.studioManager === true));
   const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string; offlineSettlement?: { appliedPaise: number; officeReturnDuePaise: number } };
   const partialPaid = job.paymentStatus === "partial" && (j.offlineSettlement?.appliedPaise ?? 0) > 0 && !j.offlineSettlement?.officeReturnDuePaise;
   const locked = (job.paymentStatus !== "unpaid" && !partialPaid) || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind;
@@ -23,7 +19,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  if (locked || !canEdit) return null;
+  if (locked) return null;
 
   const pb = job.priceBreakdown;
   const approved = approvals.filter((a) => a.status === "approved");

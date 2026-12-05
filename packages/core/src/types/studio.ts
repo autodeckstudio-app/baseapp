@@ -59,9 +59,6 @@ export interface Employee {
   // Any roster entry with this role is fixture or owner-approved data; edits and deactivation are owner or superadmin only.
   // Access still requires an ACTIVE roster entry matching a verified email at sign-in.
   role: "studio" | "admin" | "accountant";
-  // Studio staff only: may edit job prices (setJobPrices). Admins always can;
-  // studio staff without this flag cannot. Set from the admin staff page.
-  manager?: boolean;
   // Which part of the floor this person works: studio (wash, detailing, protection, modifications),
   // garage, or both. Missing means both. Only changes what the studio app shows first; it never blocks work.
   team?: StaffTeam;

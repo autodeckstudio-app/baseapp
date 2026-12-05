@@ -92,52 +92,6 @@ export async function changeTeam(db: Firestore, user: AuthorizedUser, input: { e
   return { employeeId: input.employeeId, team: input.team };
 }
 
-export function parseManagerChange(body: unknown): { employeeId: string; manager: boolean } {
-  const b = (body ?? {}) as Record<string, unknown>;
-  const employeeId = typeof b["employeeId"] === "string" ? b["employeeId"] : "";
-  if (!employeeId) throw new StaffError(400, "invalid-argument", "employeeId is required.");
-  if (typeof b["manager"] !== "boolean") throw new StaffError(400, "invalid-argument", "manager must be true or false.");
-  return { employeeId, manager: b["manager"] };
-}
-
-/** Grants or revokes a studio staff member's price-edit (manager) capability.
- * Claims change: the person's token gains/loses studioManager, like updateStaffRole. Audit-logged. */
-export async function changeManager(auth: Auth, db: Firestore, user: AuthorizedUser, input: { employeeId: string; manager: boolean }) {
-  const { ref, existing } = await loadInTenant(db, user, input.employeeId);
-  if (existing.terminatedAt) throw new StaffError(409, "failed-precondition", "Cannot change this for a former employee.");
-  if (existing.role !== "studio") throw new StaffError(409, "failed-precondition", "Only studio staff need the manager flag. Office staff can always edit prices.");
-  const before = existing.manager === true;
-  if (before === input.manager) return { employeeId: input.employeeId, manager: input.manager, unchanged: true };
-  const linked = existing.authUid !== "";
-  if (linked) {
-    await auth.setCustomUserClaims(existing.authUid, {
-      role: existing.role,
-      tenantId: existing.tenantId,
-      studioId: existing.studioId,
-      ...(input.manager ? { studioManager: true } : {}),
-    });
-  }
-  try {
-    await db.runTransaction(async (tx) => {
-      tx.update(ref, { manager: input.manager, updatedAt: new Date().toISOString() });
-      audit(db, tx, user, "employee.manager_changed", input.employeeId, existing.studioId, { manager: before }, { manager: input.manager });
-    });
-  } catch (err) {
-    if (!linked) throw err;
-    await auth
-      .setCustomUserClaims(existing.authUid, {
-        role: existing.role,
-        tenantId: existing.tenantId,
-        studioId: existing.studioId,
-        ...(before ? { studioManager: true } : {}),
-      })
-      .catch(() => undefined);
-    throw err;
-  }
-  if (linked) await auth.revokeRefreshTokens(existing.authUid).catch(() => undefined);
-  return { employeeId: input.employeeId, manager: input.manager };
-}
-
 function audit(
   db: Firestore,
   tx: Transaction,
@@ -246,7 +200,6 @@ export async function changeRole(
       role: input.role,
       tenantId: existing.tenantId,
       studioId: input.studioId,
-      ...(input.role === "studio" && existing.manager === true ? { studioManager: true } : {}),
     });
   }
   const now = new Date().toISOString();

@@ -55,7 +55,6 @@ export const updateStaffRole = onCall({ region: "asia-south1", enforceAppCheck: 
       role: data.role,
       tenantId: existing.tenantId,
       studioId: data.studioId,
-      ...(data.role === "studio" && existing.manager === true ? { studioManager: true } : {}),
     });
   }
 
@@ -91,7 +90,6 @@ export const updateStaffRole = onCall({ region: "asia-south1", enforceAppCheck: 
         role: existing.role,
         tenantId: existing.tenantId,
         studioId: existing.studioId,
-        ...(existing.role === "studio" && existing.manager === true ? { studioManager: true } : {}),
       })
       .catch(() => undefined);
     throw err;

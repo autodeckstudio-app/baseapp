@@ -1,7 +1,8 @@
-// Studio managers/admin set the price of a job's service lines directly.
+// Studio/admin set the price of a job's service lines directly.
 // Guardrails (owner decision, 5 Dec 2026):
-// - WHO: admin (office) always; studio staff only when the roster marks them
-//   a manager (studioManager claim). The audit log records every change.
+// - WHO: admin (office) and all studio staff can edit prices - spot quoting
+//   and adding services happens at the job card, so staff keep edit access.
+//   Every change is audit-logged and alerts admins.
 // - BEFORE ANY PAYMENT: prices move up or down. Editing the price of an
 //   extra the customer already approved RESETS that extra to pending
 //   re-approval at the new price - the customer approved a price, not a
@@ -34,11 +35,6 @@ export const PRICE_RAISE_SERVICE_ID = "PRICE_RAISE";
 export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "studio", "admin", "superadmin");
-  // Manager gate: studio staff may edit prices only when the roster flags
-  // them as a manager. Admin/superadmin (office) always may.
-  if (user.claims.role === "studio" && user.claims.studioManager !== true) {
-    throw new HttpsError("permission-denied", "Only a studio manager or the office can change prices.");
-  }
   const data = validate(setJobPricesSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "approval.create");
 
