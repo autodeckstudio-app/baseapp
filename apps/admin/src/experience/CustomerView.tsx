@@ -4,7 +4,7 @@
 // money, and one log of changes and messages sent, on one glass page with tabs.
 import {customerServiceBalance,nextCustomerBooking} from "../lib/customer-money-summary";
 import { useState } from "react";
-import { STAFF_SEGMENTS } from "@autodeck/core";
+import { STAFF_SEGMENTS, upgradePricePaise } from "@autodeck/core";
 import type { AuditLog, Booking, Customer, Invoice, Membership, Notification, Payment, Protection, Service, ServiceJob, Vehicle, Warranty } from "@autodeck/core";
 import { Segmented } from "./Office";
 import { StatusBadge } from "../components/StatusBadge";
@@ -43,7 +43,7 @@ export interface VehiclePatch { registrationNumber?: string; make?: string; mode
 
 export interface ContactPatch { name?: string; email?: string; phone?: string }
 
-export function CustomerView({ d, plans, onSellMembership, onLoadSlots, onReschedule, onBook, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; plans?: Array<{ id: string; name: string; priceInPaise: number }> | undefined; onSellMembership?: ((planId: string, method: "cash" | "upi_manual" | "bank_transfer", reference: string) => Promise<void>) | undefined; onLoadSlots?: ((b: Booking) => Promise<Array<{ date: string; startTime: string; startAt: string }>>) | undefined; onReschedule?: ((b: Booking, slot: { date: string; startTime: string }) => Promise<void>) | undefined; onBook?: (() => void) | undefined; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void> }) {
+export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, onSellGift, onLoadSlots, onReschedule, onBook, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; plans?: Array<{ id: string; name: string; priceInPaise: number }> | undefined; onUpgradeMembership?: ((planId: string, method: "cash" | "upi_manual" | "bank_transfer", reference: string) => Promise<void>) | undefined; onSellGift?: ((method: "cash" | "bank_transfer", reference: string) => Promise<{ code: string; amountPaise: number }>) | undefined; onSellMembership?: ((planId: string, method: "cash" | "upi_manual" | "bank_transfer", reference: string) => Promise<void>) | undefined; onLoadSlots?: ((b: Booking) => Promise<Array<{ date: string; startTime: string; startAt: string }>>) | undefined; onReschedule?: ((b: Booking, slot: { date: string; startTime: string }) => Promise<void>) | undefined; onBook?: (() => void) | undefined; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void> }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -66,6 +66,17 @@ export function CustomerView({ d, plans, onSellMembership, onLoadSlots, onResche
   const [sell, setSell] = useState<{ planId: string; method: "cash" | "upi_manual" | "bank_transfer"; ref: string } | null>(null);
   const [sellMsg, setSellMsg] = useState<string | null>(null);
   const [sellBusy, setSellBusy] = useState(false);
+  const [upgrading, setUpgrading] = useState(false);
+  const [gift, setGift] = useState<{ method: "cash" | "bank_transfer"; ref: string } | null>(null);
+  const [giftMsg, setGiftMsg] = useState<string | null>(null);
+  const [giftBusy, setGiftBusy] = useState(false);
+  async function doGift() {
+    if (!gift || !onSellGift) return;
+    setGiftBusy(true); setGiftMsg(null);
+    try { const r = await onSellGift(gift.method, gift.ref.trim()); setGift(null); setGiftMsg(`Gift sold and marked paid (${formatPaise(r.amountPaise)}). Code: ${r.code}. Give it to the customer. They can also see it in their app.`); }
+    catch (e) { setGiftMsg(e instanceof Error && e.message ? e.message : "Could not sell the gift."); }
+    finally { setGiftBusy(false); }
+  }
   const upcoming = d.bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status) && Date.parse(b.scheduledAt) > Date.now()).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   async function openResched(b: Booking) {
     if (!onLoadSlots) return;
@@ -82,9 +93,10 @@ export function CustomerView({ d, plans, onSellMembership, onLoadSlots, onResche
     finally { setVBusy(false); }
   }
   async function doSell() {
-    if (!sell || !sell.planId || !onSellMembership) return;
+    const act = upgrading ? onUpgradeMembership : onSellMembership;
+    if (!sell || !sell.planId || !act) return;
     setSellBusy(true); setSellMsg(null);
-    try { await onSellMembership(sell.planId, sell.method, sell.ref.trim()); setSell(null); setSellMsg("Membership sold and marked paid."); }
+    try { await act(sell.planId, sell.method, sell.ref.trim()); setSell(null); setSellMsg(upgrading ? (sell.method === "upi_manual" ? "Upgrade recorded as waiting for UPI confirmation." : "Plan upgraded and marked paid.") : "Membership sold and marked paid."); }
     catch (e) { setSellMsg(e instanceof Error && e.message ? e.message : "Could not sell the membership."); }
     finally { setSellBusy(false); }
   }
@@ -141,6 +153,11 @@ export function CustomerView({ d, plans, onSellMembership, onLoadSlots, onResche
   const today = studioToday();
   const paid = d.payments.filter((p) => p.status === "completed").reduce((s, p) => s + p.amount, 0);
   const activeMember = d.memberships.find((m) => m.status === "active");
+  const curPlan = activeMember ? plans?.find((pl) => pl.id === activeMember.planId) : undefined;
+  const planChoices = activeMember ? (curPlan && plans ? plans.filter((pl) => pl.priceInPaise > curPlan.priceInPaise) : []) : (plans ?? []);
+  const canSellPlan = activeMember ? !!onUpgradeMembership && planChoices.length > 0 : !!onSellMembership && planChoices.length > 0;
+  const sellPicked = sell ? planChoices.find((pl) => pl.id === sell.planId) : undefined;
+  const upgradeDue = upgrading && activeMember && curPlan && sellPicked ? upgradePricePaise({ currentPlanPricePaise: curPlan.priceInPaise, newPlanPricePaise: sellPicked.priceInPaise, washesUsed: activeMember.washesUsed, pickupsUsed: activeMember.pickupsUsed ?? 0 }) : null;
   const visits = d.jobs.filter((j) => j.status === "DELIVERED").length;
   const delivered = d.jobs.filter((j) => j.status === "DELIVERED");
   const balance=customerServiceBalance(d.customer,d.jobs,d.payments,d.invoices);
@@ -313,18 +330,31 @@ export function CustomerView({ d, plans, onSellMembership, onLoadSlots, onResche
           <aside className="ax-detail-side">
             <section className="ax-panel">
               <span className="ax-label">Membership</span>
-              {onSellMembership && plans && plans.length > 0 ? (
+              {canSellPlan ? (
                 <div style={{ margin: "8px 0 12px" }}>
-                  {!sell ? <button type="button" className="ax-button ax-button--primary" onClick={() => { setSellMsg(null); setSell({ planId: plans[0]!.id, method: "cash", ref: "" }); }}>Sell a membership</button> : (
+                  {!sell ? <button type="button" className="ax-button ax-button--primary" onClick={() => { setSellMsg(null); setUpgrading(!!activeMember); setSell({ planId: planChoices[0]!.id, method: "cash", ref: "" }); }}>{activeMember ? "Upgrade plan" : "Sell a membership"}</button> : (
                     <form onSubmit={(e) => { e.preventDefault(); void doSell(); }} style={{ display: "grid", gap: 8 }}>
-                      <label className="ax-form-row"><span>Plan</span><select value={sell.planId} onChange={(e) => setSell({ ...sell, planId: e.target.value })}>{plans.map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {formatPaise(pl.priceInPaise)}</option>)}</select></label>
+                      <label className="ax-form-row"><span>Plan</span><select value={sell.planId} onChange={(e) => setSell({ ...sell, planId: e.target.value })}>{planChoices.map((pl) => <option key={pl.id} value={pl.id}>{pl.name} · {formatPaise(pl.priceInPaise)}</option>)}</select></label>
                       <label className="ax-form-row"><span>Paid by</span><select value={sell.method} onChange={(e) => setSell({ ...sell, method: e.target.value as "cash" | "upi_manual" | "bank_transfer" })}><option value="cash">Cash</option><option value="upi_manual">UPI</option><option value="bank_transfer">Bank transfer</option></select></label>
+                      {upgradeDue !== null ? <p className="ax-note" style={{ margin: 0 }}>Customer pays the difference: <strong>{formatPaise(upgradeDue)}</strong>. The current plan ends and unused washes are not carried over.</p> : null}
                       {sell.method !== "cash" ? <label className="ax-form-row"><span>Reference</span><input value={sell.ref} onChange={(e) => setSell({ ...sell, ref: e.target.value })} /></label> : null}
-                      <div className="ax-panel-actions"><button type="submit" className="ax-button ax-button--primary" disabled={sellBusy}>{sellBusy ? "Selling" : "Sell and mark paid"}</button><button type="button" className="ax-button" onClick={() => setSell(null)}>Cancel</button></div>
+                      <div className="ax-panel-actions"><button type="submit" className="ax-button ax-button--primary" disabled={sellBusy}>{sellBusy ? "Saving" : upgrading ? "Upgrade and mark paid" : "Sell and mark paid"}</button><button type="button" className="ax-button" onClick={() => setSell(null)}>Cancel</button></div>
                     </form>
                   )}
                   {sellMsg ? <p className="ax-note" role="alert">{sellMsg}</p> : null}
-                  <p className="ax-note">Take the money first. This records it as paid, the same as the Memberships screen.</p>
+                  <p className="ax-note">Take the money first. This records it as paid. No online payment is started.</p>
+                </div>
+              ) : null}
+              {onSellGift ? (
+                <div style={{ margin: "0 0 12px" }}>
+                  {!gift ? <button type="button" className="ax-button" onClick={() => { setGiftMsg(null); setGift({ method: "cash", ref: "" }); }}>Sell a gift wash</button> : (
+                    <form onSubmit={(e) => { e.preventDefault(); void doGift(); }} style={{ display: "grid", gap: 8 }}>
+                      <label className="ax-form-row"><span>Paid by</span><select value={gift.method} onChange={(e) => setGift({ ...gift, method: e.target.value as "cash" | "bank_transfer" })}><option value="cash">Cash</option><option value="bank_transfer">Bank transfer</option></select></label>
+                      {gift.method !== "cash" ? <label className="ax-form-row"><span>Reference</span><input value={gift.ref} onChange={(e) => setGift({ ...gift, ref: e.target.value })} /></label> : null}
+                      <div className="ax-panel-actions"><button type="submit" className="ax-button ax-button--primary" disabled={giftBusy}>{giftBusy ? "Saving" : "Sell and mark paid"}</button><button type="button" className="ax-button" onClick={() => setGift(null)}>Cancel</button></div>
+                    </form>
+                  )}
+                  {giftMsg ? <p className="ax-note" role="alert">{giftMsg}</p> : null}
                 </div>
               ) : null}
               {d.memberships.length === 0 ? <p className="ax-note" style={{ marginTop: 0 }}>Not a member.</p> : d.memberships.map((m) => (

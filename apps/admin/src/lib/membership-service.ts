@@ -145,6 +145,16 @@ export async function createWalkinMembership(input: { customerId: string; planId
   return result.data;
 }
 
+export async function adminUpgradeMembership(input: { customerId: string; planId: string; method: "cash" | "upi_manual" | "bank_transfer"; manualReference?: string | undefined }): Promise<{ membershipId: string; paymentId: string; amountPaise: number; pendingClaim: boolean }> {
+  const fn = httpsCallable<typeof input, { membershipId: string; paymentId: string; amountPaise: number; pendingClaim: boolean }>(functions, "adminUpgradeMembership");
+  return (await fn(input)).data;
+}
+
+export async function adminSellGift(input: { customerId: string; method: "cash" | "bank_transfer"; manualReference?: string | undefined }): Promise<{ giftId: string; amountPaise: number; code: string }> {
+  const fn = httpsCallable<typeof input, { giftId: string; amountPaise: number; code: string }>(functions, "adminSellGift");
+  return (await fn(input)).data;
+}
+
 /** Normalize an Indian mobile entry to the stored "+91..." form. */
 export function normalizePhone(input: string): string {
   const digits = input.replace(/[^0-9]/g, "");

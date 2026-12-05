@@ -22,7 +22,7 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "../../../../lib/firebase";
 import { getServicesIncludingHidden } from "../../../../lib/catalogue-service";
 import { CustomerMessage } from "../../../../components/CustomerMessage";
-import { getMembershipPlans, createWalkinMembership } from "../../../../lib/membership-service";
+import { getMembershipPlans, createWalkinMembership, adminUpgradeMembership, adminSellGift } from "../../../../lib/membership-service";
 import { CustomerView, type ContactPatch, type VehiclePatch } from "../../../../experience/CustomerView";
 
 export default function CustomerDetailPage(){
@@ -96,6 +96,8 @@ function CustomerDetailBody() {
       services={services}
       plans={claims && ['admin','superadmin'].includes(claims.role) ? plans : undefined}
       onSellMembership={claims && ['admin','superadmin'].includes(claims.role) ? async (planId, method, reference) => { await createWalkinMembership({ customerId: id, planId, method, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
+      onUpgradeMembership={claims && ['admin','superadmin'].includes(claims.role) ? async (planId, method, reference) => { await adminUpgradeMembership({ customerId: id, planId, method, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
+      onSellGift={claims && ['admin','superadmin'].includes(claims.role) ? async (method, reference) => adminSellGift({ customerId: id, method, ...(reference ? { manualReference: reference } : {}) }) : undefined}
       onLoadSlots={claims && ['admin','superadmin'].includes(claims.role) ? async (b) => {
         const startDate = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
         const r = await httpsCallable<unknown, { slots: Array<{ date: string; startTime: string; startAt: string }> }>(functions, "getAvailability")({ serviceId: b.serviceId, studioId: b.studioId, startDate, lookAheadDays: 14 });
