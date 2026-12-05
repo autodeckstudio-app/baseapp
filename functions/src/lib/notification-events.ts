@@ -356,16 +356,6 @@ export async function buildNotification(
         | undefined;
       if (!approval) return null;
       const vehicle = await vehicleLabel(db, approval.vehicleId);
-      if (approval.kind === "price_raise") {
-        return {
-          userId: approval.customerId,
-          type: "approval_requested",
-          title: "Price update needs your OK",
-          body: `The studio asks ${formatPaise(approval.priceImpact)} more for your ${vehicle} (new total ${formatPaise(approval.newTotal)}). It applies only if you approve it here.`,
-          entityType: "Approval",
-          entityId: approval.id,
-        };
-      }
       return {
         userId: approval.customerId,
         type: "approval_requested",
@@ -381,16 +371,6 @@ export async function buildNotification(
         | ApprovalRequest
         | undefined;
       if (!approval) return null;
-      if (approval.kind === "price_raise") {
-        return {
-          userId: approval.customerId,
-          type: "approval_approved",
-          title: "New total confirmed",
-          body: `Your new total is ${formatPaise(approval.newTotal)}. The balance is due at pickup.`,
-          entityType: "Approval",
-          entityId: approval.id,
-        };
-      }
       return {
         userId: approval.customerId,
         type: "approval_approved",
@@ -406,16 +386,6 @@ export async function buildNotification(
         | ApprovalRequest
         | undefined;
       if (!approval) return null;
-      if (approval.kind === "price_raise") {
-        return {
-          userId: approval.customerId,
-          type: "approval_rejected",
-          title: "Price unchanged",
-          body: `Your total stays ${formatPaise(approval.originalAmount)}, as agreed before.`,
-          entityType: "Approval",
-          entityId: approval.id,
-        };
-      }
       return {
         userId: approval.customerId,
         type: "approval_rejected",
@@ -492,16 +462,6 @@ export async function buildStaffAlerts(
     body = `${who} made a ${mode} on job ${log.entityId.slice(0, 8)}.${reason ? ` Reason: ${reason}.` : ""}`;
     entityType = "Job";
     entityId = log.entityId;
-  } else if (log.action === "approval.created") {
-    const approval = (await db.collection(COLLECTIONS.approvals()).doc(log.entityId).get()).data() as
-      | ApprovalRequest
-      | undefined;
-    if (!approval || approval.kind !== "price_raise") return [];
-    const who = log.performedByName ?? log.performedBy;
-    title = `Price raise waiting on customer: ${formatPaise(approval.originalAmount)} to ${formatPaise(approval.newTotal)}`;
-    body = `${who} asked the customer to approve a higher total on job ${approval.jobId.slice(0, 8)}.`;
-    entityType = "Job";
-    entityId = approval.jobId;
   } else {
     return [];
   }

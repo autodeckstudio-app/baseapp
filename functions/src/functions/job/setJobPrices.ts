@@ -1,23 +1,17 @@
-// Studio/admin set the price of a job's service lines directly.
-// Guardrails (owner decision, 5 Dec 2026):
-// - WHO: admin (office) and all studio staff can edit prices - spot quoting
-//   and adding services happens at the job card, so staff keep edit access.
-//   Every change is audit-logged and alerts admins.
-// - BEFORE ANY PAYMENT: prices move up or down. Editing the price of an
-//   extra the customer already approved RESETS that extra to pending
-//   re-approval at the new price - the customer approved a price, not a
-//   blank cheque. Its amount leaves the job total until they say yes again.
-// - AFTER A PARTIAL RECEIPT PAYMENT: only a RAISE, and never applied
-//   directly. The customer gets a price-raise approval in the app and the
-//   new total applies only when they accept it (respondToApproval). The
-//   paid amount never changes; the difference is collected as the balance
-//   due through the existing final receipt / visit bill flow.
-// Once an invoice is issued, prices stay frozen. The catalogue and Sheet are
-// never touched. Every change is audit-logged with old and new.
+// Studio/admin set the price of a job's service lines directly. No customer
+// approval step: edits happen when the customer asks verbally (owner
+// decision, 5 Dec 2026). Every change is audit-logged, alerts all admins,
+// notifies the customer of the new total, and shows in the admin Price
+// changes log. Allowed while no money or invoice exists, up or down. After
+// the customer has paid part of the bill as recorded receipts (offline
+// cash/UPI receipts, incl. visit bills), only a RAISE is allowed and only
+// while no invoice exists yet; the paid amount never changes and the
+// difference is collected as the balance due through the existing final
+// receipt / visit bill flow. Once an invoice is issued, prices stay frozen.
+// The catalogue and Sheet are never touched.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { ServiceJob, ApprovalRequest } from "@autodeck/core";
-import { APPROVAL_EXPIRY_HOURS } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -30,8 +24,6 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 const fail = (m: string): never => { throw new HttpsError("failed-precondition", m); };
 const set = (o: Record<string, unknown> | undefined, ...keys: string[]) => keys.some((k) => o?.[k] !== undefined && o[k] !== null && o[k] !== false);
 
-export const PRICE_RAISE_SERVICE_ID = "PRICE_RAISE";
-
 export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "studio", "admin", "superadmin");
@@ -40,8 +32,6 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
 
   const db = getFirestore();
   const jobRef = db.collection(COLLECTIONS.jobs()).doc(data.jobId);
-  let awaitingCustomer = false;
-  let raiseApprovalId: string | null = null;
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(jobRef);
     if (!snap.exists) throw new HttpsError("not-found", "Job not found.");
@@ -50,6 +40,11 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
     if (user.claims.role === "studio" && user.claims.studioId !== job.studioId) throw new HttpsError("permission-denied", "Job belongs to a different studio.");
     const j = job as unknown as Record<string, unknown>;
     if (job.status === "DELIVERED" || job.status === "CANCELLED") fail(`Cannot change the price of a job that is ${job.status}.`);
+    // Phase 2 (owner decision, 4 Dec 2026): a price may still be RAISED after
+    // the customer has paid part of the bill as recorded receipts, while no
+    // invoice of any kind exists yet. The paid amount never changes; the
+    // difference is collected as the balance due through the existing final
+    // receipt / visit bill flow. Once an invoice is issued, prices are frozen.
     const settlement = j["offlineSettlement"] as { appliedPaise?: number; officeReturnDuePaise?: number; receiptCount?: number } | undefined;
     const partialPaid = job.paymentStatus === "partial" && typeof settlement?.appliedPaise === "number" && settlement.appliedPaise > 0;
     if (job.paymentStatus !== "unpaid" && !partialPaid) fail("A payment already exists for this job. Prices can only change before payment.");
@@ -92,64 +87,14 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
       if (bpb?.total !== job.priceBreakdown.total || booking["totalAmount"] !== job.priceBreakdown.total) fail("Booking and job price differ. Office review needed.");
     }
 
-    if (partialPaid) {
-      // A raise after the customer has paid part of the bill is never
-      // applied by staff alone: the customer acknowledges the new total in
-      // the app first. Approved extras cannot be re-priced here at all -
-      // their re-approval cannot happen once receipts exist, so that change
-      // needs the office.
-      if (data.extras && data.extras.length > 0) fail("Added services the customer already approved cannot be re-priced after payment. Ask the office to review.");
-      const result = (() => { try { return applyPriceEdit(job, approvals, { mainPaise: data.mainPaise, addOns: data.addOns } as PriceEditInput); } catch (e) { throw new HttpsError("failed-precondition", e instanceof Error ? e.message : "Price change not allowed."); } })();
-      const paidPaise = settlement!.appliedPaise!;
-      if (result.totalAmount <= job.totalAmount) fail("The customer has already paid part of this bill. Only a price increase is allowed; a lower price needs an office return review.");
-      if (result.totalAmount <= paidPaise) fail("The new total must be more than the amount already paid.");
-
-      const now = new Date().toISOString();
-      const approvalRef = db.collection(COLLECTIONS.approvals()).doc();
-      const raise: ApprovalRequest = {
-        id: approvalRef.id,
-        tenantId: job.tenantId,
-        studioId: job.studioId,
-        jobId: job.id,
-        bookingId: job.bookingId,
-        customerId: job.customerId,
-        vehicleId: job.vehicleId,
-        requestedBy: user.uid,
-        reason: data.reason,
-        serviceId: PRICE_RAISE_SERVICE_ID,
-        serviceName: "Price update",
-        quantity: 1,
-        unitPrice: result.totalAmount - job.totalAmount,
-        priceImpact: result.totalAmount - job.totalAmount,
-        timeImpactMinutes: 0,
-        originalAmount: job.totalAmount,
-        newTotal: result.totalAmount,
-        photos: [],
-        status: "pending",
-        respondedAt: null,
-        respondedBy: null,
-        expiresAt: new Date(Date.now() + APPROVAL_EXPIRY_HOURS * 3600000).toISOString(),
-        createdAt: now,
-        kind: "price_raise",
-        priceEdit: { ...(data.mainPaise !== undefined ? { mainPaise: data.mainPaise } : {}), ...(data.addOns?.length ? { addOns: data.addOns } : {}) },
-      };
-      tx.create(approvalRef, raise);
-      writeAuditLog(tx, {
-        action: "approval.created",
-        entityType: "ApprovalRequest",
-        entityId: approvalRef.id,
-        user,
-        studioId: job.studioId,
-        after: { status: "pending", kind: "price_raise", jobTotalAmount: job.totalAmount, newTotal: result.totalAmount },
-        metadata: { reason: data.reason, changes: result.changes, mode: "raise_after_partial_payment", paidPaise, balanceDuePaise: result.totalAmount - paidPaise },
-      });
-      awaitingCustomer = true;
-      raiseApprovalId = approvalRef.id;
-      return;
-    }
-
     let result;
     try { result = applyPriceEdit(job, approvals, data as PriceEditInput); } catch (e) { throw new HttpsError("failed-precondition", e instanceof Error ? e.message : "Price change not allowed."); }
+    let paidPaise: number | null = null;
+    if (partialPaid) {
+      paidPaise = settlement!.appliedPaise!;
+      if (result.totalAmount <= job.totalAmount) fail("The customer has already paid part of this bill. Only a price increase is allowed; a lower price needs an office return review.");
+      if (result.totalAmount <= paidPaise) fail("The new total must be more than the amount already paid.");
+    }
 
     const now = new Date().toISOString();
     tx.update(jobRef, { priceBreakdown: result.priceBreakdown, totalAmount: result.totalAmount, additionalWorkDelta: result.additionalWorkDelta, ...(result.lines ? { lines: result.lines } : {}), updatedAt: now });
@@ -157,31 +102,7 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
       const bLines = booking["lines"];
       tx.update(bookingRef, { priceBreakdown: result.priceBreakdown, totalAmount: result.priceBreakdown.total, ...(Array.isArray(bLines) && result.lines ? { lines: result.lines } : {}), updatedAt: now });
     }
-    // Re-priced approved extras go back to the customer for re-approval at
-    // the new price. Their amount is already out of the job total (above);
-    // respondToApproval adds it back when the customer says yes.
-    for (const a of result.resetApprovals) {
-      tx.update(db.collection(COLLECTIONS.approvals()).doc(a.id), {
-        status: "pending",
-        unitPrice: a.unitPrice,
-        priceImpact: a.priceImpact,
-        originalAmount: a.originalAmount,
-        newTotal: a.newTotal,
-        respondedAt: null,
-        respondedBy: null,
-        expiresAt: new Date(Date.now() + APPROVAL_EXPIRY_HOURS * 3600000).toISOString(),
-      });
-      writeAuditLog(tx, {
-        action: "approval.created",
-        entityType: "ApprovalRequest",
-        entityId: a.id,
-        user,
-        studioId: job.studioId,
-        before: { status: "approved", unitPrice: a.previousUnitPrice },
-        after: { status: "pending", unitPrice: a.unitPrice, priceImpact: a.priceImpact, newTotal: a.newTotal },
-        metadata: { reapproval: true, reason: data.reason },
-      });
-    }
+    for (const a of result.approvals) tx.update(db.collection(COLLECTIONS.approvals()).doc(a.id), { unitPrice: a.unitPrice, priceImpact: a.priceImpact, newTotal: a.newTotal });
     writeAuditLog(tx, {
       action: "job.price_overridden",
       entityType: "ServiceJob",
@@ -190,13 +111,8 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
       studioId: job.studioId,
       before: { totalAmount: job.totalAmount },
       after: { totalAmount: result.totalAmount },
-      metadata: {
-        reason: data.reason,
-        changes: result.changes,
-        mode: "before_payment",
-        ...(result.resetApprovals.length ? { resetApprovalIds: result.resetApprovals.map((a) => a.id) } : {}),
-      },
+      metadata: { reason: data.reason, changes: result.changes, mode: partialPaid ? "raise_after_partial_payment" : "before_payment", ...(paidPaise !== null ? { paidPaise, balanceDuePaise: result.totalAmount - paidPaise } : {}) },
     });
   });
-  return { jobId: data.jobId, ...(awaitingCustomer ? { awaitingCustomer: true, approvalId: raiseApprovalId } : {}) };
+  return { jobId: data.jobId };
 });

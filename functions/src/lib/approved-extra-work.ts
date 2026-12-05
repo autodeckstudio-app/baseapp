@@ -15,9 +15,7 @@ export async function prepareApprovedExtraWork(tx:Transaction,db:Firestore,job:S
  const lines=Array.isArray(job.lines)?job.lines:[{serviceId:job.serviceId,name:(job as ServiceJob&{serviceName?:string}).serviceName??'Service'}];
  if(Object.entries(scope).some(([k,v])=>snap.ledger.scope[k as keyof typeof scope]!==v||approval[k as keyof ApprovalRequest]!==v)||snap.sourceJobHash!==createHash('sha256').update(JSON.stringify(lines)).digest('hex'))return fail();
  const old=workSnapshotSchema.safeParse((await tx.get(ref.collection('revisions').doc(String(snap.ledger.revision)))).data());if(!old.success||JSON.stringify(old.data)!==JSON.stringify(snap))return fail();
- // Re-approval of a re-priced extra: the work ledger already carries this
- // approval's line from the first approval, so there is nothing new to add.
- if(snap.ledger.lines.some(l=>l.id===`extra-${approval.id}`||l.approvalId===approval.id))return null;
+ if(snap.ledger.lines.some(l=>l.id===`extra-${approval.id}`||l.approvalId===approval.id))return fail();
  const revision=snap.ledger.revision+1,historyRef=ref.collection('revisions').doc(String(revision));if((await tx.get(historyRef)).exists)return fail();
  const next={...snap,ledger:{...snap.ledger,revision,sealedAt:null,lines:[...snap.ledger.lines,{id:`extra-${approval.id}`,serviceId:approval.serviceId,productId:null,title:approval.serviceName,source:'approved_extra' as const,approvalId:approval.id,approvalStatus:'approved' as const}]}};
  if(!workSnapshotSchema.safeParse(next).success)return fail();
