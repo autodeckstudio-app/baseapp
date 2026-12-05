@@ -91,13 +91,14 @@ export function TeamView(p: {
             ) : (
               <ul className="ax-people">
                 {([...current.filter(e=>e.role!=="admin"),...current.filter(e=>e.role==="admin")]).map((emp,i,ordered) => (
-                  <li key={emp.id} className="ax-person" style={{flexWrap:"wrap"}}>
-                    {i===0||(ordered[i-1]?.role==="admin")!==(emp.role==="admin")?<span className="ax-label" style={{width:"100%",gridColumn:"1 / -1",flexBasis:"100%",paddingTop:i===0?0:12}}>{emp.role==="admin"?"Admin":"Staff"}</span>:null}
+                  <li key={emp.id} className="ax-person ax-person--staff">
+                    {i===0||(ordered[i-1]?.role==="admin")!==(emp.role==="admin")?<span className="ax-label ax-person-group" style={{paddingTop:i===0?0:12}}>{emp.role==="admin"?"Admin":"Staff"}</span>:null}
                     <span className={`ax-avatar ax-avatar--${emp.role}`} aria-hidden="true">{initials(emp.name)}</span>
                     <span className="ax-person-main">
                       <span className="ax-person-name">{emp.name}</span>
                       <span className="ax-sub">{emp.email ?? emp.phone}{emp.authUid ? "" : " · hasn't signed in yet"}</span>
                     </span>
+                    <span className="ax-person-controls">
                     <select value={emp.role} onChange={(e) => p.onRole(emp, e.target.value as Role)} aria-label={`Access for ${emp.name}`} disabled={p.busy}>
                       <option value="studio">Studio</option>
                       <option value="admin">Admin</option>
@@ -117,6 +118,7 @@ export function TeamView(p: {
                     ) : (
                       <button type="button" className="ax-button" onClick={() => setConfirmId(emp.id)}>Remove</button>
                     )}
+                    </span>
                     {emp.authUid?<StaffDocumentReview employeeId={emp.id} revisionKey={emp.documentReview?`${emp.documentReview.revision}:${emp.documentReview.status}`:undefined}/>:null}
                   </li>
                 ))}

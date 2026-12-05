@@ -853,3 +853,12 @@ html[data-theme="night"] .ax-side .ax-nav-link[aria-current="page"] {
   backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); font-weight: 600;
 }
 html[data-theme="night"] .ax-side .ax-nav-link[aria-current="page"] svg { color: #FFD9B8; }
+
+/* Staff rows: avatar + name, then one controls group (selects + Remove) that stays on a single line. */
+.ax-shell .ax-person--staff { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.ax-shell .ax-person--staff > .ax-person-group { flex: 0 0 100%; }
+.ax-shell .ax-person--staff > .ax-person-main { flex: 1 1 200px; min-width: 0; }
+.ax-shell .ax-person--staff > .ax-person-controls { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+.ax-shell .ax-person--staff .ax-person-controls > .ax-button, .ax-shell .ax-person--staff .ax-person-controls .ax-row-actions .ax-button { min-height: 34px; padding: 0 14px; white-space: nowrap; }
+.ax-shell .ax-person--staff > :not(.ax-avatar):not(.ax-person-main):not(.ax-person-controls):not(.ax-person-group) { flex: 0 0 100%; }
+@media (max-width: 860px) { .ax-shell .ax-person--staff > .ax-person-controls { margin-left: 0; justify-content: flex-start; } }
