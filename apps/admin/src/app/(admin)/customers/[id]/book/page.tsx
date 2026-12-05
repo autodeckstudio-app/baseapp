@@ -64,7 +64,6 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
       .then((r) => { if (alive) setSlots(r.data.slots.filter((s) => s.date === date && Date.parse(s.startAt) > Date.now())); })
       .catch((e: { message?: string }) => { if (alive) { setSlots([]); setSlotMsg(e.message || "Could not load times."); } });
     return () => { alive = false; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serviceId, extraId, date, studioId]);
   useEffect(() => {
     const category = vehicle?.category;
@@ -73,7 +72,6 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
       if (prices[`${sid}:${category}`]) continue;
       void calculateServicePrice(sid, category).then((r) => setPrices((p) => ({ ...p, [`${sid}:${category}`]: r.breakdown }))).catch(() => undefined);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serviceId, extraId, vehicle?.category]);
 
   const lines = [serviceId, extraId].filter(Boolean).map((sid) => ({ sid, name: services.find((s) => s.id === sid)?.name ?? "Service", price: vehicle?.category ? prices[`${sid}:${vehicle.category}`] : undefined }));
