@@ -81,7 +81,6 @@ export type AuditAction =
   | "employee.document_reviewed"
   | "employee.created"
   | "employee.role_changed"
-  | "employee.manager_changed"
   | "employee.team_changed"
   | "employee.deactivated"
   | "studio.config_updated"

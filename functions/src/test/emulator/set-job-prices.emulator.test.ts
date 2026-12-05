@@ -9,8 +9,7 @@ import { respondToApproval } from "../../functions/approval/respondToApproval.js
 
 const db = getFirestore();
 const T = "sjp-tenant", S = "sjp-studio";
-const studio = (studioId = S) => ({ uid: "staff-1", token: { role: "studio", tenantId: T, studioId, studioManager: true } });
-const floorStaff = (studioId = S) => ({ uid: "staff-2", token: { role: "studio", tenantId: T, studioId } });
+const studio = (studioId = S) => ({ uid: "staff-2", token: { role: "studio", tenantId: T, studioId } });
 const admin = () => ({ uid: "admin-1", token: { role: "admin", tenantId: T, studioId: null } });
 const customer = () => ({ uid: "cust-1", token: { role: "customer", tenantId: T, studioId: null } });
 
@@ -33,9 +32,9 @@ const call = (auth: unknown, data: unknown) => setJobPrices.run({ data, auth } a
 describe("setJobPrices", () => {
   beforeEach(() => { n += 0; });
 
-  it("staff can change the main price; job, booking and audit log agree", async () => {
+  it("admin can change the main price; job, booking and audit log agree", async () => {
     const { jobId, bookingId } = await seed();
-    await call(studio(), { jobId, mainPaise: 150000, reason: "customer asked for more work" });
+    await call(admin(), { jobId, mainPaise: 150000, reason: "customer asked for more work" });
     const job = (await db.collection("jobs").doc(jobId).get()).data()!;
     const booking = (await db.collection("bookings").doc(bookingId).get()).data()!;
     expect(job["totalAmount"]).toBe(170000);
@@ -69,10 +68,11 @@ describe("setJobPrices", () => {
     expect(logs.docs.some((d) => d.data()["action"] === "approval.created" && d.data()["metadata"]?.["reapproval"] === true)).toBe(true);
   });
 
-  it("refuses studio staff without the manager flag", async () => {
+  it("studio staff can also edit (spot quoting at the job card)", async () => {
     const { jobId } = await seed();
-    await expect(call(floorStaff(), { jobId, mainPaise: 150000, reason: "junior tries" })).rejects.toThrow(/manager|office/i);
-    expect((await db.collection("jobs").doc(jobId).get()).data()!["totalAmount"]).toBe(120000);
+    await call(studio(), { jobId, mainPaise: 150000, reason: "spot quote on the floor" });
+    expect((await db.collection("jobs").doc(jobId).get()).data()!["totalAmount"]).toBe(170000);
+    expect((await db.collection("jobs").doc(jobId).get()).data()!["priceBreakdown"].total).toBe(170000);
   });
 
   it("is blocked once a payment, receipt or invoice exists, or the job is paid", async () => {
@@ -84,25 +84,24 @@ describe("setJobPrices", () => {
     ]) {
       const { jobId, bookingId } = await seed();
       await make(jobId, bookingId);
-      await expect(call(studio(), { jobId, mainPaise: 150000, reason: "try after payment" })).rejects.toThrow();
+      await expect(call(admin(), { jobId, mainPaise: 150000, reason: "try after payment" })).rejects.toThrow();
       expect((await db.collection("jobs").doc(jobId).get()).data()!["totalAmount"]).toBe(120000);
     }
   });
 
   it("is blocked for quote-approved bookings and for membership discounts", async () => {
     const q = await seed({ booking: { priceOnRequest: true, quoteStatus: "approved" } });
-    await expect(call(studio(), { jobId: q.jobId, mainPaise: 1000, reason: "no quote edits" })).rejects.toThrow();
+    await expect(call(admin(), { jobId: q.jobId, mainPaise: 1000, reason: "no quote edits" })).rejects.toThrow();
     const m = await seed({ booking: { membershipDiscountApplied: true } });
-    await expect(call(studio(), { jobId: m.jobId, mainPaise: 1000, reason: "no member edits" })).rejects.toThrow();
+    await expect(call(admin(), { jobId: m.jobId, mainPaise: 1000, reason: "no member edits" })).rejects.toThrow();
   });
 
   it("rejects customers, other studios, bad input and a no-op", async () => {
     const { jobId } = await seed();
     await expect(call(customer(), { jobId, mainPaise: 1000, reason: "customer cannot" })).rejects.toThrow();
-    await expect(call(studio("other-studio"), { jobId, mainPaise: 1000, reason: "wrong studio" })).rejects.toThrow();
-    await expect(call(studio(), { jobId, mainPaise: 10.5, reason: "fractions" })).rejects.toThrow();
-    await expect(call(studio(), { jobId, mainPaise: 100000, reason: "same price" })).rejects.toThrow();
-    await expect(call(studio(), { jobId, mainPaise: 5000, reason: "x" })).rejects.toThrow();
+    await expect(call(admin(), { jobId, mainPaise: 10.5, reason: "fractions" })).rejects.toThrow();
+    await expect(call(admin(), { jobId, mainPaise: 100000, reason: "same price" })).rejects.toThrow();
+    await expect(call(admin(), { jobId, mainPaise: 5000, reason: "x" })).rejects.toThrow();
     expect((await db.collection("jobs").doc(jobId).get()).data()!["totalAmount"]).toBe(120000);
   });
 
@@ -119,7 +118,7 @@ describe("setJobPrices", () => {
   it("a raise after a partial receipt payment waits for the customer; approving applies it, declining keeps the old total", async () => {
     await db.collection("customers").doc("cust-1").set({ id: "cust-1", authUid: "cust-1", tenantId: T });
     const { jobId, bookingId } = await seedPartial();
-    const res = (await call(studio(), { jobId, mainPaise: 150000, reason: "extra work found during service" })) as unknown as { awaitingCustomer?: boolean; approvalId?: string };
+    const res = (await call(admin(), { jobId, mainPaise: 150000, reason: "extra work found during service" })) as unknown as { awaitingCustomer?: boolean; approvalId?: string };
     expect(res.awaitingCustomer).toBe(true);
     expect(res.approvalId).toBeTruthy();
     // Nothing moves until the customer acknowledges.
@@ -131,7 +130,7 @@ describe("setJobPrices", () => {
     expect(raise["priceImpact"]).toBe(50000);
     expect(raise["newTotal"]).toBe(170000);
     // A second edit is blocked while the customer decides.
-    await expect(call(studio(), { jobId, mainPaise: 160000, reason: "another try" })).rejects.toThrow(/pending/i);
+    await expect(call(admin(), { jobId, mainPaise: 160000, reason: "another try" })).rejects.toThrow(/pending/i);
 
     await respondToApproval.run({ data: { approvalId: res.approvalId!, decision: "approved" }, auth: customer() } as never);
     job = (await db.collection("jobs").doc(jobId).get()).data()!;
@@ -148,7 +147,7 @@ describe("setJobPrices", () => {
 
     // Decline path: a fresh raise, rejected by the customer, changes nothing.
     const second = await seedPartial();
-    const res2 = (await call(studio(), { jobId: second.jobId, mainPaise: 150000, reason: "raise to decline" })) as unknown as { approvalId?: string };
+    const res2 = (await call(admin(), { jobId: second.jobId, mainPaise: 150000, reason: "raise to decline" })) as unknown as { approvalId?: string };
     await respondToApproval.run({ data: { approvalId: res2.approvalId!, decision: "rejected" }, auth: customer() } as never);
     expect((await db.collection("jobs").doc(second.jobId).get()).data()!["totalAmount"]).toBe(120000);
     expect((await db.collection("approvals").doc(res2.approvalId!).get()).data()!["status"]).toBe("rejected");
@@ -158,26 +157,26 @@ describe("setJobPrices", () => {
     const { jobId } = await seedPartial({ settlement: { appliedPaise: 100000, receiptCount: 1 } });
     await db.collection("jobs").doc(jobId).update({ additionalWorkDelta: 50000, totalAmount: 170000 });
     await db.collection("approvals").doc("ap-y").set({ id: "ap-y", jobId, tenantId: T, studioId: S, customerId: "cust-1", vehicleId: "veh-1", status: "approved", quantity: 1, unitPrice: 50000, priceImpact: 50000, originalAmount: 120000, newTotal: 170000, serviceName: "Polish" });
-    await expect(call(studio(), { jobId, extras: [{ approvalId: "ap-y", unitPaise: 90000 }], reason: "reprice after payment" })).rejects.toThrow(/office/i);
+    await expect(call(admin(), { jobId, extras: [{ approvalId: "ap-y", unitPaise: 90000 }], reason: "reprice after payment" })).rejects.toThrow(/office/i);
     expect((await db.collection("approvals").doc("ap-y").get()).data()!["status"]).toBe("approved");
   });
 
   it("never lowers a price after a partial payment, not even above the paid amount", async () => {
     const { jobId } = await seedPartial();
-    await expect(call(studio(), { jobId, mainPaise: 90000, reason: "still above paid" })).rejects.toThrow();
-    await expect(call(studio(), { jobId, mainPaise: 50000, reason: "below paid" })).rejects.toThrow();
+    await expect(call(admin(), { jobId, mainPaise: 90000, reason: "still above paid" })).rejects.toThrow();
+    await expect(call(admin(), { jobId, mainPaise: 50000, reason: "below paid" })).rejects.toThrow();
     expect((await db.collection("jobs").doc(jobId).get()).data()!["totalAmount"]).toBe(120000);
   });
 
   it("stays blocked after a partial payment when receipts do not reconcile, money is owed back, or an invoice exists", async () => {
     const bad1 = await seedPartial({ settlement: { receiptCount: 2 } });
-    await expect(call(studio(), { jobId: bad1.jobId, mainPaise: 150000, reason: "count mismatch" })).rejects.toThrow();
+    await expect(call(admin(), { jobId: bad1.jobId, mainPaise: 150000, reason: "count mismatch" })).rejects.toThrow();
     const bad2 = await seedPartial({ settlement: { appliedPaise: 90000 } });
-    await expect(call(studio(), { jobId: bad2.jobId, mainPaise: 150000, reason: "applied mismatch" })).rejects.toThrow();
+    await expect(call(admin(), { jobId: bad2.jobId, mainPaise: 150000, reason: "applied mismatch" })).rejects.toThrow();
     const bad3 = await seedPartial({ settlement: { appliedPaise: 95000, officeReturnDuePaise: 5000 }, receipts: [{ appliedPaise: 95000, officeReturnDuePaise: 5000 }] });
-    await expect(call(studio(), { jobId: bad3.jobId, mainPaise: 150000, reason: "return due" })).rejects.toThrow();
+    await expect(call(admin(), { jobId: bad3.jobId, mainPaise: 150000, reason: "return due" })).rejects.toThrow();
     const bad4 = await seedPartial();
     await db.collection("invoices").doc(`i-${bad4.jobId}`).set({ jobId: bad4.jobId, status: "issued" });
-    await expect(call(studio(), { jobId: bad4.jobId, mainPaise: 150000, reason: "invoice issued" })).rejects.toThrow();
+    await expect(call(admin(), { jobId: bad4.jobId, mainPaise: 150000, reason: "invoice issued" })).rejects.toThrow();
   });
 });

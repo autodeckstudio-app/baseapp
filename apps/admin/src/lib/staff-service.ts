@@ -51,11 +51,6 @@ export async function setStaffTeam(employeeId: string, team: StaffTeam): Promise
   await callStaffRoute("PUT", { employeeId, team });
 }
 
-// Manager flag: may this studio staff member edit job prices.
-export async function setStaffManager(employeeId: string, manager: boolean): Promise<void> {
-  await callStaffRoute("PUT", { employeeId, manager });
-}
-
 export async function deactivateStaffMember(employeeId: string): Promise<void> {
   await callStaffRoute("DELETE", { employeeId });
 }

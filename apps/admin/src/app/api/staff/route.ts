@@ -7,12 +7,10 @@ import { requireSession } from "../../../lib/server-session";
 import {
   StaffError,
   addStaff,
-  changeManager,
   changeRole,
   changeTeam,
   deactivate,
   parseAddStaff,
-  parseManagerChange,
   parseRoleChange,
   parseTeamChange,
 } from "../../../lib/staff-admin";
@@ -49,13 +47,9 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
   return run(request, (user, body) => changeRole(getAdminAuth(), getAdminDb(), user, parseRoleChange(body)));
 }
 
-// Team (studio, garage or both) and the manager (price-edit) flag.
+// Team (studio, garage or both): what the studio app shows each person first.
 export async function PUT(request: NextRequest): Promise<NextResponse> {
-  return run(request, (user, body) =>
-    (body as { manager?: unknown } | null)?.manager !== undefined
-      ? changeManager(getAdminAuth(), getAdminDb(), user, parseManagerChange(body))
-      : changeTeam(getAdminDb(), user, parseTeamChange(body)),
-  );
+  return run(request, (user, body) => changeTeam(getAdminDb(), user, parseTeamChange(body)));
 }
 
 export async function DELETE(request: NextRequest): Promise<NextResponse> {

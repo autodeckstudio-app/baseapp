@@ -7,14 +7,11 @@ import { rupeesToPaise } from "@autodeck/core";
 import type { ApprovalRequest, ServiceJob } from "@autodeck/core";
 import { functions } from "../lib/firebase";
 import { formatPaise } from "../lib/format";
-import { useAdminAuth } from "../lib/auth-context";
 
 const rupees = (p: number) => (p / 100).toFixed(2).replace(/\.00$/, "");
 type In = { jobId: string; reason: string; mainPaise?: number; addOns?: { id: string; pricePaise: number }[]; extras?: { approvalId: string; unitPaise: number }[] };
 
 export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals: ApprovalRequest[] }) {
-  const { claims } = useAdminAuth();
-  const canEdit = !!claims && (claims.role === "admin" || claims.role === "superadmin" || (claims.role === "studio" && claims.studioManager === true));
   const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string; offlineSettlement?: { appliedPaise: number; officeReturnDuePaise: number } };
   const partialPaid = job.paymentStatus === "partial" && (j.offlineSettlement?.appliedPaise ?? 0) > 0 && !j.offlineSettlement?.officeReturnDuePaise;
   const locked = (job.paymentStatus !== "unpaid" && !partialPaid) || ["DELIVERED", "CANCELLED"].includes(job.status) || !!j.invoiceId || !!j.visitInvoiceId || !!j.settlementKind;
@@ -23,7 +20,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
   const [why, setWhy] = useState("");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  if (locked || !canEdit) return null;
+  if (locked) return null;
 
   const pb = job.priceBreakdown;
   const approved = approvals.filter((a) => a.status === "approved");
