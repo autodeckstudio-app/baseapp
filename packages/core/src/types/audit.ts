@@ -97,6 +97,7 @@ export type AuditAction =
   | "booking.missed"
   | "booking.standby_arrived"
   | "job.walkin_created"
+  | "job.past_service_created"
   | "job.walkin_cancelled"
   | "job.cancelled"
   | "job.bay_reassigned"

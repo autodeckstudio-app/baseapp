@@ -1,9 +1,19 @@
 // Floating glass language for the studio app (web). Pure style values.
 // Cards float over a soft ground, with a fine edge, big radius and a blurred
 // translucent fill. The hero is a studio photo graded to the palette.
+import { isStaffLight } from "./autoMode.js";
 export const floatRadius = 28;
+/** Staff white look, shared with the admin app: plain white card, fine grey edge, soft shadow. */
+export const STAFF_CARD = {
+  backgroundColor: "#FFFFFF",
+  borderWidth: 1,
+  borderColor: "#E9EBF0",
+  borderRadius: 24,
+  boxShadow: "0 10px 28px rgba(30,34,50,.06)",
+} as const;
 
-export function floatCard(night: boolean) {
+export function floatCard(night: boolean): Record<string, string | number> {
+  if (!night && isStaffLight()) return STAFF_CARD;
   return night
     ? {
         backgroundColor: "rgba(22,22,24,.80)",

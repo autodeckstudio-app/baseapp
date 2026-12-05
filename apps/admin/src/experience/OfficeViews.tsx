@@ -259,6 +259,7 @@ export function InvoicesView(p: {
   search: string;
   onSearch: (q: string) => void;
   onOpen: (id: string,shared?:boolean) => void;
+  onAddPast?: (() => void) | undefined;
 }) {
   const q = p.search.trim().toLowerCase();
   const rows = p.invoices.filter((inv) => {
@@ -290,6 +291,7 @@ export function InvoicesView(p: {
       <Toolbar count={{ shown: rows.length, total: p.invoices.length }}>
         <Segmented value={p.status} options={INVOICE_FILTERS} onChange={p.onStatus} />
         <input className="ax-search" type="search" aria-label="Search invoices" placeholder="Search invoice number or customer" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
+        {p.onAddPast ? <button type="button" className="ax-button ax-button--primary" onClick={p.onAddPast}>Add a past service</button> : null}
       </Toolbar>
       <ListPane
         rows={rows}

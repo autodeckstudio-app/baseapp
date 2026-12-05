@@ -80,6 +80,8 @@ export { purchaseMembership } from "./functions/membership/purchaseMembership.js
 export { upgradeMembership } from "./functions/membership/upgradeMembership.js";
 export { confirmMembershipPayment } from "./functions/membership/confirmMembershipPayment.js";
 export { createWalkinMembership } from "./functions/membership/createWalkinMembership.js";
+export { createPastService } from "./functions/job/createPastService.js";
+export { adminUpgradeMembership } from "./functions/membership/adminUpgradeMembership.js";
 export { activateMembership } from "./functions/membership/activateMembership.js";
 export { cancelMembership } from "./functions/membership/cancelMembership.js";
 export { getMyMemberships } from "./functions/membership/getMyMemberships.js";
@@ -210,7 +212,7 @@ export { getPickupQuote } from "./functions/booking/pickupQuote.js";
 export { requestAccountDeletion } from "./functions/auth/requestAccountDeletion.js";
 
 export { standbyBooking } from "./functions/job/standbyBooking.js";
-export { createGift, getGiftCode, listMyGifts, redeemGift, cancelGift, lookupGift, voidGift } from "./functions/gift/gift.js";
+export { createGift, getGiftCode, listMyGifts, redeemGift, cancelGift, lookupGift, voidGift, adminSellGift } from "./functions/gift/gift.js";
 export { expiryRemindersScheduled } from "./functions/notification/expiryRemindersScheduled.js";
 export { bookingRemindersScheduled } from "./functions/notification/bookingRemindersScheduled.js";
 

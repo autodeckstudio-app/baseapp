@@ -109,3 +109,11 @@ export type ConfirmMembershipPaymentInput = z.infer<typeof confirmMembershipPaym
 export type CreateWalkinMembershipInput = z.infer<typeof createWalkinMembershipSchema>;
 export type RecordMembershipRefreshInput = z.infer<typeof recordMembershipRefreshSchema>;
 export type RestoreMembershipRefreshInput = z.infer<typeof restoreMembershipRefreshSchema>;
+
+// Admin upgrades a customer's active plan at the studio. Payment is studio-side only: no online link is ever started.
+export const adminUpgradeMembershipSchema = z.object({
+  customerId: z.string().min(1),
+  planId: z.string().min(1),
+  method: z.enum(["cash", "upi_manual", "bank_transfer"]),
+  manualReference: z.string().trim().max(100).nullish(),
+}).strict();

@@ -60,6 +60,11 @@ function lockedMode(): "light" | null {
   }
 }
 
+/** True in the studio and admin builds, where the white staff look is the only look. */
+export function isStaffLight(): boolean {
+  return lockedMode() === "light";
+}
+
 export function currentMode(): "light" | "night" {
   if (lockedMode()) return "light";
   // Dev only: ?theme=light or ?theme=night on web pins the mode so both can be checked at any hour.

@@ -116,9 +116,9 @@ export default function TodaysJobsScreen() {
     <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {tiles.map((t) => (
         <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: focus === t.key }} accessibilityLabel={`${t.label}, ${t.n}`} onPress={() => setFocus(focus === t.key ? null : t.key)}
-          style={{ ...glass, flexGrow: 1, flexBasis: 0, minWidth: 62, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, gap: 0, borderWidth: 1.5, borderColor: focus === t.key ? colors.textPrimary : "transparent" }}>
-          <Text style={{ ...typography.title, color: t.tone ?? colors.textPrimary, fontVariant: ["tabular-nums"] } as never}>{t.n}</Text>
-          <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{t.label}</Text>
+          style={{ ...glass, flexGrow: 1, flexBasis: 0, minWidth: 62, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 2, ...(focus === t.key ? ({ backgroundColor: "#EE7420", backgroundImage: "linear-gradient(150deg,#F9A55C 0%,#EE7420 50%,#D95A0A 100%)", borderWidth: 0, boxShadow: "0 14px 30px rgba(232,101,15,.28)" } as object) : {}) }}>
+          <Text style={{ ...typography.title, color: focus === t.key ? "#FFFFFF" : t.tone ?? colors.textPrimary, fontVariant: ["tabular-nums"] } as never}>{t.n}</Text>
+          <Text numberOfLines={1} style={{ ...typography.caption, color: focus === t.key ? "#FFFFFF" : colors.textMuted }}>{t.label}</Text>
         </Pressable>
       ))}
     </View>
@@ -149,7 +149,7 @@ export default function TodaysJobsScreen() {
   return (
     <View style={{ flex: 1 }}>
     {day.confirmDialog}
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, flexGrow: 1, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, flexGrow: 1, width: "100%", maxWidth: 1180, alignSelf: "center", gap: spacing.lg }}>
       <View style={{ flexDirection: wide ? "row" : "column", alignItems: wide ? "flex-end" : "flex-start", justifyContent: "space-between", gap: spacing.md, }}>
         {/* Same title block as Bays, Pickups, Calendar, Lookup and Account. */}
         <CanvasTitle eyebrow={longDate} title="Today" />

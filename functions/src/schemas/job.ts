@@ -97,3 +97,16 @@ export const saveJobFinalChecksSchema = z.object({
   untick: z.array(z.string().min(1).max(60)).max(60).default([]),
 }).strict();
 export type SaveJobFinalChecksInput = z.infer<typeof saveJobFinalChecksSchema>;
+
+// Office-only: record a service that was done in the past and issue its invoice. The amount is typed for this entry only.
+export const createPastServiceSchema = z.object({
+  customerId: z.string().min(1),
+  vehicleId: z.string().min(1),
+  serviceId: z.string().min(1),
+  studioId: z.string().min(1),
+  serviceDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  amountPaise: z.number().int().min(0).max(100_000_000),
+  method: z.enum(["cash", "upi_manual", "bank_transfer", "unpaid"]),
+  manualReference: z.string().trim().max(100).nullish(),
+  note: z.string().trim().max(300).nullish(),
+}).strict();
