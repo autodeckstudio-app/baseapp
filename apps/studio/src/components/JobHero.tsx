@@ -6,7 +6,7 @@ import { colors, radius, spacing, typography } from "@autodeck/ui";
 import { JOB_STATUS_LABEL, type ServiceJob } from "@autodeck/core";
 import { JOB_STAGES, KIND_LABEL, STAGE_SHORT, jobKind, jobStageIndex, jobTimeProgress, type JobKind } from "../lib/job-hero";
 
-const kindColor = (k: JobKind | null) => (k === "wash" ? colors.info : k === "protection" ? colors.accent : k === "garage" ? colors.textSecondary : colors.border);
+const kindColor = (k: JobKind | null) => (k === "wash" ? colors.accent : k === "protection" ? colors.accent : k === "garage" ? colors.textSecondary : colors.border);
 
 
 export function JobHero(props: {
