@@ -5,8 +5,9 @@ const labels = (n: string, category: string) => finalChecksFor({ name: n, catego
 
 describe("final checks per service", () => {
   it("always ends with photos and customer's things", () => {
-    for (const [n, c] of [["Regular Wash", "washing"], ["Ceramic Pro", "ceramic"], ["Oil and Filter Service", "garage"], ["Window tint", "tinting"]]) {
-      const l = finalChecksFor({ name: n!, category: c! });
+    const cases: Array<{ name: string; category: string }> = [{ name: "Regular Wash", category: "washing" }, { name: "Ceramic Pro", category: "ceramic" }, { name: "Oil and Filter Service", category: "garage" }, { name: "Window tint", category: "tinting" }];
+    for (const svc of cases) {
+      const l = finalChecksFor(svc);
       expect(l.slice(-2)).toEqual([...ALWAYS_FINAL_CHECKS]);
     }
   });
