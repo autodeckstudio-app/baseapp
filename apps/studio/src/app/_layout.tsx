@@ -1,6 +1,7 @@
+import "../lib/boot-theme";
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle, nightSurfaceStyle, DAY_ATMOSPHERE } from "@autodeck/ui/theme";
+import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
 import "../lib/webAlert";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
@@ -45,6 +46,8 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+const STUDIO_WHITE_GROUND = "linear-gradient(180deg, #FFFFFF 0%, #FFFFFF 100%)";
+
 // Web: the whole app lives in one rounded canvas on a plain backdrop (Orizon layout).
 function canvasFrame(width: number): Record<string, unknown> {
   if (Platform.OS !== "web") return {};
@@ -52,8 +55,8 @@ function canvasFrame(width: number): Record<string, unknown> {
   return {
     position: "fixed", top: phone ? 0 : 16, left: phone ? 0 : 16, right: phone ? 0 : 16, bottom: phone ? 0 : 16,
     borderRadius: phone ? 0 : 44, overflow: "hidden", borderWidth: phone ? 0 : 2,
-    borderColor: isNightPalette ? "rgba(255,255,255,.22)" : "rgba(255,255,255,.92)",
-    boxShadow: isNightPalette ? "0 40px 90px -30px rgba(0,0,0,.8)" : "0 40px 90px -30px rgba(70,45,20,.55)",
+    borderColor: isNightPalette ? "rgba(255,255,255,.22)" : "#E9EBF0",
+    boxShadow: isNightPalette ? "0 40px 90px -30px rgba(0,0,0,.8)" : "0 30px 70px -34px rgba(30,34,50,.28)",
   };
 }
 
@@ -72,13 +75,13 @@ export default function RootLayout() {
   useEffect(() => {
     const doc = (globalThis as { document?: { documentElement: { style: { backgroundColor: string } }; body: { style: { backgroundColor: string } } } }).document;
     if (doc) {
-      const backdrop = Platform.OS === "web" ? (isNightPalette ? "#141413" : "#E6DFD4") : colors.background;
+      const backdrop = Platform.OS === "web" ? (isNightPalette ? "#141413" : "#FFFFFF") : colors.background;
       doc.documentElement.style.backgroundColor = backdrop;
       doc.body.style.backgroundColor = backdrop;
       if (Platform.OS === "web" && !isNightPalette) {
-        // One Day background across customer, studio and admin (see DAY_ATMOSPHERE).
+        // Studio day ground: plain white (owner approved, 5 Dec).
         const rs = doc.documentElement.style as unknown as Record<string, string>;
-        rs.backgroundImage = DAY_ATMOSPHERE;
+        rs.backgroundImage = STUDIO_WHITE_GROUND;
         rs.backgroundAttachment = "fixed";
         rs.backgroundRepeat = "no-repeat";
         doc.body.style.backgroundColor = "transparent";
