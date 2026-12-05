@@ -30,7 +30,7 @@ import {
   MAX_SERVICE_SPAN_DAYS,
 } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import { extractUser } from "../../middleware/auth.js";
+import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
@@ -62,9 +62,25 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   const db = getFirestore();
   // Self-service booking is role-agnostic: studio/admin book their OWN cars here too.
   // Customers must have a profile; other roles fall back to legacy uid-keyed ownership when they have none.
-  const resolvedDocId = user.claims.role === "customer"
-    ? await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid)
-    : await resolveCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
+  // On behalf: only admin/superadmin, for an existing customer in this tenant, paid at the studio.
+  // Quote journeys and combined checkout stay customer-only. Every other check below runs unchanged
+  // against the customer, so price, free bay, membership and gift rules are the same as for a self booking.
+  let onBehalfCustomerId: string | null = null;
+  if (data.onBehalfOfCustomerId) {
+    assertRole(user, "admin", "superadmin");
+    if (data.combinedReview || data.quoteJourneyId || data.payMode === "online") {
+      throw new HttpsError("failed-precondition", "An admin booking for a customer is paid at the studio and cannot use a quote journey or online checkout.");
+    }
+    const customerSnap = await db.collection(COLLECTIONS.customers()).doc(data.onBehalfOfCustomerId).get();
+    if (!customerSnap.exists) throw new HttpsError("not-found", "Customer not found.");
+    assertTenant(user, (customerSnap.data() as { tenantId: string }).tenantId);
+    onBehalfCustomerId = data.onBehalfOfCustomerId;
+  }
+  const resolvedDocId = onBehalfCustomerId
+    ? onBehalfCustomerId
+    : user.claims.role === "customer"
+      ? await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid)
+      : await resolveCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
   const customerDocId = resolvedDocId ?? user.uid;
   const now = new Date();
 
@@ -641,6 +657,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
         totalAmount: finalBreakdown.total,
         status: start.status,
       },
+      ...(onBehalfCustomerId ? { metadata: { onBehalfOf: onBehalfCustomerId } } : {}),
     });
 
     return { booking };

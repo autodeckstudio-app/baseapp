@@ -1,5 +1,7 @@
 import { Platform, View, TouchableOpacity, type StyleProp, type ViewStyle } from "react-native";
 import { nightSurfaceStyle } from "../theme/night.js";
+import { isStaffLight } from "../theme/autoMode.js";
+import { STAFF_CARD } from "../theme/float.js";
 import { colors, isNightPalette } from "../tokens/colors.js";
 import { spacing } from "../tokens/spacing.js";
 import { radius } from "../tokens/radius.js";
@@ -24,6 +26,7 @@ export function Card({ children, onPress, padding = "lg", style, flat = false }:
     padding: spacing[padding],
     ...(Platform.OS === "web" && isNightPalette ? nightSurfaceStyle : {}),
     ...(flat ? { borderWidth: 1, borderColor: colors.border } : elevation.card),
+    ...(isStaffLight() && Platform.OS === "web" ? (STAFF_CARD as unknown as ViewStyle) : {}),
   };
 
   if (onPress) {

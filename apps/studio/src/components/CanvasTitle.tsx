@@ -13,7 +13,7 @@ export function CanvasTitle({ eyebrow, title }: { eyebrow?: string; title: strin
       {eyebrow ? (
         <Text style={{ fontSize: phoneFont(13, 12), fontWeight: "600", color: colors.textSecondary, textTransform: "uppercase", letterSpacing: 1.6 }}>{eyebrow}</Text>
       ) : null}
-      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: phoneFont(56, 36), lineHeight: phoneFont(60, 40), fontWeight: "500", letterSpacing: phoneFont(-2.4, -1.4), color: colors.textPrimary }}>{title}</Text>
+      <Text numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: "Montserrat, Inter, system-ui, sans-serif", fontSize: phoneFont(56, 36), lineHeight: phoneFont(60, 40), fontWeight: "300", letterSpacing: phoneFont(-2.4, -1.4), color: colors.textPrimary }}>{title}</Text>
     </View>
   );
 }
