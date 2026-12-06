@@ -483,7 +483,7 @@ export function ExperienceView() {
     ? all.filter((s) => [s.name, presentationTitle(s), s.brand, s.customerMenu.family, labels[s.customerMenu.home], s.description].join(" ").toLowerCase().includes(query))
     : [];
   return (
-    <div className="services-experience">
+    <div className={"services-experience " + (previewMode === "light" ? "theme-day" : "theme-night")}>
       <style>
         {withMinType(
           experienceCSS + previewThemeCSS + servicesLandingCSS + choiceCSS + protectionOneViewCSS + themedPanelsCSS + sharedHeaderCSS,
@@ -495,6 +495,7 @@ export function ExperienceView() {
             <AppBar
               title="Services"
               onBack={runtime.onBack}
+              inlineBack
               trailing={
                 <button className="cart-counter" onClick={openCart} aria-label={"Open cart, " + cart.ids.length + " services"}>
                   <Mark kind="cart" />
@@ -801,8 +802,9 @@ export function ExperienceView() {
                                     <img src={mark.logo} alt={b + " logo"} />
                                   </span>
                                 ) : (
-                                  <span className="brand-card-logo choice-monogram">
-                                    <span>AD</span>
+                                  <span className="brand-card-logo choice-ad">
+                                    <img className="ad-day" src={media.adDay} alt="AD logo" />
+                                    <img className="ad-night" src={media.adNight} alt="AD logo" />
                                   </span>
                                 )}
                                 <span className="brand-card-name">{b === "AutoDeck" ? "AD Standard" : b}</span>
@@ -1223,6 +1225,8 @@ const choiceCSS = `
 .services-experience .choice-brand-filter{display:flex;flex-direction:column;gap:8px}.services-experience .choice-brand-filter>span{font-size:14px;line-height:20px;font-weight:650;color:var(--ink)}.services-experience .choice-brand-filter select{min-height:44px;font-size:13px;font-weight:500;border:1px solid var(--muted);cursor:pointer}
 
 .services-experience .choice-care{font-size:12px;line-height:17px;color:var(--muted);margin:6px 0 0}
+.services-experience.theme-day .ad-night,.services-experience.theme-night .ad-day{display:none}
+.services-experience .choice-ad{background:transparent}
 .services-experience .choice-monogram{background:#15171B;border:1px solid var(--accent);color:var(--accent)}
 .services-experience .choice-monogram>span{font-weight:800;font-size:12px;letter-spacing:.04em}
 .services-experience .brand-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}

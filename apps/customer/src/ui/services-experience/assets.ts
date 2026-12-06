@@ -10,6 +10,8 @@ import completeSource from '../../../assets/imagery/generated/ai-interior.jpg';
 import tintSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-tint-detail.jpg';
 import wrapsSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-wrap-detail.jpg';
 import colourSource from '../../../assets/imagery/service-types/colour-ppf.jpg';
+import adDaySource from '../../../assets/brand/ad-logo-day.png';
+import adNightSource from '../../../assets/brand/ad-logo-night.png';
 import logoDaySource from '../../../assets/brand/wordmark-light.png';
 import logoSource from '../../../assets/brand/wordmark-dark.png';
 const washing=typeof washingSource==='string'?washingSource:Asset.fromModule(washingSource as number).uri;
@@ -23,6 +25,8 @@ const complete=typeof completeSource==='string'?completeSource:Asset.fromModule(
 const tint=typeof tintSource==='string'?tintSource:Asset.fromModule(tintSource as number).uri;
 const wraps=typeof wrapsSource==='string'?wrapsSource:Asset.fromModule(wrapsSource as number).uri;
 const colour=typeof colourSource==='string'?colourSource:Asset.fromModule(colourSource as number).uri;
+const adDay=typeof adDaySource==='string'?adDaySource:Asset.fromModule(adDaySource as number).uri;
+const adNight=typeof adNightSource==='string'?adNightSource:Asset.fromModule(adNightSource as number).uri;
 const logoDay=typeof logoDaySource==='string'?logoDaySource:Asset.fromModule(logoDaySource as number).uri;
 const logo=typeof logoSource==='string'?logoSource:Asset.fromModule(logoSource as number).uri;
-export const media={ceramicHero,washing,detailing,paint,garage,modifications,interior,complete,tint,wraps,colour,logo,logoDay};
+export const media={adDay,adNight,ceramicHero,washing,detailing,paint,garage,modifications,interior,complete,tint,wraps,colour,logo,logoDay};
