@@ -44,7 +44,7 @@ export interface VehiclePatch { registrationNumber?: string; make?: string; mode
 
 export interface ContactPatch { name?: string; email?: string; phone?: string }
 
-export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, onSellGift, onLoadSlots, onReschedule, onBook, archivedCars, onAddCar, onArchiveCar, onRestoreCar, onUploadCarPhoto, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; plans?: Array<{ id: string; name: string; priceInPaise: number }> | undefined; onUpgradeMembership?: ((planId: string, method: "cash" | "upi_manual" | "bank_transfer", reference: string) => Promise<void>) | undefined; onSellGift?: ((method: "cash" | "bank_transfer", reference: string) => Promise<{ code: string; amountPaise: number }>) | undefined; onSellMembership?: ((planId: string, method: "cash" | "upi_manual" | "bank_transfer", reference: string) => Promise<void>) | undefined; onLoadSlots?: ((b: Booking) => Promise<Array<{ date: string; startTime: string; startAt: string }>>) | undefined; onReschedule?: ((b: Booking, slot: { date: string; startTime: string }) => Promise<void>) | undefined; onBook?: (() => void) | undefined; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void>; archivedCars?: Vehicle[]; onAddCar?: (car: NewCar) => Promise<void>; onArchiveCar?: (vehicleId: string) => Promise<void>; onRestoreCar?: (vehicleId: string) => Promise<void>; onUploadCarPhoto?: (vehicleId: string, kind: "cover" | "rc", file: File) => Promise<void>; }) {
+export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, onSellGift, onLoadSlots, onReschedule, onRequestPickup, onBook, archivedCars, onAddCar, onArchiveCar, onRestoreCar, onUploadCarPhoto, services, onBack, onOpen, onSave, onSaveVehicle, onResolveDoc }: { d: CustomerData; plans?: Array<{ id: string; name: string; priceInPaise: number }> | undefined; onUpgradeMembership?: ((planId: string, method: "cash" | "upi_manual" | "bank_transfer", reference: string) => Promise<void>) | undefined; onSellGift?: ((method: "cash" | "bank_transfer", reference: string) => Promise<{ code: string; amountPaise: number }>) | undefined; onSellMembership?: ((planId: string, method: "cash" | "upi_manual" | "bank_transfer", reference: string) => Promise<void>) | undefined; onLoadSlots?: ((b: Booking) => Promise<Array<{ date: string; startTime: string; startAt: string }>>) | undefined; onReschedule?: ((b: Booking, slot: { date: string; startTime: string }) => Promise<void>) | undefined; onBook?: (() => void) | undefined; onRequestPickup?: ((b: Booking, input: { kind: "pickup" | "drop" | "both"; address: string; note: string }) => Promise<void>) | undefined; onResolveDoc?: (doc: { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string }) => Promise<string>; onSaveVehicle?: (vehicleId: string, patch: VehiclePatch) => Promise<void>; services?: Service[]; onBack: () => void; onOpen: (href: string) => void; onSave?: (patch: ContactPatch) => Promise<void>; archivedCars?: Vehicle[]; onAddCar?: (car: NewCar) => Promise<void>; onArchiveCar?: (vehicleId: string) => Promise<void>; onRestoreCar?: (vehicleId: string) => Promise<void>; onUploadCarPhoto?: (vehicleId: string, kind: "cover" | "rc", file: File) => Promise<void>; }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -63,6 +63,14 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
   }
   const [resched, setResched] = useState<{ id: string; slots: Array<{ date: string; startTime: string; startAt: string }> | null; pick: string } | null>(null);
   const [vMsg, setVMsg] = useState<string | null>(null);
+  const [pick, setPick] = useState<{ id: string; kind: "pickup" | "drop" | "both"; address: string; note: string } | null>(null);
+  async function doPickup(b: Booking) {
+    if (!pick || !onRequestPickup) return;
+    setVBusy(true); setVMsg(null);
+    try { await onRequestPickup(b, { kind: pick.kind, address: pick.address.trim(), note: pick.note.trim() }); setPick(null); setVMsg("Pickup and drop requested. The studio confirms the time and fee with the customer on the Pickups page."); }
+    catch (e) { setVMsg(e instanceof Error && e.message ? e.message : "Could not request pickup and drop."); }
+    finally { setVBusy(false); }
+  }
   const [vBusy, setVBusy] = useState(false);
   const [sell, setSell] = useState<{ planId: string; method: "cash" | "upi_manual" | "bank_transfer"; ref: string } | null>(null);
   const [sellMsg, setSellMsg] = useState<string | null>(null);
@@ -265,9 +273,22 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
                       <span><strong>{formatDateTime(b.scheduledAt)}</strong> · {serviceName(b.serviceId)} · {carLabel(b.vehicleId, b.vehicleSnapshot)}</span>
                       <span className="ax-panel-actions">
                         <button type="button" className="ax-button" disabled={vBusy} onClick={() => void openResched(b)}>Reschedule</button>
+                        {onRequestPickup ? <button type="button" className="ax-button" disabled={vBusy} onClick={() => setPick({ id: b.id, kind: "both", address: "", note: "" })}>Pickup or drop</button> : null}
                         <button type="button" className="ax-button" onClick={() => onOpen(`/bookings/${b.id}`)}>Open</button>
                       </span>
                     </div>
+                    {pick?.id === b.id ? (
+                      <div style={{ marginTop: 8 }}>
+                        <div className="ax-panel-actions">{(["both", "pickup", "drop"] as const).map((k) => <button key={k} type="button" className={`ax-button${pick.kind === k ? " ax-button--primary" : ""}`} onClick={() => setPick({ ...pick, kind: k })}>{k === "both" ? "Pickup and drop" : k === "pickup" ? "Pickup only" : "Drop only"}</button>)}</div>
+                        <label className="ax-cust-edit"><span className="ax-label">Address</span><input value={pick.address} onChange={(e) => setPick({ ...pick, address: e.target.value })} placeholder="At least 8 characters" autoComplete="off" /></label>
+                        <label className="ax-cust-edit"><span className="ax-label">Note or preferred time</span><input value={pick.note} onChange={(e) => setPick({ ...pick, note: e.target.value })} placeholder="Optional" autoComplete="off" /></label>
+                        <div className="ax-panel-actions" style={{ marginTop: 8 }}>
+                          <button type="button" className="ax-button ax-button--primary" disabled={pick.address.trim().length < 8 || vBusy} onClick={() => void doPickup(b)}>{vBusy ? "Requesting" : "Request"}</button>
+                          <button type="button" className="ax-button" onClick={() => setPick(null)}>Cancel</button>
+                        </div>
+                        <p className="ax-note">No fee is set here. The studio agrees the fee with the customer, then sets it on the Pickups page.</p>
+                      </div>
+                    ) : null}
                     {resched?.id === b.id ? (
                       resched.slots === null ? <p className="ax-note">Loading times…</p> : resched.slots.length === 0 ? <p className="ax-note">No free times in the next two weeks.</p> : (
                         <div style={{ marginTop: 8 }}>

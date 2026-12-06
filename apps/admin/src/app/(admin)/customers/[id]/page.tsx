@@ -107,6 +107,7 @@ function CustomerDetailBody() {
         return r.data.slots.filter((s) => Date.parse(s.startAt) > Date.now());
       } : undefined}
       onReschedule={claims && ['admin','superadmin'].includes(claims.role) ? async (b, slot) => { await httpsCallable(functions, "rescheduleBooking")({ bookingId: b.id, newDate: slot.date, newTime: slot.startTime, idempotencyKey: `admin-${b.id}-${Date.now()}` }); } : undefined}
+      onRequestPickup={claims && ['admin','superadmin'].includes(claims.role) ? async (b, input) => { await httpsCallable(functions, "adminRequestPickupDrop")({ customerId: id, bookingId: b.id, kind: input.kind, address: input.address, ...(input.note ? { note: input.note } : {}) }); } : undefined}
       onBook={claims && ['admin','superadmin'].includes(claims.role) ? () => router.push(`/customers/${id}/book`) : undefined}
       onSave={async (patch: ContactPatch) => {
         await httpsCallable<{ customerId: string } & ContactPatch, { updated: boolean }>(functions, "updateCustomerContact")({ customerId: id, ...patch });
