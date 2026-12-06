@@ -8,7 +8,7 @@ import { useAuth } from "../hooks/useAuth";
 import { listenToMyNotifications } from "../lib/notification-service";
 
 /** The shared header with live unread notifications. Guests (no session) see Help only. */
-export function AppBar({ title, onBack, trailing }: { title: string; textBack?: boolean; onBack?: (() => void) | undefined; trailing?: ReactNode }) {
+export function AppBar({ title, onBack, trailing, inlineBack = false }: { inlineBack?: boolean; title: string; textBack?: boolean; onBack?: (() => void) | undefined; trailing?: ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
   const [unread, setUnread] = useState(0);
@@ -19,5 +19,5 @@ export function AppBar({ title, onBack, trailing }: { title: string; textBack?: 
     const stop=listenToMyNotifications(auth.claims.tenantId, auth.user.uid, (n) => {if(alive)setUnread(n.filter((x) => x.readAt === null).length)}, () => undefined);return()=>{alive=false;stop()};
   }, [owner]);
   const go = (p: string) => () => router.push(p as never);
-  return <AppBarView title={title} onBack={onBack} onHelp={go("/(tabs)/help")} onBell={ready ? go("/(tabs)/notifications") : undefined} unread={unread} trailing={trailing} />;
+  return <AppBarView title={title} onBack={onBack} onHelp={go("/(tabs)/help")} onBell={ready ? go("/(tabs)/notifications") : undefined} unread={unread} trailing={trailing} inlineBack={inlineBack} />;
 }

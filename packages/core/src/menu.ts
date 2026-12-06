@@ -134,6 +134,7 @@ export interface MenuSeed {
   bay: "wash" | "protection" | "general";
   placeholder?: boolean;
   order: number;
+  customerMenu?: { home: string; family: string };
 }
 
 const wash = (id: string, name: string, rupees: number, minutes: number, description: string, order: number): MenuSeed => ({ id: `menu-wash-${id}`, name, group: "wash", category: "washing", brand: null, description, rupees, minutes, bay: "wash", order });
