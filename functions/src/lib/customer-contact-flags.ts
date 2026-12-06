@@ -1,7 +1,7 @@
 import { COLLECTIONS } from "@autodeck/database";
 
 export type ContactFlagKind = "customer_duplicate_contact" | "customer_no_gmail";
-export interface ContactSubject { id: string; tenantId: string; email?: string | null; phone?: string | null }
+export interface ContactSubject { id: string; tenantId: string; email?: string | null | undefined; phone?: string | null | undefined }
 
 /** Login is Gmail only, so a profile without a Gmail address needs a look. */
 export function isGmail(email: string | null | undefined): boolean {
