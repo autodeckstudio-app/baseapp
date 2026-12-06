@@ -14,6 +14,7 @@ export type AuditAction =
   | "staffAccess.approved" | "staffAccess.rejected"
   | "account.deletion_requested" | "account.deletion_cancelled"
   | "pickup.requested"
+  | "pickup.requested_by_office"
   | "pickup.updated"
   | "customer.created"
   | "customer.message_sent"

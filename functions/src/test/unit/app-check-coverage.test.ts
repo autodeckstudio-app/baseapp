@@ -56,6 +56,7 @@ function listTsFilesRecursive(dir: string): string[] {
 // with no native/EAS blocker.
 const ENFORCED = [
   "job/createPastService.ts",
+  "booking/adminRequestPickupDrop.ts",
   "membership/adminUpgradeMembership.ts",
   "job/reportJobDelay.ts",
   "visit/coordinationRequests.ts",
