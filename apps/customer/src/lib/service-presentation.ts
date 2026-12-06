@@ -14,5 +14,11 @@ export function presentationScope(s:Source){
  const included=lines.filter(x=>!isScopeLimit(x)),limits=lines.filter(isScopeLimit);
  return {included,limits,summary:included[0]??''};
 }
+export function presentationCare(s:Source){
+ const row=reviewedPresentation(s);
+ // Reviewed benefit/aftercare notes replace raw scope limits in Good to know.
+ if(row&&Array.isArray((row as {care_notes?:string[]}).care_notes)&&(row as {care_notes?:string[]}).care_notes!.length)return (row as {care_notes?:string[]}).care_notes!;
+ return presentationScope(s).limits;
+}
 export const presentationTitle=(s:Source)=>reviewedPresentation(s)?.proposed_title??s.name??'';
 export const presentationSummary=(s:Source)=>presentationScope(s).summary;

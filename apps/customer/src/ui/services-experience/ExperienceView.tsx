@@ -2,8 +2,8 @@ import { KeramikDetailFacts, KeramikComparisonRows } from "./KeramikFacts";
 import { AppBar } from "../AppBar";
 import { ColourProductMedia } from "./ColourProductMedia";
 import { ServiceChoiceCard } from "./ServiceChoiceCard";
-import { presentationTitle, presentationScope } from "../../lib/service-presentation";
-import { choiceMediaURLs } from "../../lib/choice-media-web";
+import { presentationTitle, presentationScope, presentationCare } from "../../lib/service-presentation";
+import { choiceMediaURLs, brandLogoURL } from "../../lib/choice-media-web";
 import { ServiceCategoryTabs, ServicesLanding, servicesLandingCSS } from "./ServicesLanding";
 import { reportScroll, resetNavScroll } from "../../lib/nav-scroll";
 import { useExperienceRuntime } from "./runtime";
@@ -17,7 +17,6 @@ import { areaMedia } from "./area-assets";
 
 import { media } from "./assets";
 
-import { displayName, serviceCaption, cardIdentity } from "./display-labels";
 import type { Home, MenuService } from "./model";
 import {
   homes,
@@ -38,7 +37,7 @@ import {
 
 const homeTitles: Record<Home, string> = {
   washing: "Choose your wash",
-  detailing: "Choose what to clean",
+  detailing: "Choose an area",
   paint: "Choose your protection",
   garage: "Choose what needs care",
   modifications: "Choose films & finishes",
@@ -60,6 +59,16 @@ function Mark({ kind = "plus" }: { kind?: string }) {
           <path d="M3 4h2l3 12h11l2-8H6" />
           <circle cx="9" cy="20" r="1" />
           <circle cx="18" cy="20" r="1" />
+        </>
+      ) : kind === "info" ? (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v6M12 7v1" />
+        </>
+      ) : kind === "rotate" ? (
+        <>
+          <path d="M3 12a9 9 0 1 0 3-6.7" />
+          <path d="M3 4v5h5" />
         </>
       ) : kind === "bookmark" ? (
         <path d="M7 4h10v16l-5-4-5 4Z" />
@@ -147,42 +156,6 @@ function AreaVisual({ family }: { family: string }) {
     </div>
   );
 }
-function Layers({ kind }: { kind: keyof typeof protection }) {
-  return (
-    <div className={"layers " + kind} aria-label={kind + " layer illustration, not to scale"}>
-      <svg viewBox="0 0 380 210" fill="none" aria-hidden="true">
-        <defs>
-          <linearGradient id="base" x1="40" y1="80" x2="340" y2="160" gradientUnits="userSpaceOnUse">
-            <stop stopColor="#636e79" />
-            <stop offset=".5" stopColor="#d2d6d8" />
-            <stop offset="1" stopColor="#4c5863" />
-          </linearGradient>
-          <linearGradient id="cover">
-            <stop stopColor="#EC8638" stopOpacity=".75" />
-            <stop offset="1" stopColor="#EC8638" stopOpacity=".15" />
-          </linearGradient>
-        </defs>
-        <path d="m35 120 164-68 153 64-165 72Z" fill="url(#base)" />
-        <path d="m35 120 152 68 165-72v12l-165 73-152-68Z" fill="#343f4b" />
-        <path className="paint-layer" d="m35 110 164-68 153 64-165 72Z" fill="#222e37" stroke="#617382" />
-        <path
-          className="protection-layer"
-          d="m35 80 164-68 153 64-165 72Z"
-          fill="url(#cover)"
-          stroke="#EC8638"
-          strokeWidth={kind === "Ceramic" ? "1" : "2"}
-        />
-        {kind === "PPS"
-          ? Array.from({ length: 18 }, (_, i) => (
-              <circle className="spray-dot" key={i} cx={68 + (i % 6) * 43} cy={32 + Math.floor(i / 6) * 22} r="2" fill="#EC8638" />
-            ))
-          : null}
-      </svg>
-      <span className="layer-label">{protection[kind].title}</span>
-      <span className="layer-note">Layer illustration · Not to scale</span>
-    </div>
-  );
-}
 function FactList({ items, className = "" }: { items: string[]; className?: string }) {
   return (
     <ul className={"facts compact-facts " + className}>
@@ -259,6 +232,7 @@ export function ExperienceView() {
   const detail = all.find((s) => s.id === detailId) ?? null;
   const [toast, setToast] = useState("");
   const [allView, setAllView] = useState(false);
+  const [careOpen, setCareOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const close = () => {
     if (modal === "detail" && detailReturn) {
@@ -353,6 +327,10 @@ export function ExperienceView() {
   function cartAction(s: MenuService) {
     setCartProblem(false);
     if (!eligibleForCart(s)) {
+      if (s.customerMenu.home === "modifications" && s.customerMenu.bookingMode !== "walk_in" && s.customerMenu.bookingMode !== "coordination" && runtime.onQuote) {
+        runtime.onQuote(s.id);
+        return;
+      }
       runtime.onOpen(s.id);
       return;
     }
@@ -375,7 +353,9 @@ export function ExperienceView() {
         ? "Walk-in info"
         : s.customerMenu.bookingMode === "coordination"
           ? "Arrange timing"
-          : "Discuss";
+          : s.customerMenu.home === "modifications"
+            ? "Start a quote"
+            : "Discuss";
   }
   function shortAction(s: MenuService) {
     return eligibleForCart(s) && cart.ids.includes(s.id) ? "Remove" : actionLabel(s);
@@ -440,10 +420,18 @@ export function ExperienceView() {
   const washChoices = inFamily(all, "washing", family);
   const wash = washChoices.find((s) => s.id === washId) || washChoices[0];
   const paintChoices = inFamily(all, "paint", paint).filter((s) => paint !== "PPF" || s.comparisonScope === "full_body");
-  const brands = [...new Set(paintChoices.map((s) => s.brand || "AutoDeck"))];
-  const products = paintChoices.filter((s) => !brand || (s.brand || "AutoDeck") === brand);
+  const brands = [...new Set(paintChoices.map((s) => (!s.brand || s.brand === "Standard" ? "AutoDeck" : s.brand)))];
+  const products = paintChoices.filter((s) => !brand || (!s.brand || s.brand === "Standard" ? "AutoDeck" : s.brand) === brand);
+  const aftercareService =
+    paint === "Ceramic"
+      ? (all.find((s) => s.id === "svc-coating-maintenance") ?? null)
+      : paint === "PPF"
+        ? (all.find((s) => s.id === "svc-brand-kovalent-overlay") ?? null)
+        : null;
   const mods = inFamily(all, "modifications", mod);
   const modService = mods[modIndex] || mods[0];
+  // Film family words ("Colour PPF", "Wraps", "Window tint") are already named by the tab and gallery.
+  const filmTitle = (s: MenuService) => presentationTitle(s).replace(/\s*(Colour PPF|Window tint)\s*$/i, "").trim() || s.name;
   const detailRows = (s: MenuService, filtered = false) => {
     const scope = presentationScope(s);
     return (
@@ -460,17 +448,17 @@ export function ExperienceView() {
             <li key={i}>{line}</li>
           ))}
         </ul>
-        {scope.limits.length ? (
+        {presentationCare(s).length ? (
           <div className="scope-limits">
             <h3 className="facts-title">Good to know</h3>
-            <FactList items={scope.limits} />
+            <FactList items={presentationCare(s)} />
           </div>
         ) : null}
         {qualifier(s) ? <p className="condition">{qualifier(s)}</p> : null}
       </>
     );
   };
-  const serviceRow = (s: MenuService) => (
+  const serviceRow = (s: MenuService, opts: { care?: boolean; contextFamily?: string } = {}) => (
     <ServiceChoiceCard
       key={s.id}
       service={s}
@@ -480,12 +468,16 @@ export function ExperienceView() {
       selected={cart.ids.includes(s.id)}
       actionLabel={(eligibleForCart(s) ? (cart.ids.includes(s.id) ? "Remove from cart " : "Add to cart ") : actionLabel(s) + " ") + s.name}
       actionText={shortAction(s)}
+      care={opts.care ? presentationCare(s).join(" ") : undefined}
+      contextFamily={opts.contextFamily}
       onDetails={() => showDetail(s)}
       onCompare={() => compareService(s)}
       onAction={() => cartAction(s)}
     />
   );
-  const resultList = (records: MenuService[]) => <div className="results">{records.map(serviceRow)}</div>;
+  const resultList = (records: MenuService[], opts: { care?: boolean; contextFamily?: string } = {}) => (
+    <div className="results">{records.map((s) => serviceRow(s, opts))}</div>
+  );
   const query = search.trim().toLowerCase();
   const matches = query
     ? all.filter((s) => [s.name, presentationTitle(s), s.brand, s.customerMenu.family, labels[s.customerMenu.home], s.description].join(" ").toLowerCase().includes(query))
@@ -552,9 +544,11 @@ export function ExperienceView() {
           </div>
           <div className="page-heading">
             <h1>{root ? "Care for your car" : homeTitles[home]}</h1>
-            <label className="search-field">
-              <input type="search" aria-label="Search all services" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </label>
+            {root ? (
+              <label className="search-field">
+                <input type="search" aria-label="Search all services" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+              </label>
+            ) : null}
           </div>
           {query ? (
             <section className="search-results">
@@ -577,7 +571,7 @@ export function ExperienceView() {
                   <div className="wash-visual">
                     <img
                       key={family}
-                      src={family === "Interior cleaning" ? media.interior : media.washing}
+                      src={family === "Interior cleaning" ? media.interior : family === "Complete wash" ? media.complete : media.washing}
                       alt={family + " service illustration"}
                     />
                     <div className="photo-shade" />
@@ -670,18 +664,6 @@ export function ExperienceView() {
               {home === "detailing" || home === "garage" ? (
                 <section className="mapped-layout">
                   <div className="area-navigation">
-                    <div className="section-line">
-                      <span className="eyebrow">CHOOSE AN AREA</span>
-                      <button className="text-btn" aria-pressed={allView} onClick={() => setAllView(!allView)}>
-                        {allView
-                          ? home === "garage"
-                            ? "Choose a part"
-                            : "Choose a surface"
-                          : home === "garage"
-                            ? "See all garage services"
-                            : "See all detailing"}
-                      </button>
-                    </div>
                     <div className="area-tabs">
                       {zoneItems.map((z) => (
                         <button
@@ -729,7 +711,7 @@ export function ExperienceView() {
                           <h2 tabIndex={-1}>{labels[home]}</h2>
                         </div>
                       ) : null}
-                      {resultList(allView ? current : mapped)}
+                      {resultList(allView ? current : mapped, { care: true })}
                     </div>
                   </div>
                 </section>
@@ -753,52 +735,101 @@ export function ExperienceView() {
                         </button>
                       ))}
                     </div>
-                    <Layers kind={paint} />
+                    <div className="paint-visual">
+                      <img key={paint} src={media.paint} alt={paint + " protection service illustration"} />
+                      <div className="photo-shade" />
+                      <div className="photo-copy">
+                        <span className="eyebrow">{paint.toUpperCase()}</span>
+                        <h2>{protection[paint].title}</h2>
+                      </div>
+                      <small className="illustration-note">Service illustration</small>
+                    </div>
                     <div className="protection-copy" key={paint}>
-                      <h2>{protection[paint].title}</h2>
+                      <div className="protection-actions-line">
+                        <button className="secondary" onClick={() => setModal("types")}>
+                          <Mark kind="compare" />
+                          Compare types
+                        </button>
+                        <button className="text-btn protection-aftercare" aria-pressed={careOpen} onClick={() => setCareOpen((v) => !v)}>
+                          Aftercare
+                        </button>
+                      </div>
                       <dl className="structured-facts">
                         <div>
-                          <dt>Material</dt>
+                          <dt>What it is</dt>
                           <dd>{protection[paint].summary}</dd>
                         </div>
                         <div>
-                          <dt>Scope</dt>
+                          <dt>Where it shines</dt>
                           <dd>{protection[paint].scope}</dd>
                         </div>
                       </dl>
-                      <button className="secondary" onClick={() => setModal("types")}>
-                        <Mark kind="compare" />
-                        Compare types
-                      </button>
-                      <details>
-                        <summary>Aftercare</summary>
-                        <FactList items={protection[paint].care.split(/(?<=[.!?])\s+/)} />
-                      </details>
+                      {careOpen ? (
+                        <div className="aftercare-panel">
+                          <h3>Aftercare, made easy</h3>
+                          <FactList items={protection[paint].care.split(/(?<=[.!?])\s+/)} />
+                          {aftercareService ? (
+                            <button className="text-btn aftercare-link" onClick={() => showDetail(aftercareService)}>
+                              {paint === "Ceramic" ? "Ceramic maintenance" : "Kovalent Overlay"}
+                            </button>
+                          ) : null}
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                   <div className="product-explorer">
-                    <div className="product-brand-heading">
-                      <h2>{paint} products</h2>
-                      <label htmlFor="protection-brand">Brand</label>
-                    </div>
-                    <div className="select-label choice-brand-filter">
-                      <select
-                        id="protection-brand"
-                        aria-label="Protection brand"
-                        value={brand}
-                        onChange={(e) => {
-                          runtime.onPath({ home: "paint", family: paint, brand: e.target.value || undefined });
-                          setBrand(e.target.value);
-                        }}
-                      >
-                        <option value="">All brands</option>
-                        {brands.map((b) => (
-                          <option key={b}>{b}</option>
-                        ))}
-                      </select>
-                    </div>
-                    {resultList(products)}
-                    <p className="mini-label">Stock and warranty require studio confirmation.</p>
+                    {!brand ? (
+                      <>
+                        <div className="section-line">
+                          <h2>Choose a brand</h2>
+                        </div>
+                        <div className="brand-grid">
+                          {brands.map((b) => {
+                            const mark = b === "AutoDeck" ? null : brandLogoURL(b);
+                            return (
+                              <button
+                                key={b}
+                                className="brand-card"
+                                aria-label={"Show " + b + " products"}
+                                onClick={() => {
+                                  runtime.onPath({ home: "paint", family: paint, brand: b });
+                                  setBrand(b);
+                                }}
+                              >
+                                {mark ? (
+                                  <span className="brand-card-logo" style={{ background: mark.background }}>
+                                    <img src={mark.logo} alt={b + " logo"} />
+                                  </span>
+                                ) : (
+                                  <span className="brand-card-logo choice-monogram">
+                                    <span>AD</span>
+                                  </span>
+                                )}
+                                <span className="brand-card-name">{b === "AutoDeck" ? "AD Standard" : b}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        <p className="mini-label">Tap a brand to see only its products. Stock and warranty require studio confirmation.</p>
+                      </>
+                    ) : (
+                      <>
+                        <div className="section-line">
+                          <h2 tabIndex={-1}>{brand === "AutoDeck" ? "AD Standard" : brand}</h2>
+                          <button
+                            className="text-btn"
+                            onClick={() => {
+                              runtime.onPath({ home: "paint", family: paint });
+                              setBrand("");
+                            }}
+                          >
+                            All brands
+                          </button>
+                        </div>
+                        {resultList(products, { contextFamily: paint })}
+                        <p className="mini-label">Stock and warranty require studio confirmation.</p>
+                      </>
+                    )}
                   </div>
                 </section>
               ) : null}
@@ -870,14 +901,30 @@ export function ExperienceView() {
                                 onClick={() => setModIndex(i)}
                                 aria-pressed={modService.id === s.id}
                               >
-                                {s.name}
+                                {filmTitle(s)}
                               </button>
                             ))}
                           </div>
                           <div className="focus-product" data-service-id={modService.id} key={modService.id}>
                             <ColourProductMedia service={modService} />
-                            <h2 data-original-name={modService.name}>{presentationTitle(modService)}</h2>
+                            <h2 data-original-name={modService.name}>{filmTitle(modService)}</h2>
                             {detailRows(modService, true)}
+                            {mod === "Colour PPF" ? (
+                              <div className="legal-chips" aria-label="Colour film facts">
+                                <span>
+                                  <Mark kind="check" />
+                                  Road-legal colour change
+                                </span>
+                                <span>
+                                  <Mark kind="info" />
+                                  Update the colour on the RC after a full change
+                                </span>
+                                <span>
+                                  <Mark kind="rotate" />
+                                  Removable; original paint stays underneath
+                                </span>
+                              </div>
+                            ) : null}
                             <div className="action-row">
                               <button
                                 className="primary"
@@ -1045,13 +1092,13 @@ export function ExperienceView() {
                       </td>
                     ))}
                   </tr>
-                  {pair.some((s) => qualifier(s) || presentationScope(s).limits.length) ? (
+                  {pair.some((s) => qualifier(s) || presentationCare(s).length) ? (
                     <tr data-comparison-row="conditions">
                       <th scope="row">Good to know</th>
                       {[0, 1].map((slot) => (
                         <td key={slot}>
                           {pair[slot]
-                            ? [...presentationScope(pair[slot]!).limits, qualifier(pair[slot]!)].filter(Boolean).join(" ") ||
+                            ? [...presentationCare(pair[slot]!), qualifier(pair[slot]!)].filter(Boolean).join(" ") ||
                               "Confirm with the studio"
                             : "Select option"}
                         </td>
@@ -1174,6 +1221,27 @@ const choiceCSS = `
 .services-experience .scope-limits{font-size:12px;line-height:18px;color:var(--muted);margin:12px 0}
 .services-experience .product-brand-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}.services-experience .product-brand-heading h2{margin:0}.services-experience .product-brand-heading label{font-size:14px;line-height:20px;font-weight:650;color:var(--ink);flex-shrink:0}
 .services-experience .choice-brand-filter{display:flex;flex-direction:column;gap:8px}.services-experience .choice-brand-filter>span{font-size:14px;line-height:20px;font-weight:650;color:var(--ink)}.services-experience .choice-brand-filter select{min-height:44px;font-size:13px;font-weight:500;border:1px solid var(--muted);cursor:pointer}
+
+.services-experience .choice-care{font-size:12px;line-height:17px;color:var(--muted);margin:6px 0 0}
+.services-experience .choice-monogram{background:#15171B;border:1px solid var(--accent);color:var(--accent)}
+.services-experience .choice-monogram>span{font-weight:800;font-size:12px;letter-spacing:.04em}
+.services-experience .brand-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.services-experience .brand-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 8px;border:1px solid var(--line);border-radius:16px;background:var(--panel);min-height:96px;cursor:pointer;color:var(--ink)}
+.services-experience .brand-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(hover:hover){.services-experience .brand-card:hover{border-color:var(--accent)}}
+.services-experience .brand-card-logo{display:flex;width:88px;height:36px;padding:2px;align-items:center;justify-content:center;border-radius:7px;box-sizing:border-box}
+.services-experience .brand-card-logo img{width:84px;height:30px;object-fit:contain}
+.services-experience .brand-card-logo.choice-monogram{width:88px;height:36px;border-radius:7px;display:flex;align-items:center;justify-content:center}
+.services-experience .brand-card-name{font-size:12px;line-height:16px;color:var(--muted)}
+.services-experience .paint-visual{position:relative;overflow:hidden;border-radius:18px;border:1px solid var(--line);margin-bottom:14px}
+.services-experience .paint-visual img{display:block;width:100%;height:190px;object-fit:cover}
+.services-experience .protection-actions-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.services-experience .aftercare-panel{border:1px solid var(--accent);border-radius:16px;background:var(--panel);padding:12px;margin-top:12px}
+.services-experience .aftercare-panel h3{font-size:14px;line-height:20px;margin:0 0 6px}
+.services-experience .aftercare-link{text-decoration:underline}
+.services-experience .legal-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.services-experience .legal-chips>span{display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:6px 10px}
+.services-experience .legal-chips svg{width:14px;height:14px;color:var(--accent)}
 .services-experience .choice-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 `;
 

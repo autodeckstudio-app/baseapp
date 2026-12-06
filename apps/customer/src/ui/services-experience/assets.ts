@@ -5,6 +5,7 @@ import paintSource from '../../../assets/imagery/optimized/paint-protection.jpg'
 import garageSource from '../../../assets/imagery/optimized/garage.jpg';
 import modificationsSource from '../../../assets/imagery/optimized/modifications.jpg';
 import interiorSource from '../../../assets/imagery/optimized/catalogue/gen-menu-wash-interior-detail.jpg';
+import completeSource from '../../../assets/imagery/generated/ai-interior.jpg';
 import tintSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-tint-detail.jpg';
 import wrapsSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-wrap-detail.jpg';
 import colourSource from '../../../assets/imagery/service-types/colour-ppf.jpg';
@@ -16,9 +17,10 @@ const paint=typeof paintSource==='string'?paintSource:Asset.fromModule(paintSour
 const garage=typeof garageSource==='string'?garageSource:Asset.fromModule(garageSource as number).uri;
 const modifications=typeof modificationsSource==='string'?modificationsSource:Asset.fromModule(modificationsSource as number).uri;
 const interior=typeof interiorSource==='string'?interiorSource:Asset.fromModule(interiorSource as number).uri;
+const complete=typeof completeSource==='string'?completeSource:Asset.fromModule(completeSource as number).uri;
 const tint=typeof tintSource==='string'?tintSource:Asset.fromModule(tintSource as number).uri;
 const wraps=typeof wrapsSource==='string'?wrapsSource:Asset.fromModule(wrapsSource as number).uri;
 const colour=typeof colourSource==='string'?colourSource:Asset.fromModule(colourSource as number).uri;
 const logoDay=typeof logoDaySource==='string'?logoDaySource:Asset.fromModule(logoDaySource as number).uri;
 const logo=typeof logoSource==='string'?logoSource:Asset.fromModule(logoSource as number).uri;
-export const media={washing,detailing,paint,garage,modifications,interior,tint,wraps,colour,logo,logoDay};
+export const media={washing,detailing,paint,garage,modifications,interior,complete,tint,wraps,colour,logo,logoDay};

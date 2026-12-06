@@ -23,6 +23,7 @@ export default function ServiceExperience(props:ServiceExperienceProps){
   eligible:s=>{const original=originals.get(s.id);return !!original&&isCartEligible(original)},
   price:s=>{const original=originals.get(s.id);return original?props.priceLabel(original)??'Checking price…':'Unavailable'},
   onOpen:id=>{const original=originals.get(id);if(original)props.onOpen(original)},
+  onQuote:props.onQuote?(id:string)=>{const original=originals.get(id);if(original)props.onQuote!(original)}:undefined,
   cart:{ids:props.selection.ids,state:cartSelectionState(props.services,props.selection.ids),
    toggle:s=>{const original=originals.get(s.id);return toggleCartService(original??({...s,active:false} as unknown as Service),props.services,{ids:serviceSelection.read(props.selection.scope),toggle:id=>serviceSelection.toggle(props.selection.scope,id)})},
    remove:id=>{if(serviceSelection.read(props.selection.scope).includes(id))serviceSelection.toggle(props.selection.scope,id)},
