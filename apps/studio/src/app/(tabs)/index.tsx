@@ -105,45 +105,53 @@ export default function TodaysJobsScreen() {
   const empty = (text: string) => <Text style={{ ...typography.body, color: colors.textMuted, ...glass, borderRadius: 16, padding: spacing.md }}>{text}</Text>;
   const show = (k: NonNullable<typeof focus>) => focus === null || focus === k;
   // Tap a tile to see only that lane; tap it again to see everything.
-  const tiles: { key: NonNullable<typeof focus>; label: string; n: number; tone?: string }[] = [
+  const tiles: { key: NonNullable<typeof focus>; label: string; n: number; tone?: string; hot?: boolean }[] = [
     { key: "coming", label: "Arriving", n: coming.length },
-    { key: "parked", label: "Parked", n: waiting.length },
-    ...(late.length ? [{ key: "late" as const, label: "Overdue", n: late.length, tone: colors.error }] : []),
+    { key: "parked", label: "Parked, waiting", n: waiting.length },
     { key: "working", label: "On the floor", n: working.length },
-    { key: "ready", label: "Ready", n: readyJobs.length },
+    { key: "ready", label: "Ready for handover", n: readyJobs.length },
+    { key: "late", label: "Needs attention", n: late.length, ...(late.length ? { tone: colors.error } : {}), hot: late.length > 0 },
   ];
   const strip = (
     <View accessibilityRole="tablist" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
       {tiles.map((t) => (
         <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: focus === t.key }} accessibilityLabel={`${t.label}, ${t.n}`} onPress={() => setFocus(focus === t.key ? null : t.key)}
-          style={{ ...glass, flexGrow: 1, flexBasis: 0, minWidth: 62, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 2, ...(focus === t.key ? ({ backgroundColor: "#EE7420", backgroundImage: "linear-gradient(150deg,#F9A55C 0%,#EE7420 50%,#D95A0A 100%)", borderWidth: 0, boxShadow: "0 14px 30px rgba(232,101,15,.28)" } as object) : {}) }}>
+          style={{ ...glass, flexGrow: 1, flexBasis: 0, minWidth: 96, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 2, ...(t.hot && focus !== t.key ? ({ borderWidth: 1, borderColor: "#F28C28", backgroundColor: "rgba(242,140,40,0.10)" } as object) : {}), ...(focus === t.key ? ({ backgroundColor: "#EE7420", backgroundImage: "linear-gradient(150deg,#F9A55C 0%,#EE7420 50%,#D95A0A 100%)", borderWidth: 0, boxShadow: "0 14px 30px rgba(232,101,15,.28)" } as object) : {}) }}>
           <Text style={{ ...typography.title, color: focus === t.key ? "#FFFFFF" : t.tone ?? colors.textPrimary, fontVariant: ["tabular-nums"] } as never}>{t.n}</Text>
-          <Text numberOfLines={1} style={{ ...typography.caption, color: focus === t.key ? "#FFFFFF" : colors.textMuted }}>{t.label}</Text>
+          <Text numberOfLines={2} style={{ ...typography.caption, color: focus === t.key ? "#FFFFFF" : colors.textMuted }}>{t.label}</Text>
         </Pressable>
       ))}
     </View>
   );
+  const pair = (a: React.ReactNode, b: React.ReactNode) => (
+    <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.lg, alignItems: "flex-start" }}>
+      {a ? <View style={{ flex: 1, width: "100%" }}>{a}</View> : null}
+      {b ? <View style={{ flex: 1, width: "100%" }}>{b}</View> : null}
+    </View>
+  );
+  const comingLane = show("coming") ? <Lane title="Coming today" count={coming.length} more={{ label: "See all cars coming in", to: "/(tabs)/expected" }}>
+    {coming.slice(0, 3).map((v) => <View key={v.id} style={{ ...glass, borderRadius: 16, padding: spacing.md, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}><Text numberOfLines={1} style={{ ...typography.bodyMedium, color: colors.textPrimary, flexShrink: 1 }}>{v.vehicleLabel}</Text><Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted, flexShrink: 1, textAlign: "right" }}>{VISIT_WINDOW_LABEL[v.window]} · {v.lines.map((l) => l.name).join(", ")}</Text></View>)}
+    {coming.length ? null : empty("No booked cars today.")}
+  </Lane> : null;
+  const readyLane = show("ready") ? <Lane title="Ready for handover" count={readyJobs.length}>
+    {readyJobs.length ? readyJobs.map(card) : empty("Nothing ready yet.")}
+  </Lane> : null;
+  const workingLane = show("working") ? <Lane title="Working now" count={working.length}>
+    {working.length ? working.map(card) : empty("No car is being worked on. New cars show here when they arrive.")}
+  </Lane> : null;
+  const parkedLane = show("parked") ? <Lane title="Parked, waiting" count={waiting.length} more={{ label: "Cars waiting for a price", to: "/(tabs)/service-quotes" }}>
+    {waiting.length ? waiting.map(card) : empty("No car is waiting for a bay.")}
+  </Lane> : null;
   const jobsList = (
     <View style={{ flex: 1, gap: spacing.lg }}>
       {late.length && show("late") ? (
-        <Lane title="Past planned end" count={late.length}>
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>Open each car to finish it, move it on, or ask the office to cancel.</Text>
+        <Lane title="Needs attention first" count={late.length}>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>Cars past their planned end. Open each car to finish it, move it on, or ask the office to cancel.</Text>
           {late.map(card)}
         </Lane>
-      ) : null}
-      {show("coming") ? <Lane title="Coming today" count={coming.length} more={{ label: "See all cars coming in", to: "/(tabs)/expected" }}>
-        {coming.slice(0, 3).map((v) => <View key={v.id} style={{ ...glass, borderRadius: 16, padding: spacing.md, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}><Text numberOfLines={1} style={{ ...typography.bodyMedium, color: colors.textPrimary, flexShrink: 1 }}>{v.vehicleLabel}</Text><Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted, flexShrink: 1, textAlign: "right" }}>{VISIT_WINDOW_LABEL[v.window]} · {v.lines.map((l) => l.name).join(", ")}</Text></View>)}
-        {coming.length ? null : empty("No booked cars coming today.")}
-      </Lane> : null}
-      {show("parked") ? <Lane title="Parked, waiting" count={waiting.length} more={{ label: "Cars waiting for a price", to: "/(tabs)/service-quotes" }}>
-        {waiting.length ? waiting.map(card) : empty("No car is waiting for a bay.")}
-      </Lane> : null}
-      {show("working") ? <Lane title="Working now" count={working.length}>
-        {working.length ? working.map(card) : empty("No car is being worked on. New cars show here when they arrive.")}
-      </Lane> : null}
-      {show("ready") ? <Lane title="Ready to give back" count={readyJobs.length}>
-        {readyJobs.length ? readyJobs.map(card) : empty("Nothing ready yet.")}
-      </Lane> : null}
+      ) : focus === "late" ? empty("Nothing needs attention.") : null}
+      {focus === null || focus === "ready" || focus === "coming" ? pair(readyLane, comingLane) : null}
+      {focus === null || focus === "working" || focus === "parked" ? pair(workingLane, parkedLane) : null}
     </View>
   );
   return (
@@ -159,12 +167,7 @@ export default function TodaysJobsScreen() {
       </View>
       <FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} />
       {strip}
-      {day.noProfile && !day.ready ? (hintClosed ? null : (
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 4 }}>
-          <Text style={{ ...typography.caption, color: colors.textMuted, flexShrink: 1 }}>No staff profile on this account, so check in is off. Ask the office to link one.</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Hide this note" onPress={() => setHintClosed(true)} hitSlop={10} style={{ minWidth: 32, minHeight: 32, alignItems: "center", justifyContent: "center" }}><Text style={{ ...typography.bodyMedium, color: colors.textMuted }}>✕</Text></Pressable>
-        </View>
-      )) : (
+      {day.noProfile && !day.ready ? null : (
       <View accessibilityLabel="My day" style={{ ...glass, borderRadius: 20, padding: spacing.lg, gap: spacing.sm }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <Text style={{ ...typography.caption, color: colors.textMuted, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: "600" } as never}>My day</Text>
@@ -184,6 +187,12 @@ export default function TodaysJobsScreen() {
       <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.lg, alignItems: wide ? "flex-start" : "stretch" }}>
         {jobsList}
       </View>
+      {day.noProfile && !day.ready && !hintClosed ? (
+        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, paddingHorizontal: 4 }}>
+          <Text style={{ ...typography.caption, color: colors.textMuted, flexShrink: 1 }}>No staff profile on this account, so check in is off. Ask the office to link one.</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Hide this note" onPress={() => setHintClosed(true)} hitSlop={10} style={{ minWidth: 32, minHeight: 32, alignItems: "center", justifyContent: "center" }}><Text style={{ ...typography.bodyMedium, color: colors.textMuted }}>✕</Text></Pressable>
+        </View>
+      ) : null}
     </ScrollView>
     </View>
   );
