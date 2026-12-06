@@ -8,6 +8,7 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { flagCustomerContact } from "../../lib/customer-contact-flags.js";
 
 const schema = z.object({
   customerId: z.string().min(1),
@@ -33,7 +34,7 @@ export const updateCustomerContact = onCall({ region: "asia-south1" , enforceApp
 
   const db = getFirestore();
   const ref = db.collection(COLLECTIONS.customers()).doc(data.customerId);
-  return db.runTransaction(async (tx) => {
+  const outcome = await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Customer not found.");
     const c = snap.data() as Customer;
@@ -61,4 +62,9 @@ export const updateCustomerContact = onCall({ region: "asia-south1" , enforceApp
     });
     return { updated: true };
   });
+  if (outcome.updated) {
+    const fresh = (await ref.get()).data() as Customer | undefined;
+    if (fresh) await flagCustomerContact(db as never, { id: fresh.id, tenantId: fresh.tenantId, email: fresh.email ?? null, phone: fresh.phone });
+  }
+  return outcome;
 });
