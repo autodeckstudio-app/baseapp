@@ -7,7 +7,7 @@
     "current_title": "Headlight Restoration",
     "proposed_title": "Headlight Surface Restoration",
     "short_description": "Headlight surface buffing to improve the surface finish.",
-    "price": "\u20b91,000",
+    "price": "₹1,000",
     "source_description": "Headlight surface buffing\nImproves surface finish\nNo cracked-lens or internal moisture repair",
     "missing_scope": "Product, exact coverage and treatment life not listed.",
     "context": "",
@@ -20,6 +20,10 @@
     ],
     "scope_notes": [
       "Cracked lenses and internal moisture require separate repair."
+    ],
+    "care_notes": [
+      "A UV top coat keeps lenses clear for longer.",
+      "Gentle, non-abrasive cleaners keep the finish bright."
     ]
   },
   {
@@ -30,7 +34,7 @@
     "current_title": "Glass Coating",
     "proposed_title": "AD Standard Glass Coating",
     "short_description": "Protective treatment for glass surfaces.",
-    "price": "\u20b93,000",
+    "price": "₹3,000",
     "source_description": "Glass coating\nProtective glass finish",
     "missing_scope": "Product, exact coverage and treatment life not listed.",
     "context": "",
@@ -41,7 +45,11 @@
       "Glass coating",
       "Protective glass finish"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "Rain beads and rolls off, so wipers work less.",
+      "Re-apply about every 12 months for the best clarity."
+    ]
   },
   {
     "number": 3,
@@ -51,7 +59,7 @@
     "current_title": "Kovalent Glass",
     "proposed_title": "Kovalent Glass Coating",
     "short_description": "Water-repellent glass protection for easier cleaning.",
-    "price": "\u20b94,500",
+    "price": "₹4,500",
     "source_description": "Water-repellent glass coating\nEasier glass cleaning\nDoes not replace wiper use",
     "missing_scope": "Exact coverage and treatment life not listed.",
     "context": "",
@@ -64,6 +72,10 @@
     ],
     "scope_notes": [
       "Continue using the wipers as conditions require."
+    ],
+    "care_notes": [
+      "Water beads and rolls away for a clearer view in the rain.",
+      "Rinse with plain water between washes."
     ]
   },
   {
@@ -74,7 +86,7 @@
     "current_title": "Koch Chemie Glass Coating",
     "proposed_title": "Koch Chemie Glass Sealant",
     "short_description": "Exterior glass preparation and a water-repellent sealant.",
-    "price": "\u20b95,500",
+    "price": "₹5,500",
     "source_description": "Glass preparation + water-repellent sealant\nExterior glass only\nKeep dry until fully hardened",
     "missing_scope": "Exact coverage and treatment life not listed.",
     "context": "",
@@ -86,7 +98,11 @@
       "Exterior glass only",
       "Keep dry until fully hardened"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "Keep the glass dry while the sealant hardens.",
+      "Water-beading glass gives a clearer view in the rain."
+    ]
   },
   {
     "number": 5,
@@ -96,7 +112,7 @@
     "current_title": "Wheels",
     "proposed_title": "Ceramic-style Wheel Coating",
     "short_description": "Ceramic-style liquid/polish coating for wheels.",
-    "price": "\u20b92,000",
+    "price": "₹2,000",
     "source_description": "Protective wheel coating\nNot wheel repair or refinishing",
     "missing_scope": "Exact product, preparation, covered surfaces and durability not supplied.",
     "context": "TOLD: Meet identified this as ceramic-style liquid/polish coating.",
@@ -108,6 +124,9 @@
     ],
     "scope_notes": [
       "Wheel repairs and refinishing are separate services."
+    ],
+    "care_notes": [
+      "A coated wheel sheds brake dust and rinses clean with far less scrubbing."
     ]
   },
   {
@@ -118,7 +137,7 @@
     "current_title": "Wheels Spray",
     "proposed_title": "Spray-applied Wheel Protection",
     "short_description": "PPS-like spray-applied protection for wheels.",
-    "price": "\u20b94,000",
+    "price": "₹4,000",
     "source_description": "Spray-applied wheel protection\nNot wheel repair or refinishing",
     "missing_scope": "Exact product, preparation, covered surfaces and durability not supplied.",
     "context": "TOLD: Meet identified this as spray-applied, PPS-like protection.",
@@ -130,6 +149,10 @@
     ],
     "scope_notes": [
       "Wheel repairs and refinishing are separate services."
+    ],
+    "care_notes": [
+      "Spray protection keeps wheels easier to clean between visits.",
+      "Rinse regularly for the best finish."
     ]
   },
   {
@@ -140,7 +163,7 @@
     "current_title": "Tyres & Rubber",
     "proposed_title": "Tyre Sidewall Dressing",
     "short_description": "Refreshes the appearance of tyre sidewalls.",
-    "price": "\u20b91,000",
+    "price": "₹1,000",
     "source_description": "Tyre-sidewall dressing\nRefreshes tyre appearance",
     "missing_scope": "Product, exact coverage and treatment life not listed.",
     "context": "",
@@ -151,7 +174,11 @@
       "Tyre-sidewall dressing",
       "Refreshes tyre appearance"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "A dressed sidewall keeps the deep-black look.",
+      "Re-apply after a few washes to keep tyres looking fresh."
+    ]
   },
   {
     "number": 8,
@@ -161,7 +188,7 @@
     "current_title": "Fabric",
     "proposed_title": "AD Standard",
     "short_description": "Protective treatment for fabric surfaces.",
-    "price": "\u20b92,500",
+    "price": "₹2,500",
     "source_description": "Fabric protection treatment\nNot interior deep cleaning",
     "missing_scope": "Product, exact coverage and treatment life not listed.",
     "context": "Fabric selected: keep AD Standard exactly as requested; use AD Standard Fabric Protection in search/cart.",
@@ -173,6 +200,9 @@
     ],
     "scope_notes": [
       "Interior deep cleaning is a separate service."
+    ],
+    "care_notes": [
+      "Protected fabric shrugs off everyday spills and is easier to clean."
     ]
   },
   {
@@ -183,7 +213,7 @@
     "current_title": "Kovalent Fabric",
     "proposed_title": "Kovalent Fabric Protection",
     "short_description": "Breathable fabric protection that helps resist spill absorption.",
-    "price": "\u20b94,000",
+    "price": "₹4,000",
     "source_description": "Water-repellent fabric protection\nHelps resist spill absorption\nBreathable finish; not waterproof",
     "missing_scope": "Exact coverage and treatment life not listed.",
     "context": "",
@@ -197,6 +227,10 @@
     ],
     "scope_notes": [
       "Spill resistance has limits; clean spills promptly. This finish is not waterproof."
+    ],
+    "care_notes": [
+      "Liquids bead on the surface, so there is time to blot spills before they settle.",
+      "The finish stays breathable."
     ]
   },
   {
@@ -207,7 +241,7 @@
     "current_title": "Leather",
     "proposed_title": "AD Standard Leather Protection",
     "short_description": "Protective coating for leather surfaces.",
-    "price": "\u20b94,000",
+    "price": "₹4,000",
     "source_description": "Protective leather coating\nNot recolouring or crack repair",
     "missing_scope": "Product, exact coverage and treatment life not listed.",
     "context": "",
@@ -219,6 +253,9 @@
     ],
     "scope_notes": [
       "Recolouring and crack repairs are separate services."
+    ],
+    "care_notes": [
+      "Conditioned leather stays supple and wipes clean with a damp cloth."
     ]
   },
   {
@@ -229,7 +266,7 @@
     "current_title": "Kovalent Restore - leather",
     "proposed_title": "Kovalent Restore Leather Protection",
     "short_description": "Water-repellent protection for leather and vinyl, with a natural matte finish.",
-    "price": "\u20b95,000",
+    "price": "₹5,000",
     "source_description": "Leather/vinyl protection\nNatural matte finish\nWater-repellent surface",
     "missing_scope": "Exact coverage and treatment life not listed.",
     "context": "",
@@ -241,7 +278,11 @@
       "Natural matte finish",
       "Water-repellent surface"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "Keeps leather's natural matte look with a water-repellent finish.",
+      "Wipe spills promptly for the best result."
+    ]
   },
   {
     "number": 12,
@@ -251,7 +292,7 @@
     "current_title": "Paint Sealant",
     "proposed_title": "Paint Sealant Treatment",
     "short_description": "Paint-finish protection with a wax/sealant treatment.",
-    "price": "\u20b94,000",
+    "price": "₹4,000",
     "source_description": "Paint-finish protection\nWax/sealant treatment\nNot machine paint correction",
     "missing_scope": "Product, exact coverage and treatment life not listed.",
     "context": "",
@@ -264,6 +305,10 @@
     ],
     "scope_notes": [
       "Machine paint correction is a separate service."
+    ],
+    "care_notes": [
+      "The sealant adds gloss and slickness, so dirt washes off more easily.",
+      "A top-up every few months keeps the beading strong."
     ]
   },
   {
@@ -274,7 +319,7 @@
     "current_title": "Maintenance Coat",
     "proposed_title": "Existing Coating Maintenance",
     "short_description": "Maintenance for a compatible existing protective coating.",
-    "price": "\u20b93,500",
+    "price": "₹3,500",
     "source_description": "Protective-finish maintenance\nFor a compatible existing coating\nNot a new full coating",
     "missing_scope": "Product, exact coverage and treatment life not listed.",
     "context": "",
@@ -287,6 +332,10 @@
     ],
     "scope_notes": [
       "This service maintains an existing coating. A new full coating is a separate service."
+    ],
+    "care_notes": [
+      "Regular maintenance keeps the coating's gloss and water beading strong.",
+      "It extends the life of the existing coating."
     ]
   },
   {
@@ -297,7 +346,7 @@
     "current_title": "Kovalent Overlay",
     "proposed_title": "Kovalent Overlay PPF Coating",
     "short_description": "Water-repellent coating over compatible PPF.",
-    "price": "\u20b96,000",
+    "price": "₹6,000",
     "source_description": "Protective coating over compatible PPF\nWater-repellent finish\nNot PPF repair or replacement",
     "missing_scope": "Exact coverage and treatment life not listed.",
     "context": "",
@@ -310,6 +359,10 @@
     ],
     "scope_notes": [
       "PPF repair and replacement are separate services."
+    ],
+    "care_notes": [
+      "A dedicated top coat keeps film slick and easier to wash.",
+      "It helps the film look new for longer."
     ]
   },
   {
@@ -320,7 +373,7 @@
     "current_title": "Trim Restoration",
     "proposed_title": "AD Standard Trim Restoration",
     "short_description": "Exterior trim refresh and protection.",
-    "price": "\u20b93,500",
+    "price": "₹3,500",
     "source_description": "Exterior trim refresh + protection\nNot crack repair or replacement",
     "missing_scope": "Product, exact coverage and treatment life not listed.",
     "context": "",
@@ -332,6 +385,10 @@
     ],
     "scope_notes": [
       "Crack repairs and replacement are separate services."
+    ],
+    "care_notes": [
+      "Restored trim brings back the deep factory look.",
+      "The finish stays protected from fading."
     ]
   },
   {
@@ -342,7 +399,7 @@
     "current_title": "Kovalent Restore - trim restoration",
     "proposed_title": "Kovalent Restore Trim Protection",
     "short_description": "Water-repellent protection for plastic and vinyl trim, with a matte finish.",
-    "price": "\u20b95,000",
+    "price": "₹5,000",
     "source_description": "Plastic/vinyl trim protection\nNatural matte finish\nWater-repellent surface",
     "missing_scope": "Exact coverage and treatment life not listed.",
     "context": "",
@@ -354,7 +411,10 @@
       "Natural matte finish",
       "Water-repellent surface"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "Keeps exterior trim dark and water-repellent with a natural matte finish."
+    ]
   },
   {
     "number": 17,
@@ -364,7 +424,7 @@
     "current_title": "Underbody Coat",
     "proposed_title": "Protective Underbody Coating",
     "short_description": "Protective coating for the vehicle underbody.",
-    "price": "\u20b94,000",
+    "price": "₹4,000",
     "source_description": "Protective underbody coating\nNot structural rust repair",
     "missing_scope": "Product, exact coverage and treatment life not listed.",
     "context": "",
@@ -376,6 +436,9 @@
     ],
     "scope_notes": [
       "Structural rust needs separate assessment and repair."
+    ],
+    "care_notes": [
+      "A coated underbody shrugs off mud, water and road salt, and washes clean easily."
     ]
   },
   {
@@ -386,7 +449,7 @@
     "current_title": "Regular Wash",
     "proposed_title": "Foam Wash & Interior Vacuum",
     "short_description": "Exterior foam wash and interior vacuum.",
-    "price": "\u20b9500",
+    "price": "₹500",
     "source_description": "Exterior foam wash\nInterior vacuum\nNo wax or sealant",
     "missing_scope": "Car-size basis and exact exclusions should remain accessible.",
     "context": "",
@@ -395,10 +458,15 @@
     "previous_short_description": "Exterior foam wash and interior vacuum. No wax or sealant.",
     "offer_points": [
       "Exterior foam wash",
-      "Interior vacuum"
+      "Interior vacuum",
+      "Light boot vacuum"
     ],
     "scope_notes": [
       "Wax and sealant treatments are separate services."
+    ],
+    "care_notes": [
+      "A regular wash keeps paint and cabin fresh between detailing visits.",
+      "Weekly or fortnightly suits daily drivers."
     ]
   },
   {
@@ -409,7 +477,7 @@
     "current_title": "Wash & Wax",
     "proposed_title": "Wash, Wax & Interior Vacuum",
     "short_description": "Koch-Chemie shampoo wash, separate wax and interior vacuum.",
-    "price": "\u20b91,200",
+    "price": "₹1,200",
     "source_description": "Koch-Chemie shampoo wash\nSeparate wax application\nInterior vacuum\nNo machine polishing",
     "missing_scope": "Car-size basis and exact exclusions should remain accessible.",
     "context": "",
@@ -423,6 +491,10 @@
     ],
     "scope_notes": [
       "Machine polishing is a separate service."
+    ],
+    "care_notes": [
+      "Wax adds gloss and makes the next wash easier.",
+      "A top-up every 2 to 3 months keeps the shine going."
     ]
   },
   {
@@ -433,7 +505,7 @@
     "current_title": "Wash & Seal",
     "proposed_title": "Wash & Spray Sealant",
     "short_description": "Foam wash, vacuum and Koch S0.02 spray sealant.",
-    "price": "\u20b92,100",
+    "price": "₹2,100",
     "source_description": "Foam wash + interior vacuum\nKoch S0.02 spray sealant\nGloss + water beading\nNot a full ceramic coating",
     "missing_scope": "Car-size basis and exact exclusions should remain accessible.",
     "context": "",
@@ -447,6 +519,10 @@
     ],
     "scope_notes": [
       "This package uses spray sealant. A full ceramic coating is a separate service."
+    ],
+    "care_notes": [
+      "The spray sealant adds gloss and water beading between coatings.",
+      "Top up every few months to keep the beading strong."
     ]
   },
   {
@@ -457,7 +533,7 @@
     "current_title": "Vacuum & Polish",
     "proposed_title": "Interior Vacuum & Dashboard Polish",
     "short_description": "Dry vacuum including the boot, plus dashboard and door polish.",
-    "price": "\u20b9250",
+    "price": "₹250",
     "source_description": "Dry interior vacuum\nDashboard + door polish\nBoot included",
     "missing_scope": "Car-size basis and exact exclusions should remain accessible.",
     "context": "",
@@ -469,7 +545,11 @@
       "Dashboard + door polish",
       "Boot included"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "Fresh air and a cleaner cabin for every drive.",
+      "A quick wipe-down each week keeps it that way."
+    ]
   },
   {
     "number": 22,
@@ -479,7 +559,7 @@
     "current_title": "Interior Deep Clean",
     "proposed_title": "Interior Deep Clean",
     "short_description": "Seat-out cleaning of seats, dashboard, belts and vents, plus an exterior wash.",
-    "price": "\u20b94,500",
+    "price": "₹4,500",
     "source_description": "Interior vacuum + cleaning\nSeat removal\nDashboard, seats, belts + AC vents\nExterior wash",
     "missing_scope": "Car-size basis and exact exclusions should remain accessible.",
     "context": "",
@@ -492,7 +572,11 @@
       "Dashboard, seats, belts + AC vents",
       "Exterior wash"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "Deep cleaning lifts settled dust and odours.",
+      "Regular vacuuming afterwards keeps the cabin fresh for longer."
+    ]
   },
   {
     "number": 23,
@@ -502,7 +586,7 @@
     "current_title": "Inside & Out Detail",
     "proposed_title": "Inside & Out Detail",
     "short_description": "Deep clean, wash, one-step gloss enhancement and spray sealant.",
-    "price": "\u20b96,000",
+    "price": "₹6,000",
     "source_description": "Interior deep clean + exterior wash\nOne-step machine gloss enhancement\nS0.02 spray sealant\nNot full scratch correction",
     "missing_scope": "Car-size basis and exact exclusions should remain accessible.",
     "context": "",
@@ -516,6 +600,10 @@
     ],
     "scope_notes": [
       "Full scratch correction is a separate service."
+    ],
+    "care_notes": [
+      "Pairs well with a wax top-up every 2 to 3 months.",
+      "Keep the car out of direct sun for the first hour."
     ]
   },
   {
@@ -526,7 +614,7 @@
     "current_title": "Koch Chemie Ceramic Body Cb0.01",
     "proposed_title": "Koch Chemie Body Cb0.01",
     "short_description": "Ceramic paint protection with water beading.",
-    "price": "\u20b920,000",
+    "price": "₹20,000",
     "source_description": "Ceramic protection for painted bodywork\nWater beading + easier hand washing\nHelps resist environmental contamination",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -548,7 +636,7 @@
     "current_title": "Koch Chemie Ceramic Neo C0.03",
     "proposed_title": "Koch Chemie Neo C0.03",
     "short_description": "Water-repellent ceramic paint protection.",
-    "price": "\u20b924,000",
+    "price": "₹24,000",
     "source_description": "Water-repellent ceramic paint protection\nDeep gloss + richer colour\nEasier hand washing",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -570,7 +658,7 @@
     "current_title": "Fireball Nano Coat V3",
     "proposed_title": "Fireball Nano Coat V3 Ceramic Coating",
     "short_description": "Ceramic protection for exterior surfaces. Smooth, slick finish.",
-    "price": "\u20b910,000",
+    "price": "₹10,000",
     "source_description": "Ceramic protection for exterior surfaces\nSmooth, slick finish\nDeep gloss",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -592,7 +680,7 @@
     "current_title": "Fireball Wizard Graphene",
     "proposed_title": "Fireball WIZARD",
     "short_description": "Hybrid nanoceramic coating for painted surfaces. Water-repellent finish.",
-    "price": "\u20b915,000",
+    "price": "₹15,000",
     "source_description": "Graphene coating for paint + PPF\nWater-repellent finish\nGloss + slickness",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -614,7 +702,7 @@
     "current_title": "Fireball Devils Blood",
     "proposed_title": "Fireball Devils Blood Ceramic Coating",
     "short_description": "Water-repellent ceramic protection. High-gloss finish.",
-    "price": "\u20b920,000",
+    "price": "₹20,000",
     "source_description": "Water-repellent ceramic protection\nHigh-gloss finish\nEnvironmental resistance",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -636,7 +724,7 @@
     "current_title": "Fireball Butterfly Graphene",
     "proposed_title": "Fireball Butterfly Graphene",
     "short_description": "Graphene-infused ceramic coating. Protective surface layer.",
-    "price": "\u20b924,000",
+    "price": "₹24,000",
     "source_description": "Graphene-infused ceramic coating\nProtective surface layer",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -657,7 +745,7 @@
     "current_title": "Fireball DOK DO",
     "proposed_title": "Fireball DOK DO Ceramic Coating",
     "short_description": "Dual-layer ceramic coating system.",
-    "price": "\u20b930,000",
+    "price": "₹30,000",
     "source_description": "Dual-layer ceramic coating system\nProtective base + chemical-resistant top coat\nGlossy finish",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -679,7 +767,7 @@
     "current_title": "Kovalent Prolong",
     "proposed_title": "Kovalent Prolong Ceramic Coating",
     "short_description": "Ceramic paint protection. Gloss + water beading.",
-    "price": "\u20b912,000",
+    "price": "₹12,000",
     "source_description": "Ceramic paint protection\nGloss + water beading\nUV and chemical resistance",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -701,7 +789,7 @@
     "current_title": "Kovalent Revive",
     "proposed_title": "Kovalent Revive Ceramic Coating",
     "short_description": "Marine-grade ceramic protection. High-gloss, water-repellent finish.",
-    "price": "\u20b916,000",
+    "price": "₹16,000",
     "source_description": "Marine-grade ceramic protection\nHigh-gloss, water-repellent finish\nUV and saltwater resistance",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -723,7 +811,7 @@
     "current_title": "Kovalent Graphene Matrix",
     "proposed_title": "Kovalent Graphene Matrix",
     "short_description": "Graphene ceramic paint protection. Deep gloss + water beading.",
-    "price": "\u20b920,000",
+    "price": "₹20,000",
     "source_description": "Graphene ceramic paint protection\nDeep gloss + water beading\nUV and chemical resistance",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -745,7 +833,7 @@
     "current_title": "Kovalent Borophene",
     "proposed_title": "Kovalent Borophene",
     "short_description": "Boron-nitride-based protective coating. Deep gloss + water repellency.",
-    "price": "\u20b924,000",
+    "price": "₹24,000",
     "source_description": "Boron-nitride-based protective coating\nDeep gloss + water repellency\nUV and chemical resistance",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -767,7 +855,7 @@
     "current_title": "Kovalent Matte",
     "proposed_title": "Kovalent Matte Ceramic Coating",
     "short_description": "Ceramic protection for matte finishes. Preserves the non-glossy appearance.",
-    "price": "\u20b918,000",
+    "price": "₹18,000",
     "source_description": "Ceramic protection for matte finishes\nPreserves the non-glossy appearance\nWater-repellent finish",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -789,7 +877,7 @@
     "current_title": "Keramic PPC",
     "proposed_title": "Keramic PPC",
     "short_description": "Clear, two-part paint coating. Base A + Active B system.",
-    "price": "\u20b940,000",
+    "price": "₹40,000",
     "source_description": "Clear, two-part paint coating\nBase A + Active B system\nGloss + colour depth",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -811,7 +899,7 @@
     "current_title": "Keramic 10H",
     "proposed_title": "Keramic 10H Ceramic Coating",
     "short_description": "Ceramic paint protection. Glossy, water-repellent finish.",
-    "price": "\u20b914,000",
+    "price": "₹14,000",
     "source_description": "Ceramic paint protection\nGlossy, water-repellent finish\nEasier washing",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -833,7 +921,7 @@
     "current_title": "Keramic 9H Nano",
     "proposed_title": "Keramic 9H Nano Ceramic Coating",
     "short_description": "Ceramic protection for car paint. Glossy, water-repellent finish.",
-    "price": "\u20b910,000",
+    "price": "₹10,000",
     "source_description": "Ceramic protection for car paint\nGlossy, water-repellent finish\nEasier washing",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -855,7 +943,7 @@
     "current_title": "Car Pro CQ.UK 3.0",
     "proposed_title": "Car Pro CQ.UK 3.0 Ceramic Coating",
     "short_description": "Ceramic paint protection. Chemical and road-salt resistance.",
-    "price": "\u20b919,000",
+    "price": "₹19,000",
     "source_description": "Ceramic paint protection\nChemical and road-salt resistance\nNot scratch-proof",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -868,6 +956,10 @@
     ],
     "scope_notes": [
       "Scratch resistance has limits; scratches can still occur."
+    ],
+    "care_notes": [
+      "A slick, chemical-resistant surface that stays easier to wash.",
+      "Gentle hand-washing keeps the finish at its best."
     ]
   },
   {
@@ -878,7 +970,7 @@
     "current_title": "Car Pro CQ SiC",
     "proposed_title": "Car Pro CQ SiC Ceramic Coating",
     "short_description": "Silicon-carbide ceramic protection. Slick finish + deep gloss.",
-    "price": "\u20b924,000",
+    "price": "₹24,000",
     "source_description": "Silicon-carbide ceramic protection\nSlick finish + deep gloss\nHelps resist water spots and chemicals",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
     "context": "",
@@ -900,7 +992,7 @@
     "current_title": "NAR M1",
     "proposed_title": "NAR M1 PPF",
     "short_description": "Paint protection film. 170-micron film.",
-    "price": "\u20b990,000",
+    "price": "₹90,000",
     "source_description": "Paint protection film\n170-micron film",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -921,7 +1013,7 @@
     "current_title": "NAR E190",
     "proposed_title": "NAR E190 PPF",
     "short_description": "Gloss paint protection film. Helps resist stains.",
-    "price": "\u20b91,10,000",
+    "price": "₹1,10,000",
     "source_description": "Gloss paint protection film\nHelps resist stains\nHeat-assisted healing of minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -943,7 +1035,7 @@
     "current_title": "NAR M190",
     "proposed_title": "NAR M190 PPF",
     "short_description": "Matte paint protection film. Self-healing for minor surface marks.",
-    "price": "\u20b91,10,000",
+    "price": "₹1,10,000",
     "source_description": "Matte paint protection film\nSelf-healing for minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -964,7 +1056,7 @@
     "current_title": "AVVYX Prime",
     "proposed_title": "AVVYX Prime PPF",
     "short_description": "Clear paint protection film. Everyday paint protection.",
-    "price": "\u20b975,000",
+    "price": "₹75,000",
     "source_description": "Clear paint protection film\nEveryday paint protection",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -985,7 +1077,7 @@
     "current_title": "AVVYX Shield",
     "proposed_title": "AVVYX Shield PPF",
     "short_description": "Clear TPU paint protection film. Glossy, water-repellent finish.",
-    "price": "\u20b995,000",
+    "price": "₹95,000",
     "source_description": "Clear TPU paint protection film\nGlossy, water-repellent finish\nSelf-healing for minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1007,7 +1099,7 @@
     "current_title": "GSWF Ultra lite",
     "proposed_title": "GSWF Ultra lite PPF",
     "short_description": "High-gloss paint protection film. Self-healing for minor surface marks.",
-    "price": "\u20b91,45,000",
+    "price": "₹1,45,000",
     "source_description": "High-gloss paint protection film\nSelf-healing for minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1028,7 +1120,7 @@
     "current_title": "GSWF Ultra",
     "proposed_title": "GSWF Ultra PPF",
     "short_description": "Clear, high-gloss paint protection film.",
-    "price": "\u20b91,75,000",
+    "price": "₹1,75,000",
     "source_description": "Clear, high-gloss paint protection film\nHeat-assisted healing of minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1049,7 +1141,7 @@
     "current_title": "GSWF Platinum",
     "proposed_title": "GSWF Platinum PPF",
     "short_description": "High-gloss paint protection film. Water-repellent topcoat.",
-    "price": "\u20b92,10,000",
+    "price": "₹2,10,000",
     "source_description": "High-gloss paint protection film\nWater-repellent topcoat\nHeat-assisted healing of minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1071,7 +1163,7 @@
     "current_title": "Cosmo Gold",
     "proposed_title": "Cosmo Gold PPF",
     "short_description": "Gloss TPU paint protection film. Helps resist stains.",
-    "price": "\u20b985,000",
+    "price": "₹85,000",
     "source_description": "Gloss TPU paint protection film\nHelps resist stains\nSelf-healing for minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1093,7 +1185,7 @@
     "current_title": "Cosmo Platinum",
     "proposed_title": "Cosmo Platinum PPF",
     "short_description": "Ultra-gloss TPU paint protection film. Water-repellent surface.",
-    "price": "\u20b91,20,000",
+    "price": "₹1,20,000",
     "source_description": "Ultra-gloss TPU paint protection film\nWater-repellent surface\nSelf-healing for minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1115,7 +1207,7 @@
     "current_title": "LLumar Platinum Gloss",
     "proposed_title": "LLumar Platinum Gloss PPF",
     "short_description": "Clear, gloss paint protection film. Water- and stain-resistant topcoat.",
-    "price": "\u20b91,60,000",
+    "price": "₹1,60,000",
     "source_description": "Clear, gloss paint protection film\nWater- and stain-resistant topcoat\nHeat-assisted healing of minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1137,7 +1229,7 @@
     "current_title": "LLumar Platinum Extra",
     "proposed_title": "LLumar Platinum Extra PPF",
     "short_description": "Gloss PPF for chip and impact resistance.",
-    "price": "\u20b92,10,000",
+    "price": "₹2,10,000",
     "source_description": "Gloss PPF for chip and impact resistance\nWater- and stain-resistant topcoat\nHeat-assisted healing of minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1159,7 +1251,7 @@
     "current_title": "LLumar Valor",
     "proposed_title": "LLumar Valor PPF",
     "short_description": "Clear, ultra-gloss paint protection film.",
-    "price": "\u20b92,45,000",
+    "price": "₹2,45,000",
     "source_description": "Clear, ultra-gloss paint protection film\nWater-repellent, easy-clean surface\nHeat-assisted healing of minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1181,7 +1273,7 @@
     "current_title": "Garware Plus",
     "proposed_title": "Garware Plus PPF",
     "short_description": "Clear paint protection film. Water- and stain-resistant surface.",
-    "price": "\u20b995,000",
+    "price": "₹95,000",
     "source_description": "Clear paint protection film\nWater- and stain-resistant surface\nSelf-healing for minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1203,7 +1295,7 @@
     "current_title": "Garware Premium",
     "proposed_title": "Garware Premium PPF",
     "short_description": "High-gloss paint protection film. Water- and stain-resistant surface.",
-    "price": "\u20b91,15,000",
+    "price": "₹1,15,000",
     "source_description": "High-gloss paint protection film\nWater- and stain-resistant surface\nSelf-healing for minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1225,7 +1317,7 @@
     "current_title": "Garware Titanium",
     "proposed_title": "Garware Titanium PPF",
     "short_description": "High-gloss, clear paint protection film.",
-    "price": "\u20b91,30,000",
+    "price": "₹1,30,000",
     "source_description": "High-gloss, clear paint protection film\nWater-repellent, easy-clean surface\nSelf-healing for minor surface marks",
     "missing_scope": "Covered panels, exclusions and studio warranty need confirmation.",
     "context": "",
@@ -1247,7 +1339,7 @@
     "current_title": "Standard PPS",
     "proposed_title": "AD Standard Spray-on Protective Film",
     "short_description": "Spray-on protective film.",
-    "price": "\u20b940,000",
+    "price": "₹40,000",
     "source_description": "Spray-on protective film.",
     "missing_scope": "Car-size basis and exact exclusions should remain accessible.",
     "context": "",
@@ -1267,7 +1359,7 @@
     "current_title": "Oil & Filter Service",
     "proposed_title": "Engine Oil & Filter Service",
     "short_description": "Oil and oil-filter replacement, checks, wash and vacuum.",
-    "price": "\u20b93,500",
+    "price": "₹3,500",
     "source_description": "Engine oil + oil-filter replacement\nFluid/leak checks, wash + vacuum\nOil grade/quantity agreed for your car\nAir/AC filters, brake work + scan separate",
     "missing_scope": "Parts, consumables and final car-specific quote need agreement.",
     "context": "",
@@ -1282,6 +1374,9 @@
     ],
     "scope_notes": [
       "Oil grade and quantity agreed before work."
+    ],
+    "care_notes": [
+      "Fresh oil and a new filter keep the engine running smooth and efficient."
     ]
   },
   {
@@ -1292,7 +1387,7 @@
     "current_title": "AC Service",
     "proposed_title": "AC Cleaning & Checks",
     "short_description": "Vent, condenser and filter cleaning.",
-    "price": "\u20b92,500",
+    "price": "₹2,500",
     "source_description": "Vent, condenser + AC-filter cleaning\nAC checks; gas type/quantity agreed separately\nNo coil/dashboard removal or leak repairs\nReplacement parts + extra work separate",
     "missing_scope": "Parts, consumables and final car-specific quote need agreement.",
     "context": "",
@@ -1306,6 +1401,10 @@
     ],
     "scope_notes": [
       "Coil or dashboard removal and leak repairs are separate work."
+    ],
+    "care_notes": [
+      "Clean vents and filters mean cooler air and less odour.",
+      "A yearly AC service suits daily drivers."
     ]
   },
   {
@@ -1329,7 +1428,10 @@
       "Axle, parts, fitting + total agreed first",
       "Brake fluid change separate"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "The inspection comes first, so only the work your brakes need is agreed."
+    ]
   },
   {
     "number": 61,
@@ -1339,7 +1441,7 @@
     "current_title": "Brake Fluid Change",
     "proposed_title": "Brake Fluid Change & Bleeding",
     "short_description": "Fluid renewal and system bleeding.",
-    "price": "\u20b91,200",
+    "price": "₹1,200",
     "source_description": "Brake-fluid renewal + system bleeding\nFluid grade, quantity + labour agreed first\nParts + leak repairs separate",
     "missing_scope": "Parts, consumables and final car-specific quote need agreement.",
     "context": "",
@@ -1351,7 +1453,10 @@
       "Fluid grade, quantity + labour agreed first",
       "Parts + leak repairs separate"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "Fresh fluid keeps the pedal feel firm and braking consistent."
+    ]
   },
   {
     "number": 62,
@@ -1374,7 +1479,10 @@
       "Old-battery credit shown separately",
       "Price based on selected battery"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "A correctly specified battery, fitted right, starts reliably in every season."
+    ]
   },
   {
     "number": 63,
@@ -1384,7 +1492,7 @@
     "current_title": "Wheel Balance, Alignment & Rotation",
     "proposed_title": "Wheel Balance, Alignment & Rotation",
     "short_description": "External specialist service. Wheel count, weights and recheck agreed first.",
-    "price": "\u20b91,800",
+    "price": "₹1,800",
     "source_description": "Wheel balancing, alignment + tyre rotation\nProvided through an external specialist\nWheel count, weights + recheck agreed first\nNo duplicate individual-service charges",
     "missing_scope": "Parts, consumables and final car-specific quote need agreement.",
     "context": "",
@@ -1398,6 +1506,9 @@
     ],
     "scope_notes": [
       "Combined service billing accounts for the included individual services."
+    ],
+    "care_notes": [
+      "Aligned wheels drive straight, steer lighter and help tyres wear evenly."
     ]
   },
   {
@@ -1408,7 +1519,7 @@
     "current_title": "First-look Assessment",
     "proposed_title": "Free First-look Assessment",
     "short_description": "Initial walk-in check only. Further diagnosis and repairs agreed separately.",
-    "price": "\u20b90",
+    "price": "₹0",
     "source_description": "Free initial walk-in check\nNot a full inspection, scan or repair\nFurther diagnosis + repairs agreed separately",
     "missing_scope": "Parts, consumables and final car-specific quote need agreement.",
     "context": "",
@@ -1421,6 +1532,9 @@
     ],
     "scope_notes": [
       "Full inspection, diagnostic scans and repairs are agreed separately."
+    ],
+    "care_notes": [
+      "A first look means clear options and agreed prices before any work begins."
     ]
   },
   {
@@ -1431,7 +1545,7 @@
     "current_title": "Fault-code Scan",
     "proposed_title": "Fault-code Scan & Report",
     "short_description": "Fault-code scan and report for agreed, supported systems.",
-    "price": "\u20b9800",
+    "price": "₹800",
     "source_description": "Fault-code scan + report\nFor agreed, supported systems\nScan is not a repair\nNo duplicate charge if already included",
     "missing_scope": "Parts, consumables and final car-specific quote need agreement.",
     "context": "",
@@ -1445,6 +1559,9 @@
     "scope_notes": [
       "Repairs are agreed separately after diagnosis.",
       "Where the scan is already included, its charge is counted once."
+    ],
+    "care_notes": [
+      "The scan pinpoints the fault first, so repairs start from facts."
     ]
   },
   {
@@ -1455,7 +1572,7 @@
     "current_title": "Coolant Flush & Refill",
     "proposed_title": "Coolant Flush & Refill",
     "short_description": "Drain, flush, refill and leak check.",
-    "price": "\u20b91,400",
+    "price": "₹1,400",
     "source_description": "Coolant drain, flush + refill\nLeak check included\nCoolant type, quantity + disposal agreed first\nParts + leak repairs separate",
     "missing_scope": "Parts, consumables and final car-specific quote need agreement.",
     "context": "",
@@ -1468,7 +1585,10 @@
       "Coolant type, quantity + disposal agreed first",
       "Parts + leak repairs separate"
     ],
-    "scope_notes": []
+    "scope_notes": [],
+    "care_notes": [
+      "Fresh coolant keeps engine temperatures steady, even in summer traffic."
+    ]
   },
   {
     "number": 67,

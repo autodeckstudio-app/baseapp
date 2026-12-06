@@ -1,7 +1,7 @@
 import React from 'react';
 import {test,expect,vi} from 'vitest';
 import {act,create} from 'react-test-renderer';
-vi.mock('../../lib/choice-media-web',()=>({choiceMediaURLs:(id:string)=>id==='image'?{product:'/product.webp',logo:'/logo.png',brand:'Maker',background:'#fff'}:id==='logo'?{product:null,logo:'/logo.png',brand:'Maker',background:'#fff'}:null}));
+vi.mock('../../lib/choice-media-web',()=>({choiceMediaURLs:(id:string)=>id==='image'?{product:'/product.webp',logo:'/logo.png',brand:'Maker',background:'#fff'}:id==='logo'?{product:null,logo:'/logo.png',brand:'Maker',background:'#fff'}:null,brandLogoURL:()=>null}));
 vi.mock('../../lib/service-presentation',()=>({presentationTitle:(s:{name:string})=>s.name,presentationSummary:()=> 'Existing description'}));
 import {ServiceChoiceCard} from './ServiceChoiceCard';
 import type {MenuService} from './model';

@@ -9,14 +9,14 @@ const uri=(source:string|number)=>typeof source==='string'?source:Asset.fromModu
 const scenes={washing:media.washing,detailing:uri(detailing),paint:uri(paint),garage:uri(garage),modifications:uri(modifications)};
 import type {Home} from "./model";
 
-const categoryTabs:[Home|null,string][]=[[null,'All'],['washing','Wash & care'],['paint','Paint protection'],['detailing','Detailing'],['garage','Garage'],['modifications','Modifications']];
+const categoryTabs:[Home|null,string][]=[[null,'All'],['washing','Wash & care'],['paint','Protection'],['detailing','Detailing'],['garage','Garage'],['modifications','Modifications']];
 export function ServiceCategoryTabs({selected,onBrowse}:{selected:Home|null;onBrowse:(home:Home|null)=>void}){
  return <nav className="service-area-shortcuts" aria-label="Service areas">{categoryTabs.map(([home,label])=><button type="button" key={home??'all'} aria-current={selected===home?'page':undefined} onClick={()=>onBrowse(home)}>{label}</button>)}</nav>;
 }
 /** Photo-led entry only. All routes continue through the existing catalogue flow. */
 export function ServicesLanding({onBrowse}:{onBrowse:(home:Home)=>void}){
  const tile=(home:Home,title:string,kind:string)=><button type="button" className={'service-scene '+kind} onClick={()=>onBrowse(home)} aria-label={'Browse '+title}><img src={scenes[home as keyof typeof scenes]} alt=""/><span className="service-scene-shade"/><span className="service-scene-copy">{kind==='service-scene-hero'?<small>MOST BOOKED</small>:null}<strong>{title}</strong></span></button>;
- return <div className="services-editorial"><div className="service-scene-grid">{tile('washing','Wash & care','service-scene-hero')}{tile('paint','Paint protection','service-scene-half')}{tile('detailing','Detailing','service-scene-half')}{tile('garage','Garage','service-scene-half')}{tile('modifications','Modifications','service-scene-half')}</div><p className="service-scene-note">Service illustrations</p></div>;
+ return <div className="services-editorial"><div className="service-scene-grid">{tile('washing','Wash & care','service-scene-hero')}{tile('paint','Protection','service-scene-half')}{tile('detailing','Detailing','service-scene-half')}{tile('garage','Garage','service-scene-half')}{tile('modifications','Modifications','service-scene-half')}</div></div>;
 }
 export const servicesLandingCSS=`
 .services-experience .root-screen{max-width:1280px;margin:0 auto;padding:0 20px 30px}
