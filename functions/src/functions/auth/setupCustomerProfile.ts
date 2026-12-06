@@ -11,6 +11,7 @@ import { enforceRateLimit } from "../../middleware/rateLimit.js";
 import { setupCustomerProfileSchema } from "../../schemas/customer.js";
 import { resolveClaims } from "../../lib/roleResolver.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { flagCustomerContact } from "../../lib/customer-contact-flags.js";
 
 /**
  * Creates or restores a customer profile after sign-in (Google, or phone OTP
@@ -106,6 +107,8 @@ export const setupCustomerProfile = onCall(
     // Phone-OTP sign-in never sets the Firebase Auth displayName on its own —
     // set it here on first setup so the client (Home greeting, Profile) has
     // something other than a blank name to show.
+    await flagCustomerContact(db as never, { id: result.customer.id, tenantId, email: result.customer.email ?? null, phone: result.customer.phone });
+
     if (result.isNew) {
       await adminAuth.updateUser(uid, { displayName: result.customer.name });
     }
