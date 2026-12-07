@@ -68,7 +68,7 @@ export default function StudioLoginScreen() {
 
   if (Platform.OS === "web") {
     return (
-      <LoginShowcase label="Staff" title="Bring the shine">
+      <LoginShowcase topRight={<Text style={{ color: "#625D70", fontSize: 14, fontWeight: "700" }}>Staff</Text>} title="Bring the shine">
         <LoginIntro />
         <AuthButton surface="light" accent label="Continue with Google" onPress={() => void handleGoogle()} busy={loading} />
         {problem ? <Text accessibilityRole="alert" style={{ color: "#B3261E", fontSize: 13, textAlign: "center" }}>{problem}</Text> : null}
