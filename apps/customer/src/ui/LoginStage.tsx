@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Image, Platform, Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
 import { Logo, useExperienceTheme } from "@autodeck/ui/native";
-import { AnimatedWordmark, LoginCar, LoginIntro } from "@autodeck/ui/web";
+import { AnimatedWordmark, LoginCar, LoginIntro, LoginShowcase } from "@autodeck/ui/web";
 import { sceneImagery } from "../lib/imagery";
 import { NavIcon } from "./NavIcon";
 import { useReduceMotion } from "../lib/reduce-motion";
@@ -35,6 +35,10 @@ export function LoginStage({ title, copy, error, children }: { title: string; co
   const { height } = useWindowDimensions(), { name, colors } = useExperienceTheme();
   const compact = height < 700, web = Platform.OS === "web";
   const router = useRouter();
+  if (web) {
+    const helpLink = <Pressable accessibilityRole="link" accessibilityLabel="Help" hitSlop={12} onPress={() => router.push("/(tabs)/help" as never)} style={{ paddingVertical: 8 }}><Text style={{ color: "#625D70", fontSize: 14, fontWeight: "700" }}>Help</Text></Pressable>;
+    return <LoginShowcase title={title} topRight={helpLink} hideCredit>{children}{error ? <View accessibilityRole="alert" style={{ padding: 14, borderRadius: 16, borderWidth: 1, borderColor: colors.danger }}><T role="caption" tone="danger">{error}</T></View> : null}<LegalLinks onDark={false} /></LoginShowcase>;
+  }
   return <Ambient>{web ? <LoginIntro /> : null}<ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: "center", alignItems: "center", padding: 20, paddingTop: web ? "calc(24px + env(safe-area-inset-top, 0px))" as never : 24, paddingBottom: web ? "calc(24px + env(safe-area-inset-bottom, 0px))" as never : 24 }}><View style={{ width: "100%", maxWidth: 440, gap: 24 }}>
     <View style={{ alignItems: "center", paddingVertical: 10 }}>{web ? <Pressable accessibilityRole="link" accessibilityLabel="Help" hitSlop={12} onPress={() => router.push("/(tabs)/help" as never)} style={{ position: "absolute", right: 0, top: 0, paddingVertical: 8 }}><Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: "600" }}>Help</Text></Pressable> : null}{web ? <AnimatedWordmark onDark={name !== "light"} height={compact ? 40 : 52} id="adcust" /> : <Logo onDark={name !== "light"} variant="stacked" height={compact ? 56 : 72} />}</View>
     {web ? <LoginCar /> : <View style={{ height: compact ? 120 : 180, borderRadius: 28, overflow: "hidden", backgroundColor: colors.surface }}><Image source={sceneImagery.login} resizeMode="cover" style={{ width: "100%", height: "100%" }} /></View>}

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Alert, Platform } from "react-native";
+import { Alert, Platform, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { GoogleAuthProvider, getRedirectResult, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect } from "firebase/auth";
 import type { FirebaseError } from "firebase/app";
 import { auth } from "../../lib/firebase";
 import { TextInput } from "@autodeck/ui";
 import { AuthButton, AuthCard } from "@autodeck/ui/native";
+import { LoginShowcase } from "@autodeck/ui/web";
 
 export default function StudioLoginScreen() {
   const router = useRouter();
@@ -65,11 +66,18 @@ export default function StudioLoginScreen() {
     }
   }
 
+  if (Platform.OS === "web") {
+    return (
+      <LoginShowcase topRight={<Text style={{ color: "#625D70", fontSize: 14, fontWeight: "700" }}>Staff</Text>} title="Bring the shine">
+        <AuthButton surface="light" accent label="Continue with Google" onPress={() => void handleGoogle()} busy={loading} />
+        {problem ? <Text accessibilityRole="alert" style={{ color: "#B3261E", fontSize: 13, textAlign: "center" }}>{problem}</Text> : null}
+        <Text style={{ color: "#4A4655", fontSize: 14, fontWeight: "700", textAlign: "center" }}>Google sign-in only</Text>
+      </LoginShowcase>
+    );
+  }
   return (
-    <AuthCard tone="light" car role="Studio team" title="Bring the shine" copy="Today's cars, walk-ins and bays, for the studio team." error={problem}>
-      {Platform.OS === "web" ? (
-        <AuthButton surface="light" label="Continue with Google" onPress={() => void handleGoogle()} busy={loading} />
-      ) : (
+    <AuthCard tone="light" car role="Staff" title="Bring the shine" copy="Today's cars, walk-ins and bays, for the studio team." error={problem}>
+      {(
         <>
           <TextInput placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} editable={!loading} />
           <TextInput placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry editable={!loading} />
