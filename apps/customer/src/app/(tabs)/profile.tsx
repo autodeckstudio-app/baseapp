@@ -10,7 +10,6 @@ import { Platform, Pressable, Text, View } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { useRouter } from "expo-router";
 import { space } from "@autodeck/ui/theme";
-import { getThemePref, setThemePref, type ThemePref } from "@autodeck/ui/theme";
 import { updateProfile } from "firebase/auth";
 import { doc, updateDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
@@ -44,7 +43,6 @@ export default function YouScreen() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const scopeKey=JSON.stringify([auth.status,auth.status==='ready'?auth.user.uid:null,auth.status==='ready'?auth.customerDocId:null,auth.status==='ready'?auth.claims.tenantId:null]);const scopeRef=useRef(scopeKey);scopeRef.current=scopeKey;const generation=useRef(0),saveLock=useRef(false);
   useEffect(()=>{generation.current++;saveLock.current=false;setEditing(false);setDraft('');setSaving(false);setSaveError(null);setSavedName(null);setConfirm(false);setDelStep('idle');setDelBusy(false);setActionMessage(null);return()=>{generation.current++}},[scopeKey]);
-  const [pref, setPref] = useState<ThemePref>(getThemePref());
   const [savedName, setSavedName] = useState<string | null>(null);
 
   async function saveName() {
@@ -106,19 +104,6 @@ export default function YouScreen() {
         <LicenceSection customerId={auth.status==="ready"?auth.customerDocId:null} scope={scopeKey} upload={uploadLicensePhoto} lock={saveLock} epoch={generation} />
       </View>
 
-      <View style={{ ...glassPane(light), padding: metrics.cardPad, gap: space.breath }}>
-        <Kicker>Appearance</Kicker>
-        <View style={{ flexDirection: "row", gap: 6, padding: 4, borderRadius: 9999, backgroundColor: "rgba(128,128,128,0.12)" }}>
-          {(["auto", "light", "night"] as const).map((m) => {
-            const on = pref === m;
-            return (
-              <Pressable key={m} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setThemePref(m); setPref(m); }} style={{ flex: 1, flexBasis: 0, height: 40, borderRadius: 9999, alignItems: "center", justifyContent: "center", backgroundColor: on ? (light ? "#16181C" : "#4a596b") : "transparent" }}>
-                <Text style={{ fontFamily: THEME_FONT, color: on ? (light ? "#F4F1EC" : "#F5EDE2") : colors.textSecondary, fontSize: 14, fontWeight: "700" }}>{m === "auto" ? "Auto" : m === "light" ? "Day" : "Night"}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      </View>
       <View style={{ gap: space.breath }}>
         {confirm ? (
           <View style={{ gap: space.breath }}>

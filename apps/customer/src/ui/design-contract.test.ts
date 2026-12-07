@@ -490,8 +490,8 @@ it("lists every stock image in the imagery register",()=>{
 
 it("profile settings sit in glass panes (concept A), Help in header only, no repeated tab links",()=>{
   const p=read("src/app/(tabs)/profile.tsx");
-  expect(p).toContain("<Kicker>Appearance</Kicker>");expect(p).toContain("<LicenceSection");expect(readFileSync(resolve(".", "src/ui/LicenceSection.tsx"), "utf8")).toContain('title="Driving licence"');
-  expect((p.match(/glassPane\(light\)/g)??[]).length).toBeGreaterThanOrEqual(2);
+  expect(p).not.toContain("Appearance");expect(p).toContain("<LicenceSection");expect(readFileSync(resolve(".", "src/ui/LicenceSection.tsx"), "utf8")).toContain('title="Driving licence"');
+  expect((p.match(/glassPane\(light\)/g)??[]).length).toBeGreaterThanOrEqual(1);
   expect(p).not.toContain('title="Help & contact"');
   expect(read("src/ui/AppBarView.tsx")).toContain('accessibilityLabel="Help & contact"');
 });
