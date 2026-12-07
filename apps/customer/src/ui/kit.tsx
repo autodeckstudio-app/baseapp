@@ -403,7 +403,7 @@ export function HeroImage({ source, aspect = 21 / 9 }: { source: ImageSourceProp
       toValue: 1,
       duration: motion.duration.scene,
       easing: Easing.bezier(0.22, 1, 0.36, 1),
-      useNativeDriver: true,
+      useNativeDriver: Platform.OS !== "web",
     });
     entrance.start();
     return () => { entrance.stop(); progress.stopAnimation(); };
@@ -578,8 +578,8 @@ export function Skeleton({ height = 56, width = "100%" }: { height?: number; wid
   const v = useRef(new Animated.Value(0.35)).current;
   useEffect(() => {
     const a = Animated.loop(Animated.sequence([
-      Animated.timing(v, { toValue: 0.8, duration: 700, useNativeDriver: true }),
-      Animated.timing(v, { toValue: 0.35, duration: 700, useNativeDriver: true }),
+      Animated.timing(v, { toValue: 0.8, duration: 700, useNativeDriver: Platform.OS !== "web" }),
+      Animated.timing(v, { toValue: 0.35, duration: 700, useNativeDriver: Platform.OS !== "web" }),
     ]));
     a.start();
     return () => a.stop();

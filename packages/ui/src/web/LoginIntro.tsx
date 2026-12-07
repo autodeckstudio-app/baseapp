@@ -43,7 +43,7 @@ export function LoginIntro({ onDone }: { onDone?: () => void }) {
         opacity: phase === "fade" ? 0 : 1, transition: `opacity ${FADE_MS}ms ease`,
       },
     },
-    createElement("div", { ref: restart, style: { width: "min(78vw, 520px)" }, dangerouslySetInnerHTML: { __html: wordmarkIntroSvg("adintro") } }),
+    createElement("div", { ref: restart, style: { width: "min(78vw, 520px)", opacity: phase === "fade" ? 0 : 1, transition: "opacity 200ms ease" }, dangerouslySetInnerHTML: { __html: wordmarkIntroSvg("adintro") } }),
   );
 }
 

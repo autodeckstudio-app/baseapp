@@ -23,6 +23,7 @@ import {
 import { Button, Kicker, T } from "../../ui/kit";
 import { useRouter } from "expo-router";
 import { consumeAuthReturn } from "../../lib/auth-return";
+import { startGuestBrowsing } from "../../lib/guest-browse";
 
 // Lets the auth browser session hand its result back to the app.
 WebBrowser.maybeCompleteAuthSession();
@@ -45,6 +46,7 @@ export default function LoginScreen() {
   // Services and prices are public, so a visitor can always step back out of sign-in.
   const backToBrowsing = () => {
     consumeAuthReturn();
+    startGuestBrowsing();
     router.replace("/(tabs)/catalogue");
   };
   // Returning from a redirect sign-in: surface its error, if any. A
