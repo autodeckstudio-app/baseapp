@@ -70,7 +70,7 @@ export default function LoginPage() {
             <LoginCar />
             <div className="ax-login-card" style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: 24, borderRadius: 32, background: LIGHT.card, border: `1px solid ${LIGHT.edge}`, boxShadow: LIGHT.shadow, textAlign: "center" }}>
             <span style={{ color: LIGHT.role, fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 600 }}>Office and studio</span>
-            <h1 style={{ margin: 0, color: LIGHT.title, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: 700 }}>Everything in order, at a glance.</h1>
+            <h1 style={{ margin: 0, color: LIGHT.title, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: 700 }}>All in order</h1>
             <p style={{ margin: 0, color: LIGHT.copy, fontSize: 15, lineHeight: "22px" }}>
               {mfaRequired ? "Enter the verification code sent to your phone." : "Bookings, payments and the team, for the people who run the studio."}
             </p>
