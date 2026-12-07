@@ -31,6 +31,7 @@ vi.mock("../../ui/LoginStage", () => ({
     React.createElement("login-stage", { error }, children),
 }));
 import Login from "./login";
+import { isGuestBrowsing } from "../../lib/guest-browse";
 beforeEach(() => {
   h.signin.mockReset();
   h.redirect.mockReset().mockResolvedValue(null);
@@ -105,4 +106,5 @@ it("offers Back to browsing, which drops the pending return and opens the public
   await act(async () => back.props.onPress());
   expect(h.consume).toHaveBeenCalled();
   expect(h.replace).toHaveBeenCalledWith("/(tabs)/catalogue");
+  expect(isGuestBrowsing()).toBe(true);
 });

@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useRouter, useSegments } from "expo-router";
 import { useAuth } from "../hooks/useAuth";
 import { captureAuthReturn, consumeAuthReturn } from "../lib/auth-return";
+import { isGuestBrowsing } from "../lib/guest-browse";
 import { Loading } from "./kit";
 // Any signed-in account may use the customer app. Staff access stays additive.
 export function NavigationGuard({ children }: { children: React.ReactNode }) {
@@ -43,26 +44,20 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
       return;
 
     if (auth.status === "unauthenticated") {
+      // Owner decision (7 Dec 2026): a signed-out visitor opens on login. Browsing is
+      // only allowed after they pick "Back to browsing" (remembered for this tab).
+      const guest = isGuestBrowsing();
       const browsingCars =
-        (group === "(tabs)" && segs[1] === "cars" && segs[2] !== "sell") ||
-        group === "shop";
+        guest &&
+        ((group === "(tabs)" && segs[1] === "cars" && segs[2] !== "sell") ||
+          group === "shop");
       // Owner decision (30 Nov 2026): services and prices are public. Guests
       // browse the catalogue and service detail; sign-in is asked for when they
       // book or send an enquiry (those routes still land on login, with return).
       const browsingServices =
-        (group === "(tabs)" && segs[1] === "catalogue" && segs[2] !== "enquiry") ||
-        group === "services";
-      // app.autodeck.in/ resolves to the Home tab, which is personal. Guests start
-      // in the public catalogue instead (owner decision, 30 Nov 2026); sending them
-      // to login here was the first thing every new visitor saw.
-      const landing =
-        segs.length === 0 ||
-        (segs.length === 1 && segs[0] === "index") ||
-        (group === "(tabs)" && (segs.length === 1 || segs[1] === "index"));
-      if (landing) {
-        router.replace("/(tabs)/catalogue");
-        return;
-      }
+        guest &&
+        ((group === "(tabs)" && segs[1] === "catalogue" && segs[2] !== "enquiry") ||
+          group === "services");
       // Dev preview only: ?mock=1 renders the GARAGE sample screens without a session
       // (__DEV__ stripped in prod). The bypass is deliberately narrow: navigating away
       // (Book a service, history, tabs) hits the normal signed-out gate, so a sample
