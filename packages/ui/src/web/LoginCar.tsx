@@ -9,7 +9,9 @@ const browser = (): Browser | null => ((globalThis as { window?: Browser }).wind
 
 export const LOGIN_CAR_CREDIT = "3D car: Range Rover Sport 2018 by diw3d, CC BY 4.0";
 
-export function LoginCar({ video = "/login-car.mp4", still = "/login-car-rest.jpg", flat = false }: { video?: string; still?: string; flat?: boolean }) {
+export function LoginCar({ video = "/login-car.mp4", still = "/login-car-rest.jpg", flat = false, play = true }: { video?: string; still?: string; flat?: boolean; play?: boolean }) {
+  const [vid, setVid] = useState<{ currentTime: number; play: () => Promise<void> | void } | null>(null);
+  useEffect(() => { if (play && vid) { try { vid.currentTime = 0; void Promise.resolve(vid.play()).catch(() => undefined); } catch { /* still shows the poster */ } } }, [play, vid]);
   const [still_, setStill] = useState(false);
   useEffect(() => { try { if (browser()?.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setStill(true); } catch { /* play */ } }, []);
   const media = flat ? ({ display: "block", width: "100%", height: "auto" } as const) : ({ display: "block", width: "105%", marginLeft: "4.9%", height: "auto" } as const);
@@ -18,6 +20,6 @@ export function LoginCar({ video = "/login-car.mp4", still = "/login-car-rest.jp
     { "aria-hidden": true, style: { width: "100%", overflow: "hidden", borderRadius: flat ? 0 : 28, background: "#FFFFFF", lineHeight: 0 } },
     still_
       ? createElement("img", { src: still, alt: "", style: media })
-      : createElement("video", { src: video, poster: still, autoPlay: true, muted: true, playsInline: true, preload: "auto", onError: () => setStill(true), style: media }),
+      : createElement("video", { src: video, poster: flat ? "/login-car-start.jpg" : still, ref: setVid, autoPlay: false, muted: true, playsInline: true, preload: "auto", onError: () => setStill(true), style: media }),
   );
 }

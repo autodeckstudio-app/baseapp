@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAdminAuth, MFA_RECAPTCHA_CONTAINER_ID } from "../../lib/auth-context";
 import { homeFor } from "../../lib/staff-access";
 import "../../experience/shell.css";
-import { LoginIntro, LoginShowcase } from "@autodeck/ui/web";
+import { LoginShowcase } from "@autodeck/ui/web";
 
 // Admin is light-only (brand rule: website dark, customer app day/night, Studio and Admin light).
 // Same layout as the customer and Studio light sign-in: logo, studio photo panel, one white card.
@@ -60,7 +60,6 @@ export default function LoginPage() {
 
   return (
     <div>
-      <LoginIntro />
       <LoginShowcase titleWeight={600} label="Admin" title="All in order">
         {mfaRequired ? (
           <div className="ax-shell" style={{ background: "transparent", minHeight: 0 }}>
