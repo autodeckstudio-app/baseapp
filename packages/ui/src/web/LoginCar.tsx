@@ -9,13 +9,13 @@ const browser = (): Browser | null => ((globalThis as { window?: Browser }).wind
 
 export const LOGIN_CAR_CREDIT = "3D car: Range Rover Sport 2018 by diw3d, CC BY 4.0";
 
-export function LoginCar({ video = "/login-car.mp4", still = "/login-car-rest.jpg" }: { video?: string; still?: string }) {
+export function LoginCar({ video = "/login-car.mp4", still = "/login-car-rest.jpg", flat = false }: { video?: string; still?: string; flat?: boolean }) {
   const [still_, setStill] = useState(false);
   useEffect(() => { try { if (browser()?.matchMedia?.("(prefers-reduced-motion: reduce)").matches) setStill(true); } catch { /* play */ } }, []);
-  const media = { display: "block", width: "105%", marginLeft: "4.9%", height: "auto" } as const;
+  const media = flat ? ({ display: "block", width: "100%", height: "auto" } as const) : ({ display: "block", width: "105%", marginLeft: "4.9%", height: "auto" } as const);
   return createElement(
     "div",
-    { "aria-hidden": true, style: { width: "100%", overflow: "hidden", borderRadius: 28, background: "#FFFFFF", lineHeight: 0 } },
+    { "aria-hidden": true, style: { width: "100%", overflow: "hidden", borderRadius: flat ? 0 : 28, background: "#FFFFFF", lineHeight: 0 } },
     still_
       ? createElement("img", { src: still, alt: "", style: media })
       : createElement("video", { src: video, poster: still, autoPlay: true, muted: true, playsInline: true, preload: "auto", onError: () => setStill(true), style: media }),

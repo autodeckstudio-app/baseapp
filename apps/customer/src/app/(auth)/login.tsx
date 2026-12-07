@@ -68,7 +68,7 @@ function WebGoogleButton({ onError }: { onError: (m: string | null) => void }) {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   return (
-    <AuthButton surface="light"
+    <AuthButton surface="light" accent
       testID="google-sign-in"
       label="Continue with Google"
       busy={busy}
