@@ -57,7 +57,7 @@ export function LoginShowcase({ label, title, children, topRight, hideCredit, ti
         topRight ?? (label ? h("span", { style: { fontSize: 14, fontWeight: 700, color: "#625D70", fontFamily: FONT } }, label) : null)),
       h("div", { "aria-hidden": true, style: { width: 32, height: 3, borderRadius: 2, background: "#F27A1A", marginTop: 48 } }),
       h("h1", { className: "ad-h1", style: { margin: "18px 0 0", fontSize: 42, paddingBottom: 4, lineHeight: 1.08, fontWeight: titleWeight, letterSpacing: "-0.02em", fontFamily: FONT } }, title),
-      h("div", { "aria-hidden": true, style: { position: "relative", margin: `32px -${SIDE}px 0`, aspectRatio: "1200 / 690", flexShrink: 0, overflow: "hidden", pointerEvents: "none" } },
+      h("div", { "aria-hidden": true, style: { position: "relative", margin: `32px -${SIDE}px 0`, aspectRatio: "1200 / 624", flexShrink: 0, overflow: "hidden", pointerEvents: "none" } },
         h("div", { className: "ad-ring" }), h("div", { className: "ad-ring r2" }), h("div", { className: "ad-ring r3" }),
         h("div", { className: "ad-carv", style: { position: "absolute", left: 0, right: 0, top: 0 } }, h(LoginCar, { flat: true, play: ready }))),
       h("div", { style: { margin: `40px -${SIDE}px 0`, flexShrink: 0, maxWidth: "100vw", overflowX: "auto", scrollbarWidth: "none", WebkitOverflowScrolling: "touch" } },
