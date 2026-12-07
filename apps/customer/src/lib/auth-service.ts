@@ -12,6 +12,7 @@
  * accepts unsigned Google credentials and no client IDs are needed.
  */
 
+import { stopGuestBrowsing } from "./guest-browse";
 import {
   GoogleAuthProvider,
   signInWithCredential,
@@ -374,6 +375,7 @@ export async function refreshAuthToken(): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
+  stopGuestBrowsing();
   await firebaseSignOut(auth);
 }
 

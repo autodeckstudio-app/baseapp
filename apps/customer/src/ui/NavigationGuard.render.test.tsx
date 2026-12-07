@@ -7,7 +7,9 @@ const h = vi.hoisted(() => ({
   router: { replace: vi.fn() },
   capture: vi.fn(),
   consume: vi.fn(),
+  guest: false,
 }));
+vi.mock("../lib/guest-browse", () => ({ isGuestBrowsing: () => h.guest }));
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => h.auth }));
 vi.mock("expo-router", () => ({
   useRouter: () => h.router,
@@ -28,6 +30,7 @@ beforeEach(() => {
   h.router.replace.mockReset();
   h.capture.mockReset();
   h.consume.mockReset();
+  h.guest = false;
   vi.stubGlobal("window", {
     location: { pathname: "/bookings/own", search: "?from=link" },
   });
@@ -88,7 +91,8 @@ it("revoked session leaves a private screen for login; pending auth never naviga
   expect(h.router.replace).toHaveBeenCalledWith("/(auth)/login");
   r.unmount();
 });
-it("signed-out visitors browse the catalogue and service detail without being sent to login", async () => {
+it("signed-out visitors who chose Back to browsing see the catalogue and service detail without being sent to login", async () => {
+  h.guest = true;
   for (const segs of [["(tabs)", "catalogue"], ["(tabs)", "catalogue", "[id]"], ["(tabs)", "catalogue", "brands"], ["services"]]) {
     h.segments = segs;
     h.router.replace.mockClear();
@@ -108,15 +112,13 @@ it("booking and enquiries still ask a signed-out visitor to sign in, remembering
     r.unmount();
   }
 });
-it("a signed-out visitor at app.autodeck.in/ (the Home tab) is sent to the public catalogue, not login", async () => {
-  for (const segs of [[], ["index"], ["(tabs)"], ["(tabs)", "index"]]) {
+it("a signed-out visitor at app.autodeck.in/ or any catalogue link opens on login, not the catalogue", async () => {
+  for (const segs of [[], ["index"], ["(tabs)"], ["(tabs)", "index"], ["(tabs)", "catalogue"], ["services"]]) {
     h.segments = segs;
     h.router.replace.mockClear();
-    h.capture.mockClear();
     const r = await mount();
-    expect(h.router.replace, JSON.stringify(segs)).toHaveBeenCalledWith("/(tabs)/catalogue");
-    expect(h.router.replace).not.toHaveBeenCalledWith("/(auth)/login");
-    expect(h.capture).not.toHaveBeenCalled();
+    expect(h.router.replace, JSON.stringify(segs)).toHaveBeenCalledWith("/(auth)/login");
+    expect(h.router.replace).not.toHaveBeenCalledWith("/(tabs)/catalogue");
     r.unmount();
   }
 });
