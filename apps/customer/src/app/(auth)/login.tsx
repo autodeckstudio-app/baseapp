@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Platform, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
 import * as WebBrowser from "expo-web-browser";
 import { signInWithNativeGoogle } from "../../lib/native-google-signin";
 import { TextInput } from "@autodeck/ui";
@@ -59,7 +59,7 @@ export default function LoginScreen() {
       {web ? <WebGoogleButton onError={setError} /> : googleSignInConfigured() ? <GoogleButton onError={setError} /> : null}
       {useEmulator ? <DevSignIn onError={setError} /> : null}
       {!web && !googleSignInConfigured() && !useEmulator ? <T tone="tertiary">Sign-in isn't set up in this build yet.</T> : null}
-      <Button kind="quiet" label="Back to browsing" onPress={backToBrowsing} testID="login-back-to-browsing" />
+      <Pressable accessibilityRole="button" testID="login-back-to-browsing" onPress={backToBrowsing} style={{ alignItems: "center", paddingVertical: 6 }}><Text style={{ color: "#625D70", fontSize: 14, fontWeight: "700" }}>Back to browsing</Text></Pressable>
     </LoginStage>
   );
 }

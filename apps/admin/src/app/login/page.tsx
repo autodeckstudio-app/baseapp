@@ -61,7 +61,7 @@ export default function LoginPage() {
   return (
     <div>
       <LoginIntro />
-      <LoginShowcase label="Office and studio" title="All in order">
+      <LoginShowcase label="Admin" title="All in order">
         {mfaRequired ? (
           <div className="ax-shell" style={{ background: "transparent", minHeight: 0 }}>
           <form onSubmit={handleConfirmCode}>
