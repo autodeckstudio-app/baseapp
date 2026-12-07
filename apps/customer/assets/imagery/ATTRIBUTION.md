@@ -21,3 +21,5 @@ metadata was stripped on re-encode, so this file carries the attribution.
 CC BY 2.0: https://creativecommons.org/licenses/by/2.0/
 CC BY-SA 2.0: https://creativecommons.org/licenses/by-sa/2.0/
 Replace this file's entries when placeholders are swapped for studio photography.
+| login-cards/*.jpg | AutoDeck website service images (apps/site/public/assets/v2/service-*.jpg), resized | AutoDeck | own site images, placeholders to be replaced | n/a | resized |
+| login-car.mp4, login-car-rest.jpg (public/) | "Range Rover Sport 2018" by diw3d (https://sketchfab.com/diwdiw) | diw3d | CC BY 4.0 | https://sketchfab.com/3d-models/range-rover-sport-2018-d1fe581b3baf4af89275e9aa9a1392e2 | 3D render, badges removed |

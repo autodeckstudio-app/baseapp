@@ -66,7 +66,7 @@ export default function StudioLoginScreen() {
   }
 
   return (
-    <AuthCard tone="light" role="Studio staff" title="Sign in to the studio" copy="Today's cars, walk-ins and bays, for the studio team." error={problem}>
+    <AuthCard tone="light" car role="Studio team" title="Bring the shine today." copy="Today's cars, walk-ins and bays, for the studio team." error={problem}>
       {Platform.OS === "web" ? (
         <AuthButton surface="light" label="Continue with Google" onPress={() => void handleGoogle()} busy={loading} />
       ) : (

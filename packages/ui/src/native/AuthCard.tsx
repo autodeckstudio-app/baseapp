@@ -7,6 +7,7 @@ import { AUTH, AUTH_FOOTNOTE } from "../theme/auth.js";
 import { createElement } from "react";
 import { Logo } from "./Logo.js";
 import { AnimatedWordmark, LoginIntro } from "../web/LoginIntro.js";
+import { LoginCar, LOGIN_CAR_CREDIT } from "../web/LoginCar.js";
 
 /** The one sign-in layout for every AutoDeck app: static studio photo, logo, one card. Same in day and night; only role, title and copy differ. */
 export const AUTH_PHOTO_GROUND = "linear-gradient(180deg, rgba(5,5,6,0.55) 0%, rgba(5,5,6,0.92) 100%), url(/hero-studio.jpg)";
@@ -16,7 +17,7 @@ export const AUTH_PHOTO_GROUND = "linear-gradient(180deg, rgba(5,5,6,0.55) 0%, r
  * customer app's day sign-in: logo, studio photo panel, one white card.
  */
 export const AUTH_LIGHT = { canvas: "#ECEBF8", card: "#FFFFFF", edge: "rgba(29,27,38,0.08)", role: "#9C4108", title: "#1D1B26", copy: "#4A4655", error: "#B93838", foot: "#4A4655", shadow: "0 18px 50px rgba(29,27,38,0.10)" } as const;
-export function AuthCard({ role, title, copy, children, error, tone = "dark" }: { role: string; title: string; copy: string; children: ReactNode; error?: string | null; dark?: boolean; tone?: "dark" | "light" }) {
+export function AuthCard({ role, title, copy, children, error, tone = "dark", car = false }: { role: string; title: string; copy: string; children: ReactNode; error?: string | null; dark?: boolean; tone?: "dark" | "light"; car?: boolean }) {
   const web = Platform.OS === "web";
   const light = tone === "light";
   return (
@@ -24,7 +25,7 @@ export function AuthCard({ role, title, copy, children, error, tone = "dark" }: 
       {web ? <LoginIntro /> : null}
       <View style={{ width: "100%", maxWidth: 420, alignItems: "center", gap: 18 }}>
         {web ? <AnimatedWordmark onDark={!light} height={52} id="adauth" /> : <Logo onDark={!light} variant="stacked" height={84} />}
-        {light && web ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: "100%", height: 180, borderRadius: 28, overflow: "hidden", ...({ backgroundImage: "url(/hero-studio.jpg)", backgroundSize: "cover", backgroundPosition: "center" } as object) }} /> : null}
+        {light && web && car ? <LoginCar /> : light && web ? <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: "100%", height: 180, borderRadius: 28, overflow: "hidden", ...({ backgroundImage: "url(/hero-studio.jpg)", backgroundSize: "cover", backgroundPosition: "center" } as object) }} /> : null}
         <View
           style={{
             width: "100%", borderRadius: 32, padding: 24, gap: 14, alignItems: "center",
@@ -39,6 +40,7 @@ export function AuthCard({ role, title, copy, children, error, tone = "dark" }: 
           {error ? <Text accessibilityRole="alert" style={{ color: light ? AUTH_LIGHT.error : "#FF8D7A", fontSize: 13, textAlign: "center" }}>{error}</Text> : null}
           <Text style={{ color: light ? AUTH_LIGHT.foot : "#A9A7A4", fontSize: 12, textAlign: "center" }}>{AUTH_FOOTNOTE}</Text>
         </View>
+        {car && web ? <Text style={{ color: AUTH_LIGHT.foot, opacity: 0.7, fontSize: 11, textAlign: "center" }}>{LOGIN_CAR_CREDIT}</Text> : null}
       </View>
     </View>
   );

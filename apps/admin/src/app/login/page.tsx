@@ -7,7 +7,7 @@ import { homeFor } from "../../lib/staff-access";
 import { Ambient } from "../../experience/Ambient";
 import "../../experience/shell.css";
 import { AUTH, AUTH_FOOTNOTE } from "@autodeck/ui/theme";
-import { AnimatedWordmark, LoginIntro } from "@autodeck/ui/web";
+import { AnimatedWordmark, LoginCar, LoginIntro, LOGIN_CAR_CREDIT } from "@autodeck/ui/web";
 
 // Admin is light-only (brand rule: website dark, customer app day/night, Studio and Admin light).
 // Same layout as the customer and Studio light sign-in: logo, studio photo panel, one white card.
@@ -67,10 +67,10 @@ export default function LoginPage() {
         <main className="ax-login">
           <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
             <AnimatedWordmark onDark={false} height={52} id="adadmin" />
-            <div aria-hidden="true" style={{ width: "100%", height: 180, borderRadius: 28, background: "url(/hero-studio.jpg) center / cover no-repeat" }} />
+            <LoginCar />
             <div className="ax-login-card" style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: 24, borderRadius: 32, background: LIGHT.card, border: `1px solid ${LIGHT.edge}`, boxShadow: LIGHT.shadow, textAlign: "center" }}>
             <span style={{ color: LIGHT.role, fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 600 }}>Office and studio</span>
-            <h1 style={{ margin: 0, color: LIGHT.title, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: 700 }}>Sign in to AutoDeck Admin</h1>
+            <h1 style={{ margin: 0, color: LIGHT.title, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: 700 }}>Everything in order, at a glance.</h1>
             <p style={{ margin: 0, color: LIGHT.copy, fontSize: 15, lineHeight: "22px" }}>
               {mfaRequired ? "Enter the verification code sent to your phone." : "Bookings, payments and the team, for the people who run the studio."}
             </p>
@@ -127,6 +127,7 @@ export default function LoginPage() {
             </div>
             <span style={{ color: LIGHT.foot, fontSize: 12 }}>{AUTH_FOOTNOTE}</span>
             </div>
+            <span style={{ color: LIGHT.foot, opacity: 0.7, fontSize: 11 }}>{LOGIN_CAR_CREDIT}</span>
           </div>
         </main>
       </Ambient>
