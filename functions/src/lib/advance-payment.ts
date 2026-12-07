@@ -4,7 +4,7 @@
 import { advanceSplit, type AdvanceBasis, type AdvanceRounding, type AdvanceSplit } from "@autodeck/core";
 import { calculateTax } from "./pricing.js";
 
-export const ADVANCE_PAYMENT_ENABLED = false;
+export const ADVANCE_PAYMENT_ENABLED = true;
 
 /** Flag-only seam (reviewer R4): every activation check goes through this
  *  getter so a test can override JUST the flag and run the REAL builder,

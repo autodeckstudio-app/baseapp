@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { ADVANCE_SPLIT_ENABLED, advanceDisclosureLines } from "./advance-booking";
 
 describe("advance split disclosure (owner-approved activation)", () => {
-  it("release candidate remains OFF pending compatible Android activation decision", () => {
-    expect(ADVANCE_SPLIT_ENABLED).toBe(false);
+  it("is ON (owner approved activation)", () => {
+    expect(ADVANCE_SPLIT_ENABLED).toBe(true);
   });
   it("copy states the adopted 20% split without computing an amount (basis/rounding held)", () => {
     const { split } = advanceDisclosureLines();

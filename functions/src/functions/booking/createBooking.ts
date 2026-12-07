@@ -170,7 +170,6 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     if(!b||b.serviceId!==data.serviceId||b.vehicleId!==data.vehicleId||b.studioId!==data.studioId||b.scheduledDate!==data.scheduledDate||b.scheduledTime!==data.scheduledTime||quoteBefore.offer?.revision!==data.quoteRevision||quoteBefore.offer?.termsVersion!==data.quoteTermsVersion)throw new HttpsError("already-exists","This request already confirmed different booking details.");return{booking:b};
   }
   const acceptedOffer=quoteRef?acceptedServiceQuote(quoteBefore,quoteInput):null;
-  if(acceptedOffer&&!data.combinedReview&&advancePaymentEnabled()&&user.claims.role==="customer")throw new HttpsError("failed-precondition","Quote booking needs an updated payment flow. No booking or payment was started.");
   if(quoteRef&&(data.extraServiceIds?.length||data.membershipId||data.giftCode))throw new HttpsError("failed-precondition","The accepted quote covers its exact work only. Extras, credits and gifts cannot change it.");
   if(!quoteRef&&(data.quoteRevision||data.quoteTermsVersion))throw new HttpsError("invalid-argument","Quote reference required.");
   const visitMinutes = acceptedOffer?acceptedOffer.workingMinutes:totalMinutes(service.estimatedDurationMinutes, extraLines);
@@ -503,6 +502,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     if(reservedPickup)tx.update(reservedPickup.ref,{pickupsUsed:(reservedPickup.membership.pickupsUsed??0)+1,updatedAt:nowIso});
     const lines = [{ serviceId: data.serviceId, name: customerServiceName(service.name), price: breakdown.subtotal, durationMinutes: acceptedOffer?.workingMinutes??service.estimatedDurationMinutes }, ...extraLines];
 
+    // Accepted quotes keep the existing pay path (no advance hold) until the quote advance flow ships.
     // R3: with the advance flag ON, pay-at-studio goes through the existing
     // verified PENDING hold (15 min, same sweep) - confirmed ONLY by the
     // verified advance webhook. Flag OFF: unchanged (confirmed at once).
@@ -510,10 +510,10 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     // before writing its booking rather than strand it in an unpayable hold.
     if (!combined && advancePaymentEnabled() && user.claims.role === "customer" &&
         (data.payMode ?? "studio") === "studio" && finalBreakdown.total > 0 &&
-        (acceptedOffer!==null||service.priceOnRequest !== true) && data.advanceFlowVersion !== 1) {
+        acceptedOffer===null && service.priceOnRequest !== true && data.advanceFlowVersion !== 1) {
       throw new HttpsError("failed-precondition", "Online advance payments are now available. Refresh or update AutoDeck before booking so you can pay the 20% advance.");
     }
-    const start = bookingStartState({ payMode: combined?"online":data.payMode, totalPaise: finalBreakdown.total, priceOnRequest: acceptedOffer===null&&service.priceOnRequest === true, nowMs: now.getTime(), advanceEnabled: advancePaymentEnabled() && user.claims.role === "customer" });
+    const start = bookingStartState({ payMode: combined?"online":data.payMode, totalPaise: finalBreakdown.total, priceOnRequest: acceptedOffer===null&&service.priceOnRequest === true, nowMs: now.getTime(), advanceEnabled: advancePaymentEnabled() && user.claims.role === "customer" && acceptedOffer === null });
     const booking: Booking = {
       id: bookingRef.id,
       tenantId: user.claims.tenantId,

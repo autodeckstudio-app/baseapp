@@ -3,7 +3,7 @@
 import { NO_SHOW_ADVANCE_DISCLOSURE, NO_SHOW_FULL_ONLINE_DISCLOSURE, advanceSplit } from "@autodeck/core";
 import type { PriceBreakdown } from "@autodeck/core";
 
-export const ADVANCE_SPLIT_ENABLED = false;
+export const ADVANCE_SPLIT_ENABLED = true;
 
 /** Disclosure lines for the pay-at-studio choice once the advance flow is
  *  enabled. Percent (20%), basis and rounding are owner-adopted; the exact
