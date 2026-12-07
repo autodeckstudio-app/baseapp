@@ -4,10 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAdminAuth, MFA_RECAPTCHA_CONTAINER_ID } from "../../lib/auth-context";
 import { homeFor } from "../../lib/staff-access";
-import { Ambient } from "../../experience/Ambient";
 import "../../experience/shell.css";
-import { AUTH, AUTH_FOOTNOTE } from "@autodeck/ui/theme";
-import { AnimatedWordmark, LoginIntro } from "@autodeck/ui/web";
+import { LoginShowcase } from "@autodeck/ui/web";
 
 // Admin is light-only (brand rule: website dark, customer app day/night, Studio and Admin light).
 // Same layout as the customer and Studio light sign-in: logo, studio photo panel, one white card.
@@ -61,75 +59,61 @@ export default function LoginPage() {
   const message = localError ?? error;
 
   return (
-    <div className="ax-shell">
-      <LoginIntro />
-      <Ambient>
-        <main className="ax-login">
-          <div style={{ width: "100%", maxWidth: 420, display: "flex", flexDirection: "column", alignItems: "center", gap: 18 }}>
-            <AnimatedWordmark onDark={false} height={52} id="adadmin" />
-            <div aria-hidden="true" style={{ width: "100%", height: 180, borderRadius: 28, background: "url(/hero-studio.jpg) center / cover no-repeat" }} />
-            <div className="ax-login-card" style={{ width: "100%", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, padding: 24, borderRadius: 32, background: LIGHT.card, border: `1px solid ${LIGHT.edge}`, boxShadow: LIGHT.shadow, textAlign: "center" }}>
-            <span style={{ color: LIGHT.role, fontSize: 12, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 600 }}>Office and studio</span>
-            <h1 style={{ margin: 0, color: LIGHT.title, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 26, fontWeight: 700 }}>Sign in to AutoDeck Admin</h1>
-            <p style={{ margin: 0, color: LIGHT.copy, fontSize: 15, lineHeight: "22px" }}>
-              {mfaRequired ? "Enter the verification code sent to your phone." : "Bookings, payments and the team, for the people who run the studio."}
-            </p>
-            <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10, marginTop: 6 }}>
-            {mfaRequired ? (
-              <form onSubmit={handleConfirmCode}>
-                <label htmlFor="code" className="ax-label" style={{ display: "block", marginBottom: "var(--ad-space-breath)" }}>
-                  Verification code
-                </label>
-                <input
-                  id="code"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  required
-                  value={code}
-                  onChange={(e) => setCode(e.target.value)}
-                />
-                {message && (
-                  <p className="ax-alert" role="alert">
-                    {message}
-                  </p>
-                )}
-                <button
-                  type="submit"
-                  className="ax-button ax-button--primary"
-                  disabled={submitting}
-                  style={{ marginTop: "var(--ad-space-gap)" }}
-                >
-                  {submitting ? "Verifying…" : "Verify"}
-                </button>
-              </form>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void handleGoogle()}
-                  disabled={submitting || loading}
-                  style={{ height: AUTH.buttonHeight, borderRadius: AUTH.buttonRadius, background: LIGHT.button, color: "#FFFFFF", border: 0, fontFamily: "inherit", fontSize: 16, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, opacity: submitting || loading ? 0.6 : 1 }}
-                >
-                  <GoogleMark />
-                  {submitting && user && claims ? "Opening admin…" : submitting ? "Opening Google…" : "Continue with Google"}
-                </button>
-                {message && (
-                  <p className="ax-alert" role="alert">
-                    {message}
-                  </p>
-                )}
-              </>
+    <div>
+      <LoginShowcase titleWeight={600} label="Admin" title="All in order">
+        {mfaRequired ? (
+          <div className="ax-shell" style={{ background: "transparent", minHeight: 0 }}>
+          <form onSubmit={handleConfirmCode}>
+            <label htmlFor="code" className="ax-label" style={{ display: "block", marginBottom: "var(--ad-space-breath)" }}>
+              Verification code
+            </label>
+            <input
+              id="code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              required
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+            {message && (
+              <p className="ax-alert" role="alert">
+                {message}
+              </p>
             )}
-            {/* Invisible reCAPTCHA host for an MFA phone challenge on accounts
-                that enrolled one. Never visibly rendered. */}
-            <div id={MFA_RECAPTCHA_CONTAINER_ID} />
-            </div>
-            <span style={{ color: LIGHT.foot, fontSize: 12 }}>{AUTH_FOOTNOTE}</span>
-            </div>
+            <button
+              type="submit"
+              className="ax-button ax-button--primary"
+              disabled={submitting}
+              style={{ marginTop: "var(--ad-space-gap)" }}
+            >
+              {submitting ? "Verifying…" : "Verify"}
+            </button>
+          </form>
           </div>
-        </main>
-      </Ambient>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => void handleGoogle()}
+              disabled={submitting || loading}
+              style={{ height: 56, borderRadius: 28, background: "#F27A1A", color: "#FFFFFF", border: 0, fontFamily: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, boxShadow: "0 10px 22px rgba(242,122,26,0.26)", opacity: submitting || loading ? 0.6 : 1 }}
+            >
+              <GoogleMark />
+              {submitting && user && claims ? "Opening admin…" : submitting ? "Opening Google…" : "Continue with Google"}
+            </button>
+            {message && (
+              <p className="ax-alert" role="alert">
+                {message}
+              </p>
+            )}
+            <span style={{ color: LIGHT.copy, fontSize: 14, fontWeight: 700, textAlign: "center" }}>Google sign-in only</span>
+          </>
+        )}
+        {/* Invisible reCAPTCHA host for an MFA phone challenge on accounts
+            that enrolled one. Never visibly rendered. */}
+        <div id={MFA_RECAPTCHA_CONTAINER_ID} />
+      </LoginShowcase>
     </div>
   );
 }

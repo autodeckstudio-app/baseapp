@@ -1,5 +1,8 @@
 import type { ExpoConfig } from "expo/config";
 
+// Customer is white theme only: the shared palette code reads this at bundle time.
+(process.env as Record<string,string|undefined>)["EXPO_PUBLIC_THEME_LOCK"] = "light";
+
 const config: ExpoConfig = {
   name: "AutoDeck",
   slug: "autodeck-customer",
@@ -8,7 +11,7 @@ const config: ExpoConfig = {
   icon: "./assets/brand/icon.png",
   web: { favicon: "./assets/brand/favicon.png" },
   scheme: ["autodeck", "in.autodeck.customer"],
-  userInterfaceStyle: "automatic",
+  userInterfaceStyle: "light",
   ios: {
     supportsTablet: false,
     buildNumber: "2",

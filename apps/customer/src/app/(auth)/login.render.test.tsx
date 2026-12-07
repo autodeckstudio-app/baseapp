@@ -100,7 +100,7 @@ it("offers Back to browsing, which drops the pending return and opens the public
   await act(async () => {
     r = create(<Login />);
   });
-  const back = r.root.findAllByType("kit-button").find((n: any) => n.props.label === "Back to browsing");
+  const back = r.root.findAll((n: any) => n.props.testID === "login-back-to-browsing" && typeof n.props.onPress === "function")[0];
   expect(back).toBeTruthy();
   await act(async () => back.props.onPress());
   expect(h.consume).toHaveBeenCalled();

@@ -21,13 +21,13 @@ function shouldPlay(): boolean {
   return true;
 }
 
-export function LoginIntro() {
+export function LoginIntro({ onDone }: { onDone?: () => void }) {
   const [phase, setPhase] = useState<"off" | "show" | "fade">("off");
   useEffect(() => {
     const window = browser();
-    if (!window || !shouldPlay()) return;
+    if (!window || !shouldPlay()) { onDone?.(); return; }
     setPhase("show");
-    const a = window.setTimeout(() => setPhase("fade"), HOLD_MS);
+    const a = window.setTimeout(() => { setPhase("fade"); onDone?.(); }, HOLD_MS);
     const b = window.setTimeout(() => setPhase("off"), HOLD_MS + FADE_MS);
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
   }, []);

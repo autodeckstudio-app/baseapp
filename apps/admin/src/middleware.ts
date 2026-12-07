@@ -27,5 +27,5 @@ export function middleware(request: NextRequest): NextResponse {
 // /design (sample screens) is gated like every other page, and is not served
 // at all on the live site (see app/design/layout.tsx).
 export const config = {
-  matcher: ["/((?!login|api|__|_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt|apple-touch-icon.png|icon-192.png|icon-512.png|hero-studio.jpg).*)"],
+  matcher: ["/((?!login|api|__|_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt|apple-touch-icon.png|icon-192.png|icon-512.png|hero-studio.jpg|login-car.mp4|login-car-rest.jpg).*)"],
 };

@@ -18,9 +18,9 @@ const booking: AdvanceBookingShape = {
 };
 
 describe("buildAdvancePaymentRequest (owner-approved activation)", () => {
-  it("release candidate remains OFF; adopted calculation is available only to explicit isolated test", () => {
-    expect(ADVANCE_PAYMENT_ENABLED).toBe(false);
-    expect(()=>buildAdvancePaymentRequest(booking, "service_total_only", "ceil")).toThrow();
+  it("activated by the owner (7 Dec); the adopted calculation runs with the live flag and still honours an explicit off", () => {
+    expect(ADVANCE_PAYMENT_ENABLED).toBe(true);
+    expect(()=>buildAdvancePaymentRequest(booking, "service_total_only", "ceil", {enabled:false})).toThrow();
     const request = buildAdvancePaymentRequest(booking, "service_total_only", "ceil", {enabled:true});
     expect(request.amountPaise).toBe(23600);
     expect(request.dueAtStudioPaise).toBe(103840);
