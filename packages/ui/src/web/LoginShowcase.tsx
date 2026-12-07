@@ -15,7 +15,7 @@ const INK = "#1D1B26";
 const SIDE = 24;
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
 // Pins the layout against host-page CSS (Admin ships global rules for svg, buttons and transforms).
-const PIN = ".ad-wm{display:block;overflow:hidden}.ad-wm>div>svg{display:block;width:100%;height:100%}"
+const PIN = ".ad-h1{font-synthesis:none;-webkit-text-stroke:0!important;text-shadow:none!important;font-variation-settings:normal!important}.ad-wm{display:block;overflow:hidden}.ad-wm>div>svg{display:block;width:100%;height:100%}"
   + ".ad-bg{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#FFFFFF 0%,#FCF8F4 55%,#FFFFFF 100%)}"
   + ".ad-blob{position:absolute;border-radius:50%;filter:blur(60px);will-change:transform}"
   + ".ad-b1{width:360px;height:360px;left:-120px;top:120px;background:rgba(242,122,26,.13);animation:ad-d1 22s ease-in-out infinite alternate}"
@@ -41,7 +41,7 @@ function Card({ n, c }: { n: number; c: (typeof CARDS)[number] }) {
     h("div", { style: { ...abs, bottom: 18, fontSize: 12.5, opacity: 0.92 } }, c.line));
 }
 
-export function LoginShowcase({ label, title, children, topRight, hideCredit }: { label?: string; title: string; children: ReactNode; topRight?: ReactNode; hideCredit?: boolean }) {
+export function LoginShowcase({ label, title, children, topRight, hideCredit, titleWeight = 700 }: { titleWeight?: number; label?: string; title: string; children: ReactNode; topRight?: ReactNode; hideCredit?: boolean }) {
   // Live background (soft drifting light, faint grid), then the content column. The car sits in the flow, centred, with its
   // white multiplied away so the background shows through.
   return h("div", { style: { position: "relative", overflow: "hidden", isolation: "isolate", minHeight: "100vh", background: "#FFFFFF", color: INK, display: "flex", justifyContent: "center", fontFamily: FONT } },
@@ -51,7 +51,7 @@ export function LoginShowcase({ label, title, children, topRight, hideCredit }: 
       h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 36 } },
         h("div", { className: "ad-wm", style: { width: Math.round((30 * 2984) / 640), height: 30, marginLeft: -6, flex: "none" } }, h(AnimatedWordmark, { onDark: false, height: 30, id: "adshow" })),
         topRight ?? (label ? h("span", { style: { fontSize: 14, fontWeight: 700, color: "#625D70", fontFamily: FONT } }, label) : null)),
-      h("h1", { style: { margin: "40px 0 0", fontSize: 38, lineHeight: 1.08, fontWeight: 700, letterSpacing: "-0.02em", fontFamily: FONT } }, title),
+      h("h1", { className: "ad-h1", style: { margin: "40px 0 0", fontSize: 38, lineHeight: 1.08, fontWeight: titleWeight, letterSpacing: "-0.02em", fontFamily: FONT } }, title),
       h("div", { "aria-hidden": true, style: { position: "relative", margin: `20px -${SIDE}px 0`, aspectRatio: "1200 / 490", overflow: "hidden", pointerEvents: "none" } },
         h("div", { className: "ad-ring" }), h("div", { className: "ad-ring r2" }), h("div", { className: "ad-ring r3" }),
         h("div", { className: "ad-carv", style: { position: "absolute", left: 0, right: 0, top: "-16.5%" } }, h(LoginCar, { flat: true }))),
