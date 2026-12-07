@@ -2,7 +2,7 @@
 // headline, the car driving in, service cards you can swipe, then the sign-in buttons. White page, one orange button.
 // Plain DOM elements (createElement), so it renders the same under react-native-web and Next.
 import { createElement as h, type ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatedWordmark, LoginIntro } from "./LoginIntro.js";
 import { LoginCar, LOGIN_CAR_CREDIT } from "./LoginCar.js";
 
@@ -13,6 +13,7 @@ const CARDS: { title: string; line: string; image: string }[] = [
   { title: "Paint protection", line: "Film over the paint", image: "/login-cards/paint-protection.jpg" },
 ];
 const INK = "#1D1B26";
+const CAR_DELAY_MS = 900;
 const SIDE = 24;
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
 // Pins the layout against host-page CSS (Admin ships global rules for svg, buttons and transforms).
@@ -30,7 +31,8 @@ const PIN = "@supports (height:100dvh){.ad-root{height:100dvh!important}}.ad-roo
   + "@keyframes ad-d2{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-100px,-50px) scale(.95)}}"
   + "@keyframes ad-g{from{background-position:0 0,0 0}to{background-position:0 44px,44px 0}}"
   + "@keyframes ad-r{0%{transform:scale(.55);opacity:0}15%{opacity:.8}100%{transform:scale(1.7);opacity:0}}"
-  + "@media (prefers-reduced-motion:reduce){.ad-blob,.ad-grid,.ad-ring,.ad-h1{animation:none}.ad-ring{opacity:.35}}";
+  + ".ad-root:not(.ad-shown) .ad-rv{opacity:0}.ad-shown .ad-rv{animation:ad-up .6s ease both}.ad-shown .ad-rv2{animation-delay:.15s}.ad-shown .ad-rv3{animation-delay:.3s}@keyframes ad-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}"
+  + "@media (prefers-reduced-motion:reduce){.ad-rv{animation:none!important;opacity:1!important}.ad-blob,.ad-grid,.ad-ring,.ad-h1{animation:none}.ad-ring{opacity:.35}}";
 
 function Card({ n, c }: { n: number; c: (typeof CARDS)[number] }) {
   const abs = { position: "absolute", left: 18 } as const;
@@ -43,25 +45,30 @@ function Card({ n, c }: { n: number; c: (typeof CARDS)[number] }) {
 }
 
 export function LoginShowcase({ label, title, children, topRight, hideCredit, titleWeight = 700 }: { titleWeight?: number; label?: string; title: string; children: ReactNode; topRight?: ReactNode; hideCredit?: boolean }) {
+  // Order on open: splash, then the page and service cards fade up, then the car drives in.
+  const [shown, setShown] = useState(false);
   const [ready, setReady] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  const onDone = () => { setShown(true); timer.current = setTimeout(() => setReady(true), CAR_DELAY_MS); };
   // Live background (soft drifting light, faint grid), then the content column. The car sits in the flow, centred, with its
   // white multiplied away so the background shows through.
-  return h("div", { className: ready ? "ad-root ad-ready" : "ad-root", style: { height: "100vh", overflowY: "auto", overflowX: "hidden", background: "#FFFFFF", fontFamily: FONT } },
+  return h("div", { className: "ad-root" + (shown ? " ad-shown" : "") + (ready ? " ad-ready" : ""), style: { height: "100vh", overflowY: "auto", overflowX: "hidden", background: "#FFFFFF", fontFamily: FONT } },
    h("div", { style: { position: "relative", isolation: "isolate", minHeight: "100%", color: INK, display: "flex", justifyContent: "center" } },
     h("style", { dangerouslySetInnerHTML: { __html: PIN } }),
-    h(LoginIntro, { onDone: () => setReady(true) }),
+    h(LoginIntro, { onDone }),
     h("div", { "aria-hidden": true, className: "ad-bg" }, h("div", { className: "ad-blob ad-b1" }), h("div", { className: "ad-blob ad-b2" }), h("div", { className: "ad-blob ad-b3" }), h("div", { className: "ad-grid" })),
     h("div", { style: { position: "relative", width: "100%", maxWidth: 440, minWidth: 0, display: "flex", flexDirection: "column", padding: `calc(32px + env(safe-area-inset-top, 0px)) ${SIDE}px calc(32px + env(safe-area-inset-bottom, 0px))` } },
       h("div", { style: { display: "flex", justifyContent: "space-between", alignItems: "center", minHeight: 36 } },
-        h("div", { className: "ad-wm", style: { width: Math.round((30 * 2984) / 640), height: 30, marginLeft: -6, flex: "none" } }, ready ? h(AnimatedWordmark, { onDark: false, height: 30, id: "adshow" }) : null),
+        h("div", { className: "ad-wm", style: { width: Math.round((30 * 2984) / 640), height: 30, marginLeft: -6, flex: "none" } }, shown ? h(AnimatedWordmark, { onDark: false, height: 30, id: "adshow" }) : null),
         topRight ?? (label ? h("span", { style: { fontSize: 14, fontWeight: 700, color: "#625D70", fontFamily: FONT } }, label) : null)),
-      h("div", { "aria-hidden": true, style: { width: 32, height: 3, borderRadius: 2, background: "#F27A1A", marginTop: 48 } }),
-      h("h1", { className: "ad-h1", style: { margin: "18px 0 0", fontSize: 42, paddingBottom: 4, lineHeight: 1.08, fontWeight: titleWeight, letterSpacing: "-0.02em", fontFamily: FONT } }, title),
+      h("div", { "aria-hidden": true, className: "ad-rv", style: { width: 32, height: 3, borderRadius: 2, background: "#F27A1A", marginTop: 48 } }),
+      h("h1", { className: "ad-h1 ad-rv", style: { margin: "18px 0 0", fontSize: 42, paddingBottom: 4, lineHeight: 1.08, fontWeight: titleWeight, letterSpacing: "-0.02em", fontFamily: FONT } }, title),
       h("div", { "aria-hidden": true, style: { position: "relative", margin: `32px -${SIDE}px 0`, aspectRatio: "1200 / 624", flexShrink: 0, overflow: "hidden", pointerEvents: "none" } },
         h("div", { className: "ad-ring" }), h("div", { className: "ad-ring r2" }), h("div", { className: "ad-ring r3" }),
         h("div", { className: "ad-carv", style: { position: "absolute", left: 0, right: 0, top: 0 } }, h(LoginCar, { flat: true, play: ready }))),
-      h("div", { style: { margin: `40px -${SIDE}px 0`, flexShrink: 0, maxWidth: "100vw", overflowX: "auto", scrollbarWidth: "none", WebkitOverflowScrolling: "touch" } },
+      h("div", { className: "ad-rv ad-rv2", style: { margin: `40px -${SIDE}px 0`, flexShrink: 0, maxWidth: "100vw", overflowX: "auto", scrollbarWidth: "none", WebkitOverflowScrolling: "touch" } },
         h("div", { style: { display: "flex", gap: 14, padding: `0 ${SIDE}px`, width: "max-content" } }, CARDS.map((c, i) => h(Card, { key: c.title, n: i + 1, c })))),
-      h("div", { style: { marginTop: 48, display: "flex", flexDirection: "column", gap: 16, alignItems: "stretch" } }, children),
+      h("div", { className: "ad-rv ad-rv3", style: { marginTop: 48, display: "flex", flexDirection: "column", gap: 16, alignItems: "stretch" } }, children),
       hideCredit ? null : h("div", { style: { marginTop: 28, textAlign: "center", fontSize: 11, color: "#8A8696" } }, LOGIN_CAR_CREDIT))));
 }
