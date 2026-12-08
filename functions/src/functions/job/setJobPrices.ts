@@ -71,7 +71,8 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
     // quote-on-request service could never be priced by staff (8 Dec 2026
     // incident: Save prices failed, job total stayed 0, payment impossible).
     const quoteStatus = booking?.["quoteStatus"];
-    if (quoteStatus === "quoted" || quoteStatus === "approved") fail("This booking has a customer-approved quote, advance, gift, membership or transport charge. Ask the office to review before changing the price.");
+    const staffPriced = booking?.["staffPricedQuote"] !== undefined && booking?.["staffPricedQuote"] !== null && booking?.["consultQuoteApproval"] === undefined;
+    if (quoteStatus === "quoted" || (quoteStatus === "approved" && !staffPriced)) fail("This booking has a customer-approved quote, advance, gift, membership or transport charge. Ask the office to review before changing the price.");
     if (set(booking, "requiresPriceApproval", "consultQuoteApproval", "giftId", "membershipDiscountApplied", "settlementKind", "advancePaymentId", "combinedPayment", "transportSnapshot", "visitCancellationChargeId")) fail("This booking has a customer-approved quote, advance, gift, membership or transport charge. Ask the office to review before changing the price.");
     if ([...paysJob.docs, ...(paysBooking?.docs ?? [])].some((d) => !["failed", "cancelled"].includes(String(d.data()["status"])))) fail("A payment already exists for this job. Prices can only change before payment.");
     if (!invoices.empty) fail("This job already has an invoice. Prices can only change before that.");
@@ -115,7 +116,7 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
     tx.update(jobRef, { priceBreakdown: result.priceBreakdown, totalAmount: result.totalAmount, additionalWorkDelta: result.additionalWorkDelta, ...(result.lines ? { lines: result.lines } : {}), updatedAt: now });
     if (bookingRef && booking) {
       const bLines = booking["lines"];
-      tx.update(bookingRef, { priceBreakdown: result.priceBreakdown, totalAmount: result.priceBreakdown.total, ...(Array.isArray(bLines) && result.lines ? { lines: result.lines } : {}), ...(settleQuote ? { quoteStatus: "approved", quoteRespondedAt: now } : {}), updatedAt: now });
+      tx.update(bookingRef, { priceBreakdown: result.priceBreakdown, totalAmount: result.priceBreakdown.total, ...(Array.isArray(bLines) && result.lines ? { lines: result.lines } : {}), ...(settleQuote ? { quoteStatus: "approved", quoteRespondedAt: now, staffPricedQuote: { by: user.uid, at: now } } : {}), updatedAt: now });
     }
     for (const a of result.approvals) tx.update(db.collection(COLLECTIONS.approvals()).doc(a.id), { unitPrice: a.unitPrice, priceImpact: a.priceImpact, newTotal: a.newTotal });
     writeAuditLog(tx, {

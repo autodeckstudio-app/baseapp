@@ -30,7 +30,14 @@ export const cancelWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
     }
     if (job.status === "CANCELLED") return { jobId: data.jobId, alreadyCancelled: true };
     await checkVisitCancellation(tx,db,job);
-    const block = walkinCancelBlock(job);
+    // A walk-in on a quote-on-request service has its own booking; it may be cancelled with it while no quote is approved.
+    let quoteBookingRef = null as FirebaseFirestore.DocumentReference | null;
+    if (job.bookingId) {
+      const bRef = db.collection(COLLECTIONS.bookings()).doc(job.bookingId);
+      const b = (await tx.get(bRef)).data() as { priceOnRequest?: boolean; quoteStatus?: string; tenantId?: string } | undefined;
+      if (b && b.tenantId === job.tenantId && b.priceOnRequest === true && ["requested", "quoted", "declined"].includes(String(b.quoteStatus))) quoteBookingRef = bRef;
+    }
+    const block = walkinCancelBlock(job, quoteBookingRef !== null);
     if (block) throw new HttpsError("failed-precondition", block);
 
     const pays = await tx.get(db.collection(COLLECTIONS.payments()).where("jobId", "==", data.jobId).where("status", "in", ["pending", "processing", "completed"]).limit(1));
@@ -44,6 +51,7 @@ export const cancelWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       statusHistory: [...job.statusHistory, { status: "CANCELLED", changedAt: now, changedBy: user.uid, notes: data.reason }],
       updatedAt: now,
     });
+    if (quoteBookingRef) tx.update(quoteBookingRef, { status: "CANCELLED", updatedAt: now });
     writeAuditLog(tx, {
       action: "job.walkin_cancelled",
       entityType: "ServiceJob",
