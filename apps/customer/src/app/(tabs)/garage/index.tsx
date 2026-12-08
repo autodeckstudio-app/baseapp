@@ -170,7 +170,7 @@ export default function GarageScreen() {
   // One chip on the card, nothing below it: Track when the car is in the bay, otherwise what is due.
   const overlay = (v: Vehicle) => {
     const lj = liveJobForCar(jobs, v.id);
-    if (lj) return <Pressable accessibilityRole="button" accessibilityLabel="Track" hitSlop={8} onPress={() => { const t = liveTrackTarget(lj, null); router.push(t ? `/(tabs)/bookings/${t}` : "/(tabs)/bookings"); }} style={{ borderRadius: 9999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: "rgba(255,255,255,0.92)" }}><Text style={{ color: "#1D1B26", fontSize: 12, fontWeight: "800" }}>{`${lj.visitId?"Visit status":LIVE_STEP_NAMES[jobStep(lj.status)]} · Track`}</Text></Pressable>;
+    if (lj) return <Pressable accessibilityRole="button" accessibilityLabel="Track" hitSlop={8} onPress={() => { const t = liveTrackTarget(lj, null); router.push(t ? `/(tabs)/bookings/${t}` : "/(tabs)/bookings"); }} style={{ borderRadius: 9999, paddingHorizontal: 14, minHeight: 44, justifyContent: "center", backgroundColor: "rgba(255,255,255,0.92)" }}><Text style={{ color: "#1D1B26", fontSize: 12, fontWeight: "800" }}>{`${lj.visitId?"Visit status":LIVE_STEP_NAMES[jobStep(lj.status)]} · Track`}</Text></Pressable>;
     return chip(v) ? <DueChip text={chip(v)!} /> : null;
   };
 
@@ -182,7 +182,7 @@ export default function GarageScreen() {
       {ownerNoProfile ? <Notice title="We couldn't find your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {error ? <Notice title="Can't load your cars" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {list.length > 0 ? (
-        <FilterPills fixedFirst items={[{ key: null as string | null, label: "All" }, ...brands.map((b) => ({ key: b.key as string | null, label: b.label }))]} value={sel} onChange={setPick} flat trailing={<Pressable accessibilityRole="button" accessibilityLabel="Add a car" onPress={() => router.push("/(tabs)/garage/add")} style={{ paddingHorizontal: 2, paddingVertical: 9, flexDirection: "row", alignItems: "center", gap: 4 }}><Text style={{ color: ink.premium, fontSize: 16, fontWeight: "800" }}>+</Text><Text style={{ color: ink.textPrimary, fontSize: 13, fontWeight: "700" }}>Add car</Text></Pressable>} />
+        <FilterPills fixedFirst items={[{ key: null as string | null, label: "All" }, ...brands.map((b) => ({ key: b.key as string | null, label: b.label }))]} value={sel} onChange={setPick} flat trailing={<Pressable accessibilityRole="button" accessibilityLabel="Add a car" onPress={() => router.push("/(tabs)/garage/add")} style={{ paddingHorizontal: 2, paddingVertical: 9, minHeight: 44, flexDirection: "row", alignItems: "center", gap: 4 }}><Text style={{ color: ink.premium, fontSize: 16, fontWeight: "800" }}>+</Text><Text style={{ color: ink.textPrimary, fontSize: 13, fontWeight: "700" }}>Add car</Text></Pressable>} />
       ) : null}
       {list.length === 0 && !error && !ownerUnknown && !ownerLinking && !ownerNoProfile ? (
         <StatePanel icon="garage" title="No cars yet" body="Add your car once. Bookings, bills and papers attach to it from then on." action={<Button label="Add a car" onPress={() => router.push("/(tabs)/garage/add")} testID="garage-add" />} />

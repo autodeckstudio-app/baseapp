@@ -32,8 +32,8 @@ export const servicesLandingCSS=`
 .services-experience .service-area-shortcuts>span:after{content:'';position:absolute;height:2px;bottom:0;left:0;right:0;background:var(--accent)}
 .services-experience .service-area-shortcuts button{padding:0;min-height:44px;border:0;background:transparent;color:var(--muted);font:inherit}
 .services-experience .service-scene-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;perspective:1200px}
-.services-experience .service-scene{position:relative;display:block;overflow:hidden;isolation:isolate;width:100%;border-radius:18px;border:1px solid var(--line);padding:0;background:var(--panel);text-align:left;box-shadow:var(--card-shadow);color:white;transform:translateZ(0);animation:service-scene-arrive .65s cubic-bezier(.2,.8,.2,1) both}
-.services-experience .service-scene img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.7,.3,1);filter:brightness(.91)}
+.services-experience .service-scene{position:relative;display:block;overflow:hidden;isolation:isolate;width:100%;border-radius:18px;border:1px solid var(--line);padding:0;background:var(--panel);text-align:left;box-shadow:var(--card-shadow);color:white;transform:translateZ(0);animation:service-scene-arrive .4s cubic-bezier(.2,.8,.2,1) both}
+.services-experience .service-scene img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .4s cubic-bezier(.2,.7,.3,1);filter:brightness(.91)}
 .services-experience .service-scene-shade{position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(5,10,15,.16) 54%,rgba(5,10,15,.94));pointer-events:none}
 .services-experience .service-scene-copy{position:absolute;left:16px;right:14px;bottom:17px;z-index:1;display:grid;gap:8px}
 .services-experience .service-scene-copy strong{font-size:15px;line-height:1.25;font-weight:650;letter-spacing:-.2px;color:#fff}

@@ -24,7 +24,7 @@ export function CarStoryAchievements({ story }: { story: CarStory }) {
     if (reduce) { progress.setValue(fraction); reveal.setValue(1); return; }
     progress.setValue(0); reveal.setValue(0);
     Animated.parallel([
-      Animated.timing(progress, { toValue: fraction, duration: 650, useNativeDriver: false }),
+      Animated.timing(progress, { toValue: fraction, duration: 400, useNativeDriver: false }),
       Animated.timing(reveal, { toValue: 1, duration: 400, useNativeDriver: false }),
     ]).start();
     return () => { progress.stopAnimation(); reveal.stopAnimation(); };

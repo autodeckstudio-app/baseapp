@@ -12,7 +12,7 @@ export function TabPills<K extends string>({ tabs, value, onChange }: { tabs: Ar
       {tabs.map((t) => {
         const on = t.key === value;
         return <Pressable key={t.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(t.key)} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", alignItems: "center", borderRadius: 14, paddingHorizontal: 4, opacity: pressed ? 0.8 : 1, backgroundColor: on ? (name === "light" ? "#FFFFFF" : "#3B4B60") : "transparent", ...(on ? { shadowColor: "#172436", shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } } : {}) })}>
-          <Text numberOfLines={1} style={{ color: on ? colors.textPrimary : colors.textSecondary, fontSize: tabs.length>3?11:13, fontWeight: on ? "800" : "600" }}>{t.label}</Text>
+          <Text numberOfLines={1} style={{ color: on ? colors.textPrimary : colors.textSecondary, fontSize: 13, fontWeight: on ? "800" : "600" }}>{t.label}</Text>
         </Pressable>;
       })}
     </View>

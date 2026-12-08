@@ -78,13 +78,14 @@ export const type = {
 } as const satisfies Record<string, TypeRole>;
 
 export const motion = {
-  duration: { tick: 120, move: 280, scene: 480, morph: 620 },
+  // Three shared timings for every app (UI audit item 28): quick 150, standard 250, slow 400.
+  duration: { tick: 150, move: 250, scene: 400, morph: 400 },
   easing: {
     ease: [0.22, 1, 0.36, 1] as const,
     exit: [0.4, 0, 1, 1] as const,
   },
   spring: { stiffness: 420, damping: 38, mass: 1 },
-  heroSettle: { scale: 1.06, durationMs: 480 },
+  heroSettle: { scale: 1.06, durationMs: 400 },
   livePulseMs: 2600,
   // Reduced motion is a contract: transforms off, opacity allowed, 0ms.
   reduced: { disableTransforms: true, allowOpacity: true, duration: 0 },

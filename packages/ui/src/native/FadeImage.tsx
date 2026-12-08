@@ -18,7 +18,7 @@ function FreshFadeImage({ style, placeholder = "rgba(60,40,90,0.06)", onLoad, ..
         {...rest}
         onLoad={(e) => {
           onLoad?.(e);
-          Animated.timing(op, { toValue: 1, duration: 220, useNativeDriver: Platform.OS !== "web" }).start(() => setDone(true));
+          Animated.timing(op, { toValue: 1, duration: 250, useNativeDriver: Platform.OS !== "web" }).start(() => setDone(true));
         }}
         style={{ width: "100%", height: "100%", opacity: op }}
       />

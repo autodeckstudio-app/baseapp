@@ -6,6 +6,7 @@ import { Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { Membership, MembershipPlan } from "@autodeck/core";
 import { space } from "@autodeck/ui/theme";
+import { StatePanel } from "../../../ui/StatePanel";
 import { Button, Chip, Kicker, Loading, Notice, PageHeader, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
 import { getMembershipPlans, getMembershipUsage } from "../../../lib/membership-service";
 import { PlanCompare } from "../../../ui/PlanCompare";
@@ -159,7 +160,7 @@ export default function MembershipScreen() {
       )}
 
       {cols.length === 0 ? (
-        <Notice title="No plans available" body="No membership plans are available right now." />
+        <StatePanel icon="wash" title="No plans available" body="Membership plans show here when the studio offers them." />
       ) : (
         <View style={{ gap: space.line }}>
           <Kicker>{current ? "Plans" : "Compare plans"}</Kicker>
