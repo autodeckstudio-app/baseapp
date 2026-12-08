@@ -216,7 +216,8 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
         <div>
           <p className="ax-label">Customer since {formatDate(d.customer.createdAt)}</p>
           <h1 className="ax-hero-name">{d.customer.name || "Unnamed customer"}</h1>
-          <p className="ax-hero-sub">{activeMember ? `${statusLabel(activeMember.tier)} member` : "Customer"}{d.vehicles.length ? ` · ${d.vehicles.length} ${d.vehicles.length === 1 ? "car" : "cars"}` : ""}{onSave && !editing ? <> · <button type="button" className="ax-edit-details" onClick={startEdit}>Edit details</button></> : null}{onBook ? <> · <button type="button" className="ax-edit-details" onClick={onBook}>Book a visit</button></> : null}</p>
+          <p className="ax-hero-sub">{activeMember ? `${statusLabel(activeMember.tier)} member` : "Customer"}{d.vehicles.length ? ` · ${d.vehicles.length} ${d.vehicles.length === 1 ? "car" : "cars"}` : ""}</p>
+          {(onBook || (onSave && !editing)) ? <div className="ax-hero-actions">{onBook ? <button type="button" className="ax-button ax-button--primary" onClick={onBook}>Book a visit</button> : null}{onSave && !editing ? <button type="button" className="ax-button" onClick={startEdit}>Edit details</button> : null}</div> : null}
         </div>
         <div className="ax-kpis">
           <div><span className="ax-kpi-v ax-kpi-v--premium">{formatPaise(paid)}</span><span className="ax-label">Completed payments</span></div>

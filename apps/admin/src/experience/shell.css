@@ -31,13 +31,13 @@
 .ax-shell-frame {
   display: grid;
   grid-template-columns: var(--ad-sidebar) minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: 100vh; min-height: 100dvh;
 }
 
 .ax-side {
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100vh; height: 100dvh;
   display: flex;
   flex-direction: column;
   gap: var(--ad-space-inset);
@@ -141,7 +141,7 @@ html[data-theme="night"] .ax-shell button[type="submit"] { background: #FFFFFF; 
 }
 
 /* Sign-in */
-.ax-login { min-height: 100vh; display: grid; place-items: center; padding: var(--ad-space-inset); }
+.ax-login { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: var(--ad-space-inset); }
 .ax-login-card { width: 100%; max-width: 400px; }
 .ax-login .ax-button { width: 100%; display: flex; align-items: center; justify-content: center; gap: var(--ad-space-breath); font-size: 15px; font-weight: 600; cursor: pointer; }
 .ax-login input { width: 100%; min-height: var(--ad-hit); padding: 0 var(--ad-space-line); font-size: 18px; letter-spacing: 4px; color: var(--ad-text-primary); background: rgba(122,111,208,0.04); border: 1px solid var(--ad-border-subtle); border-radius: var(--ad-radius-chip); font-family: var(--ad-font-data, Inter), var(--ad-font-gu), var(--ad-font-hi), system-ui, sans-serif; }
@@ -469,7 +469,7 @@ html[data-theme="night"] { --ad-danger: #F2B8B5; --ad-warning: #F5D08A; }
 .ax-shell-frame { padding: 16px; gap: 16px; }
 .ax-side {
   --ad-accent-strong: #C2540A;
-  height: calc(100vh - 32px);
+  height: calc(100vh - 32px); height: calc(100dvh - 32px);
   top: 16px;
   border: 1px solid rgba(255, 255, 255, 0.8);
   border-radius: 28px;

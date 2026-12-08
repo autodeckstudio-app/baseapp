@@ -1,0 +1,93 @@
+/* UI audit fixes (8 Dec 2026, owner approved items 1-29). Loaded last so it wins over the older layers.
+   Selectors carry one more :root than redesign.css. */
+
+/* 1. Menu search: one normal search field, never stretched by the column. */
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-menu-search,
+html:root:root:root:root:root:root:root:root:root .ax-menu-search {
+  flex: 0 0 auto !important; width: 100% !important; max-width: none !important;
+  height: 48px !important; min-height: 48px !important; border-radius: 999px !important;
+  padding: 0 18px !important; margin: 4px 0 18px !important; box-sizing: border-box;
+}
+
+/* 2. Staff requests: the decision note sits on its own line and wraps. */
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-pu-policy {
+  flex: 1 1 100% !important; width: 100% !important; max-width: none !important;
+  white-space: normal !important; overflow-wrap: anywhere; margin: 0 0 16px !important;
+  font-size: 13px; color: var(--ad-text-secondary);
+}
+
+/* 4. iPhone Safari zooms the page when a field under 16px is tapped. */
+@media (max-width: 860px) {
+  html:root:root:root:root:root:root:root:root:root .ax-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  html:root:root:root:root:root:root:root:root:root .ax-shell select,
+  html:root:root:root:root:root:root:root:root:root .ax-shell textarea,
+  html:root:root:root:root:root:root:root:root:root .ax-login input {
+    font-size: 16px !important;
+  }
+}
+
+/* 9. Touch targets: at least 44px. */
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-corner--r > *,
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-corner--r button {
+  min-width: 44px !important; min-height: 44px !important;
+}
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-subtab { min-height: 44px !important; }
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-back {
+  min-height: 44px !important; padding: 0 8px 0 0 !important; font-size: 15px !important;
+  color: var(--ad-text-primary) !important; font-weight: 600 !important;
+}
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-fchip,
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-seg button,
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-toolbar select,
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-toolbar button { min-height: 44px !important; }
+
+/* 12. Stat tiles: all plain, one number colour. Urgent items live in Today's Needs you list. */
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-kpis > *:first-child {
+  background: linear-gradient(160deg, #fff, #f3f3f6) !important; color: var(--ad-text-primary) !important;
+}
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-kpis > *:first-child * { color: inherit !important; }
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-kpis .ax-kpi-v,
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-kpis .ax-kpi-v--accent { color: var(--ad-text-primary) !important; }
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-kpis .ax-label { color: var(--ad-text-secondary) !important; }
+html[data-theme="night"]:root:root:root:root:root:root:root:root .ax-shell .ax-kpis > *:first-child { background: rgba(255,255,255,.08) !important; }
+
+/* 21. Section tabs: one sideways-scrolling row instead of a grid. */
+@media (max-width: 860px) {
+  html:root:root:root:root:root:root:root:root:root .ax-shell .ax-main > .ax-subtabs {
+    display: flex !important; flex-wrap: nowrap !important; grid-template-columns: none !important;
+    overflow-x: auto !important; gap: 8px !important; padding: 2px 0 6px !important;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-snap-type: x proximity;
+  }
+  html:root:root:root:root:root:root:root:root:root .ax-shell .ax-main > .ax-subtabs::-webkit-scrollbar { display: none; }
+  html:root:root:root:root:root:root:root:root:root .ax-shell .ax-main > .ax-subtabs > .ax-subtab {
+    flex: 0 0 auto !important; width: auto !important; white-space: nowrap !important;
+    padding: 0 16px !important; scroll-snap-align: start;
+  }
+}
+
+/* 25. All clear: the dot sits inside the card, next to the heading. */
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-allclear {
+  padding: 16px !important; border-radius: 18px !important; align-items: flex-start !important;
+}
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-allclear-dot { margin-top: 6px; }
+
+/* 26. Customer page: two real buttons under the name. */
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-hero-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+
+/* 29. Small screens: the logo mark alone, at a readable size. */
+@media (max-width: 860px) {
+  html:root:root:root:root:root:root:root:root:root .ax-corner--l .ax-lg--full { display: none !important; }
+  html:root:root:root:root:root:root:root:root:root .ax-corner--l .ax-lg--mark.ax-lg-l { display: block !important; height: 30px !important; width: auto !important; }
+  html:root:root:root:root:root:root:root:root:root .ax-corner--l .ax-lg--mark.ax-lg-d { display: none !important; }
+  html[data-theme="night"]:root:root:root:root:root:root:root:root .ax-corner--l .ax-lg--mark.ax-lg-l { display: none !important; }
+  html[data-theme="night"]:root:root:root:root:root:root:root:root .ax-corner--l .ax-lg--mark.ax-lg-d { display: block !important; height: 30px !important; width: auto !important; }
+}
+
+/* Load older button at the end of Bookings and Payments. */
+.ax-feed-more { display: flex; justify-content: center; padding: 16px 0 8px; }
+
+/* 10. Back: arrow and word, no box, same as the studio and customer apps. */
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-back {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 0 !important;
+}

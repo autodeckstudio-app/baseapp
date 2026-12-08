@@ -53,7 +53,7 @@ export function LoginShowcase({ label, title, children, topRight, hideCredit, ti
   const onDone = () => { setShown(true); timer.current = setTimeout(() => setReady(true), CAR_DELAY_MS); };
   // Live background (soft drifting light, faint grid), then the content column. The car sits in the flow, centred, with its
   // white multiplied away so the background shows through.
-  return h("div", { className: "ad-root" + (shown ? " ad-shown" : "") + (ready ? " ad-ready" : ""), style: { height: "100vh", overflowY: "auto", overflowX: "hidden", background: "#FFFFFF", fontFamily: FONT } },
+  return h("div", { className: "ad-root" + (shown ? " ad-shown" : "") + (ready ? " ad-ready" : ""), style: { height: "100dvh", overflowY: "auto", overflowX: "hidden", background: "#FFFFFF", fontFamily: FONT } },
    h("div", { style: { position: "relative", isolation: "isolate", minHeight: "100%", color: INK, display: "flex", justifyContent: "center" } },
     h("style", { dangerouslySetInnerHTML: { __html: PIN } }),
     h(LoginIntro, { onDone }),
