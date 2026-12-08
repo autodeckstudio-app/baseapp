@@ -36,13 +36,17 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await page.getByText(seed.scenarioA.reg).first().click();
     await expectSettled(page);
     await expect(page.getByText(/In progress/i).first()).toBeVisible();
+    await page.getByText("Money", { exact: true }).first().click();
     await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Admin shows the Price changes row for that job", async ({ page }) => {
     await page.goto(`${URLS.admin}/login`);
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.admin.email, seed.users.admin.name);
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
+    await expectSettled(page);
     await page.goto(`${URLS.admin}/price-changes`);
+    await expect(page).toHaveURL(/price-changes/);
     await expectSettled(page);
     await expectWhiteTheme(page);
     await expectCleanCopy(page);
@@ -55,6 +59,8 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await page.goto(`${URLS.customer}/bookings`);
     await expectSettled(page);
     await expect(page.getByText(/Work started|In progress/i).first()).toBeVisible();
+    await page.getByText("Track", { exact: true }).first().click();
+    await expectSettled(page);
     await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).filter({ visible: true }).first()).toBeVisible();
     await page.goto(`${URLS.customer}/notifications`);
     await expectSettled(page);
@@ -68,9 +74,13 @@ test.describe("Scenario B: quote on request", () => {
   test("Customer B sees the quote to approve, with no internal findings wording from staff notes", async ({ page }) => {
     await page.goto(URLS.customer);
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.customerB.email, seed.users.customerB.name);
-    await page.goto(`${URLS.customer}/quotes`);
+    // A studio quote on a walk-in is answered on the booking page, not under "Your quotes".
+    await page.goto(`${URLS.customer}/bookings`);
     await expectSettled(page);
+    await page.getByText("Track", { exact: true }).first().click();
+    await expectSettled(page);
+    await expect(page.getByText("Studio quote").first()).toBeVisible();
     await expect(page.getByText(/ZZ-QA brake pads/).first()).toBeVisible();
-    await expect(page.getByRole("button", { name: /approve/i }).first()).toBeVisible();
+    await expect(page.getByText("Approve quote", { exact: true }).first()).toBeVisible();
   });
 });

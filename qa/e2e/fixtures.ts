@@ -31,7 +31,8 @@ export function watch(page: Page, problems: Problems) {
   page.on("pageerror", (e) => problems.console.push(`pageerror: ${e.message.slice(0, 300)}`));
   page.on("requestfailed", (r) => {
     const why = r.failure()?.errorText ?? "";
-    if (why.includes("blockedbyclient")) return;
+    // Requests cut off by a page navigation (beacons, chunks, the login video) are not failures.
+    if (why.includes("blockedbyclient") || why.includes("ERR_ABORTED") || why.includes("NS_BINDING_ABORTED")) return;
     problems.network.push(`${why} ${r.method()} ${r.url().slice(0, 160)}`);
   });
   page.on("response", (r) => {
