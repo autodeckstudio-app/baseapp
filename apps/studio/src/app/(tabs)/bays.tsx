@@ -155,7 +155,7 @@ export default function BayBoardScreen() {
               </Pressable>
             ))}
           </View>
-          <Button label="New car" size="md" onPress={() => router.push("/(tabs)/walkin")} />
+          <Button label="New job" size="md" onPress={() => router.push("/(tabs)/walkin")} />
         </View>
         {/* Parking: cars that are here but not in a bay yet. */}
         <View style={{ marginBottom: spacing.xl }}>
