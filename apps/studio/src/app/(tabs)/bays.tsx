@@ -150,7 +150,7 @@ export default function BayBoardScreen() {
         <View style={{ marginBottom: spacing.md }}><FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} /></View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.lg, gap: spacing.sm }}>
           <Segmented label="Day" value={tomorrow ? "tomorrow" : "today"} options={[{ id: "today", label: "Today" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => setTomorrow(v === "tomorrow")} />
-          <Button label="New car" size="md" onPress={() => router.push("/(tabs)/walkin")} />
+          <Button label="New job" size="md" onPress={() => router.push("/(tabs)/walkin")} />
         </View>
         {/* Parking: cars that are here but not in a bay yet. */}
         <View style={{ marginBottom: spacing.xl }}>
