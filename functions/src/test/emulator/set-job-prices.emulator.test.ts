@@ -71,11 +71,28 @@ describe("setJobPrices", () => {
     }
   });
 
-  it("is blocked for quote-approved bookings and for membership discounts", async () => {
+  it("is blocked for quote-approved and office-quoted bookings and for membership discounts", async () => {
     const q = await seed({ booking: { priceOnRequest: true, quoteStatus: "approved" } });
     await expect(call(studio(), { jobId: q.jobId, mainPaise: 1000, reason: "no quote edits" })).rejects.toThrow();
+    const o = await seed({ booking: { priceOnRequest: true, quoteStatus: "quoted" } });
+    await expect(call(studio(), { jobId: o.jobId, mainPaise: 1000, reason: "office quote in flight" })).rejects.toThrow();
     const m = await seed({ booking: { membershipDiscountApplied: true } });
     await expect(call(studio(), { jobId: m.jobId, mainPaise: 1000, reason: "no member edits" })).rejects.toThrow();
+  });
+
+  it("prices a walk-in whose quote is only requested, settling the quote", async () => {
+    // 8 Dec 2026 incident: a walk-in on a quote-on-request service could not
+    // be priced by staff (Save prices failed, total stayed 0, no payment).
+    const brakeLine = [{ serviceId: "svc-a", name: "Brake Pads", price: 0, durationMinutes: 60 }];
+    const zeroPb = { ...pb, basePrice: 0, subtotal: 0, addOns: [], total: 0 };
+    const { jobId, bookingId } = await seed({ job: { priceBreakdown: zeroPb, totalAmount: 0, lines: brakeLine }, booking: { priceOnRequest: true, quoteStatus: "requested", priceBreakdown: zeroPb, totalAmount: 0, lines: brakeLine } });
+    await call(studio(), { jobId, mainPaise: 590000, reason: "verbal price for brake work" });
+    const job = (await db.collection("jobs").doc(jobId).get()).data()!;
+    const booking = (await db.collection("bookings").doc(bookingId).get()).data()!;
+    expect(job["totalAmount"]).toBe(590000);
+    expect(booking["totalAmount"]).toBe(590000);
+    expect(booking["quoteStatus"]).toBe("approved");
+    expect(typeof booking["quoteRespondedAt"]).toBe("string");
   });
 
   it("rejects customers, other studios, bad input and a no-op", async () => {
