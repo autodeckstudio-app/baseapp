@@ -63,9 +63,9 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
       </header>
 
       <div className="ax-tiles">
-        <Tile icon="calendar" featured value={tiles.bookings} label="Bookings today" onClick={() => onOpen("/bookings")} />
-        <Tile icon="wrench" value={floor.working} label="In the studio" tone="accent" onClick={() => onOpen("/jobs")} />
-        <Tile icon="check" value={tiles.delivered} label="Delivered today" tone="premium" onClick={() => onOpen("/jobs")} />
+        <Tile icon="calendar" value={tiles.bookings} label="Bookings today" onClick={() => onOpen("/bookings")} />
+        <Tile icon="wrench" value={floor.working} label="In the studio" onClick={() => onOpen("/jobs")} />
+        <Tile icon="check" value={tiles.delivered} label="Delivered today" onClick={() => onOpen("/jobs")} />
         <div className="ax-hero-side ax-hero-side--row">
           <span className="ax-label">Taken today</span>
           <span className="ax-hero-total">{formatPaise(revenueToday)}</span>

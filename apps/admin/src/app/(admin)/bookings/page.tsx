@@ -37,6 +37,7 @@ export default function BookingsPage() {
   const [date, setDate] = useState(() => { const d = savedView().date; return d !== undefined && (d === "" || /^\d{4}-\d{2}-\d{2}$/.test(d)) ? d : today; });
   const [serviceId, setServiceId] = useState(() => savedView().serviceId ?? "");
   const [search, setSearch] = useState(() => savedView().search ?? "");
+  const [max, setMax] = useState(BOOKINGS_LIST_LIMIT);
   useEffect(() => { clearReturning(); dropListView(BOOKINGS_VIEW_KEY); }, []);
 
   useEffect(() => {
@@ -52,8 +53,9 @@ export default function BookingsPage() {
         setError(err.message);
         setLoading(false);
       },
+      max,
     );
-  }, [claims]);
+  }, [claims, max]);
 
   const serviceIds = useMemo(() => Array.from(new Set(bookings.map((b) => b.serviceId))).sort(), [bookings]);
   // A service that no longer has bookings cannot stay selected (it would show an empty list with no way to see why).
@@ -168,7 +170,7 @@ export default function BookingsPage() {
         </div>
       </header>
       <StaffAlertsNotice />
-      <BoundedListNotice kind="bookings" limit={BOOKINGS_LIST_LIMIT}/>
+      <BoundedListNotice kind="bookings" onMore={bookings.length >= max ? () => setMax((m) => m + BOOKINGS_LIST_LIMIT) : undefined}/>
 
       <div className="ax-toolbar">
         <WalkinVisitEstimates />

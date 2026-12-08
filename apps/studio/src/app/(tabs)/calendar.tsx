@@ -4,6 +4,7 @@ import { nightGroundStyle, floatCard } from "@autodeck/ui/theme";
 import { CanvasBackdrop, CanvasTitle } from "../../components/CanvasTitle";
 import { useState, useEffect } from "react";
 import { View, Text, TouchableOpacity, FlatList } from "react-native";
+import { Segmented } from "../../components/Segmented";
 import { useRouter } from "expo-router";
 import { listenToJobsByDate, listenToBookingsByDate } from "../../lib/studio-service";
 import { bookedNotArrived } from "../../lib/calendar-bookings";
@@ -103,15 +104,8 @@ export default function CalendarScreen() {
             );
           })}
         </View>
-        <View style={{ flexDirection: "row", gap: spacing.xs, marginBottom: spacing.md }}>
-          {(["active", "done", "cancelled"] as const).map((k) => {
-            const on = show === k;
-            return (
-              <TouchableOpacity key={k} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setShow(k)} style={{ minHeight: 40, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.accent : colors.border, backgroundColor: on ? colors.accentMuted : "transparent" }}>
-                <Text style={{ ...typography.captionMedium, color: on ? colors.accentPressed : colors.textSecondary }}>{`${k === "active" ? "Active jobs" : k === "done" ? "Done" : "Cancelled"} ${counts[k]}`}</Text>
-              </TouchableOpacity>
-            );
-          })}
+        <View style={{ marginBottom: spacing.md }}>
+          <Segmented label="Show" value={show} options={(["active", "done", "cancelled"] as const).map((k) => ({ id: k, label: `${k === "active" ? "Active" : k === "done" ? "Done" : "Cancelled"} ${counts[k]}` }))} onChange={setShow} />
         </View>
         {loading ? (
           <LoadingState />

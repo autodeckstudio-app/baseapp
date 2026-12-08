@@ -17,7 +17,7 @@ export function AppBarView({ title, onBack, onHelp, onBell, unread = 0, trailing
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         {onBack && inlineBack ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ minWidth: 44, height: 44, alignItems: "flex-start", justifyContent: "center" }}>
-            <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: "500" }}>{"\u2039 Back"}</Text>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Text style={{ color: colors.textPrimary, fontSize: 28, lineHeight: 28, marginTop: -3 }}>{"\u2039"}</Text><Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "600" }}>Back</Text></View>
           </Pressable>
         ) : null}
         <Image testID="app-bar-wordmark" accessibilityRole="header" accessibilityLabel="AutoDeck" source={name === "light" ? logoDay : logoNight} resizeMode="contain" style={{ width: 130, height: 19 }} />
@@ -36,8 +36,8 @@ export function AppBarView({ title, onBack, onHelp, onBell, unread = 0, trailing
         </View>
       </View>
       {onBack && !inlineBack ? (
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ alignSelf: "flex-start", width: 46, height: 46, alignItems: "flex-start", justifyContent: "center", backgroundColor:"transparent" }}>
-          <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: "500" }}>Back</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ alignSelf: "flex-start", minHeight: 44, paddingRight: 12, alignItems: "flex-start", justifyContent: "center", backgroundColor:"transparent" }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Text style={{ color: colors.textPrimary, fontSize: 28, lineHeight: 28, marginTop: -3 }}>{"\u2039"}</Text><Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "600" }}>Back</Text></View>
         </Pressable>
       ) : null}
     </View>

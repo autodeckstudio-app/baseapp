@@ -1,5 +1,6 @@
 import { useCarsEntry } from "../../../hooks/useCarsEntry";
 // One car: photos, plain facts, "I'm interested" (goes to the studio, never to the seller) and "Report this listing".
+import { StatePanel } from "../../../ui/StatePanel";
 import { STUDIO_INFO } from "../../../lib/studio-info";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { useEffect, useState, useRef } from "react";
@@ -91,7 +92,7 @@ export default function CarDetail() {
   }
   if (loadError) return <Screen onBack={originBack}><Notice title="Could not load this car" body="Check your connection and try again." action={<Button kind="quiet" label="Retry" onPress={() => setAttempt(n=>n+1)}/>}/></Screen>;
   if (car === undefined) return <Screen onBack={originBack}><Skeleton height={300} /><Skeleton height={120} /></Screen>;
-  if (car === null) return <Screen onBack={originBack}><Notice title="Car not found" body="It may have been sold or taken down." action={<Button kind="quiet" label="Back to cars" onPress={() => router.replace("/(tabs)/cars")} />} /></Screen>;
+  if (car === null) return <Screen onBack={originBack}><StatePanel icon="garage" title="Car not found" body="It may have been sold or taken down." action={<Button label="Back to cars" onPress={() => router.replace("/(tabs)/cars")} />} /></Screen>;
 
   const facts: Array<[string, string]> = [["Year", String(car.year)], ["Driven", kmLabel(car.kmDriven)], ["Fuel", car.fuel], ["Gearbox", car.gearbox], ...(car.bodyType ? [["Body", car.bodyType] as [string, string]] : []), ...(typeof car.owners === "number" ? [["Owners", String(car.owners)] as [string, string]] : []), ["Colour", car.colour], ...(car.area ? [["Area", car.area] as [string, string]] : []), ...(car.insuranceValidTill ? [["Insurance till", car.insuranceValidTill] as [string, string]] : [])];
 

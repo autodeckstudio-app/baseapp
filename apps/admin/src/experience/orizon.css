@@ -39,7 +39,7 @@ html[data-theme="night"] .ax-ambient-root:has(.ax-shell-frame[data-hero="on"])::
 /* Rail sits inside the frame edge, like the reference's floating rail. */
 @media (min-width: 861px) {
   .ax-shell-frame { padding: 12px; }
-  .ax-side { margin: 14px 0 14px 14px; top: 26px; height: calc(100vh - 52px); border-radius: 36px; }
+  .ax-side { margin: 14px 0 14px 14px; top: 26px; height: calc(100vh - 52px); height: calc(100dvh - 52px); border-radius: 36px; }
   @supports (height: 100dvh) { .ax-side { height: calc(100dvh - 52px); } }
   .ax-main { padding: 22px 34px 60px 18px; }
 }

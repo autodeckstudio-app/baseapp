@@ -59,7 +59,7 @@
 /* ── Ambient field ── */
 .ax-ambient-root {
   position: relative;
-  min-height: 100vh;
+  min-height: 100vh; min-height: 100dvh;
   background: var(--ad-canvas);
   color: var(--ad-text-primary);
   isolation: isolate;
