@@ -87,6 +87,8 @@ export async function readConsultPaymentBinding(
     booking?.["quoteStatus"] !== "approved"
   )
     return assertConsultPaymentApproved(job, booking);
+  // Staff set the price verbally (owner decision, 5 Dec 2026): no customer receipt exists, by design.
+  if (booking["staffPricedQuote"] && booking["consultQuoteApproval"] === undefined && booking["quoteStatus"] === "approved") return undefined;
   const marker = booking["consultQuoteApproval"] as
     { quoteHash?: unknown } | undefined;
   if (

@@ -117,6 +117,13 @@ export const recordManualPayment = onCall({ region: "asia-south1" , enforceAppCh
     // Amount ALWAYS from the job's server-computed snapshot â NEVER from client
     if(job.combinedPayment)throw new HttpsError("failed-precondition","Use actual receipts for a combined booking balance.");
     const amount = job.totalAmount;
+    if (job.bookingId) {
+      // Quote-on-request work needs a real price first: never record a Rs 0 payment on an unpriced quote.
+      const bk = (await tx.get(db.collection(COLLECTIONS.bookings()).doc(job.bookingId))).data() as { priceOnRequest?: boolean; quoteStatus?: string } | undefined;
+      if (bk?.priceOnRequest === true && (bk.quoteStatus !== "approved" || amount <= 0)) {
+        throw new HttpsError("failed-precondition", "Set the price first. This work is priced by quote and has no approved price yet.");
+      }
+    }
     // A job with no valid amount can never be recorded as paid (nothing changes for jobs with a real amount).
     if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0) {
       throw new HttpsError("failed-precondition", "This job has no valid amount, so a payment cannot be recorded.");
