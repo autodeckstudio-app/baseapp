@@ -147,7 +147,7 @@ export default function PickupsPage() {
             if (r.kind !== "pickup" && r.requestedDropTime) asked.push([r.kind === "both" ? "Drop" : "Time", r.requestedDropTime]);
             if (typeof r.feePaise === "number") {
               const billing = r.feePaise > 0 && (r.status === "CONFIRMED" || r.status === "DONE") ? (r.feeBilled ? ", added to the bill" : ", NOT on the bill (already invoiced or paid): review collection before proceeding") : "";
-              asked.push([retained?"Original quote":"Fee", `${r.feePaise === 0 ? "Free" : `Rs ${r.feePaise / 100}`}${typeof r.distanceKm === "number" ? ` (${r.distanceKm} km)` : ""}${retained?"":billing}`]);
+              asked.push([retained?"Original quote":"Fee", `${r.feePaise === 0 ? "Free" : `₹${(r.feePaise / 100).toLocaleString("en-IN")}`}${typeof r.distanceKm === "number" ? ` (${r.distanceKm} km)` : ""}${retained?"":billing}`]);
             }
             else asked.push(["Fee", "No location shared: confirm distance by phone"]);
             const agreed: [string, string][] = [];
