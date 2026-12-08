@@ -3,8 +3,9 @@
 import { useCallback, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
+import { Segmented } from "../../components/Segmented";
 import { FIRST_STUDIO_ID, VISIT_STATUS_LABEL, VISIT_WINDOWS, VISIT_WINDOW_LABEL, type VisitRequestRead } from "@autodeck/core";
-import { Button, colors, radius, spacing, typography } from "@autodeck/ui";
+import { Button, EmptyState, colors, radius, spacing, typography } from "@autodeck/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { CanvasTitle } from "../../components/CanvasTitle";
 import { getExpectedVisits, markExpectedVisit, walkinFromVisit } from "../../lib/expected-visits";
@@ -52,7 +53,6 @@ export default function ExpectedVisits() {
   }
 
   const expected = rows?.filter((r) => r.status === "expected").length ?? 0;
-  const pill = (on: boolean) => ({ minHeight: 40, paddingHorizontal: spacing.md, borderRadius: radius.full ?? 999, borderWidth: 1, borderColor: on ? colors.accent : colors.border, justifyContent: "center" as const });
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
       <CanvasTitle eyebrow={day ? longDay(day) : "Loading"} title="Expected cars" />
@@ -60,22 +60,13 @@ export default function ExpectedVisits() {
         Customers booked these visits in the app. When a car comes in, tap Car arrived to check it in. Garage work priced by quote goes to the waiting area for its free inspection.
       </Text>
       {today ? (
-        <View style={{ flexDirection: "row", gap: spacing.sm }}>
-          {[0, 1, 2].map((n) => {
-            const d = shift(today, n);
-            return (
-              <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: day === d }} onPress={() => { setRows(null); setDay(d); }} style={pill(day === d)}>
-                <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{n === 0 ? "Today" : n === 1 ? "Tomorrow" : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", timeZone: "UTC" })}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <Segmented label="Day" value={day ?? today} options={[0, 1, 2].map((n) => { const d = shift(today, n); return { id: d, label: n === 0 ? "Today" : n === 1 ? "Tomorrow" : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", timeZone: "UTC" }) }; })} onChange={(d) => { setRows(null); setDay(d); }} />
       ) : null}
       {error ? <Text style={{ ...typography.bodyMedium, color: colors.error }}>{error}</Text> : null}
       {rows === null ? (
         <Text style={{ ...typography.body, color: colors.textSecondary }}>Loading…</Text>
       ) : rows.length === 0 ? (
-        <Text style={{ ...typography.body, color: colors.textSecondary }}>No cars booked for this day.</Text>
+        <EmptyState title="No cars booked for this day" message="Cars customers book in the app show here." fill={false} />
       ) : (
         <>
           <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{expected} still to come</Text>

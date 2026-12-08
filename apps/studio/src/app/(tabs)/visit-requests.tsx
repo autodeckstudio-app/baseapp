@@ -6,7 +6,8 @@ import { randomUUID } from "expo-crypto";
 import { FIRST_STUDIO_ID, type CoordinationRequestRead } from "@autodeck/core";
 import { functions } from "../../lib/firebase";
 import { useAuth } from "../../hooks/useAuth";
-import { Button, colors, spacing, radius, typography } from "@autodeck/ui";
+import { Button, EmptyState, colors, spacing, radius, typography } from "@autodeck/ui";
+import { CanvasBackdrop, CanvasTitle } from "../../components/CanvasTitle";
 type Cursor = { id: string; createdAt: string };
 export default function VisitRequests() {
   const auth = useAuth(),
@@ -164,27 +165,30 @@ export default function VisitRequests() {
     }
   }
   return (
+    <View style={{ flex: 1 }}>
+    <CanvasBackdrop />
     <ScrollView
-      style={{ flex: 1, backgroundColor: colors.background }}
+      style={{ flex: 1 }}
       contentContainerStyle={{
-        padding: spacing.xl,
+        padding: spacing.lg,
+        paddingTop: spacing.xl,
+        paddingBottom: 130,
         gap: spacing.lg,
-        maxWidth: 760,
+        maxWidth: 1040,
         width: "100%",
         alignSelf: "center",
       }}
     >
-      <Text style={{ ...typography.heading, color: colors.textPrimary }}>
-        Visit requests
-      </Text>
+      <CanvasTitle eyebrow="Front desk" title="Visit requests" />
       <Text style={{ ...typography.body, color: colors.textSecondary }}>
-        Selections across bays, sent by the customer. A reply is a conversation,
-        not a booking, quote, payment or work approval.
+        Questions customers sent about a visit. Your reply is a message only.
       </Text>
       <Button
         label="Refresh requests"
         disabled={busy}
         variant="ghost"
+        size="md"
+        fullWidth={false}
         onPress={() => void load()}
       />
       {error ? (
@@ -268,9 +272,7 @@ export default function VisitRequests() {
             </View>
           ))
         ) : (
-          <Text style={{ color: colors.textSecondary }}>
-            No visit requests yet.
-          </Text>
+          <EmptyState title="No visit requests yet" message="Questions customers send about a visit show here." fill={false} />
         )
       ) : null}
       {cursor && loaded === key ? (
@@ -282,5 +284,6 @@ export default function VisitRequests() {
         />
       ) : null}
     </ScrollView>
+    </View>
   );
 }
