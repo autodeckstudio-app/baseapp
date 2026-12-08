@@ -94,7 +94,7 @@ jobs:
           version: 9.15.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: pnpm
       - uses: actions/setup-java@v4
         with:
@@ -104,7 +104,9 @@ jobs:
       - run: mkdir -p /tmp/fbtools && cd /tmp/fbtools && npm init -y && npm install firebase-tools@13
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm --filter @autodeck/functions build
+      - run: node scripts/qa.mjs prepare-env
       - run: /tmp/fbtools/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions,storage --project demo-autodeck-qa 'node scripts/qa.mjs e2e-inner'
+        timeout-minutes: 30
         env:
           GCLOUD_PROJECT: demo-autodeck-qa
       - if: always()

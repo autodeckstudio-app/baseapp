@@ -95,7 +95,8 @@ beforeAll(async () => {
     },
   });
   await env.withSecurityRulesDisabled(async (admin) => {
-    for (const [path, data] of Object.entries(SEED)) await admin.firestore().doc(path).set(data);
+    const fs = admin.firestore(); // once: a second firestore() call re-applies settings and throws
+    for (const [path, data] of Object.entries(SEED)) await fs.doc(path).set(data);
   });
 });
 afterAll(async () => { await env.cleanup(); });

@@ -12,7 +12,6 @@
  * quote-on-request-walkin.emulator.test.ts are not repeated here.
  */
 import { describe, it, expect, beforeAll } from "vitest";
-import { getAuth } from "firebase-admin/auth";
 import type { ServiceJob } from "@autodeck/core";
 import { createWalkinJob } from "../../functions/job/createWalkinJob.js";
 import { submitQuoteDraft, decideQuoteDraft } from "../../functions/booking/garageQuote.js";
@@ -24,7 +23,6 @@ import { updateInspection } from "../../functions/inspection/updateInspection.js
 import { finalizeInspection } from "../../functions/inspection/finalizeInspection.js";
 import { createWalkinCustomer } from "../../functions/auth/createWalkinCustomer.js";
 import { issueClaimCode } from "../../functions/auth/issueClaimCode.js";
-import { claimCustomerRecord } from "../../functions/auth/claimCustomerRecord.js";
 import { getCustomerJobs } from "../../functions/customer/getCustomerJobs.js";
 import { stageFixture as advanceJobStatus } from "../emulator/stage-fixture.js";
 import { seedQaWorld, quoteWalkIn, auth, call, db, job, booking, paymentsFor, invoicesFor, qaId, type Ctx } from "./qa-fixtures.js";
@@ -188,13 +186,13 @@ describe("QA D: quote-on-request end to end", () => {
     await db().collection("vehicles").doc(vehicleId).set({ id: vehicleId, tenantId: c.tenantId, ownerId: walkin.customerId, registrationNumber: "ZZ01QA9999", make: "Maruti", model: "Swift", year: 2021, color: "Red", category: "hatchback", photoUrl: null, odometer: null, createdAt: now, updatedAt: now, deletedAt: null });
     const created = await call<{ job: ServiceJob }>(createWalkinJob, auth.staff(c), { serviceId: c.washServiceId, vehicleId, vehicleCategory: "hatchback", bayId: `${c.studioId}-bay-20`, customerId: walkin.customerId, studioId: c.studioId });
 
-    const { code } = await call<{ code: string }>(issueClaimCode, auth.staff(c), { customerId: walkin.customerId });
-    const newUid = qaId("signup");
-    const email = walkinEmail;
-    await getAuth().createUser({ uid: newUid, email, emailVerified: true });
-    const signup = { uid: newUid, token: { email, email_verified: true, firebase: { sign_in_provider: "google.com" }, tenantId: c.tenantId, role: "customer" } };
-    await call(claimCustomerRecord, signup, { code });
-
+    // A walk-in saved with an email gets a login for that email at the counter.
+    // When they later sign in with Google using the same email they are that
+    // login, so their history is already theirs (no code needed).
+    const rec = (await db().collection("customers").doc(walkin.customerId).get()).data()!;
+    expect(typeof rec["authUid"]).toBe("string");
+    await expect(call(issueClaimCode, auth.staff(c), { customerId: walkin.customerId })).rejects.toThrow(/own sign-in/i);
+    const signup = { uid: String(rec["authUid"]), token: { email: walkinEmail, email_verified: true, firebase: { sign_in_provider: "google.com" }, tenantId: c.tenantId, role: "customer" } };
     const mine = await call<{ jobs: Array<{ id: string; totalAmount: number }> }>(getCustomerJobs, signup, {});
     const seen = mine.jobs.find((j) => j.id === created.job.id);
     expect(seen?.totalAmount).toBe(created.job.totalAmount);
