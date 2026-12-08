@@ -12,7 +12,7 @@
  * Sign-in goes through the Auth emulator's Google page, the same path as live.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { test, expect, expectSettled, signInEmulatorGoogle } from "./fixtures";
+import { test, expect, expectSettled, expectWhiteTheme, expectCleanCopy, signInEmulatorGoogle } from "./fixtures";
 import { URLS } from "../playwright.config";
 
 type Seed = {
@@ -30,6 +30,8 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await page.goto(URLS.studio);
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /continue with google/i }).click(), seed.users.staff.email, seed.users.staff.name);
     await expectSettled(page);
+    await expectWhiteTheme(page);
+    await expectCleanCopy(page);
     await expect(page.getByText(seed.scenarioA.reg).first()).toBeVisible();
     await page.getByText(seed.scenarioA.reg).first().click();
     await expectSettled(page);
@@ -42,6 +44,8 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.admin.email, seed.users.admin.name);
     await page.goto(`${URLS.admin}/price-changes`);
     await expectSettled(page);
+    await expectWhiteTheme(page);
+    await expectCleanCopy(page);
     await expect(page.getByText(/ZZ-QA extra pre-wash/).first()).toBeVisible();
   });
 

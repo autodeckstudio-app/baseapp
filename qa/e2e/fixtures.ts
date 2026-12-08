@@ -92,7 +92,7 @@ export async function signInEmulatorGoogle(page: Page, trigger: () => Promise<vo
 }
 
 export const test = base.extend<{ problems: Problems }>({
-  problems: async ({ page, context }, use, info) => {
+  problems: [async ({ page, context }, use, info) => {
     const problems: Problems = { console: [], network: [], blockedWrites: [] };
     if (process.env["QA_TARGET"] === "live") await blockWrites(context, problems);
     watch(page, problems);
@@ -103,6 +103,6 @@ export const test = base.extend<{ problems: Problems }>({
       const text = await page.locator("body").innerText().catch(() => "(no page text)");
       console.log(`\n--- page at failure: ${page.url()}\n${text.slice(0, 1500)}\n--- problems: ${JSON.stringify(problems).slice(0, 800)}\n`);
     }
-  },
+  }, { auto: true }],
 });
 export { expect };
