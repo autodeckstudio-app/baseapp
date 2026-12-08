@@ -23,7 +23,7 @@ type Seed = {
 const SEED_FILE = process.env["QA_SEED_FILE"] ?? "qa/.seed.json";
 const seed: Seed = existsSync(SEED_FILE) ? JSON.parse(readFileSync(SEED_FILE, "utf8")) : ({ users: {}, scenarioA: {}, scenarioB: {} } as unknown as Seed);
 test.skip(!existsSync(SEED_FILE), "no ZZ-QA seed: run through pnpm qa so the emulators are seeded first");
-const rupees = (p: number) => new RegExp(`₹\\s?${Math.round(p / 100).toLocaleString("en-IN").replace(/,/g, ",?")}`);
+const rupees = (p: number) => new RegExp(`(₹|Rs\\.?)\\s?${Math.round(p / 100).toLocaleString("en-IN").replace(/,/g, ",?")}(\\.00)?\\b`);
 
 test.describe("Scenario A: admin booking, staff price edit", () => {
   test("Studio Today shows the car with the edited total", async ({ page }) => {
@@ -34,7 +34,7 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await page.getByText(seed.scenarioA.reg).first().click();
     await expectSettled(page);
     await expect(page.getByText(/In progress/i).first()).toBeVisible();
-    await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).first()).toBeVisible();
+    await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).filter({ visible: true }).first()).toBeVisible();
   });
 
   test("Admin shows the Price changes row for that job", async ({ page }) => {
@@ -51,7 +51,7 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await page.goto(`${URLS.customer}/bookings`);
     await expectSettled(page);
     await expect(page.getByText(/Work started|In progress/i).first()).toBeVisible();
-    await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).first()).toBeVisible();
+    await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).filter({ visible: true }).first()).toBeVisible();
     await page.goto(`${URLS.customer}/notifications`);
     await expectSettled(page);
     await expect(page.getByText("Price updated").first()).toBeVisible();

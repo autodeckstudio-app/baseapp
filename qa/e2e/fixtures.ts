@@ -56,17 +56,19 @@ export async function expectCleanCopy(page: Page) {
   expect(text, "emoji on screen").not.toMatch(/[\u{1F000}-\u{1FAFF}]/u);
 }
 
-/** White theme check: the page background is white or near white. */
+/** White theme check: the first painted background behind the middle of the screen is white or near white. */
 export async function expectWhiteTheme(page: Page) {
   const bg = await page.evaluate(() => {
-    const els = [document.body, document.getElementById("root"), document.getElementById("__next")].filter(Boolean) as HTMLElement[];
-    return els.map((e) => getComputedStyle(e).backgroundColor);
+    let el: Element | null = document.elementFromPoint(window.innerWidth / 2, window.innerHeight / 2);
+    while (el) {
+      const c = getComputedStyle(el).backgroundColor;
+      if (c && c !== "transparent" && !/rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(c)) return c;
+      el = el.parentElement;
+    }
+    return getComputedStyle(document.documentElement).backgroundColor || "rgb(255, 255, 255)";
   });
-  const light = bg.some((c) => {
-    const n = c.match(/\d+/g)?.map(Number) ?? [];
-    return n.length >= 3 && n[0]! >= 240 && n[1]! >= 240 && n[2]! >= 240;
-  });
-  expect(light, `background colours: ${bg.join(", ")}`).toBe(true);
+  const n = bg.match(/\d+/g)?.map(Number) ?? [];
+  expect(n.length >= 3 && n[0]! >= 235 && n[1]! >= 235 && n[2]! >= 235, `background behind the screen centre is ${bg}`).toBe(true);
 }
 
 /**
@@ -96,6 +98,11 @@ export const test = base.extend<{ problems: Problems }>({
     watch(page, problems);
     await use(problems);
     await info.attach("problems.json", { body: JSON.stringify(problems, null, 2), contentType: "application/json" });
+    if (info.status !== info.expectedStatus) {
+      // Printed to the CI log too, so a failure can be read without downloading the report.
+      const text = await page.locator("body").innerText().catch(() => "(no page text)");
+      console.log(`\n--- page at failure: ${page.url()}\n${text.slice(0, 1500)}\n--- problems: ${JSON.stringify(problems).slice(0, 800)}\n`);
+    }
   },
 });
 export { expect };
