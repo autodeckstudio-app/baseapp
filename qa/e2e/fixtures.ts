@@ -46,7 +46,8 @@ export function watch(page: Page, problems: Problems) {
 export async function expectSettled(page: Page, ms = 20_000) {
   await page.waitForLoadState("domcontentloaded");
   // Only what is on screen counts: React Native web keeps idle spinners in the page, hidden.
-  const busy = () => page.getByText(/^(Loading|Loading\.\.\.|Loading…|Please wait)/i).or(page.getByRole("progressbar")).filter({ visible: true });
+  // A determinate progressbar (the customer's "Step 2 of 4" stage meter) is content, not a spinner.
+  const busy = () => page.getByText(/^(Loading|Loading\.\.\.|Loading…|Please wait)/i).or(page.locator('[role="progressbar"]:not([aria-valuenow])')).filter({ visible: true });
   try {
     await expect.poll(async () => busy().count(), { timeout: ms }).toBe(0);
   } catch {

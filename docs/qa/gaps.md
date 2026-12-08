@@ -13,3 +13,4 @@ Updated 8 Dec 2026.
 | G7 | Live write tests (bookings, quotes, payments, invoices on the real project) | Waiting on your decision about invoices: an invoice on live takes the next real invoice number and cannot be deleted. | See the question in the summary. |
 | G8 | Admin sign-in server session route in emulator mode | Admin login uses a server session route with the Admin SDK; it should work against the Auth emulator but has not been run here yet. | First `qa-browser` CI run. |
 | G9 | Native iOS and Android builds | Not shipped yet; every app ships as web. | Later. |
+| G10 | Brake, tyre, oil and filter sub-options and the Compact SUV garage type | The only catalogue copies in the repo (fixture of 19 Nov, public-service-catalogue.json of 5 Dec) have no such services, so the parity tests cover what is there. | A read-only export of today's live catalogue into the fixture, or the live read-only run. |
