@@ -78,3 +78,39 @@ jobs:
           echo "EOF_KEY" >> "$GITHUB_ENV"
           rm /tmp/ci-sign-key.pem
       - run: /tmp/fbtools/node_modules/.bin/firebase emulators:exec --only auth,firestore,storage --project demo-autodeck-ci 'pnpm --filter functions test:emulator'
+
+  # QA automation: the three apps in a real browser (phone and desktop width)
+  # against the emulators with ZZ-QA seed data. The QA backend suites in
+  # functions/src/test/qa run in the emulator job above. Demo project only:
+  # nothing here can reach live.
+  qa-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - run: pnpm install --frozen-lockfile
+      - run: mkdir -p /tmp/fbtools && cd /tmp/fbtools && npm init -y && npm install firebase-tools@13
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter @autodeck/functions build
+      - run: /tmp/fbtools/node_modules/.bin/firebase emulators:exec --only auth,firestore,functions,storage --project demo-autodeck-qa 'node scripts/qa.mjs e2e-inner'
+        env:
+          GCLOUD_PROJECT: demo-autodeck-qa
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-browser-report
+          path: |
+            qa/report
+            qa/test-results
+          retention-days: 14

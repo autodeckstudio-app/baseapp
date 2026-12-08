@@ -1,0 +1,104 @@
+/**
+ * ZZ-QA seed for the browser tests (scripts/qa.mjs runs it inside the emulators).
+ *
+ *   tsx functions/src/test/qa/qa-seed-e2e.ts
+ *
+ * Refuses to run unless every Firebase target is an emulator and the project id
+ * starts with demo-, so it can never write to a live project.
+ *
+ * Writes, under the real tenant id the apps use:
+ *   - studio settings for the main studio, with bays
+ *   - a full copy of the live catalogue (fixtures/final-73-catalogue-offline.json)
+ *   - one admin, one staff (studio role), two customers, each signed in through
+ *     the Auth emulator's Google page by email
+ *   - cars for both customers
+ *   - scenario data built with the real Cloud Functions:
+ *       A: admin booked a wash for customer A today, staff checked it in,
+ *          started work and edited the price (Price changes log row)
+ *       B: a quote-on-request garage walk-in for customer B with the quote sent
+ * Prints the ids as JSON on the last line for the Playwright specs.
+ */
+import "../emulator-setup";
+import { getAuth } from "firebase-admin/auth";
+import { getFirestore } from "firebase-admin/firestore";
+import { FIRST_TENANT_ID as T, FIRST_STUDIO_ID as S, type Booking, type Service, type ServiceJob } from "@autodeck/core";
+import fixture from "../fixtures/final-73-catalogue-offline.json";
+import { createBooking } from "../../functions/booking/createBooking.js";
+import { createWalkinJob } from "../../functions/job/createWalkinJob.js";
+import { setJobPrices } from "../../functions/job/setJobPrices.js";
+import { submitQuoteDraft, decideQuoteDraft } from "../../functions/booking/garageQuote.js";
+import { stageFixture as advanceJobStatus } from "../emulator/stage-fixture.js";
+
+const guard = () => {
+  const p = process.env["GCLOUD_PROJECT"] ?? "";
+  const ok = p.startsWith("demo-") && !!process.env["FIRESTORE_EMULATOR_HOST"] && !!process.env["FIREBASE_AUTH_EMULATOR_HOST"];
+  if (!ok) throw new Error(`Refusing to seed: project "${p}" is not a demo- emulator project.`);
+};
+
+export const QA_USERS = {
+  admin: { uid: "zzqa-admin", email: "zzqa-admin@autodeck-qa.test", name: "ZZ-QA Admin", role: "admin" as const },
+  staff: { uid: "zzqa-staff", email: "zzqa-staff@autodeck-qa.test", name: "ZZ-QA Staff", role: "studio" as const },
+  customerA: { uid: "zzqa-cust-a", email: "zzqa-customer-a@autodeck-qa.test", name: "ZZ-QA Customer A", role: "customer" as const },
+  customerB: { uid: "zzqa-cust-b", email: "zzqa-customer-b@autodeck-qa.test", name: "ZZ-QA Customer B", role: "customer" as const },
+};
+
+async function main() {
+  guard();
+  const db = getFirestore();
+  const auth = getAuth();
+  const now = new Date().toISOString();
+
+  for (const u of Object.values(QA_USERS)) {
+    await auth.deleteUser(u.uid).catch(() => undefined);
+    await auth.createUser({ uid: u.uid, email: u.email, emailVerified: true, displayName: u.name });
+    await auth.updateUser(u.uid, { providerToLink: { providerId: "google.com", uid: `google-${u.uid}`, email: u.email, displayName: u.name } });
+    await auth.setCustomUserClaims(u.uid, { role: u.role, tenantId: T, studioId: u.role === "studio" ? S : null });
+  }
+  for (const u of [QA_USERS.admin, QA_USERS.staff]) {
+    await db.collection("employees").doc(u.uid).set({ id: u.uid, tenantId: T, studioId: u.role === "studio" ? S : null, authUid: u.uid, name: u.name, email: u.email, phone: null, role: u.role, active: true, createdAt: now, updatedAt: now });
+  }
+  const cars: Record<string, string> = {};
+  for (const [k, u] of [["A", QA_USERS.customerA], ["B", QA_USERS.customerB]] as const) {
+    await db.collection("customers").doc(u.uid).set({ id: u.uid, tenantId: T, authUid: u.uid, name: u.name, email: u.email, phone: k === "A" ? "+919800000101" : "+919800000102", notificationPrefs: { push: false, quietMode: false }, createdAt: now, updatedAt: now, deletedAt: null });
+    const vid = `zzqa-car-${k.toLowerCase()}`;
+    cars[k] = vid;
+    await db.collection("vehicles").doc(vid).set({ id: vid, tenantId: T, ownerId: u.uid, registrationNumber: `ZZ01QA000${k === "A" ? 1 : 2}`, make: "Hyundai", model: "Creta", year: 2023, color: "White", category: "suv", photoUrl: null, odometer: null, createdAt: now, updatedAt: now, deletedAt: null });
+  }
+
+  const allDays = [0, 1, 2, 3, 4, 5, 6].map((d) => ({ dayOfWeek: d, open: "00:00", close: "23:59", closed: false }));
+  await db.collection("studioConfig").doc(S).set({
+    id: S, tenantId: T, studioId: S, name: "ZZ-QA AutoDeck Ahmedabad", timezone: "Asia/Kolkata", currency: "INR", taxRatePercent: 18, taxDescription: "GST 18%",
+    operatingHours: allDays, holidays: [], vehiclePlateRegex: ".*", slotIntervalMinutes: 30, maxAdvanceBookingDays: 30, cancellationWindowHours: 24,
+    bays: Array.from({ length: 12 }, (_, i) => ({ id: `${S}-qa-bay-${i + 1}`, tenantId: T, studioId: S, name: `Bay ${i + 1}`, bayType: i < 6 ? "general" : "wash", active: true })),
+    updatedAt: now,
+  });
+  const services = (fixture.live as unknown as Array<Service & { _docId?: string }>).map(({ _docId, ...s }) => ({ ...s, tenantId: T }) as Service);
+  for (const s of services) await db.collection("services").doc(s.id).set(s);
+  const wash = services.find((s) => s.active && s.category === "washing" && !s.priceOnRequest && (s.vehicleCategoryPricing ?? []).some((r) => r.vehicleCategory === "suv"));
+  const garage = services.find((s) => s.active && s.category === "garage" && s.priceOnRequest === true);
+  if (!wash || !garage) throw new Error("Catalogue copy has no active SUV wash or quote-on-request garage service.");
+
+  const as = (u: (typeof QA_USERS)[keyof typeof QA_USERS]) => ({ uid: u.uid, token: { role: u.role, tenantId: T, studioId: u.role === "studio" ? S : null, email: u.email, name: u.name } });
+  const run = <R>(fn: { run: (r: never) => unknown }, who: ReturnType<typeof as>, data: unknown) => fn.run({ data, auth: who, rawRequest: { headers: {}, ip: "127.0.0.1" } } as never) as Promise<R>;
+
+  // Scenario A: admin books customer A for later today (or tomorrow if late).
+  const ist = new Date(Date.now() + 5.5 * 3600_000);
+  const late = ist.getUTCHours() >= 22;
+  const day = new Date(ist.getTime() + (late ? 86_400_000 : 0)).toISOString().slice(0, 10);
+  const time = late ? "10:00" : `${String(Math.min(ist.getUTCHours() + 1, 23)).padStart(2, "0")}:00`;
+  const a = await run<{ booking: Booking }>(createBooking, as(QA_USERS.admin), { serviceId: wash.id, vehicleId: cars["A"], vehicleCategory: "suv", studioId: S, scheduledDate: day, scheduledTime: time, idempotencyKey: `zzqa-${Date.now()}`, onBehalfOfCustomerId: QA_USERS.customerA.uid, payMode: "studio" });
+  const jobA = (await db.collection("jobs").where("bookingId", "==", a.booking.id).limit(1).get()).docs[0]!.data() as ServiceJob;
+  await advanceJobStatus.run({ data: { jobId: jobA.id }, auth: as(QA_USERS.staff) } as never);
+  await advanceJobStatus.run({ data: { jobId: jobA.id }, auth: as(QA_USERS.staff) } as never);
+  await run(setJobPrices, as(QA_USERS.staff), { jobId: jobA.id, mainPaise: (jobA.priceBreakdown.basePrice + jobA.priceBreakdown.scopeAdjustment) + 10000, reason: "ZZ-QA extra pre-wash" });
+
+  // Scenario B: quote-on-request garage walk-in for customer B, quote sent.
+  const b = await run<{ job: ServiceJob }>(createWalkinJob, as(QA_USERS.staff), { serviceId: garage.id, vehicleId: cars["B"], vehicleCategory: "suv", bayId: `${S}-qa-bay-1`, customerId: QA_USERS.customerB.uid, studioId: S });
+  await run(submitQuoteDraft, as(QA_USERS.staff), { bookingId: b.job.bookingId, expectedRevision: 0, lines: [{ kind: "part", label: "ZZ-QA brake pads", amountPaise: 240000 }, { kind: "labour", label: "ZZ-QA fitting", amountPaise: 60000 }], findings: "ZZ-QA pads at 2 mm" });
+  await run(decideQuoteDraft, as(QA_USERS.admin), { bookingId: b.job.bookingId, revision: 1, decision: "send" });
+
+  const final = (await db.collection("jobs").doc(jobA.id).get()).data() as ServiceJob;
+  console.log(JSON.stringify({ users: QA_USERS, scenarioA: { bookingId: a.booking.id, jobId: jobA.id, reg: "ZZ01QA0001", totalPaise: final.totalAmount, date: day }, scenarioB: { bookingId: b.job.bookingId, jobId: b.job.id, reg: "ZZ01QA0002", quotePaise: 300000 } }));
+}
+
+main().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

@@ -1,0 +1,101 @@
+import { test as base, expect, type Page, type BrowserContext } from "@playwright/test";
+
+/** Callables that only read. In live mode every other callable is blocked in the browser. */
+const READ_ONLY_CALLABLE = /^(get[A-Z]|list[A-Z]|calculate[A-Z]|resolveClaims$|myPaperEdits$|coordinationRequests$)/;
+
+export type Problems = { console: string[]; network: string[]; blockedWrites: string[] };
+
+function callableName(url: string): string | null {
+  // https://asia-south1-<project>.cloudfunctions.net/<name>  or  http://localhost:5001/<project>/asia-south1/<name>
+  const m = url.match(/cloudfunctions\.net\/([A-Za-z0-9_.-]+)/) ?? url.match(/\/asia-south1\/([A-Za-z0-9_.-]+)(?:\?|$)/) ?? url.match(/^https:\/\/([a-z0-9-]+)-[a-z0-9]+-el\.a\.run\.app/);
+  return m ? m[1]! : null;
+}
+
+/** Fail-closed write blocker for live read-only runs. */
+export async function blockWrites(context: BrowserContext, problems: Problems) {
+  await context.route(/cloudfunctions\.net|\.run\.app|\/asia-south1\//, async (route) => {
+    const name = callableName(route.request().url());
+    if (route.request().method() === "OPTIONS" || (name && READ_ONLY_CALLABLE.test(name))) return route.continue();
+    problems.blockedWrites.push(`${route.request().method()} ${name ?? route.request().url()}`);
+    return route.abort("blockedbyclient");
+  });
+  // Firestore client writes go over the Write channel; reads use Listen.
+  await context.route(/firestore\.googleapis\.com\/.*\/Write\//, async (route) => {
+    problems.blockedWrites.push("firestore Write channel");
+    return route.abort("blockedbyclient");
+  });
+}
+
+export function watch(page: Page, problems: Problems) {
+  page.on("console", (m) => { if (m.type() === "error") problems.console.push(m.text().slice(0, 300)); });
+  page.on("pageerror", (e) => problems.console.push(`pageerror: ${e.message.slice(0, 300)}`));
+  page.on("requestfailed", (r) => {
+    const why = r.failure()?.errorText ?? "";
+    if (why.includes("blockedbyclient")) return;
+    problems.network.push(`${why} ${r.method()} ${r.url().slice(0, 160)}`);
+  });
+  page.on("response", (r) => {
+    if (r.status() === 403 || r.status() === 401 || r.status() >= 500) {
+      if (/cloudfunctions|run\.app|asia-south1|googleapis|storage/.test(r.url())) problems.network.push(`${r.status()} ${r.request().method()} ${r.url().slice(0, 160)}`);
+    }
+  });
+}
+
+/** No spinner or "Loading" text may still be on screen after the wait. Catches endless loading. */
+export async function expectSettled(page: Page, ms = 20_000) {
+  await page.waitForLoadState("domcontentloaded");
+  await expect
+    .poll(async () => page.getByText(/^(Loading|Loading\.\.\.|Loading…|Please wait)/i).or(page.getByRole("progressbar")).count(), { timeout: ms, message: "screen still loading" })
+    .toBe(0);
+}
+
+/** Owner copy rule: no em dashes and no emoji on screen. */
+export async function expectCleanCopy(page: Page) {
+  const text = await page.locator("body").innerText();
+  expect(text, "em dash on screen").not.toMatch(/—/);
+  expect(text, "emoji on screen").not.toMatch(/[\u{1F000}-\u{1FAFF}]/u);
+}
+
+/** White theme check: the page background is white or near white. */
+export async function expectWhiteTheme(page: Page) {
+  const bg = await page.evaluate(() => {
+    const els = [document.body, document.getElementById("root"), document.getElementById("__next")].filter(Boolean) as HTMLElement[];
+    return els.map((e) => getComputedStyle(e).backgroundColor);
+  });
+  const light = bg.some((c) => {
+    const n = c.match(/\d+/g)?.map(Number) ?? [];
+    return n.length >= 3 && n[0]! >= 240 && n[1]! >= 240 && n[2]! >= 240;
+  });
+  expect(light, `background colours: ${bg.join(", ")}`).toBe(true);
+}
+
+/**
+ * Sign in through the Auth emulator's Google page (emulator mode only).
+ * All three web apps are Google-only; the emulator stands in for Google.
+ */
+export async function signInEmulatorGoogle(page: Page, trigger: () => Promise<void>, email: string, name: string) {
+  const popupPromise = page.context().waitForEvent("page", { timeout: 10_000 }).catch(() => null);
+  await trigger();
+  const popup = (await popupPromise) ?? page; // redirect flows reuse the same tab
+  await popup.waitForURL(/emulator\/auth\/handler|__\/auth\/handler/, { timeout: 20_000 });
+  const existing = popup.getByText(email, { exact: false });
+  if (await existing.count()) {
+    await existing.first().click();
+  } else {
+    await popup.getByRole("button", { name: /add new account/i }).click();
+    await popup.locator("#email-input").fill(email);
+    await popup.locator("#display-name-input").fill(name);
+    await popup.getByRole("button", { name: /sign in with google\.com/i }).click();
+  }
+}
+
+export const test = base.extend<{ problems: Problems }>({
+  problems: async ({ page, context }, use, info) => {
+    const problems: Problems = { console: [], network: [], blockedWrites: [] };
+    if (process.env["QA_TARGET"] === "live") await blockWrites(context, problems);
+    watch(page, problems);
+    await use(problems);
+    await info.attach("problems.json", { body: JSON.stringify(problems, null, 2), contentType: "application/json" });
+  },
+});
+export { expect };

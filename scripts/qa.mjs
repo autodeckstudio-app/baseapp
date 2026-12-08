@@ -1,0 +1,130 @@
+#!/usr/bin/env node
+// AutoDeck QA in one command.
+//
+//   pnpm qa            full run: contract checks, every QA backend suite plus the
+//                      existing emulator suite, then the browser tests of all three
+//                      apps against the emulators with ZZ-QA seed data
+//   pnpm qa:smoke      quick check before a release (about 5 minutes): contract
+//                      checks, the cross-app scenario, quote-on-request and roles,
+//                      and the browser load checks
+//   pnpm qa:live       read-only checks on the live apps (no emulators; nothing is
+//                      changed on live: writes are blocked in the browser)
+//
+// Emulators only, demo- project id: nothing here can reach a live Firebase project.
+// Needs Java 21 and firebase-tools 13 (set FIREBASE_BIN, or it uses npx).
+// Results: functions/qa-results/*.json and qa/report/index.html (with a video and a
+// screenshot for every failed browser test).
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const mode = process.argv[2] ?? "full";
+const PROJECT = "demo-autodeck-qa";
+const FIREBASE = process.env.FIREBASE_BIN ? [process.env.FIREBASE_BIN] : ["npx", "-y", "firebase-tools@13"];
+const results = [];
+
+function step(name, cmd, args, opts = {}) {
+  console.log(`\n=== ${name}\n$ ${[cmd, ...args].join(" ")}`);
+  const r = spawnSync(cmd, args, { stdio: "inherit", shell: false, ...opts, env: { ...process.env, ...(opts.env ?? {}) } });
+  results.push({ name, ok: r.status === 0 });
+  return r.status === 0;
+}
+const emulatorsExec = (only, inner) => [...FIREBASE.slice(1), "emulators:exec", "--only", only, "--project", PROJECT, inner];
+
+if (mode === "live") {
+  const ok = step("Live read-only browser checks", "pnpm", ["exec", "playwright", "test", "-c", "qa/playwright.config.ts"], { env: { QA_TARGET: "live" } });
+  process.exit(ok ? 0 : 1);
+}
+
+if (mode === "e2e-inner") {
+  // Runs inside emulators:exec with auth, firestore, functions and storage up.
+  const env = {
+    ...process.env,
+    GCLOUD_PROJECT: PROJECT,
+    FIRESTORE_EMULATOR_HOST: "127.0.0.1:8099",
+    FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099",
+    FIREBASE_STORAGE_EMULATOR_HOST: "127.0.0.1:9199",
+  };
+  const seed = spawnSync("pnpm", ["--filter", "@autodeck/functions", "exec", "tsx", "src/test/qa/qa-seed-e2e.ts"], { env, encoding: "utf8" });
+  process.stdout.write(seed.stdout ?? "");
+  process.stderr.write(seed.stderr ?? "");
+  if (seed.status !== 0) process.exit(1);
+  mkdirSync("qa", { recursive: true });
+  writeFileSync("qa/.seed.json", seed.stdout.trim().split("\n").pop());
+
+  const appEnv = {
+    ...env,
+    CI: "1",
+    EXPO_PUBLIC_USE_FIREBASE_EMULATOR: "true",
+    EXPO_PUBLIC_FIREBASE_EMULATOR_HOST: "127.0.0.1",
+    EXPO_PUBLIC_FIRESTORE_EMULATOR_PORT: "8099",
+    EXPO_PUBLIC_FUNCTIONS_EMULATOR_PORT: "5001",
+    EXPO_PUBLIC_AUTH_EMULATOR_PORT: "9099",
+    EXPO_PUBLIC_STORAGE_EMULATOR_PORT: "9199",
+    EXPO_PUBLIC_FIREBASE_PROJECT_ID: PROJECT,
+    EXPO_PUBLIC_FIREBASE_API_KEY: "demo-key",
+    NEXT_PUBLIC_USE_FIREBASE_EMULATOR: "true",
+    NEXT_PUBLIC_FIREBASE_EMULATOR_HOST: "127.0.0.1",
+    NEXT_PUBLIC_FIRESTORE_EMULATOR_PORT: "8099",
+    NEXT_PUBLIC_FIREBASE_PROJECT_ID: PROJECT,
+    NEXT_PUBLIC_FIREBASE_API_KEY: "demo-key",
+  };
+  const apps = [
+    ["customer", "apps/customer", ["exec", "expo", "start", "--web", "--port", "8081"], 8081],
+    ["studio", "apps/studio", ["exec", "expo", "start", "--web", "--port", "8082"], 8082],
+    ["admin", "apps/admin", ["exec", "next", "dev", "-p", "3001"], 3001],
+  ];
+  const procs = apps.map(([name, cwd, args]) => {
+    const p = spawn("pnpm", args, { cwd, env: appEnv, stdio: ["ignore", "pipe", "pipe"] });
+    p.stdout.on("data", (d) => process.stdout.write(`[${name}] ${d}`));
+    p.stderr.on("data", (d) => process.stderr.write(`[${name}] ${d}`));
+    return p;
+  });
+  const up = async (port) => { for (let i = 0; i < 180; i++) { try { const r = await fetch(`http://127.0.0.1:${port}/`); if (r.status < 500) return true; } catch {} await sleep(2000); } return false; };
+  const ready = await Promise.all(apps.map(([, , , port]) => up(port)));
+  let ok = ready.every(Boolean);
+  if (!ok) console.error("An app did not start:", apps.map(([n], i) => `${n}=${ready[i]}`).join(" "));
+  if (ok) {
+    const grep = process.env.QA_SMOKE === "1" ? ["--grep", "loads and settles"] : [];
+    const r = spawnSync("pnpm", ["exec", "playwright", "test", "-c", "qa/playwright.config.ts", ...grep], { stdio: "inherit", env: { ...appEnv, QA_SEED_FILE: "qa/.seed.json" } });
+    ok = r.status === 0;
+  }
+  for (const p of procs) p.kill("SIGTERM");
+  process.exit(ok ? 0 : 1);
+}
+
+const smoke = mode === "smoke";
+mkdirSync("functions/qa-results", { recursive: true });
+
+step("Cross-app contract checks (no emulator)", "pnpm", ["--filter", "@autodeck/functions", "exec", "vitest", "run", "src/test/unit/qa-cross-app-contract.test.ts"]);
+
+const qaFiles = smoke
+  ? ["src/test/qa/qa-admin-to-studio.emulator.test.ts", "src/test/qa/qa-quote-on-request.emulator.test.ts", "src/test/qa/qa-roles-matrix.emulator.test.ts"]
+  : ["src/test/qa"];
+step(
+  smoke ? "QA backend smoke suites (emulators)" : "QA backend suites (emulators)",
+  FIREBASE[0],
+  emulatorsExec("auth,firestore,storage", `pnpm --filter @autodeck/functions exec vitest run --config vitest.emulator.config.ts --reporter=default --reporter=json --outputFile=qa-results/backend.json ${qaFiles.join(" ")}`),
+  { env: { GCLOUD_PROJECT: PROJECT } },
+);
+if (!smoke) {
+  step(
+    "Existing emulator suite (all functions and rules)",
+    FIREBASE[0],
+    emulatorsExec("auth,firestore,storage", "pnpm --filter @autodeck/functions exec vitest run --config vitest.emulator.config.ts --reporter=default --reporter=json --outputFile=qa-results/existing.json --exclude 'src/test/qa/**'"),
+    { env: { GCLOUD_PROJECT: PROJECT } },
+  );
+}
+
+if (!existsSync("functions/lib/index.js") || process.env.QA_REBUILD !== "0") step("Build functions for the functions emulator", "pnpm", ["--filter", "@autodeck/functions", "build"]);
+step(
+  smoke ? "Browser smoke: three apps at phone and desktop width" : "Browser tests: three apps at phone and desktop width",
+  FIREBASE[0],
+  emulatorsExec("auth,firestore,functions,storage", "node scripts/qa.mjs e2e-inner"),
+  { env: { GCLOUD_PROJECT: PROJECT, QA_SMOKE: smoke ? "1" : "0" } },
+);
+
+console.log("\n=== QA summary");
+for (const r of results) console.log(`${r.ok ? "PASS" : "FAIL"}  ${r.name}`);
+console.log("Reports: functions/qa-results/*.json, qa/report/index.html");
+process.exit(results.every((r) => r.ok) ? 0 : 1);
