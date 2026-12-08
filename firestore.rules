@@ -217,8 +217,10 @@ service cloud.firestore {
     // Garage quotation drafts (doc id == bookingId). Staff of the studio and the office read;
     // customers never see a draft. Only Cloud Functions write (submitQuoteDraft, decideQuoteDraft).
     match /quoteDrafts/{bookingId} {
-      allow read: if ownTenant(resource.data)
-                  && (isAdminOrAbove() || (isStudio() && ownStudio(resource.data)));
+      // resource == null: staff open the quotation before any draft exists; without this the read errors and the form cannot load.
+      allow read: if (resource == null && (isStudio() || isAdminOrAbove()))
+                  || (ownTenant(resource.data)
+                      && (isAdminOrAbove() || (isStudio() && ownStudio(resource.data))));
       allow write: if false;
     }
 
