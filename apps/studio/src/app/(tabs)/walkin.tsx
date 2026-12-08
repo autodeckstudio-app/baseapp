@@ -160,8 +160,9 @@ export default function WalkinScreen() {
     try {
       const custVehicles = await getVehiclesForCustomer(auth.claims.tenantId, found.id);
       setVehicles(custVehicles);
-      if (custVehicles.length === 1 && custVehicles[0]) setSelectedVehicleId(custVehicles[0].id);
-      setStep("vehicle");
+      // One car on file: it is already picked, go straight to the work. Back shows the car list.
+      if (custVehicles.length === 1 && custVehicles[0]) { setSelectedVehicleId(custVehicles[0].id); setStep("service"); }
+      else { setShowAddVehicle(custVehicles.length === 0); setStep("vehicle"); }
     } catch (err) {
       showActionError("Could not load their cars", err instanceof Error ? err.message : "Please try again.");
     }
@@ -213,8 +214,10 @@ export default function WalkinScreen() {
       }
       setShowNew(false);
       reloadDirectory();
-      if (auth.status === "ready") setVehicles(await getVehiclesForCustomer(auth.claims.tenantId, c.id));
-      setStep("vehicle");
+      let list: Vehicle[] = [];
+      if (auth.status === "ready") { list = await getVehiclesForCustomer(auth.claims.tenantId, c.id); setVehicles(list); }
+      if (list.length === 1 && list[0]) { setSelectedVehicleId(list[0].id); setStep("service"); }
+      else { setShowAddVehicle(list.length === 0); setStep("vehicle"); }
     } catch (err) {
       showActionError("Could not add customer", err instanceof Error ? err.message : "Please try again.");
     } finally {
@@ -233,7 +236,7 @@ export default function WalkinScreen() {
     if (!customer || addingVehicle) return;
     const yearNum = parseInt(newVehicle.year, 10);
     if (!newVehicle.registrationNumber.trim() || !newVehicle.make.trim() || !newVehicle.model.trim() || isNaN(yearNum) || !newVehicleType) {
-      showActionError("Missing details", "Fill in registration, make, model, year and car type.");
+      showActionError("Missing details", "Add the number plate, car type, make, model and year.");
       return;
     }
     if (plateProblem) { showActionError("Check the number plate", plateProblem); return; }
@@ -356,9 +359,9 @@ export default function WalkinScreen() {
   const priceText = alignedCustomerPriceLabel;
 
   const titles: Record<Step, string> = {
-    customer: "Who's the customer?",
-    vehicle: "Which vehicle?",
-    service: "What are we doing?",
+    customer: "Who is this job for?",
+    vehicle: "Which car?",
+    service: "What work?",
     review: "Review and start",
   };
 
@@ -377,7 +380,7 @@ export default function WalkinScreen() {
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>Walk-in · step {stepIndex + 1} of 4</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>New job · step {stepIndex + 1} of 4</Text>
           <Text style={{ ...typography.title, color: colors.textPrimary }}>{titles[step]}</Text>
         </View>
       </View>
@@ -454,18 +457,14 @@ export default function WalkinScreen() {
             );
           })}
           {vehicles.length === 0 && !showAddVehicle && (
-            <Text style={{ ...typography.body, color: colors.textMuted }}>No vehicles on file yet. Add the one in the bay.</Text>
+            <Text style={{ ...typography.body, color: colors.textMuted }}>No car on file for them yet. Add the one that came in.</Text>
           )}
           {!showAddVehicle ? (
-            <Button label="+ Add a vehicle" variant="secondary" onPress={() => setShowAddVehicle(true)} />
+            <Button label={vehicles.length ? "Add another car" : "Add a car"} variant="secondary" onPress={() => setShowAddVehicle(true)} />
           ) : (
             <View style={panel}>
               <TextInput label="Number plate" placeholder="GJ 01 AB 1234" autoCapitalize="characters" helperText="Spaces are fine" error={newVehicle.registrationNumber.trim().length >= 8 ? plateProblem : null} value={newVehicle.registrationNumber} onChangeText={(v) => setNewVehicle((p) => ({ ...p, registrationNumber: v }))} />
               {plateOwners.length ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.warning }}>This plate is already on file for {plateOwners.map((c) => c.name).join(", ")}. Check before saving it again.</Text> : null}
-              <TextInput label="Make" value={newVehicle.make} onChangeText={(v) => setNewVehicle((p) => ({ ...p, make: v }))} />
-              <TextInput label="Model" value={newVehicle.model} onChangeText={(v) => setNewVehicle((p) => ({ ...p, model: v }))} />
-              <TextInput label="Year" keyboardType="numeric" value={newVehicle.year} onChangeText={(v) => setNewVehicle((p) => ({ ...p, year: v }))} />
-              <TextInput label="Color" value={newVehicle.color} onChangeText={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
               <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}>Car type</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.sm }}>
                 {VEHICLE_CATEGORIES.map(({ value, label }) => {
@@ -477,7 +476,11 @@ export default function WalkinScreen() {
                   );
                 })}
               </View>
-              <Button label="Save vehicle" onPress={() => void handleAddVehicle()} loading={addingVehicle} />
+              <TextInput label="Make" value={newVehicle.make} onChangeText={(v) => setNewVehicle((p) => ({ ...p, make: v }))} />
+              <TextInput label="Model" value={newVehicle.model} onChangeText={(v) => setNewVehicle((p) => ({ ...p, model: v }))} />
+              <TextInput label="Year" keyboardType="numeric" value={newVehicle.year} onChangeText={(v) => setNewVehicle((p) => ({ ...p, year: v }))} />
+              <TextInput label="Colour (optional)" value={newVehicle.color} onChangeText={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
+              <Button label="Save car and continue" onPress={() => void handleAddVehicle()} loading={addingVehicle} />
             </View>
           )}
         </View>

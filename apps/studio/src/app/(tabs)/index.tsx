@@ -137,7 +137,7 @@ export default function TodaysJobsScreen() {
     {readyJobs.length ? readyJobs.map(card) : empty("Nothing ready yet.")}
   </Lane> : null;
   const workingLane = show("working") ? <Lane title="Working now" count={working.length}>
-    {working.length ? working.map(card) : empty("No car is being worked on. New cars show here when they arrive.")}
+    {working.length ? working.map(card) : empty("No job is being worked on. New jobs show here when they start.")}
   </Lane> : null;
   const parkedLane = show("parked") ? <Lane title="Parked, waiting" count={waiting.length} more={{ label: "Cars waiting for a price", to: "/(tabs)/service-quotes" }}>
     {waiting.length ? waiting.map(card) : empty("No car is waiting for a bay.")}
@@ -162,7 +162,7 @@ export default function TodaysJobsScreen() {
         {/* Same title block as Bays, Pickups, Calendar, Lookup and Account. */}
         <CanvasTitle eyebrow={longDate} title="Today" />
         <View style={{ width: wide ? 260 : "100%" }}>
-          <Button label="New car" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
+          <Button label="New job" onPress={() => router.push("/(tabs)/walkin")} fullWidth />
         </View>
       </View>
       <FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} />

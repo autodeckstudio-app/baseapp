@@ -17,7 +17,7 @@ const ACTIVE_INK = "#D95A0A";
 const MAIN: { name: string; label: string; icon: "home" | "bay" | "plus" | "search" | "profile" }[] = [
   { name: "index", label: "Today", icon: "home" },
   { name: "bays", label: "Bays", icon: "bay" },
-  { name: "walkin", label: "New car", icon: "plus" },
+  { name: "walkin", label: "New job", icon: "plus" },
   { name: "lookup", label: "Find", icon: "search" },
   { name: "account", label: "Me", icon: "profile" },
 ];
