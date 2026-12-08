@@ -8,7 +8,21 @@ import { describe, it, expect } from "vitest";
 // deploy script that re-applies the old 3-header config would silently
 // re-break uploads, so the required headers are pinned here and in
 // scripts/cors.json, and cs-deploy.sh must stay in sync.
-const REQUIRED = ["x-goog-meta-customerId", "x-goog-if-generation-match"];
+// 2026-12-08 live fixture: inspection photo PUTs failed because
+// x-goog-meta-vehicleId (required by issueInspectionPhotoUploadUrl) was never
+// allowed; staff document uploads miss x-goog-meta-employeeid and
+// x-goog-meta-owneruid the same way. The live bucket already carries
+// x-goog-meta-studioid and Content-MD5, so they are pinned too: a re-apply
+// must never drop a header a deployed flow needs.
+const REQUIRED = [
+  "x-goog-meta-customerId",
+  "x-goog-meta-vehicleId",
+  "x-goog-meta-employeeid",
+  "x-goog-meta-owneruid",
+  "x-goog-meta-studioid",
+  "x-goog-if-generation-match",
+  "Content-MD5",
+];
 const root = join(__dirname, "../../../..");
 
 describe("bucket CORS guardrail", () => {

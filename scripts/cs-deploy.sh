@@ -12,7 +12,7 @@ git log --oneline | head -1
 # load-bearing: inspection photo signed-URL PUTs fail browser-side without
 # x-goog-meta-customerId and x-goog-if-generation-match (found 2026-10-26).
 cat > /tmp/cors.json <<'J'
-[{"origin":["*"],"method":["PUT","GET","HEAD"],"responseHeader":["Content-Type","x-goog-meta-ownerid","x-goog-meta-ownerId","x-goog-meta-customerId","x-goog-if-generation-match"],"maxAgeSeconds":3600}]
+[{"origin":["*"],"method":["PUT","GET","HEAD"],"responseHeader":["Content-Type","x-goog-meta-ownerid","x-goog-meta-ownerId","x-goog-meta-customerId","x-goog-meta-vehicleId","x-goog-meta-employeeid","x-goog-meta-owneruid","x-goog-meta-studioid","x-goog-if-generation-match","Content-MD5","content-md5"],"maxAgeSeconds":3600}]
 J
 gcloud storage buckets update gs://autodeck-studio.firebasestorage.app --cors-file=/tmp/cors.json --project autodeck-studio
 sed -i '/workspace:\*/d' functions/package.json

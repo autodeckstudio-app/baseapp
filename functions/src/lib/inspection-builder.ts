@@ -59,6 +59,14 @@ const SERVICE_SPECIFIC: Partial<Record<ServiceCategory, ItemTemplate[]>> = {
     { key: "interior_condition", label: "Interior condition", area: "service_specific" },
     { key: "special_observations", label: "Special observations", area: "service_specific" },
   ],
+  // Garage (repairs): without these a brake/tyre job's inspection showed no
+  // service-specific section at all (owner report, 8 Dec 2026).
+  garage: [
+    { key: "reported_issue", label: "Reported issue", area: "service_specific" },
+    { key: "parts_condition", label: "Parts wear and condition", area: "service_specific" },
+    { key: "fittings_fluids", label: "Fittings and fluid levels", area: "service_specific" },
+    { key: "post_work_check", label: "Post-work check", area: "service_specific" },
+  ],
 };
 
 export function buildInspectionChecklist(serviceCategory: ServiceCategory): InspectionChecklistItem[] {
