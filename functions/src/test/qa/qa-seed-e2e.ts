@@ -74,9 +74,11 @@ async function main() {
   });
   const services = (fixture.live as unknown as Array<Service & { _docId?: string }>).map(({ _docId, ...s }) => ({ ...s, tenantId: T }) as Service);
   for (const s of services) await db.collection("services").doc(s.id).set(s);
-  const wash = services.find((s) => s.active && s.category === "washing" && !s.priceOnRequest && (s.vehicleCategoryPricing ?? []).some((r) => r.vehicleCategory === "suv"));
+  // Washes in the catalogue copy are one fixed price for every car size.
+  const wash = services.find((s) => s.active && s.category === "washing" && !s.priceOnRequest && /regular wash/i.test(s.name))
+    ?? services.find((s) => s.active && s.category === "washing" && !s.priceOnRequest);
   const garage = services.find((s) => s.active && s.category === "garage" && s.priceOnRequest === true);
-  if (!wash || !garage) throw new Error("Catalogue copy has no active SUV wash or quote-on-request garage service.");
+  if (!wash || !garage) throw new Error("Catalogue copy has no active wash or quote-on-request garage service.");
 
   const as = (u: (typeof QA_USERS)[keyof typeof QA_USERS]) => ({ uid: u.uid, token: { role: u.role, tenantId: T, studioId: u.role === "studio" ? S : null, email: u.email, name: u.name } });
   const run = <R>(fn: { run: (r: never) => unknown }, who: ReturnType<typeof as>, data: unknown) => fn.run({ data, auth: who, rawRequest: { headers: {}, ip: "127.0.0.1" } } as never) as Promise<R>;
