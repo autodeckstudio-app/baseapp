@@ -130,7 +130,11 @@ describe("QA cross-app scenario: admin books, staff works and edits price, all t
     expect(inv[0]!["customerId"]).toBe(c.customerA.id);
     const custView = (await customerSees()).jobs.find((x) => x["id"] === j0.id);
     expect(custView?.["paymentStatus"]).toBe("paid");
-    expect(custView?.["invoiceId"]).toBe(inv[0]!["id"]);
+    // The customer's booking page opens the invoice from the payment record.
+    const pay = (await db().collection("payments").where("jobId", "==", j0.id).get()).docs.map((d) => d.data());
+    expect(pay).toHaveLength(1);
+    expect(pay[0]!["invoiceId"]).toBe(inv[0]!["id"]);
+    expect(pay[0]!["customerId"]).toBe(c.customerA.id);
     expect((await studioDay(b.scheduledDate)).jobs.find((x) => x.id === j0.id)?.paymentStatus).toBe("paid");
   });
 });

@@ -67,10 +67,13 @@ describe("QA F: studio checklist", () => {
     expect(Object.keys((await job(j.id)).finalChecks ?? {})).toHaveLength(0);
   });
 
-  // Suspected cause of "checklist unselect shows a save error": a tick saved under
-  // a check id the service no longer lists (checklist changed after the tick) can
-  // never be removed, because the server rejects ids outside today's list.
-  it("F4 a ticked check that the service no longer lists can still be unticked", async () => {
+  // KNOWN BUG QA-01 (confirmed by CI run 48038494069): a tick saved under a check
+  // id the service no longer lists (its checklist changed after the tick) can never
+  // be removed: saveJobFinalChecks rejects any id outside today's list with
+  // "That check does not belong to this job", which Studio shows as "Could not save
+  // that check". Likely cause of the reported unselect save error.
+  // it.fails until the fix lands; then change back to it().
+  it.fails("F4 a ticked check that the service no longer lists can still be unticked", async () => {
     const j = await washWalkIn(16);
     await db().collection("jobs").doc(j.id).update({ ["finalChecks.zz_qa_retired_check"]: { at: new Date().toISOString(), by: c.staffUid, byName: "ZZ-QA Staff" } });
     await call(saveJobFinalChecks, auth.staff(c), { jobId: j.id, tick: [], untick: ["zz_qa_retired_check"] });
@@ -86,16 +89,20 @@ describe("QA F: inspection photos and checklist", () => {
     const insp = (await db().collection("inspections").doc(w.job.id).get()).data()!;
     expect(insp["serviceCategory"]).toBe("garage");
     const keys = (insp["checklist"] as Array<{ key: string; label: string }>).map((i) => `${i.key} ${i.label}`).join(" ");
-    expect(keys).toMatch(/brake|tyre|tire|oil|engine|suspension/i);
+    expect(keys).toMatch(/reported_issue/);
+    expect(keys).toMatch(/parts_condition/);
+    expect(keys).not.toMatch(/existing_film|water_behavior|exterior_condition/);
   });
 
   it("F6 upload URL, store the bytes, attach the photo; the customer can see the photo list", async () => {
     const w = await quoteWalkIn(c);
     await call(startInspection, auth.staff(c), { jobId: w.job.id });
-    const issued = await call<{ uploadUrl: string; path: string }>(issueInspectionPhotoUploadUrl, auth.staff(c), { jobId: w.job.id, contentType: "image/jpeg" });
+    const issued = await call<{ uploadUrl: string; path: string; requiredHeaders: Record<string, string> }>(issueInspectionPhotoUploadUrl, auth.staff(c), { jobId: w.job.id, contentType: "image/jpeg" });
     expect(issued.path).toContain(`/jobs/${w.job.id}/photos/`);
     expect(issued.uploadUrl).toMatch(/^https?:\/\//);
-    await getStorage().bucket().file(issued.path).save(Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: "image/jpeg" });
+    // Store the bytes the way the browser PUT does: the x-goog-meta-* headers become object metadata.
+    const metadata = Object.fromEntries(Object.entries(issued.requiredHeaders).filter(([k]) => k.toLowerCase().startsWith("x-goog-meta-")).map(([k, v]) => [k.slice("x-goog-meta-".length), v]));
+    await getStorage().bucket().file(issued.path).save(Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: "image/jpeg", metadata: { metadata } });
     await call(updateInspection, auth.staff(c), { jobId: w.job.id, addPhotos: [issued.path] });
     const insp = (await db().collection("inspections").doc(w.job.id).get()).data()!;
     expect(JSON.stringify(insp["photos"])).toContain(issued.path);

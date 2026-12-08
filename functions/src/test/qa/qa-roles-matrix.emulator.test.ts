@@ -25,7 +25,14 @@ const ADMIN = "ZZ-QA-rules-admin";
 let env: RulesTestEnvironment;
 type Role = "customerA" | "customerB" | "staff" | "otherStaff" | "admin" | "signedOut";
 
+// One context per role: creating a second context for the same uid re-initialises
+// an already started Firestore client and throws.
+const cache = new Map<Role, ReturnType<ReturnType<RulesTestEnvironment["unauthenticatedContext"]>["firestore"]>>();
 const ctx = (r: Role) => {
+  if (!cache.has(r)) cache.set(r, make(r));
+  return cache.get(r)!;
+};
+const make = (r: Role) => {
   switch (r) {
     case "customerA": return env.authenticatedContext(CUST_A, { role: "customer", tenantId: T, studioId: null }).firestore();
     case "customerB": return env.authenticatedContext(CUST_B, { role: "customer", tenantId: T, studioId: null }).firestore();

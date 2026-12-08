@@ -175,8 +175,14 @@ describe("QA D: quote-on-request end to end", () => {
     expect(pays[0]!["amount"]).toBe(priced.totalAmount);
   });
 
+  it("D13a a phone-only walk-in cannot be given a sign-up code until staff save an email (current rule)", async () => {
+    const walkin = await call<{ customerId: string }>(createWalkinCustomer, auth.staff(c), { name: "ZZ-QA Phone Only", phone: "+919800000198" });
+    await expect(call(issueClaimCode, auth.staff(c), { customerId: walkin.customerId })).rejects.toThrow(/email/i);
+  });
+
   it("D13 an unregistered walk-in who later signs up sees the same job and price in their app", async () => {
-    const walkin = await call<{ customerId: string }>(createWalkinCustomer, auth.staff(c), { name: "ZZ-QA Walkin Later", phone: "+919800000199" });
+    const walkinEmail = `${qaId("walkin").toLowerCase()}@qa.invalid`;
+    const walkin = await call<{ customerId: string }>(createWalkinCustomer, auth.staff(c), { name: "ZZ-QA Walkin Later", phone: "+919800000199", email: walkinEmail });
     const now = new Date().toISOString();
     const vehicleId = qaId("car-walkin");
     await db().collection("vehicles").doc(vehicleId).set({ id: vehicleId, tenantId: c.tenantId, ownerId: walkin.customerId, registrationNumber: "ZZ01QA9999", make: "Maruti", model: "Swift", year: 2021, color: "Red", category: "hatchback", photoUrl: null, odometer: null, createdAt: now, updatedAt: now, deletedAt: null });
@@ -184,7 +190,7 @@ describe("QA D: quote-on-request end to end", () => {
 
     const { code } = await call<{ code: string }>(issueClaimCode, auth.staff(c), { customerId: walkin.customerId });
     const newUid = qaId("signup");
-    const email = `${newUid.toLowerCase()}@qa.invalid`;
+    const email = walkinEmail;
     await getAuth().createUser({ uid: newUid, email, emailVerified: true });
     const signup = { uid: newUid, token: { email, email_verified: true, firebase: { sign_in_provider: "google.com" }, tenantId: c.tenantId, role: "customer" } };
     await call(claimCustomerRecord, signup, { code });

@@ -109,7 +109,8 @@ describe("QA A: the same catalogue in Admin, Studio and Customer", () => {
     const cust = await call<Cat>(getServiceCatalogue, who.customer, {});
     const gaps: string[] = [];
     for (const s of cust.services) {
-      if (s.priceOnRequest || !isSizePriced(s.category)) continue;
+      // PPF films and similar are one fixed price for every car (customerMenu.priceMode "fixed").
+      if (s.priceOnRequest || !isSizePriced(s.category) || (s as Service & { customerMenu?: { priceMode?: string } }).customerMenu?.priceMode === "fixed") continue;
       for (const size of SIZES) if (!(s.vehicleCategoryPricing ?? []).some((r) => r.vehicleCategory === size)) gaps.push(`${s.name}: no ${size} price`);
     }
     expect(gaps).toEqual([]);
