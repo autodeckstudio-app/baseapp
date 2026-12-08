@@ -234,10 +234,9 @@ export default function WalkinScreen() {
 
   async function handleAddVehicle() {
     if (!customer || addingVehicle) return;
-    // Year and colour are optional on this screen. The server still stores a year, so a blank one saves as this year until the server accepts none.
-    const yearNum = newVehicle.year.trim() ? parseInt(newVehicle.year, 10) : new Date().getFullYear();
+    const yearNum = parseInt(newVehicle.year, 10);
     if (!newVehicle.registrationNumber.trim() || !newVehicle.make.trim() || !newVehicle.model.trim() || isNaN(yearNum) || !newVehicleType) {
-      showActionError("Missing details", "Add the number plate, make, model and car type.");
+      showActionError("Missing details", "Add the number plate, car type, make, model and year.");
       return;
     }
     if (plateProblem) { showActionError("Check the number plate", plateProblem); return; }
@@ -479,7 +478,7 @@ export default function WalkinScreen() {
               </View>
               <TextInput label="Make" value={newVehicle.make} onChangeText={(v) => setNewVehicle((p) => ({ ...p, make: v }))} />
               <TextInput label="Model" value={newVehicle.model} onChangeText={(v) => setNewVehicle((p) => ({ ...p, model: v }))} />
-              <TextInput label="Year (optional)" keyboardType="numeric" value={newVehicle.year} onChangeText={(v) => setNewVehicle((p) => ({ ...p, year: v }))} />
+              <TextInput label="Year" keyboardType="numeric" value={newVehicle.year} onChangeText={(v) => setNewVehicle((p) => ({ ...p, year: v }))} />
               <TextInput label="Colour (optional)" value={newVehicle.color} onChangeText={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
               <Button label="Save car and continue" onPress={() => void handleAddVehicle()} loading={addingVehicle} />
             </View>
