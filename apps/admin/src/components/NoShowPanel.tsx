@@ -129,7 +129,7 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
           {preview.capturedPaise === 0 ? <p className="ax-note">No online payment was captured, so there is nothing to refund.</p> : null}
           {preview.candidates.map((c) => (
             <button key={c.key} type="button" className={picked === c.key ? "ax-button ax-button--primary" : "ax-button"} aria-pressed={picked === c.key} disabled={busy} onClick={() => setPicked(c.key)}>
-              {c.key === "flat_rs100" ? "Charge Rs 100" : c.key === "pct_20" ? "Charge 20%" : c.key === "service_20" ? "Keep 20% service only" : "Waive the charge"}: keep {formatPaise(c.chargePaise)}, refund {formatPaise(c.refundPaise)}
+              {c.key === "flat_rs100" ? "Charge ₹100" : c.key === "pct_20" ? "Charge 20%" : c.key === "service_20" ? "Keep 20% service only" : "Waive the charge"}: keep {formatPaise(c.chargePaise)}, refund {formatPaise(c.refundPaise)}
             </button>
           ))}
           {picked ? (

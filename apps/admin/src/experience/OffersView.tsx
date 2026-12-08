@@ -85,7 +85,7 @@ export function OffersView(p: {
               {badFile && <p className="ax-note" role="alert">Use a JPG, PNG or WebP under {MAX_MB} MB.</p>}
               <input value={headline} onChange={(e) => setHeadline(e.target.value)} placeholder="Headline" aria-label="Headline" maxLength={60} disabled={p.busy} />
               <input value={body} onChange={(e) => setBody(e.target.value)} placeholder="One short line (optional)" aria-label="Short line" maxLength={120} disabled={p.busy} />
-              <input value={cta} onChange={(e) => setCta(e.target.value)} placeholder="Small label above the headline (optional)" aria-label="Label" maxLength={24} disabled={p.busy} />
+              <input value={cta} onChange={(e) => setCta(e.target.value)} placeholder="Small label (optional)" aria-label="Label" maxLength={24} disabled={p.busy} />
               <label className="ax-note">Opens
                 <select value={linkKind} onChange={(e) => setLinkKind(e.target.value)} disabled={p.busy} aria-label="Where it opens">
                   <option value="catalogue">All services</option>

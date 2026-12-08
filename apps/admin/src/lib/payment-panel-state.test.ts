@@ -59,7 +59,7 @@ describe("coveredVisitSettlementNote", () => {
       src.indexOf("if (MEMBERSHIP_SETTLEMENT_ENABLED) return null;"),
     );
     expect(src.indexOf("if (MEMBERSHIP_SETTLEMENT_ENABLED) return null;")).toBeLessThan(
-      src.indexOf("Record cash payment for Rs 0"),
+      src.indexOf("Record cash payment for ₹0"),
     );
     // Gate ON now: the note is suppressed (tests above); the old-route copy stays in source as the pre-release fallback.
   });

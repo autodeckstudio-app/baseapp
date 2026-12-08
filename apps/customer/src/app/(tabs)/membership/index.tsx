@@ -57,7 +57,7 @@ export default function MembershipScreen() {
     try {
       const rows=await getMembershipPlans();if(gen===planGeneration.current)setPlans(rows);
     } catch (err) {
-      if(gen===planGeneration.current)setError(err instanceof Error ? err.message : "Could not load membership plans.");
+      if(gen===planGeneration.current)setError("Membership plans could not load. Check your connection and try again.");
     } finally {
       if(gen===planGeneration.current)setPlansLoading(false);
     }

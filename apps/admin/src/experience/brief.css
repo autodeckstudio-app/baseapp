@@ -30,7 +30,7 @@ html[data-theme="night"] .ax-shell .ax-subtab[aria-current="page"] { background:
 
 /* Toolbars: search and plate lookup stack instead of clipping. */
 @media (max-width: 700px) {
-  html:root:root .ax-shell .ax-toolbar { flex-direction: column; align-items: stretch; }
+  html:root:root .ax-shell .ax-toolbar { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
   html:root:root .ax-shell .ax-toolbar > * { max-width: 100% !important; min-width: 0 !important; }
   html:root:root .ax-shell .ax-toolbar .ax-search { flex: 0 0 auto; width: 100% !important; max-width: none !important; }
   html:root:root .ax-shell .ax-inline-form { display: flex; width: 100%; }

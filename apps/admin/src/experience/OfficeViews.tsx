@@ -347,7 +347,7 @@ export function AuditView(p: {
       <PageHead eyebrow="Office" title="Audit log" kpis={[{ value: p.entries.length, label: "Entries" }]} />
       <p className="ax-note" style={{ marginTop: 0 }}>Every change to bookings, jobs, money and access is written here. Entries can&apos;t be edited or deleted.</p>
       <Toolbar count={{ shown: rows.length, total: p.entries.length }}>
-        <input className="ax-search" type="search" aria-label="Search audit entries" placeholder="Search person, plate, customer or record" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input className="ax-search" type="search" aria-label="Search audit entries" placeholder="Search person, plate or record" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select value={actor} onChange={(e) => setActor(e.target.value)} aria-label="Actor">
           <option value="">Everyone</option>
           {actors.map((id) => <option key={id} value={id}>{p.who[id] || p.entries.find((e) => e.performedBy === id)?.performedByName || `Account ${id.slice(0, 8)}`}</option>)}

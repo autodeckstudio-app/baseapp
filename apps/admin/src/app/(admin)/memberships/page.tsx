@@ -129,7 +129,7 @@ function PendingQueue({ tenantId, plans, onChanged, tick }: { tenantId: string; 
                 <p style={{ fontSize: 14, fontWeight: 600, color: "var(--ad-text-primary)" }}>{r.planName} - {r.customerName}</p>
                 <p style={msgStyle}>
                   {r.customerPhone} - Requested {fmtDate(r.membership.createdAt)}
-                  {r.payment ? ` - ${(r.payment.amount / 100).toFixed(2)} INR (${r.payment.method.replace("_", " ")})` : " - no payment record found"}
+                  {r.payment ? ` - ₹${(r.payment.amount / 100).toLocaleString("en-IN")} (${r.payment.method.replace("_", " ")})` : " - no payment record found"}
                 </p>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 240 }}>

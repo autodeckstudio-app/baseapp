@@ -34,6 +34,16 @@ describe("buildInspectionChecklist", () => {
     expect(keys).toContain("special_observations");
   });
 
+  it("garage jobs get a service-specific section (owner report 8 Dec 2026: brake job showed none)", () => {
+    const checklist = buildInspectionChecklist("garage");
+    const keys = checklist.map((i) => i.key);
+    expect(keys).toContain("reported_issue");
+    expect(keys).toContain("parts_condition");
+    expect(keys).toContain("fittings_fluids");
+    expect(keys).toContain("post_work_check");
+    expect(checklist.filter((i) => i.area === "service_specific")).toHaveLength(4);
+  });
+
   it("categories with no defined service-specific template get only the base sections", () => {
     const inspection = buildInspectionChecklist("inspection");
     const tinting = buildInspectionChecklist("tinting");

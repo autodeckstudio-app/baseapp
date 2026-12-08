@@ -22,7 +22,7 @@ describe("customer cancel rules", () => {
   it("same-day cancel is allowed (owner, 20 Oct 4:35 PM): a wash inside 4 h costs Rs 100 and is shown before confirming; a big service keeps 24 h / 20%", () => {
     const w = cancelState(b(2), now, "washing");
     expect(w).toMatchObject({ canCancel: true, feePaise: 10_000 });
-    expect(cancelConfirmBody(w, false)).toContain("Cancelling now costs Rs 100");
+    expect(cancelConfirmBody(w, false)).toContain("Cancelling now costs ₹100");
     expect(cancelState(b(5), now, "ceramic")).toMatchObject({ canCancel: true, feePaise: 20_000 });
     expect(cancelState(b(5), now, "washing")).toMatchObject({ canCancel: true, feePaise: 0 });
     expect(cancelState(b(5, "ACTIVE"), now, "ceramic")).toMatchObject({ canCancel: false, lateToCancel: true });
@@ -32,7 +32,7 @@ describe("customer cancel rules", () => {
   });
   it("the confirm text shows the fee and, if paid, the refund route as a recorded request, with no em dash", () => {
     const t = cancelConfirmBody({ feePaise: 10000, line: "Line." }, true);
-    expect(t).toContain("Rs 100"); expect(t).not.toContain("working days"); expect(t).not.toContain("\u2014");
+    expect(t).toContain("₹100"); expect(t).not.toContain("working days"); expect(t).not.toContain("\u2014");
     expect(t).toContain("refund request will be recorded"); expect(t).not.toContain("will be refunded");
     expect(cancelConfirmBody({ feePaise: 0, line: "Line." }, false)).not.toContain("costs");
   });

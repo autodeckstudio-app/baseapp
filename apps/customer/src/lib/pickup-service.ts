@@ -31,7 +31,7 @@ export type PickupQuote = {
 
 function rupeesFromPaise(paise: number): string {
   const r = paise / 100;
-  return `Rs ${Number.isInteger(r) ? r : r.toFixed(2)}`;
+  return `₹${Number.isInteger(r) ? r.toLocaleString("en-IN") : r.toFixed(2)}`;
 }
 
 /** Honest one-glance quote text: the distance is approximate, the fee is exact - so near the free 3 km boundary

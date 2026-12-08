@@ -3,7 +3,7 @@ export type RecordMethod = "cash" | "upi_manual";
 
 export function recordAmountLine(totalPaise: number): string {
   const rupees = totalPaise / 100;
-  return `Records the full amount: Rs ${Number.isInteger(rupees) ? rupees.toLocaleString("en-IN") : rupees.toLocaleString("en-IN", { minimumFractionDigits: 2 })}.`;
+  return `Records the full amount: ₹${Number.isInteger(rupees) ? rupees.toLocaleString("en-IN") : rupees.toLocaleString("en-IN", { minimumFractionDigits: 2 })}.`;
 }
 
 /** Shown under the QR on the UPI record sheet. Verified against the owner-supplied standee on 27 Oct 2026; the decoded payload is preserved byte-identical in assets/brand/upi-qr.png: upi://pay?pa=9898679711@okbizaxis&pn=Autodeck&mc=5541&aid=uGICAgMCkjf-KJA&ver=01&mode=01&tr=BCR2DN4TTST53JA7 - no locked amount. */

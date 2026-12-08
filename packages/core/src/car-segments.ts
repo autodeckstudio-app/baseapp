@@ -9,6 +9,10 @@ export const CAR_SEGMENTS: Array<{ value: VehicleCategory; label: string }> = [
   { value: "hatchback", label: "Hatchback" },
   { value: "sedan", label: "Sedan" },
   { value: "suv", label: "SUV" },
+  // Owner decision, 8 Dec 2026: Compact SUV is a label only. It stores "suv"
+  // and prices exactly like SUV (same pattern as MUV / XUV storing "van").
+  // Both chips highlight when a stored "suv" car is shown; that is accepted.
+  { value: "suv", label: "Compact SUV" },
   { value: "van", label: "MUV / XUV" },
 ];
 

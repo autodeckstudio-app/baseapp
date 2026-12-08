@@ -7,7 +7,7 @@ const at = (category: string, hoursBefore: number, total = 500_000) => cancellat
 
 describe("cancellation policy", () => {
   it("constants", () => { expect(CANCEL_SHORT).toEqual({ freeUntilHours: 4, feePaise: 10000 }); expect(CANCEL_BIGGER).toEqual({ freeUntilHours: 24, feePercent: 20 }); });
-  it("short jobs: free to 4 h before, Rs 100 inside", () => {
+  it("short jobs: free to 4 h before, ₹100 inside", () => {
     expect(at("washing", 5)).toMatchObject({ free: true, feePaise: 0, bigger: false });
     expect(at("washing", 4)).toMatchObject({ free: true, feePaise: 0 });
     expect(at("washing", 3.9)).toMatchObject({ free: false, feePaise: 10000 });
@@ -22,7 +22,7 @@ describe("cancellation policy", () => {
     expect(isBiggerService(undefined)).toBe(false);
   });
   it("the customer line comes from the same numbers", () => {
-    expect(cancellationLine("washing")).toContain("4 hours"); expect(cancellationLine("washing")).toContain("Rs 100");
+    expect(cancellationLine("washing")).toContain("4 hours"); expect(cancellationLine("washing")).toContain("₹100");
     expect(cancellationLine("ceramic")).toContain("24 hours"); expect(cancellationLine("ceramic")).toContain("20%");
   });
   it("round 5: customer cancel uses the shared path with a real refund, later days only, same fee policy", () => {

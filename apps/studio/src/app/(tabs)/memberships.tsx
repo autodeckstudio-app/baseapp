@@ -243,7 +243,7 @@ export default function MembershipsScreen() {
               <Text style={{ ...typography.title, color: colors.textPrimary }}>{r.planName} - {r.customerName}</Text>
               <Text style={{ ...typography.caption, color: colors.textMuted }}>
                 {r.customerPhone} - Requested {fmtDate(r.membership.createdAt)}
-                {r.payment ? ` - ${(r.payment.amount / 100).toFixed(2)} INR (${r.payment.method.replace("_", " ")})` : " - no payment record found"}
+                {r.payment ? ` - ₹${(r.payment.amount / 100).toLocaleString("en-IN")} (${r.payment.method.replace("_", " ")})` : " - no payment record found"}
               </Text>
               {r.payment?.method === "upi_manual" ? (
                 <Text style={{ ...typography.caption, color: colors.textMuted }}>

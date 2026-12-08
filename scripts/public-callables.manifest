@@ -21,3 +21,23 @@ requestpickupdrop
 # Incident 2026-11-07: recoverManagedCataloguePublish first-deployed without
 # the binding (run-level 401); binding applied live per owner approval.
 recovermanagedcataloguepublish
+# Incident 2026-12-08: 11 callables deployed 7 Dec (tag deployed-functions,
+# c3b6b850) without the binding; live probes returned run-level 403 for every
+# one (studio final checks, push-token registration, gift sales and codes,
+# office quote decisions, offline-receipt review, manual-refund settlement,
+# admin on-behalf membership upgrade, admin pickup/drop requests, past-service
+# creation, cancel-started-job). Bindings applied live with owner approval
+# (WhatsApp yes, 8 Dec 12:02 IST). catalogueDescriptionResolver and
+# catalogueDescriptionSourceWorker also 403 but are intentionally private
+# (onRequest with explicit invoker lists) - never add them here.
+adminsellgift
+adminrequestpickupdrop
+adminupgrademembership
+cancelstartedjob
+createpastservice
+decidequotedraft
+getgiftcode
+getofflinereceiptreview
+registerpushtoken
+savejobfinalchecks
+settlemanualrefund
