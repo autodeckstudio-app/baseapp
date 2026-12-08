@@ -46,7 +46,8 @@ export function watch(page: Page, problems: Problems) {
 export async function expectSettled(page: Page, ms = 20_000) {
   await page.waitForLoadState("domcontentloaded");
   await expect
-    .poll(async () => page.getByText(/^(Loading|Loading\.\.\.|Loading…|Please wait)/i).or(page.getByRole("progressbar")).count(), { timeout: ms, message: "screen still loading" })
+    // Only what is on screen counts: React Native web keeps idle spinners in the page, hidden.
+    .poll(async () => page.getByText(/^(Loading|Loading\.\.\.|Loading…|Please wait)/i).or(page.getByRole("progressbar")).filter({ visible: true }).count(), { timeout: ms, message: "screen still loading" })
     .toBe(0);
 }
 
