@@ -45,10 +45,20 @@ export function watch(page: Page, problems: Problems) {
 /** No spinner or "Loading" text may still be on screen after the wait. Catches endless loading. */
 export async function expectSettled(page: Page, ms = 20_000) {
   await page.waitForLoadState("domcontentloaded");
-  await expect
-    // Only what is on screen counts: React Native web keeps idle spinners in the page, hidden.
-    .poll(async () => page.getByText(/^(Loading|Loading\.\.\.|Loading…|Please wait)/i).or(page.getByRole("progressbar")).filter({ visible: true }).count(), { timeout: ms, message: "screen still loading" })
-    .toBe(0);
+  // Only what is on screen counts: React Native web keeps idle spinners in the page, hidden.
+  const busy = () => page.getByText(/^(Loading|Loading\.\.\.|Loading…|Please wait)/i).or(page.getByRole("progressbar")).filter({ visible: true });
+  try {
+    await expect.poll(async () => busy().count(), { timeout: ms }).toBe(0);
+  } catch {
+    // Say which spinner never stopped and what it sits next to, so the screen can be named.
+    const where = await busy().evaluateAll((els) => els.map((el) => {
+      let host: Element | null = el;
+      for (let i = 0; i < 4 && host?.parentElement; i++) host = host.parentElement;
+      const near = (host as HTMLElement | null)?.innerText?.replace(/\s+/g, " ").slice(0, 160) ?? "";
+      return `${el.getAttribute("aria-label") ?? el.tagName} near "${near}"`;
+    }));
+    throw new Error(`screen still loading after ${ms / 1000}s at ${page.url()}: ${where.join(" | ")}`);
+  }
 }
 
 /** Owner copy rule: no em dashes and no emoji on screen. */
