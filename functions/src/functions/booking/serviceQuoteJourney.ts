@@ -1,3 +1,4 @@
+import{isOpenQuoteJourney}from'../../lib/quote-duplicate.js';
 import{createHash}from'node:crypto';
 /** NEW isolated candidate. No deployment, indexes or client collection access activated. */
 import{onCall,HttpsError}from'firebase-functions/v2/https';
@@ -40,6 +41,10 @@ export const requestServiceQuote=onCall(options,async req=>{
   const [prior,v,s,c]=await Promise.all([t.get(ref),t.get(db.collection(COLLECTIONS.vehicles()).doc(d.scope.vehicleId)),t.get(db.collection(COLLECTIONS.services()).doc(d.scope.serviceId)),t.get(db.collection(COLLECTIONS.studioConfig()).doc(d.studioId)),t.get(db.collection('catalogueCustomerSnapshots').doc(user.claims.tenantId))]);
   if(!v.exists||v.data()?.['ownerId']!==customerId||v.data()?.['tenantId']!==user.claims.tenantId)throw new HttpsError('permission-denied','Choose a car on your profile.');
   if(prior.exists){const q=prior.data()as QuoteJourney;if(q.customerId!==customerId||q.tenantId!==user.claims.tenantId||q.studioId!==d.studioId||JSON.stringify(q.scope)!==JSON.stringify(d.scope))throw new HttpsError('already-exists','Request ID already used.');return quoteCustomerView(q)}
+  // Duplicate quote guard: the same car and service already has an open request, so return it instead of creating another.
+  {const open=await t.get(db.collection(collection).where('tenantId','==',user.claims.tenantId).where('customerId','==',customerId).limit(100));
+   const dup=open.docs.map(x=>x.data()as QuoteJourney).find(x=>x.id!==d.requestId&&x.scope.vehicleId===d.scope.vehicleId&&x.scope.serviceId===d.scope.serviceId&&isOpenQuoteJourney(x));
+   if(dup)return{...quoteCustomerView(dup),alreadyRequested:true as const}}
   if(!s.exists||s.data()?.['tenantId']!==user.claims.tenantId||s.data()?.['active']!==true||s.data()?.['catalogueEntryKind']==='enquiry'||!customerOfferingVisible({id:d.scope.serviceId,...s.data()})||!customerCatalogueEligible({id:d.scope.serviceId},process.env['CATALOGUE_IDENTITY_HOLD_PREVIEW']==='true')||!c.exists||c.data()?.['tenantId']!==user.claims.tenantId)throw new HttpsError('failed-precondition','This service is not available at that studio.');
   // Product keys are not accepted as price authority. Exact product eligibility must be checked before any offer or booking.
   // The published service mode activates inspection-only behavior, not endpoint rollout.
@@ -56,6 +61,9 @@ export const requestReferenceQuote=onCall(options,async req=>{
  return db.runTransaction(async t=>{const ref=db.collection(collection).doc(d.requestId);const[p,v,s,published]=await Promise.all([t.get(ref),t.get(db.collection(COLLECTIONS.vehicles()).doc(d.vehicleId)),t.get(db.collection(COLLECTIONS.studioConfig()).doc(d.studioId)),t.get(db.collection('catalogueCustomerSnapshots').doc(user.claims.tenantId))]);
  if(!v.exists||v.data()?.['ownerId']!==cid||v.data()?.['tenantId']!==user.claims.tenantId||!s.exists||s.data()?.['tenantId']!==user.claims.tenantId)throw new HttpsError('permission-denied','Choose your car and studio.');
  if(p.exists){const q=p.data()as QuoteJourney;if(q.tenantId!==user.claims.tenantId||q.customerId!==cid||q.studioId!==d.studioId||q.scope.vehicleId!==d.vehicleId||q.requestedReference?.key!==d.referenceKey||(q.requestedReference?.requestedWork??null)!==(d.requestedWork??null))throw new HttpsError('already-exists','Request ID already used.');return quoteCustomerView(q)}
+{const open=await t.get(db.collection(collection).where('tenantId','==',user.claims.tenantId).where('customerId','==',cid).limit(100));
+ const dup=open.docs.map(x=>x.data()as QuoteJourney).find(x=>x.id!==d.requestId&&x.scope.vehicleId===d.vehicleId&&x.requestedReference?.key===d.referenceKey&&(x.requestedReference?.requestedWork??null)===(d.requestedWork??null)&&isOpenQuoteJourney(x));
+ if(dup)return{...quoteCustomerView(dup),alreadyRequested:true as const}}
  const references=published.exists?(published.data()?.['references']??[]):REFERENCE_RANGES;const reference=(references as typeof REFERENCE_RANGES).find(r=>r.key===d.referenceKey);if(!reference||!customerOfferingVisible(reference))throw new HttpsError('invalid-argument','Choose a listed product reference.');
  const q=createQuoteJourney({id:d.requestId,tenantId:user.claims.tenantId,studioId:d.studioId,customerId:cid,requestedReference:{...(reference.surface?{surface:reference.surface}:{}),...(d.requestedWork?{requestedWork:d.requestedWork}:{}),key:reference.key,brand:reference.brand,name:reference.name,group:reference.group},scope:{serviceId:null,productKey:null,vehicleId:d.vehicleId,coverage:reference.name}},{uid:cid,tenantId:user.claims.tenantId,role:'customer',studioIds:[]});
  t.create(ref,{...q,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});return quoteCustomerView(q);

@@ -1,3 +1,4 @@
+import { findOpenQuoteBooking, quoteStatusWords } from "../../lib/quote-duplicate.js";
 import { membershipDay } from "@autodeck/core";
 import{serviceOnlineBookingIssue}from'@autodeck/core';
 import{isDeepStrictEqual}from "node:util";
@@ -258,6 +259,11 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       return { booking: existing };
     }
 
+    // Duplicate quote guard: a price-on-request service already asked for, for this car, is not requested twice.
+    if(!quoteRef&&service.priceOnRequest===true){
+      const open=await findOpenQuoteBooking((q)=>tx.get(q),db,{tenantId:user.claims.tenantId,customerId:customerDocId,vehicleId:data.vehicleId,serviceId:data.serviceId},Date.now());
+      if(open)throw new HttpsError("already-exists",`You already asked for a quote for this car and service: ${quoteStatusWords(open.quoteStatus)}.`,{code:"quote_already_requested",bookingId:open.id,quoteStatus:open.quoteStatus});
+    }
     if(data.combinedReview&&data.combinedReview.version!==3)throw new HttpsError('failed-precondition','Refresh the combined payment review before booking.');
     if(quoteRef){const identity=(await tx.get(db.collection(COLLECTIONS.customers()).doc(customerDocId))).data();if(!identity||identity["authUid"]!==user.uid||identity["tenantId"]!==user.claims.tenantId||identity["deletedAt"])throw new HttpsError("failed-precondition","Customer identity needs review.");}
     if(quoteRef){const liveService=await tx.get(db.collection(COLLECTIONS.services()).doc(data.serviceId));const live=liveService.data();if(!liveService.exists||live?.['active']!==true||live['tenantId']!==user.claims.tenantId||(live['productKey']??null)!==quoteBefore!.scope.productKey||(!!quoteBefore!.requestedReference&&live?.['name']!==quoteBefore!.scope.coverage))throw new HttpsError("failed-precondition","The selected offering changed. Ask the studio to review the quote.");const fresh=(await tx.get(quoteRef)).data() as QuoteJourney|undefined;const currentOffer=acceptedServiceQuote(fresh,quoteInput);if(fresh!.version!==quoteBefore!.version||JSON.stringify(currentOffer)!==JSON.stringify(acceptedOffer))throw new HttpsError("aborted","Quote changed. Review it again.");}
