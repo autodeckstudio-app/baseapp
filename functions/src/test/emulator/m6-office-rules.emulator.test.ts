@@ -284,6 +284,11 @@ describe("/quoteDrafts — studio staff and office read, customers never, no cli
     await seed("quoteDrafts", "bk-1", rec);
     await assertFails(customerCtx("uid-cust").firestore().collection("quoteDrafts").doc("bk-1").get());
   });
+  it("Staff and office can open a draft that does not exist yet; the customer still cannot", async () => {
+    await assertSucceeds(studioCtx().firestore().collection("quoteDrafts").doc("bk-none").get());
+    await assertSucceeds(adminCtx().firestore().collection("quoteDrafts").doc("bk-none").get());
+    await assertFails(customerCtx("uid-cust").firestore().collection("quoteDrafts").doc("bk-none").get());
+  });
   it("No client writes", async () => {
     await assertFails(studioCtx().firestore().collection("quoteDrafts").doc("bk-2").set(rec));
     await assertFails(adminCtx().firestore().collection("quoteDrafts").doc("bk-2").set(rec));

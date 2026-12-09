@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { recordAmountLine, canCollectPayment, canRecordPayment, receiptMatches, recordInput, UPI_PAYEE_LINE, WRONG_AMOUNT_NOTE, type ReceiptBinding } from "./record-payment-rules";
 
 describe("record payment rules", () => {
-  it("states the exact full amount", () => { expect(recordAmountLine(90000)).toBe("Records the full amount: Rs 900."); expect(recordAmountLine(1416000)).toBe("Records the full amount: Rs 14,160."); });
+  it("states the exact full amount", () => { expect(recordAmountLine(90000)).toBe("Records the full amount: ₹900."); expect(recordAmountLine(1416000)).toBe("Records the full amount: ₹14,160."); });
   it("needs the receipt check first", () => {
     expect(canRecordPayment({ method: "cash", verified: false, reference: "" })).toMatch(/cash/);
     expect(canRecordPayment({ method: "upi_manual", verified: false, reference: "123456789" })).toMatch(/arrived/);

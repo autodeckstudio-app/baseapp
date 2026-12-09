@@ -59,17 +59,13 @@ function Review() {
     <div className="ax-page ax-pu">
       <header className="ax-page-head">
         <div><p className="ax-label">Studio service</p><h1>Staff requests</h1></div>
-        <div className="ax-kpis" aria-label="At a glance">
-          <div><span className="ax-kpi-v ax-kpi-v--accent">{counts.pending}</span><span className="ax-label">Waiting</span></div>
-          <div><span className="ax-kpi-v">{counts.decided}</span><span className="ax-label">Decided</span></div>
-        </div>
       </header>
       <div className="ax-toolbar">
         <div className="ax-seg" role="group" aria-label="Show">
           {TABS.map((t) => <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>{t.label} {counts[t.id]}</button>)}
         </div>
-        <p className="ax-pu-policy">{DECISION_NOTE}</p>
       </div>
+      <p className="ax-pu-policy">{DECISION_NOTE}</p>
       {loadError ? <p role="alert" className="ax-pu-error">{loadError}</p> : null}
       {error ? <p role="alert" className="ax-pu-error">{error}</p> : null}
       {rows === null ? (
@@ -84,7 +80,7 @@ function Review() {
               <section key={r.id} className="ax-panel ax-pu-card">
                 <div className="ax-pu-top"><h2>{TARGET_WORDS[r.targetType] ?? "Request"}</h2><StatusBadge label={STATUS_WORDS[r.status] ?? r.status} /></div>
                 <p className="ax-pu-addr">{r.reason}</p>
-                {typeof r.amountPaise === "number" ? <p className="ax-pu-hint">{`Amount mentioned: Rs ${(r.amountPaise / 100).toLocaleString("en-IN")} (for reference only)`}</p> : null}
+                {typeof r.amountPaise === "number" ? <p className="ax-pu-hint">{`Amount mentioned: ₹${(r.amountPaise / 100).toLocaleString("en-IN")} (for reference only)`}</p> : null}
                 {r.status === "pending" ? (
                   <textarea rows={1} aria-label="Note for the staff member" placeholder="Note for the staff member (optional)" value={notes[r.id] ?? ""} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} maxLength={300} className="ax-pu-note" />
                 ) : r.responseNote ? <p className="ax-pu-staffnote">{r.responseNote}</p> : null}

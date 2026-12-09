@@ -34,7 +34,7 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
       compact.current = c;
       t.stopAnimation();
       if (reduce) { t.setValue(c ? 1 : 0); return; }
-      Animated.timing(t, { toValue: c ? 1 : 0, duration: 220, useNativeDriver: Platform.OS !== "web" }).start();
+      Animated.timing(t, { toValue: c ? 1 : 0, duration: 250, useNativeDriver: Platform.OS !== "web" }).start();
     });
     return () => { unsubscribe(); t.stopAnimation(); };
   }, [t, reduce]);

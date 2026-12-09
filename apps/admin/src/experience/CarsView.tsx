@@ -7,7 +7,7 @@ import type { CarLead } from "@autodeck/core";
 import type { AdminListing, ListingInput } from "../lib/carsale-service";
 import { PageHead } from "./Office";
 
-const rupees = (paise: number) => `Rs ${(paise / 100).toLocaleString("en-IN")}`;
+const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
 const STATUS: Record<string, string> = { draft: "Draft", pending: "Waiting for review", live: "Live", reserved: "Reserved", sold: "Sold", rejected: "Rejected", expired: "Expired" };
 
 type Form = { id?: string; make: string; model: string; variant: string; year: string; km: string; fuel: ListingInput["fuel"]; gearbox: ListingInput["gearbox"]; body: string; owners: string; colour: string; area: string; price: string; description: string; insurance: string; status: ListingInput["status"]; sellerName: string; sellerPhone: string; reg: string; reserve: string; notes: string; paths: string[] };

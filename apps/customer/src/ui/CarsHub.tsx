@@ -1,4 +1,5 @@
 import { StatePanel } from "./StatePanel";
+import { TabPills } from "./CarOverview";
 import { SelectField } from "./inputs";
 // Cars for sale: studio stock and approved customer cars as a grid of photo cards, plus "Sell your car" and your own listings.
 import { useEffect, useMemo, useState } from "react";
@@ -96,22 +97,9 @@ function RowCard({ l, onPress }: { l: CarListingView; onPress: () => void }) {
 
 type Tab = "buy" | "sell";
 
-/** BUY | SELL: one switch inside one Cars screen. */
+/** Buy | Sell: one switch inside one Cars screen, the same switch as Bookings and Notifications. */
 function TabSwitch({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
-  const night = useExperienceTheme().name === "night";
-  return (
-    <View accessibilityRole="tablist" style={{ flexDirection: "row", padding: 5, gap: 5, ...glassPane(!night), borderRadius: 22 }}>
-      {(["buy", "sell"] as Tab[]).map((t) => {
-        const on = tab === t;
-        return (
-          <Pressable key={t} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={t === "buy" ? "Buy a car" : "Sell your car"} onPress={() => onChange(t)}
-            style={{ flex: 1, minHeight: 46, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: on ? (night ? "#FAF8F5" : "#1D1B26") : "transparent" }}>
-            <T role="label" style={{ color: on ? (night ? "#1D1B26" : "#FFFFFF") : night ? "#FAF8F5" : "#1D1B26", letterSpacing: 1, fontWeight: "800" }}>{t === "buy" ? "BUY" : "SELL"}</T>
-          </Pressable>
-        );
-      })}
-    </View>
-  );
+  return <TabPills tabs={[{ key: "buy" as Tab, label: "Buy" }, { key: "sell" as Tab, label: "Sell" }]} value={tab} onChange={onChange} />;
 }
 
 /** Rounded search box with the magnifier, as on the website preview. */

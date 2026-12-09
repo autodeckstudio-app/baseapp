@@ -6,7 +6,9 @@ import { sizeTierOf } from "./menu";
 
 describe("car segments", () => {
   it("offers market segments only, never luxury", () => {
-    expect(CAR_SEGMENTS.map((s) => s.value)).toEqual(["hatchback", "sedan", "suv", "van"]);
+    // Compact SUV is a label-only second "suv" entry (owner decision, 8 Dec 2026).
+    expect(CAR_SEGMENTS.map((s) => s.value)).toEqual(["hatchback", "sedan", "suv", "suv", "van"]);
+    expect(CAR_SEGMENTS.map((s) => s.label)).toEqual(["Hatchback", "Sedan", "SUV", "Compact SUV", "MUV / XUV"]);
     expect(STAFF_SEGMENTS.some((s) => s.label.toLowerCase().includes("luxury"))).toBe(false);
   });
   it("reads legacy luxury as SUV and keeps price tiers aligned", () => {

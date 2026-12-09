@@ -149,9 +149,7 @@ export default function JobsPage() {
       <div className="ax-toolbar">
         <div className="ax-fchips" role="group" aria-label="Filters">
           <button type="button" className="ax-fchip" aria-pressed={view === "board"} onClick={() => setView(view === "board" ? "list" : "board")}>{view === "board" ? "Board" : "List"}</button>
-          <span className="ax-fchips-sep" aria-hidden="true" />
           {([["today", "Today"], ["upcoming", "Upcoming"], ["", "All days"]] as const).map(([v, l]) => <button key={l} type="button" className="ax-fchip" aria-pressed={when === v} onClick={() => setWhen(v)}>{l}</button>)}
-          <span className="ax-fchips-sep" aria-hidden="true" />
           {([["booking", "Booked"], ["walkin", "Walk-in"]] as const).map(([v, l]) => <button key={v} type="button" className="ax-fchip" aria-pressed={source === v} onClick={() => setSource(source === v ? "" : v)}>{l}</button>)}
         </div>
         {view === "list" && (

@@ -1,5 +1,5 @@
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform } from "react-native";
+import { Platform as NightPlatform, View } from "react-native";
 import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
 import { Stack } from "expo-router";
 import { colors } from "@autodeck/ui";
@@ -14,7 +14,7 @@ export default function LookupLayout() {
         headerTitleStyle: { color: colors.textPrimary, fontWeight: "700" },
         headerTintColor: colors.accent,
         headerBackVisible: false,
-        headerLeft: () => <BackButton fallback="/(tabs)/lookup" />,
+        headerLeft: () => <View style={{ paddingLeft: 16 }}><BackButton fallback="/(tabs)/lookup" /></View>,
         contentStyle: { backgroundColor: "transparent" },
       }}
     >

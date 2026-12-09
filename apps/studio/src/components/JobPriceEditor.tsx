@@ -60,7 +60,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
           <View key={r.key} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
             <Text style={{ ...typography.caption, color: colors.textMuted }}>{r.label}</Text>
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
-              <Text style={{ ...typography.body, color: colors.textPrimary }}>Rs {rupees(r.current)}</Text>
+              <Text style={{ ...typography.body, color: colors.textPrimary }}>₹{rupees(r.current)}</Text>
               <Pressable onPress={() => setOpen(r.key)} accessibilityLabel={`Edit ${r.label} price`} hitSlop={8}>
                 <Text style={{ fontSize: 14, color: colors.textMuted }}>✎</Text>
               </Pressable>
@@ -73,10 +73,10 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
   }
   return (
     <View style={{ gap: spacing.sm }}>
-      <Text style={{ ...typography.caption, color: colors.textMuted }}>Set the price you will charge. It applies to this job only. {partialPaid ? `The customer has already paid Rs ${rupees(j.offlineSettlement!.appliedPaise)}. Only a price increase is allowed; the difference is collected as the balance due.` : "It can go up or down until a payment or invoice exists."}</Text>
+      <Text style={{ ...typography.caption, color: colors.textMuted }}>Set the price you will charge. It applies to this job only. {partialPaid ? `The customer has already paid ₹${rupees(j.offlineSettlement!.appliedPaise)}. Only a price increase is allowed; the difference is collected as the balance due.` : "It can go up or down until a payment or invoice exists."}</Text>
       {parsed.map((r) => (
         <View key={r.key} style={{ gap: spacing.xs }}>
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>{r.label} (now Rs {rupees(r.current)})</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>{r.label} (now ₹{rupees(r.current)})</Text>
           <TextInput value={vals[r.key] ?? ""} onChangeText={(t) => setVals((v) => ({ ...v, [r.key]: t }))} placeholder={rupees(r.current)} keyboardType="decimal-pad" style={input} accessibilityLabel={`${r.label} price in rupees`} autoFocus={r.key === open} />
           {r.bad ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Enter an amount in rupees.</Text> : null}
         </View>

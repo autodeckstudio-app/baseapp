@@ -38,13 +38,13 @@ export function FilterPills<K extends string | null>({ items, value, onChange, t
       // Full labels always: a car's make + model is its identity, never ellipsized. The row scrolls
       // when the labels do not fit, and the picked pill scrolls itself into view (scrollToKey).
       return (
-        <Pressable key={c.key ?? "all"} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(c.key)} onLayout={(e) => onPillLayout(c.key, e.nativeEvent.layout.x)} style={{ paddingHorizontal: 2, paddingVertical: 9, borderBottomWidth: 2, borderBottomColor: on ? ink.premium : "transparent" }}>
+        <Pressable key={c.key ?? "all"} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(c.key)} onLayout={(e) => onPillLayout(c.key, e.nativeEvent.layout.x)} style={{ paddingHorizontal: 2, paddingVertical: 9, minHeight: 44, justifyContent: "center", borderBottomWidth: 2, borderBottomColor: on ? ink.premium : "transparent" }}>
           <Text numberOfLines={1} style={{ color: on ? ink.textPrimary : ink.textSecondary, fontSize: 14, fontWeight: on ? "800" : "600" }}>{c.label}</Text>
         </Pressable>
       );
     }
     return (
-      <Pressable key={c.key ?? "all"} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(c.key)} onLayout={(e) => onPillLayout(c.key, e.nativeEvent.layout.x)} style={{ borderRadius: 9999, paddingHorizontal: 15, paddingVertical: 9, backgroundColor: on ? (light ? "#16181C" : "#665A4B") : "rgba(128,128,128,0.14)" }}>
+      <Pressable key={c.key ?? "all"} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(c.key)} onLayout={(e) => onPillLayout(c.key, e.nativeEvent.layout.x)} style={{ borderRadius: 9999, minHeight: 44, justifyContent: "center", paddingHorizontal: 15, paddingVertical: 9, backgroundColor: on ? (light ? "#16181C" : "#665A4B") : "rgba(128,128,128,0.14)" }}>
         <Text style={{ color: on ? (light ? "#F4F1EC" : "#F5EDE2") : ink.textPrimary, fontSize: 13, fontWeight: "700" }}>{c.label}</Text>
       </Pressable>
     );

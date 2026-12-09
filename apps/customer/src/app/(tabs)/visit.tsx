@@ -203,7 +203,7 @@ export default function BookVisit() {
           )}
         </>
       ) : (
-        <T tone="secondary">Choose services first, then book a time to bring the car in.</T>
+        <Button label="Choose services" onPress={() => router.navigate("/(tabs)/catalogue")} />
       )}
       <T role="heading">Your visits</T>
       {rows.length ? (
@@ -222,7 +222,6 @@ export default function BookVisit() {
       ) : (
         <T tone="secondary">No visits booked yet.</T>
       )}
-      <Button kind="quiet" label="Back to Services" onPress={() => router.navigate("/(tabs)/catalogue")} />
     </Screen>
   );
 }

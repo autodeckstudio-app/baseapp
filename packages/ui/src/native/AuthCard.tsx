@@ -21,7 +21,7 @@ export function AuthCard({ role, title, copy, children, error, tone = "dark", ca
   const web = Platform.OS === "web";
   const light = tone === "light";
   return (
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20, backgroundColor: light ? (web ? "transparent" : AUTH_LIGHT.canvas) : "#050506", ...(web && !light ? ({ backgroundImage: AUTH_PHOTO_GROUND, backgroundSize: "cover", backgroundPosition: "center", minHeight: "100vh" } as object) : web ? ({ minHeight: "100vh" } as object) : {}) }}>
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 20, backgroundColor: light ? (web ? "transparent" : AUTH_LIGHT.canvas) : "#050506", ...(web && !light ? ({ backgroundImage: AUTH_PHOTO_GROUND, backgroundSize: "cover", backgroundPosition: "center", minHeight: "100dvh" } as object) : web ? ({ minHeight: "100dvh" } as object) : {}) }}>
       {web ? <LoginIntro /> : null}
       <View style={{ width: "100%", maxWidth: 420, alignItems: "center", gap: 18 }}>
         {web ? <AnimatedWordmark onDark={!light} height={52} id="adauth" /> : <Logo onDark={!light} variant="stacked" height={84} />}

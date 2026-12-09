@@ -15,12 +15,13 @@ export function listenToBookings(
   tenantId: string,
   onData: (bookings: Booking[]) => void,
   onError: (err: Error) => void,
+  max: number = LIST_LIMIT,
 ): Unsubscribe {
   const q = query(
     collection(db, COLLECTIONS.bookings()),
     where("tenantId", "==", tenantId),
     orderBy("scheduledAt", "desc"),
-    limit(LIST_LIMIT),
+    limit(max),
   );
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Booking)), onError);
 }

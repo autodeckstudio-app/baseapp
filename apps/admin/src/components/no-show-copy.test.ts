@@ -12,7 +12,7 @@ describe("no-show copy", () => {
     expect(panel).not.toMatch(/Owner-delegated|not settled|Studio no-show policy/);
     expect(server).not.toMatch(/Owner-delegated|not settled|Studio no-show policy/);
     // The choice itself must stay: both charge options and the waiver.
-    expect(panel).toMatch(/Charge Rs 100/);
+    expect(panel).toMatch(/Charge ₹100/);
     expect(panel).toMatch(/Charge 20%/);
     expect(panel).toMatch(/Waive the charge/);
   });

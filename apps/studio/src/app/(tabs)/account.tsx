@@ -51,6 +51,7 @@ export default function AccountScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [me, setMe] = useState<Employee | null>(null);
+  const [docOff, setDocOff] = useState(false);
   const [today, setToday] = useState<AttendanceRecord | null>(null);
   const uid = authState.status === "ready" ? authState.user.uid : null;
   const tenantId = authState.status === "ready" ? authState.claims.tenantId : null;
@@ -126,7 +127,7 @@ export default function AccountScreen() {
         <View style={{gap:6,padding:spacing.md,paddingTop:spacing.xxs}}>{me?<><Text style={{...typography.caption,color:colors.textMuted}}>{me.email}</Text>{me.phone?<Text style={{...typography.caption,color:colors.textMuted}}>{me.phone}</Text>:null}<Text style={{...typography.caption,color:colors.textMuted}}>{me.role === "admin" ? "Office" : "Studio"} · Shared with your admin</Text></>:<Text style={{...typography.caption,color:colors.textMuted}}>Your admin has not linked your profile yet.</Text>}</View>
       </Section>
 
-      {me?<Section title="Document"><StaffDocument employeeId={me.id} revisionKey={me.documentReview?`${me.documentReview.revision}:${me.documentReview.status}`:undefined}/></Section>:null}
+      {me&&!docOff?<Section title="Document"><StaffDocument employeeId={me.id} revisionKey={me.documentReview?`${me.documentReview.revision}:${me.documentReview.status}`:undefined} onUnavailable={()=>setDocOff(true)}/></Section>:null}
 
       <Section title="My day">
         <Text style={{ ...typography.body, color: colors.textPrimary, padding: spacing.md }}>{dayState}</Text>

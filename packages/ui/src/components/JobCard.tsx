@@ -38,7 +38,10 @@ export interface JobCardProps {
 const row = { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, gap: spacing.sm };
 
 /** Dense job summary for the studio app's Today's Jobs / Calendar lists. */
-export function JobCard({ job, onPress, viewDate, bayName, serviceName, carName, customerName }: JobCardProps) {
+export function JobCard({ job, onPress, viewDate, bayName, serviceName: serviceNameProp, carName: carNameProp, customerName }: JobCardProps) {
+  // Fall back to what the job itself carries, so a card never reads just "Car".
+  const serviceName = serviceNameProp ?? job.lines?.[0]?.name;
+  const carName = carNameProp ?? (job.vehicleSnapshot ? `${job.vehicleSnapshot.make} ${job.vehicleSnapshot.model}` : undefined);
   const isMultiDay = job.scheduledDate !== job.estimatedEndDate;
   const isOngoingFromEarlierDay = viewDate !== undefined && viewDate !== job.scheduledDate;
   // Where the visit stands against its planned time. Display only; an unarrived or overrunning job stays listed.

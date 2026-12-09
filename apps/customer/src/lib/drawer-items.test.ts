@@ -27,9 +27,11 @@ describe("header navigation and legacy route data", () => {
     expect(i("cars")).toBeLessThan(i("membership"));
     expect(i("membership")).toBeLessThan(i("help"));
   });
-  it("the Cars screen holds Buy and Sell behind one BUY | SELL switch and is built in CarsHub", () => {
+  it("the Cars screen holds Buy and Sell behind one shared tab switch and is built in CarsHub", () => {
     const hub = read("ui/CarsHub.tsx");
-    expect(hub).toContain('"BUY" : "SELL"');
+    expect(hub).toContain('label: "Buy"');
+    expect(hub).toContain('label: "Sell"');
+    expect(hub).toContain("<TabPills");
     expect(hub).toContain("FeatureCard");
     expect(hub).toContain("RowCard");
     expect(read("app/(tabs)/cars/index.tsx")).toContain("<CarsHub");

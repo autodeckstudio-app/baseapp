@@ -5,7 +5,7 @@ export function pickupFeeLabel(feePaise: number | null | undefined, memberMember
   if (memberMembershipId) return "Free with membership";
   if (feePaise === 0) return "Free";
   const rupees = feePaise / 100;
-  const fmt = (n: number) => `Rs ${Number.isInteger(n) ? n : n.toFixed(2)}`;
+  const fmt = (n: number) => `₹${Number.isInteger(n) ? n.toLocaleString("en-IN") : n.toFixed(2)}`;
   // The stored total does not establish equal fees: directed road legs can differ.
   return kind === "both" ? `${fmt(rupees)} total` : fmt(rupees);
 }

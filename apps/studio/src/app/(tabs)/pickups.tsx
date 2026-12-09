@@ -13,7 +13,7 @@ import { httpsCallable } from "firebase/functions";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "../../lib/firebase";
 import { useAuth } from "../../hooks/useAuth";
-import { colors, spacing, typography, Button, ErrorState, LoadingState } from "@autodeck/ui";
+import { colors, spacing, typography, Button, EmptyState, ErrorState, LoadingState } from "@autodeck/ui";
 import { AgreedTimeInput } from "../../components/AgreedTimeInput";
 import {PickupHandoverForm, type PickupHandoverSummary} from "../../components/PickupHandoverForm";
 import {PICKUP_HANDOVER_ENABLED} from "../../lib/backend-features";
@@ -158,7 +158,7 @@ export default function PickupsScreen() {
       data={shownRows}
       keyExtractor={(r) => r.id}
       ListFooterComponent={!RETAINED_TRANSPORT_PREVIEW&&hidden > 0 ? <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", marginTop: spacing.md }}>{hidden} request{hidden === 1 ? "" : "s"} hidden (booking cancelled, expired, missing, or nothing left to do).</Text> : null}
-      ListEmptyComponent={<View style={{ backgroundColor: colors.surface, ...(wide ? floatCard(nightMaterial) : {}), borderRadius: 28, padding: spacing.xl, alignItems: "center" }}><Text style={{ ...typography.body, color: colors.textMuted }}>No pickup or drop requests right now.</Text></View>}
+      ListEmptyComponent={<EmptyState title="No pickup or drop requests right now" message="Requests customers make for pickup or drop show here." fill={false} />}
       renderItem={({ item: r }) => {
         const retained=physical.get(r.id);
         const asked = r.kind !== "drop" ? (r.requestedPickupTime || r.preferredTime) : r.requestedDropTime;

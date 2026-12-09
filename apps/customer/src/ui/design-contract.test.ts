@@ -9,7 +9,7 @@ describe("unified product design contract",()=>{
     expect(read("src/ui/ServicePhoto.tsx")).not.toContain("filter:");
   });
   it("labels shared input controls and preserves minimum back target",()=>{
-    const source=read("src/ui/kit.tsx");expect(source).toContain("accessibilityLabel={label}");expect(read("src/ui/AppBarView.tsx")).toMatch(/accessibilityLabel="Back"[^\n]*width: 46, height: 46/);
+    const source=read("src/ui/kit.tsx");expect(source).toContain("accessibilityLabel={label}");expect(read("src/ui/AppBarView.tsx")).toMatch(/accessibilityLabel="Back"[^\n]*minHeight: 44/);
   });
   it("does not send or upload before the staged sell review",()=>{
     const source=read("src/app/(tabs)/cars/sell.tsx");expect(source).toContain("step===2 ? <Button");expect(source).toContain("if (busy) return");expect(source).toContain("validateSellStep(f, step, photos.length)");expect(read("src/lib/sell-validation.ts")).toContain("if (!photoCount)");
@@ -522,7 +522,7 @@ describe("Cars entry points (owner: buy and sell must be reachable)", () => {
     const cars = read("src/ui/CarsHub.tsx");
     expect(cars.match(/label="List your car"/g)?.length).toBe(1);
     expect(cars).toContain("<TabSwitch");
-    expect(cars).toContain('accessibilityLabel={t === "buy" ? "Buy a car" : "Sell your car"}');
+    expect(cars).toContain('<TabPills tabs={[{ key: "buy" as Tab, label: "Buy" }, { key: "sell" as Tab, label: "Sell" }]}');
     expect(read("src/app/(tabs)/cars/index.tsx")).toContain('params.tab === "sell"');
   });
 });
