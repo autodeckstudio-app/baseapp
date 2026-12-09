@@ -245,20 +245,20 @@ html:root:root .ax-shell-frame > .ax-main > .ax-dash {max-width:none;width:100%;
 }
 
 /* compact cards: garage prices, service quotes, staff requests */
-html:root:root .ax-shell .ax-gp-card{display:grid;gap:4px;padding:12px 14px;margin-top:10px;min-width:0}
+html:root:root .ax-shell .ax-panel.ax-gp-card{display:grid;gap:4px;padding:12px 14px !important;margin-top:10px;min-width:0}
 html:root:root .ax-shell .ax-gp-card p{margin:0}
 html:root:root .ax-shell .ax-gp-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;min-width:0}
 html:root:root .ax-shell .ax-gp-top strong{overflow-wrap:anywhere;min-width:0}
 html:root:root .ax-shell .ax-gp-foot{display:flex;justify-content:flex-end;margin-top:4px}
 html:root:root .ax-shell .ax-gp-foot .ax-button{min-height:36px;padding:6px 14px;font-size:13px}
-html:root:root .ax-shell .ax-sq-card{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:12px 14px;margin-top:10px;min-width:0}
+html:root:root .ax-shell .ax-panel.ax-sq-card{display:grid;align-items:end;grid-template-columns:1fr 1fr;gap:6px 10px;padding:12px 14px !important;margin-top:10px;min-width:0}
 html:root:root .ax-shell .ax-sq-card>*{grid-column:1/-1;margin:0;min-width:0;overflow-wrap:anywhere}
 html:root:root .ax-shell .ax-sq-card h2{font-size:17px}
 html:root:root .ax-shell .ax-sq-card .ax-form-row{display:grid;gap:4px;font-size:12px;margin:0}
 html:root:root .ax-shell .ax-sq-card .ax-form-row:has(input):nth-last-of-type(5),html:root:root .ax-shell .ax-sq-card .ax-form-row:has(input):nth-last-of-type(4){grid-column:span 1}
 html:root:root .ax-shell .ax-sq-card input{min-height:36px;padding:6px 10px;width:100%;box-sizing:border-box}
 html:root:root .ax-shell .ax-sq-card .ax-button{justify-self:end;min-height:36px;padding:6px 14px}
-html:root:root .ax-shell .ax-pu-card{padding:12px 14px;gap:6px}
+html:root:root .ax-shell .ax-panel.ax-pu-card{padding:12px 14px !important;gap:6px}
 html:root:root .ax-shell .ax-pu-card p{margin:0}
 html:root:root .ax-shell .ax-pu-grid{gap:10px}
 html:root:root .ax-shell .ax-pu-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
