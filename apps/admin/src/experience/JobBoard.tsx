@@ -31,7 +31,7 @@ export const BOARD_COLUMNS: { status: string; title: string; tone: "wait" | "act
 export function JobBoard({ jobs, loading, onOpen }: { jobs: BoardJob[]; loading?: boolean; onOpen: (id: string) => void }) {
   return (
     <div className="ax-board" aria-busy={loading || undefined}>
-      {BOARD_COLUMNS.filter(c => loading || c.status!=="STANDBY" || jobs.some(j=>j.status==="STANDBY")).map((c) => {
+      {BOARD_COLUMNS.filter(c => c.status !== "STANDBY").map((c) => {
         const items = jobs.filter((j) => j.status === c.status);
         return (
           <section key={c.status} className={`ax-col ax-col--${c.tone}`} aria-label={c.title}>
@@ -44,8 +44,6 @@ export function JobBoard({ jobs, loading, onOpen }: { jobs: BoardJob[]; loading?
                 <div className="ax-skel" />
                 <div className="ax-skel" />
               </>
-            ) : c.status === "STANDBY" ? (
-              <p className="ax-jc ax-jc--count">{items.length} {items.length === 1 ? "car" : "cars"} waiting. Listed above.</p>
             ) : items.length === 0 ? (
               <p className="ax-col-empty">Nothing here</p>
             ) : (
