@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CAR_SEGMENTS, STAFF_SEGMENTS, normalizeSegment, segmentLabel } from "./car-segments";
+import { CAR_SEGMENTS, STAFF_SEGMENTS, normalizeSegment, segmentLabel, segmentKey } from "./car-segments";
 import { sizeTierOf } from "./menu";
 
 describe("car segments", () => {
@@ -31,5 +31,15 @@ describe("car segments", () => {
     };
     walk(root);
     expect(hits).toEqual([]);
+  });
+  it("ticks exactly one chip, so SUV never ticks Compact SUV", () => {
+    expect(segmentKey("suv")).toBe("suv");
+    expect(segmentKey("suv", "compact-suv")).toBe("compact-suv");
+    expect(segmentKey("suv", "suv")).toBe("suv");
+    expect(segmentKey("van", "compact-suv")).toBe("van");
+    expect(segmentKey("luxury")).toBe("suv");
+    expect(segmentKey(null)).toBeNull();
+    const keys = STAFF_SEGMENTS.map((s) => s.key);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 });
