@@ -336,7 +336,7 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
                           <label className="ax-form-row"><span>Plate</span><input value={carEdit.reg} onChange={(e) => setCarEdit({ ...carEdit, reg: e.target.value })} /></label>
                           <label className="ax-form-row"><span>Size</span>
                             <select value={carEdit.category} onChange={(e) => setCarEdit({ ...carEdit, category: e.target.value })}>
-                              <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                              <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}
                             </select>
                           </label>
                         </div>
@@ -383,7 +383,7 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
                     <label className="ax-form-row"><span>Plate</span><input value={newCar.reg} onChange={(e) => setNewCar({ ...newCar, reg: e.target.value })} placeholder="GJ01AB1234" /></label>
                     <label className="ax-form-row"><span>Size</span>
                       <select value={newCar.category} onChange={(e) => setNewCar({ ...newCar, category: e.target.value })}>
-                        <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                        <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}
                       </select>
                     </label>
                   </div>
