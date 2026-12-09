@@ -104,7 +104,7 @@ const BOOKING_CHIP_TONE: Record<string, "neutral" | "accent" | "premium" | "dang
 // authoritative calendar span is shown separately via "Expected ready").
 
 export default function BookingDetailScreen() {
-  const { id, placed, mock, pickup, returnTo } = useLocalSearchParams<{ id: string; placed?: string; mock?: string; pickup?: string; returnTo?: string }>();
+  const { id, already, placed, mock, pickup, returnTo } = useLocalSearchParams<{ id: string; already?: string; placed?: string; mock?: string; pickup?: string; returnTo?: string }>();
   // Opened from Notifications: Back returns to that list, not an unrelated default.
   // Dev preview only (?mock=1/2, __DEV__): sample screens render without a session,
   // but a persisted Firebase session can exist in this browser - so every write and
@@ -417,6 +417,7 @@ export default function BookingDetailScreen() {
       }
     >
       {job?.visitId ? <Pane pad="gap"><T role="bodyStrong" tone="primary">{sharedProgress?.headline??(sharedVisit?.error?"Visit unavailable":"Checking visit…")}</T></Pane> : timingLine&&vt?.phase!=="ready" ? <Pane pad="gap"><T role="bodyStrong" tone="primary">{timingLine}</T></Pane> : null}
+      {already === "1" ? <Pane pad="gap"><Row title="Already requested" detail={<T role="caption" tone="secondary">{booking.quoteStatus === "quoted" ? "You asked for this quote already. The price is ready below." : booking.quoteStatus === "approved" ? "You asked for this quote already and approved the price." : "You asked for this quote already. The studio is working on the price."}</T>} last /></Pane> : null}
       {placed === "1" && booking.status === "PENDING" && booking.payMode !== "online" && !booking.holdExpiresAt ? (
         <Notice
           title="Request sent"
