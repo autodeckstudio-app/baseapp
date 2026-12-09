@@ -267,17 +267,17 @@ html:root:root .ax-shell .ax-pu-actions{display:flex;gap:8px}
 html:root:root .ax-shell .ax-pu-actions .ax-button{min-height:36px;padding:6px 14px}
 
 /* ---- simple standby, board and filters (9 Dec) ---- */
-.ax-shell .ax-standby-row { display: flex !important; align-items: center; gap: 10px; width: 100%; text-align: left; white-space: nowrap; overflow: hidden; margin: 6px 0; }
+.ax-shell .ax-standby-row { display: flex !important; align-items: center; gap: 8px; font-size: 14px; width: 100%; text-align: left; white-space: nowrap; overflow: hidden; margin: 6px 0; }
 .ax-shell .ax-standby-n { flex: 0 0 auto; font-weight: 700; min-width: 16px; }
 .ax-shell .ax-standby-plate { flex: 0 0 auto; font-weight: 700; }
 .ax-shell .ax-standby-svc { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ad-text-secondary); }
 .ax-shell .ax-standby-when { flex: 0 0 auto; font-size: 12px; color: var(--ad-text-secondary); }
 .ax-shell .ax-standby-more { background: none; border: 0; padding: 6px 2px; font-weight: 600; color: #B4540F; cursor: pointer; }
 .ax-shell .ax-jc--count { margin: 0; padding: 12px 14px; font-size: 14px; color: var(--ad-text-secondary); border-radius: 14px; border: 1px dashed rgba(60,50,40,.25); }
-.ax-shell .ax-col .ax-jc:not(.ax-jc--count) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 10px 14px; }
-.ax-shell .ax-col .ax-jc:not(.ax-jc--count) .ax-jc-top { flex: 1 1 auto; }
-.ax-shell .ax-col .ax-jc:not(.ax-jc--count) .ax-jc-svc { flex: 1 1 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
-.ax-shell .ax-col .ax-jc:not(.ax-jc--count) .ax-jc-who, .ax-shell .ax-col .ax-jc:not(.ax-jc--count) .ax-jc-meta { display: none; }
+html:root:root .ax-shell .ax-col .ax-jc:not(.ax-jc--count) { display: grid !important; grid-template-columns: 1fr !important; gap: 2px !important; padding: 10px 14px !important; text-align: left; }
+html:root:root .ax-shell .ax-col .ax-jc:not(.ax-jc--count) .ax-jc-top { display: flex; align-items: center; gap: 8px; justify-content: flex-start; }
+html:root:root .ax-shell .ax-col .ax-jc:not(.ax-jc--count) .ax-jc-svc { display: block !important; position: static !important; float: none !important; text-align: left !important; width: 100%; margin: 0 !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--ad-text-secondary); }
+html:root:root .ax-shell .ax-col .ax-jc:not(.ax-jc--count) .ax-jc-who, html:root:root .ax-shell .ax-col .ax-jc:not(.ax-jc--count) .ax-jc-meta { display: none !important; }
 .ax-shell .ax-fchips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .ax-shell .ax-fchips::-webkit-scrollbar { display: none; }
 .ax-shell .ax-fchips .ax-fchip { flex: 0 0 auto; white-space: nowrap; }
