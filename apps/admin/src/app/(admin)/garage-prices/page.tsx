@@ -26,13 +26,11 @@ export default function GaragePricesPage() {
       {rows === null && !error ? <p className="ax-note">Loading…</p> : null}
       {rows && !rows.length && !error ? <section className="ax-empty"><p className="ax-title">Nothing waiting</p><p>New prices from staff show here.</p></section> : null}
       {rows?.map(({ draft, car, subtotalPaise }) => (
-        <section key={draft.id} className="ax-panel" style={{ marginTop: 16, display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center", justifyContent: "space-between" }}>
-          <div style={{ minWidth: 0 }}>
-            <strong>{car}</strong>
-            <p className="ax-note" style={{ margin: "4px 0 0" }}>{draft.lines.length} {draft.lines.length === 1 ? "line" : "lines"} · {formatPaise(subtotalPaise)} before tax · price {draft.revision} · {ago(draft.submittedAt)}</p>
-            {draft.findings ? <p className="ax-note" style={{ margin: "4px 0 0" }}>Found: {draft.findings}</p> : null}
-          </div>
-          <Link className="ax-button ax-button--primary" href={`/bookings/${draft.bookingId}`}>Check and send</Link>
+        <section key={draft.id} className="ax-panel ax-gp-card">
+          <div className="ax-gp-top"><strong>{car}</strong><span className="ax-note">{ago(draft.submittedAt)}</span></div>
+          <p className="ax-note">{draft.lines.length} {draft.lines.length === 1 ? "line" : "lines"} · {formatPaise(subtotalPaise)} before tax · price {draft.revision}</p>
+          {draft.findings ? <p className="ax-note">Found: {draft.findings}</p> : null}
+          <div className="ax-gp-foot"><Link className="ax-button ax-button--primary" href={`/bookings/${draft.bookingId}`}>Check and send</Link></div>
         </section>
       ))}
     </main>

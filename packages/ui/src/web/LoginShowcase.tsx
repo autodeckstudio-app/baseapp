@@ -11,6 +11,7 @@ const CARDS: { title: string; line: string; image: string }[] = [
   { title: "Detailing", line: "Deep clean and shine", image: "/login-cards/detailing.jpg" },
   { title: "Ceramic coating", line: "Gloss that lasts", image: "/login-cards/ceramic-coating.jpg" },
   { title: "Paint protection", line: "Film over the paint", image: "/login-cards/paint-protection.jpg" },
+  { title: "Garage", line: "Service and repairs", image: "/login-cards/garage.jpg" },
 ];
 const INK = "#1D1B26";
 const CAR_DELAY_MS = 900;
