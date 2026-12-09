@@ -31,7 +31,7 @@ const PIN = "@supports (height:100dvh){.ad-root{height:100dvh!important}}.ad-roo
   + "@keyframes ad-d2{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-100px,-50px) scale(.95)}}"
   + "@keyframes ad-g{from{background-position:0 0,0 0}to{background-position:0 44px,44px 0}}"
   + "@keyframes ad-r{0%{transform:scale(.55);opacity:0}15%{opacity:.8}100%{transform:scale(1.7);opacity:0}}"
-  + ".ad-root:not(.ad-shown) .ad-rv{opacity:0}.ad-shown .ad-rv{animation:ad-up .6s ease both}.ad-shown .ad-rv2{animation-delay:.15s}.ad-shown .ad-rv3{animation-delay:.3s}@keyframes ad-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}"
+  + ".ad-root:not(.ad-shown) .ad-rv{opacity:0}.ad-shown .ad-rv{animation:ad-up .4s ease both}.ad-shown .ad-rv2{animation-delay:.15s}.ad-shown .ad-rv3{animation-delay:.3s}@keyframes ad-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}"
   + "@media (prefers-reduced-motion:reduce){.ad-rv{animation:none!important;opacity:1!important}.ad-blob,.ad-grid,.ad-ring,.ad-h1{animation:none}.ad-ring{opacity:.35}}";
 
 function Card({ n, c }: { n: number; c: (typeof CARDS)[number] }) {
@@ -53,7 +53,7 @@ export function LoginShowcase({ label, title, children, topRight, hideCredit, ti
   const onDone = () => { setShown(true); timer.current = setTimeout(() => setReady(true), CAR_DELAY_MS); };
   // Live background (soft drifting light, faint grid), then the content column. The car sits in the flow, centred, with its
   // white multiplied away so the background shows through.
-  return h("div", { className: "ad-root" + (shown ? " ad-shown" : "") + (ready ? " ad-ready" : ""), style: { height: "100vh", overflowY: "auto", overflowX: "hidden", background: "#FFFFFF", fontFamily: FONT } },
+  return h("div", { className: "ad-root" + (shown ? " ad-shown" : "") + (ready ? " ad-ready" : ""), style: { height: "100dvh", overflowY: "auto", overflowX: "hidden", background: "#FFFFFF", fontFamily: FONT } },
    h("div", { style: { position: "relative", isolation: "isolate", minHeight: "100%", color: INK, display: "flex", justifyContent: "center" } },
     h("style", { dangerouslySetInnerHTML: { __html: PIN } }),
     h(LoginIntro, { onDone }),
