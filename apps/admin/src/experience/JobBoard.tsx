@@ -44,6 +44,8 @@ export function JobBoard({ jobs, loading, onOpen }: { jobs: BoardJob[]; loading?
                 <div className="ax-skel" />
                 <div className="ax-skel" />
               </>
+            ) : c.status === "STANDBY" ? (
+              <p className="ax-jc ax-jc--count">{items.length} {items.length === 1 ? "car" : "cars"} waiting. Listed above.</p>
             ) : items.length === 0 ? (
               <p className="ax-col-empty">Nothing here</p>
             ) : (
