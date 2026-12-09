@@ -26,7 +26,7 @@ const PIN = "@supports (height:100dvh){.ad-root{height:100dvh!important}}.ad-roo
   + ".ad-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(29,27,38,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(29,27,38,.035) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 50% 35%,#000 0%,transparent 70%);mask-image:radial-gradient(ellipse at 50% 35%,#000 0%,transparent 70%);animation:ad-g 18s linear infinite}"
   + ".ad-root:not(.ad-ready) .ad-ring{animation-play-state:paused}.ad-ring{position:absolute;left:50%;bottom:5%;width:84%;height:22%;margin-left:-42%;border:1px solid rgba(242,122,26,.35);border-radius:50%;opacity:0;animation:ad-r 7s ease-out infinite}"
   + ".ad-ring.r2{animation-delay:2.33s}.ad-ring.r3{animation-delay:4.66s}"
-  + ".ad-carv{background:#FFFFFF}.ad-z2{position:relative;z-index:2}"
+  + ".ad-carv{background:transparent}.ad-z2{position:relative;z-index:2}"
   + "@keyframes ad-h{from{background-position:0% 0}to{background-position:100% 0}}@keyframes ad-d1{from{transform:translate(0,0) scale(1)}to{transform:translate(90px,60px) scale(1.15)}}"
   + "@keyframes ad-d2{from{transform:translate(0,0) scale(1.1)}to{transform:translate(-100px,-50px) scale(.95)}}"
   + "@keyframes ad-g{from{background-position:0 0,0 0}to{background-position:0 44px,44px 0}}"
@@ -64,7 +64,7 @@ export function LoginShowcase({ label, title, children, topRight, hideCredit, ti
         topRight ?? (label ? h("span", { style: { fontSize: 14, fontWeight: 700, color: "#625D70", fontFamily: FONT } }, label) : null)),
       h("div", { "aria-hidden": true, className: "ad-rv ad-z2", style: { width: 32, height: 3, borderRadius: 2, background: "#F27A1A", marginTop: 48 } }),
       h("h1", { className: "ad-h1 ad-rv ad-z2", style: { margin: "18px 0 0", fontSize: 42, paddingBottom: 4, lineHeight: 1.08, fontWeight: titleWeight, letterSpacing: "-0.02em", fontFamily: FONT } }, title),
-      h("div", { "aria-hidden": true, style: { position: "relative", margin: `32px -${SIDE}px 0`, aspectRatio: "1200 / 624", flexShrink: 0, overflow: "hidden", pointerEvents: "none" } },
+      h("div", { "aria-hidden": true, style: { position: "relative", margin: `32px -${SIDE}px 0`, aspectRatio: "1200 / 624", flexShrink: 0, overflow: "visible", pointerEvents: "none" } },
         h("div", { className: "ad-carv", style: { position: "absolute", left: 0, right: 0, top: 0 } }, h(LoginCar, { flat: true, play: ready }))),
       h("div", { className: "ad-rv ad-rv2 ad-z2", style: { margin: `40px -${SIDE}px 0`, flexShrink: 0, maxWidth: "100vw", overflowX: "auto", scrollbarWidth: "none", WebkitOverflowScrolling: "touch" } },
         h("div", { style: { display: "flex", gap: 14, padding: `0 ${SIDE}px`, width: "max-content" } }, CARDS.map((c, i) => h(Card, { key: c.title, n: i + 1, c })))),
