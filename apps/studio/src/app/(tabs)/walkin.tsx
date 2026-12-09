@@ -23,7 +23,7 @@ import {
 } from "../../lib/walkin-service";
 import { loadCustomerDirectory, filterDirectory, type CustomerDirectory } from "../../lib/lookup-service";
 
-import { STAFF_SEGMENTS, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
+import { STAFF_SEGMENTS, segmentKey, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
 import type { Customer, Vehicle, Service, ServiceJob, StudioConfig, VehicleCategory, PriceBreakdown } from "@autodeck/core";
 import { colors, spacing, radius, typography, Button, TextInput, StatusBadge, LoadingState, ErrorState } from "@autodeck/ui";
 import { useAuth } from "../../hooks/useAuth";
@@ -66,6 +66,8 @@ export default function WalkinScreen() {
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [newVehicle, setNewVehicle] = useState({ registrationNumber: "", make: "", model: "", year: "", color: "" });
   const [newVehicleType, setNewVehicleType] = useState<VehicleCategory | null>(null);
+  const [newChipKey, setNewChipKey] = useState<string | null>(null);
+  const [chipKey, setChipKey] = useState<string | null>(null);
   const [addingVehicle, setAddingVehicle] = useState(false);
 
   const catalogue=usePublishedServices(auth.status==='ready'?auth.user.uid+'|'+auth.claims.role+'|'+auth.claims.studioId:null,auth.status==='ready'?auth.claims.tenantId:null,auth.status==='ready');
@@ -127,7 +129,7 @@ export default function WalkinScreen() {
 
 
   useEffect(() => {
-    setVehicleCategory(selectedVehicle?.category ? normalizeSegment(selectedVehicle.category) : null);
+    setVehicleCategory(selectedVehicle?.category ? normalizeSegment(selectedVehicle.category) : null); setChipKey(null);
   }, [selectedVehicleId]);
 
   useEffect(() => {
@@ -353,7 +355,7 @@ export default function WalkinScreen() {
   function startOver() {
     setSubmitting(false);setAdditionalServices([]);setAddingService(false);setEstimate(null);setEstimateScope(null);setEstimateOperation(null);setStep("customer"); setPhone(""); setSearched(false); setCustomer(null); setVehicles([]);
     setSelectedVehicleId(null); setSelectedServiceId(null); setSelectedBayId(null); setNotes(""); setJustRegistered(false); setNotice(null);
-    setShowNew(false); setShowAddVehicle(false); setActionError(null); setVehicleCategory(null); setNewVehicleType(null); setCatFilter("all"); setPriceBreakdown(null);
+    setShowNew(false); setShowAddVehicle(false); setActionError(null); setVehicleCategory(null); setChipKey(null); setNewVehicleType(null); setNewChipKey(null); setCatFilter("all"); setPriceBreakdown(null);
     reloadDirectory();
   }
   const priceText = alignedCustomerPriceLabel;
@@ -467,10 +469,10 @@ export default function WalkinScreen() {
               {plateOwners.length ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.warning }}>This plate is already on file for {plateOwners.map((c) => c.name).join(", ")}. Check before saving it again.</Text> : null}
               <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}>Car type</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.sm }}>
-                {VEHICLE_CATEGORIES.map(({ value, label }) => {
-                  const on = newVehicleType === value;
+                {VEHICLE_CATEGORIES.map(({ key, value, label }) => {
+                  const on = segmentKey(newVehicleType, newChipKey) === key;
                   return (
-                    <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPressIn={() => setNewVehicleType(value)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.textPrimary : colors.border, backgroundColor: on ? colors.textPrimary : "transparent" }}>
+                    <Pressable key={key} accessibilityRole="radio" accessibilityState={{ checked: on }} onPressIn={() => { setNewVehicleType(value); setNewChipKey(key); }} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.textPrimary : colors.border, backgroundColor: on ? colors.textPrimary : "transparent" }}>
                       <Text style={{ ...typography.captionMedium, color: on ? colors.surface : colors.textSecondary }}>{on ? `✓ ${label}` : label}</Text>
                     </Pressable>
                   );
@@ -525,10 +527,10 @@ export default function WalkinScreen() {
             {savedSize ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{`Priced as ${segmentLabel(savedSize)} (saved size)`}</Text> : <>
             <Text style={{ ...typography.caption, color: colors.textMuted, marginBottom: spacing.sm }}>{vehicleCategory ? "Vehicle type" : "This car has no type saved. Pick one to see the price."}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-              {VEHICLE_CATEGORIES.map(({ value, label }) => {
-                const on = vehicleCategory === value;
+              {VEHICLE_CATEGORIES.map(({ key, value, label }) => {
+                const on = segmentKey(vehicleCategory, chipKey) === key;
                 return (
-                  <TouchableOpacity key={value} disabled={multi} onPress={() => setVehicleCategory(value)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.accent : colors.border, backgroundColor: on ? colors.accentMuted : "transparent" }}>
+                  <TouchableOpacity key={key} disabled={multi} onPress={() => { setVehicleCategory(value); setChipKey(key); }} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.accent : colors.border, backgroundColor: on ? colors.accentMuted : "transparent" }}>
                     <Text style={{ ...typography.caption, color: on ? colors.accentPressed : colors.textSecondary }}>{label}</Text>
                   </TouchableOpacity>
                 );
