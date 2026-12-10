@@ -50,3 +50,12 @@ packages/*/lib/
 apps/admin/next-env.d.ts
 apps/admin/tsconfig.tsbuildinfo
 apps/*/tsconfig.tsbuildinfo
+
+# QA automation outputs (never commit live logins)
+qa/.auth/
+qa/.seed.json
+qa/report/
+qa/test-results/
+functions/qa-results/
+functions/.env.demo-autodeck-qa
+functions/.secret.local
