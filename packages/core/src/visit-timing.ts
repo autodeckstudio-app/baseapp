@@ -12,6 +12,7 @@ export type VisitPhase =
   | "overrun" // car arrived, past planned end
   | "ready" // ready status recorded; handover still open, work truth checked separately
   | "standby" // arrived, waiting for a bay: no reserved window to time against
+  | "quote_pending" // arrived, but no work can start until the quote is approved: never late, no planned end
   | "unknown" // still open but the stored times are unreadable: never shown as finished
   | "closed"; // delivered or cancelled: nothing to time
 
@@ -28,6 +29,16 @@ export interface VisitTiming {
   soon: boolean;
   /** Minutes: until start (upcoming), since start (due), since end (not_arrived/overrun), until end (running). */
   minutes: number;
+  /** Only on quote_pending: "requested" while the studio prepares the quote, "quoted" while the customer decides. */
+  quote?: "requested" | "quoted";
+}
+
+/** The booking's quote state, when known. Only "requested" and "quoted" change timing. */
+export type VisitQuoteStatus = "requested" | "quoted" | "approved" | "declined" | null | undefined;
+
+/** QA-10: a quote that is not yet approved blocks work, so the planned end means nothing yet. */
+export function quoteBlocksWork(quoteStatus: VisitQuoteStatus): quoteStatus is "requested" | "quoted" {
+  return quoteStatus === "requested" || quoteStatus === "quoted";
 }
 
 export interface VisitTimingOptions {
@@ -59,13 +70,16 @@ export function recordedReadyAt(history: readonly {status:string; changedAt:stri
 }
 
 export function visitTiming(
-  v: { status: JobStatus; scheduledAt: string; estimatedEndAt: string; statusHistory?:readonly {status:string;changedAt:string}[] },
+  v: { status: JobStatus; scheduledAt: string; estimatedEndAt: string; statusHistory?:readonly {status:string;changedAt:string}[]; quoteStatus?: VisitQuoteStatus },
   now: number = Date.now(),
   opts: VisitTimingOptions = {},
 ): VisitTiming {
   const base = { soon: false, needsAttention: false, minutes: 0 };
   // Statuses that are over: nothing to time.
   if (v.status === "DELIVERED" || v.status === "CANCELLED") return { ...base, phase: "closed", label: "", tone: "neutral" };
+  // Arrived but the quote is not approved yet: work cannot start, so no overrun and no planned end (QA-10).
+  if (quoteBlocksWork(v.quoteStatus) && (v.status === "STANDBY" || v.status === "VEHICLE_RECEIVED" || v.status === "IN_PROGRESS" || v.status === "QUALITY_CHECK"))
+    return { ...base, phase: "quote_pending", label: "Quote pending", tone: "accent", quote: v.quoteStatus };
   // Arrived and waiting for a bay: no window is reserved, so no countdown or lateness applies.
   if (v.status === "STANDBY") return { ...base, phase: "standby", label: "Arrived, waiting for a bay", tone: "accent" };
   if (v.status === "READY_FOR_DELIVERY") {
@@ -111,7 +125,7 @@ export function visitTiming(
 export const hasTimingLabel = (t: Pick<VisitTiming, "label">): boolean => t.label !== "";
 
 /** Customer-facing line, built from the structured phase. Factual and neutral; no ETA beyond the planned end. Empty = show nothing. */
-export function customerTimingLine(t: Pick<VisitTiming, "phase" | "minutes" | "label">): string {
+export function customerTimingLine(t: Pick<VisitTiming, "phase" | "minutes" | "label"> & { quote?: VisitTiming["quote"] }): string {
   switch (t.phase) {
     case "upcoming": return t.label;
     case "due": return "Your slot has started";
@@ -120,6 +134,7 @@ export function customerTimingLine(t: Pick<VisitTiming, "phase" | "minutes" | "l
     case "overrun": return `Taking longer than planned: the planned end passed ${formatSpan(t.minutes)} ago`;
     case "ready": return "Collection pending · Confirm with the studio";
     case "standby": return "Your car has arrived and is waiting for a bay";
+    case "quote_pending": return t.quote === "requested" ? "Waiting for the studio's quote" : "Waiting for your quote approval";
     case "unknown":
     case "closed": return "";
   }

@@ -92,5 +92,8 @@ test.describe("Scenario B: quote on request", () => {
     await expect(page.getByText("Studio quote").first()).toBeVisible();
     await expect(page.getByText(/ZZ-QA brake pads/).first()).toBeVisible();
     await expect(page.getByText("Approve quote", { exact: true }).first()).toBeVisible();
+    // QA-10: no work can start before approval, so no false delay; the line says who the quote waits on.
+    await expect(page.getByText(/Taking longer than planned/)).toHaveCount(0);
+    await expect(page.getByText("Waiting for your quote approval").first()).toBeVisible();
   });
 });

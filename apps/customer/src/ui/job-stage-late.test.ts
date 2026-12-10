@@ -30,3 +30,26 @@ describe("timing pane + status card + row title agree for every visit phase", ()
   });
   it("overrun keeps Planned end", () => expect(readyRowTitle("overrun")).toBe("Planned end"));
 });
+
+import { showsPlannedEnd } from "../lib/booking-rules";
+describe("a checked-in car waiting on a quote (QA-10)", () => {
+  // Quote-on-request walk-in: 0 minute catalogue duration, so the planned end equals check-in.
+  const job = { id: "j", status: "VEHICLE_RECEIVED", scheduledAt: "2026-10-29T08:30:00.000Z", estimatedEndAt: "2026-10-29T08:30:00.000Z" } as never;
+  const now = Date.parse("2026-10-29T08:33:00.000Z");
+  it("quoted: asks for the customer's approval, with no delay line and no planned end row", () => {
+    const t = visitTiming({ ...(job as object), quoteStatus: "quoted" } as never, now);
+    expect(customerTimingLine(t)).toBe("Waiting for your quote approval");
+    expect(customerTimingLine(t)).not.toMatch(/Taking longer than planned/);
+    expect(showsPlannedEnd(t.phase)).toBe(false);
+  });
+  it("requested: says the studio is preparing the quote", () => {
+    const t = visitTiming({ ...(job as object), quoteStatus: "requested" } as never, now);
+    expect(customerTimingLine(t)).toBe("Waiting for the studio's quote");
+    expect(showsPlannedEnd(t.phase)).toBe(false);
+  });
+  it("approved: normal timing comes back", () => {
+    const t = visitTiming({ ...(job as object), quoteStatus: "approved" } as never, now);
+    expect(t.phase).toBe("overrun");
+    expect(showsPlannedEnd(t.phase)).toBe(true);
+  });
+});
