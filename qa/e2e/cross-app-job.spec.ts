@@ -33,7 +33,10 @@ const todayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/
 
 test.describe("Scenario A: admin booking, staff price edit", () => {
   test("Studio Today shows the car with the edited total", async ({ page }) => {
-    test.skip(seed.scenarioA.date !== todayIST(), `seed booked the visit for ${seed.scenarioA.date}, not today (${todayIST()}): CI ran after 22:00 IST`);
+    const skipReason = `seed booked the visit for ${seed.scenarioA.date}, not today (${todayIST()}): CI ran at or after 22:00 IST, when no wash slot is left today`;
+    // Playwright's list reporter does not print a skip message, so say it on stdout too: a quiet skip is how a real break gets missed.
+    if (seed.scenarioA.date !== todayIST()) console.log(`SKIPPING "Studio Today shows the car with the edited total": ${skipReason}`);
+    test.skip(seed.scenarioA.date !== todayIST(), skipReason);
     await page.goto(URLS.studio);
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /continue with google/i }).click(), seed.users.staff.email, seed.users.staff.name);
     await expectSettled(page);
