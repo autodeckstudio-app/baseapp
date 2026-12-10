@@ -11,6 +11,9 @@
  *   # lastOfferedTotalPaise only
  *   npx tsx src/scripts/backfill-intake-offers.ts --tenant=<id> --apply
  *
+ * Refuses (exit 3) on any draft or offered estimate and on any estimate whose
+ * send time has no audit entry.
+ *
  * Safety: exactly three derived fields are written and only when they differ.
  * Amounts, lines, status, revision, expiresAt and updatedAt stay untouched, so
  * the intake/revision hash check still passes. Safe to re-run: a second pass
@@ -44,13 +47,33 @@ async function main() {
     const intake = doc.data() as VisitIntake & { createdAt: string; offerCount?: number; lastOfferedAt?: string | null; lastOfferedTotalPaise?: number | null };
     const revs = await doc.ref.collection('revisions').get();
     const sent = revs.docs
-      .map((r) => r.data() as VisitIntake & { createdAt: string; updatedAt?: string })
+      .map((r) => r.data() as VisitIntake & { createdAt: string })
       .filter((r) => r.status !== 'draft')
       .sort((a, b) => a.revision - b.revision);
     const last = sent[sent.length - 1];
+    // Send time comes from the audit entry written when that revision went out.
+    // A revision's updatedAt is rewritten by repairs and by closing a car's
+    // estimates, so it is never a send time.
+    const audits = await db.collection('auditLog').where('entityId', '==', doc.id).get();
+    const sentAt = new Map<number, string>();
+    for (const a of audits.docs) {
+      const e = a.data() as { action?: string; createdAt?: string; after?: { revision?: number } };
+      if ((e.action === 'visit.intakePrepared' || e.action === 'visit.intakeOffered') && typeof e.after?.revision === 'number' && e.createdAt) sentAt.set(e.after.revision, e.createdAt);
+    }
+    if (last && !sentAt.has(last.revision)) {
+      console.error(`REFUSE ${doc.id}: no audit entry for revision ${last.revision}, so the send time cannot be proven.`);
+      process.exit(3);
+    }
+    // The intake and its current revision are hashed together by the server.
+    // Adding fields to only one of them breaks every action on a live estimate.
+    const live = intake.status === 'draft' || intake.status === 'offered';
+    if (live) {
+      console.error(`REFUSE ${doc.id}: status ${intake.status} is live. This script does not write revision documents, so running it would break the intake/revision hash check. Write both documents in one change first.`);
+      process.exit(3);
+    }
     const next = {
       offerCount: sent.length,
-      lastOfferedAt: last ? last.updatedAt ?? last.createdAt : null,
+      lastOfferedAt: last ? sentAt.get(last.revision)! : null,
       lastOfferedTotalPaise: last ? visitIntakeTotal(last) : null,
     };
     const current = { offerCount: intake.offerCount ?? 0, lastOfferedAt: intake.lastOfferedAt ?? null, lastOfferedTotalPaise: intake.lastOfferedTotalPaise ?? null };
