@@ -1,5 +1,5 @@
 import {httpsCallable} from 'firebase/functions';
-import {parseStaffVisitIntakePage,parseVisitIntakeRead,type VisitIntakeCursor,type VisitIntakeRead} from '@autodeck/core';
+import {parseStaffVisitIntakePage,parseVisitIntakeHistory,parseVisitIntakeRead,type VisitIntakeCursor,type VisitIntakeRead} from '@autodeck/core';
 import {functions} from './firebase';
 export async function readVisitIntakePage(input:{studioId:string}|null,cursor?:VisitIntakeCursor){
  const{data}=await httpsCallable<unknown,unknown>(functions,input?'getStaffWalkinVisitIntakes':'getMyWalkinVisitIntakes',{timeout:15000})({...input,...(cursor?{cursor}:{})});return parseStaffVisitIntakePage(data);
@@ -18,4 +18,7 @@ export async function respondVisitIntake(i:VisitIntakeRead,decision:'accepted'|'
 
 export async function manageVisitIntake(input:{intakeId:string;expectedRevision:number;action:'cancel'|'reoffer'}){
  const{data}=await httpsCallable<typeof input,unknown>(functions,'manageWalkinVisitIntake',{timeout:30000})(input);return parseVisitIntakeRead(data);
+}
+export async function readVisitIntakeHistory(input:{studioId:string;customerId:string}){
+ const{data}=await httpsCallable<typeof input,unknown>(functions,'getVisitIntakeHistory',{timeout:15000})(input);return parseVisitIntakeHistory(data);
 }

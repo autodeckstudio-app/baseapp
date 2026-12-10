@@ -65,8 +65,44 @@ export function parseVisitIntakePage(value:unknown):{intakes:VisitIntakeRead[];n
  const intakes=p.intakes.map(parseVisitIntakeRead);if(new Set(intakes.map(i=>i.id)).size!==intakes.length||p.nextCursor!==null&&(intakes.length!==20||p.nextCursor.id!==intakes[19]?.id))throw Error('Estimate page changed. Refresh before reviewing.');return{intakes,nextCursor:p.nextCursor};
 }
 /** Office queue read: the same page plus the rows that could not be resolved. */
-export function parseStaffVisitIntakePage(value:unknown):{intakes:VisitIntakeRead[];nextCursor:VisitIntakeCursor|null;orphaned:VisitIntakeOrphan[]}{
+export function parseStaffVisitIntakePage(value:unknown):{intakes:VisitIntakeOfficeRow[];nextCursor:VisitIntakeCursor|null;orphaned:VisitIntakeOrphan[]}{
  const page=parseVisitIntakePage(value),raw=(value as {orphaned?:unknown}).orphaned;
  const orphaned=raw===undefined?[]:Array.isArray(raw)&&raw.length<=20?raw.map(parseIntakeOrphan):(()=>{throw Error('Estimates unavailable. Refresh before reviewing.')})();
- if(new Set(orphaned.map(o=>o.id)).size!==orphaned.length)throw Error('Estimate page changed. Refresh before reviewing.');return{...page,orphaned};
+ if(new Set(orphaned.map(o=>o.id)).size!==orphaned.length)throw Error('Estimate page changed. Refresh before reviewing.');return{intakes:page.intakes.map(parseVisitIntakeOfficeRow),nextCursor:page.nextCursor,orphaned};
+}
+
+/** Office-only fields: how many times this estimate was sent and the last amount.
+ * Never part of the customer view. */
+export type VisitIntakeOfficeRow=VisitIntakeRead&{offerCount:number;lastOfferedAt:string|null;lastOfferedTotalPaise:number|null};
+export type VisitIntakeRevisionSummary={revision:number;status:VisitIntake['status'];totalAmount:number|null;at:string|null};
+export type VisitIntakeHistoryRow={id:string;status:VisitIntake['status'];revision:number;createdAt:string;expiresAt:string|null;totalAmount:number|null;offerCount:number;lastOfferedAt:string|null;lastOfferedTotalPaise:number|null;revisions:VisitIntakeRevisionSummary[]};
+export type VisitIntakeHistory={customerId:string;estimates:VisitIntakeHistoryRow[]};
+const stamp=(v:unknown):v is string=>typeof v==='string'&&Number.isFinite(Date.parse(v));
+const intakeStatus=(v:unknown):v is VisitIntake['status']=>['draft','offered','accepted','declined','expired','cancelled'].includes(v as string);
+export function parseVisitIntakeOfficeRow(value:unknown):VisitIntakeOfficeRow{
+ const row=parseVisitIntakeRead(value) as VisitIntakeOfficeRow&{offerCount?:unknown;lastOfferedAt?:unknown;lastOfferedTotalPaise?:unknown};
+ const count=row.offerCount===undefined?0:row.offerCount,at=row.lastOfferedAt===undefined?null:row.lastOfferedAt,last=row.lastOfferedTotalPaise===undefined?null:row.lastOfferedTotalPaise;
+ if(!Number.isSafeInteger(count)||(count as number)<0||at!==null&&!stamp(at)||last!==null&&!money(last))throw Error('Estimates unavailable. Refresh before reviewing.');
+ return{...row,offerCount:count as number,lastOfferedAt:at as string|null,lastOfferedTotalPaise:last as number|null};
+}
+export function parseVisitIntakeHistory(value:unknown):VisitIntakeHistory{
+ const fail=()=>{throw Error('Estimate history unavailable. Refresh before reviewing.');};
+ const h=value as {customerId:unknown;estimates:unknown};
+ if(!h||!text(h.customerId)||!Array.isArray(h.estimates)||h.estimates.length>100)return fail();
+ const estimates=h.estimates.map(raw=>{
+  const e=raw as VisitIntakeHistoryRow;
+  if(!e||!text(e.id)||!intakeStatus(e.status)||!Number.isSafeInteger(e.revision)||e.revision<1||!stamp(e.createdAt)||e.expiresAt!==null&&!stamp(e.expiresAt)||e.totalAmount!==null&&!money(e.totalAmount)||!Number.isSafeInteger(e.offerCount)||e.offerCount<0||e.lastOfferedAt!==null&&!stamp(e.lastOfferedAt)||e.lastOfferedTotalPaise!==null&&!money(e.lastOfferedTotalPaise)||!Array.isArray(e.revisions)||e.revisions.length>50)return fail();
+  for(const r of e.revisions)if(!r||!Number.isSafeInteger(r.revision)||r.revision<1||!intakeStatus(r.status)||r.totalAmount!==null&&!money(r.totalAmount)||r.at!==null&&!stamp(r.at))return fail();
+  return e;
+ });
+ if(new Set(estimates.map(e=>e.id)).size!==estimates.length)return fail();
+ return{customerId:h.customerId,estimates};
+}
+/** The office row copy: how many times a quote went out, the last amount and
+ * revision, and every earlier amount, so a new quote never drifts. */
+export function intakeOfferLine(row:{offerCount:number;lastOfferedTotalPaise:number|null;revision:number;revisions:{revision:number;totalAmount:number|null}[]},format:(paise:number)=>string):string{
+ const earlier=row.revisions.filter(r=>r.revision<row.revision&&r.totalAmount!==null).sort((a,b)=>b.revision-a.revision).map(r=>`${format(r.totalAmount as number)} (rev ${r.revision})`);
+ const last=row.lastOfferedTotalPaise===null?null:`last ${format(row.lastOfferedTotalPaise)} (rev ${row.revision})`;
+ if(!row.offerCount)return last??'Not sent yet';
+ return [`Sent ${row.offerCount} ${row.offerCount===1?'time':'times'}`,last,earlier.length?`earlier ${earlier.join(', ')}`:null].filter(Boolean).join(' · ');
 }
