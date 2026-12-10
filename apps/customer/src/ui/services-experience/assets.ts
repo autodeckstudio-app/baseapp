@@ -6,6 +6,7 @@ import garageSource from '../../../assets/imagery/optimized/garage.jpg';
 import modificationsSource from '../../../assets/imagery/optimized/modifications.jpg';
 import interiorSource from '../../../assets/imagery/optimized/catalogue/gen-menu-wash-interior-detail.jpg';
 import ceramicHeroSource from '../../../assets/imagery/optimized/protection-ceramic-hero.jpg';
+import ppsSource from '../../../assets/imagery/optimized/pps-protection.jpg';
 import completeSource from '../../../assets/imagery/generated/ai-interior.jpg';
 import tintSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-tint-detail.jpg';
 import wrapsSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-wrap-detail.jpg';
@@ -20,6 +21,7 @@ const paint=typeof paintSource==='string'?paintSource:Asset.fromModule(paintSour
 const garage=typeof garageSource==='string'?garageSource:Asset.fromModule(garageSource as number).uri;
 const modifications=typeof modificationsSource==='string'?modificationsSource:Asset.fromModule(modificationsSource as number).uri;
 const ceramicHero=typeof ceramicHeroSource==='string'?ceramicHeroSource:Asset.fromModule(ceramicHeroSource as number).uri;
+const pps=typeof ppsSource==='string'?ppsSource:Asset.fromModule(ppsSource as number).uri;
 const interior=typeof interiorSource==='string'?interiorSource:Asset.fromModule(interiorSource as number).uri;
 const complete=typeof completeSource==='string'?completeSource:Asset.fromModule(completeSource as number).uri;
 const tint=typeof tintSource==='string'?tintSource:Asset.fromModule(tintSource as number).uri;
@@ -29,4 +31,4 @@ const adDay=typeof adDaySource==='string'?adDaySource:Asset.fromModule(adDaySour
 const adNight=typeof adNightSource==='string'?adNightSource:Asset.fromModule(adNightSource as number).uri;
 const logoDay=typeof logoDaySource==='string'?logoDaySource:Asset.fromModule(logoDaySource as number).uri;
 const logo=typeof logoSource==='string'?logoSource:Asset.fromModule(logoSource as number).uri;
-export const media={adDay,adNight,ceramicHero,washing,detailing,paint,garage,modifications,interior,complete,tint,wraps,colour,logo,logoDay};
+export const media={adDay,adNight,ceramicHero,pps,washing,detailing,paint,garage,modifications,interior,complete,tint,wraps,colour,logo,logoDay};
