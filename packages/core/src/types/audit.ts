@@ -168,7 +168,20 @@ export type AuditAction =
   | "carListing.photoRemoved"
   | "carListing.photoApproved"
   | "carListing.photoReplaced"
-  | "carLead.created";
+  | "carLead.created"
+  // One garage quote system (docs/GARAGE-QUOTES-PLAN.md): one entry per quote step.
+  | "serviceQuote.requested"
+  | "serviceQuote.request_inspection"
+  | "serviceQuote.offer"
+  | "serviceQuote.answer"
+  | "serviceQuote.confirm_inspection"
+  | "serviceQuote.arrive"
+  | "serviceQuote.findings"
+  | "serviceQuote.record_booking"
+  | "serviceQuote.draft"
+  | "serviceQuote.return_draft"
+  | "serviceQuote.reopen"
+  | "serviceQuote.office_answer";
 
 export interface AuditLog {
   id: string;
