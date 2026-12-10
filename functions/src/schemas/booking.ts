@@ -48,6 +48,8 @@ export const createBookingSchema = z.object({
   membershipId: z.string().min(1).optional(),
   /** A gift code that was already claimed by this account; books the gifted wash. */
   giftCode: z.string().min(1).max(32).optional(),
+  /** A friend's personal referral code: makes the main service of a first wash booking free. */
+  referralCode: z.string().regex(/^AD[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{5}$/).optional(),
   /** How the customer will pay. online holds the slot for 15 minutes until paid; studio confirms at once. Omitted = studio (older apps). */
   payMode: z.enum(["online", "studio"]).optional(),
   /** Admin only: book this visit for an existing customer. Studio payment only. */

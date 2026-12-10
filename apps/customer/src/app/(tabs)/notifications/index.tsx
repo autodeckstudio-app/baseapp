@@ -98,6 +98,10 @@ export default function NotificationsScreen() {
       router.navigate("/(tabs)/membership");
       return;
     }
+    if (n.entityType === "Quote") {
+      router.navigate("/(tabs)/quotes");
+      return;
+    }
     if (n.entityType === "Gift") {
       router.navigate("/(tabs)/gifts");
       return;

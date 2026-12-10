@@ -23,6 +23,7 @@ import type {
   Membership,
   Vehicle,
   ApprovalRequest,
+  QuoteJourney,
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
@@ -176,6 +177,23 @@ export async function buildNotification(
         : log.action === "booking.quote_approved_by_office" ? ["quote_approved", "Work is approved", `As agreed with our office, we will start the work on your ${vehicle}.`]
         : ["quote_declined", "Please collect your car", `You said no to the price for your ${vehicle}. No work was done. Your car is ready to collect.`];
       return { userId: booking.customerId, type, title, body, entityType: "Booking", entityId: booking.id };
+    }
+
+    case "serviceQuote.offer":
+    case "serviceQuote.office_answer":
+    case "serviceQuote.reopen": {
+      // The customer hears about a price, an answer the office recorded for them, and a quote the office opened again.
+      if (log.action === "serviceQuote.reopen" && log.performedByRole === "customer") return null;
+      const q = (await db.collection("serviceQuoteJourneys").doc(log.entityId).get()).data() as QuoteJourney | undefined;
+      if (!q) return null;
+      const vehicle = await vehicleLabel(db, q.scope.vehicleId);
+      const yes = log.metadata?.["decision"] === "accept";
+      const [type, title, body]: [NotificationType, string, string] =
+        log.action === "serviceQuote.offer" ? ["quote_ready", "Your price is ready", `Open the price for your ${vehicle} to see the work and say yes or no. Work starts only after you say yes.`]
+        : log.action === "serviceQuote.reopen" ? ["quote_ready", "Your quote is open again", `As discussed, the price for your ${vehicle} is open again. Say yes to pick a time.`]
+        : yes ? ["quote_approved", "Price agreed", `As agreed with our office, pick a time for the work on your ${vehicle}.`]
+        : ["quote_declined", "Quote closed", `As agreed with our office, we closed the price for your ${vehicle}. You can open it again any time from Quotes.`];
+      return { userId: q.customerId, type, title, body, entityType: "Quote", entityId: q.id, dedupeKey: `${log.id}-customer` };
     }
 
     case "customer.message_sent": {
@@ -462,18 +480,25 @@ export async function buildStaffAlerts(
     body = `${who} made a ${mode} on job ${log.entityId.slice(0, 8)}.${reason ? ` Reason: ${reason}.` : ""}`;
     entityType = "Job";
     entityId = log.entityId;
+  } else if (log.action.startsWith("serviceQuote.")) {
+    const alert = quoteStaffAlert(log);
+    if (!alert) return [];
+    const uids = await staffUids(db, log, alert.to);
+    // Nobody is alerted about their own step.
+    return uids.filter((uid) => uid !== log.performedBy).map((uid) => ({
+      userId: uid,
+      type: "quote_alert_staff" as NotificationDraft["type"],
+      title: alert.title,
+      body: alert.body,
+      entityType: "Quote" as NotificationEntityType,
+      entityId: log.entityId,
+      dedupeKey: `${log.id}-staff-${uid}`,
+    }));
   } else {
     return [];
   }
 
-  const staff = await db
-    .collection(COLLECTIONS.employees())
-    .where("tenantId", "==", log.tenantId)
-    .where("role", "==", "admin")
-    .where("active", "==", true)
-    .limit(50)
-    .get();
-  const uids = [...new Set(staff.docs.map((d) => String((d.data() as { authUid?: unknown }).authUid ?? "")).filter((u) => u.length > 0))];
+  const uids = await staffUids(db, log, "office");
   return uids.map((uid) => ({
     userId: uid,
     type: "price_alert_staff" as NotificationDraft["type"],
@@ -483,4 +508,38 @@ export async function buildStaffAlerts(
     entityId,
     dedupeKey: `${log.id}-staff-${uid}`,
   }));
+}
+
+type QuoteAlertTo = "office" | "floor" | "both";
+
+/** Who hears about each garage quote step (docs/GARAGE-QUOTES-PLAN.md). "office" is active admins, "floor" is staff at the quote's studio. */
+export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: string; body: string } | null {
+  const ref = log.entityId.slice(0, 8);
+  const decision = log.metadata?.["decision"];
+  const note = typeof log.metadata?.["note"] === "string" ? ` Note: ${String(log.metadata["note"])}` : "";
+  switch (log.action) {
+    case "serviceQuote.requested": return { to: "office", title: "New quote request", body: `A customer asked for a price (quote ${ref}).` };
+    case "serviceQuote.confirm_inspection": return { to: "both", title: "Car coming for inspection", body: `A customer will bring the car in for a free inspection (quote ${ref}).` };
+    case "serviceQuote.draft": return { to: "office", title: "Garage quote to check", body: `Staff sent a quote after the inspection (quote ${ref}). Check it and send it to the customer.` };
+    case "serviceQuote.return_draft": return { to: "floor", title: "Quote sent back", body: `The office sent quote ${ref} back.${note}` };
+    case "serviceQuote.answer":
+      if (decision === "accept") return { to: "both", title: "Customer said yes", body: `The customer said yes to quote ${ref} and will pick a time.` };
+      if (decision === "decline") return { to: "both", title: "Customer said no", body: `The customer said no to quote ${ref}. It stays in their quote history.` };
+      return { to: "both", title: "Customer wants an inspection", body: `The customer asked to show the car first (quote ${ref}).` };
+    case "serviceQuote.reopen":
+      return log.performedByRole === "customer" ? { to: "both", title: "Quote opened again", body: `The customer opened quote ${ref} again.` } : null;
+    case "serviceQuote.office_answer":
+      return { to: "floor", title: decision === "accept" ? "Office recorded a yes" : "Office recorded a no", body: `The office recorded the customer's answer on quote ${ref}.${note}` };
+    case "serviceQuote.record_booking": return { to: "both", title: "Quote booked", body: `The customer booked a time for quote ${ref}.` };
+    default: return null;
+  }
+}
+
+async function staffUids(db: Firestore, log: AuditLog, to: QuoteAlertTo): Promise<string[]> {
+  const base = db.collection(COLLECTIONS.employees()).where("tenantId", "==", log.tenantId).where("active", "==", true);
+  const queries = [];
+  if (to !== "floor") queries.push(base.where("role", "==", "admin").limit(50).get());
+  if (to !== "office" && log.studioId) queries.push(base.where("role", "==", "studio").where("studioId", "==", log.studioId).limit(50).get());
+  const snaps = await Promise.all(queries);
+  return [...new Set(snaps.flatMap((s) => s.docs.map((d) => String((d.data() as { authUid?: unknown }).authUid ?? ""))).filter((u) => u.length > 0))];
 }

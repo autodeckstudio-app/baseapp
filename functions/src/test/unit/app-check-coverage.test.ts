@@ -133,6 +133,7 @@ const ENFORCED = [
   "booking/getVisitFeedback.ts",
   "carsale/carsale.ts",
   "customer/licensePhoto.ts",
+  "customer/referral.ts",
   "customer/recordWebVital.ts",
   "dailyclose/getDailyClose.ts",
   "dailyclose/performDailyClose.ts",

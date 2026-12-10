@@ -737,7 +737,7 @@ export function ExperienceView() {
                       ))}
                     </div>
                     <div className="paint-visual">
-                      <img key={paint} src={paint === "Ceramic" ? media.ceramicHero : media.paint} alt={paint + " protection service illustration"} />
+                      <img key={paint} src={paint === "Ceramic" ? media.ceramicHero : paint === "PPS" ? media.pps : media.paint} alt={paint + " protection service illustration"} />
                       <div className="photo-shade" />
                       <div className="photo-copy">
                         <span className="eyebrow">{paint.toUpperCase()}</span>
