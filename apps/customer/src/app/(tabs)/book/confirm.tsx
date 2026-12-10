@@ -412,6 +412,12 @@ export default function BookingConfirmScreen() {
       transportUpdate({kind:null,address:'',where:null,quote:null});
       router.replace({ pathname: "/(tabs)/bookings/[id]", params: { id: result.id, placed: "1", ...(pickupSent ? {} : { pickup: "failed" }) } });
     } catch (err) {
+      const dup=(err as {details?:{code?:string;bookingId?:string}}).details;
+      if(dup?.code==="quote_already_requested"&&dup.bookingId){
+        // Already asked for this car and service: show that request and its status, never a second one.
+        if(current()){transportUpdate({kind:null,address:'',where:null,quote:null});router.replace({pathname:"/(tabs)/bookings/[id]",params:{id:dup.bookingId,already:"1"}});}
+        return;
+      }
       console.warn("create booking failed", err);
       if(current())setBookError(created ? combinedNoPayment?"We could not verify this booking. Check your bookings before trying again.":"We could not open the payment. Please retry." : "We could not send your request. Check your bookings first - if it reached the studio, it appears there.");
     } finally {

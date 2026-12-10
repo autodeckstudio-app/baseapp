@@ -54,6 +54,7 @@ export default function WalkinScreen() {
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  const [allCust, setAllCust] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [newCust, setNewCust] = useState({ name: "", email: "", phone: "" });
   const [registering, setRegistering] = useState(false);
@@ -434,12 +435,13 @@ export default function WalkinScreen() {
           {directory === null ? <LoadingState fill={false} /> : (
             <View style={{ gap: spacing.sm }}>
               <Text style={{ ...typography.captionMedium, color: colors.textMuted }}>{phone.trim() ? `${shownCustomers.length} match${shownCustomers.length === 1 ? "" : "es"}` : `Existing customers (${directory.customers.length})`}</Text>
-              {shownCustomers.slice(0, 40).map((c) => (
-                <TouchableOpacity key={c.id} activeOpacity={0.8} accessibilityRole="button" onPress={() => void chooseCustomer(c)} style={tapRow(customer?.id === c.id)}>
-                  <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{c.name}</Text>
-                  <Text style={{ ...typography.caption, color: colors.textMuted }}>{[c.phone, c.email].filter(Boolean).join("  |  ") || "No contact on file"}</Text>
+              {shownCustomers.slice(0, phone.trim() || allCust ? 40 : 4).map((c) => (
+                <TouchableOpacity key={c.id} activeOpacity={0.8} accessibilityRole="button" onPress={() => void chooseCustomer(c)} style={{ ...tapRow(customer?.id === c.id), flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 48, paddingVertical: 10 }}>
+                  <Text numberOfLines={1} style={{ ...typography.bodyMedium, color: colors.textPrimary, flexShrink: 1 }}>{c.name}</Text>
+                  <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted, flexShrink: 0 }}>{c.phone || c.email || "No contact"}</Text>
                 </TouchableOpacity>
               ))}
+              {!phone.trim() && shownCustomers.length > 4 ? <TouchableOpacity accessibilityRole="button" onPress={() => setAllCust((v) => !v)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>{allCust ? "Show fewer" : `Show all ${shownCustomers.length}`}</Text></TouchableOpacity> : null}
               {shownCustomers.length > 40 ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Showing the first 40. Type to narrow the list.</Text> : null}
               {shownCustomers.length === 0 ? <Text style={{ ...typography.body, color: colors.textMuted }}>{phone.trim() ? "No customer matches. Use Add new customer above." : "No customers yet. Use Add new customer above."}</Text> : null}
             </View>

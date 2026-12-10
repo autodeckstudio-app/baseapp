@@ -102,7 +102,7 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
           <section className="ax-panel">
             <span className="ax-label">Floor now</span>
             {/* Each number appears once on this screen: In the studio and Delivered today are tiles; Ready for pickup is in Needs attention. */}
-            {floorNow.map((r) => <div key={r.bay} className="kv"><span><strong>{r.bay}</strong> · {r.car}</span><span className="ax-note">{r.status}</span></div>)}
+            {floorNow.map((r) => <div key={r.bay} className="kv ax-floor-row"><span><strong>{r.bay}</strong> · {r.car}</span><span className="ax-note">{r.status}</span></div>)}
             {floorNow.length ? null : <p className="ax-note">No car in a bay right now.</p>}
             <div className="kv"><span>Arriving today</span><span className="ax-data">{floor.arriving}</span></div>
             <div className="kv"><span>Walk-ins today</span><span className="ax-data">{tiles.walkins}</span></div>

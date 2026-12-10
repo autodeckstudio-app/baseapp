@@ -1,3 +1,4 @@
+import { findOpenQuoteBooking, quoteStatusWords } from "../../lib/quote-duplicate.js";
 import {customerServiceName,hasReleasedBay,normalizeSegment,segmentLabel} from "@autodeck/core";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -122,6 +123,9 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
   // Capacity transaction: a closed-before-commit transaction under lock contention is retried fresh
   // (lib/bay-type-lock.ts runCapacityTransaction), so a losing concurrent walk-in still gets the clear occupied error.
   await runCapacityTransaction(db, async (tx) => {
+    // Duplicate quote guard: staff cannot start a second waiting quote for the same car and item.
+    if(quoteBookingRef){const open=await findOpenQuoteBooking((q)=>tx.get(q),db,{tenantId:user.claims.tenantId,customerId:data.customerId,vehicleId:data.vehicleId,serviceId:data.serviceId},Date.now());
+      if(open)throw new HttpsError("already-exists",`This car already has a quote for this service: ${quoteStatusWords(open.quoteStatus)}. Open that job instead.`,{code:"quote_already_requested",bookingId:open.id,quoteStatus:open.quoteStatus});}
     const currentVehicleSnap=await tx.get(db.collection(COLLECTIONS.vehicles()).doc(data.vehicleId));
     if(!currentVehicleSnap.exists)throw new HttpsError("not-found","Vehicle not found.");
     const currentVehicle=currentVehicleSnap.data() as Vehicle;

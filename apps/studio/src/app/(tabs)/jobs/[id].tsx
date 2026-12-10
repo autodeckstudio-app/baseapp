@@ -722,7 +722,7 @@ export default function JobDetailScreen() {
           hidden: only the confirmation's Confirm/Cancel may act - no second
           arm/reset path competing with it. */}
       {canAdvance && !advanceConfirm ? (
-        <>{showFinalChecks ? <FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg }} /></View></>
+        <>{showFinalChecks ? <Fold title="Final check" hint={`${finalChecks.length - finalMissing} of ${finalChecks.length} done`} defaultOpen={missingWarning}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Fold> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg }} /></View></>
       ) : null}
 
       {actionError?<ErrorState title="Action not completed" message={actionError} fill={false}/>:null}
@@ -752,10 +752,10 @@ export default function JobDetailScreen() {
       {job.visitId&&!["DELIVERED","CANCELLED"].includes(job.status)?<Section><VisitBayControl job={job}/><VisitScheduleControl job={job}/></Section>:null}
       {job.status === "PENDING_VEHICLE" && job.bookingId ? <Button label="Arrived - standby" variant="secondary" disabled={Date.parse(job.scheduledAt) > Date.now()} onPress={() => setStaffAction("enqueue")} style={{marginBottom: spacing.lg}} /> : null}
       {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <Button label="Send back for rework" variant="ghost" onPress={() => setStaffAction("rework")} style={{marginBottom: spacing.lg}} /> : null}
-      <JobDelayControl key={JSON.stringify([job.id,job.updatedAt])} job={job}/>
+      <Fold title="Report a delay"><JobDelayControl key={JSON.stringify([job.id,job.updatedAt])} job={job}/></Fold>
       {requiredBayType==='protection'&&['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
-      {booking?.priceOnRequest===true&&job.status!=="CANCELLED"?<><Text style={sectionTitle}>Quotation</Text><Section><GarageQuotation booking={booking}/>{booking.quoteStatus==="approved"&&!["DELIVERED","READY_FOR_DELIVERY"].includes(job.status)?<GarageExtraWork jobId={job.id}/>:null}</Section></>:null}
-      <Text style={sectionTitle}>Photos and damage note (optional)</Text>
+      {booking?.priceOnRequest===true&&job.status!=="CANCELLED"?<Fold title="Quotation" hint={booking.quoteStatus ?? "not started"} defaultOpen={booking.quoteStatus!=="approved"}><Section><GarageQuotation booking={booking}/>{booking.quoteStatus==="approved"&&!["DELIVERED","READY_FOR_DELIVERY"].includes(job.status)?<GarageExtraWork jobId={job.id}/>:null}</Section></Fold>:null}
+      <Fold title="Photos and damage note" hint={inspection ? (inspection.status === "finalized" ? "done" : "started") : undefined}>
       <Section>
         {inspection ? (
           <>
@@ -772,8 +772,9 @@ export default function JobDetailScreen() {
           <Button label="Photos / damage note" accessibilityLabel="Add photos or a damage note" onPress={() => void handleStartInspection()} loading={startingInspection} />
         )}
       </Section>
+      </Fold>
       <JoinVisit key={job.id} job={job}/>
-      {job.statusHistory.length?<><Text style={sectionTitle}>Job stage history</Text>
+      {job.statusHistory.length?<Fold title="History" hint={String(job.statusHistory.length)}>
       <Section>
         {job.statusHistory.map((entry, i) => (
           <View key={i} style={{ flexDirection: "row", justifyContent: "space-between" }}>
@@ -781,7 +782,7 @@ export default function JobDetailScreen() {
             <Text style={{ ...typography.caption, color: colors.textMuted }}>{formatTime(entry.changedAt)}</Text>
           </View>
         ))}
-      </Section></>:null}
+      </Section></Fold>:null}
       {(!job.visitId&&job.status === "PENDING_VEHICLE" && Boolean(job.bookingId)) || (Boolean(job.isWalkIn) && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") || (!job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status)) ? (
         <View style={{marginTop: spacing.sm}}>
           <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: moreOpen}} onPress={() => setMoreOpen((o) => !o)} style={{flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.md, marginBottom: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider}}>
@@ -1086,6 +1087,21 @@ export default function JobDetailScreen() {
 // QA brief S6: the one primary action stays in reach while the sections scroll (web; native keeps it in place).
 const stickyAction = (Platform.OS === "web" ? { position: "sticky", top: 8, zIndex: 5 } : {}) as object;
 const sectionTitle = { ...typography.title, color: colors.textPrimary, marginBottom: spacing.sm } as const;
+
+// Closed by default; children stay mounted so saved ticks and counters keep working.
+function Fold({ title, hint, defaultOpen, children }: { title: string; hint?: string | undefined; defaultOpen?: boolean | undefined; children: React.ReactNode }) {
+  const [open, setOpen] = useState(Boolean(defaultOpen));
+  return (
+    <View style={{ marginBottom: spacing.sm }}>
+      <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${title}${hint ? `, ${hint}` : ""}`} onPress={() => setOpen((o) => !o)}
+        style={{ minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: "rgba(60,50,40,0.12)", backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : "rgba(255,255,255,0.8)" }}>
+        <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{title}</Text>
+        <Text style={{ ...typography.caption, color: colors.textMuted }}>{hint ? `${hint}  ` : ""}{open ? "Hide" : "›"}</Text>
+      </TouchableOpacity>
+      <View style={{ display: open ? "flex" : "none", marginTop: spacing.sm }}>{children}</View>
+    </View>
+  );
+}
 
 function Section({ children }: { children: React.ReactNode }) {
   return (
