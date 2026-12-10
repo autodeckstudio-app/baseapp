@@ -80,6 +80,7 @@ export default function GiftsScreen() {
         setInfo(r === "pending" ? "Payment is still being confirmed. Check Gifts you bought before trying again." : "This payment was returned or partly returned. No gift code is available from this payment. Contact the studio.");
         load(); return;
       }
+      setSelectedId(""); // paid: hide the buy card and put the picker back to its placeholder; the code card below stays
       try { const c = await fetchGiftCode(g.giftId); if ((ownerRef.current===buyOwner&&ownerEpoch.current===buyEpoch&&mounted.current)&&c.expiresAt) setCard({ code: c.code, expiresAt: c.expiresAt,serviceName:c.serviceName }); }
       catch { if((ownerRef.current!==buyOwner||ownerEpoch.current!==buyEpoch||!mounted.current))return;setInfo("Payment received. Your gift is under Gifts you bought. Tap it to see the code."); }
       if((ownerRef.current===buyOwner&&ownerEpoch.current===buyEpoch&&mounted.current))load();
@@ -113,7 +114,7 @@ export default function GiftsScreen() {
       {loadFailed ? <Notice title="Could not load gifts" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={load} />} /> : null}
       {loading?<T role="caption" tone="secondary">Loading gifts</T>:null}
       {!loading&&!loadFailed&&gifts.length===0?<StatePanel compact icon="gift" title="No gifts bought yet" body="You can add a code below, or buy a gift when available."/>:null}
-      {offers.length?<Pane pad="inset"><View style={{gap:16}}><T role="heading">Choose a service to gift</T><SelectField label="Gift service" value={selectedId} onChange={setSelectedId} options={[{value:"",label:"Choose washing or detailing"},...offers.map(o=>({value:o.serviceId!,label:`${o.serviceName} · ${rupees(o.amountPaise)}`}))]}/></View></Pane>:null}
+      {offers.length?<Pane pad="inset"><View style={{gap:16}}><T role="heading">Choose a service to gift</T><SelectField label="Gift service" value={selectedId} onChange={setSelectedId} options={[{value:"",label:"Choose Washing or Detailing"},...offers.map(o=>({value:o.serviceId!,label:`${o.serviceName} · ${rupees(o.amountPaise)}`}))]}/></View></Pane>:null}
       {offer ? <GiftBuy serviceName={offer.serviceName} amountPaise={offer.amountPaise} canPay={checkoutSupported || NATIVE_GIFT_PAYMENT_ENABLED} busy={busy&&giftAction==="buy"} disabled={busy} onPay={() => void buy()} /> : null}
       <Pane pad="inset"><View style={{gap:16}}>
         <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
