@@ -12,6 +12,7 @@ import { liveTrackTarget, sinceLabel } from "../../lib/bookings-view";
 import { LIVE_PROGRESS } from "../../lib/garage-live";
 import { buildDrawerItems } from "../../lib/drawer-items";
 import { referralCodeFor, referralShareMessage, referralSubtitle } from "../../lib/referral";
+import { useRegisterReferralCode } from "../../lib/referral-register";
 import { useVehiclePrices, servicePriceText } from "../../lib/vehicle-size";
 // Home: vehicle-first, one lead state (spec §6.2). What leads is decided by
 // projectCustomerHome from the customer's own records - never invented here.
@@ -98,6 +99,7 @@ export default function HomeScreen() {
   const ownerKey = ready ? listOwnerKey(auth) : null;
   const owner = ready ? `${auth.claims.tenantId}:${auth.user.uid}:${ownerKey?.key ?? ""}` : null;
   const myCode = ready ? referralCodeFor(auth.user.uid) : null;
+  useRegisterReferralCode(auth.status === "ready" ? auth.user.uid : null, auth.status === "ready" ? auth.claims.role : null);
   const home = useCustomerHome(ownerKey ? ownerKey.key : null, ready ? auth.claims.tenantId : null, ready ? auth.user.displayName : null);
   const sharedVisit=useSharedVisit(home.model?.liveJob);
   const sharedProgress=sharedVisit?.data?.status==='grouped'?visitProgress(sharedVisit.data):null;

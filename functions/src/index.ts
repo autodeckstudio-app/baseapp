@@ -214,6 +214,7 @@ export { requestAccountDeletion } from "./functions/auth/requestAccountDeletion.
 
 export { standbyBooking } from "./functions/job/standbyBooking.js";
 export { createGift, getGiftCode, listMyGifts, redeemGift, cancelGift, lookupGift, voidGift, adminSellGift } from "./functions/gift/gift.js";
+export { getMyReferralCode } from "./functions/customer/referral.js";
 export { expiryRemindersScheduled } from "./functions/notification/expiryRemindersScheduled.js";
 export { bookingRemindersScheduled } from "./functions/notification/bookingRemindersScheduled.js";
 

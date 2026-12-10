@@ -2,8 +2,12 @@ import { describe, expect, it } from "vitest";
 import { REFERRAL_LIVE, REFERRAL_REWARD_TEXT, normaliseReferralCode, referralCodeFor, referralCodeToSend, referralShareMessage, referralSubtitle } from "./referral";
 
 describe("referral", () => {
-  it("is dark until the server can redeem the reward", () => {
-    expect(REFERRAL_LIVE).toBe(false);
+  it("is live now that the server redeems the friend's free first wash (owner, 10 Dec 2026)", () => {
+    expect(REFERRAL_LIVE).toBe(true);
+    const code = referralCodeFor("uid-1");
+    expect(referralShareMessage(code)).toContain(code);
+    expect(referralCodeToSend(code, "uid-1")).toBeNull();
+    expect(referralCodeToSend(code, "someone-else")).toBe(code);
   });
   it("promises nothing and shows no code while dark", () => {
     const code = referralCodeFor("uid-1");

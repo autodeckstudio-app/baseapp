@@ -37,6 +37,7 @@ cancelstartedjob
 createpastservice
 decidequotedraft
 getgiftcode
+getmyreferralcode
 getofflinereceiptreview
 registerpushtoken
 savejobfinalchecks
