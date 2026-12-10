@@ -1,3 +1,4 @@
+import { assertNotOnQuoteRecord } from "../../lib/inspection-quote.js";
 import { QUOTE_VALID_MS } from "../../lib/quote-lifecycle.js";
 // Admin/studio: set the price on a price-on-request booking. requested -> quoted.
 // Recomputes the booking price snapshot from the quoted base price; the service template stays unpriced.
@@ -34,6 +35,7 @@ export async function applyBookingQuote(
   const snap = await tx.get(ref);
   if (!snap.exists) throw new HttpsError("not-found", "Booking not found.");
   const b = snap.data() as Booking;
+  assertNotOnQuoteRecord(b);
   assertTenant(user, b.tenantId);
   if (b.id !== data.bookingId) throw new HttpsError("failed-precondition", "Booking identity needs office review.");
   if (b.priceOnRequest !== true) throw new HttpsError("failed-precondition", "This booking has a fixed price.");

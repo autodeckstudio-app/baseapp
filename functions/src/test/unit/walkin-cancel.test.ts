@@ -14,3 +14,11 @@ describe("walkinCancelBlock", () => {
   });
   it("treats an already cancelled walk-in as fine", () => expect(walkinCancelBlock({ ...walkin, status: "CANCELLED" })).toBeNull());
 });
+
+describe("a car waiting for a quote can leave (11 Dec 2026)", () => {
+  it("allows a quote walk-in on standby, never a plain booking on standby", () => {
+    expect(walkinCancelBlock({ isWalkIn: true, bookingId: "b1", status: "STANDBY", paymentStatus: "unpaid" }, true)).toBeNull();
+    expect(walkinCancelBlock({ isWalkIn: true, bookingId: null, status: "STANDBY", paymentStatus: "unpaid" }, false)).toMatch(/Work has already started/);
+    expect(walkinCancelBlock({ isWalkIn: true, bookingId: "b1", status: "STANDBY", paymentStatus: "paid" }, true)).toMatch(/payment/);
+  });
+});

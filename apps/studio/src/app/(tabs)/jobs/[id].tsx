@@ -15,6 +15,7 @@ import { JobWorkSession } from "../../../components/JobWorkSession";
 import { JobHero } from "../../../components/JobHero";
 import { JobTabs, type JobTab } from "../../../components/JobTabs";
 import { GarageQuotation } from "../../../components/GarageQuotation";
+import { InspectionQuote } from "../../../components/InspectionQuote";
 import { GarageExtraWork } from "../../../components/GarageExtraWork";
 import { JobPriceEditor } from "../../../components/JobPriceEditor";
 import { FinalChecklist } from "../../../components/FinalChecklist";
@@ -639,11 +640,20 @@ export default function JobDetailScreen() {
   }
 
   const [cancelConfirm, setCancelConfirm] = useState(false);
+  const [leaveConfirm, setLeaveConfirm] = useState(false);
   async function handleCancelWalkin() {
     if (!job || !id || advancing) return;
     setActionError(null); setAdvancing(true);
     try { await cancelWalkinJob(id, "Walk-in started by mistake"); setCancelConfirm(false); }
     catch (err) { setActionError(err instanceof Error ? err.message : "Could not cancel this walk-in."); }
+    finally { setAdvancing(false); }
+  }
+
+  async function handleLeaveWaiting() {
+    if (!job || !id || advancing) return;
+    setActionError(null); setAdvancing(true);
+    try { await cancelWalkinJob(id, "Car left the waiting area"); setLeaveConfirm(false); }
+    catch (err) { setActionError(err instanceof Error ? err.message : "Could not take this car off the waiting list."); }
     finally { setAdvancing(false); }
   }
 
@@ -754,7 +764,8 @@ export default function JobDetailScreen() {
       {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <Button label="Send back for rework" variant="ghost" onPress={() => setStaffAction("rework")} style={{marginBottom: spacing.lg}} /> : null}
       <Fold title="Report a delay"><JobDelayControl key={JSON.stringify([job.id,job.updatedAt])} job={job}/></Fold>
       {requiredBayType==='protection'&&['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
-      {booking?.priceOnRequest===true&&job.status!=="CANCELLED"?<Fold title="Quotation" hint={booking.quoteStatus ?? "not started"} defaultOpen={booking.quoteStatus!=="approved"}><Section><GarageQuotation booking={booking}/>{booking.quoteStatus==="approved"&&!["DELIVERED","READY_FOR_DELIVERY"].includes(job.status)?<GarageExtraWork jobId={job.id}/>:null}</Section></Fold>:null}
+      {booking?.inspectionQuoteId&&job.status!=="CANCELLED"?<Fold title="Quote" hint="free inspection" defaultOpen><Section><InspectionQuote quoteId={booking.inspectionQuoteId} jobId={job.id}/></Section></Fold>:null}
+      {booking?.priceOnRequest===true&&!booking.inspectionQuoteId&&job.status!=="CANCELLED"?<Fold title="Quotation" hint={booking.quoteStatus ?? "not started"} defaultOpen={booking.quoteStatus!=="approved"}><Section><GarageQuotation booking={booking}/>{booking.quoteStatus==="approved"&&!["DELIVERED","READY_FOR_DELIVERY"].includes(job.status)?<GarageExtraWork jobId={job.id}/>:null}</Section></Fold>:null}
       <Fold title="Photos and damage note" hint={inspection ? (inspection.status === "finalized" ? "done" : "started") : undefined}>
       <Section>
         {inspection ? (
@@ -817,7 +828,13 @@ export default function JobDetailScreen() {
           : <Button label="Cancel walk-in" variant="secondary" onPress={()=>setCancelConfirm(true)} style={{marginBottom: spacing.lg}} />
       ) : null}
 
-      {!(job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") && !["DELIVERED","CANCELLED"].includes(job.status) ? <Text style={{...typography.caption, color: colors.textMuted, marginBottom: spacing.md}}>To cancel this job once work has started, ask the office. They cancel it with a reason and handle any refund.</Text> : null}
+      {job.isWalkIn && job.status === "STANDBY" && job.paymentStatus === "unpaid" && booking?.priceOnRequest === true && !booking.inspectionQuoteId && booking.quoteStatus !== "approved" ? (
+        leaveConfirm
+          ? <Section><Text style={{color:colors.textPrimary}}>Take this car off the waiting list? Use this when the car has left or the row is a duplicate. Nothing is charged.</Text><Button label="Yes, take it off" onPress={()=>void handleLeaveWaiting()} loading={advancing}/><Button label="Keep it" variant="secondary" disabled={advancing} onPress={()=>setLeaveConfirm(false)}/></Section>
+          : <Button label="Car left the waiting area" variant="secondary" onPress={()=>setLeaveConfirm(true)} style={{marginBottom: spacing.lg}} />
+      ) : null}
+
+      {!(job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") && !(job.isWalkIn && job.status === "STANDBY" && booking?.priceOnRequest === true) && !["DELIVERED","CANCELLED"].includes(job.status) ? <Text style={{...typography.caption, color: colors.textMuted, marginBottom: spacing.md}}>To cancel this job once work has started, ask the office. They cancel it with a reason and handle any refund.</Text> : null}
       {!job.visitId&&compatibleBays.length > 0 && job.status !== "STANDBY" && job.status !== "DELIVERED" && job.status !== "CANCELLED" && (
         <>
           <Text style={sectionTitle}>Reassign Bay</Text>
