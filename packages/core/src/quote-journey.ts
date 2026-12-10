@@ -8,6 +8,14 @@ export type QuoteOffer={revision:number;totalPaise:number;workingMinutes:number;
 export type JourneyDraft={revision:number;state:'with_office'|'returned'|'sent';lines:QuoteDraftLine[];findings:string;returnNote:string|null;submittedBy:string;submittedAt:number};
 export type QuoteHistoryEntry={at:number;by:QuoteActor['role'];event:QuoteCommand['kind'];note?:string};
 export const QUOTE_HISTORY_LIMIT=50;
+/** What the customer's copy of the timeline calls a step: no staff-only words, no notes. */
+export type QuoteEventKind=QuoteCommand['kind']|'requested';
+export type QuoteTimelineEntry={at:number;by:string;event:QuoteEventKind;note?:string};
+/** One line per quote step, so the studio, the office and the customer read the same words. */
+export const QUOTE_EVENT_LABEL:Record<QuoteEventKind,string>={requested:'Quote requested',request_inspection:'Inspection requested',confirm_inspection:'Free walk-in confirmed',arrive:'Car arrived for inspection',findings:'Findings shared',draft:'Staff quote sent to the office',return_draft:'Quote sent back to staff',offer:'Price sent to the customer',answer:'Customer answered',office_answer:'Office recorded the answer',reopen:'Quote reopened',record_booking:'Service time booked'};
+/** The customer's timeline label for the same step, in their words. */
+export const QUOTE_CUSTOMER_EVENT_LABEL:Record<QuoteEventKind,string>={...QUOTE_EVENT_LABEL,offer:'Your price is ready',office_answer:'Studio recorded your answer',findings:'What we found'};
+export const QUOTE_CHANNEL_LABEL={phone:'On the phone',whatsapp:'On WhatsApp',in_person:'At the counter'} as const;
 export type InspectionAgreement={version:string;feePaise:0;hoursText:string;hoursValidUntil:number};
 export type QuoteReference={surface?:string;requestedWork?:string;key:string;brand:string|null;name:string;group:'ppf'|'coatings'};
 export type QuoteJourney={requestedReference?:QuoteReference;id:string;tenantId:string;studioId:string;customerId:string;scope:QuoteScope;version:number;phase:QuotePhase;offer:QuoteOffer|null;inspection:InspectionAgreement|null;findings:string|null;acceptedRevision:number|null;bookingId:string|null;operations:Record<string,string>;draft?:JourneyDraft|null;history?:QuoteHistoryEntry[];inspectionBookingId?:string|null;officeAnswer?:{channel:'phone'|'whatsapp'|'in_person';note:string;by:string;at:number}|null};
