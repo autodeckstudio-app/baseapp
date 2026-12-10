@@ -7,6 +7,7 @@ import { space } from "@autodeck/ui/theme";
 import { Ambient } from "../../ui/kit";
 import { setupCustomerProfile, refreshAuthToken, auth, isClaimRequired, rememberMyCustomerDocId } from "../../lib/auth-service";
 import { Button, Kicker, Pane, T } from "../../ui/kit";
+import { homeOrGiftRedeem } from "../../lib/gift-link";
 
 export default function SetupScreen() {
   // Google gives us a name; the customer can correct it.
@@ -37,7 +38,7 @@ export default function SetupScreen() {
       if (id) await rememberMyCustomerDocId(id);
       // Force-refresh token to receive custom claims (role, tenantId)
       await refreshAuthToken();
-      router.replace("/(tabs)");
+      router.replace(homeOrGiftRedeem("/(tabs)"));
     } catch {
       setError("We couldn't finish setting up your account. Please try again in a moment.");
     } finally {

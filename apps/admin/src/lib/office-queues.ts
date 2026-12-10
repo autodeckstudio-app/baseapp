@@ -2,7 +2,7 @@
 // Office queues fed by the customer and studio apps: booked visits and garage prices waiting for the office.
 import { collection, doc, getDoc, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import { quoteDraftSubtotal, type Booking, type QuoteDraft, type VisitRequestRead } from "@autodeck/core";
+import { quoteDraftSubtotal, vehicleSnapshotLabel, type Booking, type QuoteDraft, type VisitRequestRead } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "./firebase";
 
@@ -22,7 +22,7 @@ export function listenToGaragePrices(tenantId: string, onData: (rows: GaragePric
     void Promise.all(drafts.map(async (draft) => {
       const b = (await getDoc(doc(db, COLLECTIONS.bookings(), draft.bookingId)).catch(() => null))?.data() as Booking | undefined;
       const v = b?.vehicleSnapshot;
-      return { draft, car: v ? `${v.make} ${v.model} · ${v.registrationNumber}` : "Car", subtotalPaise: quoteDraftSubtotal(draft.lines) };
+      return { draft, car: v ? ([vehicleSnapshotLabel(v), v.registrationNumber].filter(Boolean).join(" · ") || "Car") : "Car", subtotalPaise: quoteDraftSubtotal(draft.lines) };
     })).then(onData, onError);
   }, onError);
 }

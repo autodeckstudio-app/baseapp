@@ -50,9 +50,67 @@ export function parseVisitIntakeRead(value:unknown):VisitIntakeRead{
  if(i.totalAmount!==sum||sum!==null&&!money(sum)||i.status==='offered'&&(!known||i.expiresAt===null))return fail();return i;
 }
 
+/** Customer asked for a new estimate after the last one lapsed. Carries no amount. */
+export type VisitIntakeNewQuoteRequest={intakeId:string;revision:number;requestedAt:string};
+export function parseNewQuoteRequest(v:unknown):VisitIntakeNewQuoteRequest{const r=v as VisitIntakeNewQuoteRequest;if(!r||!text(r.intakeId)||!Number.isSafeInteger(r.revision)||r.revision<1||!Number.isFinite(Date.parse(r.requestedAt)))throw Error('Request not confirmed.');return r}
 export type VisitIntakeCursor={id:string;createdAt:string};
+/** An estimate whose customer or car no longer resolves. It cannot be quoted or
+ * answered, so it is reported beside the office queue instead of failing it. */
+export type VisitIntakeOrphan={id:string;customerId:string;customerName:string;revision:number;status:'draft'|'offered';expiresAt:string|null;totalAmount:number|null;reason:'car_missing'|'customer_missing'};
+function parseIntakeOrphan(value:unknown):VisitIntakeOrphan{
+ const o=value as VisitIntakeOrphan;const fail=()=>{throw new Error('Estimates unavailable. Refresh before reviewing.');};
+ if(!o||![o.id,o.customerId,o.customerName].every(text)||!Number.isSafeInteger(o.revision)||o.revision<1||!['draft','offered'].includes(o.status)||o.expiresAt!==null&&(!text(o.expiresAt)||!Number.isFinite(Date.parse(o.expiresAt)))||o.totalAmount!==null&&!money(o.totalAmount)||!['car_missing','customer_missing'].includes(o.reason))return fail();
+ return o;
+}
 export function parseVisitIntakePage(value:unknown):{intakes:VisitIntakeRead[];nextCursor:VisitIntakeCursor|null}{
  const p=value as {intakes:unknown[];nextCursor:VisitIntakeCursor|null};
  if(!p||!Array.isArray(p.intakes)||p.intakes.length>20||p.nextCursor!==null&&(!p.nextCursor||typeof p.nextCursor.id!=='string'||!/^[A-Za-z0-9_-]{1,120}$/.test(p.nextCursor.id)||!Number.isFinite(Date.parse(p.nextCursor.createdAt))))throw Error('Estimates unavailable. Refresh before reviewing.');
  const intakes=p.intakes.map(parseVisitIntakeRead);if(new Set(intakes.map(i=>i.id)).size!==intakes.length||p.nextCursor!==null&&(intakes.length!==20||p.nextCursor.id!==intakes[19]?.id))throw Error('Estimate page changed. Refresh before reviewing.');return{intakes,nextCursor:p.nextCursor};
+}
+/** Office queue read: the same page plus the rows that could not be resolved. */
+export function parseStaffVisitIntakePage(value:unknown):{intakes:VisitIntakeOfficeRow[];nextCursor:VisitIntakeCursor|null;orphaned:VisitIntakeOrphan[]}{
+ const page=parseVisitIntakePage(value),raw=(value as {orphaned?:unknown}).orphaned;
+ const orphaned=raw===undefined?[]:Array.isArray(raw)&&raw.length<=20?raw.map(parseIntakeOrphan):(()=>{throw Error('Estimates unavailable. Refresh before reviewing.')})();
+ if(new Set(orphaned.map(o=>o.id)).size!==orphaned.length)throw Error('Estimate page changed. Refresh before reviewing.');return{intakes:page.intakes.map(parseVisitIntakeOfficeRow),nextCursor:page.nextCursor,orphaned};
+}
+
+/** Office-only fields: how many times this estimate was sent and the last amount.
+ * Never part of the customer view. */
+export type VisitIntakeOfficeRow=VisitIntakeRead&{offerCount:number;lastOfferedAt:string|null;lastOfferedTotalPaise:number|null;newQuoteRequestedAt:string|null};
+export type VisitIntakeRevisionSummary={revision:number;status:VisitIntake['status'];totalAmount:number|null;at:string|null};
+export type VisitIntakeHistoryRow={id:string;status:VisitIntake['status'];revision:number;createdAt:string;expiresAt:string|null;totalAmount:number|null;offerCount:number;lastOfferedAt:string|null;lastOfferedTotalPaise:number|null;revisions:VisitIntakeRevisionSummary[]};
+export type VisitIntakeHistory={customerId:string;estimates:VisitIntakeHistoryRow[]};
+const stamp=(v:unknown):v is string=>typeof v==='string'&&Number.isFinite(Date.parse(v));
+const intakeStatus=(v:unknown):v is VisitIntake['status']=>['draft','offered','accepted','declined','expired','cancelled'].includes(v as string);
+export function parseVisitIntakeOfficeRow(value:unknown):VisitIntakeOfficeRow{
+ const row=parseVisitIntakeRead(value) as VisitIntakeOfficeRow&{offerCount?:unknown;lastOfferedAt?:unknown;lastOfferedTotalPaise?:unknown};
+ const asked=(row as {newQuoteRequestedAt?:unknown}).newQuoteRequestedAt===undefined?null:(row as {newQuoteRequestedAt?:unknown}).newQuoteRequestedAt;if(asked!==null&&!stamp(asked))throw Error('Estimates unavailable. Refresh before reviewing.');const count=row.offerCount===undefined?0:row.offerCount,at=row.lastOfferedAt===undefined?null:row.lastOfferedAt,last=row.lastOfferedTotalPaise===undefined?null:row.lastOfferedTotalPaise;
+ if(!Number.isSafeInteger(count)||(count as number)<0||at!==null&&!stamp(at)||last!==null&&!money(last))throw Error('Estimates unavailable. Refresh before reviewing.');
+ return{...row,offerCount:count as number,lastOfferedAt:at as string|null,lastOfferedTotalPaise:last as number|null,newQuoteRequestedAt:asked as string|null};
+}
+export function parseVisitIntakeHistory(value:unknown):VisitIntakeHistory{
+ const fail=()=>{throw Error('Estimate history unavailable. Refresh before reviewing.');};
+ const h=value as {customerId:unknown;estimates:unknown};
+ if(!h||!text(h.customerId)||!Array.isArray(h.estimates)||h.estimates.length>100)return fail();
+ const estimates=h.estimates.map(raw=>{
+  const e=raw as VisitIntakeHistoryRow;
+  if(!e||!text(e.id)||!intakeStatus(e.status)||!Number.isSafeInteger(e.revision)||e.revision<1||!stamp(e.createdAt)||e.expiresAt!==null&&!stamp(e.expiresAt)||e.totalAmount!==null&&!money(e.totalAmount)||!Number.isSafeInteger(e.offerCount)||e.offerCount<0||e.lastOfferedAt!==null&&!stamp(e.lastOfferedAt)||e.lastOfferedTotalPaise!==null&&!money(e.lastOfferedTotalPaise)||!Array.isArray(e.revisions)||e.revisions.length>50)return fail();
+  for(const r of e.revisions)if(!r||!Number.isSafeInteger(r.revision)||r.revision<1||!intakeStatus(r.status)||r.totalAmount!==null&&!money(r.totalAmount)||r.at!==null&&!stamp(r.at))return fail();
+  return e;
+ });
+ if(new Set(estimates.map(e=>e.id)).size!==estimates.length)return fail();
+ return{customerId:h.customerId,estimates};
+}
+/** The office row copy: how many times a quote went out, the last amount and
+ * revision, and every earlier amount, so a new quote never drifts. */
+export function intakeOfferLine(row:{offerCount:number;lastOfferedTotalPaise:number|null;revision:number;revisions:{revision:number;totalAmount:number|null}[]},format:(paise:number)=>string):string{
+ const earlier=row.revisions.filter(r=>r.revision<row.revision&&r.totalAmount!==null).sort((a,b)=>b.revision-a.revision).map(r=>`${format(r.totalAmount as number)} (rev ${r.revision})`);
+ const last=row.lastOfferedTotalPaise===null?null:`last ${format(row.lastOfferedTotalPaise)} (rev ${row.revision})`;
+ if(!row.offerCount)return last??'Not sent yet';
+ return [`Sent ${row.offerCount} ${row.offerCount===1?'time':'times'}`,last,earlier.length?`earlier ${earlier.join(', ')}`:null].filter(Boolean).join(' · ');
+}
+/** One office/studio wording for an estimate's state, expired and cancelled marked. */
+export function intakeStateLabel(status:VisitIntake['status'],expiresAt:string|null,now:number):string{
+ if(status==='cancelled')return'Cancelled';if(status==='accepted')return'Accepted';if(status==='declined')return'Declined';if(status==='expired')return'Expired';if(status==='draft')return'Quote needed';
+ return expiresAt&&Date.parse(expiresAt)<=now?'Expired':'Awaiting customer approval';
 }

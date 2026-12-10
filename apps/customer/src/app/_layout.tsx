@@ -1,5 +1,7 @@
 import "../lib/boot-theme";
 import "../lib/webAlert";
+// Before the router and the sign-in guard read the address: keeps a gift link code and takes it out of the URL.
+import "../lib/gift-link";
 import { useEffect, useState } from "react";
 import { View, Platform, Pressable } from "react-native";
 import { groundFor, groundImageFor } from "../lib/ground";

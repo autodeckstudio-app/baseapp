@@ -15,13 +15,16 @@ export function invoiceIdForJob(jobId: string): string {
   return `inv_${jobId}`;
 }
 
+// Firestore rejects undefined, so a field the car record does not hold is
+// written as null rather than passed through: an incomplete car must not make
+// the write (tombstone, stamp, invoice snapshot) throw.
 export function snapshotVehicle(v: Vehicle): VehicleSnapshot {
   return {
-    registrationNumber: v.registrationNumber,
-    make: v.make,
-    model: v.model,
-    year: v.year,
-    color: v.color,
+    registrationNumber: v.registrationNumber ?? null,
+    make: v.make ?? null,
+    model: v.model ?? null,
+    year: v.year ?? null,
+    color: v.color ?? null,
     photoUrl: v.photoUrl ?? null,
   };
 }

@@ -146,7 +146,7 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
     finally { setCarBusy(false); }
   }
   const serviceName = (id: string) => services?.find((sv) => sv.id === id)?.name ?? "Service";
-  const carLabel = (vehicleId: string, snap?: { registrationNumber?: string; make?: string; model?: string }) => {
+  const carLabel = (vehicleId: string, snap?: { registrationNumber?: string | null; make?: string | null; model?: string | null }) => {
     const v = d.vehicles.find((x) => x.id === vehicleId) ?? snap;
     return v ? [v.registrationNumber, [v.make, v.model].filter(Boolean).join(" ")].filter(Boolean).join(" · ") : "";
   };

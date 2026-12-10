@@ -108,9 +108,17 @@ export function giftLockedUntil(failedAtIso: string[], now: number): number | nu
 /** Gifts are not refundable. Kept as a function so a screen or a function that asks always gets no. */
 export const giftRefundable = (_g: Pick<Gift, "status" | "expiresAt">, _now: number): boolean => false;
 
+/** Where a shared gift link opens: the customer app's Friends & gifts page, with the code filled in. */
+export const GIFT_REDEEM_URL = "https://app.autodeck.in/gifts";
+/** The link in the share message. It carries the code only; the app looks every detail up on the server. */
+export function giftRedeemLink(code: string): string {
+  const c = normaliseGiftCode(code);
+  return c ? `${GIFT_REDEEM_URL}?code=${formatGiftCode(c)}` : GIFT_REDEEM_URL;
+}
+
 /** The message the buyer shares. First name only, studio name, code and expiry. No phone numbers or private details. */
 export function giftShareMessage(args: { buyerFirstName: string | null; code: string; expiresAt: string; studioName: string; serviceName?: string | undefined }): string {
   const who = args.buyerFirstName ? `${args.buyerFirstName} has gifted you` : "You have been gifted";
   const until = new Date(args.expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
-  return `${who} ${args.serviceName ?? "a car wash"} at ${args.studioName}. Your code: ${formatGiftCode(args.code)}. Valid until ${until} (${GIFT_VALID_DAYS} days from purchase, then it expires). Redeem it in the app: https://app.autodeck.in`;
+  return `${who} ${args.serviceName ?? "a car wash"} at ${args.studioName}. Your code: ${formatGiftCode(args.code)}. Valid until ${until} (${GIFT_VALID_DAYS} days from purchase, then it expires). Redeem it in the app: ${giftRedeemLink(args.code)}`;
 }

@@ -56,6 +56,7 @@ import { CarOverview } from "../../../ui/CarOverview";
 import { CareTimeline } from "../../../ui/CareTimeline";
 import { HistoryVisitRow } from "../../../ui/HistoryVisitRow";
 import { buildUpcoming, buildHistory, countLabel } from "../../../lib/car-timeline";
+import {customerErrorCopy} from '../../../lib/server-error';
 
 /** Customer Garage warranty certificates section: hidden per the 2 Nov basket; data/backend unchanged. */
 const SHOW_CUSTOMER_WARRANTY_SECTION = false;
@@ -394,7 +395,7 @@ export default function VehicleDetailScreen() {
     setTypeSaving(true);
     setActionError(null);
     try { await updateVehicle({ vehicleId: id, category: typePick }); }
-    catch (e) { if(ctxRef.current!==scope)return;setActionError(e instanceof Error ? e.message : "The car type could not be saved. Try again."); }
+    catch (e) { if(ctxRef.current!==scope)return;setActionError(customerErrorCopy(e instanceof Error ? e.message : "", "The car type could not be saved. Try again.")); }
     finally { if(ctxRef.current===scope){mutationBusy.current=false;setTypeSaving(false);} }
   }
 
@@ -419,7 +420,7 @@ export default function VehicleDetailScreen() {
         try {
           await uploadVehiclePhoto(id, newPhoto.blob, newPhoto.contentType);
         } catch (e) {
-          if(ctxRef.current!==scope)return;setActionError(e instanceof Error ? e.message : "The photo could not be uploaded. Your other changes are saved.");
+          if(ctxRef.current!==scope)return;setActionError(customerErrorCopy(e instanceof Error ? e.message : "", "The photo could not be uploaded. Your other changes are saved."));
           setNewPhoto(null);
           return;
         }
@@ -430,7 +431,7 @@ export default function VehicleDetailScreen() {
         try {
           await uploadVehicleRc(id, newRc.blob, newRc.contentType);
         } catch (e) {
-          if(ctxRef.current!==scope)return;setActionError(e instanceof Error ? e.message : "The RC photo could not be uploaded. Your other changes are saved.");
+          if(ctxRef.current!==scope)return;setActionError(customerErrorCopy(e instanceof Error ? e.message : "", "The RC photo could not be uploaded. Your other changes are saved."));
           setNewRc(null);
           return;
         }
@@ -438,7 +439,7 @@ export default function VehicleDetailScreen() {
       }
       if(ctxRef.current!==scope)return;setEditing(false);
     } catch (err) {
-      if(ctxRef.current!==scope)return;setActionError(err instanceof Error ? err.message : "Failed to update.");
+      if(ctxRef.current!==scope)return;setActionError(customerErrorCopy(err instanceof Error ? err.message : "", "Failed to update."));
     } finally {
       if(ctxRef.current===scope){mutationBusy.current=false;setSaving(false);}
     }
@@ -452,7 +453,7 @@ export default function VehicleDetailScreen() {
       await archiveVehicle(id);
       if(ctxRef.current===scope)router.back();
     } catch (err) {
-      if(ctxRef.current===scope)setActionError(err instanceof Error ? err.message : "Failed to remove.");
+      if(ctxRef.current===scope)setActionError(customerErrorCopy(err instanceof Error ? err.message : "", "Failed to remove."));
     }finally{if(ctxRef.current===scope)mutationBusy.current=false}
   }
 

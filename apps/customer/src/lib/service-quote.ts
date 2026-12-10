@@ -1,5 +1,5 @@
 import{httpsCallable}from'firebase/functions';import{functions}from'./firebase';import type{QuoteJourney,QuoteScope,QuoteCommand,InspectionAgreement}from'@autodeck/core';
-export type CustomerQuote=Pick<QuoteJourney,'requestedReference'|'id'|'studioId'|'scope'|'version'|'phase'|'offer'|'inspection'|'findings'|'acceptedRevision'|'bookingId'>;
+export type CustomerQuote=Pick<QuoteJourney,'requestedReference'|'id'|'studioId'|'scope'|'version'|'phase'|'offer'|'inspection'|'findings'|'acceptedRevision'|'bookingId'|'history'>;
 export const quoteOperationId=()=>`q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,12)}`;
 export async function requestServiceQuote(requestId:string,studioId:string,scope:QuoteScope){return(await httpsCallable<unknown,CustomerQuote>(functions,'requestServiceQuote')({requestId,studioId,scope})).data}
 export type QuoteCursor={createdAt:string;id:string};

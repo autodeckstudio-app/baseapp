@@ -6,9 +6,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Share, View } from "react-native";
 import { useRouter } from "expo-router";
 import { space } from "@autodeck/ui/theme";
-import { GIFT_TERMS, giftDaysLeft, giftValidityLine, normaliseGiftCode } from "@autodeck/core";
+import { formatGiftCode, GIFT_TERMS, giftDaysLeft, giftValidityLine, normaliseGiftCode } from "@autodeck/core";
 import { Button, Field, Kicker, Notice, PageHeader, Pane, Row, Screen, T, rupees } from "../../ui/kit";
 import { giftCodeProblem } from '../../lib/gift-code-feedback';
+import { clearGiftLinkCode, peekGiftLinkCode } from "../../lib/gift-link";
 import { GiftCard } from "../../ui/GiftCard";
 import { GiftBuy } from "../../ui/GiftBuy";
 import { GiftHelp } from "../../ui/GiftHelp";
@@ -22,6 +23,8 @@ import { useAuth } from "../../hooks/useAuth";
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "");
 const msg = (e: unknown, fallback: string) => (e as { message?: string }).message || fallback;
+/** A code from a WhatsApp gift link (lib/gift-link), shown ready in the code box. */
+const linkCode = () => { const c = peekGiftLinkCode(); return c ? formatGiftCode(c) : ""; };
 
 export default function GiftsScreen() {
   const router = useRouter();
@@ -52,7 +55,7 @@ export default function GiftsScreen() {
     setLoadFailed(false);setLoading(true);
     void listMyGifts().then((r) => { if(generation!==loadGeneration.current||ownerRef.current!==loadOwner||ownerEpoch.current!==epoch||!mounted.current)return;setGifts(r.gifts); setOffer(r.offer);setOffers(r.offers??[]);setSelectedId(id=>(r.offers??[]).some(o=>o.serviceId===id)?id:""); }).catch(() => {if(generation===loadGeneration.current&&ownerRef.current===loadOwner&&ownerEpoch.current===epoch&&mounted.current)setLoadFailed(true)}).finally(()=>{if(generation===loadGeneration.current&&ownerRef.current===loadOwner&&ownerEpoch.current===epoch&&mounted.current)setLoading(false)});
   }, [owner]);
-  useEffect(() => {setStateOwner(owner);setGifts([]);setOffer(null);setOffers([]);setSelectedId("");setClaimed(null);setCard(null);setCode("");setInfo(null);setError(null);setBusy(false);setGiftAction(null);if (GIFT_LIVE&&owner) load(); return()=>{loadGeneration.current+=1}; }, [load,owner]);
+  useEffect(() => {setStateOwner(owner);setGifts([]);setOffer(null);setOffers([]);setSelectedId("");setClaimed(null);setCard(null);setCode(linkCode());setInfo(null);setError(null);setBusy(false);setGiftAction(null);if (GIFT_LIVE&&owner) load(); return()=>{loadGeneration.current+=1}; }, [load,owner]);
   const referralCode = auth.status === "ready" ? referralCodeFor(auth.user.uid) : null;
   useRegisterReferralCode(auth.status === "ready" ? auth.user.uid : null, auth.status === "ready" ? auth.claims.role : null);
   const friendPanel = <Pane pad="inset"><View style={{gap:16}}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><T role="heading" style={{flex:1}}>Share AutoDeck</T><Button icon="share" label="Share AutoDeck" onPress={() => void Share.share({ message: referralShareMessage(referralCode) }).catch(() => undefined)} /></View>{referralSubtitle(referralCode)!=="Share AutoDeck"?<T tone="secondary">{referralSubtitle(referralCode)}</T>:null}</View></Pane>;
@@ -80,6 +83,7 @@ export default function GiftsScreen() {
         setInfo(r === "pending" ? "Payment is still being confirmed. Check Gifts you bought before trying again." : "This payment was returned or partly returned. No gift code is available from this payment. Contact the studio.");
         load(); return;
       }
+      setSelectedId(""); // paid: hide the buy card and put the picker back to its placeholder; the code card below stays
       try { const c = await fetchGiftCode(g.giftId); if ((ownerRef.current===buyOwner&&ownerEpoch.current===buyEpoch&&mounted.current)&&c.expiresAt) setCard({ code: c.code, expiresAt: c.expiresAt,serviceName:c.serviceName }); }
       catch { if((ownerRef.current!==buyOwner||ownerEpoch.current!==buyEpoch||!mounted.current))return;setInfo("Payment received. Your gift is under Gifts you bought. Tap it to see the code."); }
       if((ownerRef.current===buyOwner&&ownerEpoch.current===buyEpoch&&mounted.current))load();
@@ -100,7 +104,7 @@ export default function GiftsScreen() {
     if (!c) { setError(giftCodeProblem(code)); return; }
     setGiftAction("redeem");setBusy(true); setError(null); setInfo(null);
     const claimOwner=owner;const claimEpoch=ownerEpoch.current;
-    try { const g = await claimGift(c);if((ownerRef.current!==claimOwner||ownerEpoch.current!==claimEpoch||!mounted.current))return;setClaimed(g); setPendingGiftCode(c,g.serviceId); setCode("");setInfo("Gift added");load(); }
+    try { const g = await claimGift(c);if((ownerRef.current!==claimOwner||ownerEpoch.current!==claimEpoch||!mounted.current))return;setClaimed(g); setPendingGiftCode(c,g.serviceId); clearGiftLinkCode(); setCode("");setInfo("Gift added");load(); }
     catch (e) {if((ownerRef.current===claimOwner&&ownerEpoch.current===claimEpoch&&mounted.current))setError(msg(e, "That code did not work. Check it and try again.")); }
     finally {if((ownerRef.current===claimOwner&&ownerEpoch.current===claimEpoch&&mounted.current)){setBusy(false);setGiftAction(null);} }
   }
@@ -113,7 +117,7 @@ export default function GiftsScreen() {
       {loadFailed ? <Notice title="Could not load gifts" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={load} />} /> : null}
       {loading?<T role="caption" tone="secondary">Loading gifts</T>:null}
       {!loading&&!loadFailed&&gifts.length===0?<StatePanel compact icon="gift" title="No gifts bought yet" body="You can add a code below, or buy a gift when available."/>:null}
-      {offers.length?<Pane pad="inset"><View style={{gap:16}}><T role="heading">Choose a service to gift</T><SelectField label="Gift service" value={selectedId} onChange={setSelectedId} options={[{value:"",label:"Choose washing or detailing"},...offers.map(o=>({value:o.serviceId!,label:`${o.serviceName} · ${rupees(o.amountPaise)}`}))]}/></View></Pane>:null}
+      {offers.length?<Pane pad="inset"><View style={{gap:16}}><T role="heading">Choose a service to gift</T><SelectField label="Gift service" value={selectedId} onChange={setSelectedId} options={[{value:"",label:"Choose Washing or Detailing"},...offers.map(o=>({value:o.serviceId!,label:`${o.serviceName} · ${rupees(o.amountPaise)}`}))]}/></View></Pane>:null}
       {offer ? <GiftBuy serviceName={offer.serviceName} amountPaise={offer.amountPaise} canPay={checkoutSupported || NATIVE_GIFT_PAYMENT_ENABLED} busy={busy&&giftAction==="buy"} disabled={busy} onPay={() => void buy()} /> : null}
       <Pane pad="inset"><View style={{gap:16}}>
         <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>

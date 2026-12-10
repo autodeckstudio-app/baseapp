@@ -3,7 +3,8 @@ import{useVisitBill}from'../../../lib/use-visit-bill';
 import{visitFundingLabel}from'@autodeck/core';
 import{VisitCharges}from'../../../ui/VisitCharges';
 import {useSharedVisit} from '../../../hooks/useSharedVisit';
-import {recordedReadyAt,visitProgress} from '@autodeck/core';
+import { customerErrorCopy } from "../../../lib/server-error";
+import {recordedReadyAt,visitProgress,vehicleSnapshotLabel} from '@autodeck/core';
 import {VisitFeedback} from '../../../ui/VisitFeedback';
 import { cancellationErrorMessage } from "../../../lib/cancellation-error";
 import{verifyMyCustomerDocId}from'../../../lib/auth-service';
@@ -190,12 +191,12 @@ export default function BookingDetailScreen() {
         id,
         (j) => {
           if(!alive)return;setResolvedRoute(id);
-          if (j) { setResolvedRoute(id); setWalkIn(true); setFeedError(null); setJob(j); setBooking(bookingFromJob(j));if(j.bookingId){stopQuoteBooking?.();stopQuoteBooking=listenToBooking(j.bookingId,b=>{if(alive&&b){setWalkIn(true);setBooking(b);}},e=>{if(alive)setFeedError(e.message);});} }
-          else if (err) setFeedError(err.message);
+          if (j) { setResolvedRoute(id); setWalkIn(true); setFeedError(null); setJob(j); setBooking(bookingFromJob(j));if(j.bookingId){stopQuoteBooking?.();stopQuoteBooking=listenToBooking(j.bookingId,b=>{if(alive&&b){setWalkIn(true);setBooking(b);}},e=>{if(alive)setFeedError(customerErrorCopy(e.message,'We could not load this booking. Check your connection and try again.'));});} }
+          else if (err) setFeedError(customerErrorCopy(err.message,'We could not load this booking. Check your connection and try again.'));
           else setBooking(null);
           setLoading(false);
         },
-        (e) => { if(!alive)return;setResolvedRoute(id);setFeedError((err ?? e).message); setLoading(false); },
+        (e) => { if(!alive)return;setResolvedRoute(id);setFeedError(customerErrorCopy((err ?? e).message,'We could not load this booking. Check your connection and try again.')); setLoading(false); },
       );
     };
     const stopBooking = listenToBooking(id, (value) => { if(!alive)return;setResolvedRoute(id);if (value) { setResolvedRoute(id); stopJob?.(); stopJob = undefined; setWalkIn(false); setFeedError(null); setBooking(value); setLoading(false); } else fallbackToJob(null); }, (err) => fallbackToJob(err));
@@ -286,7 +287,7 @@ export default function BookingDetailScreen() {
     const scope=routeScope,gen=actionEpoch.current;const current=()=>routeRef.current===scope&&actionEpoch.current===gen;actionLock.current=true;
     setDecidingId(approvalId); setDecideError(null);
     try { await respondToApproval(approvalId, decision); }
-    catch (err) { if(current())setDecideError(err instanceof Error ? err.message : "Could not record your answer. Try again."); }
+    catch (err) { if(current())setDecideError(customerErrorCopy(err instanceof Error ? err.message : "", "Could not record your answer. Try again.")); }
     finally { if(current()){actionLock.current=false;setDecidingId(null);} }
   }
   async function handleApproveQuote(decline = false) {
@@ -298,7 +299,7 @@ export default function BookingDetailScreen() {
       await (decline ? declineBookingQuote : approveBookingQuote)(booking.id,booking.totalAmount,booking.updatedAt);
       // The live booking listener, not a stale request closure, projects approval.
     } catch (err) {
-      if(current())setActionError(err instanceof Error ? err.message : "Could not approve the quote.");
+      if(current())setActionError(customerErrorCopy(err instanceof Error ? err.message : "", "Could not approve the quote. Try again, or call the studio."));
     } finally {
       if(current()){actionLock.current=false;setQuoteBusy(false);setQuoteAction(null);}
     }
@@ -411,7 +412,7 @@ export default function BookingDetailScreen() {
           <Pane pad="inset"><View testID="booking-identity-stack" style={{gap:metrics.identityGap}}>
             <View style={{alignSelf:"flex-start",flexDirection:"row",flexWrap:"wrap",gap: 8}}><Chip label={missed ? "Missed" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : BOOKING_CHIP_TONE[booking.status] ?? "neutral"} /></View>
             <View style={{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><T role="heading">{displayDate}</T><T role="bodyStrong">{displayTime}</T></View>
-            <View style={{paddingTop:12,borderTopWidth:1,borderTopColor:"rgba(128,128,128,.2)",flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><T tone="secondary" style={{flexShrink:1}}>{car ? `${car.make} ${car.model}` : booking.vehicleSnapshot ? `${booking.vehicleSnapshot.make} ${booking.vehicleSnapshot.model}` : "Your car"}</T><T role="caption" tone="tertiary">Booking ID {bookingCode(booking.id)}</T></View>
+            <View style={{paddingTop:12,borderTopWidth:1,borderTopColor:"rgba(128,128,128,.2)",flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><T tone="secondary" style={{flexShrink:1}}>{car ? `${car.make} ${car.model}` : (vehicleSnapshotLabel(booking.vehicleSnapshot) || "Your car")}</T><T role="caption" tone="tertiary">Booking ID {bookingCode(booking.id)}</T></View>
           </View></Pane>
         </View>
       }

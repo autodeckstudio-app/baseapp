@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { permanentlyDeleteVehicle, deleteVehiclePhotos, isVehiclePictureObject, recordVehiclePhotoCleanup, retryFailedVehiclePhotoCleanups, VehicleDeleteError } from "../../lib/vehicle-delete.js";
 import { buildNotification } from "../../lib/notification-events.js";
 import { fakeFirestore } from "./fake-firestore.js";
+import { snapshotVehicle } from "../../lib/job-invoice.js";
+import type { Vehicle } from "@autodeck/core";
 
 const car = { tenantId: "t", ownerId: "c1", registrationNumber: "GJ01AB1234", make: "Tata", model: "Nexon", year: 2022, color: "Blue", photoUrl: null };
 const seed = () => ({
@@ -210,5 +212,15 @@ describe("retryFailedVehiclePhotoCleanups", () => {
     // second pass: nothing failed, no attempts
     const again = await retryFailedVehiclePhotoCleanups(db, bucketFor([]) as never);
     expect(again).toEqual({ attempted: 0, healed: 0, stillFailing: 0 });
+  });
+});
+
+describe("snapshotVehicle", () => {
+  it("writes an explicit null, never undefined, for a car record that is missing fields", () => {
+    // Firestore rejects undefined, so an incomplete car must not make the
+    // tombstone or the stamps throw when the owner deletes it.
+    const snap = snapshotVehicle({ id: "v", tenantId: "t", ownerId: "c1", category: null, createdAt: "", updatedAt: "", deletedAt: null } as unknown as Vehicle);
+    expect(snap).toEqual({ registrationNumber: null, make: null, model: null, year: null, color: null, photoUrl: null });
+    expect(Object.values(snap).some((v) => v === undefined)).toBe(false);
   });
 });

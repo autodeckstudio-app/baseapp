@@ -11,10 +11,13 @@
 import type { Firestore, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import type { Booking, DeletedVehicle, ServiceJob, Vehicle, VehicleSnapshot } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import type { AuthorizedUser } from "@autodeck/auth";
+import { writeAuditLog } from "../middleware/audit.js";
 import { snapshotVehicle } from "./job-invoice.js";
 
 const OPEN_BOOKING = new Set(["PENDING", "CONFIRMED", "ACTIVE"]);
 const CLOSED_JOB = new Set(["DELIVERED", "CANCELLED"]);
+const OPEN_INTAKE = new Set(["draft", "offered"]);
 
 export interface VehicleDeleteActor {
   uid: string;
@@ -38,6 +41,8 @@ export interface VehicleDeleteResult {
   deleted: true;
   alreadyDeleted: boolean;
   stamped: { bookings: number; jobs: number; invoices: number };
+  /** Open estimates closed with the car, so none is left pointing at a missing vehicle. */
+  closedIntakes: number;
 }
 
 type AuditFn = (tx: Transaction, entry: {
@@ -78,6 +83,54 @@ async function stamp(
   return out;
 }
 
+/** Owner policy (10 Dec 2026): a permanently deleted car must not leave an open
+ * estimate behind. Nobody could answer it, and the office queue refused to load
+ * because of it. Closing changes no amount, line, revision or expiry.
+ * All reads happen before any write, so this is safe inside the delete transaction. */
+async function closeOpenIntakes(
+  db: Firestore,
+  actor: VehicleDeleteActor,
+  vehicleId: string,
+  tenantId: string,
+  nowIso: string,
+  tx?: Transaction,
+): Promise<number> {
+  // Single-field query on purpose: no composite index is needed and a car has few estimates.
+  const query = db.collection("visitIntakes").where("vehicleId", "==", vehicleId);
+  const snap = await (tx ? tx.get(query) : query.get());
+  const targets: { ref: FirebaseFirestore.DocumentReference; revRef: FirebaseFirestore.DocumentReference; hasHistory: boolean; id: string; studioId: string; status: string; revision: number }[] = [];
+  for (const doc of snap.docs) {
+    const i = doc.data() as { id: string; tenantId: string; studioId: string; status: string; revision: number };
+    if (i.tenantId !== tenantId || !OPEN_INTAKE.has(i.status)) continue;
+    const revRef = doc.ref.collection("revisions").doc(String(i.revision));
+    const history = await (tx ? tx.get(revRef) : revRef.get());
+    targets.push({ ref: doc.ref, revRef, hasHistory: history.exists, id: i.id, studioId: i.studioId, status: i.status, revision: i.revision });
+  }
+  const user = { uid: actor.uid, claims: { tenantId: actor.tenantId, role: actor.role } } as unknown as AuthorizedUser;
+  const patch = { status: "cancelled", updatedAt: nowIso };
+  for (const t of targets) {
+    if (tx) {
+      tx.update(t.ref, patch);
+      if (t.hasHistory) tx.update(t.revRef, patch);
+      writeAuditLog(tx, {
+        action: "visit.intakeCancelled",
+        entityType: "visitIntake",
+        entityId: t.id,
+        user,
+        studioId: t.studioId,
+        before: { status: t.status, revision: t.revision },
+        after: { revision: t.revision, reason: "vehicleDeleted" },
+      });
+    } else {
+      const batch = db.batch();
+      batch.update(t.ref, patch);
+      if (t.hasHistory) batch.update(t.revRef, patch);
+      await batch.commit();
+    }
+  }
+  return targets.length;
+}
+
 async function assertNothingOpen(db: Firestore, vehicleId: string, tenantId: string, tx?: Transaction): Promise<void> {
   const read = <T,>(q: { get: () => Promise<T> }): Promise<T> => (tx ? (tx.get as (x: unknown) => Promise<T>)(q) : q.get());
   const [bookings, jobs] = await Promise.all([
@@ -113,7 +166,8 @@ export async function permanentlyDeleteVehicle(
         throw new VehicleDeleteError("permission-denied", "You do not own this vehicle.");
       }
       const stamped = await stamp(db, t.tenantId, t.ownerId, vehicleId, t.snapshot);
-      return { vehicleId, deleted: true, alreadyDeleted: true, stamped };
+      const closedIntakes = await closeOpenIntakes(db, actor, vehicleId, t.tenantId, nowIso);
+      return { vehicleId, deleted: true, alreadyDeleted: true, stamped, closedIntakes };
     }
     throw new VehicleDeleteError("not-found", "Vehicle not found.");
   }
@@ -136,6 +190,7 @@ export async function permanentlyDeleteVehicle(
 
   const stamped = await stamp(db, vehicle.tenantId, vehicle.ownerId, vehicleId, snapshot);
 
+  let closedIntakes = 0;
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) return; // concurrent identical delete already finished
@@ -154,6 +209,8 @@ export async function permanentlyDeleteVehicle(
       deletedAt: nowIso,
       deletedBy: actor.uid,
     };
+    // Read every open estimate before the first write: no open estimate may outlive its car.
+    closedIntakes = await closeOpenIntakes(db, actor, vehicleId, v.tenantId, nowIso, tx);
     tx.set(tombRef, tomb);
     tx.delete(ref);
     audit(tx, { vehicleId, snapshot: tomb.snapshot, ownerId: v.ownerId });
@@ -163,7 +220,7 @@ export async function permanentlyDeleteVehicle(
   stamped.bookings += late.bookings;
   stamped.jobs += late.jobs;
   stamped.invoices += late.invoices;
-  return { vehicleId, deleted: true, alreadyDeleted: false, stamped };
+  return { vehicleId, deleted: true, alreadyDeleted: false, stamped, closedIntakes };
 }
 
 // ─── Photo cleanup after permanent deletion ─────────────────────────────────

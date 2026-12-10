@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { giftState, giftExpiry, normaliseGiftCode, formatGiftCode, giftLockedUntil, giftRefundable, giftShareMessage, giftDaysLeft, giftValidityLine, giftReminderText, GIFT_TERMS, GIFT_VALID_DAYS, GIFT_MAX_FAILED_ATTEMPTS } from "./gift";
+import { giftState, giftExpiry, normaliseGiftCode, formatGiftCode, giftLockedUntil, giftRefundable, giftShareMessage, giftRedeemLink, giftDaysLeft, giftValidityLine, giftReminderText, GIFT_TERMS, GIFT_VALID_DAYS, GIFT_MAX_FAILED_ATTEMPTS } from "./gift";
 const now = Date.parse("2026-10-16T00:00:00Z");
 describe("gift state", () => {
   it("derives states, expiring by date", () => {
@@ -63,5 +63,15 @@ describe("share message", () => {
     expect(m).toContain("Asha has gifted you");
     expect(m).toContain("GW-ABCD-2345");
     expect(m).not.toMatch(/\+?\d{10}/);
+  });
+  it("ends with a redeem link that carries this gift's code", () => {
+    const m = giftShareMessage({ buyerFirstName: null, code: "GWJW37PVEU", expiresAt: "2027-02-08T10:00:00Z", studioName: "AutoDeck Studio", serviceName: "Regular Wash" });
+    expect(m.endsWith("Redeem it in the app: https://app.autodeck.in/gifts?code=GW-JW37-PVEU")).toBe(true);
+    expect(m).toContain("Your code: GW-JW37-PVEU");
+  });
+  it("redeem link normalises the code and never carries anything else", () => {
+    expect(giftRedeemLink("gw-jw37-pveu")).toBe("https://app.autodeck.in/gifts?code=GW-JW37-PVEU");
+    expect(giftRedeemLink("GWJW37PVEU")).toBe("https://app.autodeck.in/gifts?code=GW-JW37-PVEU");
+    expect(giftRedeemLink("bad&x=1")).toBe("https://app.autodeck.in/gifts");
   });
 });

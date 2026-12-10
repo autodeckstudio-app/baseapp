@@ -1,6 +1,8 @@
 import type { ServiceJob } from "@autodeck/core";
 
-export interface VehicleLite { make: string; model: string; registrationNumber: string }
+// Fields are nullable because a snapshot of an incomplete car record carries
+// explicit nulls (see VehicleSnapshot); carLabel already skips empty parts.
+export interface VehicleLite { make: string | null; model: string | null; registrationNumber: string | null }
 
 /** "Toyota Land Cruiser · GJ 01 AB 1234", or whatever part is known. */
 export function carLabel(v: Partial<VehicleLite> | null | undefined): string | undefined {

@@ -20,13 +20,25 @@ export interface Customer {
 
 // Plain copy of a car, stamped onto bookings, jobs and invoices so history still
 // reads correctly after the vehicle record is permanently deleted.
+// A snapshot is written from whatever the vehicle document holds, and a car
+// record can legitimately be incomplete (imported, part-filled, or created
+// before a field existed). Firestore rejects undefined, so every field is
+// written as an explicit null instead of being dropped. Readers must treat a
+// null as "not recorded" and never print the word null on a screen or a
+// document (see vehicleSnapshotLabel).
 export interface VehicleSnapshot {
-  registrationNumber: string;
-  make: string;
-  model: string;
-  year: number;
-  color: string;
+  registrationNumber: string | null;
+  make: string | null;
+  model: string | null;
+  year: number | null;
+  color: string | null;
   photoUrl: string | null;
+}
+
+/** "Make Model", trimmed; "" when neither is recorded. Never returns "null". */
+export function vehicleSnapshotLabel(s: Pick<VehicleSnapshot, 'make' | 'model'> | null | undefined): string {
+  if (!s) return "";
+  return [s.make, s.model].filter((x): x is string => typeof x === 'string' && x.trim() !== '').join(' ');
 }
 
 // One tombstone per permanently deleted car (doc id == the old vehicleId).

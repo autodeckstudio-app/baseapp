@@ -25,8 +25,18 @@ const seed: Seed = existsSync(SEED_FILE) ? JSON.parse(readFileSync(SEED_FILE, "u
 test.skip(!existsSync(SEED_FILE), "no ZZ-QA seed: run through pnpm qa so the emulators are seeded first");
 const rupees = (p: number) => new RegExp(`(₹|Rs\\.?)\\s?${Math.round(p / 100).toLocaleString("en-IN").replace(/,/g, ",?")}(\\.00)?\\b`);
 
+// The seed books tomorrow when it runs at or after 22:00 IST, because no wash slot is left
+// today (the studio closes at 23:59). Studio Today lists only visits dated today, so at that
+// hour there is nothing on Today to check: skip and say why, instead of failing on a screen
+// that cannot show the car.
+const todayIST = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
 test.describe("Scenario A: admin booking, staff price edit", () => {
   test("Studio Today shows the car with the edited total", async ({ page }) => {
+    const skipReason = `seed booked the visit for ${seed.scenarioA.date}, not today (${todayIST()}): CI ran at or after 22:00 IST, when no wash slot is left today`;
+    // Playwright's list reporter does not print a skip message, so say it on stdout too: a quiet skip is how a real break gets missed.
+    if (seed.scenarioA.date !== todayIST()) console.log(`SKIPPING "Studio Today shows the car with the edited total": ${skipReason}`);
+    test.skip(seed.scenarioA.date !== todayIST(), skipReason);
     await page.goto(URLS.studio);
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /continue with google/i }).click(), seed.users.staff.email, seed.users.staff.name);
     await expectSettled(page);

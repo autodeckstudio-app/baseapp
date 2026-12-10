@@ -14,7 +14,7 @@ import { listenToPayments } from "../../../lib/payments-service";
 import { listenToPendingApprovals, listenToExpiringMemberships, listenToTodayAttendance, listenToLowStock, listenToPendingPapers } from "../../../lib/dashboard-service";
 import { studioToday } from "../../../lib/format";
 import { DashboardView } from "../../../experience/DashboardView";
-import { FIRST_STUDIO_ID, jobStatusLabel } from "@autodeck/core";
+import { FIRST_STUDIO_ID, jobStatusLabel, vehicleSnapshotLabel } from "@autodeck/core";
 import { listenToGaragePrices, getExpectedVisits } from "../../../lib/office-queues";
 import { listenToOfficeRequests } from "../../../lib/office-request-service";
 import { getStudioConfig } from "../../../lib/studio-service";
@@ -97,7 +97,7 @@ export default function DashboardPage() {
     const awaitingAnswer = bookings.filter((b) => open(b) && b.quoteStatus === "quoted" && Date.parse(b.updatedAt) < answerCutoff).length;
     const toCollect = bookings.filter((b) => open(b) && b.quoteStatus === "declined").length;
     const floorNow = jobs.filter((j) => j.bayId && ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"].includes(j.status))
-      .map((j) => ({ bay: bayLabel(j.bayId, bays) ?? "Bay", car: j.vehicleSnapshot ? `${j.vehicleSnapshot.make} ${j.vehicleSnapshot.model}` : (j.lines?.[0]?.name ?? "Car"), status: jobStatusLabel(j.status) ?? "" }))
+      .map((j) => ({ bay: bayLabel(j.bayId, bays) ?? "Bay", car: vehicleSnapshotLabel(j.vehicleSnapshot) || (j.lines?.[0]?.name ?? "Car"), status: jobStatusLabel(j.status) ?? "" }))
       .sort((a, b) => a.bay.localeCompare(b.bay));
 
     return {

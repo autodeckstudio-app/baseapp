@@ -23,6 +23,7 @@ const MAIN: { name: string; label: string; icon: "home" | "bay" | "plus" | "sear
 ];
 const MORE: { name: string; label: string }[] = [
   { name: "expected", label: "Cars coming in" },
+  { name: "estimates", label: "Estimates" },
   { name: "service-quotes", label: "Cars waiting for a price" },
   { name: "pickups", label: "Pickup and drop" },
 ];

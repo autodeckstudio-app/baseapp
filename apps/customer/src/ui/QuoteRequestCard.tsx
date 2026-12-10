@@ -4,7 +4,7 @@ import type {CustomerQuote} from '../lib/service-quote';
 import {Button,Pane,T,rupees} from './kit';
 const status:Record<string,string>={requested:'Awaiting quote',offered:'Quote ready',inspection_requested:'Review inspection',inspection_confirmed:'Inspection visit confirmed',inspection_arrived:'With the team',inspection_completed:'Preparing quote',accepted:'Quote accepted',declined:'Declined',visit_booked:'Service booked'};
 /** Pending is a business state, not a loading skeleton or estimated price. */
-export function QuoteRequestCard({quote,title,vehicleLabel,busy,onInspect,onDetails}:{quote:CustomerQuote;title:string;vehicleLabel?:string|undefined;busy:boolean;onInspect:()=>void;onDetails:()=>void}){
+export function QuoteRequestCard({quote,title,vehicleLabel,busy,onInspect,onReopen,onDetails}:{quote:CustomerQuote;title:string;vehicleLabel?:string|undefined;busy:boolean;onInspect:()=>void;onReopen?:()=>void;onDetails:()=>void}){
  const {colors}=useExperienceTheme();
  const waiting=['requested','inspection_requested','inspection_confirmed','inspection_arrived','inspection_completed'].includes(quote.phase);
  return <Pane pad="inset"><View style={{gap:24}}>
@@ -18,5 +18,6 @@ export function QuoteRequestCard({quote,title,vehicleLabel,busy,onInspect,onDeta
   </View>
   {quote.phase==='inspection_confirmed'?<T role="caption" tone="secondary">Studio is expecting your car. No service booking yet.</T>:null}
   {quote.phase==='requested'?<Button kind="quiet" label="Inspect my car first" disabled={busy} onPress={onInspect}/>:null}
+  {quote.phase==='declined'&&onReopen?<Button kind="quiet" label="Ask the studio to reopen" disabled={busy} onPress={onReopen}/>:null}
  </View></Pane>;
 }

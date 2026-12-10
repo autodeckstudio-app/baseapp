@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { customerErrorCopy } from "../../../lib/server-error";
 import { listenToSafeJobs } from "../../../lib/customer-job-read";
 import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -83,7 +84,7 @@ export default function ApprovalDetailScreen() {
       await respondToApproval(id, decision);
       if(scopeRef.current===scope&&generation.current===gen)setConfirming(null);
     } catch (err) {
-      if(scopeRef.current===scope&&generation.current===gen)setActionError(err instanceof Error ? err.message : "Failed to record your decision.");
+      if(scopeRef.current===scope&&generation.current===gen)setActionError(customerErrorCopy(err instanceof Error ? err.message : "", "Could not record your decision. Try again."));
     } finally {
       if(scopeRef.current===scope&&generation.current===gen){decidingRef.current=false;setDeciding(false);}
     }
