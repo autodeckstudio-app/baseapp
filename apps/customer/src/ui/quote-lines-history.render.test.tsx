@@ -31,6 +31,22 @@ it('the customer sees each part and labour line, the GST note and every step of 
   expect(text).toContain('History');
   expect(text).toContain('Your price is ready');
   expect(text).toContain('Quote requested');
+  // No internal terms slug or staff-only step ever reaches the customer screen.
+  expect(text).not.toContain('garage-quote-v1');
+  expect(text).not.toContain('Terms:');
+  expect(text).not.toContain('Staff quote sent to the office');
+  await act(async () => r.unmount());
+});
+
+it('a staff-only step or an internal note in the record is never printed on the customer timeline', async () => {
+  const withInternal = { ...quote, history: [...quote.history, { at: Date.parse('2026-12-10T10:30:00Z'), by: 'staff', event: 'draft' }, { at: Date.parse('2026-12-10T10:40:00Z'), by: 'admin', event: 'return_draft', note: 'Add the alignment charge' }] };
+  let r: any;
+  await act(async () => { r = create(<CustomerQuotePanel quote={withInternal} onChange={() => {}} />); });
+  const text = textOf(r);
+  expect(text).not.toContain('Staff quote sent to the office');
+  expect(text).not.toContain('Quote sent back to staff');
+  expect(text).not.toContain('Add the alignment charge');
+  expect(text).toContain('Your price is ready');
   await act(async () => r.unmount());
 });
 
