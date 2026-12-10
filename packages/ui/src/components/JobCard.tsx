@@ -1,4 +1,4 @@
-import { jobStatusLabel as coreJobStatusLabel } from "@autodeck/core";
+import { jobStatusLabel as coreJobStatusLabel, vehicleSnapshotLabel } from "@autodeck/core";
 import { View, Text, Platform } from "react-native";
 import type { ViewStyle } from "react-native";
 import { floatCard } from "../theme/float.js";
@@ -41,7 +41,7 @@ const row = { flexDirection: "row" as const, justifyContent: "space-between" as 
 export function JobCard({ job, onPress, viewDate, bayName, serviceName: serviceNameProp, carName: carNameProp, customerName }: JobCardProps) {
   // Fall back to what the job itself carries, so a card never reads just "Car".
   const serviceName = serviceNameProp ?? job.lines?.[0]?.name;
-  const carName = carNameProp ?? (job.vehicleSnapshot ? `${job.vehicleSnapshot.make} ${job.vehicleSnapshot.model}` : undefined);
+  const carName = carNameProp ?? (vehicleSnapshotLabel(job.vehicleSnapshot) || undefined);
   const isMultiDay = job.scheduledDate !== job.estimatedEndDate;
   const isOngoingFromEarlierDay = viewDate !== undefined && viewDate !== job.scheduledDate;
   // Where the visit stands against its planned time. Display only; an unarrived or overrunning job stays listed.

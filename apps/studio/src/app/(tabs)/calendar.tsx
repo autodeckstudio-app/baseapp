@@ -11,6 +11,7 @@ import { bookedNotArrived } from "../../lib/calendar-bookings";
 import { useAuth } from "../../hooks/useAuth";
 import { useJobLabels } from "../../hooks/useBayNames";
 import { useJobPeople } from "../../hooks/useJobPeople";
+import { vehicleSnapshotLabel } from "@autodeck/core";
 import type { ServiceJob, Booking } from "@autodeck/core";
 // tenantId and studioId both come from the signed-in staff member's own claims.
 import { colors, spacing, radius, typography, EmptyState, ErrorState, LoadingState, JobCard } from "@autodeck/ui";
@@ -126,7 +127,7 @@ export default function CalendarScreen() {
                   <View key={b.id} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: spacing.xs, gap: spacing.md }}>
                     <View style={{ flex: 1 }}>
                       <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{`${new Date(b.scheduledAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })} · ${labels.services[b.serviceId] ?? "Service"}`}</Text>
-                      <Text style={{ ...typography.caption, color: colors.textMuted }}>{b.vehicleSnapshot ? `${b.vehicleSnapshot.registrationNumber} · ${b.vehicleSnapshot.make} ${b.vehicleSnapshot.model}` : "Car on file"}</Text>
+                      <Text style={{ ...typography.caption, color: colors.textMuted }}>{b.vehicleSnapshot ? ([b.vehicleSnapshot.registrationNumber, vehicleSnapshotLabel(b.vehicleSnapshot)].filter(Boolean).join(" · ") || "Car on file") : "Car on file"}</Text>
                     </View>
                     <Text style={{ ...typography.captionMedium, color: colors.textSecondary }}>{labels.bays[b.bayId] ?? "Bay not set"}</Text>
                   </View>

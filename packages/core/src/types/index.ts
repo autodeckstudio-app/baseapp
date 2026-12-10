@@ -1,5 +1,6 @@
 export type { Tenant, TenantPlan } from "./tenant.js";
 export type { Customer, Vehicle, VehicleSnapshot, DeletedVehicle } from "./customer.js";
+export { vehicleSnapshotLabel } from "./customer.js";
 export type {
   Service,
   VehicleCategoryPricing,

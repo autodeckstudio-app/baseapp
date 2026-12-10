@@ -2,13 +2,14 @@ import{renderHouseInvoicePdf}from'./invoice-house-pdf.js';
 import {parseRetainedTransportInvoiceSnapshot} from './visit-retained-transport-invoice-snapshot.js';
 import {invoiceIssuerProblem,nearestRupeePaise,parseVisitInvoiceRead,type Invoice} from '@autodeck/core';
 export class InvoicePdfReview extends Error {}
-type PdfRenderSnapshot=Pick<Invoice,'invoiceNumber'|'issuerSnapshot'|'customerSnapshot'|'status'|'issuedAt'|'lineItems'|'subtotal'|'discount'|'tax'|'total'|'roundOffPaise'|'settlementKind'|'membershipId'>&{vehicleSnapshot?:{make:string;model:string;registrationNumber:string}|null};
+type PdfRenderSnapshot=Pick<Invoice,'invoiceNumber'|'issuerSnapshot'|'customerSnapshot'|'status'|'issuedAt'|'lineItems'|'subtotal'|'discount'|'tax'|'total'|'roundOffPaise'|'settlementKind'|'membershipId'>&{vehicleSnapshot?:{make:string|null;model:string|null;registrationNumber:string|null}|null};
 type PdfCheckSnapshot=PdfRenderSnapshot&Pick<Invoice,'currency'|'taxRatePercent'|'taxDescription'>;
 /** Issue-time snapshots only. Missing identity or inconsistent tax is held, never repaired from current data. */
 export function assertInvoicePdfReady(inv:PdfCheckSnapshot):void{
  const problem=invoiceIssuerProblem(inv.issuerSnapshot);if(problem)throw new InvoicePdfReview(problem);
  if(!['issued','paid'].includes(inv.status)||!inv.issuedAt||!Number.isFinite(Date.parse(inv.issuedAt)))throw new InvoicePdfReview('Invoice has no supported issued state.');
  if(!inv.customerSnapshot?.name||!inv.vehicleSnapshot)throw new InvoicePdfReview('Customer or vehicle snapshot is missing.');
+ const vs=inv.vehicleSnapshot;if(!vs.make?.trim()||!vs.model?.trim()||!vs.registrationNumber?.trim())throw new InvoicePdfReview('Invoice vehicle identity needs review.');
  if(inv.currency!=='INR'||!inv.lineItems.length||inv.lineItems.some(l=>!Number.isSafeInteger(l.quantity)||l.quantity<=0||!Number.isSafeInteger(l.unitPrice)||l.unitPrice<0||!Number.isSafeInteger(l.total)||l.total!==l.quantity*l.unitPrice))throw new InvoicePdfReview('Invoice line snapshots are inconsistent.');
  if([inv.subtotal,inv.discount,inv.tax,inv.total].some(n=>!Number.isSafeInteger(n)||n<0)||inv.lineItems.reduce((s,l)=>s+l.total,0)!==inv.subtotal||inv.discount>inv.subtotal||inv.subtotal-inv.discount+inv.tax+(inv.roundOffPaise??0)!==inv.total||!Number.isSafeInteger(inv.roundOffPaise??0)||Math.abs(inv.roundOffPaise??0)>50)throw new InvoicePdfReview('Invoice amount snapshots are inconsistent.');
  if(inv.roundOffPaise!==undefined&&nearestRupeePaise(inv.subtotal-inv.discount+inv.tax)!==inv.total)throw new InvoicePdfReview('Invoice round-off snapshot is inconsistent.');
