@@ -35,6 +35,7 @@ import type { Membership } from "@autodeck/core";
 import { devGarage, devGarageDetail } from "../../../lib/dev-garage-loader";
 import { listenToVehiclePapers, type MyPaper } from "../../../lib/paper-service";
 import { GarageCarSheet } from "../../../ui/GarageCarSheet";
+import {customerErrorCopy} from '../../../lib/server-error';
 
 
 function DueChip({ text }: { text: string }) {
@@ -155,7 +156,7 @@ export default function GarageScreen() {
         setPhotoCleanupNote("Car deleted. Its cover photo could not be removed yet - we will keep trying to remove it. Documents, service history, bills and inspection photos are kept.");
       }
     } catch (e) {
-      if(current())setArchiveActionError(e instanceof Error ? e.message : "The delete was not confirmed. Refresh before trying again.");
+      if(current())setArchiveActionError(customerErrorCopy(e instanceof Error ? e.message : "", "The delete was not confirmed. Refresh before trying again."));
     } finally {
       if(current()){archiveLock.current=false;setArchiveActionBusy(null);}
     }

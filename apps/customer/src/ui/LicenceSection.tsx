@@ -10,6 +10,7 @@ import { FileUploader } from "./inputs";
 import { Button, T } from "./kit";
 import { ListRow } from "./ListRow";
 import type { VehiclePhotoBody } from "../lib/vehicle-service";
+import {customerErrorCopy} from '../lib/server-error';
 
 export function LicenceSection({ customerId, scope, upload, lock, epoch }: { customerId: string | null; scope: string; upload: (blob: VehiclePhotoBody, contentType: string) => Promise<unknown>; lock?: MutableRefObject<boolean>; epoch?: MutableRefObject<number> }) {
   const ownLock = useRef(false), ownEpoch = useRef(0);
@@ -27,7 +28,7 @@ export function LicenceSection({ customerId, scope, upload, lock, epoch }: { cus
     const gen = generation.current; saveLock.current = true;
     setLicBusy(true); setLicMsg(null);
     try { await upload(lic.blob, lic.contentType); if (generation.current !== gen) return; setLic(null); setLicReplace(false); setLicRefresh(n => n + 1); setLicMsg("Licence saved."); }
-    catch (e) { if (generation.current === gen) setLicMsg(e instanceof Error ? e.message : "Could not save your licence. Try again."); }
+    catch (e) { if (generation.current === gen) setLicMsg(customerErrorCopy(e instanceof Error ? e.message : "", "Could not save your licence. Try again.")); }
     finally { if (generation.current === gen) { saveLock.current = false; setLicBusy(false); } }
   }
   return (

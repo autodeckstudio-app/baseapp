@@ -51,8 +51,22 @@ export function parseVisitIntakeRead(value:unknown):VisitIntakeRead{
 }
 
 export type VisitIntakeCursor={id:string;createdAt:string};
+/** An estimate whose customer or car no longer resolves. It cannot be quoted or
+ * answered, so it is reported beside the office queue instead of failing it. */
+export type VisitIntakeOrphan={id:string;customerId:string;customerName:string;revision:number;status:'draft'|'offered';expiresAt:string|null;totalAmount:number|null;reason:'car_missing'|'customer_missing'};
+function parseIntakeOrphan(value:unknown):VisitIntakeOrphan{
+ const o=value as VisitIntakeOrphan;const fail=()=>{throw new Error('Estimates unavailable. Refresh before reviewing.');};
+ if(!o||![o.id,o.customerId,o.customerName].every(text)||!Number.isSafeInteger(o.revision)||o.revision<1||!['draft','offered'].includes(o.status)||o.expiresAt!==null&&(!text(o.expiresAt)||!Number.isFinite(Date.parse(o.expiresAt)))||o.totalAmount!==null&&!money(o.totalAmount)||!['car_missing','customer_missing'].includes(o.reason))return fail();
+ return o;
+}
 export function parseVisitIntakePage(value:unknown):{intakes:VisitIntakeRead[];nextCursor:VisitIntakeCursor|null}{
  const p=value as {intakes:unknown[];nextCursor:VisitIntakeCursor|null};
  if(!p||!Array.isArray(p.intakes)||p.intakes.length>20||p.nextCursor!==null&&(!p.nextCursor||typeof p.nextCursor.id!=='string'||!/^[A-Za-z0-9_-]{1,120}$/.test(p.nextCursor.id)||!Number.isFinite(Date.parse(p.nextCursor.createdAt))))throw Error('Estimates unavailable. Refresh before reviewing.');
  const intakes=p.intakes.map(parseVisitIntakeRead);if(new Set(intakes.map(i=>i.id)).size!==intakes.length||p.nextCursor!==null&&(intakes.length!==20||p.nextCursor.id!==intakes[19]?.id))throw Error('Estimate page changed. Refresh before reviewing.');return{intakes,nextCursor:p.nextCursor};
+}
+/** Office queue read: the same page plus the rows that could not be resolved. */
+export function parseStaffVisitIntakePage(value:unknown):{intakes:VisitIntakeRead[];nextCursor:VisitIntakeCursor|null;orphaned:VisitIntakeOrphan[]}{
+ const page=parseVisitIntakePage(value),raw=(value as {orphaned?:unknown}).orphaned;
+ const orphaned=raw===undefined?[]:Array.isArray(raw)&&raw.length<=20?raw.map(parseIntakeOrphan):(()=>{throw Error('Estimates unavailable. Refresh before reviewing.')})();
+ if(new Set(orphaned.map(o=>o.id)).size!==orphaned.length)throw Error('Estimate page changed. Refresh before reviewing.');return{...page,orphaned};
 }
