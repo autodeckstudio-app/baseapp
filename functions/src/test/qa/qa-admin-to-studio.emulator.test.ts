@@ -79,15 +79,13 @@ describe("QA C: admin-started work shows on Studio and to the customer", () => {
     expect((await booking(b.id)).scheduledDate).toBe(newDate);
   });
 
-  // KNOWN ISSUE QA-03 (owner decision needed): Admin > Customer > Book on behalf has
-  // a "Note (optional)" field that is saved as booking.notes, and the customer's
-  // booking page shows booking.notes as "Notes". An office-only remark typed there
-  // reaches the customer. it.fails documents today's behaviour; flip to it() once
-  // the office note is kept internal or the field is relabelled for the customer.
-  it.fails("C5 an office note typed while booking on behalf stays internal", async () => {
-    const { booking: b } = await adminBooks("ZZ-QA OFFICE ONLY: ask for cash first");
+  // QA-03, option A (owner decision pending on option B): the note typed while booking on
+  // behalf is a note for the customer, labelled "Note for the customer (they will see this)".
+  // It is stored on the booking, which the customer can read, and the customer's app shows it.
+  it("C5 the note typed while booking on behalf is stored as a customer-visible booking note", async () => {
+    const { booking: b } = await adminBooks("ZZ-QA please bring the service book");
     const stored = await booking(b.id);
-    expect(JSON.stringify(stored)).not.toMatch(/OFFICE ONLY/);
+    expect(stored.notes).toBe("ZZ-QA please bring the service book");
   });
 });
 

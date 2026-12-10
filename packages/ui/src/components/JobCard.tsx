@@ -33,19 +33,21 @@ export interface JobCardProps {
   // earlier day and is still running (a multi-day service), so the card
   // shows "started {date}" instead of a same-day start time.
   viewDate?: string;
+  // The booking's quote state when the screen knows it. An unapproved quote shows "Quote pending", never late (QA-10).
+  quoteStatus?: "requested" | "quoted" | "approved" | "declined" | null | undefined;
 }
 
 const row = { flexDirection: "row" as const, justifyContent: "space-between" as const, alignItems: "center" as const, gap: spacing.sm };
 
 /** Dense job summary for the studio app's Today's Jobs / Calendar lists. */
-export function JobCard({ job, onPress, viewDate, bayName, serviceName: serviceNameProp, carName: carNameProp, customerName }: JobCardProps) {
+export function JobCard({ job, onPress, viewDate, quoteStatus, bayName, serviceName: serviceNameProp, carName: carNameProp, customerName }: JobCardProps) {
   // Fall back to what the job itself carries, so a card never reads just "Car".
   const serviceName = serviceNameProp ?? job.lines?.[0]?.name;
   const carName = carNameProp ?? (vehicleSnapshotLabel(job.vehicleSnapshot) || undefined);
   const isMultiDay = job.scheduledDate !== job.estimatedEndDate;
   const isOngoingFromEarlierDay = viewDate !== undefined && viewDate !== job.scheduledDate;
   // Where the visit stands against its planned time. Display only; an unarrived or overrunning job stays listed.
-  const timing = visitTiming(job, useMinuteNow());
+  const timing = visitTiming({ ...job, quoteStatus }, useMinuteNow());
 
   return (
     <Card onPress={onPress} padding="md" flat style={Platform.OS === "web" ? (floatCard(isNightPalette) as unknown as ViewStyle) : undefined}>

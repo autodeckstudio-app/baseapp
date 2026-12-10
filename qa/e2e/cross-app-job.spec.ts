@@ -81,16 +81,26 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
 });
 
 test.describe("Scenario B: quote on request", () => {
-  test("Customer B sees the quote to approve, with no internal findings wording from staff notes", async ({ page }) => {
+  test("Customer B finds the waiting quote from Your quotes and Bookings, and sees it to approve with no false delay", async ({ page }) => {
     await page.goto(URLS.customer);
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.customerB.email, seed.users.customerB.name);
-    // A studio quote on a walk-in is answered on the booking page, not under "Your quotes".
+    // QA-11: "Your quotes" lists the studio quote waiting for approval, linking to its booking.
+    await page.goto(`${URLS.customer}/quotes`);
+    await expectSettled(page);
+    await expect(page.getByText("Studio quotes waiting for you").first()).toBeVisible();
+    await expect(page.getByText("Review quote", { exact: true }).first()).toBeVisible();
+    // The Bookings card says a quote is waiting, and its action opens the booking's quote.
     await page.goto(`${URLS.customer}/bookings`);
     await expectSettled(page);
-    await page.getByText("Track", { exact: true }).first().click();
+    await expect(page.getByText("A quote is waiting for your approval").first()).toBeVisible();
+    await expect(page.getByText(/will start shortly/)).toHaveCount(0);
+    await page.getByText("View quote", { exact: true }).first().click();
     await expectSettled(page);
     await expect(page.getByText("Studio quote").first()).toBeVisible();
     await expect(page.getByText(/ZZ-QA brake pads/).first()).toBeVisible();
     await expect(page.getByText("Approve quote", { exact: true }).first()).toBeVisible();
+    // QA-10: no work can start before approval, so no false delay; the line says who the quote waits on.
+    await expect(page.getByText(/Taking longer than planned/)).toHaveCount(0);
+    await expect(page.getByText("Waiting for your quote approval").first()).toBeVisible();
   });
 });

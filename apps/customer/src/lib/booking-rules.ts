@@ -94,6 +94,11 @@ export function readyRowTitle(phase: string | undefined | null): "Planned end" |
   return phase === "not_arrived" || phase === "overrun" ? "Planned end" : "Expected ready";
 }
 
+/** QA-10: while the quote is not approved no work can start, so no planned end or expected-ready time is shown. */
+export function showsPlannedEnd(phase: string | undefined | null): boolean {
+  return phase !== "quote_pending";
+}
+
 /** Premium reschedule-request entry state (basket item 6, PREVIEW - flow not activated).
  *  Premium (pay-at-studio) bookings use the request-and-approve flow instead of a direct
  *  reschedule; washes and other categories keep the direct path. */

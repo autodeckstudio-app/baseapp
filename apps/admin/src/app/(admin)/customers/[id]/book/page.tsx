@@ -9,6 +9,7 @@ import { functions } from "../../../../../lib/firebase";
 import { listenToCustomer, listenToCustomerVehicles, listenToCustomerMemberships } from "../../../../../lib/customers-service";
 import { getServiceCatalogue, calculateServicePrice } from "../../../../../lib/catalogue-service";
 import { formatPaise } from "../../../../../lib/format";
+import { BOOK_ON_BEHALF_NOTE_LABEL } from "../../../../../lib/book-on-behalf";
 import "../../../../../experience/shell.css";
 
 interface Slot { date: string; startTime: string; startAt: string }
@@ -144,7 +145,7 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
               <div className="ax-panel-actions" style={{ marginTop: 8 }}>{slots.map((s) => <button key={s.startAt} type="button" className={`ax-button${s.startAt === picked ? " ax-button--primary" : ""}`} onClick={() => setPicked(s.startAt)}>{s.startTime}</button>)}</div>
             )) : <p className="ax-note">Choose a service to see times.</p>}
             <p className="ax-note">Only times with a free bay are shown, same as the customer app.</p>
-            <label className="ax-form-row"><span>Note (optional)</span><input value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} /></label>
+            <label className="ax-form-row"><span>{BOOK_ON_BEHALF_NOTE_LABEL}</span><input value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} /></label>
           </section>
         </div>
         <aside className="ax-detail-side">

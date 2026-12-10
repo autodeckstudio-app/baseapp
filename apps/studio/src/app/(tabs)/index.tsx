@@ -19,8 +19,9 @@ import { useFloorScope } from "../../hooks/useFloorScope";
 import { jobInScope } from "../../lib/team-scope";
 import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
 import { useComingToday } from "../../hooks/useComingToday";
-import { VISIT_WINDOW_LABEL, visitTiming } from "@autodeck/core";
+import { VISIT_WINDOW_LABEL, visitTiming, quoteBlocksWork } from "@autodeck/core";
 import { waitingDetail } from "../../lib/waiting-row";
+import { useQuoteStatusByBooking } from "../../hooks/useQuoteStatusByBooking";
 
 export default function TodaysJobsScreen() {
   const router = useRouter();
@@ -47,6 +48,7 @@ export default function TodaysJobsScreen() {
   const coming = useComingToday(studioId);
   const labels = useJobLabels(studioId,owner,tenantId);
   const people = useJobPeople([...jobs, ...standby],owner,tenantId);
+  const quotes = useQuoteStatusByBooking(tenantId, studioId, dayKey);
   useEffect(() => {
     setJobs([]);setStandby([]);setSourceScope(null);setError(null);setLoading(true);setQueueReady(false);
     if (!studioId || !tenantId || !owner) return undefined;
@@ -86,12 +88,14 @@ export default function TodaysJobsScreen() {
   const wide = width >= 900;
   // Today as a to-do list, in the order cars move: coming, parked, working, ready to give back.
   const nowMs = Date.now();
-  const late = activeJobs.filter((j) => j.status !== "READY_FOR_DELIVERY" && visitTiming(j, nowMs).phase === "overrun");
+  // A job whose quote is not approved yet is never late: it stays in its lane with "Quote pending" (QA-10).
+  const quoteOf = (j: ServiceJob) => (j.bookingId ? quotes[j.bookingId] : undefined);
+  const late = activeJobs.filter((j) => j.status !== "READY_FOR_DELIVERY" && visitTiming({ ...j, quoteStatus: quoteOf(j) }, nowMs).phase === "overrun");
   const working = activeJobs.filter((j) => j.status !== "READY_FOR_DELIVERY" && !late.includes(j));
   const readyJobs = activeJobs.filter((j) => j.status === "READY_FOR_DELIVERY");
   const card = (j: ServiceJob, index: number) => (
     <FadeUp key={j.id} delay={Math.min(index, 5) * 50}>
-      <JobCard job={j} carName={people.car(j)} customerName={people.customer(j)} viewDate={dayKey} bayName={labels.bays[j.bayId]} serviceName={labels.services[j.serviceId]} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />
+      <JobCard job={j} quoteStatus={quoteOf(j)} carName={people.car(j)} customerName={people.customer(j)} viewDate={dayKey} bayName={labels.bays[j.bayId]} serviceName={labels.services[j.serviceId]} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />
     </FadeUp>
   );
   const row = (j: ServiceJob, n?: number, note?: string, detail?: string) => (
@@ -152,13 +156,13 @@ export default function TodaysJobsScreen() {
     {working.length ? working.map(card) : empty("No job is being worked on. New jobs show here when they start.")}
   </Lane> : null;
   const parkedLane = show("parked") && (focus === "parked" || waiting.length > 0) ? <Lane title="Waiting for a bay" count={waiting.length} more={{ label: "Cars waiting for a price", to: "/(tabs)/service-quotes" }}>
-    {waiting.length ? waiting.map((j, i) => row(j, i + 1, undefined, waitingDetail(j))) : empty("No car is waiting for a bay.")}
+    {waiting.length ? waiting.map((j, i) => row(j, i + 1, undefined, [quoteBlocksWork(quoteOf(j)) ? "Quote pending" : "", waitingDetail(j)].filter(Boolean).join(" · "))) : empty("No car is waiting for a bay.")}
   </Lane> : null;
   const jobsList = (
     <View style={{ flex: 1, gap: spacing.lg }}>
       {late.length && show("late") ? (
         <Lane title="Needs attention" count={late.length}>
-          {(allLate ? late : late.slice(0, 3)).map((j) => row(j, undefined, visitTiming(j, nowMs).label.replace("Over planned end by ", "") + " late"))}
+          {(allLate ? late : late.slice(0, 3)).map((j) => row(j, undefined, visitTiming({ ...j, quoteStatus: quoteOf(j) }, nowMs).label.replace("Over planned end by ", "") + " late"))}
           {late.length > 3 ? <Pressable accessibilityRole="button" onPress={() => setAllLate(v => !v)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 4 }}><Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>{allLate ? "Show fewer" : `Show all ${late.length}`}</Text></Pressable> : null}
         </Lane>
       ) : focus === "late" ? empty("Nothing needs attention.") : null}

@@ -67,13 +67,7 @@ describe("QA F: studio checklist", () => {
     expect(Object.keys((await job(j.id)).finalChecks ?? {})).toHaveLength(0);
   });
 
-  // KNOWN BUG QA-01 (confirmed by CI run 48038494069): a tick saved under a check
-  // id the service no longer lists (its checklist changed after the tick) can never
-  // be removed: saveJobFinalChecks rejects any id outside today's list with
-  // "That check does not belong to this job", which Studio shows as "Could not save
-  // that check". Likely cause of the reported unselect save error.
-  // it.fails until the fix lands; then change back to it().
-  it.fails("F4 a ticked check that the service no longer lists can still be unticked", async () => {
+  it("F4 a ticked check that the service no longer lists can still be unticked", async () => {
     const j = await washWalkIn(16);
     await db().collection("jobs").doc(j.id).update({ ["finalChecks.zz_qa_retired_check"]: { at: new Date().toISOString(), by: c.staffUid, byName: "ZZ-QA Staff" } });
     await call(saveJobFinalChecks, auth.staff(c), { jobId: j.id, tick: [], untick: ["zz_qa_retired_check"] });

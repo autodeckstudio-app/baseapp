@@ -5,7 +5,10 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
 import { getServiceCatalogue } from '../../lib/catalogue-service';
 import { listenToMyVehicles } from '../../lib/vehicle-service';
-import type { Service, Vehicle } from '@autodeck/core';
+import type { Booking, Service, Vehicle } from '@autodeck/core';
+import { getMyBookings } from '../../lib/booking-service';
+import { waitingStudioQuotes } from '../../lib/waiting-studio-quotes';
+import { WaitingStudioQuotes } from '../../ui/WaitingStudioQuotes';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Loading, Notice, PageHeader, Screen } from '../../ui/kit';
 import { CustomerQuotePanel } from '../../ui/CustomerQuotePanel';
@@ -26,6 +29,16 @@ export default function Quotes() {
   const [loadedKey, setLoadedKey] = useState<string | null>(null), [error, setError] = useState(false);
   const [limited, setLimited] = useState(false), [cursor, setCursor] = useState<QuoteCursor | null>(null);
   const cursorRef = useRef(cursor); cursorRef.current = cursor;
+  // QA-11: studio quotes on the customer's own bookings, read each time the page opens.
+  const [waiting, setWaiting] = useState<Booking[]>([]);
+  const waitOwner = auth.status === 'ready' && auth.customerDocId ? { id: auth.customerDocId, tenantId: auth.claims.tenantId } : null;
+  useFocusEffect(useCallback(() => {
+    setWaiting([]);
+    if (!waitOwner) return undefined;
+    let alive = true;
+    void getMyBookings(waitOwner.id, waitOwner.tenantId).then(mine => { if (alive) setWaiting(waitingStudioQuotes(mine)); }, () => { if (alive) setWaiting([]); });
+    return () => { alive = false; };
+  }, [waitOwner?.id, waitOwner?.tenantId]));
 
   useEffect(() => {
     setServices([]);
@@ -74,13 +87,14 @@ export default function Quotes() {
   const canApply = () => active.current && foreground.current && current.current === key && session.current === renderSession;
 
   return <Screen appBar="Your quotes" header={<PageHeader title="Your quotes" sub="Requests, studio offers and your decisions." />}><QuoteInboxIntro/>
+    <WaitingStudioQuotes bookings={waiting} serviceName={b => services.find(s => s.id === b.serviceId)?.name} onOpen={b => router.push({ pathname: '/(tabs)/bookings/[id]', params: { id: b.id } } as never)}/>
     {!SERVICE_QUOTE_JOURNEY_READY ? <Notice title="Not active in this candidate" body="Server, booking and native acceptance checks must pass before this journey is released."/>
       : auth.status === 'ready' && !auth.customerDocId ? <Notice title={auth.claims.role !== 'customer' ? 'Quotes use a customer account' : 'Customer profile could not be verified'} body={auth.claims.role !== 'customer' ? 'You are signed in with a staff or admin account. You can browse services here, but quote requests need a customer account. Your staff access has not changed.' : 'We could not verify the customer profile linked to this sign-in. Your quotes have not been changed. Return to your account and try signing in again, or contact the studio.'} action={<Button label="Go to your account" onPress={() => router.navigate('/(tabs)/profile')}/>}/>
       : !owner ? <Notice title="Sign in to see your quotes" body="Your requests stay with your profile."/>
       : <>
         {error ? <Notice title="Quotes could not load" body="Your requests have not changed. Reconnect and try again." action={<Button kind="quiet" label="Retry" disabled={busy} onPress={()=>void load()}/>}/> : null}
         {visible === null && !error ? <Loading/> : null}
-        {visible?.length === 0 ? <StatePanel icon="chat" title="No custom quotes yet" body="Studio quotes appear here."/> : null}
+        {visible?.length === 0 && waiting.length === 0 ? <StatePanel icon="chat" title="No custom quotes yet" body="Studio quotes appear here."/> : null}
         {visible?.map(q => <CustomerQuotePanel compact serviceName={services.find(s => s.id === q.scope.serviceId)?.name}
           vehicleLabel={(() => { const car = cars.find(c => c.id === q.scope.vehicleId); return car ? [car.make, car.model, car.registrationNumber].filter(Boolean).join(' · ') : undefined; })()}
           key={`${key}:${q.id}:${q.offer?.revision ?? 0}:${q.scope.serviceId ?? 'reference'}`} quote={q}

@@ -36,7 +36,8 @@ import { listenToApprovalsForJob } from "../../../lib/approval-service";
 import { cancelBooking } from "../../../lib/booking-service";
 import { getRescheduleEligibility, cancelState, cancelConfirmBody } from "../../../lib/booking-rules";
 import { liveJobOf, recentDistinctServices, groupByMonth } from "../../../lib/bookings-view";
-import { jobStage, readyIsAhead, STAGES } from "../../../ui/job-stage";
+import { jobStage, readyIsAhead, quoteLine, liveCardAction } from "../../../ui/job-stage";
+import { LiveStageCard } from "../../../ui/LiveStageCard";
 import { TabPills } from "../../../ui/CarOverview";
 import { useSegmentSwipe } from "../../../lib/segment-swipe";
 import { loadServiceNames, missingNameIds } from "../../../lib/service-names";
@@ -153,8 +154,9 @@ export default function BookingsScreen() {
 
   const seg = segPick ?? (liveJob || approvals.some((a) => a.status === "pending") || estimates.needsYou || typeof estimateId === "string" ? "active" : "upcoming");
   segRef.current = seg;
-  const stage = liveJob ? liveJob.visitId?sharedProgress?{...jobStage(sharedProgress.status)!,headline:sharedProgress.headline,line:sharedProgress.line}:null:jobStage(liveJob.status) : null;
   const liveBooking = liveJob ? all.find((b) => b.id === (liveJob.bookingId ?? liveJob.id)) : undefined;
+  const liveQuote = liveBooking?.priceOnRequest ? liveBooking.quoteStatus : undefined;
+  const stage = liveJob ? liveJob.visitId?sharedProgress?{...jobStage(sharedProgress.status)!,headline:sharedProgress.headline,line:quoteLine(liveQuote)??sharedProgress.line}:null:jobStage(liveJob.status, false, liveQuote) : null;
   const readyText = !liveJob?.visitId && liveBooking && stage && stage.index < 3 && readyIsAhead(liveBooking.estimatedEndDate, liveBooking.estimatedEndTime) ? `${formatDateShort(liveBooking.estimatedEndDate)}, ${liveBooking.estimatedEndTime}` : null;
   const pending = approvals.filter((a) => a.status === "pending");
   const todayIst = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
@@ -198,23 +200,7 @@ export default function BookingsScreen() {
 
       {seg === "active" && liveJob?.visitId&&!stage?<Pane pad="inset"><T role="heading">{sharedVisit?.error?"Visit unavailable":"Checking visit…"}</T></Pane>:null}
       {seg === "active" && liveJob && stage ? (
-        <Pane pad="inset">
-          <View style={{ gap: metrics.innerGap }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <Kicker tone="accent">In the studio</Kicker>
-              <T role="caption" tone="secondary">Step {Math.max(stage.index + 1, 1)} of {STAGES.length}</T>
-            </View>
-            <T role="heading">{stage.headline}</T>
-            <T role="body" tone="secondary">{stage.line}</T>
-            <View accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(stage.index + 1, 0)} of ${STAGES.length}`} style={{ flexDirection: "row", gap: 6 }}>
-              {STAGES.map((st, i) => <View key={st} style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: i <= stage.index ? "#EC8638" : glassInner.backgroundColor }} />)}
-            </View>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-              <T role="bodyStrong" style={{ flex: 1 }}>{readyText ? `Ready ${readyText}` : ""}</T>
-              <Button label="Track" onPress={() => router.push(`/(tabs)/bookings/${liveJob.bookingId ?? liveJob.id}`)} style={{ marginTop: 0 }} />
-            </View>
-          </View>
-        </Pane>
+        <LiveStageCard stage={stage} readyText={liveQuote === "requested" || liveQuote === "quoted" ? null : readyText} actionLabel={liveCardAction(liveQuote)} onAction={() => router.push(`/(tabs)/bookings/${liveJob.bookingId ?? liveJob.id}`)} />
       ) : null}
 
       {seg === "active" && pending.length > 0 ? (

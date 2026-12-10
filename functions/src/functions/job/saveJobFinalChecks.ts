@@ -34,7 +34,9 @@ export const saveJobFinalChecks = onCall({ region: "asia-south1", enforceAppChec
   const valid = new Set(finalChecksForServices(services).map((x) => x.id));
   const tickIds = data.tick ?? [];
   const untickIds = data.untick ?? [];
-  for (const id of [...tickIds, ...untickIds]) {
+  // Only checks on today's list can be ticked. An untick is allowed for any check already ticked on the job,
+  // even if the service's checklist changed since (QA-01); an untick of an unknown, unticked id is a no-op.
+  for (const id of tickIds) {
     if (!valid.has(id)) throw new HttpsError("invalid-argument", "That check does not belong to this job.");
   }
 
@@ -58,7 +60,7 @@ export const saveJobFinalChecks = onCall({ region: "asia-south1", enforceAppChec
       added.push(id);
     }
     for (const id of untickIds) {
-      if (!before[id] || removed.includes(id) || added.includes(id)) continue;
+      if (!Object.prototype.hasOwnProperty.call(before, id) || !before[id] || removed.includes(id) || added.includes(id)) continue;
       patch[`finalChecks.${id}`] = FieldValue.delete();
       removed.push(id);
     }
