@@ -539,7 +539,13 @@ export default function BookingDetailScreen() {
       <VisitCharges view={sharedVisit?.data} funding={visitFunding}/>
       <View style={{ gap: space.line }}>
         <Kicker>{job?.visitId?"This service price":"Price"}</Kicker>
-        {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "requested" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
+        {booking.inspectionQuoteId && booking.status === "CANCELLED" ? (
+          <Pane pad="gap"><Row title="Inspection done" detail={<T role="caption" tone="secondary">No charge for the inspection. Your quote stays in Quotes, where you can say yes and book a time.</T>} last /><Button kind="quiet" label="Open Quotes" onPress={() => router.navigate("/(tabs)/quotes")} /></Pane>
+        ) : null}
+        {booking.inspectionQuoteId && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
+          <Pane pad="gap"><Row title="Free inspection" detail={<T role="caption" tone="secondary">We check your car and send the price to Quotes. Say yes there to book a time for the work.</T>} last /><Button kind="quiet" label="Open Quotes" onPress={() => router.navigate("/(tabs)/quotes")} /></Pane>
+        ) : null}
+        {!booking.inspectionQuoteId && (booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "requested" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
           <Pane pad="gap"><Row title="Quote requested" detail={<T role="caption" tone="secondary">The studio will set the price for your car. You approve it before any work starts.</T>} last /></Pane>
         ) : null}
         {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "quoted" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (

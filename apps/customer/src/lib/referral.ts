@@ -3,11 +3,11 @@
 export const REFERRAL_REWARD_TEXT = "Your friend's first wash is free";
 
 /**
- * On (owner, 10 Dec 2026). The server checks the code and makes the friend's first wash free (createBooking +
- * getMyReferralCode). Needs those functions live before this reaches main. While false the share message promises
- * nothing, no code is shown and no code field appears.
+ * Off (owner, 11 Dec 2026): referrals are parked; the app promotes Friends & gifts instead. The server rules stay
+ * (createBooking + getMyReferralCode). While false the share message promises nothing, no code is shown, no code
+ * field appears and no code is registered.
  */
-export const REFERRAL_LIVE = true;
+export const REFERRAL_LIVE = false;
 
 const BASE = "AutoDeck, car care studio in Ahmedabad. Book on https://app.autodeck.in";
 

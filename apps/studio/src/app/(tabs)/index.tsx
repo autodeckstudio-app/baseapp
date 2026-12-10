@@ -20,6 +20,7 @@ import { jobInScope } from "../../lib/team-scope";
 import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
 import { useComingToday } from "../../hooks/useComingToday";
 import { VISIT_WINDOW_LABEL, visitTiming } from "@autodeck/core";
+import { waitingDetail } from "../../lib/waiting-row";
 
 export default function TodaysJobsScreen() {
   const router = useRouter();
@@ -93,11 +94,14 @@ export default function TodaysJobsScreen() {
       <JobCard job={j} carName={people.car(j)} customerName={people.customer(j)} viewDate={dayKey} bayName={labels.bays[j.bayId]} serviceName={labels.services[j.serviceId]} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />
     </FadeUp>
   );
-  const row = (j: ServiceJob, n?: number, note?: string) => (
-    <Pressable key={j.id} accessibilityRole="button" accessibilityLabel={people.car(j)} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)}
+  const row = (j: ServiceJob, n?: number, note?: string, detail?: string) => (
+    <Pressable key={j.id} accessibilityRole="button" accessibilityLabel={detail ? `${people.car(j)}, ${detail}` : people.car(j)} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)}
       style={{ ...glass, borderRadius: 16, minHeight: 48, paddingHorizontal: spacing.md, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
       {n ? <Text style={{ ...typography.bodyMedium, color: colors.textMuted, minWidth: 16 }}>{n}</Text> : null}
-      <Text numberOfLines={1} style={{ ...typography.bodyMedium, color: colors.textPrimary, flex: 1 }}>{people.car(j)}</Text>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text numberOfLines={1} style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{people.car(j)}</Text>
+        {detail ? <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{detail}</Text> : null}
+      </View>
       {note ? <Text numberOfLines={1} style={{ ...typography.caption, color: colors.error, flexShrink: 0 }}>{note}</Text> : null}
     </Pressable>
   );
@@ -148,7 +152,7 @@ export default function TodaysJobsScreen() {
     {working.length ? working.map(card) : empty("No job is being worked on. New jobs show here when they start.")}
   </Lane> : null;
   const parkedLane = show("parked") && (focus === "parked" || waiting.length > 0) ? <Lane title="Waiting for a bay" count={waiting.length} more={{ label: "Cars waiting for a price", to: "/(tabs)/service-quotes" }}>
-    {waiting.length ? waiting.map((j, i) => row(j, i + 1)) : empty("No car is waiting for a bay.")}
+    {waiting.length ? waiting.map((j, i) => row(j, i + 1, undefined, waitingDetail(j))) : empty("No car is waiting for a bay.")}
   </Lane> : null;
   const jobsList = (
     <View style={{ flex: 1, gap: spacing.lg }}>

@@ -468,7 +468,7 @@ describe("referral code stays dark", () => {
     const c = read("src/app/(tabs)/book/confirm.tsx");
     expect(c).toContain("{REFERRAL_LIVE ? (");
     expect(c).toContain("referralCodeToSend(friendCode");
-    expect(read("src/lib/referral.ts")).toContain("export const REFERRAL_LIVE = true");
+    expect(read("src/lib/referral.ts")).toContain("export const REFERRAL_LIVE = false");
   });
 });
 

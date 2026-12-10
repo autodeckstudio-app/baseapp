@@ -84,6 +84,8 @@ export interface Booking {
   giftId?: string | null;
   /** Set when a friend's referral code made the main service free (referralRedemptions/{redemptionId}). */
   referral?: { redemptionId: string; referrerId: string };
+  /** Garage inspection since 11 Dec 2026: the quote for this visit lives on serviceQuoteJourneys/{inspectionQuoteId}. */
+  inspectionQuoteId?: string;
   membershipId: string | null; // set when a membership benefit was applied at booking creation
   membershipDiscountApplied: boolean; // true for either wash-credit or percent-discount redemption
   membershipWashUsed: boolean; // true only when an included wash credit was consumed
