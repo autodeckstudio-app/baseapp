@@ -11,7 +11,8 @@ import { experienceCSS, sharedHeaderCSS, themedPanelsCSS, withMinType } from "./
 import { serviceThemeCSS } from "./theme";
 import { LiveCartReview } from "./LiveCartReview";
 import { LiveExtras } from "./LiveExtras";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { useFocusEffect } from "expo-router";
 
 import { areaMedia } from "./area-assets";
 
@@ -228,6 +229,11 @@ export function ExperienceView() {
   const [cartProblem, setCartProblem] = useState(false);
   const [cartAnnouncement, setCartAnnouncement] = useState("");
   const [modal, setModal] = useState<"detail" | "compare" | "types" | "cart" | null>(null);
+  // The cart, detail and compare panels are modal <dialog>s that close only when they unmount. Visited tabs stay mounted,
+  // so leaving this screen (Proceed, Sign in to book, Choose your car, another tab) would leave a hidden modal dialog open,
+  // and an open modal dialog makes every other screen unclickable. Close the panel whenever this screen loses focus.
+  // The cart itself is not touched.
+  useFocusEffect(useCallback(() => () => setModal(null), []));
   const [detailId, setDetailId] = useState<string | null>(null);
   const detail = all.find((s) => s.id === detailId) ?? null;
   const [toast, setToast] = useState("");
