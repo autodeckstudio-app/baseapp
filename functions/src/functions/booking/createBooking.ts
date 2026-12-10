@@ -9,6 +9,7 @@ import{pickupRoadKmForDisplay}from'@autodeck/core';
 import { freezeConsultQuoteApproval } from "../../lib/consult-approval-binding.js";
 import {acceptedServiceQuote,acceptedQuoteBreakdown} from "../../lib/accepted-service-quote.js";
 import type {QuoteJourney} from "@autodeck/core";
+import {QUOTE_HISTORY_LIMIT} from "@autodeck/core";
 import {hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
 import { customerServiceName } from "@autodeck/core";
 import { bookingStartState } from "../../lib/booking-hold.js";
@@ -658,7 +659,12 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       tx.create(db.collection("consultQuoteApprovals").doc(receipt.quoteHash),receipt);
       Object.assign(booking,{consultQuoteApproval:{quoteHash:receipt.quoteHash}});
     }
-    if(quoteRef)tx.update(quoteRef,{phase:"visit_booked",bookingId:bookingRef.id,version:quoteBefore!.version+1});
+    if(quoteRef){
+      // The customer booked the slot for the price they said yes to: this closes the quote on its timeline.
+      const history=[...(quoteBefore!.history??[]),{at:Date.now(),by:"customer" as const,event:"record_booking" as const}].slice(-QUOTE_HISTORY_LIMIT);
+      tx.update(quoteRef,{phase:"visit_booked",bookingId:bookingRef.id,version:quoteBefore!.version+1,history});
+      writeAuditLog(tx,{action:"serviceQuote.record_booking",entityType:"ServiceQuote",entityId:quoteRef.id,user,studioId:quoteBefore!.studioId,before:{phase:quoteBefore!.phase,version:quoteBefore!.version},after:{phase:"visit_booked",version:quoteBefore!.version+1,bookingId:bookingRef.id,customerId:quoteBefore!.customerId}});
+    }
     if(combined?.transport&&data.combinedReview?.transport&&transportRef){
       const t=combined.transport,input=data.combinedReview.transport;
       tx.update(transportRef,{consumedAt:nowIso,bookingId:bookingRef.id});
