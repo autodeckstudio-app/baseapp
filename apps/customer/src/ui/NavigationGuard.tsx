@@ -3,6 +3,7 @@ import { View } from "react-native";
 import { useRouter, useSegments } from "expo-router";
 import { useAuth } from "../hooks/useAuth";
 import { captureAuthReturn, consumeAuthReturn } from "../lib/auth-return";
+import { homeOrGiftRedeem } from "../lib/gift-link";
 import { isGuestBrowsing } from "../lib/guest-browse";
 import { Loading } from "./kit";
 // Any signed-in account may use the customer app. Staff access stays additive.
@@ -89,7 +90,7 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
       if (!inAuth || (segs[1] !== "setup" && segs[1] !== "claim"))
         router.replace("/(auth)/setup");
     } else if (inAuth) {
-      router.replace(consumeAuthReturn() ?? "/(tabs)");
+      router.replace(consumeAuthReturn() ?? homeOrGiftRedeem("/(tabs)"));
     }
   }, [auth, segments, router]);
 
