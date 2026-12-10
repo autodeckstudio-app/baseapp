@@ -47,7 +47,7 @@ export function Rise({ children, delay = 0, style }: { children: ReactNode; dela
     v.stopAnimation();
     v.setValue(reduce ? 1 : 0);
     if (reduce) return;
-    const entrance = Animated.timing(v, { toValue: 1, duration: 700, delay, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== "web" });
+    const entrance = Animated.timing(v, { toValue: 1, duration: 400, delay, easing: Easing.out(Easing.cubic), useNativeDriver: Platform.OS !== "web" });
     entrance.start();
     return () => { entrance.stop(); v.stopAnimation(); };
   }, [v, delay, reduce]);

@@ -23,6 +23,7 @@ import { ProfileHero } from "../../ui/ProfileHero";
 import { NavIcon } from "../../ui/NavIcon";
 import { glassPane } from "../../lib/glass-pane";
 import { metrics } from "../../lib/metrics";
+import { InstallPrompt } from "../../ui/InstallPrompt";
 import { Button, Field, Kicker, Loading, Notice, PageHeader, Pane, Screen, T } from "../../ui/kit";
 
 const THEME_FONT = "Inter, system-ui, sans-serif";
@@ -93,6 +94,7 @@ export default function YouScreen() {
         </View>
       ) : null}
       {actionMessage ? <Notice title="Account update" body={actionMessage} /> : null}
+      <InstallPrompt />
       <Pane pad="inset"><View style={{ gap: 6 }}><Kicker>Your AutoDeck</Kicker>
         {buildDrawerItems((path) => router.push(path as never), null).filter(it => it.key !== "help").map((it) => <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={it.label} onPress={it.onPress} style={({ pressed }) => ({ flexDirection: "row", gap: 14, alignItems: "center", minHeight: 76, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle, opacity: pressed ? 0.7 : 1 })}>
           <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><FloatingObject name={it.key === "cars" ? "garage" : it.key === "membership" ? "club" : it.key === "friends-gifts" ? "gift" : "bell"} size={38} /></View>

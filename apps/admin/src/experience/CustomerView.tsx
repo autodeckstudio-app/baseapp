@@ -216,7 +216,8 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
         <div>
           <p className="ax-label">Customer since {formatDate(d.customer.createdAt)}</p>
           <h1 className="ax-hero-name">{d.customer.name || "Unnamed customer"}</h1>
-          <p className="ax-hero-sub">{activeMember ? `${statusLabel(activeMember.tier)} member` : "Customer"}{d.vehicles.length ? ` · ${d.vehicles.length} ${d.vehicles.length === 1 ? "car" : "cars"}` : ""}{onSave && !editing ? <> · <button type="button" className="ax-edit-details" onClick={startEdit}>Edit details</button></> : null}{onBook ? <> · <button type="button" className="ax-edit-details" onClick={onBook}>Book a visit</button></> : null}</p>
+          <p className="ax-hero-sub">{activeMember ? `${statusLabel(activeMember.tier)} member` : "Customer"}{d.vehicles.length ? ` · ${d.vehicles.length} ${d.vehicles.length === 1 ? "car" : "cars"}` : ""}</p>
+          {(onBook || (onSave && !editing)) ? <div className="ax-hero-actions">{onBook ? <button type="button" className="ax-button ax-button--primary" onClick={onBook}>Book a visit</button> : null}{onSave && !editing ? <button type="button" className="ax-button" onClick={startEdit}>Edit details</button> : null}</div> : null}
         </div>
         <div className="ax-kpis">
           <div><span className="ax-kpi-v ax-kpi-v--premium">{formatPaise(paid)}</span><span className="ax-label">Completed payments</span></div>
@@ -335,7 +336,7 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
                           <label className="ax-form-row"><span>Plate</span><input value={carEdit.reg} onChange={(e) => setCarEdit({ ...carEdit, reg: e.target.value })} /></label>
                           <label className="ax-form-row"><span>Size</span>
                             <select value={carEdit.category} onChange={(e) => setCarEdit({ ...carEdit, category: e.target.value })}>
-                              <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                              <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}
                             </select>
                           </label>
                         </div>
@@ -382,7 +383,7 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
                     <label className="ax-form-row"><span>Plate</span><input value={newCar.reg} onChange={(e) => setNewCar({ ...newCar, reg: e.target.value })} placeholder="GJ01AB1234" /></label>
                     <label className="ax-form-row"><span>Size</span>
                       <select value={newCar.category} onChange={(e) => setNewCar({ ...newCar, category: e.target.value })}>
-                        <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                        <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}
                       </select>
                     </label>
                   </div>

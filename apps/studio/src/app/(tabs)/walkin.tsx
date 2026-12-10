@@ -23,7 +23,7 @@ import {
 } from "../../lib/walkin-service";
 import { loadCustomerDirectory, filterDirectory, type CustomerDirectory } from "../../lib/lookup-service";
 
-import { STAFF_SEGMENTS, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
+import { STAFF_SEGMENTS, segmentKey, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
 import type { Customer, Vehicle, Service, ServiceJob, StudioConfig, VehicleCategory, PriceBreakdown } from "@autodeck/core";
 import { colors, spacing, radius, typography, Button, TextInput, StatusBadge, LoadingState, ErrorState } from "@autodeck/ui";
 import { useAuth } from "../../hooks/useAuth";
@@ -54,6 +54,7 @@ export default function WalkinScreen() {
   const [searching, setSearching] = useState(false);
   const [searched, setSearched] = useState(false);
   const [customer, setCustomer] = useState<Customer | null>(null);
+  const [allCust, setAllCust] = useState(false);
   const [showNew, setShowNew] = useState(false);
   const [newCust, setNewCust] = useState({ name: "", email: "", phone: "" });
   const [registering, setRegistering] = useState(false);
@@ -66,6 +67,8 @@ export default function WalkinScreen() {
   const [showAddVehicle, setShowAddVehicle] = useState(false);
   const [newVehicle, setNewVehicle] = useState({ registrationNumber: "", make: "", model: "", year: "", color: "" });
   const [newVehicleType, setNewVehicleType] = useState<VehicleCategory | null>(null);
+  const [newChipKey, setNewChipKey] = useState<string | null>(null);
+  const [chipKey, setChipKey] = useState<string | null>(null);
   const [addingVehicle, setAddingVehicle] = useState(false);
 
   const catalogue=usePublishedServices(auth.status==='ready'?auth.user.uid+'|'+auth.claims.role+'|'+auth.claims.studioId:null,auth.status==='ready'?auth.claims.tenantId:null,auth.status==='ready');
@@ -127,7 +130,7 @@ export default function WalkinScreen() {
 
 
   useEffect(() => {
-    setVehicleCategory(selectedVehicle?.category ? normalizeSegment(selectedVehicle.category) : null);
+    setVehicleCategory(selectedVehicle?.category ? normalizeSegment(selectedVehicle.category) : null); setChipKey(null);
   }, [selectedVehicleId]);
 
   useEffect(() => {
@@ -160,8 +163,9 @@ export default function WalkinScreen() {
     try {
       const custVehicles = await getVehiclesForCustomer(auth.claims.tenantId, found.id);
       setVehicles(custVehicles);
-      if (custVehicles.length === 1 && custVehicles[0]) setSelectedVehicleId(custVehicles[0].id);
-      setStep("vehicle");
+      // One car on file: it is already picked, go straight to the work. Back shows the car list.
+      if (custVehicles.length === 1 && custVehicles[0]) { setSelectedVehicleId(custVehicles[0].id); setStep("service"); }
+      else { setShowAddVehicle(custVehicles.length === 0); setStep("vehicle"); }
     } catch (err) {
       showActionError("Could not load their cars", err instanceof Error ? err.message : "Please try again.");
     }
@@ -213,8 +217,10 @@ export default function WalkinScreen() {
       }
       setShowNew(false);
       reloadDirectory();
-      if (auth.status === "ready") setVehicles(await getVehiclesForCustomer(auth.claims.tenantId, c.id));
-      setStep("vehicle");
+      let list: Vehicle[] = [];
+      if (auth.status === "ready") { list = await getVehiclesForCustomer(auth.claims.tenantId, c.id); setVehicles(list); }
+      if (list.length === 1 && list[0]) { setSelectedVehicleId(list[0].id); setStep("service"); }
+      else { setShowAddVehicle(list.length === 0); setStep("vehicle"); }
     } catch (err) {
       showActionError("Could not add customer", err instanceof Error ? err.message : "Please try again.");
     } finally {
@@ -233,7 +239,7 @@ export default function WalkinScreen() {
     if (!customer || addingVehicle) return;
     const yearNum = parseInt(newVehicle.year, 10);
     if (!newVehicle.registrationNumber.trim() || !newVehicle.make.trim() || !newVehicle.model.trim() || isNaN(yearNum) || !newVehicleType) {
-      showActionError("Missing details", "Fill in registration, make, model, year and car type.");
+      showActionError("Missing details", "Add the number plate, car type, make, model and year.");
       return;
     }
     if (plateProblem) { showActionError("Check the number plate", plateProblem); return; }
@@ -350,15 +356,15 @@ export default function WalkinScreen() {
   function startOver() {
     setSubmitting(false);setAdditionalServices([]);setAddingService(false);setEstimate(null);setEstimateScope(null);setEstimateOperation(null);setStep("customer"); setPhone(""); setSearched(false); setCustomer(null); setVehicles([]);
     setSelectedVehicleId(null); setSelectedServiceId(null); setSelectedBayId(null); setNotes(""); setJustRegistered(false); setNotice(null);
-    setShowNew(false); setShowAddVehicle(false); setActionError(null); setVehicleCategory(null); setNewVehicleType(null); setCatFilter("all"); setPriceBreakdown(null);
+    setShowNew(false); setShowAddVehicle(false); setActionError(null); setVehicleCategory(null); setChipKey(null); setNewVehicleType(null); setNewChipKey(null); setCatFilter("all"); setPriceBreakdown(null);
     reloadDirectory();
   }
   const priceText = alignedCustomerPriceLabel;
 
   const titles: Record<Step, string> = {
-    customer: "Who's the customer?",
-    vehicle: "Which vehicle?",
-    service: "What are we doing?",
+    customer: "Who is this job for?",
+    vehicle: "Which car?",
+    service: "What work?",
     review: "Review and start",
   };
 
@@ -377,7 +383,7 @@ export default function WalkinScreen() {
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>Walk-in · step {stepIndex + 1} of 4</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>New job · step {stepIndex + 1} of 4</Text>
           <Text style={{ ...typography.title, color: colors.textPrimary }}>{titles[step]}</Text>
         </View>
       </View>
@@ -429,12 +435,13 @@ export default function WalkinScreen() {
           {directory === null ? <LoadingState fill={false} /> : (
             <View style={{ gap: spacing.sm }}>
               <Text style={{ ...typography.captionMedium, color: colors.textMuted }}>{phone.trim() ? `${shownCustomers.length} match${shownCustomers.length === 1 ? "" : "es"}` : `Existing customers (${directory.customers.length})`}</Text>
-              {shownCustomers.slice(0, 40).map((c) => (
-                <TouchableOpacity key={c.id} activeOpacity={0.8} accessibilityRole="button" onPress={() => void chooseCustomer(c)} style={tapRow(customer?.id === c.id)}>
-                  <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{c.name}</Text>
-                  <Text style={{ ...typography.caption, color: colors.textMuted }}>{[c.phone, c.email].filter(Boolean).join("  |  ") || "No contact on file"}</Text>
+              {shownCustomers.slice(0, phone.trim() || allCust ? 40 : 4).map((c) => (
+                <TouchableOpacity key={c.id} activeOpacity={0.8} accessibilityRole="button" onPress={() => void chooseCustomer(c)} style={{ ...tapRow(customer?.id === c.id), flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 48, paddingVertical: 10 }}>
+                  <Text numberOfLines={1} style={{ ...typography.bodyMedium, color: colors.textPrimary, flexShrink: 1 }}>{c.name}</Text>
+                  <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted, flexShrink: 0 }}>{c.phone || c.email || "No contact"}</Text>
                 </TouchableOpacity>
               ))}
+              {!phone.trim() && shownCustomers.length > 4 ? <TouchableOpacity accessibilityRole="button" onPress={() => setAllCust((v) => !v)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ ...typography.bodyMedium, color: colors.textPrimary, textDecorationLine: "underline" } as never}>{allCust ? "Show fewer" : `Show all ${shownCustomers.length}`}</Text></TouchableOpacity> : null}
               {shownCustomers.length > 40 ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Showing the first 40. Type to narrow the list.</Text> : null}
               {shownCustomers.length === 0 ? <Text style={{ ...typography.body, color: colors.textMuted }}>{phone.trim() ? "No customer matches. Use Add new customer above." : "No customers yet. Use Add new customer above."}</Text> : null}
             </View>
@@ -454,30 +461,30 @@ export default function WalkinScreen() {
             );
           })}
           {vehicles.length === 0 && !showAddVehicle && (
-            <Text style={{ ...typography.body, color: colors.textMuted }}>No vehicles on file yet. Add the one in the bay.</Text>
+            <Text style={{ ...typography.body, color: colors.textMuted }}>No car on file for them yet. Add the one that came in.</Text>
           )}
           {!showAddVehicle ? (
-            <Button label="+ Add a vehicle" variant="secondary" onPress={() => setShowAddVehicle(true)} />
+            <Button label={vehicles.length ? "Add another car" : "Add a car"} variant="secondary" onPress={() => setShowAddVehicle(true)} />
           ) : (
             <View style={panel}>
               <TextInput label="Number plate" placeholder="GJ 01 AB 1234" autoCapitalize="characters" helperText="Spaces are fine" error={newVehicle.registrationNumber.trim().length >= 8 ? plateProblem : null} value={newVehicle.registrationNumber} onChangeText={(v) => setNewVehicle((p) => ({ ...p, registrationNumber: v }))} />
               {plateOwners.length ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.warning }}>This plate is already on file for {plateOwners.map((c) => c.name).join(", ")}. Check before saving it again.</Text> : null}
-              <TextInput label="Make" value={newVehicle.make} onChangeText={(v) => setNewVehicle((p) => ({ ...p, make: v }))} />
-              <TextInput label="Model" value={newVehicle.model} onChangeText={(v) => setNewVehicle((p) => ({ ...p, model: v }))} />
-              <TextInput label="Year" keyboardType="numeric" value={newVehicle.year} onChangeText={(v) => setNewVehicle((p) => ({ ...p, year: v }))} />
-              <TextInput label="Color" value={newVehicle.color} onChangeText={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
               <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}>Car type</Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.sm }}>
-                {VEHICLE_CATEGORIES.map(({ value, label }) => {
-                  const on = newVehicleType === value;
+                {VEHICLE_CATEGORIES.map(({ key, value, label }) => {
+                  const on = segmentKey(newVehicleType, newChipKey) === key;
                   return (
-                    <Pressable key={value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPressIn={() => setNewVehicleType(value)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.textPrimary : colors.border, backgroundColor: on ? colors.textPrimary : "transparent" }}>
+                    <Pressable key={key} accessibilityRole="radio" accessibilityState={{ checked: on }} onPressIn={() => { setNewVehicleType(value); setNewChipKey(key); }} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.textPrimary : colors.border, backgroundColor: on ? colors.textPrimary : "transparent" }}>
                       <Text style={{ ...typography.captionMedium, color: on ? colors.surface : colors.textSecondary }}>{on ? `✓ ${label}` : label}</Text>
                     </Pressable>
                   );
                 })}
               </View>
-              <Button label="Save vehicle" onPress={() => void handleAddVehicle()} loading={addingVehicle} />
+              <TextInput label="Make" value={newVehicle.make} onChangeText={(v) => setNewVehicle((p) => ({ ...p, make: v }))} />
+              <TextInput label="Model" value={newVehicle.model} onChangeText={(v) => setNewVehicle((p) => ({ ...p, model: v }))} />
+              <TextInput label="Year" keyboardType="numeric" value={newVehicle.year} onChangeText={(v) => setNewVehicle((p) => ({ ...p, year: v }))} />
+              <TextInput label="Colour (optional)" value={newVehicle.color} onChangeText={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
+              <Button label="Save car and continue" onPress={() => void handleAddVehicle()} loading={addingVehicle} />
             </View>
           )}
         </View>
@@ -522,10 +529,10 @@ export default function WalkinScreen() {
             {savedSize ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{`Priced as ${segmentLabel(savedSize)} (saved size)`}</Text> : <>
             <Text style={{ ...typography.caption, color: colors.textMuted, marginBottom: spacing.sm }}>{vehicleCategory ? "Vehicle type" : "This car has no type saved. Pick one to see the price."}</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-              {VEHICLE_CATEGORIES.map(({ value, label }) => {
-                const on = vehicleCategory === value;
+              {VEHICLE_CATEGORIES.map(({ key, value, label }) => {
+                const on = segmentKey(vehicleCategory, chipKey) === key;
                 return (
-                  <TouchableOpacity key={value} disabled={multi} onPress={() => setVehicleCategory(value)} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.accent : colors.border, backgroundColor: on ? colors.accentMuted : "transparent" }}>
+                  <TouchableOpacity key={key} disabled={multi} onPress={() => { setVehicleCategory(value); setChipKey(key); }} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.accent : colors.border, backgroundColor: on ? colors.accentMuted : "transparent" }}>
                     <Text style={{ ...typography.caption, color: on ? colors.accentPressed : colors.textSecondary }}>{label}</Text>
                   </TouchableOpacity>
                 );

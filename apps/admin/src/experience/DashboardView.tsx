@@ -63,9 +63,9 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
       </header>
 
       <div className="ax-tiles">
-        <Tile icon="calendar" featured value={tiles.bookings} label="Bookings today" onClick={() => onOpen("/bookings")} />
-        <Tile icon="wrench" value={floor.working} label="In the studio" tone="accent" onClick={() => onOpen("/jobs")} />
-        <Tile icon="check" value={tiles.delivered} label="Delivered today" tone="premium" onClick={() => onOpen("/jobs")} />
+        <Tile icon="calendar" value={tiles.bookings} label="Bookings today" onClick={() => onOpen("/bookings")} />
+        <Tile icon="wrench" value={floor.working} label="In the studio" onClick={() => onOpen("/jobs")} />
+        <Tile icon="check" value={tiles.delivered} label="Delivered today" onClick={() => onOpen("/jobs")} />
         <div className="ax-hero-side ax-hero-side--row">
           <span className="ax-label">Taken today</span>
           <span className="ax-hero-total">{formatPaise(revenueToday)}</span>
@@ -102,7 +102,7 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
           <section className="ax-panel">
             <span className="ax-label">Floor now</span>
             {/* Each number appears once on this screen: In the studio and Delivered today are tiles; Ready for pickup is in Needs attention. */}
-            {floorNow.map((r) => <div key={r.bay} className="kv"><span><strong>{r.bay}</strong> · {r.car}</span><span className="ax-note">{r.status}</span></div>)}
+            {floorNow.map((r) => <div key={r.bay} className="kv ax-floor-row"><span><strong>{r.bay}</strong> · {r.car}</span><span className="ax-note">{r.status}</span></div>)}
             {floorNow.length ? null : <p className="ax-note">No car in a bay right now.</p>}
             <div className="kv"><span>Arriving today</span><span className="ax-data">{floor.arriving}</span></div>
             <div className="kv"><span>Walk-ins today</span><span className="ax-data">{tiles.walkins}</span></div>

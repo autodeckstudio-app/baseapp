@@ -17,7 +17,7 @@ describe("studio phone layout contract", () => {
   });
   it("every tab has a visible name", () => {
     const s = read("app/(tabs)/_layout.tsx");
-    for (const n of ["Today", "Bays", "New car", "Find", "Me"]) expect(s).toContain(`"${n}"`);
+    for (const n of ["Today", "Bays", "New job", "Find", "Me"]) expect(s).toContain(`"${n}"`);
     expect(s).toMatch(/labels=\{TAB_LABEL\}/);
   });
 });

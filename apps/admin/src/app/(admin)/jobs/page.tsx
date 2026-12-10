@@ -44,6 +44,7 @@ export default function JobsPage() {
     try { window.sessionStorage.setItem(JOBS_VIEW_KEY, JSON.stringify({ status, when, view, source })); } catch { /* storage unavailable: view just resets */ }
   }, [status, when, view, source]);
   const [search, setSearch] = useState("");
+  const [showAllStandby, setShowAllStandby] = useState(false);
 
   useEffect(() => {
     if (!claims) return undefined;
@@ -142,16 +143,14 @@ export default function JobsPage() {
       </header>
 
       {jobs.some(j=>j.status==="STANDBY") && <section className="ax-panel" aria-label="Standby waiting queue">
-        <h2>Arrived - standby</h2><p className="ax-note">Waiting in arrival order - no bay or time reserved. Admit the next car into an available compatible bay.</p>
-        {jobs.filter(j => j.status === "STANDBY").sort((a,b) => (a.standbyArrivedAt ?? a.createdAt).localeCompare(b.standbyArrivedAt ?? b.createdAt) || a.id.localeCompare(b.id)).map((j,i) => <button key={j.id} className="ax-button" onClick={() => open(j.id)}>{i+1}. {vehicleRegs[j.vehicleId] ?? "Vehicle"} - {serviceNames[j.serviceId] ?? "Service"} - waiting since {formatDateTime(j.standbyArrivedAt ?? j.createdAt)}</button>)}
+        <h2>Arrived - standby</h2><p className="ax-note">Arrival order. No bay reserved.</p>
+        {(() => { const q = jobs.filter(j => j.status === "STANDBY").sort((a,b) => (a.standbyArrivedAt ?? a.createdAt).localeCompare(b.standbyArrivedAt ?? b.createdAt) || a.id.localeCompare(b.id)); return (showAllStandby ? q : q.slice(0, 4)).map((j,i) => <button key={j.id} className="ax-button ax-standby-row" onClick={() => open(j.id)}><span className="ax-standby-n">{i+1}</span><span className="ax-standby-plate">{vehicleRegs[j.vehicleId] ?? "Vehicle"}</span><span className="ax-standby-svc">{serviceNames[j.serviceId] ?? "Service"}</span><span className="ax-standby-when">{new Date(j.standbyArrivedAt ?? j.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span></button>).concat(q.length > 4 ? [<button key="more" type="button" className="ax-standby-more" onClick={() => setShowAllStandby(v => !v)}>{showAllStandby ? "Show fewer" : `Show all ${q.length}`}</button>] : []); })()}
         {!jobs.some(j => j.status === "STANDBY") ? <p>No cars waiting.</p> : null}
       </section>}
       <div className="ax-toolbar">
         <div className="ax-fchips" role="group" aria-label="Filters">
           <button type="button" className="ax-fchip" aria-pressed={view === "board"} onClick={() => setView(view === "board" ? "list" : "board")}>{view === "board" ? "Board" : "List"}</button>
-          <span className="ax-fchips-sep" aria-hidden="true" />
           {([["today", "Today"], ["upcoming", "Upcoming"], ["", "All days"]] as const).map(([v, l]) => <button key={l} type="button" className="ax-fchip" aria-pressed={when === v} onClick={() => setWhen(v)}>{l}</button>)}
-          <span className="ax-fchips-sep" aria-hidden="true" />
           {([["booking", "Booked"], ["walkin", "Walk-in"]] as const).map(([v, l]) => <button key={v} type="button" className="ax-fchip" aria-pressed={source === v} onClick={() => setSource(source === v ? "" : v)}>{l}</button>)}
         </div>
         {view === "list" && (

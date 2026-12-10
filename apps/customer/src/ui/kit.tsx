@@ -321,7 +321,7 @@ export function Button({
           ...(kind === "danger" ? { backgroundColor:"transparent", borderWidth:1, borderColor: colors.danger } : null),
           opacity: off ? 0.64 : 1,
           transform: pressed && !off ? [{ scale: 0.97 }] : [],
-          ...(Platform.OS === "web" ? ({ transition: "transform 120ms ease, box-shadow 120ms ease, opacity 120ms ease", cursor: "pointer" } as object) : {}),
+          ...(Platform.OS === "web" ? ({ transition: "transform 150ms ease, box-shadow 150ms ease, opacity 150ms ease", cursor: "pointer" } as object) : {}),
         },
         ...(iconOnly ? [{ minWidth:48, width:48, paddingHorizontal:0, marginTop:0, borderWidth:0, backgroundColor:"transparent", borderRadius:0, ...(Platform.OS==="web"?{backgroundImage:"none",boxShadow:"none",backdropFilter:"none"}: {}) } as ViewStyle] : []),
         style,
@@ -437,7 +437,7 @@ export function PhotoCard({
       disabled={!onPress}
       onPress={onPress}
       accessibilityRole={onPress ? "button" : undefined}
-      style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }], ...(Platform.OS === "web" ? ({ transition: "transform 140ms ease, opacity 140ms ease" } as object) : {}) })}
+      style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }], ...(Platform.OS === "web" ? ({ transition: "transform 150ms ease, opacity 150ms ease" } as object) : {}) })}
     >
       <Pane pad="none">
         <HeroImage source={image} aspect={imageAspect} />

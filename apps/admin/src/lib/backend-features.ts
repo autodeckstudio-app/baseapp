@@ -14,7 +14,7 @@ export const ACCOUNTANT_MONEY_ENABLED = LOCAL_VISIT_MONEY_PREVIEW;
 export const ADMIN_APPROVAL_REVIEW_ENABLED = true;
 
 // Local integration only, waits for coordinated receipt/cancel/report backend qualification and release.
-export const OFFLINE_RECEIPT_REGISTER_ENABLED = false;
+export const OFFLINE_RECEIPT_REGISTER_ENABLED = true;
 
 export const INVOICE_ISSUER_ENABLED = true;
 export const INVOICE_PDF_ENABLED = true;

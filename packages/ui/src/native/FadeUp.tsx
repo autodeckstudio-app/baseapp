@@ -6,7 +6,7 @@ export function FadeUp({ children, delay = 0 }: { children: ReactNode; delay?: n
   const v = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     let alive=true;
-    const enter = (reduce:boolean) => {if (!alive) return; if (reduce) v.setValue(1); else Animated.timing(v,{toValue:1,duration:380,delay,useNativeDriver:Platform.OS!=="web"}).start();};
+    const enter = (reduce:boolean) => {if (!alive) return; if (reduce) v.setValue(1); else Animated.timing(v,{toValue:1,duration:400,delay,useNativeDriver:Platform.OS!=="web"}).start();};
     if (Platform.OS==="web") enter(!!(globalThis as {matchMedia?:(q:string)=>{matches:boolean}}).matchMedia?.("(prefers-reduced-motion: reduce)").matches);
     else void AccessibilityInfo.isReduceMotionEnabled().then(enter);
     return () => {alive=false;v.stopAnimation();};

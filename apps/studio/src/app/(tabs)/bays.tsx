@@ -4,6 +4,7 @@ import { nightGroundStyle, floatCard } from "@autodeck/ui/theme";
 import { CanvasBackdrop, CanvasTitle } from "../../components/CanvasTitle";
 import { useState, useEffect } from "react";
 import { View, Text, ScrollView, TouchableOpacity, Pressable } from "react-native";
+import { Segmented } from "../../components/Segmented";
 import { useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../lib/firebase";
@@ -148,14 +149,8 @@ export default function BayBoardScreen() {
         <CanvasTitle eyebrow="Studio floor" title="Bays" />
         <View style={{ marginBottom: spacing.md }}><FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} /></View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.lg, gap: spacing.sm }}>
-          <View style={{ flexDirection: "row", ...glassCard(), borderRadius: 999, padding: 3 }}>
-            {[false, true].map((t) => (
-              <Pressable key={String(t)} accessibilityRole="button" accessibilityState={{ selected: tomorrow === t }} onPress={() => setTomorrow(t)} style={{ minHeight: 40, paddingHorizontal: spacing.md, justifyContent: "center", borderRadius: 999, backgroundColor: tomorrow === t ? colors.divider : "transparent" }}>
-                <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{t ? "Tomorrow" : "Today"}</Text>
-              </Pressable>
-            ))}
-          </View>
-          <Button label="New car" size="md" onPress={() => router.push("/(tabs)/walkin")} />
+          <Segmented label="Day" value={tomorrow ? "tomorrow" : "today"} options={[{ id: "today", label: "Today" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => setTomorrow(v === "tomorrow")} />
+          <Button label="New job" size="md" onPress={() => router.push("/(tabs)/walkin")} />
         </View>
         {/* Parking: cars that are here but not in a bay yet. */}
         <View style={{ marginBottom: spacing.xl }}>

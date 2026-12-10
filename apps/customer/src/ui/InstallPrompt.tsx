@@ -1,12 +1,11 @@
 // "Add to Home Screen" guide for customers using the app in a browser tab.
 // iOS Safari has no install prompt, so we show the Share > Add to Home Screen
 // steps. Android Chrome gives a native install prompt, which we trigger from
-// our own sheet. Hidden when already installed, and once dismissed it stays away.
-// Offered only to signed-in customers: a guest is still deciding, and the
-// sheet would cover the catalogue on their first visit. Colours follow the
-// app's day/night theme, and the buttons are the app's own.
+// our own card. Hidden when already installed, and once dismissed it stays away.
+// It is a card on Profile, never a sheet over the screen, so it cannot interrupt
+// a booking (UI audit item 5). Offered only to signed-in customers.
 import { useEffect, useState } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
+import { Platform, Text, View } from "react-native";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
 import { useAuth } from "../hooks/useAuth";
 import { Button } from "./kit";
@@ -68,14 +67,13 @@ export function InstallPrompt() {
     // Dev preview: never cover ?mock=1 sample screens with the install sheet.
     const devMockPreview = __DEV__ && /[?&]mock=1/.test((globalThis as { window?: { location?: { search?: string } } }).window?.location?.search ?? "");
     if (devMockPreview || isStandalone() || ls?.getItem(KEY)) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const w = globalThis as unknown as { addEventListener: (t: string, f: (e: never) => void) => void; removeEventListener: (t: string, f: (e: never) => void) => void };
-    const onBip = (e: BIPEvent) => { e.preventDefault(); setEvt(e); timer = setTimeout(() => setMode("android"), 2500); };
+    const onBip = (e: BIPEvent) => { e.preventDefault(); setEvt(e); setMode("android"); };
     const onInstalled = () => { ls?.setItem(KEY, "installed"); setMode(null); };
-    if (isIos()) timer = setTimeout(() => setMode("ios"), 2500);
+    if (isIos()) setMode("ios");
     else w.addEventListener("beforeinstallprompt", onBip);
     w.addEventListener("appinstalled", onInstalled);
-    return () => { if (timer) clearTimeout(timer); w.removeEventListener("beforeinstallprompt", onBip); w.removeEventListener("appinstalled", onInstalled); };
+    return () => { w.removeEventListener("beforeinstallprompt", onBip); w.removeEventListener("appinstalled", onInstalled); };
   }, [signedIn]);
 
   if (!mode || !signedIn) return null;
@@ -88,22 +86,20 @@ export function InstallPrompt() {
   };
 
   return (
-    <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, zIndex: 50, justifyContent: "flex-end" }}>
-      <Pressable accessibilityLabel="Close" onPress={() => close("dismissed")} style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundColor: colors.scrim }} />
-      <View style={{ width: "100%", maxWidth: 520, alignSelf: "center", padding: 22, paddingBottom: 30, gap: 14, borderTopLeftRadius: 32, borderTopRightRadius: 32, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle, ...({ boxShadow: "0 -20px 60px rgba(0,0,0,0.25)" } as object) }}>
-        <View style={{ alignSelf: "center", width: 40, height: 4, borderRadius: 2, backgroundColor: colors.borderSubtle }} />
-        <Text style={{ color: colors.accentStrong, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" }}>Get the app</Text>
-        <Text style={{ color: colors.textPrimary, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 24, lineHeight: 30, fontWeight: "700" }}>Add AutoDeck to your home screen</Text>
-        <Text style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 22 }}>Opens full screen like an app, faster, with one tap from your phone.</Text>
-        {mode === "ios" ? (
-          <View style={{ gap: 10 }}>
-            <Step n={1} icon="share" text="Tap the Share button in Safari's toolbar" />
-            <Step n={2} icon="plus" text="Scroll down and tap Add to Home Screen" />
-            <Step n={3} icon="check" text="Tap Add. AutoDeck appears on your home screen" />
-          </View>
-        ) : null}
-        <Button label={mode === "android" ? "Install app" : "Got it"} onPress={() => (mode === "android" ? void install() : close("dismissed"))} />
-        <Button kind="quiet" label="Not now" onPress={() => close("dismissed")} />
+    <View style={{ width: "100%", padding: 18, gap: 14, borderRadius: 24, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle }}>
+      <Text style={{ color: colors.accentStrong, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" }}>Get the app</Text>
+      <Text style={{ color: colors.textPrimary, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 20, lineHeight: 26, fontWeight: "700" }}>Add AutoDeck to your home screen</Text>
+      <Text style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 22 }}>Opens full screen like an app, with one tap from your phone.</Text>
+      {mode === "ios" ? (
+        <View style={{ gap: 10 }}>
+          <Step n={1} icon="share" text="Tap the Share button in Safari's toolbar" />
+          <Step n={2} icon="plus" text="Scroll down and tap Add to Home Screen" />
+          <Step n={3} icon="check" text="Tap Add. AutoDeck appears on your home screen" />
+        </View>
+      ) : null}
+      <View style={{ gap: 8 }}>
+        <Button label={mode === "android" ? "Install app" : "Got it"} onPress={() => (mode === "android" ? void install() : close("dismissed"))} style={{ width: "100%" }} />
+        <Button kind="quiet" label="Not now" onPress={() => close("dismissed")} style={{ width: "100%" }} />
       </View>
     </View>
   );

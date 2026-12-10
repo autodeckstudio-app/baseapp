@@ -8,9 +8,12 @@ import { Button, colors, spacing, typography } from "@autodeck/ui";
 export function StaffDocument({
   employeeId,
   revisionKey,
+  onUnavailable,
 }: {
   employeeId: string;
   revisionKey?: string | undefined;
+  /** Called when document upload is switched off, so the screen can hide the whole card. */
+  onUnavailable?: () => void;
 }) {
   const [status, setStatus] = useState("Loading document status…"),
     [file, setFile] = useState<Blob | null>(null),
@@ -88,6 +91,7 @@ export function StaffDocument({
         ) {
           setOff(true);
           setStatus("Document upload isn't available yet.");
+          onUnavailable?.();
         } else {
           setStatus("Status unavailable. Reopen Account to retry.");
         }
@@ -148,6 +152,7 @@ export function StaffDocument({
       if (n === generation.current) setBusy(false);
     }
   }
+  if (off && onUnavailable) return null;
   return (
     <View style={{ gap: spacing.sm, padding: spacing.md }}>
       <Text style={{ ...typography.body, color: colors.textPrimary }}>

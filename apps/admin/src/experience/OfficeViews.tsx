@@ -232,7 +232,7 @@ export function PaymentsView(p: {
         columns={cols}
         loading={p.loading}
         error={p.error}
-        empty={p.payments.length ? { title: "Nothing matches these filters", body: "Clear the search or pick a different status." } : { title: "No payments in this loaded view", body: "This is a bounded live feed, not a complete payment history." }}
+        empty={p.payments.length ? { title: "Nothing matches these filters", body: "Clear the search or pick a different status." } : { title: "No payments yet", body: "Payments show here as customers pay." }}
       />
       {p.footer}
     </div>

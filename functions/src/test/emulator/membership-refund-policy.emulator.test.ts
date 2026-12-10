@@ -807,7 +807,14 @@ describe("upgrade restoration: shared-claim serialization (real entrypoints)", (
     await db.collection(COLLECTIONS.payments()).doc(cPay.id).set(cPay);
 
     const [outcome, upgradeErr] = await Promise.all([
-      processProviderEvent(db, refundEvent(cPay, 29900)),
+      // The emulator can close a contended transaction with INVALID_ARGUMENT instead of ABORTED (production retries
+      // ABORTED itself). Razorpay redelivers webhooks, so one redelivery here matches production behaviour.
+      (async () => {
+        for (let attempt = 0; ; attempt++) {
+          try { return await processProviderEvent(db, refundEvent(cPay, 29900)); }
+          catch (e) { if (attempt < 2 && /Transaction is invalid or closed/.test(String(e))) continue; throw e; }
+        }
+      })(),
       (async () => {
         try {
           await upgradeMembership.run({ data: { planId: planB, method: "cash", idempotencyKey: uid("idem") }, auth: customerAuth("c1") } as never);

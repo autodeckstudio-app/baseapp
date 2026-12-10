@@ -13,7 +13,7 @@ export function BackButton({ fallback = "/(tabs)", onPress }: { fallback?: strin
       accessibilityLabel="Back"
       hitSlop={12}
       onPress={onPress ?? (() => (router.canGoBack() ? router.back() : router.replace(fallback as never)))}
-      style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 6, paddingRight: 12 }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, paddingRight: 12 }}
     >
       <Text style={{ color: colors.textPrimary, fontSize: 28, lineHeight: 28, marginTop: -3 }}>‹</Text>
       <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "600" }}>Back</Text>

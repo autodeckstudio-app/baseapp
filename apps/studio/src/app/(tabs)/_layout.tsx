@@ -7,10 +7,10 @@ import { PillTabBar } from "@autodeck/ui/native";
 import { useWindowDimensions } from "react-native";
 import { SideRail } from "../../components/SideRail";
 
-// Five tabs in plain words: Today, Bays, New car, Find, Me. Everything else opens from these.
+// Five tabs in plain words: Today, Bays, New job, Find, Me. Everything else opens from these.
 const TAB_ICON: Record<string, "home" | "bay" | "plus" | "search" | "profile"> = { index: "home", bays: "bay", walkin: "plus", lookup: "search", account: "profile" };
 
-const TAB_LABEL: Record<string, string> = { index: "Today", bays: "Bays", walkin: "New car", lookup: "Find", account: "Me" };
+const TAB_LABEL: Record<string, string> = { index: "Today", bays: "Bays", walkin: "New job", lookup: "Find", account: "Me" };
 
 export default function StudioTabsLayout() {
   const { width } = useWindowDimensions();
@@ -38,8 +38,8 @@ export default function StudioTabsLayout() {
       />
       <Tabs.Screen
         name="walkin"
-        // The New car screen draws its own single Back (steps back, then leaves), so no header here.
-        options={{ title: "New car", tabBarLabel: "New car", headerShown: false }}
+        // The New job screen draws its own single Back (steps back, then leaves), so no header here.
+        options={{ title: "New job", tabBarLabel: "New job", headerShown: false }}
       />
       <Tabs.Screen
         name="lookup"

@@ -3,7 +3,6 @@
 // Membership, notifications and approvals are nested routes with a back bar.
 import { View } from "react-native";
 import { Tabs } from "expo-router";
-import { InstallPrompt } from "../../ui/InstallPrompt";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { RaisedTabBar } from "../../ui/RaisedTabBar";
 
@@ -46,7 +45,6 @@ export default function TabsLayout() {
       <Tabs.Screen name="invoice" options={{ href: null }} />
       <Tabs.Screen name="cars" options={{ href: null }} />
     </Tabs>
-    <InstallPrompt />
     </View>
   );
 }

@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../../../lib/firebase";
 import { useAuth } from "../../../../hooks/useAuth";
+import { useJobLabels } from "../../../../hooks/useBayNames";
 import { getVehiclesForCustomer } from "../../../../lib/walkin-service";
 import { listenToJobsForCustomerAtStudio } from "../../../../lib/lookup-service";
 import { COLLECTIONS } from "@autodeck/database";
@@ -18,6 +19,9 @@ export default function LookupCustomerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const auth = useAuth();
+  const labelTenant = auth.status === "ready" ? auth.claims.tenantId : null;
+  const labelOwner = auth.status === "ready" ? `${labelTenant}:${auth.user.uid}` : null;
+  const labels = useJobLabels(auth.status === "ready" ? auth.claims.studioId : null, labelOwner, labelTenant);
 
   const [customer, setCustomer] = useState<Customer | null | undefined>(undefined);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -79,7 +83,7 @@ export default function LookupCustomerScreen() {
       ) : (
         jobs.map((j) => (
           <View key={j.id} style={{ marginBottom: spacing.sm }}>
-            <JobCard job={j} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />
+            <JobCard job={j} carName={(() => { const v = vehicles.find((x) => x.id === j.vehicleId); return v ? `${v.make} ${v.model}` : undefined; })()} bayName={j.bayId ? labels.bays[j.bayId] : undefined} serviceName={labels.services[j.serviceId] ?? j.lines?.[0]?.name} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />
           </View>
         ))
       )}
