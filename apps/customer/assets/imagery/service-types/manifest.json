@@ -8,10 +8,10 @@
   },
   {
     "key": "pps",
-    "kind": "generated service illustration, not product/stock/customer proof",
-    "sourceSHA256": "d72b020325727a6f0967d96824ffc39b4fe66964cb10e0a0d30d62a53874d938",
+    "kind": "service illustration photo supplied by the owner, not studio work",
+    "sourceSHA256": "b147275d94684311f2baf8a4e5fac7c9bd759ac1a8b03e8deba7079cc05dff86",
     "asset": "assets/imagery/service-types/pps.jpg",
-    "bytes": 54368
+    "bytes": 54147
   },
   {
     "key": "colour-ppf",
