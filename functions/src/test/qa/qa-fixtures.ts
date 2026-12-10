@@ -58,11 +58,17 @@ async function studio(tenantId: string, studioId: string, now: string) {
   await db().collection("studioConfig").doc(studioId).set(config);
 }
 
+/** One more car for a customer. A new plate per call, so suites never collide on a car. */
+export async function newVehicle(tenantId: string, ownerId: string, label = "X", now = new Date().toISOString()) {
+  const id = qaId(`car-${label}`);
+  await db().collection("vehicles").doc(id).set({ id, tenantId, ownerId, registrationNumber: `ZZ01QA${String(++seq).padStart(4, "0")}`, make: "Hyundai", model: "Creta", year: 2023, color: "White", category: "suv", photoUrl: null, odometer: null, createdAt: now, updatedAt: now, deletedAt: null });
+  return id;
+}
+
 async function customer(tenantId: string, label: string, phone: string, now: string) {
   const id = qaId(`cust-${label}`);
   await db().collection("customers").doc(id).set({ id, tenantId, authUid: id, name: `${QA} Customer ${label}`, phone, email: null, notificationPrefs: { push: false, quietMode: false }, createdAt: now, updatedAt: now, deletedAt: null });
-  const vehicleId = qaId(`car-${label}`);
-  await db().collection("vehicles").doc(vehicleId).set({ id: vehicleId, tenantId, ownerId: id, registrationNumber: `ZZ01QA${String(++seq).padStart(4, "0")}`, make: "Hyundai", model: "Creta", year: 2023, color: "White", category: "suv", photoUrl: null, odometer: null, createdAt: now, updatedAt: now, deletedAt: null });
+  const vehicleId = await newVehicle(tenantId, id, label, now);
   return { id, vehicleId };
 }
 
@@ -115,8 +121,11 @@ let bayN = 0;
 export async function quoteWalkIn(c: Ctx, by: "staff" | "admin" = "staff", who: "A" | "B" = "A") {
   const { createWalkinJob } = await import("../../functions/job/createWalkinJob.js");
   const cust = who === "A" ? c.customerA : c.customerB;
+  // A fresh car for every quote: createWalkinJob refuses a second open quote for the
+  // same car and service (duplicate quote guard), and each suite wants its own job.
+  const vehicleId = await newVehicle(c.tenantId, cust.id, who);
   const res = await call<{ job: ServiceJob }>(createWalkinJob, by === "staff" ? auth.staff(c) : auth.admin(c), {
-    serviceId: c.quoteServiceId, vehicleId: cust.vehicleId, vehicleCategory: "suv", bayId: `${c.studioId}-bay-${(++bayN % 12) + 1}`, customerId: cust.id, studioId: c.studioId,
+    serviceId: c.quoteServiceId, vehicleId, vehicleCategory: "suv", bayId: `${c.studioId}-bay-${(++bayN % 12) + 1}`, customerId: cust.id, studioId: c.studioId,
   });
   return { job: res.job, bookingId: res.job.bookingId! };
 }
