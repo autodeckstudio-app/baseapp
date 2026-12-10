@@ -446,9 +446,15 @@ service cloud.firestore {
       // isStudioOrAbove() branch every such query is denied ("Missing or
       // insufficient permissions") because no query can prove
       // resource.data.userId == request.auth.uid for another user's records.
+      // Staff alerts are admin only (QA-02): studio staff read customer
+      // notifications and their own alerts, never another person's staff
+      // alert (price changes, office quote alerts, staff messages).
       allow read: if isAuthenticated()
                   && (isSuperadmin() || ownTenant(resource.data))
-                  && (isStudioOrAbove() || ownsCustomerRef(resource.data.userId));
+                  && (isAdminOrAbove()
+                      || (isStudio() && (resource.data.userId == request.auth.uid
+                                         || !(resource.data.type in ['price_alert_staff', 'quote_alert_staff', 'job_message_staff'])))
+                      || ownsCustomerRef(resource.data.userId));
       allow write: if false; // Cloud Function only
     }
 
