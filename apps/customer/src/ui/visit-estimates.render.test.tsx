@@ -2,8 +2,8 @@ import React from 'react';
 import {act,create} from 'react-test-renderer';
 import {it,expect,vi,beforeEach,afterEach} from 'vitest';
 
-const h=vi.hoisted(()=>({read:vi.fn(),answer:vi.fn(),refresh:null as null|(()=>void),now:Date.parse('2026-11-14T17:00:00Z'),accepted:vi.fn()}));
-vi.mock('../lib/visit-intake-service',()=>({readVisitIntakePage:async(...args:unknown[])=>{const rows=await h.read(...args);return Array.isArray(rows)?{intakes:rows,nextCursor:null}:rows},respondVisitIntake:(...args:unknown[])=>h.answer(...args)}));
+const h=vi.hoisted(()=>({read:vi.fn(),answer:vi.fn(),refresh:null as null|(()=>void),now:Date.parse('2026-11-14T17:00:00Z'),accepted:vi.fn(),ask:vi.fn()}));
+vi.mock('../lib/visit-intake-service',()=>({readVisitIntakePage:async(...args:unknown[])=>{const rows=await h.read(...args);return Array.isArray(rows)?{intakes:rows,nextCursor:null}:rows},respondVisitIntake:(...args:unknown[])=>h.answer(...args),requestNewEstimate:(...args:unknown[])=>h.ask(...args)}));
 vi.mock('../hooks/useForegroundRefresh',()=>({useForegroundRefresh:(fn:()=>void,scope:string|null)=>{h.refresh=fn;React.useEffect(()=>{if(scope)fn()},[scope])},useContentClock:()=>h.now}));
 vi.mock('@autodeck/ui',()=>({formatDateShort:(iso:string)=>String(iso).slice(0,10)}));
 import {useVisitEstimates} from '../hooks/useVisitEstimates';
@@ -18,7 +18,7 @@ const text=(r:any)=>JSON.stringify(r.toJSON());
 const button=(r:any,label:string)=>r.root.findAllByProps({label}).find((n:any)=>typeof n.type==='function');
 const buttons=(r:any,label:string)=>r.root.findAllByProps({label}).filter((n:any)=>typeof n.type==='function');
 afterEach(()=>vi.useRealTimers());
-beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(h.now));h.read.mockReset().mockResolvedValue([estimate()]);h.answer.mockReset();h.accepted.mockReset()});
+beforeEach(()=>{vi.useFakeTimers({toFake:['Date']});vi.setSystemTime(new Date(h.now));h.read.mockReset().mockResolvedValue([estimate()]);h.answer.mockReset();h.accepted.mockReset();h.ask.mockReset()});
 
 it('one live offer: the car, the studio, the window, every amount and one exact consent',async()=>{
  let r:any;await act(async()=>{r=create(<List/>)});
@@ -35,14 +35,27 @@ it('one live offer: the car, the studio, the window, every amount and one exact 
  await act(async()=>r.unmount());
 });
 
-it('an expired estimate renders nothing at all: no card, no badge, no banner',async()=>{
+it('an expired estimate shows no card, no amount, no badge and no banner, only a way to ask for a new one',async()=>{
  h.read.mockResolvedValue([estimate({expiresAt:'2026-11-14T16:00:00Z'})]);
  let r:any;await act(async()=>{r=create(<List/>)});
- expect(r.toJSON()).toBeNull();
- expect(text(r)).not.toContain('Expired');
+ const t=text(r);expect(t).not.toContain('Expired');expect(t).not.toContain('NEEDS YOU');expect(t).not.toContain('Approve all services');expect(t).not.toContain('SAMPLE Wash');expect(t).not.toContain('350');expect(t).not.toContain('needs review');
+ expect(button(r,'Ask for a new estimate')).toBeTruthy();
  await act(async()=>r.unmount());
 });
-
+it('asking for a new estimate sends the lapsed revision once and promises no price or time',async()=>{
+ h.read.mockResolvedValue([estimate({expiresAt:'2026-11-14T16:00:00Z'})]);h.ask.mockResolvedValue({intakeId:'i',revision:2,requestedAt:'2026-11-14T17:00:00Z'});
+ let r:any;await act(async()=>{r=create(<List/>)});
+ await act(async()=>button(r,'Ask for a new estimate').props.onPress());
+ expect(h.ask).toHaveBeenCalledTimes(1);expect(h.ask).toHaveBeenCalledWith(expect.objectContaining({id:'i',revision:2}));
+ expect(button(r,'Ask for a new estimate')).toBeUndefined();expect(text(r)).toContain('The studio will send you a new estimate');expect(text(r)).toContain('cannot say the price');
+ await act(async()=>r.unmount());
+});
+it('a refused request shows plain customer words, never the server reason',async()=>{
+ h.read.mockResolvedValue([estimate({expiresAt:'2026-11-14T16:00:00Z'})]);h.ask.mockRejectedValue(new Error('Estimate changed. Reload.'));
+ let r:any;await act(async()=>{r=create(<List/>)});await act(async()=>button(r,'Ask for a new estimate').props.onPress());
+ expect(text(r)).not.toContain('Estimate changed. Reload.');expect(text(r)).toContain('Refresh and check it again');
+ await act(async()=>r.unmount());
+});
 it('an expired estimate a notification points at still renders nothing',async()=>{
  const expired={...estimate({id:'old',expiresAt:'2026-11-01T16:00:00Z'})};
  h.read.mockReset().mockResolvedValueOnce({intakes:[estimate()],nextCursor:null}).mockResolvedValueOnce({intakes:[expired],nextCursor:null});

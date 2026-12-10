@@ -139,6 +139,7 @@ export default function AccountScreen() {
       <Section title="More">
         <Row icon="calendar" label="Cars coming in" hint="Customers who booked a visit" onPress={() => router.push("/(tabs)/expected")} />
         <Row icon="wrench" label="Cars waiting for a price" hint="Check the car and write the price" onPress={() => router.push("/(tabs)/service-quotes")} />
+        <Row icon="bookings" label="Estimates" hint="What was sent to customers, and how many times" onPress={() => router.push("/(tabs)/estimates")} />
         <Row icon="pin" label="Pickup and drop" hint="Customers asking for pickup or drop" onPress={() => router.push("/(tabs)/pickups")} />
         <Row icon="bookings" label="Later days" hint="Bookings for the coming days" onPress={() => router.push("/(tabs)/calendar")} />
         <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} last />

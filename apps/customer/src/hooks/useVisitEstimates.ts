@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import type {VisitIntakeCursor,VisitIntakeRead} from '@autodeck/core';
-import {readVisitIntakePage,respondVisitIntake} from '../lib/visit-intake-service';
+import {readVisitIntakePage,requestNewEstimate,respondVisitIntake} from '../lib/visit-intake-service';
 import {useForegroundRefresh,useContentClock} from './useForegroundRefresh';
 import {estimateView} from '../lib/visit-estimate-view';
 import {customerErrorCopy} from '../lib/server-error';
@@ -18,17 +18,22 @@ export type VisitEstimates={
  busy:string|null;
  now:number;
  needsYou:boolean;
+ /** The newest estimate that ran out. Never rendered as a card; it only lets the customer ask for a new one. */
+ lapsed:VisitIntakeRead|null;
+ /** True once the studio has been asked for that lapsed estimate. */
+ asked:boolean;
+ ask:()=>Promise<void>;
  load:(cursor?:VisitIntakeCursor)=>Promise<void>;
  answer:(i:VisitIntakeRead,decision:'accepted'|'declined')=>Promise<void>;
 };
 
-const EMPTY:VisitEstimates={owner:null,live:[],cursor:null,error:null,busy:null,now:Date.now(),needsYou:false,load:async()=>{},answer:async()=>{}};
+const EMPTY:VisitEstimates={owner:null,live:[],cursor:null,error:null,busy:null,now:Date.now(),needsYou:false,lapsed:null,asked:false,ask:async()=>{},load:async()=>{},answer:async()=>{}};
 
 export function useVisitEstimates(owner:string|null,customerId:string|null,selectedId:string|null,onAccepted?:()=>void):VisitEstimates{
  const live=useRef(owner);live.current=owner;
  const generation=useRef(0),lock=useRef<string|null>(null);
  const[state,setState]=useState<{owner:string|null;rows:VisitIntakeRead[];cursor:VisitIntakeCursor|null;error:string|null}>({owner:null,rows:[],cursor:null,error:null});
- const[busy,setBusy]=useState<string|null>(null);
+ const[busy,setBusy]=useState<string|null>(null),[askedId,setAskedId]=useState<string|null>(null);
  const load=useCallback(async(cursor?:VisitIntakeCursor)=>{
   if(!owner||!customerId||lock.current)return;
   const n=++generation.current;
@@ -57,12 +62,20 @@ export function useVisitEstimates(owner:string|null,customerId:string|null,selec
   }catch(e){if(live.current===key)setState(s=>({...s,error:customerErrorCopy(e instanceof Error?e.message:'','We could not send your answer. Try again, or call the studio.')}))}
   finally{lock.current=null;if(live.current===key)setBusy(null)}
  },[owner,onAccepted]);
+ const ask=useCallback(async()=>{
+  const target=state.rows.filter(r=>r.status==='offered'&&r.expiresAt&&Date.parse(r.expiresAt)<=Date.now()).sort((a,b)=>Date.parse(b.expiresAt!)-Date.parse(a.expiresAt!))[0];
+  if(!owner||!target||lock.current)return;const key=owner;lock.current=target.id;setBusy(target.id);
+  try{const r=await requestNewEstimate(target);if(live.current!==key)return;if(r.intakeId!==target.id)throw Error('Request not confirmed.');setAskedId(target.id);setState(s=>({...s,error:null}))}
+  catch(e){if(live.current===key)setState(s=>({...s,error:customerErrorCopy(e instanceof Error?e.message:'','We could not send your request. Try again, or call the studio.')}))}
+  finally{lock.current=null;if(live.current===key)setBusy(null)}
+ },[owner,state.rows]);
  if(!owner)return{...EMPTY,owner};
  const rows=state.owner===owner?state.rows:[];
  const visible=rows.filter(r=>estimateView(r,now));
+ const lapsed=visible.length?null:rows.filter(r=>r.status==='offered'&&r.expiresAt&&Date.parse(r.expiresAt)<=now).sort((a,b)=>Date.parse(b.expiresAt!)-Date.parse(a.expiresAt!))[0]??null;
  return{
   owner,live:visible,
   cursor:state.owner===owner?state.cursor:null,error:state.owner===owner?state.error:null,busy,now,
-  needsYou:visible.some(r=>estimateView(r,now)!.state==='needs_you'),load,answer,
+  needsYou:visible.some(r=>estimateView(r,now)!.state==='needs_you'),lapsed,asked:!!lapsed&&askedId===lapsed.id,ask,load,answer,
  };
 }
