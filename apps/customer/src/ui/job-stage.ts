@@ -13,9 +13,21 @@ const BY_STATUS: Record<string, { index: number; headline: string; line: string 
 
 /** `slotStarted`: the booked start time has passed and the car has not arrived. "Bring it in at your booked time" would then
  *  be stale advice, so the line only states the fact (no new policy, no promised time). The exact phase is owned by the timing pane above it, so this line says nothing about start or end. */
-export function jobStage(status: string, slotStarted = false): { index: number; headline: string; line: string } | null {
+export function jobStage(status: string, slotStarted = false, quoteStatus?: string | null): { index: number; headline: string; line: string } | null {
   const s = BY_STATUS[status] ?? null;
+  const q = s && status !== "DELIVERED" && status !== "READY_FOR_DELIVERY" ? quoteLine(quoteStatus) : null;
+  if (s && q) return { ...s, line: q };
   return s && status === "PENDING_VEHICLE" && slotStarted ? { ...s, line: "Your car has not arrived yet." } : s;
+}
+
+/** QA-11: while a studio quote is open, the card says who it waits on instead of "will start shortly". */
+export function quoteLine(quoteStatus?: string | null): string | null {
+  return quoteStatus === "quoted" ? "A quote is waiting for your approval" : quoteStatus === "requested" ? "The studio is preparing your quote" : null;
+}
+
+/** The card's button: open the booking's quote when it waits for the customer, otherwise track the visit. */
+export function liveCardAction(quoteStatus?: string | null): "View quote" | "Track" {
+  return quoteStatus === "quoted" ? "View quote" : "Track";
 }
 
 /** An "expected ready" time is only worth showing while it is still ahead of us (a multi-day walk-in can carry a stale one). */

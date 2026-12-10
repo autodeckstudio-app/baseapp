@@ -53,3 +53,21 @@ describe("a checked-in car waiting on a quote (QA-10)", () => {
     expect(showsPlannedEnd(t.phase)).toBe(true);
   });
 });
+
+import { quoteLine, liveCardAction } from "./job-stage";
+import { waitingStudioQuotes } from "../lib/waiting-studio-quotes";
+describe("a studio quote on the Bookings card and Your quotes (QA-11)", () => {
+  it("quoted and requested lines, and the card action", () => {
+    expect(jobStage("VEHICLE_RECEIVED", false, "quoted")!.line).toBe("A quote is waiting for your approval");
+    expect(jobStage("VEHICLE_RECEIVED", false, "requested")!.line).toBe("The studio is preparing your quote");
+    expect(jobStage("VEHICLE_RECEIVED", false, "approved")!.line).toBe("The team has your car and will start shortly.");
+    expect(jobStage("READY_FOR_DELIVERY", false, "quoted")!.line).toBe("Your car is ready to collect from the studio.");
+    expect(quoteLine(undefined)).toBeNull();
+    expect(liveCardAction("quoted")).toBe("View quote");
+    expect(liveCardAction("requested")).toBe("Track");
+  });
+  it("only open studio quotes waiting for the customer are listed", () => {
+    const b = (o: object) => ({ id: "x", status: "CONFIRMED", priceOnRequest: true, quoteStatus: "quoted", ...o }) as never;
+    expect(waitingStudioQuotes([b({ id: "a" }), b({ id: "b", quoteStatus: "requested" }), b({ id: "c", status: "EXPIRED" })]).map((x: { id: string }) => x.id)).toEqual(["a"]);
+  });
+});
