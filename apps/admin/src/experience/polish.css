@@ -284,3 +284,13 @@ html:root:root .ax-shell .ax-col .ax-jc:not(.ax-jc--count) .ax-jc-who, html:root
 .ax-shell .ax-floor-row { gap: 10px; }
 .ax-shell .ax-floor-row > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ax-shell .ax-floor-row > span:last-child { flex: 0 0 auto; white-space: nowrap; }
+
+/* garage quote desk (plan steps 3): staff draft review, office answer, reopen, timeline */
+html:root:root .ax-shell .ax-quote-desk{display:grid;gap:8px;padding:12px 14px;margin-top:10px;border:1px solid var(--ad-border-subtle);border-radius:14px;background:var(--ad-glass-fallback)}
+html:root:root .ax-shell .ax-quote-desk .ax-form-row{display:grid;gap:4px;margin:0;font-size:12px;color:var(--ad-text-secondary)}
+html:root:root .ax-shell .ax-quote-desk textarea.ax-input{min-height:72px;resize:vertical;font:inherit;line-height:1.4}
+html:root:root .ax-shell .ax-quote-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+html:root:root .ax-shell .ax-quote-actions .ax-input{flex:1 1 220px;min-width:0}
+html:root:root .ax-shell .ax-quote-timeline{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--ad-border-subtle)}
+html:root:root .ax-shell .ax-quote-timeline ol{display:grid;gap:4px;margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--ad-text-secondary)}
+html:root:root .ax-shell .ax-quote-timeline li span{margin-right:6px;white-space:nowrap;color:var(--ad-text-tertiary)}
