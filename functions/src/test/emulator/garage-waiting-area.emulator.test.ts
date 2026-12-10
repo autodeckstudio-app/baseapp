@@ -1,15 +1,17 @@
 /**
- * Garage inspection waiting area (owner flow, 3 Dec 2026): a car in for inspection waits with no bay. It is quoted
- * there, and only a car whose quote the customer approved is moved into a garage bay. Cars still waiting for approval
- * do not block approved cars behind them.
+ * Garage inspection waiting area (owner flow, 3 Dec 2026; redefined 10 Dec 2026): a car in for inspection waits with
+ * no bay and gets one quote record (plan step 5). Staff write the quote there, the office sends it, the customer says
+ * yes or no, and the car leaves. A yes books the work as a new slot; the inspection visit never takes a bay.
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import type { Booking, ServiceJob, StudioConfig } from "@autodeck/core";
 import { createWalkinJob } from "../../functions/job/createWalkinJob.js";
 import { standbyBooking } from "../../functions/job/standbyBooking.js";
-import { submitQuoteDraft, decideQuoteDraft } from "../../functions/booking/garageQuote.js";
-import { respondToBookingQuote } from "../../functions/booking/respondToBookingQuote.js";
+import { submitQuoteDraft } from "../../functions/booking/garageQuote.js";
+import { updateServiceQuote } from "../../functions/booking/serviceQuoteJourney.js";
+import { cancelWalkinJob } from "../../functions/job/cancelWalkinJob.js";
+import type { QuoteJourney } from "@autodeck/core";
 
 const db = getFirestore();
 const T = "garage-wait-tenant";
@@ -35,6 +37,7 @@ async function seed() {
     basePrice: priceOnRequest ? 0 : 150000, priceOnRequest, currency: "INR", estimatedDurationMinutes: 60, warrantyLabel: null, warrantyDurationValue: null, warrantyDurationUnit: null,
     vehicleCategoryPricing: [], requiredBayType: "general", membershipWashEligible: false, active: true, displayOrder: 0, createdAt: now, updatedAt: now,
   });
+  // Studio-only garage service (no customer menu): an inspected car can still be quoted on it.
   await db.collection("services").doc("wait-repairs").set(service("wait-repairs", true));
   await db.collection("services").doc("wait-oil-change").set(service("wait-oil-change", false));
 }
@@ -55,12 +58,11 @@ async function waitingWalkIn(serviceId = "wait-repairs") {
 const job = async (id: string) => (await db.collection("jobs").doc(id).get()).data() as ServiceJob;
 const booking = async (id: string) => (await db.collection("bookings").doc(id).get()).data() as Booking;
 
-async function quoteAndApprove(bookingId: string, customerId: string) {
-  const staff = studioAuth(uid("staff"));
-  await submitQuoteDraft.run({ data: { bookingId, expectedRevision: 0, lines: [{ kind: "labour", label: "Clutch plate replacement", amountPaise: 900000 }], findings: "Clutch slipping." }, auth: staff } as never);
-  await decideQuoteDraft.run({ data: { bookingId, revision: 1, decision: "send" }, auth: adminAuth(uid("office")) } as never);
-  const b = await booking(bookingId);
-  await respondToBookingQuote.run({ data: { bookingId, expectedTotalPaise: b.totalAmount, expectedUpdatedAt: b.updatedAt }, auth: customerAuth(customerId) } as never);
+const quote = async (id: string) => (await db.collection("serviceQuoteJourneys").doc(id).get()).data() as QuoteJourney;
+let op = 0;
+async function step(id: string, auth: unknown, command: Record<string, unknown>) {
+  const q = await quote(id);
+  return updateServiceQuote.run({ data: { id, operationId: `op-${++op}`, expectedVersion: q.version, command }, auth } as never);
 }
 
 describe("garage inspection waiting area", () => {
@@ -85,16 +87,28 @@ describe("garage inspection waiting area", () => {
     await expect(createWalkinJob.run({ data: { serviceId: "wait-repairs", vehicleId, vehicleCategory: "hatchback", customerId, studioId: S }, auth: studioAuth(uid("staff")) } as never)).rejects.toThrow();
   });
 
-  it("only an approved car moves into a bay, and cars still waiting for approval do not block it", async () => {
-    const first = await waitingWalkIn(); // arrives first, quote not approved
-    const second = await waitingWalkIn();
-    const staff = studioAuth(uid("staff"));
-    await expect(standbyBooking.run({ data: { jobId: second.job.id, action: "admit", bayId: BAY }, auth: staff } as never)).rejects.toThrow(/approve the quote/);
-    await quoteAndApprove(second.bookingId, second.customerId);
-    await standbyBooking.run({ data: { jobId: second.job.id, action: "admit", bayId: BAY }, auth: staff } as never);
-    const admitted = await job(second.job.id);
-    expect(admitted.status).toBe("VEHICLE_RECEIVED");
-    expect(admitted.bayId).toBe(BAY);
-    expect((await job(first.job.id)).status).toBe("STANDBY");
+  it("opens one quote record with the car already here, and the old booking quote is refused", async () => {
+    const { job: j, bookingId } = await waitingWalkIn();
+    const b = await booking(bookingId);
+    expect(b.inspectionQuoteId).toBe(bookingId);
+    expect(await quote(bookingId)).toMatchObject({ phase: "inspection_arrived", inspectionBookingId: bookingId, customerId: b.customerId, scope: { serviceId: "wait-repairs", vehicleId: b.vehicleId } });
+    const audit = await db.collection("auditLog").where("entityId", "==", bookingId).where("action", "==", "serviceQuote.requested").get();
+    expect(audit.docs[0]?.data()["metadata"]).toMatchObject({ source: "inspection", jobId: j.id });
+    await expect(submitQuoteDraft.run({ data: { bookingId, expectedRevision: 0, lines: [{ kind: "labour", label: "Clutch", amountPaise: 900000 }], findings: "Slipping." }, auth: studioAuth(uid("staff")) } as never)).rejects.toThrow(/quote record/);
+  });
+
+  it("staff quote, office sends, customer says yes, the car is collected; the inspection never takes a bay", async () => {
+    const { job: j, bookingId, customerId } = await waitingWalkIn();
+    const lines = [{ kind: "part", label: "Clutch plate", amountPaise: 600000 }, { kind: "labour", label: "Fitting", amountPaise: 300000 }];
+    await step(bookingId, studioAuth(uid("staff")), { kind: "draft", draftRevision: 0, lines, findings: "Clutch slipping." });
+    await step(bookingId, adminAuth(uid("office")), { kind: "offer", offer: { revision: 1, totalPaise: 900000, workingMinutes: 120, included: "Clutch plate and fitting", excluded: "", termsVersion: "garage-v1", lines } });
+    await step(bookingId, customerAuth(customerId), { kind: "answer", decision: "accept", offerRevision: 1 });
+    expect((await quote(bookingId)).phase).toBe("accepted");
+    // The work is a new booking from Quotes; this inspection visit does not move into a bay.
+    await expect(standbyBooking.run({ data: { jobId: j.id, action: "admit", bayId: BAY }, auth: studioAuth(uid("staff")) } as never)).rejects.toThrow();
+    await cancelWalkinJob.run({ data: { jobId: j.id, reason: "Inspection done. Car collected." }, auth: studioAuth(uid("staff")) } as never);
+    expect((await job(j.id)).status).toBe("CANCELLED");
+    expect((await booking(bookingId)).status).toBe("CANCELLED");
+    expect((await quote(bookingId)).phase).toBe("accepted"); // the customer can still book the work
   });
 });

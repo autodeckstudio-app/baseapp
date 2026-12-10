@@ -1,4 +1,4 @@
-import{describe,it,expect}from'vitest';import{createQuoteJourney,transitionQuote,type QuoteActor,type QuoteJourney,type QuoteCommand}from'./quote-journey';
+import{describe,it,expect}from'vitest';import{createQuoteJourney,createInspectionQuote,QuoteJourneyError,transitionQuote,type QuoteActor,type QuoteJourney,type QuoteCommand}from'./quote-journey';
 const customer:QuoteActor={uid:'c',tenantId:'t',role:'customer',studioIds:[]},admin:QuoteActor={uid:'a',tenantId:'t',role:'admin',studioIds:['s']},staff:QuoteActor={uid:'f',tenantId:'t',role:'staff',studioIds:['s']};
 const offer={revision:1,totalPaise:10000,workingMinutes:60,included:'Exact painted panels',excluded:'Existing damage',termsVersion:'terms1'};
 function request(){return createQuoteJourney({id:'q',tenantId:'t',studioId:'s',customerId:'c',scope:{serviceId:'svc',productKey:'exact-film',vehicleId:'car',coverage:'Full body'}},customer)}
@@ -32,4 +32,21 @@ describe('one garage quote system (owner, 10 Dec 2026)',()=>{
  it('after a no, staff can revise the quote for the office to send again',()=>{let q=move(move(drafted(),admin,{kind:'offer',offer:lineOffer}),customer,{kind:'answer',decision:'decline',offerRevision:1});q=move(q,staff,{kind:'draft',draftRevision:1,lines:lines.slice(0,1),findings:'Pads only'});expect(q.phase).toBe('inspection_completed');q=move(q,admin,{kind:'offer',offer:{...offer,revision:2,totalPaise:250000,lines:lines.slice(0,1)}});expect(q.offer?.revision).toBe(2)});
  it('refuses: customer drafting, staff returning or reopening, drafting before arrival, stale draft revision',()=>{expect(()=>move(arrived(),customer,{kind:'draft',draftRevision:0,lines,findings:'x'})).toThrow();expect(()=>move(drafted(),staff,{kind:'return_draft',draftRevision:1,note:'n'})).toThrow();expect(()=>move(offered(),staff,{kind:'reopen'})).toThrow();expect(()=>move(request(),staff,{kind:'draft',draftRevision:0,lines,findings:'x'})).toThrow();expect(()=>move(drafted(),staff,{kind:'draft',draftRevision:0,lines,findings:'x'})).toThrow();expect(()=>move(offered(),customer,{kind:'reopen'})).toThrow()});
  it('keeps a bounded history of who did what',()=>{const q=move(drafted(),admin,{kind:'return_draft',draftRevision:1,note:'Add photos'});expect(q.history?.map(h=>h.event)).toEqual(['request_inspection','confirm_inspection','arrive','draft','return_draft']);expect(q.history?.at(-1)).toMatchObject({by:'admin',note:'Add photos'})});
+});
+
+describe('inspection quote record (plan step 5, 11 Dec 2026)',()=>{
+ const scope={serviceId:'garage-1',productKey:null,vehicleId:'car-1',coverage:'Brake check'};
+ const input={id:'b1',tenantId:'t',studioId:'s',customerId:'c',scope,inspectionBookingId:'b1'};
+ it('starts with the car already here, so staff can write the quote',()=>{
+  const q=createInspectionQuote(input,{uid:'u',tenantId:'t',role:'staff',studioIds:['s']},1000);
+  expect(q).toMatchObject({phase:'inspection_arrived',version:1,inspectionBookingId:'b1',offer:null,history:[{at:1000,by:'staff',event:'arrive'}]});
+  const next=transitionQuote(q,{uid:'u',tenantId:'t',role:'staff',studioIds:['s']},1,'op1',{kind:'draft',draftRevision:0,lines:[{kind:'part',label:'Pads',amountPaise:250000}],findings:'Pads worn'},2000);
+  expect(next.journey.phase).toBe('inspection_completed');
+ });
+ it('refuses customers, other studios and other tenants',()=>{
+  expect(()=>createInspectionQuote(input,{uid:'c',tenantId:'t',role:'customer',studioIds:[]},1)).toThrow(QuoteJourneyError);
+  expect(()=>createInspectionQuote(input,{uid:'u',tenantId:'t',role:'staff',studioIds:['other']},1)).toThrow(QuoteJourneyError);
+  expect(()=>createInspectionQuote(input,{uid:'u',tenantId:'x',role:'admin',studioIds:['s']},1)).toThrow(QuoteJourneyError);
+  expect(()=>createInspectionQuote({...input,inspectionBookingId:''},{uid:'u',tenantId:'t',role:'admin',studioIds:['s']},1)).toThrow(QuoteJourneyError);
+ });
 });

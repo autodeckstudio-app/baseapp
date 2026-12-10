@@ -227,7 +227,7 @@ export { requestGiftPaymentLink } from "./functions/payment/requestGiftPaymentLi
 export {releaseCompletedBay} from "./functions/job/releaseCompletedBay.js";
 
 // Coordinated quote and minimized customer-history release preparation.
-export { requestServiceQuote, requestReferenceQuote, updateServiceQuote, getServiceQuotes, getQuoteInspectionTerms } from './functions/booking/serviceQuoteJourney.js';
+export { requestServiceQuote, requestReferenceQuote, updateServiceQuote, getServiceQuotes, getServiceQuote, getQuoteInspectionTerms } from './functions/booking/serviceQuoteJourney.js';
 export { getCustomerJobs } from './functions/customer/getCustomerJobs.js';
 
 export { issueClaimCode } from "./functions/auth/issueClaimCode.js";

@@ -1,3 +1,4 @@
+import { assertNotOnQuoteRecord } from "../../lib/inspection-quote.js";
 import { assertQuoteOfferCurrent } from "../../lib/quote-lifecycle.js";
 // Customer: approve the studio's quote on their own price-on-request booking. quoted -> approved.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -55,6 +56,7 @@ export const respondToBookingQuote = onCall(
       const snap = await tx.get(ref);
       if (!snap.exists) throw new HttpsError("not-found", "Booking not found.");
       const b = snap.data() as Booking;
+      assertNotOnQuoteRecord(b);
       assertTenant(user, b.tenantId);
       if (b.id !== data.bookingId) throw new HttpsError("failed-precondition", "Booking identity needs office review.");
       if (b.customerId !== customerId)

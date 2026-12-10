@@ -1,3 +1,4 @@
+import { assertNotOnQuoteRecord } from "../../lib/inspection-quote.js";
 // Garage quotation (owner flow, 2 Dec 2026).
 //   submitQuoteDraft  staff (or office) fill parts and labour lines and the findings on an inspection job.
 //   decideQuoteDraft  the office sends the exact revision to the customer (price = sum of lines, tax added by
@@ -63,6 +64,7 @@ export const submitQuoteDraft = onCall(options, async (request) => {
     ]);
     if (!bSnap.exists) throw new HttpsError("not-found", "Booking not found.");
     const b = bSnap.data() as Booking;
+    assertNotOnQuoteRecord(b);
     assertTenant(user, b.tenantId);
     assertStudio(user, b.studioId, "Booking");
     if (b.priceOnRequest !== true) throw new HttpsError("failed-precondition", "This job has a fixed price. No quotation is needed.");
@@ -113,6 +115,7 @@ export const decideQuoteDraft = onCall(options, async (request) => {
       const bSnap = await tx.get(db.collection(COLLECTIONS.bookings()).doc(data.bookingId));
       const b = bSnap.data() as Booking | undefined;
       if (!b || b.tenantId !== draft.tenantId) throw new HttpsError("not-found", "Booking not found.");
+      assertNotOnQuoteRecord(b);
       tx.update(draftRef, { state: "returned", returnNote: data.note!.trim(), decidedBy: user.uid, decidedAt: nowIso, updatedAt: nowIso });
       writeAuditLog(tx, { action: "quote.draft_returned", entityType: "Booking", entityId: data.bookingId, user, studioId: draft.studioId, before: { state: draft.state, revision: draft.revision }, after: { state: "returned", revision: draft.revision } });
       return { bookingId: data.bookingId, state: "returned" as const };
@@ -149,6 +152,7 @@ export const officeAnswerQuote = onCall(options, async (request) => {
   await db.runTransaction(async (tx) => {
     const b = (await tx.get(ref)).data() as Booking | undefined;
     if (!b) throw new HttpsError("not-found", "Booking not found.");
+    assertNotOnQuoteRecord(b);
     assertTenant(user, b.tenantId);
     if (!b.priceOnRequest || ["CANCELLED", "COMPLETED", "EXPIRED"].includes(b.status)) throw new HttpsError("failed-precondition", "This booking is not open for a price answer.");
     await answerBookingQuote(db, tx, ref, b, b.customerId, data, user, { channel: data.channel, note: data.note });
