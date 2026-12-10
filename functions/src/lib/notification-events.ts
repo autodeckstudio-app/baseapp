@@ -538,7 +538,8 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
 async function staffUids(db: Firestore, log: AuditLog, to: QuoteAlertTo): Promise<string[]> {
   const base = db.collection(COLLECTIONS.employees()).where("tenantId", "==", log.tenantId).where("active", "==", true);
   const queries = [];
-  if (to !== "floor") queries.push(base.where("role", "==", "admin").limit(50).get());
+  // The office is every active admin and owner (superadmin) account (QA-04).
+  if (to !== "floor") for (const role of ["admin", "superadmin"]) queries.push(base.where("role", "==", role).limit(50).get());
   if (to !== "office" && log.studioId) queries.push(base.where("role", "==", "studio").where("studioId", "==", log.studioId).limit(50).get());
   const snaps = await Promise.all(queries);
   return [...new Set(snaps.flatMap((s) => s.docs.map((d) => String((d.data() as { authUid?: unknown }).authUid ?? ""))).filter((u) => u.length > 0))];
