@@ -17,6 +17,7 @@ import { claimGift, fetchGiftCode, listMyGifts, startGiftPurchase, requestGiftPa
 import { checkoutSupported, payOnline } from "../../lib/razorpay-checkout";
 import { NATIVE_GIFT_PAYMENT_ENABLED } from "../../lib/native-gift-availability";
 import { referralCodeFor, referralShareMessage, referralSubtitle } from "../../lib/referral";
+import { useRegisterReferralCode } from "../../lib/referral-register";
 import { useAuth } from "../../hooks/useAuth";
 
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }) : "");
@@ -53,6 +54,7 @@ export default function GiftsScreen() {
   }, [owner]);
   useEffect(() => {setStateOwner(owner);setGifts([]);setOffer(null);setOffers([]);setSelectedId("");setClaimed(null);setCard(null);setCode("");setInfo(null);setError(null);setBusy(false);setGiftAction(null);if (GIFT_LIVE&&owner) load(); return()=>{loadGeneration.current+=1}; }, [load,owner]);
   const referralCode = auth.status === "ready" ? referralCodeFor(auth.user.uid) : null;
+  useRegisterReferralCode(auth.status === "ready" ? auth.user.uid : null, auth.status === "ready" ? auth.claims.role : null);
   const friendPanel = <Pane pad="inset"><View style={{gap:16}}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><T role="heading" style={{flex:1}}>Share AutoDeck</T><Button icon="share" label="Share AutoDeck" onPress={() => void Share.share({ message: referralShareMessage(referralCode) }).catch(() => undefined)} /></View>{referralSubtitle(referralCode)!=="Share AutoDeck"?<T tone="secondary">{referralSubtitle(referralCode)}</T>:null}</View></Pane>;
   if (!GIFT_LIVE) return <Screen appBar="Friends & gifts" header={<PageHeader title="Friends & gifts" />}>{friendPanel}<StatePanel compact icon="gift" title="Gift a wash" body="Wash gifting is not available yet." /></Screen>;
 

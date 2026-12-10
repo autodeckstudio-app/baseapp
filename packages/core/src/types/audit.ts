@@ -151,6 +151,8 @@ export type AuditAction =
   | "gift.activated"
   | "gift.claimed"
   | "gift.redeemed"
+  | "referral.code_created"
+  | "referral.redeemed"
   | "gift.restored"
   | "gift.restore_skipped"
   | "booking.cancel_fee_settled"

@@ -113,6 +113,7 @@ export type RateLimitAction =
   | "gift.redeem"
   | "gift.read"
   | "gift.admin"
+  | "referral.read"
   | "pickup.update"
   | "vehicle.update"
   | "vehicle.archive"
@@ -261,6 +262,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "gift.redeem": { limit: 10, windowMs: 60_000 },
   "gift.read": { limit: 60, windowMs: 60_000 },
   "gift.admin": { limit: 60, windowMs: 60_000 },
+  "referral.read": { limit: 30, windowMs: 60_000 },
   "pickup.update": { limit: 60, windowMs: 60_000 },
   "vehicle.update": { limit: 30, windowMs: 60_000 },
   "vehicle.archive": { limit: 20, windowMs: 60_000 },

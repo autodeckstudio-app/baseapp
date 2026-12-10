@@ -47,6 +47,8 @@ import { activeReservationsForBays, createBayReservations } from "../../lib/bay-
 import { planStages, reservationsFromPlan, visitStages, type BayReservation } from "@autodeck/core";
 import { hashGiftCode } from "../../lib/gift-code.js";
 import { findGiftByHash, giftBlockReason } from "../../lib/gift-store.js";
+import { REFERRAL_FRIEND_SERVICE_CATEGORY, type ReferralCodeRecord, type ReferralRedemption } from "@autodeck/core";
+import { REFERRAL_CODES, REFERRAL_REDEMPTIONS } from "../customer/referral.js";
 import { addExtrasToBreakdown, extrasProblem, priceExtras, totalMinutes, type BookingLine } from "../../lib/booking-lines.js";
 import { localToUTC, utcToLocalDate, utcToLocalTime, addDays, computeScheduleEnd } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
@@ -181,6 +183,13 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     if (data.membershipId !== undefined) throw new HttpsError("failed-precondition", "A gift cannot be combined with a membership.");
     giftHash = hashGiftCode(data.giftCode);
     if (!giftHash) throw new HttpsError("not-found", "That gift code did not work.");
+  }
+
+  // Referral: a friend's code makes the main service of their FIRST wash booking free. It never stacks with another benefit.
+  if (data.referralCode !== undefined) {
+    if (data.giftCode !== undefined || data.membershipId !== undefined || data.quoteJourneyId || data.combinedReview || onBehalfCustomerId)
+      throw new HttpsError("failed-precondition", "A friend's code cannot be used with a gift, a membership or a quote.");
+    if (service.category !== REFERRAL_FRIEND_SERVICE_CATEGORY) throw new HttpsError("failed-precondition", "A friend's code works on a wash only.");
   }
 
   // Membership pre-validation (cheap, non-transactional fail-fast). The
@@ -416,6 +425,29 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       giftToUse = { ref: gd.ref, gift };
     }
 
+    // Referral reads (before any write): the code is real, not the friend's own, and this is the friend's first booking.
+    // One redemption per friend, ever; a redemption whose booking was cancelled or expired can be used again.
+    let referralToUse: { ref: FirebaseFirestore.DocumentReference; code: ReferralCodeRecord } | null = null;
+    if (data.referralCode !== undefined) {
+      const tenantId = user.claims.tenantId;
+      const codeSnap = await tx.get(db.collection(REFERRAL_CODES).doc(data.referralCode));
+      const code = codeSnap.exists ? (codeSnap.data() as ReferralCodeRecord) : null;
+      if (!code || code.tenantId !== tenantId) throw new HttpsError("not-found", "That friend's code did not work.");
+      if (code.customerId === customerDocId || code.uid === user.uid) throw new HttpsError("failed-precondition", "You cannot use your own code.");
+      const redemptionRef = db.collection(REFERRAL_REDEMPTIONS).doc(`${tenantId}__${customerDocId}`);
+      const prior = await tx.get(redemptionRef);
+      if (prior.exists) {
+        const used = prior.data() as ReferralRedemption;
+        const usedBooking = await tx.get(db.collection(COLLECTIONS.bookings()).doc(used.bookingId));
+        const usedStatus = usedBooking.exists ? String((usedBooking.data() as Booking).status) : "CANCELLED";
+        if (used.status !== "redeemed" || !["CANCELLED", "EXPIRED"].includes(usedStatus)) throw new HttpsError("failed-precondition", "You have already used a friend's code.");
+      }
+      const earlier = await tx.get(db.collection(COLLECTIONS.bookings()).where("tenantId", "==", tenantId).where("customerId", "==", customerDocId).limit(10));
+      if (earlier.docs.some((d) => !["CANCELLED", "EXPIRED"].includes(String((d.data() as Booking).status))))
+        throw new HttpsError("failed-precondition", "A friend's code works on your first booking only.");
+      referralToUse = { ref: redemptionRef, code };
+    }
+
     // Membership benefit — re-validated against a FRESH read inside the
     // transaction (the race-safety guarantee: two concurrent bookings both
     // reading washesUsed and racing to consume the last credit will have one
@@ -501,6 +533,14 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       writeAuditLog(tx, { action: "gift.redeemed", entityType: "Gift", entityId: giftToUse.gift.id, user, studioId: data.studioId, after: { bookingId: bookingRef.id } });
     }
 
+    if (referralToUse) {
+      // The friend's first wash: the main service is free, like a gift. Extras added below are still charged.
+      finalBreakdown = { ...breakdown, tax: 0, total: 0, subtotal: 0 };
+      const redemption: ReferralRedemption = { id: referralToUse.ref.id, tenantId: user.claims.tenantId, code: referralToUse.code.code, referrerId: referralToUse.code.customerId, friendId: customerDocId, bookingId: bookingRef.id, status: "redeemed", createdAt: nowIso, updatedAt: nowIso };
+      tx.set(referralToUse.ref, redemption);
+      writeAuditLog(tx, { action: "referral.redeemed", entityType: "Booking", entityId: bookingRef.id, user, studioId: data.studioId, after: { code: redemption.code, referrerId: redemption.referrerId, freePaise: breakdown.total } });
+    }
+
     // Extra services ride on the same booking. Any membership benefit stays on the main service only.
     finalBreakdown = addExtrasToBreakdown(finalBreakdown, extraLines);
     const combined=data.combinedReview?(()=>{try{return reviewCombinedBooking(finalBreakdown,data.combinedReview,transportQuote,{tenantId:user.claims.tenantId,customerId:customerDocId,nowMs:Date.now()},reservedPickup!==null)}catch(e){throw new HttpsError('failed-precondition',e instanceof Error?e.message:'Review checkout again.')}})():null;
@@ -556,6 +596,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       totalAmount: finalBreakdown.total,
       membershipId: data.membershipId ?? null,
       ...(giftToUse ? { giftId: giftToUse.gift.id } : {}),
+      ...(referralToUse ? { referral: { redemptionId: referralToUse.ref.id, referrerId: referralToUse.code.customerId } } : {}),
       cancelCategories: cancelCategories.filter(Boolean),
       membershipDiscountApplied,
       membershipWashUsed,
