@@ -3,7 +3,7 @@ export type AuditAction =
   | "visit.requested" | "visit.request_withdrawn" | "visit.request_arrived" | "visit.request_no_show"
   | "job.delay_reported"
   | "visit.bayReleased" | "visit.bayMoved"
-  | "visit.intakeCancelled" | "visit.intakePrepared" | "visit.intakeOffered" | "visit.intakeAccepted" | "visit.intakeDeclined"
+  | "visit.intakeCancelled" | "visit.intakePrepared" | "visit.intakeOffered" | "visit.intakeAccepted" | "visit.intakeDeclined" | "visit.intakeNewQuoteRequested"
   | "visit.cancellationChargeReceiptRecorded" | "visit.receiptRecorded" | "visit.billPrepared" | "visit.serviceCancelled" | "visit.returnApproved"
   | "visit.joined"
   | "visit.handoverStarted"

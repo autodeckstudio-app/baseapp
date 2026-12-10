@@ -50,6 +50,9 @@ export function parseVisitIntakeRead(value:unknown):VisitIntakeRead{
  if(i.totalAmount!==sum||sum!==null&&!money(sum)||i.status==='offered'&&(!known||i.expiresAt===null))return fail();return i;
 }
 
+/** Customer asked for a new estimate after the last one lapsed. Carries no amount. */
+export type VisitIntakeNewQuoteRequest={intakeId:string;revision:number;requestedAt:string};
+export function parseNewQuoteRequest(v:unknown):VisitIntakeNewQuoteRequest{const r=v as VisitIntakeNewQuoteRequest;if(!r||!text(r.intakeId)||!Number.isSafeInteger(r.revision)||r.revision<1||!Number.isFinite(Date.parse(r.requestedAt)))throw Error('Request not confirmed.');return r}
 export type VisitIntakeCursor={id:string;createdAt:string};
 /** An estimate whose customer or car no longer resolves. It cannot be quoted or
  * answered, so it is reported beside the office queue instead of failing it. */
@@ -73,7 +76,7 @@ export function parseStaffVisitIntakePage(value:unknown):{intakes:VisitIntakeOff
 
 /** Office-only fields: how many times this estimate was sent and the last amount.
  * Never part of the customer view. */
-export type VisitIntakeOfficeRow=VisitIntakeRead&{offerCount:number;lastOfferedAt:string|null;lastOfferedTotalPaise:number|null};
+export type VisitIntakeOfficeRow=VisitIntakeRead&{offerCount:number;lastOfferedAt:string|null;lastOfferedTotalPaise:number|null;newQuoteRequestedAt:string|null};
 export type VisitIntakeRevisionSummary={revision:number;status:VisitIntake['status'];totalAmount:number|null;at:string|null};
 export type VisitIntakeHistoryRow={id:string;status:VisitIntake['status'];revision:number;createdAt:string;expiresAt:string|null;totalAmount:number|null;offerCount:number;lastOfferedAt:string|null;lastOfferedTotalPaise:number|null;revisions:VisitIntakeRevisionSummary[]};
 export type VisitIntakeHistory={customerId:string;estimates:VisitIntakeHistoryRow[]};
@@ -81,9 +84,9 @@ const stamp=(v:unknown):v is string=>typeof v==='string'&&Number.isFinite(Date.p
 const intakeStatus=(v:unknown):v is VisitIntake['status']=>['draft','offered','accepted','declined','expired','cancelled'].includes(v as string);
 export function parseVisitIntakeOfficeRow(value:unknown):VisitIntakeOfficeRow{
  const row=parseVisitIntakeRead(value) as VisitIntakeOfficeRow&{offerCount?:unknown;lastOfferedAt?:unknown;lastOfferedTotalPaise?:unknown};
- const count=row.offerCount===undefined?0:row.offerCount,at=row.lastOfferedAt===undefined?null:row.lastOfferedAt,last=row.lastOfferedTotalPaise===undefined?null:row.lastOfferedTotalPaise;
+ const asked=(row as {newQuoteRequestedAt?:unknown}).newQuoteRequestedAt===undefined?null:(row as {newQuoteRequestedAt?:unknown}).newQuoteRequestedAt;if(asked!==null&&!stamp(asked))throw Error('Estimates unavailable. Refresh before reviewing.');const count=row.offerCount===undefined?0:row.offerCount,at=row.lastOfferedAt===undefined?null:row.lastOfferedAt,last=row.lastOfferedTotalPaise===undefined?null:row.lastOfferedTotalPaise;
  if(!Number.isSafeInteger(count)||(count as number)<0||at!==null&&!stamp(at)||last!==null&&!money(last))throw Error('Estimates unavailable. Refresh before reviewing.');
- return{...row,offerCount:count as number,lastOfferedAt:at as string|null,lastOfferedTotalPaise:last as number|null};
+ return{...row,offerCount:count as number,lastOfferedAt:at as string|null,lastOfferedTotalPaise:last as number|null,newQuoteRequestedAt:asked as string|null};
 }
 export function parseVisitIntakeHistory(value:unknown):VisitIntakeHistory{
  const fail=()=>{throw Error('Estimate history unavailable. Refresh before reviewing.');};
@@ -105,4 +108,9 @@ export function intakeOfferLine(row:{offerCount:number;lastOfferedTotalPaise:num
  const last=row.lastOfferedTotalPaise===null?null:`last ${format(row.lastOfferedTotalPaise)} (rev ${row.revision})`;
  if(!row.offerCount)return last??'Not sent yet';
  return [`Sent ${row.offerCount} ${row.offerCount===1?'time':'times'}`,last,earlier.length?`earlier ${earlier.join(', ')}`:null].filter(Boolean).join(' · ');
+}
+/** One office/studio wording for an estimate's state, expired and cancelled marked. */
+export function intakeStateLabel(status:VisitIntake['status'],expiresAt:string|null,now:number):string{
+ if(status==='cancelled')return'Cancelled';if(status==='accepted')return'Accepted';if(status==='declined')return'Declined';if(status==='expired')return'Expired';if(status==='draft')return'Quote needed';
+ return expiresAt&&Date.parse(expiresAt)<=now?'Expired':'Awaiting customer approval';
 }

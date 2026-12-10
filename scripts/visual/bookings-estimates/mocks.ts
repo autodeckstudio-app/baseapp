@@ -51,3 +51,4 @@ export const sceneImagery = {};
 export const bookingFromJob = (j) => j;
 export const db = {}; export const functions = {}; export const auth = {}; export const storage = {};
 export const resolveVehiclePhotoUrl = async (p) => (p && p.startsWith('data:image/') ? p : null);
+export const requestNewEstimate = async (i) => ({ intakeId: i.id });

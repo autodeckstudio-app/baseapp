@@ -194,7 +194,7 @@ export default function BookingsScreen() {
 
       {seg === "active" ? <VisitEstimatesSection est={estimates} vehicleLabel={estimateCar} /> : null}
 
-      {seg === "active" && !liveJob && approvals.filter((a) => a.status === "pending").length === 0 && estimates.live.length === 0 ? <StatePanel compact icon="history" title="Nothing active" body="When your car is in the studio, you can follow it here." /> : null}
+      {seg === "active" && !liveJob && approvals.filter((a) => a.status === "pending").length === 0 && estimates.live.length === 0 && !estimates.lapsed ? <StatePanel compact icon="history" title="Nothing active" body="When your car is in the studio, you can follow it here." /> : null}
 
       {seg === "active" && liveJob?.visitId&&!stage?<Pane pad="inset"><T role="heading">{sharedVisit?.error?"Visit unavailable":"Checking visit…"}</T></Pane>:null}
       {seg === "active" && liveJob && stage ? (

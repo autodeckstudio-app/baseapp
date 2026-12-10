@@ -37,8 +37,13 @@ function VisitEstimateCard({i,view,car,busy,onAnswer}:{i:VisitIntakeRead;view:Es
 /** The customer's live estimates, under the tab that owns them. Nothing is
  * drawn when nothing is live: an expired offer leaves no card behind. */
 export function VisitEstimatesSection({est,vehicleLabel}:{est:VisitEstimates;vehicleLabel:(id:string)=>string}){
- if(!est.live.length&&!est.error)return null;
+ if(!est.live.length&&!est.error&&!est.lapsed)return null;
  return <View style={{gap:space.line}}>
+  {est.lapsed?<Pane pad="inset"><View style={{gap:10}}>
+   <T role="heading">{vehicleLabel(est.lapsed.vehicleId)}</T>
+   <T role="body">{est.asked?'The studio will send you a new estimate. We cannot say the price or when until they do.':'Your last estimate has run out.'}</T>
+   {est.asked?null:<Button label="Ask for a new estimate" disabled={!!est.busy} busy={!!est.busy} onPress={()=>void est.ask()}/>}
+  </View></Pane>:null}
   {est.live.length?<SectionTitle>{estimateSectionTitle(est.live.length)}</SectionTitle>:null}
   {est.error?<Notice title="Your estimate was not updated" body={est.error} action={<Button kind="quiet" icon="refresh" label="Refresh" onPress={()=>void est.load()}/>}/>:null}
   {est.live.map(i=>{const view=estimateView(i,est.now)!;return <VisitEstimateCard key={i.id} i={i} view={view} car={vehicleLabel(i.vehicleId)} busy={est.busy===i.id} onAnswer={(x,d)=>void est.answer(x,d)}/>})}
