@@ -16,6 +16,7 @@ import { requireSignIn } from "../../../lib/require-sign-in";
 import { FileUploader } from "../../../ui/inputs";
 import { IconAction } from "../../../ui/IconAction";
 import { useAuth } from "../../../hooks/useAuth";
+import {customerErrorCopy} from '../../../lib/server-error';
 
 export default function CarDetail() {
   const originBack = useCarsEntry("[id]");
@@ -62,7 +63,7 @@ export default function CarDetail() {
       await markListingSold(car.id);
       if(current())setCar({ ...car, status: "sold" });
     } catch (e) {
-      if(current())setError(e instanceof Error && e.message ? e.message : "That did not go through. Try again.");
+      if(current())setError(customerErrorCopy(e instanceof Error ? e.message : "", "That did not go through. Try again."));
     } finally { if(current()){busyRef.current=false;setBusy(false);setBusyAction(null);} }
   }
 
@@ -81,7 +82,7 @@ export default function CarDetail() {
       if(!current())return;setSent(kind);
       if (kind === "interest") setAttempt((n) => n + 1);
     } catch (e) {
-      if(current())setError(e instanceof Error && e.message ? e.message : "That did not go through. Try again.");
+      if(current())setError(customerErrorCopy(e instanceof Error ? e.message : "", "That did not go through. Try again."));
     } finally { if(current()){busyRef.current=false;setBusy(false);setBusyAction(null);} }
   }
 

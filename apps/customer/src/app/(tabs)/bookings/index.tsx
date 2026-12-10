@@ -1,5 +1,6 @@
 import { StatePanel } from "../../../ui/StatePanel";
-import {WalkinVisitEstimates} from '../../../ui/WalkinVisitEstimates';
+import {VisitEstimatesSection} from '../../../ui/VisitEstimatesSection';
+import {useVisitEstimates} from '../../../hooks/useVisitEstimates';
 import {useSharedVisit} from '../../../hooks/useSharedVisit';
 import {visitProgress} from '@autodeck/core';
 import { cancellationErrorMessage } from "../../../lib/cancellation-error";
@@ -108,6 +109,10 @@ export default function BookingsScreen() {
     }
   }, [owner]);
 
+  // The customer's own estimates live with this screen so the tab that owns them,
+  // and the empty states underneath, stay honest.
+  const estimates=useVisitEstimates(owner,auth.status==="ready"?auth.customerDocId:null,typeof estimateId==="string"?estimateId:null,()=>void load());
+
   // Tabs stay mounted: reload every time the screen gains focus so a fresh booking shows up.
   useFocusEffect(
     useCallback(() => {
@@ -131,6 +136,7 @@ export default function BookingsScreen() {
   const all = [...(bookings ?? []), ...walkIns];
   const { inStudio, upcoming, past } = bookingSections(all);
   const known = { ...Object.fromEntries(Object.values(svcs).map((x) => [x.id, x.name])), ...extraNames };
+  const estimateCar = (id: string): string => { const c = cars[id]; return (c ? [c.make, c.model].filter(Boolean).join(" ") : "") || "Your car"; };
   const nameOf = (b: Booking): string[] => visitServices(b, invoices.find((i) => i.jobId === b.id || i.bookingId === b.id), known);
 
   const list = (items: Booking[]) => (
@@ -145,7 +151,7 @@ export default function BookingsScreen() {
     </View>
   );
 
-  const seg = segPick ?? (liveJob || approvals.some((a) => a.status === "pending") ? "active" : "upcoming");
+  const seg = segPick ?? (liveJob || approvals.some((a) => a.status === "pending") || estimates.needsYou || typeof estimateId === "string" ? "active" : "upcoming");
   segRef.current = seg;
   const stage = liveJob ? liveJob.visitId?sharedProgress?{...jobStage(sharedProgress.status)!,headline:sharedProgress.headline,line:sharedProgress.line}:null:jobStage(liveJob.status) : null;
   const liveBooking = liveJob ? all.find((b) => b.id === (liveJob.bookingId ?? liveJob.id)) : undefined;
@@ -184,10 +190,11 @@ export default function BookingsScreen() {
       <View {...swipe.handlers} style={[{ gap: 20, minHeight: Math.max(winH - 220, 480) }, swipe.style]}>
       {error ? <Notice title="Can't load bookings" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => void load()} />} /> : null}
 
-      <WalkinVisitEstimates selectedId={typeof estimateId==="string"?estimateId:null} owner={owner} customerId={auth.customerDocId} vehicleLabel={id=>{const c=cars[id];return c?[c.make,c.model,c.registrationNumber].filter(Boolean).join(' '):'Car'}} onAccepted={()=>void load()}/>
       <TabPills tabs={[{ key: "active", label: "Active" }, { key: "upcoming", label: "Upcoming" }, { key: "past", label: "Past" }]} value={seg} onChange={setSegPick} />
 
-      {seg === "active" && !liveJob && approvals.filter((a) => a.status === "pending").length === 0 ? <StatePanel compact icon="history" title="Nothing active" body="When your car is in the studio, you can follow it here." /> : null}
+      {seg === "active" ? <VisitEstimatesSection est={estimates} vehicleLabel={estimateCar} /> : null}
+
+      {seg === "active" && !liveJob && approvals.filter((a) => a.status === "pending").length === 0 && estimates.live.length === 0 ? <StatePanel compact icon="history" title="Nothing active" body="When your car is in the studio, you can follow it here." /> : null}
 
       {seg === "active" && liveJob?.visitId&&!stage?<Pane pad="inset"><T role="heading">{sharedVisit?.error?"Visit unavailable":"Checking visit…"}</T></Pane>:null}
       {seg === "active" && liveJob && stage ? (

@@ -264,7 +264,7 @@ export {completeVisitHandover} from './functions/visit/completeVisitHandover.js'
 
 export {getVisitJoinOptions} from './functions/visit/getVisitJoinOptions.js';
 
-export {manageWalkinVisitIntake,getStaffWalkinVisitIntakes,prepareWalkinVisitIntake,offerWalkinVisitIntake,respondToWalkinVisitIntake,getMyWalkinVisitIntakes} from './functions/visit/walkinVisitIntake.js';
+export {manageWalkinVisitIntake,getStaffWalkinVisitIntakes,getVisitIntakeHistory,prepareWalkinVisitIntake,offerWalkinVisitIntake,respondToWalkinVisitIntake,getMyWalkinVisitIntakes} from './functions/visit/walkinVisitIntake.js';
 
 export {releaseVisitBay,getVisitBayOptions,moveVisitBay} from './functions/visit/visitBay.js';
 export {getVisitScheduleReview,rescheduleVisit} from './functions/visit/visitSchedule.js';

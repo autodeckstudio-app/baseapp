@@ -1,6 +1,7 @@
 // Book a visit: one or more services, a day and a time window. Garage work priced by quote is a free inspection.
 // No slot, bay or payment is made here. The studio sees the car on its Expected list.
 import { useCallback, useRef, useState } from "react";
+import { customerErrorCopy } from "../../lib/server-error";
 import { Pressable, ScrollView, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
@@ -99,8 +100,8 @@ export default function BookVisit() {
       setDone(row);
       setRows((old) => [row, ...old.filter((r) => r.id !== row.id)]);
     } catch (e) {
-      const message = e instanceof Error ? e.message.replace(/^.*?:\s*/, "") : "";
-      setError(message || "Booking was not confirmed. Try again; the same request will not be sent twice.");
+      const message = e instanceof Error ? e.message : "";
+      setError(customerErrorCopy(message, "Booking was not confirmed. Try again; the same request will not be sent twice."));
       void load();
     } finally {
       setBusy(false);

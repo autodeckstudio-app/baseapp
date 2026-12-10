@@ -20,6 +20,7 @@ import { carryOverLine } from "../../../lib/membership-rules";
 import { pickupsLine } from "../../../lib/membership-view";
 import { membershipOnlinePayCopy, type OnlinePayOutcome } from "../../../lib/native-pay-core";
 import { upgradeConfirmCopy } from "../../../lib/upgrade-copy";
+import {customerErrorCopy} from '../../../lib/server-error';
 
 export default function PurchaseMembershipScreen() {
   const { planId } = useLocalSearchParams<{ planId: string }>();
@@ -101,7 +102,7 @@ export default function PurchaseMembershipScreen() {
       }
       setDone(method === "cash" ? "studio" : "online");
     } catch (err) {
-      if(current())setError(err instanceof Error ? err.message : "Please try again.");
+      if(current())setError(customerErrorCopy(err instanceof Error ? err.message : "", "Please try again."));
     } finally {
       if(current()){purchaseBusy.current=false;setPurchasing(false);setPaymentAction(null);}
     }
@@ -124,7 +125,7 @@ export default function PurchaseMembershipScreen() {
       }
       setDone(method === "cash" ? "studio" : "online");
     } catch (err) {
-      if(current())setError(err instanceof Error ? err.message : "Please try again.");
+      if(current())setError(customerErrorCopy(err instanceof Error ? err.message : "", "Please try again."));
     } finally {
       if(current()){purchaseBusy.current=false;setPurchasing(false);setPaymentAction(null);}
     }
