@@ -14,13 +14,15 @@
  *   - cars for both customers
  *   - scenario data built with the real Cloud Functions:
  *       A: admin booked a wash for customer A today, staff checked it in,
- *          started work and edited the price (Price changes log row)
+ *          started work and edited the price (Price changes log row). From 22:00
+ *          IST no wash slot is left today, so the visit is seeded as a car already
+ *          in the bay: booked for an hour ago, still in progress (qa-seed-scenario-a.ts).
  *       B: a quote-on-request garage walk-in for customer B with the quote sent
  * Prints the ids as JSON on the last line for the Playwright specs.
  */
 import "../emulator-setup";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { FIRST_TENANT_ID as T, FIRST_STUDIO_ID as S, type Booking, type Service, type ServiceJob } from "@autodeck/core";
 import fixture from "../fixtures/final-73-catalogue-offline.json";
 import { createBooking } from "../../functions/booking/createBooking.js";
@@ -28,6 +30,8 @@ import { createWalkinJob } from "../../functions/job/createWalkinJob.js";
 import { setJobPrices } from "../../functions/job/setJobPrices.js";
 import { submitQuoteDraft, decideQuoteDraft } from "../../functions/booking/garageQuote.js";
 import { stageFixture as advanceJobStatus } from "../emulator/stage-fixture.js";
+import { BAY_RESERVATIONS } from "../../lib/bay-reservations.js";
+import { istSlot, scenarioAPlan } from "./qa-seed-scenario-a.js";
 
 const guard = () => {
   const p = process.env["GCLOUD_PROJECT"] ?? "";
@@ -41,6 +45,28 @@ export const QA_USERS = {
   customerA: { uid: "zzqa-cust-a", email: "zzqa-customer-a@autodeck-qa.test", name: "ZZ-QA Customer A", role: "customer" as const },
   customerB: { uid: "zzqa-cust-b", email: "zzqa-customer-b@autodeck-qa.test", name: "ZZ-QA Customer B", role: "customer" as const },
 };
+
+/**
+ * The seeded car is already in the bay: one visit time, an hour ago, on the booking, the
+ * job and the bay reservations it holds. The job stays in progress and over its planned
+ * end, which is what Studio Today's late lane and the customer's Track view must show.
+ * Returns the visit date in IST for the seed output.
+ */
+async function moveVisitIntoTheBay(db: Firestore, bookingId: string, jobId: string, startAtIso: string): Promise<string> {
+  const job = (await db.collection("jobs").doc(jobId).get()).data() as ServiceJob;
+  const durationMs = Date.parse(job.estimatedEndAt) - Date.parse(job.scheduledAt);
+  const startAt = new Date(startAtIso);
+  const endAt = new Date(startAt.getTime() + durationMs);
+  const start = istSlot(startAt);
+  const end = istSlot(endAt);
+  const deltaMs = startAt.getTime() - Date.parse(job.scheduledAt);
+  const shift = (iso: unknown) => (typeof iso === "string" && Number.isFinite(Date.parse(iso)) ? new Date(Date.parse(iso) + deltaMs).toISOString() : iso);
+  await db.collection("bookings").doc(bookingId).update({ scheduledAt: startAt.toISOString(), scheduledDate: start.date, scheduledTime: start.time, estimatedEndAt: endAt.toISOString(), estimatedEndDate: end.date, estimatedEndTime: end.time });
+  await db.collection("jobs").doc(jobId).update({ scheduledAt: startAt.toISOString(), scheduledDate: start.date, estimatedEndAt: endAt.toISOString(), estimatedEndDate: end.date });
+  const reservations = await db.collection(BAY_RESERVATIONS).where("bookingId", "==", bookingId).get();
+  for (const r of reservations.docs) await r.ref.update({ startAt: shift(r.get("startAt")), endAt: shift(r.get("endAt")), blockedUntil: shift(r.get("blockedUntil")) });
+  return start.date;
+}
 
 async function main() {
   guard();
@@ -83,16 +109,16 @@ async function main() {
   const as = (u: (typeof QA_USERS)[keyof typeof QA_USERS]) => ({ uid: u.uid, token: { role: u.role, tenantId: T, studioId: u.role === "studio" ? S : null, email: u.email, name: u.name } });
   const run = <R>(fn: { run: (r: never) => unknown }, who: ReturnType<typeof as>, data: unknown) => fn.run({ data, auth: who, rawRequest: { headers: {}, ip: "127.0.0.1" } } as never) as Promise<R>;
 
-  // Scenario A: admin books customer A for later today (or tomorrow if late).
-  const ist = new Date(Date.now() + 5.5 * 3600_000);
-  const late = ist.getUTCHours() >= 22;
-  const day = new Date(ist.getTime() + (late ? 86_400_000 : 0)).toISOString().slice(0, 10);
-  const time = late ? "10:00" : `${String(Math.min(ist.getUTCHours() + 1, 23)).padStart(2, "0")}:00`;
-  const a = await run<{ booking: Booking }>(createBooking, as(QA_USERS.admin), { serviceId: wash.id, vehicleId: cars["A"], vehicleCategory: "suv", studioId: S, scheduledDate: day, scheduledTime: time, idempotencyKey: `zzqa-${Date.now()}`, onBehalfOfCustomerId: QA_USERS.customerA.uid, payMode: "studio" });
+  // Scenario A: admin books customer A, staff check the car in, start work and edit
+  // the price. Late in the day the visit is seeded as a car already in the bay, so
+  // Studio Today (today's visits only) has the car to show at every hour of the run.
+  const plan = scenarioAPlan(new Date(), { inBay: process.env["QA_SEED_IN_BAY"] === "1" });
+  const a = await run<{ booking: Booking }>(createBooking, as(QA_USERS.admin), { serviceId: wash.id, vehicleId: cars["A"], vehicleCategory: "suv", studioId: S, scheduledDate: plan.bookDate, scheduledTime: plan.bookTime, idempotencyKey: `zzqa-${Date.now()}`, onBehalfOfCustomerId: QA_USERS.customerA.uid, payMode: "studio" });
   const jobA = (await db.collection("jobs").where("bookingId", "==", a.booking.id).limit(1).get()).docs[0]!.data() as ServiceJob;
   await advanceJobStatus.run({ data: { jobId: jobA.id }, auth: as(QA_USERS.staff) } as never);
   await advanceJobStatus.run({ data: { jobId: jobA.id }, auth: as(QA_USERS.staff) } as never);
   await run(setJobPrices, as(QA_USERS.staff), { jobId: jobA.id, mainPaise: (jobA.priceBreakdown.basePrice + jobA.priceBreakdown.scopeAdjustment) + 10000, reason: "ZZ-QA extra pre-wash" });
+  const visitDate = plan.inBay ? await moveVisitIntoTheBay(db, a.booking.id, jobA.id, plan.startAt) : plan.bookDate;
 
   // Scenario B: quote-on-request garage walk-in for customer B, quote sent.
   const b = await run<{ job: ServiceJob }>(createWalkinJob, as(QA_USERS.staff), { serviceId: garage.id, vehicleId: cars["B"], vehicleCategory: "suv", bayId: `${S}-qa-bay-1`, customerId: QA_USERS.customerB.uid, studioId: S });
@@ -100,7 +126,7 @@ async function main() {
   await run(decideQuoteDraft, as(QA_USERS.admin), { bookingId: b.job.bookingId, revision: 1, decision: "send" });
 
   const final = (await db.collection("jobs").doc(jobA.id).get()).data() as ServiceJob;
-  console.log(JSON.stringify({ users: QA_USERS, scenarioA: { bookingId: a.booking.id, jobId: jobA.id, reg: "ZZ01QA0001", totalPaise: final.totalAmount, date: day }, scenarioB: { bookingId: b.job.bookingId, jobId: b.job.id, reg: "ZZ01QA0002", quotePaise: 300000 } }));
+  console.log(JSON.stringify({ users: QA_USERS, scenarioA: { bookingId: a.booking.id, jobId: jobA.id, reg: "ZZ01QA0001", totalPaise: final.totalAmount, date: visitDate }, scenarioB: { bookingId: b.job.bookingId, jobId: b.job.id, reg: "ZZ01QA0002", quotePaise: 300000 } }));
 }
 
 main().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });
