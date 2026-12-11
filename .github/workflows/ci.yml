@@ -109,9 +109,6 @@ jobs:
         timeout-minutes: 30
         env:
           GCLOUD_PROJECT: demo-autodeck-qa
-          # TEMPORARY (verification only, reverted in the next commit): force the late
-          # seed path so the in-bay scenario is exercised by this run.
-          QA_SEED_IN_BAY: "1"
       - if: always()
         uses: actions/upload-artifact@v4
         with:
