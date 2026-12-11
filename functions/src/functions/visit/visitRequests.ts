@@ -12,6 +12,7 @@ import {
   VISIT_WINDOWS,
   VISIT_WINDOW_ISSUE_TEXT,
   canPlanVisit,
+  createInspectionJourney,
   visitDays,
   visitWindowIssue,
   type Service,
@@ -27,6 +28,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { validate } from "../../middleware/validate.js";
 import { utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
+import { hoursAgreement } from "../booking/serviceQuoteJourney.js";
 
 const options = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() };
 export const VISIT_REQUESTS = "visitRequests";
@@ -146,6 +148,36 @@ export const requestVisit = onCall(options, async (request) => {
     };
     tx.create(ref, row);
     tx.set(lRef, { tenantId, studioId: d.studioId, day: d.day, window: d.window, count: booked + 1, updatedAt: now });
+    // Plan step 5: a free inspection booked here creates the quote record the studio writes on the car,
+    // so no garage quote starts from the old visit-draft path any more.
+    const inspectionLines = services.filter((s) => s!.priceOnRequest === true);
+    if (inspectionLines.length) {
+      const agreement = hoursAgreement(cfg, Date.parse(now));
+      for (const s of inspectionLines) {
+        const quoteId = "quote_" + digest([requestId, s!.id]);
+        const journey = createInspectionJourney(
+          {
+            id: quoteId,
+            tenantId,
+            studioId: d.studioId,
+            customerId,
+            scope: { serviceId: s!.id, productKey: null, vehicleId: d.vehicleId, coverage: s!.name },
+            inspectionBookingId: requestId,
+          },
+          agreement,
+          { uid: customerId, tenantId, role: "customer", studioIds: [] },
+        );
+        tx.create(db.collection("serviceQuoteJourneys").doc(quoteId), { ...journey, createdAt: now, updatedAt: now });
+        writeAuditLog(tx, {
+          action: "serviceQuote.inspection_booked",
+          entityType: "ServiceQuote",
+          entityId: quoteId,
+          user,
+          studioId: d.studioId,
+          after: { phase: journey.phase, vehicleId: d.vehicleId, serviceId: s!.id, inspectionBookingId: requestId },
+        });
+      }
+    }
     writeAuditLog(tx, {
       action: "visit.requested",
       entityType: "VisitRequest",

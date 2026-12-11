@@ -1565,7 +1565,7 @@
           "order": "ASCENDING"
         },
         {
-          "fieldPath": "vehicleId",
+          "fieldPath": "scope.vehicleId",
           "order": "ASCENDING"
         },
         {

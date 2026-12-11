@@ -40,6 +40,19 @@ export function createQuoteJourney(input:Omit<QuoteJourney,'version'|'phase'|'of
  if(!text(input.id,120)||!text(input.studioId,120)||!(text(input.scope.serviceId,120)||input.scope.serviceId===null&&input.requestedReference&&text(input.requestedReference.key,160)&&text(input.requestedReference.name,200)&&['ppf','coatings'].includes(input.requestedReference.group))||!text(input.scope.vehicleId,120)||!text(input.scope.coverage)||input.scope.productKey!==null&&!text(input.scope.productKey,160))fail('invalid','Exact service, car and work scope required');
  return {...input,scope:{...input.scope},version:1,phase:'requested',offer:null,inspection:null,findings:null,acceptedRevision:null,bookingId:null,operations:{}};
 }
+/** A booked free inspection is the customer's own agreement to the walk-in terms, so the journey starts
+ *  where the studio expects the car. The visit that created it stays on the record as inspectionBookingId. */
+export function createInspectionJourney(
+  input: Omit<QuoteJourney,'version'|'phase'|'offer'|'inspection'|'findings'|'acceptedRevision'|'bookingId'|'operations'>,
+  agreement: InspectionAgreement,
+  actor: QuoteActor,
+): QuoteJourney{
+  const q=createQuoteJourney(input,actor);
+  const booking=input.inspectionBookingId;
+  if(!booking||!text(booking,120))fail('invalid','Inspection visit required');
+  if(agreement.feePaise!==0||!text(agreement.version,120)||!text(agreement.hoursText)||!Number.isFinite(agreement.hoursValidUntil)||agreement.hoursValidUntil<=Date.now())fail('invalid','Current free inspection terms required');
+  return {...q,phase:'inspection_confirmed',inspection:{...agreement},inspectionBookingId:String(booking)};
+}
 /** Authority and identities must be resolved by the server adapter, never client-supplied claims. */
 export function transitionQuote(q:QuoteJourney,a:QuoteActor,expectedVersion:number,operationId:string,command:QuoteCommand,now:number):{journey:QuoteJourney;replayed:boolean}{
  access(q,a);if(!Number.isFinite(now)||!text(operationId,120)||['__proto__','prototype','constructor'].includes(operationId))fail('invalid','Valid operation and time required');

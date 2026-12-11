@@ -171,6 +171,7 @@ export type AuditAction =
   | "carLead.created"
   // One garage quote system (docs/GARAGE-QUOTES-PLAN.md): one entry per quote step.
   | "serviceQuote.requested"
+  | "serviceQuote.inspection_booked"
   | "serviceQuote.request_inspection"
   | "serviceQuote.offer"
   | "serviceQuote.answer"
