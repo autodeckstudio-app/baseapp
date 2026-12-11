@@ -12,6 +12,7 @@ import {
   type QuoteCommand,
   type QuoteJourney,
   type QuoteTimelineEntry,
+  QUOTE_PHASE_LABEL,
 } from "@autodeck/core";
 import { formatPaise } from "../lib/format";
 
@@ -126,6 +127,41 @@ export function QuoteTimeline({ history }: { history: QuoteTimelineEntry[] | und
           <li key={i}><span>{when(h.at)}</span> {QUOTE_EVENT_LABEL[h.event] ?? h.event} · {byLabel(h.by)}{h.note ? `: ${h.note}` : ""}</li>
         ))}
       </ol>
+    </div>
+  );
+}
+
+export type HistoryQuote = Pick<QuoteJourney, "id" | "phase" | "scope" | "offer">;
+export type HistoryKey = { vehicleId: string } | { customerId: string };
+
+/** Per-car and per-customer history (plan step 3): every quote on the same car or by the same customer. */
+export function QuoteHistory({ quote, busy, load }: { quote: Pick<QuoteJourney, "id" | "scope" | "customerId">; busy: boolean; load: (key: HistoryKey) => Promise<HistoryQuote[]> }) {
+  const [open, setOpen] = useState<"car" | "customer" | null>(null);
+  const [rows, setRows] = useState<HistoryQuote[]>([]);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  async function show(kind: "car" | "customer") {
+    if (open === kind) { setOpen(null); return; }
+    setOpen(kind); setLoading(true); setError("");
+    try { setRows(await load(kind === "car" ? { vehicleId: quote.scope.vehicleId } : { customerId: quote.customerId })); }
+    catch { setError("History could not load. Try again."); }
+    finally { setLoading(false); }
+  }
+  return (
+    <div className="ax-quote-history">
+      <div className="ax-quote-actions">
+        <button className="ax-button ax-button--secondary" disabled={busy || loading} onClick={() => void show("car")}>History for this car</button>
+        <button className="ax-button ax-button--secondary" disabled={busy || loading} onClick={() => void show("customer")}>History for this customer</button>
+      </div>
+      {error ? <p role="alert">{error}</p> : null}
+      {open && !loading && !error ? (rows.length ? (
+        <div className="ax-quote-timeline">
+          <strong>{open === "car" ? "Every quote on this car" : "Every quote for this customer"}</strong>
+          {rows.map((r) => (
+            <p key={r.id}>{r.scope.coverage}{r.id === quote.id ? " \u00b7 this quote" : ""} \u00b7 {QUOTE_PHASE_LABEL[r.phase]}{r.offer ? ` \u00b7 \u20b9${(r.offer.totalPaise / 100).toLocaleString("en-IN")}` : ""}</p>
+          ))}
+        </div>
+      ) : <p className="ax-note">{open === "car" ? "No other quote on this car yet." : "No other quote for this customer yet."}</p>) : null}
     </div>
   );
 }

@@ -12,6 +12,7 @@ export const QUOTE_HISTORY_LIMIT=50;
 export type QuoteEventKind=QuoteCommand['kind']|'requested';
 export type QuoteTimelineEntry={at:number;by:string;event:QuoteEventKind;note?:string};
 /** One line per quote step, so the studio, the office and the customer read the same words. */
+export const QUOTE_PHASE_LABEL:Record<QuotePhase,string>={requested:'Needs a quote',inspection_requested:'Walk-in requested',inspection_confirmed:'Inspection expected',inspection_arrived:'Car with the team',inspection_completed:'Inspection complete',offered:'Awaiting the customer',accepted:'Accepted',declined:'Declined',visit_booked:'Service booked'};
 export const QUOTE_EVENT_LABEL:Record<QuoteEventKind,string>={requested:'Quote requested',request_inspection:'Inspection requested',confirm_inspection:'Free walk-in confirmed',arrive:'Car arrived for inspection',findings:'Findings shared',draft:'Staff quote sent to the office',return_draft:'Quote sent back to staff',offer:'Price sent to the customer',answer:'Customer answered',office_answer:'Office recorded the answer',reopen:'Quote reopened',record_booking:'Service time booked'};
 /** The customer's timeline label for the same step, in their words. */
 export const QUOTE_CUSTOMER_EVENT_LABEL:Record<QuoteEventKind,string>={...QUOTE_EVENT_LABEL,offer:'Your price is ready',office_answer:'Studio recorded your answer',findings:'What we found'};
