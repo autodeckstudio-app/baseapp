@@ -83,7 +83,7 @@ export default function Quotes() {
         {visible?.length === 0 ? <StatePanel icon="chat" title="No custom quotes yet" body="Studio quotes appear here."/> : null}
         {visible?.map(q => <CustomerQuotePanel compact serviceName={services.find(s => s.id === q.scope.serviceId)?.name}
           vehicleLabel={(() => { const car = cars.find(c => c.id === q.scope.vehicleId); return car ? [car.make, car.model, car.registrationNumber].filter(Boolean).join(' · ') : undefined; })()}
-          key={`${key}:${q.id}:${q.offer?.revision ?? 0}:${q.scope.serviceId ?? 'reference'}`} quote={q}
+          key={`${key}:${q.id}:${q.offer?.revision ?? 0}:${q.scope.serviceId ?? 'reference'}`} quote={q} carQuotes={visible}
           vehicleCategory={cars.find(c => c.id === q.scope.vehicleId)?.category} category={services.find(s => s.id === q.scope.serviceId && s.active)?.category}
           onBooked={b => { if (canApply()) router.push({ pathname: '/(tabs)/bookings/[id]', params: { id: b.id } } as never); }}
           onChange={next => { if (canApply()) { generation.current++; loadingRef.current = false; setBusy(false); setRows(old => old?.map(x => x.id === next.id && next.version >= x.version ? next : x) ?? null); void load(); } }}/>) }
