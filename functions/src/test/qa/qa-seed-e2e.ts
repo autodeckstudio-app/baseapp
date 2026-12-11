@@ -126,7 +126,7 @@ async function main() {
   await run(decideQuoteDraft, as(QA_USERS.admin), { bookingId: b.job.bookingId, revision: 1, decision: "send" });
 
   const final = (await db.collection("jobs").doc(jobA.id).get()).data() as ServiceJob;
-  console.log(JSON.stringify({ users: QA_USERS, scenarioA: { bookingId: a.booking.id, jobId: jobA.id, reg: "ZZ01QA0001", totalPaise: final.totalAmount, date: visitDate }, scenarioB: { bookingId: b.job.bookingId, jobId: b.job.id, reg: "ZZ01QA0002", quotePaise: 300000 } }));
+  console.log(JSON.stringify({ users: QA_USERS, scenarioA: { bookingId: a.booking.id, jobId: jobA.id, reg: "ZZ01QA0001", totalPaise: final.totalAmount, date: visitDate, inBay: plan.inBay }, scenarioB: { bookingId: b.job.bookingId, jobId: b.job.id, reg: "ZZ01QA0002", quotePaise: 300000 } }));
 }
 
 main().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });
