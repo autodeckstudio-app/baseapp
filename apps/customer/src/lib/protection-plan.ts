@@ -18,7 +18,7 @@ export type WarrantyInput = {
   category: string;
   startDate: string | null;
   endDate: string | null;
-  certificateUrl: string | null;
+  hasCertificate: boolean;
   revokedAt: string | null;
 };
 
@@ -42,7 +42,8 @@ export type EWarrantyCard = {
   /** "4 yr 2 mo left", "45 days left", "Ended", or "Active". */
   status: string;
   active: boolean;
-  certificateUrl: string | null;
+  /** AutoDeck warranty id when a brand e-warranty card is attached; open it through the server. */
+  certificateFor: string | null;
   source: "autodeck" | "customer";
 };
 
@@ -75,12 +76,12 @@ export function leftText(days: number): string {
   return y ? `${y} yr${mo ? ` ${mo} mo` : ""} left` : `${mo} mo left`;
 }
 
-function card(i: { key: string; kind: ProtectionKindLabel; title: string; product: string; start: number | null; end: number | null; certificateUrl: string | null; source: "autodeck" | "customer"; now: number }): EWarrantyCard {
+function card(i: { key: string; kind: ProtectionKindLabel; title: string; product: string; start: number | null; end: number | null; certificateFor: string | null; source: "autodeck" | "customer"; now: number }): EWarrantyCard {
   const { start, end, now } = i;
   const days = end === null ? null : Math.round((end - now) / DAY);
   const dates = start !== null && end !== null ? `${fmt(start)} to ${fmt(end)}` : start !== null ? `From ${fmt(start)}` : end !== null ? `Until ${fmt(end)}` : "Dates not recorded";
   const progress = start !== null && end !== null && end > start ? Math.min(1, Math.max(0, (now - start) / (end - start))) : null;
-  return { key: i.key, kind: i.kind, title: i.title, product: i.product, dates, progress, status: days === null ? "Active" : leftText(days), active: days === null || days >= 0, certificateUrl: i.certificateUrl, source: i.source };
+  return { key: i.key, kind: i.kind, title: i.title, product: i.product, dates, progress, status: days === null ? "Active" : leftText(days), active: days === null || days >= 0, certificateFor: i.certificateFor, source: i.source };
 }
 
 /** One card per AutoDeck warranty (not revoked) and per reported protection with a brand or warranty. Active first, then newest. */
@@ -90,7 +91,7 @@ export function eWarrantyCards(i: { warranties: WarrantyInput[]; declared: Decla
   for (const w of i.warranties) {
     if (w.revokedAt) continue;
     const start = iso(w.startDate), end = iso(w.endDate);
-    out.push({ ...card({ key: `w-${w.id}`, kind: kindOf(w.category, w.serviceName), title: w.label, product: w.serviceName, start, end, certificateUrl: w.certificateUrl, source: "autodeck", now }), at: start ?? 0 });
+    out.push({ ...card({ key: `w-${w.id}`, kind: kindOf(w.category, w.serviceName), title: w.label, product: w.serviceName, start, end, certificateFor: w.hasCertificate ? w.id : null, source: "autodeck", now }), at: start ?? 0 });
   }
   for (const d of i.declared) {
     const kind = kindOf(d.kind);
@@ -98,7 +99,7 @@ export function eWarrantyCards(i: { warranties: WarrantyInput[]; declared: Decla
     const start = iso(d.startDate);
     const end = start !== null && d.warrantyYears ? addMonths(start, d.warrantyYears * 12) : null;
     const title = `${d.brand ? d.brand + " " : ""}${kind}${d.warrantyYears ? `, ${d.warrantyYears}-year warranty` : ""}`;
-    out.push({ ...card({ key: `d-${d.id}`, kind, title, product: "Reported by you", start, end, certificateUrl: null, source: "customer", now }), at: start ?? 0 });
+    out.push({ ...card({ key: `d-${d.id}`, kind, title, product: "Reported by you", start, end, certificateFor: null, source: "customer", now }), at: start ?? 0 });
   }
   return out.sort((a, b) => Number(b.active) - Number(a.active) || b.at - a.at).map(({ at: _at, ...c }) => c);
 }

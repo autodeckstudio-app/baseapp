@@ -13,6 +13,7 @@ import{VisitFeedback}from"../../../../components/VisitFeedback";
 import{CashReconciliationPanel}from "../../../../components/CashReconciliationPanel";
 import{CASH_RECONCILIATION_ENABLED}from "../../../../lib/backend-features";
 import { JobWorkCoverage } from "../../../../components/JobWorkCoverage";
+import { WarrantyCertificateControl } from "../../../../components/WarrantyCertificateControl";
 import {OfflineReceiptPanel} from "../../../../components/OfflineReceiptPanel";
 import {OFFLINE_RECEIPT_REGISTER_ENABLED} from "../../../../lib/backend-features";
 import { MembershipSettlement } from "../../../../components/MembershipSettlement";
@@ -333,6 +334,7 @@ export default function JobDetailPage() {
               <div className="kv"><span>{warranty.warrantyLabel}</span><span>{warranty.endDate ? `Until ${formatDate(warranty.endDate)}` : "No fixed term"}</span></div>
               <div className="kv"><span>Sealed</span><span>{formatDateTime(warranty.sealedAt)}</span></div>
               {warranty.revokedAt && <div className="kv"><span>Revoked</span><span>{warranty.revokedReason}</span></div>}
+              <WarrantyCertificateControl warranty={warranty} onAttached={(path) => setWarranty({ ...warranty, certificatePath: path })} />
             </section>
           )}
         </aside>

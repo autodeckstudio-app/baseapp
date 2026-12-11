@@ -11,10 +11,11 @@ describe("cancel bands come from one source", () => {
     expect(cancellationLine("washing")).toContain("4 hours");
     expect(cancellationLine("ceramic")).toContain("24 hours");
   });
-  it("app FAQs retain the core summary while the public site uses approved contact-first terms", () => {
+  it("app FAQs retain the core summary; the site FAQ stays contact-first while Terms publishes the bands", () => {
     expect(r("./studio-info.ts")).toContain("cancellationPolicySummary(true)");expect(r("./showcase.ts")).toContain("cancellationPolicySummary()");
     const approved = "For cancellation, refund, pickup, warranty or membership terms, please contact AutoDeck before confirming your booking.";
-    for (const page of ["terms", "faq"]) {
+    expect(r("../../../site/src/data/redesign/terms.html")).not.toContain(approved);
+    for (const page of ["faq"]) {
       expect(r(`../../../site/src/pages/${page}.astro`)).toContain(`../data/redesign/${page}.html?raw`);
       const content = r(`../../../site/src/data/redesign/${page}.html`);
       expect(content).toContain(approved);

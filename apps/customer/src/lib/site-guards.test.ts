@@ -34,8 +34,10 @@ describe("public site guards", () => {
     const pr = readFileSync(join(site, "src/data/redesign/privacy.html"), "utf8");
     const faq = readFileSync(join(site, "src/data/redesign/faq.html"), "utf8");
     for (const x of [t, pr]) expect(x).not.toMatch(/lawyer|Not published|DRAFT|Owner to confirm/i);
-    expect(t).toContain("For cancellation, refund, pickup, warranty or membership terms, please contact AutoDeck before confirming your booking.");
-    expect(t).not.toMatch(/include GST|4 hours|24 hours|Rs 100|20%|30 days|guaranteed/i);
+    // Dec 2026 (owner, audit follow-up): Terms publishes the enforced bands; numbers are tied to core in apps/site/tests/terms-page.test.mjs.
+    expect(t).not.toContain("please contact AutoDeck before confirming your booking");
+    for (const x of ["free until 4 hours before", "free until 24 hours before", "20% of the service total", "30 days"]) expect(t).toContain(x);
+    expect(t).not.toMatch(/guaranteed|Rs 100/i);
     expect(pr).not.toMatch(/Shalin|proprietor/i);
     for (const x of [t, pr, faq]) expect(x).not.toContain("autodeckstudio@gmail.com");
     expect(pr).toContain("We do not sell your data");

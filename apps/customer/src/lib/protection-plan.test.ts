@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addMonths, eWarrantyCards, kindOf, leftText, protectionMilestones } from "./protection-plan";
 
 const NOW = Date.parse("2026-12-11T06:00:00Z");
-const w = (o: Partial<Parameters<typeof eWarrantyCards>[0]["warranties"][number]> = {}) => ({ id: "j1", label: "Garware Plus PPF warranty", serviceName: "Garware Plus PPF", category: "ppf", startDate: "2026-06-11", endDate: "2029-06-11", certificateUrl: null, revokedAt: null, ...o });
+const w = (o: Partial<Parameters<typeof eWarrantyCards>[0]["warranties"][number]> = {}) => ({ id: "j1", label: "Garware Plus PPF warranty", serviceName: "Garware Plus PPF", category: "ppf", startDate: "2026-06-11", endDate: "2029-06-11", hasCertificate: false, revokedAt: null, ...o });
 
 describe("protection plan", () => {
   it("names the kind from category or service name", () => {

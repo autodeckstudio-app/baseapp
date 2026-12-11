@@ -40,7 +40,7 @@ import { reconcileProtectionReadback, upsertProtection } from "../../../lib/prot
 import { ProtectionSaveFlow } from "../../../lib/protection-save-flow";
 import { PROTECTION_KIND_LABELS, hasVerificationEvidence, protectionChip, protectionChipFor,
   protectionRecordTitle, protectionDetail, isCustomerEditable, isCurrentProtection, protectionLifecycleLabel, sortProtectionHistory } from "../../../lib/protection-display";
-import { listenToVehicleWarranties } from "../../../lib/warranty-service";
+import { listenToVehicleWarranties, warrantyCertificateUrl } from "../../../lib/warranty-service";
 import { listenToVehiclePapers, listenToCustomerPapers, submitMyPaper, updateMyPaper, deleteMyPaper, daysUntil, resolvePaperEvidenceUrl, type MyPaper, type PaperPhotoPayload } from "../../../lib/paper-service";
 import { PAPER_EDIT_ENABLED, VEHICLE_IMAGE_REMOVE_ENABLED } from "../../../lib/backend-features";
 import { paperName, numberClash, docSaveErrorMessage } from "../../../lib/documents";
@@ -543,7 +543,7 @@ export default function VehicleDetailScreen() {
   }
   const activeWarranties = warranties.filter((w) => w.revokedAt === null);
   // Protection plan: AutoDeck warranties plus PPF/ceramic the customer reported. Feeds the e-warranty cards and the Coming up timeline.
-  const warrantyInputs: WarrantyInput[] = activeWarranties.map((w) => ({ id: w.id, label: w.warrantyLabel, serviceName: w.serviceName, category: serviceCats[w.serviceId] ?? "", startDate: w.startDate, endDate: w.endDate, certificateUrl: w.certificateUrl, revokedAt: w.revokedAt }));
+  const warrantyInputs: WarrantyInput[] = activeWarranties.map((w) => ({ id: w.id, label: w.warrantyLabel, serviceName: w.serviceName, category: serviceCats[w.serviceId] ?? "", startDate: w.startDate, endDate: w.endDate, hasCertificate: !!w.certificatePath, revokedAt: w.revokedAt }));
   const declaredInputs: DeclaredInput[] = protections.filter(isCurrentProtection).filter((p) => p.source === "customer" && (p.kind === "ppf" || p.kind === "ceramic")).map((p) => ({ id: p.id, kind: p.kind, brand: p.provider, startDate: p.startDate, warrantyYears: p.warrantyYears }));
   const warrantyCards = eWarrantyCards({ warranties: warrantyInputs, declared: declaredInputs });
   const expiredDocs = papers.filter((p) => { const l = daysUntil(p.expiresOn); return l !== null && l < 0; });
@@ -630,7 +630,7 @@ export default function VehicleDetailScreen() {
             <Kicker>Protection & warranty</Kicker>
             <T role="caption" tone="tertiary">{countLabel(warrantyCards.length, "card", "cards")}</T>
           </View>
-          {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} />)}
+          {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} onOpen={async (warrantyId) => { const url = await warrantyCertificateUrl(warrantyId); await Linking.openURL(url); }} />)}
         </View>
       ) : null}
       {!editing && !vehicle.category ? (

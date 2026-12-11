@@ -10,15 +10,15 @@ const base = { id: 'j1', label: 'Garware Plus PPF warranty', serviceName: 'Garwa
 
 it('shows the brand card button only when a certificate exists, and says what happens otherwise', async () => {
   let r: any;
-  const [pending] = eWarrantyCards({ warranties: [{ ...base, certificateUrl: null }], declared: [], now });
+  const [pending] = eWarrantyCards({ warranties: [{ ...base, hasCertificate: false }], declared: [], now });
   await act(async () => { r = create(<EWarrantyCard card={pending!} />); });
   const text = JSON.stringify(r.toJSON());
   expect(text).toContain('PPF e-warranty');
   expect(text).toContain('2 yr 5 mo left');
   expect(text).toContain('shows here once it');
   expect(text).not.toContain('Open brand e-warranty');
-  const [ready] = eWarrantyCards({ warranties: [{ ...base, certificateUrl: 'https://example.com/w.pdf' }], declared: [], now });
-  await act(async () => r.update(<EWarrantyCard card={ready!} />));
+  const [ready] = eWarrantyCards({ warranties: [{ ...base, hasCertificate: true }], declared: [], now });
+  await act(async () => r.update(<EWarrantyCard card={ready!} onOpen={async () => {}} />));
   expect(JSON.stringify(r.toJSON())).toContain('Open brand e-warranty');
   await act(async () => r.unmount());
 });

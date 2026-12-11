@@ -239,6 +239,7 @@ export { getOfflineReceiptReview, settleOfflineReturn } from "./functions/paymen
 export {issuePickupHandoverPhotoUploadUrl,recordPickupHandover,getPickupHandoverPhotos,getPickupHandover} from "./functions/booking/pickupHandover.js";
 
 export {getInvoicePdfUrl} from './functions/invoice/getInvoicePdfUrl.js';
+export { issueWarrantyCertificateUploadUrl, attachWarrantyCertificate, getWarrantyCertificateUrl } from './functions/warranty/certificate.js';
 export {onInvoiceCreatedPdf} from './functions/invoice/onInvoiceCreatedPdf.js';
 
 // Performed-work history is separate from delivery, billing and warranty issuance.
