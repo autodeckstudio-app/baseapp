@@ -34,6 +34,7 @@ import {
   alternatives,
   nextComparison,
   focusedComparison,
+  visitTime,
 } from "./model";
 
 const homeTitles: Record<Home, string> = {
@@ -444,7 +445,7 @@ export function ExperienceView() {
       <>
         <div className="service-meta">
           {s.brand && s.brand !== "Standard" ? <span>{s.brand}</span> : null}
-          {s.estimatedDurationMinutes ? <span>About {s.estimatedDurationMinutes < 90 ? s.estimatedDurationMinutes + " min" : Math.round(s.estimatedDurationMinutes / 60) + " hr"}</span> : null}
+          {visitTime(s) ? <span>{visitTime(s)}</span> : null}
           <strong>{menuPrice(s)}</strong>
         </div>
         <KeramikDetailFacts serviceId={s.id} />
@@ -921,15 +922,15 @@ export function ExperienceView() {
                               <div className="legal-chips" aria-label="Colour film facts">
                                 <span>
                                   <Mark kind="check" />
-                                  Road-legal colour change
+                                  Colour change you can register
                                 </span>
                                 <span>
                                   <Mark kind="info" />
-                                  Update the colour on the RC after a full change
+                                  Update the RC after a full change
                                 </span>
                                 <span>
                                   <Mark kind="rotate" />
-                                  Removable; original paint stays underneath
+                                  Removable. Repainted panels checked first
                                 </span>
                               </div>
                             ) : null}

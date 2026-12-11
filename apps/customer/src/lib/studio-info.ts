@@ -22,7 +22,7 @@ export const FAQ:FaqItem[]=[
   {label:"Short jobs: free cancel",detail:`Until ${CANCEL_SHORT.freeUntilHours} hours before.`},
   {label:"Short jobs: late fee",detail:`₹${(CANCEL_SHORT.feePaise/100).toLocaleString("en-IN")} inside that window.`},
   {label:"Bigger jobs: free cancel",detail:`Until ${CANCEL_BIGGER.freeUntilHours} hours before.`},
-  {label:"Bigger jobs: late fee",detail:`${CANCEL_BIGGER.feePercent}% of service + GST.`},{label:"Transport fee basis",detail:"Unused pickup/drop excluded."},
+  {label:"Bigger jobs: late fee",detail:`${CANCEL_BIGGER.feePercent}% of the booking total.`},{label:"Transport fee basis",detail:"Unused pickup/drop excluded."},
   {label:"Missed slot",detail:"Valid that day in open hours."},
   {label:"At studio close",detail:"No arrival: auto-cancelled."},
   {label:"Next visit",detail:"Book again when ready."},
