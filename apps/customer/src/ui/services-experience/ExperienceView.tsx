@@ -154,7 +154,6 @@ function AreaVisual({ family }: { family: string }) {
         <span className="eyebrow">SELECTED SERVICE AREA</span>
         <h2>{family}</h2>
       </div>
-      <small className="illustration-note">Service area illustration. Not your vehicle or a model simulation.</small>
     </div>
   );
 }
@@ -594,7 +593,6 @@ export function ExperienceView() {
                             : "Explore complete interior and exterior care."}
                       </p>
                     </div>
-                    <small className="illustration-note">Service illustration</small>
                   </div>
                   <div className="experience-panel">
                     <div className="focus-tabs" aria-label="Washing focus">
@@ -750,7 +748,6 @@ export function ExperienceView() {
                         <span className="eyebrow">{paint.toUpperCase()}</span>
                         <h2>{protection[paint].title}</h2>
                       </div>
-                      <small className="illustration-note">Service illustration</small>
                     </div>
                     <div className="protection-copy" key={paint}>
                       <div className="protection-actions-line">
@@ -862,7 +859,6 @@ export function ExperienceView() {
                             : "Automotive window films"}
                       </p>
                     </div>
-                    <small className="illustration-note">Application illustration. Not a finish or tint simulation.</small>
                   </div>
                   <div className="mods-panel">
                     <div className="chapter-tabs" aria-label="Film family">
@@ -963,6 +959,8 @@ export function ExperienceView() {
                 </section>
               ) : null}
               <LiveExtras home={home} family={home === "paint" ? paint : undefined} />
+              {/* One honest note per page instead of a label on every photo (audit, Dec 2026). */}
+              <p className="source-note">Photos are illustrations, not your car or our past work.</p>
             </>
           )}
         </main>

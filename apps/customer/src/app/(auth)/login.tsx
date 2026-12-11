@@ -57,7 +57,7 @@ export default function LoginScreen() {
     completeGoogleRedirect().catch((e: unknown) => setError(friendly(e)));
   }, [web]);
   return (
-    <LoginStage title="Drive away like new" error={error}>
+    <LoginStage title="Drive away new" error={error}>
       {web ? <WebGoogleButton onError={setError} /> : googleSignInConfigured() ? <GoogleButton onError={setError} /> : null}
       {useEmulator ? <DevSignIn onError={setError} /> : null}
       {!web && !googleSignInConfigured() && !useEmulator ? <T tone="tertiary">Sign-in isn't set up in this build yet.</T> : null}

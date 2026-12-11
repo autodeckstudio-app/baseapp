@@ -28,7 +28,7 @@ export const FAQ:FaqItem[]=[
   {label:"Next visit",detail:"Book again when ready."},
  ],`Open your booking to see the change options available for that service. Studio approval is required. ${cancellationPolicySummary(true)} A missed slot stays valid that day during studio hours. At close unarrived bookings auto-cancel. Book again when ready.`),
  faq("Is my car ready?",[{label:"Progress",detail:"See each step on your booking."},{label:"Updates",detail:"Check Notifications."}]),
- faq("Invoice and warranty?",[{label:"Invoice",detail:"Open the booking."},{label:"Warranty & papers",detail:"Open your car in Garage."}]),
+ faq("Invoice and warranty?",[{label:"Invoice",detail:"Open the booking."},{label:"Warranty & papers",detail:"Open your car in My cars."}]),
  faq("Other services?",[{label:"Help",detail:"Call or WhatsApp above."}]),
 ];
 
