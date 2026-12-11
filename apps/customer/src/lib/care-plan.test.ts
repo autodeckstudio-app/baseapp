@@ -14,12 +14,12 @@ describe("care plan", () => {
     const p = buildCarePlan({ jobs: [job("wash", "2026-09-01T00:00:00Z"), job("coat", "2026-10-01T00:00:00Z"), job("wash", "2026-10-02T00:00:00Z", "CANCELLED")], services, warranties: [], now: NOW });
     expect(p.done.map((d) => d.name)).toEqual(["Ceramic coating", "Foam wash"]);
   });
-  it("due dates use the care rules: coating 8 months, wash 30 days; no rule means no row", () => {
+  it("due dates use the care rules: coating 6 months, wash 30 days; no rule means no row", () => {
     const p = buildCarePlan({ jobs: [job("coat", "2026-10-01T00:00:00Z"), job("wash", "2026-09-01T00:00:00Z"), job("quote", "2026-09-01T00:00:00Z")], services, warranties: [], now: NOW });
     expect(p.due.map((d) => d.label)).toEqual(["Wash", "Maintenance coat"]);
     expect(p.due[0]!.days).toBe(-16);
     expect(p.nextCoat?.name).toBe("Ceramic coating");
-    expect(p.nextCoat?.days).toBe(224);
+    expect(p.nextCoat?.days).toBe(164);
   });
   it("warranty ends sorted soonest first, skipping missing dates", () => {
     const p = buildCarePlan({ jobs: [], services, warranties: [{ label: "A", endDate: "2027-10-17" }, { label: "B", endDate: "2026-11-16" }, { label: "C", endDate: null }], now: NOW });
