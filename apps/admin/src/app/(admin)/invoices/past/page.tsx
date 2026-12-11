@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import type { Customer, Service, StudioConfig, Vehicle } from "@autodeck/core";
+import { STAFF_SEGMENTS } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import { db, functions } from "../../../../lib/firebase";
@@ -17,7 +18,6 @@ import "../../../../experience/shell.css";
 type Method = "cash" | "upi_manual" | "bank_transfer" | "unpaid";
 const METHOD_LABEL: Record<Method, string> = { cash: "Cash", upi_manual: "UPI", bank_transfer: "Bank transfer", unpaid: "Not paid yet" };
 const ymd = (d: Date) => new Date(d.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
-const CATS = ["hatchback", "sedan", "suv", "luxury", "commercial", "van"] as const;
 
 export default function PastServicePage() {
   const { claims, loading } = useAdminAuth();
@@ -165,7 +165,7 @@ function Body({ tenantId, claimStudioId }: { tenantId: string; claimStudioId: st
                     <label className="ax-form-row"><span>Model</span><input value={addCar.model} onChange={(e) => setAddCar({ ...addCar, model: e.target.value })} /></label>
                     <label className="ax-form-row"><span>Year</span><input inputMode="numeric" value={addCar.year} onChange={(e) => setAddCar({ ...addCar, year: e.target.value })} /></label>
                     <label className="ax-form-row"><span>Colour</span><input value={addCar.color} onChange={(e) => setAddCar({ ...addCar, color: e.target.value })} /></label>
-                    <label className="ax-form-row"><span>Size</span><select value={addCar.category} onChange={(e) => setAddCar({ ...addCar, category: e.target.value })}><option value="">Choose</option>{CATS.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>
+                    <label className="ax-form-row"><span>Size</span><select value={addCar.category} onChange={(e) => setAddCar({ ...addCar, category: e.target.value })}><option value="">Choose</option>{STAFF_SEGMENTS.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}</select></label>
                     <div className="ax-panel-actions"><button type="button" className="ax-button ax-button--primary" disabled={busy} onClick={() => void saveCar()}>Save car</button><button type="button" className="ax-button" onClick={() => setAddCar(null)}>Cancel</button></div>
                   </div>
                 ) : null}

@@ -25,3 +25,12 @@ describe("paper edit callables declare public invoker (Oct 29 transport fix)", (
     expect(source).toMatch(re);
   });
 });
+
+// Same incident class (11 Dec 2026): getMyReferralCode went live with no public
+// invoker, so the app's share code was never registered and friends' bookings failed.
+describe("referral code callable declares public invoker (11 Dec transport fix)", () => {
+  it("getMyReferralCode opts in to the public invoker explicitly", () => {
+    const source = readFileSync(join(__dirname, "../../functions/customer/referral.ts"), "utf8");
+    expect(source).toMatch(/export const getMyReferralCode = onCall\(\{[^}]*invoker: "public"/);
+  });
+});

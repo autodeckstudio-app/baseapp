@@ -21,6 +21,10 @@ import { isReservationBackedPending } from "@autodeck/core";
 import { activeReservationsForBays } from "../../lib/bay-reservations.js";
 import { calculatePrice, taxFor } from "../../lib/pricing.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { createInspectionQuote, type QuoteActor } from "@autodeck/core";
+import { auditQuoteStep } from "../booking/serviceQuoteJourney.js";
+
+const INSPECTION_QUOTES = "serviceQuoteJourneys";
 
 export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -235,7 +239,17 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       sealedAt: null,
     };
 
-    if(quoteBookingRef){const b:Booking={id:quoteBookingRef.id,tenantId:user.claims.tenantId,studioId:data.studioId,customerId:data.customerId,vehicleId:data.vehicleId,serviceId:data.serviceId,lines,vehicleCategory:data.vehicleCategory,scheduledAt:nowIso,scheduledDate,scheduledTime:utcToLocalTime(now,config.timezone),estimatedEndAt:estimatedEndAt.toISOString(),estimatedEndDate,estimatedEndTime:utcToLocalTime(estimatedEndAt,config.timezone),durationMinutes:service.estimatedDurationMinutes,bayId:waiting?"":bayId,...(waiting?{standbyArrivedAt:nowIso,standbyAdmittedAt:null}:{}),assignedEmployeeId:user.uid,status:'ACTIVE',priceOnRequest:true,quoteStatus:'requested',priceBreakdown,totalAmount:priceBreakdown.total,membershipId:null,membershipDiscountApplied:false,membershipWashUsed:false,paymentStatus:'unpaid',payMode:'studio',holdExpiresAt:null,notes:data.notes??null,idempotencyKey:'walkin-'+jobRef.id,rescheduleCount:0,confirmedAt:nowIso,cancelledAt:null,cancellationReason:null,createdAt:nowIso,updatedAt:nowIso};tx.set(quoteBookingRef,b);}
+    if(quoteBookingRef){const b:Booking={id:quoteBookingRef.id,tenantId:user.claims.tenantId,studioId:data.studioId,customerId:data.customerId,vehicleId:data.vehicleId,serviceId:data.serviceId,lines,vehicleCategory:data.vehicleCategory,scheduledAt:nowIso,scheduledDate,scheduledTime:utcToLocalTime(now,config.timezone),estimatedEndAt:estimatedEndAt.toISOString(),estimatedEndDate,estimatedEndTime:utcToLocalTime(estimatedEndAt,config.timezone),durationMinutes:service.estimatedDurationMinutes,bayId:waiting?"":bayId,...(waiting?{standbyArrivedAt:nowIso,standbyAdmittedAt:null}:{}),assignedEmployeeId:user.uid,status:'ACTIVE',priceOnRequest:true,quoteStatus:'requested',priceBreakdown,totalAmount:priceBreakdown.total,membershipId:null,membershipDiscountApplied:false,membershipWashUsed:false,paymentStatus:'unpaid',payMode:'studio',holdExpiresAt:null,notes:data.notes??null,idempotencyKey:'walkin-'+jobRef.id,rescheduleCount:0,confirmedAt:nowIso,cancelledAt:null,cancellationReason:null,createdAt:nowIso,updatedAt:nowIso};
+      // Garage inspection (plan step 5, 11 Dec 2026): a car waiting for a quote gets one quote record, with the
+      // car already here. Staff write the quote there, the office sends it, the customer says yes and books a slot.
+      if(waiting){
+        const actor:QuoteActor={uid:user.uid,tenantId:user.claims.tenantId,role:user.claims.role==='studio'?'staff':user.claims.role as QuoteActor['role'],studioIds:user.claims.role==='studio'&&user.claims.studioId?[user.claims.studioId]:[data.studioId]};
+        const q=createInspectionQuote({id:quoteBookingRef.id,tenantId:user.claims.tenantId,studioId:data.studioId,customerId:data.customerId,scope:{serviceId:data.serviceId,productKey:service.productKey??null,vehicleId:data.vehicleId,coverage:service.name},inspectionBookingId:quoteBookingRef.id},actor,now.getTime());
+        tx.create(db.collection(INSPECTION_QUOTES).doc(q.id),{...q,createdAt:nowIso,updatedAt:nowIso});
+        b.inspectionQuoteId=q.id;
+        auditQuoteStep(tx,user,null,q,'requested',{source:'inspection',jobId:jobRef.id});
+      }
+      tx.set(quoteBookingRef,b);}
     tx.set(jobRef, walkinJob);
     // Write the bay lock read above — forces Firestore to detect a conflict
     // and retry a genuinely concurrent second caller racing for this bay.

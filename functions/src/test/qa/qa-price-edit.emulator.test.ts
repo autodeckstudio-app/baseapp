@@ -84,6 +84,18 @@ describe("QA B: a price edit changes one job only", () => {
     expect(String(notice?.["body"])).not.toMatch(/ZZ-QA rotor|Staff|reason/i);
   });
 
+  it("B4b an active owner (superadmin) account also gets the price alert (QA-04)", async () => {
+    const owner = `ZZ-QA-owner-${Date.now()}`;
+    const now = new Date().toISOString();
+    await db().collection("employees").doc(owner).set({ id: owner, tenantId: c.tenantId, studioId: null, authUid: owner, name: "ZZ-QA Owner", email: `${owner.toLowerCase()}@qa.invalid`, phone: null, role: "superadmin", active: true, createdAt: now, updatedAt: now });
+    const w = await quoteWalkIn(c);
+    await call(setJobPrices, auth.staff(c), { jobId: w.job.id, mainPaise: 620000, reason: "ZZ-QA owner alert" });
+    await fireAudit(w.job.id, "job.price_overridden");
+    const inbox = await notificationsFor(owner);
+    expect(inbox.some((n) => n["type"] === "price_alert_staff" && /Price changed/.test(String(n["title"])))).toBe(true);
+    await db().collection("employees").doc(owner).delete();
+  });
+
   it("B5 staff of another studio cannot edit this job, and a customer never can", async () => {
     const w = await quoteWalkIn(c);
     await expect(call(setJobPrices, auth.otherStaff(c), { jobId: w.job.id, mainPaise: 100000, reason: "ZZ-QA wrong studio" })).rejects.toThrow();

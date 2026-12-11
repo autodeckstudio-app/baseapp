@@ -43,7 +43,7 @@ import type * as BookingDevSample from "../../../lib/booking-dev-sample";
 const devSample = __DEV__ ? (require("../../../lib/booking-dev-sample") as typeof BookingDevSample) : null;
 import { space } from "@autodeck/ui/theme";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
-import { getRescheduleEligibility, rescheduleEntry, formatStudioLocal, cancelState, expectedReady, readyRowTitle } from "../../../lib/booking-rules";
+import { getRescheduleEligibility, rescheduleEntry, formatStudioLocal, cancelState, expectedReady, readyRowTitle, showsPlannedEnd } from "../../../lib/booking-rules";
 import { googleCalendarUrl, icsFor } from "../../../lib/calendar-link";
 import { enablePush, pushPermission } from "../../../lib/push";
 import { shouldAskPush, PUSH_ASKED_KEY } from "../../../lib/push-ask";
@@ -383,7 +383,7 @@ export default function BookingDetailScreen() {
 
   const scheduledAt = new Date(booking.scheduledAt);
   // Plain, factual timing against the planned slot. No ETA beyond the planned end.
-  const vt = job && booking.status !== "CANCELLED" && booking.status !== "EXPIRED" ? visitTiming(job, minuteNow) : null;
+  const vt = job && booking.status !== "CANCELLED" && booking.status !== "EXPIRED" ? visitTiming({ ...job, quoteStatus: booking.quoteStatus }, minuteNow) : null;
   const timingLine = vt ? customerTimingLine(vt) : "";
   const displayDate = scheduledAt.toLocaleDateString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -477,7 +477,7 @@ export default function BookingDetailScreen() {
         {job?.status === "STANDBY"?<Row detailTone="secondary" title="Slot" detail="Waiting - no slot reserved"/>:null}
         {car?<Row title="Car" detail={`${car.make} ${car.model} · ${car.registrationNumber}`}/>:null}
         <Row detailTone="secondary" title="Duration" detail={formatServiceTime(booking.durationMinutes)} />
-        {!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&(job?.status === "STANDBY" || ready) ? <Row detailTone="secondary" title={job?.status==="READY_FOR_DELIVERY"?"Original planned finish":readyRowTitle(vt?.phase)} detail={job?.status === "STANDBY" ? "Set when a bay becomes available" : `${displayEndDate}, ${ready!.time}`} last={job?.status!=="READY_FOR_DELIVERY"&&!(booking.notes !== null && booking.notes.trim() !== "")} /> : null}
+        {!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase)&&(job?.status === "STANDBY" || ready) ? <Row detailTone="secondary" title={job?.status==="READY_FOR_DELIVERY"?"Original planned finish":readyRowTitle(vt?.phase)} detail={job?.status === "STANDBY" ? "Set when a bay becomes available" : `${displayEndDate}, ${ready!.time}`} last={job?.status!=="READY_FOR_DELIVERY"&&!(booking.notes !== null && booking.notes.trim() !== "")} /> : null}
         {job?.status==='READY_FOR_DELIVERY'&&!job.visitId?<Row title="Ready status recorded" detail={readyAt?new Date(readyAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'Date needs studio review'} last={!(booking.notes!==null&&booking.notes.trim()!=='')}/>:null}
         {booking.notes !== null && booking.notes.trim() !== "" ? <Row detailTone="secondary" title="Notes" detail={booking.notes} last /> : null}
       </Pane>
@@ -539,13 +539,19 @@ export default function BookingDetailScreen() {
       <VisitCharges view={sharedVisit?.data} funding={visitFunding}/>
       <View style={{ gap: space.line }}>
         <Kicker>{job?.visitId?"This service price":"Price"}</Kicker>
-        {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "requested" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
+        {booking.inspectionQuoteId && booking.status === "CANCELLED" ? (
+          <Pane pad="gap"><Row title="Inspection done" detail={<T role="caption" tone="secondary">No charge for the inspection. Your quote stays in Quotes, where you can say yes and book a time.</T>} last /><Button kind="quiet" label="Open Quotes" onPress={() => router.navigate("/(tabs)/quotes")} /></Pane>
+        ) : null}
+        {booking.inspectionQuoteId && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
+          <Pane pad="gap"><Row title="Free inspection" detail={<T role="caption" tone="secondary">We check your car and send the price to Quotes. Say yes there to book a time for the work.</T>} last /><Button kind="quiet" label="Open Quotes" onPress={() => router.navigate("/(tabs)/quotes")} /></Pane>
+        ) : null}
+        {!booking.inspectionQuoteId && (booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "requested" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
           <Pane pad="gap"><Row title="Quote requested" detail={<T role="caption" tone="secondary">The studio will set the price for your car. You approve it before any work starts.</T>} last /></Pane>
         ) : null}
         {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "quoted" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
           <Pane pad="gap">
             <Row title="Studio quote" detail={<T role="caption" tone="secondary">Approve this exact total before payment.</T>} trailing={<T role="heading">{rupees(booking.totalAmount)}</T>} />
-            {booking.sentQuote ? <SentQuoteLines quote={booking.sentQuote} /> : null}
+            {booking.sentQuote ? <SentQuoteLines quote={booking.sentQuote} taxPaise={booking.priceBreakdown?.tax ?? 0} /> : null}
             <T role="caption" tone="secondary">{booking.quoteExpiresAt && Number.isFinite(Date.parse(booking.quoteExpiresAt)) ? `Valid until ${new Date(booking.quoteExpiresAt).toLocaleString("en-IN")}.` : "Ask the office to reissue this quote with a validity date."}</T>
             {!quoteWorkOpen ? <T role="body" tone="secondary">This job needs an office review before the quote can be answered.</T> : null}
             {quoteExpired ? <T role="body" tone="secondary">This quote expired or needs a validity date. Ask the office for a new quote. No work is approved.</T> : null}

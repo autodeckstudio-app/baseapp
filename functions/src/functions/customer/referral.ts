@@ -14,7 +14,7 @@ import { COLLECTIONS } from "@autodeck/database";
 export const REFERRAL_CODES = "referralCodes";
 export const REFERRAL_REDEMPTIONS = "referralRedemptions";
 
-export const getMyReferralCode = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+export const getMyReferralCode = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "customer");
   await enforceRateLimit(subjectFrom(user), "referral.read");

@@ -1,10 +1,10 @@
 // The garage quote the studio sent: what the inspection found and each part and labour line.
-// Amounts are before GST; the total above already includes it (computed on the server).
+// The GST sentence shows only when the server's price breakdown carries tax (taxPaise > 0).
 import { View } from "react-native";
 import { QUOTE_LINE_KIND_LABEL, type SentQuote } from "@autodeck/core";
 import { T, rupees } from "./kit";
 
-export function SentQuoteLines({ quote }: { quote: SentQuote }) {
+export function SentQuoteLines({ quote, taxPaise }: { quote: SentQuote; taxPaise: number }) {
   return (
     <View style={{ gap: 8 }}>
       <T role="caption" tone="secondary">What we found</T>
@@ -17,7 +17,7 @@ export function SentQuoteLines({ quote }: { quote: SentQuote }) {
           </View>
         ))}
       </View>
-      <T role="caption" tone="secondary">Line prices are before GST. The total includes GST.</T>
+      {taxPaise > 0 ? <T role="caption" tone="secondary">Line prices are before GST. The total includes GST.</T> : null}
     </View>
   );
 }

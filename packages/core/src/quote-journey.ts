@@ -40,6 +40,13 @@ export function createQuoteJourney(input:Omit<QuoteJourney,'version'|'phase'|'of
  if(!text(input.id,120)||!text(input.studioId,120)||!(text(input.scope.serviceId,120)||input.scope.serviceId===null&&input.requestedReference&&text(input.requestedReference.key,160)&&text(input.requestedReference.name,200)&&['ppf','coatings'].includes(input.requestedReference.group))||!text(input.scope.vehicleId,120)||!text(input.scope.coverage)||input.scope.productKey!==null&&!text(input.scope.productKey,160))fail('invalid','Exact service, car and work scope required');
  return {...input,scope:{...input.scope},version:1,phase:'requested',offer:null,inspection:null,findings:null,acceptedRevision:null,bookingId:null,operations:{}};
 }
+/** A car the studio received for a free garage inspection (plan step 5): the quote record starts with the car already here,
+ * so staff can write the quote straight away. Only studio staff or the office open it; the customer is the car's owner. */
+export function createInspectionQuote(input:{id:string;tenantId:string;studioId:string;customerId:string;scope:QuoteScope;inspectionBookingId:string},actor:QuoteActor,now:number):QuoteJourney{
+ if(!['staff','admin','superadmin'].includes(actor.role)||actor.tenantId!==input.tenantId||actor.role==='staff'&&!actor.studioIds.includes(input.studioId))fail('permission-denied','Studio staff of this studio required');
+ if(!text(input.id,120)||!text(input.studioId,120)||!text(input.customerId,120)||!text(input.scope.serviceId,120)||!text(input.scope.vehicleId,120)||!text(input.scope.coverage)||input.scope.productKey!==null&&!text(input.scope.productKey,160)||!text(input.inspectionBookingId,120))fail('invalid','Exact service, car and inspection visit required');
+ return{id:input.id,tenantId:input.tenantId,studioId:input.studioId,customerId:input.customerId,scope:{...input.scope},version:1,phase:'inspection_arrived',offer:null,inspection:null,findings:null,acceptedRevision:null,bookingId:null,operations:{},inspectionBookingId:input.inspectionBookingId,history:[{at:now,by:actor.role,event:'arrive'}]};
+}
 /** Authority and identities must be resolved by the server adapter, never client-supplied claims. */
 export function transitionQuote(q:QuoteJourney,a:QuoteActor,expectedVersion:number,operationId:string,command:QuoteCommand,now:number):{journey:QuoteJourney;replayed:boolean}{
  access(q,a);if(!Number.isFinite(now)||!text(operationId,120)||['__proto__','prototype','constructor'].includes(operationId))fail('invalid','Valid operation and time required');

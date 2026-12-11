@@ -30,3 +30,44 @@ describe("timing pane + status card + row title agree for every visit phase", ()
   });
   it("overrun keeps Planned end", () => expect(readyRowTitle("overrun")).toBe("Planned end"));
 });
+
+import { showsPlannedEnd } from "../lib/booking-rules";
+describe("a checked-in car waiting on a quote (QA-10)", () => {
+  // Quote-on-request walk-in: 0 minute catalogue duration, so the planned end equals check-in.
+  const job = { id: "j", status: "VEHICLE_RECEIVED", scheduledAt: "2026-10-29T08:30:00.000Z", estimatedEndAt: "2026-10-29T08:30:00.000Z" } as never;
+  const now = Date.parse("2026-10-29T08:33:00.000Z");
+  it("quoted: asks for the customer's approval, with no delay line and no planned end row", () => {
+    const t = visitTiming({ ...(job as object), quoteStatus: "quoted" } as never, now);
+    expect(customerTimingLine(t)).toBe("Waiting for your quote approval");
+    expect(customerTimingLine(t)).not.toMatch(/Taking longer than planned/);
+    expect(showsPlannedEnd(t.phase)).toBe(false);
+  });
+  it("requested: says the studio is preparing the quote", () => {
+    const t = visitTiming({ ...(job as object), quoteStatus: "requested" } as never, now);
+    expect(customerTimingLine(t)).toBe("Waiting for the studio's quote");
+    expect(showsPlannedEnd(t.phase)).toBe(false);
+  });
+  it("approved: normal timing comes back", () => {
+    const t = visitTiming({ ...(job as object), quoteStatus: "approved" } as never, now);
+    expect(t.phase).toBe("overrun");
+    expect(showsPlannedEnd(t.phase)).toBe(true);
+  });
+});
+
+import { quoteLine, liveCardAction } from "./job-stage";
+import { waitingStudioQuotes } from "../lib/waiting-studio-quotes";
+describe("a studio quote on the Bookings card and Your quotes (QA-11)", () => {
+  it("quoted and requested lines, and the card action", () => {
+    expect(jobStage("VEHICLE_RECEIVED", false, "quoted")!.line).toBe("A quote is waiting for your approval");
+    expect(jobStage("VEHICLE_RECEIVED", false, "requested")!.line).toBe("The studio is preparing your quote");
+    expect(jobStage("VEHICLE_RECEIVED", false, "approved")!.line).toBe("The team has your car and will start shortly.");
+    expect(jobStage("READY_FOR_DELIVERY", false, "quoted")!.line).toBe("Your car is ready to collect from the studio.");
+    expect(quoteLine(undefined)).toBeNull();
+    expect(liveCardAction("quoted")).toBe("View quote");
+    expect(liveCardAction("requested")).toBe("Track");
+  });
+  it("only open studio quotes waiting for the customer are listed", () => {
+    const b = (o: object) => ({ id: "x", status: "CONFIRMED", priceOnRequest: true, quoteStatus: "quoted", ...o }) as never;
+    expect(waitingStudioQuotes([b({ id: "a" }), b({ id: "b", quoteStatus: "requested" }), b({ id: "c", status: "EXPIRED" })]).map((x: { id: string }) => x.id)).toEqual(["a"]);
+  });
+});

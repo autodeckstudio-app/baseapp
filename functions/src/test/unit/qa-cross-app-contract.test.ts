@@ -106,11 +106,7 @@ describe("QA contract: one set of car sizes everywhere (rule A)", () => {
     expect(STAFF_SEGMENTS.some((s) => s.value === "luxury")).toBe(false);
   });
 
-  // KNOWN BUG QA-07 (found 8 Dec 2026): Admin > Invoices > Past service > Add a car
-  // offers a literal size list with the retired "luxury" size and raw lowercase
-  // labels. it.fails keeps the CI gate green while the bug is open; when the fix
-  // lands this starts failing, which is the signal to change it back to it().
-  it.fails("no app hard-codes its own car-size list that offers the retired luxury size", () => {
+  it("no app hard-codes its own car-size list that offers the retired luxury size", () => {
     // A size picker built from a literal list drifts from core. The tell is a
     // literal array holding both "hatchback" and "luxury".
     const offenders: string[] = [];

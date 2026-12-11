@@ -138,11 +138,13 @@ describe("QA E: admin-only data stays admin-only", () => {
     await assertFails(ctx("customerB").doc("notifications/n-cust-A").get());
   });
 
-  // KNOWN ISSUE QA-02: the notifications rule lets any staff member read every
-  // notification in the tenant, so studio staff can read the admins' price-change
-  // alerts (title shows before and after amounts). it.fails documents today's
-  // behaviour; flip to it() once staff reads are limited to customer notices.
-  it.fails("staff cannot read an admin's price alert", async () => {
+  it("staff cannot read an admin's price alert", async () => {
     await assertFails(ctx("staff").doc("notifications/n-admin").get());
+  });
+  it("staff can still read a customer's notification (Customer 360)", async () => {
+    await assertSucceeds(ctx("staff").doc("notifications/n-cust-A").get());
+  });
+  it("admin can read the admin price alert", async () => {
+    await assertSucceeds(ctx("admin").doc("notifications/n-admin").get());
   });
 });

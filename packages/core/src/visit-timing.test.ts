@@ -71,3 +71,33 @@ describe("visitTiming", () => {
 import{recordedReadyAt}from'./visit-timing';
 it('old ready records retain collection attention with actual ready age, never the planned end age',()=>{const now=Date.parse('2026-11-15T00:23:00+05:30'),history=[{status:'VEHICLE_RECEIVED',changedAt:'2026-10-21T14:54:00+05:30'},{status:'IN_PROGRESS',changedAt:'2026-11-04T02:58:00+05:30'},{status:'QUALITY_CHECK',changedAt:'2026-11-04T02:58:00+05:30'},{status:'READY_FOR_DELIVERY',changedAt:'2026-11-04T02:58:00+05:30'}];const t=visitTiming({status:'READY_FOR_DELIVERY',scheduledAt:fixtureValue(history[0]).changedAt,estimatedEndAt:'2026-10-21T16:54:00+05:30',statusHistory:history},now);expect(t).toMatchObject({phase:'ready',needsAttention:true,tone:'warning',label:'Collection pending · ready recorded 10d 21h ago'});expect(recordedReadyAt(history,now)).toBe(fixtureValue(history[3]).changedAt);expect(t.label).not.toContain('24d');expect(visitTiming({status:'READY_FOR_DELIVERY',...slot},now).label).toContain('date needs review')});
 it('missing, future, malformed and superseded ready dates never create collection history',()=>{const now=T('16:00');for(const h of[[],[{status:'READY_FOR_DELIVERY',changedAt:'bad'}],[{status:'READY_FOR_DELIVERY',changedAt:'2026-12-01'}],[{status:'READY_FOR_DELIVERY',changedAt:'2026-10-29T14:00:00+05:30'},{status:'IN_PROGRESS',changedAt:'2026-10-29T15:00:00+05:30'}]])expect(recordedReadyAt(h,now)).toBeNull()});
+
+describe("visitTiming with a quote (QA-10)", () => {
+  // A quote-on-request walk-in: the catalogue gives 0 minutes, so the planned end equals check-in.
+  const zero = { scheduledAt: "2026-10-29T15:00:00+05:30", estimatedEndAt: "2026-10-29T15:00:00+05:30" };
+  it("an unapproved quote never reports an overrun or a planned end", () => {
+    for (const quoteStatus of ["requested", "quoted"] as const) {
+      for (const status of ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "STANDBY"] as JobStatus[]) {
+        const t = visitTiming({ status, ...zero, quoteStatus }, T("15:03"));
+        expect(t).toMatchObject({ phase: "quote_pending", label: "Quote pending", needsAttention: false, quote: quoteStatus });
+        expect(t.label).not.toContain("planned end");
+      }
+    }
+  });
+  it("the customer sees who the quote is waiting on, never a delay", () => {
+    const quoted = visitTiming({ status: "VEHICLE_RECEIVED", ...zero, quoteStatus: "quoted" }, T("15:03"));
+    expect(customerTimingLine(quoted)).toBe("Waiting for your quote approval");
+    const requested = visitTiming({ status: "VEHICLE_RECEIVED", ...zero, quoteStatus: "requested" }, T("15:03"));
+    expect(customerTimingLine(requested)).toBe("Waiting for the studio's quote");
+    expect(customerTimingLine(quoted)).not.toContain("Taking longer");
+  });
+  it("an approved quote times normally, including an overrun", () => {
+    expect(visitTiming({ status: "VEHICLE_RECEIVED", ...slot, quoteStatus: "approved" }, T("15:10"))).toMatchObject({ phase: "running", label: "Planned end in 35 min" });
+    expect(visitTiming({ status: "IN_PROGRESS", ...slot, quoteStatus: "approved" }, T("16:25"))).toMatchObject({ phase: "overrun", needsAttention: true });
+    expect(visitTiming({ status: "IN_PROGRESS", ...slot }, T("16:25")).phase).toBe("overrun");
+  });
+  it("a car not yet arrived keeps its arrival timing, and closed jobs stay closed", () => {
+    expect(visitTiming({ status: "PENDING_VEHICLE", ...slot, quoteStatus: "requested" }, T("12:50")).phase).toBe("upcoming");
+    expect(visitTiming({ status: "DELIVERED", ...slot, quoteStatus: "quoted" }, T("16:25")).phase).toBe("closed");
+  });
+});
