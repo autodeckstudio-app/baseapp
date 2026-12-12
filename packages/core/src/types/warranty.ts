@@ -20,7 +20,14 @@ export interface Warranty {
   endDate: string | null; // ISO date
   installerEmployeeId: string | null;
   productBatchNumber: string | null;
-  certificateUrl: string | null; // Storage signed URL — V2+; null in this build (no PDF service)
+  certificateUrl: string | null; // Legacy field, always null. Use certificatePath.
+  // Brand e-warranty card attached by staff after the brand registers it (Dec 2026).
+  // Private Storage path {tenantId}/warranties/{warrantyId}/{uuid}.{pdf|jpg|png}; read
+  // through getWarrantyCertificateUrl, never a public link. Absent until attached.
+  certificatePath?: string | null;
+  certificateContentType?: string | null;
+  certificateAttachedAt?: string | null;
+  certificateAttachedBy?: string | null;
   qrVerificationToken: string | null; // V2+
   sealedAt: string; // immutable — set when job transitions to DELIVERED
   revokedAt: string | null; // exceptional cases only; requires admin + audit log

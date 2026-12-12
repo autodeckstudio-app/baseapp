@@ -5,7 +5,8 @@ export function reviewedPresentation(s:Source){
  // New catalogue wording must not silently inherit an older reviewed promise.
  return row && (s.description??'').trim()===row.source_description.trim() ? row : undefined;
 }
-export const isScopeLimit=(line:string)=>/\b(?:no|not|does not|do not|only for|requires|separate|excluded|excludes|subject to|if approved)\b/i.test(line);
+// A bracketed aside ("Interior vacuum (no stain cleaning)") qualifies an inclusion; it does not make the line a limit.
+export const isScopeLimit=(line:string)=>/\b(?:no|not|does not|do not|only for|requires|separate|excluded|excludes|subject to|if approved)\b/i.test(line.replace(/\([^)]*\)/g,''));
 export function presentationScope(s:Source){
  const row=reviewedPresentation(s);
  if(row)return {included:row.offer_points,limits:row.scope_notes,summary:row.short_description};

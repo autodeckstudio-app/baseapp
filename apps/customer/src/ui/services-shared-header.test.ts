@@ -21,8 +21,8 @@ describe('Services root shared-header wiring', () => {
 });
 
 const garage = readFileSync(new URL('../app/(tabs)/garage/index.tsx', import.meta.url), 'utf8');
-it('Garage tab shares PageHeader without a second SceneIntro', () => {
-  expect(garage).toContain('<Screen appBar="Garage" header={<PageHeader title="Garage"');
+it('My cars tab shares PageHeader without a second SceneIntro', () => {
+  expect(garage).toContain('<Screen appBar="My cars" header={<PageHeader title="My cars"');
   expect(garage).not.toContain('<SceneIntro');
   expect(garage).toContain('testID="garage-swipe-area"');
   expect(garage).toContain('testID="garage-car-stack"');

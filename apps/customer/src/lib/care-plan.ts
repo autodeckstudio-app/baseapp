@@ -1,7 +1,7 @@
 import { dueRule, finishedAt, type DueService, type FinishedJob } from "./care-due";
 
 // Care plan for one car: what was done, what is due when, warranty ends, next maintenance coat.
-// Pure. Due dates come from care-due's rules (coatings 8 months); nothing is invented.
+// Pure. Due dates come from care-due's rules (coatings 6 months); nothing is invented.
 const DAY = 86_400_000;
 
 export type PlanJob = FinishedJob & { id?: string };

@@ -29,7 +29,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="bookings" options={{ title: "Bookings" }} />
       <Tabs.Screen name="catalogue" options={{ title: "Services" }} />
       <Tabs.Screen name="index" options={{ title: "Home" }} />
-      <Tabs.Screen name="garage" options={{ title: "Garage" }} />
+      <Tabs.Screen name="garage" options={{ title: "My cars" }} />
       <Tabs.Screen name="profile" options={{ title: "You" }} />
       <Tabs.Screen name="membership" options={{ href: null }} />
       <Tabs.Screen name="book" options={{ href: null }} />

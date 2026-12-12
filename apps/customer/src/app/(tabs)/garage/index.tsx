@@ -176,7 +176,7 @@ export default function GarageScreen() {
   };
 
   return (
-    <Screen appBar="Garage" header={<PageHeader title="Garage" sub="Your cars, service history and papers."/>}>
+    <Screen appBar="My cars" header={<PageHeader title="My cars" sub="Service history, warranties and papers."/>}>
       <View testID="garage-swipe-area" {...brandSwipe.handlers} style={[{ gap: 20, minHeight: Math.max(winH - 240, 400) }, brandSwipe.style]}>
       {ownerUnknown ? <Notice title="Couldn't confirm your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {ownerLinking ? <Notice title="Your profile is waiting to be claimed" body="Claim it to see your cars, bookings and bills here." action={<Button label="Claim your profile" onPress={() => router.push("/(auth)/claim")} />} /> : null}

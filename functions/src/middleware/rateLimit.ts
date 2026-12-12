@@ -126,6 +126,8 @@ export type RateLimitAction =
   | "inspection.update"
   | "inspection.finalize"
   | "inspection.photoUpload"
+  | "warranty.certificateUpload"
+  | "warranty.certificateRead"
   | "adminApproval.request"
   | "adminApproval.respond"
   | "read.availability"
@@ -275,6 +277,8 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "inspection.update": { limit: 120, windowMs: 60_000 }, // many small checklist edits per session
   "inspection.finalize": { limit: 30, windowMs: 60_000 },
   "inspection.photoUpload": { limit: 60, windowMs: 60_000 }, // several photos per intake
+  "warranty.certificateUpload": { limit: 30, windowMs: 60_000 },
+  "warranty.certificateRead": { limit: 60, windowMs: 60_000 },
   "adminApproval.request": { limit: 30, windowMs: 60_000 },
   "adminApproval.respond": { limit: 60, windowMs: 60_000 },
   "read.availability": { limit: 120, windowMs: 60_000 },

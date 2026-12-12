@@ -121,6 +121,7 @@ const ENFORCED = [
   "booking/pickupRequests.ts",
   "booking/pickupHandover.ts",
   "invoice/getInvoicePdfUrl.ts",
+  "warranty/certificate.ts",
   "booking/pickupQuote.ts",
   "booking/purgeTestBookings.ts",
   "booking/decideBookingRescheduleRequest.ts",

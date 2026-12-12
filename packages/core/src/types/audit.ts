@@ -121,6 +121,7 @@ export type AuditAction =
   | "protection.superseded"
   | "protection.removed"
   | "warranty.issued"
+  | "warranty.certificateAttached"
   | "inspection.started"
   | "inspection.updated"
   | "inspection.finalized"

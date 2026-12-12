@@ -8,8 +8,8 @@ const svc = {
   tint: { id: "t", name: "Window tint", category: "modifications" },
 };
 describe("care due", () => {
-  it("coatings are due at 8 months, a wash at 30 days, mods never", () => {
-    expect(dueRule(svc.cer)?.days).toBe(240);
+  it("coatings are due at 6 months, a wash at 30 days, mods never", () => {
+    expect(dueRule(svc.cer)?.days).toBe(180);
     expect(dueRule(svc.wash)?.days).toBe(30);
     expect(dueRule(svc.int)?.days).toBe(90);
     expect(dueRule(svc.tint)).toBeNull();
