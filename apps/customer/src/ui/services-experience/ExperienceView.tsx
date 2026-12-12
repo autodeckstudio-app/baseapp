@@ -439,7 +439,9 @@ export function ExperienceView() {
   const mapped = current.filter((s) => s.customerMenu.family === effectiveFamily);
   const candidates = pair[0] ? alternatives(all, pair[0]) : [];
   const washChoices = inFamily(all, "washing", family);
-  const washPick = tierPicks(washChoices)[1]?.service;
+  const washPicks = tierPicks(washChoices);
+  const washTiers = new Map(washPicks.map((p) => [p.service.id, p.tier === "Recommended" ? "Our pick" : p.tier]));
+  const washPick = washPicks[1]?.service;
   const wash = washChoices.find((s) => s.id === washId) || washPick || washChoices[0];
   const paintChoices = inFamily(all, "paint", paint).filter((s) => paint !== "PPF" || s.comparisonScope === "full_body");
   const brands = [...new Set(paintChoices.map((s) => (!s.brand || s.brand === "Standard" ? "AutoDeck" : s.brand)))];
@@ -619,7 +621,7 @@ export function ExperienceView() {
                     </div>
                   </div>
                   <div className="experience-panel">
-                    <div className="focus-tabs" aria-label="Washing focus">
+                    <div className="focus-tabs area-chips" aria-label="Washing focus">
                       {["Exterior wash", "Interior cleaning", "Complete wash"].map((f, i) => (
                         <button
                           key={f}
@@ -636,21 +638,6 @@ export function ExperienceView() {
                       ))}
                     </div>
                     <div className="panel-pad">
-                      <div className="section-line">
-                        {washChoices.length > 1 ? (
-                          <button
-                            className="text-btn"
-                            aria-label="Compare wash options"
-                            onClick={() => {
-                              setCompare(focusedComparison(all, wash!));
-                              setModal("compare");
-                            }}
-                          >
-                            <Mark kind="compare" />
-                            Compare
-                          </button>
-                        ) : null}
-                      </div>
                       <div className="option-steps" aria-label="Wash options">
                         {washChoices.map((s, i) => (
                           <button
@@ -659,7 +646,7 @@ export function ExperienceView() {
                             aria-pressed={wash?.id === s.id}
                             onClick={() => setWashId(s.id)}
                           >
-                            <span>{i + 1}</span>
+                            <span className={washTiers.get(s.id) === "Our pick" ? "tier-step-pick" : undefined}>{washTiers.get(s.id) ?? i + 1}</span>
                             {s.name}
                           </button>
                         ))}
@@ -749,7 +736,7 @@ export function ExperienceView() {
               {home === "paint" && (!runtime.path.work || runtime.path.work === "full_body") ? (
                 <section className="paint-layout">
                   <div className="protection-explorer">
-                    <div className="type-tabs" aria-label="Protection type">
+                    <div className="type-tabs area-chips" aria-label="Protection type">
                       {(["Ceramic", "PPF", "PPS"] as const).map((p, i) => (
                         <button
                           aria-label={"Explore protection " + p}
