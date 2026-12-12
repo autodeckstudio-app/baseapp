@@ -158,7 +158,7 @@ export function QuoteHistory({ quote, busy, load }: { quote: Pick<QuoteJourney, 
         <div className="ax-quote-timeline">
           <strong>{open === "car" ? "Every quote on this car" : "Every quote for this customer"}</strong>
           {rows.map((r) => (
-            <p key={r.id}>{r.scope.coverage}{r.id === quote.id ? " \u00b7 this quote" : ""} \u00b7 {QUOTE_PHASE_LABEL[r.phase]}{r.offer ? ` \u00b7 \u20b9${(r.offer.totalPaise / 100).toLocaleString("en-IN")}` : ""}</p>
+            <p key={r.id}>{r.scope.coverage}{r.id === quote.id ? " · this quote" : ""}{" · "}{QUOTE_PHASE_LABEL[r.phase]}{r.offer ? ` · \u20b9${(r.offer.totalPaise / 100).toLocaleString("en-IN")}` : ""}</p>
           ))}
         </div>
       ) : <p className="ax-note">{open === "car" ? "No other quote on this car yet." : "No other quote for this customer yet."}</p>) : null}

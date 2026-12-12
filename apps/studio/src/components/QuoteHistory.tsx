@@ -44,8 +44,8 @@ export function QuoteHistory({
           <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{open === "car" ? "Every quote on this car" : "Every quote for this customer"}</Text>
           {rows.map((r) => (
             <View key={r.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.sm }}>
-              <Text style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}>{r.scope.coverage}{r.id === quote.id ? " \u00b7 this quote" : ""}</Text>
-              <Text style={{ ...typography.caption, color: colors.textMuted }}>{QUOTE_PHASE_LABEL[r.phase]}{r.offer ? ` \u00b7 ${rupees(r.offer.totalPaise)}` : ""}</Text>
+              <Text style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}>{r.scope.coverage}{r.id === quote.id ? " · this quote" : ""}</Text>
+              <Text style={{ ...typography.caption, color: colors.textMuted }}>{QUOTE_PHASE_LABEL[r.phase]}{r.offer ? ` · ${rupees(r.offer.totalPaise)}` : ""}</Text>
             </View>
           ))}
         </View>
