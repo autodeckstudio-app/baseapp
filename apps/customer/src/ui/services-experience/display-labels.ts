@@ -26,3 +26,12 @@ export function cardIdentity(s:MenuService,selectedFamily?:string){
  if(title.toLowerCase()===selectedFamily.toLowerCase()&&brand)return {title:brand,caption:''};
  return {title,caption:brand&&title.toLowerCase()!==brand.toLowerCase()?brand:''};
 }
+
+/** One customer-facing brand name: house products read "AutoDeck", spelling variants collapse. */
+export function displayBrand(s:Pick<MenuService,'brand'>){
+ const raw=(s.brand??'').trim();
+ if(!raw||raw==='Standard'||raw==='AutoDeck Care')return 'AutoDeck';
+ const key=raw.toLowerCase().replace(/[\s-]+/g,'');
+ const known:Record<string,string>={kochchemie:'Koch Chemie',carpro:'Car Pro','3mautomotive':'3M','3mcrystalline':'3M'};
+ return known[key]??raw;
+}

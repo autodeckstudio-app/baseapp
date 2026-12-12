@@ -3,6 +3,7 @@ import { AppBar } from "../AppBar";
 import { ColourProductMedia } from "./ColourProductMedia";
 import { ServiceChoiceCard } from "./ServiceChoiceCard";
 import { presentationTitle, presentationScope, presentationCare, presentationCareIsTips } from "../../lib/service-presentation";
+import { displayBrand } from "./display-labels";
 import { choiceMediaURLs, brandLogoURL } from "../../lib/choice-media-web";
 import { ServiceCategoryTabs, ServicesLanding, servicesLandingCSS } from "./ServicesLanding";
 import { reportScroll, resetNavScroll } from "../../lib/nav-scroll";
@@ -375,7 +376,7 @@ export function ExperienceView() {
         : s.customerMenu.bookingMode === "coordination"
           ? "Arrange timing"
           : s.customerMenu.home === "modifications"
-            ? "Start a quote"
+            ? "Get a quote"
             : "Discuss";
   }
   function shortAction(s: MenuService) {
@@ -444,8 +445,8 @@ export function ExperienceView() {
   const washPick = washPicks[1]?.service;
   const wash = washChoices.find((s) => s.id === washId) || washPick || washChoices[0];
   const paintChoices = inFamily(all, "paint", paint).filter((s) => paint !== "PPF" || s.comparisonScope === "full_body");
-  const brands = [...new Set(paintChoices.map((s) => (!s.brand || s.brand === "Standard" ? "AutoDeck" : s.brand)))];
-  const products = paintChoices.filter((s) => !brand || (!s.brand || s.brand === "Standard" ? "AutoDeck" : s.brand) === brand);
+  const brands = [...new Set(paintChoices.map(displayBrand))];
+  const products = paintChoices.filter((s) => !brand || displayBrand(s) === brand);
   const aftercareService =
     paint === "Ceramic"
       ? (all.find((s) => s.id === "svc-coating-maintenance") ?? null)
@@ -461,7 +462,7 @@ export function ExperienceView() {
     return (
       <>
         <div className="service-meta">
-          {s.brand && s.brand !== "Standard" ? <span>{s.brand}</span> : null}
+          {displayBrand(s) !== "AutoDeck" ? <span>{displayBrand(s)}</span> : null}
           {visitTime(s) ? <span>{visitTime(s)}</span> : null}
           <strong>{menuPrice(s)}</strong>
         </div>
@@ -504,7 +505,7 @@ export function ExperienceView() {
   );
   const query = search.trim().toLowerCase();
   const matches = query
-    ? all.filter((s) => [s.name, presentationTitle(s), s.brand, s.customerMenu.family, labels[s.customerMenu.home], s.description].join(" ").toLowerCase().includes(query))
+    ? all.filter((s) => [s.name, presentationTitle(s), s.brand, s.customerMenu.family, labels[s.customerMenu.home], s.description, ...presentationScope(s).included].join(" ").toLowerCase().includes(query))
     : [];
   return (
     <div className={"services-experience " + (previewMode === "light" ? "theme-day" : "theme-night")}>
@@ -728,7 +729,7 @@ export function ExperienceView() {
                           <h2 tabIndex={-1}>{labels[home]}</h2>
                         </div>
                       ) : null}
-                      {resultList(allView ? current : mapped, { care: true })}
+                      {resultList(allView ? current : mapped)}
                     </div>
                   </div>
                 </section>
@@ -831,7 +832,7 @@ export function ExperienceView() {
                                     <img className="ad-night" src={media.adNight} alt="AD logo" />
                                   </span>
                                 )}
-                                <span className="brand-card-name">{b === "AutoDeck" ? "AD Standard" : b}</span>
+                                <span className="brand-card-name">{b}</span>
                               </button>
                             );
                           })}
@@ -841,7 +842,7 @@ export function ExperienceView() {
                     ) : (
                       <>
                         <div className="section-line">
-                          <h2 tabIndex={-1}>{brand === "AutoDeck" ? "AD Standard" : brand}</h2>
+                          <h2 tabIndex={-1}>{brand}</h2>
                           <button
                             className="text-btn"
                             onClick={() => {
@@ -1249,6 +1250,9 @@ const choiceCSS = `
 .services-experience .product-brand-heading{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:12px}.services-experience .product-brand-heading h2{margin:0}.services-experience .product-brand-heading label{font-size:14px;line-height:20px;font-weight:650;color:var(--ink);flex-shrink:0}
 .services-experience .choice-brand-filter{display:flex;flex-direction:column;gap:8px}.services-experience .choice-brand-filter>span{font-size:14px;line-height:20px;font-weight:650;color:var(--ink)}.services-experience .choice-brand-filter select{min-height:44px;font-size:13px;font-weight:500;border:1px solid var(--muted);cursor:pointer}
 
+.services-experience .choice-eyebrow{display:block;font-size:12px;line-height:15px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
+.services-experience .choice-side-logo{align-self:start;height:41px;border-radius:6px}
+.services-experience .choice-side-logo .choice-product{inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
 .services-experience .choice-care{font-size:12px;line-height:17px;color:var(--muted);margin:6px 0 0}
 .services-experience.theme-day .ad-night,.services-experience.theme-night .ad-day{display:none}
 .services-experience .choice-ad{background:transparent}
