@@ -8,7 +8,7 @@ vi.mock('../../lib/environment.js',()=>({shouldEnforceAppCheck:()=>true}));
 function ref(path:string):any{const filters:any[]=[];let cursor:any=null,limit=100;const q:any={path,doc:(id:string)=>ref(path+'/'+id),collection:(name:string)=>ref(path+'/'+name),get:async()=>snapshot(path),where:(field:string,_:string,val:unknown)=>{filters.push([field,val]);q.isQuery=true;return q},orderBy:()=>q,startAfter:(at:string,id:string)=>{cursor={at,id};return q},limit:(n:number)=>{limit=n;return{...q,get:async()=>{let rows=[...h.docs].filter(([p,d])=>p.startsWith(path+'/')&&p.slice(path.length+1).indexOf('/')===-1&&filters.every(([f,v])=>d[f]===v)).sort((a,b)=>String(b[1].createdAt).localeCompare(String(a[1].createdAt))||b[0].localeCompare(a[0]));if(cursor)rows=rows.filter(([p,d])=>d.createdAt<cursor.at||d.createdAt===cursor.at&&p.split('/').pop()!<cursor.id);const docs=rows.slice(0,limit).map(([p])=>snapshot(p));return{docs,size:docs.length}}}}};return q}
 function snapshot(path:string){h.reads.push(path);return{exists:h.docs.has(path),id:path.split('/').pop(),data:()=>h.docs.get(path)}}
 vi.mock('firebase-admin/firestore',()=>({getFirestore:()=>({collection:(p:string)=>ref(p),runTransaction:async(fn:any)=>{const pending:any[]=[];const result=await fn({get:async(r:any)=>r.isQuery?r.get():snapshot(r.path),create:(r:any,d:any)=>pending.push([r.path,d]),set:(r:any,d:any)=>pending.push([r.path,d])});for(const[p,d]of pending){if(p.startsWith('auditLog/')){h.audits.push(d);continue}h.docs.set(p,structuredClone(d));h.writes.push(p)}return result}})}));
-import{requestReferenceQuote,requestServiceQuote,updateServiceQuote,getServiceQuotes,getQuoteInspectionTerms,quoteCustomerView}from'../../functions/booking/serviceQuoteJourney';
+import{requestReferenceQuote,requestServiceQuote,updateServiceQuote,getServiceQuotes,getQuoteInspectionTerms,quoteCustomerView,quoteStaffView}from'../../functions/booking/serviceQuoteJourney';
 const scope={serviceId:'menu-coat-kovalent-graphene',productKey:'film',vehicleId:'car',coverage:'Full body'};
 const call=(fn:any,data:any)=>fn({data});
 function create(){return call(requestServiceQuote,{requestId:'q',studioId:'s',scope})}
@@ -47,3 +47,10 @@ it('reference offer rejects foreign tenant, inactive, wrong family and wrong pro
 it('unconfirmed references and services fail closed before writes',async()=>{await expect(call(requestReferenceQuote,{requestId:'held',studioId:'s',vehicleId:'car',referenceKey:'gswf-0'})).rejects.toThrow('listed product');await expect(call(requestServiceQuote,{requestId:'heldsvc',studioId:'s',scope:{...scope,serviceId:'unknown'}})).rejects.toThrow();expect(h.writes).toEqual([])});
 
 it('published inspection mode blocks a new quote but exact original request replays without a write',async()=>{const prior=await create();h.docs.get('services/menu-coat-kovalent-graphene').customerMenu={priceMode:'inspection'};const writes=h.writes.length;expect(await create()).toEqual(prior);await expect(call(requestServiceQuote,{requestId:'new-inspection',studioId:'s',scope})).rejects.toThrow('Bring your car');await expect(call(requestServiceQuote,{requestId:'q',studioId:'s',scope:{...scope,coverage:'Changed'}})).rejects.toThrow('already used');expect(h.writes).toHaveLength(writes)});
+
+import{createQuoteJourney}from'@autodeck/core';
+describe('staff quote view carries customerId for "History for this customer"',()=>{
+ const q=createQuoteJourney({id:'q1',tenantId:'t',customerId:'cust-1',studioId:'s',scope:{serviceId:'svc',vehicleId:'car',productKey:'film',coverage:'Full body'}} as any,{uid:'cust-1',tenantId:'t',role:'customer',studioIds:[]} as any);
+ it('staff view includes the customer id',()=>expect(quoteStaffView(q).customerId).toBe('cust-1'));
+ it('customer view still leaves it out',()=>expect((quoteCustomerView(q) as any).customerId).toBeUndefined());
+});
