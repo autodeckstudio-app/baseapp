@@ -14,3 +14,16 @@ test('terms page is a real page, not a contact-us placeholder',()=>{
   assert(terms.includes('href="tel:+919898679711"'));
   for(const h of ['Cancelling','Refunds','Warranties','AutoDeck Club','Gifts'])assert(terms.includes(`<h3>${h}</h3>`),h);
 });
+test('terms page publishes the reschedule limits and advance rules the app enforces',()=>{
+  const resched=fs.readFileSync(new URL('../../../packages/core/src/reschedule-policy.ts',import.meta.url),'utf8');
+  const consts=fs.readFileSync(new URL('../../../packages/core/src/constants.ts',import.meta.url),'utf8');
+  const advance=fs.readFileSync(new URL('../../../packages/core/src/advance-split.ts',import.meta.url),'utf8');
+  const washCut=resched.match(/RESCHEDULE_WASH_CUTOFF_HOURS = (\d+)/)[1],washMax=resched.match(/RESCHEDULE_WASH_MAX_COUNT = (\d+)/)[1];
+  const max=consts.match(/MAX_CUSTOMER_RESCHEDULES = (\d+)/)[1],cut=consts.match(/CANCELLATION_FREE_WINDOW_HOURS = (\d+)/)[1];
+  const word={1:'once',2:'twice'};
+  assert(terms.includes(`Washes can be moved ${word[washMax]}, up to ${washCut} hours before`));
+  assert(terms.includes(`Other bookings can be moved ${word[max]}, up to ${cut} hours before`));
+  assert(terms.includes(`${advance.match(/ADVANCE_PERCENT = (\d+)/)[1]}% advance`));
+  assert(terms.includes('Washes are paid in full online'));
+  assert(!/GST/.test(terms),'no GST claim until a GSTIN is published');
+});
