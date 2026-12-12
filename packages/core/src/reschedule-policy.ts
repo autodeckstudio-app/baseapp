@@ -5,9 +5,9 @@
 //
 // The wash confirmation was wash-specific. Every other category - including
 // non-wash services that happen to share the cancellation policy's "short"
-// band - keeps the legacy rule (2 moves / 24h) so the adopted policy is not
-// silently extended beyond what was confirmed. Unknown/missing categories
-// also keep legacy behavior.
+// band - keeps the legacy cutoff (24h). Owner, 12 Dec 2026: every booking can
+// be moved once, so the legacy count is now 1 (MAX_CUSTOMER_RESCHEDULES).
+// Unknown/missing categories also keep the legacy rule.
 //
 // Premium (pay-at-studio) services: the adopted second half of item 6 is a
 // reschedule REQUEST at least 24 hours ahead with Admin approval. That flow

@@ -135,17 +135,17 @@ describe("Cancellation rules (doc07 §7.9)", () => {
 // ─── Reschedule rules ─────────────────────────────────────────────────────────
 
 describe("Reschedule rules (doc07 §7.8)", () => {
-  it("max customer reschedules is 2 (owner-agreed rule, 22 Oct)", () => {
-    expect(MAX_CUSTOMER_RESCHEDULES).toBe(2);
+  it("max customer reschedules is 1 (owner, 12 Dec 2026: every booking moves once)", () => {
+    expect(MAX_CUSTOMER_RESCHEDULES).toBe(1);
   });
 
-  it("customer with rescheduleCount=2 exceeds the limit", () => {
-    const rescheduleCount = 2;
+  it("customer with rescheduleCount=1 has used the one move", () => {
+    const rescheduleCount = 1;
     expect(rescheduleCount >= MAX_CUSTOMER_RESCHEDULES).toBe(true);
   });
 
-  it("customer with rescheduleCount=1 is within the limit", () => {
-    const rescheduleCount = 1;
+  it("customer with rescheduleCount=0 can still move", () => {
+    const rescheduleCount = 0;
     expect(rescheduleCount < MAX_CUSTOMER_RESCHEDULES).toBe(true);
   });
 });

@@ -20,10 +20,15 @@ test('terms page publishes the reschedule limits and advance rules the app enfor
   const advance=fs.readFileSync(new URL('../../../packages/core/src/advance-split.ts',import.meta.url),'utf8');
   const washCut=resched.match(/RESCHEDULE_WASH_CUTOFF_HOURS = (\d+)/)[1],washMax=resched.match(/RESCHEDULE_WASH_MAX_COUNT = (\d+)/)[1];
   const max=consts.match(/MAX_CUSTOMER_RESCHEDULES = (\d+)/)[1],cut=consts.match(/CANCELLATION_FREE_WINDOW_HOURS = (\d+)/)[1];
-  const word={1:'once',2:'twice'};
-  assert(terms.includes(`Washes can be moved ${word[washMax]}, up to ${washCut} hours before`));
-  assert(terms.includes(`Other bookings can be moved ${word[max]}, up to ${cut} hours before`));
+  assert.equal(washMax,'1');assert.equal(max,'1');
+  assert(terms.includes(`Every booking can be moved once from the booking screen: washes up to ${washCut} hours before the slot, other bookings up to ${cut} hours before`));
   assert(terms.includes(`${advance.match(/ADVANCE_PERCENT = (\d+)/)[1]}% advance`));
   assert(terms.includes('Washes are paid in full online'));
   assert(!/GST/.test(terms),'no GST claim until a GSTIN is published');
+});
+test('terms page names the grievance officer, jurisdiction and brand-only warranty',()=>{
+  assert(terms.includes('grievance officer, Shalin Sheth'));
+  assert(terms.includes('courts of Ahmedabad'));
+  assert(terms.includes('does not give a separate warranty of its own'));
+  assert(terms.includes('There is no storage fee'));
 });
