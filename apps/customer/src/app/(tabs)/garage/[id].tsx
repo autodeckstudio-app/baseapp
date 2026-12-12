@@ -40,7 +40,7 @@ import { reconcileProtectionReadback, upsertProtection } from "../../../lib/prot
 import { ProtectionSaveFlow } from "../../../lib/protection-save-flow";
 import { PROTECTION_KIND_LABELS, hasVerificationEvidence, protectionChip, protectionChipFor,
   protectionRecordTitle, protectionDetail, isCustomerEditable, isCurrentProtection, protectionLifecycleLabel, sortProtectionHistory } from "../../../lib/protection-display";
-import { listenToVehicleWarranties } from "../../../lib/warranty-service";
+import { listenToVehicleWarranties, warrantyCertificateUrl } from "../../../lib/warranty-service";
 import { listenToVehiclePapers, listenToCustomerPapers, submitMyPaper, updateMyPaper, deleteMyPaper, daysUntil, resolvePaperEvidenceUrl, type MyPaper, type PaperPhotoPayload } from "../../../lib/paper-service";
 import { PAPER_EDIT_ENABLED, VEHICLE_IMAGE_REMOVE_ENABLED } from "../../../lib/backend-features";
 import { paperName, numberClash, docSaveErrorMessage } from "../../../lib/documents";
@@ -56,10 +56,10 @@ import { CarOverview } from "../../../ui/CarOverview";
 import { CareTimeline } from "../../../ui/CareTimeline";
 import { HistoryVisitRow } from "../../../ui/HistoryVisitRow";
 import { buildUpcoming, buildHistory, countLabel } from "../../../lib/car-timeline";
+import { eWarrantyCards, protectionMilestones, type DeclaredInput, type WarrantyInput } from "../../../lib/protection-plan";
+import { EWarrantyCard } from "../../../ui/EWarrantyCard";
 import {customerErrorCopy} from '../../../lib/server-error';
 
-/** Customer Garage warranty certificates section: hidden per the 2 Nov basket; data/backend unchanged. */
-const SHOW_CUSTOMER_WARRANTY_SECTION = false;
 
 
 
@@ -542,6 +542,10 @@ export default function VehicleDetailScreen() {
     });
   }
   const activeWarranties = warranties.filter((w) => w.revokedAt === null);
+  // Protection plan: AutoDeck warranties plus PPF/ceramic the customer reported. Feeds the e-warranty cards and the Coming up timeline.
+  const warrantyInputs: WarrantyInput[] = activeWarranties.map((w) => ({ id: w.id, label: w.warrantyLabel, serviceName: w.serviceName, category: serviceCats[w.serviceId] ?? "", startDate: w.startDate, endDate: w.endDate, hasCertificate: !!w.certificatePath, revokedAt: w.revokedAt }));
+  const declaredInputs: DeclaredInput[] = protections.filter(isCurrentProtection).filter((p) => p.source === "customer" && (p.kind === "ppf" || p.kind === "ceramic")).map((p) => ({ id: p.id, kind: p.kind, brand: p.provider, startDate: p.startDate, warrantyYears: p.warrantyYears }));
+  const warrantyCards = eWarrantyCards({ warranties: warrantyInputs, declared: declaredInputs });
   const expiredDocs = papers.filter((p) => { const l = daysUntil(p.expiresOn); return l !== null && l < 0; });
   const mostRecentJob = lastFinishedJob(jobs);
   // Document and warranty expiry now live in the single Documents list; only the service nudge stays here.
@@ -620,6 +624,15 @@ export default function VehicleDetailScreen() {
           </Pane>
         </View>
       ) : !editing ? bookingsReady===contextKey ? <StatePanel icon="bookings" title="No upcoming bookings" body="Choose your next visit from Services." /> : <T role="caption" tone="secondary">Loading upcoming bookings...</T> : null}
+      {!editing && warrantyCards.length > 0 ? (
+        <View style={{ gap: space.breath }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+            <Kicker>Protection & warranty</Kicker>
+            <T role="caption" tone="tertiary">{countLabel(warrantyCards.length, "card", "cards")}</T>
+          </View>
+          {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} onOpen={async (warrantyId) => { const url = await warrantyCertificateUrl(warrantyId); await Linking.openURL(url); }} />)}
+        </View>
+      ) : null}
       {!editing && !vehicle.category ? (
         <Pane pad="inset">
           <View style={{ gap: space.line }}>
@@ -688,9 +701,9 @@ export default function VehicleDetailScreen() {
         const svc: Record<string, { id: string; name: string; category: string }> = {};
         for (const j of jobs) if (serviceNames[j.serviceId]) svc[j.serviceId] = { id: j.serviceId, name: serviceNames[j.serviceId]!, category: serviceCats[j.serviceId] ?? "" };
         const plan = buildCarePlan({ jobs, services: svc, warranties: activeWarranties.map((w) => ({ label: w.warrantyLabel, endDate: w.endDate })) });
-        const upcoming = buildUpcoming({ plan: { ...plan, warranties: [] }, papers: [] });
+        const upcoming = [...buildUpcoming({ plan: { ...plan, warranties: [] }, papers: [] }), ...protectionMilestones({ warranties: warrantyInputs, declared: declaredInputs })].sort((a, b) => a.at - b.at);
         if (upcoming.length === 0) return null;
-        return <CareTimeline title="Service due" count={countLabel(upcoming.length, "item", "items")} items={upcoming} empty="Nothing due yet. The care plan starts once the studio finishes a service on this car." />;
+        return <CareTimeline title="Coming up" count={countLabel(upcoming.length, "item", "items")} items={upcoming} empty="Nothing due yet. The care plan starts once the studio finishes a service on this car." />;
       })() : null}
 
       {!editing ? <>
@@ -918,41 +931,6 @@ export default function VehicleDetailScreen() {
           {docNotice ? <Notice title="Saved" body={docNotice} action={<Button label="OK" kind="quiet" onPress={() => setDocNotice(null)} />} /> : null}
         </>
 
-      {/* Customer Garage warranty UI hidden for now (Gauri 2 Nov 15:45:51 "remove warranty
-          thing for now form UI", confirmed basket; Meet 16:25 "Accept gauris changes").
-          Records, issuance, backend rules and Staff/Admin surfaces are unchanged; the
-          listener above still feeds the care plan. Flip to restore the section. */}
-      {SHOW_CUSTOMER_WARRANTY_SECTION ? (<>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-        <Kicker>Warranty</Kicker>
-        <T role="caption" tone="tertiary">{warranties.length === 0 ? "None yet" : countLabel(warranties.length, "certificate", "certificates")}</T>
-      </View>
-      {warranties.length === 0 ? (
-        <T role="caption" tone="secondary">Warranties are issued automatically when an eligible service is completed.</T>
-      ) : (
-        <Pane pad="gap">
-          {warranties.map((w, i) => {
-            const left = daysUntil(w.endDate);
-            const warrantyView = warrantyDisplay(w, new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
-            const state = warrantyView.status;
-            const safeDate = (iso?: string | null) => { if (!iso) return null; const t = Date.parse(iso); return Number.isNaN(t) ? null : formatDate(iso); };
-            const start = safeDate(w.startDate), end = safeDate(w.endDate);
-            const range = start && (end || w.endDate === null) ? `${start} to ${end ?? "End date not recorded"}` : (end ?? null);
-            const countdown = w.revokedAt || w.endDate === null ? null : left === null ? null : left < 0 ? (end ? `Ended ${end}` : "Expired") : left === 0 ? "Ends today" : left <= 60 ? `${left} day${left === 1 ? "" : "s"} left` : `${Math.floor(left / 30)} months left`;
-            const terms = w.coverageTerms && w.coverageTerms.trim().toLowerCase() !== w.warrantyLabel.trim().toLowerCase() ? w.coverageTerms : null;
-            return (
-              <Row
-                key={w.id}
-                title={w.warrantyLabel}
-                detail={[w.serviceName, range, terms].filter(Boolean).join(" · ")}
-                trailing={<Chip label={countdown && state === "Within recorded dates" ? countdown : state} tone={state === "Within recorded dates" ? "premium" : state === "Revoked" ? "danger" : "neutral"} />}
-                last={i === warranties.length - 1}
-              />
-            );
-          })}
-        </Pane>
-      )}
-      </>) : null}
       </>
       ) : null}
 

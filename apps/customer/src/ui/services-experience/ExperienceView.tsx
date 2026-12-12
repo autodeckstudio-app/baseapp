@@ -34,6 +34,7 @@ import {
   alternatives,
   nextComparison,
   focusedComparison,
+  visitTime,
 } from "./model";
 
 const homeTitles: Record<Home, string> = {
@@ -153,7 +154,6 @@ function AreaVisual({ family }: { family: string }) {
         <span className="eyebrow">SELECTED SERVICE AREA</span>
         <h2>{family}</h2>
       </div>
-      <small className="illustration-note">Service area illustration. Not your vehicle or a model simulation.</small>
     </div>
   );
 }
@@ -444,7 +444,7 @@ export function ExperienceView() {
       <>
         <div className="service-meta">
           {s.brand && s.brand !== "Standard" ? <span>{s.brand}</span> : null}
-          {s.estimatedDurationMinutes ? <span>About {s.estimatedDurationMinutes < 90 ? s.estimatedDurationMinutes + " min" : Math.round(s.estimatedDurationMinutes / 60) + " hr"}</span> : null}
+          {visitTime(s) ? <span>{visitTime(s)}</span> : null}
           <strong>{menuPrice(s)}</strong>
         </div>
         <KeramikDetailFacts serviceId={s.id} />
@@ -593,7 +593,6 @@ export function ExperienceView() {
                             : "Explore complete interior and exterior care."}
                       </p>
                     </div>
-                    <small className="illustration-note">Service illustration</small>
                   </div>
                   <div className="experience-panel">
                     <div className="focus-tabs" aria-label="Washing focus">
@@ -749,7 +748,6 @@ export function ExperienceView() {
                         <span className="eyebrow">{paint.toUpperCase()}</span>
                         <h2>{protection[paint].title}</h2>
                       </div>
-                      <small className="illustration-note">Service illustration</small>
                     </div>
                     <div className="protection-copy" key={paint}>
                       <div className="protection-actions-line">
@@ -861,7 +859,6 @@ export function ExperienceView() {
                             : "Automotive window films"}
                       </p>
                     </div>
-                    <small className="illustration-note">Application illustration. Not a finish or tint simulation.</small>
                   </div>
                   <div className="mods-panel">
                     <div className="chapter-tabs" aria-label="Film family">
@@ -921,15 +918,15 @@ export function ExperienceView() {
                               <div className="legal-chips" aria-label="Colour film facts">
                                 <span>
                                   <Mark kind="check" />
-                                  Road-legal colour change
+                                  Colour change you can register
                                 </span>
                                 <span>
                                   <Mark kind="info" />
-                                  Update the colour on the RC after a full change
+                                  Update the RC after a full change
                                 </span>
                                 <span>
                                   <Mark kind="rotate" />
-                                  Removable; original paint stays underneath
+                                  Removable. Repainted panels checked first
                                 </span>
                               </div>
                             ) : null}
@@ -962,6 +959,8 @@ export function ExperienceView() {
                 </section>
               ) : null}
               <LiveExtras home={home} family={home === "paint" ? paint : undefined} />
+              {/* One honest note per page instead of a label on every photo (audit, Dec 2026). */}
+              <p className="source-note">Photos are illustrations, not your car or our past work.</p>
             </>
           )}
         </main>

@@ -47,7 +47,7 @@
     ],
     "scope_notes": [],
     "care_notes": [
-      "Rain beads and rolls off, so wipers work less.",
+      "Rain beads off for a clearer view.",
       "Re-apply about every 12 months for the best clarity."
     ]
   },
@@ -689,7 +689,7 @@
     "previous_short_description": "Graphene coating for paint + PPF. Water-repellent finish.",
     "offer_points": [
       "Hybrid nanoceramic coating for painted surfaces",
-      "Slick, self-cleaning finish",
+      "Slick finish that stays cleaner for longer",
       "Enhances colour depth"
     ],
     "scope_notes": []
@@ -788,7 +788,7 @@
     "family": "Ceramic",
     "current_title": "Kovalent Revive",
     "proposed_title": "Kovalent Revive Ceramic Coating",
-    "short_description": "Marine-grade ceramic protection. High-gloss, water-repellent finish.",
+    "short_description": "Tough ceramic first made for boats. High-gloss, water-repellent finish.",
     "price": "₹16,000",
     "source_description": "Marine-grade ceramic protection\nHigh-gloss, water-repellent finish\nUV and saltwater resistance",
     "missing_scope": "Preparation/correction scope and service warranty not listed.",
@@ -797,9 +797,9 @@
     "source_url": "https://app.autodeck.in/catalogue",
     "previous_short_description": "Marine-grade ceramic protection. High-gloss, water-repellent finish.",
     "offer_points": [
-      "Marine-grade ceramic protection",
+      "Tough ceramic first made for boats",
       "High-gloss, water-repellent finish",
-      "UV and saltwater resistance"
+      "Extra UV resistance"
     ],
     "scope_notes": []
   },
@@ -1687,7 +1687,7 @@
     "family": "Window tint",
     "current_title": "3M film",
     "proposed_title": "3M Automotive Window Film",
-    "short_description": "Window coverage agreed after inspection. Fitment subject to local law.",
+    "short_description": "Fitted at legal light levels. Windows agreed after inspection.",
     "price": "Quote on request",
     "source_description": "Automotive window film\nWindow coverage agreed after inspection\nFitment subject to local legal compliance",
     "missing_scope": "Specific film, coverage, finish and legal fitment need confirmation.",
@@ -1698,7 +1698,7 @@
     "offer_points": [
       "Automotive window film",
       "Window coverage agreed after inspection",
-      "Fitment subject to local legal compliance"
+      "Fitted only at legal light levels: 70% front and rear, 50% sides"
     ],
     "scope_notes": []
   },
@@ -1720,7 +1720,7 @@
     "offer_points": [
       "Crystalline automotive window film",
       "Window coverage agreed after inspection",
-      "Fitment subject to local legal compliance"
+      "Fitted only at legal light levels: 70% front and rear, 50% sides"
     ],
     "scope_notes": []
   },
@@ -1731,7 +1731,7 @@
     "family": "Window tint",
     "current_title": "LLumar film",
     "proposed_title": "LLumar Automotive Window Film",
-    "short_description": "Window coverage agreed after inspection. Fitment subject to local law.",
+    "short_description": "Fitted at legal light levels. Windows agreed after inspection.",
     "price": "Quote on request",
     "source_description": "Automotive window film\nWindow coverage agreed after inspection\nFitment subject to local legal compliance",
     "missing_scope": "Specific film, coverage, finish and legal fitment need confirmation.",
@@ -1742,7 +1742,7 @@
     "offer_points": [
       "Automotive window film",
       "Window coverage agreed after inspection",
-      "Fitment subject to local legal compliance"
+      "Fitted only at legal light levels: 70% front and rear, 50% sides"
     ],
     "scope_notes": []
   },
@@ -1753,7 +1753,7 @@
     "family": "Window tint",
     "current_title": "Standard film",
     "proposed_title": "AD Standard Window Film",
-    "short_description": "Window coverage agreed after inspection. Fitment subject to local law.",
+    "short_description": "Fitted at legal light levels. Windows agreed after inspection.",
     "price": "Quote on request",
     "source_description": "Automotive window film\nWindow coverage agreed after inspection\nFitment subject to local legal compliance",
     "missing_scope": "Specific film, coverage, finish and legal fitment need confirmation.",
@@ -1764,7 +1764,7 @@
     "offer_points": [
       "Automotive window film",
       "Window coverage agreed after inspection",
-      "Fitment subject to local legal compliance"
+      "Fitted only at legal light levels: 70% front and rear, 50% sides"
     ],
     "scope_notes": []
   }

@@ -36,7 +36,7 @@ export function ServicePrice(p: ServicePriceProps) {
           ) : p.needsCarType ? (
             <Pane pad="gap">
               <Row title={p.hasCar ? "Car type needed" : "Add your car"} detail={<T role="caption" tone="secondary">{p.hasCar ? "This price depends on your car's type. Add the type once in Garage, edit car." : "This price depends on your car's type. Add your car in Garage to see it."}</T>} />
-              <Button label={p.hasCar ? "Edit car in Garage" : "Add a car"} kind="quiet" onPress={() => p.onGarage()} />
+              <Button label={p.hasCar ? "Edit car in My cars" : "Add a car"} kind="quiet" onPress={() => p.onGarage()} />
             </Pane>
           ) : !p.carSizeKnown ? (<T role="caption" tone="secondary">Working out your car type...</T>) : p.loading ? (
             <T role="caption" tone="tertiary">Working out the price...</T>

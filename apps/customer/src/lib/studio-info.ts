@@ -22,13 +22,13 @@ export const FAQ:FaqItem[]=[
   {label:"Short jobs: free cancel",detail:`Until ${CANCEL_SHORT.freeUntilHours} hours before.`},
   {label:"Short jobs: late fee",detail:`₹${(CANCEL_SHORT.feePaise/100).toLocaleString("en-IN")} inside that window.`},
   {label:"Bigger jobs: free cancel",detail:`Until ${CANCEL_BIGGER.freeUntilHours} hours before.`},
-  {label:"Bigger jobs: late fee",detail:`${CANCEL_BIGGER.feePercent}% of service + GST.`},{label:"Transport fee basis",detail:"Unused pickup/drop excluded."},
+  {label:"Bigger jobs: late fee",detail:`${CANCEL_BIGGER.feePercent}% of the booking total.`},{label:"Transport fee basis",detail:"Unused pickup/drop excluded."},
   {label:"Missed slot",detail:"Valid that day in open hours."},
   {label:"At studio close",detail:"No arrival: auto-cancelled."},
   {label:"Next visit",detail:"Book again when ready."},
  ],`Open your booking to see the change options available for that service. Studio approval is required. ${cancellationPolicySummary(true)} A missed slot stays valid that day during studio hours. At close unarrived bookings auto-cancel. Book again when ready.`),
  faq("Is my car ready?",[{label:"Progress",detail:"See each step on your booking."},{label:"Updates",detail:"Check Notifications."}]),
- faq("Invoice and warranty?",[{label:"Invoice",detail:"Open the booking."},{label:"Warranty & papers",detail:"Open your car in Garage."}]),
+ faq("Invoice and warranty?",[{label:"Invoice",detail:"Open the booking."},{label:"Warranty & papers",detail:"Open your car in My cars."}]),
  faq("Other services?",[{label:"Help",detail:"Call or WhatsApp above."}]),
 ];
 

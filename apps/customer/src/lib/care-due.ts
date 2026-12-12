@@ -1,4 +1,4 @@
-// When a car is next due. Intervals are the user's rule: coatings get a maintenance coat at 8 months,
+// When a car is next due. Intervals are the user's rule: coatings get a maintenance coat every 6 months (studio rule, Dec 2026),
 // everything else uses market-standard gaps. Pure functions, no screens.
 export interface DueService { id: string; name: string; category: string }
 export interface FinishedJob { serviceId: string; status: string; sealedAt?: string | null; createdAt: string }
@@ -8,7 +8,7 @@ const DAY = 86_400_000;
 /** Months for coatings, days for the rest. null means no due date (quotes, mods, pickup). */
 export function dueRule(s: DueService): { days: number; label: string } | null {
   const n = s.name.toLowerCase();
-  if (s.category === "ceramic" || s.category === "coating") return { days: 8 * 30, label: "Maintenance coat" };
+  if (s.category === "ceramic" || s.category === "coating") return { days: 6 * 30, label: "Maintenance coat" };
   if (s.category === "ppf") return { days: 365, label: "PPF check" };
   if (s.category === "washing") return /interior/.test(n) ? { days: 90, label: "Interior clean" } : /detail/.test(n) ? { days: 60, label: "Detail wash" } : { days: 30, label: "Wash" };
   if (s.category === "garage" || s.category === "inspection") {

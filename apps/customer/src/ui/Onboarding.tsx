@@ -16,8 +16,8 @@ type Slide = { image: ImageSourcePropType; kicker: string; title: string; line: 
 const SLIDES: Slide[] = [
   { image: sceneImagery.heroHome, kicker: "Welcome", title: "Everything about your car, in one app", line: "Book care, follow the work, and keep bills, papers and warranty in one place." },
   { image: serviceImagery.washing, kicker: "Book", title: "Pick a service. Pick a time.", line: "Washing, ceramic coating, paint protection film and more, with open slots you can see." },
-  { image: serviceImagery.ceramic, kicker: "Follow", title: "Watch the work happen", line: "Live status, photos and approvals. Pay at the studio when you collect your car." },
-  { image: require("../../assets/imagery/brands/xpel-hero.jpg"), kicker: "Brands we fit", title: "Products you can trust", line: "Only the names the industry relies on, with their own warranties.", chips: ["XPEL", "Garware", "Kovalent"] },
+  { image: serviceImagery.ceramic, kicker: "Follow", title: "Watch the work happen", line: "Live status, photos and approvals. Pay the rest when you collect your car." },
+  { image: require("../../assets/imagery/brands/xpel-hero.jpg"), kicker: "Brands we fit", title: "Products you can trust", line: "Trusted brands, with the brand's own warranty.", chips: ["Garware", "LLumar", "Kovalent"] },
   { image: serviceImagery.ppf, kicker: "Everything in one place", title: "Garage, bills and papers", line: "Keep your car records, invoices, warranties and documents together." },
 ];
 
