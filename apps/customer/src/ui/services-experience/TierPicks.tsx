@@ -39,6 +39,13 @@ export const tierPicksCSS=`
 .services-experience .need-chips button{min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--raised);font-size:13px;color:var(--ink);transition:border-color .2s,background .2s}
 .services-experience .need-chips button:hover{border-color:var(--accent)}
 .services-experience .need-title{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600}
+
+.services-experience .area-chips{display:flex!important;flex-wrap:nowrap;gap:8px;padding:14px 16px 6px;border:0!important;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.services-experience .area-chips::-webkit-scrollbar{display:none}
+.services-experience .area-chips button{flex:0 0 auto;min-height:44px!important;padding:10px 16px!important;border:1px solid var(--line);border-radius:999px;background:var(--raised)!important;color:var(--ink)!important;font-size:13px!important;white-space:nowrap}
+.services-experience .area-chips button[aria-pressed=true]{border-color:var(--accent);background:var(--soft)!important;color:var(--accent)!important;font-weight:600}
+.services-experience .area-chips button[aria-pressed=true]:after{display:none}
+.services-experience .option-steps button>span.tier-step-pick{color:var(--accent);font-weight:600}
 @media(min-width:760px){.services-experience .tier-row{gap:14px}.services-experience .tier-card{padding:16px 14px}.services-experience .tier-name{font-size:15px}.services-experience .tier-price{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.services-experience .tier-card{animation:none;transition:none}}
 `;
