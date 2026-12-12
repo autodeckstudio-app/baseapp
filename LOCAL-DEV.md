@@ -11,7 +11,7 @@ The repo has these apps:
 | Customer | `apps/customer` | Expo (phone and web) | `pnpm --filter @autodeck/customer start` |
 | Public site | `apps/site` | Astro static site | `pnpm --filter @autodeck/site dev` |
 
-The public site (autodeck.in, including /terms and /privacy) has no staging preview on Vercel: the old release fencing in `scripts/vercel-ignore.sh` skips its build on staging and pull request branches. Check site changes locally with the command above, then open http://localhost:4321.
+The public site (autodeck.in, including /terms and /privacy): Vercel builds a preview of it on staging and pull requests whenever `apps/site` changes. To check it before pushing, run the command above and open http://localhost:4321.
 
 If a `--filter` name does not match, open the app's `package.json` and use its `"name"` value.
 
