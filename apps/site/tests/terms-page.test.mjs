@@ -31,4 +31,5 @@ test('terms page names the grievance officer, jurisdiction and brand-only warran
   assert(terms.includes('courts of Ahmedabad'));
   assert(terms.includes('does not give a separate warranty of its own'));
   assert(terms.includes('There is no storage fee'));
+  assert(terms.includes('within 48 hours of collecting it'));
 });
