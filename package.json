@@ -21,7 +21,10 @@
     "dev:all": "node scripts/dev-all.mjs",
     "qa": "node scripts/qa.mjs full",
     "qa:smoke": "node scripts/qa.mjs smoke",
-    "qa:live": "node scripts/qa.mjs live"
+    "qa:live": "node scripts/qa.mjs live",
+    "verify": "turbo lint typecheck test build",
+    "stack": "docker compose up --build",
+    "stack:check": "docker compose build && docker compose run --rm check"
   },
   "devDependencies": {
     "@playwright/test": "1.51.1",

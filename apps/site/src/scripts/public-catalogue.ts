@@ -1,3 +1,4 @@
+import { FUNCTIONS_ORIGIN } from '../data/functions-origin.mjs';
 import{websiteText}from'../lib/website-text';
 type Row={id:string;name:string;description:string;priceLabel?:string;customerMenu:{home:string;family:string}};
 // Prices are public (owner decision, 30 Nov 2026). Only the one starting-price label the
@@ -14,7 +15,7 @@ if(root){
  async function refresh(){
   if(active||stopped||document.visibilityState==='hidden')return;active=true;
   try{
-   const response=await fetch('https://asia-south1-autodeck-studio.cloudfunctions.net/getPublicCatalogue',{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Unavailable');
+   const response=await fetch(`${FUNCTIONS_ORIGIN}/getPublicCatalogue`,{cache:'no-store',signal:AbortSignal.timeout(10000)});if(!response.ok)throw Error('Unavailable');
    const data=await response.json();if(typeof data.publishId!=='string'||typeof data.hash!=='string'||!Array.isArray(data.services)||!Array.isArray(data.references))throw Error('Invalid catalogue');
    const rows:Row[]=data.services.filter((r:Row)=>r.customerMenu?.home===home&&(!familyFilter||r.customerMenu.family===familyFilter));
    const refs=data.references.map((reference:any)=>({...reference,home:reference.customerMenu?.home??(reference.surface==='colour-ppf'?'modifications':reference.group==='ppf'?'paint':'detailing'),family:reference.customerMenu?.family??(reference.surface==='colour-ppf'?'Colour PPF':reference.group==='ppf'?(reference.key==='pps-spray'?'PPS':'PPF'):null)})).filter((r:any)=>r.home===home&&r.family&&(!familyFilter||r.family===familyFilter));

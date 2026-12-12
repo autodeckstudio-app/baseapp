@@ -1,0 +1,41 @@
+# AutoDeck local stack. One command on a machine with only Docker:
+#   docker compose up --build
+# Runs every surface on the Firebase emulators with seeded test data.
+# Checks inside the same image:
+#   docker compose run --rm check
+# Settings come from .env (copy .env.example). Local runs only accept a demo-
+# project id, enforced in scripts/lib/local-emulator-env.mjs.
+name: autodeck
+
+services:
+  stack:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    image: autodeck-local:latest
+    command: ["node", "scripts/local-stack.mjs", "up"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LOCAL_PROJECT_ID: ${LOCAL_PROJECT_ID:-demo-autodeck-qa}
+    ports:
+      - "8081:8081"
+      - "8082:8082"
+      - "3001:3001"
+      - "4321:4321"
+      - "4000:4000"
+      - "9099:9099"
+      - "8099:8099"
+      - "5001:5001"
+      - "9199:9199"
+
+  check:
+    image: autodeck-local:latest
+    profiles: ["check"]
+    command: ["node", "scripts/local-stack.mjs", "check"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      LOCAL_PROJECT_ID: ${LOCAL_PROJECT_ID:-demo-autodeck-qa}

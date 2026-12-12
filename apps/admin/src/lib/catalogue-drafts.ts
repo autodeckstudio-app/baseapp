@@ -2,7 +2,7 @@ import type{SourcePricePreparedReview}from'../experience/SourcePriceReview';
 import {verifyWebsitePublication}from'../experience/catalogue-publish-review';
 import type {Service as ReviewedType0} from '@autodeck/core';
 import type {BrandEnquiry as ReviewedType1} from '@autodeck/core';
-import{httpsCallable}from'firebase/functions';import{functions}from'./firebase';import type{ServicePayload}from'../experience/services-draft';
+import{httpsCallable}from'firebase/functions';import{functions,functionsHttpOrigin}from'./firebase';import type{ServicePayload}from'../experience/services-draft';
 export const publicCatalogueDestinations=['Ceramic','Coatings','Garage','Modifications and wraps','Paint Protection','Pickup and drop','Wash and care']as const;
 export type PublicCatalogueDestination=typeof publicCatalogueDestinations[number];
 export interface CatalogueDraftView{expectedNewTabHash?:string|null;newServiceId?:string|null;id:string;serviceId:string|null;expectedServiceUpdatedAt:string|null;version:number;state:'draft'|'reviewed'|'publishing'|'published'|'blocked';payload:ServicePayload & {active?:boolean};publicDestination?:PublicCatalogueDestination|null;reviewHash:string|null;updatedAt:string}
@@ -24,7 +24,7 @@ export async function readCustomerPublication():Promise<{publishId:string;hash:s
  const {data}=await httpsCallable<{customerPublication:true},{services:ReviewedType0[];references?:ReviewedType1[];cataloguePublication:{publishId:string;hash:string}}>(functions,'getServiceCatalogue')({customerPublication:true});
  if(!data.cataloguePublication?.publishId||!data.cataloguePublication.hash||!Array.isArray(data.services))throw Error('Authenticated Customer publication unavailable');
  const customer={...data.cataloguePublication,services:data.services,...(data.references?{references:data.references}:{})};
- const response=await fetch('https://asia-south1-autodeck-studio.cloudfunctions.net/getPublicCatalogue',{cache:'no-store'});if(!response.ok)throw Error('Website publication readback failed');
+ const response=await fetch(`${functionsHttpOrigin}/getPublicCatalogue`,{cache:'no-store'});if(!response.ok)throw Error('Website publication readback failed');
  verifyWebsitePublication(customer,await response.json());return customer;
 }
 

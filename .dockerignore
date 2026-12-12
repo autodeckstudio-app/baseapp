@@ -1,0 +1,16 @@
+.git
+**/node_modules
+**/.next
+**/.expo
+**/.turbo
+**/dist
+**/audit-dist
+functions/lib
+qa/report
+**/*.log
+.env
+.env.*
+!.env.example
+functions/.env.*
+functions/.secret.local
+.firebase.local-stack.json
