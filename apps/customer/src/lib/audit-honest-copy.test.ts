@@ -23,3 +23,12 @@ test("no absolute or unsafe promises in customer service copy", () => {
     expect(displayed.includes(phrase), phrase).toBe(false);
   }
 });
+
+import { presentationScope, presentationCareIsTips } from "./service-presentation";
+test("a bracketed exclusion is split out of the inclusion it sits in", () => {
+  const s = { id: "x-unreviewed", name: "Regular Wash", description: "Exterior foam wash\nInterior vacuum + light boot vacuum (no stain cleaning)\nNo wax or sealant" } as never;
+  const scope = presentationScope(s);
+  expect(scope.included).toEqual(["Exterior foam wash", "Interior vacuum + light boot vacuum"]);
+  expect(scope.limits).toEqual(["No stain cleaning", "No wax or sealant"]);
+  expect(presentationCareIsTips(s)).toBe(false);
+});
