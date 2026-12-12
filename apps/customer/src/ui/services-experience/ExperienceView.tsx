@@ -504,7 +504,7 @@ export function ExperienceView() {
   );
   const query = search.trim().toLowerCase();
   const matches = query
-    ? all.filter((s) => [s.name, presentationTitle(s), s.brand, s.customerMenu.family, labels[s.customerMenu.home], s.description].join(" ").toLowerCase().includes(query))
+    ? all.filter((s) => [s.name, presentationTitle(s), s.brand, s.customerMenu.family, labels[s.customerMenu.home], s.description, ...presentationScope(s).included].join(" ").toLowerCase().includes(query))
     : [];
   return (
     <div className={"services-experience " + (previewMode === "light" ? "theme-day" : "theme-night")}>
