@@ -22,7 +22,8 @@
     "qa": "node scripts/qa.mjs full",
     "qa:smoke": "node scripts/qa.mjs smoke",
     "qa:live": "node scripts/qa.mjs live",
-    "verify": "turbo lint typecheck test build",
+    "verify": "node scripts/verify.mjs",
+    "checks": "node scripts/checks/run.mjs",
     "stack": "docker compose up --build",
     "stack:check": "docker compose build && docker compose run --rm check"
   },

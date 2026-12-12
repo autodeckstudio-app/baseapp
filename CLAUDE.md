@@ -64,10 +64,7 @@ Follow `docs/PAYMENTS-DEPLOY.md` for any payment change.
 
 ```bash
 pnpm install --frozen-lockfile
-pnpm lint
-pnpm typecheck
-pnpm test
-pnpm build
+pnpm verify   # repository checks (scripts/checks), then lint, typecheck, test, build
 ```
 
 CI also runs the Firebase emulator suite (`pnpm --filter functions test:emulator`).
@@ -92,7 +89,7 @@ A pull request merges only when all of it is green.
 - When a requirement conflicts with these rules, say so and recommend the
   better option before building.
 
-Local setup: see `LOCAL-DEV.md`. Product and status history: `docs/`.
+Local setup: `docker compose up --build` (README). Standards: `docs/standards/`. Product and status history: `docs/`.
 
 ## Hard rules for agent sessions
 
