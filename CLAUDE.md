@@ -20,24 +20,30 @@ ships as a web app.
 
 ## Branches
 
-There are two long-lived branches. Nothing else lives longer than a pull
-request.
+`main` is the only long-lived branch. `staging` is retired (12 Dec 2026).
 
-- `main` is live. Vercel builds the apps from it automatically.
-- `staging` is the test copy. All work merges here first.
+- `main` is live. Vercel builds each app from it; the owner promotes each new
+  deployment in the Vercel UI.
+- Flow: branch from `main` (`fix/...`, `feat/...`), open a pull request into
+  `main`, CI must pass, check the change on the emulator and the Vercel
+  preview, the owner merges.
+- Delete the work branch after it merges.
 
-Flow:
-
-1. Branch from `staging` with a short name (`fix/...`, `feat/...`).
-2. Open a pull request into `staging`. CI must pass.
-3. Check the change on the staging preview.
-4. Release: one pull request from `staging` into `main`.
-5. Urgent live fix: branch from `main`, merge into `main`, then merge `main`
-   back into `staging`.
-6. Delete the work branch after it merges.
-
-Never push straight to `main` or `staging`. Never add branch-specific rules to
+Never push straight to `main`. Never add branch-specific rules to
 `scripts/vercel-ignore.sh`; that per-branch release fencing is retired.
+
+## Environments
+
+| Name | Firebase project | Who uses it |
+| --- | --- | --- |
+| Local | `demo-autodeck-qa` (emulator only, `.firebaserc` default) | Every agent session, tests, the Docker stack |
+| Live | `autodeck-studio` (`.firebaserc` alias `live`) | Customers and staff |
+
+There is no separate staging Firebase project yet. EAS development and
+preview builds point at the emulator; only the EAS production profile may use
+the live project, and `apps/customer/app.config.ts` fails the build otherwise.
+An agent session never changes the live project: `.claude/hooks/block-live-firebase.sh`
+denies any Firebase deploy or delete that is not scoped to a `demo-*` project.
 
 ## Deploying the backend
 
@@ -46,7 +52,7 @@ deployed by hand, and the order matters:
 
 1. Deploy functions (and rules or indexes if they changed) from the commit
    being released.
-2. Then release the apps (merge `staging` into `main`).
+2. Then release the apps (merge into `main` and promote in Vercel).
 
 Apps may call server fields that only the new functions accept (schemas are
 `.strict()`), so apps before functions breaks live screens.
@@ -87,3 +93,23 @@ A pull request merges only when all of it is green.
   better option before building.
 
 Local setup: see `LOCAL-DEV.md`. Product and status history: `docs/`.
+
+## Hard rules for agent sessions
+
+1. Never run `firebase deploy`, `functions:delete` or `firestore:delete` against a real project.
+2. Never change `firestore.rules`, `storage.rules` or `firestore.indexes.json`
+   without showing the diff in plain English first (`/rules-diff`).
+3. Never add a paid service, plan or trial.
+4. Change a request or response shape in `functions/src/schemas` first, then the apps.
+
+## Definition of done
+
+- The checks above pass.
+- The changed screen was opened in a real browser at 360px width.
+- A pull request is open with a summary, a test note and a screenshot.
+
+## Audience
+
+Indian customers on mid-range Android phones and 4G. Budget for slow devices
+and patchy networks: no heavy animation, no oversized images, offline-tolerant
+screens.

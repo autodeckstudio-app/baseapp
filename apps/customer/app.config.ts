@@ -3,6 +3,13 @@ import type { ExpoConfig } from "expo/config";
 // Customer is white theme only: the shared palette code reads this at bundle time.
 (process.env as Record<string,string|undefined>)["EXPO_PUBLIC_THEME_LOCK"] = "light";
 
+// Tester builds must never reach live data: only the EAS production profile may use the live project.
+const LIVE_FIREBASE_PROJECT_ID = "autodeck-studio";
+const easBuildProfile = process.env["EAS_BUILD_PROFILE"];
+if (easBuildProfile && easBuildProfile !== "production" && process.env["EXPO_PUBLIC_FIREBASE_PROJECT_ID"] === LIVE_FIREBASE_PROJECT_ID) {
+  throw new Error(`EAS profile "${easBuildProfile}" points at the live Firebase project. Use the production profile for live builds.`);
+}
+
 const config: ExpoConfig = {
   name: "AutoDeck",
   slug: "autodeck-customer",

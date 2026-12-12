@@ -14,15 +14,14 @@
         "simulator": true
       },
       "env": {
-        "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyABYNBxwC7rhZhCMlid9xlVJrKrnLPPsRg",
-        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "autodeck-studio.firebaseapp.com",
-        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "autodeck-studio",
-        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "autodeck-studio.firebasestorage.app",
-        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "24903853329",
-        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:24903853329:web:2bc743dc86aad929d4d8b0",
-        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "24903853329-37c9ddgelvmikh1ooqno5326p3pfkrhl.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "24903853329-c1e2693bq7bt9rp27ruu8365pgmebgks.apps.googleusercontent.com",
-        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "24903853329-tfe3ualcp55o35qa3hupc4ogsu8tr902.apps.googleusercontent.com"
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "demo-key",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "demo-autodeck-qa.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "demo-autodeck-qa",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "demo-autodeck-qa.appspot.com",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "000000000000",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:000000000000:web:demo",
+        "EXPO_PUBLIC_USE_FIREBASE_EMULATOR": "true",
+        "EXPO_PUBLIC_FIREBASE_EMULATOR_HOST": "10.0.2.2"
       }
     },
     "preview": {
@@ -32,6 +31,22 @@
       },
       "ios": {
         "simulator": true
+      },
+      "env": {
+        "EXPO_PUBLIC_FIREBASE_API_KEY": "demo-key",
+        "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN": "demo-autodeck-qa.firebaseapp.com",
+        "EXPO_PUBLIC_FIREBASE_PROJECT_ID": "demo-autodeck-qa",
+        "EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET": "demo-autodeck-qa.appspot.com",
+        "EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID": "000000000000",
+        "EXPO_PUBLIC_FIREBASE_APP_ID": "1:000000000000:web:demo",
+        "EXPO_PUBLIC_USE_FIREBASE_EMULATOR": "true",
+        "EXPO_PUBLIC_FIREBASE_EMULATOR_HOST": "10.0.2.2"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "android": {
+        "buildType": "app-bundle"
       },
       "env": {
         "EXPO_PUBLIC_FIREBASE_API_KEY": "AIzaSyABYNBxwC7rhZhCMlid9xlVJrKrnLPPsRg",
