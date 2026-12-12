@@ -29,3 +29,24 @@ export function visitTime(s:Pick<MenuService,'estimatedDurationMinutes'|'custome
  if(m>=480)return 'Full day';
  return `About ${Math.round(m/60)} hr`;
 }
+
+export type Tier='Essential'|'Recommended'|'Premium';
+export interface TierPick{tier:Tier;service:MenuService}
+/** Three fixed-price options, cheapest to fullest, so a customer can choose without opening every brand.
+ * Ranks by the catalogue's display price only; the server still prices the booking. Fewer than 3 fixed prices: no picks. */
+export function tierPicks(list:MenuService[]):TierPick[]{
+ const fixed=[...new Map(list.filter(s=>s.active&&s.basePrice>0&&!s.priceOnRequest&&s.customerMenu.priceMode!=='inspection'&&s.customerMenu.bookingMode!=='walk_in'&&s.customerMenu.bookingMode!=='coordination').map(s=>[s.id,s])).values()]
+  .sort((a,b)=>a.basePrice-b.basePrice||a.name.localeCompare(b.name));
+ if(fixed.length<3)return [];
+ const mid=fixed[Math.floor((fixed.length-1)/2)]!;
+ return [{tier:'Essential',service:fixed[0]!},{tier:'Recommended',service:mid},{tier:'Premium',service:fixed[fixed.length-1]!}];
+}
+export interface Need{key:string;label:string;home:Home;family?:string}
+/** Start from what the customer wants, not from how the menu is organised. */
+export const needs:Need[]=[
+ {key:'wash',label:'A quick wash',home:'washing',family:'Exterior wash'},
+ {key:'cabin',label:'A clean cabin',home:'washing',family:'Interior cleaning'},
+ {key:'gloss',label:'Gloss that lasts',home:'paint',family:'Ceramic'},
+ {key:'chips',label:'Stop stone chips',home:'paint',family:'PPF'},
+ {key:'service',label:'Service or repair',home:'garage'},
+ {key:'look',label:'A new look',home:'modifications',family:'Colour PPF'}];
