@@ -35,7 +35,11 @@ import {
   nextComparison,
   focusedComparison,
   visitTime,
+  tierPicks,
+  needs,
+  type Need,
 } from "./model";
+import { TierPicks, tierPicksCSS } from "./TierPicks";
 
 const homeTitles: Record<Home, string> = {
   washing: "Choose your wash",
@@ -291,7 +295,7 @@ export function ExperienceView() {
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0]!;
     // Strips that scroll sideways keep their own swipe.
-    const own = (e.target as HTMLElement).closest(".service-area-shortcuts,.focus-tabs,.option-steps,.area-tabs,.area-family-tabs,.type-tabs,.chapter-tabs,.comparison-table,input,select");
+    const own = (e.target as HTMLElement).closest(".need-chips,.tier-row,.service-area-shortcuts,.focus-tabs,.option-steps,.area-tabs,.area-family-tabs,.type-tabs,.chapter-tabs,.comparison-table,input,select");
     swipe.current = own || modal ? null : { x: t.clientX, y: t.clientY };
   };
   const onTouchEnd = (e: React.TouchEvent) => {
@@ -329,6 +333,17 @@ export function ExperienceView() {
       main.current?.scrollTo({ top: 0 });
       main.current?.focus();
     });
+  }
+  function chooseNeed(n: Need) {
+    changeHome(n.home);
+    if (!n.family) return;
+    runtime.onPath({ home: n.home, family: n.family });
+    if (n.home === "washing") {
+      setFamily(n.family);
+      setWashId("");
+    }
+    if (n.home === "paint") setPaint(n.family as keyof typeof protection);
+    if (n.home === "modifications") setMod(n.family);
   }
   function cartAction(s: MenuService) {
     setCartProblem(false);
@@ -424,7 +439,8 @@ export function ExperienceView() {
   const mapped = current.filter((s) => s.customerMenu.family === effectiveFamily);
   const candidates = pair[0] ? alternatives(all, pair[0]) : [];
   const washChoices = inFamily(all, "washing", family);
-  const wash = washChoices.find((s) => s.id === washId) || washChoices[0];
+  const washPick = tierPicks(washChoices)[1]?.service;
+  const wash = washChoices.find((s) => s.id === washId) || washPick || washChoices[0];
   const paintChoices = inFamily(all, "paint", paint).filter((s) => paint !== "PPF" || s.comparisonScope === "full_body");
   const brands = [...new Set(paintChoices.map((s) => (!s.brand || s.brand === "Standard" ? "AutoDeck" : s.brand)))];
   const products = paintChoices.filter((s) => !brand || (!s.brand || s.brand === "Standard" ? "AutoDeck" : s.brand) === brand);
@@ -492,7 +508,7 @@ export function ExperienceView() {
     <div className={"services-experience " + (previewMode === "light" ? "theme-day" : "theme-night")}>
       <style>
         {withMinType(
-          experienceCSS + previewThemeCSS + servicesLandingCSS + choiceCSS + protectionOneViewCSS + themedPanelsCSS + sharedHeaderCSS,
+          experienceCSS + previewThemeCSS + servicesLandingCSS + choiceCSS + protectionOneViewCSS + themedPanelsCSS + sharedHeaderCSS + tierPicksCSS,
         )}
       </style>
       <div className="app">
@@ -569,6 +585,14 @@ export function ExperienceView() {
             </section>
           ) : root ? (
             <section className="root-screen">
+              <h2 className="need-title">What does your car need?</h2>
+              <div className="need-chips" aria-label="Start from a need">
+                {needs.map((n) => (
+                  <button key={n.key} onClick={() => chooseNeed(n)}>
+                    {n.label}
+                  </button>
+                ))}
+              </div>
               <ServicesLanding onBrowse={changeHome} />
             </section>
           ) : (
@@ -785,8 +809,17 @@ export function ExperienceView() {
                   <div className="product-explorer">
                     {!brand ? (
                       <>
+                        <TierPicks
+                          title={"Quick picks for " + paint}
+                          picks={tierPicks(paintChoices)}
+                          price={menuPrice}
+                          selected={(s) => cart.ids.includes(s.id)}
+                          actionText={shortAction}
+                          onAction={cartAction}
+                          onDetails={showDetail}
+                        />
                         <div className="section-line">
-                          <h2>Choose a brand</h2>
+                          <h2>Or choose a brand</h2>
                         </div>
                         <div className="brand-grid">
                           {brands.map((b) => {

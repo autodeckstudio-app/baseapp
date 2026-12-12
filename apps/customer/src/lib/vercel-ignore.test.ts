@@ -23,12 +23,12 @@ describe("vercel ignored-build rule", () => {
     // HEAD~1/HEAD^ (a multi-commit push would then skip an app whose changes sit further back).
     expect(s).not.toMatch(/git diff[^\n]*HEAD[~^]/);
     expect(s).toMatch(/cat-file -e[^\n]*\|\| exit 1/);
-    // The one permitted HEAD~1 use is the audited site release-marker parent check: it
-    // resolves HEAD's exact parent and diffs parent..HEAD restricted to this script and
-    // the marker, never as a relevance base. Pin every literal use to that mechanism.
-    const headTildeUses = s.split("\n").filter((l) => !l.trimStart().startsWith("#") && (l.includes("HEAD~1") || l.includes("HEAD^")));
-    expect(headTildeUses.length).toBeGreaterThan(0);
-    for (const l of headTildeUses) expect(l).toMatch(/parent_sha|release_parent|parent=/);
+    expect(s).not.toMatch(/HEAD[~^]/);
+  });
+  it("has no per-branch release fencing (retired; CLAUDE.md)", () => {
+    const s = readFileSync(join(root, "scripts/vercel-ignore.sh"), "utf8");
+    expect(s).not.toMatch(/VERCEL_GIT_COMMIT_REF/);
+    expect(s.match(/^#!/gm)).toHaveLength(1);
   });
   it("never builds for docs, functions or rules alone", () => {
     const s = readFileSync(join(root, "scripts/vercel-ignore.sh"), "utf8");

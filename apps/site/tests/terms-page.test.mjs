@@ -14,3 +14,22 @@ test('terms page is a real page, not a contact-us placeholder',()=>{
   assert(terms.includes('href="tel:+919898679711"'));
   for(const h of ['Cancelling','Refunds','Warranties','AutoDeck Club','Gifts'])assert(terms.includes(`<h3>${h}</h3>`),h);
 });
+test('terms page publishes the reschedule limits and advance rules the app enforces',()=>{
+  const resched=fs.readFileSync(new URL('../../../packages/core/src/reschedule-policy.ts',import.meta.url),'utf8');
+  const consts=fs.readFileSync(new URL('../../../packages/core/src/constants.ts',import.meta.url),'utf8');
+  const advance=fs.readFileSync(new URL('../../../packages/core/src/advance-split.ts',import.meta.url),'utf8');
+  const washCut=resched.match(/RESCHEDULE_WASH_CUTOFF_HOURS = (\d+)/)[1],washMax=resched.match(/RESCHEDULE_WASH_MAX_COUNT = (\d+)/)[1];
+  const max=consts.match(/MAX_CUSTOMER_RESCHEDULES = (\d+)/)[1],cut=consts.match(/CANCELLATION_FREE_WINDOW_HOURS = (\d+)/)[1];
+  assert.equal(washMax,'1');assert.equal(max,'1');
+  assert(terms.includes(`Every booking can be moved once from the booking screen: washes up to ${washCut} hours before the slot, other bookings up to ${cut} hours before`));
+  assert(terms.includes(`${advance.match(/ADVANCE_PERCENT = (\d+)/)[1]}% advance`));
+  assert(terms.includes('Washes are paid in full online'));
+  assert(!/GST/.test(terms),'no GST claim until a GSTIN is published');
+});
+test('terms page names the grievance officer, jurisdiction and brand-only warranty',()=>{
+  assert(terms.includes('grievance officer, Shalin Sheth'));
+  assert(terms.includes('courts of Ahmedabad'));
+  assert(terms.includes('does not give a separate warranty of its own'));
+  assert(terms.includes('There is no storage fee'));
+  assert(terms.includes('within 48 hours of collecting it'));
+});
