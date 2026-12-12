@@ -647,7 +647,7 @@ export function ExperienceView() {
                             onClick={() => setWashId(s.id)}
                           >
                             <span className={washTiers.get(s.id) === "Our pick" ? "tier-step-pick" : undefined}>{washTiers.get(s.id) ?? i + 1}</span>
-                            {s.name}
+                            {presentationTitle(s)}
                           </button>
                         ))}
                       </div>
