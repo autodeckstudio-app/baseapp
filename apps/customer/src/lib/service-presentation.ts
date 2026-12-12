@@ -11,8 +11,15 @@ export function presentationScope(s:Source){
  const row=reviewedPresentation(s);
  if(row)return {included:row.offer_points,limits:row.scope_notes,summary:row.short_description};
  const lines=(s.description??'').split(/\n+/).map(x=>x.replace(/^\s*[-•]\s*/, '').trim()).filter(Boolean);
- // Mixed inclusion/limit lines remain exact, but live under Details.
- const included=lines.filter(x=>!isScopeLimit(x)),limits=lines.filter(isScopeLimit);
+ const included:string[]=[],limits:string[]=[];
+ for(const line of lines){
+  if(isScopeLimit(line)){limits.push(line);continue}
+  // "Interior vacuum (no stain cleaning)": the inclusion stays included, the bracketed exclusion becomes its own limit.
+  const asides=[...line.matchAll(/\(([^)]*)\)/g)].filter(m=>isScopeLimit(m[1]!));
+  const main=asides.reduce((t,m)=>t.replace(m[0],''),line).replace(/\s{2,}/g,' ').trim();
+  if(main)included.push(main);
+  for(const m of asides)limits.push(m[1]!.trim().replace(/^./,c=>c.toUpperCase()));
+ }
  return {included,limits,summary:included[0]??''};
 }
 export function presentationCare(s:Source){
@@ -21,5 +28,7 @@ export function presentationCare(s:Source){
  if(row&&Array.isArray((row as {care_notes?:string[]}).care_notes)&&(row as {care_notes?:string[]}).care_notes!.length)return (row as {care_notes?:string[]}).care_notes!;
  return presentationScope(s).limits;
 }
+/** True when Good to know holds reviewed tips; false when it falls back to the service's exclusions. */
+export function presentationCareIsTips(s:Source){const row=reviewedPresentation(s);return !!(row&&Array.isArray((row as {care_notes?:string[]}).care_notes)&&(row as {care_notes?:string[]}).care_notes!.length)}
 export const presentationTitle=(s:Source)=>reviewedPresentation(s)?.proposed_title??s.name??'';
 export const presentationSummary=(s:Source)=>presentationScope(s).summary;

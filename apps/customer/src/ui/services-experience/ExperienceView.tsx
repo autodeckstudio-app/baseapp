@@ -2,7 +2,7 @@ import { KeramikDetailFacts, KeramikComparisonRows } from "./KeramikFacts";
 import { AppBar } from "../AppBar";
 import { ColourProductMedia } from "./ColourProductMedia";
 import { ServiceChoiceCard } from "./ServiceChoiceCard";
-import { presentationTitle, presentationScope, presentationCare } from "../../lib/service-presentation";
+import { presentationTitle, presentationScope, presentationCare, presentationCareIsTips } from "../../lib/service-presentation";
 import { choiceMediaURLs, brandLogoURL } from "../../lib/choice-media-web";
 import { ServiceCategoryTabs, ServicesLanding, servicesLandingCSS } from "./ServicesLanding";
 import { reportScroll, resetNavScroll } from "../../lib/nav-scroll";
@@ -474,7 +474,7 @@ export function ExperienceView() {
         </ul>
         {presentationCare(s).length ? (
           <div className="scope-limits">
-            <h3 className="facts-title">Good to know</h3>
+            <h3 className="facts-title">{presentationCareIsTips(s) ? "Good to know" : "Not included"}</h3>
             <FactList items={presentationCare(s)} />
           </div>
         ) : null}
