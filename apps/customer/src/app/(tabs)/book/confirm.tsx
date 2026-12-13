@@ -134,7 +134,10 @@ export default function BookingConfirmScreen() {
         if(serviceOnlineBookingIssue(currentService))throw new Error('This service is not available for online booking. Open its service details.');
         const [priceResult,extraSnaps]=await Promise.all([calculateServicePrice(params.serviceId,params.vehicleCategory,extraIds),Promise.all(extraIds.map(id=>getDoc(doc(db,COLLECTIONS.services(),id))))]);
         if(!alive)return;
-        setAdvanceOk(advanceAllowed([currentService,...extraSnaps.filter(x=>x.exists()).map(x=>x.data() as Service)],{quoteBooking:false}));
+        const canReserve=advanceAllowed([currentService,...extraSnaps.filter(x=>x.exists()).map(x=>x.data() as Service)],{quoteBooking:false});
+        setAdvanceOk(canReserve);
+        // Paid-in-full services have one way to pay: choose it for the customer so Pay now is ready.
+        if(!canReserve)setCombinedChoice(c=>c??"full");
         setService(currentService);
         setVehicle(vehicleSnap.data() as Vehicle);
         setBreakdown(priceResult.breakdown);setSelectionMinutes(priceResult.durationMinutes??currentService.estimatedDurationMinutes);

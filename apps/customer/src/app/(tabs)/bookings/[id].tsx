@@ -498,7 +498,8 @@ export default function BookingDetailScreen() {
       ) : null}
 
       {job?.status==='READY_FOR_DELIVERY'&&!job.visitId&&!bookingClosed?<Button label="Confirm collection with studio" kind="quiet" onPress={()=>router.navigate('/(tabs)/studio')}/>:null}
-      {job && !["CANCELLED","EXPIRED"].includes(booking.status) && jobStage(job.status) && job.status !== "PENDING_VEHICLE" ? job.visitId&&!sharedProgress?null:<JobTimeline status={sharedProgress?.status??job.status} history={sharedProgress?.history??job.statusHistory??[]} finalLabel={sharedProgress?.finalLabel} /> : null}
+      {/* The live card already walks the stages; the timestamped strip is the record once the visit is closed. */}
+      {job && (!showLiveVisit||!!job.visitId) && !["CANCELLED","EXPIRED"].includes(booking.status) && jobStage(job.status) && job.status !== "PENDING_VEHICLE" ? job.visitId&&!sharedProgress?null:<JobTimeline status={sharedProgress?.status??job.status} history={sharedProgress?.history??job.statusHistory??[]} finalLabel={sharedProgress?.finalLabel} /> : null}
       {job && !job.visitId && ["IN_PROGRESS","QUALITY_CHECK","READY_FOR_DELIVERY"].includes(job.status) && !["CANCELLED","EXPIRED"].includes(booking.status) ? <FinalChecksPane services={checkSvcs} ticks={job.finalChecks} /> : null}
 
 
@@ -589,7 +590,7 @@ export default function BookingDetailScreen() {
           {canPay && paymentIsCurrent && !payment ? booking.combinedPayment?<View>
             <Row title="Selected payment" detail={booking.combinedPayment.choice==="advance20"?"20% now, balance later":"Full amount online"}/>
             <Row title="Pay now" detail={rupees(booking.paymentStatus==="partial"?job?.combinedSettlement?.balanceDuePaise??0:booking.combinedPayment.payNowPaise)}/>
-          </View>:<View><Row title="Next step" detail={job&&["VEHICLE_RECEIVED","IN_PROGRESS","QUALITY_CHECK","READY_FOR_DELIVERY"].includes(job.status)?"Your vehicle is at the studio.":`Bring your car at ${displayTime}.`}/><Row title="Payment" detail={giftCovered?"Your gift covers this wash.":"Pay at the studio."}/>{!giftCovered?<Row title="Confirmation" detail="The team records your payment."/>:null}</View> : null}
+          </View>:<View><Row title="Next step" detail={job&&["VEHICLE_RECEIVED","IN_PROGRESS","QUALITY_CHECK","READY_FOR_DELIVERY"].includes(job.status)?"Your vehicle is at the studio.":`Bring your car at ${displayTime}.`}/><Row title="How to pay" detail={giftCovered?"Your gift covers this wash.":"Pay at the studio."}/>{!giftCovered?<Row title="Confirmation" detail="The team records your payment."/>:null}</View> : null}
         </Pane>
         )}
       </View>

@@ -1,5 +1,4 @@
 import { JourneySteps } from "../../../ui/JourneySteps";
-import{ServiceIdentityMedia}from'../../../ui/ServiceIdentityMedia';
 import{bookingExtras}from'../../../lib/booking-selection';
 import{serviceOnlineBookingIssue}from'@autodeck/core';
 import{useCataloguePublication}from'../../../hooks/useCataloguePublication';
@@ -168,11 +167,10 @@ export default function BookServiceScreen() {
   return (
     <Screen header={<View style={{ gap: space.hair }}><Kicker tone="accent">Book</Kicker><T role="title">{extraIds.length?"Your service selection":service.name}</T>{extraIds.length?<T role="caption" tone="secondary">{[serviceId,...extraIds].map(id=>catalogue.find(s=>s.id===id)?.name??"Service unavailable").join(" + ")}</T>:null}{total !== null ? <T role="bodyStrong" tone="accent">{rupees(total)} · {durationText(selectionMinutes??service.estimatedDurationMinutes)}</T> : null}</View>}>
       <JourneySteps labels={["Car & time", "Review"]} current={0} />
-      <ServiceIdentityMedia service={service} compact/>
       <Pane pad="inset">
         <View style={{ gap: 16 }}>
-        <Kicker>01 / Your car</Kicker>
-        {selectedVehicle ? <View style={{gap:12}}><View style={{flexDirection:"row",alignItems:"center",gap:14}}>{selectedVehicle.photoUrl?<CarThumb car={selectedVehicle} height={60} width={84} radius={12}/>:null}<View style={{flex:1,minWidth:0,gap:6}}><T role="heading">{selectedVehicle.make} {selectedVehicle.model}</T><Plate value={selectedVehicle.registrationNumber}/></View></View>{vehicles.length>1&&!choosingVehicle?<Pressable accessibilityRole="button" accessibilityLabel="Change car" onPress={()=>setChoosingVehicle(true)} style={{alignSelf:"flex-start",minHeight:44,justifyContent:"center",paddingHorizontal:2,marginTop:4}}><T role="caption" tone="secondary" style={{textDecorationLine:"underline"}}>Change car</T></Pressable>:null}</View> : null}
+        <Kicker>Your car</Kicker>
+        {selectedVehicle ? <View style={{gap:12}}><View style={{flexDirection:"row",alignItems:"center",gap:14}}>{selectedVehicle.photoUrl?<CarThumb car={selectedVehicle} height={60} width={84} radius={12}/>:null}<View style={{flex:1,minWidth:0,gap:6}}><T role="heading">{selectedVehicle.make} {selectedVehicle.model}</T><Plate value={selectedVehicle.registrationNumber}/>{selectedVehicle.category?<T role="caption" tone="secondary">{segmentLabel(selectedVehicle.category)} pricing</T>:null}</View></View>{vehicles.length>1&&!choosingVehicle?<Pressable accessibilityRole="button" accessibilityLabel="Change car" onPress={()=>setChoosingVehicle(true)} style={{alignSelf:"flex-start",minHeight:44,justifyContent:"center",paddingHorizontal:2,marginTop:4}}><T role="caption" tone="secondary" style={{textDecorationLine:"underline"}}>Change car</T></Pressable>:null}</View> : null}
         {vehiclesError ? <Notice title="Can't load your cars" body="Try again before choosing a time." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>}/> : vehicles.length === 0 ? (
           <Notice title="Add your car first" body="We price and plan the work around it." action={<Button label="Add a car" onPress={() => router.push("/(tabs)/garage/add")} />} />
         ) : selectedVehicle && !choosingVehicle ? null : (
@@ -204,7 +202,7 @@ export default function BookServiceScreen() {
         <Kicker>Car type needed</Kicker>
         <T role="caption" tone="secondary">This car has no type saved yet. Add it once in your garage, then book.</T>
         <Button label="Add car type" kind="quiet" onPress={() => router.push(`/(tabs)/garage/${selectedVehicle.id}`)} />
-      </View>:selectedVehicle?.category?<T role="caption" tone="secondary">{segmentLabel(selectedVehicle.category)} · Saved with your car</T>:null}
+      </View>:null}
 
       {combo ? (
         <View style={{ gap: space.hair }}>
@@ -215,7 +213,7 @@ export default function BookServiceScreen() {
 
 
       <Pane pad="inset"><View style={{ gap: 18 }}>
-        <Kicker>02 / Your visit</Kicker>
+        <Kicker>Day and time</Kicker>
         {dayMissed ? <T role="caption" tone="secondary">No free time {day === "weekend" ? "this weekend" : day} for this service. Showing the earliest day instead.</T> : null}
         {slotsError ? <Notice title="Can't load times" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} /> : null}
         {slotsLoading ? (
