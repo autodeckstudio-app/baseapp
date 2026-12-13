@@ -1,0 +1,58 @@
+/**
+ * Refund rules the owner approved on 13 Dec 2026 (refund design doc, rules A to E).
+ * One place for the numbers; Terms, screens and functions read from here.
+ *
+ * A. No-show on a paid booking: the studio keeps 20% of the service price; the rest is refunded.
+ *    Unused pickup and drop is never kept.
+ * B. Every refund is approved by an admin. Nothing refunds on its own.
+ * C. A refund above Rs 5,000 needs a second admin, who is not the admin who asked for it.
+ * D. A refund is started within 2 working days of approval (Monday to Friday, IST).
+ * E. Customers ask for a refund by calling or messaging the studio on WhatsApp, not in the app.
+ * Money is held in paise as integers. Nothing here moves money.
+ */
+export const NO_SHOW_RETAIN_PERCENT = 20;
+export const SECOND_APPROVAL_ABOVE_PAISE = 500_000;
+export const REFUND_START_WORKING_DAYS = 2;
+export const REFUND_REQUEST_CHANNEL = "call_or_whatsapp" as const;
+/** Who created a refund request when no person did (a capture returned automatically for a booking that was already cancelled). */
+export const SYSTEM_REFUND_ACTOR = "system";
+
+/** Share of the service price kept on a no-show (rule A). Rounded to the nearest paisa; never more than the service price. */
+export function noShowRetainedPaise(servicePaise: number): number {
+  if (!Number.isInteger(servicePaise) || servicePaise <= 0) return 0;
+  return Math.min(servicePaise, Math.round((servicePaise * NO_SHOW_RETAIN_PERCENT) / 100));
+}
+
+/** Rule C: a person-made refund above the threshold waits for a second admin. Automatic system returns do not. */
+export function needsSecondApproval(amountPaise: number, createdBy: string): boolean {
+  return createdBy !== SYSTEM_REFUND_ACTOR && amountPaise > SECOND_APPROVAL_ABOVE_PAISE;
+}
+
+/** Rule C: the second admin must be a different person from the one who asked. */
+export function canGiveSecondApproval(requestedBy: string, approverUid: string): boolean {
+  return !!approverUid && approverUid !== requestedBy && approverUid !== SYSTEM_REFUND_ACTOR;
+}
+
+const IST_OFFSET_MS = 330 * 60_000;
+function istDay(ms: number): number { return new Date(ms + IST_OFFSET_MS).getUTCDay(); }
+
+/** Rule D: the latest time a refund approved at `fromIso` should be started. Counts Monday to Friday in IST; the deadline is the end of that working day. */
+export function refundStartDeadline(fromIso: string, workingDays: number = REFUND_START_WORKING_DAYS): string {
+  const from = Date.parse(fromIso);
+  if (!Number.isFinite(from)) throw new Error("refundStartDeadline needs an ISO time");
+  // Start of the IST day of `from`, expressed in UTC ms.
+  const istMidnight = Math.floor((from + IST_OFFSET_MS) / 86_400_000) * 86_400_000 - IST_OFFSET_MS;
+  let day = istMidnight;
+  let left = workingDays;
+  while (left > 0) {
+    day += 86_400_000;
+    const d = istDay(day);
+    if (d !== 0 && d !== 6) left--;
+  }
+  return new Date(day + 86_400_000 - 1).toISOString();
+}
+
+/** Rule D: true when a refund approved at `fromIso` has not been started by its deadline. */
+export function refundStartOverdue(fromIso: string, nowIso: string): boolean {
+  return Date.parse(nowIso) > Date.parse(refundStartDeadline(fromIso));
+}

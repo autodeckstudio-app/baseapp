@@ -1,6 +1,6 @@
 import {decideCombinedReturn} from '../../lib/combined-return.js';
 import{isDeepStrictEqual}from "node:util";
-import{combinedNoShowAmounts,checkedCombinedPayment}from "@autodeck/core";
+import{combinedNoShowAmounts,checkedCombinedPayment,NO_SHOW_RETAIN_PERCENT}from "@autodeck/core";
 // Legacy no-show resolutions retain their historical candidates. Version2 uses the approved service-only 20% rule. Refunds remain explicit Admin decisions through the outbox.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -15,7 +15,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { reserveRefund,planReserveInTx,applyReserveInTx, refundablePaise } from "../../lib/refund-outbox.js";
 
 const NO_SHOW_FLAT_PAISE = 10000; // Rs 100
-const NO_SHOW_PCT = 0.2; // 20%
+const NO_SHOW_PCT = NO_SHOW_RETAIN_PERCENT / 100; // rule A, refund-policy.ts
 
 const contactSchema = z.object({
   bookingId: z.string().min(1),

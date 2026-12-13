@@ -19,6 +19,7 @@ import {combinedReturnTotals,type CombinedReturn} from './combined-return-state.
 // marks the hold explicitly instead.
 import type { Firestore } from "firebase-admin/firestore";
 import type { Payment, ServiceJob, Booking } from "@autodeck/core";
+import { needsSecondApproval } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import type { PaymentProvider } from "./payment-provider.js";
 import { verifyRefundAccounting } from "./refund-accounting.js";
@@ -31,7 +32,10 @@ import { readMembershipForRefund, deactivateRefundedMembershipInTx, alertMembers
 // submitting = a runner holds the submission lease: the provider call is in
 // flight or was lost mid-flight. Reconciled like ambiguous (bound provider
 // evidence only), NEVER blindly resubmitted.
-export type RefundRequestStatus = "reserved" | "submitting" | "submitted" | "accepted" | "ambiguous" | "projected" | "failed";
+// awaiting_second_approval = rule C (refund-policy.ts): a person-made refund above the threshold is
+// reserved against the payment (balance held, duplicates refused) but never submitted until a
+// different admin approves it (approveRefundRequest). A decline makes it failed and releases it.
+export type RefundRequestStatus = "awaiting_second_approval" | "reserved" | "submitting" | "submitted" | "accepted" | "ambiguous" | "projected" | "failed";
 
 export interface RefundRequest {
   id: string;
@@ -53,6 +57,8 @@ export interface RefundRequest {
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+  /** Rule C record: who gave the second approval (or declined) and when. Absent when not needed. */
+  secondApproval?: { required: true; decidedBy: string | null; decidedAt: string | null; decision: "approved" | "declined" | null; note: string | null };
 }
 
 function requestsCol(db: Firestore) {
@@ -71,7 +77,7 @@ export async function activeReservation(db: Firestore, paymentId: string): Promi
   const snap = await requestsCol(db).where("paymentId", "==", paymentId).get();
   for (const doc of snap.docs) {
     const r = doc.data() as RefundRequest;
-    if (r.status === "reserved" || r.status === "submitting" || r.status === "submitted" || r.status === "accepted" || r.status === "ambiguous") {
+    if (r.status === "awaiting_second_approval" || r.status === "reserved" || r.status === "submitting" || r.status === "submitted" || r.status === "accepted" || r.status === "ambiguous") {
       return { ...r, ref: doc.ref };
     }
   }
@@ -174,10 +180,10 @@ export async function planReserveInTx(
   const allSnap = await tx.get(requestsCol(db).where("paymentId", "==", payment.id));
   const active = allSnap.docs
     .map((d) => d.data() as RefundRequest)
-    .find((r) => r.status === "reserved" || r.status === "submitted" || r.status === "accepted" || r.status === "ambiguous");
+    .find((r) => r.status === "awaiting_second_approval" || r.status === "reserved" || r.status === "submitted" || r.status === "accepted" || r.status === "ambiguous");
   if (guardSnap.exists || active) {
     // The SAME payment, FULL amount and reason already reserved is satisfied (idempotent). Anything else is a conflict.
-    const same = !!active && active.paymentId === payment.id && active.amountPaise === amount && active.reason === i.reason && (active.status === "reserved" || active.status === "submitted" || active.status === "accepted");
+    const same = !!active && active.paymentId === payment.id && active.amountPaise === amount && active.reason === i.reason && (active.status === "awaiting_second_approval" || active.status === "reserved" || active.status === "submitted" || active.status === "accepted");
     const id = active?.id ?? (guardSnap.data() as { requestId?: string } | undefined)?.requestId ?? "unknown";
     return { ok: false, code: same ? "same_reservation" : "conflict", reason: `payment ${payment.id} already has an active refund request (${id})` };
   }
@@ -218,6 +224,7 @@ export async function planReserveInTx(
   // unique even after a guard is released on a terminal request.
   const priorCount = allSnap.docs.filter((d) => d.id.startsWith("rr_")).length;
   const requestId = `rr_${payment.id}_${priorCount + 1}`;
+  const secondApprovalNeeded = needsSecondApproval(amount, i.createdBy);
   const request: RefundRequest = {
     id: requestId,
     tenantId: payment.tenantId,
@@ -227,7 +234,7 @@ export async function planReserveInTx(
     bookingId: payment.bookingId,
     amountPaise: amount,
     reason: i.reason,
-    status: "reserved",
+    status: secondApprovalNeeded ? "awaiting_second_approval" : "reserved",
     providerRefundId: null,
     projectionNeeded: false,
     leaseBy: null,
@@ -236,6 +243,7 @@ export async function planReserveInTx(
     createdBy: i.createdBy,
     createdAt: now,
     updatedAt: now,
+    ...(secondApprovalNeeded ? { secondApproval: { required: true as const, decidedBy: null, decidedAt: null, decision: null, note: null } } : {}),
   };
   // Cross-vintage interlock: the legacy producer's exclusivity token was this
   // paymentEvents/refund_<paymentId> doc, claimed inside its own transaction.
@@ -277,7 +285,7 @@ export async function reserveRefund(
  * transaction ONLY while they still belong to THIS terminal request - a slow
  * cleanup must never remove a newer reservation's guard or tombstone, and a
  * true legacy claim (no marker) is never deleted here. */
-async function releaseGuard(db: Firestore, paymentId: string, requestId: string): Promise<void> {
+export async function releaseGuard(db: Firestore, paymentId: string, requestId: string): Promise<void> {
   await db.runTransaction(async (tx) => {
     const guardRef = requestsCol(db).doc(`active_${paymentId}`);
     const tombRef = db.collection(COLLECTIONS.paymentEvents()).doc(`refund_${paymentId}`);

@@ -14,6 +14,7 @@ export * from "./cancellation-policy.js";
 export * from "./reschedule-policy.js";
 export * from "./advance-split.js";
 export * from "./full-payment-policy.js";
+export * from "./refund-policy.js";
 export * from "./visit-status.js";
 export * from "./api-version.js";
 export * from "./intent-key.js";

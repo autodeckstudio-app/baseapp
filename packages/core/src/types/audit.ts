@@ -54,6 +54,7 @@ export type AuditAction =
   | "payment.offline_returned"
   | "payment.recorded"
   | "payment.refunded"
+  | "refund.second_approval_given" | "refund.second_approval_declined" | "refund.second_approval_required"
   | "invoice.generated"
   | "approval.created"
   | "job.price_overridden"

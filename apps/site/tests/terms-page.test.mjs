@@ -36,3 +36,13 @@ test('terms page names the grievance officer, jurisdiction and brand-only warran
   assert(terms.includes('There is no storage fee'));
   assert(terms.includes('within 48 hours of collecting it'));
 });
+test('terms page publishes the refund rules the backend enforces (refund-policy.ts, rules A to E)',()=>{
+  const terms=fs.readFileSync(new URL('../src/data/redesign/terms.html',import.meta.url),'utf8');
+  const policy=fs.readFileSync(new URL('../../../packages/core/src/refund-policy.ts',import.meta.url),'utf8');
+  const pct=policy.match(/NO_SHOW_RETAIN_PERCENT = (\d+)/)[1],second=Number(policy.match(/SECOND_APPROVAL_ABOVE_PAISE = ([\d_]+)/)[1].replace(/_/g,''))/100,days=policy.match(/REFUND_START_WORKING_DAYS = (\d+)/)[1];
+  assert(terms.includes(`the studio keeps ${pct}% of the service price and refunds the rest`));
+  assert(!terms.includes('keeps any advance you paid'));
+  assert(terms.includes(`Refunds above &#8377;${second.toLocaleString('en-IN')} are checked by a second person`));
+  assert(terms.includes(`within ${days} working days of approval`));
+  assert(terms.includes('call the studio or message us on WhatsApp'));
+});

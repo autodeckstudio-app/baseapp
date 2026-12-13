@@ -13,6 +13,10 @@ export type RefundWorkRequest = {
   providerRefundId: string | null;
   lastError: string | null;
   updatedAt: string | null;
+  /** When and by whom the refund was asked for (older backends omit these). */
+  createdAt?: string | null;
+  createdBy?: string | null;
+  reason?: string | null;
 };
 
 export type RefundReviewPayment = {
@@ -108,3 +112,11 @@ export async function reconcileRefundClaims(): Promise<ReconcileRefundClaimsOutp
  * server-side: both callables execute against the live provider adapter.
  * Controls stay explicit admin actions (click to run), never automatic. */
 export const refundActionsEnabled = true;
+
+export type RefundDecision = "approve" | "decline";
+
+/** Rule C: a different admin approves or declines a refund above Rs 5,000. The server checks the person. */
+export async function decideRefundRequest(requestId: string, decision: RefundDecision, note: string): Promise<{ requestId: string; decision: RefundDecision; already: boolean }> {
+  const fn = httpsCallable<{ requestId: string; decision: RefundDecision; note: string }, { requestId: string; decision: RefundDecision; already: boolean }>(functions, "decideRefundRequest");
+  return (await fn({ requestId, decision, note })).data;
+}
