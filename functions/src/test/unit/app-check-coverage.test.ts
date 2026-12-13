@@ -59,6 +59,7 @@ const ENFORCED = [
   "booking/adminRequestPickupDrop.ts",
   "membership/adminUpgradeMembership.ts",
   "job/reportJobDelay.ts",
+  "system/getBackendInfo.ts",
   "visit/coordinationRequests.ts",
   "visit/visitRequests.ts",
   "customer/sendCustomerMessage.ts",

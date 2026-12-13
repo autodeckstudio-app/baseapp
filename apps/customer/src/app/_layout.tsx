@@ -15,6 +15,7 @@ import { onForegroundPush, syncPushRegistration } from "../lib/push";
 import { installWebVitals } from "../lib/web-vitals";
 import { T } from "../ui/kit";
 import { ConnectionBanner } from "../ui/ConnectionBanner";
+import { ContractUpdateBanner } from "../ui/ContractUpdateBanner";
 import { NativeUpdateGate } from "../ui/NativeUpdateGate";
 import { CustomerSessionBoundary } from "../ui/CustomerSessionBoundary";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
@@ -95,6 +96,7 @@ function ThemedRoot() {
         </View>
       ) : null}
       <ConnectionBanner />
+      <ContractUpdateBanner />
       <NativeUpdateGate><CustomerSessionBoundary><ErrorBoundary>
       <NavigationGuard key={name}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" }, animation: "fade", animationDuration: 180 }}>

@@ -12,6 +12,7 @@ import { installWebFonts, AutoExperienceThemeProvider } from "@autodeck/ui/nativ
 
 installWebFonts();
 import { useAuth } from "../hooks/useAuth";
+import { ContractUpdateBanner } from "../components/ContractUpdateBanner";
 
 function NavigationGuard({ children }: { children: React.ReactNode }) {
   const authState = useAuth();
@@ -102,6 +103,7 @@ export default function RootLayout() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>
     </NavigationGuard>
+    <ContractUpdateBanner />
     </View>
     </AutoExperienceThemeProvider>
   );

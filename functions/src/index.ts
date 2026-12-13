@@ -199,6 +199,8 @@ export { markNotificationRead } from "./functions/notification/markNotificationR
 // âââ Admin-only smoke test (deployed in every environment, not emulator-only â
 // see functions/src/functions/health.ts) âââââââââââââââââââââââââââââââââââ
 export { healthCheck } from "./functions/health.js";
+// Contract version for the app update gate (packages/core api-version.ts).
+export { getBackendInfo } from "./functions/system/getBackendInfo.js";
 
 // âââ Cars for sale (studio stock + customer submissions behind approval) âââ
 export { issueListingPhotoUploadUrl, adminSaveListing, approveListingPhoto, submitMyListing, getMyListingSubmission, reviewListing, markMyListingSold, removeMyListingPhoto, replaceMyListingPhoto, listCarListings, listPublicCarListings, expressInterest, listCarLeads, setCarLeadStatus } from "./functions/carsale/carsale.js";

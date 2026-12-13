@@ -8,6 +8,7 @@ import { BOOKINGS_VIEW_KEY, dropListView, viewStillRelevant } from "../../lib/li
 import { canSeeOffice, canVisit, homeFor } from "../../lib/staff-access";
 import { Ambient } from "../../experience/Ambient";
 import { StaffShell } from "../../experience/StaffShell";
+import { ContractUpdateNotice } from "../../experience/ContractUpdateNotice";
 import "../../experience/shell.css";
 
 // Admin host requires an Admin/superadmin session, or the separate read-only accountant scope.
@@ -50,7 +51,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <span className="ax-label">AutoDeck, accountant</span>
             <button type="button" className="ax-button" onClick={() => void signOut()}>Sign out</button>
           </header>
-          <main style={{ padding: "0 var(--ad-space-section) var(--ad-space-section)" }}>{children}</main>
+          <main style={{ padding: "0 var(--ad-space-section) var(--ad-space-section)" }}><ContractUpdateNotice />{children}</main>
         </Ambient>
       </div>
     );
@@ -67,6 +68,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       home={homeFor(claims.role)}
       onSignOut={() => void signOut()}
     >
+      <ContractUpdateNotice />
       {children}
     </StaffShell>
   );
