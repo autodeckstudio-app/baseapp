@@ -57,8 +57,8 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
       tx.get(db.collection(COLLECTIONS.approvals()).where("jobId", "==", job.id).limit(101)),
       tx.get(db.collection(COLLECTIONS.payments()).where("jobId", "==", job.id).limit(21)),
       job.bookingId ? tx.get(db.collection(COLLECTIONS.payments()).where("bookingId", "==", job.bookingId).limit(21)) : Promise.resolve(null),
-      tx.get(db.collection("offlineReceipts").where("jobId", "==", job.id).limit(101)),
-      tx.get(db.collection("invoices").where("jobId", "==", job.id).limit(3)),
+      tx.get(db.collection(COLLECTIONS.offlineReceipts()).where("jobId", "==", job.id).limit(101)),
+      tx.get(db.collection(COLLECTIONS.invoices()).where("jobId", "==", job.id).limit(3)),
     ]);
     if (bookingRef && !bookingSnap?.exists) fail("Booking could not be verified.");
     const booking = bookingSnap?.data() as Record<string, unknown> | undefined;

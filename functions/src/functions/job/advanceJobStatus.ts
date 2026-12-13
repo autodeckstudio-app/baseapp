@@ -73,7 +73,7 @@ export const advanceJobStatus = onCall(
 
     // Lost-ack retries must reach the durable receipt even after delivery.
     const receiptId=createHash('sha256').update(JSON.stringify([job.tenantId,data.jobId,user.uid,data.operationId])).digest('hex');
-    const receiptRef=db.collection('jobStageCommands').doc(receiptId);
+    const receiptRef=db.collection(COLLECTIONS.jobStageCommands()).doc(receiptId);
     const fingerprint=createHash('sha256').update(JSON.stringify(data)).digest('hex');
     const result = await db.runTransaction(async (tx) => {
       // All reads before any writes. Re-read the job fresh INSIDE the
@@ -354,7 +354,7 @@ export const advanceJobStatus = onCall(
         if(data.recordedWorkRevision!==undefined){
           if(data.protectionWork!==undefined)throw new HttpsError("invalid-argument","Choose recorded work or a manual declaration, not both.");
           performedEvents=await readRecordedHandover(tx,db,{...freshJob,id:jobId},data.recordedWorkRevision);
-        }else if((await tx.get(db.collection("jobPerformedWork").doc(jobId))).exists){
+        }else if((await tx.get(db.collection(COLLECTIONS.jobPerformedWork()).doc(jobId))).exists){
           throw new HttpsError("failed-precondition","This visit has recorded work. Review and use that work record before delivering.");
         }
         if (performedEvents === undefined)

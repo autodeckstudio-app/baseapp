@@ -4,10 +4,11 @@ import { collection, onSnapshot, query, where, type Unsubscribe } from "firebase
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "./firebase";
 import { checkDecision, sortNewestFirst, type OfficeRequestRow } from "./office-request-rules";
+import { COLLECTIONS } from "@autodeck/database";
 
 export function listenToOfficeRequests(tenantId: string, onData: (rows: OfficeRequestRow[]) => void, onError: (e: Error) => void): Unsubscribe {
   return onSnapshot(
-    query(collection(db, "adminApprovalRequests"), where("tenantId", "==", tenantId)),
+    query(collection(db, COLLECTIONS.adminApprovalRequests()), where("tenantId", "==", tenantId)),
     (snap) => onData(sortNewestFirst(snap.docs.map((d) => ({ ...(d.data() as OfficeRequestRow), id: d.id })))),
     onError,
   );

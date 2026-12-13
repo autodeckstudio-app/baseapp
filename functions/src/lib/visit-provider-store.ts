@@ -10,6 +10,7 @@ import { assertRole } from '../middleware/auth.js';
 import { readVisitBilling } from './visit-billing.js';
 import { assertCustomerNotErasing } from './customer-erasure-guard.js';
 import { assertVisitProviderAttempt, planVisitProviderClaim, planVisitProviderLink, planVisitProviderSubmission, planVisitProviderUncertain, type VisitProviderAttempt } from './visit-provider-attempt.js';
+import { COLLECTIONS } from "@autodeck/database";
 
 /** Dormant internal seam. Not exported as a Cloud Function, no provider calls,
  * no webhook routing and no customer link disclosure. Activation remains off.
@@ -24,7 +25,7 @@ function checkRole(user: AuthorizedUser) { assertRole(user, 'studio', 'admin', '
 async function readScope(tx: Transaction, db: Firestore, user: AuthorizedUser, visitId: string) {
   checkRole(user);
   if (!validId(visitId)) return fail();
-  const visit = (await tx.get(db.collection('carVisits').doc(visitId))).data();
+  const visit = (await tx.get(db.collection(COLLECTIONS.carVisits()).doc(visitId))).data();
   if (!visit || visit['tenantId'] !== user.claims.tenantId || user.claims.role === 'studio' && visit['studioId'] !== user.claims.studioId)
     throw new HttpsError('not-found', 'Visit unavailable.');
   return visit;
@@ -41,7 +42,7 @@ export async function claimVisitProviderAttempt(db: Firestore, user: AuthorizedU
   const payloadHash = hash([command.visitId, command.billId, command.reviewToken, command.operationId, command.confirmed]);
   return db.runTransaction(async tx => {
     const visit = await readScope(tx, db, user, command.visitId);
-    const ref = db.collection('visitProviderAttempts').doc(key), headRef = db.collection('visitProviderHeads').doc(command.visitId);
+    const ref = db.collection(COLLECTIONS.visitProviderAttempts()).doc(key), headRef = db.collection(COLLECTIONS.visitProviderHeads()).doc(command.visitId);
     const [existing, head] = await Promise.all([tx.get(ref), tx.get(headRef)]);
     if (existing.exists) {
       const prior = existing.data()!;
@@ -55,7 +56,7 @@ export async function claimVisitProviderAttempt(db: Firestore, user: AuthorizedU
     const current = await readVisitBilling(tx, db, command.visitId);
     if (current.visit.activeHandoverId || current.review.reviewToken !== command.reviewToken) return fail('Visit changed. Review the whole bill again.');
     await assertCustomerNotErasing(tx, db, current.visit.tenantId, current.visit.customerId);
-    const [billSnap, billHead] = await Promise.all([tx.get(db.collection('visitBills').doc(command.billId)), tx.get(db.collection('visitBillHeads').doc(command.visitId))]);
+    const [billSnap, billHead] = await Promise.all([tx.get(db.collection(COLLECTIONS.visitBills()).doc(command.billId)), tx.get(db.collection(COLLECTIONS.visitBillHeads()).doc(command.visitId))]);
     const bill = billSnap.data(), bHead = billHead.data();
     if (!bill || bill['id'] !== command.billId || bill['kind'] !== 'visit_collection_bill' || bill['status'] !== 'prepared' ||
       ['tenantId','studioId','customerId','vehicleId'].some(k => bill[k] !== (current.visit as any)[k]) ||
@@ -77,8 +78,8 @@ async function transition<T>(db: Firestore, user: AuthorizedUser, visitId: strin
   plan: (attempt: VisitProviderAttempt, tx: Transaction, prior: Record<string, any>) => { attempt: VisitProviderAttempt; result: T } | Promise<{ attempt: VisitProviderAttempt; result: T }>): Promise<T> {
   if (!validId(attemptId)) return fail();
   return db.runTransaction(async tx => {
-    const visit = await readScope(tx, db, user, visitId), ref = db.collection('visitProviderAttempts').doc(attemptId);
-    const [stored, head] = await Promise.all([tx.get(ref), tx.get(db.collection('visitProviderHeads').doc(visitId))]);
+    const visit = await readScope(tx, db, user, visitId), ref = db.collection(COLLECTIONS.visitProviderAttempts()).doc(attemptId);
+    const [stored, head] = await Promise.all([tx.get(ref), tx.get(db.collection(COLLECTIONS.visitProviderHeads()).doc(visitId))]);
     const prior = stored.data(), attempt = prior?.['attempt'] as VisitProviderAttempt;
     if (!prior || prior['createdBy'] !== user.uid || prior['id'] !== attemptId || prior['tenantId'] !== user.claims.tenantId || head.data()?.['tenantId'] !== visit['tenantId'] || head.data()?.['visitId'] !== visitId || head.data()?.['attemptId'] !== attemptId) return fail();
     assertVisitProviderAttempt(attempt);
@@ -126,7 +127,7 @@ export function saveVisitProviderCandidate(db: Firestore, user: AuthorizedUser, 
     if (original) { if (!sameVisitProviderCandidate(original, canonical)) return fail('Original provider candidate needs review.'); }
     else {
       if (!['submitting','uncertain'].includes(attempt.state) || attempt.link) return fail();
-      tx.update(db.collection('visitProviderAttempts').doc(attemptId), { candidate: canonical, updatedAt: new Date().toISOString() });
+      tx.update(db.collection(COLLECTIONS.visitProviderAttempts()).doc(attemptId), { candidate: canonical, updatedAt: new Date().toISOString() });
     }
     return { attempt, result: canonical };
   });

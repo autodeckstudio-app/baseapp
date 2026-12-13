@@ -64,7 +64,7 @@ export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAp
 
     // Same per-customer claim as purchaseMembership: serializes walkin
     // creation against concurrent purchases, upgrades and refund-restores.
-    const claimRef = db.collection("membershipClaims").doc(`${user.claims.tenantId}_${data.customerId}`);
+    const claimRef = db.collection(COLLECTIONS.membershipClaims()).doc(`${user.claims.tenantId}_${data.customerId}`);
     const claimSnap = await tx.get(claimRef);
     if (claimSnap.exists) {
       const heldId = (claimSnap.data() as { membershipId?: string }).membershipId;

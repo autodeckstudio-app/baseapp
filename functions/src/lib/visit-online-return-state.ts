@@ -1,6 +1,7 @@
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {visitReturnHash} from './visit-service-return-state.js';
+import { COLLECTIONS } from "@autodeck/database";
 const fail=():never=>{throw new HttpsError('failed-precondition','Original online service return needs reconciliation.');};
 export type VisitRefundEvidence={id:string;paymentId:string;amountPaise:number;currency:'INR';referenceId:string;status:'processed'|'pending'|'failed'};
 export type VisitOnlineReturn={ingressEventIds?:string[];id:string;kind:'visit_original_online_return';tenantId:string;studioId:string;customerId:string;vehicleId:string;visitId:string;jobId:string;bookingId:string;returnId:string;entryKey:string;reviewHash:string;approvalHash:string;providerPaymentId:string;originalReceiptId:string|null;paymentId:string|null;amountPaise:number;captureAmountPaise:number;currency:'INR';state:'reserved'|'submitting'|'review_required'|'returned';candidateId:string|null;evidence:VisitRefundEvidence|null;createdAt:string;createdBy:string;updatedAt:string};
@@ -18,7 +19,7 @@ export async function readVisitOnlineReturnClaim(tx:Transaction,db:Firestore,r:V
    !Number.isSafeInteger(r.amountPaise)||r.amountPaise<=0||!Number.isSafeInteger(r.captureAmountPaise)||r.captureAmountPaise<r.amountPaise||
    r.currency!=='INR'||!['reserved','submitting','review_required','returned'].includes(r.state)||
    !Number.isFinite(Date.parse(r.createdAt))||!Number.isFinite(Date.parse(r.updatedAt))||typeof r.createdBy!=='string'||!r.createdBy)return fail();
- const guard=(await tx.get(db.collection('visitServiceOnlineReturnCaptures').doc(visitOnlineReturnCaptureId(r.providerPaymentId)))).data();
+ const guard=(await tx.get(db.collection(COLLECTIONS.visitServiceOnlineReturnCaptures()).doc(visitOnlineReturnCaptureId(r.providerPaymentId)))).data();
  if(!guard||guard['providerPaymentId']!==r.providerPaymentId||guard['tenantId']!==r.tenantId||guard['studioId']!==r.studioId||guard['customerId']!==r.customerId||
    guard['currency']!=='INR'||guard['captureAmountPaise']!==r.captureAmountPaise||!Array.isArray(guard['claims'])||guard['claims'].length>121||
    new Set(guard['claims'].map((c:any)=>c.id)).size!==guard['claims'].length||
@@ -30,7 +31,7 @@ export async function readVisitOnlineReturnClaim(tx:Transaction,db:Firestore,r:V
  if(r.state==='returned'){
   if(!r.candidateId)return fail();
   const evidence=exactVisitRefundEvidence(r,r.evidence);if(evidence.status!=='processed')return fail();
-  const identity=(await tx.get(db.collection('visitServiceProviderRefunds').doc('vpr_'+visitReturnHash(evidence.id)))).data();
+  const identity=(await tx.get(db.collection(COLLECTIONS.visitServiceProviderRefunds()).doc('vpr_'+visitReturnHash(evidence.id)))).data();
   if(!identity||identity['requestId']!==r.id||identity['providerPaymentId']!==r.providerPaymentId||identity['amountPaise']!==r.amountPaise||identity['tenantId']!==r.tenantId)return fail();
  }else if(r.evidence!==null)return fail();
  if(r.state==='reserved'&&r.candidateId!==null)return fail();

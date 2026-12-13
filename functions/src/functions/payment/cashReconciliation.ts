@@ -28,7 +28,7 @@ export const getCashReconciliationReview=onCall(config,async request=>{
   const job=js.data() as ServiceJob&{cashReconciliationId?:string};
   if(job.id!==data.jobId||job.tenantId!==user.claims.tenantId)throw new HttpsError('permission-denied','Job scope mismatch.');assertStudio(user,job.studioId,'Job');
   if(!job.cashReconciliationId)return{fact:null};
-  const snap=await tx.get(db.collection('cashReconciliations').doc(job.cashReconciliationId));
+  const snap=await tx.get(db.collection(COLLECTIONS.cashReconciliations()).doc(job.cashReconciliationId));
   const f=snap.data();
   if(!f||f.id!==job.cashReconciliationId||f.jobId!==job.id||f.tenantId!==job.tenantId||f.studioId!==job.studioId||f.customerId!==job.customerId)throw new HttpsError('failed-precondition','Cash fact scope mismatch.');
   return{fact:{id:f.id,state:f.state,receivedPaise:f.receivedPaise,receivedAt:f.receivedAt,collectedBy:f.collectedBy,reason:f.reason,paymentId:f.paymentId,recordedBy:f.recordedBy,createdAt:f.createdAt},balanceDuePaise:Math.max(0,job.totalAmount-(job.offlineSettlement?.appliedPaise??0)),officeReturnDuePaise:job.offlineSettlement?.officeReturnDuePaise??0};

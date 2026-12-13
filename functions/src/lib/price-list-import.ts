@@ -1,5 +1,6 @@
 import{createHash}from'node:crypto';
 import type{Firestore}from'firebase-admin/firestore';
+import { COLLECTIONS } from "@autodeck/database";
 import{cataloguePanelStore,type PanelSave,type PanelView}from'./catalogue-panel-store.js';
 import{catalogueReviewHash}from'./catalogue-draft.js';
 import{pricePlanHash,type PriceChange}from'./price-list-sync-plan.js';
@@ -31,5 +32,5 @@ export async function inspectSheetPriceImport(request:PriceImportRequest,port:Pr
  */
 export function priceListImportStore(db:Firestore,actor:{uid:string;tenantId:string;role:string},reviewedAllowedIds:readonly string[]):PriceImportPort{
  const panel=cataloguePanelStore(db,actor,reviewedAllowedIds,{allowZeroPrice:true});
- return{read:panel.read,save:panel.save,async prior(input){if(!reviewedAllowedIds.includes(input.serviceId))throw Error('Mapped service required');const row=(await db.collection('cataloguePanelOperations').doc(input.operationId).get()).data();if(!row)return null;if(row['cancelled']||row['actor']!==actor.uid||row['tenantId']!==actor.tenantId||row['digest']!==catalogueReviewHash({input}))throw Error('Import operation identity mismatch');const saved=row['view']as PanelView,current=await panel.read(input.serviceId);if(!current.editable||current.draftId!==saved.draftId||current.version!==saved.version||current.basePrice!==saved.basePrice||current.sourceVersion!==saved.sourceVersion)throw Error('Prior import is no longer the current shared draft');return current;}};
+ return{read:panel.read,save:panel.save,async prior(input){if(!reviewedAllowedIds.includes(input.serviceId))throw Error('Mapped service required');const row=(await db.collection(COLLECTIONS.cataloguePanelOperations()).doc(input.operationId).get()).data();if(!row)return null;if(row['cancelled']||row['actor']!==actor.uid||row['tenantId']!==actor.tenantId||row['digest']!==catalogueReviewHash({input}))throw Error('Import operation identity mismatch');const saved=row['view']as PanelView,current=await panel.read(input.serviceId);if(!current.editable||current.draftId!==saved.draftId||current.version!==saved.version||current.basePrice!==saved.basePrice||current.sourceVersion!==saved.sourceVersion)throw Error('Prior import is no longer the current shared draft');return current;}};
 }

@@ -63,7 +63,7 @@ export default function ServiceHistoryScreen() {
       .then((s) => (s.exists() ? pick(s.data()) : null), () => null)
       .then(async (live) => {
         if (live) return live;
-        return getDoc(doc(db, "deletedVehicles", vehicleId)).then((s) => (s.exists() ? pick(s.data()) : null), () => null);
+        return getDoc(doc(db, COLLECTIONS.deletedVehicles(), vehicleId)).then((s) => (s.exists() ? pick(s.data()) : null), () => null);
       })
       .then((v) => { if (alive) setVehicle(v); });
     return () => { alive = false; };

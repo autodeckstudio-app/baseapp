@@ -5,6 +5,7 @@ import {HttpsError} from 'firebase-functions/v2/https';
 import {readVisitBilling} from './visit-billing.js';
 import {visitReturnHash} from './visit-service-return-state.js';
 import {utcToLocalDate} from './schedule.js';
+import { COLLECTIONS } from "@autodeck/database";
 export const VISIT_RETURN_LEDGER_CAP=2000;
 const id=(v:unknown):v is string=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,120}$/.test(v);
 const fail=():never=>{throw new HttpsError('failed-precondition','Service return history needs review. No partial money total returned.');};
@@ -28,7 +29,7 @@ export async function readVisitReturnLedger(db:Firestore,tenantId:string,studioI
    tx.get(scope('jobs').where('status','==','CANCELLED').limit(VISIT_RETURN_LEDGER_CAP+1)),
    // Provider identities predate a studio field. Resolve their exact request
    // rather than inferring a studio or ignoring a lost processed return.
-   tx.get(db.collection('visitServiceProviderRefunds').where('tenantId','==',tenantId).limit(VISIT_RETURN_LEDGER_CAP+1)),
+   tx.get(db.collection(COLLECTIONS.visitServiceProviderRefunds()).where('tenantId','==',tenantId).limit(VISIT_RETURN_LEDGER_CAP+1)),
    tx.get(scope('visitRefundIngress').limit(VISIT_RETURN_LEDGER_CAP+1)),
    tx.get(scope('visitRetainedTransportInvoices').limit(VISIT_RETURN_LEDGER_CAP+1)),
   ]);
@@ -45,7 +46,7 @@ export async function readVisitReturnLedger(db:Firestore,tenantId:string,studioI
   for(const doc of retainedInvoices.docs){const i=doc.data(),root=originals.get(i['jobId']);if(!root||i['id']!==doc.id||root['retainedTransportInvoiceId']!==doc.id)return fail();}
   for(const doc of roots.docs){const marker=doc.data()['retainedTransportInvoiceId'];if(marker!==undefined&&!retainedInvoices.docs.some(i=>i.id===marker&&i.data()['jobId']===doc.id))return fail();}
   const scopedIdentity=new Map<string,Record<string,any>>();
-  for(const doc of identities.docs){const r=doc.data();if(!id(r['requestId']))return fail();const request=(await tx.get(db.collection('visitServiceOnlineReturns').doc(r['requestId']))).data();
+  for(const doc of identities.docs){const r=doc.data();if(!id(r['requestId']))return fail();const request=(await tx.get(db.collection(COLLECTIONS.visitServiceOnlineReturns()).doc(r['requestId']))).data();
    if(!request||request['tenantId']!==tenantId||request['state']!=='returned')return fail();
    if(request['studioId']!==studioId)continue;
    if(!online.docs.some(d=>d.id===r['requestId'])||!request['evidence']||doc.id!=='vpr_'+visitReturnHash(request['evidence'].id)||scopedIdentity.has(r['requestId'])||!Number.isFinite(Date.parse(r['recognisedAt']))||r['recognisedAt']!==request['updatedAt'])return fail();

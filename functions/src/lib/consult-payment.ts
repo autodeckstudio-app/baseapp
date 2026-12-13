@@ -1,6 +1,7 @@
 import { approvedConsultPaymentBinding } from "./consult-approval-binding.js";
 import { HttpsError } from "firebase-functions/v2/https";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
+import { COLLECTIONS } from "@autodeck/database";
 type Job = {
   serviceId?: string;
   id: string;
@@ -68,7 +69,7 @@ export async function readConsultPaymentBinding(
   booking: Record<string, unknown> | undefined,
 ) {
   if (!job.bookingId && job.serviceId) {
-    const ref = db.collection("services").doc(job.serviceId),
+    const ref = db.collection(COLLECTIONS.services()).doc(job.serviceId),
       service = (tx ? await tx.get(ref) : await ref.get()).data();
     if (!service || service["tenantId"] !== job.tenantId)
       throw new HttpsError(
@@ -96,9 +97,9 @@ export async function readConsultPaymentBinding(
     !/^[a-f0-9]{64}$/.test(marker.quoteHash)
   )
     return assertConsultPaymentApproved(job, booking);
-  const ref = db.collection("consultQuoteApprovals").doc(marker.quoteHash),
+  const ref = db.collection(COLLECTIONS.consultQuoteApprovals()).doc(marker.quoteHash),
     query = db
-      .collection("consultApprovedDeltas")
+      .collection(COLLECTIONS.consultApprovedDeltas())
       .where("jobId", "==", job.id)
       .limit(501);
   const approved = tx ? await tx.get(ref) : await ref.get(),

@@ -28,14 +28,14 @@ export const recordOfflineReceipt=onCall({region:'asia-south1',enforceAppCheck: 
 
 // Internal runner only. Never exported through functions/index.ts.
 export async function recordOfflineReceiptInTx(db:Firestore,tx:Transaction,user:AuthorizedUser,data:z.infer<typeof schema>,reconciliation?:{id:string;paymentId:string}){
- const jobRef=db.collection(COLLECTIONS.jobs()).doc(data.jobId),receiptRef=db.collection('offlineReceipts').doc(data.receiptKey),paymentRef=db.collection(COLLECTIONS.payments()).doc('offline_'+data.jobId);
+ const jobRef=db.collection(COLLECTIONS.jobs()).doc(data.jobId),receiptRef=db.collection(COLLECTIONS.offlineReceipts()).doc(data.receiptKey),paymentRef=db.collection(COLLECTIONS.payments()).doc('offline_'+data.jobId);
   const [js,prior]=await Promise.all([tx.get(jobRef),tx.get(receiptRef)]);if(!js.exists)throw new HttpsError('not-found','Job not found.');const job=js.data() as ServiceJob & {offlineSettlement?:{appliedPaise:number;officeReturnDuePaise:number;receiptCount:number}};
   if(job.id!==data.jobId||job.tenantId!==user.claims.tenantId)throw new HttpsError('permission-denied','Job scope could not be verified.');assertStudio(user,job.studioId,'Job');
   if(prior.exists){const p=prior.data()!;if(p.jobId!==data.jobId||p.tenantId!==job.tenantId||p.studioId!==job.studioId||p.customerId!==job.customerId||p.receivedPaise!==data.receivedPaise||p.method!==data.method||p.reference!==data.reference)throw new HttpsError('already-exists','Receipt key belongs to a different receipt.');return{receiptId:receiptRef.id,balanceDuePaise:p.balanceDuePaise,officeReturnDuePaise:p.officeReturnDuePaise,alreadyRecorded:true};}
   if(job.visitId)throw new HttpsError('failed-precondition','Use the current itemized visit receipt, not a separate job receipt.');
   const holdId=(job as ServiceJob & {cashReconciliationId?:string}).cashReconciliationId;
   let reconciledPayment:Payment|undefined;
-  if(holdId){const hold=(await tx.get(db.collection('cashReconciliations').doc(holdId))).data();
+  if(holdId){const hold=(await tx.get(db.collection(COLLECTIONS.cashReconciliations()).doc(holdId))).data();
    if(reconciliation){
     if(holdId!==reconciliation.id||!['held','review'].includes(hold?.state)||hold?.paymentId!==reconciliation.paymentId||hold?.receiptKey!==data.receiptKey||hold?.receivedPaise!==data.receivedPaise||hold?.jobId!==job.id||hold?.tenantId!==job.tenantId)throw new HttpsError('failed-precondition','Cash reconciliation binding changed.');
     reconciledPayment=(await tx.get(db.collection(COLLECTIONS.payments()).doc(reconciliation.paymentId))).data() as Payment|undefined;
@@ -58,7 +58,7 @@ export async function recordOfflineReceiptInTx(db:Firestore,tx:Transaction,user:
   if(booking?.cancelIntent?.state==='waiting'||booking?.cancelIntent?.state==='needs_review')throw new HttpsError('failed-precondition','Cancellation payment review is open.');
   const previous=job.offlineSettlement;
   if (previous && (!Number.isSafeInteger(previous.appliedPaise) || !Number.isSafeInteger(previous.officeReturnDuePaise) || previous.officeReturnDuePaise<0 || !Number.isSafeInteger(previous.receiptCount) || previous.receiptCount<1 || previous.receiptCount>=100)) throw new HttpsError("failed-precondition","Receipt history needs office review.");
-  const journal=await tx.get(db.collection('offlineReceipts').where('jobId','==',job.id).limit(101));
+  const journal=await tx.get(db.collection(COLLECTIONS.offlineReceipts()).where('jobId','==',job.id).limit(101));
   if(journal.size>100||journal.size!==(previous?.receiptCount??0))throw new HttpsError('failed-precondition','Receipt history count needs office review.');
   let journalApplied=0;for(const row of journal.docs){const receipt=row.data();if(receipt['tenantId']!==job.tenantId||receipt['studioId']!==job.studioId||receipt['customerId']!==job.customerId||!Number.isSafeInteger(receipt['appliedPaise'])||receipt['appliedPaise']<0)throw new HttpsError('failed-precondition','Receipt history scope needs office review.');journalApplied+=receipt['appliedPaise'];}
   if(!Number.isSafeInteger(journalApplied)||journalApplied!==(previous?.appliedPaise??0))throw new HttpsError('failed-precondition','Receipt history balance needs office review.');
@@ -81,7 +81,7 @@ export async function recordOfflineReceiptInTx(db:Firestore,tx:Transaction,user:
    const p:Payment={id:paymentRef.id,tenantId:job.tenantId,studioId:job.studioId,targetType:'job',jobId:job.id,bookingId:job.bookingId,membershipId:null,customerId:job.customerId,amount:combinedBasis?.balanceDuePaise??job.totalAmount,...(combinedBasis?{combinedBasis}:{}),currency:job.priceBreakdown.currency,method:data.method,status:'completed',razorpayPaymentLinkId:null,razorpayPaymentId:null,razorpayOrderId:null,razorpayRefundId:null,refundAmount:null,manualReference:'Actual receipt register',recordedBy:user.uid,invoiceId,providerEventId:null,completedAt:now,failedAt:null,cancelledAt:null,refundedAt:null,createdAt:now,updatedAt:now};
    tx.create(paymentRef,{...p,offlineReceiptSettlement:true,...(quoteBinding?{consultApprovalBindingHash:quoteBinding.approvalBindingHash}:{})});tx.set(prepared.invoiceRef,prepared.invoice);
   }
-  if(allocation.officeReturnDuePaise>0)tx.create(db.collection('offlineReturnObligations').doc(receiptRef.id),{id:receiptRef.id,tenantId:job.tenantId,studioId:job.studioId,jobId:job.id,customerId:job.customerId,receiptId:receiptRef.id,amountPaise:allocation.officeReturnDuePaise,status:'due',createdAt:now});
+  if(allocation.officeReturnDuePaise>0)tx.create(db.collection(COLLECTIONS.offlineReturnObligations()).doc(receiptRef.id),{id:receiptRef.id,tenantId:job.tenantId,studioId:job.studioId,jobId:job.id,customerId:job.customerId,receiptId:receiptRef.id,amountPaise:allocation.officeReturnDuePaise,status:'due',createdAt:now});
   writeAuditLog(tx,{action:'payment.offline_receipt',entityType:'Payment',entityId:receiptRef.id,user,studioId:job.studioId,after:{receivedPaise:data.receivedPaise,...allocation,invoiceId}});
   return{receiptId:receiptRef.id,invoiceId,balanceDuePaise:allocation.balanceDuePaise,officeReturnDuePaise,alreadyRecorded:false};
 }

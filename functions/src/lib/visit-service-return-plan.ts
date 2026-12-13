@@ -7,6 +7,7 @@ import { assertRole } from '../middleware/auth.js';
 import { assertCustomerNotErasing } from './customer-erasure-guard.js';
 import { readVisitServiceReturnReview } from './visit-service-return-review.js';
 import { visitReturnHash as hash } from './visit-service-return-state.js';
+import { COLLECTIONS } from "@autodeck/database";
 
 const id = z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/);
 const commandSchema = z.object({
@@ -33,7 +34,7 @@ function commandFor(raw: unknown) {
 }
 async function scopeFor(tx: Transaction, db: Firestore, user: AuthorizedUser, visitId: string) {
   assertRole(user, 'admin', 'superadmin');
-  const v = (await tx.get(db.collection('carVisits').doc(visitId))).data();
+  const v = (await tx.get(db.collection(COLLECTIONS.carVisits()).doc(visitId))).data();
   if (!v || v['id'] !== visitId || v['tenantId'] !== user.claims.tenantId)
     throw new HttpsError('not-found', 'Visit unavailable.');
   return v;
@@ -61,7 +62,7 @@ export async function prepareVisitServiceReturnPlan(db: Firestore, user: Authori
   const command = commandFor(raw), key = keyFor(user, command.operationId);
   return db.runTransaction(async tx => {
     const visit = await scopeFor(tx, db, user, command.visitId);
-    const ref = db.collection('visitServiceReturnPlans').doc(key), prior = await tx.get(ref);
+    const ref = db.collection(COLLECTIONS.visitServiceReturnPlans()).doc(key), prior = await tx.get(ref);
     if (prior.exists) return { plan: storedPlan(prior.data(), user, command, visit), alreadyPrepared: true };
     const review = await readVisitServiceReturnReview(tx, db, command.visitId, command.jobId, Date.now(),command.transport);
     if (review.reviewToken !== command.reviewToken) return fail('Service return changed. Review the original funding again.');
@@ -83,7 +84,7 @@ export async function prepareVisitServiceReturnPlan(db: Firestore, user: Authori
 export async function readCurrentVisitServiceReturnPlan(tx: Transaction, db: Firestore, user: AuthorizedUser, raw: unknown) {
   assertRole(user, 'admin', 'superadmin');
   const command = commandFor(raw), visit = await scopeFor(tx, db, user, command.visitId);
-  const snap = await tx.get(db.collection('visitServiceReturnPlans').doc(keyFor(user, command.operationId)));
+  const snap = await tx.get(db.collection(COLLECTIONS.visitServiceReturnPlans()).doc(keyFor(user, command.operationId)));
   const plan = storedPlan(snap.data(), user, command, visit);
   await assertCustomerNotErasing(tx, db, visit['tenantId'], visit['customerId']);
   const current = await readVisitServiceReturnReview(tx, db, command.visitId, command.jobId, Date.now(),command.transport);

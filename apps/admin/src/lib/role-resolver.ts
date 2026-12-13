@@ -10,6 +10,7 @@ import type { Auth, DecodedIdToken } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import { FIRST_TENANT_ID, type Employee } from "@autodeck/core";
 import type { AutoDeckClaims } from "@autodeck/auth";
+import { COLLECTIONS } from "@autodeck/database";
 
 export const DEFAULT_OWNER_EMAIL = "autodeckstudio@gmail.com";
 
@@ -58,7 +59,7 @@ export function sameClaims(current: Record<string, unknown>, next: AutoDeckClaim
 
 export async function findActiveRosterEntry(db: Firestore, email: string): Promise<RosterMatch | null> {
   const snap = await db
-    .collection("employees")
+    .collection(COLLECTIONS.employees())
     .where("email", "==", email)
     .where("active", "==", true)
     .limit(1)
@@ -106,7 +107,7 @@ export async function resolveAndSyncClaims(
     studioId: claims.studioId,
   });
   if (roster) {
-    await db.collection("employees").doc(roster.id).set(
+    await db.collection(COLLECTIONS.employees()).doc(roster.id).set(
       { authUid: decoded.uid, updatedAt: new Date().toISOString() },
       { merge: true },
     );

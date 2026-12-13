@@ -2,6 +2,7 @@ import{readVisitRetentionOwner}from'./visit-retained-charge.js';
 import type{Firestore}from'firebase-admin/firestore';
 import type{AuthorizedUser}from'@autodeck/auth';
 import type{Booking}from'@autodeck/core';
+import { COLLECTIONS } from "@autodeck/database";
 import{HttpsError}from'firebase-functions/v2/https';
 import{z}from'zod';
 import{assertRole}from'../middleware/auth.js';
@@ -20,10 +21,10 @@ const fail=():never=>{throw new HttpsError('failed-precondition','Review this re
 export async function progressRetainedVisitTransport(db:Firestore,user:AuthorizedUser,raw:unknown){
  assertRole(user,'studio','admin','superadmin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact retained journey leg.');const d=parsed.data;
  return db.runTransaction(async tx=>{
-  const visit=(await tx.get(db.collection('carVisits').doc(d.visitId))).data();
+  const visit=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(d.visitId))).data();
   if(!visit||visit['id']!==d.visitId||visit['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&visit['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Visit unavailable.');
   await assertCustomerNotErasing(tx,db,visit['tenantId'],visit['customerId']);
-  const receiptRef=db.collection('visitTransportProgressReceipts').doc('vtp_'+visitReturnHash([user.claims.tenantId,user.uid,d.operationId])),prior=(await tx.get(receiptRef)).data();
+  const receiptRef=db.collection(COLLECTIONS.visitTransportProgressReceipts()).doc('vtp_'+visitReturnHash([user.claims.tenantId,user.uid,d.operationId])),prior=(await tx.get(receiptRef)).data();
   if(prior){if(prior['commandHash']!==visitReturnHash(d))return fail();return{...prior['result'],alreadyCompleted:true};}
   const billing=await readVisitBilling(tx,db,d.visitId),member=billing.members.find(m=>m.job.id===d.jobId);const{record,review}=await readVisitRetentionOwner(tx,db,d.jobId);
   if(!member?.booking||!record||member.job.status!=='CANCELLED')return fail();
@@ -37,7 +38,7 @@ export async function progressRetainedVisitTransport(db:Firestore,user:Authorize
   const now=new Date().toISOString(),next={...r,[completedField]:now};
   const done=retained.review.proposedUnusedLegs.length===0&&retained.review.retainedLegs.every((l:string)=>!!next[l+'CompletedAt']);
   const result={visitId:d.visitId,jobId:d.jobId,requestId:record['bookingId'],leg:d.leg,completedAt:now,status:done?'DONE':'CONFIRMED'};
-  tx.update(db.collection('pickupRequests').doc(record['bookingId']),{[completedField]:now,status:result.status,updatedAt:now});
+  tx.update(db.collection(COLLECTIONS.pickupRequests()).doc(record['bookingId']),{[completedField]:now,status:result.status,updatedAt:now});
   tx.create(receiptRef,{kind:'visit_retained_transport_progress',tenantId:record['tenantId'],studioId:record['studioId'],commandHash:visitReturnHash(d),result,createdBy:user.uid,createdAt:now});
   return{...result,alreadyCompleted:false};
  });

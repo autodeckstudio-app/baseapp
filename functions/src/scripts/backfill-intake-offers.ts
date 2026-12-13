@@ -23,6 +23,7 @@
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { visitIntakeTotal, type VisitIntake } from '@autodeck/core';
+import { COLLECTIONS } from "@autodeck/database";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.find((a) => a.startsWith(`--${name}=`))?.split('=')[1];
@@ -41,7 +42,7 @@ if (!process.env['FIRESTORE_EMULATOR_HOST'] && !project) {
 async function main() {
   initializeApp(project ? { credential: applicationDefault(), projectId: project } : { credential: applicationDefault() });
   const db = getFirestore();
-  const rows = await db.collection('visitIntakes').where('tenantId', '==', tenantId).get();
+  const rows = await db.collection(COLLECTIONS.visitIntakes()).where('tenantId', '==', tenantId).get();
   let changed = 0;
   for (const doc of rows.docs) {
     const intake = doc.data() as VisitIntake & { createdAt: string; offerCount?: number; lastOfferedAt?: string | null; lastOfferedTotalPaise?: number | null };
@@ -54,7 +55,7 @@ async function main() {
     // Send time comes from the audit entry written when that revision went out.
     // A revision's updatedAt is rewritten by repairs and by closing a car's
     // estimates, so it is never a send time.
-    const audits = await db.collection('auditLog').where('entityId', '==', doc.id).get();
+    const audits = await db.collection(COLLECTIONS.auditLog()).where('entityId', '==', doc.id).get();
     const sentAt = new Map<number, string>();
     for (const a of audits.docs) {
       const e = a.data() as { action?: string; createdAt?: string; after?: { revision?: number } };

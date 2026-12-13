@@ -170,7 +170,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   const mixedVisit = cartTypes.length > 1;
   const candidateBays = mixedVisit ? config.bays.filter((b) => b.active && cartTypes.includes(b.bayType)) : compatibleBays;
   if (mixedVisit && cartTypes.some((t) => !candidateBays.some((b) => b.bayType === t))) throw new HttpsError("failed-precondition", "No bays available for this service type.");
-  const quoteRef=data.quoteJourneyId?db.collection("serviceQuoteJourneys").doc(data.quoteJourneyId):null;
+  const quoteRef=data.quoteJourneyId?db.collection(COLLECTIONS.serviceQuoteJourneys()).doc(data.quoteJourneyId):null;
   const quoteBefore=quoteRef?(await quoteRef.get()).data() as QuoteJourney|undefined:undefined;
   const quoteInput={tenantId:user.claims.tenantId,customerId:customerDocId,studioId:data.studioId,serviceId:data.serviceId,vehicleId:data.vehicleId,revision:data.quoteRevision??0,termsVersion:data.quoteTermsVersion??""};
   if(quoteRef&&quoteBefore?.phase==="visit_booked"){
@@ -664,7 +664,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
 
     if(acceptedOffer){
       const receipt=freezeConsultQuoteApproval({version:1,bookingId:bookingRef.id,jobId:jobRef.id,tenantId:booking.tenantId,customerId:customerDocId,quotedTotalPaise:booking.totalAmount,pickupFeePaise:finalBreakdown.pickupFee??0,dropFeePaise:finalBreakdown.dropFee??0,quotedAt:nowIso},customerDocId,nowIso);
-      tx.create(db.collection("consultQuoteApprovals").doc(receipt.quoteHash),receipt);
+      tx.create(db.collection(COLLECTIONS.consultQuoteApprovals()).doc(receipt.quoteHash),receipt);
       Object.assign(booking,{consultQuoteApproval:{quoteHash:receipt.quoteHash}});
     }
     if(quoteRef){

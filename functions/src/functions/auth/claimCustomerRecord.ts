@@ -61,7 +61,7 @@ export const claimCustomerRecord = onCall({ region: "asia-south1" , enforceAppCh
   // one it matches; the hash comparison happens server-side and the caller
   // learns nothing from the outcome shape.
   const candidates = await db
-    .collection("claimChallenges")
+    .collection(COLLECTIONS.claimChallenges())
     .where("email", "==", ownedEmail)
     .where("status", "==", "active")
     .limit(6)
@@ -118,7 +118,7 @@ export const claimCustomerRecord = onCall({ region: "asia-south1" , enforceAppCh
     // revokes outstanding codes, so reaching here with a mismatch is an anomaly.
     if ((customer.email ?? "").trim().toLowerCase() !== ownedEmail) throw review;
 
-    const bindingRef = db.collection("customerUidBindings").doc(rawAuth.uid);
+    const bindingRef = db.collection(COLLECTIONS.customerUidBindings()).doc(rawAuth.uid);
     if ((await tx.get(bindingRef)).exists) throw review;
     if ((await tx.get(db.collection(COLLECTIONS.customers()).doc(rawAuth.uid))).exists) throw review;
 

@@ -184,7 +184,7 @@ export async function buildNotification(
     case "serviceQuote.reopen": {
       // The customer hears about a price, an answer the office recorded for them, and a quote the office opened again.
       if (log.action === "serviceQuote.reopen" && log.performedByRole === "customer") return null;
-      const q = (await db.collection("serviceQuoteJourneys").doc(log.entityId).get()).data() as QuoteJourney | undefined;
+      const q = (await db.collection(COLLECTIONS.serviceQuoteJourneys()).doc(log.entityId).get()).data() as QuoteJourney | undefined;
       if (!q) return null;
       const vehicle = await vehicleLabel(db, q.scope.vehicleId);
       const yes = log.metadata?.["decision"] === "accept";

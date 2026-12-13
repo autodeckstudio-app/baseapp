@@ -5,6 +5,7 @@ import {readRetainedTransportProof} from './visit-transport-retention-state.js';
 import { createHash } from 'node:crypto';
 import { HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import { COLLECTIONS } from "@autodeck/database";
 
 const canonical = (v: unknown): unknown => Array.isArray(v) ? v.map(canonical) :
   v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).sort(([a],[b]) => a.localeCompare(b)).map(([k,value]) => [k,canonical(value)])) : v;
@@ -19,7 +20,7 @@ export async function readCancelledVisitReturn(tx: Transaction, db: Firestore, i
   originalPayments:{id:string;amount:number}[];appliedPaise: number; invoiceId: string | null; moneyToken: string;
 }) {
   const { job, booking: b } = input;
-  const record = (await tx.get(db.collection('visitServiceReturns').doc(input.jobId))).data();
+  const record = (await tx.get(db.collection(COLLECTIONS.visitServiceReturns()).doc(input.jobId))).data();
   if (!record || record['id'] !== input.jobId || record['kind'] !== 'visit_service_cancellation' ||
     record['status'] !== 'awaiting_admin' || record['visitId'] !== input.visitId || record['jobId'] !== input.jobId ||
     record['bookingId'] !== job['bookingId'] || !Number.isSafeInteger(record['revision']) || record['revision'] < 2 ||
@@ -27,7 +28,7 @@ export async function readCancelledVisitReturn(tx: Transaction, db: Firestore, i
     ['tenantId','studioId','customerId','vehicleId'].some(k => record[k] !== job[k]) ||
     record['resultHash'] !== visitReturnHash(record['result']) ||
     typeof record['planId'] !== 'string' || !/^vsr_[a-f0-9]{64}$/.test(record['planId'])) return fail();
-  const plan = (await tx.get(db.collection('visitServiceReturnPlans').doc(record['planId']))).data();
+  const plan = (await tx.get(db.collection(COLLECTIONS.visitServiceReturnPlans()).doc(record['planId']))).data();
   const review = plan?.['review'], command = plan?.['command'];
   if (!plan || plan['id'] !== record['planId'] || plan['kind'] !== 'visit_service_return_review' || plan['status'] !== 'review_only' ||
     plan['preparedBy'] !== record['cancelledBy'] || plan['preparedBy'] !== record['preparedBy'] ||
@@ -64,7 +65,7 @@ export async function readCancelledVisitReturn(tx: Transaction, db: Firestore, i
     returnedPaise:0,returnStatus:'awaiting_admin' };
   if(visitReturnHash(result)!==record['resultHash'])return fail();
   for(const p of input.originalPayments){
-    const claim=(await tx.get(db.collection('paymentEvents').doc('refund_'+p.id))).data();
+    const claim=(await tx.get(db.collection(COLLECTIONS.paymentEvents()).doc('refund_'+p.id))).data();
     if(!claim||claim['kind']!=='visit_service_return_owned'||claim['reviewHash']!==record['reviewHash']||
       claim['paymentId']!==p.id||claim['returnId']!==record['id']||claim['tenantId']!==record['tenantId']||
       claim['jobId']!==record['jobId']||claim['visitId']!==record['visitId']||claim['bookingId']!==record['bookingId'])return fail();

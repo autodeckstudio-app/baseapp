@@ -13,6 +13,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { validate } from "../../middleware/validate.js";
+import { COLLECTIONS } from "@autodeck/database";
 const options = {
     region: "asia-south1",
     enforceAppCheck: shouldEnforceAppCheck(),
@@ -106,10 +107,10 @@ export const requestVisitCoordination = onCall(options, async (request) => {
       return view(old);
     }
     const [c, v, config, ...snaps] = await Promise.all([
-      tx.get(db.collection("customers").doc(customerId)),
-      tx.get(db.collection("vehicles").doc(d.vehicleId)),
-      tx.get(db.collection("studioConfig").doc(d.studioId)),
-      ...d.serviceIds.map((s) => tx.get(db.collection("services").doc(s))),
+      tx.get(db.collection(COLLECTIONS.customers()).doc(customerId)),
+      tx.get(db.collection(COLLECTIONS.vehicles()).doc(d.vehicleId)),
+      tx.get(db.collection(COLLECTIONS.studioConfig()).doc(d.studioId)),
+      ...d.serviceIds.map((s) => tx.get(db.collection(COLLECTIONS.services()).doc(s))),
     ]);
     const customer = c!.data(),
       car = v!.data();

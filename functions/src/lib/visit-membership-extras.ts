@@ -3,6 +3,7 @@ import type { ServiceJob } from "@autodeck/core";
 import { isDeepStrictEqual } from "node:util";
 import { HttpsError } from "firebase-functions/v2/https";
 import { calculateTax } from "./pricing.js";
+import { COLLECTIONS } from "@autodeck/database";
 /** Historical membership use is an original discount, never money received.
  * Current plan expiry/counters do not reprice an already booked service. */
 export async function readVisitMembershipExtras(
@@ -78,11 +79,11 @@ export async function readVisitMembershipExtras(
   )
     return fail();
   const m = (
-      await tx.get(db.collection("memberships").doc(b["membershipId"]))
+      await tx.get(db.collection(COLLECTIONS.memberships()).doc(b["membershipId"]))
     ).data(),
     uses = await tx.get(
       db
-        .collection("memberships")
+        .collection(COLLECTIONS.memberships())
         .doc(b["membershipId"])
         .collection("usage")
         .where("jobId", "==", job.id)
@@ -100,9 +101,9 @@ export async function readVisitMembershipExtras(
     (
       await tx.get(
         db
-          .collection("memberships")
+          .collection(COLLECTIONS.memberships())
           .doc(b["membershipId"])
-          .collection("visitCancellationRestores")
+          .collection(COLLECTIONS.visitCancellationRestores())
           .doc(job.id),
       )
     ).exists

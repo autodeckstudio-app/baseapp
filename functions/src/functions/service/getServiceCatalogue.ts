@@ -83,7 +83,7 @@ export const getServiceCatalogue = onCall({ region: "asia-south1" , enforceAppCh
   const pages=await Promise.all((data.includeInactive ? [true,false] : [true]).map(active=>queryFor(active).get()));
   // Missing-active historical records remain excluded, exactly as the old active/hidden readers did.
   const docs=pages.flatMap(page=>page.docs).sort((a,b)=>(a.data()["displayOrder"]??0)-(b.data()["displayOrder"]??0)||a.id.localeCompare(b.id));
-  const privateMetadata = isAdmin ? new Map((await Promise.all(docs.map(doc=>db.collection("servicePrivate").doc(doc.id).get()))).filter(x=>x.exists).map(x=>[x.id,x.data()!])) : new Map();
+  const privateMetadata = isAdmin ? new Map((await Promise.all(docs.map(doc=>db.collection(COLLECTIONS.servicePrivate()).doc(doc.id).get()))).filter(x=>x.exists).map(x=>[x.id,x.data()!])) : new Map();
   let services = docs.filter(doc => isAdmin || customerCatalogueEligible({id:doc.id},process.env["CATALOGUE_IDENTITY_HOLD_PREVIEW"] === "true")).map((doc) => {
     const svc = doc.data() as Service;
     if (isAdmin) {

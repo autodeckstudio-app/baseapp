@@ -2,12 +2,13 @@ import {createHash} from 'node:crypto';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {visitWorkReadiness,type VisitWorkReadiness,type VisitExtraWork,type ServiceJob} from '@autodeck/core';
 import {workSnapshotSchema} from './work-snapshot-schema.js';
+import { COLLECTIONS } from "@autodeck/database";
 /** Must be called inside the stage transaction, before its first write. No
  * client progress/revision/payment flag can stand in for these exact reads. */
 export async function readVisitWorkReadiness(tx:Transaction,db:Firestore,job:ServiceJob):Promise<VisitWorkReadiness|null>{
  const booked=Array.isArray(job.lines)&&job.lines.length?job.lines:[{serviceId:job.serviceId,name:(job as ServiceJob&{serviceName?:string}).serviceName??'Service'}];
  const scope={tenantId:job.tenantId,studioId:job.studioId,jobId:job.id,vehicleId:job.vehicleId,customerId:job.customerId};
- const [work,approvals]=await Promise.all([tx.get(db.collection('jobPerformedWork').doc(job.id)),tx.get(db.collection('approvals').where('jobId','==',job.id).limit(101))]);
+ const [work,approvals]=await Promise.all([tx.get(db.collection(COLLECTIONS.jobPerformedWork()).doc(job.id)),tx.get(db.collection(COLLECTIONS.approvals()).where('jobId','==',job.id).limit(101))]);
  const invalid=():VisitWorkReadiness=>({ready:false,reason:'work_changed',total:booked.length,checked:0});
  if(approvals.size>100)return invalid();
  const extras:VisitExtraWork[]=[];

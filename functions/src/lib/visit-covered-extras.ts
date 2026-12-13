@@ -1,5 +1,6 @@
 import type{Firestore,Transaction}from'firebase-admin/firestore';
 import type{Invoice,ServiceJob,PriceBreakdown}from'@autodeck/core';
+import { COLLECTIONS } from "@autodeck/database";
 import{HttpsError}from'firebase-functions/v2/https';
 import{readCoveredLink,exactCoveredInvoice}from'./membership-covered.js';
 import{visitReturnHash}from'./visit-service-return-state.js';
@@ -12,6 +13,6 @@ export async function readVisitCoveredExtras(tx:Transaction,db:Firestore,job:Ser
  if(!job.visitId||!booking||!invoice||job.priceBreakdown.total!==0||job.totalAmount!==job.additionalWorkDelta||job.priceBreakdown.tax!==0||job.priceBreakdown.taxRatePercent!==0||booking['totalAmount']!==0||booking['paymentStatus']!=='paid'||job.status==='CANCELLED'||job.priceBreakdown.pickupFee||job.priceBreakdown.dropFee)return fail();
  const originalJob={...job,totalAmount:0,additionalWorkDelta:0,paymentStatus:'paid' as const},linked=await readCoveredLink(db,tx,originalJob);
  if(!exactCoveredInvoice(invoice,originalJob,linked.booking,linked.membershipId))return fail();
- if((await tx.get(db.collection('memberships').doc(linked.membershipId).collection('visitCancellationRestores').doc(job.id))).exists)return fail();
+ if((await tx.get(db.collection(COLLECTIONS.memberships()).doc(linked.membershipId).collection(COLLECTIONS.visitCancellationRestores()).doc(job.id))).exists)return fail();
  return{originalInvoiceId:invoice.id,originalInvoiceHash:visitReturnHash(invoice),membershipId:linked.membershipId};
 }

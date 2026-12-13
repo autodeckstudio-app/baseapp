@@ -1,6 +1,7 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { utcToLocalDate } from './schedule.js';
+import { COLLECTIONS } from "@autodeck/database";
 export const OFFLINE_LEDGER_CAP = 2000;
 type Method = 'cash' | 'upi_manual' | 'bank_transfer';
 export type OfflineReceiptRow = { actualReceiptId?: string; id: string; jobId: string; createdAt: string; method: Method; receivedPaise: number; appliedPaise: number; officeReturnDuePaise: number; balanceDuePaise: number };
@@ -21,7 +22,7 @@ export async function readOfflineLedger(db: Firestore, tenantId: string, studioI
   const children=groups.get(r['visitReceiptId'])??[];children.push(d);groups.set(r['visitReceiptId'],children);
  }}
  if(groups.size){
-  const originals=await db.getAll(...[...groups.keys()].map(id=>db.collection('visitReceipts').doc(id)));
+  const originals=await db.getAll(...[...groups.keys()].map(id=>db.collection(COLLECTIONS.visitReceipts()).doc(id)));
   if(originals.length!==groups.size)throw new HttpsError('failed-precondition','Visit receipt original is missing.');
   for(const original of originals){const p=original.data(),children=groups.get(original.id);
    if(!p||!children||p['id']!==original.id||p['kind']!=='visit_actual_receipt'||p['tenantId']!==tenantId||p['studioId']!==studioId||p['currency']!=='INR'||typeof p['visitId']!=='string'||typeof p['billId']!=='string'||!methods.includes(p['method'])||!whole(p['receivedPaise'])||!p['receivedPaise']||!Array.isArray(p['applications'])||!p['applications'].length||p['applications'].length>20||p['applications'].length!==children.length||new Set(p['applications'].map((a:any)=>a?.applicationId)).size!==children.length||new Set(p['applications'].map((a:any)=>a?.jobId)).size!==children.length||p['applications'].some((a:any)=>!a||typeof a.applicationId!=='string'||typeof a.jobId!=='string'||!whole(a.appliedPaise)||!a.appliedPaise)||p['applications'].reduce((n:number,a:any)=>n+a.appliedPaise,0)!==p['receivedPaise'])throw new HttpsError('failed-precondition','Visit receipt original needs office review.');

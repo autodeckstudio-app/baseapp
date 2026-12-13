@@ -1,6 +1,7 @@
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {visitReturnHash} from './visit-service-return-state.js';
+import { COLLECTIONS } from "@autodeck/database";
 const fail=():never=>{throw new HttpsError('failed-precondition','Retained original transport needs Admin review.');};
 const mutable=new Set(['status','staffNote','updatedAt','pickupCompletedAt','dropCompletedAt']);
 const fixed=(v:Record<string,any>)=>Object.fromEntries(Object.entries(v).filter(([k])=>!mutable.has(k)));
@@ -11,11 +12,11 @@ export async function readRetainedTransportProof(tx:Transaction,db:Firestore,rec
  if(!snapshot||!r||r.jobId!==record['jobId']||r.visitId!==record['visitId']||r.requestId!==record['bookingId']||
    r.needsUnusedLegDecision||r.requestToken!==visitReturnHash(snapshot)||r.retainedTransportPaise!==review['transportRetainedPaise']||
    !Array.isArray(r.retainedLegs)||!Array.isArray(r.proposedUnusedLegs)||!Array.isArray(r.completedLegs))return fail();
- const proof=(await tx.get(db.collection('visitTransportRetentions').doc(record['jobId']))).data();
- const current=(await tx.get(db.collection('pickupRequests').doc(record['bookingId']))).data();
- const visit=(await tx.get(db.collection('carVisits').doc(record['visitId']))).data();
- const closure=(await tx.get(db.collection('visitTransportClosures').doc(record['jobId']))).data();
- const booking=(await tx.get(db.collection('bookings').doc(record['bookingId']))).data();
+ const proof=(await tx.get(db.collection(COLLECTIONS.visitTransportRetentions()).doc(record['jobId']))).data();
+ const current=(await tx.get(db.collection(COLLECTIONS.pickupRequests()).doc(record['bookingId']))).data();
+ const visit=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(record['visitId']))).data();
+ const closure=(await tx.get(db.collection(COLLECTIONS.visitTransportClosures()).doc(record['jobId']))).data();
+ const booking=(await tx.get(db.collection(COLLECTIONS.bookings()).doc(record['bookingId']))).data();
  const signal=booking?.['transportReadRevision'];
  if(signal!==undefined||closure?.['readSignalRevision']!==undefined){
   if(!closure||!booking||!Number.isSafeInteger(closure['readSignalRevision'])||closure['readSignalRevision']<2||

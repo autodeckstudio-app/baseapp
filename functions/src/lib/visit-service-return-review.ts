@@ -9,6 +9,7 @@ import { combinedCancellationTerms, cancellationTerms, visitCancellationFee } fr
 import { readVisitBilling } from './visit-billing.js';
 import { readVisitOnlineProof } from './visit-online-proof.js';
 import { allocateCombinedReturn } from './combined-return-state.js';
+import { COLLECTIONS } from "@autodeck/database";
 const fail = (): never => { throw new HttpsError('failed-precondition','Original visit return funding needs review.'); };
 
 /** INTERNAL read-only cancellation review, not a cancellation/refund approval.
@@ -47,9 +48,9 @@ async function readServiceReturnReview(tx: Transaction, db: Firestore, visitId: 
   const hasTransport=scope.visit.transportJobId===jobId||target.member.transportRequested||target.member.pickupFee>0||target.member.dropFee>0;
   const transport=transportChoice?await readVisitTransportReturnReview(tx,db,visitId,jobId,transportChoice.unusedLegs):null;
   if(hasTransport&&!transport||!hasTransport&&transportChoice||transport&&(transport.reviewToken!==transportChoice!.reviewToken||transport.needsUnusedLegDecision||!partialTransportCandidateOnly&&line.appliedPaise!==target.job.totalAmount))return fail();
-  const originalRequest=transport?(await tx.get(db.collection('pickupRequests').doc(transport.requestId))).data()!:null;
+  const originalRequest=transport?(await tx.get(db.collection(COLLECTIONS.pickupRequests()).doc(transport.requestId))).data()!:null;
   let categories=target.booking['cancelCategories']??[];
-  if (!categories.length) { const svc=(await tx.get(db.collection('services').doc(target.job.serviceId))).data();categories=[String(svc?.['category']??'')]; }
+  if (!categories.length) { const svc=(await tx.get(db.collection(COLLECTIONS.services()).doc(target.job.serviceId))).data();categories=[String(svc?.['category']??'')]; }
   const scheduledAtMs=Date.parse(target.booking['scheduledAt']);if(!Number.isFinite(scheduledAtMs)) return fail();
   const policy=(target.booking['combinedPayment']||transport) ? combinedCancellationTerms(target.job.priceBreakdown,{categories,scheduledAtMs,nowMs}) : cancellationTerms({categories,totalPaise:target.job.totalAmount,scheduledAtMs,nowMs});
   const fee=visitCancellationFee(scope.visit,scope.members.map(m=>m.member),jobId,policy.feePaise);
@@ -58,16 +59,16 @@ async function readServiceReturnReview(tx: Transaction, db: Firestore, visitId: 
   if(!transport&&fee.continuingJobIds.length===0&&scope.visit.transportJobId&&scope.visit.transportJobId!==jobId){
     const anchor=scope.members.find(m=>m.job.id===scope.visit.transportJobId);
     if(anchor?.job.status==='CANCELLED'){
-      const retained=(await tx.get(db.collection('visitTransportRetentions').doc(anchor.job.id))).data();
+      const retained=(await tx.get(db.collection(COLLECTIONS.visitTransportRetentions()).doc(anchor.job.id))).data();
       if(retained){const{readVisitRetentionOwner}=await import('./visit-retained-charge.js'),owner=await readVisitRetentionOwner(tx,db,anchor.job.id);
         const transportProof=await readRetainedTransportProof(tx,db,owner.record,owner.review);
         if(transportProof.physicalState==='open')return fail();}
     }
   }
   const [payments,receipts,online] = await Promise.all([
-    tx.get(db.collection('payments').where('bookingId','==',target.job.bookingId).limit(21)),
-    tx.get(db.collection('offlineReceipts').where('jobId','==',jobId).limit(101)),
-    tx.get(db.collection('visitOnlineApplications').where('jobId','==',jobId).limit(21)),
+    tx.get(db.collection(COLLECTIONS.payments()).where('bookingId','==',target.job.bookingId).limit(21)),
+    tx.get(db.collection(COLLECTIONS.offlineReceipts()).where('jobId','==',jobId).limit(101)),
+    tx.get(db.collection(COLLECTIONS.visitOnlineApplications()).where('jobId','==',jobId).limit(21)),
   ]);
   if(payments.size>20||receipts.size>100||online.size>1)return fail();
   type Source={key:string;paymentId:string|null;method:string;capturedPaise:number;advance:boolean;providerPaymentId:string|null;originalReceiptId:string|null};

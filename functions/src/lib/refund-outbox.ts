@@ -414,7 +414,7 @@ async function projectRefund(db: Firestore, request: RefundRequest & { ref: Fire
         const plan=(booking as Booking&{combinedReturn?:CombinedReturn}).combinedReturn;
         const entry=plan?.entries.find(e=>e.paymentId===payment.id&&e.requestId===fresh.id);
         if(!plan||plan.status==='awaiting_admin'||!entry||entry.method!=='razorpay_payment_link'||entry.returnPaise!==fresh.amountPaise||entry.returnedPaise!==0)throw new Error('Combined refund lacks an approved original-payment allocation.');
-        const job=(await tx.get(db.collection('jobs').doc(plan.jobId))).data();
+        const job=(await tx.get(db.collection(COLLECTIONS.jobs()).doc(plan.jobId))).data();
         if(!job||job['tenantId']!==booking.tenantId||job['studioId']!==booking.studioId||job['customerId']!==booking.customerId||job['bookingId']!==booking.id)throw new Error('Combined refund job binding changed.');
         const next:CombinedReturn={...plan,entries:plan.entries.map(e=>e.key===entry.key?{...e,returnedPaise:fresh.amountPaise}:e)};
         const totals=combinedReturnTotals(next);if(totals.due===0)next.status='returned';combinedProjection={plan:next,totals,jobId:plan.jobId};
@@ -475,7 +475,7 @@ async function projectRefund(db: Firestore, request: RefundRequest & { ref: Fire
         updatedAt: now,
       });
     }
-    if(combinedProjection&&fresh.bookingId){const c=combinedProjection;tx.update(db.collection("bookings").doc(fresh.bookingId),{combinedReturn:c.plan,refundedPaise:c.totals.returned,manualRefundDuePaise:c.totals.cashDue,paymentStatus:c.totals.paymentStatus,refundStatus:c.totals.refundStatus,updatedAt:now});tx.update(db.collection("jobs").doc(c.jobId),{paymentStatus:c.totals.paymentStatus,updatedAt:now});}
+    if(combinedProjection&&fresh.bookingId){const c=combinedProjection;tx.update(db.collection(COLLECTIONS.bookings()).doc(fresh.bookingId),{combinedReturn:c.plan,refundedPaise:c.totals.returned,manualRefundDuePaise:c.totals.cashDue,paymentStatus:c.totals.paymentStatus,refundStatus:c.totals.refundStatus,updatedAt:now});tx.update(db.collection(COLLECTIONS.jobs()).doc(c.jobId),{paymentStatus:c.totals.paymentStatus,updatedAt:now});}
     if (fresh.bookingId && !combinedProjection) {
       // Requested -> processed: projection happens ONLY on exact provider
       // "processed" evidence, so the booking now carries the real refunded

@@ -27,6 +27,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { validate } from "../../middleware/validate.js";
 import { utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
+import { COLLECTIONS } from "@autodeck/database";
 
 const options = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() };
 export const VISIT_REQUESTS = "visitRequests";
@@ -98,10 +99,10 @@ export const requestVisit = onCall(options, async (request) => {
       return view(old);
     }
     const [c, v, config, ...snaps] = await Promise.all([
-      tx.get(db.collection("customers").doc(customerId)),
-      tx.get(db.collection("vehicles").doc(d.vehicleId)),
-      tx.get(db.collection("studioConfig").doc(d.studioId)),
-      ...d.serviceIds.map((s) => tx.get(db.collection("services").doc(s))),
+      tx.get(db.collection(COLLECTIONS.customers()).doc(customerId)),
+      tx.get(db.collection(COLLECTIONS.vehicles()).doc(d.vehicleId)),
+      tx.get(db.collection(COLLECTIONS.studioConfig()).doc(d.studioId)),
+      ...d.serviceIds.map((s) => tx.get(db.collection(COLLECTIONS.services()).doc(s))),
     ]);
     const customer = c!.data(),
       car = v!.data();
@@ -165,7 +166,7 @@ export const getVisitWindows = onCall(options, async (request) => {
   const d = validate(z.object({ studioId: id }).strict(), request.data);
   await enforceRateLimit(subjectFrom(user), "read.catalogue");
   const db = getFirestore();
-  const cfg = (await db.collection("studioConfig").doc(d.studioId).get()).data() as StudioConfig | undefined;
+  const cfg = (await db.collection(COLLECTIONS.studioConfig()).doc(d.studioId).get()).data() as StudioConfig | undefined;
   if (!cfg || cfg.tenantId !== user.claims.tenantId) throw new HttpsError("not-found", "Studio is unavailable.");
   const now = studioNow(cfg);
   const days = visitDays(now.today);
@@ -209,7 +210,7 @@ export const getExpectedVisits = onCall(options, async (request) => {
   if (user.claims.role === "studio" && user.claims.studioId !== d.studioId) throw new HttpsError("permission-denied", "Another studio.");
   await enforceRateLimit(subjectFrom(user), "read.jobs");
   const db = getFirestore();
-  const cfg = (await db.collection("studioConfig").doc(d.studioId).get()).data() as StudioConfig | undefined;
+  const cfg = (await db.collection(COLLECTIONS.studioConfig()).doc(d.studioId).get()).data() as StudioConfig | undefined;
   if (!cfg || cfg.tenantId !== user.claims.tenantId) throw new HttpsError("not-found", "Studio is unavailable.");
   const target = d.day ?? studioNow(cfg).today;
   const rows = (

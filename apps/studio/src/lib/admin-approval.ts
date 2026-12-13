@@ -6,6 +6,7 @@ import { db, functions } from "./firebase";
 import type { AdminRequestDoc } from "./admin-approval-rules";
 
 import { checkAdminRequest, type AdminRequestInput } from "./admin-approval-rules";
+import { COLLECTIONS } from "@autodeck/database";
 
 export async function requestAdminApproval(i: AdminRequestInput): Promise<string> {
   const err = checkAdminRequest(i);
@@ -17,6 +18,6 @@ export async function requestAdminApproval(i: AdminRequestInput): Promise<string
 
 /** Staff read their own studio's requests. Query is tenantId + studioId equality only (no orderBy); sorting is client-side. Provisional collection name from the relayed contract. */
 export function listenToAdminRequests(tenantId: string, studioId: string, onData: (r: AdminRequestDoc[]) => void, onError: (e: Error) => void): Unsubscribe {
-  const q = query(collection(db, "adminApprovalRequests"), where("tenantId", "==", tenantId), where("studioId", "==", studioId));
+  const q = query(collection(db, COLLECTIONS.adminApprovalRequests()), where("tenantId", "==", tenantId), where("studioId", "==", studioId));
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => ({ ...(d.data() as AdminRequestDoc), id: d.id }))), onError);
 }

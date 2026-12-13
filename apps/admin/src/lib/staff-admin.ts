@@ -10,6 +10,7 @@ import type { Auth } from "firebase-admin/auth";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
 import type { AuditAction, AuditLog, Employee, StaffTeam } from "@autodeck/core";
 import type { AuthorizedUser } from "@autodeck/auth";
+import { COLLECTIONS } from "@autodeck/database";
 
 export class StaffError extends Error {
   constructor(
@@ -102,7 +103,7 @@ function audit(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
 ): void {
-  const ref = db.collection("auditLog").doc();
+  const ref = db.collection(COLLECTIONS.auditLog()).doc();
   const entry: AuditLog = {
     id: ref.id,
     tenantId: user.claims.tenantId,
@@ -121,7 +122,7 @@ function audit(
 }
 
 async function loadInTenant(db: Firestore, user: AuthorizedUser, employeeId: string) {
-  const ref = db.collection("employees").doc(employeeId);
+  const ref = db.collection(COLLECTIONS.employees()).doc(employeeId);
   const snap = await ref.get();
   if (!snap.exists) throw new StaffError(404, "not-found", "Employee not found.");
   const existing = snap.data() as Employee;
@@ -134,7 +135,7 @@ async function loadInTenant(db: Firestore, user: AuthorizedUser, employeeId: str
 export async function addStaff(auth: Auth, db: Firestore, user: AuthorizedUser, input: AddStaffInput) {
   const tenantId = user.claims.tenantId;
   const dup = await db
-    .collection("employees")
+    .collection(COLLECTIONS.employees())
     .where("email", "==", input.email)
     .where("active", "==", true)
     .limit(1)
@@ -147,7 +148,7 @@ export async function addStaff(auth: Auth, db: Firestore, user: AuthorizedUser, 
   }
 
   const now = new Date().toISOString();
-  const ref = db.collection("employees").doc();
+  const ref = db.collection(COLLECTIONS.employees()).doc();
   const employee: Employee = {
     id: ref.id,
     tenantId,
@@ -272,7 +273,7 @@ export function parseDecideAccess(body: unknown): DecideAccessInput {
  * marks the request approved. The tenant always comes from the admin's claims.
  */
 export async function decideAccessRequest(auth: Auth, db: Firestore, user: AuthorizedUser, input: DecideAccessInput, studioId: string) {
-  const ref = db.collection("staffAccessRequests").doc(input.uid);
+  const ref = db.collection(COLLECTIONS.staffAccessRequests()).doc(input.uid);
   const snap = await ref.get();
   if (!snap.exists) throw new StaffError(404, "not-found", "Request not found.");
   const req = snap.data() as { tenantId: string; email: string; name: string; phone: string; status: string };
@@ -285,7 +286,7 @@ export async function decideAccessRequest(auth: Auth, db: Firestore, user: Autho
       role: input.role, studioId: input.role === "studio" ? studioId : null,
     });
     // The person asked with this uid: link and promote that exact account now.
-    const emp = await db.collection("employees").where("email", "==", req.email.toLowerCase()).where("active", "==", true).limit(1).get();
+    const emp = await db.collection(COLLECTIONS.employees()).where("email", "==", req.email.toLowerCase()).where("active", "==", true).limit(1).get();
     const doc = emp.docs[0];
     if (doc && !(doc.data() as Employee).authUid) {
       await doc.ref.update({ authUid: input.uid, updatedAt: now });

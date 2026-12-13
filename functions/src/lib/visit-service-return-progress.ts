@@ -2,14 +2,15 @@ import { readVisitOnlineReturnClaim,type VisitOnlineReturn } from './visit-onlin
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
 import {visitReturnHash} from './visit-service-return-state.js';
+import { COLLECTIONS } from "@autodeck/database";
 const fail=():never=>{throw new HttpsError('failed-precondition','Service return approval or actual-return evidence needs review.');};
 export type VisitReturnEntry={key:string;paymentId:string|null;method:string;capturedPaise:number;retainedPaise:number;returnPaise:number;providerPaymentId:string|null;originalReceiptId:string|null};
 /** Durable private approval/actual-manual-return evidence. Original captured
  * money/invoices are not rewritten into a false net receipt. Online requests
  * remain unsubmitted; approval alone never reports an actual return. */
 export async function readVisitReturnProgress(tx:Transaction,db:Firestore,record:Record<string,any>,review:{entries:VisitReturnEntry[];returnPaise:number}){
- const approvalRef=db.collection('visitServiceReturnApprovals').doc(record['id']),approvalDoc=await tx.get(approvalRef),approval=approvalDoc.data();
- const returns=await tx.get(db.collection('visitServiceManualReturns').where('returnId','==',record['id']).limit(122));
+ const approvalRef=db.collection(COLLECTIONS.visitServiceReturnApprovals()).doc(record['id']),approvalDoc=await tx.get(approvalRef),approval=approvalDoc.data();
+ const returns=await tx.get(db.collection(COLLECTIONS.visitServiceManualReturns()).where('returnId','==',record['id']).limit(122));
  if(returns.size>121)return fail();
  const scope=['tenantId','studioId','customerId','vehicleId','visitId','jobId','bookingId']as const;
  if(approval&&(approval['id']!==record['id']||approval['kind']!=='visit_original_method_approval'||
@@ -29,7 +30,7 @@ export async function readVisitReturnProgress(tx:Transaction,db:Firestore,record
     typeof r['note']!=='string'||r['note'].trim().length<3||r['recordHash']!==visitReturnHash({...r,recordHash:undefined}))return fail();
   seen.add(entry.key);returnedPaise+=r['amountPaise'];
  }
- const onlineRows=await tx.get(db.collection('visitServiceOnlineReturns').where('returnId','==',record['id']).limit(122));
+ const onlineRows=await tx.get(db.collection(COLLECTIONS.visitServiceOnlineReturns()).where('returnId','==',record['id']).limit(122));
  if(onlineRows.size>121||!approval&&!onlineRows.empty)return fail();
  const onlineByKey=new Map<string,VisitOnlineReturn>();
  for(const doc of onlineRows.docs){

@@ -1,4 +1,5 @@
 import {jobStageCommand} from "@autodeck/core";
+import { COLLECTIONS } from "@autodeck/database";
 /**
  * End-to-end V1 journey driver for a deployed (non-emulator) environment.
  * Drives the real callable chain over HTTPS as two identities:
@@ -107,7 +108,7 @@ async function main(): Promise<void> {
 
   // ── Vehicle (reuse if the plate is already registered) ────────────────────
   let vehicleId: string | null = null;
-  const existingV = await db.collection("vehicles").where("registrationNumber", "==", PLATE).limit(1).get();
+  const existingV = await db.collection(COLLECTIONS.vehicles()).where("registrationNumber", "==", PLATE).limit(1).get();
   if (!existingV.empty) {
     vehicleId = existingV.docs[0]?.id ?? vehicleId;
     log("createVehicle", `reusing existing ${vehicleId}`);
@@ -157,7 +158,7 @@ async function main(): Promise<void> {
   log("owner uid", owner.uid);
 
   // ── Find the job created with the booking ──────────────────────────────────
-  const jobSnap = await db.collection("jobs").where("bookingId", "==", booking.id).limit(1).get();
+  const jobSnap = await db.collection(COLLECTIONS.jobs()).where("bookingId", "==", booking.id).limit(1).get();
   if (jobSnap.empty) throw new Error("no job found for booking " + booking.id);
   const jobDoc = jobSnap.docs[0];
   if (!jobDoc) throw new Error("no job found for booking " + booking.id);
@@ -167,7 +168,7 @@ async function main(): Promise<void> {
   // ── Advance the job through the full chain ─────────────────────────────────
   for (const next of ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"]) {
     try {
-      const stageSnapshot=(await db.collection("jobs").doc(jobId).get()).data()!;
+      const stageSnapshot=(await db.collection(COLLECTIONS.jobs()).doc(jobId).get()).data()!;
       const r = await callFn("advanceJobStatus", owner.token, { jobId,...jobStageCommand(stageSnapshot as any), notes: `journey drive -> ${next}` });
       log("advanceJobStatus", (r.job?.status ?? r.status ?? next) as string);
     } catch (e) {
@@ -187,9 +188,9 @@ async function main(): Promise<void> {
   }
 
   // ── Readback ───────────────────────────────────────────────────────────────
-  const job = (await db.collection("jobs").doc(jobId).get()).data() ?? {};
-  const bk = (await db.collection("bookings").doc(booking.id).get()).data() ?? {};
-  const inv = await db.collection("invoices").where("jobId", "==", jobId).limit(1).get();
+  const job = (await db.collection(COLLECTIONS.jobs()).doc(jobId).get()).data() ?? {};
+  const bk = (await db.collection(COLLECTIONS.bookings()).doc(booking.id).get()).data() ?? {};
+  const inv = await db.collection(COLLECTIONS.invoices()).where("jobId", "==", jobId).limit(1).get();
   log("READBACK job", { status: job.status, paymentStatus: job.paymentStatus });
   log("READBACK booking", { status: bk.status });
   log("READBACK invoice", inv.docs[0] ? { id: inv.docs[0].id, status: inv.docs[0].data().status, total: inv.docs[0].data().totalAmount } : "none");

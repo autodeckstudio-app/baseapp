@@ -4,6 +4,7 @@ import {doc,onSnapshot} from 'firebase/firestore';
 import type {Service} from '@autodeck/core';
 import {db} from '../lib/firebase';
 import {getPublishedServices} from '../lib/approval-service';
+import { COLLECTIONS } from "@autodeck/database";
 /** Accepted versions only. Clear stale choices before reading; a cached signal is
  * not evidence of freshness. Epochs prevent old account/version reads winning. */
 export function usePublishedServices(owner:string|null,tenantId:string|null,enabled=true){
@@ -17,7 +18,7 @@ export function usePublishedServices(owner:string|null,tenantId:string|null,enab
   const load=()=>{const request=++epoch,expected=version,token=++validity.current;setRevision(n=>n+1);setState({scope,token,rows:[],loading:true,error:null});
    void getPublishedServices().then(({services:rows,publishId})=>{if(expected&&publishId!==expected)throw Error('Accepted version not ready');if(alive&&current.current===scope&&request===epoch)setState({scope,token,rows:rows.filter(s=>s.tenantId===tenantId),loading:false,error:null})}).catch(()=>{if(alive&&current.current===scope&&request===epoch)setState({scope,token,rows:[],loading:false,error:'Could not refresh services. Try again before continuing.'})});};
   load();
-  const stop=onSnapshot(doc(db,'cataloguePublishedVersions',tenantId),snap=>{
+  const stop=onSnapshot(doc(db, COLLECTIONS.cataloguePublishedVersions(),tenantId),snap=>{
    if(!alive||snap.metadata.fromCache)return;
    const next=snap.exists()?snap.data()['publishId'] as string:undefined;
    if(next===version)return;version=next;load();
