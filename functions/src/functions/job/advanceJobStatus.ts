@@ -13,7 +13,7 @@ import type {
   StudioConfig,
   Protection,
 } from "@autodeck/core";
-import { JOB_STATUS_TRANSITIONS } from "@autodeck/core";
+import { JOB_STATUS_TRANSITIONS, bookingStatusAfterJob, type JobStatus } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import {
   extractUser,
@@ -554,11 +554,8 @@ export const advanceJobStatus = onCall(
       // Sync booking status
       if (freshJob.bookingId) {
         const bookingUpdate: Record<string, unknown> = { updatedAt: now };
-        if (nextStatus === "VEHICLE_RECEIVED") {
-          bookingUpdate["status"] = "ACTIVE";
-        } else if (nextStatus === "DELIVERED") {
-          bookingUpdate["status"] = "COMPLETED";
-        }
+        const bookingStatus = bookingStatusAfterJob(nextStatus as JobStatus);
+        if (bookingStatus) bookingUpdate["status"] = bookingStatus;
         if (Object.keys(bookingUpdate).length > 1) {
           tx.update(
             db.collection(COLLECTIONS.bookings()).doc(freshJob.bookingId),
