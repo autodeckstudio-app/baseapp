@@ -6,7 +6,7 @@ import type { JobStatus } from "./types/job.js";
 
 describe("visit status", () => {
   it("a job move writes the booking only on arrival and delivery", () => {
-    const moves = Object.keys(JOB_STATUS_TRANSITIONS).flatMap((from) => JOB_STATUS_TRANSITIONS[from]!.map((to) => [from, to] as [JobStatus, JobStatus]));
+    const moves = Object.keys(JOB_STATUS_TRANSITIONS).flatMap((from) => (JOB_STATUS_TRANSITIONS[from] ?? []).map((to) => [from, to] as [JobStatus, JobStatus]));
     const writes = moves.map(([, to]) => bookingStatusAfterJob(to)).filter(Boolean);
     expect(new Set(writes)).toEqual(new Set(["ACTIVE", "COMPLETED"]));
   });
@@ -14,8 +14,11 @@ describe("visit status", () => {
     // A car arrives while the booking is CONFIRMED; it is delivered while ACTIVE.
     const before: Record<string, BookingStatus> = { ACTIVE: "CONFIRMED", COMPLETED: "ACTIVE" };
     for (const to of ["VEHICLE_RECEIVED", "DELIVERED"] as JobStatus[]) {
-      const next = bookingStatusAfterJob(to)!;
-      expect(isBookingTransition(before[next]!, next)).toBe(true);
+      const next = bookingStatusAfterJob(to);
+      if (!next) throw new Error(`no booking write for ${to}`);
+      const from = before[next];
+      if (!from) throw new Error(`no prior state for ${next}`);
+      expect(isBookingTransition(from, next)).toBe(true);
     }
   });
   it("finished states are final in both tables", () => {
