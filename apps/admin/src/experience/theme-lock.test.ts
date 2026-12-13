@@ -16,12 +16,12 @@ describe("white-only lock for studio and admin", () => {
     const { currentMode } = await import("@autodeck/ui/theme");
     expect(currentMode()).toBe("light");
   });
-  it("customer app (no lock) still follows the device", async () => {
+  it("one brand: the customer app (no lock) stays light even when the device asks for dark", async () => {
     vi.stubEnv("EXPO_PUBLIC_THEME_LOCK", "");
     vi.stubEnv("NEXT_PUBLIC_THEME_LOCK", "");
     (globalThis as { matchMedia?: unknown }).matchMedia = () => ({ matches: true });
     const { currentMode } = await import("@autodeck/ui/theme");
-    expect(currentMode()).toBe("night");
+    expect(currentMode()).toBe("light");
     delete (globalThis as { matchMedia?: unknown }).matchMedia;
   });
 });

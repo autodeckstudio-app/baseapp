@@ -19,7 +19,7 @@ async function fixture(category = "washing") {
   const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
   const auth = (uid: string) => ({ uid, token: { role: "customer", tenantId, studioId: null } });
   const code = referralCodeFor(sharer.uid);
-  const book = (referralCode: string | undefined, time = "12:00", key = `k-${id}-${time}`) => createBooking.run({ auth: auth(friend.uid), data: { serviceId, studioId, vehicleId: friend.vehicleId, vehicleCategory: "sedan", scheduledDate: tomorrow, scheduledTime: time, idempotencyKey: key, payMode: "studio", advanceFlowVersion: 1, ...(referralCode ? { referralCode } : {}) } } as never) as Promise<{ booking: { id: string } }>;
+  const book = (referralCode: string | undefined, time = "12:00", key = `k-${id}-${time}`, payMode: "studio" | "online" = "studio") => createBooking.run({ auth: auth(friend.uid), data: { serviceId, studioId, vehicleId: friend.vehicleId, vehicleCategory: "sedan", scheduledDate: tomorrow, scheduledTime: time, idempotencyKey: key, payMode, advanceFlowVersion: 1, ...(referralCode ? { referralCode } : {}) } } as never) as Promise<{ booking: { id: string } }>;
   return { id, tenantId, sharer, friend, code, book, register: () => getMyReferralCode.run({ auth: auth(sharer.uid), data: {} } as never) as Promise<{ code: string }> };
 }
 
@@ -56,7 +56,8 @@ it("an unregistered code, the sharer's own code and a non-wash service are refus
 it("a customer who already booked before cannot use a friend's code", async () => {
   const s = await fixture();
   await s.register();
-  await s.book(undefined, "10:00");
+  // Washes are paid in full online (13 Dec 2026), so the earlier booking pays online.
+  await s.book(undefined, "10:00", undefined, "online");
   await expect(s.book(s.code, "15:00")).rejects.toMatchObject({ code: "failed-precondition" });
 });
 
