@@ -96,7 +96,7 @@ async function closeOpenIntakes(
   tx?: Transaction,
 ): Promise<number> {
   // Single-field query on purpose: no composite index is needed and a car has few estimates.
-  const query = db.collection("visitIntakes").where("vehicleId", "==", vehicleId);
+  const query = db.collection(COLLECTIONS.visitIntakes()).where("vehicleId", "==", vehicleId);
   const snap = await (tx ? tx.get(query) : query.get());
   const targets: { ref: FirebaseFirestore.DocumentReference; revRef: FirebaseFirestore.DocumentReference; hasHistory: boolean; id: string; studioId: string; status: string; revision: number }[] = [];
   for (const doc of snap.docs) {

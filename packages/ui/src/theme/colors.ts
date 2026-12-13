@@ -1,3 +1,4 @@
+import { brand } from "../tokens/brand.js";
 // AutoDeck experience palette (docs/22-experience-migration-spec.md §3.1).
 //
 // The room is a cool near-black. One warm light falls on it: amber, the
@@ -60,28 +61,14 @@ export const darkColors: ThemeColors = {
 // (Owner reference, Oct 1 2026: light gradient surfaces, floating navy nav,
 // blue swapped for orange.)
 export const lightColors: ThemeColors = {
-  canvas: "#ECEBF8",
-  canvasDeep: "#D6DBF1",
-  surface: "#FFFFFF",
-  surfaceElevated: "#F2F4FC",
-  borderSubtle: "rgba(29,27,38,0.08)",
-  borderStrong: "rgba(29,27,38,0.24)",
-  textPrimary: "#1D1B26",
-  textSecondary: "#4A4655",
-  textTertiary: "#625D70",
-  textOnAccent: "#FFFFFF",
-  accent: "#C2540A",
-  accentStrong: "#9C4108",
-  accentHaze: "rgba(242,122,26,0.14)",
+  ...brand,
   premium: "#9A5A12",
-  premiumHaze: "rgba(242,122,26,0.10)",
+  premiumHaze: "rgba(236,134,56,0.10)",
   success: "#1F7A4D",
   warning: "#8A5A00",
   danger: "#B93838",
   inactive: "#6B6E85",
-  scrim: "rgba(29,27,38,0.36)",
-  ink: "#FFFFFF",
-  onInk: "#1D1B26",
+  scrim: "rgba(37,44,50,0.36)",
 };
 
 // Night: Coal Mine anchor with a lighter gradient ground and raised tonal cards.

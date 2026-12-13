@@ -1,6 +1,7 @@
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
+import { COLLECTIONS } from "@autodeck/database";
 
 // Sends a web push for each in-app notification. OFF unless the function is
 // deployed with PUSH_ENABLED=true, so deploying it changes nothing until then.
@@ -11,7 +12,7 @@ export const onNotificationPush = onDocumentCreated(
     const n = event.data?.data() as { userId?: string; title?: string; body?: string; entityType?: string; entityId?: string } | undefined;
     if (!n?.userId || !n.title) return;
     const db = getFirestore();
-    const ref = db.collection("pushTokens").doc(n.userId);
+    const ref = db.collection(COLLECTIONS.pushTokens()).doc(n.userId);
     const tokens = ((await ref.get()).data()?.["tokens"] ?? []) as string[];
     if (tokens.length === 0) return;
     const res = await getMessaging().sendEachForMulticast({

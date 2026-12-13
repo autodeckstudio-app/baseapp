@@ -65,15 +65,13 @@ export function isStaffLight(): boolean {
   return lockedMode() === "light";
 }
 
+/**
+ * One brand everywhere (owner decision, 13 Dec 2026): white with AutoDeck
+ * orange in every app at every hour. The night look is retired; dark is used
+ * only as a photo stage behind cars, never as a whole-app mode.
+ */
 export function currentMode(): "light" | "night" {
-  if (lockedMode()) return "light";
-  // Dev only: ?theme=light or ?theme=night on web pins the mode so both can be checked at any hour.
-  const q = (globalThis as { location?: { search?: string } }).location?.search ?? "";
-  const m = /[?&]theme=(light|night)/.exec(q);
-  if (m && (globalThis as { __DEV__?: boolean }).__DEV__ === true) return m[1] as "light" | "night";
-  const pref = getThemePref();
-  if (pref !== "auto") return pref;
-  return resolveMode(new Date(), deviceWantsDark());
+  return "light";
 }
 
 /** Calls back when the mode flips (checked each minute and on media-query change). Returns an unsubscribe. */

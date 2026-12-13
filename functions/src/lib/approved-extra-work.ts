@@ -3,12 +3,13 @@ import {HttpsError} from 'firebase-functions/v2/https';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import type {ServiceJob,ApprovalRequest} from '@autodeck/core';
 import {workSnapshotSchema} from './work-snapshot-schema.js';
+import { COLLECTIONS } from "@autodeck/database";
 /** Prepare, but do not write, a new immutable work revision for newly
  * consented extra work. Old performed/QC facts stay exactly as recorded.
  * An earlier work lock must not make newly approved work disappear. */
 export async function prepareApprovedExtraWork(tx:Transaction,db:Firestore,job:ServiceJob,approval:ApprovalRequest){
  const fail=()=>{throw new HttpsError('failed-precondition','Work changed. Reload before approving.');};
- const ref=db.collection('jobPerformedWork').doc(job.id),w=await tx.get(ref);
+ const ref=db.collection(COLLECTIONS.jobPerformedWork()).doc(job.id),w=await tx.get(ref);
  if(!w.exists)return null;
  const parsed=workSnapshotSchema.safeParse(w.data());if(!parsed.success)return fail();const snap=parsed.data;
  const scope={tenantId:job.tenantId,studioId:job.studioId,jobId:job.id,customerId:job.customerId,vehicleId:job.vehicleId};

@@ -2,6 +2,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { staffDocumentsEnabled } from "../../lib/staff-documents-enabled.js";
+import { COLLECTIONS } from "@autodeck/database";
 /** Remove expired unsubmitted uploads and superseded copies, never the current employee submission. */
 export const cleanExpiredStaffDocumentUploadsScheduled = onSchedule(
   { region: "asia-south1", schedule: "every 60 minutes" },
@@ -12,7 +13,7 @@ export const cleanExpiredStaffDocumentUploadsScheduled = onSchedule(
     let cursor: any = null;
     while (true) {
       let q = db
-        .collection("staffDocumentUploads")
+        .collection(COLLECTIONS.staffDocumentUploads())
         .where("expiresAt", "<=", now)
         .orderBy("expiresAt")
         .limit(100);
@@ -31,7 +32,7 @@ export const cleanExpiredStaffDocumentUploadsScheduled = onSchedule(
           )
             return null;
           const current = await tx.get(
-            db.collection("staffDocuments").doc(u.employeeId),
+            db.collection(COLLECTIONS.staffDocuments()).doc(u.employeeId),
           );
           if (current.data()?.revision === candidate.id) return null;
           const prefix = `${u.tenantId}/staffPrivate/${u.employeeId}/`;

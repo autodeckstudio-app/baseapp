@@ -164,7 +164,7 @@ export const respondToApproval = onCall(
               "failed-precondition",
               "The approved amount needs office review.",
             );
-          if(approval.priceImpact!==0)tx.create(db.collection("consultApprovedDeltas").doc(approval.id), {
+          if(approval.priceImpact!==0)tx.create(db.collection(COLLECTIONS.consultApprovedDeltas()).doc(approval.id), {
             approvalId: approval.id,
             jobId: job.id,
             tenantId: job.tenantId,

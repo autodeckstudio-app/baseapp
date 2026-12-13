@@ -58,7 +58,7 @@ export const adminUpgradeMembership = onCall({ region: "asia-south1", enforceApp
     });
     if (difference === null) throw new HttpsError("failed-precondition", "Choose a plan that costs more than the current one.");
 
-    const claimRef = db.collection("membershipClaims").doc(`${user.claims.tenantId}_${data.customerId}`);
+    const claimRef = db.collection(COLLECTIONS.membershipClaims()).doc(`${user.claims.tenantId}_${data.customerId}`);
     await tx.get(claimRef);
 
     const nowDate = new Date();

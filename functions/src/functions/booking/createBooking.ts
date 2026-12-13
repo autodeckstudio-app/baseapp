@@ -8,6 +8,7 @@ import { membershipCoversWashService } from "../../lib/membership-eligibility.js
 import{pickupRoadKmForDisplay}from'@autodeck/core';
 import { freezeConsultQuoteApproval } from "../../lib/consult-approval-binding.js";
 import {acceptedServiceQuote,acceptedQuoteBreakdown} from "../../lib/accepted-service-quote.js";
+import { advanceAllowed } from "@autodeck/core";
 import type {QuoteJourney} from "@autodeck/core";
 import {QUOTE_HISTORY_LIMIT} from "@autodeck/core";
 import {hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
@@ -157,12 +158,19 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     for (const e of extras) cancelCategories.push(String((e as { category?: string }).category ?? ""));
     extraLines = priceExtras(extras, { vehicleCategory: data.vehicleCategory, tax: taxFor(config), currency: config.currency });
   }
+  // Washes, detailing and garage work are paid in full; only inspection, quote and other services may reserve with 20%.
+  const reservesWithAdvance = data.combinedReview ? data.combinedReview.paymentChoice === "advance20" : data.payMode === "studio" && data.giftCode === undefined && data.membershipId === undefined;
+  // A referral wash is free, so there is nothing to pay in full or in part.
+  // Staff booking on behalf of a customer use "studio" for pay at the counter; the rule is for customers.
+  if (user.claims.role === "customer" && reservesWithAdvance && data.referralCode === undefined && !advanceAllowed([service, ...cartExtras], { quoteBooking: !!data.quoteJourneyId })) {
+    throw new HttpsError("failed-precondition", "Washes, detailing and garage work are paid in full. Choose Pay in full.");
+  }
   // Mixed-bay visit: services needing different bay types in one booking, held through one reservation per stage.
   const cartTypes = [...new Set([service.requiredBayType, ...cartExtras.map((e) => e.requiredBayType)])].sort();
   const mixedVisit = cartTypes.length > 1;
   const candidateBays = mixedVisit ? config.bays.filter((b) => b.active && cartTypes.includes(b.bayType)) : compatibleBays;
   if (mixedVisit && cartTypes.some((t) => !candidateBays.some((b) => b.bayType === t))) throw new HttpsError("failed-precondition", "No bays available for this service type.");
-  const quoteRef=data.quoteJourneyId?db.collection("serviceQuoteJourneys").doc(data.quoteJourneyId):null;
+  const quoteRef=data.quoteJourneyId?db.collection(COLLECTIONS.serviceQuoteJourneys()).doc(data.quoteJourneyId):null;
   const quoteBefore=quoteRef?(await quoteRef.get()).data() as QuoteJourney|undefined:undefined;
   const quoteInput={tenantId:user.claims.tenantId,customerId:customerDocId,studioId:data.studioId,serviceId:data.serviceId,vehicleId:data.vehicleId,revision:data.quoteRevision??0,termsVersion:data.quoteTermsVersion??""};
   if(quoteRef&&quoteBefore?.phase==="visit_booked"){
@@ -656,7 +664,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
 
     if(acceptedOffer){
       const receipt=freezeConsultQuoteApproval({version:1,bookingId:bookingRef.id,jobId:jobRef.id,tenantId:booking.tenantId,customerId:customerDocId,quotedTotalPaise:booking.totalAmount,pickupFeePaise:finalBreakdown.pickupFee??0,dropFeePaise:finalBreakdown.dropFee??0,quotedAt:nowIso},customerDocId,nowIso);
-      tx.create(db.collection("consultQuoteApprovals").doc(receipt.quoteHash),receipt);
+      tx.create(db.collection(COLLECTIONS.consultQuoteApprovals()).doc(receipt.quoteHash),receipt);
       Object.assign(booking,{consultQuoteApproval:{quoteHash:receipt.quoteHash}});
     }
     if(quoteRef){

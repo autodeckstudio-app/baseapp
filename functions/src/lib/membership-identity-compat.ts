@@ -23,7 +23,7 @@ export async function assertMembershipIdentityCompatible(
     : await selected.get();
   if (transaction)
     await transaction.get(
-      db.collection("membershipClaims").doc(`${tenantId}_${uid}`),
+      db.collection(COLLECTIONS.membershipClaims()).doc(`${tenantId}_${uid}`),
     );
   if (!rows.empty)
     throw new HttpsError(

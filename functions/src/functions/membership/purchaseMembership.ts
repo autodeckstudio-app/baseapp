@@ -214,7 +214,7 @@ export const purchaseMembership = onCall(
       // document and one retries and then sees the other's pending membership. No release step is needed: the claim points
       // at a membership, and it only blocks while that membership is still pending or active.
       const claimRef = db
-        .collection("membershipClaims")
+        .collection(COLLECTIONS.membershipClaims())
         .doc(`${user.claims.tenantId}_${customerId}`);
       const claimSnap = await tx.get(claimRef);
       if (claimSnap.exists) {

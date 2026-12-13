@@ -12,8 +12,10 @@ import { extractUser } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { initiateRefundSchema } from "../../schemas/payment.js";
+import { writeAuditLog } from "../../middleware/audit.js";
+import { needsSecondApproval } from "@autodeck/core";
 import { getPaymentProvider } from "../../lib/razorpay-provider.js";
-import { activeReservation } from "../../lib/refund-outbox.js";
+import { reserveRefund, activeReservation } from "../../lib/refund-outbox.js";
 import { projectLegacyRefund } from "../../lib/refund-claims.js";
 
 export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -61,6 +63,25 @@ export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPA
       "failed-precondition",
       "Razorpay payment is missing its provider payment id; the refund cannot be submitted or reconciled without the provider binding.",
     );
+  }
+
+  // Rule C (refund-policy.ts): a refund above the second-approval threshold never goes straight to
+  // the provider from here. It is reserved in the outbox as awaiting_second_approval (balance held,
+  // duplicates refused) and a different admin approves it with decideRefundRequest.
+  if (needsSecondApproval(payment.amount, user.uid)) {
+    if (payment.externalReturnRecordId) throw new HttpsError("failed-precondition", "Owner-reported external return recorded; provider refunds are blocked for reconciliation.");
+    if (payment.bookingId) {
+      const linked = (await db.collection(COLLECTIONS.bookings()).doc(payment.bookingId).get()).data();
+      if (linked?.["combinedPayment"]) throw new HttpsError("failed-precondition", "Combined payments are returned from the booking's return review.");
+    }
+    let requestId: string;
+    try {
+      ({ requestId } = await reserveRefund(db, { payment, amountPaise: payment.amount, reason: data.reason, createdBy: user.uid, expectedBookingId: payment.bookingId ?? null }));
+    } catch (e) {
+      throw new HttpsError("failed-precondition", e instanceof Error ? e.message : "Refund could not be reserved.");
+    }
+    await db.runTransaction(async (tx) => { writeAuditLog(tx, { action: "refund.second_approval_required", entityType: "RefundRequest", entityId: requestId, user, studioId: payment.studioId ?? null, after: { paymentId: payment.id, amountPaise: payment.amount, reason: data.reason } }); });
+    return { success: true, awaitingSecondApproval: true, requestId, message: "Refunds above Rs 5,000 need a second admin. It is waiting in Refunds." };
   }
 
   const now = new Date().toISOString();

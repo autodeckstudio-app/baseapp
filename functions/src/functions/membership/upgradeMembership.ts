@@ -236,7 +236,7 @@ export const upgradeMembership = onCall(
       // Read the shared claim before writing: blind writes do not conflict-check
       // competing first upgrades that leave the active predecessor unchanged.
       const claimRef = db
-        .collection("membershipClaims")
+        .collection(COLLECTIONS.membershipClaims())
         .doc(`${user.claims.tenantId}_${customerId}`);
       const claim = await tx.get(claimRef);
       const heldId = claim.exists
@@ -262,7 +262,7 @@ export const upgradeMembership = onCall(
       // instead of racing this creation.
       tx.set(
         db
-          .collection("membershipClaims")
+          .collection(COLLECTIONS.membershipClaims())
           .doc(`${user.claims.tenantId}_${customerId}`),
         {
           tenantId: user.claims.tenantId,

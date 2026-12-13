@@ -172,7 +172,7 @@ export async function readUpgradePredecessorForRefund(
   // see a plan committed after it runs - no shared document means no conflict,
   // proven by the RESIDUAL concurrency test in membership-refund-policy. That
   // race stays open until those transactions also write the claim doc.)
-  const claimRef = db.collection("membershipClaims").doc(`${membership.data.tenantId}_${membership.data.customerId}`);
+  const claimRef = db.collection(COLLECTIONS.membershipClaims()).doc(`${membership.data.tenantId}_${membership.data.customerId}`);
   const claimSnap = await tx.get(claimRef);
   if (claimSnap.exists) {
     const heldId = (claimSnap.data() as { membershipId?: string }).membershipId;
@@ -331,7 +331,7 @@ export function restoreUpgradedPredecessorInTx(
   });
   // Move the per-customer purchase claim to the restored plan: a concurrent
   // purchase now conflicts on this doc and retries into already-exists.
-  tx.set(db.collection("membershipClaims").doc(`${data.tenantId}_${data.customerId}`), {
+  tx.set(db.collection(COLLECTIONS.membershipClaims()).doc(`${data.tenantId}_${data.customerId}`), {
     tenantId: data.tenantId, customerId: data.customerId, membershipId: ref.id, updatedAt: now,
   });
   writeAuditLog(tx, { action: "membership.restored", entityType: "Membership", entityId: ref.id, user, studioId: null,

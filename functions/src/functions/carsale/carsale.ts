@@ -122,7 +122,7 @@ export const submitMyListing = onCall({ region: "asia-south1" , enforceAppCheck:
   const now = new Date().toISOString();
   const ref = d.listingId ? col().doc(d.listingId) : col().doc();
   const requestKey=d.operationId?createHash('sha256').update(JSON.stringify([user.claims.tenantId,customerDocId,d.operationId])).digest('hex'):null;
-  const receiptRef=requestKey?db.collection('carListingSubmissions').doc(requestKey):null;
+  const receiptRef=requestKey?db.collection(COLLECTIONS.carListingSubmissions()).doc(requestKey):null;
   // Hash normalized validated input, not field insertion order or raw client JSON.
   const payloadHash=createHash('sha256').update(JSON.stringify(Object.fromEntries(Object.entries(d).filter(([key])=>key!=='operationId').sort(([a],[b])=>a.localeCompare(b))))).digest('hex');
   return db.runTransaction(async(tx)=>{
@@ -161,7 +161,7 @@ export const getMyListingSubmission=onCall({region:'asia-south1',enforceAppCheck
  await enforceRateLimit(subjectFrom(user),'gallery.read');const db=getFirestore();
  const cid=await requireCustomerDocId(db,COLLECTIONS.customers(),user.claims.tenantId,user.uid);
  const key=createHash('sha256').update(JSON.stringify([user.claims.tenantId,cid,raw['operationId']])).digest('hex');
- const receipt=await db.collection('carListingSubmissions').doc(key).get();if(!receipt.exists)return{status:'not_found'};
+ const receipt=await db.collection(COLLECTIONS.carListingSubmissions()).doc(key).get();if(!receipt.exists)return{status:'not_found'};
  const r=receipt.data()!;if(r['tenantId']!==user.claims.tenantId||r['customerId']!==cid)throw new HttpsError('permission-denied','Submission unavailable.');
  const listing=await col().doc(r['listingId']).get();if(!listing.exists||listing.data()!['tenantId']!==user.claims.tenantId||!ownsId(listing.data()!['sellerId'] as string|null,cid,user.uid))throw new HttpsError('failed-precondition','Saved submission needs office review.');
  return{status:'committed',id:listing.id,listingStatus:listing.data()!['status']};

@@ -48,7 +48,7 @@ export async function holdCashReconciliation(db: Firestore, user: AuthorizedUser
   assertRole(user, 'admin', 'superadmin');
   const f = input.parse(raw);
   if (Date.parse(f.receivedAt) > Date.now() + 300000) throw new HttpsError('invalid-argument', 'Receipt time is in the future.');
-  const ref = db.collection('cashReconciliations').doc(f.receiptKey);
+  const ref = db.collection(COLLECTIONS.cashReconciliations()).doc(f.receiptKey);
   return db.runTransaction(async tx => {
     const [js, ps, old] = await Promise.all([
       tx.get(db.collection(COLLECTIONS.jobs()).doc(f.jobId)),
@@ -85,7 +85,7 @@ export async function holdCashReconciliation(db: Firestore, user: AuthorizedUser
 export async function runCashReconciliation(db: Firestore, user: AuthorizedUser, id: string, provider: PaymentProvider) {
   assertRole(user,'admin','superadmin');
   if (!/^[a-zA-Z0-9_-]{16,80}$/.test(id)) throw new HttpsError('invalid-argument','Invalid reconciliation key.');
-  const ref = db.collection('cashReconciliations').doc(id);
+  const ref = db.collection(COLLECTIONS.cashReconciliations()).doc(id);
   const intent = await db.runTransaction(async tx => {
     const snapshot = await tx.get(ref);
     if (!snapshot.exists) throw new HttpsError('not-found','Cash fact missing.');
@@ -115,7 +115,7 @@ export async function runCashReconciliation(db: Firestore, user: AuthorizedUser,
     const current = snapshot.data() as Intent;
     if (current.state === 'settled') return {state:'settled',alreadyRecorded:true};
     const now = new Date().toISOString();
-    const attemptRef = db.collection('cashReconciliationAttempts').doc();
+    const attemptRef = db.collection(COLLECTIONS.cashReconciliationAttempts()).doc();
     // Do not persist customer/provider payloads. Only minimal bound evidence.
     const attempt = {id:attemptRef.id,reconciliationId:id,tenantId:intent.tenantId,createdAt:now,
       outcome:evidence.outcome,linkId:intent.providerLinkId,

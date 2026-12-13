@@ -27,7 +27,7 @@ export async function purgeCustomerData(db: Firestore, tenantId: string, custome
     summary.notificationsDeleted += 1;
   }
 
-  const tokenRef = db.collection("pushTokens").doc(customerId);
+  const tokenRef = db.collection(COLLECTIONS.pushTokens()).doc(customerId);
   if ((await tokenRef.get()).exists) {
     await tokenRef.delete();
     summary.pushTokenDeleted = true;

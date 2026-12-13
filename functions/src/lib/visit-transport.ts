@@ -5,17 +5,18 @@ import {sharedVisitState,type Booking,type SharedVisit} from '@autodeck/core';
 import {readVisitHandoverMember} from './visit-handover.js';
 import {readVisitMember} from './shared-visit-members.js';
 import {readVisitWorkReadiness} from './visit-work-readiness.js';
+import { COLLECTIONS } from "@autodeck/database";
 /** Resolve only explicit membership. A request on a second service cannot
  * create another physical journey or another independently charged scope. */
 export async function readVisitTransport(tx:Transaction,db:Firestore,booking:Booking){
- const jobs=await tx.get(db.collection('jobs').where('bookingId','==',booking.id).limit(2));
+ const jobs=await tx.get(db.collection(COLLECTIONS.jobs()).where('bookingId','==',booking.id).limit(2));
  if(jobs.size>1)throw new HttpsError('failed-precondition','Booking jobs need review.');
  const job=jobs.docs[0]?.data(),visitId=booking.visitId??job?.['visitId'];
  if(!visitId)return null;
  if(!job||job['visitId']!==visitId||(['tenantId','studioId','customerId','vehicleId']as const).some(k=>job[k]!==booking[k]))throw new HttpsError('failed-precondition','Visit transport scope changed.');
- const ref=db.collection('carVisits').doc(visitId),raw=(await tx.get(ref)).data();
+ const ref=db.collection(COLLECTIONS.carVisits()).doc(visitId),raw=(await tx.get(ref)).data();
  if(!raw||raw['id']!==visitId||!Array.isArray(raw['jobIds'])||raw['jobIds'].length<1||raw['jobIds'].length>20||!raw['jobIds'].includes(job['id'])||(['tenantId','studioId','customerId','vehicleId']as const).some(k=>raw[k]!==booking[k]))throw new HttpsError('failed-precondition','Visit transport needs review.');
- const [car,customer]=await Promise.all([tx.get(db.collection('vehicles').doc(booking.vehicleId)),tx.get(db.collection('customers').doc(booking.customerId))]);
+ const [car,customer]=await Promise.all([tx.get(db.collection(COLLECTIONS.vehicles()).doc(booking.vehicleId)),tx.get(db.collection(COLLECTIONS.customers()).doc(booking.customerId))]);
  if(!car.exists||car.data()?.['ownerId']!==booking.customerId||car.data()?.['tenantId']!==booking.tenantId||car.data()?.['deletedAt']||!customer.exists||customer.data()?.['tenantId']!==booking.tenantId||customer.data()?.['deletedAt'])throw new HttpsError('failed-precondition','Visit ownership changed.');
  const visit=raw as SharedVisit,members=await Promise.all(visit.jobIds.map(id=>readVisitMember(tx,db,id)));
  const state=sharedVisitState(visit,members.map(m=>m.member));
@@ -28,7 +29,7 @@ export async function checkVisitDrop(tx:Transaction,db:Firestore,scope:NonNullab
  await assertVisitCancellationChargesSettled(tx,db,scope.visit.id);
  if(!['ready','delivered'].includes(scope.state))throw new HttpsError('failed-precondition','Finish every visit service before returning the car.');
  if(!scope.visit.activeHandoverId)throw new HttpsError('failed-precondition','Review shared handover before returning the car.');
- const h=(await tx.get(db.collection('visitHandovers').doc(scope.visit.activeHandoverId))).data();
+ const h=(await tx.get(db.collection(COLLECTIONS.visitHandovers()).doc(scope.visit.activeHandoverId))).data();
  if(!h||h['visitId']!==scope.visit.id||h['visitRevision']!==scope.visit.revision||(['tenantId','studioId','customerId','vehicleId']as const).some(k=>h[k]!==scope.visit[k])||scope.state==='delivered'&&h['status']!=='complete')throw new HttpsError('failed-precondition','Shared handover changed.');
  for(const{job,member}of scope.members){
   if(job.status==='CANCELLED')continue;

@@ -1,3 +1,4 @@
+import { COLLECTIONS } from "@autodeck/database";
 import{assertConnectedVisitRuntime}from'../../lib/connected-visit-release.js';
 import{createHash}from'node:crypto';
 import{z}from'zod';
@@ -21,10 +22,10 @@ export const recordVisitReceipt=onCall({region:'asia-south1',enforceAppCheck:sho
  if(d.method!=='cash'&&user.claims.role==='studio')throw new HttpsError('permission-denied','Only the office can verify account receipts.');
  await enforceRateLimit(subjectFrom(user),'payment.recordManual');const db=getFirestore(),key='vr_'+hash([user.claims.tenantId,user.uid,d.operationId]),payloadHash=hash(d);
  return db.runTransaction(async tx=>{
-  const visitRef=db.collection('carVisits').doc(d.visitId),v=(await tx.get(visitRef)).data();if(!v||v['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&v['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Visit unavailable.');
+  const visitRef=db.collection(COLLECTIONS.carVisits()).doc(d.visitId),v=(await tx.get(visitRef)).data();if(!v||v['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&v['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Visit unavailable.');
   // Receipt success and terminal stale rejection share an operation key. Reading
   // both documents makes concurrent/late retries serialize at one money outcome.
-  const receiptRef=db.collection('visitReceipts').doc(key),attemptRef=db.collection('visitReceiptAttempts').doc(key);
+  const receiptRef=db.collection(COLLECTIONS.visitReceipts()).doc(key),attemptRef=db.collection(COLLECTIONS.visitReceiptAttempts()).doc(key);
   const[receiptSnap,attemptSnap]=await Promise.all([tx.get(receiptRef),tx.get(attemptRef)]),prior=receiptSnap.data(),attempt=attemptSnap.data();
   if(prior&&attempt)throw new HttpsError('failed-precondition','Receipt operation needs office review.');
   if(prior){if(prior['payloadHash']!==payloadHash)throw new HttpsError('already-exists','This receipt operation belongs to a different receipt.');return{...prior['result'],alreadyRecorded:true};}
@@ -34,7 +35,7 @@ export const recordVisitReceipt=onCall({region:'asia-south1',enforceAppCheck:sho
    return{rejected:true,reason:'bill_changed',command:d};
   }
   await assertCustomerNotErasing(tx,db,current.visit.tenantId,current.visit.customerId);
-  const[billSnap,headSnap]=await Promise.all([tx.get(db.collection('visitBills').doc(d.billId)),tx.get(db.collection('visitBillHeads').doc(d.visitId))]);const bill=billSnap.data(),head=headSnap.data();
+  const[billSnap,headSnap]=await Promise.all([tx.get(db.collection(COLLECTIONS.visitBills()).doc(d.billId)),tx.get(db.collection(COLLECTIONS.visitBillHeads()).doc(d.visitId))]);const bill=billSnap.data(),head=headSnap.data();
   if(!bill||bill['id']!==d.billId||bill['kind']!=='visit_collection_bill'||bill['status']!=='prepared'||bill['visitId']!==d.visitId||bill['tenantId']!==current.visit.tenantId||bill['customerId']!==current.visit.customerId||bill['studioId']!==current.visit.studioId||bill['sourceToken']!==d.reviewToken||bill['totalPaise']!==current.review.totalPaise||bill['previouslyAppliedPaise']!==current.review.appliedPaise||bill['payablePaise']!==current.review.balancePaise||hash(bill['lines'])!==hash(current.review.lines)||head?.['billId']!==d.billId||head['revision']!==bill['revision'])throw new HttpsError('failed-precondition','Prepare the current itemized bill before recording money.');
   const allocation=allocateVisitReceipt(current.review,d.receivedPaise);
   if(allocation.unappliedPaise>0)throw new HttpsError('failed-precondition','Excess money needs office return review. No receipt recorded.');
@@ -46,7 +47,7 @@ export const recordVisitReceipt=onCall({region:'asia-south1',enforceAppCheck:sho
    if(current.membershipExtras.has(m.job.id)||current.coveredExtras.has(m.job.id))assertConnectedVisitRuntime();
    if((m.job.offlineSettlement?.receiptCount??0)>=100)throw new HttpsError('failed-precondition','Receipt history needs office review.');
   }
-  const applicationRefs=entries.map(e=>db.collection('offlineReceipts').doc(key+'_'+hash(e.jobId).slice(0,24)));for(const ref of applicationRefs)if((await tx.get(ref)).exists)throw new HttpsError('failed-precondition','Receipt application exists without its original receipt.');
+  const applicationRefs=entries.map(e=>db.collection(COLLECTIONS.offlineReceipts()).doc(key+'_'+hash(e.jobId).slice(0,24)));for(const ref of applicationRefs)if((await tx.get(ref)).exists)throw new HttpsError('failed-precondition','Receipt application exists without its original receipt.');
   for(const e of entries){const m=current.members.find(mEntry50=>mEntry50.job.id===e.jobId)!;if(['PENDING_VEHICLE','STANDBY'].includes(m.job.status)&&(!m.booking||m.booking['status']!=='CONFIRMED'))throw new HttpsError('failed-precondition','Review the confirmed booking before advance collection.');}
   const prepared=final?await prepareVisitInvoice(tx,db,current,key):null;
   const now=new Date().toISOString(),result={receiptId:key,billId:d.billId,invoiceId:prepared?.invoice.id??null,receivedPaise:d.receivedPaise,appliedPaise:allocation.appliedPaise,balancePaise:allocation.balancePaise,entries};
@@ -54,8 +55,8 @@ export const recordVisitReceipt=onCall({region:'asia-south1',enforceAppCheck:sho
   entries.forEach((e,i)=>{const m=current.members.find(mEntry54=>mEntry54.job.id===e.jobId)!,line=current.review.lines.find(l=>l.jobId===e.jobId)!,old=m.job.offlineSettlement;
    tx.create(applicationRefs[i]!,{id:applicationRefs[i]!.id,visitReceiptId:key,visitId:d.visitId,billId:d.billId,tenantId:current.visit.tenantId,studioId:current.visit.studioId,customerId:current.visit.customerId,jobId:e.jobId,bookingId:m.job.bookingId,receivedPaise:e.appliedPaise,appliedPaise:e.appliedPaise,officeReturnDuePaise:0,balanceDuePaise:line.amountPaise-line.appliedPaise-e.appliedPaise,method:d.method,reference:d.reference,recordedBy:user.uid,createdAt:now});
    tx.update(m.ref,{offlineSettlement:{appliedPaise:(old?.appliedPaise??0)+e.appliedPaise,officeReturnDuePaise:0,receiptCount:(old?.receiptCount??0)+1},paymentStatus:final?'paid':'partial',...(prepared?{visitInvoiceId:prepared.invoice.id}:{}),updatedAt:now});
-   if(m.job.bookingId&&current.coveredExtras.has(m.job.id))tx.update(db.collection('bookings').doc(m.job.bookingId),{visitExtrasReceiptId:key,updatedAt:now});
-   if(m.job.bookingId&&!current.coveredExtras.has(m.job.id))tx.update(db.collection('bookings').doc(m.job.bookingId),{paymentStatus:final?'paid':'partial',...(prepared?{visitInvoiceId:prepared.invoice.id}:{}),updatedAt:now});
+   if(m.job.bookingId&&current.coveredExtras.has(m.job.id))tx.update(db.collection(COLLECTIONS.bookings()).doc(m.job.bookingId),{visitExtrasReceiptId:key,updatedAt:now});
+   if(m.job.bookingId&&!current.coveredExtras.has(m.job.id))tx.update(db.collection(COLLECTIONS.bookings()).doc(m.job.bookingId),{paymentStatus:final?'paid':'partial',...(prepared?{visitInvoiceId:prepared.invoice.id}:{}),updatedAt:now});
   });
   // Shared write serializes different member allocations as one receipt fact.
   tx.update(visitRef,{updatedAt:now,updatedBy:user.uid});

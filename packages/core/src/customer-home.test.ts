@@ -7,12 +7,13 @@ const car = (id: string, updatedAt = "2026-01-01T00:00:00Z", extra: Partial<Vehi
   ({ id, tenantId: "t", ownerId: "c", registrationNumber: "GJ01AB1234", make: "Honda", model: "City", year: 2022, color: "Grey", category: "sedan", photoUrl: null, odometer: null, createdAt: updatedAt, updatedAt, deletedAt: null, ...extra }) as Vehicle;
 const booking = (status: Booking["status"], scheduledAt = "2026-09-26T05:00:00Z", vehicleId = "v1"): Booking =>
   ({ id: `b-${status}`, vehicleId, status, scheduledAt }) as Booking;
-const job = (status: ServiceJob["status"], vehicleId = "v1", scheduledAt = "2026-09-24T03:00:00Z"): ServiceJob =>
-  ({ id: `j-${status}`, bookingId: `b-${status}`, vehicleId, status, scheduledAt }) as ServiceJob;
+const job = (status: ServiceJob["status"], vehicleId = "v1", scheduledAt = "2026-09-24T03:00:00Z", paymentStatus: ServiceJob["paymentStatus"] = "paid"): ServiceJob =>
+  ({ id: `j-${status}`, bookingId: `b-${status}`, vehicleId, status, scheduledAt, paymentStatus }) as ServiceJob;
 const approval = (status: ApprovalRequest["status"], expiresAt = "2026-09-25T00:00:00Z"): ApprovalRequest =>
   ({ id: `a-${status}`, vehicleId: "v1", status, expiresAt }) as ApprovalRequest;
-const invoice = (status: Invoice["status"]): Invoice =>
-  ({ id: `i-${status}`, vehicleId: "v1", status, issuedAt: "2026-09-23T00:00:00Z", createdAt: "2026-09-23T00:00:00Z" }) as Invoice;
+const invoice = (status: Invoice["status"], jobId = "j-DELIVERED"): Invoice =>
+  ({ id: `i-${status}`, vehicleId: "v1", jobId, status, issuedAt: "2026-09-23T00:00:00Z", createdAt: "2026-09-23T00:00:00Z" }) as Invoice;
+const owing = job("DELIVERED", "v1", "2026-09-23T03:00:00Z", "partial");
 const protection = (expiryDate: string | null, status: Protection["status"] = "verified"): Protection =>
   ({ id: `p-${expiryDate}`, vehicleId: "v1", kind: "insurance", expiryDate, status }) as Protection;
 
@@ -28,8 +29,10 @@ describe("projectCustomerHome priority", () => {
     ["past pending booking is not upcoming", { bookings: [booking("PENDING", "2026-09-01T00:00:00Z")] }, "idle", "book"],
     ["ready for pickup beats booking", { bookings: [booking("CONFIRMED")], jobs: [job("READY_FOR_DELIVERY")] }, "ready", "followVisit"],
     ["in service beats ready", { jobs: [job("READY_FOR_DELIVERY"), job("IN_PROGRESS")] }, "inService", "followVisit"],
-    ["payment due beats in service", { jobs: [job("IN_PROGRESS")], invoices: [invoice("issued")] }, "paymentDue", "payInvoice"],
-    ["approval beats payment", { invoices: [invoice("issued")], approvals: [approval("pending")] }, "awaitingApproval", "reviewApproval"],
+    ["payment due beats in service", { jobs: [job("IN_PROGRESS"), owing], invoices: [invoice("issued")] }, "paymentDue", "payInvoice"],
+    ["approval beats payment", { jobs: [owing], invoices: [invoice("issued")], approvals: [approval("pending")] }, "awaitingApproval", "reviewApproval"],
+    ["issued invoice on a paid job is not due", { jobs: [job("DELIVERED", "v1", "2026-09-23T03:00:00Z", "paid")], invoices: [invoice("issued")] }, "idle", "book"],
+    ["issued invoice with no loaded job is not due", { invoices: [invoice("issued")] }, "idle", "book"],
     ["expired approval ignored", { approvals: [approval("pending", "2026-09-01T00:00:00Z")] }, "idle", "book"],
     ["paid invoice ignored", { invoices: [invoice("paid")] }, "idle", "book"],
     ["protection expiring soon", { protections: [protection("2026-10-05")] }, "idle", "reviewProtection"],
@@ -79,7 +82,7 @@ describe("membership", () => {
 });
 
 it('switching cars changes the exact bill/job/approval targets without rebinding other-car records',()=>{
- const source=input({vehicles:[car('v1'),car('v2')],invoices:[invoice('issued')],jobs:[job('IN_PROGRESS','v2')],approvals:[],bookings:[booking('CONFIRMED','2026-09-26T05:00:00Z','v2')]});
+ const source=input({vehicles:[car('v1'),car('v2')],invoices:[invoice('issued')],jobs:[job('IN_PROGRESS','v2'),owing],approvals:[],bookings:[booking('CONFIRMED','2026-09-26T05:00:00Z','v2')]});
  const first=projectCustomerHome({...source,preferredVehicleId:'v1'});expect(first.dueInvoice?.id).toBe('i-issued');expect(first.liveJob).toBeUndefined();
  const second=projectCustomerHome({...source,preferredVehicleId:'v2'});expect(second.dueInvoice).toBeUndefined();expect(second.liveJob?.vehicleId).toBe('v2');expect(second.upcomingBooking?.vehicleId).toBe('v2');expect(source.invoices[0]?.vehicleId).toBe('v1');
  const restored=projectCustomerHome({...source,preferredVehicleId:'v1'});expect(restored.dueInvoice?.id).toBe('i-issued');

@@ -3,6 +3,7 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Firestore } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { assertVisitProviderAttempt, planVisitProviderCapture, type VisitCaptureEvidence, type VisitProviderAttempt } from './visit-provider-attempt.js';
+import { COLLECTIONS } from "@autodeck/database";
 
 const hash = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const validId = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(value);
@@ -19,10 +20,10 @@ export async function recordVerifiedVisitCaptureEvidence(db: Firestore, event: V
     typeof event.currency !== 'string' || !/^[A-Z]{3}$/.test(event.currency)) throw new HttpsError('invalid-argument', 'Invalid visit capture evidence.');
   const canonical = { eventType: event.eventType, eventId: event.eventId, referenceId: event.referenceId, providerPaymentId: event.providerPaymentId,
     providerLinkId: event.providerLinkId, providerOrderId: event.providerOrderId, amountPaise: event.amountPaise, currency: event.currency };
-  const payloadHash = hash(canonical), eventRef = db.collection('visitProviderEvents').doc('ve_' + hash(event.eventId));
-  const paymentRef = db.collection('visitProviderCaptures').doc('vc_' + hash(event.providerPaymentId));
+  const payloadHash = hash(canonical), eventRef = db.collection(COLLECTIONS.visitProviderEvents()).doc('ve_' + hash(event.eventId));
+  const paymentRef = db.collection(COLLECTIONS.visitProviderCaptures()).doc('vc_' + hash(event.providerPaymentId));
   return db.runTransaction(async tx => {
-    const [originalEvent, stored, existingPayment, ingressReview] = await Promise.all([tx.get(eventRef), tx.get(db.collection('visitProviderAttempts').doc(event.referenceId)), tx.get(paymentRef), tx.get(db.collection('visitProviderIngressReviews').doc('vir_' + createHash('sha256').update(event.eventId).digest('hex')))]);
+    const [originalEvent, stored, existingPayment, ingressReview] = await Promise.all([tx.get(eventRef), tx.get(db.collection(COLLECTIONS.visitProviderAttempts()).doc(event.referenceId)), tx.get(paymentRef), tx.get(db.collection(COLLECTIONS.visitProviderIngressReviews()).doc('vir_' + createHash('sha256').update(event.eventId).digest('hex')))]);
     if (ingressReview.exists) throw new HttpsError('already-exists', 'Provider event identity already belongs to incomplete evidence.');
     const oldEvent = originalEvent.data(), prior = stored.data();
     if (oldEvent && oldEvent['payloadHash'] !== payloadHash) throw new HttpsError('already-exists', 'Provider event identity conflicts with its original evidence.');
@@ -39,18 +40,18 @@ export async function recordVerifiedVisitCaptureEvidence(db: Firestore, event: V
     assertVisitProviderAttempt(attempt);
     if (prior['id'] !== event.referenceId || attempt.id !== event.referenceId || prior['tenantId'] !== attempt.tenantId || prior['studioId'] !== attempt.studioId || prior['visitId'] !== attempt.visitId)
       throw new HttpsError('failed-precondition', 'Visit provider original identity needs review.');
-    const head = (await tx.get(db.collection('visitProviderHeads').doc(attempt.visitId))).data();
+    const head = (await tx.get(db.collection(COLLECTIONS.visitProviderHeads()).doc(attempt.visitId))).data();
     if (!head || head['attemptId'] !== attempt.id || head['tenantId'] !== attempt.tenantId || head['visitId'] !== attempt.visitId)
       throw new HttpsError('failed-precondition', 'Visit provider reconciliation hold is missing.');
     // Empty current token deliberately prevents any automatic allocation.
     const planned = planVisitProviderCapture(attempt, canonical, '');
-    if (planned.outcome === 'held') {if(head['status']==='settled')tx.update(db.collection('visitProviderHeads').doc(attempt.visitId),{status:'review_required',updatedAt:now});return saveEvent('held', attempt);}
+    if (planned.outcome === 'held') {if(head['status']==='settled')tx.update(db.collection(COLLECTIONS.visitProviderHeads()).doc(attempt.visitId),{status:'review_required',updatedAt:now});return saveEvent('held', attempt);}
     const identity = existingPayment.data();
     if (identity && (identity['providerPaymentId'] !== event.providerPaymentId || identity['attemptId'] !== attempt.id || identity['tenantId'] !== attempt.tenantId ||
       identity['studioId'] !== attempt.studioId || identity['visitId'] !== attempt.visitId || identity['providerLinkId'] !== event.providerLinkId || identity['providerOrderId'] !== event.providerOrderId ||
-      identity['amountPaise'] !== event.amountPaise || identity['currency'] !== event.currency)) {tx.update(db.collection('visitProviderHeads').doc(attempt.visitId),{status:'review_required',updatedAt:now});return saveEvent('identity_conflict_review', attempt);}
+      identity['amountPaise'] !== event.amountPaise || identity['currency'] !== event.currency)) {tx.update(db.collection(COLLECTIONS.visitProviderHeads()).doc(attempt.visitId),{status:'review_required',updatedAt:now});return saveEvent('identity_conflict_review', attempt);}
     if (planned.outcome === 'duplicate' && !identity) throw new HttpsError('failed-precondition', 'Original captured payment identity is missing.');
-    if(planned.outcome==='extra_capture_review')tx.update(db.collection('visitProviderHeads').doc(attempt.visitId),{status:'review_required',updatedAt:now});
+    if(planned.outcome==='extra_capture_review')tx.update(db.collection(COLLECTIONS.visitProviderHeads()).doc(attempt.visitId),{status:'review_required',updatedAt:now});
     if (!identity) tx.create(paymentRef, { id: paymentRef.id, providerPaymentId: event.providerPaymentId, attemptId: attempt.id, tenantId: attempt.tenantId,
       studioId: attempt.studioId, visitId: attempt.visitId, providerLinkId: event.providerLinkId, providerOrderId: event.providerOrderId,
       amountPaise: event.amountPaise, currency: event.currency, firstEventId: event.eventId, status: 'review_required', createdAt: now });

@@ -169,11 +169,14 @@ export default function GarageScreen() {
   const light = themeName === "light";
   const chip = (v: Vehicle) => dueChip(jobs, v.id, svcMap);
   // One chip on the card, nothing below it: Track when the car is in the bay, otherwise what is due.
-  const overlay = (v: Vehicle) => {
+  // The Track action is a button of its own, so it sits beside the car card,
+  // never inside it (a button inside a button breaks the web page).
+  const trackAction = (v: Vehicle) => {
     const lj = liveJobForCar(jobs, v.id);
-    if (lj) return <Pressable accessibilityRole="button" accessibilityLabel="Track" hitSlop={8} onPress={() => { const t = liveTrackTarget(lj, null); router.push(t ? `/(tabs)/bookings/${t}` : "/(tabs)/bookings"); }} style={{ borderRadius: 9999, paddingHorizontal: 14, minHeight: 44, justifyContent: "center", backgroundColor: "rgba(255,255,255,0.92)" }}><Text style={{ color: "#1D1B26", fontSize: 12, fontWeight: "800" }}>{`${lj.visitId?"Visit status":LIVE_STEP_NAMES[jobStep(lj.status)]} · Track`}</Text></Pressable>;
-    return chip(v) ? <DueChip text={chip(v)!} /> : null;
+    return lj ? <Pressable accessibilityRole="button" accessibilityLabel="Track" hitSlop={8} onPress={() => { const t = liveTrackTarget(lj, null); router.push(t ? `/(tabs)/bookings/${t}` : "/(tabs)/bookings"); }} style={{ borderRadius: 9999, paddingHorizontal: 14, minHeight: 44, justifyContent: "center", backgroundColor: "rgba(255,255,255,0.92)" }}><Text style={{ color: "#1D1B26", fontSize: 12, fontWeight: "800" }}>{`${lj.visitId?"Visit status":LIVE_STEP_NAMES[jobStep(lj.status)]} · Track`}</Text></Pressable> : null;
   };
+  const overlay = (v: Vehicle) => (liveJobForCar(jobs, v.id) ? null : chip(v) ? <DueChip text={chip(v)!} /> : null);
+
 
   return (
     <Screen appBar="My cars" header={<PageHeader title="My cars" sub="Service history, warranties and papers."/>}>
@@ -190,7 +193,7 @@ export default function GarageScreen() {
       ) : filtered.length > 0 ? (
         <View style={{ gap: metrics.sectionGap }}>
           <View testID="garage-car-stack" style={{gap:20}}>
-            {filtered.map(v=><FloorCar key={v.id} car={v} width="100%" height={metrics.heroTall+40} focused onOpen={open} chip={overlay(v)}/>)}
+            {filtered.map(v=>{const action=trackAction(v);return <View key={v.id} style={{gap:8}}><FloorCar car={v} width="100%" height={metrics.heroTall+40} focused onOpen={open} chip={overlay(v)}/>{action?<View style={{alignItems:"flex-end"}}>{action}</View>:null}</View>;})}
           </View>
           {sel && careRing(plan) ? (() => {
             const r = careRing(plan)!;

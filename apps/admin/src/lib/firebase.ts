@@ -51,6 +51,11 @@ export const storage = getStorage(app);
 
 export const useEmulator = process.env["NEXT_PUBLIC_USE_FIREBASE_EMULATOR"] === "true";
 
+// HTTPS (onRequest) functions are called by URL, so they need the same emulator switch as callables.
+export const functionsHttpOrigin = useEmulator
+  ? `http://${process.env["NEXT_PUBLIC_FIREBASE_EMULATOR_HOST"] ?? "localhost"}:5001/${firebaseConfig.projectId}/asia-south1`
+  : "https://asia-south1-autodeck-studio.cloudfunctions.net";
+
 if (useEmulator) {
   const host = process.env["NEXT_PUBLIC_FIREBASE_EMULATOR_HOST"] ?? "localhost";
   try {

@@ -1,6 +1,6 @@
 import {decideCombinedReturn} from '../../lib/combined-return.js';
 import{isDeepStrictEqual}from "node:util";
-import{combinedNoShowAmounts,checkedCombinedPayment}from "@autodeck/core";
+import{combinedNoShowAmounts,checkedCombinedPayment,NO_SHOW_RETAIN_PERCENT}from "@autodeck/core";
 // Legacy no-show resolutions retain their historical candidates. Version2 uses the approved service-only 20% rule. Refunds remain explicit Admin decisions through the outbox.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -15,7 +15,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { reserveRefund,planReserveInTx,applyReserveInTx, refundablePaise } from "../../lib/refund-outbox.js";
 
 const NO_SHOW_FLAT_PAISE = 10000; // Rs 100
-const NO_SHOW_PCT = 0.2; // 20%
+const NO_SHOW_PCT = NO_SHOW_RETAIN_PERCENT / 100; // rule A, refund-policy.ts
 
 const contactSchema = z.object({
   bookingId: z.string().min(1),
@@ -139,7 +139,7 @@ export const previewNoShowResolution = onCall({ region: "asia-south1", enforceAp
   const data = validate(previewSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "booking.noshow");
   const db = getFirestore();
-  const candidate=(await db.collection('bookings').doc(data.bookingId).get()).data()as Booking|undefined;
+  const candidate=(await db.collection(COLLECTIONS.bookings()).doc(data.bookingId).get()).data()as Booking|undefined;
   if(candidate?.combinedPayment){assertTenant(user,candidate.tenantId);assertStudio(user,candidate.studioId,'Booking');const p=await decideCombinedReturn(db,user,{bookingId:data.bookingId,reason:'Preview no-show allocation',feeAction:'charge',preview:true},'admin','no_show');return{bookingId:data.bookingId,capturedPaise:p.paidPaise,candidates:[{key:'service_20',chargePaise:p.feePaise,refundPaise:p.refundPaise},{key:'waive',chargePaise:0,refundPaise:p.paidPaise}],mappedDefault:{key:'service_20',chargePaise:p.feePaise,refundPaise:p.refundPaise},policyNote:'20% of service only. Unused transport is excluded. Original-method returns require Admin approval.'};}
   const { booking, payment } = await loadNoShow(db, data.bookingId);
   assertTenant(user, booking.tenantId);
@@ -168,7 +168,7 @@ export const resolveNoShow = onCall({ region: "asia-south1", enforceAppCheck: sh
   const data = validate(resolveSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "booking.noshow");
   const db = getFirestore();
-  const candidate=(await db.collection('bookings').doc(data.bookingId).get()).data()as Booking|undefined;
+  const candidate=(await db.collection(COLLECTIONS.bookings()).doc(data.bookingId).get()).data()as Booking|undefined;
   if(candidate?.combinedPayment){assertTenant(user,candidate.tenantId);assertStudio(user,candidate.studioId,'Booking');if(data.resolution==='reopen')throw new HttpsError('failed-precondition','Reopen requires a new capacity-checked booking.');return decideCombinedReturn(db,user,{bookingId:data.bookingId,reason:data.reason,feeAction:data.resolution==='waive'?'waive':'charge'},'admin','no_show',data.chargePaise);}
   const { booking, payment } = await loadNoShow(db, data.bookingId);
   assertTenant(user, booking.tenantId);

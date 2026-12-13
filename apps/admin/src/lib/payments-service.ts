@@ -48,7 +48,7 @@ export async function confirmReceivedPayment(payment: Pick<Payment, "id" | "memb
 }
 
 type InitiateRefundInput = { paymentId: string; reason: string };
-type InitiateRefundOutput = { paymentId: string; refunded: boolean; providerRefundId: string | null };
+type InitiateRefundOutput = { paymentId?: string; refunded?: boolean; providerRefundId?: string | null; awaitingSecondApproval?: boolean; requestId?: string; message?: string };
 
 // Admin-only, server-validated: only a "completed" payment can be refunded,
 // the full amount is always taken from the original payment (never client

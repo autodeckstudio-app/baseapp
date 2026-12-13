@@ -1,3 +1,4 @@
+import { COLLECTIONS } from "@autodeck/database";
 import{createHash}from'node:crypto';
 import{z}from'zod';
 import{onCall,HttpsError}from'firebase-functions/v2/https';
@@ -19,8 +20,8 @@ export const recordVisitCancellationCharge=onCall({region:'asia-south1',enforceA
  const user=extractUser(request);assertRole(user,'studio','admin','superadmin');assertConnectedVisitRuntime();const p=schema.safeParse(request.data);if(!p.success)throw new HttpsError('invalid-argument','Review the actual cancellation charge receipt.');const d=p.data;
  if(user.claims.role==='studio'&&d.method!=='cash')throw new HttpsError('permission-denied','Only the office can verify account receipts.');await enforceRateLimit(subjectFrom(user),'payment.recordManual');const db=getFirestore(),key='vcr_'+createHash('sha256').update(JSON.stringify([user.claims.tenantId,user.uid,d.operationId])).digest('hex'),payloadHash=visitReturnHash(d);
  return db.runTransaction(async tx=>{
-  const visitRef=db.collection('carVisits').doc(d.visitId),v=(await tx.get(visitRef)).data();if(!v||v['id']!==d.visitId||v['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&v['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Visit unavailable.');
-  const receiptRef=db.collection('visitCancellationChargeReceipts').doc(key),attemptRef=db.collection('visitCancellationChargeAttempts').doc(key),[receipt,attempt]=await Promise.all([tx.get(receiptRef),tx.get(attemptRef)]);
+  const visitRef=db.collection(COLLECTIONS.carVisits()).doc(d.visitId),v=(await tx.get(visitRef)).data();if(!v||v['id']!==d.visitId||v['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&v['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Visit unavailable.');
+  const receiptRef=db.collection(COLLECTIONS.visitCancellationChargeReceipts()).doc(key),attemptRef=db.collection(COLLECTIONS.visitCancellationChargeAttempts()).doc(key),[receipt,attempt]=await Promise.all([tx.get(receiptRef),tx.get(attemptRef)]);
   if(receipt.exists&&attempt.exists)throw new HttpsError('failed-precondition','Charge receipt operation needs review.');
   if(receipt.exists){const prior=receipt.data()!;if(prior['payloadHash']!==payloadHash)throw new HttpsError('already-exists','Receipt operation belongs to another decision.');return{receiptId:key,receivedPaise:prior['receivedPaise'],alreadyRecorded:true};}
   if(attempt.exists){if(attempt.data()!['payloadHash']!==payloadHash)throw new HttpsError('already-exists','Receipt operation belongs to another decision.');return{rejected:true,reason:'charge_changed'};}
@@ -30,8 +31,8 @@ export const recordVisitCancellationCharge=onCall({region:'asia-south1',enforceA
   await assertCustomerNotErasing(tx,db,v['tenantId'],v['customerId']);
   const balancePaise=charge.summary.balancePaise-d.receivedPaise,invoice=balancePaise===0?await prepareCancellationChargeInvoice(tx,db,charge,key):null,now=new Date().toISOString();
   const row={id:key,kind:'visit_cancellation_charge_actual_receipt',...Object.fromEntries(['tenantId','studioId','customerId','vehicleId','visitId','jobId','bookingId'].map(k=>[k,charge.record[k]])),chargeId:charge.record['id'],chargeHash:charge.record['recordHash'],currency:'INR',receivedPaise:d.receivedPaise,method:d.method,reference:d.reference,payloadHash,createdAt:now,recordedBy:user.uid};
-  tx.create(receiptRef,{...row,recordHash:visitReturnHash(row)});if(invoice)tx.create(db.collection('visitCancellationChargeInvoices').doc(d.jobId),invoice);
-  tx.update(db.collection('bookings').doc(charge.record['bookingId']),{cancellationFeeStatus:charge.summary.feePaise?(balancePaise===0?'collected':'due'):'none',updatedAt:now});tx.update(visitRef,{updatedAt:now,updatedBy:user.uid});
+  tx.create(receiptRef,{...row,recordHash:visitReturnHash(row)});if(invoice)tx.create(db.collection(COLLECTIONS.visitCancellationChargeInvoices()).doc(d.jobId),invoice);
+  tx.update(db.collection(COLLECTIONS.bookings()).doc(charge.record['bookingId']),{cancellationFeeStatus:charge.summary.feePaise?(balancePaise===0?'collected':'due'):'none',updatedAt:now});tx.update(visitRef,{updatedAt:now,updatedBy:user.uid});
   writeAuditLog(tx,{action:'visit.cancellationChargeReceiptRecorded',entityType:'visitCancellationChargeReceipt',entityId:key,user,studioId:v['studioId'],after:{visitId:d.visitId,jobId:d.jobId,receivedPaise:d.receivedPaise,balancePaise,invoiceId:invoice?.id??null}});
   return{receiptId:key,receivedPaise:d.receivedPaise,balancePaise,invoiceNumber:invoice?.invoiceNumber??null,alreadyRecorded:false};
  });

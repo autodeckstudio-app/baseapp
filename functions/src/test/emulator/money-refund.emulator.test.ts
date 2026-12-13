@@ -18,7 +18,6 @@ process.env["USE_PAYMENT_MOCK"] = "true";
 import { reserveRefund, runRefundOutbox, refundablePaise, activeReservation } from "../../lib/refund-outbox.js";
 import { MockPaymentProvider } from "../../lib/mock-payment-provider.js";
 import { processProviderEvent } from "../../lib/razorpay-webhook.js";
-import { requestBookingRefund } from "../../functions/payment/requestBookingRefund.js";
 import { processRefundOutbox } from "../../functions/payment/processRefundOutbox.js";
 import { initiateRefund } from "../../functions/payment/initiateRefund.js";
 import { listRefundWork } from "../../functions/payment/listRefundWork.js";
@@ -184,18 +183,12 @@ describe("consumer fail-closed at the provider boundary", () => {
 
 describe("callable gates", () => {
   const adminAuth = () => ({ uid: uid("admin"), token: { role: "admin", tenantId: "t1", studioId: null }, rawToken: "t" });
-  const customerAuth = () => ({ uid: uid("cust"), token: { role: "customer", tenantId: "t1", studioId: null }, rawToken: "t" });
 
-  it("requestBookingRefund rejects non-admins; for admins it reserves AND its post-commit drain submits+projects (mock provider)", async () => {
+  it("a reserved refund drained by the runner submits and projects exactly once (mock provider)", async () => {
     const p = payment();
     await seedPayment(p);
-    await expect(requestBookingRefund.run({ data: { paymentId: p.id, reason: "customer ask" }, auth: customerAuth() } as never))
-      .rejects.toMatchObject({ code: "permission-denied" });
-    const r = (await requestBookingRefund.run({ data: { paymentId: p.id, reason: "customer asked nicely" }, auth: adminAuth() } as never)) as { status: string };
-    // The reservation emits no provider event, so the producer's post-commit
-    // drain owns submission: with the (instant) mock provider the request is
-    // already settled by the time the callable returns.
-    expect(r.status).toBe("projected");
+    const { requestId } = await reserveRefund(db, { payment: p, amountPaise: p.amount, reason: "customer asked by phone", createdBy: "admin-1" });
+    await runRefundOutbox(db, new MockPaymentProvider(), { requestId });
     const pay = (await db.collection(COLLECTIONS.payments()).doc(p.id).get()).data() as Payment;
     expect(pay.status).toBe("refunded");
     expect(pay.refundAmount).toBe(100000);
@@ -204,7 +197,8 @@ describe("callable gates", () => {
   it("processRefundOutbox is the idempotent manual backstop: already-drained work is a no-op", async () => {
     const p = payment();
     await seedPayment(p);
-    await requestBookingRefund.run({ data: { paymentId: p.id, reason: "run me" }, auth: adminAuth() } as never);
+    const { requestId } = await reserveRefund(db, { payment: p, amountPaise: p.amount, reason: "run me", createdBy: "admin-1" });
+    await runRefundOutbox(db, new MockPaymentProvider(), { requestId });
     const r = (await processRefundOutbox.run({ data: {}, auth: adminAuth() } as never)) as { submitted: number; projected: number; failed: number };
     expect(r).toEqual({ submitted: 0, projected: 0, failed: 0 }); // bootstrap already settled it
     const pay = (await db.collection(COLLECTIONS.payments()).doc(p.id).get()).data() as Payment;

@@ -1,6 +1,7 @@
+import { FUNCTIONS_ORIGIN } from '../data/functions-origin.mjs';
 // Cars section: shows the cars AutoDeck has listed, from the existing public read-only endpoint (explicit allowlist: no price, plate, owner, photos).
 // If the request fails or nothing is listed, the static "being prepared" panel stays as it is.
-const ENDPOINT = "https://asia-south1-autodeck-studio.cloudfunctions.net/listPublicCarListings";
+const ENDPOINT = `${FUNCTIONS_ORIGIN}/listPublicCarListings`;
 const APP = "https://app.autodeck.in";
 type L = { id: string; status: string; make: string; model: string; variant?: string; year: number; kmDriven: number; fuel?: string; gearbox?: string };
 const cap = (v?: string) => (v ? v.charAt(0).toUpperCase() + v.slice(1) : "");

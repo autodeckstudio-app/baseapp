@@ -1,7 +1,7 @@
 import { JourneySteps } from "../../../ui/JourneySteps";
 import{serviceSelection,selectionOwnerKey}from'../../../lib/booking-selection';
 import{bookingExtras}from'../../../lib/booking-selection';
-import{serviceOnlineBookingIssue}from'@autodeck/core';
+import{serviceOnlineBookingIssue,advanceAllowed}from'@autodeck/core';
 import {PickupLocation} from '../../../ui/PickupLocation';
 import {PaymentChoiceSummary} from "../../../ui/PaymentChoiceSummary";
 import{BookingTerms}from'../../../ui/BookingTerms';
@@ -74,6 +74,8 @@ export default function BookingConfirmScreen() {
 
   const[selectionMinutes,setSelectionMinutes]=useState<number|null>(null);
   const [service, setService] = useState<Service | null>(null);
+  // Washes, detailing and garage are paid in full; the server enforces the same rule.
+  const [advanceOk, setAdvanceOk] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [breakdown, setBreakdown] = useState<PriceBreakdownData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -130,8 +132,12 @@ export default function BookingConfirmScreen() {
         if(!alive)return;if (!serviceSnap.exists() || !vehicleSnap.exists()) throw new Error("Booking details unavailable");
         const currentService=serviceSnap.data() as Service;
         if(serviceOnlineBookingIssue(currentService))throw new Error('This service is not available for online booking. Open its service details.');
-        const priceResult=await calculateServicePrice(params.serviceId,params.vehicleCategory,extraIds);
+        const [priceResult,extraSnaps]=await Promise.all([calculateServicePrice(params.serviceId,params.vehicleCategory,extraIds),Promise.all(extraIds.map(id=>getDoc(doc(db,COLLECTIONS.services(),id))))]);
         if(!alive)return;
+        const canReserve=advanceAllowed([currentService,...extraSnaps.filter(x=>x.exists()).map(x=>x.data() as Service)],{quoteBooking:false});
+        setAdvanceOk(canReserve);
+        // Paid-in-full services have one way to pay: choose it for the customer so Pay now is ready.
+        if(!canReserve)setCombinedChoice(c=>c??"full");
         setService(currentService);
         setVehicle(vehicleSnap.data() as Vehicle);
         setBreakdown(priceResult.breakdown);setSelectionMinutes(priceResult.durationMinutes??currentService.estimatedDurationMinutes);
@@ -167,7 +173,7 @@ export default function BookingConfirmScreen() {
 
   const payNow = !giftCode && payHow.online && !payAtStudio && !washOn;
   const advancePreview = ADVANCE_SPLIT_ENABLED && breakdown ? advancePreviewFromParts(breakdown, []) : null;
-  const studioAdvanceAvailable = needsBookingAdvance({ enabled: ADVANCE_SPLIT_ENABLED, studioSelected: true,
+  const studioAdvanceAvailable = advanceOk && needsBookingAdvance({ enabled: ADVANCE_SPLIT_ENABLED, studioSelected: true,
     onlineAvailable: payHow.online, giftCovered: Boolean(giftCode), membershipCovered: washOn,
     priceOnRequest: service?.priceOnRequest === true, advancePaise: advancePreview?.advancePaise ?? null });
   const advanceDue = studioAdvanceAvailable && (payAtStudio || !payHow.online);
@@ -209,7 +215,7 @@ export default function BookingConfirmScreen() {
     return combinedCheckoutReview(giftCode?giftCombinedServicePreview(breakdown):washOn?washCombinedServicePreview(breakdown):breakdown,choice,pickupKind&&pickupQuoteInfo&&pickupWhere?{quoteId:pickupQuoteInfo.quoteId,kind:pickupKind,lat:pickupWhere.lat,lng:pickupWhere.lng,address:pickupAddress,legs:pickupQuoteInfo.legs,...(pickupKind!=="drop"&&chosenSlot?{requestedPickupTime:chosenSlot}:{})}:undefined,freePickupMembership!==null);
   }
   let combinedReview:ReturnType<typeof reviewedCombined>|null=null,combinedReviewError:string|null=null;
-  if(combinedMode&&breakdown){try{combinedReview=reviewedCombined(combinedChoice??"advance20")}catch(e){combinedReviewError=e instanceof Error?e.message:"Review the price again."}}
+  if(combinedMode&&breakdown){try{combinedReview=reviewedCombined(combinedChoice??(advanceOk?"advance20":"full"))}catch(e){combinedReviewError=e instanceof Error?e.message:"Review the price again."}}
   let combinedAdvance:ReturnType<typeof reviewedCombined>|null=null;
   if(combinedMode&&breakdown){try{combinedAdvance=reviewedCombined("advance20")}catch{ /* selection/action remains unavailable until the quote is complete */ }}
 
@@ -547,7 +553,7 @@ export default function BookingConfirmScreen() {
       ) : null}
 
       {freePickupMembership?<Pane pad="gap"><Row title="Plan transport benefit" detail="One free pickup/drop request will be reserved with this booking." last/></Pane>:null}
-      {combinedMode?combinedReviewError?<Pane pad="gap"><T role="caption" tone="secondary">{combinedReviewError}</T><CombinedPaymentOptions choice={combinedChoice} onChange={setCombinedChoice} disabled total={null}/></Pane>:combinedAdvance?<Pane pad="gap"><CombinedPaymentOptions transportIncluded={freePickupMembership!==null} coveredService={giftCode?"gift":washOn?"membership":undefined} choice={combinedChoice} total={combinedAdvance.payment} disabled={booking||held!==null} onChange={setCombinedChoice}/>{combinedReview&&combinedChoice?<PaymentChoiceSummary payNow={rupees(combinedReview.payment.payNowPaise)} balance={rupees(combinedReview.payment.balancePaise)}/>:null}</Pane>:null:null}
+      {combinedMode?combinedReviewError?<Pane pad="gap"><T role="caption" tone="secondary">{combinedReviewError}</T><CombinedPaymentOptions advanceAllowed={advanceOk} choice={combinedChoice} onChange={setCombinedChoice} disabled total={null}/></Pane>:combinedAdvance?<Pane pad="gap"><CombinedPaymentOptions advanceAllowed={advanceOk} transportIncluded={freePickupMembership!==null} coveredService={giftCode?"gift":washOn?"membership":undefined} choice={combinedChoice} total={combinedAdvance.payment} disabled={booking||held!==null} onChange={setCombinedChoice}/>{combinedReview&&combinedChoice?<PaymentChoiceSummary payNow={rupees(combinedReview.payment.payNowPaise)} balance={rupees(combinedReview.payment.balancePaise)}/>:null}</Pane>:null:null}
 
       {saving !== null ? (
         <Pane pad="gap">

@@ -3,6 +3,7 @@ import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
 import { readVisitBilling } from './visit-billing.js';
 import { visitReturnHash } from './visit-service-return-state.js';
+import { COLLECTIONS } from "@autodeck/database";
 const fail = (): never => { throw new HttpsError('failed-precondition','Original visit transport needs Admin review.'); };
 const money = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 type Leg = 'pickup' | 'drop';
@@ -43,8 +44,8 @@ export async function readVisitTransportReturnReview(tx:Transaction,db:Firestore
     !['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED'].includes(target.job.status)||
     ['CANCELLED','EXPIRED','COMPLETED'].includes(target.booking['status'])||target.job.additionalWorkDelta||
     target.booking['membershipId']||target.booking['giftId']||target.booking['membershipWashUsed'])return fail();
-  const requestId=target.job.bookingId!,doc=await tx.get(db.collection('pickupRequests').doc(requestId)),request=doc.data();
-  const otherRequests=await tx.get(db.collection('pickupRequests').where('jobId','==',jobId).limit(3));
+  const requestId=target.job.bookingId!,doc=await tx.get(db.collection(COLLECTIONS.pickupRequests()).doc(requestId)),request=doc.data();
+  const otherRequests=await tx.get(db.collection(COLLECTIONS.pickupRequests()).where('jobId','==',jobId).limit(3));
   if(!request||request['id']!==requestId||request['bookingId']!==requestId||
     (['tenantId','studioId','customerId']as const).some(k=>request[k]!==target.job[k])||
     request['jobId']!==undefined&&request['jobId']!==jobId||request['visitId']!==undefined&&request['visitId']!==visitId||

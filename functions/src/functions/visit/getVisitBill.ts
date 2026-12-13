@@ -8,6 +8,7 @@ import {shouldEnforceAppCheck} from '../../lib/environment.js';
 import {enforceRateLimit,subjectFrom} from '../../middleware/rateLimit.js';
 import {requireCustomerDocId} from '../../lib/customer-identity.js';
 import {readVisitBilling} from '../../lib/visit-billing.js';
+import { COLLECTIONS } from "@autodeck/database";
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/);
 const input=z.object({visitId:id,cancelJobId:id.optional(),receiptPaise:z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional()}).strict();
 async function read(request:any,self:boolean){
@@ -16,12 +17,12 @@ async function read(request:any,self:boolean){
  await enforceRateLimit(subjectFrom(user),'read.jobs');const db=getFirestore(),customerId=self?await requireCustomerDocId(db,'customers',user.claims.tenantId,user.uid):null;
  return db.runTransaction(async tx=>{
   // Check caller scope before reading private original money evidence.
-  const v=(await tx.get(db.collection('carVisits').doc(d.data.visitId))).data();
+  const v=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(d.data.visitId))).data();
   if(!v||v['tenantId']!==user.claims.tenantId||self&&v['customerId']!==customerId||!self&&user.claims.role==='studio'&&v['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Visit unavailable.');
-  if(self){const owner=(await tx.get(db.collection('customers').doc(customerId!))).data();if(!owner||owner['tenantId']!==user.claims.tenantId||owner['authUid']!==user.uid||owner['deletedAt'])throw new HttpsError('not-found','Visit unavailable.');}
+  if(self){const owner=(await tx.get(db.collection(COLLECTIONS.customers()).doc(customerId!))).data();if(!owner||owner['tenantId']!==user.claims.tenantId||owner['authUid']!==user.uid||owner['deletedAt'])throw new HttpsError('not-found','Visit unavailable.');}
   const billing=await readVisitBilling(tx,db,d.data.visitId);let cancellation:null|{feePaise:number;reason:string;hold:string|null;continuingJobIds:string[];visitId:string;revision:number}=null;
   if(d.data.cancelJobId){const target=billing.members.find(m=>m.job.id===d.data.cancelJobId);if(!target||!target.booking||!['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED'].includes(target.job.status))throw new HttpsError('failed-precondition','Work or booking needs cancellation review.');
-   const b=target.booking;let categories=b['cancelCategories']??[];if(!categories.length){const svc=(await tx.get(db.collection('services').doc(target.job.serviceId))).data();categories=[String(svc?.['category']??'')];}
+   const b=target.booking;let categories=b['cancelCategories']??[];if(!categories.length){const svc=(await tx.get(db.collection(COLLECTIONS.services()).doc(target.job.serviceId))).data();categories=[String(svc?.['category']??'')];}
    const scheduledAtMs=Date.parse(b['scheduledAt']);if(!Number.isFinite(scheduledAtMs))throw new HttpsError('failed-precondition','Booking time needs review.');
    const terms=b['combinedPayment']?combinedCancellationTerms(target.job.priceBreakdown,{categories,scheduledAtMs,nowMs:Date.now()}):cancellationTerms({categories,totalPaise:target.job.totalAmount,scheduledAtMs,nowMs:Date.now()});
    cancellation={...visitCancellationFee(billing.visit,billing.members.map(m=>m.member),target.job.id,terms.feePaise),hold:visitCancelHold(billing,target.job.id)};

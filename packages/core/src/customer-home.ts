@@ -163,8 +163,12 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
   const pendingApproval = mine(input.approvals)
     .filter((a) => a.status === "pending" && a.expiresAt > nowIso)
     .sort((a, b) => a.expiresAt.localeCompare(b.expiresAt))[0];
+  // Invoices are issued when money is taken, so "issued" alone does not mean
+  // money is owed. An invoice is due only while its job still shows an unpaid
+  // or part-paid balance.
+  const owedJobIds = new Set(mine(input.jobs).filter((j) => j.paymentStatus === "unpaid" || j.paymentStatus === "partial").map((j) => j.id));
   const dueInvoice = mine(input.invoices)
-    .filter((i) => i.status === "issued")
+    .filter((i) => i.status === "issued" && owedJobIds.has(i.jobId))
     .sort((a, b) => (a.issuedAt ?? a.createdAt).localeCompare(b.issuedAt ?? b.createdAt))[0];
   const jobs = mine(input.jobs);
   const liveJob = jobs

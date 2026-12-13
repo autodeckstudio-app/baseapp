@@ -20,3 +20,4 @@ export { VehicleCard, type VehicleCardProps } from "./VehicleCard.js";
 export { ServiceCard, type ServiceCardProps } from "./ServiceCard.js";
 export { BookingCard, type BookingCardProps } from "./BookingCard.js";
 export { JobCard, jobStatusLabel, type JobCardProps } from "./JobCard.js";
+export { useContractGate } from "./useContractGate.js";

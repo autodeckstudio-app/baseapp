@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { cancellationTerms, cancellationLine, isBiggerService, CANCEL_SHORT, CANCEL_BIGGER, PAY_AT_STUDIO_GROUPS } from "@autodeck/core";
+import { cancellationTerms, cancellationLine, isBiggerService, CANCEL_SHORT, CANCEL_BIGGER, PAY_AT_STUDIO_GROUPS, REFUND_START_WORKING_DAYS } from "@autodeck/core";
 
 const H = 3_600_000;
 const at = (category: string, hoursBefore: number, total = 500_000) => cancellationTerms({ category, totalPaise: total, scheduledAtMs: 1_000 * H + hoursBefore * H, nowMs: 1_000 * H });
@@ -49,7 +49,9 @@ describe("cancellation policy", () => {
     expect(terms).toContain(`&#8377;${CANCEL_SHORT.feePaise / 100} fee`);
     expect(terms).toContain(`free until ${CANCEL_BIGGER.freeUntilHours} hours before`);
     expect(terms).toContain(`${CANCEL_BIGGER.feePercent}% of the service total`);
-    expect(terms).not.toContain("working days");
+    // The only time promise is the owner-approved refund start (rule D, refund-policy.ts, 13 Dec 2026).
+    expect(terms.split("working days").length - 1).toBe(1);
+    expect(terms).toContain(`within ${REFUND_START_WORKING_DAYS} working days of approval`);
     expect(terms).not.toContain("\u2014");
   });
 });

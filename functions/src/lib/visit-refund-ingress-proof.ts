@@ -1,12 +1,13 @@
 import{createHash}from'node:crypto';
 import type{Firestore,Transaction}from'firebase-admin/firestore';
+import { COLLECTIONS } from "@autodeck/database";
 import{readVisitBilling}from'./visit-billing.js';
 import{readVisitOnlineReturnClaim,exactVisitRefundEvidence,type VisitOnlineReturn}from'./visit-online-return-state.js';
 import{visitReturnHash}from'./visit-service-return-state.js';
 const fail=():never=>{throw Error('Refund ingress needs independently verified original return proof.');};
 export const refundIngressId=(eventId:string)=>'vri_'+createHash('sha256').update(eventId).digest('hex');
 export async function readIngressOriginalRequest(tx:Transaction,db:Firestore,referenceId:string){
- const raw=(await tx.get(db.collection('visitServiceOnlineReturns').doc(referenceId))).data();if(!raw)return null;
+ const raw=(await tx.get(db.collection(COLLECTIONS.visitServiceOnlineReturns()).doc(referenceId))).data();if(!raw)return null;
  const r=await readVisitOnlineReturnClaim(tx,db,raw as VisitOnlineReturn),billing=await readVisitBilling(tx,db,r.visitId);
  if(r.id!==referenceId||['tenantId','studioId','customerId','vehicleId'].some(k=>(billing.visit as any)[k]!==r[k as keyof VisitOnlineReturn])||!billing.returnReviews.some(p=>p.jobId===r.jobId&&p.entries.some(e=>e.key===r.entryKey&&e.method==='razorpay_payment_link'&&e.providerPaymentId===r.providerPaymentId&&e.returnPaise===r.amountPaise)))return fail();
  return r;

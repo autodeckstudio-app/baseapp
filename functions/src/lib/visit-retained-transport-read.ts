@@ -1,5 +1,6 @@
 import{readVisitRetentionOwner}from'./visit-retained-charge.js';
 import type{Firestore,Transaction}from'firebase-admin/firestore';import type{AuthorizedUser}from'@autodeck/auth';import{HttpsError}from'firebase-functions/v2/https';import{assertRole}from'../middleware/auth.js';import{readVisitBilling}from'./visit-billing.js';import{readRetainedTransportProof}from'./visit-transport-retention-state.js';
+import { COLLECTIONS } from "@autodeck/database";
 const unavailable=():never=>{throw new HttpsError('not-found','Original retained journey unavailable.');};
 /** DORMANT authenticated read seam for future visit/request-list adapters. No
  * callable, direct-client rule change or UI importer. Original request status
@@ -13,9 +14,9 @@ export async function readScopedRetainedVisitTransport(db:Firestore,user:Authori
 export async function readScopedRetainedVisitTransportInTransaction(tx:Transaction,db:Firestore,user:AuthorizedUser,visitId:string){
  assertRole(user,'customer','studio','admin','superadmin');
  if(!/^[A-Za-z0-9_-]{1,120}$/.test(visitId))return unavailable();
-  const visit=(await tx.get(db.collection('carVisits').doc(visitId))).data();
+  const visit=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(visitId))).data();
   if(!visit||visit['id']!==visitId||visit['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&visit['studioId']!==user.claims.studioId)return unavailable();
-  const customer=(await tx.get(db.collection('customers').doc(visit['customerId']))).data();
+  const customer=(await tx.get(db.collection(COLLECTIONS.customers()).doc(visit['customerId']))).data();
   if(!customer||customer['tenantId']!==user.claims.tenantId||customer['deletedAt']||customer['erasureState']==='purging'||user.claims.role==='customer'&&customer['authUid']!==user.uid)return unavailable();
   // Full money/cancellation/issued-charge proof must succeed. A missing private
   // marker is unknown, not an empty/history result that makes a trip vanish.

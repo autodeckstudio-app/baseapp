@@ -1,4 +1,5 @@
 import { TENANT_ID } from './tenant.js';
+import { COLLECTIONS } from "@autodeck/database";
 import{assertExistingPublisherTransaction}from'./catalogue-source-maintenance.js';
 import type{Firestore}from'firebase-admin/firestore';
 import{catalogueReviewHash,type CatalogueDraft}from'./catalogue-draft.js';
@@ -53,7 +54,7 @@ const frozenHash=(d:CatalogueDraft)=>catalogueReviewHash({id:d.id,tenantId:d.ten
 
 export async function rescueCataloguePublish(db:Firestore,port:RescuePort,input:RescueInput,now:()=>number=()=>Date.now()):Promise<RescueResult>{
   if(!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId)||!['admin','superadmin'].includes(input.actorRole)||!input.actor)throw Error('Scoped office recovery required');
-  const ref=db.collection('cataloguePublishes').doc(input.publishId),lockRef=db.collection('cataloguePublishLocks').doc(TENANT_ID);
+  const ref=db.collection(COLLECTIONS.cataloguePublishes()).doc(input.publishId),lockRef=db.collection(COLLECTIONS.cataloguePublishLocks()).doc(TENANT_ID);
   const p=(await ref.get()).data();
   if(!p||p['tenantId']!==TENANT_ID)throw Error('Publish unavailable');
   const lock=(await lockRef.get()).data();
@@ -61,7 +62,7 @@ export async function rescueCataloguePublish(db:Firestore,port:RescuePort,input:
   const reviews=p['reviews'] as {draftId:string;reviewHash:string}[];
   const drafts:CatalogueDraft[]=[];
   for(const r of reviews){
-    const d=(await db.collection('catalogueDrafts').doc(r.draftId).get()).data() as CatalogueDraft|undefined;
+    const d=(await db.collection(COLLECTIONS.catalogueDrafts()).doc(r.draftId).get()).data() as CatalogueDraft|undefined;
     if(!d||d.tenantId!==TENANT_ID||d.state!=='publishing'||d.reviewHash!==r.reviewHash||frozenHash(d)!==r.reviewHash)throw Error('Frozen review unavailable');
     if(!(d.serviceId??d.newServiceId))throw Error('Frozen review unavailable');
     drafts.push(d);
@@ -78,7 +79,7 @@ export async function rescueCataloguePublish(db:Firestore,port:RescuePort,input:
   const expectedCells=(d:CatalogueDraft,active:boolean)=>[(d.serviceId??d.newServiceId)!,d.payload.name,d.payload.brand??'',d.payload.description,active?'active':'hidden'];
   const loadService=async(d:CatalogueDraft)=>{
     const id4=(d.serviceId??d.newServiceId)!;
-    const service=(await db.collection('services').doc(id4).get()).data();
+    const service=(await db.collection(COLLECTIONS.services()).doc(id4).get()).data();
     if(d.serviceId?(!service||service['tenantId']!==TENANT_ID||service['updatedAt']!==d.expectedServiceUpdatedAt):!!service)throw Error('Service changed after Sheet write. Recovery required');
     return{id4,service};
   };
@@ -91,7 +92,7 @@ export async function rescueCataloguePublish(db:Firestore,port:RescuePort,input:
         const snap=await tx.get(ref),row=snap.data(),lockSnap=await tx.get(lockRef);
         if(!row||row['phase']!=='needs-recovery-readback'||lockSnap.data()?.['activePublishId']!==input.publishId)throw Error('Recovery state changed');
         tx.update(ref,{phase:'sheet-write-in-flight',updatedAt:iso,rescueResumedAt:iso});
-        tx.set(db.collection('auditLog').doc(),{tenantId:TENANT_ID,action:'service.catalogue_recovery_resumed',entityType:'CataloguePublish',entityId:input.publishId,performedBy:input.actor,performedByRole:input.actorRole,createdAt:iso,metadata:{mode:'sliced-write-resume',reviews:reviews.length}});
+        tx.set(db.collection(COLLECTIONS.auditLog()).doc(),{tenantId:TENANT_ID,action:'service.catalogue_recovery_resumed',entityType:'CataloguePublish',entityId:input.publishId,performedBy:input.actor,performedByRole:input.actorRole,createdAt:iso,metadata:{mode:'sliced-write-resume',reviews:reviews.length}});
       });
     }
     let cursor=input.cursor??(typeof p['rescueWriteCursor']==='number'?p['rescueWriteCursor']as number:0);

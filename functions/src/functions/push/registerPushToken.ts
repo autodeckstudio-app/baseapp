@@ -12,7 +12,7 @@ export const registerPushToken = onCall({ region: "asia-south1" , enforceAppChec
   if (typeof data.token !== "string" || data.token.length < 20 || data.token.length > 4096) {
     throw new HttpsError("invalid-argument", "Invalid token.");
   }
-  const ref = getFirestore().collection("pushTokens").doc(user.uid);
+  const ref = getFirestore().collection(COLLECTIONS.pushTokens()).doc(user.uid);
   await ref.set(
     {
       tenantId: user.claims.tenantId,

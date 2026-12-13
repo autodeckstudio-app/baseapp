@@ -1,5 +1,6 @@
 /** Scoped migration primitive, not registered/exported as a callable or scheduled task. */
 import {FieldValue, type Firestore} from 'firebase-admin/firestore';
+import { COLLECTIONS } from "@autodeck/database";
 const revision=(timestamp:{seconds:number;nanoseconds:number}|undefined)=>timestamp?`${timestamp.seconds}:${timestamp.nanoseconds}`:null;
 const FIELDS=['internalRating','internalNotes','priceBasis','priceBasisAt'] as const;
 export type PrivateServiceMove={serviceId:string;tenantId:string;expectedPublicUpdatedAt:string|null;expectedPrivateUpdatedAt:string|null;expectedPublicWriteTime:string;expectedPrivateWriteTime:string|null;expectedFields:Record<string,unknown>;backupReceipt:string};
@@ -7,7 +8,7 @@ export type PrivateServiceMove={serviceId:string;tenantId:string;expectedPublicU
 export async function movePrivateServiceFields(db:Firestore,plan:PrivateServiceMove,verifyBackup:(receipt:string,expected:{serviceId:string;tenantId:string;fields:Record<string,unknown>})=>Promise<boolean>){
  if(!plan.serviceId||!plan.tenantId||!plan.backupReceipt||!await verifyBackup(plan.backupReceipt,{serviceId:plan.serviceId,tenantId:plan.tenantId,fields:plan.expectedFields}))throw Error('Verified encrypted backup required');
  return db.runTransaction(async tx=>{
-  const publicRef=db.collection('services').doc(plan.serviceId),privateRef=db.collection('servicePrivate').doc(plan.serviceId);
+  const publicRef=db.collection(COLLECTIONS.services()).doc(plan.serviceId),privateRef=db.collection(COLLECTIONS.servicePrivate()).doc(plan.serviceId);
   const [publicSnap,privateSnap]=await Promise.all([tx.get(publicRef),tx.get(privateRef)]);
   const service=publicSnap.data(),metadata=privateSnap.data();
   if(!service||service['tenantId']!==plan.tenantId||metadata&&metadata['tenantId']!==plan.tenantId)throw Error('Exact tenant/service mismatch');
@@ -28,5 +29,5 @@ export async function movePrivateServiceFields(db:Firestore,plan:PrivateServiceM
 /** Explicit reviewed rollback only: restoring before-images re-exposes legacy public metadata. Never auto-run. */
 export async function restorePrivateServiceFields(db:Firestore,backup:{serviceId:string;tenantId:string;publicBefore:Record<string,unknown>;privateBefore:Record<string,unknown>|null},expected:{publicWriteTime:string;privateWriteTime:string}){
  if(!backup.serviceId||backup.publicBefore['tenantId']!==backup.tenantId||backup.privateBefore&&backup.privateBefore['tenantId']!==backup.tenantId)throw Error('Restore tenant mismatch');
- return db.runTransaction(async tx=>{const publicRef=db.collection('services').doc(backup.serviceId),privateRef=db.collection('servicePrivate').doc(backup.serviceId);const [p,q]=await Promise.all([tx.get(publicRef),tx.get(privateRef)]);if(revision(p.updateTime)!==expected.publicWriteTime||revision(q.updateTime)!==expected.privateWriteTime)throw Error('Restore revision changed');if(p.data()?.['tenantId']!==backup.tenantId||q.data()?.['tenantId']!==backup.tenantId)throw Error('Restore live tenant mismatch');tx.set(publicRef,backup.publicBefore);if(backup.privateBefore)tx.set(privateRef,backup.privateBefore);else tx.delete(privateRef);return{restored:true,serviceId:backup.serviceId}});
+ return db.runTransaction(async tx=>{const publicRef=db.collection(COLLECTIONS.services()).doc(backup.serviceId),privateRef=db.collection(COLLECTIONS.servicePrivate()).doc(backup.serviceId);const [p,q]=await Promise.all([tx.get(publicRef),tx.get(privateRef)]);if(revision(p.updateTime)!==expected.publicWriteTime||revision(q.updateTime)!==expected.privateWriteTime)throw Error('Restore revision changed');if(p.data()?.['tenantId']!==backup.tenantId||q.data()?.['tenantId']!==backup.tenantId)throw Error('Restore live tenant mismatch');tx.set(publicRef,backup.publicBefore);if(backup.privateBefore)tx.set(privateRef,backup.privateBefore);else tx.delete(privateRef);return{restored:true,serviceId:backup.serviceId}});
 }

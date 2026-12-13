@@ -4,6 +4,7 @@ import type { VerifyWebhookParams } from './payment-provider.js';
 import { inspectVisitProviderWebhook } from './visit-provider-webhook.js';
 import { recordVerifiedVisitCaptureEvidence } from './visit-provider-capture.js';
 import { assertVisitProviderAttempt, type VisitProviderAttempt } from './visit-provider-attempt.js';
+import { COLLECTIONS } from "@autodeck/database";
 
 const hash = (s: string) => createHash('sha256').update(s).digest('hex');
 /** Dormant dispatcher, not imported by the live webhook. Incomplete signed
@@ -22,22 +23,22 @@ export async function dispatchVisitProviderWebhook(db: Firestore, rawBody: strin
     if (typeof ref === 'string' && /^vp_[a-f0-9]{32}$/.test(ref)) referenceId = ref;
   } catch { /* verified but malformed remains private unscoped review */ }
   const payloadHash = hash(rawBody), eventId = /^[A-Za-z0-9_-]{1,120}$/.test(headerEventId) ? headerEventId : payloadHash;
-  const ref = db.collection('visitProviderIngressReviews').doc('vir_' + hash(eventId));
+  const ref = db.collection(COLLECTIONS.visitProviderIngressReviews()).doc('vir_' + hash(eventId));
   return db.runTransaction(async tx => {
     const existing = (await tx.get(ref)).data();
     if (existing) {
       if (existing['payloadHash'] !== payloadHash || existing['referenceId'] !== referenceId) throw new Error('Provider review event identity conflicts.');
     }
-    const capturedEvent = await tx.get(db.collection('visitProviderEvents').doc('ve_' + hash(JSON.stringify(eventId))));
+    const capturedEvent = await tx.get(db.collection(COLLECTIONS.visitProviderEvents()).doc('ve_' + hash(JSON.stringify(eventId))));
     if (capturedEvent.exists) throw new Error('Provider review conflicts with a capture event identity.');
-    const stored = referenceId ? (await tx.get(db.collection('visitProviderAttempts').doc(referenceId))).data() : null;
+    const stored = referenceId ? (await tx.get(db.collection(COLLECTIONS.visitProviderAttempts()).doc(referenceId))).data() : null;
     let attempt: VisitProviderAttempt | null = null;
     if (stored) {
       attempt = stored['attempt'] as VisitProviderAttempt;
       assertVisitProviderAttempt(attempt);
       if (stored['id'] !== referenceId || attempt.id !== referenceId || ['tenantId','studioId','visitId'].some(k=>stored[k] !== (attempt as any)[k])) throw new Error('Provider review scope needs reconciliation.');
     }
-    const headRef = attempt ? db.collection('visitProviderHeads').doc(attempt.visitId) : null;
+    const headRef = attempt ? db.collection(COLLECTIONS.visitProviderHeads()).doc(attempt.visitId) : null;
     const head = headRef ? (await tx.get(headRef)).data() : null;
     if (attempt && (!head || head['attemptId'] !== attempt.id || head['tenantId'] !== attempt.tenantId || head['visitId'] !== attempt.visitId)) throw new Error('Provider review head needs reconciliation.');
     const now = new Date().toISOString();

@@ -23,7 +23,10 @@ test('terms page publishes the reschedule limits and advance rules the app enfor
   assert.equal(washMax,'1');assert.equal(max,'1');
   assert(terms.includes(`Every booking can be moved once from the booking screen: washes up to ${washCut} hours before the slot, other bookings up to ${cut} hours before`));
   assert(terms.includes(`${advance.match(/ADVANCE_PERCENT = (\d+)/)[1]}% advance`));
-  assert(terms.includes('Washes are paid in full online'));
+  assert(terms.includes('Washes, detailing and garage work are paid in full online'));
+  assert(terms.includes('The studio may set a different price for your car or your visit'));
+  const policy=fs.readFileSync(new URL('../../../packages/core/src/full-payment-policy.ts',import.meta.url),'utf8');
+  assert(policy.includes('"washing", "detailing", "garage"'),'Terms wording follows FULL_PAYMENT_HOMES');
   assert(!/GST/.test(terms),'no GST claim until a GSTIN is published');
 });
 test('terms page names the grievance officer, jurisdiction and brand-only warranty',()=>{
@@ -32,4 +35,14 @@ test('terms page names the grievance officer, jurisdiction and brand-only warran
   assert(terms.includes('does not give a separate warranty of its own'));
   assert(terms.includes('There is no storage fee'));
   assert(terms.includes('within 48 hours of collecting it'));
+});
+test('terms page publishes the refund rules the backend enforces (refund-policy.ts, rules A to E)',()=>{
+  const terms=fs.readFileSync(new URL('../src/data/redesign/terms.html',import.meta.url),'utf8');
+  const policy=fs.readFileSync(new URL('../../../packages/core/src/refund-policy.ts',import.meta.url),'utf8');
+  const pct=policy.match(/NO_SHOW_RETAIN_PERCENT = (\d+)/)[1],second=Number(policy.match(/SECOND_APPROVAL_ABOVE_PAISE = ([\d_]+)/)[1].replace(/_/g,''))/100,days=policy.match(/REFUND_START_WORKING_DAYS = (\d+)/)[1];
+  assert(terms.includes(`the studio keeps ${pct}% of the service price and refunds the rest`));
+  assert(!terms.includes('keeps any advance you paid'));
+  assert(terms.includes(`Refunds above &#8377;${second.toLocaleString('en-IN')} are checked by a second person`));
+  assert(terms.includes(`within ${days} working days of approval`));
+  assert(terms.includes('call the studio or message us on WhatsApp'));
 });

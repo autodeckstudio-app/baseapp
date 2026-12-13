@@ -1,8 +1,7 @@
 {
   "projects": {
-    "default": "autodeck-dev",
-    "dev": "autodeck-dev",
-    "staging": "autodeck-staging",
-    "prod": "autodeck-prod"
+    "default": "demo-autodeck-qa",
+    "local": "demo-autodeck-qa",
+    "live": "autodeck-studio"
   }
 }

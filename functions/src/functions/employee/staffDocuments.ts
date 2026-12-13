@@ -13,6 +13,7 @@ import {
 import { staffDocumentsEnabled } from "../../lib/staff-documents-enabled.js";
 import { validate } from "../../middleware/validate.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { COLLECTIONS } from "@autodeck/database";
 const options = {
   region: "asia-south1",
   enforceAppCheck: shouldEnforceAppCheck(),
@@ -29,7 +30,7 @@ async function employee(request: any, employeeId: string, selfOnly = false) {
   const user = extractUser(request);
   assertRole(user, "studio", "admin", "superadmin");
   const db = getFirestore(),
-    ref = db.collection("employees").doc(employeeId),
+    ref = db.collection(COLLECTIONS.employees()).doc(employeeId),
     snap = await ref.get(),
     e = snap.data();
   if (!e || e.terminatedAt || e.active !== true)
@@ -85,7 +86,7 @@ export const issueStaffDocumentUpload = onCall(options, async (request) => {
         Object.entries(headers).filter(([k]) => k !== "Content-Type"),
       ),
     });
-  await db.collection("staffDocumentUploads").doc(key).create({
+  await db.collection(COLLECTIONS.staffDocumentUploads()).doc(key).create({
     employeeId: d.employeeId,
     tenantId: e.tenantId,
     ownerUid: user.uid,
@@ -110,7 +111,7 @@ export const submitStaffDocument = onCall(options, async (request) => {
       request.data,
     ),
     { user, db, ref, e } = await employee(request, d.employeeId, true),
-    ur = db.collection("staffDocumentUploads").doc(d.uploadId),
+    ur = db.collection(COLLECTIONS.staffDocumentUploads()).doc(d.uploadId),
     us = await ur.get(),
     u = us.data();
   if (
@@ -163,7 +164,7 @@ export const submitStaffDocument = onCall(options, async (request) => {
         "failed-precondition",
         "Profile or submission changed.",
       );
-    tx.set(db.collection("staffDocuments").doc(d.employeeId), {
+    tx.set(db.collection(COLLECTIONS.staffDocuments()).doc(d.employeeId), {
       employeeId: d.employeeId,
       tenantId: e.tenantId,
       ownerUid: user.uid,
@@ -209,7 +210,7 @@ export const getStaffDocument = onCall(options, async (request) => {
       request.data,
     ),
     { db, e, user } = await employee(request, d.employeeId),
-    snap = await db.collection("staffDocuments").doc(d.employeeId).get(),
+    snap = await db.collection(COLLECTIONS.staffDocuments()).doc(d.employeeId).get(),
     doc = snap.data();
   await enforceRateLimit(subjectFrom(user), "employee.documentRead");
   if (!doc) return { document: null };
@@ -267,7 +268,7 @@ export const reviewStaffDocument = onCall(options, async (request) => {
   assertRole(scope.user, "admin", "superadmin");
   await enforceRateLimit(subjectFrom(scope.user), "employee.documentReview");
   const { db, user, ref, e } = scope,
-    dr = db.collection("staffDocuments").doc(d.employeeId),
+    dr = db.collection(COLLECTIONS.staffDocuments()).doc(d.employeeId),
     now = new Date().toISOString();
   await db.runTransaction(async (tx) => {
     const [es, s] = await Promise.all([tx.get(ref), tx.get(dr)]),

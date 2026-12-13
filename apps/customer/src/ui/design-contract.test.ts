@@ -220,10 +220,10 @@ describe("booking flow guardrails", () => {
 });
 
 describe("Book shows the price and time picker early", () => {
-  it("price in the header and shared service identity media replace missing legacy photos", () => {
+  it("price in the header; the service picture stays on the service page so car and time come first", () => {
     const b = read("src/app/(tabs)/book/[serviceId].tsx");
     expect(b).toMatch(/total !== null \? <T role="bodyStrong" tone="accent">\{rupees\(total\)/);
-    expect(b).toContain("<ServiceIdentityMedia service={service} compact/>");
+    expect(b).not.toContain("<ServiceIdentityMedia");
   });
 });
 

@@ -136,7 +136,7 @@ export async function answerBookingQuote(db: Firestore, tx: Transaction, ref: Do
     if (data.decision === "declined") throw new HttpsError("failed-precondition", "This quote is already approved. Contact the office before changing agreed work.");
     const stored = (
       await tx.get(
-        db.collection("consultQuoteApprovals").doc(marker.quoteHash),
+        db.collection(COLLECTIONS.consultQuoteApprovals()).doc(marker.quoteHash),
       )
     ).data();
     if (
@@ -196,7 +196,7 @@ export async function answerBookingQuote(db: Firestore, tx: Transaction, ref: Do
     now,
   );
   tx.create(
-    db.collection("consultQuoteApprovals").doc(receipt.quoteHash),
+    db.collection(COLLECTIONS.consultQuoteApprovals()).doc(receipt.quoteHash),
     receipt,
   );
   tx.update(ref, {

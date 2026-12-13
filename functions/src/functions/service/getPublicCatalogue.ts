@@ -1,4 +1,5 @@
 import { TENANT_ID } from '../../lib/tenant.js';
+import { COLLECTIONS } from "@autodeck/database";
 import{websiteCatalogueProjection}from'../../lib/catalogue-website-projection.js';
 import {onRequest}from'firebase-functions/v2/https';
 import {getFirestore}from'firebase-admin/firestore';
@@ -8,9 +9,9 @@ import type{Service}from'@autodeck/core';
 // price-free website allowlist; the signed-in Customer reader remains unchanged.
 export async function readPublicCatalogue(tenantId=TENANT_ID):Promise<CustomerCatalogueSnapshot>{
  const db=getFirestore();return db.runTransaction(async tx=>{
-  const snapshot=await tx.get(db.collection('catalogueCustomerSnapshots').doc(tenantId));
+  const snapshot=await tx.get(db.collection(COLLECTIONS.catalogueCustomerSnapshots()).doc(tenantId));
   if(snapshot.exists){const row=snapshot.data()as CustomerCatalogueSnapshot;if(row.tenantId!==tenantId||!row.publishId||!row.hash)throw Error('Invalid customer snapshot');return row;}
-  const source=await tx.get(db.collection('services').where('tenantId','==',tenantId));
+  const source=await tx.get(db.collection(COLLECTIONS.services()).where('tenantId','==',tenantId));
   return buildCustomerCatalogueSnapshot({tenantId,publishId:'baseline-customer-menu',publishedAt:null,rows:source.docs.map(d=>d.data()as Service),changes:[]});
  });
 }

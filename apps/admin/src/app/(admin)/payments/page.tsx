@@ -10,7 +10,7 @@ import { listenToPayments, PAYMENTS_LIST_LIMIT, refundPayment, confirmReceivedPa
 import { useLabels } from "../../../lib/use-labels";
 import { studioToday } from "../../../lib/format";
 import { PaymentsView, RefundWorkPanel } from "../../../experience/OfficeViews";
-import { listRefundWork, runRefundOutbox, reconcileRefundClaims, refundActionsEnabled } from "../../../lib/refund-work-service";
+import { listRefundWork, runRefundOutbox, reconcileRefundClaims, refundActionsEnabled, decideRefundRequest } from "../../../lib/refund-work-service";
 import { runRefundAction } from "../../../lib/refund-work-actions";
 import { createRefundWorkCycle, type RefundWorkCycle } from "../../../lib/refund-work-cycle";
 
@@ -114,13 +114,29 @@ function PaymentsPageContent() {
     }
   }
 
+  const [decidingId, setDecidingId] = useState<string | null>(null);
+  async function handleDecide(requestId: string, decision: "approve" | "decline", note: string) {
+    setDecidingId(requestId);
+    setMessage(null);
+    try {
+      await decideRefundRequest(requestId, decision, note);
+      setMessage(decision === "approve" ? "Second approval saved. The refund is being sent." : "Refund declined. It is on hold in Refunds.");
+      await cycle.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Could not save the decision.");
+    } finally {
+      setDecidingId(null);
+    }
+  }
+
   async function handleRefund(paymentId: string, reason: string) {
     setRefundingId(paymentId);
     setMessage(null);
     try {
       // Server-side callable re-checks role, amount and state; the UI only asks.
-      await refundPayment(paymentId, reason);
-      setMessage("Refund done.");
+      const r = await refundPayment(paymentId, reason);
+      if (r.awaitingSecondApproval) { setMessage("Refunds above ₹5,000 need a second admin. It is waiting in Refunds."); await cycle.refresh(); }
+      else setMessage("Refund done.");
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Refund failed.");
     } finally {
@@ -142,6 +158,9 @@ function PaymentsPageContent() {
       onContinueScan={() => void cycle.refresh()}
       names={names}
       onRun={() => void handleRunOutbox()}
+      currentUid={user?.uid ?? null}
+      decidingId={decidingId}
+      onDecide={(id, d, n) => void handleDecide(id, d, n)}
       onOpenInvoice={(id) => router.push(`/invoices/${id}`)}
     />}
       footer={<BoundedListNotice kind="payments" limit={max} onMore={payments.length >= max ? () => setMax((m) => m + PAYMENTS_LIST_LIMIT) : undefined}/>}

@@ -25,7 +25,8 @@ const VALID: Record<string, unknown> = {
   requestBookingReschedule: { bookingId: "b", newDate: "2026-12-01", newTime: "10:00", idempotencyKey: "k" },
   decideBookingRescheduleRequest: { bookingId: "b", approve: true, idempotencyKey: "k" },
 };
-const OPEN = new Set(["getAccountantMoney", "placeGuestOrder", "listPublicCarListings"]);
+// getBackendInfo is public by design: it returns only the API version numbers the apps use to show an update banner.
+const OPEN = new Set(["getAccountantMoney", "placeGuestOrder", "listPublicCarListings", "getBackendInfo"]);
 
 describe("accountant token against every callable", () => {
   it("sweep", async () => {

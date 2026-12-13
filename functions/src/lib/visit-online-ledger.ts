@@ -3,6 +3,7 @@ import { HttpsError } from 'firebase-functions/v2/https';
 import { utcToLocalDate } from './schedule.js';
 import type { validateVisitOnlineReceiptProof } from './visit-online-receipt.js';
 import { readVisitOnlineProof } from './visit-online-proof.js';
+import { COLLECTIONS } from "@autodeck/database";
 
 const id = (value: unknown): value is string => typeof value === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(value);
 export const VISIT_ONLINE_LEDGER_CAP = 2000;
@@ -15,11 +16,11 @@ export async function readVisitOnlineLedger(db: Firestore, tenantId: string, stu
   if (!id(tenantId) || !id(studioId)) return fail();
   return db.runTransaction(async tx => {
     const [receipts, applications, captures, unresolved, ingressReviews] = await Promise.all([
-      tx.get(db.collection('visitOnlineReceipts').where('tenantId','==',tenantId).where('studioId','==',studioId).limit(VISIT_ONLINE_LEDGER_CAP + 1)),
-      tx.get(db.collection('visitOnlineApplications').where('tenantId','==',tenantId).where('studioId','==',studioId).limit(VISIT_ONLINE_LEDGER_CAP + 1)),
-      tx.get(db.collection('visitProviderCaptures').where('tenantId','==',tenantId).where('studioId','==',studioId).limit(VISIT_ONLINE_LEDGER_CAP+1)),
-      tx.get(db.collection('visitProviderEvents').where('tenantId','==',tenantId).where('studioId','==',studioId).where('outcome','in',['held','identity_conflict_review','extra_capture_review']).limit(1)),
-      tx.get(db.collection('visitProviderIngressReviews').where('tenantId','==',tenantId).where('studioId','==',studioId).where('status','==','review_required').limit(1)),
+      tx.get(db.collection(COLLECTIONS.visitOnlineReceipts()).where('tenantId','==',tenantId).where('studioId','==',studioId).limit(VISIT_ONLINE_LEDGER_CAP + 1)),
+      tx.get(db.collection(COLLECTIONS.visitOnlineApplications()).where('tenantId','==',tenantId).where('studioId','==',studioId).limit(VISIT_ONLINE_LEDGER_CAP + 1)),
+      tx.get(db.collection(COLLECTIONS.visitProviderCaptures()).where('tenantId','==',tenantId).where('studioId','==',studioId).limit(VISIT_ONLINE_LEDGER_CAP+1)),
+      tx.get(db.collection(COLLECTIONS.visitProviderEvents()).where('tenantId','==',tenantId).where('studioId','==',studioId).where('outcome','in',['held','identity_conflict_review','extra_capture_review']).limit(1)),
+      tx.get(db.collection(COLLECTIONS.visitProviderIngressReviews()).where('tenantId','==',tenantId).where('studioId','==',studioId).where('status','==','review_required').limit(1)),
     ]);
     if (receipts.size > VISIT_ONLINE_LEDGER_CAP || applications.size > VISIT_ONLINE_LEDGER_CAP || captures.size > VISIT_ONLINE_LEDGER_CAP)
       throw new HttpsError('resource-exhausted', 'Visit online journal exceeds the report cap. No partial money total returned.');

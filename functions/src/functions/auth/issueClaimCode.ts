@@ -45,7 +45,7 @@ export const issueClaimCode = onCall({ region: "asia-south1" , enforceAppCheck: 
     if (!email) throw new HttpsError("failed-precondition", "Confirm the customer's email at the counter and save it on the record first.");
 
     const prior = await tx.get(
-      db.collection("claimChallenges").where("customerDocId", "==", data.customerId).where("tenantId", "==", customer.tenantId),
+      db.collection(COLLECTIONS.claimChallenges()).where("customerDocId", "==", data.customerId).where("tenantId", "==", customer.tenantId),
     );
     if (prior.docs.length >= CLAIM_MAX_ISSUES) {
       throw new HttpsError("failed-precondition", "Too many codes were issued for this record. A manager must review it before a new code.");
@@ -55,7 +55,7 @@ export const issueClaimCode = onCall({ region: "asia-south1" , enforceAppCheck: 
     }
 
     const code = generateClaimCode();
-    const ref = db.collection("claimChallenges").doc();
+    const ref = db.collection(COLLECTIONS.claimChallenges()).doc();
     const now = new Date();
     tx.create(ref, {
       id: ref.id,

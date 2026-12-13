@@ -1,4 +1,5 @@
 import type{Firestore}from'firebase-admin/firestore';import type{AuthorizedUser}from'@autodeck/auth';import{HttpsError}from'firebase-functions/v2/https';import{z}from'zod';
+import { COLLECTIONS } from "@autodeck/database";
 import{assertRole}from'../middleware/auth.js';import{readScopedRetainedTransportList}from'./visit-retained-transport-batch.js';import{readScopedRetainedVisitTransportInTransaction}from'./visit-retained-transport-read.js';import{readVisitBilling}from'./visit-billing.js';import{visitReturnHash}from'./visit-service-return-state.js';import{readVisitTransport,checkVisitDrop}from'./visit-transport.js';import{progressRetainedVisitTransport}from'./visit-retained-transport-progress.js';import{closeUnusedVisitTransport}from'./visit-unused-transport-closure.js';import type{Booking}from'@autodeck/core';
 const id=z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),hash=z.string().regex(/^[a-f0-9]{64}$/),input=z.object({requestId:id}).strict();
 const fail=():never=>{throw new HttpsError('failed-precondition','Journey changed. Review again.');};
@@ -9,7 +10,7 @@ export async function reviewRetainedTransportOperations(db:Firestore,user:Author
  const scoped=await readScopedRetainedTransportList(db,user,{requestIds:[d.data.requestId]}),row=scoped.batch.rows[0];if(row?.kind!=='retained')return fail();
  return db.runTransaction(async tx=>{
   const physical=await readScopedRetainedVisitTransportInTransaction(tx,db,user,row.physical.visitId);if(physical.requestId!==d.data.requestId)return fail();
-  const bill=await readVisitBilling(tx,db,physical.visitId),r=(await tx.get(db.collection('pickupRequests').doc(physical.requestId))).data(),b=(await tx.get(db.collection('bookings').doc(physical.requestId))).data();if(!r||!b)return fail();
+  const bill=await readVisitBilling(tx,db,physical.visitId),r=(await tx.get(db.collection(COLLECTIONS.pickupRequests()).doc(physical.requestId))).data(),b=(await tx.get(db.collection(COLLECTIONS.bookings()).doc(physical.requestId))).data();if(!r||!b)return fail();
   const actions:{action:'pickup'|'drop'|'close_unused';label:string;enabled:boolean;reason:string|null}[]=[];
   for(const leg of physical.neededLegs){let reason:string|null=null;
    try{if(r['status']!=='CONFIRMED')throw new HttpsError('failed-precondition','Review original approval');const scope=await readVisitTransport(tx,db,b as Booking);if(!scope)throw Error();if(leg==='drop')await checkVisitDrop(tx,db,scope);else if(scope.members.some(m=>m.job.status!=='CANCELLED'&&m.job.status!=='PENDING_VEHICLE'))reason='Check vehicle receipt';}catch(e){reason=e instanceof HttpsError?e.message:'Journey needs review';}

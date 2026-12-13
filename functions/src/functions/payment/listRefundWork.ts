@@ -12,7 +12,7 @@ import { extractUser } from "../../middleware/auth.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { COLLECTIONS } from "@autodeck/database";
 
-const ACTIVE_STATUSES = ["reserved", "submitting", "submitted", "accepted", "ambiguous", "failed"] as const;
+const ACTIVE_STATUSES = ["awaiting_second_approval", "reserved", "submitting", "submitted", "accepted", "ambiguous", "failed"] as const;
 
 export const listRefundWork = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -33,7 +33,7 @@ export const listRefundWork = onCall({ region: "asia-south1", enforceAppCheck: s
   // advances the paged cursors past records nobody received.
   const truthOnly = (request.data as { truthOnly?: unknown } | undefined)?.truthOnly === true;
 
-  let requests: { id: string; status: string; paymentId: string | null; bookingId: string | null; jobId: string | null; amountPaise: number | null; providerRefundId: string | null; lastError: string | null; updatedAt: string | null; }[] = [];
+  let requests: { id: string; status: string; paymentId: string | null; bookingId: string | null; jobId: string | null; amountPaise: number | null; providerRefundId: string | null; lastError: string | null; updatedAt: string | null; createdAt: string | null; createdBy: string | null; reason: string | null; }[] = [];
   let reviewPayments: { id: string; status: string; refundState: string | null; amount: number | null; refundAmount: number | null; currency: string | null; invoiceId: string | null; bookingId: string | null; jobId: string | null; customerId: string | null; updatedAt: string | null; }[] = [];
   let discoveryComplete = true;
   let fastComplete = true;
@@ -75,6 +75,9 @@ export const listRefundWork = onCall({ region: "asia-south1", enforceAppCheck: s
       providerRefundId: typeof d.providerRefundId === "string" ? d.providerRefundId : null,
       lastError: typeof d.lastError === "string" ? d.lastError : null,
       updatedAt: typeof d.updatedAt === "string" ? d.updatedAt : null,
+      createdAt: typeof d.createdAt === "string" ? d.createdAt : null,
+      createdBy: typeof d.createdBy === "string" ? d.createdBy : null,
+      reason: typeof d.reason === "string" ? d.reason.slice(0, 200) : null,
     };
   });
   requests.sort(sortDesc);

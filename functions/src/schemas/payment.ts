@@ -32,11 +32,11 @@ export const initiateRefundSchema = z.object({
   reason: z.string().min(1).max(500),
 }).strict();
 
-export const requestBookingRefundSchema = z.object({
-  paymentId: z.string().min(1),
-  // Explicit amount in paise; omit to refund the full remaining balance.
-  amountPaise: z.number().int().positive().nullish(),
-  reason: z.string().trim().min(3).max(500),
+/** Rule C: a different admin approves or declines a refund above the second-approval threshold. */
+export const decideRefundRequestSchema = z.object({
+  requestId: z.string().min(1).max(200),
+  decision: z.enum(["approve", "decline"]),
+  note: z.string().trim().min(3).max(300),
 }).strict();
 
 export const processRefundOutboxSchema = z.object({
