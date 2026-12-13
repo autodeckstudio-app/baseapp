@@ -1,3 +1,4 @@
+import { brand } from "./brand.js";
 // AutoDeck colour tokens - light lavender ground, white cards and one orange accent.
 // Amber is reserved for primary actions, the active state and price
 // emphasis - never used to flood the UI.
@@ -11,26 +12,26 @@ const dayColors = {
   // dark studio ground, amber light and champagne reflection. Kept under the
   // legacy role names so every existing screen picks it up.
   // Surfaces
-  background: "#F4F3F0", // the room: cool near-black
-  surface: "rgba(255,255,255,0.86)", // flat pane for rows/cards (glass is the raised one)
-  surfaceElevated: "#F2F4FC", // sheets, modals
-  surfaceSunken: "#F6F5FC", // inputs, recessed wells
+  background: brand.canvas,
+  surface: brand.surface,
+  surfaceElevated: brand.surfaceElevated,
+  surfaceSunken: brand.canvasDeep,
 
   // Text
-  textPrimary: "#1D1B26",
-  textSecondary: "#4A4655",
-  textMuted: "#625D70",
-  textOnAccent: "#FFFFFF",
+  textPrimary: brand.textPrimary,
+  textSecondary: brand.textSecondary,
+  textMuted: brand.textTertiary,
+  textOnAccent: brand.textOnAccent,
 
   // Structure
-  border: "rgba(29,27,38,0.12)",
-  borderStrong: "rgba(29,27,38,0.24)",
-  divider: "rgba(29,27,38,0.08)",
+  border: brand.borderSubtle,
+  borderStrong: brand.borderStrong,
+  divider: brand.borderSubtle,
 
   // Accent - amber, one warm light
-  accent: "#C2540A",
-  accentPressed: "#9C4108",
-  accentMuted: "rgba(242,122,26,0.14)",
+  accent: brand.accent,
+  accentPressed: brand.accentStrong,
+  accentMuted: "rgba(236,134,56,0.14)",
 
   // Status
   success: "#1F7A4D", // champagne: done, verified
