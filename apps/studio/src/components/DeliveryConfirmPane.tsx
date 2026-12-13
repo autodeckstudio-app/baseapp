@@ -58,7 +58,7 @@ const contextSig = (job: ServiceJob, auth: StaffAuth | null): string =>
  *   call, the panel is uneditable while pending, and a failure stays open
  *   with the backend's honest message. No automatic retry, no lost-ack
  *   readback claim: the operator reloads and looks. */
-export function DeliveryConfirmPane({ job, onDelivered, onCancel }: { job: ServiceJob; onDelivered: () => void; onCancel: () => void }) {
+export function DeliveryConfirmPane({ job, onDelivered, onCancel, noProtectionWork = false }: { job: ServiceJob; onDelivered: () => void; onCancel: () => void; /** Wash, detailing and garage visits cannot carry protection work (owner decision, 13 Dec 2026). */ noProtectionWork?: boolean }) {
   const [auth, setAuth] = useState<StaffAuth | null | undefined>(undefined); // undefined = not verified yet
   const frozen = useRef<FrozenContext | null>(null);
   const generation = useRef(0);
@@ -259,7 +259,7 @@ export function DeliveryConfirmPane({ job, onDelivered, onCancel }: { job: Servi
         <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>The car's protection records failed an integrity check (a record does not belong to this car). Go back and reopen the job before delivering.</Text>
       ) : (
         <View style={{ gap: spacing.sm }}>
-          {work?.status==='recorded'||work?.status==='needs_review'?<View style={{gap:spacing.sm}}><Text style={{...typography.bodyMedium,color:colors.textPrimary}}>Recorded work</Text><ReviewNotice title={recordedRevision!==null?'Work record loaded':'Work record incomplete'} lines={recordedRevision!==null?["This visit's checked work record is used automatically.",'No re-entry or new warranty confirmation.']:['Finish recording, QC and locking this visit before handover.','Missing details are not a no-work declaration.']}/></View>:<DeliveryDeclarationPanel key={`${f?.jobId ?? "job"}-${panelReset}`} protections={protections} disabled={pending} onValidChange={setPayload} />}
+          {work?.status==='recorded'||work?.status==='needs_review'?<View style={{gap:spacing.sm}}><Text style={{...typography.bodyMedium,color:colors.textPrimary}}>Recorded work</Text><ReviewNotice title={recordedRevision!==null?'Work record loaded':'Work record incomplete'} lines={recordedRevision!==null?["This visit's checked work record is used automatically.",'No re-entry or new warranty confirmation.']:['Finish recording, QC and locking this visit before handover.','Missing details are not a no-work declaration.']}/></View>:(noProtectionWork ? <NoProtectionWork onReady={setPayload} /> : <DeliveryDeclarationPanel key={`${f?.jobId ?? "job"}-${panelReset}`} protections={protections} disabled={pending} onValidChange={setPayload} />)}
           <Button label="Reload records" variant="ghost" fullWidth={false} disabled={pending} onPress={reload} />
         </View>
       )}
@@ -269,4 +269,10 @@ export function DeliveryConfirmPane({ job, onDelivered, onCancel }: { job: Servi
       <Button label="Cancel" variant="ghost" disabled={pending} onPress={onCancel} />
     </View>
   );
+}
+
+/** A visit that cannot carry protection work declares "none" without asking. */
+function NoProtectionWork({ onReady }: { onReady: (events: ProtectionWorkEvent[] | null) => void }) {
+  useEffect(() => { onReady([]); }, [onReady]);
+  return null;
 }

@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { SECTIONS, MORE_LINKS, GROUPS } from "./nav";
 
 const appDir = join(__dirname, "../app/(admin)");
-/** Pages kept in the code but taken off every menu (owner, 20 Oct): Gallery. */
-const RETIRED = ["/gallery", "/service-quotes"];
+/** Pages kept in the code but taken off every menu (owner, 20 Oct): Gallery. Quotes is back on the menu (owner, 13 Dec). */
+const RETIRED = ["/gallery"];
 /** Role-only page: reached through homeFor("accountant"), deliberately on no staff menu. */
 const ROLE_ONLY = ["/accountant", "/menu"]; // /menu lists every page; it is the Menu tab itself.
 const routes = readdirSync(appDir).filter((n) => statSync(join(appDir, n)).isDirectory()).map((n) => `/${n}`).filter((r) => !RETIRED.includes(r) && !ROLE_ONLY.includes(r));

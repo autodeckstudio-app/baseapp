@@ -23,7 +23,10 @@ test('terms page publishes the reschedule limits and advance rules the app enfor
   assert.equal(washMax,'1');assert.equal(max,'1');
   assert(terms.includes(`Every booking can be moved once from the booking screen: washes up to ${washCut} hours before the slot, other bookings up to ${cut} hours before`));
   assert(terms.includes(`${advance.match(/ADVANCE_PERCENT = (\d+)/)[1]}% advance`));
-  assert(terms.includes('Washes are paid in full online'));
+  assert(terms.includes('Washes, detailing and garage work are paid in full online'));
+  assert(terms.includes('The studio may set a different price for your car or your visit'));
+  const policy=fs.readFileSync(new URL('../../../packages/core/src/full-payment-policy.ts',import.meta.url),'utf8');
+  assert(policy.includes('"washing", "detailing", "garage"'),'Terms wording follows FULL_PAYMENT_HOMES');
   assert(!/GST/.test(terms),'no GST claim until a GSTIN is published');
 });
 test('terms page names the grievance officer, jurisdiction and brand-only warranty',()=>{

@@ -67,13 +67,13 @@ describe("garage services have one price for every car", () => {
 describe("garage All view and selected view share one language", () => {
   const g = read("../app/(tabs)/garage/index.tsx");
   it("the All view stacks every car, while horizontal swipe changes brand tabs", () => {
-    expect(g).toContain('filtered.map(v=><FloorCar');expect(g).toContain('...brandSwipe.handlers');expect(g).not.toContain('<GarageShowroom');
+    expect(g).toContain('<FloorCar car={v} width="100%"');expect(g).toContain('...brandSwipe.handlers');expect(g).not.toContain('<GarageShowroom');
     expect(g).toContain("<GarageCarSheet");
     expect(g).not.toMatch(/TodayStrip|COMING UP|GarageCarFacts|LAST SERVICE|NEXT DUE|ScrollView horizontal pagingEnabled/);
   });
-  it("Track stays reachable as a text chip on the card of a car in the bay, not a second button", () => {
+  it("Track stays reachable for a car in the bay, beside the card and never nested inside its button", () => {
     expect(g).toContain('accessibilityLabel="Track"'); expect(g).not.toContain('Track and chat');
-    expect(g).toContain("const overlay");
+    expect(g).toContain("const overlay"); expect(g).toContain("const trackAction");
   });
   it("car cards never use stock or generated art, and a missing photo says so", () => {
     for (const f of ["ui/GarageShowroom.tsx", "ui/CarThumb.tsx", "app/(tabs)/garage/index.tsx"]) expect(read(f)).not.toMatch(/imagery|generated\/|require\(/);

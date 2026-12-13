@@ -8,6 +8,7 @@ import { membershipCoversWashService } from "../../lib/membership-eligibility.js
 import{pickupRoadKmForDisplay}from'@autodeck/core';
 import { freezeConsultQuoteApproval } from "../../lib/consult-approval-binding.js";
 import {acceptedServiceQuote,acceptedQuoteBreakdown} from "../../lib/accepted-service-quote.js";
+import { advanceAllowed } from "@autodeck/core";
 import type {QuoteJourney} from "@autodeck/core";
 import {QUOTE_HISTORY_LIMIT} from "@autodeck/core";
 import {hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
@@ -156,6 +157,13 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     cartExtras.push(...extras);
     for (const e of extras) cancelCategories.push(String((e as { category?: string }).category ?? ""));
     extraLines = priceExtras(extras, { vehicleCategory: data.vehicleCategory, tax: taxFor(config), currency: config.currency });
+  }
+  // Washes, detailing and garage work are paid in full; only inspection, quote and other services may reserve with 20%.
+  const reservesWithAdvance = data.combinedReview ? data.combinedReview.paymentChoice === "advance20" : data.payMode === "studio" && data.giftCode === undefined && data.membershipId === undefined;
+  // A referral wash is free, so there is nothing to pay in full or in part.
+  // Staff booking on behalf of a customer use "studio" for pay at the counter; the rule is for customers.
+  if (user.claims.role === "customer" && reservesWithAdvance && data.referralCode === undefined && !advanceAllowed([service, ...cartExtras], { quoteBooking: !!data.quoteJourneyId })) {
+    throw new HttpsError("failed-precondition", "Washes, detailing and garage work are paid in full. Choose Pay in full.");
   }
   // Mixed-bay visit: services needing different bay types in one booking, held through one reservation per stage.
   const cartTypes = [...new Set([service.requiredBayType, ...cartExtras.map((e) => e.requiredBayType)])].sort();
