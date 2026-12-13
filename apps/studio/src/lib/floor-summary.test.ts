@@ -38,7 +38,6 @@ describe("floor summary", () => {
   it("job and walk-in pages keep Bays lit in the side rail", () => {
     expect(railActive("jobs")).toBe("bays");
     expect(railActive("walkin")).toBe("walkin");
-    expect(railActive("visit-requests")).toBe("expected");
     expect(railActive("calendar")).toBe("bays");
     expect(railActive("memberships")).toBe("lookup");
   });

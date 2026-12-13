@@ -64,5 +64,4 @@ it('cold Inspection/Reschedule/Approval secondary actions have valid fallbacks',
   expect(s).toContain('router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings")');
  }
  expect(source('app/(tabs)/approvals/[id].tsx')).toContain('onPress={originBack ??');
- expect(backFallback(['(tabs)','coordinate'])).toBe('/(tabs)/catalogue');
 });

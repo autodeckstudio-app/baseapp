@@ -33,7 +33,7 @@ Remaining before a connected release:
 - All affected live baselines, complete routed before/after visual review and
   owner approval. No UI copy or layout is changed by this slice.
 
-The recovery distinction in `recovery-state.md` remains unchanged. This work is
+The recovery distinction in `docs/recovery-state.md` remains unchanged. This work is
 new local engineering after qualified recovery, not recovered old git history.
 
 Current local verification: Functions types and build pass. The full real-Firestore

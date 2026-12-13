@@ -1,1 +1,0 @@
-export const getMyBookings = async () => [];
