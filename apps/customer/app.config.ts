@@ -40,7 +40,8 @@ const config: ExpoConfig = {
     // Google Play Developer account required — REQUIRES APPROVAL ($25 one-time)
   },
   plugins: [
-    "expo-router",
+    // Web loads each screen on demand instead of one 3.4 MB entry (phones on 4G).
+    ["expo-router", { asyncRoutes: { web: true, default: "development" } }],
     "./plugins/with-android-kotlin-alignment.cjs",
     ["react-native-nitro-google-signin", { iosUrlScheme: "com.googleusercontent.apps.24903853329-tfe3ualcp55o35qa3hupc4ogsu8tr902" }],
     [
