@@ -19,7 +19,7 @@ import {combinedReturnTotals,type CombinedReturn} from './combined-return-state.
 // marks the hold explicitly instead.
 import type { Firestore } from "firebase-admin/firestore";
 import type { Payment, ServiceJob, Booking } from "@autodeck/core";
-import { needsSecondApproval } from "@autodeck/core";
+import { needsSecondApproval, secondApprovalBasisPaise } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import type { PaymentProvider } from "./payment-provider.js";
 import { verifyRefundAccounting } from "./refund-accounting.js";
@@ -161,12 +161,15 @@ export async function planReserveInTx(
     if (job.tenantId !== payment.tenantId) return { ok: false, code: "invalid", reason: `payment ${payment.id} job ${payment.jobId} tenant ${job.tenantId} != payment tenant ${payment.tenantId}` };
     if (payment.bookingId && job.bookingId !== payment.bookingId) return { ok: false, code: "invalid", reason: `payment ${payment.id} job ${payment.jobId} booking ${job.bookingId} != payment booking ${payment.bookingId}` };
   }
+  let approvalBasisPaise = amount;
   if (payment.bookingId) {
     const bookingSnap = await tx.get(db.collection(COLLECTIONS.bookings()).doc(payment.bookingId));
     if (!bookingSnap.exists) return { ok: false, code: "invalid", reason: `payment ${payment.id} booking ${payment.bookingId} missing` };
     const booking = bookingSnap.data() as Booking;
     if (booking.tenantId !== payment.tenantId) return { ok: false, code: "invalid", reason: `payment ${payment.id} booking ${payment.bookingId} tenant ${booking.tenantId} != payment tenant ${payment.tenantId}` };
-    if(booking.combinedPayment){const plan=(booking as Booking&{combinedReturn?:CombinedReturn}).combinedReturn,entry=plan?.entries.find(e=>e.key===i.combinedAllocationApproval?.entryKey);if(!i.combinedAllocationApproval||!plan||plan.status!=='awaiting_admin'||!entry||entry.paymentId!==payment.id||entry.method!=='razorpay_payment_link'||entry.returnPaise!==amount||entry.returnedPaise!==0||entry.requestId) return{ok:false,code:'conflict',reason:'Combined payments require the reviewed original-method allocation approval.'};}
+    if(booking.combinedPayment){const plan=(booking as Booking&{combinedReturn?:CombinedReturn}).combinedReturn,entry=plan?.entries.find(e=>e.key===i.combinedAllocationApproval?.entryKey);if(!i.combinedAllocationApproval||!plan||plan.status!=='awaiting_admin'||!entry||entry.paymentId!==payment.id||entry.method!=='razorpay_payment_link'||entry.returnPaise!==amount||entry.returnedPaise!==0||entry.requestId) return{ok:false,code:'conflict',reason:'Combined payments require the reviewed original-method allocation approval.'};
+      // Rule C on a split visit: the second-admin limit applies to the booking's whole return, not to each payment's share.
+      approvalBasisPaise=secondApprovalBasisPaise(amount,plan.refundPaise);}
 
   }
   const guardRef = requestsCol(db).doc(`active_${payment.id}`);
@@ -224,7 +227,7 @@ export async function planReserveInTx(
   // unique even after a guard is released on a terminal request.
   const priorCount = allSnap.docs.filter((d) => d.id.startsWith("rr_")).length;
   const requestId = `rr_${payment.id}_${priorCount + 1}`;
-  const secondApprovalNeeded = needsSecondApproval(amount, i.createdBy);
+  const secondApprovalNeeded = needsSecondApproval(approvalBasisPaise, i.createdBy);
   const request: RefundRequest = {
     id: requestId,
     tenantId: payment.tenantId,
