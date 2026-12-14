@@ -68,7 +68,7 @@ export default function PickupsScreen() {
       try {
         const b = await getDoc(doc(db, COLLECTIONS.bookings(), r.bookingId));
         if (!b.exists()) { if(RETAINED_TRANSPORT_PREVIEW)throw Error("Booking unavailable.");found[r.id] = null; return; }
-        const d = b.data() as { vehicleSnapshot?: { registrationNumber?: string; make?: string; model?: string }; scheduledAt?: string; status?: string };
+        const d = b.data() as { vehicleSnapshot?: { registrationNumber?: string | null; make?: string | null; model?: string | null }; scheduledAt?: string; status?: string };
         const v = d.vehicleSnapshot;
         found[r.id] = { plate: v?.registrationNumber ?? "", car: [v?.make, v?.model].filter(Boolean).join(" "), when: d.scheduledAt ? formatAgreed(d.scheduledAt) : "", status: d.status ?? "" };
       } catch { throw new Error("Booking status unavailable. Requests could not be checked."); }

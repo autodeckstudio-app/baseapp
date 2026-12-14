@@ -13,7 +13,7 @@ import { Pressable, View, useWindowDimensions } from "react-native";
 import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {useVehiclePreference} from "../../../lib/active-vehicle";
 import { bookingSuggestions, dueSoonFor, lastServiceFor } from "../../../lib/booking-ideas";
-import { isBookingMissed, type Booking } from "@autodeck/core";
+import { isBookingMissed, vehicleSnapshotLabel, type Booking } from "@autodeck/core";
 import { formatDateShort } from "@autodeck/ui";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { space } from "@autodeck/ui/theme";
@@ -138,6 +138,8 @@ export default function BookingsScreen() {
   const { inStudio, upcoming, past } = bookingSections(all);
   const known = { ...Object.fromEntries(Object.values(svcs).map((x) => [x.id, x.name])), ...extraNames };
   const estimateCar = (id: string): string => { const c = cars[id]; return (c ? [c.make, c.model].filter(Boolean).join(" ") : "") || "Your car"; };
+  // A booking snapshot can hold null make/model (incomplete car record): never print "null", fall back to "Car".
+  const carName = (c: Parameters<typeof vehicleSnapshotLabel>[0]): string => vehicleSnapshotLabel(c) || "Car";
   const nameOf = (b: Booking): string[] => visitServices(b, invoices.find((i) => i.jobId === b.id || i.bookingId === b.id), known);
 
   const list = (items: Booking[]) => (
@@ -146,7 +148,7 @@ export default function BookingsScreen() {
         const car = cars[b.vehicleId] ?? (b.vehicleSnapshot ? { ...b.vehicleSnapshot, photoUrl: null, category: b.vehicleCategory } : undefined);
         const missed = isBookingMissed(b);
         return (
-          <VisitCard key={b.id} onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} photo={car?.photoUrl || !svcs[b.serviceId] ? <CarThumb car={car} height={64} width={64} radius={0} /> : <ServicePhoto service={svcs[b.serviceId]!} height={64} width={64} />} title={visitTitle(nameOf(b))} car={[car ? `${car.make} ${car.model}` : "Car", visitAlso(nameOf(b))].filter(Boolean).join(" \u00b7 ")} when={`${formatDateShort(b.scheduledDate)} \u00b7 ${b.scheduledTime}`} price={rupees(b.totalAmount)} chip={<Chip label={missed ? "Missed" : (b.status === "PENDING" && b.payMode === "online" ? "Pending payment" : STATUS[b.status].label)} tone={missed ? "danger" : STATUS[b.status].tone} />} />
+          <VisitCard key={b.id} onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} photo={car?.photoUrl || !svcs[b.serviceId] ? <CarThumb car={car} height={64} width={64} radius={0} /> : <ServicePhoto service={svcs[b.serviceId]!} height={64} width={64} />} title={visitTitle(nameOf(b))} car={[carName(car), visitAlso(nameOf(b))].filter(Boolean).join(" \u00b7 ")} when={`${formatDateShort(b.scheduledDate)} \u00b7 ${b.scheduledTime}`} price={rupees(b.totalAmount)} chip={<Chip label={missed ? "Missed" : (b.status === "PENDING" && b.payMode === "online" ? "Pending payment" : STATUS[b.status].label)} tone={missed ? "danger" : STATUS[b.status].tone} />} />
         );
       })}
     </View>
@@ -215,7 +217,7 @@ export default function BookingsScreen() {
       {seg === "upcoming" && next ? (
         <View style={{ gap: space.line }}>
           <SectionTitle>Next visit</SectionTitle>
-          <NextVisitHero date={next.scheduledDate} today={todayIst} time={next.scheduledTime} title={visitTitle(nameOf(next))} car={nextCar ? `${nextCar.make} ${nextCar.model}` : "Car"} status={isBookingMissed(next) ? "Missed" : (next.status === "PENDING" && next.payMode === "online" ? "Pending payment" : STATUS[next.status].label)} onPress={() => router.push(`/(tabs)/bookings/${next.id}`)} trailingAction={(nextElig?.eligible || (nextCancel?.canCancel && !confirmCancel)) ? (
+          <NextVisitHero date={next.scheduledDate} today={todayIst} time={next.scheduledTime} title={visitTitle(nameOf(next))} car={carName(nextCar)} status={isBookingMissed(next) ? "Missed" : (next.status === "PENDING" && next.payMode === "online" ? "Pending payment" : STATUS[next.status].label)} onPress={() => router.push(`/(tabs)/bookings/${next.id}`)} trailingAction={(nextElig?.eligible || (nextCancel?.canCancel && !confirmCancel)) ? (
             // Labelled actions on the status row: no lone icons, no empty row underneath.
             <View style={{ flexDirection: "row", gap: 8 }}>
               {nextElig?.eligible ? <Button kind="quiet" label="Reschedule" onPress={() => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } })} /> : null}
