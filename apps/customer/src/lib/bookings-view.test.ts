@@ -90,3 +90,23 @@ describe("sinceLabel", () => {
   it("shows only the time for today", () => { expect(sinceLabel("2026-10-19T11:29:00+05:30", now)).toMatch(/^Since 11:29/); });
   it("adds the date for an older job", () => { expect(sinceLabel("2026-10-09T11:29:00+05:30", now)).toMatch(/^Since 9 Oct, 11:29/); });
 });
+
+describe("a failed visits read never reads as nothing booked", () => {
+  const s = read("app/(tabs)/bookings/index.tsx");
+  it("the jobs listener reports errors to the screen instead of swallowing them", () => {
+    const line = s.split("\n").find((l) => l.includes("listenToMyJobs(")) ?? "";
+    expect(line).toContain("() => { if (alive) setJobsError(true); });");
+    expect(s).toContain("setJobsError(false);setJobsReady(true);setJobs(js)");
+  });
+  it("shows a Try again notice that starts an immediate read", () => {
+    expect(s).toContain('title="Can\'t load your visits"');
+    expect(s).toContain("onPress={() => jobsRetry.current?.()}");
+  });
+  it("hides every empty or suggestion block until the read has succeeded", () => {
+    for (const k of ['title="Nothing booked"', "<BookingSuggestions", "<CombosSection", 'title="Nothing active"']) {
+      const line = s.split("\n").find((l) => l.includes(k)) ?? "";
+      const block = line.includes("Nothing booked") ? s.split("\n")[s.split("\n").indexOf(line) - 1] ?? "" : line;
+      expect(block, k).toContain("jobsReady && !jobsError");
+    }
+  });
+});

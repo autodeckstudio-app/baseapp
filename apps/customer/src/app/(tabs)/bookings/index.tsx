@@ -65,6 +65,11 @@ export default function BookingsScreen() {
   const [error, setError] = useState(false);
   const [walkIns, setWalkIns] = useState<Booking[]>([]);
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
+  // A failed or stalled jobs read is not "nothing booked": the screen says it could not load instead.
+  const [jobsError, setJobsError] = useState(false);
+  // Until the first jobs read settles, an empty pane would be a guess, not a fact.
+  const [jobsReady, setJobsReady] = useState(false);
+  const jobsRetry = useRef<(() => void) | null>(null);
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
   const [segPick, setSegPick] = useState<"active" | "upcoming" | "past" | null>(null);
   const segRef = useRef<"active" | "upcoming" | "past">("upcoming");
@@ -82,12 +87,13 @@ export default function BookingsScreen() {
   const preferredId=useVehiclePreference(ownerKey?.key??null,auth.status==="ready"?auth.claims.tenantId:null);
   const activeId=preferredId&&cars[preferredId]?preferredId:null;
   useEffect(() => {
-    loadVersion.current++;cancelLock.current=false;setCancelBusy(false);setCars({});setJobs([]);setWalkIns([]);setInvoices([]);setSvcs({});setExtraNames({});setConfirmCancel(false);setCancelError(null);setSegPick(null);setBookings(null);if (auth.status !== "ready" || !ownerKey) return;let alive=true;
+    loadVersion.current++;cancelLock.current=false;setCancelBusy(false);setCars({});setJobs([]);setJobsError(false);setJobsReady(false);setWalkIns([]);setInvoices([]);setSvcs({});setExtraNames({});setConfirmCancel(false);setCancelError(null);setSegPick(null);setBookings(null);if (auth.status !== "ready" || !ownerKey) return;let alive=true;
     const un = listenToMyVehicles(ownerKey.key, auth.claims.tenantId, (vs) => {if(alive)setCars(Object.fromEntries(vs.map((v) => [v.id, v])))}, () => {});
-    const unJobs = listenToMyJobs(auth.claims.tenantId, ownerKey.key, (js) => { if(!alive)return;setJobs(js); setWalkIns(js.filter((j) => !j.bookingId).map(bookingFromJob)); }, () => {});
+    const unJobs = listenToMyJobs(auth.claims.tenantId, ownerKey.key, (js) => { if(!alive)return;setJobsError(false);setJobsReady(true);setJobs(js); setWalkIns(js.filter((j) => !j.bookingId).map(bookingFromJob)); }, () => { if (alive) setJobsError(true); });
+    jobsRetry.current = (unJobs as unknown as { retry?: () => void }).retry ?? null;
     const unInv = listenToMyInvoices(auth.claims.tenantId, ownerKey.key, v=>{if(alive)setInvoices(v)}, () => {});
     getServiceCatalogue().then((l) => {if(alive)setSvcs(Object.fromEntries(l.map((x) => [x.id, x])))}).catch(() => {});
-    return () => { alive=false;un(); unJobs(); unInv(); };
+    return () => { alive=false;un(); unJobs(); jobsRetry.current=null; unInv(); };
   }, [owner]);
 
   const liveJob = liveJobOf(jobs);
@@ -191,12 +197,13 @@ export default function BookingsScreen() {
     <Screen appBar="Bookings" header={<PageHeader title="Bookings" sub={error || bookings === null ? "" : [upcoming.length > 0 ? `${upcoming.length} coming up` : "", past.length > 0 ? `${past.length} past` : ""].filter(Boolean).join(" · ") || "Bookings, progress and visit records."} />}>
       <View {...swipe.handlers} style={[{ gap: 20, minHeight: Math.max(winH - 220, 480) }, swipe.style]}>
       {error ? <Notice title="Can't load bookings" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => void load()} />} /> : null}
+      {jobsError ? <Notice title="Can't load your visits" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => jobsRetry.current?.()} />} /> : null}
 
       <TabPills tabs={[{ key: "active", label: "Active" }, { key: "upcoming", label: "Upcoming" }, { key: "past", label: "Past" }]} value={seg} onChange={setSegPick} />
 
       {seg === "active" ? <VisitEstimatesSection est={estimates} vehicleLabel={estimateCar} /> : null}
 
-      {seg === "active" && !liveJob && approvals.filter((a) => a.status === "pending").length === 0 && estimates.live.length === 0 && !estimates.lapsed ? <StatePanel compact icon="history" title="Nothing active" body="When your car is in the studio, you can follow it here." /> : null}
+      {seg === "active" && jobsReady && !jobsError && !liveJob && approvals.filter((a) => a.status === "pending").length === 0 && estimates.live.length === 0 && !estimates.lapsed ? <StatePanel compact icon="history" title="Nothing active" body="When your car is in the studio, you can follow it here." /> : null}
 
       {seg === "active" && liveJob?.visitId&&!stage?<Pane pad="inset"><T role="heading">{sharedVisit?.error?"Visit unavailable":"Checking visit…"}</T></Pane>:null}
       {seg === "active" && liveJob && stage ? (
@@ -240,13 +247,13 @@ export default function BookingsScreen() {
         </View>
       ) : null}
 
-      {seg === "upcoming" && !error && !next ? (
+      {seg === "upcoming" && !error && jobsReady && !jobsError && !next ? (
         <StatePanel compact icon="bookings" title="Nothing booked" body="Pick a service and a time. The studio confirms it." action={<Button label="Book a service" onPress={() => router.navigate("/(tabs)/catalogue")} />} />
       ) : null}
 
-      {seg === "upcoming" && !error && !next && selCar ? <BookingSuggestions vehicle={selCar} suggestions={suggestions} onChooseTime={(serviceId,vehicleId)=>router.push({pathname:"/(tabs)/book/[serviceId]",params:{serviceId,vehicleId}})} /> : null}
+      {seg === "upcoming" && !error && jobsReady && !jobsError && !next && selCar ? <BookingSuggestions vehicle={selCar} suggestions={suggestions} onChooseTime={(serviceId,vehicleId)=>router.push({pathname:"/(tabs)/book/[serviceId]",params:{serviceId,vehicleId}})} /> : null}
 
-      {seg === "upcoming" && !error && !next ? <CombosSection catalogue={Object.values(svcs)} onBook={(id) => router.push(`/(tabs)/book/${id}`)} /> : null}
+      {seg === "upcoming" && !error && jobsReady && !jobsError && !next ? <CombosSection catalogue={Object.values(svcs)} onBook={(id) => router.push(`/(tabs)/book/${id}`)} /> : null}
 
       {seg === "upcoming" && !!next && rebook.length > 0 ? (
         <View style={{ gap: space.line }}>
