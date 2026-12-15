@@ -525,7 +525,7 @@ export async function buildStaffAlerts(
       dedupeKey: `${log.id}-staff-${uid}`,
     }));
   } else {
-    return [];
+    return floorStaffAlerts(db, log);
   }
 
   const uids = await staffUids(db, log, "office");
@@ -563,6 +563,77 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
     case "serviceQuote.record_booking": return { to: "both", title: "Quote booked", body: `The customer booked a time for quote ${ref}.` };
     default: return null;
   }
+}
+
+/** What the floor hears about a day-to-day event, from facts already read. Pure, so it is easy to test. */
+export type FloorFacts =
+  | { kind: "booking"; status: string; when: string; vehicle: string }
+  | { kind: "approval"; serviceName: string; vehicle: string }
+  | { kind: "pickup"; status: string; legs: "pickup" | "drop" | "both"; when: string | null };
+
+export function floorAlertText(action: string, f: FloorFacts): { title: string; body: string } | null {
+  if (f.kind === "booking") {
+    if (action === "booking.created" || action === "booking.confirmed") {
+      if (action === "booking.created" && f.status === "PENDING") return null; // held until paid; alerted on confirm
+      return { title: "New booking", body: `${cap(f.vehicle)}, ${f.when}.` };
+    }
+    if (action === "booking.cancelled") return { title: "Booking cancelled", body: `${cap(f.vehicle)}, ${f.when} is cancelled. The slot is free.` };
+    return null;
+  }
+  if (f.kind === "approval") {
+    if (action === "approval.approved") return { title: "Customer said yes", body: `Go ahead with ${f.serviceName} on the ${f.vehicle}.` };
+    if (action === "approval.rejected") return { title: "Customer said no", body: `Skip ${f.serviceName} on the ${f.vehicle}. Carry on with the rest.` };
+    return null;
+  }
+  if ((action === "pickup.updated" && f.status === "CONFIRMED") || action === "pickup.requested_by_office") {
+    const what = f.legs === "both" ? "Pickup and drop" : f.legs === "pickup" ? "Pickup" : "Drop";
+    return { title: `${what} to do`, body: f.when ? `${what} at ${f.when}.` : `${what} is booked. Check the time in Pickups.` };
+  }
+  return null;
+}
+
+const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office"]);
+
+/** Floor alerts (studio staff at the event's studio): new or cancelled bookings, the customer's answer on extra
+ *  work, and pickups to do. Nobody is alerted about their own step. */
+async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<NotificationDraft[]> {
+  if (!FLOOR_ACTIONS.has(log.action)) return [];
+  let facts: FloorFacts | null = null;
+  let studioId: string | null = log.studioId ?? null;
+  let entityType: NotificationEntityType = "Booking";
+  let entityId = log.entityId;
+  if (log.action.startsWith("booking.")) {
+    const b = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+    if (!b || b.tenantId !== log.tenantId) return [];
+    studioId = b.studioId;
+    facts = { kind: "booking", status: b.status, when: `${formatDateIST(b.scheduledAt)} at ${formatTimeIST(b.scheduledAt)}`, vehicle: await vehicleLabel(db, b.vehicleId) };
+  } else if (log.action.startsWith("approval.")) {
+    const a = (await db.collection(COLLECTIONS.approvals()).doc(log.entityId).get()).data() as ApprovalRequest | undefined;
+    if (!a || a.tenantId !== log.tenantId) return [];
+    studioId = a.studioId;
+    entityType = "Job"; entityId = a.jobId;
+    facts = { kind: "approval", serviceName: a.serviceName, vehicle: await vehicleLabel(db, a.vehicleId) };
+  } else {
+    const r = (await db.collection(COLLECTIONS.pickupRequests()).doc(log.entityId).get()).data() as (PickupRequestForNotification & { tenantId?: string }) | undefined;
+    if (!r || (r.tenantId !== undefined && r.tenantId !== log.tenantId)) return [];
+    studioId = r.studioId;
+    entityId = r.bookingId;
+    const tz = await studioTimezone(db, r.studioId);
+    const at = r.kind === "drop" ? r.agreedDropAt : r.agreedPickupAt;
+    facts = { kind: "pickup", status: (log.after?.["status"] as string | undefined) ?? r.status, legs: r.kind, when: at ? formatDateTimeTz(at, tz) : null };
+  }
+  const text = facts ? floorAlertText(log.action, facts) : null;
+  if (!text || !studioId) return [];
+  const uids = await staffUids(db, { ...log, studioId }, "floor");
+  return uids.filter((uid) => uid !== log.performedBy).map((uid) => ({
+    userId: uid,
+    type: "floor_alert_staff" as NotificationDraft["type"],
+    title: text.title,
+    body: text.body,
+    entityType,
+    entityId,
+    dedupeKey: `${log.id}-floor-${uid}`,
+  }));
 }
 
 async function staffUids(db: Firestore, log: AuditLog, to: QuoteAlertTo): Promise<string[]> {

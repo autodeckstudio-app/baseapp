@@ -1,6 +1,7 @@
 import {useStudioDay} from '../../hooks/useStudioDay';
 import{MyDayActions,type MyDayAction}from'../../components/MyDayActions';
 import { CanvasTitle } from "../../components/CanvasTitle";
+import { useNewAlerts } from "../../hooks/useNewAlerts";
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform, Pressable } from "react-native";
 import { floatCard } from "@autodeck/ui/theme";
@@ -25,6 +26,7 @@ import { useQuoteStatusByBooking } from "../../hooks/useQuoteStatusByBooking";
 
 export default function TodaysJobsScreen() {
   const router = useRouter();
+  const newAlerts = useNewAlerts();
   const authState = useAuth();
   const dayKey=useStudioDay();
   const [standby, setStandby] = useState<ServiceJob[]>([]);
@@ -197,6 +199,7 @@ export default function TodaysJobsScreen() {
             ...(day.actions.out?[{key:'out',label:'Check out',accessibilityLabel:day.onBreak?'End break & check out':'Check out',icon:'close' as const,busy:day.busy==='out',disabled:day.busy!==null,onPress:()=>void day.run('out')}]:[]),
           ]:[]),
           {key:'pickups',label:'Pickup and drop',icon:'car',onPress:()=>router.push('/(tabs)/pickups')},
+          {key:'alerts',label:newAlerts>0?`Alerts (${newAlerts})`:'Alerts',accessibilityLabel:newAlerts>0?`${newAlerts} new alerts`:'Alerts',icon:'bell',onPress:()=>router.push('/(tabs)/alerts')},
                   ] as MyDayAction[]}/>
       </View>
       )}

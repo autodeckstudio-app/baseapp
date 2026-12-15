@@ -35,7 +35,8 @@ export type NotificationType =
   | "price_changed"
   | "service_changed"
   | "price_alert_staff"
-  | "quote_alert_staff";
+  | "quote_alert_staff"
+  | "floor_alert_staff";
 
 // Entities the customer app can navigate to from a notification. Job/Payment
 // source events are resolved down to their owning Booking at write time

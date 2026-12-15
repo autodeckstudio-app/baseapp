@@ -13,6 +13,7 @@ import { installWebFonts, AutoExperienceThemeProvider } from "@autodeck/ui/nativ
 installWebFonts();
 import { useAuth } from "../hooks/useAuth";
 import { ContractUpdateBanner } from "../components/ContractUpdateBanner";
+import { syncPushRegistration } from "../lib/push";
 
 function NavigationGuard({ children }: { children: React.ReactNode }) {
   const authState = useAuth();
@@ -28,6 +29,9 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
     doc.head.appendChild(s);
     return () => { s.remove(); };
   }, []);
+
+  // Re-register this device for phone alerts on each signed-in session (never prompts).
+  useEffect(() => { if (authState.status === "ready") void syncPushRegistration(); }, [authState.status]);
 
   useEffect(() => {
     if (authState.status === "loading") return;
