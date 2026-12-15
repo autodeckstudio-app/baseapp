@@ -28,6 +28,14 @@ export function needsSecondApproval(amountPaise: number, createdBy: string): boo
   return createdBy !== SYSTEM_REFUND_ACTOR && amountPaise > SECOND_APPROVAL_ABOVE_PAISE;
 }
 
+/**
+ * Rule C on a visit paid in parts (20% now, balance later): each payment gets its own refund
+ * request, but the limit is checked against the booking's total return. Never below the request itself.
+ */
+export function secondApprovalBasisPaise(requestPaise: number, bookingReturnPaise: number | null | undefined): number {
+  return Number.isSafeInteger(bookingReturnPaise) && (bookingReturnPaise as number) > requestPaise ? (bookingReturnPaise as number) : requestPaise;
+}
+
 /** Rule C: the second admin must be a different person from the one who asked. */
 export function canGiveSecondApproval(requestedBy: string, approverUid: string): boolean {
   return !!approverUid && approverUid !== requestedBy && approverUid !== SYSTEM_REFUND_ACTOR;
