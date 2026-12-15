@@ -58,6 +58,7 @@ export default function StudioTabsLayout() {
         name="jobs"
         options={{ href: null, headerShown: false }} // sub-route, hidden from tab bar
       />
+      <Tabs.Screen name="gift-check" options={{ title: "Check a gift", href: null, headerShown: false }} />
       <Tabs.Screen
         name="memberships"
         options={{ title: "Memberships", href: null, headerShown: false }}

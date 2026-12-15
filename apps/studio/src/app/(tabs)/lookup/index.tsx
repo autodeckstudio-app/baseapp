@@ -94,6 +94,10 @@ export default function LookupScreen() {
           <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Memberships</Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Sell a plan or check a member</Text></View>
           <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
         </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Check a gift" onPress={() => router.push("/(tabs)/gift-check")} style={{ ...glass, borderRadius: 20, padding: spacing.md, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Check a gift</Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Customer shows a gift code</Text></View>
+          <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
+        </Pressable>
         <View style={{ ...glass, borderRadius: 28, padding: spacing.md, gap: spacing.sm }}>
           <SearchInput value={query} onChangeText={setQuery} placeholder="Name, phone, email or number plate" />
           <Text style={{ ...typography.caption, color: colors.textMuted, paddingHorizontal: spacing.sm }}>{searching ? "Searching..." : "Results appear as you type. Cars and customers are searched together."}</Text>
