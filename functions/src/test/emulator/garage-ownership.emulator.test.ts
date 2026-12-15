@@ -13,7 +13,7 @@ import type * as LegacyAdvanceModule from "../../lib/advance-payment.js";
  * tests, not here.
  */
 import { describe, it, expect, beforeAll, vi } from "vitest";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import type { StudioConfig, Service, Vehicle, Booking, ServiceJob, Warranty, Protection } from "@autodeck/core";
 
 process.env["USE_PAYMENT_MOCK"] = "true";
@@ -353,6 +353,26 @@ describe("Garage / Vehicle Ownership system", () => {
         auth: adminAuth(adminUid, TENANT_A),
       } as never),
     ).rejects.toMatchObject({ code: "permission-denied" });
+  });
+
+  it("a car record missing plate, make, model, year and colour still books, and the snapshot stores each as null", async () => {
+    // Firestore rejects undefined: an incomplete car (imported, part-filled)
+    // must not make createBooking throw. Each missing field is stored as an
+    // explicit null, never dropped and never the string "null".
+    const cust = uid("cust-partial-car");
+    const vehicle = await seedVehicle(uid("veh"), TENANT_A, cust);
+    const del = FieldValue.delete();
+    await db.collection("vehicles").doc(vehicle.id).update({ registrationNumber: del, make: del, model: del, year: del, color: del, photoUrl: del });
+
+    const booking = await bookOnce(cust, vehicle.id, ppfService);
+
+    const stored = (await db.collection("bookings").doc(booking.id).get()).data() as Booking;
+    expect(stored).toBeDefined();
+    const snap = stored.vehicleSnapshot as unknown as Record<string, unknown>;
+    for (const key of ["registrationNumber", "make", "model", "year", "color", "photoUrl"]) {
+      expect(Object.prototype.hasOwnProperty.call(snap, key)).toBe(true);
+      expect(snap[key]).toBeNull();
+    }
   });
 
   it("live passport/history: a vehicle's jobs are queryable by vehicleId + owner after completion", async () => {
