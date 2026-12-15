@@ -15,7 +15,7 @@ const CHROME = [
 
 export default {
   name: "first-load",
-  rule: "Sign-in splash is white, monogram only, hold + fade at most 600ms; theme-color is #FFFFFF in every app.",
+  rule: "Sign-in splash is white, monogram only, hold + fade at most 600ms; theme-color is #FFFFFF in every app; Inter and Montserrat are self-hosted and preloaded.",
   run() {
     const out = [];
     const intro = read("packages/ui/src/web/LoginIntro.tsx");
@@ -27,6 +27,15 @@ export default {
       const v = re.exec(read(path))?.[1];
       if ((v ?? "").toUpperCase() !== WHITE) out.push(`theme colour ${v ?? "missing"} in ${path}`);
     }
+    // Fonts: self-hosted and preloaded, never fetched from Google (consistency audit P3).
+    for (const app of ["customer", "studio"]) {
+      const html = read(`apps/${app}/public/index.html`);
+      for (const f of ["inter-latin-wght-normal.woff2", "montserrat-latin-wght-normal.woff2"]) {
+        if (!html.includes(`rel="preload" href="/fonts/${f}"`)) out.push(`${f} not preloaded in apps/${app}/public/index.html`);
+        if (!read(`apps/${app}/public/fonts/${f}`)) out.push(`missing apps/${app}/public/fonts/${f}`);
+      }
+    }
+    if (/fonts\.googleapis\.com/.test(read("packages/ui/src/native/webFonts.ts"))) out.push("Google Fonts request in packages/ui/src/native/webFonts.ts");
     return out;
   },
 };
