@@ -49,7 +49,7 @@ export function cancelState(booking: Booking, now = Date.now(), category?: strin
   const missed = isBookingMissed(booking, now);
   const open = booking.cancelIntent?.state !== "waiting" && booking.cancelIntent?.state !== "needs_review" && !missed && (booking.status === "CONFIRMED" || booking.status === "PENDING");
   const terms = booking.combinedPayment ? combinedCancellationTerms(booking.priceBreakdown,{categories:[category,...(booking.cancelCategories??[])],scheduledAtMs:Date.parse(booking.scheduledAt),nowMs:now}) : cancellationTerms({ category, totalPaise: booking.totalAmount ?? 0, scheduledAtMs: new Date(booking.scheduledAt).getTime(), nowMs: now });
-  return { canCancel: open, lateToCancel: !missed && booking.status === "ACTIVE", feePaise: terms.feePaise, freeUntilHours:terms.freeUntilHours,bigger:terms.bigger,line: booking.combinedPayment&&terms.bigger?"Free until 24 hours before. Then 20% of service including GST. Unused pickup/drop excluded.":cancellationLine(category) };
+  return { canCancel: open, lateToCancel: !missed && booking.status === "ACTIVE", feePaise: terms.feePaise, freeUntilHours:terms.freeUntilHours,bigger:terms.bigger,line: booking.combinedPayment&&terms.bigger?"Free until 24 hours before. Then 20% of the service price. Unused pickup/drop excluded.":cancellationLine(category) };
 }
 
 /** Text for the cancel confirmation: the rule, and the fee if one applies now. */

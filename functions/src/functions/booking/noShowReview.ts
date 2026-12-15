@@ -145,7 +145,7 @@ export const previewNoShowResolution = onCall({ region: "asia-south1", enforceAp
   assertTenant(user, booking.tenantId);
   assertStudio(user, booking.studioId, "Booking");
   const captured = payment && payment.status === "completed" ? payment.amount : 0;
-  if(booking.combinedPayment){const mapped=await mappedNoShowDefault(booking,captured);return{bookingId:data.bookingId,capturedPaise:captured,candidates:[{key:"service_20",chargePaise:mapped!.chargePaise,refundPaise:mapped!.refundPaise},{key:"waive",chargePaise:0,refundPaise:captured}],mappedDefault:mapped,policyNote:"Keep 20% of discounted service including GST. Unused transport is excluded. Refund remainder awaits approval and processing."};}
+  if(booking.combinedPayment){const mapped=await mappedNoShowDefault(booking,captured);return{bookingId:data.bookingId,capturedPaise:captured,candidates:[{key:"service_20",chargePaise:mapped!.chargePaise,refundPaise:mapped!.refundPaise},{key:"waive",chargePaise:0,refundPaise:captured}],mappedDefault:mapped,policyNote:"Keep 20% of the discounted service price. Unused transport is excluded. Refund remainder awaits approval and processing."};}
   return {
     bookingId: data.bookingId,
     capturedPaise: captured,
