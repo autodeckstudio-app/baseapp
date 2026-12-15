@@ -4,7 +4,7 @@ import { Icon } from "./Icon.js";
 import type { IconName } from "../theme/icons.js";
 import { TAB_BAR } from "../theme/tabbar.js";
 import { emitTabPressed } from "./tabBus.js";
-import { useHideOnScroll } from "./hideOnScroll.js";
+import { useHideOnScroll } from "./hide-on-scroll.js";
 
 type Route = { key: string; name: string };
 type Props = {
