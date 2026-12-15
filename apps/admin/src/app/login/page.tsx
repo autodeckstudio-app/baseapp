@@ -97,7 +97,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => void handleGoogle()}
               disabled={submitting || loading}
-              style={{ height: 56, borderRadius: 28, background: "#F27A1A", color: "#FFFFFF", border: 0, fontFamily: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, boxShadow: "0 10px 22px rgba(242,122,26,0.26)", opacity: submitting || loading ? 0.6 : 1 }}
+              style={{ height: 56, borderRadius: 28, background: "#EC8638", color: "#1A1410", border: 0, fontFamily: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, boxShadow: "0 10px 22px rgba(236,134,56,0.26)", opacity: submitting || loading ? 0.6 : 1 }}
             >
               <GoogleMark />
               {submitting && user && claims ? "Opening admin…" : submitting ? "Opening Google…" : "Continue with Google"}

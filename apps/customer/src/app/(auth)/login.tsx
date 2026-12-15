@@ -61,7 +61,7 @@ export default function LoginScreen() {
       {web ? <WebGoogleButton onError={setError} /> : googleSignInConfigured() ? <GoogleButton onError={setError} /> : null}
       {useEmulator ? <DevSignIn onError={setError} /> : null}
       {!web && !googleSignInConfigured() && !useEmulator ? <T tone="tertiary">Sign-in isn't set up in this build yet.</T> : null}
-      <Pressable accessibilityRole="button" testID="login-back-to-browsing" onPress={backToBrowsing} style={{ alignItems: "center", paddingVertical: 6 }}><Text style={{ color: "#625D70", fontSize: 14, fontWeight: "700" }}>Back to browsing</Text></Pressable>
+      <Pressable accessibilityRole="button" testID="login-back-to-browsing" onPress={backToBrowsing} style={{ alignItems: "center", justifyContent: "center", minHeight: 44 }}><Text style={{ color: "#625D70", fontSize: 14, fontWeight: "700" }}>Back to browsing</Text></Pressable>
     </LoginStage>
   );
 }

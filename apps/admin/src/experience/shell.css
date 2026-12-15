@@ -478,9 +478,9 @@ html[data-theme="night"] { --ad-danger: #F2B8B5; --ad-warning: #F5D08A; }
   -webkit-backdrop-filter: none !important;
   box-shadow: 0 18px 40px rgba(122, 111, 208, 0.22);
 }
-.ax-side .ax-nav-link:hover { background: rgba(242, 122, 26, 0.10); }
+.ax-side .ax-nav-link:hover { background: rgba(236,134,56, 0.10); }
 .ax-side .ax-nav-link[aria-current="page"] {
-  background: linear-gradient(135deg, #F27A1A, #D9600D);
+  background: #EC8638;
   color: #FFFFFF;
   border-color: transparent;
   border-radius: 16px;
@@ -508,7 +508,7 @@ html[data-theme="night"] { --ad-danger: #F2B8B5; --ad-warning: #F5D08A; }
 .ax-shell .ax-tile--featured .ax-tile-ico { background: rgba(255,255,255,0.25); }
 .ax-bars { display: flex; align-items: flex-end; gap: 12px; height: 120px; margin: 4px 0 12px; }
 .ax-bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
-.ax-bar-fill { width: 100%; max-width: 36px; border-radius: 10px 10px 4px 4px; background: linear-gradient(180deg, #F27A1A, #C2540A); }
+.ax-bar-fill { width: 100%; max-width: 36px; border-radius: 10px 10px 4px 4px; background: linear-gradient(180deg, #EC8638, #C2540A); }
 .ax-bar-v { font-size: 12px; font-weight: 600; color: var(--ad-text-primary); }
 .ax-bar-l { font-size: 12px; color: var(--ad-text-secondary); }
 .ax-tiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -594,7 +594,7 @@ html[data-theme="night"] { --ad-danger: #F2B8B5; --ad-warning: #F5D08A; }
 @media (max-width: 700px) { .ax-shell .ax-toolbar .ax-filters { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; } .ax-shell .ax-toolbar .ax-filters::-webkit-scrollbar { display: none; } }
 
 /* Frosted white controls: orange remains the primary action, never body text. */
-.ax-shell { background: radial-gradient(ellipse at top right, rgba(242,122,26,0.08), transparent 48%), #f5f4f1; }
+.ax-shell { background: radial-gradient(ellipse at top right, rgba(236,134,56,0.08), transparent 48%), #f5f4f1; }
 .ax-side { background: rgba(255,255,255,0.76) !important; backdrop-filter: blur(26px) saturate(140%) !important; -webkit-backdrop-filter: blur(26px) saturate(140%) !important; box-shadow: 0 12px 32px rgba(40,35,30,0.08); }
 .ax-shell .ax-panel, .ax-shell .ax-card, .ax-shell .ax-col, .ax-shell .ax-tiles > *, .ax-shell .detail-card { background: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.95); border-radius: 22px; backdrop-filter: blur(22px) saturate(135%); -webkit-backdrop-filter: blur(22px) saturate(135%); box-shadow: 0 8px 24px rgba(45,38,30,0.06), inset 0 1px 0 rgba(255,255,255,0.9); }
 .ax-shell .ax-button:not(.ax-button--primary):not(.ax-button--danger), .ax-shell .ax-seg { background: rgba(255,255,255,0.8); border: 1px solid rgba(220,218,214,0.7); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); border-radius: 999px; color: #28251f; }
