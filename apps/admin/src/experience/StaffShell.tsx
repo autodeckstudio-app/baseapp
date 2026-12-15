@@ -182,12 +182,12 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
           <nav className="ax-tabbar" aria-label="Main">
             {groups.map((g) => (
               <Link key={g.key} href={g.links[0]!.href} className="ax-tab" aria-label={g.label} title={g.label} aria-current={activeGroup?.key === g.key ? "page" : undefined}>
-                <Icon name={g.icon} size={24} />
+                <Icon name={g.icon} size={22} />
                 <span>{g.label}</span>
               </Link>
             ))}
             <button type="button" className="ax-tab" aria-label="Menu" title="Menu" aria-current={moreActive || moreOpen || pathname === "/menu" ? "page" : undefined} onClick={() => setMoreOpen((v) => !v)}>
-              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
               <span>Menu</span>
             </button>
           </nav>

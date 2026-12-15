@@ -26,3 +26,4 @@ export * from "./float.js";
 
 export * from "./material.js";
 export * from "./wordmark-intro.js";
+export * from "./tabbar.js";

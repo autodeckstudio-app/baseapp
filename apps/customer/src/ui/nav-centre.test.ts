@@ -8,7 +8,7 @@ describe("bottom nav", () => {
     expect(order.every((x) => x > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     const bar = read("ui/RaisedTabBar.tsx");
-    expect(bar).toMatch(/route\.name === "index"[\s\S]*<AdMonogram/);
+    expect(bar).toMatch(/name === "index"[\s\S]*<AdMonogram/);
     expect(bar).toContain("<NavIcon");
     expect(read("ui/NavIcon.tsx")).toContain('stroke-width="1.5"');
   });

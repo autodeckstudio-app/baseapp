@@ -109,21 +109,21 @@ describe("one design system and one place for everything",()=>{
     expect(studio).not.toContain("ROWS");
     expect(read("src/app/(tabs)/garage/index.tsx")).not.toContain("Service history and invoices");
   });
-  it("keeps the bottom nav compact",()=>{
+  it("uses the one standard tab bar (consistency audit, 15 Dec 2026)",()=>{
     const bar=read("src/ui/RaisedTabBar.tsx");
-    expect(bar).toContain("maxWidth: 360");
-    // One icon style in the bar (owner, 30 Nov): line icons for every tab, AD monogram for Home.
-    expect(bar).toContain("<NavIcon name={icons[route.name]");
-    expect(bar).toContain("size={24}");
-    expect(bar).not.toContain("FloatingObject");
+    // One white bar with labels and an orange pill in all three apps; replaces the 19 Nov dark island.
+    expect(bar).toContain("<PillTabBar");
+    expect(bar).not.toContain('"#16181C"');
+    // Line icons for every tab, AD monogram for Home (owner, 30 Nov).
+    expect(bar).toContain("<NavIcon name={icons[name]");
+    expect(bar).toContain("<AdMonogram");
     expect(bar).toContain("onNavCompact");
-    // Dark island bar with no per-tab labels and no circle behind the AD monogram (19 Nov user nav choice).
-    expect(bar).toContain('"#16181C"');
-    expect(bar).not.toContain("fontSize:9");
+    const spec=read("../../packages/ui/src/theme/tabbar.ts");
+    for(const v of ["height: 64","radius: 20","icon: 22","label: 12",'activePill: "#EC8638"']) expect(spec).toContain(v);
   });
   it("puts Home in the centre with the AD monogram and Services beside it",()=>{
     const bar=read("src/ui/RaisedTabBar.tsx");
-    expect(bar).toContain('route.name === "index"');
+    expect(bar).toContain('name === "index"');
     const lay=read("src/app/(tabs)/_layout.tsx");
     const order=["bookings","catalogue","index","garage","profile"].map((n)=>lay.indexOf('<Tabs.Screen name="'+n+'"'));
     expect(order.every((v)=>v>=0)).toBe(true);

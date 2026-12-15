@@ -297,3 +297,13 @@ html:root:root .ax-shell .ax-quote-timeline li span{margin-right:6px;white-space
 
 /* Consistency audit 15 Dec 2026 (P8): nothing tappable under 44px on a phone. Wins over the per-screen 36-42px pills. */
 html:root:root:root .ax-shell :is(.ax-button, .ax-btn, .ax-seg button, button.ax-chip, a.ax-chip) { min-height: 44px; }
+
+/* Consistency audit 15 Dec 2026 (P4): the one tab bar, same numbers as packages/ui/src/theme/tabbar.ts (TAB_BAR).
+   White bar, radius 20, 64px plus the safe area, 12px labels, 22px icons, orange pill with ink on the active item. */
+@media (max-width: 899px) {
+  html:root:root:root:root:root .ax-shell .ax-tabbar { left: 12px !important; right: 12px !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important; max-width: 480px; margin: 0 auto; height: 64px; padding: 0 6px !important; gap: 0 !important; border-radius: 20px !important; background: #FFFFFF !important; border: 1px solid rgba(22,24,28,0.08) !important; box-shadow: 0 10px 30px -12px rgba(22,24,28,0.25) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-sizing: border-box; }
+  html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab { flex: 1 1 0; min-width: 0; height: 52px !important; min-height: 44px; margin: 0 2px; padding: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px !important; border-radius: 14px !important; border: 0 !important; box-shadow: none !important; background: transparent !important; color: #626871 !important; font-size: 12px !important; line-height: 16px; font-weight: 500; transition: background-color 150ms ease; }
+  html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab[aria-current="page"] { background: #EC8638 !important; color: #1A1410 !important; font-weight: 700; }
+  html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab svg, html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab svg * { width: 22px; height: 22px; stroke: currentColor !important; }
+  html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab span { font-size: 12px !important; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: inherit !important; }
+}
