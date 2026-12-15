@@ -576,11 +576,13 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       customerId: customerDocId,
       vehicleId: data.vehicleId,
       vehicleSnapshot: {
-        registrationNumber: vehicle.registrationNumber,
-        make: vehicle.make,
-        model: vehicle.model,
-        year: vehicle.year,
-        color: vehicle.color,
+        // Firestore rejects undefined: a field the car record lacks is stored
+        // as an explicit null, same as snapshotVehicle() in lib/job-invoice.ts.
+        registrationNumber: vehicle.registrationNumber ?? null,
+        make: vehicle.make ?? null,
+        model: vehicle.model ?? null,
+        year: vehicle.year ?? null,
+        color: vehicle.color ?? null,
         photoUrl: vehicle.photoUrl ?? null,
       },
       serviceId: data.serviceId,

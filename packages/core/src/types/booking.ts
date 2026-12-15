@@ -1,6 +1,7 @@
 import type { SentQuote } from "../quote-draft.js";
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
 import type { VehicleCategory } from "./service.js";
+import type { VehicleSnapshot } from "./customer.js";
 
 export type BookingStatus =
   | "PENDING"
@@ -59,7 +60,8 @@ export interface Booking {
   customerId: string;
   vehicleId: string;
   // Copy of the car at booking time, so old bookings still read correctly if the car is edited or removed.
-  vehicleSnapshot?: { registrationNumber: string; make: string; model: string; year: number; color: string; photoUrl: string | null };
+  // Any field the car record did not hold is stored as null (never undefined).
+  vehicleSnapshot?: VehicleSnapshot;
   serviceId: string;
   /** Set when the visit has more than one service: main service first, then the extras. Prices are paise snapshots. */
   lines?: Array<{ serviceId: string; name: string; price: number; durationMinutes: number }>;

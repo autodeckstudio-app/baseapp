@@ -9,3 +9,18 @@ it('new list cancellation abort preserves uncertain outcome without automatic re
  let r:any;await act(async()=>{r=create(<Page/>)});await act(async()=>r.root.findByType('NextVisitHero' as any).props.trailingAction.props.children.find((c:any)=>c?.props?.testID==='next-visit-cancel').props.onPress());await act(async()=>b(r,'Yes, cancel booking').props.onPress());
  const notice=r.root.findAllByType('Notice').find((n:any)=>n.props.title==='Cancellation not confirmed');expect(notice).toBeTruthy();expect(notice.props.body).toBe('We could not confirm cancellation. Refresh this booking before trying again, or contact the studio.');expect(h.cancel).toHaveBeenCalledTimes(1);expect(r.root.findAll((n:any)=>typeof n.props?.children==='string'&&n.props.children.includes('private diagnostic'))).toHaveLength(0);await act(async()=>r.unmount());
 });
+
+it('a booking whose car snapshot has null plate, make and model shows "Car", never the word null',async()=>{
+ // createBooking stores fields the car record lacks as explicit nulls; the list falls back to the snapshot when the car is gone.
+ h.owner='canonical';h.status='ready';h.role='customer';
+ const nullCar={registrationNumber:null,make:null,model:null,year:null,color:null,photoUrl:null};
+ h.get.mockResolvedValue([{...booking('next-null'),vehicleSnapshot:nullCar,vehicleCategory:'suv'},{...booking('past-null','COMPLETED'),vehicleSnapshot:nullCar,vehicleCategory:'suv'},{...booking('past-make','COMPLETED'),scheduledDate:'2098-01-01',vehicleSnapshot:{...nullCar,make:'Tata'},vehicleCategory:'suv'}]);
+ let r:any;await act(async()=>{r=create(<Page/>)});
+ expect(r.root.findByType('NextVisitHero' as any).props.car).toBe('Car');
+ await act(async()=>r.root.findByType('TabPills' as any).props.onChange('past'));
+ const cars=r.root.findAllByType('VisitCard' as any).map((c:any)=>c.props.car as string);
+ expect(cars).toHaveLength(2);
+ for(const c of cars){expect(c).not.toMatch(/null|undefined/);expect(c.startsWith('Car')||c.startsWith('Tata')).toBe(true)}
+ expect(cars.some((c:string)=>c.startsWith('Tata'))).toBe(true);
+ await act(async()=>r.unmount());
+});

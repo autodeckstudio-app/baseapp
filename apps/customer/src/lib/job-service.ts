@@ -93,7 +93,7 @@ export function bookingFromJob(job: ServiceJob): Booking {
     studioId: job.studioId,
     customerId: job.customerId,
     vehicleId: job.vehicleId,
-    ...(job.vehicleSnapshot ? { vehicleSnapshot: job.vehicleSnapshot as unknown as NonNullable<Booking["vehicleSnapshot"]> } : {}),
+    ...(job.vehicleSnapshot ? { vehicleSnapshot: job.vehicleSnapshot } : {}),
     serviceId: job.serviceId,
     vehicleCategory: "" as unknown as Booking["vehicleCategory"],
     scheduledAt: job.scheduledAt,
