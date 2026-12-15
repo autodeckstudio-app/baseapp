@@ -18,6 +18,8 @@ export type AuditAction =
   | "pickup.updated"
   | "customer.created"
   | "customer.message_sent"
+  | "customer.message_to_office"
+  | "review.replied"
   | "customer.claim_code_issued"
   | "customer.claimed"
   | "customer.profile_updated"

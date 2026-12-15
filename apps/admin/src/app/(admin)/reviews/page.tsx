@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PageHead } from "../../../experience/Office";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listenToReviews, type ReviewRow } from "../../../lib/office-queues";
+import { ReviewReply } from "../../../components/ReviewReply";
 
 const stars = (n: number) => "★".repeat(n) + "☆".repeat(Math.max(0, 5 - n));
 
@@ -35,6 +36,7 @@ export default function ReviewsPage() {
             <p className="ax-note" style={{ margin: "4px 0 0" }}>{new Date(r.createdAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</p>
           </div>
           {r.bookingId ? <Link className="ax-button" href={`/bookings/${r.bookingId}`}>Open visit</Link> : r.jobId ? <Link className="ax-button" href={`/jobs/${r.jobId}`}>Open visit</Link> : null}
+          <ReviewReply reviewId={r.id} reply={r.officeReply} />
         </section>
       ))}
     </main>

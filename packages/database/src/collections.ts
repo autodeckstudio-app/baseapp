@@ -66,6 +66,8 @@ export const COLLECTIONS = {
   notifications: () => "notifications",
   // reviews/{bookingId} — one customer rating per completed booking (Cloud Function write only)
   reviews: () => "reviews",
+  // customerMessages/{id} — customer and office app messages, both ways. Server only (callables); clients have no rule access.
+  customerMessages: () => "customerMessages",
   bookingIntents: () => "bookingIntents",
   // invoiceCounters/{tenantId} — atomic invoice number counter (Admin SDK only)
   invoiceCounters: () => "invoiceCounters",

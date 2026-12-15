@@ -2,7 +2,7 @@ import {useAuth} from '../../hooks/useAuth';
 import {useForegroundRefresh,useForegroundNow} from '../../hooks/useForegroundRefresh';
 // Help: call, WhatsApp, location, hours and a short FAQ.
 import { useEffect, useRef, useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Linking, Pressable, View } from "react-native";
 import { space } from "@autodeck/ui/theme";
 import { useExperienceTheme } from "@autodeck/ui/native";
@@ -17,6 +17,7 @@ import { searchFaq } from "../../lib/faq-search";
 
 export default function HelpScreen() {
   const { colors, name } = useExperienceTheme();
+  const router = useRouter();
   const cut = name === "light" ? "#FFFFFF" : "#18181C";
   const { t } = useLang();
   const [open, setOpen] = useState<number | null>(null);
@@ -43,6 +44,9 @@ export default function HelpScreen() {
   return (
     <Screen appBar="Help & contact" header={<PageHeader title="Help & contact" sub="Contact the studio or find an answer." />}>
       {typeof serviceName === "string" && serviceName.trim() ? <Notice title={`Ask about ${serviceName.slice(0, 160)}`} body="Call or message to check this service." /> : null}
+      <Pane pad="gap">
+        <Row title="Message the office" detail="Write in the app. They reply here." trailing={<NavIcon name="chat" color={colors.textPrimary} size={22} cut={cut} />} onPress={() => router.navigate("/(tabs)/messages")} last />
+      </Pane>
       {hasContact ? (
         <Pane pad="gap">
           {s.phone ? <Row title={t("Call the studio")} detail="Service help by phone" trailing={<NavIcon name="call" color={colors.textPrimary} size={22} cut={cut} />} onPress={() => void Linking.openURL(`tel:${s.phone}`)} last={!s.whatsapp} /> : null}

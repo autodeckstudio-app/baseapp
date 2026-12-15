@@ -196,6 +196,15 @@ export async function buildNotification(
       return { userId: q.customerId, type, title, body, entityType: "Quote", entityId: q.id, dedupeKey: `${log.id}-customer` };
     }
 
+    case "review.replied": {
+      const text = String(log.metadata?.["text"] ?? "").trim();
+      const customerId = log.after?.["customerId"];
+      const bookingId = log.after?.["bookingId"];
+      const jobId = log.after?.["jobId"];
+      if (!text || typeof customerId !== "string") return null;
+      return { userId: customerId, type: "office_message", title: "AutoDeck replied to your review", body: text, entityType: typeof bookingId === "string" ? "Booking" : "Job", entityId: typeof bookingId === "string" ? bookingId : typeof jobId === "string" ? jobId : null, dedupeKey: `${log.id}-customer` };
+    }
+
     case "customer.message_sent": {
       const text = String(log.metadata?.["text"] ?? "").trim();
       return text ? { userId: log.entityId, type: "office_message", title: "Message from AutoDeck", body: text, entityType: "Message", entityId: log.id } : null;
@@ -510,6 +519,20 @@ export async function buildStaffAlerts(
     body = `${who} changed ${from} (${formatPaise(before)}) to ${to} (${formatPaise(after)}).${reason ? ` Reason: ${reason}.` : ""}`;
     entityType = "Job";
     entityId = log.entityId;
+  } else if (log.action === "customer.message_to_office") {
+    const text = String(log.metadata?.["text"] ?? "").trim();
+    const name = String(log.after?.["name"] ?? "").trim() || "A customer";
+    if (!text) return [];
+    const uids = await staffUids(db, log, "office");
+    return uids.map((uid) => ({
+      userId: uid,
+      type: "job_message_staff" as NotificationDraft["type"],
+      title: `Message from ${name}`,
+      body: text,
+      entityType: "Message" as NotificationEntityType,
+      entityId: log.entityId,
+      dedupeKey: `${log.id}-staff-${uid}`,
+    }));
   } else if (log.action.startsWith("serviceQuote.")) {
     const alert = quoteStaffAlert(log);
     if (!alert) return [];

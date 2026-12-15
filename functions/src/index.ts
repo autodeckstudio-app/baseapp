@@ -15,6 +15,7 @@ export { deleteVehicle } from "./functions/vehicle/deleteVehicle.js";
 export { createWalkinCustomer } from "./functions/auth/createWalkinCustomer.js";
 export { updateCustomerContact } from "./functions/auth/updateCustomerContact.js";
 export { submitReview, getMyVisitReview } from "./functions/booking/submitReview.js";
+export { replyToReview } from "./functions/booking/replyToReview.js";
 export { publishVehiclePhoto } from "./functions/vehicle/publishVehiclePhoto.js";
 export { getPrivateFileUrl } from "./functions/files/getPrivateFileUrl.js";
 export { removeMyVehicleImage } from "./functions/vehicle/removeMyVehicleImage.js";
@@ -303,3 +304,4 @@ export{requestVisitCoordination,getVisitCoordinationRequests,updateVisitCoordina
 export{requestVisit,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateVisitRequest}from'./functions/visit/visitRequests.js';
 export { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "./functions/booking/garageQuote.js";
 export { sendCustomerMessage } from "./functions/customer/sendCustomerMessage.js";
+export { sendOfficeMessage, getMyMessages, listOfficeMessages, markOfficeMessagesRead } from "./functions/customer/officeMessages.js";

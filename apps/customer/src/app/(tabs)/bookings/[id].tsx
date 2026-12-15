@@ -149,6 +149,7 @@ export default function BookingDetailScreen() {
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const { colors } = useExperienceTheme();
   const reviewEdits=useRef(0);
+  const [reviewReply,setReviewReply]=useState<string|null>(null);
   const [stars, setStars] = useState(0);
   const [note, setNote] = useState("");
   const [rated, setRated] = useState(false);
@@ -224,7 +225,7 @@ export default function BookingDetailScreen() {
   useEffect(()=>{
     if(!id||!booking||authB.status!=='ready'||booking.tenantId!==authB.claims.tenantId||listOwnerKey(authB)?.key!==booking.customerId||booking?.status!=='COMPLETED'||isMock)return;
     const edit=reviewEdits.current;let alive=true;
-    void getReview(id,job?.id).then(r=>{if(alive&&r&&reviewEdits.current===edit){setStars(r.rating);setNote(r.comment);setRated(true)}}).catch(()=>{});
+    void getReview(id,job?.id).then(r=>{if(alive&&r&&reviewEdits.current===edit){setStars(r.rating);setNote(r.comment);setRated(true);setReviewReply(r.officeReply?.text??null)}}).catch(()=>{});
     return()=>{alive=false};
   },[id,booking?.status,job?.id,ownerVerified,routeScope,isMock]);
   const advanceBinding = booking?.combinedPayment?.choice === "advance20" && booking.paymentStatus === "unpaid" && booking.advancePaymentId ? { paymentId: booking.advancePaymentId, bookingId: booking.id, amount: booking.combinedPayment.payNowPaise, studioId: booking.studioId } : undefined;
@@ -467,7 +468,7 @@ export default function BookingDetailScreen() {
         />
       ) : null}
 
-      {booking.status==='COMPLETED'?<VisitFeedback key={routeScope} stars={stars} note={note} rated={rated} busy={rateBusy} error={rateError} onStars={n=>{reviewEdits.current++;setStars(n);setRated(false)}} onNote={n=>{reviewEdits.current++;setNote(n)}} onSend={()=>void handleRate()}/>:null}
+      {booking.status==='COMPLETED'?<VisitFeedback key={routeScope} reply={reviewReply} stars={stars} note={note} rated={rated} busy={rateBusy} error={rateError} onStars={n=>{reviewEdits.current++;setStars(n);setRated(false)}} onNote={n=>{reviewEdits.current++;setNote(n)}} onSend={()=>void handleRate()}/>:null}
 
       {booking.status === "COMPLETED" || booking.status === "CANCELLED" ? (
         <Button label="Book again" onPress={() => { if (mockWriteBlocked()) return; router.push(`/(tabs)/book/${booking.serviceId}`); }} />

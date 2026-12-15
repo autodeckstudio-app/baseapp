@@ -16,6 +16,7 @@ import { studioToday } from "../../../lib/format";
 import { DashboardView } from "../../../experience/DashboardView";
 import { FIRST_STUDIO_ID, jobStatusLabel, vehicleSnapshotLabel } from "@autodeck/core";
 import { listenToGaragePrices, getExpectedVisits } from "../../../lib/office-queues";
+import { loadInbox } from "../../../lib/messages-service";
 import { listenToOfficeRequests } from "../../../lib/office-request-service";
 import { getStudioConfig } from "../../../lib/studio-service";
 import { bayLabel } from "../../../lib/bay-label";
@@ -38,6 +39,8 @@ export default function DashboardPage() {
   const [lowStock, setLowStock] = useState(0);
   const [pendingPapers, setPendingPapers] = useState(0);
   const [queues, setQueues] = useState({ garagePrices: 0, staffRequests: 0, comingIn: 0 });
+  const [unreadMessages, setUnreadMessages] = useState(0);
+  useEffect(() => { if (!claims) return; void loadInbox().then((i) => setUnreadMessages(i.filter((m) => !m.officeReadAt).length)).catch(() => setUnreadMessages(0)); }, [claims]);
   const [bays, setBays] = useState<{ id: string; name: string }[]>([]);
 
   useEffect(() => {
@@ -143,6 +146,7 @@ export default function DashboardPage() {
         expiringMemberships: stats.soonExpiring.length,
         lowStock,
         pendingPapers,
+        unreadMessages,
       }}
       onOpen={(href) => router.push(href)}
     />

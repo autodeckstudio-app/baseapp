@@ -22,7 +22,7 @@ import { clearable, isProtected, loadHidden, saveHidden, visibleNotifications } 
 
 
 export const NOTIFICATIONS_LOAD_TIMEOUT_MS = 12_000;
-export const NOTIFICATION_ACTION: Record<string, string> = { VisitIntake: "Review visit", Approval: "Review request", Booking: "View booking", Membership: "View membership", Invoice: "View invoice" };
+export const NOTIFICATION_ACTION: Record<string, string> = { VisitIntake: "Review visit", Approval: "Review request", Booking: "View booking", Membership: "View membership", Invoice: "View invoice", Message: "Reply" };
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -92,6 +92,10 @@ export default function NotificationsScreen() {
     if (n.entityType === "Booking" && n.entityId) {
       // Back from this booking returns here, to the same Notifications page.
       router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: n.entityId, returnTo: "notifications" } });
+      return;
+    }
+    if (n.entityType === "Message") {
+      router.navigate("/(tabs)/messages");
       return;
     }
     if (n.entityType === "Membership") {

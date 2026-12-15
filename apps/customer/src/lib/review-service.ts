@@ -1,7 +1,7 @@
 import { httpsCallable } from "firebase/functions";
 import { functions } from "./firebase";
 
-export type Review = { rating: number; comment: string };
+export type Review = { rating: number; comment: string; officeReply?: { text: string; at: string | null } | null };
 
 export async function getReview(bookingId: string, jobId?:string): Promise<Review | null> {
   const {data}=await httpsCallable<{bookingId?:string;jobId?:string},{review:Review|null}>(functions,'getMyVisitReview')(jobId?{jobId}:{bookingId});

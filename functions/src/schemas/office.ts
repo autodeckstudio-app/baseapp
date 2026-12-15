@@ -15,3 +15,9 @@ export const getAccountantMoneySchema = z.object({
   studioId: z.string().min(1),
   month: monthString,
 }).strict();
+
+// Two-way app messages between a customer and the office.
+export const sendOfficeMessageSchema = z.object({ text: z.string().trim().min(2).max(500) }).strict();
+export const getMyMessagesSchema = z.object({}).strict();
+export const listOfficeMessagesSchema = z.object({ customerId: z.string().min(1).max(128).optional() }).strict();
+export const markOfficeMessagesReadSchema = z.object({ customerId: z.string().min(1).max(128) }).strict();
