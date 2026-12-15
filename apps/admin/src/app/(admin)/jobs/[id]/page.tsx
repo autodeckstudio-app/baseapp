@@ -19,6 +19,7 @@ import {OFFLINE_RECEIPT_REGISTER_ENABLED} from "../../../../lib/backend-features
 import { MembershipSettlement } from "../../../../components/MembershipSettlement";
 import { JobPaymentPanel } from "../../../../components/JobPaymentPanel";
 import { JobPriceEditor } from "../../../../components/JobPriceEditor";
+import { JobServiceEditor, serviceChangeLocked } from "../../../../components/JobServiceEditor";
 import { membershipCoveredLabel } from "@autodeck/core";
 
 import { goBackOrTo } from "../../../../lib/go-back";
@@ -58,6 +59,7 @@ export default function JobDetailPage() {
   const visitFunding=useVisitBill(sharedVisit.data);
   const groupedPaymentLabel=job?.visitId?(visitFundingLabel(sharedVisit.data,visitFunding.bill,job.id,visitFunding.error)??'Checking visit bill'):null;
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
+  const [serviceEdit, setServiceEdit] = useState<{ jobId: string; open: boolean; msg: string | null }>({ jobId: "", open: false, msg: null });
   const [payment, setPayment] = useState<Payment | null | undefined>(undefined); // undefined = not loaded yet (never show "no payment" before the listener answers)
   const [linking, setLinking] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
@@ -182,7 +184,8 @@ export default function JobDetailPage() {
 
       <header className="ax-hero ax-job-hero">
         <div>
-          <p className="ax-label">{job.isWalkIn ? "Walk-in job" : "Booked job"} · {service?.name ?? "Service"}</p>
+          <p className="ax-label">{job.isWalkIn ? "Walk-in job" : "Booked job"} · {service?.name ?? "Service"}{!serviceChangeLocked(job) && !(serviceEdit.jobId === job.id && serviceEdit.open) ? <> · <button type="button" style={{ border: "none", background: "none", padding: 0, cursor: "pointer", textDecoration: "underline", font: "inherit", color: "inherit" }} onClick={() => setServiceEdit({ jobId: job.id, open: true, msg: null })}>Change service</button></> : null}</p>
+          {serviceEdit.jobId === job.id && serviceEdit.msg ? <p className="ax-status-msg" role="status">{serviceEdit.msg}</p> : null}
           <h1>{plate}</h1>
           <p className="ax-hero-sub"><JobSummaryIcon name="car"/>{[car, customer?.name].filter(Boolean).join(" · ")}</p>
         </div>
@@ -196,6 +199,7 @@ export default function JobDetailPage() {
         </div>
       </header>
 
+      {serviceEdit.jobId === job.id && serviceEdit.open && !serviceChangeLocked(job) ? <JobServiceEditor key={job.id + job.updatedAt} job={job} onClose={() => setServiceEdit({ jobId: job.id, open: false, msg: null })} onDone={(msg) => setServiceEdit({ jobId: job.id, open: false, msg })} /> : null}
       {job.visitId&&sharedVisit.progress?<div className="ax-job-progress-label"><span>Visit · {sharedVisit.progress.headline}</span><span>{sharedVisit.progress.line}</span></div>:null}
       {job.visitId&&!sharedVisit.progress?<div role="status">{sharedVisit.error?"Visit unavailable":"Checking visit…"}</div>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} compact />}
       <VisitCharges view={sharedVisit.data} funding={visitFunding}/>{job.visitId?<VisitOriginalMoneyControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId,job.id])} visitId={job.visitId} jobId={job.id} onChanged={()=>{sharedVisit.refresh();setAttempt(n=>n+1)}}/>:null}{job.visitId?<VisitReceiptControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onRecorded={sharedVisit.refresh}/>:null}{job.visitId?<VisitCancelControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])+"cancel"} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onCancelled={()=>setAttempt(n=>n+1)}/>:null}

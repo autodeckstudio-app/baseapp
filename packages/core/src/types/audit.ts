@@ -58,6 +58,7 @@ export type AuditAction =
   | "invoice.generated"
   | "approval.created"
   | "job.price_overridden"
+  | "job.service_changed"
   | "approval.approved"
   | "approval.rejected"
   | "approval.cancelled"

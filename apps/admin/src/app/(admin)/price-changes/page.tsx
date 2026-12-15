@@ -1,8 +1,9 @@
 "use client";
 
-// Compact price-change log: every setJobPrices edit, newest first.
-// Source is the immutable audit log (action job.price_overridden), so this
-// view can never disagree with the books.
+// Compact price-change log: every setJobPrices edit and every changeJobService
+// swap, newest first. Source is the immutable audit log (actions
+// job.price_overridden and job.service_changed), so this view can never
+// disagree with the books. Same composite index (tenantId, action, createdAt).
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { collection, onSnapshot, query, where, orderBy, limit } from "firebase/firestore";
@@ -32,7 +33,7 @@ export default function PriceChangesPage() {
     const q = query(
       collection(db, COLLECTIONS.auditLog()),
       where("tenantId", "==", claims.tenantId),
-      where("action", "==", "job.price_overridden"),
+      where("action", "in", ["job.price_overridden", "job.service_changed"]),
       orderBy("createdAt", "desc"),
       limit(100),
     );
@@ -56,7 +57,7 @@ export default function PriceChangesPage() {
   return (
     <div className="ax-page">
       <PageHead eyebrow="Money" title="Price changes" kpis={[{ value: entries.length, label: "Edits" }]} />
-      <p className="ax-note" style={{ marginTop: 0 }}>Every job price edit, who made it and why. From the audit log, so entries can&apos;t be changed or removed.</p>
+      <p className="ax-note" style={{ marginTop: 0 }}>Every job price edit and service change, who made it and why. From the audit log, so entries can&apos;t be changed or removed.</p>
       {entries.length === 0 ? (
         <div className="ax-panel ax-empty"><p className="ax-title">No price changes yet</p><p>When someone edits a job&apos;s price it appears here.</p></div>
       ) : (
@@ -66,6 +67,8 @@ export default function PriceChangesPage() {
             const after = Number(e.after?.["totalAmount"] ?? 0);
             const up = after > before;
             const changes = Array.isArray(e.metadata?.["changes"]) ? (e.metadata["changes"] as Change[]) : [];
+            const serviceSwap = e.action === "job.service_changed";
+            const type = serviceSwap ? "Service change" : "Price edit";
             const mode = e.metadata?.["mode"] === "raise_after_partial_payment" ? "Raise after part payment" : "Before payment";
             return (
               <div key={e.id} style={{ borderBottom: "1px solid var(--ax-border, #e5e2dc)", paddingBottom: 12 }}>
@@ -79,9 +82,15 @@ export default function PriceChangesPage() {
                 <div className="ax-sub" style={{ marginTop: 4 }}>
                   <Link href={`/jobs/${e.entityId}`}>Job {e.entityId.slice(0, 8)}</Link>
                   {" · "}{e.performedByName ?? e.performedBy}
+                  {" · "}{type}
                   {" · "}{mode}
                 </div>
-                {changes.length ? (
+                {serviceSwap ? (
+                  <div className="ax-sub" style={{ marginTop: 4 }}>
+                    {String(e.before?.["serviceName"] ?? "Previous service")} → {String(e.after?.["serviceName"] ?? "New service")}
+                  </div>
+                ) : null}
+                {!serviceSwap && changes.length ? (
                   <div className="ax-sub" style={{ marginTop: 4 }}>
                     {changes.map((c, i) => <span key={i}>{i ? " · " : ""}{c.label}: {formatPaise(c.fromPaise)} → {formatPaise(c.toPaise)}</span>)}
                   </div>

@@ -33,6 +33,7 @@ export type NotificationType =
   | "quote_declined"
   | "office_message"
   | "price_changed"
+  | "service_changed"
   | "price_alert_staff"
   | "quote_alert_staff";
 

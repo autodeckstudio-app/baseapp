@@ -52,6 +52,7 @@ Status words used below:
 | Add services | job page, Request Approval | extra work to customer | `createApproval` |
 | Garage quotation | `GarageQuotation`, `(tabs)/service-quotes` | quote lines, findings, send to office | `submitQuoteDraft` |
 | Price edit pencil | `JobPriceEditor` | main line, add-ons, approved extras, reason | `setJobPrices` |
+| Change service | `JobServiceEditor` (studio job page, admin job header) | new service, new price, reason; before work and payment only | `changeJobService` |
 | Record payment | `RecordPaymentFields` | Cash (staff), UPI (office confirms) | `recordManualPayment`, `confirmManualPayment`, `recordOfflineReceipt` |
 | Handover | Delivery confirm, declaration | Mark delivered | `advanceJobStatus` |
 | Attendance | `(tabs)/account` | check in, break, check out | `checkInAttendance`, `startAttendanceBreak`, `checkOutAttendance` |
@@ -164,6 +165,7 @@ Generated from the source (`httpsCallable(functions, "<name>")`).
 | `reviewRetainedTransport` | yes | yes |  |
 | `saveJobFinalChecks` | yes | yes |  |
 | `setJobPrices` | yes | yes |  |
+| `changeJobService` | yes | yes |  |
 | `settleMembershipCoveredJob` | yes | yes |  |
 | `setupCustomerProfile` |  | yes | yes |
 | `standbyBooking` | yes | yes |  |

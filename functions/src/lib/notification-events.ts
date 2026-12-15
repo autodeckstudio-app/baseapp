@@ -368,6 +368,25 @@ export async function buildNotification(
       };
     }
 
+    case "job.service_changed": {
+      const job = (await db.collection(COLLECTIONS.jobs()).doc(log.entityId).get()).data() as
+        | ServiceJob
+        | undefined;
+      if (!job) return null;
+      const from = String(log.before?.["serviceName"] ?? "").trim() || "your service";
+      const to = String(log.after?.["serviceName"] ?? "").trim() || "a new service";
+      const after = Number(log.after?.["totalAmount"] ?? job.totalAmount);
+      const vehicle = await vehicleLabel(db, job.vehicleId);
+      return {
+        userId: job.customerId,
+        type: "service_changed",
+        title: "Service updated",
+        body: `Your ${vehicle} is now booked for ${to} instead of ${from}. The new total is ${formatPaise(after)}.`,
+        entityType: job.bookingId ? "Booking" : null,
+        entityId: job.bookingId,
+      };
+    }
+
     case "approval.created": {
       const approval = (await db.collection(COLLECTIONS.approvals()).doc(log.entityId).get()).data() as
         | ApprovalRequest
@@ -459,7 +478,7 @@ export async function buildNotification(
 }
 
 /** Staff-facing alerts: one draft per active admin on the tenant. Price edits
- * alert the office on every change (owner decision, 5 Dec 2026). Returns []
+ * alert the office on every change (owner decision, 5 Dec 2026); so do service changes. Returns []
  * for actions with no staff alert. */
 export async function buildStaffAlerts(
   db: Firestore,
@@ -478,6 +497,17 @@ export async function buildStaffAlerts(
     const mode = log.metadata?.["mode"] === "raise_after_partial_payment" ? "raise after part payment" : "price edit";
     title = `Price changed: ${formatPaise(before)} to ${formatPaise(after)}`;
     body = `${who} made a ${mode} on job ${log.entityId.slice(0, 8)}.${reason ? ` Reason: ${reason}.` : ""}`;
+    entityType = "Job";
+    entityId = log.entityId;
+  } else if (log.action === "job.service_changed") {
+    const who = log.performedByName ?? log.performedBy;
+    const reason = String(log.metadata?.["reason"] ?? "").trim();
+    const from = String(log.before?.["serviceName"] ?? "").trim() || "previous service";
+    const to = String(log.after?.["serviceName"] ?? "").trim() || "new service";
+    const before = Number(log.before?.["totalAmount"] ?? 0);
+    const after = Number(log.after?.["totalAmount"] ?? 0);
+    title = `Service changed on job ${log.entityId.slice(0, 8)}`;
+    body = `${who} changed ${from} (${formatPaise(before)}) to ${to} (${formatPaise(after)}).${reason ? ` Reason: ${reason}.` : ""}`;
     entityType = "Job";
     entityId = log.entityId;
   } else if (log.action.startsWith("serviceQuote.")) {

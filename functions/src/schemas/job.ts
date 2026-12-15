@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PRICE_EDIT_MAX_PAISE } from "../lib/job-price-override.js";
 
 const vehicleCategoryEnum = z.enum([
   "hatchback",
@@ -109,4 +110,15 @@ export const createPastServiceSchema = z.object({
   method: z.enum(["cash", "upi_manual", "bank_transfer", "unpaid"]),
   manualReference: z.string().trim().max(100).nullish(),
   note: z.string().trim().max(300).nullish(),
+}).strict();
+
+// Swap the main service on one job before work, payment or invoice. The client
+// never sends a total, a duration or a service name: only the typed main-line
+// price (optional), checked against the same bounds as a price edit.
+export const changeJobServiceSchema = z.object({
+  jobId: z.string().min(1),
+  serviceId: z.string().min(1),
+  pricePaise: z.number().int().min(0).max(PRICE_EDIT_MAX_PAISE).optional(),
+  reason: z.string().trim().min(3).max(500),
+  expectedUpdatedAt: z.string().min(1).max(128),
 }).strict();

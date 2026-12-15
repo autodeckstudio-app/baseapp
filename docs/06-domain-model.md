@@ -898,6 +898,9 @@ Once `Membership.status === 'active'`, the fields `startDate`, `endDate`, `inclu
 ### Rule 9: Service Names in Jobs are Snapshots
 `ServiceJob.serviceItems[*].name`, `price`, and `durationMinutes` are copied from the service catalogue at job creation time. Subsequent admin edits to the service catalogue must not change these values in existing jobs.
 
+### Rule 9a: A Job's Service May Change Before Payment (Dec 2026)
+Studio staff and admins (no one else) may change the main service on one job with `changeJobService`, only while the car has not started work (`PENDING_VEHICLE`, `STANDBY`, `VEHICLE_RECEIVED`, no performed-work record, no final-check tick) and before any payment, receipt or invoice exists. The new main line, price snapshot, total, duration and end time are recomputed on the server (catalogue price for the car, or the counter's typed main-line price) and written to the job and its booking in one transaction, keeping the job's tax snapshot and any extra lines. The service catalogue, the price sheet, invoices, payments and every other job are never touched. Quote-agreed, gift, membership, advance, transport, combined-payment and visit-grouped jobs are left to the office. Every change writes a `job.service_changed` audit row with the reason, notifies the customer ("Service updated") and alerts the office; it is listed in admin Money > Price changes. This is the same exception to Rule 1 that staff price edits (`setJobPrices`) already make.
+
 ---
 
 ## 6.5 Denormalization Strategy
