@@ -304,6 +304,34 @@ html:root:root:root .ax-shell :is(.ax-button, .ax-btn, .ax-seg button, button.ax
   html:root:root:root:root:root .ax-shell .ax-tabbar { left: 12px !important; right: 12px !important; bottom: calc(8px + env(safe-area-inset-bottom)) !important; max-width: 480px; margin: 0 auto; height: 64px; padding: 0 6px !important; gap: 0 !important; border-radius: 20px !important; background: #FFFFFF !important; border: 1px solid rgba(22,24,28,0.08) !important; box-shadow: 0 10px 30px -12px rgba(22,24,28,0.25) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; box-sizing: border-box; }
   html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab { flex: 1 1 0; min-width: 0; height: 52px !important; min-height: 44px; margin: 0 2px; padding: 0 !important; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px !important; border-radius: 14px !important; border: 0 !important; box-shadow: none !important; background: transparent !important; color: #626871 !important; font-size: 12px !important; line-height: 16px; font-weight: 500; transition: background-color 150ms ease; }
   html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab[aria-current="page"] { background: #EC8638 !important; color: #1A1410 !important; font-weight: 700; }
-  html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab svg, html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab svg * { width: 22px; height: 22px; stroke: currentColor !important; }
+  html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab svg { width: 22px; height: 22px; color: inherit; }
   html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab span { font-size: 12px !important; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; color: inherit !important; }
+}
+
+/* Consistency audit 15 Dec 2026 (P6, P7): phone pages. One title (22px Montserrat 600, 26px on desktop), no eyebrow that
+   repeats the tab, no title when the sub-tab row already names the page, sub-tabs and date rows scroll sideways with a
+   fade, and the People list becomes one compact card per person. */
+html:root:root:root .ax-shell .ax-page-head h1 { font-family: var(--ad-font-display), Montserrat, Inter, sans-serif; font-weight: 600; font-size: 26px; line-height: 32px; letter-spacing: -0.01em; }
+html:root:root:root .ax-shell .ax-kpis .ax-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ax-scroll-row { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); padding-right: 32px; }
+.ax-scroll-row::-webkit-scrollbar { display: none; }
+.ax-scroll-row > * { flex: none; scroll-snap-align: start; }
+@media (max-width: 899px) {
+  html:root:root:root .ax-shell .ax-page-head h1 { font-size: 22px; line-height: 28px; }
+  html:root:root:root .ax-shell .ax-page-head > div:first-child > .ax-label { display: none; }
+  html:root:root:root .ax-shell .ax-main:has(> .ax-subtabs) .ax-page-head > div:first-child { display: none; }
+  html:root:root:root .ax-shell .ax-subtabs { display: flex !important; flex-wrap: nowrap !important; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); padding-right: 32px !important; }
+  html:root:root:root .ax-shell .ax-subtabs::-webkit-scrollbar { display: none; }
+  html:root:root:root .ax-shell .ax-subtabs > .ax-subtab { flex: none; scroll-snap-align: start; white-space: nowrap; }
+  html:root:root:root .ax-shell .ax-list--cards { background: transparent !important; border: 0 !important; box-shadow: none !important; display: flex; flex-direction: column; gap: 8px; }
+  html:root:root:root .ax-shell .ax-list--cards .ax-list-head { display: none !important; }
+  html:root:root:root .ax-shell .ax-list--cards .ax-list-row { grid-template-columns: minmax(0, 1fr) auto !important; grid-template-areas: "name due" "cars last"; gap: 6px 12px; align-items: center; padding: 14px 16px !important; border-radius: 16px !important; background: #FFFFFF !important; border: 1px solid rgba(22,24,28,0.08) !important; text-align: start; }
+  html:root:root:root .ax-shell .ax-list--cards [data-col="name"] { grid-area: name; min-width: 0; }
+  html:root:root:root .ax-shell .ax-list--cards [data-col="name"] .ax-cust-cell { display: flex; gap: 8px; align-items: baseline; min-width: 0; }
+  html:root:root:root .ax-shell .ax-list--cards [data-col="name"] .ax-cust-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html:root:root:root .ax-shell .ax-list--cards [data-col="due"] { grid-area: due; justify-self: end; white-space: nowrap; }
+  html:root:root:root .ax-shell .ax-list--cards [data-col="cars"] { grid-area: cars; min-width: 0; }
+  html:root:root:root .ax-shell .ax-list--cards [data-col="cars"] .ax-plate-chip { font-size: 12px; padding: 2px 8px; }
+  html:root:root:root .ax-shell .ax-list--cards [data-col="visits"] { display: none; }
+  html:root:root:root .ax-shell .ax-list--cards [data-col="last"] { grid-area: last; justify-self: end; font-size: 12px; white-space: nowrap; }
 }
