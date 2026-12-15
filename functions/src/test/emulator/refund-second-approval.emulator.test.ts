@@ -11,7 +11,7 @@ import { COLLECTIONS } from "@autodeck/database";
 
 process.env["USE_PAYMENT_MOCK"] = "true";
 
-import { reserveRefund, runRefundOutbox, activeReservation } from "../../lib/refund-outbox.js";
+import { reserveRefund, runRefundOutbox, activeReservation, planReserveInTx } from "../../lib/refund-outbox.js";
 import { MockPaymentProvider } from "../../lib/mock-payment-provider.js";
 import { decideRefundRequest } from "../../functions/payment/decideRefundRequest.js";
 import { initiateRefund } from "../../functions/payment/initiateRefund.js";
@@ -115,5 +115,33 @@ describe("second admin for refunds above Rs 5,000", () => {
     expect(await status(String(r["requestId"]))).toBe("awaiting_second_approval");
     const pay = (await db.collection(COLLECTIONS.payments()).doc(p.id).get()).data()!;
     expect(pay["refundAmount"] ?? null).toBeNull();
+  });
+  // Split visit (20% now, balance later): each payment gets its own request, but Rule C is
+  // checked on the booking's whole return, so two shares under Rs 5,000 still need a second admin.
+  async function splitVisit(advancePaise: number, balancePaise: number) {
+    const adv = payment(advancePaise), bal = payment(balancePaise);
+    bal.jobId = adv.jobId; bal.bookingId = adv.bookingId;
+    await seed(adv); await db.collection(COLLECTIONS.payments()).doc(bal.id).set(bal);
+    const entry = (p: Payment) => ({ key: `pay_${p.id}`, paymentId: p.id, method: "razorpay_payment_link", capturedPaise: p.amount, retainedPaise: 0, returnPaise: p.amount, returnedPaise: 0, requestId: null });
+    const total = advancePaise + balancePaise;
+    await db.collection(COLLECTIONS.bookings()).doc(adv.bookingId!).update({
+      combinedPayment: { choice: "advance20", totalPaise: total },
+      combinedReturn: { version: 2, kind: "cancellation", jobId: adv.jobId, paidPaise: total, feePaise: 0, refundPaise: total, entries: [entry(adv), entry(bal)], status: "awaiting_admin", reason: "cancel", createdAt: new Date().toISOString(), approvedBy: null, approvedAt: null },
+    });
+    const plan = (p: Payment) => db.runTransaction((tx) => planReserveInTx(tx, db, { payment: p, amountPaise: p.amount, reason: "cancel", createdBy: "admin-a", expectedBookingId: p.bookingId, expectedJobId: p.jobId, combinedAllocationApproval: { entryKey: `pay_${p.id}` } }));
+    return { adv: await plan(adv), bal: await plan(bal) };
+  }
+
+  it("a split visit returning Rs 6,000 as Rs 1,200 + Rs 4,800 waits for a second admin on both shares", async () => {
+    const r = await splitVisit(120_000, 480_000);
+    expect(r.adv.ok && r.adv.request.status).toBe("awaiting_second_approval");
+    expect(r.bal.ok && r.bal.request.status).toBe("awaiting_second_approval");
+    expect(r.bal.ok && r.bal.request.amountPaise).toBe(480_000);
+  });
+
+  it("a split visit returning exactly Rs 5,000 in total goes straight to reserved", async () => {
+    const r = await splitVisit(100_000, 400_000);
+    expect(r.adv.ok && r.adv.request.status).toBe("reserved");
+    expect(r.bal.ok && r.bal.request.status).toBe("reserved");
   });
 });
