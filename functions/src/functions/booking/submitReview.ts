@@ -25,6 +25,6 @@ export const getMyVisitReview=onCall({region:'asia-south1',enforceAppCheck: shou
  const input=validate(visitReviewTargetSchema,request.data);const {user,db,cid}=await identity(request);
  return db.runTransaction(async tx=>{const target=await resolveVisitReviewTarget(db,tx,input,user.claims.tenantId,[cid,user.uid]);const row=(await tx.get(db.collection(COLLECTIONS.reviews()).doc(target.id))).data();
   if(!row)return {review:null};if(row['tenantId']!==target.tenantId||![cid,user.uid].includes(row['customerId'])||row['bookingId']!==target.bookingId||(target.source==='walkin'&&row['jobId']!==target.jobId))throw new HttpsError('not-found','Feedback unavailable.');
-  const reply=row['officeReply'] as {text?:unknown;at?:unknown}|undefined;return {review:{rating:row['rating'],comment:row['comment'],officeReply:typeof reply?.text==='string'?{text:reply.text,at:typeof reply.at==='string'?reply.at:null}:null}};
+  const reply=row['officeReply'] as {text?:unknown;at?:unknown}|undefined;return {review:{rating:row['rating'],comment:row['comment'],...(typeof reply?.text==='string'?{officeReply:{text:reply.text,at:typeof reply.at==='string'?reply.at:null}}:{})}};
  });
 });
