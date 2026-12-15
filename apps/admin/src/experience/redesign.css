@@ -8,7 +8,7 @@ html:root:root .ax-side { background: linear-gradient(160deg, rgba(255,255,255,.
 html:root:root .ax-shell .ax-nav-link[aria-current="page"], html:root:root .ax-side .ax-nav-link.is-active { background: #fff !important; color: #111 !important; box-shadow: 0 8px 20px rgba(40,44,60,.12) !important; border-radius: 999px !important; }
 html:root:root .ax-shell .ax-nav-link[aria-current="page"], html:root:root .ax-shell .ax-nav-link[aria-current="page"] * { color: #E8650F !important; }
 html:root:root .ax-shell :is(.ax-button,.ax-btn):not(.ax-button--primary):not(.ax-button--danger) { background: linear-gradient(160deg,#fff,#f1f1f4) !important; border: 1px solid rgba(255,255,255,.95) !important; border-radius: 999px !important; box-shadow: 0 6px 16px rgba(40,44,60,.10), inset 0 1px 0 #fff !important; min-height: 42px; font-weight: 600; letter-spacing: .01em; }
-html:root:root .ax-shell .ax-button--primary { background: linear-gradient(135deg,#FFB067 0%,#F27A1A 55%,#E8650F 100%) !important; color: #fff !important; border: 0 !important; border-radius: 999px !important; box-shadow: 0 12px 26px rgba(232,101,15,.34), inset 0 1px 0 rgba(255,255,255,.5) !important; }
+html:root:root .ax-shell .ax-button--primary { background: #EC8638 !important; color: #1A1410 !important; border: 0 !important; border-radius: 16px !important; box-shadow: 0 12px 26px rgba(232,101,15,.34), inset 0 1px 0 rgba(255,255,255,.5) !important; }
 html:root:root .ax-shell .ax-button.ax-button--primary:not(.ax-button--danger), html:root:root .ax-shell .ax-button.ax-button--primary:not(.ax-button--danger) * { color: #fff !important; }
 html:root:root .ax-shell .ax-button--danger { border-radius: 999px !important; }
 html:root:root .ax-shell .ax-kpis > *, html:root:root .ax-shell .ax-kpi { border-radius: 26px !important; background: linear-gradient(160deg,#fff,#f3f3f6) !important; box-shadow: 0 14px 30px rgba(40,44,60,.08), inset 0 1px 0 #fff !important; border: 1px solid #fff !important; }
@@ -18,7 +18,7 @@ html:root:root .ax-shell input, html:root:root .ax-shell select, html:root:root 
 html:root:root .ax-shell .ax-person select { border-radius: 999px !important; }
 html:root:root .ax-shell .ax-avatar { background: linear-gradient(145deg,#FFE2C8,#FFB880) !important; border: 0 !important; color: #8A3A05 !important; box-shadow: 0 6px 14px rgba(232,101,15,.2); }
 html:root:root .ax-shell .ax-label { letter-spacing: .1em; }
-html:root:root .ax-shell .ax-choice-opt[aria-pressed="true"] { background: linear-gradient(145deg,#fff,#ffeede) !important; box-shadow: 0 0 0 2px #F27A1A, 0 10px 22px rgba(232,101,15,.18) !important; border-radius: 22px !important; }
+html:root:root .ax-shell .ax-choice-opt[aria-pressed="true"] { background: linear-gradient(145deg,#fff,#ffeede) !important; box-shadow: 0 0 0 2px #EC8638, 0 10px 22px rgba(232,101,15,.18) !important; border-radius: 22px !important; }
 
 html:root:root .ax-shell .ax-tile { background: linear-gradient(160deg,#fff,#f2f2f5) !important; border: 1px solid #fff !important; border-radius: 28px !important; box-shadow: 0 16px 34px rgba(40,44,60,.08), inset 0 1px 0 #fff !important; }
 html:root:root .ax-shell .ax-tile--featured { background: linear-gradient(150deg,#FFD7B0 0%,#F9A55C 45%,#E8650F 100%) !important; box-shadow: 0 18px 38px rgba(232,101,15,.30), inset 0 1px 0 rgba(255,255,255,.6) !important; }

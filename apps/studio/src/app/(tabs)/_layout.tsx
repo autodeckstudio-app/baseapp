@@ -1,6 +1,6 @@
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle, nightSurfaceStyle, floatScene } from "@autodeck/ui/theme";
+import { nightGroundStyle, nightSurfaceStyle, floatScene, headingFace } from "@autodeck/ui/theme";
 import { Tabs } from "expo-router";
 import { colors, isNightPalette, phoneFont } from "@autodeck/ui";
 import { PillTabBar } from "@autodeck/ui/native";
@@ -24,7 +24,11 @@ export default function StudioTabsLayout() {
         tabBarInactiveTintColor: colors.textMuted,
         headerStyle: { backgroundColor: "transparent" },
         headerShadowVisible: false,
-        headerTitleStyle: { color: colors.textPrimary, fontWeight: "500", fontSize: phoneFont(22, 18), letterSpacing: -0.4 },
+        // One page title (consistency audit, 15 Dec 2026): Montserrat 600, 22px on phone, 26px wider.
+        headerTitleStyle: { ...headingFace, color: colors.textPrimary, fontWeight: "600", fontSize: phoneFont(26, 22), letterSpacing: -0.3 },
+        // Same screen motion as the customer app: tabs cross-fade over 250ms.
+        animation: "fade",
+        transitionSpec: { animation: "timing", config: { duration: 250 } },
         sceneStyle: nightMaterial ? { backgroundColor: colors.background, ...(NightPlatform.OS === "web" ? floatScene(nightMaterial) : {}), ...(wide ? { paddingLeft: 252 } : {}) } : { backgroundColor: "#FFFFFF", ...(wide ? { paddingLeft: 252 } : {}) },
       })}
     >

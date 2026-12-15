@@ -1,8 +1,10 @@
-// Full-screen logo reveal shown once per browser session before a sign-in screen (Customer, Studio and Admin).
-// Web only: plain DOM elements, so it renders the same under react-native-web and Next. It skips itself for people
-// who ask for reduced motion, can be tapped away, and never blocks the sign-in buttons for more than ~2.4 seconds.
+// Brief white splash with the AD monogram, shown once per browser session before a sign-in screen (Customer, Studio
+// and Admin). Consistency audit, 15 Dec 2026: never black, monogram only, gone within 600ms so the real login paints
+// fast on slow phones. Web only: plain DOM elements, so it renders the same under react-native-web and Next. It skips
+// itself for people who ask for reduced motion and can be tapped away.
 import { createElement, useEffect, useState } from "react";
-import { WORDMARK_INTRO_SECONDS, wordmarkIntroSvg } from "../theme/wordmark-intro.js";
+import { LOGO_MARK_SVG } from "../theme/logo.js";
+import { wordmarkIntroSvg } from "../theme/wordmark-intro.js";
 
 const SEEN = "autodeck-login-intro";
 // SMIL timing counts from page load, so an SVG added later would already be "finished". Restart its clock on mount.
@@ -10,8 +12,10 @@ const restart = (el: unknown) => { (el as { querySelector?: (q: string) => { set
 // This package builds without the DOM library; describe the few browser calls used here.
 type Browser = { matchMedia?: (q: string) => { matches: boolean }; sessionStorage: { getItem(k: string): string | null; setItem(k: string, v: string): void }; setTimeout(f: () => void, ms: number): number; clearTimeout(id: number): void };
 const browser = (): Browser | null => ((globalThis as { window?: Browser }).window ?? null);
-const HOLD_MS = WORDMARK_INTRO_SECONDS * 1000 + 250;
-const FADE_MS = 450;
+/** Splash timings: hold, then fade. Together they stay at or under the 600ms budget. */
+export const SPLASH_HOLD_MS = 350;
+export const SPLASH_FADE_MS = 200;
+const MARK_SVG = LOGO_MARK_SVG.replace(/width="\d+" height="\d+"/, 'width="100%" height="100%"');
 
 function shouldPlay(): boolean {
   const window = browser();
@@ -27,8 +31,8 @@ export function LoginIntro({ onDone }: { onDone?: () => void }) {
     const window = browser();
     if (!window || !shouldPlay()) { onDone?.(); return; }
     setPhase("show");
-    const a = window.setTimeout(() => { setPhase("fade"); onDone?.(); }, HOLD_MS);
-    const b = window.setTimeout(() => setPhase("off"), HOLD_MS + FADE_MS);
+    const a = window.setTimeout(() => { setPhase("fade"); onDone?.(); }, SPLASH_HOLD_MS);
+    const b = window.setTimeout(() => setPhase("off"), SPLASH_HOLD_MS + SPLASH_FADE_MS);
     return () => { window.clearTimeout(a); window.clearTimeout(b); };
   }, []);
   if (phase === "off") return null;
@@ -39,11 +43,11 @@ export function LoginIntro({ onDone }: { onDone?: () => void }) {
       onClick: () => setPhase("fade"),
       style: {
         position: "fixed", inset: 0, zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
-        background: "radial-gradient(60% 45% at 50% 55%, rgba(236,134,56,0.10) 0%, rgba(11,11,12,0) 70%), #0B0B0C",
-        opacity: phase === "fade" ? 0 : 1, transition: `opacity ${FADE_MS}ms ease`,
+        background: "#FFFFFF",
+        opacity: phase === "fade" ? 0 : 1, transition: `opacity ${SPLASH_FADE_MS}ms ease`,
       },
     },
-    createElement("div", { ref: restart, style: { width: "min(78vw, 520px)", opacity: phase === "fade" ? 0 : 1, transition: "opacity 200ms ease" }, dangerouslySetInnerHTML: { __html: wordmarkIntroSvg("adintro") } }),
+    createElement("div", { "data-splash": "monogram", style: { width: 96, height: Math.round((96 * 640) / 1124), lineHeight: 0 }, dangerouslySetInnerHTML: { __html: MARK_SVG } }),
   );
 }
 

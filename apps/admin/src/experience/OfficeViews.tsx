@@ -85,7 +85,7 @@ export function CustomersView(p: {
         title="Customers"
         kpis={[
           { value: p.customers.length, label: "Customers" },
-          { value: newThisMonth, label: "New in 30 days", tone: "premium" },
+          { value: newThisMonth, label: "New, 30 days", tone: "premium" },
           ...(haveJobs ? [{ value: owing, label: "Owe money", tone: "accent" as const }] : []),
         ]}
       />
@@ -97,6 +97,7 @@ export function CustomersView(p: {
       <ListPane
         rows={rows}
         columns={cols}
+        listClassName="ax-list--cards"
         loading={p.loading}
         error={p.error}
         onOpen={(c) => p.onOpen(c.id)}

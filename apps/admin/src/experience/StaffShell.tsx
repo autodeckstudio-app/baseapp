@@ -101,7 +101,31 @@ export interface StaffShellProps {
   children?: ReactNode;
 }
 
+/** Tab bar slides away on scroll down and returns on scroll up, as in the customer and studio apps (consistency audit,
+ * 15 Dec 2026). One capturing listener sees the window and any scrolling panel. Reduced motion keeps it in place. */
+function useHideTabBarOnScroll(): boolean {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const last = new WeakMap<object, number>();
+    let state = false;
+    const onScroll = (e: Event) => {
+      const t = e.target instanceof Element ? e.target : document.scrollingElement;
+      if (!t) return;
+      const y = t.scrollTop;
+      const prev = last.get(t) ?? 0;
+      last.set(t, y);
+      const next = y < 24 ? false : y - prev > 6 ? true : prev - y > 6 ? false : state;
+      if (next !== state) { state = next; setHidden(next); }
+    };
+    document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", onScroll, { capture: true });
+  }, []);
+  return hidden;
+}
+
 export function StaffShell({ pathname, office, role, who, home, onSignOut, children }: StaffShellProps) {
+  const tabBarHidden = useHideTabBarOnScroll();
   const link = (l: { href: string; label: string }) => (
     <Link
       key={l.href}
@@ -179,15 +203,15 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
             ) : null}
             {children}
           </main>
-          <nav className="ax-tabbar" aria-label="Main">
+          <nav className={tabBarHidden && !moreOpen ? "ax-tabbar is-hidden" : "ax-tabbar"} aria-label="Main">
             {groups.map((g) => (
               <Link key={g.key} href={g.links[0]!.href} className="ax-tab" aria-label={g.label} title={g.label} aria-current={activeGroup?.key === g.key ? "page" : undefined}>
-                <Icon name={g.icon} size={24} />
+                <Icon name={g.icon} size={22} />
                 <span>{g.label}</span>
               </Link>
             ))}
             <button type="button" className="ax-tab" aria-label="Menu" title="Menu" aria-current={moreActive || moreOpen || pathname === "/menu" ? "page" : undefined} onClick={() => setMoreOpen((v) => !v)}>
-              <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
               <span>Menu</span>
             </button>
           </nav>

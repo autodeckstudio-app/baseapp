@@ -94,3 +94,6 @@ export const motion = {
 export function cubicBezier(e: readonly [number, number, number, number]): string {
   return `cubic-bezier(${e.join(", ")})`;
 }
+
+/** Face for page titles and headers on the web and native builds (Montserrat, then Inter). Spread into a text style. */
+export const headingFace = { fontFamily: "Montserrat, Inter, system-ui, sans-serif" } as const;

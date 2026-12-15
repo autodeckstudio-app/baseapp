@@ -13,7 +13,7 @@ export {
   type GlassFill,
   type AmbientLight,
 } from "./glass.js";
-export { space, layout, radius, depth, fontFamily, type, motion, cubicBezier, type TypeRole } from "./scale.js";
+export { space, layout, radius, depth, fontFamily, headingFace, type, motion, cubicBezier, type TypeRole } from "./scale.js";
 export { contrastRatio } from "./contrast.js";
 export { themeVariables, scaleVariables, themeStylesheet } from "./css.js";
 export * from "./icons.js";
@@ -26,3 +26,4 @@ export * from "./float.js";
 
 export * from "./material.js";
 export * from "./wordmark-intro.js";
+export * from "./tabbar.js";

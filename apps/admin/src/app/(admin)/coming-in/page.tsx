@@ -38,8 +38,7 @@ export default function ComingInPage() {
   return (
     <main className="ax-page">
       <PageHead eyebrow="Cars" title="Coming in" />
-      <p className="ax-note">Cars customers booked in the app. The studio taps "Car arrived" when the car comes in.</p>
-      <div role="tablist" style={{ display: "flex", flexWrap: "wrap", gap: 8, margin: "12px 0" }}>{days.map((d) => <button key={d} role="tab" aria-selected={d === current} className={`ax-chip${d === current ? " ax-chip--accent" : ""}`} onClick={() => setDay(d)}>{dayName(d, today)}</button>)}</div>
+      <div role="tablist" aria-label="Day" className="ax-scroll-row" style={{ margin: "12px 0" }}>{days.map((d) => <button key={d} role="tab" aria-selected={d === current} className={`ax-chip${d === current ? " ax-chip--accent" : ""}`} onClick={() => setDay(d)}>{dayName(d, today)}</button>)}</div>
       {error ? <p role="alert" className="ax-note">{error}</p> : null}
       {rows === null && !error ? <p className="ax-note">Loading…</p> : null}
       {rows && !rows.length ? <section className="ax-empty"><p className="ax-title">No cars booked for this day</p></section> : null}
