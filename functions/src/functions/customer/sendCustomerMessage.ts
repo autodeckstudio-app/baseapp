@@ -9,7 +9,7 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
-import { addOfficeMessage } from "./officeMessages.js";
+import { addOfficeMessage } from "./office-messages.js";
 
 const schema = z.object({ customerId: z.string().min(1).max(128), text: z.string().trim().min(2).max(500) }).strict();
 

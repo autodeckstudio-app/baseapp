@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { messageId } from "../../functions/customer/officeMessages.js";
+import { messageId } from "../../functions/customer/office-messages.js";
 import { sendOfficeMessageSchema, listOfficeMessagesSchema } from "../../schemas/office.js";
 import { replyToReviewSchema } from "../../schemas/review.js";
 import { buildNotification } from "../../lib/notification-events.js";

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-vi.mock("./firebase", () => ({ db: {} }));
+vi.mock("./firebase", () => ({ db: {}, functions: {} }));
+vi.mock("@autodeck/ui/web", () => ({ createWebPush: () => ({}) }));
 import { alertRoute, countNew, type StaffAlert } from "./alerts-service";
 
 const a = (p: Partial<StaffAlert>): StaffAlert => ({ id: "1", title: "New booking", body: "", entityType: "Booking", entityId: "b1", createdAt: "2026-12-15T10:00:00Z", ...p });

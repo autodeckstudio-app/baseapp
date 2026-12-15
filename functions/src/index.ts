@@ -304,4 +304,4 @@ export{requestVisitCoordination,getVisitCoordinationRequests,updateVisitCoordina
 export{requestVisit,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateVisitRequest}from'./functions/visit/visitRequests.js';
 export { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "./functions/booking/garageQuote.js";
 export { sendCustomerMessage } from "./functions/customer/sendCustomerMessage.js";
-export { sendOfficeMessage, getMyMessages, listOfficeMessages, markOfficeMessagesRead } from "./functions/customer/officeMessages.js";
+export { sendOfficeMessage, getMyMessages, listOfficeMessages, markOfficeMessagesRead } from "./functions/customer/office-messages.js";

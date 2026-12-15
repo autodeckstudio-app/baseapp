@@ -17,7 +17,7 @@ export function ReviewReply({ reviewId, reply }: { reviewId: string; reply: { te
   }
   return (
     <div style={{ width: "100%" }}>
-      {reply && !open ? <p style={{ margin: "8px 0 0", paddingLeft: 12, borderLeft: "2px solid var(--ad-border-subtle, #dedbd6)" }}><span className="ax-note">Your reply: </span>{reply.text}</p> : null}
+      {reply && !open ? <p style={{ margin: "8px 0 0", paddingLeft: 12, borderLeft: "2px solid var(--ad-border-subtle)" }}><span className="ax-note">Your reply: </span>{reply.text}</p> : null}
       {open ? (
         <div style={{ marginTop: 8 }}>
           <textarea className="ax-input" rows={2} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder="Thank them, or say how you will put it right." style={{ width: "100%" }} />

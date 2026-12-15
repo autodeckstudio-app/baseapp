@@ -6,8 +6,9 @@ import { useRouter } from "expo-router";
 import { colors, spacing, typography, Button, LoadingState } from "@autodeck/ui";
 import { CanvasTitle } from "../../components/CanvasTitle";
 import { useAuth } from "../../hooks/useAuth";
-import { alertRoute, alertsSeenAt, listenToMyAlerts, markAlertsSeen, type StaffAlert } from "../../lib/alerts-service";
-import { enablePush, pushPermission, type PushPermission } from "../../lib/push";
+import { alertRoute, alertsSeenAt, listenToMyAlerts, markAlertsSeen, staffPush, type PushPermission, type StaffAlert } from "../../lib/alerts-service";
+
+const { enablePush, pushPermission } = staffPush;
 
 // Alerts for the floor: new and cancelled bookings, the customer's yes or no on extra work, pickups,
 // garage quote steps. Phone alerts are optional; this list always works.
@@ -55,7 +56,7 @@ export default function AlertsScreen() {
               {a.body ? <Text style={{ ...typography.caption, color: colors.textSecondary }}>{a.body}</Text> : null}
               <Text style={{ ...typography.caption, color: colors.textMuted }}>{when(a.createdAt)}</Text>
             </View>
-            {to ? <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text> : null}
+            {to ? <Text style={{ ...typography.caption, color: colors.accent }}>Open</Text> : null}
           </Pressable>
         );
       })}

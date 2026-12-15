@@ -27,7 +27,7 @@ export default function MessagesPage() {
             <p style={{ margin: "4px 0 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.last.text}</p>
             <p className="ax-note" style={{ margin: "4px 0 0" }}>{new Date(c.last.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</p>
           </div>
-          {c.unread ? <span className="ax-badge" aria-label={`${c.unread} unread`} style={{ background: "var(--ad-accent, #d95a0a)", color: "#fff", borderRadius: 999, padding: "2px 10px", fontWeight: 600 }}>{c.unread}</span> : null}
+          {c.unread ? <span className="ax-badge" aria-label={`${c.unread} unread`} style={{ background: "var(--ad-accent)", color: "var(--ad-text-on-accent)", borderRadius: 999, padding: "2px 10px", fontWeight: 600 }}>{c.unread}</span> : null}
         </Link>
       ))}
     </main>

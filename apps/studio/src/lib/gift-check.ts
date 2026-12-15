@@ -1,11 +1,10 @@
 import { httpsCallable } from "firebase/functions";
-import { normaliseGiftCode } from "@autodeck/core";
+import { normaliseGiftCode, type GiftState } from "@autodeck/core";
 import { functions } from "./firebase";
 
 // Floor-side gift check. Uses the existing studio-allowed lookupGift callable. It only reads:
 // using a gift happens through the customer's booking, and voiding stays with the office.
 
-export type GiftState = "pending" | "unused" | "redeemed" | "expired" | "void" | "refunded";
 export type GiftCheck = { state: GiftState; amountPaise: number; tail: string; serviceName: string; expiresAt: string | null };
 
 const STATES: readonly GiftState[] = ["pending", "unused", "redeemed", "expired", "void", "refunded"];
