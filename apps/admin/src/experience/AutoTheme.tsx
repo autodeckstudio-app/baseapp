@@ -2,7 +2,7 @@
 const SCRIPT = `(function(){
   var d=document.documentElement;
   d.setAttribute("data-theme","light");d.style.colorScheme="light";
-  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#F3EEFB");
+  var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content","#FFFFFF");
 })();`;
 
 export function AutoThemeScript() {

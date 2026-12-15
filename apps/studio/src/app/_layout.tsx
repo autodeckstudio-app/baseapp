@@ -89,7 +89,7 @@ export default function RootLayout() {
       }
       (doc.documentElement.style as unknown as { colorScheme: string }).colorScheme = isNightPalette ? "dark" : "light";
       const meta = (doc as unknown as { querySelector: (s: string) => { setAttribute: (k: string, v: string) => void } | null }).querySelector('meta[name="theme-color"]');
-      meta?.setAttribute("content", colors.background);
+      meta?.setAttribute("content", isNightPalette ? colors.background : "#FFFFFF");
     }
     // Day/night flips by the clock or the device setting: the palette is fixed at load, so reload once on a flip.
     return watchMode(() => (globalThis as { location?: { reload: () => void } }).location?.reload());

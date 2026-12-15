@@ -12,9 +12,10 @@ import sharedTypes from "./shared-types.mjs";
 import orphansAndDuplicates from "./orphans-and-duplicates.mjs";
 import copyGlyphs from "./copy-glyphs.mjs";
 import brandTokens from "./brand-tokens.mjs";
+import firstLoad from "./first-load.mjs";
 
 export const checks = [
   containerVersions, localNeverLive, rootFiles, naming, envNames, branchName,
   collections, rawCollectionLiterals, queryIndexes, rulesRoleTests, sharedTypes,
-  orphansAndDuplicates, copyGlyphs, brandTokens,
+  orphansAndDuplicates, copyGlyphs, brandTokens, firstLoad,
 ];
