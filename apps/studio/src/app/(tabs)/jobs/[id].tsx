@@ -14,6 +14,7 @@ import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { JobWorkSession } from "../../../components/JobWorkSession";
 import { JobHero } from "../../../components/JobHero";
 import { JobTabs, type JobTab } from "../../../components/JobTabs";
+import { JobMaterials } from "../../../components/JobMaterials";
 import { GarageQuotation } from "../../../components/GarageQuotation";
 import { InspectionQuote } from "../../../components/InspectionQuote";
 import { GarageExtraWork } from "../../../components/GarageExtraWork";
@@ -864,6 +865,7 @@ export default function JobDetailScreen() {
           </> : null}
         </View>
       ) : null}
+      <JobMaterials jobId={job.id} studioId={job.studioId} locked={job.status === "DELIVERED" || job.status === "CANCELLED"} />
       </View>
 
       <View style={{display: jobTab === "money" ? "flex" : "none"}}>

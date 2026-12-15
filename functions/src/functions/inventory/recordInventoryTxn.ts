@@ -9,7 +9,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { recordInventoryTxnSchema } from "../../schemas/inventory.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
-// Studio-and-above: record one stock movement. The item's stockQty updates in
+// Studio-and-above: record one stock movement (studio: usage and wastage only). The item's stockQty updates in
 // the same transaction as the txn log write, so the log is always consistent
 // with on-hand stock. Stock-outs are rejected unless type is ADJUSTMENT
 // (admin-only), which is the documented way to true-up after a stock count.
@@ -19,7 +19,9 @@ export const recordInventoryTxn = onCall({ region: "asia-south1" , enforceAppChe
   const data = validate(recordInventoryTxnSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "inventory.txn");
 
-  if (data.type === "ADJUSTMENT") {
+  // The floor only takes stock out (used on a job, or wasted). Stock coming in and stock-count
+  // corrections stay with the office.
+  if (data.type === "ADJUSTMENT" || data.type === "PURCHASE") {
     assertRole(user, "admin", "superadmin");
   }
 
