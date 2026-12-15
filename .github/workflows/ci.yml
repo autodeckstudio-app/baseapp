@@ -88,6 +88,11 @@ jobs:
           java-version: "21"
       - run: pnpm install --frozen-lockfile
       - run: mkdir -p /tmp/fbtools && cd /tmp/fbtools && npm init -y && npm install firebase-tools@13
+      # The runner image ships a packages.microsoft.com apt source that has
+      # returned 403 (14 Dec 2026), which fails `--with-deps` before any test
+      # runs. Chromium's system deps come from Ubuntu's own archive, so drop it.
+      - name: Drop the Microsoft apt source
+        run: sudo grep -lr packages.microsoft.com /etc/apt/sources.list.d/ | xargs -r sudo rm -f
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm --filter @autodeck/functions build
       - run: node scripts/qa.mjs prepare-env
