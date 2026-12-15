@@ -685,7 +685,7 @@ export default function BookingDetailScreen() {
               <View style={{ gap: space.breath }}>
                 <Row title="Free cancellation" detail={`Until ${cancel.freeUntilHours} hours before.`}/>
                 <Row title="Fee now" detail={cancel.feePaise>0?rupees(cancel.feePaise):"No fee."}/>
-                {booking.combinedPayment&&cancel.bigger?<><Row title="Fee basis" detail="Discounted service including GST."/><Row title="Unused pickup/drop" detail="Excluded from the fee."/></>:null}
+                {booking.combinedPayment&&cancel.bigger?<><Row title="Fee basis" detail="Discounted service price."/><Row title="Unused pickup/drop" detail="Excluded from the fee."/></>:null}
                 <Row title={paidAlready?"Return review":"Payment check"} detail={paidAlready?"Original methods. Admin approval required.":"Any open payment must be checked first."}/>
                 {paidAlready?<Row title="Return status" detail="Not complete until actually returned."/>:null}
                 <Row title="Cancellation" detail="Cannot be undone."/>
