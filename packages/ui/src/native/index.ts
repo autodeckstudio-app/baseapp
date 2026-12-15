@@ -15,3 +15,4 @@ export { onTabPressed, emitTabPressed } from "./tabBus.js";
 
 export {LiquidGlass,useReduceTransparency} from "./LiquidGlass.js";
 export {LiquidAmbient} from "./LiquidAmbient.js";
+export { useHideOnScroll, nextHidden } from "./hideOnScroll.js";

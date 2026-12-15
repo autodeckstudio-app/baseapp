@@ -4,6 +4,7 @@ import { Icon } from "./Icon.js";
 import type { IconName } from "../theme/icons.js";
 import { TAB_BAR } from "../theme/tabbar.js";
 import { emitTabPressed } from "./tabBus.js";
+import { useHideOnScroll } from "./hideOnScroll.js";
 
 type Route = { key: string; name: string };
 type Props = {
@@ -25,13 +26,16 @@ type Props = {
   floating?: boolean; // true = overlay the screen (absolute), false = sits in the layout
   /** Optional custom content for a route's item (customer: the AD monogram for Home). */
   renderItem?: (routeName: string, focused: boolean) => ReactNode;
+  /** Web: slide the floating bar away on scroll down, back on scroll up (default on when floating). */
+  hideOnScroll?: boolean;
 };
 
 const web = Platform.OS === "web";
 const bottom = (web ? `calc(${TAB_BAR.gap}px + env(safe-area-inset-bottom))` : TAB_BAR.gap) as unknown as number;
 
 /** The standard tab bar (see theme/tabbar.ts): white, labelled, orange pill on the active item. */
-export function PillTabBar({ state, descriptors, navigation, icons, badges, labels, floating = false, resetOnPress = false, renderItem }: Props) {
+export function PillTabBar({ state, descriptors, navigation, icons, badges, labels, floating = false, resetOnPress = false, renderItem, hideOnScroll = floating }: Props) {
+  const hidden = useHideOnScroll(hideOnScroll);
   const visible = state.routes.filter((r) => descriptors[r.key]?.options.href !== null && icons[r.name]);
   return (
     <View
@@ -42,7 +46,7 @@ export function PillTabBar({ state, descriptors, navigation, icons, badges, labe
         bottom: floating ? bottom : undefined,
         marginHorizontal: floating || web ? 0 : TAB_BAR.inset,
         marginBottom: floating ? 0 : bottom,
-        ...(web ? ({ maxWidth: TAB_BAR.maxWidth, boxShadow: TAB_BAR.shadow, ...(floating ? { marginLeft: "auto", marginRight: "auto" } : { width: `calc(100% - ${TAB_BAR.inset * 2}px)`, alignSelf: "center" }) } as object) : { shadowColor: "#16181C", shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 }),
+        ...(web ? ({ maxWidth: TAB_BAR.maxWidth, boxShadow: TAB_BAR.shadow, transition: "transform 250ms cubic-bezier(0.22, 1, 0.36, 1)", transform: hidden ? `translateY(${TAB_BAR.height + TAB_BAR.gap + 24}px)` : "none", ...(floating ? { marginLeft: "auto", marginRight: "auto" } : { width: `calc(100% - ${TAB_BAR.inset * 2}px)`, alignSelf: "center" }) } as object) : { shadowColor: "#16181C", shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6 }),
         height: TAB_BAR.height,
         borderRadius: TAB_BAR.radius,
         flexDirection: "row",

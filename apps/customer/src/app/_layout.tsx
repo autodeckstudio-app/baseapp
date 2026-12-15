@@ -99,7 +99,7 @@ function ThemedRoot() {
       <ContractUpdateBanner />
       <NativeUpdateGate><CustomerSessionBoundary><ErrorBoundary>
       <NavigationGuard key={name}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" }, animation: "fade", animationDuration: 180 }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" }, animation: "fade", animationDuration: 250 }}>
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(tabs)" />
         </Stack>
