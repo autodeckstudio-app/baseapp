@@ -67,6 +67,7 @@ const ENFORCED = [
   "car-report/car-report-link.ts",
   "booking/replyToReview.ts",
   "customer/office-messages.ts",
+  "customer/floor-messages.ts",
   "visit/getRetainedTransportList.ts",
   "visit/retainedTransportOperations.ts",
   "visit/visitServiceOperations.ts",
