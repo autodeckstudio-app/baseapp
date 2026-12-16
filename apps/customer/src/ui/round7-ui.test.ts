@@ -70,7 +70,7 @@ describe("round7 p4: paste of spaced RC text is normalised before the 10-char ca
   it("the RC and add-car inputs do not clip raw text at 10 natively", () => {
     const rc = read("src/app/(tabs)/garage/[id].tsx"); const add = read("src/app/(tabs)/garage/add.tsx");
     expect(rc).toContain('maxLength={docForm.kind==="RC"?REG_RAW_MAX:120}');
-    expect(add).toContain('key === "registrationNumber" ? REG_RAW_MAX');
+    expect(add).toContain('maxLength={REG_RAW_MAX}'); // the plate box keeps the raw paste limit
     expect(rc).not.toContain('docForm.kind==="RC"?10:120'); expect(add).not.toMatch(/registrationNumber" \? 10/);
   });
 });

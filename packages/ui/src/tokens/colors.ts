@@ -122,3 +122,6 @@ export function applyCustomerRaised(): void {
     white: "#1A1410", overlay: "rgba(0,0,0,0.62)",
   } satisfies Partial<Palette>);
 }
+
+/** A real Indian number plate looks the same in light and dark: white plate, black letters, blue IND strip. */
+export const plateColors = { plate: "#FFFFFF", ink: "#16181C", edge: "#16181C", strip: "#1F4FBF", stripInk: "#FFFFFF", hint: "#9AA0A8" } as const;

@@ -2,6 +2,7 @@ import {GarageDisclosure} from '../../../ui/GarageDisclosure';
 import {currentVehicleYear} from '@autodeck/core';
 import { useReduceMotion } from "../../../lib/reduce-motion";
 import { SceneIntro } from "../../../ui/SceneIntro";
+import { PlateInput } from "../../../ui/PlateInput";
 import { validAppliedDate, todayStudioDate } from "../../../lib/applied-date";
 import { DateField, FileUploader, SelectField } from "../../../ui/inputs";
 import { VEHICLE_SIZES } from "../../../lib/vehicle-size";
@@ -537,7 +538,17 @@ export default function AddVehicleScreen() {
             date, photo) and the handlers no-op too, so no path can bypass
             the freeze and strand pending work. */}
         <Pane pad="inset"><View style={{gap:18}}><View style={{ gap: 18, opacity: editsFrozen() ? 0.6 : 1 }} pointerEvents={editsFrozen() ? "none" : "auto"}>
-          {FIELDS.filter((f) => (STEPS[step]!.fields as readonly string[]).includes(f.key)).map(({ key, label, placeholder, autoCapitalize = "sentences", keyboardType = "default" }) => (
+          {FIELDS.filter((f) => (STEPS[step]!.fields as readonly string[]).includes(f.key)).map(({ key, label, placeholder, autoCapitalize = "sentences", keyboardType = "default" }) => key === "registrationNumber" ? (
+            <PlateInput
+              key={key}
+              label={label}
+              value={form[key]}
+              onChangeText={(v: string) => { update(key, v); if (fieldErrors[key]) setFieldErrors((f) => { const n = { ...f }; delete n.registrationNumber; return n; }); }}
+              error={fieldErrors[key]}
+              onBlur={() => { if (form[key] !== "") checkField(key); }}
+              maxLength={REG_RAW_MAX}
+            />
+          ) : (
             <Field
               key={key}
               label={label}
@@ -548,7 +559,7 @@ export default function AddVehicleScreen() {
               onBlur={() => { if (form[key] !== "") checkField(key); }}
               autoCapitalize={autoCapitalize}
               keyboardType={keyboardType}
-              maxLength={key === "registrationNumber" ? REG_RAW_MAX : key === "year" ? 4 : 50}
+              maxLength={key === "year" ? 4 : 50}
             />
           ))}
         </View></View></Pane>
