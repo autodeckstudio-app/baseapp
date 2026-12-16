@@ -303,14 +303,15 @@ describe("catalogue loading", () => {
   });
 });
 
-describe("garage switcher (concept C)", () => {
-  it("has an All chip, one chip per car, the due chip, and one Book button; removal lives in car detail only", () => {
+describe("my cars (phase 2 design)", () => {
+  it("one photo card per car with three numbers and one next step, a dashed Add a car, then Coming up", () => {
     const g = read("src/app/(tabs)/garage/index.tsx");
-    expect(g).toContain('label: "All"');
-    expect(g).toContain("dueChip(");
-    expect(g.split("<GarageActions ").length - 1).toBe(1); expect(read("src/ui/GarageActions.tsx").split('label="Book a service"').length - 1).toBe(1);
-    expect(g).not.toContain("GarageCard");
-    expect(g).toContain("glassPane(");
+    const v = read("src/ui/MyCarsView.tsx");
+    expect(g).toContain("<MyCarsView ");
+    expect(g).not.toMatch(/FilterPills|GarageCarSheet|useSegmentSwipe|GarageActions/);
+    expect(v).toContain('testID="my-car-card"');
+    expect(v).toContain('borderStyle: "dashed"');
+    expect(v).toContain(">Coming up<");
   });
 });
 

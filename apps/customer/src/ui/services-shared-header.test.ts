@@ -24,8 +24,7 @@ const garage = readFileSync(new URL('../app/(tabs)/garage/index.tsx', import.met
 it('My cars tab shares PageHeader without a second SceneIntro', () => {
   expect(garage).toContain('<Screen appBar="My cars" header={<PageHeader title="My cars"');
   expect(garage).not.toContain('<SceneIntro');
-  expect(garage).toContain('testID="garage-swipe-area"');
-  expect(garage).toContain('testID="garage-car-stack"');
+  expect(garage).toContain('<MyCarsView ');
 });
 
 it('inner category menus use open sections while search and cart keep compact rows',()=>{expect(journey).toContain('testID="category-editorial-section"');expect(journey).toContain('path.home&&!q?groups.map(categorySection)');expect(journey).not.toContain("'Compare services'");expect(journey).toContain('shown.filter(s=>group(s)===g).map(row)');expect(journey).toContain("selected.map(row)");});

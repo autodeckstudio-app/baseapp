@@ -31,7 +31,7 @@ vi.mock('../../../hooks/useCustomerHome', () => ({ setActiveVehicle: vi.fn() }))
 vi.mock('../../../lib/firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => ({ doc: (_: any, c: any, id: any) => ({ c, id }), getDoc: async () => ({ exists: () => false, data: () => ({}) }) }));
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: async () => null } }));
-vi.mock('../../../lib/imagery', () => ({ sceneImagery: {}, serviceImagery: {} }));
+vi.mock('../../../lib/imagery', () => ({ sceneImagery: {}, serviceImagery: {}, vehicleImagery: {} }));
 vi.mock('../../../lib/vehicle-service', () => ({ listenToMyVehicles: (o: any, t: any, fn: any) => { h.vehicleSubs.push([o, t]); fn([]); return () => {}; }, listenToMyArchivedVehicles: () => () => {}, deleteVehiclePermanently: vi.fn(), restoreVehicle: vi.fn() }));
 vi.mock('../../../lib/job-service', () => ({ listenToMyJobs: (_t: any, _o: any, fn: any) => { fn([]); return () => {}; } }));
 vi.mock('../../../lib/home-service', () => ({ listenToMyMemberships: (_t: any, _o: any, fn: any) => { fn([]); return () => {}; } }));

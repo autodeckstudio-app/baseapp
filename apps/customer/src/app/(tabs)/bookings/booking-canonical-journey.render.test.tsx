@@ -367,7 +367,7 @@ it.each(lifecycleCases)("actual detail separates booking=%s payment=%s physical 
  await act(async()=>h.bookingCb({...lifecycleBooking,status:bookingStatus,paymentStatus,holdExpiresAt:new Date(Date.now()+600000).toISOString()}));
  await act(async()=>h.jobCb({...job,id:"matrix-job",bookingId:"matrix-b",studioId:"s",status:jobStatus,paymentStatus}));
  const closed=["CANCELLED","EXPIRED","COMPLETED"].includes(bookingStatus);
- const expected:Record<string,string>={PENDING_VEHICLE:"Waiting for your car",STANDBY:"Arrived - standby",VEHICLE_RECEIVED:"Checked in",IN_PROGRESS:"In progress",QUALITY_CHECK:"Quality check",READY_FOR_DELIVERY:"Ready status recorded",DELIVERED:"Delivered"};
+ const expected:Record<string,string>={PENDING_VEHICLE:"Waiting for your car",STANDBY:"Arrived - standby",VEHICLE_RECEIVED:"Car is here",IN_PROGRESS:"Working on it",QUALITY_CHECK:"Final check",READY_FOR_DELIVERY:"Ready status recorded",DELIVERED:"Handed over"};
  if(!closed)expect(text(r)).toContain(bookingStatus==="PENDING"&&jobStatus==="PENDING_VEHICLE"?"Car not checked in":expected[jobStatus]);
  if(jobStatus==="PENDING_VEHICLE") {expect(text(r)).not.toContain('The team has your car and will start shortly.'); expect(text(r)).not.toContain('"Arrived - standby"');}
  if(closed)expect(text(r)).not.toContain('"Studio status"');
