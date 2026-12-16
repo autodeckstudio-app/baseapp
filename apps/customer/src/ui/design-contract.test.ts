@@ -635,7 +635,7 @@ describe("booking detail (batch 3)", () => {
     expect(d).toContain('testID="booking-identity-header"');
     expect(d).not.toContain('label="Live"');
     expect(d).not.toContain("<Kicker>Payment</Kicker>");
-    expect(d.split('label="Invoice"').length - 1).toBe(1);
+    expect(d.split('label="Bill"').length - 1).toBe(1);
   });
 });
 

@@ -33,4 +33,4 @@ export function parseVisitRead(raw:unknown,jobId:string,self:boolean):VisitRead{
  }
  return{status:'grouped',jobId,visitId:raw.visitId,revision:raw.revision,state:raw.state,transportJobId:raw.transportJobId,bill:{totalAmount:raw.bill.totalAmount,items},members,handover};
 }
-export const sharedVisitLabel=(state:SharedVisitState)=>({expected:'Awaiting car',working:'In progress',ready:'Ready for collection',handover_incomplete:'Handover incomplete',delivered:'Delivered',cancelled:'Cancelled',needs_review:'Visit needs review'})[state];
+export const sharedVisitLabel=(state:SharedVisitState)=>({expected:'Awaiting car',working:'Working on it',ready:'Ready',handover_incomplete:'Handover incomplete',delivered:'Handed over',cancelled:'Cancelled',needs_review:'Visit needs review'})[state];

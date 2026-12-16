@@ -3,7 +3,7 @@ import { membershipDay } from "@autodeck/core";
 import { jobStage } from "../ui/job-stage";
 
 export const LIVE_PROGRESS: Record<string, number> = { PENDING_VEHICLE: 10, VEHICLE_RECEIVED: 25, IN_PROGRESS: 50, QUALITY_CHECK: 75, READY_FOR_DELIVERY: 100, DELIVERED: 100 };
-export const LIVE_STEP_NAMES = ["Received", "In progress", "Final checks", "Ready"];
+export const LIVE_STEP_NAMES = ["Car is here", "Working on it", "Final check", "Ready"];
 /** Progress values chosen so liveStep(LIVE_PROGRESS[status]) lands on the same step the booking screen shows (job-stage.ts is the source). */
 const LIVE = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"];
 

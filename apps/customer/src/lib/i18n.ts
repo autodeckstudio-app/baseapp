@@ -52,6 +52,11 @@ const DICT: Record<string, { hi: string; gu: string }> = {
   "Quality check": { hi: "क्वालिटी जांच", gu: "ક્વોલિટી ચકાસણી" },
   "Ready for pickup": { hi: "लेने के लिए तैयार", gu: "લેવા માટે તૈયાર" },
   "Delivered": { hi: "डिलीवर हो गई", gu: "ડિલિવર થઈ" },
+  "Car is here": { hi: "गाड़ी यहां है", gu: "ગાડી અહીં છે" },
+  "Working on it": { hi: "काम चल रहा है", gu: "કામ ચાલુ છે" },
+  "Final check": { hi: "आखिरी जांच", gu: "છેલ્લી ચકાસણી" },
+  "Ready": { hi: "तैयार", gu: "તૈયાર" },
+  "Handed over": { hi: "सौंप दी गई", gu: "સોંપી દીધી" },
   "Print or save as PDF": { hi: "प्रिंट करें या PDF सेव करें", gu: "પ્રિન્ટ કરો અથવા PDF સાચવો" },
 };
 

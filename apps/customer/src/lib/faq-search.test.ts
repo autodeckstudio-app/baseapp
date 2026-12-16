@@ -8,7 +8,7 @@ describe("help search (no model)", () => {
   it("finds the cancellation answer from a loose phrase", () => {
     expect(searchFaq(FAQ, "cancelling my booking")[0]!.q).toMatch(/change or cancel/i);
   });
-  it("finds invoice and warranty", () => { expect(searchFaq(FAQ, "warranty")[0]!.q).toMatch(/invoice and warranty/i); });
+  it("finds bill and warranty", () => { expect(searchFaq(FAQ, "warranty")[0]!.q).toMatch(/bill and warranty/i); });
   it("returns nothing for unrelated text, so the call button shows", () => { expect(searchFaq(FAQ, "zzzz qqqq")).toEqual([]); });
   it("Help only searches the written FAQ: no network, no storing of what is typed", () => {
     const src = readFileSync(`${__dirname}/../app/(tabs)/help.tsx`, "utf8");

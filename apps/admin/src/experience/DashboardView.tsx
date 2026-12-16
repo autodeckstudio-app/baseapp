@@ -32,7 +32,7 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
   const alerts: { tone: "danger" | "warning"; text: string; href: string; action: string }[] = [];
   const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
   // Refunds owed is already computed upstream (loaded bookings). Shown here so "All clear" is never claimed while money is owed; this panel is the one that stays visible on wide screens.
-  if (counts.garagePrices) alerts.push({ tone: "danger", text: `${n(counts.garagePrices, "garage price is", "garage prices are")} waiting for your OK`, href: "/garage-prices", action: "Check and send" });
+  if (counts.garagePrices) alerts.push({ tone: "danger", text: `${n(counts.garagePrices, "garage quote is", "garage quotes are")} waiting for your OK`, href: "/garage-prices", action: "Check and send" });
   if (counts.unreadMessages) alerts.push({ tone: "warning", text: `${n(counts.unreadMessages, "customer message is", "customer messages are")} unread`, href: "/messages", action: "Read" });
   if (counts.staffRequests) alerts.push({ tone: "danger", text: `${n(counts.staffRequests, "staff request is", "staff requests are")} waiting`, href: "/office-requests", action: "Decide" });
   if (counts.toCollect) alerts.push({ tone: "warning", text: `${n(counts.toCollect, "customer", "customers")} said no to the price: car to give back`, href: "/bookings", action: "View" });

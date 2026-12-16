@@ -294,7 +294,6 @@
     "duplicate apps/customer/src/lib/connected-visit-release.ts = apps/studio/src/lib/connected-visit-release.ts",
     "duplicate apps/customer/src/lib/save-separate-invoice-pdf.ts = apps/studio/src/lib/save-separate-invoice-pdf.ts",
     "duplicate apps/customer/src/lib/use-visit-invoice-pdf.ts = apps/studio/src/lib/use-visit-invoice-pdf.ts",
-    "duplicate apps/customer/src/lib/visit-invoice-service.ts = apps/studio/src/lib/visit-invoice-service.ts",
     "duplicate apps/customer/src/lib/webAlert.ts = apps/studio/src/lib/webAlert.ts",
     "duplicate functions/src/lib/invoice-amount-words.ts = packages/ui/src/invoice/amount-words.ts",
     "orphan apps/customer/src/lib/brands.ts",

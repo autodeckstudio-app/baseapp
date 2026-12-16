@@ -459,7 +459,7 @@ export default function VehicleDetailScreen() {
 
   if (feedError) return <Screen onBack={originBack}><Notice title="Car records unavailable" body={feedError} action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} /></Screen>;
   if (loading) return <Loading label="Opening the room" />;
-  if (!vehicle) return <Screen onBack={originBack}><Notice title="Vehicle not found" body="It may have been removed from your garage. Its service history and invoices are still kept." action={<Button icon="history" label="View service history" onPress={() => router.push({ pathname: "/(tabs)/garage/history", params: { vehicleId: id } })} />} /></Screen>;
+  if (!vehicle) return <Screen onBack={originBack}><Notice title="Vehicle not found" body="It may have been removed from your garage. Its service history and bills are still kept." action={<Button icon="history" label="View service history" onPress={() => router.push({ pathname: "/(tabs)/garage/history", params: { vehicleId: id } })} />} /></Screen>;
 
   // Current vs history: superseded/removed records are kept as history
   // (never deleted) but are excluded from every current-state display, the

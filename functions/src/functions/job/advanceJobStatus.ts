@@ -156,7 +156,7 @@ export const advanceJobStatus = onCall(
       if (data.rework && freshJob.status !== "QUALITY_CHECK")
         throw new HttpsError(
           "failed-precondition",
-          "Rework is available only during Quality check.",
+          "Rework is available only during Final check.",
         );
 
       if (

@@ -11,7 +11,7 @@ export function HorizonInvoice({ html }: { html: string }) {
   const observer = useRef<{ disconnect: () => void } | null>(null);
   useEffect(() => () => observer.current?.disconnect(), [html]);
   return createElement("iframe", {
-    title: "AutoDeck invoice",
+    title: "AutoDeck bill",
     srcDoc: screenHtml,
     scrolling: "no",
     style: { display: "block", width: "100%", maxWidth: 794, height, border: 0, borderRadius: 24, margin: "0 auto", background: day?"#F5F8FC":"#202F42" },

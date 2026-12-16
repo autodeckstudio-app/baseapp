@@ -22,7 +22,7 @@ import { clearable, isProtected, loadHidden, saveHidden, visibleNotifications } 
 
 
 export const NOTIFICATIONS_LOAD_TIMEOUT_MS = 12_000;
-export const NOTIFICATION_ACTION: Record<string, string> = { VisitIntake: "Review visit", Approval: "Review request", Booking: "View booking", Membership: "View membership", Invoice: "View invoice", Message: "Reply" };
+export const NOTIFICATION_ACTION: Record<string, string> = { VisitIntake: "Review visit", Approval: "Review request", Booking: "View booking", Membership: "View membership", Invoice: "View bill", Message: "Reply" };
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);

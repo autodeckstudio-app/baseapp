@@ -61,11 +61,11 @@ import { readyHero } from "../../../lib/ready-hero";
 const JOB_STATUS_LABELS: Record<string, string> = {
   STANDBY: "Arrived - standby",
   PENDING_VEHICLE: "Awaiting vehicle drop-off",
-  VEHICLE_RECEIVED: "Vehicle received",
-  IN_PROGRESS: "Service in progress",
-  QUALITY_CHECK: "Quality check",
-  READY_FOR_DELIVERY: "Ready for pickup",
-  DELIVERED: "Delivered",
+  VEHICLE_RECEIVED: "Car is here",
+  IN_PROGRESS: "Working on it",
+  QUALITY_CHECK: "Final check",
+  READY_FOR_DELIVERY: "Ready",
+  DELIVERED: "Handed over",
   CANCELLED: "Cancelled",
 };
 
@@ -603,7 +603,7 @@ export default function BookingDetailScreen() {
           {job?.offlineSettlement ? <View style={{marginTop:space.line}}><T role="caption" tone="secondary">Actual offline receipts</T><Row title="Applied to this visit" detail={rupees(job.offlineSettlement.appliedPaise)}/><Row title="Balance due" detail={rupees(booking.status==="CANCELLED"?0:Math.max(0,job.totalAmount-(job.combinedSettlement?.advanceCapturedPaise??0)-job.offlineSettlement.appliedPaise))}/>{job.offlineSettlement.officeReturnDuePaise>0?<Row title="Office return due" detail={rupees(job.offlineSettlement.officeReturnDuePaise)}/>:null}<Row title="Payment record" detail="Verified money only."/><Row title="Office return" detail="Not automatic credit or a completed refund."/></View>:null}
           {paymentIsCurrent && (payment?.invoiceId || job?.invoiceId || booking.invoiceId) && job ? (
             <View style={{ marginTop: space.line }}>
-              <Button label="Invoice" kind="quiet" onPress={() => router.push(invoiceHref((payment?.invoiceId || job.invoiceId || booking.invoiceId) as string))} />
+              <Button label="Bill" kind="quiet" onPress={() => router.push(invoiceHref((payment?.invoiceId || job.invoiceId || booking.invoiceId) as string))} />
             </View>
           ) : null}
           {canPay && paymentIsCurrent && !payment ? booking.combinedPayment?<View>

@@ -67,7 +67,7 @@ const HERO_COPY: Record<CustomerHomeModel["heroState"], { kicker: string; line: 
 const JOB_STAGE: Record<string, string> = JOB_STATUS_LABEL;
 
 const STAGES = ["PENDING_VEHICLE", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"] as const;
-const STAGE_SHORT = ["Booked", "Checked in", "In progress", "Quality check", "Ready", "Done"];
+const STAGE_SHORT = ["Booked", "Car is here", "Working on it", "Final check", "Ready", "Handed over"];
 
 function StatusRail({ status }: { status: string }) {
   const { colors } = useExperienceTheme();
@@ -263,7 +263,7 @@ export default function HomeScreen() {
   const live = m.pendingApproval
     ? { kicker: "Needs your OK", title: m.pendingApproval.serviceName, detail: m.pendingApproval.reason, onPress: () => router.push({ pathname: "/(tabs)/approvals/[id]", params: { id: m.pendingApproval!.id, returnTo: "home" } }) }
     : m.dueInvoice
-      ? { kicker: "Payment due", title: "View your bill", detail: "Review the issued invoice", onPress: () => router.push({ ...invoiceHref(m.dueInvoice!.id), params: { invoiceId: m.dueInvoice!.id, returnTo: "home" } }) }
+      ? { kicker: "Payment due", title: "View your bill", detail: "Review the issued bill", onPress: () => router.push({ ...invoiceHref(m.dueInvoice!.id), params: { invoiceId: m.dueInvoice!.id, returnTo: "home" } }) }
     : m.liveJob
       ? { kicker: "Live now", title: m.liveJob.visitId?(sharedProgress?.headline??(sharedVisit?.error?"Visit unavailable":"Checking visit…")):JOB_STAGE[m.liveJob.status] ?? "In the studio", detail: sharedProgress?.line??sinceLabel(m.liveJob.scheduledAt), ready: !m.liveJob.visitId&&m.liveJob.estimatedEndAt && new Date(m.liveJob.estimatedEndAt).getTime() > Date.now() ? new Date(m.liveJob.estimatedEndAt).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" }) : null, onPress: () => router.push(liveId ? { pathname: "/(tabs)/bookings/[id]", params: { id: liveId, returnTo: "home" } } : "/(tabs)/bookings") }
       : m.upcomingBooking

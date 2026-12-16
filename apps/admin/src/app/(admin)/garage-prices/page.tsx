@@ -16,11 +16,11 @@ export default function GaragePricesPage() {
   useEffect(() => {
     if (!claims) return;
     setError("");
-    return listenToGaragePrices(claims.tenantId, setRows, () => { setError("Garage prices could not load. Refresh to try again."); setRows([]); });
+    return listenToGaragePrices(claims.tenantId, setRows, () => { setError("Garage quotes could not load. Refresh to try again."); setRows([]); });
   }, [claims]);
   return (
     <main className="ax-page">
-      <PageHead eyebrow="Cars" title="Garage prices to approve" />
+      <PageHead eyebrow="Cars" title="Garage quotes to approve" />
       <p className="ax-note">Staff checked the car and wrote a price. Check it, then send it to the customer or send it back with a note. Oldest first.</p>
       {error ? <p role="alert" className="ax-note">{error}</p> : null}
       {rows === null && !error ? <p className="ax-note">Loading…</p> : null}

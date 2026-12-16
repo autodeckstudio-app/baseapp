@@ -92,11 +92,11 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
 const JOB_STATUS_LABELS: Record<string, string> = JOB_STATUS_LABEL; // one shared name per state
 
 const ADVANCE_ACTION_LABELS: Record<string, string> = {
-  PENDING_VEHICLE: "Mark car arrived",
-  VEHICLE_RECEIVED: "Start Work",
-  IN_PROGRESS: "Send to quality check",
-  QUALITY_CHECK: "Mark Ready",
-  READY_FOR_DELIVERY: "Mark Delivered",
+  PENDING_VEHICLE: "Car is here",
+  VEHICLE_RECEIVED: "Start work",
+  IN_PROGRESS: "Work done, check it",
+  QUALITY_CHECK: "Car is ready",
+  READY_FOR_DELIVERY: "Hand over car",
 };
 
 export default function JobDetailScreen() {

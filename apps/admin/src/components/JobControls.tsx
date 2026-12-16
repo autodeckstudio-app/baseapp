@@ -13,7 +13,7 @@ import { useAdminAuth } from "../lib/auth-context";
 import { DeliveryDeclaration } from "./DeliveryDeclaration";
 
 type Slot = { date: string; startTime: string; startAt: string };
-const NEXT: Record<string, string> = { PENDING_VEHICLE: "Mark car arrived", VEHICLE_RECEIVED: "Start work", IN_PROGRESS: "Send to quality check", QUALITY_CHECK: "Mark ready", READY_FOR_DELIVERY: "Mark delivered" };
+const NEXT: Record<string, string> = { PENDING_VEHICLE: "Car is here", VEHICLE_RECEIVED: "Start work", IN_PROGRESS: "Work done, check it", QUALITY_CHECK: "Car is ready", READY_FOR_DELIVERY: "Hand over car" };
 const label = (slot: Slot) => new Date(slot.startAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + " IST";
 
 export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: string }) {
