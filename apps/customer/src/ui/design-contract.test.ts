@@ -135,10 +135,8 @@ describe("sizes come from one rulebook",()=>{
   it("keeps every shared size on the scale",()=>{
     for(const [k,v] of Object.entries(metrics)) expect([k,(SCALE as readonly number[]).includes(v as number)]).toEqual([k,true]);
   });
-  it('approved customer surfaces keep compact section spacing and safe navigation clearance',()=>{expect(read('src/ui/HomeScene.tsx')).toContain('gap:18');expect(read('src/ui/kit.tsx')).toContain('calc('+String.fromCharCode(36)+'{bottomClearance}px + env(safe-area-inset-bottom))')});
-  it("does not leave a tall empty car panel when there is no photo",()=>{
-    const home=read("src/ui/CarChips.tsx");expect(home).toContain("const framed = !!car.vehicle?.photoUrl");expect(home).toContain("{framed ? <View");expect(home).toContain("Add a photo from the car page");expect(home).not.toContain("NO PHOTO YET");
-  });
+  it('approved customer surfaces keep compact section spacing and safe navigation clearance',()=>{expect(read('src/ui/HomeScene.tsx')).toContain('gap: 32');expect(read('src/ui/kit.tsx')).toContain('calc('+String.fromCharCode(36)+'{bottomClearance}px + env(safe-area-inset-bottom))')});
+  it("Home car hero falls back to a real body-style photo, never an empty panel",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain("<CategoryCarImage");expect(h).toContain("car.hasPhoto ? <CarThumb");});
 });
 describe("surfaces share one radius and one padding",()=>{
   it("card and sheet surfaces are 24 and wells 16, nothing is tilted",()=>{
@@ -232,7 +230,7 @@ it("Garage last service and the service reminder count delivered visits only", (
 });
 
 describe("Home hero stage", () => {
-  it('approved Home retains the photographic service hero with compact canonical car context',()=>{const s=read('src/ui/HomeOriginalTop.tsx');expect(s).toContain('height:170');expect(s).toContain('<HomeOwnedCars p={p}/>');expect(s.indexOf('{p.stories}')).toBeLessThan(s.indexOf('accessibilityLabel="Explore services"'));expect(read('src/ui/HomeScene.tsx')).toContain('testID="home-state-dock"')});
+  it('Home leads with one line, the car and one black button (phase 1 design, Dec 2026)',()=>{const s=read('src/ui/HomeScene.tsx');const order=['testID="home-greeting"','testID="home-state-dock"','<CarHero p={p} />','testID="home-book"'].map(x=>s.indexOf(x));expect(order.every(n=>n>=0)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order)});
   it("Home keeps orange to small highlights: no orange kicker or orange text links", () => {
     const home = read("src/ui/HomeView.tsx");
     expect(home).not.toMatch(/colors\.accentStrong, fontSize: 14, fontWeight: "600"/);
@@ -351,7 +349,7 @@ describe("one icon set", () => {
       expect(read(f)).toContain("NavIcon");
     }
   });
-  it('Home retains the approved service photo and real category destinations',()=>{expect(read('src/ui/HomeOriginalTop.tsx')).toContain('source={hero}');expect(read('src/ui/HomeScene.tsx')).toContain('p.onCategory(h.key)')});
+  it('Home services rail keeps real category destinations',()=>{expect(read('src/ui/HomeScene.tsx')).toContain('p.onCategory(h.key)')});
   it('night raised surfaces consume the active customer theme',()=>expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface'));
 });
 
@@ -720,7 +718,7 @@ describe("visit history rows: compact date block, subtle status badge and a smal
 });
 
 describe("Home scene hierarchy",()=>{
- it('Home preserves approved hierarchy and membership after service choices',()=>{const h=read('src/ui/HomeScene.tsx');expect(h.indexOf('<HomeOriginalTop')).toBeLessThan(h.indexOf('home-state-dock'));expect(h.indexOf('home-state-dock')).toBeLessThan(h.indexOf('home-service-shortcuts'));expect(read('src/ui/HomeClub.tsx')).toContain('>Membership</Text>');expect(h).not.toContain('<KenBurns')});
+ it('Home keeps care status, services, Club and studio in the designed order',()=>{const h=read('src/ui/HomeScene.tsx');const order=['testID="home-care"','testID="home-service-shortcuts"','testID="home-club"','The studio,'].map(x=>h.indexOf(x));expect(order.every(n=>n>=0)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order);expect(h).not.toContain('<KenBurns')});
 });
 
 describe("Home ambient light is brand orange at low opacity",()=>{

@@ -13,7 +13,7 @@ import { Icon } from "@autodeck/ui/native";
 import type { VehicleCategory } from "@autodeck/core";
 import { vehicleImagery } from "../lib/imagery";
 
-export function CategoryCarImage({ category, height }: { category?: VehicleCategory | string | null; height: number }) {
+export function CategoryCarImage({ category, height, captionTop }: { category?: VehicleCategory | string | null; height: number; /** Px from the top for the caption, where the bottom holds other text. */ captionTop?: number }) {
   const source = category && category in vehicleImagery ? vehicleImagery[category as VehicleCategory] : undefined;
   if (!source) {
     return (
@@ -27,7 +27,7 @@ export function CategoryCarImage({ category, height }: { category?: VehicleCateg
   return (
     <View style={{ width: "100%", height }}>
       <Image source={source} accessibilityLabel={label} resizeMode="cover" style={{ width: "100%", height }} />
-      <View style={{ position: "absolute", left: 10, bottom: 10, backgroundColor: "rgba(18,18,22,0.72)", borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 4 }}>
+      <View style={{ position: "absolute", left: captionTop === undefined ? 10 : 16, ...(captionTop === undefined ? { bottom: 10 } : { top: captionTop }), backgroundColor: "rgba(18,18,22,0.72)", borderRadius: 9999, paddingHorizontal: 10, paddingVertical: 4 }}>
         <Text style={{ color: "#F2F0EC", fontSize: 11, fontWeight: "600", letterSpacing: 0.3 }}>{label}</Text>
       </View>
     </View>

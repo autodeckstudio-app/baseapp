@@ -4,9 +4,9 @@ const read = (p: string) => readFileSync(`${__dirname}/../${p}`, "utf8");
 
 describe("one car photo source", () => {
   it("Home carousel and stage render the car through CarThumb, like Garage, for every car", () => {
-    const home = read("ui/CarChips.tsx");
+    const home = read("ui/HomeScene.tsx");
     const stage = read("ui/HeroStage.tsx");
-    expect(home).toContain("<CarThumb car={car.vehicle}");
+    expect(home).toContain("<CarThumb car={car.vehicle as never}");
     expect(stage).toContain("<CarThumb car={car.vehicle}");
     expect(home).not.toMatch(/source=\{\{ uri: c\.photo/);
     expect(read("ui/GarageShowroom.tsx")).toContain("<CarThumb car={v}");

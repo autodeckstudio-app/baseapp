@@ -6,9 +6,9 @@ describe("Home studio, club and follow groups", () => {
   it("keeps studio hours and contacts in a quiet unframed close", () => {
     expect(v).toContain('The studio, ${p.studio.hours}');
     expect(v).toContain('Open the studio page');
-    // 19 Nov: contact actions and social links render as one combined themed row.
-    expect(v).toContain('(p.quick??[]).map');
-    expect(v).toContain('(p.social??[]).map');
+    // Contact actions and social links render as one set of tiles in the studio card.
+    expect(v).toContain('...(p.quick ?? [])');
+    expect(v).toContain('...(p.social ?? []).map');
     expect(v).not.toContain('sceneImagery.studio');
     expect(v).not.toContain('Follow us');
   });
