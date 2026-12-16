@@ -6,7 +6,7 @@ import type { FirebaseError } from "firebase/app";
 import { auth } from "../../lib/firebase";
 import { TextInput } from "@autodeck/ui";
 import { AuthButton, AuthCard } from "@autodeck/ui/native";
-import { LoginShowcase } from "@autodeck/ui/web";
+import { LoginLive, SlideToSignIn } from "@autodeck/ui/web";
 
 export default function StudioLoginScreen() {
   const router = useRouter();
@@ -68,11 +68,10 @@ export default function StudioLoginScreen() {
 
   if (Platform.OS === "web") {
     return (
-      <LoginShowcase topRight={<Text style={{ color: "#625D70", fontSize: 14, fontWeight: "700" }}>Staff</Text>} title="Bring the shine">
-        <AuthButton surface="light" accent label="Continue with Google" onPress={() => void handleGoogle()} busy={loading} />
-        {problem ? <Text accessibilityRole="alert" style={{ color: "#B3261E", fontSize: 13, textAlign: "center" }}>{problem}</Text> : null}
-        <Text style={{ color: "#4A4655", fontSize: 14, fontWeight: "700", textAlign: "center" }}>Google sign-in only</Text>
-      </LoginShowcase>
+      <LoginLive kicker="Floor team" line1="Ready for" line2="the floor" note="Use the Google account the office added."
+        action={<SlideToSignIn testID="studio-google-sign-in" label="Slide to sign in with Google" busy={loading} onGo={() => void handleGoogle()} />}>
+        {problem ? <Text accessibilityRole="alert" style={{ color: "#B3261E", fontSize: 13, textAlign: "center", backgroundColor: "#FFFFFF", borderRadius: 12, padding: 10 }}>{problem}</Text> : null}
+      </LoginLive>
     );
   }
   return (

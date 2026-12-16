@@ -5,6 +5,7 @@ import { signInWithNativeGoogle } from "../../lib/native-google-signin";
 import { TextInput } from "@autodeck/ui";
 import { space } from "@autodeck/ui/theme";
 import { AuthButton } from "@autodeck/ui/native";
+import { SlideToSignIn } from "@autodeck/ui/web";
 import { LoginStage } from "../../ui/LoginStage";
 import {
   completeGoogleRedirect,
@@ -57,8 +58,8 @@ export default function LoginScreen() {
     completeGoogleRedirect().catch((e: unknown) => setError(friendly(e)));
   }, [web]);
   return (
-    <LoginStage title="Drive away new" error={error}>
-      {web ? <WebGoogleButton onError={setError} /> : googleSignInConfigured() ? <GoogleButton onError={setError} /> : null}
+    <LoginStage title="Drive away new" error={error} action={web ? <WebGoogleButton onError={setError} /> : undefined}>
+      {!web && googleSignInConfigured() ? <GoogleButton onError={setError} /> : null}
       {useEmulator ? <DevSignIn onError={setError} /> : null}
       {!web && !googleSignInConfigured() && !useEmulator ? <T tone="tertiary">Sign-in isn't set up in this build yet.</T> : null}
       <Pressable accessibilityRole="button" testID="login-back-to-browsing" onPress={backToBrowsing} style={{ alignItems: "center", paddingVertical: 6 }}><Text style={{ color: "#625D70", fontSize: 14, fontWeight: "700" }}>Back to browsing</Text></Pressable>
@@ -70,11 +71,11 @@ function WebGoogleButton({ onError }: { onError: (m: string | null) => void }) {
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
   return (
-    <AuthButton surface="light" accent
+    <SlideToSignIn
       testID="google-sign-in"
-      label="Continue with Google"
+      label="Slide to continue with Google"
       busy={busy}
-      onPress={() => {
+      onGo={() => {
         if (inFlight.current) return;
         inFlight.current = true;
         setBusy(true);

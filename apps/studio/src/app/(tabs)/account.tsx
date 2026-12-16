@@ -15,6 +15,7 @@ import { auth, db, functions } from "../../lib/firebase";
 import { useAuth } from "../../hooks/useAuth";
 import { colors, isNightPalette, spacing, radius, typography, Avatar, LoadingState } from "@autodeck/ui";
 import { Icon } from "@autodeck/ui/native";
+import { LOGIN_CAR_CREDIT } from "@autodeck/ui/web";
 import { StaffDocument } from "../../components/StaffDocument";
 import { dayActions } from "../../lib/my-day";
 
@@ -147,6 +148,7 @@ export default function AccountScreen() {
       <Section title="Account">
         <Row icon="profile" label="Sign out" onPress={handleSignOut} danger last />
       </Section>
+      <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", paddingVertical: spacing.md }}>{LOGIN_CAR_CREDIT}</Text>
     </ScrollView>
     </View>
   );
