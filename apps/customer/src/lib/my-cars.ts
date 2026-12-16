@@ -74,3 +74,15 @@ export function comingUp(p: {
   if (p.club?.endDate) add("club", p.club.endDate, "Club renews", p.club.name, "club");
   return rows.sort((a, b) => a.at - b.at).slice(0, 3);
 }
+
+/** Car page tabs, in design order. */
+export const CAR_TABS = ["overview", "protection", "papers", "history"] as const;
+export type CarTab = (typeof CAR_TABS)[number];
+
+/** Reads the `tab` route param. Older links said "documents" for Papers and "upcoming" for Overview. */
+export function carTabFromParam(raw: string | string[] | undefined): CarTab {
+  const v = Array.isArray(raw) ? raw[0] : raw;
+  if (v === "documents") return "papers";
+  if (v === "upcoming") return "overview";
+  return (CAR_TABS as readonly string[]).includes(v ?? "") ? (v as CarTab) : "overview";
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { carNext, carStats, comingUp } from "./my-cars";
+import { carNext, carStats, carTabFromParam, comingUp } from "./my-cars";
 
 const NOW = Date.parse("2026-12-16T06:00:00Z");
 const S = { w: { id: "w", name: "Foam wash", category: "washing" }, c: { id: "c", name: "Ceramic coating", category: "ceramic" }, g: { id: "g", name: "Full inspection", category: "inspection" } };
@@ -54,5 +54,16 @@ describe("coming up", () => {
   });
   it("is empty when nothing is close", () => {
     expect(comingUp({ cars, papers: [], club: { name: "Gold", endDate: "2027-12-01" }, now: NOW })).toEqual([]);
+  });
+});
+
+describe("carTabFromParam", () => {
+  it("maps old and new tab names, defaulting to Overview", () => {
+    expect(carTabFromParam("documents")).toBe("papers");
+    expect(carTabFromParam("upcoming")).toBe("overview");
+    expect(carTabFromParam("protection")).toBe("protection");
+    expect(carTabFromParam(["history"])).toBe("history");
+    expect(carTabFromParam("nope")).toBe("overview");
+    expect(carTabFromParam(undefined)).toBe("overview");
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(`${__dirname}/../${p}`, "utf8");
 
 describe("car detail layout", () => {
-  it("tab pills never wrap and car detail uses the approved 3-tab layout", () => {
+  it("tab pills never wrap and car detail uses the approved 4-tab layout", () => {
     const o = read("ui/CarOverview.tsx");
     expect(o).toContain('flexWrap: "nowrap"');
     expect(o).not.toContain('flexWrap: "wrap", gap: 10');
@@ -11,9 +11,7 @@ describe("car detail layout", () => {
     // Upcoming / History / Documents, nothing repeated between tabs.
     const g = read("app/(tabs)/garage/[id].tsx");
     expect(g).toContain("TabPills");
-    expect(g).toContain('key: "upcoming"');
-    expect(g).toContain('key: "history"');
-    expect(g).toContain('key: "documents"');
+    for (const k of ["overview", "protection", "papers", "history"]) expect(g).toContain(`key: "${k}"`);
   });
   it("hero facts use a labeled wrapping grid, and the details card does not repeat make, model or plate", () => {
     const h = read("ui/CarHero.tsx");

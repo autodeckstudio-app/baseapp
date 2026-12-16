@@ -53,6 +53,7 @@ import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { getMyBookings } from "../../../lib/booking-service";
 import { useAuth } from "../../../hooks/useAuth";
 import { CarOverview } from "../../../ui/CarOverview";
+import { CAR_TABS, carTabFromParam, type CarTab } from "../../../lib/my-cars";
 import { CareTimeline } from "../../../ui/CareTimeline";
 import { HistoryVisitRow } from "../../../ui/HistoryVisitRow";
 import { buildUpcoming, buildHistory, countLabel } from "../../../lib/car-timeline";
@@ -65,7 +66,7 @@ import {customerErrorCopy} from '../../../lib/server-error';
 
 
 export default function VehicleDetailScreen() {
-  const { id, mock: mockQ, returnTo } = useLocalSearchParams<{ id: string; mock?: string; returnTo?: string }>();
+  const { id, mock: mockQ, returnTo, tab: tabQ } = useLocalSearchParams<{ id: string; mock?: string; returnTo?: string; tab?: string }>();
   // Dev preview only (?mock=1, __DEV__): renders the real screen from the sample
   // module - no Firebase session, no real data. Stripped from production bundles.
   const mockDetail = __DEV__ && devGarageDetail && mockQ === "1" && id ? devGarageDetail(id) : null;
@@ -175,10 +176,10 @@ export default function VehicleDetailScreen() {
   const [upcomingBookings, setUpcomingBookings] = useState<Booking[]>([]);
   const [bookingsReady,setBookingsReady]=useState<string|null>(null);
   // Garage is split into three flat tabs (Gauri basket item 10, per the liked mockup):
-  // Upcoming (default), History, Documents. Nothing renders in two places.
-  const [tab, setTab] = useState<"upcoming" | "history" | "documents">("upcoming");
+  // Overview (default), Protection, Papers, History. Nothing renders in two places.
+  const [tab, setTab] = useState<CarTab>(() => carTabFromParam(tabQ));
   const tabRef=useRef(tab);tabRef.current=tab;
-  const detailSwipe=useSegmentSwipe(["upcoming","history","documents"]as const,()=>tabRef.current,setTab);
+  const detailSwipe=useSegmentSwipe(CAR_TABS,()=>tabRef.current,setTab);
 
   useEffect(() => {
     if (mockDetail) {
@@ -334,7 +335,7 @@ export default function VehicleDetailScreen() {
         // evidence) - the copy must not claim the original photo is still the one on file.
         if (outcome.replayed && docPhoto && !outcome.photoUploaded) {
           resetDocForm();
-          setDocNotice("Your earlier save went through. The photo you just picked was not uploaded. Check the saved document under Documents.");
+          setDocNotice("Your earlier save went through. The photo you just picked was not uploaded. Check the saved paper under Papers.");
           return;
         }
       }
@@ -565,8 +566,10 @@ export default function VehicleDetailScreen() {
   ];
 
 
+  const showBookBar = !editing && !docOpen && !docEditing && !protEdit && !confirmingArchive;
   return (
-    <Screen onBack={originBack}
+    <View style={{ flex: 1 }}>
+    <Screen onBack={originBack} viewportBottomInset={showBookBar ? 152 : 0}
       header={
         <View style={{ gap: space.breath }}>
           {!editing && (newPhoto || vehicle.photoUrl) ? (
@@ -598,11 +601,11 @@ export default function VehicleDetailScreen() {
       }
     >
       <View testID="garage-detail-swipe-area" {...(!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.handlers:{})} style={[{gap:20},!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.style:null]}>
-      {!editing ? <TabPills tabs={[{ key: "upcoming", label: "Upcoming" }, { key: "history", label: "History" }, { key: "documents", label: "Documents" }]} value={tab} onChange={setTab} /> : null}
-      {tab === "upcoming" ? (
+      {!editing ? <TabPills tabs={[{ key: "overview", label: "Overview" }, { key: "protection", label: "Protection" }, { key: "papers", label: "Papers" }, { key: "history", label: "History" }]} value={tab} onChange={setTab} /> : null}
+      {tab === "overview" ? (
       <>
       {!editing && expiredDocs.length > 0 ? (
-        <Notice title={`${countLabel(expiredDocs.length, "document", "documents")} expired`} body="Renew it and add the new document so the car stays covered." action={<Button label="Review" kind="quiet" onPress={() => setTab("documents")} />} />
+        <Notice title={`${countLabel(expiredDocs.length, "paper", "papers")} expired`} body="Renew it and add the new paper so the car stays covered." action={<Button label="Review" kind="quiet" onPress={() => setTab("papers")} />} />
       ) : null}
       {!editing && upcomingBookings.length > 0 ? (
         <View style={{ gap: space.breath }}>
@@ -624,15 +627,6 @@ export default function VehicleDetailScreen() {
           </Pane>
         </View>
       ) : !editing ? bookingsReady===contextKey ? <StatePanel icon="bookings" title="No upcoming bookings" body="Choose your next visit from Services." /> : <T role="caption" tone="secondary">Loading upcoming bookings...</T> : null}
-      {!editing && warrantyCards.length > 0 ? (
-        <View style={{ gap: space.breath }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-            <Kicker>Protection & warranty</Kicker>
-            <T role="caption" tone="tertiary">{countLabel(warrantyCards.length, "card", "cards")}</T>
-          </View>
-          {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} onOpen={async (warrantyId) => { const url = await warrantyCertificateUrl(warrantyId); await Linking.openURL(url); }} />)}
-        </View>
-      ) : null}
       {!editing && !vehicle.category ? (
         <Pane pad="inset">
           <View style={{ gap: space.line }}>
@@ -801,16 +795,28 @@ export default function VehicleDetailScreen() {
       </>
       ) : null}
 
-      {tab === "documents" ? (
+      {tab === "protection" && !editing ? (
+      <View style={{ gap: space.breath }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
+          <Kicker>Protection</Kicker>
+          {warrantyCards.length > 0 ? <T role="caption" tone="tertiary">{countLabel(warrantyCards.length, "card", "cards")}</T> : null}
+        </View>
+        {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} onOpen={async (warrantyId) => { const url = await warrantyCertificateUrl(warrantyId); await Linking.openURL(url); }} />)}
+        {warrantyCards.length === 0 ? <StatePanel compact icon="ceramic" title="No coating or paint film yet" body="Ceramic coating and PPF keep the paint safe. Their warranty cards show here." /> : null}
+        <Button label="See ceramic and PPF" kind="quiet" onPress={() => router.navigate("/(tabs)/catalogue")} />
+      </View>
+      ) : null}
+
+      {tab === "papers" ? (
       <>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-        <Kicker>Documents</Kicker>
-        <T role="caption" tone="tertiary">{countLabel(papers.length + documentProtections.length, "document", "documents")}</T>
+        <Kicker>Papers</Kicker>
+        <T role="caption" tone="tertiary">{countLabel(papers.length + documentProtections.length, "paper", "papers")}</T>
       </View>
         <>
           {papers.length === 0 && documentProtections.length === 0 ? (
-            <T role="caption" tone="secondary">No documents yet. Add your RC, insurance or PUC. We try to read the plate and expiry. Unclear details need studio review.</T>
+            <T role="caption" tone="secondary">No papers yet. Add your RC, insurance or PUC. We try to read the plate and expiry. Unclear details need studio review.</T>
           ) : (
             <Pane pad="gap">
               {papers.map((p, i) => {
@@ -926,8 +932,9 @@ export default function VehicleDetailScreen() {
               <Button label="Cancel" kind="quiet" onPress={resetDocForm} />
             </View></Pane>
           ) : (
-            <Button label="Add a document" onPress={() => { setDocNotice(null); setDocOpen(true); }} />
+            <Button label="Add a paper" kind="quiet" onPress={() => { setDocNotice(null); setDocOpen(true); }} />
           )}
+          <T role="caption" tone="tertiary">Only you can see these.</T>
           {docNotice ? <Notice title="Saved" body={docNotice} action={<Button label="OK" kind="quiet" onPress={() => setDocNotice(null)} />} /> : null}
         </>
 
@@ -936,5 +943,11 @@ export default function VehicleDetailScreen() {
 
       </View>
     </Screen>
+    {showBookBar ? (
+      <View style={{ position: "absolute", bottom: 92, left: 24, right: 24 }}>
+        <Button label={`Book for this ${vehicle.model}`} style={{ alignSelf: "stretch" }} onPress={() => router.navigate("/(tabs)/catalogue")} />
+      </View>
+    ) : null}
+    </View>
   );
 }

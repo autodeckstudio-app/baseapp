@@ -41,10 +41,10 @@ describe("unified product design contract",()=>{
   });
 });
 describe("garage detail presentation contract",()=>{
-  it("labels the car documents section Documents, never Papers",()=>{
+  it("labels the car documents section Papers (phase 2 design glossary)",()=>{
     const source=read("src/app/(tabs)/garage/[id].tsx");
-    expect(source).toContain("<Kicker>Documents</Kicker>");
-    expect(source).not.toContain("<Kicker>Papers</Kicker>");
+    expect(source).toContain("<Kicker>Papers</Kicker>");
+    expect(source).not.toContain("<Kicker>Documents</Kicker>");
   });
   it("renders service history as compact rows, not the timeline rail, on both screens",()=>{
     const detail=read("src/app/(tabs)/garage/[id].tsx");
@@ -587,17 +587,16 @@ describe("one Day background across the apps", () => {
 });
 
 describe("car detail and add car (batch 1)", () => {
-  it("car detail has Upcoming, History and Documents tabs and no duplicate booking CTA; add car has RC and photo upload", () => {
+  it("car detail has Overview, Protection, Papers and History tabs, one Book bar; add car has RC and photo upload", () => {
     const d = read("src/app/(tabs)/garage/[id].tsx");
     // Approved 3-tab redesign supersedes the earlier no-tabs contract (mockup 00-tabs-final;
     // Gauri "looks nice" 2 Nov 14:44; Meet "Accept gauris changes" 16:25).
     expect(d).toContain("TabPills");
-    expect(d).toContain('key: "upcoming"');
-    expect(d).toContain('key: "history"');
-    expect(d).toContain('key: "documents"');
+    for (const k of ["overview", "protection", "papers", "history"]) expect(d).toContain(`key: "${k}"`);
+    expect(d).toContain("label={`Book for this ${vehicle.model}`}");
     expect(d).not.toContain('label="Book maintenance"');
     expect((d.match(/label="Book a service"/g) ?? []).length).toBe(0); // Booking remains in Services.
-    expect(d).toContain("<Kicker>Documents</Kicker>"); // one consolidated Documents list (expiry timeline folded in)
+    expect(d).toContain("<Kicker>Papers</Kicker>"); // one consolidated Papers list
     const a = read("src/app/(tabs)/garage/add.tsx");
     expect(a).not.toContain("uploadVehicleRc"); // round7 point 3 (adopted requirement): RC upload moved to Add Document only
     expect(a).toContain("uploadVehiclePhoto");

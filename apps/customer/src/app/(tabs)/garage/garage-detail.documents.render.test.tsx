@@ -144,8 +144,8 @@ beforeEach(() => {
 describe("mounted document-add retry after a lost acknowledgement", () => {
   it("the orphan from THIS form session is not a clash: the retry resubmits with the same operation id and the server replays", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
-    await act(async () => { press(el, "Add a document"); });
+    act(() => { switchTab(el, "Papers"); });
+    await act(async () => { press(el, "Add a paper"); });
     await act(async () => { typeReference(el, "POL-777"); });
     // First save: the server commits the record + number, but the acknowledgement is lost.
     h.submitMyPaper.mockRejectedValueOnce(Object.assign(new Error("Could not save the document."), { code: "functions/unavailable" }));
@@ -167,8 +167,8 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
 
   it("a replayed save where the owner had picked a NEW photo warns that the photo was not uploaded, and the notice survives the form closing", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
-    await act(async () => { press(el, "Add a document"); });
+    act(() => { switchTab(el, "Papers"); });
+    await act(async () => { press(el, "Add a paper"); });
     await act(async () => { typeReference(el, "POL-777"); });
     // First save: ack lost after the server committed; capture THIS form session's operation id.
     h.submitMyPaper.mockRejectedValueOnce(Object.assign(new Error("Could not save the document."), { code: "functions/unavailable" }));
@@ -187,7 +187,7 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
     // The server replays the ORIGINAL save: record exists, but this session's new photo did not upload.
     h.submitMyPaper.mockResolvedValueOnce({ replayed: true, photoUploaded: false });
     await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
-    expect(textOf(el)).toContain("Your earlier save went through. The photo you just picked was not uploaded. Check the saved document under Documents."); // honest notice, never a silent discard
+    expect(textOf(el)).toContain("Your earlier save went through. The photo you just picked was not uploaded. Check the saved paper under Papers."); // honest notice, never a silent discard
     expect(textOf(el)).not.toContain("went through with the original photo"); // never claims the ORIGINAL photo is still on file (a later edit may have replaced it)
     expect(textOf(el)).not.toContain("keeps the photo it already had"); // ...and never claims ANY photo is on file (it may have been removed since)
     expect(textOf(el)).not.toContain("Submit for verification"); // the form closed
@@ -196,9 +196,9 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
 
   it("a replayed save with a newly picked photo says the new photo was NOT uploaded, and the notice survives the form closing", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     await pushPapers(el, [orphan(OP_ID)]);
-    await act(async () => { press(el, "Add a document"); });
+    await act(async () => { press(el, "Add a paper"); });
     await act(async () => { typeReference(el, "POL-777"); });
     // The owner picks a photo on the retry... (docPhoto presence is simulated via the outcome condition:
     // the screen only warns when a photo was actually picked, so emulate that path by having the
@@ -212,9 +212,9 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
 
   it("an orphan from ANOTHER origin (different operation id) still blocks as a clash before any network call", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     await pushPapers(el, [orphan("ffffffff-0000-4000-8000-0000000000aa")]); // older/foreign pending submission
-    await act(async () => { press(el, "Add a document"); });
+    await act(async () => { press(el, "Add a paper"); });
     await act(async () => { typeReference(el, "POL-777"); });
     await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
     expect(h.submitMyPaper).not.toHaveBeenCalled();
@@ -223,8 +223,8 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
 
   it("a raw network failure shows outcome-unknown copy, never 'Failed to fetch' and never a claim the save did not go through", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
-    await act(async () => { press(el, "Add a document"); });
+    act(() => { switchTab(el, "Papers"); });
+    await act(async () => { press(el, "Add a paper"); });
     await act(async () => { typeReference(el, "POL-779"); });
     h.submitMyPaper.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
@@ -235,8 +235,8 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
 
   it("a photo-only failure after the record saved says Photo did not upload, not a generic save failure", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
-    await act(async () => { press(el, "Add a document"); });
+    act(() => { switchTab(el, "Papers"); });
+    await act(async () => { press(el, "Add a paper"); });
     await act(async () => { typeReference(el, "POL-778"); });
     // putPaperPhoto failed AFTER the record committed: heading must name the photo failure, never "Can't add".
     h.submitMyPaper.mockRejectedValueOnce(new Error("Saved, but the photo did not upload (500)."));
@@ -261,8 +261,8 @@ describe("mounted garage native photo entry joins",()=>{
  });
 });
 
-it("native expiry partial or invalid draft is rejected by Save without blur",async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,"Documents"));await act(async()=>press(el,"Add a document"));await act(async()=>typeReference(el,"POL-NATIVE"));for(const date of ["2028-02-","2027-02-29"]){const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==="Expiry date (optional)")!;await act(async()=>input.props.onChangeText(date));await act(async()=>press(el,"Submit for verification"));expect(h.submitMyPaper).not.toHaveBeenCalled();expect(textOf(el)).toContain("valid expiry date");}});
-it('native valid expiry Save without blur persists exact new draft',async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,'Documents'));await act(async()=>press(el,'Add a document'));await act(async()=>typeReference(el,'POL-VALID'));const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==='Expiry date (optional)')!;await act(async()=>input.props.onChangeText('2028-02-29'));h.submitMyPaper.mockResolvedValue({replayed:false,photoUploaded:false});await act(async()=>press(el,'Submit for verification'));expect(h.submitMyPaper).toHaveBeenCalledWith(expect.objectContaining({expiresOn:'2028-02-29'}));});
+it("native expiry partial or invalid draft is rejected by Save without blur",async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,"Papers"));await act(async()=>press(el,"Add a paper"));await act(async()=>typeReference(el,"POL-NATIVE"));for(const date of ["2028-02-","2027-02-29"]){const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==="Expiry date (optional)")!;await act(async()=>input.props.onChangeText(date));await act(async()=>press(el,"Submit for verification"));expect(h.submitMyPaper).not.toHaveBeenCalled();expect(textOf(el)).toContain("valid expiry date");}});
+it('native valid expiry Save without blur persists exact new draft',async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,'Papers'));await act(async()=>press(el,'Add a paper'));await act(async()=>typeReference(el,'POL-VALID'));const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==='Expiry date (optional)')!;await act(async()=>input.props.onChangeText('2028-02-29'));h.submitMyPaper.mockResolvedValue({replayed:false,photoUploaded:false});await act(async()=>press(el,'Submit for verification'));expect(h.submitMyPaper).toHaveBeenCalledWith(expect.objectContaining({expiresOn:'2028-02-29'}));});
 
 it('actual garage canonical paper owner and old car snapshots ignored after route change',async()=>{const el=await mount();expect(h.owners.at(-1)).toBe('canonical-profile');const old=h.vehicleCb;__params.current={id:'v2'};await act(async()=>el.update(createElement(VehicleDetailScreen)));await act(async()=>h.vehicleCb?.({exists:()=>true,metadata:{fromCache:false},data:()=>({...vehicle,id:'v2',make:'NEW-CAR'})}));await act(async()=>old?.({exists:()=>true,metadata:{fromCache:false},data:()=>({...vehicle,make:'PRIVATE-OLD'})}));expect(textOf(el)).not.toContain('PRIVATE-OLD');expect(textOf(el)).toContain('NEW-CAR');await act(async()=>el.unmount())});
 
@@ -285,7 +285,7 @@ it('editing uses only one selected cover preview, compact controls and cancellin
  await act(async()=>el.unmount());
 });
 
-it("garage detail mounts shared swipe handlers on its tab content",async()=>{const el=await mount();const area=()=>el.root.findByProps({testID:"garage-detail-swipe-area"});expect(area().props.onMoveShouldSetResponder).toBeDefined();const handler=area().props.onMoveShouldSetResponder;expect(typeof handler).toBe('function');expect(textOf(el)).toContain('Upcoming');await act(async()=>el.unmount())});
+it("garage detail mounts shared swipe handlers on its tab content",async()=>{const el=await mount();const area=()=>el.root.findByProps({testID:"garage-detail-swipe-area"});expect(area().props.onMoveShouldSetResponder).toBeDefined();const handler=area().props.onMoveShouldSetResponder;expect(typeof handler).toBe('function');expect(textOf(el)).toContain('Overview');await act(async()=>el.unmount())});
 
 import{getMyBookings}from'../../../lib/booking-service';
 it('Upcoming uses confirmed empty only after bookings resolve; pending and failed reads are not empty',async()=>{
@@ -295,7 +295,7 @@ it('Upcoming uses confirmed empty only after bookings resolve; pending and faile
 });
 
 it('finalize failure after a committed document uses the partial-save title, never generic add failure',async()=>{
- const el=await mount();act(()=>switchTab(el,'Documents'));await act(async()=>press(el,'Add a document'));await act(async()=>typeReference(el,'POL-PARTIAL'));
+ const el=await mount();act(()=>switchTab(el,'Papers'));await act(async()=>press(el,'Add a paper'));await act(async()=>typeReference(el,'POL-PARTIAL'));
  h.submitMyPaper.mockRejectedValueOnce(new Error('Saved, but automatic checks did not finish. Open Documents to review the saved photo. Do not add it again.'));
  await act(async()=>press(el,'Submit for verification'));
  expect(textOf(el)).toContain('Document saved, checks unfinished');expect(textOf(el)).toContain('Do not add it again.');expect(textOf(el)).not.toContain("Can't add this document");expect(h.submitMyPaper).toHaveBeenCalledTimes(1);await act(async()=>el.unmount());
@@ -303,4 +303,11 @@ it('finalize failure after a committed document uses the partial-save title, nev
 it('real car History mounts earned visit achievements only from delivered job records',async()=>{
  const el=await mount();await act(async()=>h.jobCb?.([{id:'d1',vehicleId:'v1',status:'DELIVERED',sealedAt:'2026-10-11T09:00:00Z',createdAt:'2026-10-10T09:00:00Z',services:[]},{id:'not-complete',vehicleId:'v1',status:'IN_PROGRESS',createdAt:'2026-10-09T09:00:00Z',services:[]}]));
  act(()=>switchTab(el,'History'));expect(textOf(el)).toContain('First Spark');expect(textOf(el)).toContain('1 visit · Earned');expect(textOf(el)).toContain('2 more completed visits');expect(textOf(el)).not.toContain('3 more completed visits');await act(async()=>el.unmount());
+});
+it("a tab=documents link (from My cars Coming up) opens the Papers tab with the pinned Book bar",async()=>{
+  __params.current={id:"v1",tab:"documents"};
+  const el=await mount();
+  expect(textOf(el)).toContain("Only you can see these.");
+  expect(textOf(el)).toContain("Book for this City");
+  await act(async()=>el.unmount());
 });
