@@ -61,6 +61,8 @@ export function ExpensesView(p: {
   const [notes, setNotes] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [editing, setEditing] = useState<Expense | null>(null);
+  // The form stays folded away until someone adds or edits an entry.
+  const [adding, setAdding] = useState(false);
 
   function startEdit(e: Expense) {
     setConfirmId(null);
@@ -74,6 +76,7 @@ export function ExpensesView(p: {
   }
   function clearForm() {
     setEditing(null);
+    setAdding(false);
     setAmount(""); setVendor(""); setNotes("");
     setCategory("SUPPLIES"); setPaidVia("CASH"); setDate(p.month + "-01");
   }
@@ -92,7 +95,6 @@ export function ExpensesView(p: {
         kpis={[
           { value: formatPaise(total), label: "This month" },
           { value: formatPaise(cashOut), label: "Paid in cash", tone: "premium" },
-          { value: p.expenses.length, label: "Entries" },
         ]}
       />
       {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
@@ -131,8 +133,8 @@ export function ExpensesView(p: {
                       </span>
                     ) : (
                       <span className="ax-row-actions">
-                        <button type="button" className="ax-button" aria-pressed={editing?.id === e.id} disabled={p.busy} onClick={() => startEdit(e)}>Edit</button>
-                        <button type="button" className="ax-button" onClick={() => setConfirmId(e.id)}>Delete</button>
+                        <button type="button" className="ax-linkbtn" aria-pressed={editing?.id === e.id} disabled={p.busy} onClick={() => startEdit(e)}>Edit</button>
+                        <button type="button" className="ax-linkbtn" onClick={() => setConfirmId(e.id)}>Delete</button>
                       </span>
                     )}
                   </li>
@@ -143,6 +145,12 @@ export function ExpensesView(p: {
         </div>
 
         <div className="ax-detail-side">
+          {!editing && !adding ? (
+            <section className="ax-panel">
+              <button type="button" className="ax-button ax-button--primary" style={{ whiteSpace: "nowrap" }} onClick={() => setAdding(true)}>Add an expense</button>
+              <p className="ax-note">Cash expenses count against the drawer in Day close.</p>
+            </section>
+          ) : (
           <section className="ax-panel">
             <span className="ax-label">{editing ? "Edit expense" : "Record expense"}</span>
             <div className="ax-form-section">
@@ -193,10 +201,11 @@ export function ExpensesView(p: {
                   Record expense
                 </button>
               )}
+              {!editing ? <button type="button" className="ax-linkbtn" disabled={p.busy} onClick={clearForm}>Cancel</button> : null}
               {editing && <p className="ax-note">Changing the date moves the entry to that month. The change is recorded in the audit log.</p>}
-              <p className="ax-note">Cash expenses count against the drawer in Daily Close.</p>
             </div>
           </section>
+          )}
         </div>
       </div>
     </div>

@@ -19,6 +19,8 @@ import { refundStartOverdue } from "@autodeck/core";
 const officeError = (e: string) => readableErrorMessage(e, "These records could not load. Check your connection and retry.") ?? e;
 
 type Names = Record<string, string>;
+/** "16 Dec, 4:42 pm" in studio time: short enough for one line on a phone. */
+const shortWhen = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "-");
 
 /* ---------------- Customers ---------------- */
 
@@ -121,8 +123,7 @@ function PlateLookup({ onLookup }: { onLookup: (plate: string) => void }) {
 
 const PAYMENT_FILTERS: { value: PaymentStatus | ""; label: string }[] = [
   { value: "", label: "All" },
-  { value: "completed", label: "Completed" },
-  { value: "pending", label: "Pending" },
+  { value: "pending", label: "To confirm" },
   { value: "failed", label: "Failed" },
   { value: "refunded", label: "Refunded" },
 ];
@@ -152,6 +153,7 @@ export function PaymentsView(p: {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
   const [ackId, setAckId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const q = p.search.trim().toLowerCase();
   const rows = p.payments.filter((x) => {
     if (p.status === "pending" ? !(x.status === "pending" || x.status === "processing") : p.status && x.status !== p.status) return false;
@@ -163,51 +165,14 @@ export function PaymentsView(p: {
   const waiting = p.payments.filter((x) => x.status === "pending" || x.status === "processing").length;
   const failed = p.payments.filter((x) => x.status === "failed").length;
 
+  // A row is one line of facts; every action lives in the panel that opens when the row is tapped.
   const cols: Column<Payment>[] = [
-    { key: "when", head: "When", kind: "muted", width: "142px", cell: (x) => formatDateTime(x.createdAt) },
     { key: "who", head: "Customer", kind: "strong", width: "minmax(96px, 1.6fr)", cell: (x) => p.names[x.customerId] ?? "Customer" },
-    { key: "inv", head: "Invoice", kind: "data", width: "minmax(84px, 1fr)", cell: (x) => (x.invoiceId ? (p.invoiceNos?.[x.invoiceId] || "Invoice") : null) },
-    { key: "how", head: "Method", width: "66px", cell: (x) => methodLabel(x.method) },
-    { key: "status", head: "Status", width: "104px", cell: (x) => x.externalReturnRecordId ? <span className="badge badge-neutral" style={{ whiteSpace: "normal" }} title="External return recorded">External return recorded</span> : <StatusBadge label={x.status} /> },
-    { key: "amt", head: "Amount", kind: "data", align: "end", width: "72px", cell: (x) => formatPaise(x.amount) },
-    {
-      key: "act",
-      head: "",
-      align: "end",
-      width: "160px",
-      cell: (x) => (
-        <span className="ax-row-actions">
-          {x.invoiceId && <button type="button" className="ax-button" onClick={() => p.onOpenInvoice(x.invoiceId ?? "")}>Invoice</button>}
-          {(x.status === "pending" || x.status === "processing") && x.method === "upi_manual" && (ackId === x.id ? (
-            <span className="ax-confirm-panel">
-              <span className="ax-confirm-q">Money seen in the account?</span>
-              <span className="ax-confirm-buttons">
-                <button type="button" className="ax-button" disabled={p.confirmingId === x.id} onClick={() => { p.onConfirmReceived(x); setAckId(null); }}>
-                  {p.confirmingId === x.id ? "Confirming" : "Yes, confirm received"}
-                </button>
-                <button type="button" className="ax-button" onClick={() => setAckId(null)}>Not yet</button>
-              </span>
-            </span>
-          ) : (
-            <button type="button" className="ax-button" onClick={() => setAckId(x.id)}>Confirm received</button>
-          ))}
-          {x.status === "completed" && !x.externalReturnRecordId && (confirmId === x.id ? (
-            <span className="ax-confirm-panel">
-              <input placeholder="Reason for refund" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Refund reason" />
-              <span className="ax-confirm-buttons">
-                <button type="button" className="ax-button ax-button--danger" disabled={p.refundingId === x.id || !reason.trim()} onClick={() => p.onRefund(x.id, reason.trim())}>
-                  {p.refundingId === x.id ? "Refunding" : "Refund"}
-                </button>
-                <button type="button" className="ax-button" onClick={() => { setConfirmId(null); setReason(""); }}>Keep</button>
-              </span>
-            </span>
-          ) : (
-            <button type="button" className="ax-button" onClick={() => { setConfirmId(x.id); setReason(""); }}>Refund</button>
-          ))}
-        </span>
-      ),
-    },
+    { key: "when", head: "When", kind: "muted", width: "minmax(120px, 1fr)", cell: (x) => `${shortWhen(x.createdAt)} · ${methodLabel(x.method)}` },
+    { key: "status", head: "Status", width: "112px", cell: (x) => x.externalReturnRecordId ? <StatusBadge label="Returned outside" tone="neutral" /> : (x.status === "pending" || x.status === "processing" ? <StatusBadge label="To confirm" tone="warning" /> : <StatusBadge label={x.status} />) },
+    { key: "amt", head: "Amount", kind: "data", align: "end", width: "96px", cell: (x) => formatPaise(x.amount) },
   ];
+  const open = p.payments.find((x) => x.id === openId) ?? null;
   if (p.error) return <div className="ax-page"><PageHead eyebrow="Money" title="Payments" />{p.attention}<div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
   if (p.loading) return <div className="ax-page"><PageHead eyebrow="Money" title="Payments" />{p.attention}<div className="ax-panel" role="status">Loading records...</div></div>;
   return (
@@ -218,7 +183,7 @@ export function PaymentsView(p: {
         kpis={[
           { value: formatPaise(takenToday), label: "Taken today", tone: "premium" },
           { value: waiting, label: "To confirm", tone: waiting ? "accent" : undefined },
-          { value: failed, label: "Failed", tone: failed ? "danger" : undefined },
+          ...(failed ? [{ value: failed, label: "Failed", tone: "danger" as const }] : []),
         ]}
       />
       {p.attention}
@@ -233,9 +198,49 @@ export function PaymentsView(p: {
         columns={cols}
         loading={p.loading}
         error={p.error}
+        onOpen={(x) => { setOpenId(x.id); setAckId(null); setConfirmId(null); setReason(""); }}
+        listClassName="ax-list--money"
         empty={p.payments.length ? { title: "Nothing matches these filters", body: "Clear the search or pick a different status." } : { title: "No payments yet", body: "Payments show here as customers pay." }}
       />
       {p.footer}
+      {open && (
+        <Drawer eyebrow={formatDateTime(open.createdAt)} title={`${formatPaise(open.amount)} · ${p.names[open.customerId] ?? "Customer"}`} onClose={() => setOpenId(null)} portal>
+          <div className="kv"><span>Method</span><span>{methodLabel(open.method)}</span></div>
+          <div className="kv"><span>Status</span><span>{open.externalReturnRecordId ? "Returned outside Razorpay" : open.status === "pending" || open.status === "processing" ? "To confirm" : statusLabel(open.status)}</span></div>
+          {open.invoiceId ? <div className="kv"><span>Bill</span><span>{p.invoiceNos?.[open.invoiceId] || "Bill"}</span></div> : null}
+          {open.manualReference ? <div className="kv"><span>Reference</span><span>{open.manualReference}</span></div> : null}
+          <div className="ax-row-actions" style={{ marginTop: 20, flexWrap: "wrap" }}>
+            {(open.status === "pending" || open.status === "processing") && open.method === "upi_manual" && (ackId === open.id ? (
+              <span className="ax-confirm-panel">
+                <span className="ax-confirm-q">Money seen in the account?</span>
+                <span className="ax-confirm-buttons">
+                  <button type="button" className="ax-button ax-button--primary" disabled={p.confirmingId === open.id} onClick={() => { p.onConfirmReceived(open); setAckId(null); }}>
+                    {p.confirmingId === open.id ? "Confirming" : "Yes, confirm received"}
+                  </button>
+                  <button type="button" className="ax-button" onClick={() => setAckId(null)}>Not yet</button>
+                </span>
+              </span>
+            ) : (
+              <button type="button" className="ax-button ax-button--primary" onClick={() => setAckId(open.id)}>Confirm received</button>
+            ))}
+            {open.invoiceId && <button type="button" className="ax-button" onClick={() => p.onOpenInvoice(open.invoiceId ?? "")}>Open bill</button>}
+            {open.status === "completed" && !open.externalReturnRecordId && (confirmId === open.id ? (
+              <span className="ax-confirm-panel" style={{ display: "flex", flexDirection: "column", alignItems: "stretch", width: "100%", gap: 8 }}>
+                <input placeholder="Reason for refund" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Refund reason" style={{ width: "100%", minHeight: 44 }} />
+                <span className="ax-confirm-buttons">
+                  <button type="button" className="ax-button ax-button--danger" disabled={p.refundingId === open.id || !reason.trim()} onClick={() => p.onRefund(open.id, reason.trim())}>
+                    {p.refundingId === open.id ? "Refunding" : "Refund"}
+                  </button>
+                  <button type="button" className="ax-button" onClick={() => { setConfirmId(null); setReason(""); }}>Keep</button>
+                </span>
+              </span>
+            ) : (
+              <button type="button" className="ax-linkbtn" onClick={() => { setConfirmId(open.id); setReason(""); }}>Refund this payment</button>
+            ))}
+          </div>
+          {p.message && <p className="ax-status-msg">{p.message}</p>}
+        </Drawer>
+      )}
     </div>
   );
 }
@@ -246,7 +251,6 @@ const INVOICE_FILTERS: { value: InvoiceStatus | ""; label: string }[] = [
   { value: "", label: "All" },
   { value: "issued", label: "Issued" },
   { value: "paid", label: "Paid" },
-  { value: "draft", label: "Draft" },
   { value: "void", label: "Void" },
 ];
 
@@ -272,27 +276,26 @@ export function InvoicesView(p: {
   const issued = p.invoices.filter((i) => i.status === "issued");
   const issuedSum = issued.reduce((s, i) => s + i.total, 0);
   const cols: Column<(typeof p.invoices)[number]>[] = [
-    { key: "no", head: "Invoice", kind: "data", width: "minmax(0, 1.1fr)", cell: (i) => i.invoiceNumber || "Draft" },
     { key: "who", head: "Customer", kind: "strong", width: "minmax(0, 1.6fr)", cell: (i) => i.customerName ?? p.names[i.customerId] ?? "Customer" },
+    { key: "no", head: "Bill", kind: "muted", width: "minmax(0, 1.4fr)", cell: (i) => `${i.invoiceNumber || "Draft"} · ${i.issuedAt ? formatDate(i.issuedAt) : "Not issued"}` },
     { key: "status", head: "Status", width: "110px", cell: (i) => <StatusBadge label={i.status} /> },
-    { key: "issued", head: "Issued", kind: "muted", width: "150px", cell: (i) => formatDateTime(i.issuedAt) },
     { key: "total", head: "Total", kind: "data", align: "end", width: "120px", cell: (i) => formatPaise(i.total) },
   ];
-  if (p.error) return <div className="ax-page"><PageHead eyebrow="Money" title="Invoices" /><div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
-  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Money" title="Invoices" /><div className="ax-panel" role="status">Loading records...</div></div>;
+  if (p.error) return <div className="ax-page"><PageHead eyebrow="Money" title="Bills" /><div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
+  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Money" title="Bills" /><div className="ax-panel" role="status">Loading records...</div></div>;
   return (
     <div className="ax-page">
       <PageHead
         eyebrow="Money"
-        title="Invoices"
+        title="Bills"
         kpis={[
           { value: formatPaise(issuedSum), label: `${issued.length} issued` },
         ]}
       />
       <Toolbar count={{ shown: rows.length, total: p.invoices.length }}>
         <Segmented value={p.status} options={INVOICE_FILTERS} onChange={p.onStatus} />
-        <input className="ax-search" type="search" aria-label="Search invoices" placeholder="Search invoice number or customer" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
-        {p.onAddPast ? <button type="button" className="ax-button ax-button--primary" onClick={p.onAddPast}>Add a past service</button> : null}
+        <input className="ax-search" type="search" aria-label="Search bills" placeholder="Bill number or customer" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
+        {p.onAddPast ? <button type="button" className="ax-linkbtn" style={{ background: "none", border: 0, boxShadow: "none", width: "auto", minHeight: 44, padding: "0 4px", whiteSpace: "nowrap", alignSelf: "flex-start" }} onClick={p.onAddPast}>Add a past service</button> : null}
       </Toolbar>
       <ListPane
         rows={rows}

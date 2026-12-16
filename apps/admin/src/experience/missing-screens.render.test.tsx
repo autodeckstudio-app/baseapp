@@ -21,7 +21,7 @@ it('expense edit sends only the changed fields and clears vendor with null',asyn
  await act(async()=>r.root.findByProps({'aria-label':'Amount in rupees'}).props.onChange({target:{value:'1500'}}));
  await act(async()=>btn(r,'Save changes').props.onClick());
  expect(onUpdate).toHaveBeenCalledWith(e,{amount:150000});
- expect(text(r)).toContain('Record expense');
+ expect(text(r)).toContain('Add an expense');
 });
 
 it('document correction warns that a reviewed paper goes back to review',async()=>{

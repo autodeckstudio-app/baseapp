@@ -10,11 +10,11 @@ describe("invoices list: the Issued badge and the amount can never overlap", () 
     expect(views).toContain('listClassName="ax-list--invoices"');
     expect(read("src/experience/Office.tsx")).toContain("listClassName?: string");
   });
-  it("on narrow screens the badge gets its own line and the amount a right-aligned line of its own", () => {
-    expect(narrow).toContain('.ax-list--invoices .ax-list-row > [data-col="status"] { grid-column: 1; grid-row: 3; }');
-    expect(narrow).toContain('.ax-list--invoices .ax-list-row > [data-col="total"] { grid-column: 2; grid-row: 4; justify-self: end; }');
+  it("on narrow screens the amount sits top right and the badge bottom right, on separate lines", () => {
+    expect(narrow).toContain('.ax-list--invoices .ax-list-row > [data-col="total"], .ax-shell .ax-list--money .ax-list-row > [data-col="amt"] { grid-column: 2; grid-row: 1; justify-self: end; }');
+    expect(narrow).toContain('.ax-list--invoices .ax-list-row > [data-col="status"], .ax-shell .ax-list--money .ax-list-row > [data-col="status"] { grid-column: 2; grid-row: 2; justify-self: end; }');
   });
-  it("desktop columns are unchanged", () => {
+  it("desktop status and total columns are unchanged", () => {
     expect(views).toContain('{ key: "status", head: "Status", width: "110px", cell: (i) => <StatusBadge label={i.status} /> }');
     expect(views).toContain('{ key: "total", head: "Total", kind: "data", align: "end", width: "120px", cell: (i) => formatPaise(i.total) }');
   });

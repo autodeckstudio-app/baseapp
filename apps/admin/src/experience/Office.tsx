@@ -39,11 +39,8 @@ export function Toolbar({ children, count }: { children: ReactNode; count?: { sh
   return (
     <div className="ax-toolbar">
       {children}
-      {count && (
-        <span className="ax-count">
-          {count.shown === count.total ? `${count.total} total` : `${count.shown} of ${count.total}`}
-        </span>
-      )}
+      {/* The count only helps while a filter or search hides rows. */}
+      {count && count.shown !== count.total && <span className="ax-count">{`${count.shown} of ${count.total}`}</span>}
     </div>
   );
 }
