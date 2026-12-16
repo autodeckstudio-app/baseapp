@@ -55,6 +55,7 @@ import { ServicePhoto } from "../../../ui/ServicePhoto";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { metrics } from "../../../lib/metrics";
 import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
+import { NeedAnything } from "../../../ui/need-anything";
 
 const JOB_STATUS_LABELS: Record<string, string> = {
   STANDBY: "Arrived - standby",
@@ -404,17 +405,25 @@ export default function BookingDetailScreen() {
     month: "long",
   });
 
+  // While the car is at the studio the page opens like the design's Live visit: car, where it is now, and when it should be ready.
+  const liveStage = job && showLiveVisit && !unconfirmedPreArrival && !bookingClosed ? (sharedProgress ? { headline: sharedProgress.headline } : jobStage(job.status, vt?.phase === "due" || vt?.phase === "not_arrived", booking.quoteStatus)) : null;
+  const carLine = [car ? `${car.make} ${car.model}` : (vehicleSnapshotLabel(booking.vehicleSnapshot) || "Your car"), car?.registrationNumber].filter(Boolean).join(" · ");
+
   return (
     <Screen
       onBack={originBack}
       header={
         <View testID="booking-identity-header" style={{gap:20}}>
-          <View style={{gap:8}}><Kicker>Your visit</Kicker><T role="title">{svc?.name ?? "Service visit"}</T></View>
-          <Pane pad="inset"><View testID="booking-identity-stack" style={{gap:metrics.identityGap}}>
+          {liveStage ? <View testID="live-visit-hero" style={{alignItems:"center",gap:8}}>
+            <View style={{flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:12,paddingVertical:6,borderRadius:16,backgroundColor:colors.surface}}><View style={{width:8,height:8,borderRadius:4,backgroundColor:colors.accent}}/><T role="caption" style={{fontWeight:"600"}}>{carLine}</T></View>
+            <T role="title" style={{fontSize:34,lineHeight:38,fontWeight:"800",letterSpacing:-1.2,textAlign:"center"}}>{liveStage.headline}</T>
+            <T role="body" tone="secondary" style={{textAlign:"center"}}>{svc?.name ?? "Service visit"}</T>
+          </View> : <View style={{gap:8}}><Kicker>Your visit</Kicker><T role="title">{svc?.name ?? "Service visit"}</T></View>}
+          {liveStage ? null : <Pane pad="inset"><View testID="booking-identity-stack" style={{gap:metrics.identityGap}}>
             <View style={{alignSelf:"flex-start",flexDirection:"row",flexWrap:"wrap",gap: 8}}><Chip label={missed ? "Missed" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : BOOKING_CHIP_TONE[booking.status] ?? "neutral"} /></View>
             <View style={{flexDirection:"row",alignItems:"baseline",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><T role="heading">{displayDate}</T><T role="bodyStrong">{displayTime}</T></View>
             <View style={{paddingTop:12,borderTopWidth:1,borderTopColor:"rgba(128,128,128,.2)",flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><T tone="secondary" style={{flexShrink:1}}>{car ? `${car.make} ${car.model}` : (vehicleSnapshotLabel(booking.vehicleSnapshot) || "Your car")}</T><T role="caption" tone="tertiary">Booking ID {bookingCode(booking.id)}</T></View>
-          </View></Pane>
+          </View></Pane>}
         </View>
       }
     >
@@ -497,6 +506,8 @@ export default function BookingDetailScreen() {
           </View>
         </Pane>
       ) : null}
+
+      {liveStage ? <NeedAnything onHelp={()=>router.navigate("/(tabs)/help")} note="You get a notification at every stage." /> : null}
 
       {job?.status==='READY_FOR_DELIVERY'&&!job.visitId&&!bookingClosed?<Button label="Confirm collection with studio" kind="quiet" onPress={()=>router.navigate('/(tabs)/studio')}/>:null}
       {/* The live card already walks the stages; the timestamped strip is the record once the visit is closed. */}
