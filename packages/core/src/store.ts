@@ -173,3 +173,15 @@ export function storeOrderHeadline(order: Pick<StoreOrder, "status" | "fulfilmen
     case "cancelled": return "Cancelled";
   }
 }
+
+/** The button for moving an order to a step, as staff see it. */
+export function storeStepAction(to: StoreOrderStatus, fulfilment: StoreFulfilment): string {
+  switch (to) {
+    case "packed": return "Mark packed";
+    case "ready": return "Ready to collect";
+    case "out_for_delivery": return "Sent for delivery";
+    case "completed": return fulfilment === "deliver" ? "Mark delivered" : "Mark collected";
+    case "cancelled": return "Cancel order";
+    default: return "Update";
+  }
+}

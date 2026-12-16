@@ -26,6 +26,7 @@ const MORE: { name: string; label: string }[] = [
   { name: "estimates", label: "Estimates" },
   { name: "service-quotes", label: "Cars waiting for a price" },
   { name: "pickups", label: "Pickup and drop" },
+  { name: "store-orders", label: "Store orders" },
 ];
 
 export function SideRail({ state, navigation }: Props) {

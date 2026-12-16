@@ -143,7 +143,8 @@ export default function AccountScreen() {
         <Row icon="bookings" label="Estimates" hint="What was sent to customers, and how many times" onPress={() => router.push("/(tabs)/estimates")} />
         <Row icon="pin" label="Pickup and drop" hint="Customers asking for pickup or drop" onPress={() => router.push("/(tabs)/pickups")} />
         <Row icon="bookings" label="Later days" hint="Bookings for the coming days" onPress={() => router.push("/(tabs)/calendar")} />
-        <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} last />
+        <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} />
+        <Row icon="bookings" label="Store orders" hint="Pack, hand over and take payment" onPress={() => router.push("/(tabs)/store-orders")} last />
       </Section>
       <Section title="Account">
         <Row icon="profile" label="Sign out" onPress={handleSignOut} danger last />
