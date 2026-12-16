@@ -36,7 +36,8 @@ const VEHICLE_CATEGORIES = CAR_SEGMENTS;
 const durationText = formatDuration;
 
 export default function BookServiceScreen() {
-  const { serviceId, day, vehicleId: requestedVehicleId,extras } = useLocalSearchParams<{ serviceId: string; day?: string; vehicleId?: string;extras?:string }>();
+  const { serviceId, day, vehicleId: requestedVehicleId,extras,notes } = useLocalSearchParams<{ serviceId: string; day?: string; vehicleId?: string;extras?:string;notes?:string }>();
+  const visitNote = typeof notes === "string" ? notes.trim().slice(0, 500) : "";
   const extraIds=bookingExtras(extras),extrasKey=extraIds?.join(",")??"invalid";
   const { colors } = useExperienceTheme();
   const [choosingVehicle,setChoosingVehicle]=useState(false);
@@ -136,6 +137,7 @@ export default function BookServiceScreen() {
         estimatedEndAt: slot.estimatedEndAt,
         estimatedEndDate: slot.estimatedEndDate,
         endTime: slot.endTime,
+        ...(visitNote ? { notes: visitNote } : {}),
       },
     });
   }

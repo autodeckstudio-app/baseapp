@@ -66,6 +66,7 @@ export default function BookingConfirmScreen() {
     estimatedEndAt: string;
     estimatedEndDate: string;
     endTime: string;
+    notes?: string;
   }>();
   const extraIds=bookingExtras(params.extras),extrasKey=extraIds?.join(",")??"invalid";
   const router = useRouter();
@@ -376,6 +377,7 @@ export default function BookingConfirmScreen() {
         scheduledDate: params.scheduledDate,
         scheduledTime: params.scheduledTime,
         idempotencyKey:idempotencyKey.current,
+        ...(typeof params.notes==="string"&&params.notes.trim()?{notes:params.notes.trim().slice(0,500)}:{}),
         payMode: combinedMode?combinedNoPayment?"online":combinedChoice==="full"?"online":"studio":payNow ? "online" : "studio",
         ...(combinedMode&&combinedReview?{combinedReview:(combinedNoPayment?reviewedCombined("full"):combinedReview).review}:ADVANCE_SPLIT_ENABLED ? { advanceFlowVersion: 1 as const } : {}),
         ...(washOn && washOffer ? { membershipId: washOffer.membershipId } : {}),
