@@ -94,6 +94,8 @@ export default function YouScreen() {
       { key: "quotes", title: "Your quotes", icon: "chat", onPress: () => go("/(tabs)/quotes") },
       { key: "club", title: "Club", icon: "club", onPress: () => go("/(tabs)/membership") },
       { key: "gifts", title: "Gifts", icon: "gift", onPress: () => go("/(tabs)/gifts") },
+      { key: "store", title: "Store", value: "Scents, tees, mods", icon: "grid", onPress: () => go("/(tabs)/store") },
+      { key: "store-orders", title: "Store orders", icon: "history", onPress: () => go("/(tabs)/store/orders") },
       { key: "cars", title: "Buy and sell cars", icon: "garage", onPress: () => go("/(tabs)/cars") },
     ] },
     { title: "App", rows: [

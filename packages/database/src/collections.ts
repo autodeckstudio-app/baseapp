@@ -82,6 +82,14 @@ export const COLLECTIONS = {
   paymentEvents: () => "paymentEvents",
   // shopRateLimits/{hashedKey} — shared abuse-limiter windows (server only)
   shopRateLimits: () => "shopRateLimits",
+  // storeProducts/{id} — store items and prices, written by admin through functions only
+  storeProducts: () => "storeProducts",
+  // storeOrders/{id} — customer store orders, written through functions only
+  storeOrders: () => "storeOrders",
+  // storeSettings/{tenantId} — store open switch and delivery charge (functions only)
+  storeSettings: () => "storeSettings",
+  // storeCounters/{tenantId} — order number counter (functions only)
+  storeCounters: () => "storeCounters",
   // rateLimits/{tenantId__uid__action} — server-only fixed-window abuse counters
   rateLimits: () => "rateLimits",
   // bayLocks/{tenantId__studioId__bayId} — server-only deterministic-document

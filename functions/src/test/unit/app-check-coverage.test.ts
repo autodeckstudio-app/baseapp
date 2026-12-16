@@ -63,6 +63,7 @@ const ENFORCED = [
   "visit/coordinationRequests.ts",
   "visit/visitRequests.ts",
   "customer/sendCustomerMessage.ts",
+  "store/store.ts",
   "booking/replyToReview.ts",
   "customer/office-messages.ts",
   "visit/getRetainedTransportList.ts",

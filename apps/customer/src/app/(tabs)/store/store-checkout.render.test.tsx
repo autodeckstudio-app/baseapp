@@ -1,0 +1,85 @@
+import React from 'react';
+import { act, create, type ReactTestRenderer } from 'react-test-renderer';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const h = vi.hoisted(() => ({ push: vi.fn(), navigate: vi.fn(), replace: vi.fn(), catalogue: vi.fn(), place: vi.fn(), orders: vi.fn(), cancel: vi.fn(), params: {} as any }));
+vi.mock('react-native', () => ({ View: (p: any) => React.createElement('View', p), Pressable: (p: any) => React.createElement('Pressable', p) }));
+vi.mock('expo-router', () => ({ useRouter: () => ({ push: h.push, navigate: h.navigate, replace: h.replace }), useLocalSearchParams: () => h.params, useFocusEffect: (f: any) => React.useEffect(f, []) }));
+vi.mock('@autodeck/ui/native', () => ({ useExperienceTheme: () => ({ colors: {} }) }));
+vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: vi.fn(async () => null), setItem: vi.fn(async () => undefined) } }));
+vi.mock('../../../lib/firebase', () => ({ db: {}, functions: {}, auth: {} }));
+vi.mock('../../../lib/store-service', () => ({
+  getStoreCatalogue: () => h.catalogue(), placeStoreOrder: (i: any) => h.place(i), listMyStoreOrders: () => h.orders(), cancelStoreOrder: (id: string) => h.cancel(id),
+  storeErrorText: (e: any) => e.message,
+}));
+vi.mock('../../../ui/kit', () => ({
+  ...Object.fromEntries(['Button', 'Field', 'Kicker', 'Loading', 'Notice', 'PageHeader', 'Pane', 'Row', 'Screen', 'T', 'LinkAction'].map((n) => [n, (p: any) => React.createElement(n, p, p.children)])),
+  rupees: (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`,
+}));
+import Checkout from './checkout';
+import Order from './order/[id]';
+import { updateBag } from '../../../lib/store-bag';
+
+const scent = { id: 'scent', name: 'Studio scent No. 1', department: 'Scent', blurb: '', pricePaise: 89900, fittedAtStudio: false, facts: [], variants: [{ id: 'clip', label: 'Vent clip', soldOut: false }] };
+const lights = { ...scent, id: 'lights', name: 'Ambient light kit', department: 'Mods', pricePaise: 650000, fittedAtStudio: true, variants: [{ id: 'warm', label: 'Warm white', soldOut: false }] };
+const byType = (r: ReactTestRenderer, t: string) => r.root.findAll((n) => (n.type as any) === t);
+const pill = (r: ReactTestRenderer, label: string) => r.root.findAll((n) => n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0]!;
+const mainButton = (r: ReactTestRenderer) => byType(r, 'Button').find((b) => String(b.props.label).startsWith('Place order'))!;
+const order = (over: any = {}) => ({ id: 'so_1', number: 'AD-S-1001', lines: [{ productId: 'scent', variantId: 'clip', name: 'Studio scent No. 1', variantLabel: 'Vent clip', quantity: 2, unitPaise: 89900, linePaise: 179800, fittedAtStudio: false }], subtotalPaise: 179800, deliveryPaise: 0, totalPaise: 179800, fulfilment: 'collect', address: null, fittingDay: null, note: null, status: 'placed', paid: false, collectionCode: '4827', history: [], createdAt: '2026-12-16T10:00:00Z', updatedAt: '2026-12-16T10:00:00Z', ...over });
+
+beforeEach(() => {
+  for (const f of [h.push, h.navigate, h.replace, h.place, h.cancel]) f.mockReset();
+  h.catalogue.mockResolvedValue({ open: true, deliveryPaise: 9900, products: [scent, lights] });
+  updateBag(() => [{ productId: 'scent', variantId: 'clip', quantity: 2 }, { productId: 'lights', variantId: 'warm', quantity: 1 }]);
+});
+
+describe('Store checkout', () => {
+  it('collects free by default, sends only ids and quantities, then empties the bag and opens the order', async () => {
+    h.place.mockResolvedValue(order());
+    let r!: ReactTestRenderer; await act(async () => { r = create(<Checkout />); });
+    expect(mainButton(r).props.label).toBe('Place order · ₹8,298');
+    await act(async () => pill(r, byType(r, 'Pressable').find((p) => String(p.props.accessibilityLabel).match(/^[A-Z][a-z]{2}, /))!.props.accessibilityLabel).props.onPress());
+    await act(async () => mainButton(r).props.onPress());
+    const sent = h.place.mock.calls[0]![0];
+    expect(sent.lines).toEqual([{ productId: 'scent', variantId: 'clip', quantity: 2 }, { productId: 'lights', variantId: 'warm', quantity: 1 }]);
+    expect(sent.fulfilment).toBe('collect');
+    expect(sent.fittingDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(JSON.stringify(sent)).not.toMatch(/Paise/);
+    expect(h.replace).toHaveBeenCalledWith({ pathname: '/(tabs)/store/order/[id]', params: { id: 'so_1', placed: '1' } });
+  });
+
+  it('delivery adds the charge and needs an address; a server refusal keeps the bag and says why', async () => {
+    h.place.mockRejectedValue(new Error('An item just sold out. Lower the number or remove it.'));
+    let r!: ReactTestRenderer; await act(async () => { r = create(<Checkout />); });
+    await act(async () => pill(r, 'Deliver to me · ₹99').props.onPress());
+    expect(mainButton(r).props.label).toBe('Place order · ₹8,397');
+    expect(mainButton(r).props.disabled).toBe(true);
+    await act(async () => byType(r, 'Field').find((f) => String(f.props.label).startsWith('Delivery address'))!.props.onChangeText('12 Satellite Road, 380015'));
+    await act(async () => mainButton(r).props.onPress());
+    expect(h.place.mock.calls[0]![0]).toMatchObject({ fulfilment: 'deliver', address: '12 Satellite Road, 380015' });
+    expect(byType(r, 'Notice').map((n) => n.props.body)).toContain('An item just sold out. Lower the number or remove it.');
+    expect(h.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('Store order page', () => {
+  it('shows the collection code and lets the customer cancel before packing, after asking once', async () => {
+    h.params = { id: 'so_1' };
+    h.orders.mockResolvedValue([order()]);
+    h.cancel.mockResolvedValue(order({ status: 'cancelled' }));
+    let r!: ReactTestRenderer; await act(async () => { r = create(<Order />); });
+    expect(byType(r, 'T').map((t) => t.props.children)).toContain('4827');
+    await act(async () => byType(r, 'LinkAction').find((l) => l.props.label === 'Cancel order')!.props.onPress());
+    expect(h.cancel).not.toHaveBeenCalled();
+    await act(async () => byType(r, 'Button').find((b) => b.props.label === 'Yes, cancel the order')!.props.onPress());
+    expect(h.cancel).toHaveBeenCalledWith('so_1');
+    expect(byType(r, 'T').map((t) => t.props.children)).not.toContain('4827');
+  });
+
+  it('hides cancel once packed', async () => {
+    h.params = { id: 'so_1' };
+    h.orders.mockResolvedValue([order({ status: 'packed' })]);
+    let r!: ReactTestRenderer; await act(async () => { r = create(<Order />); });
+    expect(byType(r, 'LinkAction').map((l) => l.props.label)).toEqual(['Help with this order']);
+  });
+});
