@@ -24,7 +24,7 @@ import type { Vehicle } from "@autodeck/core";
 import { Linking, Platform, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { listenToBooking, cancelBooking, approveBookingQuote, declineBookingQuote } from "../../../lib/booking-service";
-import { SentQuoteLines } from "../../../ui/SentQuoteLines";
+import { GarageQuoteCard } from "../../../ui/GarageQuoteCard";
 import { getJobIdForBooking } from "../../../lib/job-service";
 import { initiatePayment, requestAdvancePayment } from "../../../lib/payment-service";
 import { payOnline, payWithPaymentLink } from "../../../lib/razorpay-checkout";
@@ -569,16 +569,22 @@ export default function BookingDetailScreen() {
           <Pane pad="gap"><Row title="Quote requested" detail={<T role="caption" tone="secondary">The studio will set the price for your car. You approve it before any work starts.</T>} last /></Pane>
         ) : null}
         {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "quoted" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (
-          <Pane pad="gap">
-            <Row title="Studio quote" detail={<T role="caption" tone="secondary">Approve this exact total before payment.</T>} trailing={<T role="heading">{rupees(booking.totalAmount)}</T>} />
-            {booking.sentQuote ? <SentQuoteLines quote={booking.sentQuote} taxPaise={booking.priceBreakdown?.tax ?? 0} /> : null}
-            <T role="caption" tone="secondary">{booking.quoteExpiresAt && Number.isFinite(Date.parse(booking.quoteExpiresAt)) ? `Valid until ${new Date(booking.quoteExpiresAt).toLocaleString("en-IN")}.` : "Ask the office to reissue this quote with a validity date."}</T>
-            {!quoteWorkOpen ? <T role="body" tone="secondary">This job needs an office review before the quote can be answered.</T> : null}
-            {quoteExpired ? <T role="body" tone="secondary">This quote expired or needs a validity date. Ask the office for a new quote. No work is approved.</T> : null}
-            <View style={{ marginTop: space.line }}><Button label="Approve quote" disabled={!ownerVerified||!quoteWorkOpen||quoteExpired||quoteBusy||["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status)||payment?.status==='completed'} busy={quoteBusy&&quoteAction==="approve"} onPress={() => void handleApproveQuote()} /><Button label="Decline quote" kind="quiet" busy={quoteBusy&&quoteAction==="decline"} disabled={!ownerVerified || !quoteWorkOpen || quoteBusy || quoteExpired} onPress={() => void handleApproveQuote(true)} /></View>
-          </Pane>
+          <GarageQuoteCard
+            title={booking.sentQuote ? "Garage quote" : "Studio quote"}
+            carLine={[carLine, booking.sentQuote && Number.isFinite(Date.parse(booking.sentQuote.sentAt)) ? `quote sent ${new Date(booking.sentQuote.sentAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : null].filter(Boolean).join(" · ")}
+            quote={booking.sentQuote ?? null}
+            totalPaise={booking.totalAmount}
+            taxPaise={booking.priceBreakdown?.tax ?? 0}
+            validity={booking.quoteExpiresAt && Number.isFinite(Date.parse(booking.quoteExpiresAt)) ? `Valid until ${new Date(booking.quoteExpiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : "Ask the office to reissue this quote with a validity date."}
+            blockedReason={!quoteWorkOpen ? "This job needs an office review before the quote can be answered." : quoteExpired ? "This quote expired or needs a validity date. Ask the office for a new quote. No work is approved." : null}
+            canAnswer={ownerVerified && quoteWorkOpen && !quoteExpired && payment?.status !== "completed"}
+            busy={quoteBusy ? (quoteAction === "decline" ? "decline" : "approve") : null}
+            onApprove={() => void handleApproveQuote()}
+            onDecline={() => void handleApproveQuote(true)}
+            onAskChange={() => router.navigate("/(tabs)/messages")}
+          />
         ) : null}
-        {booking.quoteStatus === "declined" ? <Pane><T role="body">Quote declined. Work has not been approved. Contact the office for a new quote.</T></Pane> : null}
+        {booking.quoteStatus === "declined" ? <Pane pad="gap"><T role="body">No problem. We won't do this work. Collect your car any time the studio is open.</T><T role="caption" tone="secondary">Changed your mind? Ask the office for a new quote.</T><Button kind="quiet" label="Message the office" onPress={() => router.navigate("/(tabs)/messages")} /></Pane> : null}
         {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "requested" ? null : (
         <Pane pad="gap">
           <Row title="Base" trailing={<T role="data">{rupees(booking.priceBreakdown.basePrice)}</T>} />

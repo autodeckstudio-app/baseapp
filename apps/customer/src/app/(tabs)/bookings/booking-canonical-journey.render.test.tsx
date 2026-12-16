@@ -305,11 +305,10 @@ it("real job-ID consult fallback uses linked booking ID and exact displayed revi
     "/tmp/autodeck-customer-quote-tree.json",
     JSON.stringify(r.toJSON()),
   );
-  expect(text(r)).toContain("Studio quote");
-  expect(text(r)).toContain("Approve this exact total before payment.");
+  expect(text(r)).toMatch(/Garage quote|Studio quote/);
   const approve = r.root
     .findAllByType(Button)
-    .find((x: any) => x.props.label === "Approve quote");
+    .find((x: any) => String(x.props.label).startsWith("Approve ₹"));
   const capturedApprove=approve.props.onPress;
   let finishApprove:any;h.approve.mockImplementationOnce(()=>new Promise(resolve=>finishApprove=resolve));
   await act(async () => {approve.props.onPress();approve.props.onPress()});expect(h.approve).toHaveBeenCalledTimes(1);await act(async()=>finishApprove({}));
@@ -318,7 +317,7 @@ it("real job-ID consult fallback uses linked booking ID and exact displayed revi
   expect(
     r.root
       .findAllByType(Button)
-      .some((x: any) => x.props.label === "Approve quote"),
+      .some((x: any) => String(x.props.label).startsWith("Approve ₹")),
   ).toBe(false);
   await act(async()=>capturedApprove());expect(h.approve).toHaveBeenCalledTimes(1);
   await act(async()=>h.bookingCb({...b,status:'EXPIRED'}));await act(async()=>capturedApprove());expect(h.approve).toHaveBeenCalledTimes(1);
