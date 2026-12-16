@@ -1,6 +1,7 @@
 import React from 'react';import{act,create,type ReactTestRenderer}from'react-test-renderer';import{describe,it,expect,vi,beforeEach}from'vitest';
 const h=vi.hoisted(()=>({auth:{status:'ready',user:{uid:'u'},customerDocId:'c1',claims:{role:'customer',tenantId:'t'}} as any,load:vi.fn(),save:vi.fn(),perm:'on' as string,enable:vi.fn()}));
-vi.mock('react-native',()=>({View:(p:any)=>React.createElement('View',p),Switch:(p:any)=>React.createElement('Switch',p)}));
+vi.mock('react-native',()=>({View:(p:any)=>React.createElement('View',p),Switch:(p:any)=>React.createElement('Switch',p),Pressable:(p:any)=>React.createElement('Pressable',p)}));
+vi.mock('@react-native-async-storage/async-storage',()=>({default:{getItem:async()=>null,setItem:async()=>undefined}}));
 vi.mock('@autodeck/ui/native',()=>({useExperienceTheme:()=>({colors:{}})}));
 vi.mock('../../hooks/useAuth',()=>({useAuth:()=>h.auth}));
 vi.mock('../../lib/push',()=>({pushPermission:()=>h.perm,enablePush:()=>h.enable()}));
@@ -39,4 +40,13 @@ describe('Settings',()=>{
   expect(sw(r,'App notifications').props.disabled).toBe(true);
   expect(sw(r,'App notifications').props.value).toBe(false);
  });
+});
+it('language choice switches the app language and says only some words are translated',async()=>{
+  let r:any;await act(async()=>{r=create(<Settings/>);});
+  const pill=(l:string)=>r.root.findAll((n:any)=>n.props.accessibilityLabel===l&&typeof n.props.onPress==='function')[0];
+  expect(pill('English').props.accessibilityState.selected).toBe(true);
+  await act(async()=>pill('ગુજરાતી').props.onPress());
+  expect(pill('ગુજરાતી').props.accessibilityState.selected).toBe(true);
+  expect(r.root.findAll((n:any)=>n.type==='T').map((n:any)=>String(n.props.children)).join(' ')).toContain('Preview: some words are translated so far.');
+  await act(async()=>pill('English').props.onPress());
 });

@@ -1,0 +1,54 @@
+// Search (phase 6 design): services, store items and app pages from one box.
+import { useEffect, useMemo, useState } from "react";
+import { View } from "react-native";
+import { useRouter } from "expo-router";
+import type { Service } from "@autodeck/core";
+import { getServiceCatalogue } from "../../lib/catalogue-service";
+import { getStoreCatalogue, type StoreItemView } from "../../lib/store-service";
+import { APP_PAGES, searchItems, type SearchItem } from "../../lib/app-search";
+import { Field, Kicker, Pane, Row, Screen, T, rupees } from "../../ui/kit";
+
+const KIND_TITLE = { service: "Services", store: "Store", page: "In the app" } as const;
+
+export function searchIndex(services: Service[], store: StoreItemView[]): SearchItem[] {
+  return [
+    ...services.filter((s) => s.active !== false).map((s): SearchItem => ({ kind: "service", id: s.id, title: s.name, detail: s.category, words: `${s.category} ${s.description ?? ""}`, href: `/(tabs)/catalogue/${s.id}` })),
+    ...store.map((p): SearchItem => ({ kind: "store", id: p.id, title: p.name, detail: `${p.department} · ${rupees(p.pricePaise)}`, words: `${p.department} ${p.blurb}`, href: `/(tabs)/store/${p.id}` })),
+    ...APP_PAGES,
+  ];
+}
+
+export default function SearchScreen() {
+  const router = useRouter();
+  const [q, setQ] = useState("");
+  const [services, setServices] = useState<Service[]>([]);
+  const [store, setStore] = useState<StoreItemView[]>([]);
+  const [offline, setOffline] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    getServiceCatalogue().then((s) => { if (alive) setServices(s); }, () => { if (alive) setOffline(true); });
+    getStoreCatalogue().then((c) => { if (alive && c.open) setStore(c.products); }, () => undefined);
+    return () => { alive = false; };
+  }, []);
+
+  const index = useMemo(() => searchIndex(services, store), [services, store]);
+  const results = useMemo(() => searchItems(index, q), [index, q]);
+  const groups = (["service", "store", "page"] as const).map((k) => ({ k, items: results.filter((r) => r.kind === k) })).filter((g) => g.items.length);
+
+  return (
+    <Screen appBar="Search">
+      <Field label="Search" value={q} onChangeText={setQ} maxLength={60} autoCapitalize="none" placeholder="Try ceramic, wash, scent or bill" />
+      {offline ? <T role="caption" tone="tertiary">Services could not load. Showing app pages only.</T> : null}
+      {q.trim().length >= 2 && !results.length ? <T tone="secondary">{`Nothing found for "${q.trim()}". Try another word, or ask the studio under Help.`}</T> : null}
+      {groups.map(({ k, items }) => (
+        <View key={k} style={{ gap: 8 }}>
+          <Kicker>{KIND_TITLE[k]}</Kicker>
+          <Pane pad="gap">
+            {items.map((r, i) => <Row key={`${r.kind}:${r.id}`} title={r.title} detail={r.detail} last={i === items.length - 1} onPress={() => router.push(r.href as never)} />)}
+          </Pane>
+        </View>
+      ))}
+    </Screen>
+  );
+}

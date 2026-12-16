@@ -48,6 +48,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="invoice" options={{ href: null }} />
       <Tabs.Screen name="cars" options={{ href: null }} />
       <Tabs.Screen name="store" options={{ href: null }} />
+      <Tabs.Screen name="offers" options={{ href: null }} />
+      <Tabs.Screen name="search" options={{ href: null }} />
     </Tabs>
     </View>
   );

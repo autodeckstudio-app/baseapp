@@ -7,11 +7,14 @@ import { useExperienceTheme } from "@autodeck/ui/native";
 import { useAuth } from "../../hooks/useAuth";
 import { enablePush, pushPermission } from "../../lib/push";
 import { loadNotificationPrefs, saveNotificationPrefs, TOPIC_ROWS, type NotificationPrefs } from "../../lib/notification-prefs";
+import { LANGS, useLang, setLang } from "../../lib/i18n";
+import { ChoicePill } from "../../ui/store-bits";
 import { Kicker, Loading, Notice, PageHeader, Pane, Row, Screen, T } from "../../ui/kit";
 
 export default function SettingsScreen() {
   const { colors } = useExperienceTheme();
   const auth = useAuth();
+  const { lang } = useLang();
   const customerId = auth.status === "ready" ? auth.customerDocId : null;
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
   const [failed, setFailed] = useState<"load" | "save" | null>(null);
@@ -91,6 +94,13 @@ export default function SettingsScreen() {
           />
         </Pane>
         <T role="caption" tone="tertiary">Every message also stays under Notifications in the app.</T>
+      </View>
+      <View style={{ gap: 8 }}>
+        <Kicker>Language</Kicker>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {LANGS.map((l) => <ChoicePill key={l.code} label={l.label} on={lang === l.code} onPress={() => setLang(l.code)} />)}
+        </View>
+        <T role="caption" tone="tertiary">{lang === "en" ? "Prices, dates and bills stay the same in every language." : "Preview: some words are translated so far. Prices, dates and bills stay the same."}</T>
       </View>
     </Screen>
   );
