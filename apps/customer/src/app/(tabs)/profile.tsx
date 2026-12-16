@@ -1,9 +1,6 @@
-import { FloatingObject } from "../../ui/FloatingObject";
-import { buildDrawerItems } from "../../lib/drawer-items";
-import { ProfileVisitLinks } from "../../ui/ProfileVisitLinks";
 import { LicenceSection } from "../../ui/LicenceSection";
-import { ListRow } from "../../ui/ListRow";
-// You: account, membership, notifications, sign out.
+import { YouGroups, type YouGroup } from "../../ui/YouGroups";
+// You (phase 3 design): who you are, then three groups (your details; bills, orders and gifts; app), then sign out.
 import { LegalLinks } from "../../ui/LegalLinks";
 import { useState, useEffect, useRef } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
@@ -74,8 +71,22 @@ export default function YouScreen() {
   const name = savedName ?? auth.user.displayName ?? "AutoDeck member";
 
   const light = themeName === "light";
+  const go = (path: string) => router.navigate(path as never);
+  const groups: YouGroup[] = [
+    { title: "Bills, orders and gifts", rows: [
+      { key: "bills", title: "Bills and visits", icon: "bookings", onPress: () => go("/(tabs)/bookings") },
+      { key: "quotes", title: "Your quotes", icon: "chat", onPress: () => go("/(tabs)/quotes") },
+      { key: "club", title: "Club", icon: "club", onPress: () => go("/(tabs)/membership") },
+      { key: "gifts", title: "Gifts", icon: "gift", onPress: () => go("/(tabs)/gifts") },
+      { key: "cars", title: "Buy and sell cars", icon: "garage", onPress: () => go("/(tabs)/cars") },
+    ] },
+    { title: "App", rows: [
+      { key: "notifications", title: "Notifications", icon: "bell", onPress: () => go("/(tabs)/notifications") },
+      { key: "help", title: "Help and the studio", icon: "call", onPress: () => go("/(tabs)/help") },
+    ] },
+  ];
   return (
-    <Screen appBar="You" header={<PageHeader title="Profile" sub="Your AutoDeck profile and preferences." />}>
+    <Screen appBar="You" header={<PageHeader title="You" sub="Your details, bills and app settings." />}>
       <ProfileHero
         photoScope={scopeKey}
         name={name}
@@ -95,16 +106,13 @@ export default function YouScreen() {
       ) : null}
       {actionMessage ? <Notice title="Account update" body={actionMessage} /> : null}
       <InstallPrompt />
-      <Pane pad="inset"><View style={{ gap: 6 }}><Kicker>Your AutoDeck</Kicker>
-        {buildDrawerItems((path) => router.push(path as never), null).filter(it => it.key !== "help").map((it) => <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={it.label} onPress={it.onPress} style={({ pressed }) => ({ flexDirection: "row", gap: 14, alignItems: "center", minHeight: 76, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle, opacity: pressed ? 0.7 : 1 })}>
-          <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><FloatingObject name={it.key === "cars" ? "garage" : it.key === "membership" ? "club" : it.key === "friends-gifts" ? "gift" : "bell"} size={38} /></View>
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}><T role="bodyStrong">{it.label}</T>{it.sub ? <T role="caption" tone="secondary">{it.sub}</T> : null}</View>
-        </Pressable>)}
-        <ListRow last icon="chat" title="Your quotes" detail="Review work and prices" onPress={() => router.navigate("/(tabs)/quotes")} />
-      </View></Pane>
-      <View style={{ ...glassPane(light), paddingHorizontal: 16 }}>
-        <LicenceSection customerId={auth.status==="ready"?auth.customerDocId:null} scope={scopeKey} upload={uploadLicensePhoto} lock={saveLock} epoch={generation} />
+      <View style={{ gap: 8 }}>
+        <Kicker>Your details</Kicker>
+        <View style={{ ...glassPane(light), paddingHorizontal: 16 }}>
+          <LicenceSection customerId={auth.status==="ready"?auth.customerDocId:null} scope={scopeKey} upload={uploadLicensePhoto} lock={saveLock} epoch={generation} />
+        </View>
       </View>
+      <YouGroups groups={groups} />
 
       <View style={{ gap: space.breath }}>
         {confirm ? (
