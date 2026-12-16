@@ -12,7 +12,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { space } from "@autodeck/ui/theme";
 import { COLLECTIONS } from "@autodeck/database";
 import type { Vehicle, VehicleCategory } from "@autodeck/core";
-import { Button, Field, Kicker, Notice, Pane, Screen, T } from "../../../ui/kit";
+import { Button, Field, Kicker, Notice, Pane, Screen, T, formatPlate } from "../../../ui/kit";
 import { ModalCard } from "../../../ui/ModalCard";
 import { useAuth } from "../../../hooks/useAuth";
 import { db } from "../../../lib/firebase";
@@ -47,6 +47,13 @@ const FIELDS: FieldDef[] = [
 ];
 
 const GARAGE_ROUTE = "/(tabs)/garage";
+
+// Add a car runs in three short steps (phase 2 design): plate, then the car, then colour and year.
+const STEPS = [
+  { title: "What's the number plate?", sub: "So the studio knows your car when it arrives.", fields: ["registrationNumber"] },
+  { title: "Which car is it?", sub: "Prices change with the car's size.", fields: ["make", "model"] },
+  { title: "Colour and year", sub: "Add a photo and any paint protection too, if you like.", fields: ["color", "year"] },
+] as const;
 
 type ProtectionEntry = { declared: "" | "yes" | "no"; brand: string; years: string; applied: string; declarationId: string };
 function emptyProtection(): ProtectionEntry {
@@ -87,6 +94,7 @@ export default function AddVehicleScreen() {
     color: "",
   });
   const [size, setSize] = useState<VehicleCategory | null>(null);
+  const [step, setStep] = useState(0);
   const [sizeError, setSizeError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -398,8 +406,8 @@ export default function AddVehicleScreen() {
       setSavedId(vehicle.id);
       const j = createAddCarJournal(snapshotProtectionEntries(), photo ? { blob: photo.blob, contentType: photo.contentType } : null);
       setJournal(j);
-      if (!(await runPendingStages(vehicle.id, j, seq, plate))) return;
-      router.replace(GARAGE_ROUTE);
+      // Saved: the screen switches to the "added" step (papers later, book its first wash).
+      await runPendingStages(vehicle.id, j, seq, plate);
     } catch (err) {
       if (isStale(seq, plate)) return;
       const code = (err as { code?: string })?.code ?? "";
@@ -482,15 +490,54 @@ export default function AddVehicleScreen() {
     }
   }
 
+  function stepErrors(i: number): Partial<Record<keyof FormState, string>> {
+    const all = validate(form);
+    const out: Partial<Record<keyof FormState, string>> = {};
+    for (const k of STEPS[i]!.fields) if (all[k]) out[k] = all[k];
+    return out;
+  }
+  function nextStep() {
+    const fe = stepErrors(step);
+    const sizeMissing = step === 1 && size === null;
+    setFieldErrors((prev) => ({ ...prev, ...fe }));
+    if (sizeMissing) setSizeError(true);
+    if (Object.keys(fe).length > 0 || sizeMissing) return;
+    setStep((s) => Math.min(s + 1, STEPS.length - 1));
+  }
+  function addCar() {
+    // An earlier step's field can still be wrong (edited, then skipped back): open that step.
+    for (let i = 0; i < STEPS.length - 1; i++) {
+      const fe = stepErrors(i);
+      if (Object.keys(fe).length > 0 || (i === 1 && size === null)) { setFieldErrors((prev) => ({ ...prev, ...fe })); if (i === 1 && size === null) setSizeError(true); setStep(i); return; }
+    }
+    void handleAdd();
+  }
+  const done = !!savedId && !photoFailed && !protectionFailed && !(journal && journalPending(journal));
+  const doneSub = [form.color.trim(), size ? VEHICLE_SIZES.find((o) => o.value === size)?.label : null, form.year.trim()].filter(Boolean).join(" · ");
+
+  if (done && savedId) {
+    return (
+      <Screen header={<SceneIntro compact eyebrow="Your garage" title={`${form.make.trim()} ${form.model.trim()} added`} detail={[formatPlate(normalizePlate(form.registrationNumber)), doneSub].filter(Boolean).join(" · ")} />}>
+        <Pane pad="inset"><View style={{ gap: space.line }}>
+          <T role="bodyStrong">Add its papers later</T>
+          <T role="caption" tone="secondary">Insurance and PUC dates, so we can remind you.</T>
+          <Button label="Add papers" kind="quiet" onPress={() => router.replace({ pathname: "/(tabs)/garage/[id]", params: { id: savedId, tab: "papers" } })} />
+        </View></Pane>
+        <Button label="Book its first wash" onPress={() => router.navigate("/(tabs)/catalogue")} />
+        <Button label="Not now" kind="quiet" onPress={() => router.replace(`/(tabs)/garage/${savedId}`)} />
+      </Screen>
+    );
+  }
+
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <Screen header={<SceneIntro compact eyebrow="Your garage" title="Add a car" detail="Its details, photos and records stay together."/>}>
+      <Screen onBack={step > 0 && !editsFrozen() ? () => setStep((s) => s - 1) : undefined} header={<SceneIntro compact eyebrow={`Add a car · Step ${step + 1} of ${STEPS.length}`} title={STEPS[step]!.title} detail={STEPS[step]!.sub}/>}>
         {/* Frozen while a save is in flight or a journal has pending stages:
             pointer events blocked for EVERY input path (fields, selects,
             date, photo) and the handlers no-op too, so no path can bypass
             the freeze and strand pending work. */}
-        <Pane pad="inset"><View style={{gap:18}}><Kicker>Car details</Kicker><View style={{ gap: 18, opacity: editsFrozen() ? 0.6 : 1 }} pointerEvents={editsFrozen() ? "none" : "auto"}>
-          {FIELDS.map(({ key, label, placeholder, autoCapitalize = "sentences", keyboardType = "default" }) => (
+        <Pane pad="inset"><View style={{gap:18}}><View style={{ gap: 18, opacity: editsFrozen() ? 0.6 : 1 }} pointerEvents={editsFrozen() ? "none" : "auto"}>
+          {FIELDS.filter((f) => (STEPS[step]!.fields as readonly string[]).includes(f.key)).map(({ key, label, placeholder, autoCapitalize = "sentences", keyboardType = "default" }) => (
             <Field
               key={key}
               label={label}
@@ -506,13 +553,14 @@ export default function AddVehicleScreen() {
           ))}
         </View></View></Pane>
 
-        <Pane pad="inset"><View style={{ gap: 16 }}>
+        {step === 1 ? <Pane pad="inset"><View style={{ gap: 16 }}>
           <Kicker>Size</Kicker>
           <T role="caption" tone="secondary">Saved with your car. Only PPF prices change with car size.</T>
           <SelectField label="Car size" value={size ?? ""} placeholder="Choose size" options={VEHICLE_SIZES} onChange={v=>{setSize(v as VehicleCategory);setSizeError(false);}}/>
           {sizeError?<T role="caption" tone="danger">Choose your car's size.</T>:null}
-        </View></Pane>
+        </View></Pane> : null}
 
+        {step === 2 ? <>
         <Pane pad="inset"><View style={{ gap: 18 }}>
           <Kicker>Existing protection (optional)</Kicker>
           <GarageDisclosure kind="protection"/>
@@ -566,6 +614,7 @@ export default function AddVehicleScreen() {
             {photo ? <T role="caption" tone="tertiary">Photo ready - it uploads when the car is added.</T> : null}
           </View></Pane>
         </>
+        </> : null}
 
 
         {dupOpen && savedId ? (
@@ -603,7 +652,7 @@ export default function AddVehicleScreen() {
             <Button label="Continue to your car" kind="quiet" onPress={() => router.replace(`/(tabs)/garage/${savedId}`)} />
             <Button label="Start over with a new car" kind="quiet" disabled={loading} onPress={() => abandonPendingJournal()} />
           </View>
-        ) : savedId && !photoFailed && !protectionFailed ? <Button label="View saved car" onPress={() => router.replace(`/(tabs)/garage/${savedId}`)} /> : photoFailed ? <View style={{ gap: space.breath }}><Button label="Try the photo again" busy={loading} onPress={() => void retryPendingStages()} /><Button label="Done" kind="quiet" onPress={() => router.replace(GARAGE_ROUTE)} /></View> : protectionFailed && savedId ? <View style={{ gap: space.breath }}><Button label="Continue to your car" onPress={() => router.replace(`/(tabs)/garage/${savedId}`)} /><Button label="Try the protection details again" kind="quiet" busy={loading} onPress={() => void retryPendingStages()} /></View> : <Button label="Add car" busy={loading} disabled={auth.status !== "ready" || !!archivedMatch} onPress={() => void handleAdd()} />}
+        ) : savedId && !photoFailed && !protectionFailed ? <Button label="View saved car" onPress={() => router.replace(`/(tabs)/garage/${savedId}`)} /> : photoFailed ? <View style={{ gap: space.breath }}><Button label="Try the photo again" busy={loading} onPress={() => void retryPendingStages()} /><Button label="Done" kind="quiet" onPress={() => router.replace(GARAGE_ROUTE)} /></View> : protectionFailed && savedId ? <View style={{ gap: space.breath }}><Button label="Continue to your car" onPress={() => router.replace(`/(tabs)/garage/${savedId}`)} /><Button label="Try the protection details again" kind="quiet" busy={loading} onPress={() => void retryPendingStages()} /></View> : step < STEPS.length - 1 ? <Button label="Next" disabled={editsFrozen()} onPress={nextStep} /> : <Button label="Add car" busy={loading} disabled={auth.status !== "ready" || !!archivedMatch} onPress={addCar} />}
       </Screen>
     </KeyboardAvoidingView>
   );
