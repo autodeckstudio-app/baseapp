@@ -1,5 +1,9 @@
 import { LicenceSection } from "../../ui/LicenceSection";
 import { YouGroups, type YouGroup } from "../../ui/YouGroups";
+import { YouCounts } from "../../ui/YouCounts";
+import { youCounts, type YouCounts as Counts } from "../../lib/you-counts";
+import { getMyBookings } from "../../lib/booking-service";
+import { listOwnerKey } from "../../lib/owner-key";
 // You (phase 3 design): who you are, then three groups (your details; bills, orders and gifts; app), then sign out.
 import { LegalLinks } from "../../ui/LegalLinks";
 import { useState, useEffect, useRef } from "react";
@@ -42,6 +46,18 @@ export default function YouScreen() {
   const scopeKey=JSON.stringify([auth.status,auth.status==='ready'?auth.user.uid:null,auth.status==='ready'?auth.customerDocId:null,auth.status==='ready'?auth.claims.tenantId:null]);const scopeRef=useRef(scopeKey);scopeRef.current=scopeKey;const generation=useRef(0),saveLock=useRef(false);
   useEffect(()=>{generation.current++;saveLock.current=false;setEditing(false);setDraft('');setSaving(false);setSaveError(null);setSavedName(null);setConfirm(false);setDelStep('idle');setDelBusy(false);setActionMessage(null);return()=>{generation.current++}},[scopeKey]);
   const [savedName, setSavedName] = useState<string | null>(null);
+  // Counts strip: hidden until it loads, and stays hidden if it cannot (offline).
+  const owner = listOwnerKey(auth);
+  const ownerId = auth.status === "ready" && owner ? owner.key : null;
+  const tenantId = auth.status === "ready" ? auth.claims.tenantId : null;
+  const [counts, setCounts] = useState<{ key: string; counts: Counts } | null>(null);
+  useEffect(() => {
+    if (!ownerId || !tenantId) return;
+    const key = `${tenantId}:${ownerId}`;
+    let active = true;
+    getMyBookings(ownerId, tenantId).then((b) => { if (active) setCounts({ key, counts: youCounts(b) }); }).catch(() => {});
+    return () => { active = false; };
+  }, [ownerId, tenantId]);
 
   async function saveName() {
     if (auth.status !== "ready" || saving||saveLock.current) return;
@@ -82,6 +98,7 @@ export default function YouScreen() {
     ] },
     { title: "App", rows: [
       { key: "notifications", title: "Notifications", icon: "bell", onPress: () => go("/(tabs)/notifications") },
+      { key: "settings", title: "Settings", value: "Alerts", icon: "edit", onPress: () => go("/(tabs)/settings") },
       { key: "help", title: "Help and the studio", icon: "call", onPress: () => go("/(tabs)/help") },
     ] },
   ];
@@ -104,6 +121,7 @@ export default function YouScreen() {
           </View>
         </View>
       ) : null}
+      {counts && counts.key === `${tenantId}:${ownerId}` ? <YouCounts counts={counts.counts} onPress={() => go("/(tabs)/bookings")} /> : null}
       {actionMessage ? <Notice title="Account update" body={actionMessage} /> : null}
       <InstallPrompt />
       <View style={{ gap: 8 }}>

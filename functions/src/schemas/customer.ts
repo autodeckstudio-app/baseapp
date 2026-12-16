@@ -10,6 +10,16 @@ export const updateCustomerProfileSchema = z.object({
     .object({
       push: z.boolean(),
       quietMode: z.boolean(),
+      // Which kinds of phone alert the customer wants (Settings). Missing means all on.
+      topics: z
+        .object({
+          visits: z.boolean(),
+          reminders: z.boolean(),
+          quotes: z.boolean(),
+          offers: z.boolean(),
+        })
+        .strict()
+        .optional(),
     })
     .strict()
     .optional(),
