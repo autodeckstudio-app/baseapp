@@ -1,6 +1,6 @@
 import { it, expect, beforeAll } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
-import { getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder, updateStoreOrder, saveStoreProduct, saveStoreSettings } from "../../functions/store/store.js";
+import { getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder, updateStoreOrder, listStoreOrders, listStoreProducts, saveStoreProduct, saveStoreSettings } from "../../functions/store/store.js";
 
 const db = getFirestore();
 beforeAll(() => { if (!process.env["FIRESTORE_EMULATOR_HOST"] || !process.env["GCLOUD_PROJECT"]?.startsWith("demo-")) throw new Error("demo emulator required"); });
@@ -83,4 +83,17 @@ it("customer cancels before packing and stock comes back; staff steps need payme
   expect(done.history.map((h: { status: string }) => h.status)).toEqual(["placed", "packed", "ready", "completed"]);
   const outsider = auth("store-outsider", "another-tenant", "admin");
   await expect(call(updateStoreOrder, { orderId: b.id, paid: true }, outsider)).rejects.toThrow();
+});
+
+it("staff see every item with stock (hidden ones too) and orders with the customer's name and phone", async () => {
+  const s = await setup();
+  await call(saveStoreProduct, { productId: s.mod, name: "Ambient light kit", department: "Mods", blurb: "Soft light.", pricePaise: 650000, active: false, fittedAtStudio: true, variants: [{ id: "warm", label: "Warm white", stock: 4 }] }, s.admin);
+  await call(saveStoreSettings, { open: true, deliveryPaise: 4900 }, s.admin);
+  const list = await call(listStoreProducts, {}, s.admin);
+  expect(list.settings).toEqual({ open: true, deliveryPaise: 4900 });
+  expect(list.products.find((p: { id: string }) => p.id === s.mod)).toMatchObject({ active: false, variants: [{ id: "warm", stock: 4 }] });
+  await expect(call(listStoreProducts, {}, s.customer)).rejects.toThrow();
+  await call(placeStoreOrder, { lines: [{ productId: s.scent, variantId: "clip", quantity: 1 }], fulfilment: "collect", clientKey: key() }, s.customer);
+  const { orders } = await call(listStoreOrders, {}, s.admin);
+  expect(orders[0]).toMatchObject({ customerName: "Store Buyer", customerPhone: "+919800000999" });
 });

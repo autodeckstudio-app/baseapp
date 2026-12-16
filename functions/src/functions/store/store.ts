@@ -3,7 +3,7 @@
 // charge the owner sets. Mods are fitted at the studio on a preferred day the studio then confirms.
 //
 // Customer: getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder.
-// Staff: listStoreOrders, updateStoreOrder (next step, mark paid). Admin: saveStoreProduct, saveStoreSettings.
+// Staff: listStoreOrders, listStoreProducts, updateStoreOrder (next step, mark paid). Admin: saveStoreProduct, saveStoreSettings.
 // Every write is a function (rules deny clients) and is audit-logged. Prices and stock come from the server only.
 import { createHash, randomInt } from "node:crypto";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -18,7 +18,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import {
-  placeStoreOrderSchema, storeOrderIdSchema, updateStoreOrderSchema, saveStoreProductSchema, saveStoreSettingsSchema,
+  placeStoreOrderSchema, storeOrderIdSchema, listStoreProductsSchema, updateStoreOrderSchema, saveStoreProductSchema, saveStoreSettingsSchema,
 } from "../../schemas/store.js";
 
 const opts = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() } as const;
@@ -50,7 +50,7 @@ function orderView(o: StoreOrder) {
   };
 }
 
-async function activeProducts(db: FirebaseFirestore.Firestore, tenantId: string): Promise<StoreProduct[]> {
+async function tenantProducts(db: FirebaseFirestore.Firestore, tenantId: string): Promise<StoreProduct[]> {
   const snap = await db.collection(COLLECTIONS.storeProducts()).where("tenantId", "==", tenantId).get();
   return snap.docs.map((d) => ({ ...(d.data() as StoreProduct), id: d.id }));
 }
@@ -65,7 +65,7 @@ export const getStoreCatalogue = onCall(opts, async (request) => {
   const settings = settingsFrom((await db.collection(COLLECTIONS.storeSettings()).doc(tenantId).get()).data());
   const staff = user.claims.role !== "customer";
   if (!settings.open && !staff) return { open: false, deliveryPaise: null, products: [] };
-  const products = (await activeProducts(db, tenantId))
+  const products = (await tenantProducts(db, tenantId))
     .filter((p) => p.active && Number.isInteger(p.pricePaise) && p.pricePaise > 0)
     .sort((a, b) => (a.sortOrder ?? 1000) - (b.sortOrder ?? 1000) || a.name.localeCompare(b.name));
   return { open: settings.open, deliveryPaise: settings.deliveryPaise >= 0 ? settings.deliveryPaise : null, products: products.map(productView) };
@@ -207,7 +207,28 @@ export const listStoreOrders = onCall(opts, async (request) => {
   const db = getFirestore();
   const snap = await db.collection(COLLECTIONS.storeOrders()).where("tenantId", "==", user.claims.tenantId).limit(500).get();
   const orders = snap.docs.map((d) => d.data() as StoreOrder).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 200);
-  return { orders: orders.map((o) => ({ ...orderView(o), customerId: o.customerId })) };
+  // Staff need a name and phone to call about a pick-up or a delivery.
+  const ids = [...new Set(orders.map((o) => o.customerId))];
+  const people = ids.length ? await db.getAll(...ids.map((id) => db.collection(COLLECTIONS.customers()).doc(id))) : [];
+  const who = new Map(people.filter((d) => d.exists && d.data()?.["tenantId"] === user.claims.tenantId)
+    .map((d) => [d.id, { name: String(d.data()?.["name"] ?? ""), phone: String(d.data()?.["phone"] ?? "") }]));
+  return {
+    orders: orders.map((o) => ({ ...orderView(o), customerId: o.customerId, customerName: who.get(o.customerId)?.name || null, customerPhone: who.get(o.customerId)?.phone || null })),
+  };
+});
+
+/** Staff: every store item, hidden ones too, with stock counts, plus the store switch. */
+export const listStoreProducts = onCall(opts, async (request) => {
+  const user = extractUser(request);
+  assertRole(user, ...STAFF);
+  validate(listStoreProductsSchema, request.data ?? {});
+  await enforceRateLimit(subjectFrom(user), "store.admin");
+  const db = getFirestore();
+  const tenantId = user.claims.tenantId;
+  const settings = settingsFrom((await db.collection(COLLECTIONS.storeSettings()).doc(tenantId).get()).data());
+  const products = (await tenantProducts(db, tenantId))
+    .sort((a, b) => (a.sortOrder ?? 1000) - (b.sortOrder ?? 1000) || a.name.localeCompare(b.name));
+  return { settings: { open: settings.open, deliveryPaise: settings.deliveryPaise >= 0 ? settings.deliveryPaise : 0 }, products };
 });
 
 /** Staff: move an order to its next step, or mark it paid. Completing needs the money taken. */

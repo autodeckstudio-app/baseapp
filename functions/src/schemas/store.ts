@@ -18,6 +18,9 @@ export const placeStoreOrderSchema = z.object({
 
 export const storeOrderIdSchema = z.object({ orderId: id }).strict();
 
+// Staff: list every store item with stock (no input).
+export const listStoreProductsSchema = z.object({}).strict();
+
 // Staff: move an order to its next step, or mark it paid.
 export const updateStoreOrderSchema = z.object({
   orderId: id,
