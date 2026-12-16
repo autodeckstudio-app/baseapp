@@ -19,6 +19,7 @@ export type AuditAction =
   | "customer.created"
   | "customer.message_sent"
   | "store.order_placed" | "store.order_cancelled" | "store.order_updated" | "store.product_saved" | "store.settings_saved"
+  | "car_report.shared" | "car_report.stopped"
   | "customer.message_to_office"
   | "review.replied"
   | "customer.claim_code_issued"

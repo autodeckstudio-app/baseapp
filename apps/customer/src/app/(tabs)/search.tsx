@@ -12,7 +12,7 @@ const KIND_TITLE = { service: "Services", store: "Store", page: "In the app" } a
 
 export function searchIndex(services: Service[], store: StoreItemView[]): SearchItem[] {
   return [
-    ...services.filter((s) => s.active !== false).map((s): SearchItem => ({ kind: "service", id: s.id, title: s.name, detail: s.category, words: `${s.category} ${s.description ?? ""}`, href: `/(tabs)/catalogue/${s.id}` })),
+    ...services.filter((s) => s.active !== false).map((s): SearchItem => ({ kind: "service", id: s.id, title: s.name, detail: s.category ? s.category.charAt(0).toUpperCase() + s.category.slice(1) : "", words: `${s.category} ${s.description ?? ""}`, href: `/(tabs)/catalogue/${s.id}` })),
     ...store.map((p): SearchItem => ({ kind: "store", id: p.id, title: p.name, detail: `${p.department} · ${rupees(p.pricePaise)}`, words: `${p.department} ${p.blurb}`, href: `/(tabs)/store/${p.id}` })),
     ...APP_PAGES,
   ];

@@ -90,6 +90,8 @@ export const COLLECTIONS = {
   storeSettings: () => "storeSettings",
   // storeCounters/{tenantId} — order number counter (functions only)
   storeCounters: () => "storeCounters",
+  // carReportLinks/{sha256(token)} — car history share links, one live link per car (functions only)
+  carReportLinks: () => "carReportLinks",
   // rateLimits/{tenantId__uid__action} — server-only fixed-window abuse counters
   rateLimits: () => "rateLimits",
   // bayLocks/{tenantId__studioId__bayId} — server-only deterministic-document

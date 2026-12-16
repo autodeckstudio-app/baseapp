@@ -44,6 +44,9 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
     )
       return;
 
+    // A shared car history report opens for anyone with the link, signed in or not.
+    if (group === "report") return;
+
     if (auth.status === "unauthenticated") {
       // Owner decision (7 Dec 2026): a signed-out visitor opens on login. Browsing is
       // only allowed after they pick "Back to browsing" (remembered for this tab).

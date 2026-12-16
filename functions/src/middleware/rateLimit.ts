@@ -119,6 +119,7 @@ export type RateLimitAction =
   | "store.read"
   | "store.order"
   | "store.admin"
+  | "carReport.manage"
   | "referral.read"
   | "pickup.update"
   | "vehicle.update"
@@ -276,6 +277,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "store.read": { limit: 60, windowMs: 60_000 },
   "store.order": { limit: 10, windowMs: 60_000 },
   "store.admin": { limit: 60, windowMs: 60_000 },
+  "carReport.manage": { limit: 20, windowMs: 60_000 },
   "referral.read": { limit: 30, windowMs: 60_000 },
   "pickup.update": { limit: 60, windowMs: 60_000 },
   "vehicle.update": { limit: 30, windowMs: 60_000 },
