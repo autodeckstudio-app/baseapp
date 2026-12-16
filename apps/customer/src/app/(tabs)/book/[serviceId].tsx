@@ -27,6 +27,8 @@ import { CAR_SEGMENTS, FIRST_STUDIO_ID, normalizeSegment, segmentLabel } from "@
 import { space } from "@autodeck/ui/theme";
 import { calculateServicePrice, getServiceCatalogue } from "../../../lib/catalogue-service";
 import { ServicePhoto } from "../../../ui/ServicePhoto";
+import { SectionTitle } from "../../../ui/service-detail-sections";
+import { useExperienceTheme } from "@autodeck/ui/native";
 import { Button, Chip, Kicker, Loading, Notice, Pane, Plate, Row, Screen, Skeleton, T, rupees } from "../../../ui/kit";
 
 const VEHICLE_CATEGORIES = CAR_SEGMENTS;
@@ -36,6 +38,7 @@ const durationText = formatDuration;
 export default function BookServiceScreen() {
   const { serviceId, day, vehicleId: requestedVehicleId,extras } = useLocalSearchParams<{ serviceId: string; day?: string; vehicleId?: string;extras?:string }>();
   const extraIds=bookingExtras(extras),extrasKey=extraIds?.join(",")??"invalid";
+  const { colors } = useExperienceTheme();
   const [choosingVehicle,setChoosingVehicle]=useState(false);
   const [vehiclesLoaded,setVehiclesLoaded]=useState(false);
   const [dayMissed, setDayMissed] = useState(false);
@@ -165,12 +168,20 @@ export default function BookServiceScreen() {
   if(serviceOnlineBookingIssue(service))return <Screen appBar="Service information"><T role="title">{service.customerMenu?.bookingMode==='walk_in'?'Walk in for a first look':'Confirm timing with the studio'}</T><T>{service.customerMenu?.bookingMode==='walk_in'?'This initial check is free and walk-in only. Further diagnosis is separate.':'This service needs specialist coordination. No online slot is reserved here.'}</T><Button label="View service details" onPress={()=>router.replace({pathname:"/(tabs)/catalogue/[id]",params:{id:service.id}})}/></Screen>;
   if(service.priceOnRequest===true||service.customerMenu?.priceMode==="inspection")return <Screen appBar="Studio inspection"><T role="title">Bring your car for inspection</T><T>Agree the work and final price at the studio before service.</T><Button label="Studio details" onPress={()=>router.navigate("/(tabs)/help")}/></Screen>;
   return (
-    <Screen header={<View style={{ gap: space.hair }}><Kicker tone="accent">Book</Kicker><T role="title">{extraIds.length?"Your service selection":service.name}</T>{extraIds.length?<T role="caption" tone="secondary">{[serviceId,...extraIds].map(id=>catalogue.find(s=>s.id===id)?.name??"Service unavailable").join(" + ")}</T>:null}{total !== null ? <T role="bodyStrong" tone="accent">{rupees(total)} · {durationText(selectionMinutes??service.estimatedDurationMinutes)}</T> : null}</View>}>
+    <Screen header={<View style={{ gap: 16 }}>
+        <T role="title" style={{ fontSize: 30, lineHeight: 34, fontWeight: "800", letterSpacing: -1 }}>Book your visit</T>
+        <View testID="book-summary" style={{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle, padding: 16 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+            <T role="bodyStrong">{extraIds.length?"Your service selection":service.name}</T>
+            <T role="caption" tone="secondary">{[extraIds.length?[serviceId,...extraIds].map(id=>catalogue.find(s=>s.id===id)?.name??"Service unavailable").join(" + "):null,durationText(selectionMinutes??service.estimatedDurationMinutes),selectedVehicle?selectedVehicle.model:null].filter(Boolean).join(" · ")}</T>
+          </View>
+          {total !== null ? <T role="bodyStrong" tone="accent">{rupees(total)}</T> : null}
+        </View>
+      </View>}>
       <JourneySteps labels={["Car & time", "Review"]} current={0} />
-      <Pane pad="inset">
-        <View style={{ gap: 16 }}>
-        <Kicker>Your car</Kicker>
-        {selectedVehicle ? <View style={{gap:12}}><View style={{flexDirection:"row",alignItems:"center",gap:14}}>{selectedVehicle.photoUrl?<CarThumb car={selectedVehicle} height={60} width={84} radius={12}/>:null}<View style={{flex:1,minWidth:0,gap:6}}><T role="heading">{selectedVehicle.make} {selectedVehicle.model}</T><Plate value={selectedVehicle.registrationNumber}/>{selectedVehicle.category?<T role="caption" tone="secondary">{segmentLabel(selectedVehicle.category)} pricing</T>:null}</View></View>{vehicles.length>1&&!choosingVehicle?<Pressable accessibilityRole="button" accessibilityLabel="Change car" onPress={()=>setChoosingVehicle(true)} style={{alignSelf:"flex-start",minHeight:44,justifyContent:"center",paddingHorizontal:2,marginTop:4}}><T role="caption" tone="secondary" style={{textDecorationLine:"underline"}}>Change car</T></Pressable>:null}</View> : null}
+      <View style={{ gap: 12 }}>
+        <SectionTitle title="Your car" />
+        {selectedVehicle ? <View style={{gap:12,borderRadius:22,borderWidth:1,borderColor:colors.borderSubtle,backgroundColor:colors.surface,padding:16}}><View style={{flexDirection:"row",alignItems:"center",gap:14}}>{selectedVehicle.photoUrl?<CarThumb car={selectedVehicle} height={60} width={84} radius={12}/>:null}<View style={{flex:1,minWidth:0,gap:6}}><T role="heading">{selectedVehicle.make} {selectedVehicle.model}</T><Plate value={selectedVehicle.registrationNumber}/>{selectedVehicle.category?<T role="caption" tone="secondary">{segmentLabel(selectedVehicle.category)} pricing</T>:null}</View></View>{vehicles.length>1&&!choosingVehicle?<Pressable accessibilityRole="button" accessibilityLabel="Change car" onPress={()=>setChoosingVehicle(true)} style={{alignSelf:"flex-start",minHeight:44,justifyContent:"center",paddingHorizontal:2,marginTop:4}}><T role="caption" tone="secondary" style={{textDecorationLine:"underline"}}>Change car</T></Pressable>:null}</View> : null}
         {vehiclesError ? <Notice title="Can't load your cars" body="Try again before choosing a time." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>}/> : vehicles.length === 0 ? (
           <Notice title="Add your car first" body="We price and plan the work around it." action={<Button label="Add a car" onPress={() => router.push("/(tabs)/garage/add")} />} />
         ) : selectedVehicle && !choosingVehicle ? null : (
@@ -195,7 +206,7 @@ export default function BookServiceScreen() {
             })}
           </Pane>
         )}
-      </View></Pane>
+      </View>
 
       {vehiclesLoaded&&!vehiclesError&&!selectedVehicle&&vehicles.length>0?<Notice title="Choose a car before choosing a time" body={requestedVehicleId?"The car from this suggestion is no longer available. Choose one of your current saved cars to continue.":"Select the car for this booking."}/>:null}
       {selectedVehicle && !selectedVehicle.category ? <View style={{gap:space.line}}>
@@ -212,8 +223,7 @@ export default function BookServiceScreen() {
       ) : null}
 
 
-      <Pane pad="inset"><View style={{ gap: 18 }}>
-        <Kicker>Day and time</Kicker>
+      <View style={{ gap: 18 }}>
         {dayMissed ? <T role="caption" tone="secondary">No free time {day === "weekend" ? "this weekend" : day} for this service. Showing the earliest day instead.</T> : null}
         {slotsError ? <Notice title="Can't load times" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} /> : null}
         {slotsLoading ? (
@@ -221,11 +231,16 @@ export default function BookServiceScreen() {
         ) : !slotsError && Object.keys(slotsByDate).length === 0 ? (
           <Notice title="Fully booked this week" body="No free times in the next 7 days. Try again tomorrow or call the studio." />
         ) : (
-          <ServiceTimePicker key={selectedDate??'available'} slots={slots.filter(slot=>Date.parse(slot.startAt)>Date.now())} picked={pickedSlot} initialDate={selectedDate} onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}} onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}/>
+          <ServiceTimePicker key={selectedDate??'available'} slots={slots.filter(slot=>Date.parse(slot.startAt)>Date.now())} picked={pickedSlot} titled initialDate={selectedDate} onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}} onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}/>
         )}
         {sizeError ? <T role="caption" tone="danger">{sizeError}</T> : null}
-        <Button style={{alignSelf:"stretch",width:"100%",marginTop:16,marginBottom:16}} label={pickedSlot ? `Continue with ${pickedSlot.startTime}` : "Pick a time to continue"} disabled={!pickedSlot || !selectedVehicle || vehiclesError || sizeSaving || total===null} busy={sizeSaving} onPress={() => { if (pickedSlot) void handleSelectSlot(pickedSlot); }} />
-      </View></Pane>
+        <View testID="book-total" style={{ borderTopWidth: 1, borderTopColor: colors.borderSubtle, paddingTop: 16, marginTop: 8, flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
+          <T role="body" tone="secondary">Total</T>
+          <T role="title" style={{ fontWeight: "800", letterSpacing: -0.8 }}>{total !== null ? rupees(total) : "..."}</T>
+        </View>
+        <Button style={{alignSelf:"stretch",width:"100%",marginTop:4,marginBottom:4}} label={pickedSlot ? `Continue with ${pickedSlot.startTime}` : "Pick a time to continue"} disabled={!pickedSlot || !selectedVehicle || vehiclesError || sizeSaving || total===null} busy={sizeSaving} onPress={() => { if (pickedSlot) void handleSelectSlot(pickedSlot); }} />
+        <T role="caption" tone="secondary" style={{ textAlign: "center" }}>Next, you check everything and choose how your car gets here.</T>
+      </View>
     </Screen>
   );
 }
