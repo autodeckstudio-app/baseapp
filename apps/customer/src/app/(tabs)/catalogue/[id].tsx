@@ -1,13 +1,14 @@
 import {serviceActionSurface} from '../../../lib/service-action-surface';
 import {productDisplayName} from '../../../lib/product-display-name';
 import{useCataloguePublication}from'../../../hooks/useCataloguePublication';
-import {ServiceIdentityMedia} from '../../../ui/ServiceIdentityMedia';
 import {MediaFrame} from "../../../ui/MediaFrame";
 import{reviewedStartingPrice,reviewedQuoteRequired}from '../../../lib/reviewed-starting-prices';
 import {detailHomeBack} from "../../../lib/home-service-navigation";
 import { SERVICE_HOMES } from "@autodeck/core";
 import { servicePlacement } from "../../../lib/services-navigation";
-import{ServicePageHeader}from"../../../ui/ServicePageHeader";
+import{SectionTitle,ServiceFacts,ServiceHero,ServiceNeighbours,ServiceOptions,ServiceReviewsRail}from"../../../ui/service-detail-sections";
+import{serviceFacts,serviceNeighbours,serviceOptions}from"../../../lib/service-detail-sections";
+import{reviewedPresentation}from"../../../lib/service-presentation";
 import { customerOfferingVisible } from '../../../lib/customer-offering-visibility';
 import{SERVICE_QUOTE_JOURNEY_READY}from "../../../lib/service-quote";
 import { customerRatingPrivacy } from "@autodeck/core";
@@ -40,12 +41,13 @@ import { getAvailability, todayIST } from "../../../lib/booking-service";
 import { applyBrandWarranty, getServiceCatalogue, priceLabel } from "../../../lib/catalogue-service";
 
 
-export default function ServiceDetailScreen({serviceId,embedded=false}:{serviceId?:string;embedded?:boolean}={}) {
+export default function ServiceDetailScreen({serviceId,embedded=false,onOpenService}:{serviceId?:string;embedded?:boolean;onOpenService?:(id:string)=>void}={}) {
   const { id:routeId } = useLocalSearchParams<{ id: string }>();
   const id=serviceId??routeId;
   const router=useRouter();
   const [sourceHold, setSourceHold] = useState(false);
   const [service, setService] = useState<Service | null>(null);
+  const [catalogue, setCatalogue] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [catalogueTry, setCatalogueTry] = useState(0);
@@ -71,7 +73,7 @@ export default function ServiceDetailScreen({serviceId,embedded=false}:{serviceI
     void (async () => {
       try {
         const list=await getServiceCatalogue();const current=list.find(s=>s.id===id && s.active === true && customerOfferingVisible(s));
-        if(alive)setService(current?applyBrandWarranty(customerRatingPrivacy(current)):null);
+        if(alive)setService(current?applyBrandWarranty(customerRatingPrivacy(current)):null);if(alive)setCatalogue(list.filter(s=>s.active===true&&customerOfferingVisible(s)&&customerCatalogueEligible({id:s.id})));
       } catch { if(alive)setLoadError(true); }
       finally {if(alive)setLoading(false);}
     })();
@@ -115,6 +117,8 @@ export default function ServiceDetailScreen({serviceId,embedded=false}:{serviceI
       loading={loading}
       loadError={loadError}
       reviews={reviews}
+      catalogue={catalogue}
+      onOpenService={onOpenService}
       pricingVehicle={pricingVehicle}
       selectedCategory={selectedCategory}
       needsCarType={needsCarType}
@@ -135,6 +139,10 @@ export type ServiceDetailViewProps = {
   loading: boolean;
   loadError: boolean;
   reviews: ServiceReviews | null;
+  /** Live menu, for the option list and the area rail. Empty hides both. */
+  catalogue?: Service[];
+  /** Inside the Services popup the parent swaps the open service; on the route page this replaces the route. */
+  onOpenService?: ((id: string) => void) | undefined;
   pricingVehicle: { vehicle: { id: string; make?: string; model?: string } | null; label: string | null | undefined; category: VehicleCategory | null };
   selectedCategory: VehicleCategory | null;
   needsCarType: boolean;
@@ -146,7 +154,7 @@ export type ServiceDetailViewProps = {
 
 /** Everything on screen for one service. The screen above only gathers data, so this renders the same with fixed fixtures in the dev preview. */
 export function ServiceDetailView(props: ServiceDetailViewProps) {
-  const { embedded=false,guest=false,id, service, loading, loadError, reviews, pricingVehicle, selectedCategory, needsCarType, priceLoading, priceError, priceBreakdown, onRetry } = props;
+  const { embedded=false,guest=false,catalogue=[],onOpenService,id, service, loading, loadError, reviews, pricingVehicle, selectedCategory, needsCarType, priceLoading, priceError, priceBreakdown, onRetry } = props;
   const router = useRouter();
   // Separate labelled booking action follows the price; duration stays informational.
   const origin=useLocalSearchParams<{returnTo?:string;homeEntry?:string;catalogueHome?:string;catalogueFamily?:string;catalogueBrand?:string;catalogueWork?:string}>();
@@ -168,6 +176,11 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
   if (!service) return <Screen textBack onBack={homeBack?()=>router.replace(homeBack as never):undefined}><Notice title="Service not found" body="It may have been taken off the menu." action={<Button kind="quiet" label="Browse services" onPress={()=>router.navigate("/(tabs)/catalogue")}/>} /></Screen>;
 
   const sc = showcaseFor(service);
+  const area = SERVICE_HOMES.find(h=>h.key===servicePlacement(service)?.home)?.label ?? "";
+  const optionName = (s: Service) => s.brand && s.brand !== "Standard" && s.brand !== "Add-ons" ? productDisplayName(s) : s.name;
+  const options = catalogue.length ? serviceOptions(catalogue, service) : [service];
+  const neighbours = catalogue.length ? serviceNeighbours(catalogue, service) : [];
+  const open = (s: Service) => { if (onOpenService) onOpenService(s.id); else router.replace({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id } }); };
   const H = (t: string, extra?: ReactNode) => (
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       <Kicker>{t}</Kicker>
@@ -180,39 +193,21 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
   return (
     <View style={{ flex: 1 }}>
       <DetailLayout textBack onBack={homeBack?()=>router.replace(homeBack as never):undefined}
-        top={
-          <View style={{ gap: space.hair }}>
-            <ServicePageHeader context={[SERVICE_HOMES.find(h=>h.key===servicePlacement(service)?.home)?.label,servicePlacement(service)?.family,service.brand].filter(Boolean).join(" · ") || "Service"} title={service.brand==='Standard'?service.name:productDisplayName(service)} crumbs={embedded?[]:[{title:"All services",onPress:()=>router.navigate("/(tabs)/catalogue")}]} />
-            {service.brand === "Add-ons" ? <T role="caption" tone="secondary">Optional extra, added along with a main service</T> : null}
-          </View>
-        }
       >
-        <ServiceIdentityMedia service={service}/>
+        <ServiceHero service={service} kicker={[area,servicePlacement(service)?.family].filter(Boolean).join(" · ")} title={optionName(service)} line={reviewedPresentation(service)?.short_description} note={service.brand === "Add-ons" ? "Optional extra, added along with a main service" : undefined}/>
+
+        <ServiceFacts facts={serviceFacts(service,options.length)}/>
+
+        <ServiceOptions current={service.id} options={options} label={optionName} price={s=>priceLabel(s)} onOpen={open}/>
 
         <>
-        {!reviewedStartingPrice(service)||service.description?.trim()||(service.brand&&["ceramic","coating","ppf"].includes(service.category))?<ServiceScope placement="description" showContactAndTip={false} service={service} onAsk={()=>router.push({pathname:"/(tabs)/help",params:{service:service.name}})}/>:null}
+        {!reviewedStartingPrice(service)||service.description?.trim()||(service.brand&&["ceramic","coating","ppf"].includes(service.category))?<View style={{gap:12}}><SectionTitle title="What you get"/><ServiceScope placement="description" showContactAndTip={false} service={service} onAsk={()=>router.push({pathname:"/(tabs)/help",params:{service:service.name}})}/></View>:null}
 
         {service.customerMenu&&service.warrantyLabel?<Pane pad="gap"><T role="caption" tone="secondary">{service.warrantyLabel}</T><T role="caption" tone="secondary">Manufacturer statement. Ask the studio to confirm installer eligibility, cover and registration before booking.</T></Pane>:null}
 
         {service.priceEstimate ? <T role="caption" tone="tertiary">Estimated price. The studio confirms the final amount before work starts.</T> : null}
 
-        {reviews && reviews.count > 0 ? (
-          <View style={{ gap: space.breath }}>
-            {H("Customer reviews", <Chip label={`${reviews.average?.toFixed(1)} from ${reviews.count} rating${reviews.count === 1 ? "" : "s"}`} tone="premium" />)}
-            {reviews.recent.length > 0 ? (
-              <Pane pad="gap">
-                {reviews.recent.map((r, i) => (
-                  <Row
-                    key={`${r.date}-${i}`}
-                    title={<View style={{ flexDirection: "row", gap: 2 }}>{[1, 2, 3, 4, 5].map((n) => <Icon key={n} name="star" color={n <= r.rating ? colors.accent : colors.borderStrong} size={14} />)}</View>}
-                    detail={r.comment}
-                    last={i === reviews.recent.length - 1}
-                  />
-                ))}
-              </Pane>
-            ) : null}
-          </View>
-        ) : null}
+        {reviews && reviews.count > 0 ? <ServiceReviewsRail reviews={reviews}/> : null}
 
         {SHOW_BEFORE_AFTER ? <View style={{ gap: space.breath }}>
           {H("Before and after", <Chip label="Placeholder photos" tone="danger" />)}
@@ -234,7 +229,6 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
 
         {service.customerMenu?.bookingMode?<Pane><T role="bodyStrong">{service.customerMenu.bookingMode==='walk_in'?'Free initial walk-in check':'Confirm specialist timing'}</T><T>{service.customerMenu.bookingMode==='walk_in'?'Visit the studio for the initial check. Further diagnosis and repairs are agreed separately.':`Reference price ₹${(service.basePrice/100).toLocaleString('en-IN')}. Timing and work are confirmed before service.`}</T><Button kind="quiet" label="Ask the studio" onPress={()=>router.push({pathname:'/(tabs)/help',params:{service:service.name}})}/></Pane>:null}
 
-        {!service.brand||!['ceramic','ppf','coating'].includes(service.category)?(()=>{const facts=[service.brand&&service.brand!=="Add-ons"?`Product brand: ${service.brand}`:null,service.warrantyLabel?`Listed warranty: ${service.warrantyLabel}`:null].filter(Boolean).join(" · ");return facts?<T role="caption" tone="secondary">{facts}</T>:null})():null}
         {guest&&!service.customerMenu?.bookingMode?<Pane pad="gap" testID="guest-price"><View style={{gap:14}}><View style={{gap:5}}><Kicker>{quoteOnly?"Price":"Starting price"}</Kicker><T role="title" tone="accent">{alignedCustomerPriceLabel(service)}</T></View><T role="caption" tone="secondary">{quoteOnly?"The studio sees your car and quotes before any work.":"Sign in and add your car to see the exact price for it."}</T>{quoteOnly?<Button kind="quiet" label="Call the studio" onPress={()=>void Linking.openURL(`tel:${STUDIO_INFO.phone}`)}/>:<Button label="Sign in to book" onPress={()=>requireSignIn(router,`/book/${id}`)}/>}</View></Pane>:reviewedStartingPrice(service)?<Pane pad="gap"><View style={{gap:14}}><View style={{gap:5}}><Kicker>Starting price</Kicker><T role="title" tone="accent">{reviewedStartingPrice(service)!.label}</T></View>{service.category!=="tinting"?<View style={{borderTopWidth:1,borderColor:colors.borderSubtle,paddingTop:12}}><T role="caption" tone="secondary">{reviewedStartingPrice(service)!.condition}</T></View>:null}</View></Pane>:<ServicePrice inlineBreakdown compactQuote priceLabel={service.category==='garage'?'Price':'Price for your car'} {...{category:service.category,priceOnRequest:(service.priceOnRequest===true || reviewedQuoteRequired(service)),needsCarType,hasCar:!!pricingVehicle.vehicle,carSizeKnown:!!selectedCategory,loading:priceLoading,error:priceError,breakdown:priceBreakdown,onRetry,onHelp:()=>router.navigate("/(tabs)/help"),onGarage:()=>router.push(pricingVehicle.vehicle?`/(tabs)/garage/${pricingVehicle.vehicle.id}`:"/(tabs)/garage/add")}}/>}
 
         {focused&&showBar?<Button style={{...serviceActionSurface(name),...((service.priceOnRequest || reviewedQuoteRequired(service))?{}:{alignSelf:"stretch",width:"100%",marginTop:16,marginBottom:16})}} kind="quiet" label={freeInspection?"Book free inspection":(service.priceOnRequest===true || reviewedQuoteRequired(service))?"Discuss your requirements":"Book now"} disabled={!(service.priceOnRequest || reviewedQuoteRequired(service))&&priceBreakdown===null} onPress={()=>freeInspection?router.push({pathname:"/(tabs)/visit",params:{services:service.id}}):(service.priceOnRequest===true || reviewedQuoteRequired(service))?router.push({pathname:"/(tabs)/help",params:{service:service.name}}):router.push(`/(tabs)/book/${id}`)}/>:null}
@@ -259,6 +253,8 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
 
 
         </>
+
+        {area ? <ServiceNeighbours area={area} items={neighbours} label={optionName} price={s=>priceLabel(s)} onOpen={open}/> : null}
 
         {COPY_IS_DRAFT ? <T role="caption" tone="tertiary">Draft text, pending studio review.</T> : null}
       </DetailLayout>

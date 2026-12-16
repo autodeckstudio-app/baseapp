@@ -138,7 +138,7 @@ export default function CatalogueScreen() {
   if(Platform.OS==='web')return <View style={{flex:1,minHeight:0}}>
     <GuestBar/>
     {!services&&!error?<Screen><Skeleton height={64}/><Skeleton height={180}/></Screen>:<ServiceExperience key={selection.scope??ownerScope??'signed-out'} services={all} path={path} selection={selection} pricingVehicle={pricingVehicle} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} refreshError={error} onRefresh={()=>void load()} onPath={next=>{setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:'/(tabs)/help',params:{service:text}})} onQuote={s=>{const ref=BRAND_ENQUIRIES.find(x=>x.level==='brand'&&x.brand===s.brand);if(ref)router.push({pathname:'/(tabs)/catalogue/enquiry',params:{id:ref.key}});else router.push({pathname:'/(tabs)/quote-request'});}} onCoordinate={ids=>router.push({pathname:'/(tabs)/visit',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:'/(tabs)/book/[serviceId]',params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(',')}:{})}})}} onChooseCar={()=>router.navigate('/(tabs)/garage')} onVisitRequests={()=>router.navigate('/(tabs)/visit')} onBack={params.returnTo==='home'?()=>{const parent=homeCatalogueBack(path,params.homeEntry);if(parent)navigate(parent,true);else router.navigate('/(tabs)')}:path.home?()=>router.canGoBack()?router.back():navigate(parentPath(path),true):undefined}/>}
-    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded/>:null}</ServiceDetailPopup>
+    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId}/>:null}</ServiceDetailPopup>
   </View>;
   return (
     <View style={{flex:1}}><Screen scrollCheckpointRef={scrollCheckpoint} textBack compactContent={!sharedRootHeader} viewportBottomInset={selection.ids.length&&!reviewing?152:88} bottomClearance={24}
@@ -179,7 +179,7 @@ export default function CatalogueScreen() {
           <ServiceJourney onViewIdentity={setInnerView} onInnerBack={registerInnerBack} showRootHeader={!sharedRootHeader} services={services} path={path} query={q} onPath={next=>{setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:"/(tabs)/help",params:{service:text}})} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} reviewing={reviewing} onReview={reviewSelection} onCoordinate={ids=>router.push({pathname:'/(tabs)/visit',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:"/(tabs)/book/[serviceId]",params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(",")}:{} )}})}}/>
         ) : null}
       </View>
-    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded/>:null}</ServiceDetailPopup>
+    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId}/>:null}</ServiceDetailPopup>
     </Screen>{!reviewing?<ServiceSelectionBar services={services??[]} onReview={()=>reviewSelection(true)}/>:null}</View>
   );
 }

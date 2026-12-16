@@ -25,6 +25,6 @@ describe("soleServiceRedirect: single-service category opens its service directl
     // User-requested details stay inside the comparison popup, without a route push.
     expect(src).not.toContain("router.push({pathname:`/(tabs)/catalogue/${s.id}` as never");
     expect(src).toContain("onOpen={s=>setDetailId(s.id)}");
-    expect(src).toContain("<ServiceDetailScreen key={detailId} serviceId={detailId} embedded/>");
+    expect(src).toContain("<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId}/>");
   });
 });
