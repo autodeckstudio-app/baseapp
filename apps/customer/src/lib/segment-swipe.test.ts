@@ -20,19 +20,13 @@ describe("swipeable booking tabs", () => {
     expect(swipeTarget(keys, "active", -20, 0)).toBeNull();
     expect(swipeTarget(keys, "active", -100, 90)).toBeNull();
   });
-  it("the Bookings screen wires the swipe to the same state the tab taps use", () => {
+  it("Bookings is one page (live now, upcoming, past visits), with no tabs to swipe", () => {
     const src = readFileSync(join(__dirname, "../app/(tabs)/bookings/index.tsx"), "utf8");
-    expect(src).toContain("useSegmentSwipe(");
-    expect(src).toContain("setSegPick");
-    expect(src).toMatch(/<TabPills[^>]*onChange=\{setSegPick\}/);
-  });
-  it("the swipe hook is called before the loading early return (hooks order crash seen live on 20 Oct)", () => {
-    const src = readFileSync(join(__dirname, "../app/(tabs)/bookings/index.tsx"), "utf8");
-    const hookAt = src.indexOf("useSegmentSwipe(");
-    const earlyAt = src.indexOf("return <Loading");
-    expect(hookAt).toBeGreaterThan(0);
-    expect(earlyAt).toBeGreaterThan(0);
-    expect(hookAt).toBeLessThan(earlyAt);
+    expect(src).not.toContain("<TabPills");
+    expect(src).not.toContain("useSegmentSwipe(");
+    for (const t of ["Live now", "Upcoming", "Past visits"]) expect(src).toContain(`<SectionTitle>${t}</SectionTitle>`);
+    expect(src.indexOf("Live now")).toBeLessThan(src.indexOf("<SectionTitle>Upcoming"));
+    expect(src.indexOf("<SectionTitle>Upcoming")).toBeLessThan(src.indexOf("Past visits"));
   });
   it("every tab can be swiped to its neighbours, whatever the list holds", () => {
     const next: Record<string, string | null> = { active: "upcoming", upcoming: "past", past: null };
@@ -40,17 +34,6 @@ describe("swipeable booking tabs", () => {
     for (const k of keys) {
       expect(swipeTarget(keys, k, -140, 4)).toBe(next[k]);
       expect(swipeTarget(keys, k, 140, 4)).toBe(prev[k]);
-    }
-  });
-  it("the swipe area fills the screen height so an empty tab is swipeable too (Meet, 20 Oct)", () => {
-    const src = readFileSync(join(__dirname, "../app/(tabs)/bookings/index.tsx"), "utf8");
-    expect(src).toMatch(/\{\.\.\.swipe\.handlers\} style=\{\[\{[^}]*minHeight: Math\.max\(winH/);
-    expect(src.indexOf("useWindowDimensions()")).toBeLessThan(src.indexOf("return <Loading"));
-    // the wrapper encloses all three panes and the empty notices
-    const open = src.indexOf("{...swipe.handlers}");
-    for (const marker of ["No past visits", "tab === \"active\"|seg === \"active\"", "seg === \"upcoming\""]) {
-      const m = src.search(new RegExp(marker));
-      expect(m, marker).toBeGreaterThan(open);
     }
   });
 });

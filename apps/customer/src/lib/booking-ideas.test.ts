@@ -74,13 +74,13 @@ describe("booking ideas", () => {
     const { readFileSync } = require("node:fs") as typeof NodeFs;
     const { join } = require("node:path") as typeof NodePath;
     const page = readFileSync(join(__dirname, "../app/(tabs)/bookings/index.tsx"), "utf8");
-    expect(page).toMatch(/seg === "upcoming" && !error && jobsReady && !jobsError && !next \? <CombosSection/);
+    expect(page).toMatch(/\{!error && jobsReady && !jobsError && !next \? <CombosSection/);
   });
   it("the empty Bookings blocks only show with no next booking, and never mention discounts or invented prices", () => {
     const { readFileSync } = require("node:fs") as typeof NodeFs;
     const { join } = require("node:path") as typeof NodePath;
     const page = readFileSync(join(__dirname, "../app/(tabs)/bookings/index.tsx"), "utf8");
-    expect(page).toContain('seg === "upcoming" && !error && jobsReady && !jobsError && !next && selCar ? <BookingSuggestions');
+    expect(page).toContain('{!error && jobsReady && !jobsError && !next && selCar ? <BookingSuggestions');
     expect(page).not.toContain('Earliest time for');
     const src = readFileSync(join(__dirname, "booking-ideas.ts"), "utf8") + page.slice(page.indexOf("Ideas for the empty page"), page.indexOf("const doCancel"));
     expect(src).not.toMatch(/discount|% off|\bsave\b|rupees\(/i);
