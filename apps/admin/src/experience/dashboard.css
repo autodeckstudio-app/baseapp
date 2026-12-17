@@ -89,3 +89,7 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-tag{di
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-models{font-size:14px;font-weight:500;color:var(--ad-text-primary)}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-search{flex:1 1 auto;width:100%;min-width:0}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-search .ax-search{width:100%}
+
+/* Bills (admin board "Bills"): room between Amount and Paid by. */
+@media (min-width:900px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-list--invoices [data-col="by"]{padding-left:28px}}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-list--invoices [data-col="no"] .ax-cust-cell > span:first-child{white-space:nowrap}

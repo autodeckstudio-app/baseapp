@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import type { Invoice, InvoiceStatus, Customer } from "@autodeck/core";
+import type { Invoice, InvoiceStatus, Customer, Payment } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listVisitInvoices,type VisitInvoiceRow } from "../../../lib/visit-invoice-service";
@@ -23,7 +23,7 @@ export default function InvoicesPage() {
   const [visitError,setVisitError]=useState<string|null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<InvoiceStatus | "">("");
+  const [status, setStatus] = useState<InvoiceStatus | "" | "club">("");
   const [search, setSearch] = useState("");
 
   useEffect(() => {
@@ -47,12 +47,14 @@ export default function InvoicesPage() {
 
   useEffect(()=>{let alive=true;const current=scope;setVisitInvoices([]);setVisitError(null);setVisitLoading(true);if(!claims)return;void listVisitInvoices().then(rows=>{if(alive&&live.current===current){setVisitResolved(current);setVisitInvoices(rows);setVisitLoading(false)}}).catch(e=>{if(alive&&live.current===current){setVisitResolved(current);setVisitError(e instanceof Error?e.message:'Visit invoice history unavailable');setVisitLoading(false)}});return()=>{alive=false}},[claims,scope]);
   const names = useLabels(COLLECTIONS.customers(), invoices.map((i) => i.customerId), (d) => (d as Customer).name);
+  const methods = useLabels(COLLECTIONS.payments(), invoices.map((i) => i.paymentId ?? ""), (d) => (d as Payment).method);
 
   return (
     <InvoicesView
       onAddPast={claims && ["admin","superadmin"].includes(claims.role) ? () => router.push("/invoices/past") : undefined}
       invoices={resolved!==scope||visitResolved!==scope?[]:[...invoices,...visitInvoices.map(i=>({...i,shared:true}))].sort((a,b)=>(b.issuedAt??"").localeCompare(a.issuedAt??""))}
       names={names}
+      methods={methods}
       loading={resolved!==scope||visitResolved!==scope||loading||visitLoading}
       error={resolved!==scope||visitResolved!==scope?null:error??visitError}
       status={status}

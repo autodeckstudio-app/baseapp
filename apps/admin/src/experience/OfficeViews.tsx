@@ -14,7 +14,7 @@ import { StatusBadge } from "../components/StatusBadge";
 import { formatPaise, formatDate, formatDateTime, studioToday } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
 import type { RefundWork } from "../lib/refund-work-service";
-import { refundStartOverdue } from "@autodeck/core";
+import { refundStartOverdue, vehicleSnapshotLabel } from "@autodeck/core";
 /** Office screens show a plain sentence, never a backend code such as "internal". */
 const officeError = (e: string) => readableErrorMessage(e, "These records could not load. Check your connection and retry.") ?? e;
 
@@ -255,56 +255,79 @@ export function PaymentsView(p: {
 
 /* ---------------- Invoices ---------------- */
 
-const INVOICE_FILTERS: { value: InvoiceStatus | ""; label: string }[] = [
+type BillFilter = InvoiceStatus | "" | "club";
+const INVOICE_FILTERS: { value: BillFilter; label: string }[] = [
   { value: "", label: "All" },
   { value: "issued", label: "Issued" },
   { value: "paid", label: "Paid" },
+  { value: "club", label: "Club" },
   { value: "void", label: "Void" },
 ];
+type BillRow = Pick<Invoice, "id" | "invoiceNumber" | "customerId" | "status" | "total" | "issuedAt"> & {
+  customerName?: string;
+  shared?: boolean;
+  paymentId?: string | null;
+  settlementKind?: Invoice["settlementKind"];
+  vehicleSnapshot?: Invoice["vehicleSnapshot"];
+  lineItems?: Pick<Invoice["lineItems"][number], "description">[];
+};
+const isClubBill = (i: BillRow) => i.settlementKind === "membership_covered";
+/** "Detail, glass coating" or "Detail +2". */
+export function billWork(lines: { description: string }[] | undefined): string {
+  const names = (lines ?? []).map((l) => l.description.trim()).filter(Boolean);
+  if (names.length === 0) return "";
+  if (names.length <= 2) return names.join(", ");
+  return `${names[0]} +${names.length - 1}`;
+}
 
 export function InvoicesView(p: {
-  invoices: (Pick<Invoice,"id"|"invoiceNumber"|"customerId"|"status"|"total"|"issuedAt">&{customerName?:string;shared?:boolean})[];
+  invoices: BillRow[];
   names: Names;
+  /** Payment method by payment id ("upi", "cash"...), for the Paid by column. */
+  methods?: Names;
   loading: boolean;
   error: string | null;
-  status: InvoiceStatus | "";
-  onStatus: (s: InvoiceStatus | "") => void;
+  status: BillFilter;
+  onStatus: (s: BillFilter) => void;
   search: string;
   onSearch: (q: string) => void;
   onOpen: (id: string,shared?:boolean) => void;
   onAddPast?: (() => void) | undefined;
 }) {
   const q = p.search.trim().toLowerCase();
+  const car = (i: BillRow) => { const v = i.vehicleSnapshot; return v ? (v.model || vehicleSnapshotLabel(v) || v.registrationNumber || "") : ""; };
   const rows = p.invoices.filter((inv) => {
-    if (p.status && inv.status !== p.status) return false;
+    if (p.status === "club" ? !isClubBill(inv) : p.status && inv.status !== p.status) return false;
     if (!q) return true;
-    return [inv.invoiceNumber, inv.id, inv.customerId, inv.customerName, p.names[inv.customerId]].filter(Boolean).join(" ").toLowerCase().includes(q);
+    return [inv.invoiceNumber, inv.id, inv.customerName, p.names[inv.customerId], inv.vehicleSnapshot?.registrationNumber, car(inv)].filter(Boolean).join(" ").toLowerCase().includes(q);
   });
-  // Issue status describes the original document, not its remaining debt.
-  const issued = p.invoices.filter((i) => i.status === "issued");
-  const issuedSum = issued.reduce((s, i) => s + i.total, 0);
-  const cols: Column<(typeof p.invoices)[number]>[] = [
-    { key: "who", head: "Customer", kind: "strong", width: "minmax(0, 1.6fr)", cell: (i) => i.customerName ?? p.names[i.customerId] ?? "Customer" },
-    { key: "no", head: "Bill", kind: "muted", width: "minmax(0, 1.4fr)", cell: (i) => `${i.invoiceNumber || "Draft"} · ${i.issuedAt ? formatDate(i.issuedAt) : "Not issued"}` },
-    { key: "status", head: "Status", width: "110px", cell: (i) => <StatusBadge label={i.status} /> },
-    { key: "total", head: "Total", kind: "data", align: "end", width: "120px", cell: (i) => formatPaise(i.total) },
+  const paidBy = (i: BillRow) => {
+    if (isClubBill(i)) return "Club";
+    const m = i.paymentId ? p.methods?.[i.paymentId] : undefined;
+    return m && m !== i.paymentId ? methodLabel(m) : "";
+  };
+  const cols: Column<BillRow>[] = [
+    { key: "no", head: "Bill", kind: "data", width: "minmax(0, 1.1fr)", cell: (i) => (
+      <span className="ax-cust-cell"><span>{i.invoiceNumber || "Draft"}</span><span className="ax-cust-sub">{i.issuedAt ? formatDate(i.issuedAt) : "Not issued"}</span></span>
+    ) },
+    { key: "who", head: "Customer", kind: "strong", width: "minmax(0, 1.3fr)", cell: (i) => i.customerName ?? p.names[i.customerId] ?? "Customer" },
+    { key: "car", head: "Car", kind: "muted", width: "minmax(0, .9fr)", cell: (i) => car(i) },
+    { key: "work", head: "Work", kind: "muted", width: "minmax(0, 1.6fr)", cell: (i) => billWork(i.lineItems) },
+    { key: "total", head: "Amount", kind: "data", align: "end", width: "minmax(0, .8fr)", cell: (i) => (isClubBill(i) && i.total === 0 ? "Club" : formatPaise(i.total)) },
+    { key: "by", head: "Paid by", kind: "muted", width: "minmax(0, .7fr)", cell: paidBy },
+    { key: "status", head: "State", width: "100px", cell: (i) => <StatusBadge label={i.status} /> },
   ];
-  if (p.error) return <div className="ax-page"><PageHead eyebrow="Money" title="Bills" /><div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
-  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Money" title="Bills" /><div className="ax-panel" role="status">Loading records...</div></div>;
+  const head = <PageHead eyebrow="Money" title="Bills" />;
+  if (p.error) return <div className="ax-page">{head}<div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
+  if (p.loading) return <div className="ax-page">{head}<div className="ax-panel" role="status">Loading records...</div></div>;
   return (
     <div className="ax-page">
-      <PageHead
-        eyebrow="Money"
-        title="Bills"
-        kpis={[
-          { value: formatPaise(issuedSum), label: `${issued.length} issued` },
-        ]}
-      />
+      {head}
       <Toolbar count={{ shown: rows.length, total: p.invoices.length }}>
-        <Segmented value={p.status} options={INVOICE_FILTERS} onChange={p.onStatus} />
-        <input className="ax-search" type="search" aria-label="Search bills" placeholder="Bill number or customer" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
+        <input className="ax-search" type="search" aria-label="Search bills" placeholder="Bill number, customer or car" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
         {p.onAddPast ? <button type="button" className="ax-linkbtn" style={{ background: "none", border: 0, boxShadow: "none", width: "auto", minHeight: 44, padding: "0 4px", whiteSpace: "nowrap", alignSelf: "flex-start" }} onClick={p.onAddPast}>Add a past service</button> : null}
       </Toolbar>
+      <Segmented value={p.status} options={INVOICE_FILTERS} onChange={p.onStatus} />
       <ListPane
         rows={rows}
         columns={cols}
@@ -312,7 +335,7 @@ export function InvoicesView(p: {
         error={p.error}
         onOpen={(i) => p.onOpen(i.id,i.shared)}
         listClassName="ax-list--invoices"
-        empty={p.invoices.length ? { title: "Nothing matches these filters", body: "Clear the search or pick a different status." } : { title: "No invoices yet", body: "An invoice is created when a job is billed." }}
+        empty={p.invoices.length ? { title: "Nothing matches these filters", body: "Clear the search or pick a different filter." } : { title: "No bills yet", body: "A bill is made when a car is handed over and billed." }}
       />
     </div>
   );

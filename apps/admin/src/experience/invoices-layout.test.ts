@@ -15,14 +15,14 @@ describe("invoices list: the Issued badge and the amount can never overlap", () 
     expect(narrow).toContain('.ax-list--invoices .ax-list-row > [data-col="status"], .ax-shell .ax-list--money .ax-list-row > [data-col="status"] { grid-column: 2; grid-row: 2; justify-self: end; }');
   });
   it("desktop status and total columns are unchanged", () => {
-    expect(views).toContain('{ key: "status", head: "Status", width: "110px", cell: (i) => <StatusBadge label={i.status} /> }');
-    expect(views).toContain('{ key: "total", head: "Total", kind: "data", align: "end", width: "120px", cell: (i) => formatPaise(i.total) }');
+    expect(views).toContain('{ key: "status", head: "State", width: "100px", cell: (i) => <StatusBadge label={i.status} /> }');
+    expect(views).toContain('{ key: "total", head: "Amount", kind: "data", align: "end"');
   });
 });
 
 it("invoice issue status is never presented as evidence of unpaid debt", () => {
  const views=read("src/experience/OfficeViews.tsx");
  const invoices=views.slice(views.indexOf("export function InvoicesView"),views.indexOf("export function AuditView"));
- expect(invoices).toContain("label: `${issued.length} issued`");
- expect(invoices).not.toMatch(/unpaid|outstanding/);
+ expect(views).toContain('{ value: "issued", label: "Issued" }');
+ expect(invoices).not.toMatch(/unpaid|outstanding|Not paid/);
 });
