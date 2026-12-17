@@ -137,3 +137,20 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-day{fon
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep .ax-bar{display:flex !important;flex-direction:row !important;justify-content:flex-start !important;align-items:stretch !important}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep .ax-bar > span{margin:0 !important}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep .rp-month .ax-button svg{width:16px !important;height:16px !important;flex:0 0 16px}
+
+/* Staff and shifts (admin board "Staff"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts{margin:0 0 18px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-link{font-size:14px;font-weight:600;color:var(--ad-text-primary);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table{width:100%;min-width:560px;border-collapse:collapse;background:transparent;box-shadow:none;border:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table th,html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table td{padding:12px 8px;text-align:left;border:0;border-top:1px solid var(--ad-border-subtle);background:transparent;font-size:14px;color:var(--ad-text-secondary);font-weight:400;text-transform:none !important;letter-spacing:0 !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table thead th{border-top:0;font-size:12px !important;font-weight:600;color:var(--ad-text-tertiary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table tbody th{font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shift-tag{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--ad-canvas-deep);color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shift-tag.is-working{background:var(--ad-success-muted);color:var(--ad-success)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shift-tag.is-break{background:var(--ad-accent-haze);color:var(--ad-accent-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shift-tag.is-off{color:var(--ad-text-tertiary)}
+@media (max-width:640px){
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table{min-width:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table .ax-shifts-wide{display:none}
+}

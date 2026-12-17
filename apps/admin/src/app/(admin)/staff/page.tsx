@@ -1,8 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { FIRST_STUDIO_ID, STAFF_TEAM_LABEL } from "@autodeck/core";
-import type { Employee, StaffAccessRequest } from "@autodeck/core";
+import type { AttendanceRecord, Employee, ServiceJob, StaffAccessRequest } from "@autodeck/core";
+import { listenToAttendance } from "../../../lib/attendance-service";
+import { listenToJobs } from "../../../lib/jobs-service";
+import { studioToday } from "../../../lib/format";
+import { ShiftsToday } from "../../../experience/ShiftsToday";
 import { listStaff, listAccessRequests, decideAccessRequest, addStaffMember, updateStaffRole, deactivateStaffMember, setStaffTeam } from "../../../lib/staff-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { TeamView } from "../../../experience/TeamView";
@@ -49,8 +53,32 @@ export default function StaffPage() {
     }
   }
 
+  const today = studioToday();
+  const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
+  const [records, setRecords] = useState<AttendanceRecord[] | null>([]);
+  const [jobs, setJobs] = useState<ServiceJob[]>([]);
+  useEffect(() => {
+    if (!claims) return undefined;
+    return listenToAttendance(claims.tenantId, studioId, today, setRecords, () => setRecords(null));
+  }, [claims, studioId, today]);
+  useEffect(() => {
+    if (!claims) return undefined;
+    return listenToJobs(claims.tenantId, setJobs, () => setJobs([]));
+  }, [claims]);
+  // Cars each person has worked on today: jobs assigned to them that came in or moved today.
+  const carsByEmployee = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const j of jobs) {
+      if (!j.assignedEmployeeId || j.status === "CANCELLED") continue;
+      if (studioToday(new Date(j.updatedAt)) !== today && studioToday(new Date(j.createdAt)) !== today) continue;
+      out[j.assignedEmployeeId] = (out[j.assignedEmployeeId] ?? 0) + 1;
+    }
+    return out;
+  }, [jobs, today]);
+
   return (
     <TeamView
+      today={<ShiftsToday staff={staff} records={records} carsByEmployee={carsByEmployee} />}
       staff={staff}
       requests={requests}
       onDecide={(r, decision, role) => void run(() => decideAccessRequest(r.uid, decision, role), decision === "approve" ? `${r.name} approved. They can open the studio app now.` : `${r.name} declined.`, "Couldn't save that decision.")}
