@@ -1,3 +1,4 @@
+import { floor } from "./floor.js";
 import { brand } from "./brand.js";
 // AutoDeck colour tokens - light lavender ground, white cards and one orange accent.
 // Amber is reserved for primary actions, the active state and price
@@ -101,6 +102,16 @@ export function applyCustomerDark(): void {
   };
   Object.assign(nightPalette, dark);
   Object.assign(dayColors as unknown as Palette, dark);
+}
+
+/**
+ * Studio floor app only (Studio board, Dec 2026): light grey ground with white cards, so every
+ * card on every studio screen stands out without per-screen colours. Call once at app start.
+ */
+export function applyStudioFloor(): void {
+  Object.assign(dayColors as unknown as Palette, {
+    background: floor.ground, surface: floor.card, surfaceElevated: floor.card, surfaceSunken: floor.track,
+  } satisfies Partial<Palette>);
 }
 
 export type ColorToken = keyof Palette;

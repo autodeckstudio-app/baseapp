@@ -166,7 +166,7 @@ export default function TodaysJobsScreen() {
     {readyJobs.length ? readyJobs.map(card) : empty("Nothing ready yet.")}
   </Lane> : null;
   const workingLane = show("working") && (focus === "working" || working.length > 0) ? <Lane title="Do next" count={working.length}>
-    {working.length ? working.map(card) : empty("No job is being worked on. New jobs show here when they start.")}
+    {working.length ? working.map(card) : empty("No car is being worked on. Cars show here when work starts.")}
   </Lane> : null;
   const parkedLane = show("parked") && (focus === "parked" || waiting.length > 0) ? <Lane title="Waiting for a bay" count={waiting.length} more={{ label: "Cars waiting for a price", to: "/(tabs)/service-quotes" }}>
     {waiting.length ? waiting.map((j, i) => row(j, i + 1, undefined, [quoteBlocksWork(quoteOf(j)) ? "Quote pending" : "", waitingDetail(j)].filter(Boolean).join(" · "))) : empty("No car is waiting for a bay.")}

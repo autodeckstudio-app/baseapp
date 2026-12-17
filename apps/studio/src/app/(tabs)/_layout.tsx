@@ -38,7 +38,7 @@ export default function StudioTabsLayout() {
       />
       <Tabs.Screen
         name="walkin"
-        // The New job screen draws its own single Back (steps back, then leaves), so no header here.
+        // The New car screen draws its own single Back (steps back, then leaves), so no header here.
         options={{ title: "New car", tabBarLabel: "New car", headerShown: false }}
       />
       <Tabs.Screen
