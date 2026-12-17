@@ -178,3 +178,19 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-price{
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-ending .ax-shifts-table{min-width:440px}
 }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-actions{row-gap:0}
+
+/* Reviews (admin board "Reviews"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-summary{margin:-4px 0 16px;font-size:16px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-list{display:grid;gap:12px;max-width:760px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev{padding:20px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev.is-low{border-color:var(--ad-accent-haze)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-name{margin:0;font-size:16px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-meta{margin:2px 0 8px;font-size:13px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-text{margin:0;font-size:15px;line-height:1.5;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-reply{margin-top:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-sent{margin:0;font-size:14px;color:var(--ad-text-secondary);line-height:1.5}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-box{width:100%;box-sizing:border-box;min-height:88px;padding:12px 14px;border-radius:14px !important;font-size:15px;resize:vertical}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-actions{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;margin-top:8px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-rev-send.ax-rev-send.ax-rev-send{min-height:52px;padding:0 24px;border-radius:26px !important;border:0 !important;background:var(--ad-ink) !important;background-image:none !important;color:var(--ad-on-ink) !important;box-shadow:none !important;font-size:16px;font-weight:600;white-space:nowrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-rev-send.ax-rev-send.ax-rev-send:disabled{opacity:.35 !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-rev-link.ax-rev-link.ax-rev-link,html:root:root:root:root:root:root:root:root:root:root .ax-shell a.ax-rev-link{background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;backdrop-filter:none !important;padding:0 !important;min-height:44px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
