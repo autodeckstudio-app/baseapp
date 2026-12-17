@@ -16,6 +16,7 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { storeReleaseEnabled } from "../../lib/release-gates.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import {
   placeStoreOrderSchema, storeOrderIdSchema, listStoreProductsSchema, updateStoreOrderSchema, saveStoreProductSchema, saveStoreSettingsSchema,
@@ -26,6 +27,10 @@ const STAFF = ["studio", "admin", "superadmin"] as const;
 const DAY = 86_400_000;
 
 const CLOSED: StoreSettings = { open: false, deliveryPaise: 0 };
+
+function requireStoreRelease(): void {
+  if (!storeReleaseEnabled()) throw new HttpsError("failed-precondition", "The store is not open yet.");
+}
 
 function settingsFrom(data: FirebaseFirestore.DocumentData | undefined): StoreSettings {
   if (!data) return CLOSED;
@@ -59,6 +64,7 @@ async function tenantProducts(db: FirebaseFirestore.Firestore, tenantId: string)
 export const getStoreCatalogue = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "customer", ...STAFF);
+  if (!storeReleaseEnabled()) return { open: false, deliveryPaise: null, products: [] };
   await enforceRateLimit(subjectFrom(user), "store.read");
   const db = getFirestore();
   const tenantId = user.claims.tenantId;
@@ -87,6 +93,7 @@ export function storeOrderId(customerDocId: string, clientKey: string): string {
 export const placeStoreOrder = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "customer");
+  requireStoreRelease();
   const data = validate(placeStoreOrderSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "store.order");
   const db = getFirestore();
@@ -102,10 +109,10 @@ export const placeStoreOrder = onCall(opts, async (request) => {
   const productRefs = productIds.map((pid) => db.collection(COLLECTIONS.storeProducts()).doc(pid));
 
   const order = await db.runTransaction(async (tx) => {
-    const existing = await tx.get(orderRef);
-    if (existing.exists) return existing.data() as StoreOrder;
     const settings = settingsFrom((await tx.get(settingsRef)).data());
     if (!settings.open) throw new HttpsError("failed-precondition", "The store is not open yet.");
+    const existing = await tx.get(orderRef);
+    if (existing.exists) return existing.data() as StoreOrder;
     const snaps = await Promise.all(productRefs.map((r) => tx.get(r)));
     const products = snaps.filter((s) => s.exists).map((s) => ({ ...(s.data() as StoreProduct), id: s.id })).filter((p) => p.tenantId === tenantId);
     const priced = priceStoreBag(products, settings, data.lines, data.fulfilment);
@@ -145,6 +152,7 @@ export const placeStoreOrder = onCall(opts, async (request) => {
 export const listMyStoreOrders = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "customer");
+  requireStoreRelease();
   await enforceRateLimit(subjectFrom(user), "store.read");
   const db = getFirestore();
   const customerId = await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
@@ -177,6 +185,7 @@ async function readProductsFor(tx: FirebaseFirestore.Transaction, db: FirebaseFi
 export const cancelStoreOrder = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "customer");
+  requireStoreRelease();
   const data = validate(storeOrderIdSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "store.order");
   const db = getFirestore();
@@ -203,6 +212,7 @@ export const cancelStoreOrder = onCall(opts, async (request) => {
 export const listStoreOrders = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, ...STAFF);
+  requireStoreRelease();
   await enforceRateLimit(subjectFrom(user), "store.admin");
   const db = getFirestore();
   const snap = await db.collection(COLLECTIONS.storeOrders()).where("tenantId", "==", user.claims.tenantId).limit(500).get();
@@ -221,6 +231,7 @@ export const listStoreOrders = onCall(opts, async (request) => {
 export const listStoreProducts = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, ...STAFF);
+  requireStoreRelease();
   validate(listStoreProductsSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "store.admin");
   const db = getFirestore();
@@ -235,6 +246,7 @@ export const listStoreProducts = onCall(opts, async (request) => {
 export const updateStoreOrder = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, ...STAFF);
+  requireStoreRelease();
   const data = validate(updateStoreOrderSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "store.admin");
   const db = getFirestore();
@@ -274,6 +286,7 @@ export const updateStoreOrder = onCall(opts, async (request) => {
 export const saveStoreProduct = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "admin", "superadmin");
+  requireStoreRelease();
   const data = validate(saveStoreProductSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "store.admin");
   const db = getFirestore();
@@ -308,6 +321,7 @@ export const saveStoreProduct = onCall(opts, async (request) => {
 export const saveStoreSettings = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "admin", "superadmin");
+  requireStoreRelease();
   const data = validate(saveStoreSettingsSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "store.admin");
   const db = getFirestore();

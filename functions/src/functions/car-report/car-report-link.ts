@@ -11,6 +11,7 @@ import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
+import { carReportReleaseEnabled } from "../../lib/release-gates.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { carReportVehicleSchema, setCarReportLinkSchema } from "../../schemas/car-report.js";
@@ -51,6 +52,7 @@ function stateOf(d: CarReportLinkDoc | null, now: number): CarReportLinkState {
 export const getMyCarReportLink = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "customer");
+  if (!carReportReleaseEnabled()) throw new HttpsError("failed-precondition", "Car history sharing is not available.");
   const data = validate(carReportVehicleSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "carReport.manage");
   const db = getFirestore();
@@ -66,6 +68,7 @@ export const getMyCarReportLink = onCall(opts, async (request) => {
 export const setCarReportLink = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "customer");
+  if (!carReportReleaseEnabled()) throw new HttpsError("failed-precondition", "Car history sharing is not available.");
   const data = validate(setCarReportLinkSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "carReport.manage");
   const db = getFirestore();

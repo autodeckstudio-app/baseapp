@@ -34,6 +34,15 @@ beforeEach(() => {
 });
 
 describe('Store checkout', () => {
+  it('cannot place an order from a populated bag if the server says the store is closed', async () => {
+    h.catalogue.mockResolvedValue({ open: false, deliveryPaise: null, products: [] });
+    let r!: ReactTestRenderer; await act(async () => { r = create(<Checkout />); });
+    expect(byType(r, 'Notice').map((n) => n.props.title)).toContain('Store not open yet');
+    expect(mainButton(r)).toBeUndefined();
+    expect(h.place).not.toHaveBeenCalled();
+    await act(async () => r.unmount());
+  });
+
   it('collects free by default, sends only ids and quantities, then empties the bag and opens the order', async () => {
     h.place.mockResolvedValue(order());
     let r!: ReactTestRenderer; await act(async () => { r = create(<Checkout />); });

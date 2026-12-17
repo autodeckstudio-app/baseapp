@@ -1,10 +1,13 @@
-import { it, expect, beforeAll } from "vitest";
+import { it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import { getMyCarReportLink, setCarReportLink } from "../../functions/car-report/car-report-link.js";
 import { getCarReport } from "../../functions/car-report/getCarReport.js";
 
 const db = getFirestore();
 beforeAll(() => { if (!process.env["FIRESTORE_EMULATOR_HOST"] || !process.env["GCLOUD_PROJECT"]?.startsWith("demo-")) throw new Error("demo emulator required"); });
+
+beforeEach(() => vi.stubEnv("CAR_REPORT_RELEASE_ENABLED", "true"));
+afterEach(() => vi.unstubAllEnvs());
 
 let n = 0;
 const auth = (uid: string, tenantId: string) => ({ uid, token: { role: "customer", tenantId, studioId: null } });
@@ -68,4 +71,20 @@ it("only the owner can share a car, and a car that changes hands stops sharing",
   const on = await call(setCarReportLink, { vehicleId: s.vehicleId, share: true, showPrices: false }, s.customer);
   await db.collection("vehicles").doc(s.vehicleId).update({ ownerId: other.uid });
   await expect(call(getCarReport, { token: on.token })).rejects.toThrow(/expired or was turned off/);
+});
+
+it("does not serve an existing valid token or allow link management with the release off by default", async () => {
+  const s = await setup();
+  const req = { vehicleId: s.vehicleId, share: true, showPrices: false };
+  const on = await call(setCarReportLink, req, s.customer);
+  expect((await call(getCarReport, { token: on.token })).visitCount).toBe(2);
+  const links = db.collection("carReportLinks").where("tenantId", "==", s.tenantId);
+  const before = (await links.get()).docs.map((d) => d.data());
+
+  vi.stubEnv("CAR_REPORT_RELEASE_ENABLED", undefined);
+  await expect(call(getCarReport, { token: on.token })).rejects.toMatchObject({ code: "not-found" });
+  await expect(call(getCarReport, { token: on.token }, s.customer)).rejects.toMatchObject({ code: "not-found" });
+  await expect(call(getMyCarReportLink, { vehicleId: s.vehicleId }, s.customer)).rejects.toMatchObject({ code: "failed-precondition" });
+  await expect(call(setCarReportLink, { ...req, showPrices: true }, s.customer)).rejects.toMatchObject({ code: "failed-precondition" });
+  expect((await links.get()).docs.map((d) => d.data())).toEqual(before);
 });

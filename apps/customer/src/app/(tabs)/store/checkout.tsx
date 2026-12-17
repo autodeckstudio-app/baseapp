@@ -26,6 +26,8 @@ export default function CheckoutScreen() {
 
   useFocusEffect(useCallback(() => {
     let alive = true;
+    setCat(null);
+    setFailed(false);
     getStoreCatalogue().then((c) => { if (alive) setCat(c); }, () => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, []));
@@ -33,8 +35,9 @@ export default function CheckoutScreen() {
   const header = <PageHeader title="Checkout" />;
   if (failed && !cat) return <Screen appBar="Checkout" header={header}><Notice title="Checkout could not load" body="Check your connection and try again." /></Screen>;
   if (!cat) return <Loading />;
-  const rows = bagRows(bag, cat.open ? cat.products : []);
-  if (!cat.open || !rows.length || rows.some((r) => r.soldOut)) {
+  if (!cat.open) return <Screen appBar="Checkout" header={header}><Notice title="Store not open yet" /></Screen>;
+  const rows = bagRows(bag, cat.products);
+  if (!rows.length || rows.some((r) => r.soldOut)) {
     return <Screen appBar="Checkout" header={header}><Notice title="Check your bag first" body="Something in your bag changed." action={<Button kind="quiet" label="Go to bag" onPress={() => router.navigate("/(tabs)/store/bag")} />} /></Screen>;
   }
   const canDeliver = cat.deliveryPaise !== null;
