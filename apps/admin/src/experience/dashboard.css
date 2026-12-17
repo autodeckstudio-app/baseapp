@@ -4,40 +4,40 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 { dis
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-page-head { min-height: 0; margin: 0; }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-page-head h1 { font-size: 38px; line-height: 1.1; letter-spacing: -0.03em; margin: 0; }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 20px; border-radius: 22px; border: 0; background: #FFFFFF; text-align: left; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.04); min-height: 0; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpilabel { font-size: 13px; color: #6E6E73; font-weight: 500; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpiv { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; color: #111113; line-height: 1.15; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpisub { font-size: 13px; color: #6E6E73; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 20px; border-radius: 22px; border: 0; background: var(--ad-surface); text-align: left; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.04); min-height: 0; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpilabel { font-size: 13px; color: var(--ad-text-secondary); font-weight: 500; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpiv { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; color: var(--ad-text-primary); line-height: 1.15; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpisub { font-size: 13px; color: var(--ad-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-panel { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; background: #FFFFFF; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-panel { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; background: var(--ad-surface); }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-title { font-size: 17px; font-weight: 600; color: #111113; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-badge { padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; background: #FDEFE4; color: #B4500B; white-space: nowrap; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-link { font-size: 14px; font-weight: 600; color: #C2560C; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-title { font-size: 17px; font-weight: 600; color: var(--ad-text-primary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-badge { padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; background: var(--ad-accent-haze); color: var(--ad-accent-strong); white-space: nowrap; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-link { font-size: 14px; font-weight: 600; color: var(--ad-accent-strong); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-list { list-style: none; margin: 0; padding: 0; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-need { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid #F2F2F7; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-need { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--ad-border-subtle); }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-need:first-child { border-top: 0; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-dot { width: 10px; height: 10px; border-radius: 5px; background: #C7C7CC; flex: none; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-need--danger .ax-dash2-dot { background: #E5640F; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-dot { width: 10px; height: 10px; border-radius: 5px; background: var(--ad-inactive); flex: none; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-need--danger .ax-dash2-dot { background: var(--ad-accent); }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-text strong { font-size: 15px; font-weight: 600; color: #111113; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-text span { font-size: 13px; color: #6E6E73; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-act { flex: none; min-height: 40px; min-width: 44px; padding: 0 18px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; color: #111113; background: rgba(255,255,255,.72); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 8px 24px rgba(0,0,0,.06); }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-act--main { background: #111113; color: #FFFFFF; border-color: #111113; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-text strong { font-size: 15px; font-weight: 600; color: var(--ad-text-primary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-text span { font-size: 13px; color: var(--ad-text-secondary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-act { flex: none; min-height: 40px; min-width: 44px; padding: 0 18px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; color: var(--ad-text-primary); background: rgba(255,255,255,.72); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-act--main { background: var(--ad-ink); color: var(--ad-on-ink); border-color: var(--ad-ink); }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bays { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay { border-radius: 16px; padding: 14px; background: #F5F5F7; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--free { background: transparent; border: 1.5px dashed #E5E5EA; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bayname { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: #6E6E73; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bayname i { width: 8px; height: 8px; border-radius: 4px; background: #E5640F; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--garage .ax-dash2-bayname i { background: #636366; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--free .ax-dash2-bayname i { background: #D1D1D6; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay strong { font-size: 15px; font-weight: 600; color: #111113; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--free strong { color: #8E8E93; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay span:last-child { font-size: 12px; color: #6E6E73; min-height: 15px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay { border-radius: 16px; padding: 14px; background: var(--ad-canvas-deep); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--free { background: transparent; border: 1.5px dashed var(--ad-border-strong); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bayname { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--ad-text-secondary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bayname i { width: 8px; height: 8px; border-radius: 4px; background: var(--ad-accent); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--garage .ax-dash2-bayname i { background: var(--ad-text-secondary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--free .ax-dash2-bayname i { background: var(--ad-border-strong); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay strong { font-size: 15px; font-weight: 600; color: var(--ad-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--free strong { color: var(--ad-text-tertiary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay span:last-child { font-size: 12px; color: var(--ad-text-secondary); min-height: 15px; }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-table th { text-align: left; font-size: 12px; font-weight: 600; color: #8E8E93; padding: 0 8px 10px 0; border-bottom: 1px solid #F2F2F7; }
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-table td { padding: 13px 8px 13px 0; border-bottom: 1px solid #F2F2F7; color: #111113; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ad-text-tertiary); padding: 0 8px 10px 0; border-bottom: 1px solid var(--ad-border-subtle); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-table td { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--ad-border-subtle); color: var(--ad-text-primary); }
 @media (max-width: 1100px) {
   html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-cols { grid-template-columns: minmax(0, 1fr); }
 }
