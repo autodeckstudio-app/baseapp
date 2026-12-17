@@ -17,6 +17,8 @@ export interface BoardJob {
   timing?: { label: string; tone: string; attention: boolean } | undefined;
   walkIn: boolean;
   payment: string;
+  /** Garage work (grey dot); studio work is orange. */
+  garage?: boolean;
 }
 
 export const BOARD_COLUMNS: { status: string; title: string; tone: "wait" | "active" | "done" }[] = [
@@ -26,12 +28,16 @@ export const BOARD_COLUMNS: { status: string; title: string; tone: "wait" | "act
   { status: "IN_PROGRESS", title: JOB_STATUS_LABEL.IN_PROGRESS, tone: "active" },
   { status: "QUALITY_CHECK", title: JOB_STATUS_LABEL.QUALITY_CHECK, tone: "active" },
   { status: "READY_FOR_DELIVERY", title: JOB_STATUS_LABEL.READY_FOR_DELIVERY, tone: "done" },
+  { status: "DELIVERED", title: "Handed over today", tone: "done" },
 ];
+
+/** Columns the floor board shows: from the car being here to handed over. Cars still to arrive live on Coming in. */
+const SHOWN = new Set(["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"]);
 
 export function JobBoard({ jobs, loading, onOpen }: { jobs: BoardJob[]; loading?: boolean; onOpen: (id: string) => void }) {
   return (
     <div className="ax-board" aria-busy={loading || undefined}>
-      {BOARD_COLUMNS.filter(c => c.status !== "STANDBY").map((c) => {
+      {BOARD_COLUMNS.filter(c => SHOWN.has(c.status)).map((c) => {
         const items = jobs.filter((j) => j.status === c.status);
         return (
           <section key={c.status} className={`ax-col ax-col--${c.tone}`} aria-label={c.title}>
@@ -50,7 +56,7 @@ export function JobBoard({ jobs, loading, onOpen }: { jobs: BoardJob[]; loading?
               items.map((j) => (
                 <button key={j.id} type="button" className="ax-jc" onClick={() => onOpen(j.id)}>
                   <span className="ax-jc-top">
-                    <span className="ax-jc-plate">{j.plate}</span>
+                    <span className="ax-jc-plate">{j.plate}<i className={`ax-jc-team${j.garage ? " ax-jc-team--garage" : ""}`} aria-label={j.garage ? "Garage" : "Studio"} /></span>
                     <StatusBadge label={j.payment} />
                   </span>
                   <span className="ax-jc-svc">{j.service}</span>

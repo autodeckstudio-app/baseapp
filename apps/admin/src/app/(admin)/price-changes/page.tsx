@@ -57,7 +57,6 @@ export default function PriceChangesPage() {
   return (
     <div className="ax-page">
       <PageHead eyebrow="Money" title="Price changes" kpis={[{ value: entries.length, label: "Edits" }]} />
-      <p className="ax-note" style={{ marginTop: 0 }}>Every job price edit and service change, who made it and why. From the audit log, so entries can&apos;t be changed or removed.</p>
       {entries.length === 0 ? (
         <div className="ax-panel ax-empty"><p className="ax-title">No price changes yet</p><p>When someone edits a job&apos;s price it appears here.</p></div>
       ) : (
@@ -65,37 +64,24 @@ export default function PriceChangesPage() {
           {entries.map((e) => {
             const before = Number(e.before?.["totalAmount"] ?? 0);
             const after = Number(e.after?.["totalAmount"] ?? 0);
-            const up = after > before;
             const changes = Array.isArray(e.metadata?.["changes"]) ? (e.metadata["changes"] as Change[]) : [];
             const serviceSwap = e.action === "job.service_changed";
-            const type = serviceSwap ? "Service change" : "Price edit";
-            const mode = e.metadata?.["mode"] === "raise_after_partial_payment" ? "Raise after part payment" : "Before payment";
+            const afterPart = e.metadata?.["mode"] === "raise_after_partial_payment";
+            const detail = serviceSwap
+              ? `${String(e.before?.["serviceName"] ?? "Previous service")} to ${String(e.after?.["serviceName"] ?? "New service")}`
+              : changes.length > 1 ? changes.map((c) => `${c.label} ${formatPaise(c.toPaise)}`).join(" · ") : null;
+            // Three lines: the money, why, and who. Everything else is on the job page and in the audit log.
             return (
               <div key={e.id} style={{ borderBottom: "1px solid var(--ax-border, #e5e2dc)", paddingBottom: 12 }}>
                 <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                  <span>
-                    <strong>{formatPaise(before)} → {formatPaise(after)}</strong>{" "}
-                    <span className="ax-sub">{up ? "up" : "down"} {formatPaise(Math.abs(after - before))}</span>
-                  </span>
+                  <strong>{formatPaise(before)} to {formatPaise(after)}{afterPart ? " · after part payment" : ""}</strong>
                   <span className="ax-sub">{when(e.createdAt)}</span>
                 </div>
+                {e.metadata?.["reason"] ? <div style={{ marginTop: 4 }}>{String(e.metadata["reason"])}</div> : null}
+                {detail ? <div className="ax-sub" style={{ marginTop: 4 }}>{detail}</div> : null}
                 <div className="ax-sub" style={{ marginTop: 4 }}>
-                  <Link href={`/jobs/${e.entityId}`}>Job {e.entityId.slice(0, 8)}</Link>
-                  {" · "}{e.performedByName ?? e.performedBy}
-                  {" · "}{type}
-                  {" · "}{mode}
+                  {e.performedByName ?? e.performedBy}{" · "}<Link href={`/jobs/${e.entityId}`}>Open job</Link>
                 </div>
-                {serviceSwap ? (
-                  <div className="ax-sub" style={{ marginTop: 4 }}>
-                    {String(e.before?.["serviceName"] ?? "Previous service")} → {String(e.after?.["serviceName"] ?? "New service")}
-                  </div>
-                ) : null}
-                {!serviceSwap && changes.length ? (
-                  <div className="ax-sub" style={{ marginTop: 4 }}>
-                    {changes.map((c, i) => <span key={i}>{i ? " · " : ""}{c.label}: {formatPaise(c.fromPaise)} → {formatPaise(c.toPaise)}</span>)}
-                  </div>
-                ) : null}
-                {e.metadata?.["reason"] ? <div className="ax-sub" style={{ marginTop: 4 }}>Reason: {String(e.metadata["reason"])}</div> : null}
               </div>
             );
           })}

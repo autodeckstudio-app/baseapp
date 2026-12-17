@@ -20,6 +20,7 @@ export default function JobsLayout() {
     >
       <Stack.Screen name="[id]" options={{ title: "Job" }} />
       <Stack.Screen name="inspection/[jobId]" options={{ title: "Inspection" }} />
+      <Stack.Screen name="messages/[jobId]" options={{ title: "Messages" }} />
     </Stack>
   );
 }

@@ -1,3 +1,4 @@
+import { NEXT_STEP_LABEL } from "../../../lib/next-step";
 import{usePublishedServices}from'../../../hooks/usePublishedServices';
 import{JobDelayControl}from'../../../components/JobDelayControl';
 import{VisitReceiptControl}from'../../../components/VisitReceiptControl';
@@ -14,6 +15,7 @@ import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { JobWorkSession } from "../../../components/JobWorkSession";
 import { JobHero } from "../../../components/JobHero";
 import { JobTabs, type JobTab } from "../../../components/JobTabs";
+import { JobMaterials } from "../../../components/JobMaterials";
 import { GarageQuotation } from "../../../components/GarageQuotation";
 import { InspectionQuote } from "../../../components/InspectionQuote";
 import { GarageExtraWork } from "../../../components/GarageExtraWork";
@@ -31,7 +33,7 @@ import { RecordPaymentFields } from "../../../components/RecordPaymentFields";
 import { membershipCoveredLabel } from "../../../lib/membership-covered-label";
 import { refreshVisitState } from "../../../lib/membership-refresh";
 import { RefreshBenefitPanel } from "../../../components/RefreshBenefitPanel";
-import { isNightPalette as nightMaterial } from "@autodeck/ui";
+import { isNightPalette as nightMaterial , floor as board } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
 import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
 import { useState, useEffect, useRef } from "react";
@@ -90,13 +92,7 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
 
 const JOB_STATUS_LABELS: Record<string, string> = JOB_STATUS_LABEL; // one shared name per state
 
-const ADVANCE_ACTION_LABELS: Record<string, string> = {
-  PENDING_VEHICLE: "Mark car arrived",
-  VEHICLE_RECEIVED: "Start Work",
-  IN_PROGRESS: "Send to quality check",
-  QUALITY_CHECK: "Mark Ready",
-  READY_FOR_DELIVERY: "Mark Delivered",
-};
+const ADVANCE_ACTION_LABELS: Record<string, string> = NEXT_STEP_LABEL;
 
 export default function JobDetailScreen() {
 
@@ -216,6 +212,9 @@ export default function JobDetailScreen() {
   const [tabPick, setTabPick] = useState<{ jobId: string; tab: JobTab } | null>(null);
   // QA D6: what the floor just did, shown at once until the live record catches up. Display only: every guard
   // and button still reads the real job and payment records, so nothing can be collected or advanced twice.
+  // Brief green "Done" on the big button after a stage change (Studio board: the floor sees the customer was told).
+  const [told, setTold] = useState<string | null>(null);
+  useEffect(() => { if (!told) return undefined; const t = setTimeout(() => setTold(null), 1600); return () => clearTimeout(t); }, [told]);
   const [stageSent, setStageSent] = useState<{ jobId: string; from: string; updatedAt: string; to: string } | null>(null);
   const [paySent, setPaySent] = useState<{ jobId: string; key: string; label: string } | null>(null);
 
@@ -631,7 +630,7 @@ export default function JobDetailScreen() {
     setActionError(null);setAdvancing(true);
     try {
       const res = await advanceJobStatus(id,undefined,undefined,undefined,undefined,undefined,jobStageCommand(job));
-      if (res && typeof (res as { newStatus?: unknown }).newStatus === "string") setStageSent({ jobId: job.id, from: job.status, updatedAt: job.updatedAt, to: (res as { newStatus: string }).newStatus });
+      if (res && typeof (res as { newStatus?: unknown }).newStatus === "string") { const to = (res as { newStatus: string }).newStatus; setStageSent({ jobId: job.id, from: job.status, updatedAt: job.updatedAt, to }); setTold(to === "READY_FOR_DELIVERY" ? "Done · customer told" : "Done · customer sees it"); }
       setAdvanceConfirm(null);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Failed to advance status.");
@@ -722,8 +721,10 @@ export default function JobDetailScreen() {
   const compatibleBays = config?.bays?.filter((b) => b.active && b.id !== job.bayId && b.bayType === requiredBayType) ?? [];
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, width:"100%",maxWidth: 1040,alignSelf:"center" }}>
+    <ScrollView style={{ flex: 1, backgroundColor: isNightPalette ? "transparent" : board.ground }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, width:"100%",maxWidth: 1040,alignSelf:"center" }}>
       <JobHero job={shownStatus === job.status ? job : { ...job, status: shownStatus as ServiceJob["status"] }} bayType={requiredBayType} registration={vehicle?.registrationNumber??"Vehicle details"} vehicleLine={`${vehicle?`${vehicle.make} ${vehicle.model}`:"Loading vehicle..."}${customerName?` · ${customerName}`:""}`} serviceName={serviceName} bayName={job.status === "STANDBY" ? "No bay reserved" : currentConfigRead==='loading'?"Checking bay…":currentConfigRead==='error'?"Bay unavailable":!job.bayId?"No bay assigned":config?.bays.find(b=>b.id===job.bayId)?.name??"Bay needs review"} paymentLabel={job.visitId?"On the visit bill":membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null) ?? payOptimistic ?? unifiedPaymentLabel} paid={job.paymentStatus==="paid"} isWalkIn={Boolean(job.isWalkIn)} now={now} />
+      {job.studioNotes?.trim()?<Section><Text style={{...typography.caption,color:colors.textSecondary}}>Note on this visit</Text><Text testID="job-visit-note" style={{...typography.body,color:colors.textPrimary}}>{job.studioNotes.trim()}</Text></Section>:null}
+      {job.customerId&&job.status!=="CANCELLED"?<TouchableOpacity accessibilityRole="button" accessibilityLabel={`Message ${customerName?.split(/\s+/)[0]??"the customer"}`} onPress={()=>router.push(`/(tabs)/jobs/messages/${job.id}`)} style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start",marginBottom:spacing.sm}}><Text numberOfLines={1} style={{...typography.bodyMedium,color:colors.textPrimary,textDecorationLine:"underline"} as never}>Message {customerName?.split(/\s+/)[0]??"the customer"}</Text></TouchableOpacity>:null}
       {job.visitId?<View style={{marginBottom:spacing.md}}><StatusBadge label={'Service · '+visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error)} tone={statusTone(job.status)} /></View>:null}
 
       {advanceConfirm && job ? <Section>{job.status === "READY_FOR_DELIVERY" ? <DeliveryConfirmPane key={`${job.id}:${job.vehicleId}`} job={job} noProtectionWork={requiredBayType!==null&&requiredBayType!=="protection"} onDelivered={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)}/> : <><Text style={{color:colors.textPrimary}}>{advanceLabel}? This updates the studio floor and customer tracker.</Text><Button label={`Confirm ${advanceLabel.toLowerCase()}`} onPress={()=>void handleAdvance()} loading={advancing}/><Button label="Cancel" variant="secondary" disabled={advancing} onPress={()=>setAdvanceConfirm(null)}/></>}</Section> : null}
@@ -733,7 +734,7 @@ export default function JobDetailScreen() {
           hidden: only the confirmation's Confirm/Cancel may act - no second
           arm/reset path competing with it. */}
       {canAdvance && !advanceConfirm ? (
-        <>{showFinalChecks ? <Fold title="Final check" hint={`${finalChecks.length - finalMissing} of ${finalChecks.length} done`} defaultOpen={missingWarning}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Fold> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={advanceLabel} variant={job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg }} /></View></>
+        <>{showFinalChecks ? <Fold title="Final check" hint={`${finalChecks.length - finalMissing} of ${finalChecks.length} done`} defaultOpen={missingWarning}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Fold> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={told ?? advanceLabel} variant={told ? "primary" : job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg, ...(told ? { backgroundColor: board.done } : {}) }} /></View></>
       ) : null}
 
       {actionError?<ErrorState title="Action not completed" message={actionError} fill={false}/>:null}
@@ -864,6 +865,7 @@ export default function JobDetailScreen() {
           </> : null}
         </View>
       ) : null}
+      <JobMaterials jobId={job.id} studioId={job.studioId} locked={job.status === "DELIVERED" || job.status === "CANCELLED"} />
       </View>
 
       <View style={{display: jobTab === "money" ? "flex" : "none"}}>
@@ -1113,7 +1115,7 @@ function Fold({ title, hint, defaultOpen, children }: { title: string; hint?: st
   return (
     <View style={{ marginBottom: spacing.sm }}>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${title}${hint ? `, ${hint}` : ""}`} onPress={() => setOpen((o) => !o)}
-        style={{ minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: "rgba(60,50,40,0.12)", backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : "rgba(255,255,255,0.8)" }}>
+        style={{ minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 18, borderRadius: 18, backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : board.card }}>
         <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{title}</Text>
         <Text style={{ ...typography.caption, color: colors.textMuted }}>{hint ? `${hint}  ` : ""}{open ? "Hide" : "›"}</Text>
       </TouchableOpacity>
@@ -1124,7 +1126,7 @@ function Fold({ title, hint, defaultOpen, children }: { title: string; hint?: st
 
 function Section({ children }: { children: React.ReactNode }) {
   return (
-    <View style={{ backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : "rgba(255,255,255,0.8)", borderRadius: 20, borderWidth: 1, borderColor: isNightPalette ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.96)", padding: spacing.lg, marginBottom: spacing.lg, gap: spacing.sm, ...(Platform.OS === "web" ? {backdropFilter: "blur(22px) saturate(140%)", WebkitBackdropFilter: "blur(22px) saturate(140%)", boxShadow: "0 8px 24px rgba(45,38,30,0.06)"} : {}) }}>
+    <View style={{ backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : board.card, borderRadius: 22, padding: 20, marginBottom: spacing.lg, gap: spacing.sm }}>
       {children}
     </View>
   );

@@ -15,6 +15,7 @@ export { deleteVehicle } from "./functions/vehicle/deleteVehicle.js";
 export { createWalkinCustomer } from "./functions/auth/createWalkinCustomer.js";
 export { updateCustomerContact } from "./functions/auth/updateCustomerContact.js";
 export { submitReview, getMyVisitReview } from "./functions/booking/submitReview.js";
+export { replyToReview } from "./functions/booking/replyToReview.js";
 export { publishVehiclePhoto } from "./functions/vehicle/publishVehiclePhoto.js";
 export { getPrivateFileUrl } from "./functions/files/getPrivateFileUrl.js";
 export { removeMyVehicleImage } from "./functions/vehicle/removeMyVehicleImage.js";
@@ -189,6 +190,7 @@ export { listOffers } from "./functions/offer/listOffers.js";
 
 // âââ Office dashboard & reports (M6 Automodz Office) âââââââââââââââââââââââ
 export { getOfficeDashboard } from "./functions/office/getOfficeDashboard.js";
+export { getOfficeQueue } from "./functions/office/getOfficeQueue.js";
 export { getOfficeReport } from "./functions/office/getOfficeReport.js";
 export { getAccountantMoney } from "./functions/office/getAccountantMoney.js";
 export { recordWebVital } from "./functions/customer/recordWebVital.js";
@@ -303,3 +305,8 @@ export{requestVisitCoordination,getVisitCoordinationRequests,updateVisitCoordina
 export{requestVisit,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateVisitRequest}from'./functions/visit/visitRequests.js';
 export { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "./functions/booking/garageQuote.js";
 export { sendCustomerMessage } from "./functions/customer/sendCustomerMessage.js";
+export { getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder, listStoreOrders, listStoreProducts, updateStoreOrder, saveStoreProduct, saveStoreSettings } from "./functions/store/store.js";
+export { getMyCarReportLink, setCarReportLink } from "./functions/car-report/car-report-link.js";
+export { getCarReport } from "./functions/car-report/getCarReport.js";
+export { sendOfficeMessage, getMyMessages, listOfficeMessages, markOfficeMessagesRead } from "./functions/customer/office-messages.js";
+export { getFloorThread, messageCustomerFromFloor } from "./functions/customer/floor-messages.js";

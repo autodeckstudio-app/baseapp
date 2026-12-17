@@ -7,11 +7,26 @@ import type { DrawerItem } from './SideDrawer';
 import type { Campaign } from '../lib/campaign';
 import { glassSurface } from '../lib/glass';
 import { HomeScene } from './HomeScene';
-export type HomeCar = { id: string; title: string; plate: string; /** The vehicle record. Photo comes from the same source as Garage (CarThumb), for every car. */ vehicle?: Pick<Vehicle, "photoUrl" | "category"> & { updatedAt?: string }; category?: string | null; hasPhoto?: boolean; /** One real history line, e.g. the last delivered visit. Omitted when the car has none. */ story?: string | null };
+import type { CareRing } from '../lib/home-care';
+export type HomeCar = { id: string; title: string; plate: string; /** The vehicle record. Photo comes from the same source as Garage (CarThumb), for every car. */ vehicle?: Pick<Vehicle, "photoUrl" | "category"> & { updatedAt?: string }; category?: string | null; hasPhoto?: boolean; /** One real history line, e.g. the last delivered visit. Omitted when the car has none. */ story?: string | null; /** "White · SUV · 2023". */ sub?: string | null };
 export type HomeService = { id: string; category: string; name: string; price: string; brand?: string | null };
 export type HomeReminder = { title: string; detail: string; chip: string; danger: boolean };
 export type HomeLive = { kicker: string; title: string; detail: string; onPress: () => void; idle?: boolean; /** Expected ready time, shown only when set and still ahead. */ ready?: string | null };
 export type HomeViewProps = {
+  /** The one big line under the greeting. */
+  headline?: string;
+  /** The black button under the car. Null hides it. */
+  book?: { label: string; onPress: () => void } | null;
+  /** Shine, Protection, Health, from the car's records. */
+  care?: CareRing[];
+  /** Active Club plan. */
+  club?: { left: number; total: number; detail: string; tier?: string | null } | null;
+  onUseWash?: (() => void) | undefined;
+  /** Newest studio story, shown as one video card. */
+  week?: { title: string; sub: string; image: string | null; onPress: () => void } | null;
+  /** Real reviews only. */
+  reviews?: { average: number | null; count: number; recent: { rating: number; comment: string; date: string }[] } | null;
+  onGift?: () => void;
   rebook?: { serviceName: string; onPress: () => void } | null;
   greeting: string;
   initial: string;

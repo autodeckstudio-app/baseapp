@@ -22,7 +22,7 @@ import { clearable, isProtected, loadHidden, saveHidden, visibleNotifications } 
 
 
 export const NOTIFICATIONS_LOAD_TIMEOUT_MS = 12_000;
-export const NOTIFICATION_ACTION: Record<string, string> = { VisitIntake: "Review visit", Approval: "Review request", Booking: "View booking", Membership: "View membership", Invoice: "View invoice" };
+export const NOTIFICATION_ACTION: Record<string, string> = { VisitIntake: "Review visit", Approval: "Review request", Booking: "View booking", Membership: "View membership", Invoice: "View bill", Message: "Reply" };
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
@@ -94,12 +94,28 @@ export default function NotificationsScreen() {
       router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: n.entityId, returnTo: "notifications" } });
       return;
     }
+    if (n.entityType === "Message") {
+      router.navigate("/(tabs)/messages");
+      return;
+    }
     if (n.entityType === "Membership") {
       router.navigate("/(tabs)/membership");
       return;
     }
     if (n.entityType === "Quote") {
       router.navigate("/(tabs)/quotes");
+      return;
+    }
+    if (n.entityType === "Vehicle" && n.entityId) {
+      router.push({ pathname: "/(tabs)/garage/[id]", params: { id: n.entityId, returnTo: "notifications" } });
+      return;
+    }
+    if (n.entityType === "StoreOrder" && n.entityId) {
+      router.push({ pathname: "/(tabs)/store/order/[id]", params: { id: n.entityId } });
+      return;
+    }
+    if (n.entityType === "Listing") {
+      router.navigate("/(tabs)/cars?tab=sell");
       return;
     }
     if (n.entityType === "Gift") {

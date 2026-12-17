@@ -383,7 +383,7 @@ export default function WalkinScreen() {
       </View>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: spacing.md }}>
         <View style={{ flex: 1 }}>
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>New job · step {stepIndex + 1} of 4</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>New car · step {stepIndex + 1} of 4</Text>
           <Text style={{ ...typography.title, color: colors.textPrimary }}>{titles[step]}</Text>
         </View>
       </View>

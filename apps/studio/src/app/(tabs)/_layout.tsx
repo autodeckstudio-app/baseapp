@@ -2,15 +2,15 @@ import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
 import { nightGroundStyle, nightSurfaceStyle, floatScene } from "@autodeck/ui/theme";
 import { Tabs } from "expo-router";
-import { colors, isNightPalette, phoneFont } from "@autodeck/ui";
+import { colors, floor, isNightPalette, phoneFont } from "@autodeck/ui";
 import { PillTabBar } from "@autodeck/ui/native";
 import { useWindowDimensions } from "react-native";
 import { SideRail } from "../../components/SideRail";
 
-// Five tabs in plain words: Today, Bays, New job, Find, Me. Everything else opens from these.
+// Five tabs in plain words: Today, Bays, New car, Find, Me. Everything else opens from these.
 const TAB_ICON: Record<string, "home" | "bay" | "plus" | "search" | "profile"> = { index: "home", bays: "bay", walkin: "plus", lookup: "search", account: "profile" };
 
-const TAB_LABEL: Record<string, string> = { index: "Today", bays: "Bays", walkin: "New job", lookup: "Find", account: "Me" };
+const TAB_LABEL: Record<string, string> = { index: "Today", bays: "Bays", walkin: "New car", lookup: "Find", account: "Me" };
 
 export default function StudioTabsLayout() {
   const { width } = useWindowDimensions();
@@ -25,7 +25,7 @@ export default function StudioTabsLayout() {
         headerStyle: { backgroundColor: "transparent" },
         headerShadowVisible: false,
         headerTitleStyle: { color: colors.textPrimary, fontWeight: "500", fontSize: phoneFont(22, 18), letterSpacing: -0.4 },
-        sceneStyle: nightMaterial ? { backgroundColor: colors.background, ...(NightPlatform.OS === "web" ? floatScene(nightMaterial) : {}), ...(wide ? { paddingLeft: 252 } : {}) } : { backgroundColor: "#FFFFFF", ...(wide ? { paddingLeft: 252 } : {}) },
+        sceneStyle: nightMaterial ? { backgroundColor: colors.background, ...(NightPlatform.OS === "web" ? floatScene(nightMaterial) : {}), ...(wide ? { paddingLeft: 252 } : {}) } : { backgroundColor: floor.ground, ...(wide ? { paddingLeft: 252 } : {}) },
       })}
     >
       <Tabs.Screen
@@ -38,8 +38,8 @@ export default function StudioTabsLayout() {
       />
       <Tabs.Screen
         name="walkin"
-        // The New job screen draws its own single Back (steps back, then leaves), so no header here.
-        options={{ title: "New job", tabBarLabel: "New job", headerShown: false }}
+        // The New car screen draws its own single Back (steps back, then leaves), so no header here.
+        options={{ title: "New car", tabBarLabel: "New car", headerShown: false }}
       />
       <Tabs.Screen
         name="lookup"
@@ -51,13 +51,16 @@ export default function StudioTabsLayout() {
       />
       <Tabs.Screen name="pickups" options={{ title: "Pickup and drop", href: null, headerShown: false }} />
       <Tabs.Screen name="calendar" options={{ title: "Later days", href: null, headerShown: false }} />
-      <Tabs.Screen name="expected" options={{ title: "Expected cars", href: null, headerShown: false }} />
+      <Tabs.Screen name="expected" options={{ title: "Coming in", href: null, headerShown: false }} />
       <Tabs.Screen name="estimates" options={{ title: "Estimates", href: null, headerShown: false }} />
-      <Tabs.Screen name="service-quotes" options={{ title: "Garage inspections", href: null, headerShown: false }} />
+      <Tabs.Screen name="service-quotes" options={{ title: "Inspections", href: null, headerShown: false }} />
       <Tabs.Screen
         name="jobs"
         options={{ href: null, headerShown: false }} // sub-route, hidden from tab bar
       />
+      <Tabs.Screen name="alerts" options={{ title: "Alerts", href: null, headerShown: false }} />
+      <Tabs.Screen name="store-orders" options={{ title: "Store orders", href: null, headerShown: false }} />
+      <Tabs.Screen name="gift-check" options={{ title: "Check a gift", href: null, headerShown: false }} />
       <Tabs.Screen
         name="memberships"
         options={{ title: "Memberships", href: null, headerShown: false }}

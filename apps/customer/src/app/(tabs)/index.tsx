@@ -43,8 +43,10 @@ import { lastCompletedService } from "../../lib/booking-sections";
 import { getServiceCatalogue} from "../../lib/catalogue-service";
 import { getStories, groupStories, type StoryGroup } from "../../lib/story-service";
 import { homeStoryGroups, seenKeyOf } from "../../lib/story-groups";
-import { StoryCircles } from "../../ui/StoryCircles";
 import { HomeView } from "../../ui/HomeView";
+import { careRings, homeHeadline, bookLabel } from "../../lib/home-care";
+import { getServiceReviews, type ServiceReviews } from "../../lib/review-service";
+import { membershipCoversWashService } from "../../lib/membership-wash";
 import { getCarListings } from "../../lib/carsale-service";
 import { homeCars } from "../../lib/cars-home";
 import type { CarListingView } from "@autodeck/core";
@@ -65,7 +67,7 @@ const HERO_COPY: Record<CustomerHomeModel["heroState"], { kicker: string; line: 
 const JOB_STAGE: Record<string, string> = JOB_STATUS_LABEL;
 
 const STAGES = ["PENDING_VEHICLE", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"] as const;
-const STAGE_SHORT = ["Booked", "Checked in", "In progress", "Quality check", "Ready", "Done"];
+const STAGE_SHORT = ["Booked", "Car is here", "Working on it", "Final check", "Ready", "Handed over"];
 
 function StatusRail({ status }: { status: string }) {
   const { colors } = useExperienceTheme();
@@ -199,6 +201,16 @@ export default function HomeScreen() {
     let alive=true;const stop=listenToVehicleWarranties(carId, auth.claims.tenantId, auth.customerDocId, (v)=>{if(alive)setWarrantySource({scope:carScope,rows:v as never})}, () => undefined);return()=>{alive=false;stop()};
   }, [owner, carId]);
 
+  const need = carNeed(carJobs, Object.fromEntries(catalogue.map((x) => [x.id, { id: x.id, name: x.name, category: x.category }])));
+  // The black button books what the car is due for, else the first wash.
+  const bookService = (need ? catalogue.find((x) => x.id === need.serviceId) : undefined) ?? catalogue.find((x) => x.category === "washing" && !x.priceOnRequest);
+  const [reviewSource, setReviewSource] = useState<{ id: string; data: ServiceReviews } | null>(null);
+  useEffect(() => {
+    if (!ready || !bookService) return;
+    let alive = true;
+    void getServiceReviews(bookService.id).then((data) => { if (alive) setReviewSource({ id: bookService.id, data }); }, () => undefined);
+    return () => { alive = false; };
+  }, [owner, bookService?.id]);
   if (!ready || !home.model) {
     return (
       <Screen>
@@ -251,7 +263,7 @@ export default function HomeScreen() {
   const live = m.pendingApproval
     ? { kicker: "Needs your OK", title: m.pendingApproval.serviceName, detail: m.pendingApproval.reason, onPress: () => router.push({ pathname: "/(tabs)/approvals/[id]", params: { id: m.pendingApproval!.id, returnTo: "home" } }) }
     : m.dueInvoice
-      ? { kicker: "Payment due", title: "View your bill", detail: "Review the issued invoice", onPress: () => router.push({ ...invoiceHref(m.dueInvoice!.id), params: { invoiceId: m.dueInvoice!.id, returnTo: "home" } }) }
+      ? { kicker: "Payment due", title: "View your bill", detail: "Review the issued bill", onPress: () => router.push({ ...invoiceHref(m.dueInvoice!.id), params: { invoiceId: m.dueInvoice!.id, returnTo: "home" } }) }
     : m.liveJob
       ? { kicker: "Live now", title: m.liveJob.visitId?(sharedProgress?.headline??(sharedVisit?.error?"Visit unavailable":"Checking visit…")):JOB_STAGE[m.liveJob.status] ?? "In the studio", detail: sharedProgress?.line??sinceLabel(m.liveJob.scheduledAt), ready: !m.liveJob.visitId&&m.liveJob.estimatedEndAt && new Date(m.liveJob.estimatedEndAt).getTime() > Date.now() ? new Date(m.liveJob.estimatedEndAt).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" }) : null, onPress: () => router.push(liveId ? { pathname: "/(tabs)/bookings/[id]", params: { id: liveId, returnTo: "home" } } : "/(tabs)/bookings") }
       : m.upcomingBooking
@@ -270,7 +282,15 @@ export default function HomeScreen() {
         membership={m.membership && m.membership.status === "active" ? { title: `${Math.max(0, m.membership.washesTotal - m.membership.washesUsed)} washes`, detail: `left${m.membership.endDate ? `, until ${formatDateShort(m.membership.endDate)}` : ""}` } : null}
         studio={{ address: STUDIO_INFO.address.replace(", Gujarat", ""), hours: liveInfo?.operatingHours?.length?formatHours(liveInfo.operatingHours):"Opening hours unavailable", openText: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.text ?? null, open: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.open }}
         campaign={offerToCampaign(offers, (h) => router.push(h as never),now)}
-        need={(() => { const n = carNeed(carJobs, Object.fromEntries(catalogue.map((x) => [x.id, { id: x.id, name: x.name, category: x.category }]))); return n ? { title: n.title, detail: n.detail, onPress: () => router.push(`/(tabs)/book/${n.serviceId}`) } : null; })()}
+        need={need ? { title: need.title, detail: need.detail, onPress: () => router.push(`/(tabs)/book/${need.serviceId}`) } : null}
+        headline={homeHeadline({ model: car ? car.model : null, eventKicker: live.idle ? null : live.kicker, needTitle: need?.title ?? null })}
+        book={bookService ? { label: bookLabel(bookService.name, bookService.category, servicePriceText(bookService, pricingVehicle.category, vehiclePrices)), onPress: () => router.push(`/(tabs)/book/${bookService.id}`) } : null}
+        care={careRings(carJobs, Object.fromEntries(catalogue.map((x) => [x.id, { id: x.id, name: x.name, category: x.category }])), warranties)}
+        club={m.membership && m.membership.status === "active" ? { left: Math.max(0, m.membership.washesTotal - m.membership.washesUsed), total: m.membership.washesTotal, tier: m.membership.tier.charAt(0).toUpperCase() + m.membership.tier.slice(1), detail: [m.membership.pickupsTotal ? `${Math.max(0, m.membership.pickupsTotal - (m.membership.pickupsUsed ?? 0))} free pickup${m.membership.pickupsTotal - (m.membership.pickupsUsed ?? 0) === 1 ? "" : "s"}` : null, m.membership.endDate ? `until ${formatDateShort(m.membership.endDate)}` : null].filter(Boolean).join(" \u00b7 ") } : null}
+        onUseWash={(() => { const mm = m.membership; const svc = mm && mm.status === "active" && mm.washesTotal > mm.washesUsed ? catalogue.find((x) => x.category === "washing" && membershipCoversWashService(x, mm)) : undefined; return svc ? () => router.push(`/(tabs)/book/${svc.id}`) : undefined; })()}
+        week={playableGroups[0] ? { title: playableGroups[0].title === "Today" ? "New at the studio today" : playableGroups[0].title, sub: `${playableGroups[0].items.length} ${playableGroups[0].items.length === 1 ? "story" : "stories"}`, image: playableGroups[0].cover, onPress: () => { const g = playableGroups[0]!; setOpen(g); setSeen(new Set([...seen, seenKeyOf(g)])); } } : null}
+        reviews={reviewSource && reviewSource.id === bookService?.id && reviewSource.data.recent.some((x) => x.comment.trim()) ? { ...reviewSource.data, recent: reviewSource.data.recent.filter((x) => x.comment.trim()) } : null}
+        onGift={() => router.navigate("/(tabs)/gifts")}
         social={[
           ...(WHATSAPP_CHANNEL_URL ? [{ key: "wac", title: "WhatsApp", sub: "Our channel", icon: "channel" as const, onPress: () => void Linking.openURL(WHATSAPP_CHANNEL_URL) }] : []),
           ...(INSTAGRAM_URL ? [{ key: "ig", title: "Instagram", sub: `@${INSTAGRAM_HANDLE}`, icon: "instagram" as const, onPress: () => void Linking.openURL(INSTAGRAM_URL) }] : []),
@@ -293,12 +313,11 @@ export default function HomeScreen() {
         onVisits={() => router.navigate("/(tabs)/bookings")}
         onShare={() => void Share.share({ message: referralShareMessage(myCode) }).catch(() => undefined)}
         unread={unread}
-        cars={(() => { const last = lastFinishedJob(carJobs); const name = last ? last.serviceName ?? catalogue.find((x) => x.id === last.serviceId)?.name ?? null : null; const story = last && name ? `Last visit: ${name}${last.sealedAt ? ` \u00b7 ${formatDateShort(last.sealedAt)}` : ""}` : null; return vehicles.map((v) => ({ id: v.id, title: `${v.make} ${v.model}`, plate: v.registrationNumber, vehicle: { photoUrl: v.photoUrl, category: v.category, updatedAt: v.updatedAt }, category: v.category ?? null, hasPhoto: !!v.photoUrl, story: v.id === m.activeVehicle?.id ? story : null })); })()}
+        cars={(() => { const last = lastFinishedJob(carJobs); const name = last ? last.serviceName ?? catalogue.find((x) => x.id === last.serviceId)?.name ?? null : null; const story = last && name ? `Last visit: ${name}${last.sealedAt ? ` \u00b7 ${formatDateShort(last.sealedAt)}` : ""}` : null; return vehicles.map((v) => ({ id: v.id, title: `${v.make} ${v.model}`, plate: v.registrationNumber, vehicle: { photoUrl: v.photoUrl, category: v.category, updatedAt: v.updatedAt }, category: v.category ?? null, sub: [v.color, v.category ? (v.category === "suv" ? "SUV" : v.category.charAt(0).toUpperCase() + v.category.slice(1)) : null, v.year ? String(v.year) : null].filter(Boolean).join(" \u00b7 ") || null, hasPhoto: !!v.photoUrl, story: v.id === m.activeVehicle?.id ? story : null })); })()}
         services={catalogue.map((s) => ({ id: s.id, category: s.category, name: s.name, price: servicePriceText(s, pricingVehicle.category, vehiclePrices) ?? "", brand: s.brand ?? null }))}
         reminders={reminders}
         live={live}
         rebook={(() => { const b = lastCompletedService(selectedPast); const sv = b ? catalogue.find((x) => x.id === b.serviceId) : undefined; return b && sv && !sv.priceOnRequest ? { serviceName: sv.name, onPress: () => router.push(`/(tabs)/book/${sv.id}`) } : null; })()}
-        stories={groups.length > 0 ? <StoryCircles groups={groups} seen={seen} onOpen={(g) => { setOpen(g); setSeen(new Set([...seen, seenKeyOf(g)])); }} /> : null}
         banner={<>{((usable&&publicSource.failed.length)||catalogueFailed)?<Notice title="Some studio details could not refresh" body="Showing the last loaded details where available. Retry to check for updates." action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(t=>t+1)}} />} />:null}{home.error ? <Notice title="Some details are unavailable" body={home.error} action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(t=>t+1)}} />} /> : null}{rateB ? <RateCard key={rateB.id} bookingId={rateB.id} serviceName={catalogue.find((x) => x.id === rateB.serviceId)?.name ?? "visit"} /> : null}</>}
         onSearch={() => router.navigate("/(tabs)/catalogue")}
         onBell={() => router.navigate("/(tabs)/notifications")}

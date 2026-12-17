@@ -5,7 +5,8 @@ import { ServiceChoiceCard } from "./ServiceChoiceCard";
 import { presentationTitle, presentationScope, presentationCare, presentationCareIsTips } from "../../lib/service-presentation";
 import { displayBrand } from "./display-labels";
 import { choiceMediaURLs, brandLogoURL } from "../../lib/choice-media-web";
-import { ServiceCategoryTabs, ServicesLanding, servicesLandingCSS } from "./ServicesLanding";
+import { ServiceCategoryTabs, servicesLandingCSS } from "./ServicesLanding";
+import { ServicesRoot, servicesRootCSS } from "./ServicesRoot";
 import { reportScroll, resetNavScroll } from "../../lib/nav-scroll";
 import { useExperienceRuntime } from "./runtime";
 import { experienceCSS, sharedHeaderCSS, themedPanelsCSS, withMinType } from "./styles";
@@ -511,7 +512,7 @@ export function ExperienceView() {
     <div className={"services-experience " + (previewMode === "light" ? "theme-day" : "theme-night")}>
       <style>
         {withMinType(
-          experienceCSS + previewThemeCSS + servicesLandingCSS + choiceCSS + protectionOneViewCSS + themedPanelsCSS + sharedHeaderCSS + tierPicksCSS,
+          experienceCSS + previewThemeCSS + servicesLandingCSS + servicesRootCSS + choiceCSS + protectionOneViewCSS + themedPanelsCSS + sharedHeaderCSS + tierPicksCSS,
         )}
       </style>
       <div className="app">
@@ -565,19 +566,18 @@ export function ExperienceView() {
               </button>
             </p>
           ) : null}
-          <div className="category-tabs-wrap">
-            <ServiceCategoryTabs selected={root ? null : home} onBrowse={browse} />
-          </div>
-          <div className="page-heading">
-            <h1>{root ? "Care for your car" : homeTitles[home]}</h1>
-            {root ? (
-              <label className="search-field">
-                <input type="search" aria-label="Search all services" placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
-              </label>
-            ) : null}
-          </div>
-          {query ? (
-            <section className="search-results">
+          {root ? (
+            <ServicesRoot
+              services={runtime.services}
+              original={runtime.original}
+              price={runtime.price}
+              priceOf={runtime.priceLabel}
+              carName={runtime.pricingVehicle.vehicle ? `${runtime.pricingVehicle.vehicle.make} ${runtime.pricingVehicle.vehicle.model}` : null}
+              onChooseCar={runtime.onChooseCar}
+              onBrowse={changeHome}
+              onOpen={runtime.onOpen}
+              search={<label className="search-field"><input type="search" aria-label="Search all services" placeholder="Wash, ceramic, film, AC..." value={search} onChange={(e) => setSearch(e.target.value)} /></label>}
+              results={query ? (            <section className="search-results">
               <div className="section-line">
                 <span className="mini-label">{matches.length} matching {matches.length === 1 ? "service" : "services"}</span>
                 <button className="text-btn" onClick={() => setSearch("")}>
@@ -586,19 +586,19 @@ export function ExperienceView() {
               </div>
               {matches.length ? resultList(matches) : <p className="empty-note">Nothing matches. Try another word or clear the search.</p>}
             </section>
-          ) : root ? (
-            <section className="root-screen">
-              <h2 className="need-title">What does your car need?</h2>
-              <div className="need-chips" aria-label="Start from a need">
-                {needs.map((n) => (
-                  <button key={n.key} onClick={() => chooseNeed(n)}>
-                    {n.label}
-                  </button>
-                ))}
-              </div>
-              <ServicesLanding onBrowse={changeHome} />
-            </section>
+              ) : undefined}
+            />
           ) : (
+            <>
+          <div className="category-tabs-wrap">
+            <ServiceCategoryTabs selected={home} onBrowse={browse} />
+          </div>
+          <div className="page-heading">
+            <h1>{homeTitles[home]}</h1>
+          </div>
+            </>
+          )}
+          {root ? null : (
             <>
               {home === "washing" ? (
                 <section className="wash-layout">

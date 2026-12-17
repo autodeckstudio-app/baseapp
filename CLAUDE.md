@@ -89,7 +89,7 @@ A pull request merges only when all of it is green.
 - When a requirement conflicts with these rules, say so and recommend the
   better option before building.
 
-Local setup: `docker compose up --build` (README). Standards: `docs/standards/`. Product and status history: `docs/`.
+Local setup: `docker compose up --build` (README). Standards: `docs/standards/` (screens: `design-rules.md`). Product and status history: `docs/`.
 
 ## Hard rules for agent sessions
 

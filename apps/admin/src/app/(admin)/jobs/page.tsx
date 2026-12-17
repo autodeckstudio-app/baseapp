@@ -1,7 +1,8 @@
 "use client";
 import { parseSavedJobsView, JOBS_VIEW_KEY, type SavedJobsView } from "../../../lib/jobs-view-state";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { membershipCoveredLabel, visitTiming, hasTimingLabel, isInStudio, IN_STUDIO_LABEL } from "@autodeck/core";
+import { membershipCoveredLabel, visitTiming, hasTimingLabel } from "@autodeck/core";
+import Link from "next/link";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,7 @@ import { bayLabel } from "../../../lib/bay-label";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { StatusBadge } from "../../../components/StatusBadge";
-import { formatPaise, formatDateTime } from "../../../lib/format";
+import { formatPaise, formatDateTime, formatDayLong, studioToday } from "../../../lib/format";
 import { JobBoard, type BoardJob } from "../../../experience/JobBoard";
 import { statusLabel } from "../../../lib/status-label";
 import { useLabels } from "../../../lib/use-labels";
@@ -44,6 +45,7 @@ export default function JobsPage() {
     try { window.sessionStorage.setItem(JOBS_VIEW_KEY, JSON.stringify({ status, when, view, source })); } catch { /* storage unavailable: view just resets */ }
   }, [status, when, view, source]);
   const [search, setSearch] = useState("");
+  const [team, setTeam] = useState<"" | "studio" | "garage">("");
   const [showAllStandby, setShowAllStandby] = useState(false);
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export default function JobsPage() {
     );
   }, [claims]);
 
-  const [bays, setBays] = useState<Array<{ id: string; name: string }>>([]);
+  const [bays, setBays] = useState<Array<{ id: string; name: string; bayType?: string }>>([]);
   const studioKey = Array.from(new Set(jobs.map((j) => j.studioId))).sort().join(",");
   useEffect(() => {
     if (!studioKey) return;
@@ -79,6 +81,8 @@ export default function JobsPage() {
   const serviceNames = useLabels(COLLECTIONS.services(), jobs.map((j) => j.serviceId), (d) => (d as Service).name);
 
   const today = todayIST();
+  const garageBays = useMemo(() => new Set(bays.filter((b) => b.bayType === "general").map((b) => b.id)), [bays]);
+  const isGarage = (j: ServiceJob) => Boolean(j.bayId && garageBays.has(j.bayId));
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return jobs.filter((j) => {
@@ -92,6 +96,8 @@ export default function JobsPage() {
       if (when === "upcoming" && j.scheduledDate <= today) return false;
       if (source === "booking" && j.isWalkIn) return false;
       if (source === "walkin" && !j.isWalkIn) return false;
+      if (team === "garage" && !(j.bayId && garageBays.has(j.bayId))) return false;
+      if (team === "studio" && j.bayId && garageBays.has(j.bayId)) return false;
       if (q) {
         const haystack = [j.id, j.customerId, j.vehicleId, customerNames[j.customerId], vehicleRegs[j.vehicleId]]
           .filter(Boolean)
@@ -101,16 +107,16 @@ export default function JobsPage() {
       }
       return true;
     });
-  }, [jobs, status, when, source, search, today, customerNames, vehicleRegs]);
+  }, [jobs, status, when, source, team, garageBays, search, today, customerNames, vehicleRegs]);
 
   if (error) return <p className="error">{error}</p>;
 
   if (loading) return <div className="ax-panel" role="status">Loading the studio floor...</div>;
   const activeToday = jobs.filter((j) => j.scheduledDate <= today && j.estimatedEndDate >= today);
   // Every started job counts, whatever day it was booked for: an older unfinished job is still in the studio.
-  const inStudio = jobs.filter((j) => isInStudio(j.status)).length;
-  const ready = jobs.filter((j) => j.status === "READY_FOR_DELIVERY").length;
   const awaiting = activeToday.filter((j) => j.status === "PENDING_VEHICLE").length;
+  // The board's last column is today's hand-overs only; older delivered jobs stay in the list view.
+  const boardJobs = filtered.filter((j) => j.status !== "DELIVERED" || studioToday(new Date(j.updatedAt)) === today);
 
   const timingOf = (j: ServiceJob) => { const t = visitTiming(j, minuteNow); return !hasTimingLabel(t) || j.status === "STANDBY" ? undefined : { label: t.label, tone: t.tone, attention: t.needsAttention }; };
   const toBoard = (j: ServiceJob): BoardJob => ({
@@ -124,6 +130,7 @@ export default function JobsPage() {
     when: j.status === "STANDBY" ? `Waiting since ${formatDateTime(j.standbyArrivedAt ?? j.createdAt)}` : formatDateTime(j.scheduledAt),
     walkIn: j.isWalkIn,
     payment: membershipCoveredLabel(j) ?? j.paymentStatus,
+    garage: isGarage(j),
   });
   const open = (id: string) => router.push(`/jobs/${id}`);
 
@@ -132,13 +139,11 @@ export default function JobsPage() {
       <BoundedJobsNotice note={boundedNote} />
       <header className="ax-page-head">
         <div>
-          <p className="ax-label">Studio floor</p>
-          <h1>Jobs</h1>
+          <p className="ax-label">{formatDayLong(today)}</p>
+          <h1>On the floor</h1>
         </div>
-        <div className="ax-kpis" aria-label="Today at a glance">
-          <div><span className="ax-kpi-v">{awaiting}</span><span className="ax-label">Arriving today</span></div>
-          <div><span className="ax-kpi-v ax-kpi-v--accent">{inStudio}</span><span className="ax-label">{IN_STUDIO_LABEL}</span></div>
-          <div><span className="ax-kpi-v ax-kpi-v--premium">{ready}</span><span className="ax-label">Ready for pickup</span></div>
+        <div className="ax-team" role="group" aria-label="Team">
+          {([["", "Everyone"], ["studio", "Studio"], ["garage", "Garage"]] as const).map(([v, l]) => <button key={l} type="button" aria-pressed={team === v} onClick={() => setTeam(v)}>{l}</button>)}
         </div>
       </header>
 
@@ -173,7 +178,10 @@ export default function JobsPage() {
           <p>Jobs appear here as bookings are confirmed and walk-ins are checked in.</p>
         </div>
       ) : view === "board" ? (
-        <JobBoard jobs={filtered.map(toBoard)} onOpen={open} />
+        <>
+          <JobBoard jobs={boardJobs.map(toBoard)} onOpen={open} />
+          <p className="ax-note">Orange is studio, grey is garage. {awaiting ? <><Link href="/coming-in">{awaiting === 1 ? "1 car" : `${awaiting} cars`} still to arrive today</Link>.</> : null}</p>
+        </>
       ) : filtered.length === 0 ? (
         <div className="ax-empty"><p className="ax-title">No matches</p><p>Try another date, source or search.</p></div>
       ) : (

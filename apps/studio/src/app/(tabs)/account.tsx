@@ -13,30 +13,43 @@ import { COLLECTIONS } from "@autodeck/database";
 import type { AttendanceRecord, Employee } from "@autodeck/core";
 import { auth, db, functions } from "../../lib/firebase";
 import { useAuth } from "../../hooks/useAuth";
-import { colors, isNightPalette, spacing, radius, typography, Avatar, LoadingState } from "@autodeck/ui";
+import { colors, floor, isNightPalette, spacing, typography, Button, LoadingState } from "@autodeck/ui";
+import { STAFF_TEAM_LABEL } from "@autodeck/core";
 import { Icon } from "@autodeck/ui/native";
+import { LOGIN_CAR_CREDIT } from "@autodeck/ui/web";
 import { StaffDocument } from "../../components/StaffDocument";
 import { dayActions } from "../../lib/my-day";
 
 type IconName = "home" | "wrench" | "calendar" | "search" | "profile" | "plus" | "check" | "pin" | "close" | "bell" | "users" | "bookings";
 
+// Studio board: plain section titles, white rounded cards on the grey ground.
+const card = () => ({ backgroundColor: isNightPalette ? colors.surface : floor.card, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 22, overflow: "hidden" as const });
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <View style={{ marginBottom: spacing.xl }}>
-      <Text style={{ ...typography.caption, color: colors.textMuted, textTransform: "uppercase", letterSpacing: 1, marginBottom: spacing.sm, marginLeft: spacing.xs }}>{title}</Text>
-      <View style={{ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, overflow: "hidden" }}>{children}</View>
+    <View style={{ marginBottom: spacing.xl, gap: 12 }}>
+      <Text style={{ fontSize: 17, fontWeight: "600", color: colors.textPrimary }}>{title}</Text>
+      <View style={card()}>{children}</View>
     </View>
   );
 }
 
-function Row({ icon, label, hint, onPress, disabled, last, danger }: { icon: IconName; label: string; hint?: string; onPress: () => void; disabled?: boolean; last?: boolean; danger?: boolean }) {
+function Line({ label, value, last }: { label: string; value: string; last?: boolean }) {
+  return (
+    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingVertical: 16, paddingHorizontal: 18, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.divider }}>
+      <Text style={{ fontSize: 15, color: colors.textMuted }}>{label}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary, flexShrink: 1, textAlign: "right" }}>{value}</Text>
+    </View>
+  );
+}
+
+function Row({ icon, label, hint, onPress, disabled, last }: { icon: IconName; label: string; hint?: string; onPress: () => void; disabled?: boolean; last?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 14, paddingHorizontal: spacing.lg, minHeight: 56, opacity: disabled ? 0.5 : 1, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: danger ? (isNightPalette ? "rgba(255,150,132,0.18)" : "#FDECEA") : "rgba(240,125,40,0.14)" }}>
-        <Icon name={icon} color={danger ? colors.error : colors.accent} size={20} />
+      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: floor.track }}>
+        <Icon name={icon} color={colors.textPrimary} size={20} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ ...typography.body, color: danger ? colors.error : colors.textPrimary, fontWeight: "600" }}>{label}</Text>
+        <Text style={{ ...typography.body, color: colors.textPrimary, fontWeight: "600" }}>{label}</Text>
         {hint ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{hint}</Text> : null}
       </View>
     </Pressable>
@@ -112,41 +125,41 @@ export default function AccountScreen() {
     {checkoutConfirmation.dialog}
     <CanvasBackdrop />
     <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center" }}>
-      <CanvasTitle eyebrow="Signed in" title="Me" />
-      <View style={{ alignItems: "center", backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, paddingVertical: spacing.xl, marginBottom: spacing.xl }}>
-        {/* Name first, like every other staff card; email and role underneath. The internal studio id is not shown. */}
-        <Avatar name={me?.name ?? email} size={64} />
-        <Text style={{ ...typography.title, color: colors.textPrimary, marginTop: spacing.md }}>{me?.name ?? email}</Text>
-        <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xxs }}>
-          {me?.name ? `${email} · ` : ""}{authState.claims.role === "admin" ? "Office" : "Studio"}
-        </Text>
+      <CanvasTitle eyebrow={me?.team ? `${STAFF_TEAM_LABEL[me.team]} team` : authState.claims.role === "admin" ? "Office" : "Studio"} title={me?.name ?? "Me"} />
+
+      <View accessibilityLabel="My day" style={{ ...card(), padding: 20, gap: 14, marginTop: spacing.md, marginBottom: spacing.xl }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: today?.checkInAt && !today.checkOutAt ? (onBreak ? colors.warning : colors.success) : colors.textMuted }} />
+          <Text style={{ fontSize: 16, fontWeight: "600", color: colors.textPrimary, flexShrink: 1 }}>{dayState}</Text>
+        </View>
+        {acts.in ? <Button label="Check in" fullWidth loading={busy === "in"} disabled={busy !== null} onPress={() => void run("in", "checkInAttendance", "Checked in for today.")} /> : null}
+        {acts.out ? <Button label={onBreak ? "End break & check out" : "Check out"} variant="secondary" fullWidth loading={busy === "out"} disabled={busy !== null} onPress={() => void run("out", "checkOutAttendance", "Checked out. See you tomorrow.")} /> : null}
+        {!me ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Your admin has not linked your profile yet, so check in is off.</Text> : null}
+        {note ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{note}</Text> : null}
       </View>
 
       <Section title="My details">
-        <Text style={{ ...typography.body, color: colors.textPrimary, fontWeight: "600", padding: spacing.md, paddingBottom: 0 }}>{me?.name ?? email}</Text>
-        <View style={{gap:6,padding:spacing.md,paddingTop:spacing.xxs}}>{me?<><Text style={{...typography.caption,color:colors.textMuted}}>{me.email}</Text>{me.phone?<Text style={{...typography.caption,color:colors.textMuted}}>{me.phone}</Text>:null}<Text style={{...typography.caption,color:colors.textMuted}}>{me.role === "admin" ? "Office" : "Studio"} · Shared with your admin</Text></>:<Text style={{...typography.caption,color:colors.textMuted}}>Your admin has not linked your profile yet.</Text>}</View>
+        <Line label="Name" value={me?.name ?? email} />
+        <Line label="Team" value={me?.team ? STAFF_TEAM_LABEL[me.team] : authState.claims.role === "admin" ? "Office" : "Studio"} />
+        {me?.phone ? <Line label="Phone" value={me.phone} /> : null}
+        <Line label="Email" value={me?.email ?? email} last />
       </Section>
 
       {me&&!docOff?<Section title="Document"><StaffDocument employeeId={me.id} revisionKey={me.documentReview?`${me.documentReview.revision}:${me.documentReview.status}`:undefined} onUnavailable={()=>setDocOff(true)}/></Section>:null}
 
-      <Section title="My day">
-        <Text style={{ ...typography.body, color: colors.textPrimary, padding: spacing.md }}>{dayState}</Text>
-        <Row icon="check" label="Check in" onPress={() => void run("in", "checkInAttendance", "Checked in for today.")} disabled={busy !== null || !acts.in} />
-        <Row icon="close" label={onBreak?"End break & check out":"Check out"} onPress={() => void run("out", "checkOutAttendance", "Checked out. See you tomorrow.")} disabled={busy !== null || !acts.out} last />
-        {note ? <Text style={{ ...typography.caption, color: colors.textMuted, padding: spacing.md }}>{note}</Text> : null}
-      </Section>
-
-      <Section title="More">
+      <Section title="Other screens">
         <Row icon="calendar" label="Cars coming in" hint="Customers who booked a visit" onPress={() => router.push("/(tabs)/expected")} />
         <Row icon="wrench" label="Cars waiting for a price" hint="Check the car and write the price" onPress={() => router.push("/(tabs)/service-quotes")} />
         <Row icon="bookings" label="Estimates" hint="What was sent to customers, and how many times" onPress={() => router.push("/(tabs)/estimates")} />
         <Row icon="pin" label="Pickup and drop" hint="Customers asking for pickup or drop" onPress={() => router.push("/(tabs)/pickups")} />
         <Row icon="bookings" label="Later days" hint="Bookings for the coming days" onPress={() => router.push("/(tabs)/calendar")} />
-        <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} last />
+        <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} />
+        <Row icon="bookings" label="Store orders" hint="Pack, hand over and take payment" onPress={() => router.push("/(tabs)/store-orders")} last />
       </Section>
-      <Section title="Account">
-        <Row icon="profile" label="Sign out" onPress={handleSignOut} danger last />
-      </Section>
+      <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={handleSignOut} style={{ minHeight: 44, alignSelf: "center", justifyContent: "center", paddingHorizontal: 16 }}>
+        <Text style={{ fontSize: 15, color: colors.textMuted, textDecorationLine: "underline" } as never}>Sign out</Text>
+      </Pressable>
+      <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", paddingVertical: spacing.md }}>{LOGIN_CAR_CREDIT}</Text>
     </ScrollView>
     </View>
   );

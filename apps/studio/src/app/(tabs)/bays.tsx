@@ -13,14 +13,15 @@ import { listenToJobsByDate, listenToStandby, getStudioConfig } from "../../lib/
 import { listenToPendingApprovalsForStudio, getActiveServices } from "../../lib/approval-service";
 import { jobHoldsBay, visitTiming, hasTimingLabel } from "@autodeck/core";
 import type { ServiceJob, StudioConfig, Bay, ApprovalRequest, Vehicle, Customer, BayType } from "@autodeck/core";
-import { colors, spacing, radius, typography, Button, StatusBadge, statusTone, ErrorState, jobStatusLabel } from "@autodeck/ui";
+import { colors, spacing, radius, typography, Button, StatusBadge, ErrorState, jobStatusLabel } from "@autodeck/ui";
 import { useMinuteNow } from "@autodeck/ui/clock";
 import { useAuth } from "../../hooks/useAuth";
 import { bayOccupancy } from "../../lib/bay-holders";
-import { jobKind, jobTimeProgress } from "../../lib/job-hero";
-import { kindColor } from "../../components/FloorPulse";
+import { jobTimeProgress } from "../../lib/job-hero";
 import { useFloorScope } from "../../hooks/useFloorScope";
 import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
+import { floor as board } from "@autodeck/ui/tokens";
+import { STAGE_LABEL } from "../../lib/next-step";
 
 const BAY_TYPE_LABELS: Record<BayType, string> = {
   wash: "Washing",
@@ -150,7 +151,7 @@ export default function BayBoardScreen() {
         <View style={{ marginBottom: spacing.md }}><FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} /></View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.lg, gap: spacing.sm }}>
           <Segmented label="Day" value={tomorrow ? "tomorrow" : "today"} options={[{ id: "today", label: "Today" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => setTomorrow(v === "tomorrow")} />
-          <Button label="New job" size="md" onPress={() => router.push("/(tabs)/walkin")} />
+          <Button label="New car" size="md" onPress={() => router.push("/(tabs)/walkin")} />
         </View>
         {/* Parking: cars that are here but not in a bay yet. */}
         <View style={{ marginBottom: spacing.xl }}>
@@ -170,7 +171,6 @@ export default function BayBoardScreen() {
             </Text>
             {bays.map((bay) => {
               const occupancy = bayOccupancy(jobs, bay.id, tickNow);
-              const kind = jobKind(bay.bayType);
               const job = occupancy.jobs[0];
 
               if (!bay.active) return null; // listed once below the section instead of as a card
@@ -202,7 +202,7 @@ export default function BayBoardScreen() {
                     accessibilityLabel={`${bay.name} is free. Start a walk-in here`}
                   >
                     <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{bay.name}</Text>
-                    <Text style={{ ...typography.captionMedium, color: colors.success }}>Free · start walk-in ›</Text>
+                    <Text style={{ ...typography.caption, color: colors.textMuted }}>Free</Text>
                   </TouchableOpacity>
                 );
               }
@@ -224,12 +224,12 @@ export default function BayBoardScreen() {
                       <TouchableOpacity
                         key={j.id}
                         onPress={() => router.push(`/(tabs)/jobs/${j.id}`)}
-                        style={{ ...glassCard(), borderRadius: 28, padding: spacing.md, marginBottom: occupancy.conflict ? spacing.xs : spacing.sm, borderLeftWidth: 4, borderLeftColor: kind ? kindColor(kind) : colors.border }}
+                        style={{ ...glassCard(), borderRadius: 28, padding: spacing.md, marginBottom: occupancy.conflict ? spacing.xs : spacing.sm }}
                       >
                         {/* One status, one line each for car and work, then the clock. No stacked badges. */}
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
                           <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{bay.name}</Text>
-                          <StatusBadge label={j.status === "CANCELLED" ? "Cancelled · car still here" : jobStatusLabel(j.status)} tone={statusTone(j.status)} />
+                          <Text numberOfLines={1} style={{ flexShrink: 0, maxWidth: "55%", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, overflow: "hidden", fontSize: 12, fontWeight: "600", backgroundColor: bay.bayType === "general" ? board.garageTagBg : board.studioTagBg, color: bay.bayType === "general" ? board.garageTagInk : board.studioTagInk }}>{j.status === "CANCELLED" ? "Cancelled · car still here" : STAGE_LABEL[j.status] ?? jobStatusLabel(j.status)}</Text>
                         </View>
                         <Text style={{ ...typography.body, color: colors.textPrimary, marginTop: spacing.xxs }} numberOfLines={1}>
                           {vehicleLabels[j.vehicleId] ?? "…"} · {customerNames[j.customerId] ?? "…"}
@@ -247,7 +247,7 @@ export default function BayBoardScreen() {
                         {time ? (
                           <View style={{ marginTop: spacing.sm, gap: 4 }}>
                             <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: "hidden" }}>
-                              <View style={{ width: `${Math.round(time.fraction * 100)}%`, height: 6, backgroundColor: time.overdue ? colors.error : kind ? kindColor(kind) : colors.textSecondary }} />
+                              <View style={{ width: `${Math.round(time.fraction * 100)}%`, height: 6, backgroundColor: time.overdue ? colors.error : bay.bayType === "general" ? board.garage : board.studio }} />
                             </View>
                           </View>
                         ) : null}

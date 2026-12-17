@@ -1,0 +1,32 @@
+import React from 'react';import{act,create,type ReactTestRenderer}from'react-test-renderer';import{it,expect,vi,beforeEach}from'vitest';
+const h=vi.hoisted(()=>({get:vi.fn(),set:vi.fn(),share:vi.fn()}));
+vi.mock('react-native',()=>({Platform:{OS:'ios'},View:(p:any)=>React.createElement('View',p,p.children),Pressable:(p:any)=>React.createElement('Pressable',p,p.children),Share:{share:(...a:any[])=>h.share(...a)}}));
+vi.mock('@autodeck/ui/native',()=>({useExperienceTheme:()=>({colors:{}})}));
+vi.mock('../lib/firebase',()=>({functions:{}}));
+vi.mock('../lib/car-report-service',()=>({getMyCarReportLink:(...a:any[])=>h.get(...a),setCarReportLink:(...a:any[])=>h.set(...a),carReportUrl:(t:string)=>`https://app.autodeck.in/report/${t}`}));
+vi.mock('./kit',()=>Object.fromEntries(['Button','LinkAction','Pane','T'].map(n=>[n,(p:any)=>React.createElement(n,p,p.children)])));
+import{CarReportShare}from'./CarReportShare';
+const off={token:null,showPrices:false,expiresAt:null};
+const on=(showPrices:boolean)=>({token:'tok123',showPrices,expiresAt:'2027-03-16T00:00:00.000Z'});
+const find=(r:ReactTestRenderer,type:string,label?:string)=>r.root.findAll(n=>(n.type as any)===type&&(label===undefined||n.props.label===label||n.props.accessibilityLabel===label));
+beforeEach(()=>{h.get.mockReset();h.set.mockReset();h.share.mockReset().mockResolvedValue({});});
+it('shares with prices off by default and offers to stop sharing once on',async()=>{
+  h.get.mockResolvedValue(off);h.set.mockResolvedValue(on(false));
+  let r!:ReactTestRenderer;await act(async()=>{r=create(<CarReportShare vehicleId="v1" carName="Hyundai Creta"/>);});
+  expect(find(r,'Pressable','Show prices')[0]!.props.accessibilityState.checked).toBe(false);
+  expect(find(r,'LinkAction','Stop sharing')).toHaveLength(0);
+  await act(async()=>{find(r,'Button','Share report')[0]!.props.onPress();});
+  expect(h.set).toHaveBeenCalledWith('v1',true,false);
+  expect(h.share).toHaveBeenCalledWith({message:'Hyundai Creta service history from AutoDeck: https://app.autodeck.in/report/tok123'});
+  expect(find(r,'LinkAction','Stop sharing')).toHaveLength(1);
+});
+it('changing show prices on a live link updates it without sharing again, and stop turns it off',async()=>{
+  h.get.mockResolvedValue(on(false));h.set.mockResolvedValueOnce(on(true)).mockResolvedValueOnce(off);
+  let r!:ReactTestRenderer;await act(async()=>{r=create(<CarReportShare vehicleId="v1" carName="Hyundai Creta"/>);});
+  await act(async()=>{find(r,'Pressable','Show prices')[0]!.props.onPress();});
+  expect(h.set).toHaveBeenLastCalledWith('v1',true,true);
+  expect(h.share).not.toHaveBeenCalled();
+  await act(async()=>{find(r,'LinkAction','Stop sharing')[0]!.props.onPress();});
+  expect(h.set).toHaveBeenLastCalledWith('v1',false,false);
+  expect(find(r,'LinkAction','Stop sharing')).toHaveLength(0);
+});

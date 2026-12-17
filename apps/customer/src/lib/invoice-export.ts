@@ -19,7 +19,7 @@ export async function exportInvoiceCopy(html: string, isCurrent: () => boolean):
     const result = await print.printToFileAsync({ html });
     uri = result.uri;
     if (!isCurrent()) return;
-    await sharing.shareAsync(uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf", dialogTitle: "Save invoice copy" });
+    await sharing.shareAsync(uri, { mimeType: "application/pdf", UTI: "com.adobe.pdf", dialogTitle: "Save bill copy" });
   } finally {
     // Private cache only, no upload. Remove the temporary copy after the sheet closes.
     if (uri) await files.deleteAsync(uri, { idempotent: true }).catch(() => undefined);

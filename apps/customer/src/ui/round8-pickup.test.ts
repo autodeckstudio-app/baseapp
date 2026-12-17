@@ -20,7 +20,7 @@ describe("round 8 fixes 3-4: pickup/drop is chosen while booking and sent with C
   const confirm = read("src/app/(tabs)/book/confirm.tsx");
   const card = read("src/ui/PickupCard.tsx");
   it("the confirm screen carries the optional section: kind chips, address, location and slot dropdown", () => {
-    expect(confirm).toContain("Pickup and drop (optional)");
+    expect(confirm).toContain("How your car gets here");
     expect(confirm).toContain("pickupSlotOptions(params.scheduledTime, studioHours)");
     expect(confirm).toContain("SelectField");
     expect(confirm).toContain("getDeviceLocation");

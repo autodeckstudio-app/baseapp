@@ -21,7 +21,7 @@ it('expense edit sends only the changed fields and clears vendor with null',asyn
  await act(async()=>r.root.findByProps({'aria-label':'Amount in rupees'}).props.onChange({target:{value:'1500'}}));
  await act(async()=>btn(r,'Save changes').props.onClick());
  expect(onUpdate).toHaveBeenCalledWith(e,{amount:150000});
- expect(text(r)).toContain('Record expense');
+ expect(text(r)).toContain('Add an expense');
 });
 
 it('document correction warns that a reviewed paper goes back to review',async()=>{
@@ -30,7 +30,7 @@ it('document correction warns that a reviewed paper goes back to review',async()
  const onUpdate=vi.fn().mockResolvedValue(true);let r:any;
  await act(async()=>{r=create(<PapersView filter="VERIFIED" papers={[paper]} vehiclesById={new Map()} loading={false} busy={false} error={null} message={null} onFilter={()=>{}} onResolvePlate={async()=>null} onSubmit={()=>{}} onReview={vi.fn()} onOpenEvidence={vi.fn()} onUpdate={onUpdate}/>)});
  await act(async()=>btn(r,'Correct details').props.onClick());
- expect(text(r)).toContain('back to Needs review');
+ expect(text(r)).toContain('back to To check');
  await act(async()=>r.root.findByProps({'aria-label':'Expires on'}).props.onChange({target:{value:'2027-12-01'}}));
  await act(async()=>btn(r,'Save changes').props.onClick());
  expect(onUpdate).toHaveBeenCalledWith(paper,{expiresOn:'2027-12-01'});

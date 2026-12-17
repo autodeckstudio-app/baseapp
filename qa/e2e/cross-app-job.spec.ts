@@ -4,7 +4,7 @@
  *
  *   A  admin booked a wash for customer A, staff started work and edited the price.
  *      Studio shows the car on Today with the new total; Admin shows the booking and
- *      a Price changes row; the customer sees "In progress" and the same total, and
+ *      a Price changes row; the customer sees "Working on it" and the same total, and
  *      a "Price updated" notice.
  *   B  quote-on-request garage walk-in for customer B, quote sent.
  *      Studio shows the car; the customer sees the quote to approve.
@@ -31,14 +31,14 @@ const rupees = (p: number) => new RegExp(`(₹|Rs\\.?)\\s?${Math.round(p / 100).
 test.describe("Scenario A: admin booking, staff price edit", () => {
   test("Studio Today shows the car with the edited total", async ({ page }) => {
     await page.goto(URLS.studio);
-    await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /continue with google/i }).click(), seed.users.staff.email, seed.users.staff.name);
+    await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.staff.email, seed.users.staff.name);
     await expectSettled(page);
     await expectWhiteTheme(page);
     await expectCleanCopy(page);
     await expect(page.getByText(seed.scenarioA.reg).first()).toBeVisible();
     await page.getByText(seed.scenarioA.reg).first().click();
     await expectSettled(page);
-    await expect(page.getByText(/In progress/i).first()).toBeVisible();
+    await expect(page.getByText(/Working on it/i).first()).toBeVisible();
     await page.getByText("Money", { exact: true }).first().click();
     await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).filter({ visible: true }).first()).toBeVisible();
   });
@@ -56,12 +56,12 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await expect(page.getByText(/ZZ-QA extra pre-wash/).first()).toBeVisible();
   });
 
-  test("Customer A sees In progress, the same total and a Price updated notice", async ({ page }) => {
+  test("Customer A sees Working on it, the same total and a Price updated notice", async ({ page }) => {
     await page.goto(URLS.customer);
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.customerA.email, seed.users.customerA.name);
     await page.goto(`${URLS.customer}/bookings`);
     await expectSettled(page);
-    await expect(page.getByText(/Work started|In progress/i).first()).toBeVisible();
+    await expect(page.getByText(/Working on it/i).first()).toBeVisible();
     await page.getByText("Track", { exact: true }).first().click();
     await expectSettled(page);
     await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).filter({ visible: true }).first()).toBeVisible();
@@ -89,9 +89,9 @@ test.describe("Scenario B: quote on request", () => {
     await expect(page.getByText(/will start shortly/)).toHaveCount(0);
     await page.getByText("View quote", { exact: true }).first().click();
     await expectSettled(page);
-    await expect(page.getByText("Studio quote").first()).toBeVisible();
+    await expect(page.getByText(/^(Garage|Studio) quote$/).first()).toBeVisible();
     await expect(page.getByText(/ZZ-QA brake pads/).first()).toBeVisible();
-    await expect(page.getByText("Approve quote", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/^Approve ₹/).first()).toBeVisible();
     // QA-10: no work can start before approval, so no false delay; the line says who the quote waits on.
     await expect(page.getByText(/Taking longer than planned/)).toHaveCount(0);
     await expect(page.getByText("Waiting for your quote approval").first()).toBeVisible();

@@ -1,1 +1,1 @@
-export { COLLECTIONS, SUBCOLLECTIONS, DOC_PATHS } from "./collections.js";
+export { COLLECTIONS, SUBCOLLECTIONS, COLLECTION_GROUPS, DOC_PATHS } from "./collections.js";

@@ -1,0 +1,266 @@
+/* Dashboard, matching the admin design board: four number cards, Needs you with one main action,
+   a bay grid and today's arrivals. Selectors carry one more :root than audit.css so older page rules do not win. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 { display: flex; flex-direction: column; gap: 20px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-page-head { min-height: 0; margin: 0; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-page-head h1 { font-size: 38px; line-height: 1.1; letter-spacing: -0.03em; margin: 0; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpi { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 20px; border-radius: 22px; border: 0; background: var(--ad-surface); text-align: left; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.04); min-height: 0; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpilabel { font-size: 13px; color: var(--ad-text-secondary); font-weight: 500; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpiv { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; color: var(--ad-text-primary); line-height: 1.15; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpisub { font-size: 13px; color: var(--ad-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-panel { display: flex; flex-direction: column; gap: 14px; padding: 22px; border-radius: 22px; background: var(--ad-surface); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-title { font-size: 17px; font-weight: 600; color: var(--ad-text-primary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-badge { padding: 5px 10px; border-radius: 10px; font-size: 12px; font-weight: 600; background: var(--ad-accent-haze); color: var(--ad-accent-strong); white-space: nowrap; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-link { font-size: 14px; font-weight: 600; color: var(--ad-accent-strong); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-list { list-style: none; margin: 0; padding: 0; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-need { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid var(--ad-border-subtle); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-need:first-child { border-top: 0; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-dot { width: 10px; height: 10px; border-radius: 5px; background: var(--ad-inactive); flex: none; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-need--danger .ax-dash2-dot { background: var(--ad-accent); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-text strong { font-size: 15px; font-weight: 600; color: var(--ad-text-primary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-text span { font-size: 13px; color: var(--ad-text-secondary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-act { flex: none; min-height: 40px; min-width: 44px; padding: 0 18px; border-radius: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; white-space: nowrap; text-decoration: none; color: var(--ad-text-primary); background: rgba(255,255,255,.72); border: 1px solid rgba(0,0,0,.08); box-shadow: 0 8px 24px rgba(0,0,0,.06); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-act--main { background: var(--ad-ink); color: var(--ad-on-ink); border-color: var(--ad-ink); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bays { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay { border-radius: 16px; padding: 14px; background: var(--ad-canvas-deep); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--free { background: transparent; border: 1.5px dashed var(--ad-border-strong); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bayname { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 600; color: var(--ad-text-secondary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bayname i { width: 8px; height: 8px; border-radius: 4px; background: var(--ad-accent); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--garage .ax-dash2-bayname i { background: var(--ad-text-secondary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--free .ax-dash2-bayname i { background: var(--ad-border-strong); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay strong { font-size: 15px; font-weight: 600; color: var(--ad-text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay--free strong { color: var(--ad-text-tertiary); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bay span:last-child { font-size: 12px; color: var(--ad-text-secondary); min-height: 15px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--ad-text-tertiary); padding: 0 8px 10px 0; border-bottom: 1px solid var(--ad-border-subtle); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-table td { padding: 13px 8px 13px 0; border-bottom: 1px solid var(--ad-border-subtle); color: var(--ad-text-primary); }
+@media (max-width: 1100px) {
+  html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpi { padding: 16px; }
+  html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-kpiv { font-size: 24px; }
+  html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-panel { padding: 16px; }
+  html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-page-head h1 { font-size: 30px; }
+}
+
+/* Floor board: a small team dot after the plate, orange for studio work, grey for garage. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-jc-team { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-left: 8px; vertical-align: middle; background: var(--ad-accent); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-jc-team--garage { background: var(--ad-text-secondary); }
+
+/* Team switch on the floor: a grey track, the chosen team on a white pill. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-team { display: inline-flex; padding: 4px; border-radius: 22px; background: var(--ad-canvas-deep) !important; box-shadow: none !important; gap: 2px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-team > button { min-height: 36px; padding: 0 16px; border-radius: 18px; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ad-text-secondary) !important; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-team > button[aria-pressed="true"] { background: var(--ad-surface) !important; color: var(--ad-text-primary) !important; box-shadow: 0 2px 8px rgba(0,0,0,.08) !important; }
+
+/* Bookings week grid (admin board "Bookings"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week{background:var(--ad-surface);border:1px solid var(--ad-border-subtle);border-radius:20px;padding:16px 18px;margin:0 0 18px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-nav{display:flex;gap:6px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-nav button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;border:1px solid var(--ad-border-subtle) !important;background:var(--ad-surface) !important;color:var(--ad-text-primary) !important;font-size:18px;line-height:1;padding:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-nav button:disabled{opacity:.35;cursor:default}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid{width:100%;min-width:640px;border-collapse:separate;border-spacing:6px;table-layout:fixed;background:transparent;box-shadow:none;border:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid th,html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid td{border:0;padding:0;background:transparent;text-align:center;font-weight:500;color:var(--ad-text-secondary);font-size:13px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid thead th{padding:4px 0 6px;text-transform:none;letter-spacing:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid thead th b{color:var(--ad-text-primary);font-weight:600}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid thead th.is-today b{color:var(--ad-accent-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid tbody th{text-align:left;width:160px;text-transform:none !important;letter-spacing:0 !important;font-size:13px !important;color:var(--ad-text-primary);font-weight:600}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell{display:flex;align-items:center;justify-content:center;height:52px;border-radius:12px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid var(--ad-border-subtle);color:var(--ad-text-primary);background:var(--ad-surface)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-open{color:var(--ad-text-tertiary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-busy{background:var(--ad-accent-haze);border-color:transparent}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-full{background:var(--ad-ink);color:var(--ad-on-ink);border-color:transparent}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-past{color:var(--ad-text-tertiary);background:var(--ad-canvas-deep);border-color:transparent}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-closed{color:var(--ad-inactive);background:transparent;border-style:dashed;font-weight:500}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-loading{color:var(--ad-inactive)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week .ax-note{margin:8px 0 0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid tbody th,html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid thead th:first-child{position:sticky;left:0;z-index:1;background:var(--ad-surface)}
+@media (max-width:640px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid tbody th{width:96px}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid{min-width:560px}}
+
+/* Customers (admin board "Customers"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--ad-canvas-deep);color:var(--ad-text-secondary);font-size:11px;font-weight:600;vertical-align:2px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-models{font-size:14px;font-weight:500;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-search{flex:1 1 auto;width:100%;min-width:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-search .ax-search{width:100%}
+
+/* Bills (admin board "Bills"): room between Amount and Paid by. */
+@media (min-width:900px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-list--invoices [data-col="by"]{padding-left:28px}}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-list--invoices [data-col="no"] .ax-cust-cell > span:first-child{white-space:nowrap}
+
+/* Day close (admin board "DayClose"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-past{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ad-text-secondary);margin-bottom:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-past input{width:auto;min-height:44px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-h{font-size:18px;font-weight:600;margin:0 0 8px;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--ad-border-subtle)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row:first-of-type{border-top:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-what{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-name{font-size:15px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-amt{font-size:15px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-count{width:130px;min-height:48px;text-align:right;font-size:16px;font-weight:600}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-tag{flex:0 0 auto;min-width:92px;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;text-align:center}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-tag.is-ok{background:var(--ad-success-muted);color:var(--ad-success)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-tag.is-off{background:var(--ad-accent-haze);color:var(--ad-accent-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-tag.is-wait{background:var(--ad-canvas-deep);color:var(--ad-text-tertiary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum{margin:0 0 16px;display:flex;flex-direction:column}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum > div{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--ad-border-subtle)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum > div:first-child{border-top:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum dt{color:var(--ad-text-secondary);font-size:14px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum dd{margin:0;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-note{width:100%;margin-bottom:10px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-close-btn.ax-close-btn.ax-close-btn{width:100%;min-height:52px;border-radius:26px;border:0 !important;font-size:16px;font-weight:600;background:var(--ad-ink) !important;color:var(--ad-on-ink) !important;box-shadow:none !important;white-space:nowrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-close-btn.ax-close-btn.ax-close-btn:disabled{opacity:.35 !important;cursor:default}
+@media (max-width:640px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row--cash{flex-wrap:wrap}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row--cash .ax-close-what{flex-basis:100%}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-count{flex:1 1 auto}}
+
+/* Reports (admin board "Reports"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-head .rp-month-label{min-width:140px;font-size:15px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tile{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:20px;background:var(--ad-surface);border:1px solid var(--ad-border-subtle)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-k{font-size:13px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-v{font-size:26px;font-weight:600;letter-spacing:-.02em;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-s{font-size:13px;color:var(--ad-text-tertiary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-chart{display:flex;align-items:stretch;gap:3px;height:200px;margin:8px 0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-bar{width:100%;max-width:22px;border-radius:5px 5px 2px 2px;background:var(--ad-border-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-bar[data-best]{background:var(--ad-accent)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-amt{font-size:12px;font-weight:600;color:var(--ad-text-secondary);white-space:nowrap;min-height:14px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-day{font-size:12px;color:var(--ad-text-tertiary);min-height:14px}
+@media (max-width:900px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-v{font-size:20px}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-chart{gap:1px;height:160px}}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep .ax-bar{display:flex !important;flex-direction:row !important;justify-content:flex-start !important;align-items:stretch !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep .ax-bar > span{margin:0 !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep .rp-month .ax-button svg{width:16px !important;height:16px !important;flex:0 0 16px}
+
+/* Staff and shifts (admin board "Staff"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts{margin:0 0 18px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-link{font-size:14px;font-weight:600;color:var(--ad-text-primary);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table{width:100%;min-width:560px;border-collapse:collapse;background:transparent;box-shadow:none;border:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table th,html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table td{padding:12px 8px;text-align:left;border:0;border-top:1px solid var(--ad-border-subtle);background:transparent;font-size:14px;color:var(--ad-text-secondary);font-weight:400;text-transform:none !important;letter-spacing:0 !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table thead th{border-top:0;font-size:12px !important;font-weight:600;color:var(--ad-text-tertiary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table tbody th{font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shift-tag{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--ad-canvas-deep);color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shift-tag.is-working{background:var(--ad-success-muted);color:var(--ad-success)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shift-tag.is-break{background:var(--ad-accent-haze);color:var(--ad-accent-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shift-tag.is-off{color:var(--ad-text-tertiary)}
+@media (max-width:640px){
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table{min-width:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-shifts-table .ax-shifts-wide{display:none}
+}
+
+/* Club (admin board "Club"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-tier{font-size:13px;font-weight:600;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-count{margin:8px 0 2px;font-size:32px;font-weight:600;line-height:1.1;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-count span{font-size:14px;font-weight:400;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-price{margin:0;font-size:14px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-perks{margin:10px 0 0;font-size:13px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-actions{display:flex;gap:16px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-club-link.ax-club-link.ax-club-link{background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 !important;min-height:44px;font-size:14px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-club-link.ax-club-link.ax-club-link:disabled{opacity:.5 !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-new{margin:4px 0 12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-ending{margin:0 0 18px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-ending th a{color:var(--ad-text-primary);text-decoration:none}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-sell{white-space:nowrap;text-decoration:none}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-club-link.ax-club-link.ax-club-link{background-image:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;border-radius:0 !important;outline-offset:2px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-club-link.ax-club-link.ax-club-link::before,html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-club-link.ax-club-link.ax-club-link::after{display:none !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell a.ax-club-sell{min-height:52px;padding:0 24px;border-radius:26px;border:0 !important;background:var(--ad-ink) !important;background-image:none !important;color:var(--ad-on-ink) !important;box-shadow:none !important;font-size:16px;font-weight:600}
+@media (max-width:640px){
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-plans{grid-template-columns:1fr 1fr !important;gap:10px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-perks{display:none}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-price{font-size:13px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-ending .ax-shifts-table{min-width:440px}
+}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-actions{row-gap:0}
+
+/* Reviews (admin board "Reviews"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-summary{margin:-4px 0 16px;font-size:16px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-list{display:grid;gap:12px;max-width:760px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev{padding:20px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev.is-low{border-color:var(--ad-accent-haze)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-name{margin:0;font-size:16px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-meta{margin:2px 0 8px;font-size:13px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-text{margin:0;font-size:15px;line-height:1.5;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-reply{margin-top:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-sent{margin:0;font-size:14px;color:var(--ad-text-secondary);line-height:1.5}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-box{width:100%;box-sizing:border-box;min-height:88px;padding:12px 14px;border-radius:14px !important;font-size:15px;resize:vertical}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-actions{display:flex;flex-wrap:wrap;align-items:center;gap:0 20px;margin-top:8px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-rev-send.ax-rev-send.ax-rev-send{min-height:52px;padding:0 24px;border-radius:26px !important;border:0 !important;background:var(--ad-ink) !important;background-image:none !important;color:var(--ad-on-ink) !important;box-shadow:none !important;font-size:16px;font-weight:600;white-space:nowrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-rev-send.ax-rev-send.ax-rev-send:disabled{opacity:.35 !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-rev-link.ax-rev-link.ax-rev-link,html:root:root:root:root:root:root:root:root:root:root .ax-shell a.ax-rev-link{background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;backdrop-filter:none !important;padding:0 !important;min-height:44px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Garage quotes (admin board "GaragePrices"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px;align-items:start}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-list{display:grid;gap:8px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-head{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-gq-item.ax-gq-item.ax-gq-item{display:grid;gap:2px;text-align:left;width:100%;padding:12px 14px !important;min-height:56px;border-radius:16px !important;border:1px solid var(--ad-border-subtle) !important;background:var(--ad-surface) !important;background-image:none !important;box-shadow:none !important;cursor:pointer;white-space:normal}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-gq-item.ax-gq-item.ax-gq-item.is-on{border-color:var(--ad-ink) !important;box-shadow:inset 0 0 0 1px var(--ad-ink) !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-car{font-size:15px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-sub{margin:0;font-size:13px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-detail{padding:20px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-note{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--ad-canvas-deep);font-size:14px;color:var(--ad-text-primary);white-space:pre-wrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines{list-style:none;margin:12px 0 4px;padding:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--ad-border-subtle);font-size:14px;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines li span:first-child{display:grid;gap:2px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines small{font-size:12px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines .ax-gq-total{font-weight:600;font-size:16px;border-top:1px solid var(--ad-border-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-detail .ax-close-btn{margin-top:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-back{margin-top:12px}
+@media (max-width:760px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq{grid-template-columns:1fr}}
+
+/* Services and prices (admin board "Services"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-svc-add.ax-svc-add.ax-svc-add{min-height:52px;padding:0 24px;border-radius:26px !important;border:0 !important;background:var(--ad-ink) !important;background-image:none !important;color:var(--ad-on-ink) !important;box-shadow:none !important;font-size:16px;font-weight:600;white-space:nowrap;cursor:pointer}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-svc-card .ax-row-actions{display:flex;flex-wrap:wrap;gap:0 20px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-svc-link.ax-svc-link.ax-svc-link{background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;backdrop-filter:none !important;padding:0 !important;min-height:44px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-svc-link.ax-svc-link.ax-svc-link:disabled{opacity:.5 !important}
+
+/* Store orders (admin board "StoreOrders"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tiles.ax-store-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tiles.ax-store-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-tiles .ax-rep-tile{padding:12px}}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list > .ax-list-row{display:grid !important;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start !important;padding:14px 0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-main{display:grid;gap:2px;min-width:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-amt{grid-column:2;grid-row:1;font-weight:600;white-space:nowrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list button.ax-svc-link.ax-svc-link.ax-svc-link{white-space:nowrap}
+@media (max-width:640px){
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list > .ax-list-row{display:block !important;position:relative}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-main{width:100%;max-width:none !important;flex:none !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-main > .ax-person-name{padding-right:72px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-amt{position:absolute;right:0;top:14px}
+}
+
+/* Bookings: "Waiting on you" — every booking a customer is waiting on the office for. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs{margin-bottom:16px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list{list-style:none;margin:8px 0 0;padding:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--ad-border-subtle)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list li:first-child{border-top:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list li>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-need{font-size:14px;color:var(--ad-text-primary)}
+
+/* Documents: one card per paper, links in a row, one black button. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-card{border:1px solid var(--ad-border-subtle);border-radius:20px;padding:16px;display:grid;gap:6px;background:var(--ad-surface)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-top .ax-close-h{margin:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-car{margin:0;font-size:15px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-card .ax-sub{margin:0;white-space:normal}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-links{display:flex;flex-wrap:wrap;gap:4px 20px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-open{font-size:14px;font-weight:600;color:var(--ad-text-primary);text-decoration:underline}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-form{display:grid;gap:10px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-card .ax-paper-form{margin-top:6px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-tick{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.4}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-tick input{width:20px;height:20px;min-height:20px;padding:0;margin:0;flex-shrink:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-card > .ax-close-btn{margin-top:6px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-form .ax-svc-link{justify-self:start}
+
+/* Booking page: black main buttons, other actions as text links, calm price box. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-bkd :is(button,.ax-button).ax-button--primary.ax-button--primary{background:var(--ad-ink) !important;background-image:none !important;color:var(--ad-on-ink) !important;box-shadow:none !important;border:0 !important;border-radius:26px !important;min-height:48px;padding:0 22px !important;font-weight:600}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-bkd :is(button,.ax-button).ax-button--primary.ax-button--primary:disabled{opacity:.35 !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-bkd button.ax-button.ax-button:not(.ax-button--primary):not(.ax-button--danger):not(.ax-back){background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;padding:0 8px !important;min-height:44px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-bkd .ax-hero-side.ax-hero-side{background:var(--ad-surface) !important;background-image:none !important;border:1px solid var(--ad-border-subtle) !important;box-shadow:none !important}

@@ -125,8 +125,8 @@ describe("mounted protection editor orchestration", () => {
       existingProt,
       { ...existingProt, id: "p2", kind: "ceramic", lifecycle: "superseded", lifecycleAt: "2026-10-20", supersededByJobId: "j9" },
     ]); });
-    // Current record + edit affordance: Documents tab.
-    act(() => { switchTab(el, "Documents"); });
+    // Current record + edit affordance: Papers tab.
+    act(() => { switchTab(el, "Papers"); });
     let text = textOf(el);
     expect(text).toContain("Reported by you");
     const edits = el.root.findAll((n) => typeof n.props?.label === "string" && n.props.label.startsWith("Edit ") && typeof n.props?.onPress === "function").map((n) => n.props.label as string);
@@ -154,8 +154,8 @@ describe("mounted protection editor orchestration", () => {
     act(() => { h.protectionsCb?.([
       { ...existingProt, lifecycle: "removed", lifecycleAt: "2026-10-21", removedByJobId: "j8" },
     ]); });
-    // Documents tab: the removed record leaves the current lists entirely (no re-add UI).
-    act(() => { switchTab(el, "Documents"); });
+    // Papers tab: the removed record leaves the current lists entirely (no re-add UI).
+    act(() => { switchTab(el, "Papers"); });
     let text = textOf(el);
     expect(text).not.toContain("Edit Paint Protection Film"); // history is never editable
     expect(text).not.toContain("Add PPF"); // ADD UI removed (2 Nov basket, item 11)
@@ -170,7 +170,7 @@ describe("mounted protection editor orchestration", () => {
 
   it("StrictMode mount cycle: the flow survives the probe cleanup and a save still closes the editor", async () => {
     const el = await mount(true);
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     await act(async () => { press(el, "Edit Paint Protection Film"); });
     expect(editorOpen(el)).toBe(true);
     h.updateMyProtection.mockResolvedValue({});
@@ -182,7 +182,7 @@ describe("mounted protection editor orchestration", () => {
 
   it("occurrence guard: the reported-by-you section and each record render EXACTLY ONCE (anti-stacking)", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     const text = textOf(el);
     const count = (needle: string) => text.split(needle).length - 1;
     expect(count("Reported by you")).toBe(1);
@@ -192,7 +192,7 @@ describe("mounted protection editor orchestration", () => {
 
   it("contract: the self-report ADD UI and the customer Warranty section are hidden (2 Nov basket, item 11 + 15:45:51)", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     const text = textOf(el);
     expect(text).not.toContain("Add PPF");
     expect(text).not.toContain("Add ceramic coating");
@@ -208,7 +208,7 @@ describe("mounted protection editor orchestration", () => {
 
   it("busy in-flight: fields go inert (editable=false) and a second Save does not double-call", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     await act(async () => { press(el, "Edit Paint Protection Film"); });
     const d = h.d<unknown>();
     h.updateMyProtection.mockReturnValue(d.promise);
@@ -225,7 +225,7 @@ describe("mounted protection editor orchestration", () => {
 
   it("ready-to-ready account change during an in-flight save closes the editor synchronously and the late resolve publishes nothing", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     await act(async () => { press(el, "Edit Paint Protection Film"); });
     const d = h.d<unknown>();
     h.updateMyProtection.mockReturnValue(d.promise);
@@ -243,7 +243,7 @@ describe("mounted protection editor orchestration", () => {
 
   it("route change to another car closes the old car's editor before any effect could run", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     await act(async () => { press(el, "Edit Paint Protection Film"); });
     expect(editorOpen(el)).toBe(true);
     __params.current = { id: "v2" };
@@ -253,7 +253,7 @@ describe("mounted protection editor orchestration", () => {
 
   it("unknown-ack edit: confirmed server read-back upserts the list, closes the editor, and says the latest is now shown", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     // accepted edit-row label from PROTECTION_KIND_LABELS, asserted by the gating-aware lineage (0391).
     await act(async () => { press(el, "Edit Paint Protection Film"); });
     expect(editorOpen(el)).toBe(true);
@@ -267,7 +267,7 @@ describe("mounted protection editor orchestration", () => {
 
   it("offline read-back keeps the draft open and never claims the display is current", async () => {
     const el = await mount();
-    act(() => { switchTab(el, "Documents"); });
+    act(() => { switchTab(el, "Papers"); });
     // accepted edit-row label from PROTECTION_KIND_LABELS, asserted by the gating-aware lineage (0391).
     await act(async () => { press(el, "Edit Paint Protection Film"); });
     h.updateMyProtection.mockRejectedValue(Object.assign(new Error("down"), { code: "functions/unavailable" }));
@@ -278,7 +278,7 @@ describe("mounted protection editor orchestration", () => {
   });
 });
 
-it("native AppliedOn bad partial or future draft is rejected by Save without blur",async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,"Documents"));await act(async()=>press(el,"Edit Paint Protection Film"));for(const date of ["2026-1","2027-02-29","2099-01-01"]){const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==="Applied on (optional)")!;await act(async()=>input.props.onChangeText(date));await act(async()=>press(el,"Save"));expect(h.updateMyProtection).not.toHaveBeenCalled();expect(textOf(el)).toContain("no later than today");}});
+it("native AppliedOn bad partial or future draft is rejected by Save without blur",async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,"Papers"));await act(async()=>press(el,"Edit Paint Protection Film"));for(const date of ["2026-1","2027-02-29","2099-01-01"]){const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==="Applied on (optional)")!;await act(async()=>input.props.onChangeText(date));await act(async()=>press(el,"Save"));expect(h.updateMyProtection).not.toHaveBeenCalled();expect(textOf(el)).toContain("no later than today");}});
 
 it("approved header counts only current records with paired verification evidence",async()=>{
  const el=await mount();

@@ -60,7 +60,7 @@ export default function LoginPage() {
 
   return (
     <div>
-      <LoginShowcase titleWeight={600} label="Admin" title="All in order">
+      <LoginShowcase titleWeight={600} label="Office" title="Run the studio">
         {mfaRequired ? (
           <div className="ax-shell" style={{ background: "transparent", minHeight: 0 }}>
           <form onSubmit={handleConfirmCode}>
@@ -97,7 +97,7 @@ export default function LoginPage() {
               type="button"
               onClick={() => void handleGoogle()}
               disabled={submitting || loading}
-              style={{ height: 56, borderRadius: 28, background: "#F27A1A", color: "#FFFFFF", border: 0, fontFamily: "inherit", fontSize: 16, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, boxShadow: "0 10px 22px rgba(242,122,26,0.26)", opacity: submitting || loading ? 0.6 : 1 }}
+              style={{ height: 52, borderRadius: 26, background: "var(--ad-ink)", color: "var(--ad-on-ink)", border: 0, fontFamily: "inherit", fontSize: 16, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, whiteSpace: "nowrap", opacity: submitting || loading ? 0.6 : 1 }}
             >
               <GoogleMark />
               {submitting && user && claims ? "Opening admin…" : submitting ? "Opening Google…" : "Continue with Google"}
@@ -107,7 +107,7 @@ export default function LoginPage() {
                 {message}
               </p>
             )}
-            <span style={{ color: LIGHT.copy, fontSize: 14, fontWeight: 700, textAlign: "center" }}>Google sign-in only</span>
+            <span style={{ color: LIGHT.copy, fontSize: 14, fontWeight: 500, textAlign: "center", lineHeight: 1.5 }}>Use your office Google account. Only people the owner added can sign in.</span>
           </>
         )}
         {/* Invisible reCAPTCHA host for an MFA phone challenge on accounts

@@ -117,7 +117,8 @@ export function applyCustomerDarkTheme(): void {
 /** Studio (staff) app: pure white ground and white cards by day, the one AutoDeck orange. Night is unchanged. */
 export function applyStudioWhiteTheme(): void {
   Object.assign(lightColors, {
-    canvas: "#FFFFFF", canvasDeep: "#F6F7F9", surface: "#FFFFFF", surfaceElevated: "#F6F7F9",
+    // Studio board (Dec 2026): light grey ground, white cards.
+    canvas: "#F5F5F7", canvasDeep: "#E8E8ED", surface: "#FFFFFF", surfaceElevated: "#FFFFFF",
     borderSubtle: "rgba(20,22,30,0.08)", borderStrong: "rgba(20,22,30,0.24)",
   } satisfies Partial<ThemeColors>);
 }

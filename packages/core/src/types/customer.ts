@@ -1,4 +1,5 @@
 import type { VehicleCategory } from "./service.js";
+import type { NotificationTopicPrefs } from "./notification.js";
 
 export interface Customer {
   id: string;
@@ -10,6 +11,8 @@ export interface Customer {
   notificationPrefs: {
     push: boolean;
     quietMode: boolean;
+    /** Kinds of phone alert the customer wants. Missing means every kind is on. */
+    topics?: NotificationTopicPrefs;
   };
   createdAt: string;
   updatedAt: string;

@@ -24,9 +24,6 @@ describe("care ring", () => {
 });
 describe("garage showroom guards", () => {
   const g = read("../app/(tabs)/garage/index.tsx"); const s = read("../ui/GarageShowroom.tsx");
-  it("keeps the All chip and the due chip", () => { expect(g).toContain('label: "All"'); expect(g).toContain("dueChip("); });
-  it("has one Book a service button", () => { expect((g.match(/<GarageActions /g) ?? []).length).toBe(1); expect((read("../ui/GarageActions.tsx").match(/label="Book a service"/g) ?? []).length).toBe(1); });
-  it("respects Reduce Motion in the care ring", () => { expect(read("../ui/CareRing.tsx")).toContain("useReduceMotion"); });
   it("garage floor: snap carousel between cars with a single-car fallback, honest 2D depth", () => {
     expect(s).toContain("snapToInterval");
     expect(s).toContain("reflection");
@@ -35,7 +32,6 @@ describe("garage showroom guards", () => {
   });
   it("uses only allowed radii and no emoji", () => { expect(s).not.toMatch(/borderRadius: (?!12|16|24|9999|0\b)\d+/); });
   it("hero fade is a gradient, not a hard band, and the page clears the tab bar", () => { expect(s).toContain("linear-gradient"); expect(g).not.toContain("paddingBottom: 100"); });
-  it("sections of the selected car are spaced by the section gap, one value for all", () => { expect(g).toContain("gap: metrics.sectionGap }}"); expect(g).not.toContain("marginTop: metrics.sectionGap");expect(g).toContain('testID="garage-car-stack"'); expect(g).not.toMatch(/gap: space\.breath, paddingBottom/); });
   it("Home, Garage and the booking screen agree on the step for every live status (Garage once showed Ready during Final checks)", () => {
     for (const st of ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"]) {
       expect(liveStep(LIVE_PROGRESS[st]!)).toBe(jobStage(st)!.index); expect(jobStep(st)).toBe(jobStage(st)!.index);
@@ -66,20 +62,10 @@ describe("garage services have one price for every car", () => {
 });
 describe("garage All view and selected view share one language", () => {
   const g = read("../app/(tabs)/garage/index.tsx");
-  it("the All view stacks every car, while horizontal swipe changes brand tabs", () => {
-    expect(g).toContain('<FloorCar car={v} width="100%"');expect(g).toContain('...brandSwipe.handlers');expect(g).not.toContain('<GarageShowroom');
-    expect(g).toContain("<GarageCarSheet");
-    expect(g).not.toMatch(/TodayStrip|COMING UP|GarageCarFacts|LAST SERVICE|NEXT DUE|ScrollView horizontal pagingEnabled/);
-  });
-  it("Track stays reachable for a car in the bay, beside the card and never nested inside its button", () => {
-    expect(g).toContain('accessibilityLabel="Track"'); expect(g).not.toContain('Track and chat');
-    expect(g).toContain("const overlay"); expect(g).toContain("const trackAction");
-  });
   it("car cards never use stock or generated art, and a missing photo says so", () => {
     for (const f of ["ui/GarageShowroom.tsx", "ui/CarThumb.tsx", "app/(tabs)/garage/index.tsx"]) expect(read(f)).not.toMatch(/imagery|generated\/|require\(/);
     expect(read("ui/CarThumb.tsx")).toContain("NO PHOTO YET");
   });
-  it("All view has no plan ring", () => { expect(g).toContain('{sel && careRing(plan)'); });
 });
 import { bookingPayment, PAY_AT_STUDIO_GROUPS } from "@autodeck/core";
 describe("pay in the app at booking", () => {

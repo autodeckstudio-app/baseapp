@@ -2,7 +2,7 @@ import React from "react";import{it,expect,vi}from"vitest";import{create,act}fro
 const platform=vi.hoisted(()=>({os:"web"}));
 const appState=vi.hoisted(()=>({listener:null as null|((state:string)=>void),remove:vi.fn()}));
 vi.mock("react-native",async()=>({...await vi.importActual<any>("react-native"),Platform:{...(await vi.importActual<any>("react-native")).Platform,get OS(){return platform.os}},Image:"Image",AppState:{addEventListener:vi.fn((_event,listener)=>{appState.listener=listener;return {remove:appState.remove}})}}));
-vi.mock("../lib/imagery",()=>({sceneImagery:{},serviceImagery:{}}));
+vi.mock("../lib/imagery",()=>({sceneImagery:{},serviceImagery:{},detailingImage:0}));
 vi.mock("expo/fetch",()=>({fetch:vi.fn()}));
 vi.mock("expo-image-picker",()=>({launchImageLibraryAsync:vi.fn(),requestMediaLibraryPermissionsAsync:vi.fn()}));
 vi.mock("./CarsCard",()=>({CarsCard:()=>null}));
@@ -26,11 +26,11 @@ it("shared headings stay compact, full detail stays visible, profile Edit label 
 it('Home removes only the redundant search bar, preserving official tagline, menu and notifications',async()=>{
  const search=vi.fn();let r:any;await act(async()=>{r=create(<HomeView {...{greeting:'Good evening',initial:'S',unread:0,cars:[],services:[],reminders:[],progress:null,live:null,membership:null,studio:{address:'',hours:'Hours'},onAvatar:()=>{},onBell:()=>{},onSearch:search,onAllServices:()=>{},onService:()=>{},onCar:()=>{},onAddCar:()=>{},onBook:()=>{},onMembership:()=>{},onReminders:()=>{}}as any}/>)});
  expect(r.root.findAllByType(Pressable).some((p:any)=>p.props.accessibilityLabel==='Search services')).toBe(false);
- const json=JSON.stringify(r.toJSON());expect(json).not.toContain('Welcome to AutoDeck');expect(json).toContain('Car care &');
+ const json=JSON.stringify(r.toJSON());expect(json).not.toContain('Welcome to AutoDeck');expect(json).toContain('Washes on a plan');
  expect(r.root.findAllByType(Pressable).some((p:any)=>p.props.accessibilityLabel==='Notifications')).toBe(true);expect(r.root.findAllByType(Pressable).some((p:any)=>p.props.accessibilityLabel==='Menu')).toBe(false);expect(search).not.toHaveBeenCalled();await act(async()=>r.unmount());
 });
 
-it('greeting is only the supplied profile greeting, never the selected vehicle',async()=>{let r:any;await act(async()=>{r=create(<HomeView {...{greeting:'Good evening, Sample',initial:'S',unread:0,cars:[{id:'sample',title:'Kia Seltos',sub:'Sample car'}],services:[],reminders:[],progress:null,live:null,membership:null,studio:{address:'',hours:'Hours'},onAvatar:()=>{},onBell:()=>{},onSearch:()=>{},onAllServices:()=>{},onService:()=>{},onCar:()=>{},onAddCar:()=>{},onBook:()=>{},onMembership:()=>{},onReminders:()=>{}}as any}/>)});const greeting=r.root.findAllByType(Text).find((n:any)=>n.props.testID==='home-greeting');expect(greeting.props.children).toBe('Good evening, Sample');await act(async()=>r.unmount())});
+it('greeting is only the supplied profile greeting, never the selected vehicle',async()=>{let r:any;await act(async()=>{r=create(<HomeView {...{greeting:'Good evening, Sample',initial:'S',unread:0,cars:[{id:'sample',title:'Kia Seltos',plate:'SAMPLE',sub:'Sample car'}],services:[],reminders:[],progress:null,live:null,membership:null,studio:{address:'',hours:'Hours'},onAvatar:()=>{},onBell:()=>{},onSearch:()=>{},onAllServices:()=>{},onService:()=>{},onCar:()=>{},onAddCar:()=>{},onBook:()=>{},onMembership:()=>{},onReminders:()=>{}}as any}/>)});const greeting=r.root.findAllByType(Text).find((n:any)=>n.props.testID==='home-greeting');expect(greeting.props.children).toBe('Good evening, Sample');await act(async()=>r.unmount())});
 
 it("approved studio artwork is labelled promotional and keeps the bottom-of-slope crop",async()=>{let r:any;await act(async()=>{r=create(<StudioFooterMockup/>)});expect(JSON.stringify(r.toJSON())).toContain("Studio promotional image");const photo=r.root.findAll((n:any)=>n.props.accessibilityLabel?.includes("promotional reconstruction"))[0];expect(photo.props.style.height).toBe("100%");expect(photo.props.style.position).toBe("absolute");expect(r.root.findAll((n:any)=>n.props.accessibilityLabel?.includes("promotional reconstruction")).length > 0).toBe(true);await act(async()=>r.unmount())});
 

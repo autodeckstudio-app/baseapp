@@ -46,7 +46,8 @@ export type {
 } from "./membership.js";
 export type { AuditLog, AuditAction } from "./audit.js";
 export type { Warranty } from "./warranty.js";
-export type { Notification, NotificationType, NotificationEntityType } from "./notification.js";
+export type { Notification, NotificationType, NotificationEntityType, NotificationTopic, NotificationTopicPrefs } from "./notification.js";
+export { NOTIFICATION_TOPICS, notificationTopic, wantsPushFor } from "./notification.js";
 export type { Protection, ProtectionKind, ProtectionStatus, ProtectionCosmeticKind, ProtectionCoverageScope, ProtectionInstallSpec, ProtectionWorkEvent } from "./protection.js";
 export type {
   Inspection,

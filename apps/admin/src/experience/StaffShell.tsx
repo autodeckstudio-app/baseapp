@@ -18,6 +18,7 @@ import "./actions.css";
 import "./brief.css";
 import "./redesign.css";
 import "./audit.css";
+import "./dashboard.css";
 
 export const STUDIO_LINKS = [
   { href: "/bookings", label: "Bookings" },

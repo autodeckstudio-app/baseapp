@@ -1,3 +1,4 @@
+import { floor } from "./floor.js";
 import { brand } from "./brand.js";
 // AutoDeck colour tokens - light lavender ground, white cards and one orange accent.
 // Amber is reserved for primary actions, the active state and price
@@ -103,6 +104,16 @@ export function applyCustomerDark(): void {
   Object.assign(dayColors as unknown as Palette, dark);
 }
 
+/**
+ * Studio floor app only (Studio board, Dec 2026): light grey ground with white cards, so every
+ * card on every studio screen stands out without per-screen colours. Call once at app start.
+ */
+export function applyStudioFloor(): void {
+  Object.assign(dayColors as unknown as Palette, {
+    background: floor.ground, surface: floor.card, surfaceElevated: floor.card, surfaceSunken: floor.track,
+  } satisfies Partial<Palette>);
+}
+
 export type ColorToken = keyof Palette;
 
 /** Customer app "Raised" palette for the token colours (same values as the theme roles). */
@@ -122,3 +133,6 @@ export function applyCustomerRaised(): void {
     white: "#1A1410", overlay: "rgba(0,0,0,0.62)",
   } satisfies Partial<Palette>);
 }
+
+/** A real Indian number plate looks the same in light and dark: white plate, black letters, blue IND strip. */
+export const plateColors = { plate: "#FFFFFF", ink: "#16181C", edge: "#16181C", strip: "#1F4FBF", stripInk: "#FFFFFF", hint: "#9AA0A8" } as const;

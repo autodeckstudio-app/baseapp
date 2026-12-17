@@ -62,3 +62,10 @@ export function shiftDay(day: string, by: number): string {
 export function studioToday(now: Date = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 }
+
+/** Registration plate spaced the way it is painted: GJ 01 AB 1234. */
+export function formatPlate(reg: string): string {
+  const s = reg.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const m = /^([A-Z]{2})(\d{1,2})([A-Z]{0,3})(\d{1,4})$/.exec(s);
+  return m ? [m[1], m[2], m[3], m[4]].filter(Boolean).join(" ") : s;
+}

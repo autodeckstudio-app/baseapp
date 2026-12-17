@@ -2,6 +2,7 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
 import { getMessaging } from "firebase-admin/messaging";
 import { COLLECTIONS } from "@autodeck/database";
+import { wantsPushFor, type NotificationType } from "@autodeck/core";
 
 // Sends a web push for each in-app notification. OFF unless the function is
 // deployed with PUSH_ENABLED=true, so deploying it changes nothing until then.
@@ -9,9 +10,16 @@ export const onNotificationPush = onDocumentCreated(
   { document: "notifications/{id}", region: "asia-south1" },
   async (event) => {
     if (process.env["PUSH_ENABLED"] !== "true") return;
-    const n = event.data?.data() as { userId?: string; title?: string; body?: string; entityType?: string; entityId?: string } | undefined;
+    const n = event.data?.data() as { userId?: string; tenantId?: string; type?: NotificationType; title?: string; body?: string; entityType?: string; entityId?: string } | undefined;
     if (!n?.userId || !n.title) return;
     const db = getFirestore();
+    // The customer's Settings switches decide which phone alerts they get.
+    // The in-app list still shows every notification.
+    if (n.type) {
+      const owners = await db.collection(COLLECTIONS.customers()).where("authUid", "==", n.userId).limit(3).get();
+      const live = owners.docs.map((d) => d.data()).filter((c) => !c["deletedAt"] && (!n.tenantId || c["tenantId"] === n.tenantId));
+      if (live.length === 1 && !wantsPushFor(live[0]?.["notificationPrefs"], n.type)) return;
+    }
     const ref = db.collection(COLLECTIONS.pushTokens()).doc(n.userId);
     const tokens = ((await ref.get()).data()?.["tokens"] ?? []) as string[];
     if (tokens.length === 0) return;

@@ -30,7 +30,13 @@ export const recordInventoryTxnSchema = z.object({
   refType: z.enum(["job", "invoice", "none"]).optional(),
   refId: z.string().max(120).optional(),
   notes: z.string().max(300).optional(),
-}).strict();
+}).strict().superRefine((v, ctx) => {
+  // Direction follows the type: usage and wastage take stock out, a purchase brings it in. Only an
+  // admin ADJUSTMENT (checked in the function) may move either way.
+  if ((v.type === "USAGE" || v.type === "WASTAGE") && v.qtyDelta > 0) ctx.addIssue({ code: "custom", path: ["qtyDelta"], message: "Usage and wastage take stock out." });
+  if (v.type === "PURCHASE" && v.qtyDelta < 0) ctx.addIssue({ code: "custom", path: ["qtyDelta"], message: "A purchase brings stock in." });
+  if (v.refType === "job" && !v.refId) ctx.addIssue({ code: "custom", path: ["refId"], message: "Name the job." });
+});
 
 export const listInventoryItemsSchema = z.object({
   studioId: z.string().min(1),

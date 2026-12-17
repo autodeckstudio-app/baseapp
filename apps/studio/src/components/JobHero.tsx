@@ -1,13 +1,27 @@
-// Job card header (owner brief, 2 Dec 2026): who and what at a glance, the five stages as a bar, time used against
-// the estimate, and one payment line. Wash, protection and garage each carry their own accent so the floor can tell
-// them apart at a distance. Display only: every action stays on the job screen.
+// Job page header (Studio board, Dec 2026): team tags, the car in big type, plate and customer, then one glass card
+// with where the car stands, the five steps as a bar, and time left. Display only: the next-step button sits below it.
 import { Text, View } from "react-native";
-import { colors, radius, spacing, typography } from "@autodeck/ui";
-import { JOB_STATUS_LABEL, type ServiceJob } from "@autodeck/core";
-import { JOB_STAGES, KIND_LABEL, STAGE_SHORT, jobKind, jobStageIndex, jobTimeProgress, type JobKind } from "../lib/job-hero";
+import { colors, floor, isNightPalette, phoneFont, spacing, typography } from "@autodeck/ui";
+import type { ServiceJob } from "@autodeck/core";
+import { JOB_STAGES, KIND_LABEL, jobKind, jobStageIndex, jobTimeProgress } from "../lib/job-hero";
+import { STAGE_LABEL } from "../lib/next-step";
 
-const kindColor = (k: JobKind | null) => (k === "wash" ? colors.accent : k === "protection" ? colors.accent : k === "garage" ? colors.textSecondary : colors.border);
+const STAGE_HINT: Record<string, string> = {
+  PENDING_VEHICLE: "Tap Car is here when the car arrives.",
+  STANDBY: "Waiting for a free bay.",
+  VEHICLE_RECEIVED: "Car is in the bay. Start when you begin.",
+  IN_PROGRESS: "When the work is done, a senior checks every point.",
+  QUALITY_CHECK: "Tick every point, then mark the car ready.",
+  READY_FOR_DELIVERY: "The customer has been told. Take payment, then give the car back.",
+  DELIVERED: "Car handed over.",
+  CANCELLED: "This job was cancelled.",
+};
 
+function Tag({ label, garage, plain }: { label: string; garage?: boolean; plain?: boolean }) {
+  return (
+    <Text numberOfLines={1} style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, overflow: "hidden", fontSize: 12, fontWeight: "600", backgroundColor: plain ? floor.track : garage ? floor.garageTagBg : floor.studioTagBg, color: plain ? colors.textSecondary : garage ? floor.garageTagInk : floor.studioTagInk }}>{label}</Text>
+  );
+}
 
 export function JobHero(props: {
   job: ServiceJob;
@@ -23,61 +37,40 @@ export function JobHero(props: {
 }) {
   const { job } = props;
   const kind = jobKind(props.bayType);
-  const accent = kindColor(kind);
+  const garage = kind === "garage";
   const stage = jobStageIndex(job.status);
   const time = jobTimeProgress(job, props.now);
-  const stateName = JOB_STATUS_LABEL[job.status] ?? job.status;
+  const stateName = STAGE_LABEL[job.status] ?? (job.status === "DELIVERED" ? "Handed over" : job.status === "CANCELLED" ? "Cancelled" : job.status);
+  // "Hyundai Creta · Asha Patel" arrives as one line: the car goes big, the customer joins the plate below it.
+  const [car, ...rest] = props.vehicleLine.split(" · ");
+  const sub = [props.registration, ...rest].filter(Boolean).join(" · ");
+  const accent = garage ? floor.garage : floor.studio;
   return (
-    <View accessibilityRole="summary" style={{ borderRadius: 20, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, overflow: "hidden", marginBottom: spacing.lg }}>
-      <View style={{ height: 4, backgroundColor: accent }} />
-      <View style={{ padding: spacing.lg, gap: spacing.md }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: spacing.md }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ ...typography.caption, color: accent, fontWeight: "600", letterSpacing: 0.6, textTransform: "uppercase" }}>{kind ? KIND_LABEL[kind] : "Service"}{props.isWalkIn ? " · Walk-in" : ""}</Text>
-            <Text style={{ ...typography.title, color: colors.textPrimary, letterSpacing: 1 }}>{props.registration}</Text>
-            <Text style={{ ...typography.body, color: colors.textMuted }} numberOfLines={1}>{props.vehicleLine}</Text>
-          </View>
-          <View style={{ paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.full, backgroundColor: colors.surfaceSunken }}>
-            <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>{stateName}</Text>
-          </View>
+    <View accessibilityRole="summary" style={{ gap: 22, marginBottom: spacing.lg }}>
+      <View style={{ gap: 8 }}>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          <Tag label={props.bayName} garage={garage} />
+          {kind ? <Tag label={KIND_LABEL[kind]} plain /> : null}
+          {props.isWalkIn ? <Tag label="Walk-in" plain /> : null}
         </View>
-
-        <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }} numberOfLines={2}>{props.serviceName ?? "Loading service…"}</Text>
-
-        {stage >= 0 ? (
-          <View accessibilityLabel={`Stage ${stage + 1} of 5: ${stateName}`} style={{ flexDirection: "row", gap: 4 }}>
-            {JOB_STAGES.map((s, i) => (
-              <View key={s} style={{ flex: 1, gap: 6 }}>
-                <View style={{ height: 6, borderRadius: 3, backgroundColor: i <= stage ? accent : colors.divider }} />
-                <Text style={{ ...typography.caption, color: i === stage ? colors.textPrimary : colors.textMuted, fontWeight: i === stage ? "600" : "400" }} numberOfLines={1}>{STAGE_SHORT[s]}</Text>
-              </View>
-            ))}
-          </View>
-        ) : null}
-
-        {time ? (
-          <View style={{ gap: 6 }}>
-            <View style={{ height: 4, borderRadius: 2, backgroundColor: colors.divider, overflow: "hidden" }}>
-              <View style={{ width: `${Math.round(time.fraction * 100)}%`, height: 4, backgroundColor: time.overdue ? colors.error : colors.textSecondary }} />
-            </View>
-            <Text style={{ ...typography.caption, color: time.overdue ? colors.error : colors.textMuted }}>{time.label}</Text>
-          </View>
-        ) : null}
-
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-          <Chip label="Bay" value={props.bayName} />
-          <Chip label="Payment" value={props.paymentLabel} tone={props.paid ? "good" : undefined} />
-        </View>
+        <Text numberOfLines={2} style={{ fontSize: phoneFont(38, 32), lineHeight: phoneFont(40, 34), fontWeight: "700", letterSpacing: -1.2, color: colors.textPrimary }}>{car || props.registration}</Text>
+        <Text numberOfLines={1} style={{ ...typography.body, fontSize: 15, color: colors.textMuted }}>{sub}</Text>
       </View>
-    </View>
-  );
-}
-
-function Chip({ label, value, tone }: { label: string; value: string; tone?: "good" | undefined }) {
-  return (
-    <View style={{ flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.full, backgroundColor: tone === "good" ? colors.successMuted : colors.surfaceSunken }}>
-      <Text style={{ ...typography.caption, color: colors.textMuted }}>{label}</Text>
-      <Text style={{ ...typography.captionMedium, color: tone === "good" ? colors.success : colors.textPrimary }}>{value}</Text>
+      <View style={{ borderRadius: 26, padding: 20, gap: 14, backgroundColor: isNightPalette ? colors.surface : floor.card }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+          <Text numberOfLines={1} style={{ fontSize: 26, fontWeight: "700", letterSpacing: -0.8, color: colors.textPrimary, flexShrink: 1 }}>{stateName}</Text>
+          {stage >= 0 ? <Text style={{ ...typography.caption, fontSize: 13, color: colors.textMuted }}>{stage + 1} of {JOB_STAGES.length}</Text> : null}
+        </View>
+        {stage >= 0 ? (
+          <View accessibilityLabel={`Step ${stage + 1} of ${JOB_STAGES.length}: ${stateName}`} style={{ flexDirection: "row", gap: 4 }}>
+            {JOB_STAGES.map((s, i) => <View key={s} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i <= stage ? accent : colors.divider }} />)}
+          </View>
+        ) : null}
+        <Text style={{ ...typography.body, fontSize: 14, color: colors.textSecondary }}>{props.serviceName ?? "Loading service…"}</Text>
+        {STAGE_HINT[job.status] ? <Text style={{ ...typography.caption, fontSize: 13, color: colors.textMuted }}>{STAGE_HINT[job.status]}</Text> : null}
+        {time ? <Text style={{ ...typography.captionMedium, fontSize: 13, color: time.overdue ? colors.error : colors.textSecondary }}>{time.label}</Text> : null}
+        <Text style={{ ...typography.caption, fontSize: 13, color: props.paid ? colors.success : colors.textMuted }}>Payment: {props.paymentLabel}</Text>
+      </View>
     </View>
   );
 }

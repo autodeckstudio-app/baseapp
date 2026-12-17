@@ -39,10 +39,17 @@ export default function TabsLayout() {
       <Tabs.Screen name="quote-request" options={{ href: null }} />
       <Tabs.Screen name="quotes" options={{ href: null }} />
       <Tabs.Screen name="help" options={{ href: null }} />
+      <Tabs.Screen name="settings" options={{ href: null }} />
+      <Tabs.Screen name="repairs" options={{ href: null }} />
+      <Tabs.Screen name="checkup" options={{ href: null }} />
+      <Tabs.Screen name="messages" options={{ href: null }} />
       <Tabs.Screen name="gifts" options={{ href: null }} />
       <Tabs.Screen name="studio" options={{ href: null }} />
       <Tabs.Screen name="invoice" options={{ href: null }} />
       <Tabs.Screen name="cars" options={{ href: null }} />
+      <Tabs.Screen name="store" options={{ href: null }} />
+      <Tabs.Screen name="offers" options={{ href: null }} />
+      <Tabs.Screen name="search" options={{ href: null }} />
     </Tabs>
     </View>
   );

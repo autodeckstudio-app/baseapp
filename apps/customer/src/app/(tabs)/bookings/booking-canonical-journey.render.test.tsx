@@ -305,11 +305,10 @@ it("real job-ID consult fallback uses linked booking ID and exact displayed revi
     "/tmp/autodeck-customer-quote-tree.json",
     JSON.stringify(r.toJSON()),
   );
-  expect(text(r)).toContain("Studio quote");
-  expect(text(r)).toContain("Approve this exact total before payment.");
+  expect(text(r)).toMatch(/Garage quote|Studio quote/);
   const approve = r.root
     .findAllByType(Button)
-    .find((x: any) => x.props.label === "Approve quote");
+    .find((x: any) => String(x.props.label).startsWith("Approve ₹"));
   const capturedApprove=approve.props.onPress;
   let finishApprove:any;h.approve.mockImplementationOnce(()=>new Promise(resolve=>finishApprove=resolve));
   await act(async () => {approve.props.onPress();approve.props.onPress()});expect(h.approve).toHaveBeenCalledTimes(1);await act(async()=>finishApprove({}));
@@ -318,7 +317,7 @@ it("real job-ID consult fallback uses linked booking ID and exact displayed revi
   expect(
     r.root
       .findAllByType(Button)
-      .some((x: any) => x.props.label === "Approve quote"),
+      .some((x: any) => String(x.props.label).startsWith("Approve ₹")),
   ).toBe(false);
   await act(async()=>capturedApprove());expect(h.approve).toHaveBeenCalledTimes(1);
   await act(async()=>h.bookingCb({...b,status:'EXPIRED'}));await act(async()=>capturedApprove());expect(h.approve).toHaveBeenCalledTimes(1);
@@ -367,7 +366,7 @@ it.each(lifecycleCases)("actual detail separates booking=%s payment=%s physical 
  await act(async()=>h.bookingCb({...lifecycleBooking,status:bookingStatus,paymentStatus,holdExpiresAt:new Date(Date.now()+600000).toISOString()}));
  await act(async()=>h.jobCb({...job,id:"matrix-job",bookingId:"matrix-b",studioId:"s",status:jobStatus,paymentStatus}));
  const closed=["CANCELLED","EXPIRED","COMPLETED"].includes(bookingStatus);
- const expected:Record<string,string>={PENDING_VEHICLE:"Waiting for your car",STANDBY:"Arrived - standby",VEHICLE_RECEIVED:"Checked in",IN_PROGRESS:"In progress",QUALITY_CHECK:"Quality check",READY_FOR_DELIVERY:"Ready status recorded",DELIVERED:"Delivered"};
+ const expected:Record<string,string>={PENDING_VEHICLE:"Waiting for your car",STANDBY:"Arrived - standby",VEHICLE_RECEIVED:"Car is here",IN_PROGRESS:"Working on it",QUALITY_CHECK:"Final check",READY_FOR_DELIVERY:"Ready status recorded",DELIVERED:"Handed over"};
  if(!closed)expect(text(r)).toContain(bookingStatus==="PENDING"&&jobStatus==="PENDING_VEHICLE"?"Car not checked in":expected[jobStatus]);
  if(jobStatus==="PENDING_VEHICLE") {expect(text(r)).not.toContain('The team has your car and will start shortly.'); expect(text(r)).not.toContain('"Arrived - standby"');}
  if(closed)expect(text(r)).not.toContain('"Studio status"');

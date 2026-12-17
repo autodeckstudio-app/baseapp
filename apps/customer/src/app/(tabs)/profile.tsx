@@ -1,9 +1,11 @@
-import { FloatingObject } from "../../ui/FloatingObject";
-import { buildDrawerItems } from "../../lib/drawer-items";
-import { ProfileVisitLinks } from "../../ui/ProfileVisitLinks";
+import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
 import { LicenceSection } from "../../ui/LicenceSection";
-import { ListRow } from "../../ui/ListRow";
-// You: account, membership, notifications, sign out.
+import { YouGroups, type YouGroup } from "../../ui/YouGroups";
+import { YouCounts } from "../../ui/YouCounts";
+import { youCounts, type YouCounts as Counts } from "../../lib/you-counts";
+import { getMyBookings } from "../../lib/booking-service";
+import { listOwnerKey } from "../../lib/owner-key";
+// You (phase 3 design): who you are, then three groups (your details; bills, orders and gifts; app), then sign out.
 import { LegalLinks } from "../../ui/LegalLinks";
 import { useState, useEffect, useRef } from "react";
 import { Platform, Pressable, Text, View } from "react-native";
@@ -45,6 +47,18 @@ export default function YouScreen() {
   const scopeKey=JSON.stringify([auth.status,auth.status==='ready'?auth.user.uid:null,auth.status==='ready'?auth.customerDocId:null,auth.status==='ready'?auth.claims.tenantId:null]);const scopeRef=useRef(scopeKey);scopeRef.current=scopeKey;const generation=useRef(0),saveLock=useRef(false);
   useEffect(()=>{generation.current++;saveLock.current=false;setEditing(false);setDraft('');setSaving(false);setSaveError(null);setSavedName(null);setConfirm(false);setDelStep('idle');setDelBusy(false);setActionMessage(null);return()=>{generation.current++}},[scopeKey]);
   const [savedName, setSavedName] = useState<string | null>(null);
+  // Counts strip: hidden until it loads, and stays hidden if it cannot (offline).
+  const owner = listOwnerKey(auth);
+  const ownerId = auth.status === "ready" && owner ? owner.key : null;
+  const tenantId = auth.status === "ready" ? auth.claims.tenantId : null;
+  const [counts, setCounts] = useState<{ key: string; counts: Counts } | null>(null);
+  useEffect(() => {
+    if (!ownerId || !tenantId) return;
+    const key = `${tenantId}:${ownerId}`;
+    let active = true;
+    getMyBookings(ownerId, tenantId).then((b) => { if (active) setCounts({ key, counts: youCounts(b) }); }).catch(() => {});
+    return () => { active = false; };
+  }, [ownerId, tenantId]);
 
   async function saveName() {
     if (auth.status !== "ready" || saving||saveLock.current) return;
@@ -74,8 +88,27 @@ export default function YouScreen() {
   const name = savedName ?? auth.user.displayName ?? "AutoDeck member";
 
   const light = themeName === "light";
+  const go = (path: string) => router.navigate(path as never);
+  const groups: YouGroup[] = [
+    { title: "Bills, orders and gifts", rows: [
+      { key: "bills", title: "Bills and visits", icon: "bookings", onPress: () => go("/(tabs)/bookings") },
+      { key: "quotes", title: "Your quotes", icon: "chat", onPress: () => go("/(tabs)/quotes") },
+      { key: "club", title: "Club", icon: "club", onPress: () => go("/(tabs)/membership") },
+      { key: "gifts", title: "Gifts", icon: "gift", onPress: () => go("/(tabs)/gifts") },
+      ...(STORE_RELEASE_ENABLED ? ([{ key: "store", title: "Store", value: "Scents, tees, mods", icon: "grid", onPress: () => go("/(tabs)/store") },
+      { key: "store-orders", title: "Store orders", icon: "history", onPress: () => go("/(tabs)/store/orders") }] satisfies YouGroup["rows"]) : []),
+      { key: "offers", title: "Offers", icon: "gift", onPress: () => go("/(tabs)/offers") },
+      { key: "cars", title: "Buy and sell cars", icon: "garage", onPress: () => go("/(tabs)/cars") },
+    ] },
+    { title: "App", rows: [
+      { key: "search", title: "Search", value: STORE_RELEASE_ENABLED ? "Services, store, pages" : "Services and pages", icon: "search", onPress: () => go("/(tabs)/search") },
+      { key: "notifications", title: "Notifications", icon: "bell", onPress: () => go("/(tabs)/notifications") },
+      { key: "settings", title: "Settings", value: "Alerts", icon: "edit", onPress: () => go("/(tabs)/settings") },
+      { key: "help", title: "Help and the studio", icon: "call", onPress: () => go("/(tabs)/help") },
+    ] },
+  ];
   return (
-    <Screen appBar="You" header={<PageHeader title="Profile" sub="Your AutoDeck profile and preferences." />}>
+    <Screen appBar="You" header={<PageHeader title="You" sub="Your details, bills and app settings." />}>
       <ProfileHero
         photoScope={scopeKey}
         name={name}
@@ -93,18 +126,16 @@ export default function YouScreen() {
           </View>
         </View>
       ) : null}
+      {counts && counts.key === `${tenantId}:${ownerId}` ? <YouCounts counts={counts.counts} onPress={() => go("/(tabs)/bookings")} /> : null}
       {actionMessage ? <Notice title="Account update" body={actionMessage} /> : null}
       <InstallPrompt />
-      <Pane pad="inset"><View style={{ gap: 6 }}><Kicker>Your AutoDeck</Kicker>
-        {buildDrawerItems((path) => router.push(path as never), null).filter(it => it.key !== "help").map((it) => <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={it.label} onPress={it.onPress} style={({ pressed }) => ({ flexDirection: "row", gap: 14, alignItems: "center", minHeight: 76, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle, opacity: pressed ? 0.7 : 1 })}>
-          <View style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><FloatingObject name={it.key === "cars" ? "garage" : it.key === "membership" ? "club" : it.key === "friends-gifts" ? "gift" : "bell"} size={38} /></View>
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}><T role="bodyStrong">{it.label}</T>{it.sub ? <T role="caption" tone="secondary">{it.sub}</T> : null}</View>
-        </Pressable>)}
-        <ListRow last icon="chat" title="Your quotes" detail="Review work and prices" onPress={() => router.navigate("/(tabs)/quotes")} />
-      </View></Pane>
-      <View style={{ ...glassPane(light), paddingHorizontal: 16 }}>
-        <LicenceSection customerId={auth.status==="ready"?auth.customerDocId:null} scope={scopeKey} upload={uploadLicensePhoto} lock={saveLock} epoch={generation} />
+      <View style={{ gap: 8 }}>
+        <Kicker>Your details</Kicker>
+        <View style={{ ...glassPane(light), paddingHorizontal: 16 }}>
+          <LicenceSection customerId={auth.status==="ready"?auth.customerDocId:null} scope={scopeKey} upload={uploadLicensePhoto} lock={saveLock} epoch={generation} />
+        </View>
       </View>
+      <YouGroups groups={groups} />
 
       <View style={{ gap: space.breath }}>
         {confirm ? (
@@ -117,12 +148,12 @@ export default function YouScreen() {
           </View>
         ) : delStep === "sent" ? (
           <View style={{ gap: space.breath }}>
-            <T role="heading">Deletion requested</T><View style={{gap:space.line}}>{[["Personal data","Removed after 30 days."],["Invoices & warranties","Kept for 8 years."],["Retained records","Your name and phone removed."],["Cancel this request","Within 7 days."]].map(([label,detail])=><View key={label} style={{gap:4}}><T role="caption" tone="tertiary">{label}</T><T tone="secondary">{detail}</T></View>)}</View>
+            <T role="heading">Deletion requested</T><View style={{gap:space.line}}>{[["Personal data","Removed after 30 days."],["Bills and warranties","Kept for 8 years."],["Retained records","Your name and phone removed."],["Cancel this request","Within 7 days."]].map(([label,detail])=><View key={label} style={{gap:4}}><T role="caption" tone="tertiary">{label}</T><T tone="secondary">{detail}</T></View>)}</View>
             <Button kind="quiet" label="Cancel deletion" busy={delBusy} onPress={() => void changeDeletion(true)} />
           </View>
         ) : delStep === "ask" ? (
           <View style={{ gap: space.breath }}>
-            <T role="heading">Delete your account?</T><View style={{gap:space.line}}>{[["Personal data","Removed after 30 days."],["Invoices & warranties","Kept for 8 years."],["Retained records","Your name and phone removed."],["Cancel this request","Within 7 days."]].map(([label,detail])=><View key={label} style={{gap:4}}><T role="caption" tone="tertiary">{label}</T><T tone="secondary">{detail}</T></View>)}</View>
+            <T role="heading">Delete your account?</T><View style={{gap:space.line}}>{[["Personal data","Removed after 30 days."],["Bills and warranties","Kept for 8 years."],["Retained records","Your name and phone removed."],["Cancel this request","Within 7 days."]].map(([label,detail])=><View key={label} style={{gap:4}}><T role="caption" tone="tertiary">{label}</T><T tone="secondary">{detail}</T></View>)}</View>
             <View style={{ flexDirection: "row", gap: space.breath }}>
               <Button kind="danger" label="Send request" busy={delBusy} style={{ flex: 1 }} onPress={() => void changeDeletion(false)} />
               <Button kind="quiet" label="Cancel" onPress={() => setDelStep("idle")} style={{ flex: 1 }} />

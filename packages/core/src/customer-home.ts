@@ -202,7 +202,7 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
     primaryAction = { kind: "followVisit", label: "Follow the visit", targetId: liveJob.bookingId ?? liveJob.id };
   } else if (readyJob) {
     heroState = "ready";
-    primaryAction = { kind: "followVisit", label: "Ready for pickup", targetId: readyJob.bookingId ?? readyJob.id };
+    primaryAction = { kind: "followVisit", label: "Ready", targetId: readyJob.bookingId ?? readyJob.id };
   } else if (upcomingBooking) {
     heroState = "booked";
     primaryAction = { kind: "viewBooking", label: "View booking", targetId: upcomingBooking.id };

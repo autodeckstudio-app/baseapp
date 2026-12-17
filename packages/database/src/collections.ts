@@ -66,6 +66,8 @@ export const COLLECTIONS = {
   notifications: () => "notifications",
   // reviews/{bookingId} — one customer rating per completed booking (Cloud Function write only)
   reviews: () => "reviews",
+  // customerMessages/{id} — customer and office app messages, both ways. Server only (callables); clients have no rule access.
+  customerMessages: () => "customerMessages",
   bookingIntents: () => "bookingIntents",
   // invoiceCounters/{tenantId} — atomic invoice number counter (Admin SDK only)
   invoiceCounters: () => "invoiceCounters",
@@ -80,6 +82,16 @@ export const COLLECTIONS = {
   paymentEvents: () => "paymentEvents",
   // shopRateLimits/{hashedKey} — shared abuse-limiter windows (server only)
   shopRateLimits: () => "shopRateLimits",
+  // storeProducts/{id} — store items and prices, written by admin through functions only
+  storeProducts: () => "storeProducts",
+  // storeOrders/{id} — customer store orders, written through functions only
+  storeOrders: () => "storeOrders",
+  // storeSettings/{tenantId} — store open switch and delivery charge (functions only)
+  storeSettings: () => "storeSettings",
+  // storeCounters/{tenantId} — order number counter (functions only)
+  storeCounters: () => "storeCounters",
+  // carReportLinks/{sha256(token)} — car history share links, one live link per car (functions only)
+  carReportLinks: () => "carReportLinks",
   // rateLimits/{tenantId__uid__action} — server-only fixed-window abuse counters
   rateLimits: () => "rateLimits",
   // bayLocks/{tenantId__studioId__bayId} — server-only deterministic-document
@@ -202,6 +214,12 @@ export const SUBCOLLECTIONS = {
   visitIntakeRevisions: (intakeId: string) => `visitIntakes/${intakeId}/revisions`,
   // Command log of a garage quote journey.
   serviceQuoteJourneyActions: (journeyId: string) => `serviceQuoteJourneys/${journeyId}/actions`,
+} as const;
+
+// Collection-group ids: the last part of a subcollection path, for db.collectionGroup().
+export const COLLECTION_GROUPS = {
+  // vehicles/{id}/protections (index: tenantId + status, collection-group scope)
+  protections: "protections",
 } as const;
 
 // Document paths

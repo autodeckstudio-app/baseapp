@@ -14,6 +14,8 @@ import { COLLECTIONS } from "@autodeck/database";
 import { space } from "@autodeck/ui/theme";
 import { Button, Kicker, LinkAction, Loading, Notice, Pane, Screen, T } from "../../../ui/kit";
 import { HistoryVisitRow } from "../../../ui/HistoryVisitRow";
+import { CAR_REPORT_RELEASE_ENABLED } from "../../../lib/release-gates";
+import { CarReportShare } from "../../../ui/CarReportShare";
 import { db } from "../../../lib/firebase";
 import { useAuth } from "../../../hooks/useAuth";
 import { listenToJobsForVehicle, listenToMyJobs } from "../../../lib/job-service";
@@ -97,7 +99,8 @@ export default function ServiceHistoryScreen() {
           })}
         </Pane>
       )}
-      {invoices.filter(inv=>!jobs.some(j=>j.id===inv.jobId)).map(inv=><Pane key={inv.id} pad="inset"><T role="heading">Invoice {inv.invoiceNumber}</T><T role="caption" tone="secondary">{inv.vehicleSnapshot?.registrationNumber??"Recorded visit"}</T><LinkAction label="View invoice" onPress={()=>router.push(invoiceHref(inv.id))}/></Pane>)}
+      {invoices.filter(inv=>!jobs.some(j=>j.id===inv.jobId)).map(inv=><Pane key={inv.id} pad="inset"><T role="heading">Invoice {inv.invoiceNumber}</T><T role="caption" tone="secondary">{inv.vehicleSnapshot?.registrationNumber??"Recorded visit"}</T><LinkAction label="View bill" onPress={()=>router.push(invoiceHref(inv.id))}/></Pane>)}
+      {CAR_REPORT_RELEASE_ENABLED && vehicleId && vehicle && jobs.length > 0 ? <CarReportShare vehicleId={vehicleId} carName={`${vehicle.make} ${vehicle.model}`.trim()} /> : null}
       <Button label="Back to garage" kind="quiet" onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/garage"))} />
     </Screen>
   );

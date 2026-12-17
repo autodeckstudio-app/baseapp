@@ -7,7 +7,7 @@ describe("Profile (concept A)", () => {
     expect(src).toContain("glassPane(");
     expect(read("ui/ProfileHero.tsx")).toContain("glassPane(");
     expect(src.split("<PageHeader").length-1).toBe(1);
-    expect(src).toContain('title="Profile"');
+    expect(src).toContain('title="You"'); // phase 3 design: the page is called You
   });
   it("each thing appears once, in order: identity, list, sign out", () => {
     expect(src).not.toContain('title="Help & contact"');

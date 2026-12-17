@@ -11,7 +11,7 @@ import { formatPaise, formatDateShort } from "../format.js";
 const BOOKING_STATUS_LABELS: Record<string, string> = {
   PENDING: "Pending",
   CONFIRMED: "Confirmed",
-  ACTIVE: "In progress",
+  ACTIVE: "Working on it",
   COMPLETED: "Completed",
   CANCELLED: "Cancelled",
   EXPIRED: "Expired",

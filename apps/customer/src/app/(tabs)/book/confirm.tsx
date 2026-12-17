@@ -1,4 +1,5 @@
 import { JourneySteps } from "../../../ui/JourneySteps";
+import { SectionTitle } from "../../../ui/service-detail-sections";
 import{serviceSelection,selectionOwnerKey}from'../../../lib/booking-selection';
 import{bookingExtras}from'../../../lib/booking-selection';
 import{serviceOnlineBookingIssue,advanceAllowed}from'@autodeck/core';
@@ -65,6 +66,7 @@ export default function BookingConfirmScreen() {
     estimatedEndAt: string;
     estimatedEndDate: string;
     endTime: string;
+    notes?: string;
   }>();
   const extraIds=bookingExtras(params.extras),extrasKey=extraIds?.join(",")??"invalid";
   const router = useRouter();
@@ -375,6 +377,7 @@ export default function BookingConfirmScreen() {
         scheduledDate: params.scheduledDate,
         scheduledTime: params.scheduledTime,
         idempotencyKey:idempotencyKey.current,
+        ...(typeof params.notes==="string"&&params.notes.trim()?{notes:params.notes.trim().slice(0,500)}:{}),
         payMode: combinedMode?combinedNoPayment?"online":combinedChoice==="full"?"online":"studio":payNow ? "online" : "studio",
         ...(combinedMode&&combinedReview?{combinedReview:(combinedNoPayment?reviewedCombined("full"):combinedReview).review}:ADVANCE_SPLIT_ENABLED ? { advanceFlowVersion: 1 as const } : {}),
         ...(washOn && washOffer ? { membershipId: washOffer.membershipId } : {}),
@@ -451,7 +454,7 @@ export default function BookingConfirmScreen() {
   const shownBreakdown=combinedMode&&combinedReview?combinedReview.breakdown:breakdown;
 
   return (
-    <Screen header={<View style={{ gap: space.hair }}><Kicker tone="accent">Confirm</Kicker><T role="title">Review booking</T>{service?.priceOnRequest === true ? <T role="caption" tone="accent">Quote on request</T> : null}</View>}>
+    <Screen header={<View style={{ gap: space.hair }}><T role="title" style={{ fontSize: 30, lineHeight: 34, fontWeight: "800", letterSpacing: -1 }}>Review your visit</T>{service?.priceOnRequest === true ? <T role="caption" tone="accent">Quote on request</T> : null}</View>}>
       <JourneySteps labels={["Car & time", "Review"]} current={1} />
       <Sheet>
         <SheetLine small label={extraIds?.length?"Primary service":"Service"} value={service?.name ?? "-"} />
@@ -488,7 +491,8 @@ export default function BookingConfirmScreen() {
       ) : null}
 
             <View style={{ gap: space.line }}>
-        <Kicker>Pickup and drop (optional)</Kicker>
+        <SectionTitle title="How your car gets here" />
+        <T role="caption" tone="secondary">Drive in yourself, or ask us to pick it up and drop it back.</T>
         <Pane pad="gap" style={{ gap: space.gap }}>
           <PickupOptions value={pickupKind} onChange={choosePickupKind} />
           {pickupKind ? (
@@ -564,7 +568,7 @@ export default function BookingConfirmScreen() {
       {service?.priceOnRequest === true ? <Pane pad="gap"><Row title="Price" detail={<T role="caption" tone="secondary">Quote on request. The studio sets the price for your car and you approve it before work starts.</T>} last /></Pane> : null}
 
       {combinedMode||service?.priceOnRequest === true || washOn || giftCode ? null : <View style={{ gap: space.line }}>
-        <Kicker>How will you pay</Kicker>
+        <SectionTitle title="How you pay" />
         <Pane pad="gap">
           {payHow.online ? (
             <Pressable accessibilityRole="button" accessibilityState={{ selected: !payAtStudio }} onPress={() => { if (!held) setPayAtStudio(false); }}>

@@ -35,12 +35,20 @@ export type NotificationType =
   | "price_changed"
   | "service_changed"
   | "price_alert_staff"
-  | "quote_alert_staff";
+  | "quote_alert_staff"
+  | "floor_alert_staff"
+  | "reschedule_declined"
+  | "paper_verified"
+  | "paper_rejected"
+  | "protection_verified"
+  | "store_order_update"
+  | "listing_approved"
+  | "listing_rejected";
 
 // Entities the customer app can navigate to from a notification. Job/Payment
 // source events are resolved down to their owning Booking at write time
 // (the customer app has no standalone job or payment detail screen).
-export type NotificationEntityType = "VisitIntake" | "Booking" | "Invoice" | "Membership" | "Gift" | "Approval" | "Job" | "Message" | "Quote";
+export type NotificationEntityType = "VisitIntake" | "Booking" | "Invoice" | "Membership" | "Gift" | "Approval" | "Job" | "Message" | "Quote" | "StoreOrder" | "Vehicle" | "Listing";
 
 export interface Notification {
   id: string; // == auditLogId â deterministic idempotency key (see spec)
@@ -56,3 +64,54 @@ export interface Notification {
   readAt: string | null;
 }
 
+
+/** The kinds of customer alert a customer can switch off in Settings. */
+export type NotificationTopic = "visits" | "reminders" | "quotes" | "offers";
+export type NotificationTopicPrefs = Record<NotificationTopic, boolean>;
+export const NOTIFICATION_TOPICS: readonly NotificationTopic[] = ["visits", "reminders", "quotes", "offers"];
+
+/**
+ * Which Settings switch controls a notification. Staff alerts return null:
+ * they are never filtered by customer preferences. A type missing from this
+ * map is a visit update, so a new type is never silently dropped.
+ */
+export function notificationTopic(type: NotificationType): NotificationTopic | null {
+  switch (type) {
+    case "job_message_staff":
+    case "price_alert_staff":
+    case "quote_alert_staff":
+    case "floor_alert_staff":
+      return null;
+    case "expiry_reminder":
+    case "booking_reminder":
+    case "membership_expired":
+      return "reminders";
+    case "payment_successful":
+    case "payment_failed":
+    case "invoice_issued":
+    case "approval_requested":
+    case "approval_approved":
+    case "approval_rejected":
+    case "quote_ready":
+    case "quote_approved":
+    case "quote_declined":
+    case "price_changed":
+    case "membership_activated":
+      return "quotes";
+    case "winback":
+      return "offers";
+    default:
+      return "visits";
+  }
+}
+
+/** True when the customer still wants a phone alert for this notification. */
+export function wantsPushFor(
+  prefs: { push?: boolean; topics?: Partial<NotificationTopicPrefs> } | null | undefined,
+  type: NotificationType,
+): boolean {
+  const topic = notificationTopic(type);
+  if (topic === null) return true;
+  if (prefs?.push === false) return false;
+  return prefs?.topics?.[topic] !== false;
+}

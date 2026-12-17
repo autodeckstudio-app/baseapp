@@ -14,12 +14,11 @@ describe("round7 points 1-2", () => {
     expect(src).toContain("if (!pinned || !trailing) return row;");
     expect(src).toContain("flex: 1, minWidth: 0");
   });
-  it("point 2: Garage keeps All fixed (only the car chips scroll); Services does not opt in, so it is unchanged", () => {
+  it("point 2: FilterPills can keep All fixed (only the other chips scroll); Services does not opt in", () => {
     const src = read("src/ui/FilterPills.tsx");
     expect(src).toContain("fixedFirst = false");
     expect(src).toContain("const scrolled = lockFirst ? items.slice(1) : items;");
     expect(src).toContain("{lockFirst ? pill(items[0]!) : null}");
-    expect(read("src/app/(tabs)/garage/index.tsx")).toContain("<FilterPills fixedFirst items=");
     expect(read("src/app/(tabs)/catalogue/index.tsx")).not.toContain("fixedFirst");
   });
 });
@@ -42,10 +41,10 @@ describe("round7 points 5-12 (car page)", () => {
   const car = read("src/app/(tabs)/garage/[id].tsx");
   it("p11: booking and service sections come first, all document sections last", () => {
     const at = (t: string) => { const i = car.indexOf(t); expect(i, t).toBeGreaterThan(0); return i; };
-    expect(at('title="Coming up"')).toBeLessThan(at("<Kicker>Documents</Kicker>"));
-    expect(at("buildHistory(")).toBeLessThan(at("<Kicker>Documents</Kicker>"));
-    // Dec 2026 (owner): e-warranty cards live with the car's upcoming care, ahead of documents.
-    expect(at("<Kicker>Protection & warranty</Kicker>")).toBeLessThan(at("<Kicker>Documents</Kicker>"));
+    expect(at('title="Coming up"')).toBeLessThan(at("<Kicker>Papers</Kicker>"));
+    expect(at("buildHistory(")).toBeLessThan(at("<Kicker>Papers</Kicker>"));
+    // Phase 2 design: warranty cards have their own Protection tab, ahead of Papers.
+    expect(at("<Kicker>Protection</Kicker>")).toBeLessThan(at("<Kicker>Papers</Kicker>"));
   });
   it("p10: no separate Next due card or document-expiry reminders", () => {
     expect(car).toContain("const due = null;");
@@ -71,7 +70,7 @@ describe("round7 p4: paste of spaced RC text is normalised before the 10-char ca
   it("the RC and add-car inputs do not clip raw text at 10 natively", () => {
     const rc = read("src/app/(tabs)/garage/[id].tsx"); const add = read("src/app/(tabs)/garage/add.tsx");
     expect(rc).toContain('maxLength={docForm.kind==="RC"?REG_RAW_MAX:120}');
-    expect(add).toContain('key === "registrationNumber" ? REG_RAW_MAX');
+    expect(add).toContain('maxLength={REG_RAW_MAX}'); // the plate box keeps the raw paste limit
     expect(rc).not.toContain('docForm.kind==="RC"?10:120'); expect(add).not.toMatch(/registrationNumber" \? 10/);
   });
 });

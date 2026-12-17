@@ -100,7 +100,7 @@ export default function BookingDetailPage() {
   const pb = booking.priceBreakdown;
 
   return (
-    <div className="ax-page">
+    <div className="ax-page ax-bkd">
       <button type="button" className="ax-back" onClick={() => goBackOrTo(router, "/bookings")}>‹ Back</button>
 
       <header className="ax-hero">

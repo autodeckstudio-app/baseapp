@@ -52,7 +52,7 @@ export default function InvoiceScreen() {
 
   useEffect(() => {
     let alive=true;const onData = (inv: Invoice | null) => { if(!alive)return;setError(null); setInvoice(inv); setLoading(false); };
-    const onErr = (_err: Error) => { if(!alive)return;setError("Your invoice could not load. Check your connection and retry."); setLoading(false); };
+    const onErr = (_err: Error) => { if(!alive)return;setError("Your bill could not load. Check your connection and retry."); setLoading(false); };
     setInvoice(null);setCustomer(null);setVehicle(null);setLoading(true); setError(null);
     if (number) {
       if (auth.status === "loading") return undefined;
@@ -93,13 +93,13 @@ export default function InvoiceScreen() {
     return () => { alive = false; };
   }, [invoice]);
 
-  if (loading) return <Loading label="Opening the invoice" />;
+  if (loading) return <Loading label="Opening the bill" />;
 
   if (error || !invoice) {
     return (
       <Screen onBack={originBack}>
         <Notice
-          title={error ? "Couldn't load the invoice" : "No invoice yet"}
+          title={error ? "Couldn't load the bill" : "No bill yet"}
           body={error ?? "It's issued once payment is confirmed."}
           action={error?<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>:<Button label="Go back" onPress={originBack ?? (() => router.canGoBack() ? router.back() : router.navigate("/(tabs)/bookings"))} />}
         />
@@ -112,7 +112,7 @@ export default function InvoiceScreen() {
 
   const docInput = { invoice, catalogue, studio: { name: STUDIO_INFO.name, address: STUDIO_INFO.address, phone: STUDIO_INFO.phone }, customer, vehicle };
   if (Platform.OS === "web") return (
-    <Screen onBack={originBack} header={<PageHeader title="Invoice"/>}>
+    <Screen onBack={originBack} header={<PageHeader title="Bill"/>}>
       <Pane pad="inset">
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <View style={{ gap: 2 }}>
@@ -137,7 +137,7 @@ export default function InvoiceScreen() {
   );
 
   return (
-    <Screen onBack={originBack} header={<PageHeader title="Invoice"/>}>
+    <Screen onBack={originBack} header={<PageHeader title="Bill"/>}>
       <Pane pad="inset"><View style={{gap:10}}><T role="caption" tone="secondary">{invoice.invoiceNumber}</T><T role="title">{rupees(invoice.total)}</T><View style={{alignSelf:"flex-start"}}><Chip label={statusLabel} tone={invoice.status === "paid" ? "premium" : "neutral"}/></View></View></Pane>
       <View style={{ backgroundColor: IVORY, borderRadius: 24, padding: compact?20:28, gap: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}>
         {/* Header: brand left, invoice identity right */}
@@ -237,7 +237,7 @@ export default function InvoiceScreen() {
         </View>
 
         {invoice.status === "void" ? (
-          <T role="caption" style={{ color: INK_SOFT }}>{invoice.voidedReason ? `Void reason: ${invoice.voidedReason}` : "This invoice was voided."}</T>
+          <T role="caption" style={{ color: INK_SOFT }}>{invoice.voidedReason ? `Void reason: ${invoice.voidedReason}` : "This bill was voided."}</T>
         ) : null}
       </View>
 

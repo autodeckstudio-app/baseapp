@@ -25,6 +25,9 @@ export type RateLimitAction =
   | "booking.quote"
   | "quote.draft"
   | "customer.message"
+  | "review.reply"
+  | "message.toOffice"
+  | "message.read"
   | "booking.quoteRespond"
   | "booking.reschedule"
   | "booking.rescheduleRequest"
@@ -99,6 +102,7 @@ export type RateLimitAction =
   | "gallery.delete"
   | "gallery.read"
   | "office.dashboard"
+  | "office.queue"
   | "office.report"
   | "office.accountantMoney"
   | "telemetry.webVital"
@@ -113,6 +117,10 @@ export type RateLimitAction =
   | "gift.redeem"
   | "gift.read"
   | "gift.admin"
+  | "store.read"
+  | "store.order"
+  | "store.admin"
+  | "carReport.manage"
   | "referral.read"
   | "pickup.update"
   | "vehicle.update"
@@ -176,6 +184,9 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "booking.quote": { limit: 60, windowMs: 60_000 },
   "quote.draft": { limit: 60, windowMs: 60_000 },
   "customer.message": { limit: 30, windowMs: 60_000 },
+  "review.reply": { limit: 30, windowMs: 60_000 },
+  "message.toOffice": { limit: 10, windowMs: 60_000 },
+  "message.read": { limit: 60, windowMs: 60_000 },
   "booking.quoteRespond": { limit: 20, windowMs: 60_000 },
   "booking.reschedule": { limit: 10, windowMs: 60_000 },
   "booking.rescheduleRequest": { limit: 10, windowMs: 60_000 },
@@ -248,6 +259,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "gallery.delete": { limit: 30, windowMs: 60_000 },
   "gallery.read": { limit: 120, windowMs: 60_000 },
   "office.dashboard": { limit: 120, windowMs: 60_000 },
+  "office.queue": { limit: 120, windowMs: 60_000 },
   "office.report": { limit: 60, windowMs: 60_000 },
   "office.accountantMoney": { limit: 60, windowMs: 60_000 },
   "telemetry.webVital": { limit: 120, windowMs: 60_000 }, // a handful of metrics per page view
@@ -264,6 +276,10 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "gift.redeem": { limit: 10, windowMs: 60_000 },
   "gift.read": { limit: 60, windowMs: 60_000 },
   "gift.admin": { limit: 60, windowMs: 60_000 },
+  "store.read": { limit: 60, windowMs: 60_000 },
+  "store.order": { limit: 10, windowMs: 60_000 },
+  "store.admin": { limit: 60, windowMs: 60_000 },
+  "carReport.manage": { limit: 20, windowMs: 60_000 },
   "referral.read": { limit: 30, windowMs: 60_000 },
   "pickup.update": { limit: 60, windowMs: 60_000 },
   "vehicle.update": { limit: 30, windowMs: 60_000 },

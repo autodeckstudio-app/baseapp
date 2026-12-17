@@ -1,0 +1,39 @@
+import React, { useEffect } from "react";
+import { it, expect, vi, beforeEach } from "vitest";
+import { create, act } from "react-test-renderer";
+const h = vi.hoisted(() => ({ list: vi.fn(), move: vi.fn() }));
+vi.mock("expo-router", () => ({ useFocusEffect: (fn: any) => useEffect(fn, [fn]) }));
+vi.mock("../../lib/firebase", () => ({ functions: {} }));
+vi.mock("../../lib/store-counter", async (orig) => ({ ...(await orig<any>()), listCounterOrders: h.list, moveCounterOrder: h.move }));
+import StoreOrders from "./store-orders";
+
+const text = (t: any): string => JSON.stringify(t.toJSON());
+const ready = { id: "o1", number: "AD-S-1001", lines: [{ productId: "p", variantId: "v", name: "Cabin scent", variantLabel: "Oud", quantity: 2, unitPaise: 49900, linePaise: 99800 }], totalPaise: 99800, fulfilment: "collect", address: null, fittingDay: null, note: null, status: "ready", paid: false, collectionCode: "4821", createdAt: "2026-12-16T05:00:00.000Z", customerName: "Priya Shah", customerPhone: null };
+const press = async (t: any, label: string) => { const b = t.root.findAll((n: any) => (n.props.accessibilityLabel === label || n.props.label === label) && typeof n.props.onPress === "function")[0]; await act(async () => { b.props.onPress(); }); };
+
+beforeEach(() => { h.list.mockReset(); h.move.mockReset(); });
+
+it("takes the money and finishes a ready, unpaid order in one step", async () => {
+  h.list.mockResolvedValue([ready]);
+  h.move.mockResolvedValue(undefined);
+  let t: any;
+  await act(async () => { t = create(<StoreOrders />); });
+  const s = text(t);
+  expect(s).toContain("Priya Shah");
+  expect(s).toContain("code 4821");
+  expect(s).toContain("Take ₹998 and finish");
+  await press(t, "Take ₹998 and finish");
+  expect(h.move).toHaveBeenCalledWith({ orderId: "o1", paid: true, status: "completed" });
+});
+
+it("asks once more before cancelling", async () => {
+  h.list.mockResolvedValue([{ ...ready, status: "placed" }]);
+  h.move.mockResolvedValue(undefined);
+  let t: any;
+  await act(async () => { t = create(<StoreOrders />); });
+  expect(text(t)).toContain("Mark packed");
+  await press(t, "Cancel order");
+  expect(h.move).not.toHaveBeenCalled();
+  await press(t, "Yes, cancel AD-S-1001");
+  expect(h.move).toHaveBeenCalledWith({ orderId: "o1", status: "cancelled" });
+});

@@ -2,7 +2,7 @@
 
 // Team: who can sign in and what they see. Studio staff get the floor app;
 // Office staff get everything. Access is by Google account on this roster.
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Employee, StaffAccessRequest, StaffTeam } from "@autodeck/core";
 import { StaffDocumentReview } from "./StaffDocumentReview";
 import { PageHead } from "./Office";
@@ -28,6 +28,8 @@ export function TeamView(p: {
   onRemove: (emp: Employee) => void;
   requests?: StaffAccessRequest[];
   onDecide?: (req: StaffAccessRequest, decision: "approve" | "reject", role: Role) => void;
+  /** Today's shifts, shown above the team list. */
+  today?: ReactNode;
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -36,23 +38,14 @@ export function TeamView(p: {
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const current = p.staff.filter((s) => !s.terminatedAt);
   const past = p.staff.filter((s) => s.terminatedAt);
-  const waiting = current.filter((s) => !s.authUid).length;
   const pendingReqs = (p.requests ?? []).filter((r) => r.status === "pending");
   const [reqRole, setReqRole] = useState<Role>("studio");
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 
   return (
     <div className="ax-page">
-      <PageHead
-        eyebrow="Admin"
-        title="Team"
-        kpis={[
-          { value: current.filter((s) => s.role === "studio").length, label: "Studio" },
-          { value: current.filter((s) => s.role === "admin").length, label: "Admin", tone: "premium" },
-          { value: waiting, label: "Not signed in yet", tone: waiting ? "accent" : undefined },
-          { value: pendingReqs.length, label: "Requests", tone: pendingReqs.length ? "accent" : undefined },
-        ]}
-      />
+      <PageHead eyebrow="People" title="Staff and shifts" />
+      {p.today}
       {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
       {p.message && <p className="ax-status-msg">{p.message}</p>}
 

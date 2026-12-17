@@ -1,5 +1,5 @@
 // Expected cars: visits customers booked for a day and a time window (owner flow, 3 Dec 2026).
-// "Car arrived" opens the walk-in screen with the customer, car and services filled in.
+// "Car is here" opens the walk-in screen with the customer, car and services filled in.
 import { useCallback, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
@@ -32,7 +32,7 @@ export default function ExpectedVisits() {
       setDay(r.day);
       setRows(r.requests);
     } catch {
-      setError("Expected cars could not load. Pull to refresh or try again.");
+      setError("Cars coming in could not load. Pull to refresh or try again.");
     }
   }, [studioId]);
   useFocusEffect(useCallback(() => { void load(day); }, [load, day]));
@@ -55,9 +55,9 @@ export default function ExpectedVisits() {
   const expected = rows?.filter((r) => r.status === "expected").length ?? 0;
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
-      <CanvasTitle eyebrow={day ? longDay(day) : "Loading"} title="Expected cars" />
+      <CanvasTitle eyebrow={day ? longDay(day) : "Loading"} title="Coming in" />
       <Text style={{ ...typography.body, color: colors.textSecondary }}>
-        Customers booked these visits in the app. When a car comes in, tap Car arrived to check it in. Garage work priced by quote goes to the waiting area for its free inspection.
+        Cars booked in the app. Tap Car is here when one arrives.
       </Text>
       {today ? (
         <Segmented label="Day" value={day ?? today} options={[0, 1, 2].map((n) => { const d = shift(today, n); return { id: d, label: n === 0 ? "Today" : n === 1 ? "Tomorrow" : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", timeZone: "UTC" }) }; })} onChange={(d) => { setRows(null); setDay(d); }} />
@@ -87,7 +87,7 @@ export default function ExpectedVisits() {
                     {row.problem ? <Text style={{ ...typography.body, color: colors.textPrimary }}>“{row.problem}”</Text> : null}
                     {row.status === "expected" ? (
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm }}>
-                        <Button label="Car arrived" disabled={!!busy} onPress={() => void act(row, "arrived")} />
+                        <Button label="Car is here" disabled={!!busy} onPress={() => void act(row, "arrived")} />
                         {row.customerPhone ? <Button label="Call" variant="ghost" onPress={() => void Linking.openURL(`tel:${row.customerPhone}`)} /> : null}
                         <Button label="Did not come" variant="ghost" disabled={!!busy} onPress={() => void act(row, "no_show")} />
                       </View>

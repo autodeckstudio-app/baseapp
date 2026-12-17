@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState, useRef, Fragment } from "react";
 import type { Customer, Membership, MembershipPlan, MembershipRefreshUsage, PaymentMethod } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useLabels } from "../../../lib/use-labels";
-import { formatDate, formatPaise } from "../../../lib/format";
+import { formatDate } from "../../../lib/format";
 import { StatusBadge } from "../../../components/StatusBadge";
 import { MembershipsView, type PlanDraft } from "../../../experience/MembershipsView";
 import {
@@ -226,8 +226,8 @@ function WalkinSale({ tenantId, plans, onChanged }: { tenantId: string; plans: M
   }
 
   return (
-    <section className="ax-panel ax-mem-sec">
-      <h2 className="ax-mem-h">Walk-in sale</h2>
+    <section className="ax-panel ax-mem-sec" id="sell">
+      <h2 className="ax-mem-h">Sell a plan</h2>
       <p style={msgStyle}>Sell a membership at the front desk. It activates immediately once payment is taken.</p>
       <div style={{ ...box, marginTop: 8 }}>
         <div style={{ display: "flex", gap: 8 }}>
@@ -337,27 +337,14 @@ export function RefreshUsagePanel({ membershipId }: { membershipId: string }) {
 export function MembersPanel({ members, plans }: { members: Membership[]; plans: MembershipPlan[] }) {
   const names = useLabels(COLLECTIONS.customers(), members.map((m) => m.customerId), (d) => (d as Customer).name || (d as Customer).phone || "Customer");
   const planName = Object.fromEntries(plans.map((p) => [p.id, p.name]));
-  const priceOf = Object.fromEntries(plans.map((p) => [p.id, p.priceInPaise]));
-  const today = membershipDay();
-  const soon = membershipDay(Date.now() + 7 * 864e5);
-  const active = members.filter((m) => m.status === "active");
-  const expiring = active.filter((m) => m.endDate && m.endDate.slice(0, 10) <= soon && m.endDate.slice(0, 10) >= today);
-  const pending = members.filter((m) => m.status === "pending");
-  const washesLeft = active.reduce((n, m) => n + Math.max(0, m.washesTotal - m.washesUsed), 0);
-  const revenue = active.reduce((n, m) => n + (priceOf[m.planId] ?? 0), 0);
   const [filter, setFilter] = useState<string>("all");
   const [refreshOpenId, setRefreshOpenId] = useState<string | null>(null);
   const statuses = Array.from(new Set(members.map((m) => m.status)));
   const shown = filter === "all" ? members : members.filter((m) => m.status === filter);
   const sorted = [...shown].sort((a, b) => (a.status === "active" ? 0 : 1) - (b.status === "active" ? 0 : 1) || (a.endDate ?? "").localeCompare(b.endDate ?? ""));
-  const kpi = (v: string | number, l: string) => <div><span className="ax-kpi-v">{v}</span><span className="ax-label">{l}</span></div>;
   return (
     <section className="ax-panel ax-mem-sec">
-      <h2 className="ax-mem-h">Members</h2>
-      <p style={msgStyle}>Live list of every membership sold. Updates as customers buy and use washes.</p>
-      <div className="ax-kpis" style={{ margin: "12px 0" }}>
-        {kpi(active.length, "Active")}{kpi(pending.length, "Awaiting payment")}{kpi(expiring.length, "Ending in 7 days")}{kpi(washesLeft, "Washes owed")}{kpi(formatPaise(revenue), "Active plan value")}
-      </div>
+      <h2 className="ax-mem-h">All members</h2>
       {statuses.length > 1 ? (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "0 0 10px" }}>
           {["all", ...statuses].map((st) => <button key={st} type="button" className={`ax-button${filter === st ? " ax-button--primary" : ""}`} onClick={() => setFilter(st)}>{st === "all" ? "All" : st.charAt(0).toUpperCase() + st.slice(1)}</button>)}
@@ -407,6 +394,9 @@ export default function MembershipPlansPage() {
   const tenantId = claims?.tenantId ?? null;
   const [memberState, setMemberState] = useState<{ tenantId: string; rows: Membership[] } | null>(null);
   const members = memberState?.tenantId === tenantId ? memberState.rows : [];
+  const memberNames = useLabels(COLLECTIONS.customers(), members.map((m) => m.customerId), (d) => (d as Customer).name || (d as Customer).phone || "Customer");
+  const today = membershipDay();
+  const weekEnd = membershipDay(Date.now() + 6 * 864e5);
   useEffect(() => {
     if (!tenantId) return undefined;
     let alive = true;
@@ -475,7 +465,7 @@ export default function MembershipPlansPage() {
   }
 
   return (
-    <MembershipsView plans={plans} loading={loading} error={error} message={status} busy={busy} onSave={(d) => void handleSave(d)} onToggle={(pl) => void handleToggleActive(pl)}>
+    <MembershipsView plans={plans} loading={loading} error={error} message={status} busy={busy} onSave={(d) => void handleSave(d)} onToggle={(pl) => void handleToggleActive(pl)} members={tenantId ? members : undefined} names={memberNames} today={today} weekEnd={weekEnd}>
       {tenantId && (
         <>
           <PendingQueue tenantId={tenantId} plans={plans} onChanged={() => void refresh()} tick={members.map((m) => `${m.id}:${m.status}`).join("|")} />

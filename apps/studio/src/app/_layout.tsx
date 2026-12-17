@@ -7,12 +7,13 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { Platform, View, useWindowDimensions } from "react-native";
 import { auth } from "../lib/firebase";
-import { colors, isNightPalette, watchMode } from "@autodeck/ui";
+import { colors, floor, isNightPalette, watchMode } from "@autodeck/ui";
 import { installWebFonts, AutoExperienceThemeProvider } from "@autodeck/ui/native";
 
 installWebFonts();
 import { useAuth } from "../hooks/useAuth";
 import { ContractUpdateBanner } from "../components/ContractUpdateBanner";
+import { staffPush } from "../lib/alerts-service";
 
 function NavigationGuard({ children }: { children: React.ReactNode }) {
   const authState = useAuth();
@@ -28,6 +29,9 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
     doc.head.appendChild(s);
     return () => { s.remove(); };
   }, []);
+
+  // Re-register this device for phone alerts on each signed-in session (never prompts).
+  useEffect(() => { if (authState.status === "ready") void staffPush.syncPushRegistration(); }, [authState.status]);
 
   useEffect(() => {
     if (authState.status === "loading") return;
@@ -76,7 +80,7 @@ export default function RootLayout() {
   useEffect(() => {
     const doc = (globalThis as { document?: { documentElement: { style: { backgroundColor: string } }; body: { style: { backgroundColor: string } } } }).document;
     if (doc) {
-      const backdrop = Platform.OS === "web" ? (isNightPalette ? "#141413" : "#FFFFFF") : colors.background;
+      const backdrop = Platform.OS === "web" ? (isNightPalette ? "#141413" : floor.ground) : colors.background;
       doc.documentElement.style.backgroundColor = backdrop;
       doc.body.style.backgroundColor = backdrop;
       if (Platform.OS === "web" && !isNightPalette) {

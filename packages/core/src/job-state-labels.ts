@@ -2,17 +2,17 @@ import type { JobStatus } from "./types/job.js";
 
 /**
  * One name per job state, used by Admin, Studio and the Customer app alike
- * (owner decision, 30 Nov 2026). Screens may add a sentence of explanation,
+ * (owner decisions, 30 Nov and 16 Dec 2026: the five stages in docs/standards/design-rules.md). Screens may add a sentence of explanation,
  * but the state's name is always this.
  */
 export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
   STANDBY: "Arrived - standby",
   PENDING_VEHICLE: "Awaiting vehicle",
-  VEHICLE_RECEIVED: "Checked in",
-  IN_PROGRESS: "In progress",
-  QUALITY_CHECK: "Quality check",
-  READY_FOR_DELIVERY: "Ready for pickup",
-  DELIVERED: "Delivered",
+  VEHICLE_RECEIVED: "Car is here",
+  IN_PROGRESS: "Working on it",
+  QUALITY_CHECK: "Final check",
+  READY_FOR_DELIVERY: "Ready",
+  DELIVERED: "Handed over",
   CANCELLED: "Cancelled",
 };
 

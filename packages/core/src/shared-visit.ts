@@ -17,7 +17,7 @@ export function sharedVisitState(visit:SharedVisit,members:readonly VisitMember[
  return 'working';
 }
 export function visitServiceLabel(status:JobStatus):string{
- return ({PENDING_VEHICLE:'Not started',STANDBY:'Waiting for bay',VEHICLE_RECEIVED:'Car received',IN_PROGRESS:'In progress',QUALITY_CHECK:'QC',READY_FOR_DELIVERY:'Work complete',DELIVERED:'Work complete',CANCELLED:'Cancelled'} as const)[status];
+ return ({PENDING_VEHICLE:'Not started',STANDBY:'Waiting for bay',VEHICLE_RECEIVED:'Car is here',IN_PROGRESS:'Working on it',QUALITY_CHECK:'Final check',READY_FOR_DELIVERY:'Ready',DELIVERED:'Handed over',CANCELLED:'Cancelled'} as const)[status];
 }
 export type VisitJoinProblem='scope_changed'|'terminal_member'|'already_joined'|'payment_in_flight'|'transport_conflict'|'invalid_amount'|'schedule_review'|'duplicate_member'|'cancellation_pending'|'stage_reservations';
 /** Approved: shown when a booking with stage reservations is offered for a shared visit. */

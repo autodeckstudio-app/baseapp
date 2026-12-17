@@ -2,7 +2,7 @@
 // tick some, leave, and come back later. Missing checks warn before Mark ready; they never block it.
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { colors, spacing, typography } from "@autodeck/ui";
+import { colors, floor, isNightPalette, spacing, typography } from "@autodeck/ui";
 import type { FinalCheck, FinalCheckTicks } from "@autodeck/core";
 import { saveJobFinalChecks } from "../lib/studio-service";
 
@@ -41,26 +41,26 @@ export function FinalChecklist({ jobId, checks, saved, onMissing }: { jobId: str
   }
 
   if (checks.length === 0) return null;
-  const done = checks.length - missing;
   return (
     <View accessibilityLabel="Final check" style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-      <Text style={{ ...typography.title, color: colors.textPrimary }}>Final check</Text>
-      <Text style={{ ...typography.caption, color: colors.textSecondary }}>{done} of {checks.length} done. Ticks save as you go, so you can finish later.</Text>
-      {checks.map((c) => {
+      <Text style={{ ...typography.caption, color: colors.textSecondary, marginBottom: 4 }}>Tick each point. Ticks save as you go.</Text>
+      <View style={{ backgroundColor: isNightPalette ? colors.surface : floor.card, borderRadius: 22, paddingHorizontal: 18 }}>
+      {checks.map((c, i) => {
         const on = isTicked(c.id);
         const tick = ticks[c.id];
         return (
-          <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => void toggle(c.id)} style={{ minHeight: 44, flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
-            <View style={{ width: 24, height: 24, borderRadius: 7, borderWidth: 1.5, borderColor: on ? colors.textPrimary : colors.border, backgroundColor: on ? colors.divider : "transparent", alignItems: "center", justifyContent: "center" }}>
-              {on ? <Text style={{ color: colors.textPrimary, fontWeight: "700" }}>✓</Text> : null}
+          <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => void toggle(c.id)} style={{ minHeight: 58, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+            <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 2, borderColor: colors.borderStrong, backgroundColor: on ? floor.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+              {on ? <Text style={{ color: floor.onInk, fontSize: 14, fontWeight: "700" }}>✓</Text> : null}
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ ...typography.body, color: colors.textPrimary }}>{c.label}</Text>
+              <Text style={{ fontSize: 16, color: colors.textPrimary }}>{c.label}</Text>
               {on && tick ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{tick.byName}, {whenLabel(tick.at)}</Text> : null}
             </View>
           </Pressable>
         );
       })}
+      </View>
       {busy ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Saving…</Text> : null}
       {error ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.textSecondary }}>{error}</Text> : null}
     </View>

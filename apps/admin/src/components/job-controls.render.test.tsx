@@ -103,7 +103,7 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     advanceCallable.mockResolvedValue({ data: {} });
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Mark delivered");
+    click(el, "Hand over car");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     setRadio(el, "work");
@@ -127,7 +127,7 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     getDocs.mockResolvedValue({ docs: [] });
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Mark delivered");
+    click(el, "Hand over car");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     expect(declRenders).toEqual(["jA:READY_FOR_DELIVERY"]);
@@ -143,7 +143,7 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     getDocs.mockResolvedValue({ docs: [] });
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Mark delivered");
+    click(el, "Hand over car");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     act(() => { el.update(createElement(JobControls, { job: job({ status: "QUALITY_CHECK" }) })); });
@@ -158,7 +158,7 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     advanceCallable.mockReturnValue(new Promise((res) => { finish = res; }));
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Mark delivered");
+    click(el, "Hand over car");
     await flush();
     setRadio(el, "none");
     click(el, "Confirm mark delivered");
@@ -175,7 +175,7 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     getDocs.mockResolvedValue({ docs: [] });
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Mark delivered");
+    click(el, "Hand over car");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     // Same uid, new role claim: the operator-scope epoch (uid+role+tenant+
@@ -195,7 +195,7 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     getDocs.mockResolvedValue({ docs: [] });
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Mark delivered");
+    click(el, "Hand over car");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     // Token event: the provider keeps the old claims but marks the session
@@ -215,7 +215,7 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     getDocs.mockResolvedValue({ docs: [] });
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Mark delivered");
+    click(el, "Hand over car");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     // Delivered by someone else: DELIVERED has no next action, so the branch
@@ -228,4 +228,4 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     expect(declRenders).toHaveLength(1); // never remounted
   });
 });
-it('one explicit stage action sends one snapshot-bound command, never an unbound two-step loop',async()=>{let el:any;advanceCallable.mockClear();await act(async()=>{el=create(createElement(JobControls,{job:job({status:'IN_PROGRESS',updatedAt:'stage-v2'})}))});const b=el.root.findAllByType('button').find((n:any)=>n.children.join('')==='Send to quality check');expect(b).toBeTruthy();await act(async()=>b.props.onClick());expect(advanceCallable).toHaveBeenCalledTimes(1);expect(advanceCallable).toHaveBeenCalledWith(expect.objectContaining({jobId:'jA',expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'stage-v2',operationId:'IN_PROGRESS:stage-v2:forward'}));await act(async()=>el.unmount())});
+it('one explicit stage action sends one snapshot-bound command, never an unbound two-step loop',async()=>{let el:any;advanceCallable.mockClear();await act(async()=>{el=create(createElement(JobControls,{job:job({status:'IN_PROGRESS',updatedAt:'stage-v2'})}))});const b=el.root.findAllByType('button').find((n:any)=>n.children.join('')==='Work done, check it');expect(b).toBeTruthy();await act(async()=>b.props.onClick());expect(advanceCallable).toHaveBeenCalledTimes(1);expect(advanceCallable).toHaveBeenCalledWith(expect.objectContaining({jobId:'jA',expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'stage-v2',operationId:'IN_PROGRESS:stage-v2:forward'}));await act(async()=>el.unmount())});

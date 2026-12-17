@@ -27,7 +27,7 @@ import type {
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
-import { isBookingMissed } from "@autodeck/core";
+import { isBookingMissed, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface NotificationDraft {
@@ -40,6 +40,8 @@ export interface NotificationDraft {
   // When set, used as the notification document id so a retried source event cannot create a second one.
   dedupeKey?: string;
 }
+
+const PAPER_LABEL: Record<string, string> = { RC: "RC book", INSURANCE: "insurance paper", PUC: "PUC paper", FASTAG: "FASTag paper", OTHER: "document" };
 
 function formatTimeIST(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-IN", {
@@ -194,6 +196,15 @@ export async function buildNotification(
         : yes ? ["quote_approved", "Price agreed", `As agreed with our office, pick a time for the work on your ${vehicle}.`]
         : ["quote_declined", "Quote closed", `As agreed with our office, we closed the price for your ${vehicle}. You can open it again any time from Quotes.`];
       return { userId: q.customerId, type, title, body, entityType: "Quote", entityId: q.id, dedupeKey: `${log.id}-customer` };
+    }
+
+    case "review.replied": {
+      const text = String(log.metadata?.["text"] ?? "").trim();
+      const customerId = log.after?.["customerId"];
+      const bookingId = log.after?.["bookingId"];
+      const jobId = log.after?.["jobId"];
+      if (!text || typeof customerId !== "string") return null;
+      return { userId: customerId, type: "office_message", title: "AutoDeck replied to your review", body: text, entityType: typeof bookingId === "string" ? "Booking" : "Job", entityId: typeof bookingId === "string" ? bookingId : typeof jobId === "string" ? jobId : null, dedupeKey: `${log.id}-customer` };
     }
 
     case "customer.message_sent": {
@@ -472,6 +483,75 @@ export async function buildNotification(
       };
     }
 
+    case "booking.reschedule_decided": {
+      const req = log.after?.["rescheduleRequest"] as { status?: string; decisionNote?: string | null } | undefined;
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      if (!booking || !req) return null;
+      const vehicle = await vehicleLabel(db, booking.vehicleId);
+      if (req.status === "approved") {
+        return { userId: booking.customerId, type: "booking_rescheduled", title: "New time confirmed", body: `${cap(vehicle)} is now booked for ${formatDateIST(booking.scheduledAt)} at ${formatTimeIST(booking.scheduledAt)}.`, entityType: "Booking", entityId: booking.id };
+      }
+      if (req.status !== "declined") return null;
+      const note = typeof req.decisionNote === "string" && req.decisionNote.trim() ? ` ${req.decisionNote.trim()}` : "";
+      return { userId: booking.customerId, type: "reschedule_declined", title: "Time not changed", body: `We could not move ${vehicle}. It stays on ${formatDateIST(booking.scheduledAt)} at ${formatTimeIST(booking.scheduledAt)}.${note}`, entityType: "Booking", entityId: booking.id };
+    }
+
+    case "booking.quoted": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      if (!booking) return null;
+      const vehicle = await vehicleLabel(db, booking.vehicleId);
+      return { userId: booking.customerId, type: "quote_ready", title: "Your price is ready", body: `We priced the work on ${vehicle}. Open the booking to see it.`, entityType: "Booking", entityId: booking.id };
+    }
+
+    case "paper.reviewed": {
+      const status = log.after?.["status"];
+      if (status !== "VERIFIED" && status !== "REJECTED") return null;
+      const paper = (await db.collection(COLLECTIONS.papers()).doc(log.entityId).get()).data() as { customerId?: string; vehicleId?: string; kind?: string } | undefined;
+      if (!paper?.customerId || !paper.vehicleId) return null;
+      const what = PAPER_LABEL[paper.kind ?? ""] ?? "document";
+      const vehicle = await vehicleLabel(db, paper.vehicleId);
+      const reason = typeof log.after?.["rejectionReason"] === "string" && (log.after["rejectionReason"] as string).trim() ? ` ${(log.after["rejectionReason"] as string).trim()}` : "";
+      return status === "VERIFIED"
+        ? { userId: paper.customerId, type: "paper_verified", title: `${cap(what)} checked`, body: `We checked the ${what} for ${vehicle}. It is now marked as checked.`, entityType: "Vehicle", entityId: paper.vehicleId }
+        : { userId: paper.customerId, type: "paper_rejected", title: `${cap(what)} not accepted`, body: `We could not accept the ${what} for ${vehicle}.${reason} You can add it again from the car page.`, entityType: "Vehicle", entityId: paper.vehicleId };
+    }
+
+    case "protection.verified": {
+      const vehicleId = log.metadata?.["vehicleId"];
+      if (typeof vehicleId !== "string") return null;
+      const vehicle = (await db.collection(COLLECTIONS.vehicles()).doc(vehicleId).get()).data() as Vehicle | undefined;
+      if (!vehicle?.ownerId) return null;
+      return { userId: vehicle.ownerId, type: "protection_verified", title: "Protection checked", body: `We checked the protection record on ${await vehicleLabel(db, vehicleId)}.`, entityType: "Vehicle", entityId: vehicleId };
+    }
+
+    case "store.order_updated": {
+      const before = log.before?.["status"], next = log.after?.["status"];
+      const customerId = log.metadata?.["customerId"], number = log.metadata?.["number"];
+      if (typeof customerId !== "string" || next === before || typeof next !== "string") return null;
+      const order = (await db.collection(COLLECTIONS.storeOrders()).doc(log.entityId).get()).data() as { fulfilment?: string } | undefined;
+      const ref = typeof number === "string" || typeof number === "number" ? ` ${number}` : "";
+      const reason = typeof log.metadata?.["reason"] === "string" ? ` ${log.metadata["reason"] as string}` : "";
+      const text: Record<string, [string, string]> = {
+        packed: ["Order packed", `Order${ref} is packed.`],
+        ready: ["Ready to collect", `Order${ref} is ready. Collect it at the studio and pay there.`],
+        out_for_delivery: ["On the way", `Order${ref} is out for delivery.`],
+        completed: ["Order done", `Order${ref} is complete. Thank you.`],
+        cancelled: ["Order cancelled", `The studio cancelled order${ref}.${reason}`],
+      };
+      const t = text[next];
+      if (!t || (next === "packed" && order?.fulfilment !== "deliver")) return null;
+      return { userId: customerId, type: "store_order_update", title: t[0], body: t[1], entityType: "StoreOrder", entityId: log.entityId };
+    }
+
+    case "carListing.reviewed": {
+      const decision = log.after?.["decision"];
+      const listing = (await db.collection(COLLECTIONS.carListings()).doc(log.entityId).get()).data() as { sellerId?: string | null; rejectionReason?: string | null; title?: string } | undefined;
+      if (!listing?.sellerId || (decision !== "approve" && decision !== "reject")) return null;
+      return decision === "approve"
+        ? { userId: listing.sellerId, type: "listing_approved", title: "Your car is live", body: "Your car is now listed for sale. Buyers talk to the studio, and we call you.", entityType: "Listing", entityId: log.entityId }
+        : { userId: listing.sellerId, type: "listing_rejected", title: "Listing not approved", body: `We could not list your car.${listing.rejectionReason ? ` ${listing.rejectionReason}` : ""} You can edit it and send it again.`, entityType: "Listing", entityId: log.entityId };
+    }
+
     default:
       return null;
   }
@@ -510,6 +590,20 @@ export async function buildStaffAlerts(
     body = `${who} changed ${from} (${formatPaise(before)}) to ${to} (${formatPaise(after)}).${reason ? ` Reason: ${reason}.` : ""}`;
     entityType = "Job";
     entityId = log.entityId;
+  } else if (log.action === "customer.message_to_office") {
+    const text = String(log.metadata?.["text"] ?? "").trim();
+    const name = String(log.after?.["name"] ?? "").trim() || "A customer";
+    if (!text) return [];
+    const uids = await staffUids(db, log, "office");
+    return uids.map((uid) => ({
+      userId: uid,
+      type: "job_message_staff" as NotificationDraft["type"],
+      title: `Message from ${name}`,
+      body: text,
+      entityType: "Message" as NotificationEntityType,
+      entityId: log.entityId,
+      dedupeKey: `${log.id}-staff-${uid}`,
+    }));
   } else if (log.action.startsWith("serviceQuote.")) {
     const alert = quoteStaffAlert(log);
     if (!alert) return [];
@@ -525,7 +619,7 @@ export async function buildStaffAlerts(
       dedupeKey: `${log.id}-staff-${uid}`,
     }));
   } else {
-    return [];
+    return floorStaffAlerts(db, log);
   }
 
   const uids = await staffUids(db, log, "office");
@@ -563,6 +657,92 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
     case "serviceQuote.record_booking": return { to: "both", title: "Quote booked", body: `The customer booked a time for quote ${ref}.` };
     default: return null;
   }
+}
+
+/** What the floor hears about a day-to-day event, from facts already read. Pure, so it is easy to test. */
+export type FloorFacts =
+  | { kind: "booking"; status: string; when: string; vehicle: string }
+  | { kind: "approval"; serviceName: string; vehicle: string }
+  | { kind: "pickup"; status: string; legs: "pickup" | "drop" | "both"; when: string | null }
+  | { kind: "store"; number: string; fulfilment: string };
+
+export function floorAlertText(action: string, f: FloorFacts): { title: string; body: string } | null {
+  if (f.kind === "booking") {
+    if (action === "booking.created" || action === "booking.confirmed") {
+      if (action === "booking.created" && f.status === "PENDING") return null; // held until paid; alerted on confirm
+      return { title: "New booking", body: `${cap(f.vehicle)}, ${f.when}.` };
+    }
+    if (action === "booking.cancelled") return { title: "Booking cancelled", body: `${cap(f.vehicle)}, ${f.when} is cancelled. The slot is free.` };
+    if (action === "booking.rescheduled" || action === "booking.reschedule_decided") return { title: "Booking moved", body: `${cap(f.vehicle)} now comes ${f.when}.` };
+    return null;
+  }
+  if (f.kind === "store") {
+    if (action === "store.order_placed") return { title: "New store order", body: `Order ${f.number}: pack it ${f.fulfilment === "deliver" ? "for delivery" : "for the customer to collect"}.` };
+    return null;
+  }
+  if (f.kind === "approval") {
+    if (action === "approval.approved") return { title: "Customer said yes", body: `Go ahead with ${f.serviceName} on the ${f.vehicle}.` };
+    if (action === "approval.rejected") return { title: "Customer said no", body: `Skip ${f.serviceName} on the ${f.vehicle}. Carry on with the rest.` };
+    return null;
+  }
+  if ((action === "pickup.updated" && f.status === "CONFIRMED") || action === "pickup.requested_by_office") {
+    const what = f.legs === "both" ? "Pickup and drop" : f.legs === "pickup" ? "Pickup" : "Drop";
+    return { title: `${what} to do`, body: f.when ? `${what} at ${f.when}.` : `${what} is booked. Check the time in Pickups.` };
+  }
+  return null;
+}
+
+const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.rescheduled", "booking.reschedule_decided", "store.order_placed", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office"]);
+
+/** Floor alerts (studio staff at the event's studio): new, moved or cancelled bookings, the customer's answer on
+ *  extra work, pickups to do and new store orders to pack. Nobody is alerted about their own step. */
+async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<NotificationDraft[]> {
+  if (!FLOOR_ACTIONS.has(log.action)) return [];
+  let facts: FloorFacts | null = null;
+  let studioId: string | null = log.studioId ?? null;
+  let entityType: NotificationEntityType = "Booking";
+  let entityId = log.entityId;
+  // A declined reschedule changes nothing on the floor; only an approved one moves the car.
+  if (log.action === "booking.reschedule_decided" && (log.after?.["rescheduleRequest"] as { status?: unknown } | undefined)?.status !== "approved") return [];
+  if (log.action.startsWith("store.")) {
+    const o = (await db.collection(COLLECTIONS.storeOrders()).doc(log.entityId).get()).data() as { tenantId?: string; number?: string; fulfilment?: string; studioId?: string | null } | undefined;
+    if (!o || o.tenantId !== log.tenantId) return [];
+    // Store orders belong to the business, not a studio; the first studio packs them.
+    studioId = o.studioId ?? log.studioId ?? FIRST_STUDIO_ID;
+    entityType = "StoreOrder";
+    facts = { kind: "store", number: o.number ?? "", fulfilment: o.fulfilment ?? "collect" };
+  } else if (log.action.startsWith("booking.")) {
+    const b = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+    if (!b || b.tenantId !== log.tenantId) return [];
+    studioId = b.studioId;
+    facts = { kind: "booking", status: b.status, when: `${formatDateIST(b.scheduledAt)} at ${formatTimeIST(b.scheduledAt)}`, vehicle: await vehicleLabel(db, b.vehicleId) };
+  } else if (log.action.startsWith("approval.")) {
+    const a = (await db.collection(COLLECTIONS.approvals()).doc(log.entityId).get()).data() as ApprovalRequest | undefined;
+    if (!a || a.tenantId !== log.tenantId) return [];
+    studioId = a.studioId;
+    entityType = "Job"; entityId = a.jobId;
+    facts = { kind: "approval", serviceName: a.serviceName, vehicle: await vehicleLabel(db, a.vehicleId) };
+  } else {
+    const r = (await db.collection(COLLECTIONS.pickupRequests()).doc(log.entityId).get()).data() as (PickupRequestForNotification & { tenantId?: string }) | undefined;
+    if (!r || (r.tenantId !== undefined && r.tenantId !== log.tenantId)) return [];
+    studioId = r.studioId;
+    entityId = r.bookingId;
+    const tz = await studioTimezone(db, r.studioId);
+    const at = r.kind === "drop" ? r.agreedDropAt : r.agreedPickupAt;
+    facts = { kind: "pickup", status: (log.after?.["status"] as string | undefined) ?? r.status, legs: r.kind, when: at ? formatDateTimeTz(at, tz) : null };
+  }
+  const text = facts ? floorAlertText(log.action, facts) : null;
+  if (!text || !studioId) return [];
+  const uids = await staffUids(db, { ...log, studioId }, "floor");
+  return uids.filter((uid) => uid !== log.performedBy).map((uid) => ({
+    userId: uid,
+    type: "floor_alert_staff" as NotificationDraft["type"],
+    title: text.title,
+    body: text.body,
+    entityType,
+    entityId,
+    dedupeKey: `${log.id}-floor-${uid}`,
+  }));
 }
 
 async function staffUids(db: Firestore, log: AuditLog, to: QuoteAlertTo): Promise<string[]> {

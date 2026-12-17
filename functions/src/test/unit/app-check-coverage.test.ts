@@ -63,6 +63,11 @@ const ENFORCED = [
   "visit/coordinationRequests.ts",
   "visit/visitRequests.ts",
   "customer/sendCustomerMessage.ts",
+  "store/store.ts",
+  "car-report/car-report-link.ts",
+  "booking/replyToReview.ts",
+  "customer/office-messages.ts",
+  "customer/floor-messages.ts",
   "visit/getRetainedTransportList.ts",
   "visit/retainedTransportOperations.ts",
   "visit/visitServiceOperations.ts",
@@ -197,6 +202,7 @@ const ENFORCED = [
   "offer/updateOffer.ts",
   "office/getAccountantMoney.ts",
   "office/getOfficeDashboard.ts",
+  "office/getOfficeQueue.ts",
   "office/getOfficeReport.ts",
   "papers/listPapers.ts",
   "papers/myPaperEdits.ts",
@@ -290,6 +296,7 @@ const EXCLUDED_NON_CALLABLE = [
 // once the apps attest they can enforce like everything else. Webhooks and
 // non-callable triggers are EXCLUDED_NON_CALLABLE above.
 const NEVER_PUBLIC = [
+  "car-report/getCarReport.ts",
   "shop/placeGuestOrder.ts",
 ].sort();
 

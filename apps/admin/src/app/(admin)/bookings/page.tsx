@@ -1,7 +1,8 @@
 "use client";
 import {WalkinVisitEstimates} from "../../../components/WalkinVisitEstimates";
 import {BoundedListNotice} from "../../../components/BoundedListNotice";
-import { membershipCoveredLabel } from "@autodeck/core";
+import { FIRST_STUDIO_ID, membershipCoveredLabel } from "@autodeck/core";
+import { WeekWindows } from "../../../experience/WeekWindows";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -20,6 +21,8 @@ import { BOOKINGS_VIEW_KEY, dropListView, loadReturnedListView, saveListView } f
 import { clearReturning } from "../../../lib/go-back";
 import { COLLECTIONS } from "@autodeck/database";
 import type { Customer, Vehicle, Service } from "@autodeck/core";
+
+import { bookingNeed } from "../../../experience/booking-needs";
 
 const STATUSES: BookingStatus[] = ["PENDING", "CONFIRMED", "ACTIVE", "COMPLETED", "CANCELLED", "EXPIRED"];
 
@@ -96,6 +99,8 @@ export default function BookingsPage() {
   }, [bookings, status, date, serviceId, search, customerNames, vehicleRegs]);
 
   const codeSearch = matchBookingCode(bookings, search);
+  // Every date, not just the day shown: anything a customer is waiting on the office for.
+  const waiting = bookings.flatMap((b) => { const need = bookingNeed(b as Parameters<typeof bookingNeed>[0]); return need ? [{ b, need }] : []; }).sort((x, y) => x.b.scheduledAt.localeCompare(y.b.scheduledAt));
 
   if (error) return <p className="error">{error}</p>;
 
@@ -106,9 +111,6 @@ export default function BookingsPage() {
   const groupCancelled = status !== "CANCELLED";
   const sorted = groupCancelled ? allSorted.filter((b) => b.status !== "CANCELLED") : allSorted;
   const cancelled = groupCancelled ? allSorted.filter((b) => b.status === "CANCELLED") : [];
-  const dayCount = bookings.filter((b) => b.scheduledDate === date && b.status !== "CANCELLED" && b.status !== "EXPIRED").length;
-  const pending = bookings.filter((b) => b.status === "PENDING").length;
-  const upcoming = bookings.filter((b) => b.scheduledDate > today && (b.status === "CONFIRMED" || b.status === "PENDING")).length;
   const owedBadge = (b: Booking) => (b.status === "CANCELLED" && typeof b.manualRefundDuePaise === "number" && b.manualRefundDuePaise > 0 ? `Refund owed ${formatPaise(b.manualRefundDuePaise)}` : undefined);
   const open = (id: string) => { saveListView(BOOKINGS_VIEW_KEY, { status, date, serviceId, search }); router.push(`/bookings/${id}`); };
   const toItem = (b: Booking): AgendaItem => ({
@@ -160,15 +162,28 @@ export default function BookingsPage() {
     <div className="ax-page">
       <header className="ax-page-head">
         <div>
-          <p className="ax-label">Studio schedule</p>
+          <p className="ax-label">Cars</p>
           <h1>Bookings</h1>
         </div>
-        <div className="ax-kpis" aria-label="At a glance">
-          <div><span className="ax-kpi-v">{dayMode ? dayCount : bookings.length}</span><span className="ax-label">{dayMode ? "On this day" : "All bookings"}</span></div>
-          <div><span className="ax-kpi-v ax-kpi-v--accent">{pending}</span><span className="ax-label">Need confirming</span></div>
-          <div><span className="ax-kpi-v ax-kpi-v--premium">{upcoming}</span><span className="ax-label">Coming up</span></div>
-        </div>
       </header>
+      {waiting.length > 0 && (
+        <section className="ax-panel ax-book-needs" aria-label="Waiting on you">
+          <p className="ax-close-h">Waiting on you</p>
+          <ul className="ax-book-needs-list">
+            {waiting.map(({ b, need }) => (
+              <li key={b.id}>
+                <span>
+                  <strong>{customerNames[b.customerId] ?? "Customer"}</strong>
+                  <span className="ax-sub">{[vehicleRegs[b.vehicleId], formatDateTime(b.scheduledAt)].filter(Boolean).join(" · ")}</span>
+                  <span className="ax-book-need">{need}</span>
+                </span>
+                <button type="button" className="ax-svc-link" onClick={() => open(b.id)}>Open</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <WeekWindows studioId={claims?.studioId ?? FIRST_STUDIO_ID} today={today} />
       <StaffAlertsNotice />
       <BoundedListNotice kind="bookings" onMore={bookings.length >= max ? () => setMax((m) => m + BOOKINGS_LIST_LIMIT) : undefined}/>
 

@@ -4,7 +4,8 @@
 // with price, included washes and member discount. Edits never change
 // memberships already sold; their terms are fixed at purchase.
 import { useState } from "react";
-import type { MembershipPlan, MembershipTier } from "@autodeck/core";
+import type { Membership, MembershipPlan, MembershipTier } from "@autodeck/core";
+import { endingThisWeek, membersByPlan, shortDay } from "./club";
 import { PageHead } from "./Office";
 import { formatPaise } from "../lib/format";
 
@@ -48,18 +49,24 @@ export function MembershipsView(p: {
   busy: boolean;
   onSave: (d: PlanDraft) => void;
   onToggle: (plan: MembershipPlan) => void;
+  members?: Membership[] | undefined;
+  names?: Record<string, string>;
+  today?: string;
+  weekEnd?: string;
   children?: React.ReactNode;
 }) {
   const [draft, setDraft] = useState<PlanDraft | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const active = p.plans.filter((x) => x.active);
+  const counts = membersByPlan(p.members ?? []);
+  const ending = p.today && p.weekEnd ? endingThisWeek(p.members ?? [], p.today, p.weekEnd) : [];
+  const planName = Object.fromEntries(p.plans.map((x) => [x.id, x.name]));
   const problem = draft ? planProblem(draft) : null;
   const sorted = [...p.plans].sort((a, b) => Number(b.active) - Number(a.active) || TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || a.priceInPaise - b.priceInPaise);
 
   return (
     <div className="ax-page">
-      <PageHead eyebrow="Office" title="Memberships" kpis={[{ value: active.length, label: "Plans on sale", tone: "premium" }, { value: p.plans.length - active.length, label: "Paused" }]}>
-        <button type="button" className="ax-button ax-button--primary" onClick={() => setDraft(EMPTY)}>New plan</button>
+      <PageHead eyebrow="People" title="Club">
+        <a className="ax-button ax-button--primary ax-club-sell" href="#sell">Sell a plan</a>
       </PageHead>
       {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
       {p.message && <p className="ax-status-msg">{p.message}</p>}
@@ -78,32 +85,58 @@ export function MembershipsView(p: {
               {sorted.map((plan) => (
                 <article key={plan.id} className={`ax-plan ax-plan--${plan.tier}${plan.active ? "" : " is-paused"}`}>
                   <div className="ax-plan-top">
-                    <span className="ax-label">{TIER_NAME[plan.tier]}</span>
-                    {!plan.active && <span className="ax-chip">Paused</span>}
+                    <span className="ax-club-tier">{TIER_NAME[plan.tier]}</span>
+                    {!plan.active && <span className="ax-chip">Not on sale</span>}
                   </div>
-                  <h3 className="ax-plan-name">{plan.name}</h3>
-                  <p className="ax-plan-price">{formatPaise(plan.priceInPaise)}<span> / month</span></p>
-                  <ul className="ax-plan-perks">
+                  <p className="ax-club-count">{counts[plan.id] ?? 0}<span> {(counts[plan.id] ?? 0) === 1 ? "member" : "members"}</span></p>
+                  <p className="ax-club-price">{formatPaise(plan.priceInPaise)} a month · {plan.name}</p>
+                  <ul className="ax-plan-perks ax-club-perks">
                     <li>{plan.includedWashes} wash{plan.includedWashes === 1 ? "" : "es"} included each month</li>
                     {plan.discountPercent > 0 && <li>{plan.discountPercent}% off other services</li>}
                     {(plan.freePickups ?? 0) > 0 && <li>{plan.freePickups} free pickup{plan.freePickups === 1 ? "" : "s"} per month</li>}
                     {(plan.includedInteriorRefreshes ?? 0) > 0 && <li>{plan.includedInteriorRefreshes} interior refresh{(plan.includedInteriorRefreshes ?? 0) === 1 ? "" : "es"} per month</li>}
                     {plan.prioritySlot && <li>Priority slot</li>}
                   </ul>
-                  <div className="ax-panel-actions">
-                    <button type="button" className="ax-button" onClick={() => setDraft({ planId: plan.id, tier: plan.tier, name: plan.name, priceInRupees: String(plan.priceInPaise / 100), includedWashes: String(plan.includedWashes), discountPercent: String(plan.discountPercent), freePickups: String(plan.freePickups ?? 0), prioritySlot: !!plan.prioritySlot, includedInteriorRefreshes: String(plan.includedInteriorRefreshes ?? 0) })}>Edit</button>
+                  <div className="ax-club-actions">
+                    <button type="button" className="ax-club-link" onClick={() => setDraft({ planId: plan.id, tier: plan.tier, name: plan.name, priceInRupees: String(plan.priceInPaise / 100), includedWashes: String(plan.includedWashes), discountPercent: String(plan.discountPercent), freePickups: String(plan.freePickups ?? 0), prioritySlot: !!plan.prioritySlot, includedInteriorRefreshes: String(plan.includedInteriorRefreshes ?? 0) })}>Edit</button>
                     {confirmId === plan.id ? (
                       <>
-                        <button type="button" className={`ax-button${plan.active ? " ax-button--danger" : ""}`} disabled={p.busy} onClick={() => { p.onToggle(plan); setConfirmId(null); }}>{plan.active ? "Stop selling" : "Start selling"}</button>
-                        <button type="button" className="ax-button" onClick={() => setConfirmId(null)}>Cancel</button>
+                        <button type="button" className="ax-club-link" disabled={p.busy} onClick={() => { p.onToggle(plan); setConfirmId(null); }}>{plan.active ? "Yes, stop selling" : "Yes, sell again"}</button>
+                        <button type="button" className="ax-club-link" onClick={() => setConfirmId(null)}>Cancel</button>
                       </>
                     ) : (
-                      <button type="button" className="ax-button" onClick={() => setConfirmId(plan.id)}>{plan.active ? "Pause" : "Resume"}</button>
+                      <button type="button" className="ax-club-link" onClick={() => setConfirmId(plan.id)}>{plan.active ? "Stop selling" : "Sell again"}</button>
                     )}
                   </div>
                 </article>
               ))}
             </div>
+          )}
+          {!p.loading && (
+            <p className="ax-club-new"><button type="button" className="ax-club-link" onClick={() => setDraft(EMPTY)}>Add a plan</button></p>
+          )}
+          {p.members && (
+            <section className="ax-panel ax-club-ending">
+              <h2 className="ax-close-h">Ending this week</h2>
+              {ending.length === 0 ? <p className="ax-note">No plan ends in the next 7 days.</p> : (
+                <div className="ax-week-scroll">
+                  <table className="ax-shifts-table">
+                    <thead><tr><th scope="col">Member</th><th scope="col">Plan</th><th scope="col">Washes used</th><th scope="col">Ends</th></tr></thead>
+                    <tbody>
+                      {ending.map((m) => (
+                        <tr key={m.id}>
+                          <th scope="row"><a href={`/customers/${m.customerId}`}>{p.names?.[m.customerId] ?? "Member"}</a></th>
+                          <td>{planName[m.planId] ?? TIER_NAME[m.tier]}</td>
+                          <td>{m.washesUsed} of {m.washesTotal}</td>
+                          <td>{m.endDate && p.today ? shortDay(m.endDate, p.today) : ""}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <p className="ax-note">Washes do not carry over to the next month.</p>
+            </section>
           )}
         </div>
 

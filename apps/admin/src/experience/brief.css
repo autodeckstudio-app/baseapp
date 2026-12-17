@@ -59,7 +59,7 @@ html[data-theme="night"] .ax-fchip[aria-pressed="true"] { background: #FFD9B8; c
 .ax-fleet-head .ax-search { flex: 1 1 200px; max-width: 320px; }
 .ax-fleet { list-style: none; margin: 0; padding: 0; }
 .ax-fleet li + li { border-top: 1px solid var(--gl-divider, rgba(0,0,0,.08)); }
-html:root:root .ax-shell .ax-fleet-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; cursor: pointer; }
+html:root:root .ax-shell .ax-fleet-row { all: unset; box-sizing: border-box; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; cursor: pointer; }
 .ax-fleet-row:focus-visible { outline: 2px solid var(--ad-accent-strong); outline-offset: 2px; border-radius: 8px; }
 .ax-fleet-l, .ax-fleet-r { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .ax-fleet-l .ax-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -67,3 +67,7 @@ html:root:root .ax-shell .ax-fleet-row { all: unset; box-sizing: border-box; wid
 .ax-fleet-r > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .ax-dup { font-size: 12px; font-weight: 600; color: #9A3B00; background: rgba(232,106,26,.12); border-radius: 999px; padding: 2px 8px; }
 .ax-car-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+/* Cars page: one black main button (owner rule: orange only for selected). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cars :is(button,.ax-button).ax-button--primary.ax-button--primary{background:var(--ad-ink) !important;background-image:none !important;color:var(--ad-on-ink) !important;box-shadow:none !important;border:0 !important}
+html:root:root .ax-shell .ax-cars .ax-plate-input::placeholder{letter-spacing:normal}
