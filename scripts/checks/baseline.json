@@ -188,7 +188,6 @@
     "apps/customer/src/ui/FinalChecksPane.tsx:✓",
     "apps/customer/src/ui/PickupTimeField.tsx:✓",
     "apps/customer/src/ui/PlanCompare.tsx:›",
-    "apps/studio/src/app/(tabs)/bays.tsx:›",
     "apps/studio/src/app/(tabs)/index.tsx:✕",
     "apps/studio/src/app/(tabs)/jobs/[id].tsx:›",
     "apps/studio/src/app/(tabs)/lookup/index.tsx:›",

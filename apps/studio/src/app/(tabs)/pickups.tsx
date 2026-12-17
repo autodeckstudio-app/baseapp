@@ -7,7 +7,7 @@ import { Platform as NightPlatform } from "react-native";
 import { floatCard } from "@autodeck/ui/theme";
 import { CanvasTitle } from "../../components/CanvasTitle";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, FlatList } from "react-native";
+import { View, Text, TextInput, FlatList, Pressable } from "react-native";
 import { collection, doc, getDoc, getDocs, query, where, onSnapshot } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { COLLECTIONS } from "@autodeck/database";
@@ -153,7 +153,7 @@ export default function PickupsScreen() {
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: "transparent" }}
-      ListHeaderComponent={<View><CanvasTitle eyebrow="Pickup and drop" title={history?RETAINED_TRANSPORT_PREVIEW?"History":"Completed pickups":"Pickups"}/>{PICKUP_HANDOVER_ENABLED||RETAINED_TRANSPORT_PREVIEW?<Button label={history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"} variant="secondary" size="md" onPress={()=>setHistory(v=>!v)}/>:null}</View>}
+      ListHeaderComponent={<View><CanvasTitle eyebrow="Pickup and drop" title={history?RETAINED_TRANSPORT_PREVIEW?"History":"Completed pickups":"Pickups"}/>{PICKUP_HANDOVER_ENABLED||RETAINED_TRANSPORT_PREVIEW?<Pressable accessibilityRole="button" accessibilityLabel={history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"} onPress={()=>setHistory(v=>!v)} style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start"}}><Text style={{...typography.bodyMedium,color:colors.textPrimary,textDecorationLine:"underline"}}>{history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"}</Text></Pressable>:null}</View>}
       contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.sm }}
       data={shownRows}
       keyExtractor={(r) => r.id}
