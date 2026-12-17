@@ -59,6 +59,13 @@ export default function DashboardPage() {
       listenToOfficeRequests(claims.tenantId, (r) => setQueues((q) => ({ ...q, staffRequests: r.filter((x) => x.status === "pending").length })), () => undefined),
     ];
     const studioId = claims.studioId ?? FIRST_STUDIO_ID;
+    // Documents, stock and attendance feed "Needs you". They were imported but never subscribed, so waiting
+    // documents (an RC a customer added) and low stock never reached the office.
+    unsubs.push(
+      listenToPendingPapers(claims.tenantId, studioId, setPendingPapers, () => undefined),
+      listenToLowStock(claims.tenantId, studioId, setLowStock, () => undefined),
+      listenToTodayAttendance(claims.tenantId, studioId, studioToday(), setStaffPresent, () => undefined),
+    );
     void getExpectedVisits(studioId).then((r) => {
       const expected = r.requests.filter((x) => x.status === "expected");
       setQueues((q) => ({ ...q, comingIn: expected.length }));
