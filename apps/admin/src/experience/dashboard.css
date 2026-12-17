@@ -49,3 +49,12 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-table
   html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2-bays { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-dash2 .ax-page-head h1 { font-size: 30px; }
 }
+
+/* Floor board: a small team dot after the plate, orange for studio work, grey for garage. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-jc-team { display: inline-block; width: 8px; height: 8px; border-radius: 4px; margin-left: 8px; vertical-align: middle; background: var(--ad-accent); }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-jc-team--garage { background: var(--ad-text-secondary); }
+
+/* Team switch on the floor: a grey track, the chosen team on a white pill. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-team { display: inline-flex; padding: 4px; border-radius: 22px; background: var(--ad-canvas-deep) !important; box-shadow: none !important; gap: 2px; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-team > button { min-height: 36px; padding: 0 16px; border-radius: 18px; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ad-text-secondary) !important; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-team > button[aria-pressed="true"] { background: var(--ad-surface) !important; color: var(--ad-text-primary) !important; box-shadow: 0 2px 8px rgba(0,0,0,.08) !important; }
