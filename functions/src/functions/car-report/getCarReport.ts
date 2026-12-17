@@ -8,6 +8,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { buildCarReport } from "@autodeck/core";
 import type { CarReport, Vehicle } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
+import { carReportReleaseEnabled } from "../../lib/release-gates.js";
 import { hitLimiter } from "../../lib/shop-rate-limit.js";
 import { getCarReportSchema } from "../../schemas/car-report.js";
 import { carReportTokenHash, type CarReportLinkDoc } from "./car-report-link.js";
@@ -17,6 +18,7 @@ const RULE = { limit: 30, windowMs: 60_000 } as const;
 const GONE = "This report link has expired or was turned off.";
 
 export const getCarReport = onCall({ region: "asia-south1" }, async (request): Promise<CarReport> => {
+  if (!carReportReleaseEnabled()) throw new HttpsError("not-found", GONE);
   const parsed = getCarReportSchema.safeParse(request.data);
   if (!parsed.success) throw new HttpsError("not-found", GONE);
   const db = getFirestore();

@@ -1,9 +1,12 @@
-import { it, expect, beforeAll } from "vitest";
+import { it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder, updateStoreOrder, listStoreOrders, listStoreProducts, saveStoreProduct, saveStoreSettings } from "../../functions/store/store.js";
 
 const db = getFirestore();
 beforeAll(() => { if (!process.env["FIRESTORE_EMULATOR_HOST"] || !process.env["GCLOUD_PROJECT"]?.startsWith("demo-")) throw new Error("demo emulator required"); });
+
+beforeEach(() => vi.stubEnv("STORE_RELEASE_ENABLED", "true"));
+afterEach(() => vi.unstubAllEnvs());
 
 let n = 0;
 const auth = (uid: string, tenantId: string, role = "customer") => ({ uid, token: { role, tenantId, studioId: null } });
@@ -96,4 +99,44 @@ it("staff see every item with stock (hidden ones too) and orders with the custom
   await call(placeStoreOrder, { lines: [{ productId: s.scent, variantId: "clip", quantity: 1 }], fulfilment: "collect", clientKey: key() }, s.customer);
   const { orders } = await call(listStoreOrders, {}, s.admin);
   expect(orders[0]).toMatchObject({ customerName: "Store Buyer", customerPhone: "+919800000999" });
+});
+
+it("defaults to off for every store callable, even with a saved open setting and an existing order", async () => {
+  const s = await setup();
+  await call(saveStoreSettings, { open: true, deliveryPaise: 9900 }, s.admin);
+  const req = { lines: [{ productId: s.scent, variantId: "clip", quantity: 1 }], fulfilment: "collect", clientKey: key() };
+  const { order } = await call(placeStoreOrder, req, s.customer);
+  vi.stubEnv("STORE_RELEASE_ENABLED", undefined);
+
+  const closedCatalogue = { open: false, deliveryPaise: null, products: [] };
+  expect(await call(getStoreCatalogue, {}, s.customer)).toEqual(closedCatalogue);
+  expect(await call(getStoreCatalogue, {}, s.admin)).toEqual(closedCatalogue);
+  const closed = { code: "failed-precondition", message: "The store is not open yet." };
+  await expect(call(placeStoreOrder, { ...req, clientKey: key() }, s.customer)).rejects.toMatchObject(closed);
+  await expect(call(placeStoreOrder, req, s.customer)).rejects.toMatchObject(closed);
+  await expect(call(listMyStoreOrders, {}, s.customer)).rejects.toMatchObject(closed);
+  await expect(call(cancelStoreOrder, { orderId: order.id }, s.customer)).rejects.toMatchObject(closed);
+  await expect(call(listStoreOrders, {}, s.admin)).rejects.toMatchObject(closed);
+  await expect(call(listStoreProducts, {}, s.admin)).rejects.toMatchObject(closed);
+  await expect(call(updateStoreOrder, { orderId: order.id, status: "packed" }, s.admin)).rejects.toMatchObject(closed);
+  await expect(call(saveStoreProduct, {
+    productId: s.scent, name: "Changed scent", department: "Scent", blurb: "Changed.",
+    pricePaise: 9000, active: true, variants: [{ id: "clip", label: "Vent clip", stock: 5 }],
+  }, s.admin)).rejects.toMatchObject(closed);
+  await expect(call(saveStoreSettings, { open: true, deliveryPaise: 0 }, s.admin)).rejects.toMatchObject(closed);
+
+  expect((await db.collection("storeOrders").where("tenantId", "==", s.tenantId).get()).docs.map((d) => d.id)).toEqual([order.id]);
+  expect((await db.collection("storeOrders").doc(order.id).get()).data()?.["status"]).toBe("placed");
+  expect((await db.collection("storeProducts").doc(s.scent).get()).data()?.["variants"][0].stock).toBe(1);
+  expect((await db.collection("storeSettings").doc(s.tenantId).get()).data()?.["deliveryPaise"]).toBe(9900);
+});
+
+it("rejects checkout retries after the tenant closes a released store", async () => {
+  const s = await setup();
+  await call(saveStoreSettings, { open: true, deliveryPaise: 0 }, s.admin);
+  const req = { lines: [{ productId: s.scent, variantId: "clip", quantity: 1 }], fulfilment: "collect", clientKey: key() };
+  const { order } = await call(placeStoreOrder, req, s.customer);
+  await call(saveStoreSettings, { open: false, deliveryPaise: 0 }, s.admin);
+  await expect(call(placeStoreOrder, req, s.customer)).rejects.toMatchObject({ code: "failed-precondition" });
+  expect((await call(listMyStoreOrders, {}, s.customer)).orders[0].id).toBe(order.id);
 });

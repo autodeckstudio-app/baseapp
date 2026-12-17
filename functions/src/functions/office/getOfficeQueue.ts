@@ -7,6 +7,7 @@ import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { getOfficeQueueSchema, type OfficeQueue } from "../../schemas/office.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { storeReleaseEnabled } from "../../lib/release-gates.js";
 
 /** How many rows to read when a count needs an in-memory filter. Waiting work stays small. */
 const SCAN = 500;
@@ -56,7 +57,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
       scan(col(COLLECTIONS.bookings()).where("priceOnRequest", "==", true), quoteWaiting),
     ]).then(([a, b, c]) => a + b + c),
     count(col(COLLECTIONS.pickupRequests()).where("status", "==", "REQUESTED")),
-    count(col(COLLECTIONS.storeOrders()).where("status", "==", "placed")),
+    storeReleaseEnabled() ? count(col(COLLECTIONS.storeOrders()).where("status", "==", "placed")) : 0,
     count(col(COLLECTIONS.memberships()).where("status", "==", "pending")),
     scan(col(COLLECTIONS.reviews()).where("rating", "in", [1, 2, 3]), lowReviewWaiting),
     count(col(COLLECTIONS.staffDocuments()).where("status", "==", "submitted")),

@@ -4,6 +4,7 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Service } from "@autodeck/core";
 import { getServiceCatalogue } from "../../lib/catalogue-service";
+import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
 import { getStoreCatalogue, type StoreItemView } from "../../lib/store-service";
 import { APP_PAGES, searchItems, type SearchItem } from "../../lib/app-search";
 import { Field, Kicker, Pane, Row, Screen, T, rupees } from "../../ui/kit";
@@ -13,8 +14,8 @@ const KIND_TITLE = { service: "Services", store: "Store", page: "In the app" } a
 export function searchIndex(services: Service[], store: StoreItemView[]): SearchItem[] {
   return [
     ...services.filter((s) => s.active !== false).map((s): SearchItem => ({ kind: "service", id: s.id, title: s.name, detail: s.category ? s.category.charAt(0).toUpperCase() + s.category.slice(1) : "", words: `${s.category} ${s.description ?? ""}`, href: `/(tabs)/catalogue/${s.id}` })),
-    ...store.map((p): SearchItem => ({ kind: "store", id: p.id, title: p.name, detail: `${p.department} · ${rupees(p.pricePaise)}`, words: `${p.department} ${p.blurb}`, href: `/(tabs)/store/${p.id}` })),
-    ...APP_PAGES,
+    ...(STORE_RELEASE_ENABLED ? store : []).map((p): SearchItem => ({ kind: "store", id: p.id, title: p.name, detail: `${p.department} · ${rupees(p.pricePaise)}`, words: `${p.department} ${p.blurb}`, href: `/(tabs)/store/${p.id}` })),
+    ...APP_PAGES.filter((p) => STORE_RELEASE_ENABLED || (p.id !== "store" && p.id !== "store-orders")),
   ];
 }
 
@@ -28,7 +29,7 @@ export default function SearchScreen() {
   useEffect(() => {
     let alive = true;
     getServiceCatalogue().then((s) => { if (alive) setServices(s); }, () => { if (alive) setOffline(true); });
-    getStoreCatalogue().then((c) => { if (alive && c.open) setStore(c.products); }, () => undefined);
+    if (STORE_RELEASE_ENABLED) getStoreCatalogue().then((c) => { if (alive && c.open) setStore(c.products); }, () => undefined);
     return () => { alive = false; };
   }, []);
 
@@ -38,7 +39,7 @@ export default function SearchScreen() {
 
   return (
     <Screen appBar="Search">
-      <Field label="Search" value={q} onChangeText={setQ} maxLength={60} autoCapitalize="none" placeholder="Try ceramic, wash, scent or bill" />
+      <Field label="Search" value={q} onChangeText={setQ} maxLength={60} autoCapitalize="none" placeholder={STORE_RELEASE_ENABLED ? "Try ceramic, wash, scent or bill" : "Try ceramic, wash or bill"} />
       {offline ? <T role="caption" tone="tertiary">Services could not load. Showing app pages only.</T> : null}
       {q.trim().length >= 2 && !results.length ? <T tone="secondary">{`Nothing found for "${q.trim()}". Try another word, or ask the studio under Help.`}</T> : null}
       {groups.map(({ k, items }) => (

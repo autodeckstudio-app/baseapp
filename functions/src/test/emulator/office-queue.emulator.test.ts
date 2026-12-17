@@ -1,9 +1,11 @@
-import { it, expect, beforeAll } from "vitest";
+import { it, expect, beforeAll, afterEach, vi } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import { getOfficeQueue } from "../../functions/office/getOfficeQueue.js";
 
 const db = getFirestore();
 beforeAll(() => { if (!process.env["FIRESTORE_EMULATOR_HOST"] || !process.env["GCLOUD_PROJECT"]?.startsWith("demo-")) throw new Error("demo emulator required"); });
+
+afterEach(() => vi.unstubAllEnvs());
 
 let n = 0;
 const as = (role: string, tenantId: string) => ({ uid: `oq-${role}-${n++}`, token: { role, tenantId, studioId: null } });
@@ -41,6 +43,9 @@ it("counts every request that waits on the office, and nothing that is already h
     put("carListings", "o1", { status: "pending" }, other), put("storeOrders", "o2", { status: "placed" }, other),
   ]);
 
+  vi.stubEnv("STORE_RELEASE_ENABLED", undefined);
+  expect(await call({}, as("admin", t))).toMatchObject({ storeOrdersToPack: 0, pickupRequests: 1 });
+  vi.stubEnv("STORE_RELEASE_ENABLED", "true");
   expect(await call({}, as("admin", t))).toEqual({
     listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1,

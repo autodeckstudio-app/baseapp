@@ -7,12 +7,20 @@ import { useLocalSearchParams } from "expo-router";
 import type { CarReport } from "@autodeck/core";
 import { space } from "@autodeck/ui/theme";
 import { Button, Chip, Kicker, LinkAction, Loading, Notice, Pane, Plate, Screen, T, rupees } from "../../ui/kit";
+import { CAR_REPORT_RELEASE_ENABLED } from "../../lib/release-gates";
 import { carReportErrorText, getCarReport } from "../../lib/car-report-service";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const month = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
 
 export default function CarReportScreen() {
+  if (!CAR_REPORT_RELEASE_ENABLED) {
+    return <Screen><Notice title="Report not available" body="Car history sharing is not available." /></Screen>;
+  }
+  return <EnabledCarReportScreen />;
+}
+
+function EnabledCarReportScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
   const [report, setReport] = useState<CarReport | null>(null);
   const [error, setError] = useState<string | null>(null);
