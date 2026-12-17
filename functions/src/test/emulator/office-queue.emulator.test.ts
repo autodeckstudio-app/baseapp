@@ -25,6 +25,8 @@ it("counts every request that waits on the office, and nothing that is already h
     put("bookings", "q3", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, priceOnRequest: true }),
     put("bookings", "n1", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at }),
     put("bookings", "n2", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, noShowResolution: "waive" }),
+    put("serviceQuoteJourneys", "j1", { phase: "requested" }), put("serviceQuoteJourneys", "j2", { phase: "offered" }),
+    put("serviceQuoteJourneys", "j3", { phase: "inspection_completed" }),
     put("pickupRequests", "p1", { status: "REQUESTED" }), put("pickupRequests", "p2", { status: "CONFIRMED" }),
     put("storeOrders", "s1", { status: "placed" }), put("storeOrders", "s2", { status: "packed" }),
     put("memberships", "m1", { status: "pending" }), put("memberships", "m2", { status: "active" }),
@@ -36,7 +38,7 @@ it("counts every request that waits on the office, and nothing that is already h
   ]);
 
   expect(await call({}, as("admin", t))).toEqual({
-    listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 1, pickupRequests: 1,
+    listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1,
     refundsSecondAdmin: 1, noShowsToResolve: 1,
   });

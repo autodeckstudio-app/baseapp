@@ -22,6 +22,8 @@ import { clearReturning } from "../../../lib/go-back";
 import { COLLECTIONS } from "@autodeck/database";
 import type { Customer, Vehicle, Service } from "@autodeck/core";
 
+import { bookingNeed } from "../../../experience/booking-needs";
+
 const STATUSES: BookingStatus[] = ["PENDING", "CONFIRMED", "ACTIVE", "COMPLETED", "CANCELLED", "EXPIRED"];
 
 export default function BookingsPage() {
@@ -97,6 +99,8 @@ export default function BookingsPage() {
   }, [bookings, status, date, serviceId, search, customerNames, vehicleRegs]);
 
   const codeSearch = matchBookingCode(bookings, search);
+  // Every date, not just the day shown: anything a customer is waiting on the office for.
+  const waiting = bookings.flatMap((b) => { const need = bookingNeed(b as Parameters<typeof bookingNeed>[0]); return need ? [{ b, need }] : []; }).sort((x, y) => x.b.scheduledAt.localeCompare(y.b.scheduledAt));
 
   if (error) return <p className="error">{error}</p>;
 
@@ -162,6 +166,23 @@ export default function BookingsPage() {
           <h1>Bookings</h1>
         </div>
       </header>
+      {waiting.length > 0 && (
+        <section className="ax-panel ax-book-needs" aria-label="Waiting on you">
+          <p className="ax-close-h">Waiting on you</p>
+          <ul className="ax-book-needs-list">
+            {waiting.map(({ b, need }) => (
+              <li key={b.id}>
+                <span>
+                  <strong>{customerNames[b.customerId] ?? "Customer"}</strong>
+                  <span className="ax-sub">{[vehicleRegs[b.vehicleId], formatDateTime(b.scheduledAt)].filter(Boolean).join(" · ")}</span>
+                  <span className="ax-book-need">{need}</span>
+                </span>
+                <button type="button" className="ax-svc-link" onClick={() => open(b.id)}>Open</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <WeekWindows studioId={claims?.studioId ?? FIRST_STUDIO_ID} today={today} />
       <StaffAlertsNotice />
       <BoundedListNotice kind="bookings" onMore={bookings.length >= max ? () => setMax((m) => m + BOOKINGS_LIST_LIMIT) : undefined}/>

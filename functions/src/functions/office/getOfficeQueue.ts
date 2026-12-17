@@ -48,7 +48,13 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     count(col(COLLECTIONS.carListings()).where("status", "==", "pending")),
     count(col(COLLECTIONS.carLeads()).where("status", "==", "new")),
     count(col(COLLECTIONS.bookings()).where("rescheduleRequest.status", "==", "pending")),
-    scan(col(COLLECTIONS.bookings()).where("priceOnRequest", "==", true), quoteWaiting),
+    // Two places ask for a price: the service-quote desk (needs a first or a revised quote)
+    // and older price-on-request bookings the office has not priced yet.
+    Promise.all([
+      count(col("serviceQuoteJourneys").where("phase", "==", "requested")),
+      count(col("serviceQuoteJourneys").where("phase", "==", "inspection_completed")),
+      scan(col(COLLECTIONS.bookings()).where("priceOnRequest", "==", true), quoteWaiting),
+    ]).then(([a, b, c]) => a + b + c),
     count(col(COLLECTIONS.pickupRequests()).where("status", "==", "REQUESTED")),
     count(col(COLLECTIONS.storeOrders()).where("status", "==", "placed")),
     count(col(COLLECTIONS.memberships()).where("status", "==", "pending")),

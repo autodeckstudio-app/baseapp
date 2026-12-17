@@ -234,3 +234,11 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list 
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-main > .ax-person-name{padding-right:72px}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-amt{position:absolute;right:0;top:14px}
 }
+
+/* Bookings: "Waiting on you" — every booking a customer is waiting on the office for. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs{margin-bottom:16px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list{list-style:none;margin:8px 0 0;padding:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--ad-border-subtle)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list li:first-child{border-top:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list li>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-need{font-size:14px;color:var(--ad-text-primary)}
