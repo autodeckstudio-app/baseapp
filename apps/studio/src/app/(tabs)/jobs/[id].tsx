@@ -1115,7 +1115,7 @@ function Fold({ title, hint, defaultOpen, children }: { title: string; hint?: st
   return (
     <View style={{ marginBottom: spacing.sm }}>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${title}${hint ? `, ${hint}` : ""}`} onPress={() => setOpen((o) => !o)}
-        style={{ minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: "rgba(60,50,40,0.12)", backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : "rgba(255,255,255,0.8)" }}>
+        style={{ minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 18, borderRadius: 18, backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : board.card }}>
         <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{title}</Text>
         <Text style={{ ...typography.caption, color: colors.textMuted }}>{hint ? `${hint}  ` : ""}{open ? "Hide" : "›"}</Text>
       </TouchableOpacity>
@@ -1126,7 +1126,7 @@ function Fold({ title, hint, defaultOpen, children }: { title: string; hint?: st
 
 function Section({ children }: { children: React.ReactNode }) {
   return (
-    <View style={{ backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : "rgba(255,255,255,0.8)", borderRadius: 20, borderWidth: 1, borderColor: isNightPalette ? "rgba(255,255,255,0.14)" : "rgba(255,255,255,0.96)", padding: spacing.lg, marginBottom: spacing.lg, gap: spacing.sm, ...(Platform.OS === "web" ? {backdropFilter: "blur(22px) saturate(140%)", WebkitBackdropFilter: "blur(22px) saturate(140%)", boxShadow: "0 8px 24px rgba(45,38,30,0.06)"} : {}) }}>
+    <View style={{ backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : board.card, borderRadius: 22, padding: 20, marginBottom: spacing.lg, gap: spacing.sm }}>
       {children}
     </View>
   );
