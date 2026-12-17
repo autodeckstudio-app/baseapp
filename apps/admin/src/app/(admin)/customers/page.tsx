@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Customer, Vehicle } from "@autodeck/core";
+import type { Customer, Membership, Vehicle } from "@autodeck/core";
+import { listenToTenantMemberships } from "../../../lib/membership-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { listenToJobs } from "../../../lib/jobs-service";
@@ -20,6 +21,7 @@ export default function CustomersPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [jobs, setJobs] = useState<ServiceJob[] | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
+  const [memberships, setMemberships] = useState<Membership[] | undefined>(undefined);
   const [search, setSearch] = useState("");
   const [plateMessage, setPlateMessage] = useState<string | null>(null);
 
@@ -50,6 +52,11 @@ export default function CustomersPage() {
     return listenToJobs(claims.tenantId, setJobs, () => setJobs(undefined), setBoundedNote);
   }, [claims]);
 
+  useEffect(() => {
+    if (!claims) return undefined;
+    return listenToTenantMemberships(claims.tenantId, setMemberships, () => setMemberships(undefined));
+  }, [claims]);
+
   async function handlePlate(reg: string) {
     setPlateMessage(null);
     if (!claims || reg.trim().length < 4) return;
@@ -74,6 +81,7 @@ export default function CustomersPage() {
       error={error}
       vehicles={vehicles}
       jobs={jobs}
+      memberships={memberships}
       search={search}
       onSearch={setSearch}
       onPlateLookup={(r) => void handlePlate(r)}

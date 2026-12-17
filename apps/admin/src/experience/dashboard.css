@@ -83,3 +83,9 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week .ax-no
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid tbody th,html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid thead th:first-child{position:sticky;left:0;z-index:1;background:var(--ad-surface)}
 @media (max-width:640px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid tbody th{width:96px}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid{min-width:560px}}
+
+/* Customers (admin board "Customers"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-tag{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--ad-canvas-deep);color:var(--ad-text-secondary);font-size:11px;font-weight:600;vertical-align:2px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-models{font-size:14px;font-weight:500;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-search{flex:1 1 auto;width:100%;min-width:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-search .ax-search{width:100%}
