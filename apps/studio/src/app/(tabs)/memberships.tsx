@@ -313,7 +313,7 @@ export default function MembershipsScreen() {
         </View>
       </View>
 
-      {message && <Text style={{ ...typography.caption, color: colors.accent }}>{message}</Text>}
+      {message && <Text style={{ ...typography.caption, color: colors.textSecondary }}>{message}</Text>}
     </ScrollView>
     </View>
   );

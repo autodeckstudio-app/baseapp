@@ -56,7 +56,7 @@ export default function AlertsScreen() {
               {a.body ? <Text style={{ ...typography.caption, color: colors.textSecondary }}>{a.body}</Text> : null}
               <Text style={{ ...typography.caption, color: colors.textMuted }}>{when(a.createdAt)}</Text>
             </View>
-            {to ? <Text style={{ ...typography.caption, color: colors.accent }}>Open</Text> : null}
+            {to ? <Text style={{ ...typography.caption, color: colors.textSecondary }}>Open</Text> : null}
           </Pressable>
         );
       })}

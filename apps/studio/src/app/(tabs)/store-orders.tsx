@@ -13,7 +13,7 @@ const fitDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString
 function TextLink({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", opacity: disabled ? 0.5 : 1 }}>
-      <Text numberOfLines={1} style={{ ...typography.bodyMedium, color: danger ? colors.error : colors.accent }}>{label}</Text>
+      <Text numberOfLines={1} style={{ ...typography.bodyMedium, color: danger ? colors.error : colors.textPrimary, textDecorationLine: "underline" }}>{label}</Text>
     </Pressable>
   );
 }
