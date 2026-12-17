@@ -258,3 +258,9 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-tick{
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-tick input{width:20px;height:20px;min-height:20px;padding:0;margin:0;flex-shrink:0}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-card > .ax-close-btn{margin-top:6px}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-form .ax-svc-link{justify-self:start}
+
+/* Booking page: black main buttons, other actions as text links, calm price box. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-bkd :is(button,.ax-button).ax-button--primary.ax-button--primary{background:var(--ad-ink) !important;background-image:none !important;color:var(--ad-on-ink) !important;box-shadow:none !important;border:0 !important;border-radius:26px !important;min-height:48px;padding:0 22px !important;font-weight:600}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-bkd :is(button,.ax-button).ax-button--primary.ax-button--primary:disabled{opacity:.35 !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-bkd button.ax-button.ax-button:not(.ax-button--primary):not(.ax-button--danger):not(.ax-back){background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;backdrop-filter:none !important;padding:0 8px !important;min-height:44px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-bkd .ax-hero-side.ax-hero-side{background:var(--ad-surface) !important;background-image:none !important;border:1px solid var(--ad-border-subtle) !important;box-shadow:none !important}
