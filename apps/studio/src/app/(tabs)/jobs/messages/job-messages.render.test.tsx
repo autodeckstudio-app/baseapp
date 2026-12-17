@@ -4,7 +4,7 @@ import { create, act } from "react-test-renderer";
 const h = vi.hoisted(() => ({ get: vi.fn(), send: vi.fn(), setOptions: vi.fn() }));
 vi.mock("expo-router", () => ({ useFocusEffect: (fn: any) => useEffect(fn, [fn]), useLocalSearchParams: () => ({ jobId: "j1" }), useNavigation: () => ({ setOptions: h.setOptions }) }));
 vi.mock("../../../../lib/firebase", () => ({ functions: {} }));
-vi.mock("../../../../lib/job-messages", async (orig) => ({ ...(await orig<any>()), getJobThread: h.get, sendJobMessage: h.send }));
+vi.mock("../../../../lib/job-messages", async (orig) => ({ ...(await orig<any>()), getFloorThread: h.get, messageCustomerFromFloor: h.send }));
 import JobMessages from "./[jobId]";
 
 const text = (t: any): string => JSON.stringify(t.toJSON());

@@ -24,5 +24,5 @@ export const markOfficeMessagesReadSchema = z.object({ customerId: z.string().mi
 
 // Floor staff: the customer's message thread, opened from a car's job. The job decides which customer.
 const jobRef = z.string().min(1).max(128).regex(/^[^/]+$/);
-export const getJobThreadSchema = z.object({ jobId: jobRef }).strict();
-export const sendJobMessageSchema = z.object({ jobId: jobRef, text: z.string().trim().min(2).max(500) }).strict();
+export const getFloorThreadSchema = z.object({ jobId: jobRef }).strict();
+export const messageCustomerFromFloorSchema = z.object({ jobId: jobRef, text: z.string().trim().min(2).max(500) }).strict();

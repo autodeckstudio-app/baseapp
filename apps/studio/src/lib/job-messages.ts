@@ -6,12 +6,12 @@ import { functions } from "./firebase";
 export interface ChatMessage { id: string; from: "customer" | "office"; text: string; createdAt: string }
 export interface JobThread { customerFirstName: string; onApp: boolean; phone: string | null; messages: ChatMessage[] }
 
-export async function getJobThread(jobId: string): Promise<JobThread> {
-  return (await httpsCallable<{ jobId: string }, JobThread>(functions, "getJobThread")({ jobId })).data;
+export async function getFloorThread(jobId: string): Promise<JobThread> {
+  return (await httpsCallable<{ jobId: string }, JobThread>(functions, "getFloorThread")({ jobId })).data;
 }
 
-export async function sendJobMessage(jobId: string, text: string): Promise<void> {
-  await httpsCallable(functions, "sendJobMessage")({ jobId, text: text.trim() });
+export async function messageCustomerFromFloor(jobId: string, text: string): Promise<void> {
+  await httpsCallable(functions, "messageCustomerFromFloor")({ jobId, text: text.trim() });
 }
 
 /** Ready-made lines staff can drop into the box and edit before sending. */

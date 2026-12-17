@@ -11,7 +11,7 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
-import { getJobThreadSchema, sendJobMessageSchema } from "../../schemas/office.js";
+import { getFloorThreadSchema, messageCustomerFromFloorSchema } from "../../schemas/office.js";
 import { addOfficeMessage, type ThreadMessage } from "./office-messages.js";
 
 const opts = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() };
@@ -36,10 +36,10 @@ async function readJob(db: Firestore, user: AuthorizedUser, jobId: string): Prom
 }
 
 /** Staff: the customer's thread for a job, oldest first, plus who the customer is. */
-export const getJobThread = onCall(opts, async (request) => {
+export const getFloorThread = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "studio", "admin", "superadmin");
-  const data = validate(getJobThreadSchema, request.data);
+  const data = validate(getFloorThreadSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "message.read");
   const db = getFirestore();
   const job = await readJob(db, user, data.jobId);
@@ -56,10 +56,10 @@ export const getJobThread = onCall(opts, async (request) => {
 });
 
 /** Staff: send the customer a message about their car. It reaches them as a message from AutoDeck. */
-export const sendJobMessage = onCall(opts, async (request) => {
+export const messageCustomerFromFloor = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "studio", "admin", "superadmin");
-  const data = validate(sendJobMessageSchema, request.data);
+  const data = validate(messageCustomerFromFloorSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "customer.message");
   const db = getFirestore();
   const job = await readJob(db, user, data.jobId);

@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useNavigation } from "expo-router";
 import { Button, EmptyState, TextInput, colors, radius, spacing, typography } from "@autodeck/ui";
-import { QUICK_REPLIES, chatErrorText, chatTime, getJobThread, sendJobMessage, type JobThread } from "../../../../lib/job-messages";
+import { QUICK_REPLIES, chatErrorText, chatTime, getFloorThread, messageCustomerFromFloor, type JobThread } from "../../../../lib/job-messages";
 
 function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -26,7 +26,7 @@ export default function JobMessagesScreen() {
   const load = useCallback(async () => {
     if (!jobId) return;
     try {
-      const t = await getJobThread(jobId);
+      const t = await getFloorThread(jobId);
       setThread(t);
       setError("");
       navigation.setOptions({ title: `Message ${t.customerFirstName}` });
@@ -40,7 +40,7 @@ export default function JobMessagesScreen() {
     if (lock.current || !jobId || text.trim().length < 2) return;
     lock.current = true; setSending(true); setError("");
     try {
-      await sendJobMessage(jobId, text);
+      await messageCustomerFromFloor(jobId, text);
       setText("");
       await load();
     } catch (err) {

@@ -26,7 +26,8 @@ const VALID: Record<string, unknown> = {
   decideBookingRescheduleRequest: { bookingId: "b", approve: true, idempotencyKey: "k" },
 };
 // getBackendInfo is public by design: it returns only the API version numbers the apps use to show an update banner.
-const OPEN = new Set(["getAccountantMoney", "placeGuestOrder", "listPublicCarListings", "getBackendInfo"]);
+// getCarReport is public by design: anyone holding a live report link the car owner shared may read it (no names or contacts).
+const OPEN = new Set(["getAccountantMoney", "placeGuestOrder", "listPublicCarListings", "getBackendInfo", "getCarReport"]);
 
 describe("accountant token against every callable", () => {
   it("sweep", async () => {

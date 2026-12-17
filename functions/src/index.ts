@@ -308,4 +308,4 @@ export { getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder
 export { getMyCarReportLink, setCarReportLink } from "./functions/car-report/car-report-link.js";
 export { getCarReport } from "./functions/car-report/getCarReport.js";
 export { sendOfficeMessage, getMyMessages, listOfficeMessages, markOfficeMessagesRead } from "./functions/customer/office-messages.js";
-export { getJobThread, sendJobMessage } from "./functions/customer/floor-messages.js";
+export { getFloorThread, messageCustomerFromFloor } from "./functions/customer/floor-messages.js";

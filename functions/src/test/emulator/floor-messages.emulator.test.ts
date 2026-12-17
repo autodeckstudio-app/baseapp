@@ -1,6 +1,6 @@
 import { it, expect, beforeAll } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
-import { getJobThread, sendJobMessage } from "../../functions/customer/floor-messages.js";
+import { getFloorThread, messageCustomerFromFloor } from "../../functions/customer/floor-messages.js";
 import { getMyMessages } from "../../functions/customer/office-messages.js";
 
 const db = getFirestore();
@@ -22,10 +22,10 @@ it("staff at the car's studio read the thread and send a message that the custom
   const s = await setup();
   const jobId = await s.job(`fm-j-${n++}`, "IN_PROGRESS");
   const me = staff(s.tenantId, "s1");
-  const empty = await call(getJobThread, { jobId }, me);
+  const empty = await call(getFloorThread, { jobId }, me);
   expect(empty).toMatchObject({ customerFirstName: "Arjun", onApp: true, messages: [] });
-  await call(sendJobMessage, { jobId, text: "Your Thar is ready. Come any time before 8." }, me);
-  const after = await call(getJobThread, { jobId }, me);
+  await call(messageCustomerFromFloor, { jobId, text: "Your Thar is ready. Come any time before 8." }, me);
+  const after = await call(getFloorThread, { jobId }, me);
   expect(after.messages).toHaveLength(1);
   expect(after.messages[0]).toMatchObject({ from: "office", text: "Your Thar is ready. Come any time before 8." });
   const mine = await call(getMyMessages, {}, { uid: s.uid, token: { role: "customer", tenantId: s.tenantId, studioId: null } });
@@ -37,17 +37,17 @@ it("staff at the car's studio read the thread and send a message that the custom
 it("refuses another studio, a cancelled or long-closed visit, and a customer who is not on the app", async () => {
   const s = await setup();
   const live = await s.job(`fm-j-${n++}`, "IN_PROGRESS");
-  await expect(call(getJobThread, { jobId: live }, staff(s.tenantId, "s2"))).rejects.toThrow(/another studio/);
-  await expect(call(getJobThread, { jobId: live }, staff("other-tenant", "s1"))).rejects.toThrow();
+  await expect(call(getFloorThread, { jobId: live }, staff(s.tenantId, "s2"))).rejects.toThrow(/another studio/);
+  await expect(call(getFloorThread, { jobId: live }, staff("other-tenant", "s1"))).rejects.toThrow();
   const cancelled = await s.job(`fm-j-${n++}`, "CANCELLED");
-  await expect(call(sendJobMessage, { jobId: cancelled, text: "Hello there" }, staff(s.tenantId, "s1"))).rejects.toThrow(/visit is closed/);
+  await expect(call(messageCustomerFromFloor, { jobId: cancelled, text: "Hello there" }, staff(s.tenantId, "s1"))).rejects.toThrow(/visit is closed/);
   const old = await s.job(`fm-j-${n++}`, "DELIVERED", new Date(Date.now() - 3 * 86_400_000).toISOString());
-  await expect(call(getJobThread, { jobId: old }, staff(s.tenantId, "s1"))).rejects.toThrow(/visit is closed/);
+  await expect(call(getFloorThread, { jobId: old }, staff(s.tenantId, "s1"))).rejects.toThrow(/visit is closed/);
   const recent = await s.job(`fm-j-${n++}`, "DELIVERED", new Date(Date.now() - 86_400_000).toISOString());
-  expect((await call(getJobThread, { jobId: recent }, staff(s.tenantId, "s1"))).onApp).toBe(true);
+  expect((await call(getFloorThread, { jobId: recent }, staff(s.tenantId, "s1"))).onApp).toBe(true);
 
   const off = await setup(false);
   const jobId = await off.job(`fm-j-${n++}`, "IN_PROGRESS");
-  expect((await call(getJobThread, { jobId }, staff(off.tenantId, "s1"))).onApp).toBe(false);
-  await expect(call(sendJobMessage, { jobId, text: "Hello there" }, staff(off.tenantId, "s1"))).rejects.toThrow(/not on the app/);
+  expect((await call(getFloorThread, { jobId }, staff(off.tenantId, "s1"))).onApp).toBe(false);
+  await expect(call(messageCustomerFromFloor, { jobId, text: "Hello there" }, staff(off.tenantId, "s1"))).rejects.toThrow(/not on the app/);
 });
