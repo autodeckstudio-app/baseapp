@@ -41,6 +41,8 @@ export interface NotificationDraft {
   dedupeKey?: string;
 }
 
+const PAPER_LABEL: Record<string, string> = { RC: "RC book", INSURANCE: "insurance paper", PUC: "PUC paper", FASTAG: "FASTag paper", OTHER: "document" };
+
 function formatTimeIST(iso: string): string {
   return new Date(iso).toLocaleTimeString("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -479,6 +481,75 @@ export async function buildNotification(
         entityType: "Booking",
         entityId: req.bookingId,
       };
+    }
+
+    case "booking.reschedule_decided": {
+      const req = log.after?.["rescheduleRequest"] as { status?: string; decisionNote?: string | null } | undefined;
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      if (!booking || !req) return null;
+      const vehicle = await vehicleLabel(db, booking.vehicleId);
+      if (req.status === "approved") {
+        return { userId: booking.customerId, type: "booking_rescheduled", title: "New time confirmed", body: `${cap(vehicle)} is now booked for ${formatDateIST(booking.scheduledAt)} at ${formatTimeIST(booking.scheduledAt)}.`, entityType: "Booking", entityId: booking.id };
+      }
+      if (req.status !== "declined") return null;
+      const note = typeof req.decisionNote === "string" && req.decisionNote.trim() ? ` ${req.decisionNote.trim()}` : "";
+      return { userId: booking.customerId, type: "reschedule_declined", title: "Time not changed", body: `We could not move ${vehicle}. It stays on ${formatDateIST(booking.scheduledAt)} at ${formatTimeIST(booking.scheduledAt)}.${note}`, entityType: "Booking", entityId: booking.id };
+    }
+
+    case "booking.quoted": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      if (!booking) return null;
+      const vehicle = await vehicleLabel(db, booking.vehicleId);
+      return { userId: booking.customerId, type: "quote_ready", title: "Your price is ready", body: `We priced the work on ${vehicle}. Open the booking to see it.`, entityType: "Booking", entityId: booking.id };
+    }
+
+    case "paper.reviewed": {
+      const status = log.after?.["status"];
+      if (status !== "VERIFIED" && status !== "REJECTED") return null;
+      const paper = (await db.collection(COLLECTIONS.papers()).doc(log.entityId).get()).data() as { customerId?: string; vehicleId?: string; kind?: string } | undefined;
+      if (!paper?.customerId || !paper.vehicleId) return null;
+      const what = PAPER_LABEL[paper.kind ?? ""] ?? "document";
+      const vehicle = await vehicleLabel(db, paper.vehicleId);
+      const reason = typeof log.after?.["rejectionReason"] === "string" && (log.after["rejectionReason"] as string).trim() ? ` ${(log.after["rejectionReason"] as string).trim()}` : "";
+      return status === "VERIFIED"
+        ? { userId: paper.customerId, type: "paper_verified", title: `${cap(what)} checked`, body: `We checked the ${what} for ${vehicle}. It is now marked as checked.`, entityType: "Vehicle", entityId: paper.vehicleId }
+        : { userId: paper.customerId, type: "paper_rejected", title: `${cap(what)} not accepted`, body: `We could not accept the ${what} for ${vehicle}.${reason} Please add it again.`, entityType: "Vehicle", entityId: paper.vehicleId };
+    }
+
+    case "protection.verified": {
+      const vehicleId = log.metadata?.["vehicleId"];
+      if (typeof vehicleId !== "string") return null;
+      const vehicle = (await db.collection(COLLECTIONS.vehicles()).doc(vehicleId).get()).data() as Vehicle | undefined;
+      if (!vehicle?.ownerId) return null;
+      return { userId: vehicle.ownerId, type: "protection_verified", title: "Protection checked", body: `We checked the protection record on ${await vehicleLabel(db, vehicleId)}.`, entityType: "Vehicle", entityId: vehicleId };
+    }
+
+    case "store.order_updated": {
+      const before = log.before?.["status"], next = log.after?.["status"];
+      const customerId = log.metadata?.["customerId"], number = log.metadata?.["number"];
+      if (typeof customerId !== "string" || next === before || typeof next !== "string") return null;
+      const order = (await db.collection(COLLECTIONS.storeOrders()).doc(log.entityId).get()).data() as { fulfilment?: string } | undefined;
+      const ref = typeof number === "string" || typeof number === "number" ? ` ${number}` : "";
+      const reason = typeof log.metadata?.["reason"] === "string" ? ` ${log.metadata["reason"] as string}` : "";
+      const text: Record<string, [string, string]> = {
+        packed: ["Order packed", `Order${ref} is packed.`],
+        ready: ["Ready to collect", `Order${ref} is ready. Collect it at the studio and pay there.`],
+        out_for_delivery: ["On the way", `Order${ref} is out for delivery.`],
+        completed: ["Order done", `Order${ref} is complete. Thank you.`],
+        cancelled: ["Order cancelled", `The studio cancelled order${ref}.${reason}`],
+      };
+      const t = text[next];
+      if (!t || (next === "packed" && order?.fulfilment !== "deliver")) return null;
+      return { userId: customerId, type: "store_order_update", title: t[0], body: t[1], entityType: "StoreOrder", entityId: log.entityId };
+    }
+
+    case "carListing.reviewed": {
+      const decision = log.after?.["decision"];
+      const listing = (await db.collection(COLLECTIONS.carListings()).doc(log.entityId).get()).data() as { sellerId?: string | null; rejectionReason?: string | null; title?: string } | undefined;
+      if (!listing?.sellerId || (decision !== "approve" && decision !== "reject")) return null;
+      return decision === "approve"
+        ? { userId: listing.sellerId, type: "listing_approved", title: "Your car is live", body: "Your car is now listed for sale. Buyers talk to the studio, and we call you.", entityType: "Listing", entityId: log.entityId }
+        : { userId: listing.sellerId, type: "listing_rejected", title: "Listing not approved", body: `We could not list your car.${listing.rejectionReason ? ` ${listing.rejectionReason}` : ""} You can edit it and send it again.`, entityType: "Listing", entityId: log.entityId };
     }
 
     default:

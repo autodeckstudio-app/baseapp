@@ -106,6 +106,18 @@ export default function NotificationsScreen() {
       router.navigate("/(tabs)/quotes");
       return;
     }
+    if (n.entityType === "Vehicle" && n.entityId) {
+      router.push({ pathname: "/(tabs)/garage/[id]", params: { id: n.entityId, returnTo: "notifications" } });
+      return;
+    }
+    if (n.entityType === "StoreOrder" && n.entityId) {
+      router.push({ pathname: "/(tabs)/store/order/[id]", params: { id: n.entityId } });
+      return;
+    }
+    if (n.entityType === "Listing") {
+      router.navigate("/(tabs)/cars?tab=sell");
+      return;
+    }
     if (n.entityType === "Gift") {
       router.navigate("/(tabs)/gifts");
       return;

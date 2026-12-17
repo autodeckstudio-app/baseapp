@@ -36,12 +36,19 @@ export type NotificationType =
   | "service_changed"
   | "price_alert_staff"
   | "quote_alert_staff"
-  | "floor_alert_staff";
+  | "floor_alert_staff"
+  | "reschedule_declined"
+  | "paper_verified"
+  | "paper_rejected"
+  | "protection_verified"
+  | "store_order_update"
+  | "listing_approved"
+  | "listing_rejected";
 
 // Entities the customer app can navigate to from a notification. Job/Payment
 // source events are resolved down to their owning Booking at write time
 // (the customer app has no standalone job or payment detail screen).
-export type NotificationEntityType = "VisitIntake" | "Booking" | "Invoice" | "Membership" | "Gift" | "Approval" | "Job" | "Message" | "Quote" | "StoreOrder";
+export type NotificationEntityType = "VisitIntake" | "Booking" | "Invoice" | "Membership" | "Gift" | "Approval" | "Job" | "Message" | "Quote" | "StoreOrder" | "Vehicle" | "Listing";
 
 export interface Notification {
   id: string; // == auditLogId â deterministic idempotency key (see spec)

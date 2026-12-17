@@ -102,6 +102,7 @@ export const updateProtection = onCall({ region: "asia-south1", enforceAppCheck:
       studioId: null,
       before: { status: existing.status, coverage: existing.coverage ?? null, revision: existing.revision ?? null },
       after: { ...update },
+      metadata: { vehicleId: data.vehicleId },
     });
   });
 
