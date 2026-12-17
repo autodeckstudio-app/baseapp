@@ -214,3 +214,9 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines .a
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-detail .ax-close-btn{margin-top:12px}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-back{margin-top:12px}
 @media (max-width:760px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq{grid-template-columns:1fr}}
+
+/* Services and prices (admin board "Services"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-svc-add.ax-svc-add.ax-svc-add{min-height:52px;padding:0 24px;border-radius:26px !important;border:0 !important;background:var(--ad-ink) !important;background-image:none !important;color:var(--ad-on-ink) !important;box-shadow:none !important;font-size:16px;font-weight:600;white-space:nowrap;cursor:pointer}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-svc-card .ax-row-actions{display:flex;flex-wrap:wrap;gap:0 20px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-svc-link.ax-svc-link.ax-svc-link{background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;backdrop-filter:none !important;padding:0 !important;min-height:44px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-svc-link.ax-svc-link.ax-svc-link:disabled{opacity:.5 !important}

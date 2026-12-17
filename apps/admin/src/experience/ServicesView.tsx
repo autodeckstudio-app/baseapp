@@ -75,8 +75,8 @@ export function ServicesView(p: {
   return (
     <div className="ax-page ax-pricing-page">
       <style>{`.ax-service-editor input:not([type="checkbox"]):not([type="file"]),.ax-service-editor select,.ax-service-editor textarea{color:#28251f!important;-webkit-text-fill-color:#28251f!important;}@media(max-width:480px){.ax-service-fields{grid-template-columns:minmax(0,1fr)!important;}}`}</style>
-      <PageHead eyebrow="Office" title="Pricing" kpis={[{ value: menu.length+references.length, label: "On the menu", tone: "premium" }, { value: storedCount, label: "Stored only" }]}>
-        <button type="button" className="ax-button ax-button--primary" onClick={() => {p.onOpenLive?.();setDraft(EMPTY_SERVICE)}}>New service</button>
+      <PageHead eyebrow="Set up" title="Services and prices">
+        <button type="button" className="ax-svc-add" onClick={() => {p.onOpenLive?.();setDraft(EMPTY_SERVICE)}}>Add a service</button>
       </PageHead>
       {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
       {p.message && <p className="ax-status-msg">{p.message}</p>}
@@ -121,14 +121,14 @@ export function ServicesView(p: {
                           <span className="ax-sub">{duration(s.estimatedDurationMinutes)}{warranty(s) ? ` · ${warranty(s)}` : ""}{s.membershipWashEligible ? " · member wash" : ""}</span>
                         </div>
                         <div className="ax-row-actions">
-                          <button type="button" className="ax-button" onClick={() => {if(!p.onOpenLive?.(s))setDraft(draftFromService(s))}}>Edit</button>
+                          <button type="button" className="ax-svc-link" onClick={() => {if(!p.onOpenLive?.(s))setDraft(draftFromService(s))}}>Edit</button>
                           {confirmId === s.id ? (
                             <>
-                              <button type="button" className={`ax-button${s.active ? " ax-button--danger" : ""}`} disabled={p.busy} onClick={() => { p.onToggle(s); setConfirmId(null); }}>{p.draftMode ? (s.active ? "Draft removal from menu" : "Draft show on menu") : s.active ? "Remove from menu" : "Show on menu"}</button>
-                              <button type="button" className="ax-button" onClick={() => setConfirmId(null)}>Cancel</button>
+                              <button type="button" className="ax-svc-link" disabled={p.busy} onClick={() => { p.onToggle(s); setConfirmId(null); }}>{p.draftMode ? (s.active ? "Draft removal from menu" : "Draft show on menu") : s.active ? "Remove from menu" : "Show on menu"}</button>
+                              <button type="button" className="ax-svc-link" onClick={() => setConfirmId(null)}>Cancel</button>
                             </>
                           ) : (
-                            <button type="button" className="ax-button" onClick={() => setConfirmId(s.id)}>{s.active ? "Remove from menu" : "Show on menu"}</button>
+                            <button type="button" className="ax-svc-link" onClick={() => setConfirmId(s.id)}>{s.active ? "Remove from menu" : "Show on menu"}</button>
                           )}
                         </div>
                       </div>
