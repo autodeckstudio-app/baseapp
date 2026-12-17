@@ -5,6 +5,7 @@ import { httpsCallable } from "firebase/functions";
 import { quoteDraftSubtotal, vehicleSnapshotLabel, type Booking, type QuoteDraft, type VisitRequestRead } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "./firebase";
+import { formatPlate } from "./format";
 
 export async function getExpectedVisits(studioId: string, day?: string) {
   return (await httpsCallable<unknown, { day: string; requests: VisitRequestRead[] }>(functions, "getExpectedVisits")({ studioId, ...(day ? { day } : {}) })).data;
@@ -22,7 +23,7 @@ export function listenToGaragePrices(tenantId: string, onData: (rows: GaragePric
     void Promise.all(drafts.map(async (draft) => {
       const b = (await getDoc(doc(db, COLLECTIONS.bookings(), draft.bookingId)).catch(() => null))?.data() as Booking | undefined;
       const v = b?.vehicleSnapshot;
-      return { draft, car: v ? ([vehicleSnapshotLabel(v), v.registrationNumber].filter(Boolean).join(" · ") || "Car") : "Car", subtotalPaise: quoteDraftSubtotal(draft.lines) };
+      return { draft, car: v ? ([vehicleSnapshotLabel(v), v.registrationNumber ? formatPlate(v.registrationNumber) : null].filter(Boolean).join(" · ") || "Car") : "Car", subtotalPaise: quoteDraftSubtotal(draft.lines) };
     })).then(onData, onError);
   }, onError);
 }

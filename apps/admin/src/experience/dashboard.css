@@ -115,8 +115,8 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum >
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum dt{color:var(--ad-text-secondary);font-size:14px}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum dd{margin:0;font-weight:600;color:var(--ad-text-primary)}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-note{width:100%;margin-bottom:10px}
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-btn{width:100%;min-height:52px;border-radius:26px;border:0 !important;font-size:16px;font-weight:600;background:var(--ad-ink) !important;color:var(--ad-on-ink) !important;box-shadow:none !important;white-space:nowrap}
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-btn:disabled{opacity:.35 !important;cursor:default}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-close-btn.ax-close-btn.ax-close-btn{width:100%;min-height:52px;border-radius:26px;border:0 !important;font-size:16px;font-weight:600;background:var(--ad-ink) !important;color:var(--ad-on-ink) !important;box-shadow:none !important;white-space:nowrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-close-btn.ax-close-btn.ax-close-btn:disabled{opacity:.35 !important;cursor:default}
 @media (max-width:640px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row--cash{flex-wrap:wrap}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row--cash .ax-close-what{flex-basis:100%}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-count{flex:1 1 auto}}
 
 /* Reports (admin board "Reports"). */
@@ -194,3 +194,23 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rev-actions
 html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-rev-send.ax-rev-send.ax-rev-send{min-height:52px;padding:0 24px;border-radius:26px !important;border:0 !important;background:var(--ad-ink) !important;background-image:none !important;color:var(--ad-on-ink) !important;box-shadow:none !important;font-size:16px;font-weight:600;white-space:nowrap}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-rev-send.ax-rev-send.ax-rev-send:disabled{opacity:.35 !important}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-rev-link.ax-rev-link.ax-rev-link,html:root:root:root:root:root:root:root:root:root:root .ax-shell a.ax-rev-link{background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;backdrop-filter:none !important;padding:0 !important;min-height:44px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Garage quotes (admin board "GaragePrices"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px;align-items:start}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-list{display:grid;gap:8px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-head{margin:0 0 4px;font-size:13px;font-weight:600;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-gq-item.ax-gq-item.ax-gq-item{display:grid;gap:2px;text-align:left;width:100%;padding:12px 14px !important;min-height:56px;border-radius:16px !important;border:1px solid var(--ad-border-subtle) !important;background:var(--ad-surface) !important;background-image:none !important;box-shadow:none !important;cursor:pointer;white-space:normal}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-gq-item.ax-gq-item.ax-gq-item.is-on{border-color:var(--ad-ink) !important;box-shadow:inset 0 0 0 1px var(--ad-ink) !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-car{font-size:15px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-sub{margin:0;font-size:13px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-detail{padding:20px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-note{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:var(--ad-canvas-deep);font-size:14px;color:var(--ad-text-primary);white-space:pre-wrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines{list-style:none;margin:12px 0 4px;padding:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--ad-border-subtle);font-size:14px;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines li span:first-child{display:grid;gap:2px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines small{font-size:12px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines li span:last-child{white-space:nowrap;font-variant-numeric:tabular-nums}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-lines .ax-gq-total{font-weight:600;font-size:16px;border-top:1px solid var(--ad-border-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-detail .ax-close-btn{margin-top:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq-back{margin-top:12px}
+@media (max-width:760px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-gq{grid-template-columns:1fr}}
