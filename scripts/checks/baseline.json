@@ -218,7 +218,6 @@
     "file apps/customer/src/ui/MembershipTerms.tsx",
     "file apps/customer/src/ui/QuoteHighlights.tsx",
     "file apps/customer/src/ui/services-experience/KeramikFacts.tsx",
-    "file apps/studio/src/components/FloorPulse.tsx",
     "file apps/studio/src/hooks/useBayNames.ts",
     "file apps/studio/src/lib/webAlert.ts",
     "file functions/src/domain/vehicleIdentity.ts",
