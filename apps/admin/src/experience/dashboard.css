@@ -118,3 +118,22 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-note{
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-btn{width:100%;min-height:52px;border-radius:26px;border:0 !important;font-size:16px;font-weight:600;background:var(--ad-ink) !important;color:var(--ad-on-ink) !important;box-shadow:none !important;white-space:nowrap}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-btn:disabled{opacity:.35 !important;cursor:default}
 @media (max-width:640px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row--cash{flex-wrap:wrap}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row--cash .ax-close-what{flex-basis:100%}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-count{flex:1 1 auto}}
+
+/* Reports (admin board "Reports"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-head .rp-month-label{min-width:140px;font-size:15px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tile{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:20px;background:var(--ad-surface);border:1px solid var(--ad-border-subtle)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-k{font-size:13px;color:var(--ad-text-secondary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-v{font-size:26px;font-weight:600;letter-spacing:-.02em;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-s{font-size:13px;color:var(--ad-text-tertiary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-chart{display:flex;align-items:stretch;gap:3px;height:200px;margin:8px 0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-col{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-bar{width:100%;max-width:22px;border-radius:5px 5px 2px 2px;background:var(--ad-border-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-bar[data-best]{background:var(--ad-accent)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-amt{font-size:12px;font-weight:600;color:var(--ad-text-secondary);white-space:nowrap;min-height:14px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-day{font-size:12px;color:var(--ad-text-tertiary);min-height:14px}
+@media (max-width:900px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-v{font-size:20px}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-chart{gap:1px;height:160px}}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep .ax-bar{display:flex !important;flex-direction:row !important;justify-content:flex-start !important;align-items:stretch !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep .ax-bar > span{margin:0 !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep .rp-month .ax-button svg{width:16px !important;height:16px !important;flex:0 0 16px}
