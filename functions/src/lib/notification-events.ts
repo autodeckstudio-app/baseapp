@@ -27,7 +27,7 @@ import type {
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
-import { isBookingMissed } from "@autodeck/core";
+import { isBookingMissed, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface NotificationDraft {
@@ -592,7 +592,8 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
 export type FloorFacts =
   | { kind: "booking"; status: string; when: string; vehicle: string }
   | { kind: "approval"; serviceName: string; vehicle: string }
-  | { kind: "pickup"; status: string; legs: "pickup" | "drop" | "both"; when: string | null };
+  | { kind: "pickup"; status: string; legs: "pickup" | "drop" | "both"; when: string | null }
+  | { kind: "store"; number: string; fulfilment: string };
 
 export function floorAlertText(action: string, f: FloorFacts): { title: string; body: string } | null {
   if (f.kind === "booking") {
@@ -601,6 +602,11 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
       return { title: "New booking", body: `${cap(f.vehicle)}, ${f.when}.` };
     }
     if (action === "booking.cancelled") return { title: "Booking cancelled", body: `${cap(f.vehicle)}, ${f.when} is cancelled. The slot is free.` };
+    if (action === "booking.rescheduled" || action === "booking.reschedule_decided") return { title: "Booking moved", body: `${cap(f.vehicle)} now comes ${f.when}.` };
+    return null;
+  }
+  if (f.kind === "store") {
+    if (action === "store.order_placed") return { title: "New store order", body: `Order ${f.number}: pack it ${f.fulfilment === "deliver" ? "for delivery" : "for the customer to collect"}.` };
     return null;
   }
   if (f.kind === "approval") {
@@ -615,17 +621,26 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
   return null;
 }
 
-const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office"]);
+const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.rescheduled", "booking.reschedule_decided", "store.order_placed", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office"]);
 
-/** Floor alerts (studio staff at the event's studio): new or cancelled bookings, the customer's answer on extra
- *  work, and pickups to do. Nobody is alerted about their own step. */
+/** Floor alerts (studio staff at the event's studio): new, moved or cancelled bookings, the customer's answer on
+ *  extra work, pickups to do and new store orders to pack. Nobody is alerted about their own step. */
 async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<NotificationDraft[]> {
   if (!FLOOR_ACTIONS.has(log.action)) return [];
   let facts: FloorFacts | null = null;
   let studioId: string | null = log.studioId ?? null;
   let entityType: NotificationEntityType = "Booking";
   let entityId = log.entityId;
-  if (log.action.startsWith("booking.")) {
+  // A declined reschedule changes nothing on the floor; only an approved one moves the car.
+  if (log.action === "booking.reschedule_decided" && (log.after?.["rescheduleRequest"] as { status?: unknown } | undefined)?.status !== "approved") return [];
+  if (log.action.startsWith("store.")) {
+    const o = (await db.collection(COLLECTIONS.storeOrders()).doc(log.entityId).get()).data() as { tenantId?: string; number?: string; fulfilment?: string; studioId?: string | null } | undefined;
+    if (!o || o.tenantId !== log.tenantId) return [];
+    // Store orders belong to the business, not a studio; the first studio packs them.
+    studioId = o.studioId ?? log.studioId ?? FIRST_STUDIO_ID;
+    entityType = "StoreOrder";
+    facts = { kind: "store", number: o.number ?? "", fulfilment: o.fulfilment ?? "collect" };
+  } else if (log.action.startsWith("booking.")) {
     const b = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
     if (!b || b.tenantId !== log.tenantId) return [];
     studioId = b.studioId;
