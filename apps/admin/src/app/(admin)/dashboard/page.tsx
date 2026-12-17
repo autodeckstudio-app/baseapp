@@ -22,6 +22,9 @@ import { getStudioConfig } from "../../../lib/studio-service";
 import { bayLabel } from "../../../lib/bay-label";
 import type { Booking, ServiceJob, Payment, ApprovalRequest, Membership } from "@autodeck/core";
 
+const WINDOW_SHORT: Record<string, string> = { morning: "10 to 1", afternoon: "1 to 5", evening: "5 to 8" };
+const ON_FLOOR = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"];
+
 export default function DashboardPage() {
   const { claims } = useAdminAuth();
   const router = useRouter();
@@ -41,7 +44,8 @@ export default function DashboardPage() {
   const [queues, setQueues] = useState({ garagePrices: 0, staffRequests: 0, comingIn: 0 });
   const [unreadMessages, setUnreadMessages] = useState(0);
   useEffect(() => { if (!claims) return; void loadInbox().then((i) => setUnreadMessages(i.filter((m) => !m.officeReadAt).length)).catch(() => setUnreadMessages(0)); }, [claims]);
-  const [bays, setBays] = useState<{ id: string; name: string }[]>([]);
+  const [bays, setBays] = useState<{ id: string; name: string; bayType?: string; active?: boolean }[]>([]);
+  const [comingInRows, setComingInRows] = useState<{ car: string; work: string; window: string }[]>([]);
 
   useEffect(() => {
     if (!claims) return undefined;
@@ -55,7 +59,11 @@ export default function DashboardPage() {
       listenToOfficeRequests(claims.tenantId, (r) => setQueues((q) => ({ ...q, staffRequests: r.filter((x) => x.status === "pending").length })), () => undefined),
     ];
     const studioId = claims.studioId ?? FIRST_STUDIO_ID;
-    void getExpectedVisits(studioId).then((r) => setQueues((q) => ({ ...q, comingIn: r.requests.filter((x) => x.status === "expected").length })), () => undefined);
+    void getExpectedVisits(studioId).then((r) => {
+      const expected = r.requests.filter((x) => x.status === "expected");
+      setQueues((q) => ({ ...q, comingIn: expected.length }));
+      setComingInRows(expected.map((x) => ({ car: x.vehicleLabel, work: x.lines.map((l) => l.name).join(", ") || "Check-up", window: WINDOW_SHORT[x.window] ?? x.window })));
+    }, () => undefined);
     void getStudioConfig(studioId).then((c) => setBays(c?.bays ?? []), () => undefined);
     return () => unsubs.forEach((u) => u());
   }, [claims]);
@@ -103,7 +111,25 @@ export default function DashboardPage() {
       .map((j) => ({ bay: bayLabel(j.bayId, bays) ?? "Bay", car: vehicleSnapshotLabel(j.vehicleSnapshot) || (j.lines?.[0]?.name ?? "Car"), status: jobStatusLabel(j.status) ?? "" }))
       .sort((a, b) => a.bay.localeCompare(b.bay));
 
+    const takenToday = payments.filter((p) => p.status === "completed" && studioToday(new Date(p.createdAt)) === today);
+    const takenSplit = {
+      upi: takenToday.filter((p) => p.method === "upi_manual" || p.method === "razorpay_payment_link").reduce((s, p) => s + p.amount, 0),
+      cash: takenToday.filter((p) => p.method === "cash").reduce((s, p) => s + p.amount, 0),
+      other: takenToday.filter((p) => p.method === "bank_transfer").reduce((s, p) => s + p.amount, 0),
+    };
+    const garageBay = new Set(bays.filter((b) => b.bayType === "general").map((b) => b.id));
+    const working = jobs.filter((j) => ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK"].includes(j.status));
+    const carsIn = { garage: working.filter((j) => j.bayId && garageBay.has(j.bayId)).length, studio: working.filter((j) => !(j.bayId && garageBay.has(j.bayId))).length };
+    const readyJob = jobs.filter((j) => j.status === "READY_FOR_DELIVERY").sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))[0];
+    const readyNext = readyJob ? (vehicleSnapshotLabel(readyJob.vehicleSnapshot) || null) : null;
+    const byBay = new Map(jobs.filter((j) => j.bayId && ON_FLOOR.includes(j.status)).map((j) => [j.bayId as string, j]));
+    const bayGrid = bays.filter((b) => b.active !== false).map((b) => {
+      const j = byBay.get(b.id);
+      return { bay: b.name, car: j ? (vehicleSnapshotLabel(j.vehicleSnapshot) || (j.lines?.[0]?.name ?? "Car")) : null, status: j ? (jobStatusLabel(j.status) ?? "") : "", garage: b.bayType === "general" };
+    });
+
     return {
+      takenSplit, carsIn, readyNext, bayGrid,
       awaitingAnswer, toCollect, floorNow,
       floor,
       todaysBookingsCount: todaysBookings.length,
@@ -133,6 +159,11 @@ export default function DashboardPage() {
       tiles={{ bookings: stats.todaysBookingsCount, delivered: stats.completedTodayCount, walkins: stats.walkinsTodayCount, staffPresent }}
       floor={stats.floor}
       floorNow={stats.floorNow}
+      bayGrid={stats.bayGrid.length ? stats.bayGrid : undefined}
+      takenSplit={stats.takenSplit}
+      carsIn={stats.carsIn}
+      readyNext={stats.readyNext}
+      comingInRows={comingInRows}
       counts={{
         ...queues,
         awaitingAnswer: stats.awaitingAnswer,
