@@ -51,7 +51,7 @@ export default function StudioTabsLayout() {
       />
       <Tabs.Screen name="pickups" options={{ title: "Pickup and drop", href: null, headerShown: false }} />
       <Tabs.Screen name="calendar" options={{ title: "Later days", href: null, headerShown: false }} />
-      <Tabs.Screen name="expected" options={{ title: "Expected cars", href: null, headerShown: false }} />
+      <Tabs.Screen name="expected" options={{ title: "Coming in", href: null, headerShown: false }} />
       <Tabs.Screen name="estimates" options={{ title: "Estimates", href: null, headerShown: false }} />
       <Tabs.Screen name="service-quotes" options={{ title: "Garage inspections", href: null, headerShown: false }} />
       <Tabs.Screen
