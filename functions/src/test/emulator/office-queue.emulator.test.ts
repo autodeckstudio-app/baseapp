@@ -33,6 +33,10 @@ it("counts every request that waits on the office, and nothing that is already h
     put("reviews", "v1", { rating: 2 }), put("reviews", "v2", { rating: 1, officeReply: { text: "Sorry", at } }), put("reviews", "v3", { rating: 5 }),
     put("staffDocuments", "f1", { status: "submitted" }), put("staffDocuments", "f2", { status: "verified" }),
     put("refundRequests", "x1", { status: "awaiting_second_approval" }), put("refundRequests", "x2", { status: "reserved" }),
+    // Customer-added protections live under each car; only "unverified" ones wait.
+    db.doc(`vehicles/${t}-car1/protections/pr1`).set({ tenantId: t, status: "unverified", source: "customer" }),
+    db.doc(`vehicles/${t}-car1/protections/pr2`).set({ tenantId: t, status: "verified", source: "customer" }),
+    db.doc(`vehicles/${t}-car2/protections/pr3`).set({ tenantId: other, status: "unverified", source: "customer" }),
     // Another business's waiting work never shows.
     put("carListings", "o1", { status: "pending" }, other), put("storeOrders", "o2", { status: "placed" }, other),
   ]);
@@ -40,7 +44,7 @@ it("counts every request that waits on the office, and nothing that is already h
   expect(await call({}, as("admin", t))).toEqual({
     listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1,
-    refundsSecondAdmin: 1, noShowsToResolve: 1,
+    refundsSecondAdmin: 1, noShowsToResolve: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],
   });
 });
 

@@ -16,6 +16,9 @@ export type OfficeQueue = {
   staffDocuments: number;
   refundsSecondAdmin: number;
   noShowsToResolve: number;
+  protectionsToCheck: number;
+  /** Up to 5 cars with a protection to check; the first one opens from Today. */
+  protectionVehicleIds: string[];
 };
 
 /** Every customer or staff request waiting on the office (one server call). */

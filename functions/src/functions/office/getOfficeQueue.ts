@@ -1,6 +1,6 @@
 import { onCall } from "firebase-functions/v2/https";
 import { getFirestore, type Query } from "firebase-admin/firestore";
-import { COLLECTIONS } from "@autodeck/database";
+import { COLLECTIONS, COLLECTION_GROUPS } from "@autodeck/database";
 import { FIRST_STUDIO_ID } from "@autodeck/core";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -44,7 +44,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
   const scan = async (q: Query, keep: (d: Record<string, unknown>) => boolean) =>
     (await q.limit(SCAN).get()).docs.filter((d) => keep(d.data())).length;
 
-  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve] = await Promise.all([
+  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protections] = await Promise.all([
     count(col(COLLECTIONS.carListings()).where("status", "==", "pending")),
     count(col(COLLECTIONS.carLeads()).where("status", "==", "new")),
     count(col(COLLECTIONS.bookings()).where("rescheduleRequest.status", "==", "pending")),
@@ -64,6 +64,13 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     // Newest first on the existing (tenantId, studioId, status, scheduledAt) index, so an old
     // pile of cancelled bookings never pushes a fresh no-show out of the scan.
     scan(col(COLLECTIONS.bookings()).where("studioId", "==", FIRST_STUDIO_ID).where("status", "==", "CANCELLED").orderBy("scheduledAt", "desc"), noShowWaiting),
+    // Customer-added protections wait as "unverified" under each car (collection-group index).
+    (async () => {
+      const q = db.collectionGroup(COLLECTION_GROUPS.protections).where("tenantId", "==", tenantId).where("status", "==", "unverified");
+      const [n, firstFew] = await Promise.all([count(q), q.limit(20).get()]);
+      const ids = [...new Set(firstFew.docs.map((d) => d.ref.parent.parent?.id).filter((id): id is string => !!id))].slice(0, 5);
+      return { n, ids };
+    })(),
   ]);
-  return { listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve };
+  return { listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
 });

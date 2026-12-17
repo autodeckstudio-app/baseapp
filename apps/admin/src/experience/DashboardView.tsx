@@ -73,6 +73,7 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
   if (q.buyerInterest) add("warning", "Buyer interested", `${n(q.buyerInterest, "buyer asked", "buyers asked")} about a car for sale`, "/cars", "Call");
   if (q.lowReviewsUnanswered) add("warning", "Low rating", `${n(q.lowReviewsUnanswered, "review of 3 or less has", "reviews of 3 or less have")} no reply`, "/reviews", "Reply");
   if (q.staffDocuments) add("warning", "Staff papers", `${n(q.staffDocuments, "staff document is", "staff documents are")} waiting to be checked`, "/staff", "Check");
+  if (q.protectionsToCheck) add("warning", "Protection to check", `${n(q.protectionsToCheck, "customer added a protection", "customers added protections")} like PPF or ceramic`, q.protectionVehicleIds?.[0] ? `/vehicles?vehicle=${encodeURIComponent(q.protectionVehicleIds[0])}` : "/vehicles", "Check");
   if (counts.pendingPapers) add("warning", "Papers to check", `${n(counts.pendingPapers, "document is", "documents are")} waiting for verification`, "/papers", "Review");
 
   const split = takenSplit ? [takenSplit.upi ? `UPI ${formatPaise(takenSplit.upi)}` : "", takenSplit.cash ? `cash ${formatPaise(takenSplit.cash)}` : "", takenSplit.other ? `other ${formatPaise(takenSplit.other)}` : ""].filter(Boolean).join(" · ") : "";

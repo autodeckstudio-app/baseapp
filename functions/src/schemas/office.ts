@@ -42,5 +42,8 @@ export const officeQueueSchema = z.object({
   staffDocuments: z.number().int().nonnegative(),
   refundsSecondAdmin: z.number().int().nonnegative(),
   noShowsToResolve: z.number().int().nonnegative(),
+  /** Customer-added protections (PPF, ceramic...) not checked yet, and up to 5 of their cars to open. */
+  protectionsToCheck: z.number().int().nonnegative(),
+  protectionVehicleIds: z.array(z.string()).max(5),
 }).strict();
 export type OfficeQueue = z.infer<typeof officeQueueSchema>;

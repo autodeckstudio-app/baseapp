@@ -101,6 +101,19 @@ export default function VehicleLookupPage() {
   // Current-only publish: live epoch, same authority GENERATION, mounted.
   const publishable = (ep: number, g: number) => ep === epochRef.current && mountedRef.current && authGenRef.current === g;
 
+  // Deep link from Today ("Protection to check"): open that car once the fleet has loaded.
+  const deepLinkDone = useRef(false);
+  useEffect(() => {
+    if (deepLinkDone.current || vehicle || fleet.length === 0) return;
+    const wanted = new URLSearchParams(window.location.search).get("vehicle");
+    if (!wanted) { deepLinkDone.current = true; return; }
+    const v = fleet.find((x) => x.id === wanted);
+    if (!v) return;
+    deepLinkDone.current = true;
+    void pick(v, gen, selectionEpoch);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fleet, vehicle, gen, selectionEpoch]);
+
   // Entry guard for any retained callback (fleet row pick, search submit):
   // validate the SOURCE generation captured when the callback was created
   // against the latest affirmable state - never mint a current-generation

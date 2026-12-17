@@ -216,6 +216,12 @@ export const SUBCOLLECTIONS = {
   serviceQuoteJourneyActions: (journeyId: string) => `serviceQuoteJourneys/${journeyId}/actions`,
 } as const;
 
+// Collection-group ids: the last part of a subcollection path, for db.collectionGroup().
+export const COLLECTION_GROUPS = {
+  // vehicles/{id}/protections (index: tenantId + status, collection-group scope)
+  protections: "protections",
+} as const;
+
 // Document paths
 export const DOC_PATHS = {
   tenant: (tenantId: string) => `tenants/${tenantId}`,
