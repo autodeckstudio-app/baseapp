@@ -18,6 +18,7 @@ import { FIRST_STUDIO_ID, jobStatusLabel, vehicleSnapshotLabel } from "@autodeck
 import { listenToGaragePrices, getExpectedVisits } from "../../../lib/office-queues";
 import { loadInbox } from "../../../lib/messages-service";
 import { listenToOfficeRequests } from "../../../lib/office-request-service";
+import { getOfficeQueue, type OfficeQueue } from "../../../lib/office-queue-service";
 import { getStudioConfig } from "../../../lib/studio-service";
 import { bayLabel } from "../../../lib/bay-label";
 import type { Booking, ServiceJob, Payment, ApprovalRequest, Membership } from "@autodeck/core";
@@ -43,6 +44,17 @@ export default function DashboardPage() {
   const [pendingPapers, setPendingPapers] = useState(0);
   const [queues, setQueues] = useState({ garagePrices: 0, staffRequests: 0, comingIn: 0 });
   const [unreadMessages, setUnreadMessages] = useState(0);
+  // Customer and staff requests waiting on the office. Refreshed every minute and when the tab comes back.
+  const [officeQueue, setOfficeQueue] = useState<Partial<OfficeQueue>>({});
+  useEffect(() => {
+    if (!claims) return undefined;
+    const load = () => void getOfficeQueue().then(setOfficeQueue, () => undefined);
+    load();
+    const timer = window.setInterval(load, 60_000);
+    const onShow = () => { if (document.visibilityState === "visible") load(); };
+    document.addEventListener("visibilitychange", onShow);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
+  }, [claims]);
   useEffect(() => { if (!claims) return; void loadInbox().then((i) => setUnreadMessages(i.filter((m) => !m.officeReadAt).length)).catch(() => setUnreadMessages(0)); }, [claims]);
   const [bays, setBays] = useState<{ id: string; name: string; bayType?: string; active?: boolean }[]>([]);
   const [comingInRows, setComingInRows] = useState<{ car: string; work: string; window: string }[]>([]);
@@ -185,6 +197,7 @@ export default function DashboardPage() {
         lowStock,
         pendingPapers,
         unreadMessages,
+        queue: officeQueue,
       }}
       onOpen={(href) => router.push(href)}
     />

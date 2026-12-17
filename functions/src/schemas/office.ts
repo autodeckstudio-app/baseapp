@@ -26,3 +26,21 @@ export const markOfficeMessagesReadSchema = z.object({ customerId: z.string().mi
 const jobRef = z.string().min(1).max(128).regex(/^[^/]+$/);
 export const getFloorThreadSchema = z.object({ jobId: jobRef }).strict();
 export const messageCustomerFromFloorSchema = z.object({ jobId: jobRef, text: z.string().trim().min(2).max(500) }).strict();
+
+// Admin Today "Needs you": how many customer and staff requests are waiting for the office.
+export const getOfficeQueueSchema = z.object({}).strict();
+
+export const officeQueueSchema = z.object({
+  listingsToApprove: z.number().int().nonnegative(),
+  buyerInterest: z.number().int().nonnegative(),
+  rescheduleRequests: z.number().int().nonnegative(),
+  quoteRequests: z.number().int().nonnegative(),
+  pickupRequests: z.number().int().nonnegative(),
+  storeOrdersToPack: z.number().int().nonnegative(),
+  clubPaymentsWaiting: z.number().int().nonnegative(),
+  lowReviewsUnanswered: z.number().int().nonnegative(),
+  staffDocuments: z.number().int().nonnegative(),
+  refundsSecondAdmin: z.number().int().nonnegative(),
+  noShowsToResolve: z.number().int().nonnegative(),
+}).strict();
+export type OfficeQueue = z.infer<typeof officeQueueSchema>;

@@ -1,0 +1,63 @@
+import { onCall } from "firebase-functions/v2/https";
+import { getFirestore, type Query } from "firebase-admin/firestore";
+import { COLLECTIONS } from "@autodeck/database";
+import { FIRST_STUDIO_ID } from "@autodeck/core";
+import { extractUser, assertRole } from "../../middleware/auth.js";
+import { validate } from "../../middleware/validate.js";
+import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
+import { getOfficeQueueSchema, type OfficeQueue } from "../../schemas/office.js";
+import { shouldEnforceAppCheck } from "../../lib/environment.js";
+
+/** How many rows to read when a count needs an in-memory filter. Waiting work stays small. */
+const SCAN = 500;
+
+/** A price-on-request booking the office has not priced yet. */
+export function quoteWaiting(b: { priceOnRequest?: unknown; quoteStatus?: unknown; status?: unknown }): boolean {
+  if (b.priceOnRequest !== true) return false;
+  if (["CANCELLED", "COMPLETED", "EXPIRED", "DELIVERED", "NO_SHOW"].includes(String(b.status))) return false;
+  return b.quoteStatus === undefined || b.quoteStatus === null || b.quoteStatus === "requested";
+}
+
+/** A missed booking still waiting for the office's keep-or-refund decision. */
+export function noShowWaiting(b: { status?: unknown; missedAt?: unknown; noShowResolution?: unknown }): boolean {
+  return b.status === "CANCELLED" && !!b.missedAt && !b.noShowResolution;
+}
+
+/** A rating of 3 or less with no office reply yet. */
+export function lowReviewWaiting(r: { rating?: unknown; officeReply?: unknown }): boolean {
+  return typeof r.rating === "number" && r.rating <= 3 && !(r.officeReply as { text?: unknown } | undefined)?.text;
+}
+
+// Admin-only read. One call that counts every customer or staff request that is waiting on
+// the office, so Today's "Needs you" can show each of them. Before this, a customer could
+// ask for something (a listing, a reschedule, a quote, a pickup) and nothing told the office.
+export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<OfficeQueue> => {
+  const user = extractUser(request);
+  assertRole(user, "admin", "superadmin");
+  validate(getOfficeQueueSchema, request.data ?? {});
+  await enforceRateLimit(subjectFrom(user), "office.queue");
+
+  const db = getFirestore();
+  const tenantId = user.claims.tenantId;
+  const col = (name: string) => db.collection(name).where("tenantId", "==", tenantId);
+  const count = async (q: Query) => (await q.count().get()).data().count;
+  const scan = async (q: Query, keep: (d: Record<string, unknown>) => boolean) =>
+    (await q.limit(SCAN).get()).docs.filter((d) => keep(d.data())).length;
+
+  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve] = await Promise.all([
+    count(col(COLLECTIONS.carListings()).where("status", "==", "pending")),
+    count(col(COLLECTIONS.carLeads()).where("status", "==", "new")),
+    count(col(COLLECTIONS.bookings()).where("rescheduleRequest.status", "==", "pending")),
+    scan(col(COLLECTIONS.bookings()).where("priceOnRequest", "==", true), quoteWaiting),
+    count(col(COLLECTIONS.pickupRequests()).where("status", "==", "REQUESTED")),
+    count(col(COLLECTIONS.storeOrders()).where("status", "==", "placed")),
+    count(col(COLLECTIONS.memberships()).where("status", "==", "pending")),
+    scan(col(COLLECTIONS.reviews()).where("rating", "in", [1, 2, 3]), lowReviewWaiting),
+    count(col(COLLECTIONS.staffDocuments()).where("status", "==", "submitted")),
+    count(col(COLLECTIONS.refundRequests()).where("status", "==", "awaiting_second_approval")),
+    // Newest first on the existing (tenantId, studioId, status, scheduledAt) index, so an old
+    // pile of cancelled bookings never pushes a fresh no-show out of the scan.
+    scan(col(COLLECTIONS.bookings()).where("studioId", "==", FIRST_STUDIO_ID).where("status", "==", "CANCELLED").orderBy("scheduledAt", "desc"), noShowWaiting),
+  ]);
+  return { listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve };
+});

@@ -20,7 +20,7 @@ export interface DashboardViewProps {
   refundsOwedText?: string | null;
   tiles: { bookings: number; delivered: number; walkins: number; staffPresent: number };
   floor: { arriving: number; working: number; ready: number; delivered: number };
-  counts: { garagePrices?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; comingIn?: number; failedPayments: number; unpaidDelivered: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number };
+  counts: { garagePrices?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; comingIn?: number; failedPayments: number; unpaidDelivered: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
   /** Live floor: one row per bay in use. */
   floorNow?: { bay: string; car: string; status: string }[];
   /** Every bay, busy or free, in floor order. */
@@ -35,6 +35,8 @@ export interface DashboardViewProps {
   comingInRows?: { car: string; work: string; window: string }[];
   onOpen: (href: string) => void;
 }
+
+import type { OfficeQueue } from "../lib/office-queue-service";
 
 type Need = { tone: "danger" | "warning"; title: string; detail: string; href: string; action: string };
 
@@ -58,6 +60,19 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
   if (counts.pendingPayments) add("warning", "Payment to confirm", `${n(counts.pendingPayments, "payment is", "payments are")} waiting for confirmation`, "/payments", "Confirm");
   if (counts.expiringMemberships) add("warning", "Club ending", `${n(counts.expiringMemberships, "membership ends", "memberships end")} within 7 days`, "/memberships", "View");
   if (counts.lowStock) add("warning", "Low stock", `${n(counts.lowStock, "item is", "items are")} at or below low-stock`, "/inventory", "Restock");
+  // Customer and staff requests counted on the server (getOfficeQueue).
+  const q = counts.queue ?? {};
+  if (q.refundsSecondAdmin) add("danger", "Refund to approve", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} a second admin`, "/payments", "Approve");
+  if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/service-quotes", "Price");
+  if (q.rescheduleRequests) add("warning", "New time asked", `${n(q.rescheduleRequests, "customer wants", "customers want")} a different time`, "/bookings", "Answer");
+  if (q.pickupRequests) add("warning", "Pickup asked", `${n(q.pickupRequests, "customer wants", "customers want")} the car picked up`, "/pickups", "Plan");
+  if (q.noShowsToResolve) add("warning", "Missed visit", `${n(q.noShowsToResolve, "customer did", "customers did")} not come. Keep or refund the advance`, "/bookings", "Decide");
+  if (q.storeOrdersToPack) add("warning", "Order to pack", `${n(q.storeOrdersToPack, "store order is", "store orders are")} new`, "/store-orders", "Pack");
+  if (q.clubPaymentsWaiting) add("warning", "Club payment", `${n(q.clubPaymentsWaiting, "club plan is", "club plans are")} waiting for payment`, "/memberships", "Open");
+  if (q.listingsToApprove) add("warning", "Car to approve", `${n(q.listingsToApprove, "customer car is", "customer cars are")} waiting to go on sale`, "/cars", "Check");
+  if (q.buyerInterest) add("warning", "Buyer interested", `${n(q.buyerInterest, "buyer asked", "buyers asked")} about a car for sale`, "/cars", "Call");
+  if (q.lowReviewsUnanswered) add("warning", "Low rating", `${n(q.lowReviewsUnanswered, "review of 3 or less has", "reviews of 3 or less have")} no reply`, "/reviews", "Reply");
+  if (q.staffDocuments) add("warning", "Staff papers", `${n(q.staffDocuments, "staff document is", "staff documents are")} waiting to be checked`, "/staff", "Check");
   if (counts.pendingPapers) add("warning", "Papers to check", `${n(counts.pendingPapers, "document is", "documents are")} waiting for verification`, "/papers", "Review");
 
   const split = takenSplit ? [takenSplit.upi ? `UPI ${formatPaise(takenSplit.upi)}` : "", takenSplit.cash ? `cash ${formatPaise(takenSplit.cash)}` : "", takenSplit.other ? `other ${formatPaise(takenSplit.other)}` : ""].filter(Boolean).join(" · ") : "";

@@ -102,6 +102,7 @@ export type RateLimitAction =
   | "gallery.delete"
   | "gallery.read"
   | "office.dashboard"
+  | "office.queue"
   | "office.report"
   | "office.accountantMoney"
   | "telemetry.webVital"
@@ -258,6 +259,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "gallery.delete": { limit: 30, windowMs: 60_000 },
   "gallery.read": { limit: 120, windowMs: 60_000 },
   "office.dashboard": { limit: 120, windowMs: 60_000 },
+  "office.queue": { limit: 120, windowMs: 60_000 },
   "office.report": { limit: 60, windowMs: 60_000 },
   "office.accountantMoney": { limit: 60, windowMs: 60_000 },
   "telemetry.webVital": { limit: 120, windowMs: 60_000 }, // a handful of metrics per page view

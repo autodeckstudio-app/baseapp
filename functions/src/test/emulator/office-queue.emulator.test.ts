@@ -1,0 +1,48 @@
+import { it, expect, beforeAll } from "vitest";
+import { getFirestore } from "firebase-admin/firestore";
+import { getOfficeQueue } from "../../functions/office/getOfficeQueue.js";
+
+const db = getFirestore();
+beforeAll(() => { if (!process.env["FIRESTORE_EMULATOR_HOST"] || !process.env["GCLOUD_PROJECT"]?.startsWith("demo-")) throw new Error("demo emulator required"); });
+
+let n = 0;
+const as = (role: string, tenantId: string) => ({ uid: `oq-${role}-${n++}`, token: { role, tenantId, studioId: null } });
+const call = (data: unknown, a: ReturnType<typeof as>) =>
+  (getOfficeQueue as unknown as { run: (r: never) => Promise<unknown> }).run({ data, auth: a, rawRequest: { headers: {}, ip: `10.1.0.${n++ % 250}` } } as never) as Promise<Record<string, number>>;
+
+it("counts every request that waits on the office, and nothing that is already handled", async () => {
+  const t = `oq-t-${Date.now()}`;
+  const other = `${t}-other`;
+  const put = (c: string, id: string, d: object, tenantId = t) => db.collection(c).doc(`${t}-${id}`).set({ tenantId, ...d });
+  const at = new Date().toISOString();
+  await Promise.all([
+    put("carListings", "l1", { status: "pending" }), put("carListings", "l2", { status: "live" }),
+    put("carLeads", "d1", { status: "new" }), put("carLeads", "d2", { status: "contacted" }),
+    put("bookings", "r1", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, rescheduleRequest: { status: "pending" } }),
+    put("bookings", "r2", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, rescheduleRequest: { status: "approved" } }),
+    put("bookings", "q1", { studioId: "studio-ahmedabad", status: "REQUESTED", scheduledAt: at, priceOnRequest: true }),
+    put("bookings", "q2", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, priceOnRequest: true, quoteStatus: "quoted" }),
+    put("bookings", "q3", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, priceOnRequest: true }),
+    put("bookings", "n1", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at }),
+    put("bookings", "n2", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, noShowResolution: "waive" }),
+    put("pickupRequests", "p1", { status: "REQUESTED" }), put("pickupRequests", "p2", { status: "CONFIRMED" }),
+    put("storeOrders", "s1", { status: "placed" }), put("storeOrders", "s2", { status: "packed" }),
+    put("memberships", "m1", { status: "pending" }), put("memberships", "m2", { status: "active" }),
+    put("reviews", "v1", { rating: 2 }), put("reviews", "v2", { rating: 1, officeReply: { text: "Sorry", at } }), put("reviews", "v3", { rating: 5 }),
+    put("staffDocuments", "f1", { status: "submitted" }), put("staffDocuments", "f2", { status: "verified" }),
+    put("refundRequests", "x1", { status: "awaiting_second_approval" }), put("refundRequests", "x2", { status: "reserved" }),
+    // Another business's waiting work never shows.
+    put("carListings", "o1", { status: "pending" }, other), put("storeOrders", "o2", { status: "placed" }, other),
+  ]);
+
+  expect(await call({}, as("admin", t))).toEqual({
+    listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 1, pickupRequests: 1,
+    storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1,
+    refundsSecondAdmin: 1, noShowsToResolve: 1,
+  });
+});
+
+it("is for the office only", async () => {
+  await expect(call({}, as("studio", "oq-any"))).rejects.toThrow(/not authorized/);
+  await expect(call({}, as("customer", "oq-any"))).rejects.toThrow(/not authorized/);
+});
