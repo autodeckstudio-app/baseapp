@@ -242,3 +242,19 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list li:first-child{border-top:0}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-needs-list li>span{display:flex;flex-direction:column;gap:2px;min-width:0}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-book-need{font-size:14px;color:var(--ad-text-primary)}
+
+/* Documents: one card per paper, links in a row, one black button. */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-card{border:1px solid var(--ad-border-subtle);border-radius:20px;padding:16px;display:grid;gap:6px;background:var(--ad-surface)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-top .ax-close-h{margin:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-car{margin:0;font-size:15px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-card .ax-sub{margin:0;white-space:normal}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-links{display:flex;flex-wrap:wrap;gap:4px 20px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-open{font-size:14px;font-weight:600;color:var(--ad-text-primary);text-decoration:underline}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-form{display:grid;gap:10px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-card .ax-paper-form{margin-top:6px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-tick{display:flex;align-items:center;gap:10px;font-size:14px;line-height:1.4}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-tick input{width:20px;height:20px;min-height:20px;padding:0;margin:0;flex-shrink:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-card > .ax-close-btn{margin-top:6px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-paper-form .ax-svc-link{justify-self:start}

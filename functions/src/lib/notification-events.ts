@@ -513,7 +513,7 @@ export async function buildNotification(
       const reason = typeof log.after?.["rejectionReason"] === "string" && (log.after["rejectionReason"] as string).trim() ? ` ${(log.after["rejectionReason"] as string).trim()}` : "";
       return status === "VERIFIED"
         ? { userId: paper.customerId, type: "paper_verified", title: `${cap(what)} checked`, body: `We checked the ${what} for ${vehicle}. It is now marked as checked.`, entityType: "Vehicle", entityId: paper.vehicleId }
-        : { userId: paper.customerId, type: "paper_rejected", title: `${cap(what)} not accepted`, body: `We could not accept the ${what} for ${vehicle}.${reason} Please add it again.`, entityType: "Vehicle", entityId: paper.vehicleId };
+        : { userId: paper.customerId, type: "paper_rejected", title: `${cap(what)} not accepted`, body: `We could not accept the ${what} for ${vehicle}.${reason} You can add it again from the car page.`, entityType: "Vehicle", entityId: paper.vehicleId };
     }
 
     case "protection.verified": {
