@@ -111,7 +111,6 @@ export default function VehicleLookupPage() {
     if (!v) return;
     deepLinkDone.current = true;
     void pick(v, gen, selectionEpoch);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fleet, vehicle, gen, selectionEpoch]);
 
   // Entry guard for any retained callback (fleet row pick, search submit):
