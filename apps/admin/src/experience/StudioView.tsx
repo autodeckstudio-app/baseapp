@@ -41,20 +41,19 @@ export function StudioView(p: {
   const [bayName, setBayName] = useState("");
   const [bayType, setBayType] = useState<BayType>("wash");
 
-  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Office" title="Studio setup" /><div className="ax-skel" style={{ height: 320 }} /></div>;
-  if (!cfg) return <div className="ax-page"><PageHead eyebrow="Office" title="Studio setup" /><div className="ax-panel ax-empty"><p className="ax-title">Studio not set up</p><p>{p.error ?? "No studio settings were found for this business."}</p></div></div>;
+  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Set up" title="Studio setup" /><div className="ax-skel" style={{ height: 320 }} /></div>;
+  if (!cfg) return <div className="ax-page"><PageHead eyebrow="Set up" title="Studio setup" /><div className="ax-panel ax-empty"><p className="ax-title">Studio not set up</p><p>{p.error ?? "No studio settings were found for this business."}</p></div></div>;
 
   const cur: StudioProfile = prof ?? { name: cfg.name, timezone: cfg.timezone, taxRatePercent: String(cfg.taxRatePercent), hours: cfg.operatingHours };
   const dirty = prof !== null;
   const tax = Number(cur.taxRatePercent);
   const problem = !cur.name.trim() ? "The studio needs a name." : !Number.isFinite(tax) || tax < 0 || tax > 40 ? "GST must be between 0 and 40%." : hoursProblem(cur.hours);
   const setHour = (day: number, patch: Partial<OperatingHours>) => setProf({ ...cur, hours: cur.hours.map((h) => (h.dayOfWeek === day ? { ...h, ...patch } : h)) });
-  const openDays = cur.hours.filter((h) => !h.closed).length;
   const upcoming = [...cfg.holidays].sort();
 
   return (
     <div className="ax-page">
-      <PageHead eyebrow="Office" title="Studio setup" kpis={[{ value: openDays, label: "Days open a week" }, { value: cfg.bays.filter((b) => b.active).length, label: "Bays in use", tone: "premium" }]} />
+      <PageHead eyebrow="Set up" title="Studio setup" />
       {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
       {p.message && <p className="ax-status-msg">{p.message}</p>}
 
@@ -96,8 +95,8 @@ export function StudioView(p: {
             </label>
             {problem && <p className="ax-note" style={{ color: "var(--ad-warning)" }}>{problem}</p>}
             <div className="ax-panel-actions">
-              <button type="submit" className="ax-button ax-button--primary" disabled={!dirty || !!problem || p.busy}>Save changes</button>
-              {dirty && <button type="button" className="ax-button" onClick={() => setProf(null)}>Discard</button>}
+              <button type="submit" className="ax-close-btn" disabled={!dirty || !!problem || p.busy}>Save changes</button>
+              {dirty && <button type="button" className="ax-svc-link" onClick={() => setProf(null)}>Discard</button>}
             </div>
           </form>
         </div>
@@ -117,7 +116,7 @@ export function StudioView(p: {
             )}
             <form className="ax-inline-form" style={{ marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); if (holiday) { p.onAddHoliday(holiday); setHoliday(""); } }}>
               <input type="date" value={holiday} onChange={(e) => setHoliday(e.target.value)} aria-label="Holiday date" />
-              <button type="submit" className="ax-button" disabled={!holiday || cfg.holidays.includes(holiday) || p.busy}>Add</button>
+              <button type="submit" className="ax-svc-link" disabled={!holiday || cfg.holidays.includes(holiday) || p.busy}>Add</button>
             </form>
           </section>
 
@@ -130,7 +129,7 @@ export function StudioView(p: {
                     <span className="ax-person-name">{b.name}</span>
                     <span className="ax-sub">{BAY_NAME[b.bayType]}{b.active ? "" : " · not in use"}</span>
                   </span>
-                  <button type="button" className="ax-button" disabled={p.busy} onClick={() => p.onToggleBay(b.id, b.active, b.name, b.bayType)}>{b.active ? "Take out" : "Put back"}</button>
+                  <button type="button" className="ax-svc-link" disabled={p.busy} onClick={() => p.onToggleBay(b.id, b.active, b.name, b.bayType)}>{b.active ? "Take out" : "Put back"}</button>
                 </li>
               ))}
             </ul>
@@ -139,7 +138,7 @@ export function StudioView(p: {
               <select value={bayType} onChange={(e) => setBayType(e.target.value as BayType)} aria-label="Bay type">
                 {(Object.keys(BAY_NAME) as BayType[]).map((t) => <option key={t} value={t}>{BAY_NAME[t]}</option>)}
               </select>
-              <button type="submit" className="ax-button" disabled={!bayName.trim() || p.busy}>Add bay</button>
+              <button type="submit" className="ax-svc-link" disabled={!bayName.trim() || p.busy}>Add a bay</button>
             </form>
           </section>
         </aside>

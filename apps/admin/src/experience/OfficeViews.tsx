@@ -375,14 +375,14 @@ export function AuditView(p: {
       return <span style={{ whiteSpace: "normal", overflowWrap: "anywhere", display: "block", padding: "12px 0" }}><strong>{auditActor(e, p.who)}</strong> <span className="ax-sub" style={{ display: "inline" }}>({e.metadata?.automatic ? "automatic" : statusLabel(e.performedByRole)})</span> {auditVerb(e)} {target.href ? <Link href={target.href} onClick={(event) => event.stopPropagation()}>{target.label}</Link> : target.label}.<span className="ax-sub">{String(e.after?.reason ?? e.after?.rejectionReason ?? "")}</span></span>;
     } },
   ];
-  if (p.error) return <div className="ax-page"><PageHead eyebrow="Office" title="Audit log" /><div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
-  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Office" title="Audit log" /><div className="ax-panel" role="status">Loading records...</div></div>;
+  if (p.error) return <div className="ax-page"><PageHead eyebrow="Set up" title="Audit log" /><div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
+  if (p.loading) return <div className="ax-page"><PageHead eyebrow="Set up" title="Audit log" /><div className="ax-panel" role="status">Loading records...</div></div>;
   return (
     <div className="ax-page">
-      <PageHead eyebrow="Office" title="Audit log" kpis={[{ value: p.entries.length, label: "Entries" }]} />
-      <p className="ax-note" style={{ marginTop: 0 }}>Every change to bookings, jobs, money and access is written here. Entries can&apos;t be edited or deleted.</p>
+      <PageHead eyebrow="Set up" title="Audit log" />
+      <p className="ax-note" style={{ marginTop: 0 }}>Every price, payment, bill and stage change is kept here. Nobody can edit or delete a line.</p>
       <Toolbar count={{ shown: rows.length, total: p.entries.length }}>
-        <input className="ax-search" type="search" aria-label="Search audit entries" placeholder="Search person, plate or record" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <input className="ax-search" type="search" aria-label="Search audit entries" placeholder="Search by person, car or bill" value={search} onChange={(e) => setSearch(e.target.value)} />
         <select value={actor} onChange={(e) => setActor(e.target.value)} aria-label="Actor">
           <option value="">Everyone</option>
           {actors.map((id) => <option key={id} value={id}>{p.who[id] || p.entries.find((e) => e.performedBy === id)?.performedByName || `Account ${id.slice(0, 8)}`}</option>)}
