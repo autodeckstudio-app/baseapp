@@ -93,3 +93,28 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-cust-search
 /* Bills (admin board "Bills"): room between Amount and Paid by. */
 @media (min-width:900px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-list--invoices [data-col="by"]{padding-left:28px}}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-list--invoices [data-col="no"] .ax-cust-cell > span:first-child{white-space:nowrap}
+
+/* Day close (admin board "DayClose"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-past{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ad-text-secondary);margin-bottom:12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-past input{width:auto;min-height:44px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-h{font-size:18px;font-weight:600;margin:0 0 8px;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--ad-border-subtle)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row:first-of-type{border-top:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-what{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-name{font-size:15px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-amt{font-size:15px;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-count{width:130px;min-height:48px;text-align:right;font-size:16px;font-weight:600}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-tag{flex:0 0 auto;min-width:92px;padding:6px 10px;border-radius:10px;font-size:12px;font-weight:600;text-align:center}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-tag.is-ok{background:var(--ad-success-muted);color:var(--ad-success)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-tag.is-off{background:var(--ad-accent-haze);color:var(--ad-accent-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-tag.is-wait{background:var(--ad-canvas-deep);color:var(--ad-text-tertiary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum{margin:0 0 16px;display:flex;flex-direction:column}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum > div{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--ad-border-subtle)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum > div:first-child{border-top:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum dt{color:var(--ad-text-secondary);font-size:14px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-sum dd{margin:0;font-weight:600;color:var(--ad-text-primary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-note{width:100%;margin-bottom:10px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-btn{width:100%;min-height:52px;border-radius:26px;border:0 !important;font-size:16px;font-weight:600;background:var(--ad-ink) !important;color:var(--ad-on-ink) !important;box-shadow:none !important;white-space:nowrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-btn:disabled{opacity:.35 !important;cursor:default}
+@media (max-width:640px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row--cash{flex-wrap:wrap}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-row--cash .ax-close-what{flex-basis:100%}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-close-count{flex:1 1 auto}}

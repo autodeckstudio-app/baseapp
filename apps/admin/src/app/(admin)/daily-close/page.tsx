@@ -47,6 +47,7 @@ export default function DailyClosePage() {
   return (
     <DailyCloseView
       date={date}
+      today={kolkataToday()}
       close={close}
       live={live}
       loading={loading}
