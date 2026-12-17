@@ -5,6 +5,7 @@ import { FIRST_STUDIO_ID, VISIT_STATUS_LABEL, VISIT_WINDOW_LABEL, VISIT_WINDOWS,
 import { PageHead } from "../../../experience/Office";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { getExpectedVisits, markVisitNoShow } from "../../../lib/office-queues";
+import { studioToday } from "../../../lib/format";
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
 const dayName = (day: string, today: string) => day === today ? "Today" : day === addDays(today, 1) ? "Tomorrow" : new Date(`${day}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
@@ -13,7 +14,13 @@ export default function ComingInPage() {
   const { claims } = useAdminAuth();
   const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
   const [today, setToday] = useState("");
+  // Today comes only from an answer for "today", never from a day opened by link.
   const [day, setDay] = useState<string | undefined>();
+  // Bookings' week grid links here with ?day=YYYY-MM-DD.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("day");
+    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) setDay(q);
+  }, []);
   const [rows, setRows] = useState<VisitRequestRead[] | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -22,7 +29,7 @@ export default function ComingInPage() {
     if (!claims) return;
     let alive = true;
     setRows(null); setError("");
-    getExpectedVisits(studioId, day).then((r) => { if (!alive) return; setRows(r.requests); setToday((t) => t || r.day); }, () => alive && setError("Booked visits could not load. Refresh to try again."));
+    getExpectedVisits(studioId, day).then((r) => { if (!alive) return; setRows(r.requests); if (!day) setToday(r.day); else setToday((t) => t || studioToday()); }, () => alive && setError("Booked visits could not load. Refresh to try again."));
     return () => { alive = false; };
   }, [claims, studioId, day]);
 
@@ -33,8 +40,10 @@ export default function ComingInPage() {
     finally { setBusy(null); }
   }
 
-  const days = today ? [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(today, n)) : [];
   const current = day ?? today;
+  const week = today ? [0, 1, 2, 3, 4, 5, 6].map((n) => addDays(today, n)) : [];
+  // A day opened from the Bookings grid beyond this week still gets its own tab.
+  const days = current && today && !week.includes(current) ? [...week, current] : week;
   return (
     <main className="ax-page">
       <PageHead eyebrow="Cars" title="Coming in" />

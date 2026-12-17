@@ -1,7 +1,8 @@
 "use client";
 import {WalkinVisitEstimates} from "../../../components/WalkinVisitEstimates";
 import {BoundedListNotice} from "../../../components/BoundedListNotice";
-import { membershipCoveredLabel } from "@autodeck/core";
+import { FIRST_STUDIO_ID, membershipCoveredLabel } from "@autodeck/core";
+import { WeekWindows } from "../../../experience/WeekWindows";
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -106,9 +107,6 @@ export default function BookingsPage() {
   const groupCancelled = status !== "CANCELLED";
   const sorted = groupCancelled ? allSorted.filter((b) => b.status !== "CANCELLED") : allSorted;
   const cancelled = groupCancelled ? allSorted.filter((b) => b.status === "CANCELLED") : [];
-  const dayCount = bookings.filter((b) => b.scheduledDate === date && b.status !== "CANCELLED" && b.status !== "EXPIRED").length;
-  const pending = bookings.filter((b) => b.status === "PENDING").length;
-  const upcoming = bookings.filter((b) => b.scheduledDate > today && (b.status === "CONFIRMED" || b.status === "PENDING")).length;
   const owedBadge = (b: Booking) => (b.status === "CANCELLED" && typeof b.manualRefundDuePaise === "number" && b.manualRefundDuePaise > 0 ? `Refund owed ${formatPaise(b.manualRefundDuePaise)}` : undefined);
   const open = (id: string) => { saveListView(BOOKINGS_VIEW_KEY, { status, date, serviceId, search }); router.push(`/bookings/${id}`); };
   const toItem = (b: Booking): AgendaItem => ({
@@ -160,15 +158,11 @@ export default function BookingsPage() {
     <div className="ax-page">
       <header className="ax-page-head">
         <div>
-          <p className="ax-label">Studio schedule</p>
+          <p className="ax-label">Cars</p>
           <h1>Bookings</h1>
         </div>
-        <div className="ax-kpis" aria-label="At a glance">
-          <div><span className="ax-kpi-v">{dayMode ? dayCount : bookings.length}</span><span className="ax-label">{dayMode ? "On this day" : "All bookings"}</span></div>
-          <div><span className="ax-kpi-v ax-kpi-v--accent">{pending}</span><span className="ax-label">Need confirming</span></div>
-          <div><span className="ax-kpi-v ax-kpi-v--premium">{upcoming}</span><span className="ax-label">Coming up</span></div>
-        </div>
       </header>
+      <WeekWindows studioId={claims?.studioId ?? FIRST_STUDIO_ID} today={today} />
       <StaffAlertsNotice />
       <BoundedListNotice kind="bookings" onMore={bookings.length >= max ? () => setMax((m) => m + BOOKINGS_LIST_LIMIT) : undefined}/>
 

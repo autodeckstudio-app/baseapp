@@ -58,3 +58,28 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-jc-team--ga
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-team { display: inline-flex; padding: 4px; border-radius: 22px; background: var(--ad-canvas-deep) !important; box-shadow: none !important; gap: 2px; }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-team > button { min-height: 36px; padding: 0 16px; border-radius: 18px; border: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ad-text-secondary) !important; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-team > button[aria-pressed="true"] { background: var(--ad-surface) !important; color: var(--ad-text-primary) !important; box-shadow: 0 2px 8px rgba(0,0,0,.08) !important; }
+
+/* Bookings week grid (admin board "Bookings"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week{background:var(--ad-surface);border:1px solid var(--ad-border-subtle);border-radius:20px;padding:16px 18px;margin:0 0 18px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-nav{display:flex;gap:6px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-nav button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;border:1px solid var(--ad-border-subtle) !important;background:var(--ad-surface) !important;color:var(--ad-text-primary) !important;font-size:18px;line-height:1;padding:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-nav button:disabled{opacity:.35;cursor:default}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid{width:100%;min-width:640px;border-collapse:separate;border-spacing:6px;table-layout:fixed;background:transparent;box-shadow:none;border:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid th,html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid td{border:0;padding:0;background:transparent;text-align:center;font-weight:500;color:var(--ad-text-secondary);font-size:13px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid thead th{padding:4px 0 6px;text-transform:none;letter-spacing:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid thead th b{color:var(--ad-text-primary);font-weight:600}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid thead th.is-today b{color:var(--ad-accent-strong)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid tbody th{text-align:left;width:160px;text-transform:none !important;letter-spacing:0 !important;font-size:13px !important;color:var(--ad-text-primary);font-weight:600}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell{display:flex;align-items:center;justify-content:center;height:52px;border-radius:12px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid var(--ad-border-subtle);color:var(--ad-text-primary);background:var(--ad-surface)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-open{color:var(--ad-text-tertiary)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-busy{background:var(--ad-accent-haze);border-color:transparent}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-full{background:var(--ad-ink);color:var(--ad-on-ink);border-color:transparent}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-past{color:var(--ad-text-tertiary);background:var(--ad-canvas-deep);border-color:transparent}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-closed{color:var(--ad-inactive);background:transparent;border-style:dashed;font-weight:500}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-cell.is-loading{color:var(--ad-inactive)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week .ax-note{margin:8px 0 0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid tbody th,html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid thead th:first-child{position:sticky;left:0;z-index:1;background:var(--ad-surface)}
+@media (max-width:640px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid tbody th{width:96px}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-week-grid{min-width:560px}}
