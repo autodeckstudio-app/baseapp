@@ -211,14 +211,15 @@ export function VehiclesView(p: {
   const expiring = p.protections.filter((x) => x.expiryDate && daysLeft(x.expiryDate, p.today) <= 30).length;
 
   return (
-    <div className="ax-page">
+    <div className="ax-page ax-cars">
       <PageHead eyebrow="Office" title="Cars" />
       <form className="ax-panel ax-plate-search" onSubmit={(e) => { e.preventDefault(); p.onSearch(plate); }}>
         <span className="ax-label">Find a car</span>
         <div className="ax-plate-row">
-          <input className="ax-plate-input" value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} placeholder="GJ 01 AB 1234" aria-label="Number plate" />
+          <input className="ax-plate-input" value={plate} onChange={(e) => { setPlate(e.target.value.toUpperCase()); setFilter(e.target.value); }} placeholder="Plate or owner" aria-label="Number plate" />
           <button type="submit" className="ax-button ax-button--primary" disabled={p.searching || plate.trim().length < 4}>{p.searching ? "Looking" : "Find"}</button>
         </div>
+        {!p.vehicle && !p.error ? <p className="ax-note" style={{ margin: 0 }}>Type a number plate to start, or pick a car below. Spaces don&apos;t matter.</p> : null}
       </form>
       {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
       {p.message && <p className="ax-status-msg">{p.message}</p>}
@@ -378,8 +379,7 @@ export function VehiclesView(p: {
       )}
       <section className="ax-panel" style={{ marginTop: "var(--ad-space-inset)" }}>
         <div className="ax-fleet-head">
-          <span className="ax-label">All cars on file ({p.fleet.length})</span>
-          <input className="ax-search" type="search" aria-label="Filter cars" placeholder="Plate, car or owner" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <span className="ax-label">{f ? `Matching cars (${fleetRows.length})` : `All cars on file (${p.fleet.length})`}</span>
         </div>
         {dupes.size > 0 ? <p className="ax-status-msg ax-status-msg--warn" role="note">{dupes.size === 1 ? "One plate is" : `${dupes.size} plates are`} on more than one car record. Check the owner before you book.</p> : null}
         {p.fleet.length === 0 ? <p className="ax-note">No cars yet.</p> : fleetRows.length === 0 ? <p className="ax-note">No car matches that.</p> : (
@@ -395,12 +395,6 @@ export function VehiclesView(p: {
           </ul>
         )}
       </section>
-      {!p.vehicle && !p.error && (
-        <div className="ax-panel ax-empty" style={{ marginTop: "var(--ad-space-inset)" }}>
-          <p className="ax-title">Type a number plate to start</p>
-          <p>Spaces don&apos;t matter. You&apos;ll see the car, its owner&apos;s papers and what&apos;s about to expire.</p>
-        </div>
-      )}
     </div>
   );
 }
