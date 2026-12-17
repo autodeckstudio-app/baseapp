@@ -220,3 +220,17 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-svc-a
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-svc-card .ax-row-actions{display:flex;flex-wrap:wrap;gap:0 20px}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-svc-link.ax-svc-link.ax-svc-link{background:transparent !important;background-image:none !important;border:0 !important;box-shadow:none !important;border-radius:0 !important;backdrop-filter:none !important;padding:0 !important;min-height:44px;display:inline-flex;align-items:center;font-size:14px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-svc-link.ax-svc-link.ax-svc-link:disabled{opacity:.5 !important}
+
+/* Store orders (admin board "StoreOrders"). */
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tiles.ax-store-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:640px){html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-rep-tiles.ax-store-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-tiles .ax-rep-tile{padding:12px}}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list > .ax-list-row{display:grid !important;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start !important;padding:14px 0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-main{display:grid;gap:2px;min-width:0}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-amt{grid-column:2;grid-row:1;font-weight:600;white-space:nowrap}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list button.ax-svc-link.ax-svc-link.ax-svc-link{white-space:nowrap}
+@media (max-width:640px){
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list > .ax-list-row{display:block !important;position:relative}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-main{width:100%;max-width:none !important;flex:none !important}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-main > .ax-person-name{padding-right:72px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-store-list .ax-slot-amt{position:absolute;right:0;top:14px}
+}

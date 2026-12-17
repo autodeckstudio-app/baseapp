@@ -6,14 +6,13 @@ import { storeOrderHeadline, storeOrderNextSteps } from "@autodeck/core";
 import { PageHead } from "./Office";
 import { formatDateTime, formatPaise } from "../lib/format";
 import { storeStepAction } from "../lib/store-admin";
+import { storeOrderCounts } from "./store-orders";
 import type { AdminStoreOrder } from "../lib/store-service";
 
 type Filter = "open" | "done" | "all";
 const OPEN = new Set(["placed", "packed", "ready", "out_for_delivery"]);
 const fitDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
-/** A plain text link. Inline so list and form button styles do not turn it into a box. */
-const LINK = { background: "none", border: 0, boxShadow: "none", width: "auto", minHeight: 0, height: "auto", padding: "11px 0", whiteSpace: "nowrap" } as const;
 
 export function StoreOrdersView(p: {
   orders: AdminStoreOrder[];
@@ -30,6 +29,7 @@ export function StoreOrdersView(p: {
   const open = p.orders.filter((o) => OPEN.has(o.status));
   const shown = filter === "open" ? open : filter === "done" ? p.orders.filter((o) => !OPEN.has(o.status)) : p.orders;
   const unpaid = open.filter((o) => !o.paid).reduce((n, o) => n + o.totalPaise, 0);
+  const counts = storeOrderCounts(p.orders);
 
   const card = (o: AdminStoreOrder) => {
     const steps = storeOrderNextSteps(o).filter((s): s is Exclude<typeof s, "placed"> => s !== "placed");
@@ -44,20 +44,20 @@ export function StoreOrdersView(p: {
           <span className="ax-sub">{o.fulfilment === "deliver" ? `Deliver to ${o.address ?? "-"}` : `Collect at the studio · code ${o.collectionCode}`}{o.fittingDay ? ` · fitting preferred ${fitDay(o.fittingDay)}` : ""}</span>
           {o.note ? <span className="ax-sub">Note: {o.note}</span> : null}
           {OPEN.has(o.status) ? (
-            <span style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 8, alignItems: "center" }}>
+            <span style={{ display: "flex", flexWrap: "wrap", gap: "0 20px", marginTop: 4, alignItems: "center" }}>
               {forward.map((to, i) => {
                 const needsPay = to === "completed" && !o.paid;
                 return (
-                  <button key={to} type="button" className={i === 0 ? "ax-button ax-button--primary" : "ax-linkbtn"} style={i === 0 ? { whiteSpace: "nowrap" } : LINK} disabled={p.busy}
+                  <button key={to} type="button" className="ax-svc-link" disabled={p.busy}
                     onClick={() => (needsPay ? p.onFinish(o) : p.onStep(o, to))}>
                     {needsPay ? `Take ${formatPaise(o.totalPaise)} and finish` : storeStepAction(to, o.fulfilment)}
                   </button>
                 );
               })}
-              {!o.paid && !forward.includes("completed") ? <button type="button" className="ax-linkbtn" style={LINK} disabled={p.busy} onClick={() => p.onPaid(o)}>Payment taken</button> : null}
+              {!o.paid && !forward.includes("completed") ? <button type="button" className="ax-svc-link" disabled={p.busy} onClick={() => p.onPaid(o)}>Payment taken</button> : null}
               {canCancel ? (confirmCancel === o.id
-                ? <><button type="button" className="ax-button" style={{ whiteSpace: "nowrap" }} disabled={p.busy} onClick={() => { setConfirmCancel(null); p.onStep(o, "cancelled"); }}>Yes, cancel {o.number}</button><button type="button" className="ax-linkbtn" style={LINK} onClick={() => setConfirmCancel(null)}>Keep it</button></>
-                : <button type="button" className="ax-linkbtn" style={LINK} disabled={p.busy} onClick={() => setConfirmCancel(o.id)}>Cancel order</button>) : null}
+                ? <><button type="button" className="ax-svc-link" disabled={p.busy} onClick={() => { setConfirmCancel(null); p.onStep(o, "cancelled"); }}>Yes, cancel {o.number}</button><button type="button" className="ax-svc-link" onClick={() => setConfirmCancel(null)}>Keep it</button></>
+                : <button type="button" className="ax-svc-link" disabled={p.busy} onClick={() => setConfirmCancel(o.id)}>Cancel order</button>) : null}
             </span>
           ) : null}
         </span>
@@ -68,7 +68,13 @@ export function StoreOrdersView(p: {
 
   return (
     <div className="ax-page">
-      <PageHead eyebrow="Money" title="Store orders" kpis={[{ value: open.length, label: "To do" }, { value: formatPaise(unpaid), label: "Still to take" }]} />
+      <PageHead eyebrow="Money" title="Store orders" />
+      <div className="ax-rep-tiles ax-store-tiles">
+        <div className="ax-rep-tile"><span className="ax-rep-k">To pack</span><span className="ax-rep-v">{counts.toPack}</span><span className="ax-rep-s">New orders</span></div>
+        <div className="ax-rep-tile"><span className="ax-rep-k">Out for delivery</span><span className="ax-rep-v">{counts.out}</span><span className="ax-rep-s">With our team</span></div>
+        <div className="ax-rep-tile"><span className="ax-rep-k">Collect at studio</span><span className="ax-rep-v">{counts.toCollect}</span><span className="ax-rep-s">Ready</span></div>
+      </div>
+      {unpaid > 0 ? <p className="ax-note">Still to take: {formatPaise(unpaid)}</p> : null}
       {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
       {p.message && <p className="ax-status-msg">{p.message}</p>}
       <section className="ax-panel">
@@ -80,7 +86,7 @@ export function StoreOrdersView(p: {
         <p className="ax-note" style={{ marginTop: 8 }}>Customers pay at the studio or on delivery. Check the collection code before handing over.</p>
         {p.loading ? [0, 1, 2].map((i) => <div key={i} className="ax-skel ax-skel--row" />) : shown.length === 0 ? (
           <p className="ax-note">{filter === "open" ? "Nothing to do. New orders show here." : "No orders here yet."}</p>
-        ) : <ul className="ax-list">{shown.map(card)}</ul>}
+        ) : <ul className="ax-list ax-store-list">{shown.map(card)}</ul>}
       </section>
     </div>
   );
