@@ -1,3 +1,4 @@
+import { NEXT_STEP_LABEL } from "../../../lib/next-step";
 import{usePublishedServices}from'../../../hooks/usePublishedServices';
 import{JobDelayControl}from'../../../components/JobDelayControl';
 import{VisitReceiptControl}from'../../../components/VisitReceiptControl';
@@ -91,13 +92,7 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
 
 const JOB_STATUS_LABELS: Record<string, string> = JOB_STATUS_LABEL; // one shared name per state
 
-const ADVANCE_ACTION_LABELS: Record<string, string> = {
-  PENDING_VEHICLE: "Car is here",
-  VEHICLE_RECEIVED: "Start work",
-  IN_PROGRESS: "Work done, check it",
-  QUALITY_CHECK: "Car is ready",
-  READY_FOR_DELIVERY: "Hand over car",
-};
+const ADVANCE_ACTION_LABELS: Record<string, string> = NEXT_STEP_LABEL;
 
 export default function JobDetailScreen() {
 
