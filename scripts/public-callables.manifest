@@ -45,3 +45,4 @@ settlemanualrefund
 # callables now also declare invoker: "public" in code.
 getmyreferralcode
 getservicequote
+getofficequeue
