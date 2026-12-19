@@ -12,7 +12,8 @@ for (const app of ["customer", "studio"]) {
     ).rewrites;
     it("proxies /__/auth and /__/firebase before the catch-all", () => {
       const sources = rewrites.map((r) => r.source);
-      const catchAll = sources.indexOf("/(.*)");
+      const catchAll = sources.length - 1;
+      expect(rewrites[catchAll]!.destination).toBe("/index.html");
       expect(sources.indexOf("/__/auth/:path*")).toBeGreaterThanOrEqual(0);
       expect(sources.indexOf("/__/auth/:path*")).toBeLessThan(catchAll);
       expect(sources.indexOf("/__/firebase/:path*")).toBeLessThan(catchAll);

@@ -44,5 +44,36 @@
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
+    <script id="chunk-recovery">
+      // A deploy renames every chunk. If this page asks for one the new build no longer has, reload once
+      // with a cache-busting query instead of staying blank. A repeat inside ten seconds shows the message instead.
+      (function () {
+        var at = "autodeck-chunk-recovery-at";
+        var failure = /failed to fetch dynamically imported module|importing a module script failed|error loading dynamically imported module|chunkloaderror|loading chunk \d+ failed|unable to preload css/i;
+        function textOf(value) {
+          if (!value) return "";
+          return String(value.message || value.reason || value);
+        }
+        function reload() {
+          var now = Date.now();
+          try {
+            if (now - Number(sessionStorage.getItem(at) || 0) < 10000) return;
+            sessionStorage.setItem(at, String(now));
+          } catch (error) {
+            return;
+          }
+          var href = String(location.href).split("#")[0];
+          location.replace(href + (href.indexOf("?") === -1 ? "?" : "&") + "reload=" + now);
+        }
+        window.addEventListener("error", function (event) {
+          var target = event && event.target;
+          if (target && (target.tagName === "SCRIPT" || target.tagName === "LINK")) reload();
+          else if (failure.test(textOf(event))) reload();
+        }, true);
+        window.addEventListener("unhandledrejection", function (event) {
+          if (failure.test(textOf(event))) reload();
+        });
+      })();
+    </script>
   </body>
 </html>

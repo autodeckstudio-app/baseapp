@@ -7,7 +7,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { Platform, View, useWindowDimensions } from "react-native";
 import { auth } from "../lib/firebase";
-import { colors, floor, isNightPalette, watchMode } from "@autodeck/ui";
+import { colors, floor, isNightPalette, watchMode, RouteErrorBoundary } from "@autodeck/ui";
 import { installWebFonts, AutoExperienceThemeProvider } from "@autodeck/ui/native";
 
 installWebFonts();
@@ -102,10 +102,12 @@ export default function RootLayout() {
     <AutoExperienceThemeProvider>
     <View style={{ flex: 1, backgroundColor: NightPlatform.OS === "web" && !nightMaterial ? "transparent" : colors.background, ...canvasFrame(width), ...(NightPlatform.OS === "web" && nightMaterial ? nightGroundStyle : {}) }}>
     <NavigationGuard>
-      <Stack screenOptions={{ contentStyle: { backgroundColor: NightPlatform.OS === "web" && !nightMaterial ? "transparent" : colors.background, ...(NightPlatform.OS === "web" && nightMaterial ? nightGroundStyle : {}) } }}>
-        <Stack.Screen name="(auth)" options={{ headerShown: false }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      </Stack>
+      <RouteErrorBoundary>
+        <Stack screenOptions={{ contentStyle: { backgroundColor: NightPlatform.OS === "web" && !nightMaterial ? "transparent" : colors.background, ...(NightPlatform.OS === "web" && nightMaterial ? nightGroundStyle : {}) } }}>
+          <Stack.Screen name="(auth)" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        </Stack>
+      </RouteErrorBoundary>
     </NavigationGuard>
     <ContractUpdateBanner />
     </View>
