@@ -25,14 +25,14 @@
       "destination": "https://autodeck-studio.firebaseapp.com/__/firebase/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/:path((?!_expo/|assets/|__/)(?!.*\\.[^/]*$).*)",
       "destination": "/index.html"
     }
   ],
   "ignoreCommand": "bash ../../scripts/vercel-ignore.sh customer",
   "headers": [
     {
-      "source": "/_expo/static/(.*)",
+      "source": "/_expo/static/:path(.*\\.[A-Za-z0-9]+)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -41,11 +41,29 @@
       ]
     },
     {
-      "source": "/assets/:path*",
+      "source": "/assets/:path(.*\\.[A-Za-z0-9]+)",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/:page(.*\\.html)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     },
