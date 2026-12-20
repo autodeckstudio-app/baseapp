@@ -118,6 +118,7 @@ export function CustomersView(p: {
       <ListPane
         rows={rows}
         columns={cols}
+        listClassName="ax-list--cards"
         loading={p.loading}
         error={p.error}
         onOpen={(c) => p.onOpen(c.id)}

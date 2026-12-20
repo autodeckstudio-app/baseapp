@@ -85,7 +85,7 @@ function ThemedRoot() {
       bodyDoc.head.appendChild(st);
     }
     const meta = bodyDoc.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", colors.canvas);
+    if (meta) meta.setAttribute("content", name === "night" ? colors.canvas : "#FFFFFF");
   }, [name, colors.canvas, GROUND_COLOR]);
   return (
     <View style={{ flex: 1, backgroundColor: GROUND_COLOR, ...(Platform.OS === "web" ? ({ backgroundImage: COALMINE } as object) : null) }}>
@@ -99,7 +99,7 @@ function ThemedRoot() {
       <ContractUpdateBanner />
       <NativeUpdateGate><CustomerSessionBoundary><ErrorBoundary>
       <NavigationGuard key={name}>
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" }, animation: "fade", animationDuration: 180 }}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" }, animation: "fade", animationDuration: 250 }}>
           <Stack.Screen name="(auth)" />
           <Stack.Screen name="(tabs)" />
         </Stack>

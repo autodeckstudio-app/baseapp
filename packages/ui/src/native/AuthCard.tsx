@@ -50,7 +50,7 @@ export function AuthCard({ role, title, copy, children, error, tone = "dark", ca
 export const AUTH_BUTTON_ON_LIGHT = { fallback: "#16181D", edge: "#16181D", ink: "#FFFFFF", web: { boxShadow: "0 6px 16px rgba(22,24,29,0.18)" } } as const;
 
 /** Orange pill used on the web sign-in pages. */
-export const AUTH_BUTTON_ACCENT = { fallback: "#F27A1A", edge: "#F27A1A", ink: "#FFFFFF", web: { boxShadow: "0 10px 22px rgba(242,122,26,0.26)" } } as const;
+export const AUTH_BUTTON_ACCENT = { fallback: "#EC8638", edge: "#EC8638", ink: "#1A1410", web: { boxShadow: "0 10px 22px rgba(236,134,56,0.26)" } } as const;
 
 /**
  * The sign-in button. On the dark staff cards it is a glass control; on a

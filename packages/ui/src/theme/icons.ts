@@ -60,3 +60,6 @@ export function iconDataUri(name: IconName, color: string, size = 24, filled = f
   return `data:image/svg+xml;utf8,${encodeURIComponent(iconMarkup(name, color, size, filled))}`;
 }
 export function isFillable(name: IconName): boolean { return FILLABLE.includes(name); }
+
+/** Draws a two-tone glyph in one ink, the current text colour (consistency audit, 15 Dec 2026: one line-icon look). */
+export function oneInkGlyph(svg: string): string { return svg.replace(/#EC8638|#2E2E33/gi, "currentColor"); }

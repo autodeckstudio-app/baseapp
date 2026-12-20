@@ -103,7 +103,7 @@ export default function RootLayout() {
     <View style={{ flex: 1, backgroundColor: NightPlatform.OS === "web" && !nightMaterial ? "transparent" : colors.background, ...canvasFrame(width), ...(NightPlatform.OS === "web" && nightMaterial ? nightGroundStyle : {}) }}>
     <NavigationGuard>
       <RouteErrorBoundary>
-        <Stack screenOptions={{ contentStyle: { backgroundColor: NightPlatform.OS === "web" && !nightMaterial ? "transparent" : colors.background, ...(NightPlatform.OS === "web" && nightMaterial ? nightGroundStyle : {}) } }}>
+        <Stack screenOptions={{ animation: "fade", animationDuration: 250, contentStyle: { backgroundColor: NightPlatform.OS === "web" && !nightMaterial ? "transparent" : colors.background, ...(NightPlatform.OS === "web" && nightMaterial ? nightGroundStyle : {}) } }}>
           <Stack.Screen name="(auth)" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         </Stack>
