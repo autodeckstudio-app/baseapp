@@ -34,7 +34,7 @@ html:root .ax-shell .ax-side, html:root .ax-shell .ax-notch, html:root .ax-shell
 }
 html:root .ax-shell .ax-nav-link, html:root .ax-shell .ax-chip-link, html:root .ax-shell .ax-tab { border: none !important; box-shadow: none !important; border-radius: 14px !important; background-image: none !important; }
 html:root .ax-shell .ax-nav-link[aria-current="page"], html:root .ax-shell .ax-chip-link[aria-current="page"], html:root .ax-shell .ax-tab[aria-selected="true"], html:root .ax-shell .ax-tab[aria-current="page"] {
-  background: #E8742A !important; color: #fff !important;
+  background: #EC8638 !important; color: #1A1410 !important;
 }
 
 /* buttons: 14 radius, orange only on the primary */
@@ -42,7 +42,7 @@ html:root .ax-shell .ax-button, html:root .ax-shell button, html:root .ax-shell 
 html:root .ax-shell .ax-button:not(.ax-button--primary):not(.ax-button--danger), html:root .ax-shell button:not(.ax-button--primary):not(.ax-button--danger):not([type="submit"]) {
   background: var(--gl-sunken) !important; border: none !important; box-shadow: none !important; background-image: none !important; color: var(--gl-text) !important;
 }
-html:root .ax-shell .ax-button--primary, html:root .ax-shell button[type="submit"] { background: linear-gradient(180deg, #F08A45, #E8742A) !important; color: #fff !important; border: none !important; border-radius: 14px !important; }
+html:root .ax-shell .ax-button--primary, html:root .ax-shell button[type="submit"] { background: var(--ad-ink) !important; background-image: none !important; color: var(--ad-on-ink) !important; border: none !important; border-radius: 14px !important; }
 html:root .ax-shell input, html:root .ax-shell select, html:root .ax-shell textarea { border: none !important; background: var(--gl-sunken) !important; box-shadow: none !important; }
 
 /* icons and tiles: rounded squares, circles only for people */
@@ -67,7 +67,7 @@ html[data-theme="night"]:root:root .ax-dash .ax-detail-main > .ax-panel, html[da
   background: var(--gl-glass) !important; background-image: none !important; border: none !important; backdrop-filter: blur(18px) saturate(140%) !important; -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
   box-shadow: 0 1px 2px rgba(27,26,25,.05), 0 8px 24px -8px rgba(27,26,25,.12) !important;
 }
-html:root .ax-shell .ax-nav-link[aria-current="page"], html[data-theme="night"]:root .ax-shell .ax-nav-link[aria-current="page"] { background: #E8742A !important; background-image: none !important; box-shadow: none !important; color: #fff !important; }
+html:root .ax-shell .ax-nav-link[aria-current="page"], html[data-theme="night"]:root .ax-shell .ax-nav-link[aria-current="page"] { background: #EC8638 !important; background-image: none !important; box-shadow: none !important; color: #1A1410 !important; }
 
 /* sign-in page: light in every mode (brand rule: Studio and Admin are light; same layout as the customer day and Studio sign-in) */
 html:root:root:root .ax-shell .ax-login { background: transparent !important; }
@@ -98,7 +98,7 @@ html:root .ax-shell .ax-car { padding: 16px 18px !important; margin-bottom: 12px
 /* Segmented tabs: one look everywhere, selected = orange */
 html:root .ax-shell .ax-seg { background: var(--gl-glass) !important; border: none !important; border-radius: 14px !important; padding: 4px !important; gap: 4px !important; box-shadow: 0 1px 2px rgba(27,26,25,.05), 0 8px 24px -8px rgba(27,26,25,.12) !important; }
 html:root .ax-shell .ax-seg button { background: transparent !important; border-radius: 12px !important; min-height: 38px !important; padding: 0 16px !important; font-weight: 600 !important; color: var(--gl-text) !important; }
-html:root .ax-shell .ax-seg button[aria-pressed="true"] { background: linear-gradient(180deg, #F08A45, #E8742A) !important; color: #fff !important; box-shadow: 0 8px 18px -8px rgba(232,116,42,.7) !important; }
+html:root .ax-shell .ax-seg button[aria-pressed="true"] { background: #EC8638 !important; color: #1A1410 !important; box-shadow: 0 8px 18px -8px rgba(236,134,56,.7) !important; }
 /* Rows inside a panel: the panel is the card, rows are flat with a hairline */
 html:root .ax-shell .ax-panel .ax-car { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; padding: 14px 0 !important; margin: 0 !important; border-top: 1px solid var(--gl-divider) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 html:root .ax-shell .ax-panel .ax-car:first-of-type { border-top: none !important; }

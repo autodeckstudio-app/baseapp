@@ -53,7 +53,7 @@ export function JobFinalChecks({ job }: { job: ServiceJob }) {
           const t = ticks[c.id];
           return (
             <li key={c.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-              <input type="checkbox" checked={on(c.id)} disabled={!canTick} onChange={() => void toggle(c.id)} aria-label={c.label} style={{ width: 20, height: 20, marginTop: 2, accentColor: '#e8742a' }} />
+              <input type="checkbox" checked={on(c.id)} disabled={!canTick} onChange={() => void toggle(c.id)} aria-label={c.label} style={{ width: 20, height: 20, marginTop: 2, accentColor: '#EC8638' }} />
               <span>
                 <span>{c.label}</span>
                 {on(c.id) && t ? <span className="ax-note" style={{ display: 'block' }}>{t.byName}, {when(t.at)}</span> : null}

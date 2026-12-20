@@ -60,5 +60,6 @@ export function listenToSafeJobs(filter:{jobId?:string;bookingId?:string;vehicle
  return Object.assign(stop,{retry:()=>{if(stopped)return;retryAttempt=0;reported=false;halted=false;clearRetry();if(inflight){again=true;return}void read()}});
 }
 
-/** One-shot counterpart used by booking-to-job navigation. Same server ownership boundary. */
-export async function safeJobIdForBooking(bookingId:string):Promise<string|null>{const uid=auth.currentUser?.uid;if(!uid)return null;const r=await httpsCallable<unknown,{jobs:CustomerJob[]}>(functions,'getCustomerJobs')({bookingId});if(auth.currentUser?.uid!==uid)throw Error('Account changed. Open the booking again.');return r.data.jobs[0]?.id??null}
+/** One-shot counterpart used by booking-to-job navigation. Same server ownership boundary, same 8s ceiling: without it
+ * a slow call held the caller for the SDK's 70s default. */
+export async function safeJobIdForBooking(bookingId:string):Promise<string|null>{const uid=auth.currentUser?.uid;if(!uid)return null;const r=await httpsCallable<unknown,{jobs:CustomerJob[]}>(functions,'getCustomerJobs',{timeout:SAFE_JOBS_TIMEOUT_MS})({bookingId});if(auth.currentUser?.uid!==uid)throw Error('Account changed. Open the booking again.');return r.data.jobs[0]?.id??null}
