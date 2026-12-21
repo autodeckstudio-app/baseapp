@@ -1,5 +1,10 @@
 import { defineConfig } from "vitest/config";
 import path from "node:path";
+import { createRequire } from "node:module";
+
+// Shared packages (packages/ui) import react-native too; pnpm does not link
+// react-native-web there, so resolve it once from this app.
+const rnWeb = createRequire(import.meta.url).resolve("react-native-web");
 
 // Isolated render harness: renders real kit components (Notice/Button/T) with
 // react-native-web standing in for react-native. Proves JSX wiring + copy reach
@@ -12,8 +17,9 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^react-native-safe-area-context$/, replacement: path.resolve(__dirname, "test/stubs/safe-area.ts") },
-      { find: /^react-native$/, replacement: "react-native-web" },
+      { find: /^react-native$/, replacement: rnWeb },
       { find: /^expo-router$/, replacement: path.resolve(__dirname, "test/stubs/expo-router.ts") },
+      { find: /^expo-blur$/, replacement: path.resolve(__dirname, "test/stubs/expo-blur.ts") },
       { find: /^expo-crypto$/, replacement: path.resolve(__dirname, "test/stubs/expo-crypto.ts") },
       { find: /^@autodeck\/ui\/native$/, replacement: path.resolve(__dirname, "test/stubs/ui-native.ts") },
       { find: /^\.\/AppBar$/, replacement: path.resolve(__dirname, "test/stubs/app-bar.tsx") },

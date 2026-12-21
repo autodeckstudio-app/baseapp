@@ -25,6 +25,11 @@ vi.mock("../../../lib/use-labels", () => ({ useLabels: () => ({}) }));
 vi.mock("../../../lib/format", async (importOriginal) => ({ ...(await importOriginal<typeof FormatModule>()), studioToday: () => "2026-10-31" }));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const listenFleet = vi.fn<any>(() => () => {});
+// The page reads ?vehicle= from the address for deep links; the node test runner has no window.
+vi.stubGlobal("window", { location: { search: "" } });
+vi.mock("../../../lib/firebase", () => ({ db: {}, functions: {}, auth: {} }));
+vi.mock("firebase/functions", () => ({ httpsCallable: () => async () => ({ data: {} }) }));
+vi.mock("../../../lib/papers-service", () => ({ getVehiclePapers: async () => [] }));
 vi.mock("../../../lib/customers-service", () => ({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   listenToTenantVehicles: (...a: any[]) => (listenFleet as any)(...a),

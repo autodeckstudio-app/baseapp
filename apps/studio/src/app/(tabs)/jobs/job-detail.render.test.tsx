@@ -96,6 +96,8 @@ vi.mock("../../../lib/approval-service", () => ({
 vi.mock("../../../lib/inspection-service", () => ({ listenToInspection: () => () => {}, startInspection: vi.fn() }));
 vi.mock("../../../components/AdminRequestPanel", () => ({ AdminRequestPanel: () => null }));
 vi.mock("../../../components/UpiQr", () => ({ UpiQr: () => null }));
+// Price editing has its own tests; these cover payment read state only.
+vi.mock("../../../components/JobPriceEditor", () => ({ JobPriceEditor: () => null }));
 
 // Render-spy on the pane: proves the parent's render-level identity gate
 // never even MOUNTS the declaration for a mismatched job/stage/operator,
