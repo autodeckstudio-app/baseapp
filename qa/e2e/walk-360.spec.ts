@@ -41,6 +41,11 @@ export const ADMIN_SCREENS = [
 /** Opens each screen and returns one line per problem found. */
 async function walk(page: Page, problems: Problems, base: string, paths: string[]): Promise<string[]> {
   const found: string[] = [];
+  // Each line is printed as found, so the CI log names every screen even if the job is cut off before the report.
+  const note = (line: string) => {
+    found.push(line);
+    console.log(`WALK-PROBLEM ${base}${line}`);
+  };
   for (const path of paths) {
     problems.console.length = 0;
     problems.network.length = 0;
@@ -48,22 +53,24 @@ async function walk(page: Page, problems: Problems, base: string, paths: string[
     try {
       await expectSettled(page, 15_000);
     } catch (e) {
-      found.push(`${path}: still loading (${String((e as Error).message).slice(0, 160)})`);
+      note(`${path}: still loading (${String((e as Error).message).slice(0, 160)})`);
     }
     await page.waitForTimeout(400);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth);
-    if (wide > 361) found.push(`${path}: page is ${wide}px wide at 360px (sideways scroll)`);
+    if (wide > 361) note(`${path}: page is ${wide}px wide at 360px (sideways scroll)`);
     // ERR_TUNNEL_CONNECTION_FAILED comes only from a sandbox proxy that blocks a host (it cannot happen on a phone or in CI).
     const real = (line: string) => !line.includes("ERR_TUNNEL_CONNECTION_FAILED");
-    for (const c of problems.console.filter(real)) found.push(`${path}: console: ${c}`);
-    for (const n of problems.network.filter(real)) found.push(`${path}: network: ${n}`);
+    for (const c of problems.console.filter(real)) note(`${path}: console: ${c}`);
+    for (const n of problems.network.filter(real)) note(`${path}: network: ${n}`);
   }
   return found;
 }
 
 test.describe("360px walk", () => {
   test.skip(({ isMobile }) => !isMobile, "phone project only");
-  test.setTimeout(15 * 60_000);
+  // A walk failure is a real finding, not a flake: no retry, and a cap that keeps the CI job well inside its limit.
+  test.describe.configure({ retries: 0 });
+  test.setTimeout(6 * 60_000);
 
   test("Customer: every screen is clean at 360px", async ({ page, problems }) => {
     await page.goto(URLS.customer);
