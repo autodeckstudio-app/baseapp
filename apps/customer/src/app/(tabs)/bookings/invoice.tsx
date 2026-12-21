@@ -9,7 +9,8 @@ import { useAuth } from "../../../hooks/useAuth";
 import { listenToInvoice, listenToInvoiceByNumber, listenToInvoiceForJob } from "../../../lib/invoice-service";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { invoiceShareText, whatsappShareUrl } from "../../../lib/invoice-share";
-import { buildInvoiceHtml, gstSplit, printInvoiceHtml, serviceLabel } from "../../../lib/invoice-display";
+import { buildInvoiceHtml, gstSplit, serviceLabel } from "../../../lib/invoice-display";
+import { downloadInvoiceWeb, getInvoicePdfUrl } from "../../../lib/invoice-download";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { db } from "../../../lib/firebase";
 import { STUDIO_INFO } from "../../../lib/studio-info";
@@ -49,6 +50,7 @@ export default function InvoiceScreen() {
   const [catalogue, setCatalogue] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
     let alive=true;const onData = (inv: Invoice | null) => { if(!alive)return;setError(null); setInvoice(inv); setLoading(false); };
@@ -124,7 +126,12 @@ export default function InvoiceScreen() {
       </Pane>
       <HorizonInvoice html={buildInvoiceHtml({ ...docInput, appearance: "screen" })} />
       <View testID="invoice-actions" style={{flexDirection:"row",alignItems:"center",gap:12,flexWrap:"wrap"}}>
-      <Button icon="download" label="Download PDF" onPress={() => printInvoiceHtml(buildInvoiceHtml(docInput))} />
+      <Button icon="download" label={pdfBusy ? "Preparing PDF..." : "Download PDF"} disabled={pdfBusy} onPress={() => {
+        // Server PDF when this bill has one, else the bill in its own tab with Save as PDF.
+        const id = invoice.id;
+        setPdfBusy(true);
+        void downloadInvoiceWeb(buildInvoiceHtml(docInput), invoice.pdfStatus === "ready" ? () => getInvoicePdfUrl(id) : null).finally(() => setPdfBusy(false));
+      }} />
       <Button kind="quiet" icon="share" label="Share" onPress={() => {
         const text = invoiceShareText({ number: invoice.invoiceNumber, totalPaise: invoice.total, studioName: STUDIO_INFO.name, studioPhone: STUDIO_INFO.phone });
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
