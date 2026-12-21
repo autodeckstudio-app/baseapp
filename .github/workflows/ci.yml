@@ -26,6 +26,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm verify
+      # Screen render tests (react-native-web / react-test-renderer) for all three apps.
+      - run: pnpm test:render
 
   emulator:
     runs-on: ubuntu-latest

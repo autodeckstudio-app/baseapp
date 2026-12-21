@@ -10,6 +10,7 @@
     "lint": "eslint src --ext .ts,.tsx",
     "typecheck": "tsc --noEmit",
     "test": "TZ=UTC vitest run --passWithNoTests",
+    "test:render": "TZ=UTC vitest run --config vitest.render.config.ts",
     "clean": "rm -rf .expo dist",
     "build:web": "expo export --platform web"
   },
