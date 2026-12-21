@@ -46,7 +46,13 @@ async function walk(page: Page, problems: Problems, base: string, paths: string[
     found.push(line);
     console.log(`WALK-PROBLEM ${base}${line}`);
   };
+  // A browser "Failed to load resource" line has no address: keep the failing address beside it.
+  const bad: string[] = [];
+  page.on("response", (r) => {
+    if (r.status() >= 400) bad.push(`${r.status()} ${r.request().method()} ${r.url().replace(/\?.*$/, "")}`);
+  });
   for (const path of paths) {
+    bad.length = 0;
     problems.console.length = 0;
     problems.network.length = 0;
     await page.goto(`${base}${path}`);
@@ -62,6 +68,7 @@ async function walk(page: Page, problems: Problems, base: string, paths: string[
     const real = (line: string) => !line.includes("ERR_TUNNEL_CONNECTION_FAILED");
     for (const c of problems.console.filter(real)) note(`${path}: console: ${c}`);
     for (const n of problems.network.filter(real)) note(`${path}: network: ${n}`);
+    for (const b of bad.filter(real)) note(`${path}: response: ${b}`);
   }
   return found;
 }
@@ -75,7 +82,7 @@ test.describe("360px walk", () => {
   test("Customer: every screen is clean at 360px", async ({ page, problems }) => {
     await page.goto(URLS.customer);
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.customerA.email, seed.users.customerA.name);
-    await page.waitForTimeout(2_000);
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
     const found = await walk(page, problems, URLS.customer, [...CUSTOMER_SCREENS, `/bookings/${seed.scenarioA.bookingId}`]);
     expect(found, found.join("\n")).toEqual([]);
   });
