@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { listStoreOrders, updateStoreOrder, type AdminStoreOrder } from "../../../lib/store-service";
+import { listStoreOrders, storeNotLive, STORE_NOT_OPEN, updateStoreOrder, type AdminStoreOrder } from "../../../lib/store-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { StoreOrdersView } from "../../../experience/StoreOrdersView";
 
@@ -17,7 +17,7 @@ export default function StoreOrdersPage() {
 
   const load = useCallback(async () => {
     try { setOrders(await listStoreOrders()); }
-    catch { setError("Couldn't load store orders."); }
+    catch (e) { if (storeNotLive(e)) setMessage(STORE_NOT_OPEN); else setError("Couldn't load store orders. Refresh to try again."); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { if (claims) void load(); }, [claims, load]);
