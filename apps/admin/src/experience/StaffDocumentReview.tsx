@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
+import { skipIfOff } from "../lib/backend-info";
 type Summary = {
   revision: string;
   status: string;
@@ -28,6 +29,7 @@ export function StaffDocumentReview({
     opened = useRef<string | null>(null);
   async function load(n: number) {
     try {
+      await skipIfOff("staffDocuments");
       const r = await httpsCallable<any, { document: Summary | null }>(
         functions,
         "getStaffDocument",

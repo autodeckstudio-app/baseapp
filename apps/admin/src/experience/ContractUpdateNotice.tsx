@@ -1,16 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { httpsCallable } from "firebase/functions";
 import { clientMustUpdate } from "@autodeck/core";
-import { functions } from "../lib/firebase";
+import { askBackend } from "../lib/backend-info";
 
 /** Asks the backend once which contract it serves; tells the office to reload when this tab is too old. */
 export function ContractUpdateNotice() {
   const [stale, setStale] = useState(false);
   useEffect(() => {
     let active = true;
-    httpsCallable(functions, "getBackendInfo")({}).then((r) => { if (active) setStale(clientMustUpdate(r.data)); }, () => undefined);
+    askBackend().then((info) => { if (active) setStale(clientMustUpdate(info)); }, () => undefined);
     return () => { active = false; };
   }, []);
   if (!stale) return null;

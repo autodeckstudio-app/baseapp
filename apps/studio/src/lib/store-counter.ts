@@ -2,6 +2,7 @@
 import { httpsCallable } from "firebase/functions";
 import type { StoreFulfilment, StoreOrderLine, StoreOrderStatus } from "@autodeck/core";
 import { functions } from "./firebase";
+import { skipIfOff } from "./backend-info";
 
 export interface CounterOrder {
   id: string; number: string; lines: StoreOrderLine[]; totalPaise: number;
@@ -15,6 +16,7 @@ export type CounterStep = Exclude<StoreOrderStatus, "placed">;
 const OPEN: ReadonlySet<StoreOrderStatus> = new Set(["placed", "packed", "ready", "out_for_delivery"]);
 
 export async function listCounterOrders(): Promise<CounterOrder[]> {
+  await skipIfOff("store");
   return (await httpsCallable<Record<string, never>, { orders: CounterOrder[] }>(functions, "listStoreOrders")({})).data.orders;
 }
 
