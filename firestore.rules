@@ -286,6 +286,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Customer copy of an additional-work approval (launch plan Phase 2): kept in sync by a Cloud Function,
+    // without staff ids. Only the approval's customer reads it.
+    match /customerApprovals/{approvalId} {
+      allow read: if isAuthenticated()
+                  && ownTenant(resource.data)
+                  && ownsCustomerRef(resource.data.customerId);
+      allow write: if false; // Cloud Function only
+    }
+
     // Staff-only attention items: studio sees its own studio, admin/superadmin the whole tenant. Never customers.
     match /staffAlerts/{alertId} {
       allow read: if isAuthenticated()
@@ -588,6 +597,18 @@ service cloud.firestore {
                       && get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data.ownerId == resource.data.customerId
                       && get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data.get("deletedAt", null) == null);
       allow write: if false;
+    }
+
+    // Customer copy of a car paper (launch plan Phase 2): without reviewer, staff notes or staff transcriptions.
+    // Read only by the customer who still owns the car, the same ownership check as the papers record.
+    match /customerPapers/{paperId} {
+      allow read: if isAuthenticated() && ownTenant(resource.data)
+                  && ownsCustomerRef(resource.data.customerId)
+                  && exists(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId))
+                  && ownTenant(get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data)
+                  && get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data.ownerId == resource.data.customerId
+                  && get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data.get("deletedAt", null) == null;
+      allow write: if false; // Cloud Function only
     }
 
     // âââ /dailyClosings/{closeId} âââââââââââââââââââââââââââââââââââââââââââ

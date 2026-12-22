@@ -36,6 +36,21 @@ export const PAYMENT_PRIVATE_FIELDS = [
   "externalReturnRecordId",
 ] as const;
 
+/** Additional-work approval fields a customer never sees. */
+export const APPROVAL_PRIVATE_FIELDS = ["requestedBy", "respondedBy", "idempotencyKey"] as const;
+
+/** Car paper fields a customer never sees: who registered and reviewed it, staff notes and staff transcriptions. */
+export const PAPER_PRIVATE_FIELDS = [
+  "createdBy",
+  "reviewedBy",
+  "notes",
+  "inspectedPlate",
+  "originalInspected",
+  "extractedPlate",
+  "extractedExpiry",
+  "verificationReason",
+] as const;
+
 function omit(source: Doc, fields: readonly string[]): Doc {
   const out: Doc = { ...source };
   for (const f of fields) delete out[f];
@@ -64,4 +79,14 @@ export function customerPaymentCopy(payment: Doc): Doc {
   const over = payment["overpayments"];
   if (Array.isArray(over)) out["overpayments"] = over.map((o: Doc) => ({ amount: o["amount"] ?? null, currency: o["currency"] ?? null, at: o["at"] ?? null }));
   return out;
+}
+
+/** The customer's copy of an additional-work approval. */
+export function customerApprovalCopy(approval: Doc): Doc {
+  return omit(approval, APPROVAL_PRIVATE_FIELDS);
+}
+
+/** The customer's copy of a car paper. */
+export function customerPaperCopy(paper: Doc): Doc {
+  return omit(paper, PAPER_PRIVATE_FIELDS);
 }
