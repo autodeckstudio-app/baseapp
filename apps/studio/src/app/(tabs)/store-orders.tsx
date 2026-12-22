@@ -6,7 +6,7 @@ import { useFocusEffect } from "expo-router";
 import { storeOrderHeadline, storeOrderNextSteps, storeStepAction } from "@autodeck/core";
 import { Button, EmptyState, TextInput, colors, formatPaise, radius, spacing, typography } from "@autodeck/ui";
 import { CanvasTitle } from "../../components/CanvasTitle";
-import { counterErrorText, counterQueue, listCounterOrders, moveCounterOrder, type CounterOrder, type CounterStep } from "../../lib/store-counter";
+import { counterErrorText, counterQueue, listCounterOrders, moveCounterOrder, storeNotLive, STORE_NOT_OPEN, type CounterOrder, type CounterStep } from "../../lib/store-counter";
 
 const fitDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
@@ -24,6 +24,7 @@ export default function StoreOrdersScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [closed, setClosed] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
   const lock = useRef(false);
 
@@ -31,8 +32,9 @@ export default function StoreOrdersScreen() {
     setError("");
     try {
       setOrders(await listCounterOrders());
-    } catch {
-      setError("Store orders could not load. Refresh and try again.");
+    } catch (e) {
+      if (storeNotLive(e)) { setClosed(true); setOrders([]); }
+      else setError("Store orders could not load. Refresh and try again.");
     }
   }, []);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
@@ -66,7 +68,9 @@ export default function StoreOrdersScreen() {
       {queue === null ? (
         <Text style={{ ...typography.body, color: colors.textSecondary }}>{error ? "" : "Loading…"}</Text>
       ) : queue.length === 0 ? (
-        <EmptyState title={search.trim() ? "No open order matches" : "No store orders to do"} message={search.trim() ? "Check the code with the customer." : "Orders customers place in the app show here."} fill={false} />
+        closed
+          ? <EmptyState title="Store not open yet" message={STORE_NOT_OPEN} fill={false} />
+          : <EmptyState title={search.trim() ? "No open order matches" : "No store orders to do"} message={search.trim() ? "Check the code with the customer." : "Orders customers place in the app show here."} fill={false} />
       ) : queue.map((o) => {
         const steps = storeOrderNextSteps(o).filter((s): s is CounterStep => s !== "placed");
         const next = steps.find((s) => s !== "cancelled");

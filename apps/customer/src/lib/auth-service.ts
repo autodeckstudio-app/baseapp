@@ -30,6 +30,7 @@ import { collection, doc, getDoc, getDocs, limit, query, where } from "firebase/
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { COLLECTIONS } from "@autodeck/database";
 import { auth, db, functions, useEmulator, emulatorBackend } from "./firebase";
+import { forgetVisits } from "./visit-snapshot";
 
 export interface GoogleClientIds {
   webClientId?: string;
@@ -376,6 +377,7 @@ export async function refreshAuthToken(): Promise<void> {
 
 export async function signOut(): Promise<void> {
   stopGuestBrowsing();
+  forgetVisits();
   await firebaseSignOut(auth);
 }
 

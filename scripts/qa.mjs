@@ -56,7 +56,9 @@ if (mode === "e2e-inner") {
   mkdirSync("qa", { recursive: true });
   writeFileSync("qa/.seed.json", seed.stdout.trim().split("\n").pop());
 
-  const appEnv = { ...env, CI: "1", ...appEmulatorEnv("127.0.0.1", PROJECT) };
+  // EXPO_OFFLINE: Expo's start-up otherwise fetches package versions from expo.dev, and a blank reply
+  // from there crashed the customer app's start in CI (21 Dec). The browser tests need no network check.
+  const appEnv = { ...env, CI: "1", EXPO_OFFLINE: "1", ...appEmulatorEnv("127.0.0.1", PROJECT) };
   const apps = [
     ["customer", "apps/customer", ["exec", "expo", "start", "--web", "--port", "8081"], 8081],
     ["studio", "apps/studio", ["exec", "expo", "start", "--web", "--port", "8082"], 8082],
