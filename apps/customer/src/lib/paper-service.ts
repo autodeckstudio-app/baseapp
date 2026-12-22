@@ -16,7 +16,7 @@ export function listenToVehiclePapers(
   onError: (err: Error) => void,
 ): Unsubscribe {
   const q = query(
-    collection(db, COLLECTIONS.papers()),
+    collection(db, COLLECTIONS.customerPapers()),
     where("vehicleId", "==", vehicleId),
     where("tenantId", "==", tenantId),
     where("customerId", "==", customerId),

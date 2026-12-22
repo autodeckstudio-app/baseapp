@@ -7,7 +7,7 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
 import { useAdminAuth } from "../lib/auth-context";
 
-type Kind = "bookings" | "payments";
+type Kind = "bookings" | "payments" | "approvals" | "papers";
 const backfill = httpsCallable<{ kind: Kind; startAfter?: string }, { written: number; next: string | null }>(functions, "backfillCustomerCopies");
 
 export async function fillAll(kind: Kind, call = backfill): Promise<number> {
@@ -34,7 +34,9 @@ export function CustomerCopiesPanel() {
     try {
       const bookings = await fillAll("bookings");
       const payments = await fillAll("payments");
-      setNote(`Done. ${bookings} bookings and ${payments} payments copied for customers.`);
+      const approvals = await fillAll("approvals");
+      const papers = await fillAll("papers");
+      setNote(`Done. ${bookings} bookings, ${payments} payments, ${approvals} extra-work approvals and ${papers} car papers copied for customers.`);
     } catch {
       setNote("Couldn't finish. Nothing is lost; press the button again to continue.");
     } finally {
@@ -44,7 +46,7 @@ export function CustomerCopiesPanel() {
   return (
     <section className="ax-panel" aria-labelledby="customer-copies-title">
       <h2 id="customer-copies-title" className="ax-title">Customer copies</h2>
-      <p>Run once after deploying the new functions. Customers then see their older bookings and payments without any staff details.</p>
+      <p>Run once after deploying the new functions. Customers then see their older bookings, payments, extra-work approvals and car papers without any staff details.</p>
       <button type="button" className="ax-button" disabled={busy} onClick={() => void run()}>{busy ? "Working…" : "Fill customer copies"}</button>
       {note ? <p role="status">{note}</p> : null}
     </section>

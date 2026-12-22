@@ -16,7 +16,7 @@ export function listenToApprovalsForJob(
   onError: (err: Error) => void,
 ): Unsubscribe {
   const q = query(
-    collection(db, COLLECTIONS.approvals()),
+    collection(db, COLLECTIONS.customerApprovals()),
     where("jobId", "==", jobId),
     where("tenantId", "==", tenantId),
     where("customerId", "==", customerId),
@@ -35,7 +35,7 @@ export function listenToApproval(
   onError: (err: Error) => void,
 ): Unsubscribe {
   return onSnapshot(
-    doc(db, COLLECTIONS.approvals(), approvalId),
+    doc(db, COLLECTIONS.customerApprovals(), approvalId),
     (snap) => onData(snap.exists() ? (snap.data() as ApprovalRequest) : null),
     onError,
   );
