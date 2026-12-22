@@ -14,7 +14,9 @@ import { serviceThemeCSS } from "./theme";
 import { LiveCartReview } from "./LiveCartReview";
 import { LiveExtras } from "./LiveExtras";
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import { useFocusEffect } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
+import { APP_PAGES, searchItems } from "../../lib/app-search";
+import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
 
 import { areaMedia } from "./area-assets";
 
@@ -210,6 +212,7 @@ function ComparisonChoices({
   );
 }
 export function ExperienceView() {
+  const router = useRouter();
   const runtime = useExperienceRuntime(),
     all = runtime.services,
     previewMode = runtime.theme,
@@ -508,6 +511,8 @@ export function ExperienceView() {
   const matches = query
     ? all.filter((s) => [s.name, presentationTitle(s), s.brand, s.customerMenu.family, labels[s.customerMenu.home], s.description, ...presentationScope(s).included].join(" ").toLowerCase().includes(query))
     : [];
+  // The one search box in the app: it also finds the app's own pages (bills, Club, help...).
+  const pages = searchItems(APP_PAGES.filter((pg) => STORE_RELEASE_ENABLED || (pg.id !== "store" && pg.id !== "store-orders")), search);
   return (
     <div className={"services-experience " + (previewMode === "light" ? "theme-day" : "theme-night")}>
       <style>
@@ -584,7 +589,19 @@ export function ExperienceView() {
                   Clear search
                 </button>
               </div>
-              {matches.length ? resultList(matches) : <p className="empty-note">Nothing matches. Try another word or clear the search.</p>}
+              {matches.length ? resultList(matches) : pages.length ? null : <p className="empty-note">Nothing matches. Try another word or clear the search.</p>}
+              {pages.length ? (
+                <>
+                  <div className="section-line"><span className="mini-label">In the app</span></div>
+                  <div className="results">
+                    {pages.map((pg) => (
+                      <button key={pg.id} type="button" className="text-btn" style={{ display: "block", textAlign: "left", padding: "10px 0", minHeight: 44 }} onClick={() => router.navigate(pg.href as never)}>
+                        <strong>{pg.title}</strong> · {pg.detail}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : null}
             </section>
               ) : undefined}
             />
