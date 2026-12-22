@@ -24,7 +24,7 @@ import { db } from "../../../lib/firebase";
 import { GIFT_LIVE, takePendingGiftCode } from "../../../lib/gift";
 import { ADVANCE_SPLIT_ENABLED, advanceDisclosureLines, advancePreviewFromParts, needsBookingAdvance } from "../../../lib/advance-booking";
 import { createBooking, generateIdempotencyKey, getStudioInfo } from "../../../lib/booking-service";
-import { calculateServicePrice } from "../../../lib/catalogue-service";
+import { calculateServicePrice, getServiceCatalogue } from "../../../lib/catalogue-service";
 import type { Service, Vehicle, VehicleCategory, PriceBreakdown as PriceBreakdownData } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { FIRST_STUDIO_ID, bookingPayment } from "@autodeck/core";
@@ -127,16 +127,19 @@ export default function BookingConfirmScreen() {
     setLoading(true);setLoadError(false);
     void (async () => {
       try {
-        const [serviceSnap, vehicleSnap] = await Promise.all([
-          getDoc(doc(db, COLLECTIONS.services(), params.serviceId)),
+        // Services come from the customer catalogue (staff-only fields left out on the server), not the services collection.
+        const [catalogue, vehicleSnap] = await Promise.all([
+          getServiceCatalogue(),
           getDoc(doc(db, COLLECTIONS.vehicles(), params.vehicleId)),
         ]);
-        if(!alive)return;if (!serviceSnap.exists() || !vehicleSnap.exists()) throw new Error("Booking details unavailable");
-        const currentService=serviceSnap.data() as Service;
+        const byId=new Map(catalogue.map(s=>[s.id,s]));
+        const found=byId.get(params.serviceId);
+        if(!alive)return;if (!found || !vehicleSnap.exists()) throw new Error("Booking details unavailable");
+        const currentService=found;
         if(serviceOnlineBookingIssue(currentService))throw new Error('This service is not available for online booking. Open its service details.');
-        const [priceResult,extraSnaps]=await Promise.all([calculateServicePrice(params.serviceId,params.vehicleCategory,extraIds),Promise.all(extraIds.map(id=>getDoc(doc(db,COLLECTIONS.services(),id))))]);
+        const [priceResult,extraSnaps]=await Promise.all([calculateServicePrice(params.serviceId,params.vehicleCategory,extraIds),extraIds.map(id=>byId.get(id))]);
         if(!alive)return;
-        const canReserve=advanceAllowed([currentService,...extraSnaps.filter(x=>x.exists()).map(x=>x.data() as Service)],{quoteBooking:false});
+        const canReserve=advanceAllowed([currentService,...extraSnaps.filter((x):x is Service=>!!x)],{quoteBooking:false});
         setAdvanceOk(canReserve);
         // Paid-in-full services have one way to pay: choose it for the customer so Pay now is ready.
         if(!canReserve)setCombinedChoice(c=>c??"full");
