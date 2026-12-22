@@ -101,8 +101,6 @@ export default function YouScreen() {
       { key: "cars", title: "Buy and sell cars", icon: "garage", onPress: () => go("/(tabs)/cars") },
     ] },
     { title: "App", rows: [
-      { key: "search", title: "Search", value: STORE_RELEASE_ENABLED ? "Services, store, pages" : "Services and pages", icon: "search", onPress: () => go("/(tabs)/search") },
-      { key: "notifications", title: "Notifications", icon: "bell", onPress: () => go("/(tabs)/notifications") },
       { key: "settings", title: "Settings", value: "Alerts", icon: "edit", onPress: () => go("/(tabs)/settings") },
       { key: "help", title: "Help and the studio", icon: "call", onPress: () => go("/(tabs)/help") },
     ] },

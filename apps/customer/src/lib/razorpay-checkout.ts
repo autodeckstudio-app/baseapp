@@ -56,7 +56,7 @@ import { terminalPayOutcome, type OnlinePayOutcome } from "./native-pay-core";
 export type { OnlinePayOutcome } from "./native-pay-core";
 
 async function paymentUrlFor(paymentId: string): Promise<string | null> {
-  const snap = await getDoc(doc(db, COLLECTIONS.payments(), paymentId));
+  const snap = await getDoc(doc(db, COLLECTIONS.customerPayments(), paymentId));
   return snap.exists() ? ((snap.data() as Payment).paymentUrl ?? null) : null;
 }
 
@@ -98,7 +98,7 @@ export async function payWithPaymentLink(paymentId: string, paymentUrl: string |
     // Attached before the browser opens; onSnapshot also delivers the current doc
     // immediately, so an already-reconciled payment resolves at once.
     unsub = onSnapshot(
-      doc(db, COLLECTIONS.payments(), paymentId),
+      doc(db, COLLECTIONS.customerPayments(), paymentId),
       (snap) => {
         const terminal = snap.exists() ? terminalPayOutcome((snap.data() as Payment).status) : null;
         if (terminal) finish(terminal);

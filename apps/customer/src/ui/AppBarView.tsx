@@ -9,7 +9,7 @@ import { Image, Pressable, Text, View } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
 
 /** Layout only. Home passes its own unread count and bell handler; every other screen uses AppBar. */
-export function AppBarView({ title, onBack, onHelp, onBell, unread = 0, trailing, inlineBack = false }: { inlineBack?: boolean; title: string; onBack?: (() => void) | undefined; onHelp: () => void; onBell?: (() => void) | undefined; unread?: number; trailing?: ReactNode }) {
+export function AppBarView({ title, onBack, onHelp, onBell, unread = 0, trailing, inlineBack = false }: { inlineBack?: boolean; title: string; onBack?: (() => void) | undefined; onHelp?: (() => void) | undefined; onBell?: (() => void) | undefined; unread?: number; trailing?: ReactNode }) {
   const { colors, name } = useExperienceTheme();
   return (
     <View style={{ gap: 4 }}>
@@ -23,9 +23,11 @@ export function AppBarView({ title, onBack, onHelp, onBell, unread = 0, trailing
         <Image testID="app-bar-wordmark" accessibilityRole="header" accessibilityLabel="AutoDeck" source={name === "light" ? logoDay : logoNight} resizeMode="contain" style={{ width: 130, height: 19 }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Help & contact" onPress={onHelp} style={{ minWidth: 44, height: 46, alignItems: "center", justifyContent: "center" }}>
-            <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: "500" }}>Help</Text>
-          </Pressable>
+          {onHelp ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Help & contact" onPress={onHelp} style={{ minWidth: 44, height: 46, alignItems: "center", justifyContent: "center" }}>
+              <Text style={{ color: colors.textPrimary, fontSize: 13, fontWeight: "500" }}>Help</Text>
+            </Pressable>
+          ) : null}
           {onBell ? (
             <Pressable accessibilityRole="button" accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"} onPress={onBell} style={{ width: 46, height: 46, alignItems: "center", justifyContent: "center" }}>
               <FloatingObject name="bell" size={20} />

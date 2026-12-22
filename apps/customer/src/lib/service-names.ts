@@ -1,8 +1,8 @@
 // A booking row must name what was booked. The live catalogue only lists services on the menu today, so a booking made
-// for a service that was later taken off the menu would have no name. Look those up directly, once each.
-import { doc, getDoc } from "firebase/firestore";
-import { COLLECTIONS } from "@autodeck/database";
-import { db } from "./firebase";
+// for a service that was later taken off the menu would have no name. Ask the server for those names, once each
+// (launch plan Phase 2: customers no longer read the services collection directly).
+import { httpsCallable } from "firebase/functions";
+import { functions } from "./firebase";
 
 const cache = new Map<string, string | null>();
 
@@ -15,19 +15,16 @@ export function cachedName(id: string): string | null {
   return cache.get(id) ?? null;
 }
 
-export async function loadServiceNames(ids: string[]): Promise<Record<string, string>> {
+export async function loadServiceNames(ids: string[], call = httpsCallable<{ ids: string[] }, { names: Record<string, string> }>(functions, "getServiceNames")): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
-  await Promise.all([...new Set(ids)].map(async (id) => {
-    if (!id) return;
-    if (!cache.has(id)) {
-      try {
-        const snap = await getDoc(doc(db, COLLECTIONS.services(), id));
-        const n = snap.exists() ? String((snap.data() as { name?: string }).name ?? "").trim() : "";
-        cache.set(id, n || null);
-      } catch { return; }
-    }
-    const n = cache.get(id);
-    if (n) out[id] = n;
-  }));
+  const ask = [...new Set(ids)].filter((id) => id && !cache.has(id));
+  for (let i = 0; i < ask.length; i += 50) {
+    const batch = ask.slice(i, i + 50);
+    try {
+      const { names } = (await call({ ids: batch })).data;
+      for (const id of batch) cache.set(id, names[id]?.trim() || null);
+    } catch { /* leave uncached: the next screen visit asks again */ }
+  }
+  for (const id of new Set(ids)) { const n = cache.get(id); if (n) out[id] = n; }
   return out;
 }

@@ -266,7 +266,7 @@
     "file scripts/visual/site-mockups/README.md"
   ],
   "orphans-and-duplicates": [
-    "duplicate apps/admin/src/lib/retained-transport-watch.ts = apps/customer/src/lib/retained-transport-watch.ts = apps/studio/src/lib/retained-transport-watch.ts",
+    "duplicate apps/admin/src/lib/retained-transport-watch.ts = apps/studio/src/lib/retained-transport-watch.ts",
     "duplicate apps/admin/src/lib/separate-invoice-pdf.ts = apps/customer/src/lib/separate-invoice-pdf.ts = apps/studio/src/lib/separate-invoice-pdf.ts",
     "duplicate apps/admin/src/lib/use-retained-transport-operation.ts = apps/studio/src/lib/use-retained-transport-operation.ts",
     "duplicate apps/admin/src/lib/use-retained-transport-preview.ts = apps/customer/src/lib/use-retained-transport-preview.ts = apps/studio/src/lib/use-retained-transport-preview.ts",

@@ -51,6 +51,8 @@ const SEED: Record<string, Record<string, unknown>> = {
   "jobs/job-A": { id: "job-A", tenantId: T, studioId: S, customerId: CUST_A, studioNotes: "ZZ-QA internal", totalAmount: 100000 },
   "invoices/inv-A": { id: "inv-A", tenantId: T, studioId: S, customerId: CUST_A, total: 100000 },
   "payments/pay-A": { id: "pay-A", tenantId: T, studioId: S, customerId: CUST_A, amount: 100000 },
+  "customerBookings/bk-A": { id: "bk-A", tenantId: T, studioId: S, customerId: CUST_A, totalAmount: 100000 },
+  "customerPayments/pay-A": { id: "pay-A", tenantId: T, studioId: S, customerId: CUST_A, amount: 100000 },
   "notifications/n-cust-A": { id: "n-cust-A", tenantId: T, userId: CUST_A, type: "price_changed", title: "Price updated" },
   "notifications/n-admin": { id: "n-admin", tenantId: T, userId: ADMIN, type: "price_alert_staff", title: "Price changed: Rs 1,000 to Rs 1,200" },
   "auditLog/log-price": { id: "log-price", tenantId: T, action: "job.price_overridden", entityId: "job-A", metadata: { reason: "ZZ-QA" }, createdAt: now },
@@ -73,6 +75,9 @@ const READ: Array<[string, Role[]]> = [
   ["jobs/job-A", ["staff", "otherStaff", "admin"]],
   ["invoices/inv-A", ["customerA", "staff", "otherStaff", "admin"]],
   ["payments/pay-A", ["customerA", "staff", "otherStaff", "admin"]],
+  // Customer copies: only the customer they belong to; staff read the staff record.
+  ["customerBookings/bk-A", ["customerA"]],
+  ["customerPayments/pay-A", ["customerA"]],
   ["notifications/n-cust-A", ["customerA", "staff", "otherStaff", "admin"]],
   ["auditLog/log-price", ["admin"]],
   ["staffAlerts/alert-S", ["staff", "admin"]],
@@ -114,7 +119,7 @@ describe("QA E: who can read what", () => {
 });
 
 describe("QA E: nobody writes operational data directly", () => {
-  const targets = ["bookings/bk-A", "jobs/job-A", "invoices/inv-A", "payments/pay-A", "auditLog/log-price", "services/svc-A", "notifications/n-cust-A", "employees/emp-staff", "studioConfig/ZZ-QA-rules-studio"];
+  const targets = ["bookings/bk-A", "jobs/job-A", "invoices/inv-A", "payments/pay-A", "customerBookings/bk-A", "customerPayments/pay-A", "auditLog/log-price", "services/svc-A", "notifications/n-cust-A", "employees/emp-staff", "studioConfig/ZZ-QA-rules-studio"];
   for (const path of targets) {
     for (const role of ROLES) {
       it(`${role} cannot write ${path}`, async () => {
