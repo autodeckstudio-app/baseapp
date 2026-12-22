@@ -148,7 +148,7 @@ export async function requestBookingReschedule(
 
 export async function getMyBookings(uid: string, tenantId: string): Promise<Booking[]> {
   const q = query(
-    collection(db, COLLECTIONS.bookings()),
+    collection(db, COLLECTIONS.customerBookings()),
     where("customerId", "==", uid),
     where("tenantId", "==", tenantId),
     orderBy("scheduledAt", "desc"),
@@ -158,7 +158,7 @@ export async function getMyBookings(uid: string, tenantId: string): Promise<Book
 }
 
 export async function getBookingById(bookingId: string): Promise<Booking | null> {
-  const snap = await getDoc(doc(db, COLLECTIONS.bookings(), bookingId));
+  const snap = await getDoc(doc(db, COLLECTIONS.customerBookings(), bookingId));
   if (!snap.exists()) return null;
   return customerBookingState(snap.data() as Booking);
 }
@@ -189,5 +189,5 @@ export async function getStudioInfo(studioId: string): Promise<LiveStudioInfo> {
 }
 
 export function listenToBooking(bookingId: string, onData: (booking: Booking | null) => void, onError: (error: Error) => void): Unsubscribe {
-  return onSnapshot(doc(db, COLLECTIONS.bookings(), bookingId), (snap) => onData(snap.exists() ? customerBookingState(snap.data() as Booking) : null), onError);
+  return onSnapshot(doc(db, COLLECTIONS.customerBookings(), bookingId), (snap) => onData(snap.exists() ? customerBookingState(snap.data() as Booking) : null), onError);
 }
