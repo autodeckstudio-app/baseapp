@@ -42,3 +42,11 @@ export function counterErrorText(err: unknown): string {
   if (/Take the payment first|is cancelled|is paid|cannot move/i.test(m)) return m.replace(/^.*?: /, "");
   return "That did not go through. Refresh and try again.";
 }
+
+/** True when the Store's server functions are not on this Firebase project yet: a callable that
+ *  does not exist answers "not-found". The screen then says the Store is not open, not an error. */
+export function storeNotLive(e: unknown): boolean {
+  const code = (e as { code?: unknown } | null)?.code;
+  return code === "functions/not-found" || code === "functions/unimplemented";
+}
+export const STORE_NOT_OPEN = "The Store is not open yet. Items and orders will show here once it is switched on.";
