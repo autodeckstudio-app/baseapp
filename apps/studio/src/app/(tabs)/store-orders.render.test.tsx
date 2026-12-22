@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { it, expect, vi, beforeEach } from "vitest";
 import { create, act } from "react-test-renderer";
 const h = vi.hoisted(() => ({ list: vi.fn(), move: vi.fn() }));
-vi.mock("expo-router", () => ({ useFocusEffect: (fn: any) => useEffect(fn, [fn]) }));
+vi.mock("expo-router", () => ({useSegments:()=>[],useRouter:()=>({back(){},replace(){},canGoBack:()=>false}), useFocusEffect: (fn: any) => useEffect(fn, [fn]) }));
 vi.mock("../../lib/firebase", () => ({ functions: {} }));
 vi.mock("../../lib/store-counter", async (orig) => ({ ...(await orig<any>()), listCounterOrders: h.list, moveCounterOrder: h.move }));
 import StoreOrders from "./store-orders";
