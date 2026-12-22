@@ -51,7 +51,7 @@ export const listenToMyPendingApprovals = (
   onError: (e: Error) => void,
 ) =>
   listen<ApprovalRequest>(
-    COLLECTIONS.approvals(),
+    COLLECTIONS.customerApprovals(),
     tenantId,
     uid,
     [["status", "pending"]],
