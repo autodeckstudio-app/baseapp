@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOOKING_PRIVATE_FIELDS, PAYMENT_PRIVATE_FIELDS, customerBookingCopy, customerPaymentCopy } from "../../lib/customer-copy.js";
+import { APPROVAL_PRIVATE_FIELDS, BOOKING_PRIVATE_FIELDS, PAPER_PRIVATE_FIELDS, PAYMENT_PRIVATE_FIELDS, customerApprovalCopy, customerBookingCopy, customerPaperCopy, customerPaymentCopy } from "../../lib/customer-copy.js";
 
 const booking = {
   id: "b1", tenantId: "t", studioId: "s", customerId: "c1", status: "CONFIRMED", totalAmount: 70000, notes: "Please call before",
@@ -41,5 +41,29 @@ describe("customer payment copy", () => {
   it("keeps the amount, status, invoice and the pay link the customer opens", () => {
     expect(copy).toMatchObject({ id: "p1", amount: 70000, status: "COMPLETED", invoiceId: "i1", paymentUrl: "https://rzp.io/x" });
     expect(copy["overpayments"]).toEqual([{ amount: 100, currency: "INR", at: "z" }]);
+  });
+});
+
+describe("customer approval copy", () => {
+  const approval = { id: "a1", tenantId: "t", customerId: "c1", jobId: "j1", reason: "Brake pads worn", serviceName: "Brake pads", priceImpact: 250000, newTotal: 950000, status: "pending", requestedBy: "emp-8", respondedBy: "emp-9", idempotencyKey: "k" };
+  const copy = customerApprovalCopy(approval);
+  it("drops the requesting and responding staff ids", () => {
+    for (const f of APPROVAL_PRIVATE_FIELDS) expect(copy).not.toHaveProperty(f);
+    expect(JSON.stringify(copy)).not.toMatch(/emp-/);
+  });
+  it("keeps what the customer decides on", () => {
+    expect(copy).toMatchObject({ id: "a1", reason: "Brake pads worn", serviceName: "Brake pads", priceImpact: 250000, newTotal: 950000, status: "pending" });
+  });
+});
+
+describe("customer paper copy", () => {
+  const paper = { id: "p1", tenantId: "t", customerId: "c1", vehicleId: "v1", kind: "INSURANCE", reference: "POL-1", status: "VERIFIED", verificationMode: "manual", expiresOn: "2027-03-01", evidencePath: "papers/p1.jpg", rejectionReason: null, createdAt: "x", createdBy: "emp-1", reviewedBy: "emp-2", notes: "customer argued at desk", inspectedPlate: "GJ01AB1234", originalInspected: true, extractedPlate: "GJ01AB1234", extractedExpiry: "2027-03-01", verificationReason: "plate_mismatch_review" };
+  const copy = customerPaperCopy(paper);
+  it("drops reviewer, creator, staff notes and staff transcriptions", () => {
+    for (const f of PAPER_PRIVATE_FIELDS) expect(copy).not.toHaveProperty(f);
+    expect(JSON.stringify(copy)).not.toMatch(/emp-|argued|plate_mismatch/);
+  });
+  it("keeps what the car page shows", () => {
+    expect(copy).toMatchObject({ id: "p1", kind: "INSURANCE", reference: "POL-1", status: "VERIFIED", verificationMode: "manual", expiresOn: "2027-03-01", evidencePath: "papers/p1.jpg" });
   });
 });

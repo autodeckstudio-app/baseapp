@@ -20,6 +20,11 @@ beforeAll(async () => {
     await db.doc("customers/cc-c2").set({ id: "cc-c2", authUid: "cc-u2", tenantId: T, deletedAt: null });
     await db.doc("customerBookings/cc-b1").set({ id: "cc-b1", tenantId: T, studioId: "s1", customerId: "cc-c1", status: "CONFIRMED" });
     await db.doc("customerPayments/cc-p1").set({ id: "cc-p1", tenantId: T, customerId: "cc-c1", amount: 100, status: "COMPLETED" });
+    await db.doc("customerApprovals/cc-a1").set({ id: "cc-a1", tenantId: T, customerId: "cc-c1", jobId: "j1", status: "pending" });
+    await db.doc("vehicles/cc-v1").set({ id: "cc-v1", tenantId: T, ownerId: "cc-c1", deletedAt: null });
+    await db.doc("vehicles/cc-v-sold").set({ id: "cc-v-sold", tenantId: T, ownerId: "cc-c2", deletedAt: null });
+    await db.doc("customerPapers/cc-pa1").set({ id: "cc-pa1", tenantId: T, customerId: "cc-c1", vehicleId: "cc-v1", kind: "INSURANCE" });
+    await db.doc("customerPapers/cc-pa-sold").set({ id: "cc-pa-sold", tenantId: T, customerId: "cc-c1", vehicleId: "cc-v-sold", kind: "RC" });
   });
 });
 afterAll(async () => { await env.cleanup(); });
@@ -29,7 +34,7 @@ const other = () => env.authenticatedContext("cc-u2", { role: "customer", tenant
 const otherTenant = () => env.authenticatedContext("cc-u1", { role: "customer", tenantId: "elsewhere", studioId: null }).firestore();
 const studio = () => env.authenticatedContext("cc-st", { role: "studio", tenantId: T, studioId: "s1" }).firestore();
 
-for (const path of ["customerBookings/cc-b1", "customerPayments/cc-p1"]) {
+for (const path of ["customerBookings/cc-b1", "customerPayments/cc-p1", "customerApprovals/cc-a1", "customerPapers/cc-pa1"]) {
   describe(path, () => {
     it("its own customer can read it", async () => { await assertSucceeds(owner().doc(path).get()); });
     it("another customer, another tenant and a signed-out visitor cannot", async () => {
@@ -49,5 +54,14 @@ for (const path of ["customerBookings/cc-b1", "customerPayments/cc-p1"]) {
 describe("lists", () => {
   it("a customer can list their own booking copies", async () => {
     await assertSucceeds(owner().collection("customerBookings").where("customerId", "==", "cc-c1").where("tenantId", "==", T).get());
+  });
+});
+
+describe("customerPapers after the car changes hands", () => {
+  it("the old owner can no longer read the paper copy of a car they sold", async () => {
+    await assertFails(owner().doc("customerPapers/cc-pa-sold").get());
+  });
+  it("a customer can list their own car's paper copies", async () => {
+    await assertSucceeds(owner().collection("customerPapers").where("vehicleId", "==", "cc-v1").where("tenantId", "==", T).where("customerId", "==", "cc-c1").get());
   });
 });

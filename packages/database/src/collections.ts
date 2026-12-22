@@ -27,6 +27,8 @@ export const COLLECTIONS = {
   accountDeletionRequests: () => "accountDeletionRequests",
   jobs: () => "jobs",
   approvals: () => "approvals",
+  // Customer copy of each additional-work approval (doc id == approvalId), without staff ids.
+  customerApprovals: () => "customerApprovals",
   // Staff-to-admin approval requests (distinct from customer additional-work approvals)
   adminApprovalRequests: () => "adminApprovalRequests",
   payments: () => "payments",
@@ -49,6 +51,8 @@ export const COLLECTIONS = {
   inventoryItems: () => "inventoryItems",
   inventoryTxns: () => "inventoryTxns",
   papers: () => "papers",
+  // Customer copy of each car paper (doc id == paperId), without reviewer, staff notes or staff transcriptions.
+  customerPapers: () => "customerPapers",
   dailyClosings: () => "dailyClosings",
   gallery: () => "gallery",
   stories: () => "stories",
