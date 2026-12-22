@@ -17,6 +17,7 @@ import {
 import { clearWatchdogErrorOnDelivery, HOME_WATCHDOG_MSG } from "../lib/home-watchdog";
 import { listenToMyVehicles } from "../lib/vehicle-service";
 import { getMyBookings } from "../lib/booking-service";
+import { rememberVisits, visitOwner } from "../lib/visit-snapshot";
 import { listenToVehicleProtections } from "../lib/protection-service";
 import {
   listenToMyIssuedInvoices,
@@ -108,12 +109,12 @@ export function useCustomerHome(uid: string | null, tenantId: string | null, fir
   };
     const subs = [
       listenToMyVehicles(uid, tenantId, (v) => { if(!active)return;setVehicles(v); settle("cars"); }, failFor("cars")),
-      listenToMyJobs(tenantId, uid, (v) => { if(!active)return;setJobs(v); settle("visits"); }, failFor("visits")),
+      listenToMyJobs(tenantId, uid, (v) => { if(!active)return;rememberVisits(visitOwner(tenantId,uid),{jobs:v});setJobs(v); settle("visits"); }, failFor("visits")),
       listenToMyPendingApprovals(tenantId, uid, (v) => { if(!active)return;setApprovals(v); settle("approvals"); }, failFor("approvals")),
       listenToMyIssuedInvoices(tenantId, uid, (v) => { if(!active)return;setInvoices(v); settle("bills"); }, failFor("bills")),
       listenToMyMemberships(tenantId, uid, (v) => { if(!active)return;setMemberships(v); settle("memberships"); }, failFor("memberships")),
     ];
-    getMyBookings(uid, tenantId).then((v) => { if (active) { setBookings(v); settle("bookings"); } }).catch(failFor("bookings"));
+    getMyBookings(uid, tenantId).then((v) => { if (active) { rememberVisits(visitOwner(tenantId,uid),{bookings:v});setBookings(v); settle("bookings"); } }).catch(failFor("bookings"));
     return () => { active = false; subs.forEach((u) => u()); };
   }, [uid, tenantId, tick, foregroundTick]);
 
