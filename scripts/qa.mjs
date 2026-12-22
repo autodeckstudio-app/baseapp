@@ -78,8 +78,15 @@ if (mode === "e2e-inner") {
   if (ok) {
     // QA_GREP runs one group only, e.g. QA_GREP="360px walk" for the launch walk.
     const grep = process.env.QA_SMOKE === "1" ? ["--grep", "loads and settles"] : process.env.QA_GREP ? ["--grep", process.env.QA_GREP] : [];
-    const r = spawnSync("pnpm", ["exec", "playwright", "test", "-c", "qa/playwright.config.ts", ...grep], { stdio: "inherit", env: { ...appEnv, QA_SEED_FILE: "qa/.seed.json" } });
-    ok = r.status === 0;
+    // Async on purpose: a spawnSync here blocks this process, so the apps' log lines written during the tests
+    // never reach the CI log. Keeping them is how we find why the admin "Price changes" check times out at
+    // random (22 Dec): until now the admin log stopped at "Compiled /login".
+    const code = await new Promise((resolve) => {
+      const r = spawn("pnpm", ["exec", "playwright", "test", "-c", "qa/playwright.config.ts", ...grep], { stdio: "inherit", env: { ...appEnv, QA_SEED_FILE: "qa/.seed.json" } });
+      r.on("error", () => resolve(1));
+      r.on("exit", (c) => resolve(c ?? 1));
+    });
+    ok = code === 0;
   }
   for (const p of procs) p.kill("SIGTERM");
   process.exit(ok ? 0 : 1);
