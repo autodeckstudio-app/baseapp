@@ -14,6 +14,9 @@ export const COLLECTIONS = {
   // Tombstones for permanently deleted cars (doc id == old vehicleId); Cloud Functions write only.
   deletedVehicles: () => "deletedVehicles",
   bookings: () => "bookings",
+  // Customer copy of each booking (doc id == bookingId), kept in sync by a Cloud Function and
+  // cleaned of staff notes, staff ids and provider references. The customer app reads only this.
+  customerBookings: () => "customerBookings",
   // Garage quotation drafts (doc id == bookingId). Staff and office read; Cloud Functions write only.
   quoteDrafts: () => "quoteDrafts",
   pickupRequests: () => "pickupRequests",
@@ -27,6 +30,8 @@ export const COLLECTIONS = {
   // Staff-to-admin approval requests (distinct from customer additional-work approvals)
   adminApprovalRequests: () => "adminApprovalRequests",
   payments: () => "payments",
+  // Customer copy of each payment (doc id == paymentId): no provider ids, counter references or staff ids.
+  customerPayments: () => "customerPayments",
   // Staff-only attention items (reason code + references, no customer data). Cloud Function writes only.
   staffAlerts: () => "staffAlerts",
   invoices: () => "invoices",

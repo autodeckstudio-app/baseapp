@@ -57,6 +57,8 @@ import { metrics } from "../../../lib/metrics";
 import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
 import { NeedAnything } from "../../../ui/need-anything";
 import { readyHero } from "../../../lib/ready-hero";
+import { peekVisit, rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
+import { QuickTrack } from "../../../ui/QuickTrack";
 
 const JOB_STATUS_LABELS: Record<string, string> = {
   STANDBY: "Arrived - standby",
@@ -139,6 +141,8 @@ export default function BookingDetailScreen() {
   };
   const minuteNow = useMinuteNow();
   const [job, setJob] = useState<ServiceJob | null>(null);
+  // The visit read has answered at least once for this link (visit found, none yet, or failed).
+  const [jobRead, setJobRead] = useState(false);
   const sharedVisit=useSharedVisit(job,booking?.updatedAt);
   const visitFunding=useVisitBill(sharedVisit?.data);
   const groupedPaymentLabel=job?.visitId?(visitFundingLabel(sharedVisit?.data,visitFunding.bill,job.id,visitFunding.error)??'Checking visit bill'):null;
@@ -182,7 +186,7 @@ export default function BookingDetailScreen() {
     if (__DEV__ && devSample && mock === "1") { setBooking(devSample.DEV_SAMPLE_BOOKING); setSvc(devSample.DEV_SAMPLE_SERVICE); setSvcLoaded(true); setLoading(false); setPayment(null); setPaymentRead('ready'); return; }
     if (__DEV__ && devSample && mock === "2") { setBooking(devSample.DEV_SAMPLE_PREMIUM_BOOKING); setSvc(devSample.DEV_SAMPLE_PREMIUM_SERVICE); setSvcLoaded(true); setLoading(false); setPayment(null); setPaymentRead('ready'); return; }
     if (!id) {setLoading(false);return;}
-    let alive=true;setLoading(true);setFeedError(null);setJob(null);setPayment(null);setBooking(null);setActionError(null);
+    let alive=true;setLoading(true);setFeedError(null);setJob(null);setJobRead(false);setPayment(null);setBooking(null);setActionError(null);
     setWalkIn(false);
     let stopJob: (() => void) | undefined;
     let stopQuoteBooking:(()=>void)|undefined;
@@ -194,7 +198,7 @@ export default function BookingDetailScreen() {
         id,
         (j) => {
           if(!alive)return;setResolvedRoute(id);
-          if (j) { setResolvedRoute(id); setWalkIn(true); setFeedError(null); setJob(j); setBooking(bookingFromJob(j));if(j.bookingId){stopQuoteBooking?.();stopQuoteBooking=listenToBooking(j.bookingId,b=>{if(alive&&b){setWalkIn(true);setBooking(b);}},e=>{if(alive)setFeedError(customerErrorCopy(e.message,'We could not load this booking. Check your connection and try again.'));});} }
+          if (j) { setResolvedRoute(id); setWalkIn(true); setFeedError(null); setJob(j);setJobRead(true); setBooking(bookingFromJob(j));if(j.bookingId){stopQuoteBooking?.();stopQuoteBooking=listenToBooking(j.bookingId,b=>{if(alive&&b){setWalkIn(true);setBooking(b);}},e=>{if(alive)setFeedError(customerErrorCopy(e.message,'We could not load this booking. Check your connection and try again.'));});} }
           else if (err) setFeedError(customerErrorCopy(err.message,'We could not load this booking. Check your connection and try again.'));
           else setBooking(null);
           setLoading(false);
@@ -208,7 +212,7 @@ export default function BookingDetailScreen() {
 
   useEffect(() => {
     if (!id || !booking || walkIn) return;
-    let alive=true;const stop=listenToJobForBooking(id, booking.tenantId, booking.customerId,j=>{if(alive)setJob(j)},()=>{if(alive){setJob(null);if(!isMock){setPayment(null);setPaymentRead('error')}}});return()=>{alive=false;stop()};
+    let alive=true;const stop=listenToJobForBooking(id, booking.tenantId, booking.customerId,j=>{if(alive){setJob(j);setJobRead(true)}},()=>{if(alive){setJob(null);setJobRead(true);if(!isMock){setPayment(null);setPaymentRead('error')}}});return()=>{alive=false;stop()};
   }, [id, booking?.tenantId, booking?.customerId, walkIn]);
 
   useEffect(() => {
@@ -355,8 +359,14 @@ export default function BookingDetailScreen() {
     }
   }
 
+  const visitKey=authB.status==="ready"?visitOwner(authB.claims.tenantId,listOwnerKey(authB)?.key):null;
+  const peek=isMock?null:peekVisit(visitKey,id,bookingFromJob);
+  useEffect(()=>{if(isMock||!visitKey||resolvedRoute!==id)return;rememberVisits(visitKey,{bookings:booking&&!walkIn?[booking]:[],jobs:job?[job]:[]});},[visitKey,resolvedRoute,id,booking,job,walkIn,isMock]);
   const originBack = returnTo === "home" ? () => router.navigate("/(tabs)") : returnTo === "notifications" ? () => router.replace("/(tabs)/notifications") : undefined;
-  if (loading||(!isMock&&resolvedRoute!==id&&!feedError)) return <Loading label="Opening your booking" />;
+  // Track loads fast: while the live reads catch up, show the stage from the copy Home or Bookings left on the phone.
+  const waitingLive=loading||(!isMock&&resolvedRoute!==id&&!feedError);
+  const waitingStage=!waitingLive&&!feedError&&!jobRead&&!job&&!!peek?.job;
+  if (waitingLive||waitingStage) return peek ? <QuickTrack booking={booking??peek.booking} job={peek.job} onBack={originBack} /> : <Loading label="Opening your booking" />;
   if(feedError) return <Screen onBack={originBack}><Notice title="Can't load your booking" body={feedError} action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} /></Screen>;
   if (!booking) return <Screen onBack={originBack}><Notice title="Booking not found" body="It may have been removed, or the link is stale." /></Screen>;
 

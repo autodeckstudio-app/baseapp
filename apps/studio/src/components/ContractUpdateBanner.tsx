@@ -1,9 +1,6 @@
 import { Platform, Pressable, Text } from "react-native";
-import { httpsCallable } from "firebase/functions";
 import { colors, useContractGate } from "@autodeck/ui";
-import { functions } from "../lib/firebase";
-
-const askBackend = () => httpsCallable(functions, "getBackendInfo")({}).then((r) => r.data);
+import { askBackend } from "../lib/backend-info";
 
 /** Floor tablets keep a tab open for days: tell staff when the backend needs a newer build. */
 export function ContractUpdateBanner() {

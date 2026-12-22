@@ -2,6 +2,7 @@
 import { httpsCallable } from "firebase/functions";
 import type { StoreFulfilment, StoreOrderLine, StoreOrderStatus } from "@autodeck/core";
 import { functions } from "./firebase";
+import { skipIfOff } from "./backend-info";
 
 export interface CounterOrder {
   id: string; number: string; lines: StoreOrderLine[]; totalPaise: number;
@@ -15,6 +16,7 @@ export type CounterStep = Exclude<StoreOrderStatus, "placed">;
 const OPEN: ReadonlySet<StoreOrderStatus> = new Set(["placed", "packed", "ready", "out_for_delivery"]);
 
 export async function listCounterOrders(): Promise<CounterOrder[]> {
+  await skipIfOff("store");
   return (await httpsCallable<Record<string, never>, { orders: CounterOrder[] }>(functions, "listStoreOrders")({})).data.orders;
 }
 
@@ -40,3 +42,11 @@ export function counterErrorText(err: unknown): string {
   if (/Take the payment first|is cancelled|is paid|cannot move/i.test(m)) return m.replace(/^.*?: /, "");
   return "That did not go through. Refresh and try again.";
 }
+
+/** True when the Store's server functions are not on this Firebase project yet: a callable that
+ *  does not exist answers "not-found". The screen then says the Store is not open, not an error. */
+export function storeNotLive(e: unknown): boolean {
+  const code = (e as { code?: unknown } | null)?.code;
+  return code === "functions/not-found" || code === "functions/unimplemented";
+}
+export const STORE_NOT_OPEN = "The Store is not open yet. Items and orders will show here once it is switched on.";
