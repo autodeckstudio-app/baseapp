@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { StoreProduct } from "@autodeck/core";
-import { listStoreProducts, saveStoreProduct, saveStoreSettings, type StoreSettingsView } from "../../../lib/store-service";
+import { listStoreProducts, saveStoreProduct, saveStoreSettings, storeNotLive, STORE_NOT_OPEN, type StoreSettingsView } from "../../../lib/store-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { StoreView } from "../../../experience/StoreView";
 
@@ -19,7 +19,7 @@ export default function StorePage() {
 
   const load = useCallback(async () => {
     try { const r = await listStoreProducts(); setSettings(r.settings); setProducts(r.products); }
-    catch { setError("Couldn't load the store."); }
+    catch (e) { if (storeNotLive(e)) setMessage(STORE_NOT_OPEN); else setError("Couldn't load the store. Refresh to try again."); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { if (claims) void load(); }, [claims, load]);

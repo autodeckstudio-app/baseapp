@@ -16,7 +16,7 @@ vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ status: 'ready', cu
 vi.mock('../../../lib/firebase', () => ({ db: {} }));
 vi.mock('firebase/firestore', () => ({ doc: (_: unknown, c: string, id: string) => ({ c, id }), getDoc: async (ref: { id: string }) => ({ exists: () => true, data: () => ref.id === 'car' ? { make: 'Demo', model: 'Car', registrationNumber: 'SAMPLE' } : { id: ref.id, name: ref.id, estimatedDurationMinutes: 60, priceOnRequest: false, onlinePaymentEnabled: true, payAtStudioEnabled: true } }) }));
 vi.mock('../../../lib/booking-service', () => ({ createBooking: (x: unknown) => h.create(x), generateIdempotencyKey: () => `intent-${++h.key}`, getStudioInfo: async () => ({ operatingHours: [] }) }));
-vi.mock('../../../lib/catalogue-service', () => ({ calculateServicePrice: async () => ({ breakdown: { basePrice: 10000, subtotal: 10000, total: 10000, tax: 0, scopeAdjustment: 0, membershipDiscount: null } }) }));
+vi.mock('../../../lib/catalogue-service', () => ({ getServiceCatalogue: async () => [{ id: 'svc', name: 'svc', active: true, estimatedDurationMinutes: 60, priceOnRequest: false, onlinePaymentEnabled: true, payAtStudioEnabled: true }], calculateServicePrice: async () => ({ breakdown: { basePrice: 10000, subtotal: 10000, total: 10000, tax: 0, scopeAdjustment: 0, membershipDiscount: null } }) }));
 vi.mock('../../../lib/job-service', () => ({ getJobIdForBooking: (...a: unknown[]) => h.job(...a) }));
 vi.mock('../../../lib/payment-service', () => ({ initiatePayment: (...a: unknown[]) => h.pay(...a), requestAdvancePayment: vi.fn() }));
 vi.mock('../../../lib/razorpay-checkout', () => ({ payOnline: (...a: unknown[]) => h.open(...a), payWithPaymentLink: vi.fn() }));

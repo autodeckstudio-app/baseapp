@@ -125,3 +125,9 @@ export type UpdateServiceInput = z.infer<typeof updateServiceSchema>;
 export type SetServiceActiveInput = z.infer<typeof setServiceActiveSchema>;
 export type GetServiceCatalogueInput = z.infer<typeof getServiceCatalogueSchema>;
 export type CalculatePriceInput = z.infer<typeof calculatePriceSchema>;
+
+// getServiceNames: the display name of each service a customer's own booking refers to, including
+// services later taken off the menu. Names only: no price, rating, notes or status.
+export const getServiceNamesSchema = z.object({ ids: z.array(z.string().min(1).max(200)).min(1).max(50) }).strict();
+export const getServiceNamesResponseSchema = z.object({ names: z.record(z.string(), z.string()) }).strict();
+export type GetServiceNamesResponse = z.infer<typeof getServiceNamesResponseSchema>;
