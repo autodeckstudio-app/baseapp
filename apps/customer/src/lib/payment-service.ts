@@ -47,13 +47,13 @@ export function listenToPaymentForJob(
   onError: (err: Error) => void,
   advance?: { paymentId: string; bookingId: string; amount: number; studioId: string },
 ): Unsubscribe {
-  if (advance) return onSnapshot(doc(db, COLLECTIONS.payments(), advance.paymentId), snap => {
+  if (advance) return onSnapshot(doc(db, COLLECTIONS.customerPayments(), advance.paymentId), snap => {
     const p = snap.exists() ? snap.data() as Payment : null;
     if (!p || p.id !== advance.paymentId || p.targetType !== "booking" || p.jobId !== null || p.bookingId !== advance.bookingId || p.tenantId !== tenantId || p.customerId !== customerId || p.studioId !== advance.studioId || p.amount !== advance.amount || p.currency !== "INR") { onError(new Error("Advance payment binding unavailable.")); return; }
     onData(p);
   }, onError);
   const q = query(
-    collection(db, COLLECTIONS.payments()),
+    collection(db, COLLECTIONS.customerPayments()),
     where("jobId", "==", jobId),
     where("tenantId", "==", tenantId),
     where("customerId", "==", customerId),

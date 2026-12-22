@@ -1,11 +1,11 @@
 import { Platform } from "react-native";
-import { printInvoiceHtml } from "./invoice-display";
+import { downloadInvoiceWeb } from "./invoice-download";
 
 /** A copy of the already-readable invoice, not new issuance or a server PDF. */
 export async function exportInvoiceCopy(html: string, isCurrent: () => boolean): Promise<void> {
   if (!isCurrent()) return;
   if (Platform.OS === "web") {
-    printInvoiceHtml(html);
+    await downloadInvoiceWeb(html, null);
     return;
   }
   const [print, sharing, files] = await Promise.all([

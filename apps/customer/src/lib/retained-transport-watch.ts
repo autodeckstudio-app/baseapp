@@ -8,7 +8,7 @@ import{db}from'./firebase';
  * plus strict response validation. No missing-callable fallback or UI enabling.
  * Physical data always comes from the server read, never a revision signal. */
 export function listenToVerifiedRetainedTransport<T>(requestIds:readonly string[],reader:Pick<RetainedWatchPort<T>,'read'|'validate'>,onState:(state:RetainedWatchState<T>)=>void){
- return watchRetainedTransportRows(requestIds,{...reader,subscribe:(kind,id,change,error)=>onSnapshot(doc(db,kind==='request'?COLLECTIONS.pickupRequests():COLLECTIONS.bookings(),id),()=>change(),()=>error())},onState);
+ return watchRetainedTransportRows(requestIds,{...reader,subscribe:(kind,id,change,error)=>onSnapshot(doc(db,kind==='request'?COLLECTIONS.pickupRequests():COLLECTIONS.customerBookings(),id),()=>change(),()=>error())},onState);
 }
 
 /** Typed inactive integration for the real retained batch contract. Transport

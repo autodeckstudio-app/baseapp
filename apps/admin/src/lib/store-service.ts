@@ -3,6 +3,7 @@
 import { httpsCallable } from "firebase/functions";
 import type { StoreDepartment, StoreFulfilment, StoreOrderLine, StoreOrderStatus, StoreProduct } from "@autodeck/core";
 import { functions } from "./firebase";
+import { skipIfOff } from "./backend-info";
 
 export interface AdminStoreOrder {
   id: string; number: string; lines: StoreOrderLine[]; subtotalPaise: number; deliveryPaise: number; totalPaise: number;
@@ -17,6 +18,7 @@ export interface StoreProductInput {
 }
 
 export async function listStoreProducts(): Promise<{ settings: StoreSettingsView; products: StoreProduct[] }> {
+  await skipIfOff("store");
   return (await httpsCallable<Record<string, never>, { settings: StoreSettingsView; products: StoreProduct[] }>(functions, "listStoreProducts")({})).data;
 }
 export async function saveStoreProduct(input: StoreProductInput): Promise<StoreProduct> {
@@ -26,8 +28,17 @@ export async function saveStoreSettings(input: StoreSettingsView): Promise<Store
   return (await httpsCallable<StoreSettingsView, StoreSettingsView>(functions, "saveStoreSettings")(input)).data;
 }
 export async function listStoreOrders(): Promise<AdminStoreOrder[]> {
+  await skipIfOff("store");
   return (await httpsCallable<Record<string, never>, { orders: AdminStoreOrder[] }>(functions, "listStoreOrders")({})).data.orders;
 }
 export async function updateStoreOrder(input: { orderId: string; status?: Exclude<StoreOrderStatus, "placed">; paid?: true; reason?: string }): Promise<void> {
   await httpsCallable(functions, "updateStoreOrder")(input);
 }
+
+/** True when the Store's server functions are not on this Firebase project yet: a callable that
+ *  does not exist answers "not-found". The screen then says the Store is not open, not an error. */
+export function storeNotLive(e: unknown): boolean {
+  const code = (e as { code?: unknown } | null)?.code;
+  return code === "functions/not-found" || code === "functions/unimplemented";
+}
+export const STORE_NOT_OPEN = "The Store is not open yet. Items and orders will show here once it is switched on.";

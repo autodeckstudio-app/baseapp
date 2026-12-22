@@ -15,3 +15,4 @@ export { onTabPressed, emitTabPressed } from "./tabBus.js";
 
 export {LiquidGlass,useReduceTransparency} from "./LiquidGlass.js";
 export {LiquidAmbient} from "./LiquidAmbient.js";
+export { OfflineBanner, useOnline } from "./OfflineBanner.js";

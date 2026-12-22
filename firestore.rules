@@ -240,6 +240,15 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Customer copy of a booking (launch plan Phase 2): kept in sync by a Cloud Function and
+    // cleaned of staff notes, staff ids and provider references. Only the booking's customer reads it.
+    match /customerBookings/{bookingId} {
+      allow read: if isAuthenticated()
+                  && ownTenant(resource.data)
+                  && ownsCustomerRef(resource.data.customerId);
+      allow write: if false; // Cloud Function only
+    }
+
     // âââ /jobs/{jobId} ââââââââââââââââââââââââââââââââââââââââââââââââââââââ
     match /jobs/{jobId} {
       // Staff only. Customers read their jobs through the getCustomerJobs function,
@@ -300,6 +309,14 @@ service cloud.firestore {
       allow read: if isAuthenticated()
                   && (isSuperadmin() || ownTenant(resource.data))
                   && (isAdminOrAbove() || (role() == 'studio' && resource.data.studioId == studioId()));
+      allow write: if false; // Cloud Function only
+    }
+
+    // Customer copy of a payment: no provider ids, counter references or staff ids. Only the payer reads it.
+    match /customerPayments/{paymentId} {
+      allow read: if isAuthenticated()
+                  && ownTenant(resource.data)
+                  && ownsCustomerRef(resource.data.customerId);
       allow write: if false; // Cloud Function only
     }
 
