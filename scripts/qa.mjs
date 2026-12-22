@@ -56,7 +56,9 @@ if (mode === "e2e-inner") {
   mkdirSync("qa", { recursive: true });
   writeFileSync("qa/.seed.json", seed.stdout.trim().split("\n").pop());
 
-  const appEnv = { ...env, CI: "1", ...appEmulatorEnv("127.0.0.1", PROJECT) };
+  // EXPO_NO_DEPENDENCY_VALIDATION: the Expo CLI otherwise downloads a native-module version list at start; a cut-off
+  // response crashed Metro in CI (PR 197). The browser tests never need that check.
+  const appEnv = { ...env, CI: "1", EXPO_NO_DEPENDENCY_VALIDATION: "1", ...appEmulatorEnv("127.0.0.1", PROJECT) };
   const apps = [
     ["customer", "apps/customer", ["exec", "expo", "start", "--web", "--port", "8081"], 8081],
     ["studio", "apps/studio", ["exec", "expo", "start", "--web", "--port", "8082"], 8082],
