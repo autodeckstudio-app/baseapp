@@ -2,7 +2,7 @@ import React, { useEffect } from "react";
 import { it, expect, vi } from "vitest";
 import { create, act } from "react-test-renderer";
 const h = vi.hoisted(() => ({ page: vi.fn(), hist: vi.fn() }));
-vi.mock("expo-router", () => ({ useFocusEffect: (fn: any) => useEffect(fn, [fn]) }));
+vi.mock("expo-router", () => ({useSegments:()=>[],useRouter:()=>({back(){},replace(){},canGoBack:()=>false}), useFocusEffect: (fn: any) => useEffect(fn, [fn]) }));
 vi.mock("../../hooks/useAuth", () => ({ useAuth: () => ({ status: "ready", user: { uid: "u" }, claims: { tenantId: "t", role: "studio", studioId: "s" } }) }));
 vi.mock("../../lib/visit-intake-service", () => ({ readVisitIntakePage: h.page, readVisitIntakeHistory: h.hist }));
 import Estimates from "./estimates";
