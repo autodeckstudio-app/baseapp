@@ -1,6 +1,6 @@
 import React,{useEffect}from'react';import{act,create}from'react-test-renderer';import{beforeEach,expect,it,vi}from'vitest';
 const h=vi.hoisted(()=>({uid:'a',studio:'s',focus:0,calls:[]as any[],pending:[]as any[]}));
-vi.mock('expo-router',()=>({useFocusEffect:(cb:any)=>useEffect(cb,[cb,h.focus])}));
+vi.mock('expo-router',()=>({useSegments:()=>[],useRouter:()=>({back(){},replace(){},canGoBack:()=>false}),useFocusEffect:(cb:any)=>useEffect(cb,[cb,h.focus])}));
 vi.mock('../../lib/service-quote-release',()=>({SERVICE_QUOTES_READY:true}));vi.mock('../../lib/firebase',()=>({functions:{}}));
 vi.mock('../../hooks/useAuth',()=>({useAuth:()=>({status:'ready',user:{uid:h.uid},claims:{tenantId:'t',studioId:h.studio,role:'studio'}})}));
 vi.mock('firebase/functions',()=>({httpsCallable:(_:any,name:string)=>(input:any)=>{h.calls.push({name,input});return new Promise(resolve=>h.pending.push(resolve))}}));

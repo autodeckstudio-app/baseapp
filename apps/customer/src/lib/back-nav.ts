@@ -1,7 +1,14 @@
 // Which routes show a Back chevron and where it falls back when there is no history.
 // Back itself always returns to the page the user came from (router.back); the fallback is only for a hard load.
+//
+// The rule: every screen shows Back except the five tab roots, which the bottom bar already reaches.
+// A screen never needs to be listed here to get Back; the maps below only choose a sensible parent for a cold load.
+export const TAB_ROOTS: ReadonlySet<string> = new Set(["", "index", "bookings", "catalogue", "garage", "profile"]);
+// Parent for a cold load of a secondary screen, by the place customers normally open it from.
 export const SUB_ROOTS: Record<string, string> = {
-  visit: "/(tabs)/catalogue", "quote-request": "/(tabs)/catalogue", quotes: "/(tabs)/catalogue", studio: "/(tabs)", membership: "/(tabs)/profile", notifications: "/(tabs)", cars: "/(tabs)", help: "/(tabs)", gifts: "/(tabs)",
+  visit: "/(tabs)/catalogue", "quote-request": "/(tabs)/catalogue", quotes: "/(tabs)/catalogue", studio: "/(tabs)", membership: "/(tabs)/profile",
+  notifications: "/(tabs)", cars: "/(tabs)", help: "/(tabs)", gifts: "/(tabs)", settings: "/(tabs)/profile", offers: "/(tabs)/profile",
+  search: "/(tabs)/catalogue", messages: "/(tabs)/profile", store: "/(tabs)/profile", repairs: "/(tabs)/garage", checkup: "/(tabs)/garage",
 };
 // Route folders with no index screen: a cold load of their child must not fall back to a route that does not exist.
 export const NO_INDEX_ROOTS: Record<string, string> = { book: "/(tabs)/catalogue", approvals: "/(tabs)/bookings", invoice: "/(tabs)/bookings" };
@@ -13,9 +20,10 @@ export function backFallback(segs: string[]): string | null {
   if (segs[0] !== "(tabs)") return (segs[0] && OUTSIDE_TAB_ROOTS[segs[0]]) || null;
   const root = segs[1] ?? "";
   const deep = segs.length >= 3 && segs[2] !== "index";
-  if (!(deep || root in SUB_ROOTS)) return null;
+  if (!deep && TAB_ROOTS.has(root)) return null;
   if (deep && root === "cars") return "/(tabs)/cars";
-  return SUB_ROOTS[root] ?? NO_INDEX_ROOTS[root] ?? (root ? `/(tabs)/${root}` : "/(tabs)");
+  if (deep && TAB_ROOTS.has(root)) return root === "index" || root === "" ? "/(tabs)" : `/(tabs)/${root}`;
+  return SUB_ROOTS[root] ?? NO_INDEX_ROOTS[root] ?? (deep ? `/(tabs)/${root}` : "/(tabs)");
 }
 
 type StackLike = { index: number; routes: ReadonlyArray<{ key: string; name: string }> };
