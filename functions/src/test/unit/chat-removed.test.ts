@@ -15,7 +15,7 @@ describe("per-job chat is removed, history is kept", () => {
     expect(read("apps/customer/src/app/(tabs)/bookings/[id].tsx")).not.toMatch(/JobChat/);
     expect(read("apps/admin/src/app/(admin)/jobs/[id]/page.tsx")).not.toMatch(/JobChat/);
   });
-  it("old messages are not deleted: the collection and its read rule stay, writes stay denied", () => {
+  it("old messages stay until the owner exports and deletes them in Admin: the collection and its rule stay, writes stay denied", () => {
     const rules = read("firestore.rules");
     const block = rules.slice(rules.indexOf("match /jobMessages/"), rules.indexOf("match /approvals/"));
     expect(block).toContain("allow read:");

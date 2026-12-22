@@ -188,7 +188,9 @@ export type AuditAction =
   | "serviceQuote.draft"
   | "serviceQuote.return_draft"
   | "serviceQuote.reopen"
-  | "serviceQuote.office_answer";
+  | "serviceQuote.office_answer"
+  | "data.old_messages_exported"
+  | "data.old_messages_deleted";
 
 export interface AuditLog {
   id: string;
