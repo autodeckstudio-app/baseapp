@@ -1,3 +1,4 @@
 // Render harness: actual material primitives, with RN aliased to RN-web.
 export{Glass}from'../../../../packages/ui/src/native/Glass';
 export{Icon}from'../../../../packages/ui/src/native/Icon';
+export{OfflineBanner,useOnline}from'../../../../packages/ui/src/native/OfflineBanner';

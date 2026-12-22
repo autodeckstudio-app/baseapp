@@ -1,4 +1,6 @@
 "use client";
+import { addMissed, todayMissedNote } from "../../../lib/today-missed";
+import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { membershipDay } from "@autodeck/core";
 
 import { owedFromBookings, refundsOwedTotalText } from "../../../lib/refund-owed-copy";
@@ -33,6 +35,9 @@ export default function DashboardPage() {
   const [loaded, setLoaded] = useState({bookings: false, jobs: false, payments: false, approvals: false});
   const staffAlerts = useStaffAlerts();
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Counts that could not load: named on screen instead of silently showing 0.
+  const [missed, setMissed] = useState<string[]>([]);
+  const miss = (name: string) => () => setMissed((m) => addMissed(m, name));
   const [boundedNote, setBoundedNote] = useState<string | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
@@ -48,14 +53,14 @@ export default function DashboardPage() {
   const [officeQueue, setOfficeQueue] = useState<Partial<OfficeQueue>>({});
   useEffect(() => {
     if (!claims) return undefined;
-    const load = () => void getOfficeQueue().then(setOfficeQueue, () => undefined);
+    const load = () => void getOfficeQueue().then((q) => { setOfficeQueue(q); setMissed((m) => m.filter((x) => x !== "Customer requests")); }, miss("Customer requests"));
     load();
     const timer = window.setInterval(load, 60_000);
     const onShow = () => { if (document.visibilityState === "visible") load(); };
     document.addEventListener("visibilitychange", onShow);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
   }, [claims]);
-  useEffect(() => { if (!claims) return; void loadInbox().then((i) => setUnreadMessages(i.filter((m) => !m.officeReadAt).length)).catch(() => setUnreadMessages(0)); }, [claims]);
+  useEffect(() => { if (!claims) return; void loadInbox().then((i) => setUnreadMessages(i.filter((m) => !m.officeReadAt).length)).catch(() => { setUnreadMessages(0); miss("Messages")(); }); }, [claims]);
   const [bays, setBays] = useState<{ id: string; name: string; bayType?: string; active?: boolean }[]>([]);
   const [comingInRows, setComingInRows] = useState<{ car: string; work: string; window: string }[]>([]);
 
@@ -66,24 +71,24 @@ export default function DashboardPage() {
       listenToJobs(claims.tenantId, data => {setJobs(data);setLoaded(l => ({...l, jobs: true}));}, err => setLoadError(err.message), setBoundedNote),
       listenToPayments(claims.tenantId, data => {setPayments(data);setLoaded(l => ({...l, payments: true}));}, err => setLoadError(err.message)),
       listenToPendingApprovals(claims.tenantId, data => {setPendingApprovals(data);setLoaded(l => ({...l, approvals: true}));}, err => setLoadError(err.message)),
-      listenToExpiringMemberships(claims.tenantId, setExpiringMemberships, () => undefined),
-      listenToGaragePrices(claims.tenantId, (r) => setQueues((q) => ({ ...q, garagePrices: r.length })), () => undefined),
-      listenToOfficeRequests(claims.tenantId, (r) => setQueues((q) => ({ ...q, staffRequests: r.filter((x) => x.status === "pending").length })), () => undefined),
+      listenToExpiringMemberships(claims.tenantId, setExpiringMemberships, miss("Memberships")),
+      listenToGaragePrices(claims.tenantId, (r) => setQueues((q) => ({ ...q, garagePrices: r.length })), miss("Garage prices")),
+      listenToOfficeRequests(claims.tenantId, (r) => setQueues((q) => ({ ...q, staffRequests: r.filter((x) => x.status === "pending").length })), miss("Staff requests")),
     ];
     const studioId = claims.studioId ?? FIRST_STUDIO_ID;
     // Documents, stock and attendance feed "Needs you". They were imported but never subscribed, so waiting
     // documents (an RC a customer added) and low stock never reached the office.
     unsubs.push(
-      listenToPendingPapers(claims.tenantId, studioId, setPendingPapers, () => undefined),
-      listenToLowStock(claims.tenantId, studioId, setLowStock, () => undefined),
-      listenToTodayAttendance(claims.tenantId, studioId, studioToday(), setStaffPresent, () => undefined),
+      listenToPendingPapers(claims.tenantId, studioId, setPendingPapers, miss("Documents")),
+      listenToLowStock(claims.tenantId, studioId, setLowStock, miss("Low stock")),
+      listenToTodayAttendance(claims.tenantId, studioId, studioToday(), setStaffPresent, miss("Staff present")),
     );
     void getExpectedVisits(studioId).then((r) => {
       const expected = r.requests.filter((x) => x.status === "expected");
       setQueues((q) => ({ ...q, comingIn: expected.length }));
       setComingInRows(expected.map((x) => ({ car: x.vehicleLabel, work: x.lines.map((l) => l.name).join(", ") || "Check-up", window: WINDOW_SHORT[x.window] ?? x.window })));
-    }, () => undefined);
-    void getStudioConfig(studioId).then((c) => setBays(c?.bays ?? []), () => undefined);
+    }, miss("Coming in"));
+    void getStudioConfig(studioId).then((c) => setBays(c?.bays ?? []), miss("Bays"));
     return () => unsubs.forEach((u) => u());
   }, [claims]);
 
@@ -164,12 +169,13 @@ export default function DashboardPage() {
     };
   }, [bookings, jobs, payments, expiringMemberships, today, bays]);
 
-  if (loadError) return <div className="ax-panel" role="alert">Could not load today: {loadError}. Refresh to try again.</div>;
+  if (loadError) return <div className="ax-panel" role="alert">Could not load today. {readableErrorMessage(loadError)} Refresh to try again.</div>;
   if (!Object.values(loaded).every(Boolean)) return <div className="ax-panel" role="status">Loading today's studio and payments...</div>;
 
   return (
     <>
     <BoundedJobsNotice note={boundedNote} />
+    {todayMissedNote(missed) ? <div className="ax-panel" role="status" data-testid="today-missed" style={{ marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><span>{todayMissedNote(missed)}</span><button type="button" className="ax-button" onClick={() => window.location.reload()}>Refresh</button></div> : null}
     <DashboardView
       today={today}
       now={new Date()}
