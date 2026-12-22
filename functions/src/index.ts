@@ -198,6 +198,7 @@ export { recordWebVital } from "./functions/customer/recordWebVital.js";
 // âââ Notifications ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { onAuditLogCreated } from "./functions/notification/onAuditLogCreated.js";
 export { markNotificationRead } from "./functions/notification/markNotificationRead.js";
+export { getCustomerNotifications } from "./functions/notification/getCustomerNotifications.js";
 
 // âââ Admin-only smoke test (deployed in every environment, not emulator-only â
 // see functions/src/functions/health.ts) âââââââââââââââââââââââââââââââââââ
