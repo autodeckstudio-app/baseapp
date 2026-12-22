@@ -24,7 +24,7 @@ describe("back navigation coverage", () => {
   });
 });
 
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 describe("garage history Back to garage", () => {
   it("returns to the previous page instead of pushing a new garage entry", () => {
@@ -37,7 +37,6 @@ describe("garage history Back to garage", () => {
 describe("cold-load fallbacks point at routes that exist", () => {
   it("every fallback target has an index screen or is a tab root", () => {
     const base = join(__dirname, "../app/(tabs)");
-    const { existsSync } = require("node:fs");
     for (const segs of [["(tabs)", "book", "[serviceId]"], ["(tabs)", "approvals", "[id]"], ["(tabs)", "invoice", "[number]"], ["(tabs)", "garage", "[id]"], ["(tabs)", "bookings", "[id]"], ["(tabs)", "membership", "current"], ["(tabs)", "catalogue", "[id]"], ["(tabs)", "gifts"], ["(tabs)", "notifications"], ["(tabs)", "cars", "[id]"]]) {
       const t = backFallback(segs)!.replace("/(tabs)/", "").replace("/(tabs)", "");
       const ok = t === "" || existsSync(join(base, t, "index.tsx")) || existsSync(join(base, `${t}.tsx`));
@@ -87,3 +86,30 @@ describe("tab roots are navigated, never pushed", () => {
   });
 });
 describe('quote secondary roots',()=>{it('quote inbox/request have Back to catalogue only for directentry fallback',()=>{expect(backFallback(['(tabs)','quotes'])).toBe('/(tabs)/catalogue');expect(backFallback(['(tabs)','quote-request'])).toBe('/(tabs)/catalogue')})});
+
+describe("every screen has a way back", () => {
+  // Walks every route file in the tab group. Only the five tab roots may go without Back,
+  // and every cold-load parent must be a screen that exists.
+  const base = join(__dirname, "../app/(tabs)");
+  const routes: string[][] = [];
+  const walk = (dir: string, segs: string[]) => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) { walk(full, [...segs, name]); continue; }
+      if (!name.endsWith(".tsx") || name.includes(".test.") || name === "_layout.tsx") continue;
+      routes.push(["(tabs)", ...segs, name.replace(/\.tsx$/, "")]);
+    }
+  };
+  walk(base, []);
+  const exists = (t: string) => t === "" || existsSync(join(base, t, "index.tsx")) || existsSync(join(base, `${t}.tsx`));
+  it("finds the route files", () => expect(routes.length).toBeGreaterThan(40));
+  for (const segs of routes) {
+    const isTabRoot = (segs.length === 2 && ["index", "bookings", "catalogue", "garage", "profile"].includes(segs[1]!)) || (segs.length === 3 && segs[2] === "index" && ["bookings", "catalogue", "garage"].includes(segs[1]!));
+    it(`${segs.slice(1).join("/")} ${isTabRoot ? "is a tab root" : "shows Back to a real screen"}`, () => {
+      const f = backFallback(segs);
+      if (isTabRoot) { expect(f).toBeNull(); return; }
+      expect(f, "no Back").not.toBeNull();
+      expect(exists(f!.replace("/(tabs)/", "").replace("/(tabs)", "")), `parent ${f} is not a screen`).toBe(true);
+    });
+  }
+});
