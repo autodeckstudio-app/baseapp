@@ -4,6 +4,7 @@ import { createElement, useEffect, useRef, useState } from "react";
 import { Platform, View, Text } from "react-native";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
+import { skipIfOff } from "../lib/backend-info";
 import { Button, colors, spacing, typography } from "@autodeck/ui";
 export function StaffDocument({
   employeeId,
@@ -67,10 +68,13 @@ export function StaffDocument({
     setConsent(false);
     setNote(null);
     setStatus("Loading document status…");
-    void httpsCallable<any, { document: { status: string } | null }>(
-      functions,
-      "getStaffDocument",
-    )({ employeeId })
+    void skipIfOff("staffDocuments")
+      .then(() =>
+        httpsCallable<any, { document: { status: string } | null }>(
+          functions,
+          "getStaffDocument",
+        )({ employeeId }),
+      )
       .then((r) => {
         if (n === generation.current)
           setStatus(

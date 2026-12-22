@@ -102,6 +102,8 @@ export async function signInEmulatorGoogle(page: Page, trigger: () => Promise<vo
     await popup.locator("#display-name-input").fill(name);
     await popup.getByRole("button", { name: /sign in with google\.com/i }).click();
   }
+  // The popup closes once the app has the account; navigating before then drops the sign-in.
+  if (popup !== page) await popup.waitForEvent("close", { timeout: 20_000 }).catch(() => undefined);
 }
 
 export const test = base.extend<{ problems: Problems }>({

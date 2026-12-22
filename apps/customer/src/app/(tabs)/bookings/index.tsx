@@ -23,6 +23,7 @@ import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { ServicePhoto } from "../../../ui/ServicePhoto";
 import type { Service, Vehicle } from "@autodeck/core";
 import { getMyBookings } from "../../../lib/booking-service";
+import { rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
 
 import { listenToMyJobs, bookingFromJob } from "../../../lib/job-service";
 import { VisitCard } from "../../../ui/VisitCard";
@@ -84,7 +85,7 @@ export default function BookingsScreen() {
   useEffect(() => {
     loadVersion.current++;cancelLock.current=false;setCancelBusy(false);setCars({});setJobs([]);setJobsError(false);setJobsReady(false);setWalkIns([]);setInvoices([]);setSvcs({});setExtraNames({});setConfirmCancel(false);setCancelError(null);setAllPast(false);setBookings(null);if (auth.status !== "ready" || !ownerKey) return;let alive=true;
     const un = listenToMyVehicles(ownerKey.key, auth.claims.tenantId, (vs) => {if(alive)setCars(Object.fromEntries(vs.map((v) => [v.id, v])))}, () => {});
-    const unJobs = listenToMyJobs(auth.claims.tenantId, ownerKey.key, (js) => { if(!alive)return;setJobsError(false);setJobsReady(true);setJobs(js); setWalkIns(js.filter((j) => !j.bookingId).map(bookingFromJob)); }, () => { if (alive) setJobsError(true); });
+    const unJobs = listenToMyJobs(auth.claims.tenantId, ownerKey.key, (js) => { if(!alive)return;rememberVisits(visitOwner(auth.claims.tenantId,ownerKey.key),{jobs:js});setJobsError(false);setJobsReady(true);setJobs(js); setWalkIns(js.filter((j) => !j.bookingId).map(bookingFromJob)); }, () => { if (alive) setJobsError(true); });
     jobsRetry.current = (unJobs as unknown as { retry?: () => void }).retry ?? null;
     const unInv = listenToMyInvoices(auth.claims.tenantId, ownerKey.key, v=>{if(alive)setInvoices(v)}, () => {});
     getServiceCatalogue().then((l) => {if(alive)setSvcs(Object.fromEntries(l.map((x) => [x.id, x])))}).catch(() => {});
@@ -105,7 +106,7 @@ export default function BookingsScreen() {
     if (auth.status !== "ready" || !ownerKey) return;
     const scope=owner,version=++loadVersion.current;setError(false);
     try {
-      const rows=await getMyBookings(ownerKey.key, auth.claims.tenantId);if(ownerRef.current===scope&&loadVersion.current===version)setBookings(rows);
+      const rows=await getMyBookings(ownerKey.key, auth.claims.tenantId);if(ownerRef.current===scope&&loadVersion.current===version){rememberVisits(visitOwner(auth.claims.tenantId,ownerKey.key),{bookings:rows});setBookings(rows);}
     } catch {
       if(ownerRef.current===scope&&loadVersion.current===version)setError(true);
     }
