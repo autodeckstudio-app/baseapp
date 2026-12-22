@@ -37,3 +37,19 @@ it("asks once more before cancelling", async () => {
   await press(t, "Yes, cancel AD-S-1001");
   expect(h.move).toHaveBeenCalledWith({ orderId: "o1", status: "cancelled" });
 });
+
+it("says the Store is not open yet when its server function is not live, instead of an error", async () => {
+  h.list.mockRejectedValue(Object.assign(new Error("not-found"), { code: "functions/not-found" }));
+  let t: any;
+  await act(async () => { t = create(<StoreOrders />); });
+  expect(text(t)).toContain("Store not open yet");
+  expect(text(t)).not.toContain("could not load");
+});
+
+it("still shows a real load failure as an error", async () => {
+  h.list.mockRejectedValue(Object.assign(new Error("unavailable"), { code: "functions/unavailable" }));
+  let t: any;
+  await act(async () => { t = create(<StoreOrders />); });
+  expect(text(t)).toContain("Store orders could not load");
+  expect(text(t)).not.toContain("Store not open yet");
+});

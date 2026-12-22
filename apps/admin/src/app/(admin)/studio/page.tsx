@@ -15,6 +15,7 @@ import {
 
 import {ComplaintLogPanel} from "../../../components/ComplaintLogPanel";
 import { OldMessagesPanel } from "../../../components/OldMessagesPanel";
+import {CustomerCopiesPanel} from "../../../components/CustomerCopiesPanel";
 import {InvoiceIdentityPanel} from "../../../components/InvoiceIdentityPanel";
 import {INVOICE_ISSUER_ENABLED} from "../../../lib/backend-features";
 
@@ -79,5 +80,6 @@ export default function StudioSettingsPage() {
       onAddBay={(n, t) => void run(() => upsertBay({ studioId, name: n, bayType: t, active: true }), `${n} added.`, "Couldn't add the bay.")}
       onToggleBay={(id, active, n, t) => void run(() => upsertBay({ studioId, bayId: id, name: n, bayType: t, active: !active }), active ? `${n} taken out of use.` : `${n} is back in use.`, "Couldn't update the bay.")}
     />{INVOICE_ISSUER_ENABLED&&config?<InvoiceIdentityPanel config={config} onSaved={()=>void refresh()}/>:null}<ComplaintLogPanel/><OldMessagesPanel/></>
+    />{INVOICE_ISSUER_ENABLED&&config?<InvoiceIdentityPanel config={config} onSaved={()=>void refresh()}/>:null}<ComplaintLogPanel/><CustomerCopiesPanel/></>
   );
 }

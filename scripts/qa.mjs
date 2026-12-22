@@ -76,7 +76,8 @@ if (mode === "e2e-inner") {
   let ok = ready.every(Boolean);
   if (!ok) console.error("An app did not start:", apps.map(([n], i) => `${n}=${ready[i]}`).join(" "));
   if (ok) {
-    const grep = process.env.QA_SMOKE === "1" ? ["--grep", "loads and settles"] : [];
+    // QA_GREP runs one group only, e.g. QA_GREP="360px walk" for the launch walk.
+    const grep = process.env.QA_SMOKE === "1" ? ["--grep", "loads and settles"] : process.env.QA_GREP ? ["--grep", process.env.QA_GREP] : [];
     const r = spawnSync("pnpm", ["exec", "playwright", "test", "-c", "qa/playwright.config.ts", ...grep], { stdio: "inherit", env: { ...appEnv, QA_SEED_FILE: "qa/.seed.json" } });
     ok = r.status === 0;
   }

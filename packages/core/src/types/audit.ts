@@ -18,6 +18,7 @@ export type AuditAction =
   | "pickup.updated"
   | "customer.created"
   | "customer.message_sent"
+  | "data.customer_copies_backfilled"
   | "store.order_placed" | "store.order_cancelled" | "store.order_updated" | "store.product_saved" | "store.settings_saved"
   | "car_report.shared" | "car_report.stopped"
   | "customer.message_to_office"

@@ -24,6 +24,7 @@ export { issueVehiclePhotoUploadUrl } from "./functions/vehicle/issueVehiclePhot
 
 // âââ Service Catalogue âââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { getServiceCatalogue } from "./functions/service/getServiceCatalogue.js";
+export { getServiceNames } from "./functions/service/getServiceNames.js";
 export { saveCatalogueDraft, getCatalogueDrafts, reviewCatalogueDraftVersion, discardCatalogueDraft } from "./functions/service/catalogueDrafts.js";
 export { cataloguePublicSheetWorker, getManagedCataloguePublishStatus, reviewManagedCatalogue, publishManagedCatalogue, inspectManagedCatalogueRecovery, reviewManagedCatalogueRecovery, finishManagedCatalogueRecovery } from "./functions/service/catalogueRuntime.js";
 export { recoverManagedCataloguePublish } from "./functions/service/catalogueRescue.js";
@@ -213,6 +214,7 @@ export { publicListingPhoto } from "./functions/carsale/listing-photo.js";
 export { registerPushToken } from "./functions/push/registerPushToken.js";
 export { onNotificationPush } from "./functions/push/onNotificationPush.js";
 export { exportOldMessages, deleteOldMessages } from "./functions/old-messages/old-messages.js";
+export { onBookingWrittenCustomerCopy, onPaymentWrittenCustomerCopy, backfillCustomerCopies } from "./functions/customer-copy/customer-copies.js";
 export { requestPickupDrop, updatePickupRequest } from "./functions/booking/pickupRequests.js";
 export { adminRequestPickupDrop } from "./functions/booking/adminRequestPickupDrop.js";
 export { getPickupQuote } from "./functions/booking/pickupQuote.js";
