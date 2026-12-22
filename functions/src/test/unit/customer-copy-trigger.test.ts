@@ -34,3 +34,12 @@ it("a payment write rebuilds its customer copy without provider ids", async () =
   await (onPaymentWrittenCustomerCopy as never as (e: unknown) => Promise<void>)(event("p1", { id: "p1", customerId: "c1", razorpayPaymentId: "pay_1", recordedBy: "emp-2" }));
   expect(h.sets).toEqual([["customerPayments", "p1", { id: "p1", customerId: "c1" }]]);
 });
+
+it("approval and paper writes rebuild their customer copies without staff fields", async () => {
+  const { onApprovalWrittenCustomerCopy, onPaperWrittenCustomerCopy } = await import("../../functions/customer-copy/customer-copies.js");
+  await (onApprovalWrittenCustomerCopy as never as (e: unknown) => Promise<void>)(event("a1", { id: "a1", customerId: "c1", requestedBy: "emp-1" }));
+  await (onPaperWrittenCustomerCopy as never as (e: unknown) => Promise<void>)(event("p1", { id: "p1", customerId: "c1", reviewedBy: "emp-2", notes: "staff note" }));
+  await (onPaperWrittenCustomerCopy as never as (e: unknown) => Promise<void>)(event("p2", undefined));
+  expect(h.sets).toEqual([["customerApprovals", "a1", { id: "a1", customerId: "c1" }], ["customerPapers", "p1", { id: "p1", customerId: "c1" }]]);
+  expect(h.deletes).toEqual([["customerPapers", "p2"]]);
+});

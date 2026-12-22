@@ -5,7 +5,7 @@ import { onDocumentWritten } from "firebase-functions/v2/firestore";
 import { onCall } from "firebase-functions/v2/https";
 import { FieldPath, getFirestore } from "firebase-admin/firestore";
 import { COLLECTIONS } from "@autodeck/database";
-import { customerBookingCopy, customerPaymentCopy } from "../../lib/customer-copy.js";
+import { customerApprovalCopy, customerBookingCopy, customerPaperCopy, customerPaymentCopy } from "../../lib/customer-copy.js";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
@@ -16,6 +16,8 @@ type Doc = Record<string, unknown>;
 const KINDS = {
   bookings: { source: () => COLLECTIONS.bookings(), copy: () => COLLECTIONS.customerBookings(), clean: customerBookingCopy },
   payments: { source: () => COLLECTIONS.payments(), copy: () => COLLECTIONS.customerPayments(), clean: customerPaymentCopy },
+  approvals: { source: () => COLLECTIONS.approvals(), copy: () => COLLECTIONS.customerApprovals(), clean: customerApprovalCopy },
+  papers: { source: () => COLLECTIONS.papers(), copy: () => COLLECTIONS.customerPapers(), clean: customerPaperCopy },
 } as const;
 
 async function sync(kind: keyof typeof KINDS, id: string, after: Doc | undefined): Promise<void> {
@@ -33,6 +35,16 @@ export const onBookingWrittenCustomerCopy = onDocumentWritten(
 export const onPaymentWrittenCustomerCopy = onDocumentWritten(
   { document: "payments/{id}", region: "asia-south1" },
   async (event) => sync("payments", event.params.id, event.data?.after?.data()),
+);
+
+export const onApprovalWrittenCustomerCopy = onDocumentWritten(
+  { document: "approvals/{id}", region: "asia-south1" },
+  async (event) => sync("approvals", event.params.id, event.data?.after?.data()),
+);
+
+export const onPaperWrittenCustomerCopy = onDocumentWritten(
+  { document: "papers/{id}", region: "asia-south1" },
+  async (event) => sync("papers", event.params.id, event.data?.after?.data()),
 );
 
 const PAGE = 300;

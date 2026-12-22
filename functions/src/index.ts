@@ -199,6 +199,7 @@ export { recordWebVital } from "./functions/customer/recordWebVital.js";
 // âââ Notifications ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { onAuditLogCreated } from "./functions/notification/onAuditLogCreated.js";
 export { markNotificationRead } from "./functions/notification/markNotificationRead.js";
+export { getCustomerNotifications } from "./functions/notification/getCustomerNotifications.js";
 
 // âââ Admin-only smoke test (deployed in every environment, not emulator-only â
 // see functions/src/functions/health.ts) âââââââââââââââââââââââââââââââââââ
@@ -213,8 +214,7 @@ export { publicListingPhoto } from "./functions/carsale/listing-photo.js";
 // âââ Push (web, OFF until PUSH_ENABLED=true) ââââââââââââââââââââââââââââââââââ
 export { registerPushToken } from "./functions/push/registerPushToken.js";
 export { onNotificationPush } from "./functions/push/onNotificationPush.js";
-export { exportOldMessages, deleteOldMessages } from "./functions/old-messages/old-messages.js";
-export { onBookingWrittenCustomerCopy, onPaymentWrittenCustomerCopy, backfillCustomerCopies } from "./functions/customer-copy/customer-copies.js";
+export { onBookingWrittenCustomerCopy, onPaymentWrittenCustomerCopy, onApprovalWrittenCustomerCopy, onPaperWrittenCustomerCopy, backfillCustomerCopies } from "./functions/customer-copy/customer-copies.js";
 export { requestPickupDrop, updatePickupRequest } from "./functions/booking/pickupRequests.js";
 export { adminRequestPickupDrop } from "./functions/booking/adminRequestPickupDrop.js";
 export { getPickupQuote } from "./functions/booking/pickupQuote.js";
@@ -313,3 +313,4 @@ export { getMyCarReportLink, setCarReportLink } from "./functions/car-report/car
 export { getCarReport } from "./functions/car-report/getCarReport.js";
 export { sendOfficeMessage, getMyMessages, listOfficeMessages, markOfficeMessagesRead } from "./functions/customer/office-messages.js";
 export { getFloorThread, messageCustomerFromFloor } from "./functions/customer/floor-messages.js";
+export { exportOldMessages, deleteOldMessages } from "./functions/old-messages/old-messages.js";
