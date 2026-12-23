@@ -1,5 +1,6 @@
 // Final checks for the services on this job. Every tick saves to the job straight away (who and when), so staff can
 // tick some, leave, and come back later. Missing checks warn before Mark ready; they never block it.
+import { L } from "../lib/language";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { colors, floor, isNightPalette, spacing, typography } from "@autodeck/ui";
@@ -43,7 +44,7 @@ export function FinalChecklist({ jobId, checks, saved, onMissing }: { jobId: str
   if (checks.length === 0) return null;
   return (
     <View accessibilityLabel="Final check" style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-      <Text style={{ ...typography.caption, color: colors.textSecondary, marginBottom: 4 }}>Tick each point. Ticks save as you go.</Text>
+      <Text style={{ ...typography.caption, color: colors.textSecondary, marginBottom: 4 }}><L>Tick each point. Ticks save as you go.</L></Text>
       <View style={{ backgroundColor: isNightPalette ? colors.surface : floor.card, borderRadius: 22, paddingHorizontal: 18 }}>
       {checks.map((c, i) => {
         const on = isTicked(c.id);

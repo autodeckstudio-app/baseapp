@@ -41,21 +41,21 @@ export function careRings(jobs: FinishedJob[], services: Record<string, DueServi
   return [shine, protection, health];
 }
 
-/** Home's one big line. A live event wins, then what the car is due for. */
-export function homeHeadline(p: { model: string | null; eventKicker: string | null; needTitle: string | null }): string {
-  const car = p.model ? `Your ${p.model}` : "Your car";
+/** Home's one big line. A live event wins, then what the car is due for. `t` puts it in the app language. */
+export function homeHeadline(p: { model: string | null; eventKicker: string | null; needTitle: string | null }, t: (s: string) => string = (x) => x): string {
+  const line = (withModel: string, without: string) => (p.model ? t(withModel).replace("{car}", p.model) : t(without));
   switch (p.eventKicker) {
-    case "Needs your OK": return `${car} needs your OK`;
-    case "Payment due": return "Your bill is ready";
-    case "Live now": return `${car} is with us`;
-    case "Next visit": return "Your next visit is booked";
+    case "Needs your OK": return line("Your {car} needs your OK", "Your car needs your OK");
+    case "Payment due": return t("Your bill is ready");
+    case "Live now": return line("Your {car} is with us", "Your car is with us");
+    case "Next visit": return t("Your next visit is booked");
   }
-  if (!p.model) return "Add your car to begin";
+  if (!p.model) return t("Add your car to begin");
   if (p.needTitle) {
     const what = p.needTitle.replace(/ due$/i, "").toLowerCase();
-    return `${car} is due for ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}`;
+    return `Your ${p.model} is due for ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}`;
   }
-  return `${car} is in good hands`;
+  return line("Your {car} is in good hands", "Your car is in good hands");
 }
 
 /** "Book a wash · ₹900". Drops a "From" price to lower case so the line reads as one. */

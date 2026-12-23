@@ -2,6 +2,7 @@
 // A quiet "Change" sits next to the service name; there is no big button.
 // The server re-checks everything and prices it. Only this job changes: the
 // catalogue and the price sheet are never touched.
+import { L } from "../lib/language";
 import { useRef, useState } from "react";
 import { Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { colors, spacing, radius, typography, Button } from "@autodeck/ui";
@@ -73,7 +74,7 @@ export function JobServiceEditor({ job, serviceName, owner, tenantId }: { job: S
           <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexShrink: 1 }}>
             <Text style={{ ...typography.body, color: colors.textPrimary, flexShrink: 1 }} numberOfLines={1}>{serviceName ?? job.lines?.[0]?.name ?? "Service"}</Text>
             <Pressable onPress={() => { setOpen(true); setMsg(null); }} accessibilityRole="button" accessibilityLabel="Change service" hitSlop={8}>
-              <Text style={{ ...typography.caption, color: colors.textMuted, textDecorationLine: "underline" }}>Change</Text>
+              <Text style={{ ...typography.caption, color: colors.textMuted, textDecorationLine: "underline" }}><L>Change</L></Text>
             </Pressable>
           </View>
         </View>

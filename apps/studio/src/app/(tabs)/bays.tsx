@@ -21,7 +21,7 @@ import { jobTimeProgress } from "../../lib/job-hero";
 import { useFloorScope } from "../../hooks/useFloorScope";
 import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
 import { floor as board } from "@autodeck/ui/tokens";
-import { translate } from "../../lib/language";
+import { L, translate } from "../../lib/language";
 import { STAGE_LABEL } from "../../lib/next-step";
 
 const BAY_TYPE_LABELS: Record<BayType, string> = {
@@ -203,7 +203,7 @@ export default function BayBoardScreen() {
                     accessibilityLabel={`${bay.name} is free. Start a walk-in here`}
                   >
                     <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{bay.name}</Text>
-                    <Text style={{ ...typography.caption, color: colors.textMuted }}>Free</Text>
+                    <Text style={{ ...typography.caption, color: colors.textMuted }}><L>Free</L></Text>
                   </TouchableOpacity>
                 );
               }
@@ -256,7 +256,7 @@ export default function BayBoardScreen() {
                           <Text style={{ ...typography.caption, color: time?.overdue ? colors.error : colors.textMuted, flex: 1 }} numberOfLines={1}>
                             {time ? time.label : hasTimingLabel(visitTiming(j, tickNow)) ? visitTiming(j, tickNow).label : ""}
                           </Text>
-                          {hasPendingApproval ? <StatusBadge label="Approval pending" tone="warning" /> : j.paymentStatus === "paid" ? <Text style={{ ...typography.caption, color: colors.success }}>Paid</Text> : <Text style={{ ...typography.caption, color: colors.textMuted }}>Unpaid</Text>}
+                          {hasPendingApproval ? <StatusBadge label="Approval pending" tone="warning" /> : j.paymentStatus === "paid" ? <Text style={{ ...typography.caption, color: colors.success }}><L>Paid</L></Text> : <Text style={{ ...typography.caption, color: colors.textMuted }}><L>Unpaid</L></Text>}
                         </View>
                       </TouchableOpacity>
                     );

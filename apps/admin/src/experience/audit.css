@@ -16,6 +16,9 @@ html:root:root:root:root:root:root:root:root:root .ax-shell .ax-pu-policy {
   font-size: 13px; color: var(--ad-text-secondary);
 }
 
+/* In a page column the 100% basis above would be a height. */
+html:root:root:root:root:root:root:root:root:root .ax-shell .ax-page > .ax-pu-policy { flex: 0 0 auto !important; }
+
 /* 4. iPhone Safari zooms the page when a field under 16px is tapped. */
 @media (max-width: 860px) {
   html:root:root:root:root:root:root:root:root:root .ax-shell input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),

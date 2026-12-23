@@ -1,3 +1,4 @@
+import { L } from "../../../lib/language";
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform, View, Text, ScrollView, Pressable, useWindowDimensions } from "react-native";
 import { floatCard } from "@autodeck/ui/theme";
@@ -91,15 +92,15 @@ export default function LookupScreen() {
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, flexGrow: 1, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
         <CanvasTitle eyebrow="Customers, cars and plans" title="Find" />
         <Pressable accessibilityRole="button" accessibilityLabel="Memberships" onPress={() => router.push("/(tabs)/memberships")} style={{ ...glass, borderRadius: 20, padding: spacing.md, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Memberships</Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Sell a plan or check a member</Text></View>
+          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}><L>Memberships</L></Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Sell a plan or check a member</Text></View>
           <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Check-in code" onPress={() => router.push("/(tabs)/check-in")} style={{ ...glass, borderRadius: 20, padding: spacing.md, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Check-in code</Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Customer shows a booking code</Text></View>
+          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}><L>Check-in code</L></Text><Text style={{ ...typography.caption, color: colors.textMuted }}><L>Customer shows a booking code</L></Text></View>
           <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
         </Pressable>
         <Pressable accessibilityRole="button" accessibilityLabel="Check a gift" onPress={() => router.push("/(tabs)/gift-check")} style={{ ...glass, borderRadius: 20, padding: spacing.md, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Check a gift</Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Customer shows a gift code</Text></View>
+          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}><L>Check a gift</L></Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Customer shows a gift code</Text></View>
           <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
         </Pressable>
         <View style={{ ...glass, borderRadius: 28, padding: spacing.md, gap: spacing.sm }}>
@@ -147,7 +148,7 @@ export default function LookupScreen() {
             <Button label="Add customer" onPress={() => { setShowAdd(true); setAddMsg(null); const q = query.trim(); setNewCust({ name: "", email: q.includes("@") ? q.toLowerCase() : "", phone: /^[\d\s+]+$/.test(q) ? q : "" }); }} />
           ) : (
             <View style={{ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, padding: spacing.lg, gap: spacing.sm }}>
-              <Text style={{ ...typography.title, color: colors.textPrimary }}>Add customer</Text>
+              <Text style={{ ...typography.title, color: colors.textPrimary }}><L>Add customer</L></Text>
               <TextInput label="Name" value={newCust.name} onChangeText={(v) => setNewCust((p) => ({ ...p, name: v }))} />
               <TextInput label="Email" keyboardType="email-address" autoCapitalize="none" value={newCust.email} onChangeText={(v) => setNewCust((p) => ({ ...p, email: v }))} />
               <TextInput label="Phone (optional)" keyboardType="phone-pad" value={newCust.phone} onChangeText={(v) => setNewCust((p) => ({ ...p, phone: v }))} />

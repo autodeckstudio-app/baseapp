@@ -1,3 +1,4 @@
+import { L } from "../lib/i18n";
 import { FloatingObject } from "./FloatingObject";
 import { Pressable, Text, View } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
@@ -15,7 +16,7 @@ export function ListRow({ icon, title, detail, action, expanded, onPress, last }
         <Text numberOfLines={1} style={{ fontFamily: FONT, color: colors.textPrimary, fontSize: 15, lineHeight: 22, fontWeight: "500" }}>{title}</Text>
         <Text numberOfLines={1} style={{ fontFamily: FONT, color: colors.textSecondary, fontSize: 12, lineHeight: 16 }}>{detail}</Text>
       </View>
-      {action === "Close" ? <Text style={{ fontFamily: FONT, fontSize: 12, color: colors.textSecondary }}>Close</Text> : null}
+      {action === "Close" ? <Text style={{ fontFamily: FONT, fontSize: 12, color: colors.textSecondary }}><L>Close</L></Text> : null}
     </Pressable>
   );
 }

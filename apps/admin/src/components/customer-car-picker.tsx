@@ -70,7 +70,7 @@ export function CustomerCarPicker({ tenantId, customer, vehicle, onCustomer, onV
               <div className="kv"><span>{customer.name}{customer.phone ? ` · ${customer.phone}` : ""}</span><button type="button" className="ax-button" onClick={() => { onCustomer(null); setSearched(false); }}>Change</button></div>
             ) : (
               <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-                <label className="ax-form-row"><span>Mobile number</span><input value={phone} onChange={(e) => { setPhone(e.target.value); setSearched(false); }} placeholder="10 digit number" /></label>
+                <label className="ax-form-row"><span>Mobile number</span><input value={phone} onChange={(e) => { setPhone(e.target.value); setSearched(false); }} onKeyDown={(e) => { if (e.key === "Enter" && !busy && phone.replace(/[^0-9]/g, "").length >= 10) void lookup(); }} placeholder="10 digit number" /></label>
                 <div className="ax-panel-actions"><button type="button" className="ax-button" disabled={busy || phone.replace(/[^0-9]/g, "").length < 10} onClick={() => void lookup()}>Find</button></div>
                 {searched && !customer ? (
                   <>

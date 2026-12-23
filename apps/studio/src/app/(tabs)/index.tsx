@@ -1,3 +1,4 @@
+import { L } from "../../lib/language";
 import {useStudioDay} from '../../hooks/useStudioDay';
 import{MyDayActions,type MyDayAction}from'../../components/MyDayActions';
 import { CanvasTitle } from "../../components/CanvasTitle";
@@ -128,7 +129,7 @@ export default function TodaysJobsScreen() {
   const Lane = ({ title, count, children, more }: { title: string; count: number; children?: React.ReactNode; more?: { label: string; to: string } }) => (
     <View style={{ gap: spacing.sm }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-        <Text style={{ ...typography.title, color: colors.textPrimary }}>{title}</Text>
+        <Text style={{ ...typography.title, color: colors.textPrimary }}><L>{title}</L></Text>
         <Text style={{ ...typography.caption, color: colors.textMuted }}>{count} {count === 1 ? "car" : "cars"}</Text>
       </View>
       {children}
@@ -150,7 +151,7 @@ export default function TodaysJobsScreen() {
         <Pressable key={t.key} accessibilityRole="tab" accessibilityState={{ selected: focus === t.key }} accessibilityLabel={`${t.label}, ${t.n}`} onPress={() => setFocus(focus === t.key ? null : t.key)}
           style={{ ...glass, flexGrow: 1, flexBasis: 0, minWidth: 0, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 10, alignItems: "flex-start", ...(focus === t.key ? ({ backgroundColor: board.studio, borderWidth: 0 } as object) : {}) }}>
           <Text style={{ fontSize: 28, lineHeight: 30, fontWeight: "700", letterSpacing: -0.8, color: focus === t.key ? board.onInk : t.tone ?? colors.textPrimary, fontVariant: ["tabular-nums"] } as never}>{t.n}</Text>
-          <Text numberOfLines={1} style={{ ...typography.caption, fontSize: 12, color: focus === t.key ? board.onInk : colors.textMuted }}>{t.label}</Text>
+          <Text numberOfLines={1} style={{ ...typography.caption, fontSize: 12, color: focus === t.key ? board.onInk : colors.textMuted }}><L>{t.label}</L></Text>
         </Pressable>
       ))}
     </View>
@@ -198,7 +199,7 @@ export default function TodaysJobsScreen() {
       {day.noProfile && !day.ready ? null : (
       <View accessibilityLabel="My day" style={{ ...glass, borderRadius: 20, padding: spacing.lg, gap: spacing.sm }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <Text style={{ ...typography.caption, color: colors.textMuted, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: "600" } as never}>My day</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted, textTransform: "uppercase", letterSpacing: 1.2, fontWeight: "600" } as never}><L>My day</L></Text>
         </View>
         <Text style={{ ...typography.title, color: colors.textPrimary }}>{day.ready ? day.state : day.readError ? "Your day is unavailable" : "Checking your day..."}</Text>
         {day.readError?<Button label="Retry your day" variant="secondary" onPress={day.retry}/>:null}

@@ -1,4 +1,5 @@
 // A car comes in: one photo, km and marks it already had, on one screen. Then "Car is here".
+import { L } from "../../../../lib/language";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -71,7 +72,7 @@ export default function CarArrivalScreen() {
       if (moves) await advanceJobStatus(job.id, undefined, undefined, undefined, undefined, undefined, jobStageCommand({ status: job.status, updatedAt }));
       open();
     } catch (err) {
-      setError(err instanceof Error && err.message && err.message !== "internal" ? err.message : "Not saved. Check your internet and try again.");
+      setError(err instanceof Error && err.message && !/^internal$/i.test(err.message) ? err.message : "Not saved. Check your internet and try again.");
     } finally {
       setBusy(false);
     }
@@ -90,7 +91,7 @@ export default function CarArrivalScreen() {
         {warning ? <Text style={{ ...typography.caption, color: colors.textPrimary }}>{warning}</Text> : null}
       </View>
       <View style={{ gap: spacing.sm }}>
-        <Text style={{ ...typography.captionMedium, color: colors.textSecondary }}>Already damaged?</Text>
+        <Text style={{ ...typography.captionMedium, color: colors.textSecondary }}><L>Already damaged?</L></Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Already damaged" style={{ flexDirection: "row", gap: spacing.sm }}>
           {MARKS.map((m) => (
             <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: marks === m.id }} aria-checked={marks === m.id} onPress={() => { setMarks(m.id); setError(null); }}

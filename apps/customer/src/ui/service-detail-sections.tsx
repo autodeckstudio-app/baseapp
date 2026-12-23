@@ -1,3 +1,4 @@
+import { L } from "../lib/i18n";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { useState, type ReactNode } from "react";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
@@ -145,7 +146,7 @@ export function ServiceNeighbours({ area, items, label, price, onOpen }: { area:
               <Text numberOfLines={2} style={{ color: colors.textPrimary, fontSize: 13, lineHeight: 18, fontWeight: "600" }}>{label(s)}</Text>
               <Text style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 16 }}>{`From ${price(s)}`}</Text>
             </View>
-            <Text style={{ color: colors.textPrimary, fontSize: 12, lineHeight: 16, fontWeight: "600" }}>View</Text>
+            <Text style={{ color: colors.textPrimary, fontSize: 12, lineHeight: 16, fontWeight: "600" }}><L>View</L></Text>
           </Pressable>
         ))}
       </ScrollView>

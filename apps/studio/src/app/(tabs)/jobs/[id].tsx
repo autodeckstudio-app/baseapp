@@ -1,3 +1,4 @@
+import { L } from "../../../lib/language";
 import { arrivesHere } from "../../../lib/car-arrival";
 import { CarArrivalNote, CarReadyPhoto } from "../../../components/car-condition";
 import { NEXT_STEP_LABEL } from "../../../lib/next-step";
@@ -808,7 +809,7 @@ export default function JobDetailScreen() {
       {(!job.visitId&&job.status === "PENDING_VEHICLE" && Boolean(job.bookingId)) || (Boolean(job.isWalkIn) && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") || (!job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status)) ? (
         <View style={{marginTop: spacing.sm}}>
           <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: moreOpen}} onPress={() => setMoreOpen((o) => !o)} style={{flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.md, marginBottom: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider}}>
-            <Text style={{...typography.bodyMedium, color: colors.textPrimary}}>More actions</Text>
+            <Text style={{...typography.bodyMedium, color: colors.textPrimary}}><L>More actions</L></Text>
             <Text style={{...typography.body, color: colors.textMuted}}>{moreOpen ? "Hide" : [!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? "Reschedule" : null, !job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status) ? "Bay" : null, job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid" ? "Cancel" : null].filter(Boolean).join(", ")}</Text>
           </TouchableOpacity>
           {moreOpen ? <>

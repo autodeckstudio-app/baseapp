@@ -60,7 +60,7 @@ export default function AddBookingPage() {
       await planVisitForCustomer({ ...plan, operationId: sent.current.operationId });
       router.push(`/coming-in?day=${day}`);
     } catch (e) {
-      setError(e instanceof Error && e.message && e.message !== "internal" ? e.message : "The booking was not saved. Check your internet and try again.");
+      setError(e instanceof Error && e.message && !/^internal$/i.test(e.message) ? e.message : "The booking was not saved. Check your internet and try again.");
       setBusy(false);
       getVisitWindows(studioId).then(setDays, () => undefined);
     }

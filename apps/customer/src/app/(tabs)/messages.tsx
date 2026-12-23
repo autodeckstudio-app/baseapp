@@ -56,7 +56,7 @@ export default function MessagesScreen() {
       )}
       <Pane pad="gap">
         {about ? (
-          <View style={{ gap: 10 }}>
+          <View style={{ gap: 10, marginBottom: 14 }}>
             <T role="caption" tone="secondary">About: {about}</T>
             <View accessibilityRole="radiogroup" accessibilityLabel="What is wrong" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {PROBLEM_KINDS.map((k) => (

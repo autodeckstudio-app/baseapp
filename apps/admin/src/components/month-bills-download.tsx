@@ -32,7 +32,7 @@ export function MonthBillsDownload() {
         bills.separateBills ? `${bills.separateBills} cancellation or transport ${bills.separateBills === 1 ? "bill is" : "bills are"} not in this file.` : "",
       ].filter(Boolean).join(" "));
     } catch (e) {
-      setNote(e instanceof Error && e.message && e.message !== "internal" ? e.message : "The bills could not load. Check your internet and try again.");
+      setNote(e instanceof Error && e.message && !/^internal$/i.test(e.message) ? e.message : "The bills could not load. Check your internet and try again.");
     } finally { setBusy(null); }
   }
 

@@ -35,3 +35,5 @@ export function useLang(): { lang: Lang; t: (s: string) => string } {
   const lang = useSyncExternalStore(subscribe, () => current, () => "en" as Lang);
   return { lang, t: (s) => translate(s, lang) };
 }
+/** Fixed words inside a plain Text: <Text><L>Do next</L></Text>. */
+export const L = ({ children }: { children: string }): string => useLang().t(children);

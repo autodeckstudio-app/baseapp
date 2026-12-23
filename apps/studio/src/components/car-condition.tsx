@@ -1,4 +1,5 @@
 // The two photos of a visit and what was noted when the car came in. The ready photo saves as soon as it is taken.
+import { L } from "../lib/language";
 import { useState } from "react";
 import { Text, View } from "react-native";
 import type { ServiceJob } from "@autodeck/core";
@@ -16,7 +17,7 @@ export function CarArrivalNote({ job, onEdit }: { job: ServiceJob; onEdit: () =>
   if (!a && (!isOpen(job) || job.status === "PENDING_VEHICLE")) return null;
   return (
     <View style={card}>
-      <Text style={{ ...typography.title, color: colors.textPrimary }}>When it came in</Text>
+      <Text style={{ ...typography.title, color: colors.textPrimary }}><L>When it came in</L></Text>
       {a ? (
         <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "center" }}>
           {a.photo ? <PhotoThumb path={a.photo} /> : null}
