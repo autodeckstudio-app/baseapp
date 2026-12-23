@@ -10,6 +10,7 @@ import { z } from "zod";
 import type { Customer } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
+import { resolveCustomerDocId } from "../../lib/customer-identity.js";
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
@@ -29,9 +30,11 @@ const publishSchema = z.object({
 }).strict();
 
 async function loadCustomer(user: ReturnType<typeof extractUser>, requested: string | undefined) {
-  const customerId = user.claims.role === "customer" ? user.uid : requested;
+  // A walk-in who later signed in keeps the record made at the counter, so its id is not the sign-in id.
+  const own = user.claims.role === "customer" ? (await resolveCustomerDocId(getFirestore(), COLLECTIONS.customers(), user.claims.tenantId, user.uid)) ?? user.uid : null;
+  const customerId = own ?? requested;
   if (!customerId) throw new HttpsError("invalid-argument", "customerId is required.");
-  if (user.claims.role === "customer" && requested !== undefined && requested !== user.uid) {
+  if (own && requested !== undefined && requested !== own && requested !== user.uid) {
     throw new HttpsError("permission-denied", "That is not your profile.");
   }
   const ref = getFirestore().collection(COLLECTIONS.customers()).doc(customerId);
