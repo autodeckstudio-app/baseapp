@@ -15,6 +15,7 @@ export type {
   ServiceJob,
   JobStatus,
   JobStatusHistoryEntry,
+  CarArrival,
   ApprovalRequest,
   ApprovalStatus,
 } from "./job.js";

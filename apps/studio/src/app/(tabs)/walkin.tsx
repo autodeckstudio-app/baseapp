@@ -292,7 +292,7 @@ export default function WalkinScreen() {
       });
       // Clear the flow first: this tab stays mounted, so the next walk-in must not open on the last customer.
       startOver();
-      router.replace(`/(tabs)/jobs/${result.job.id}`);
+      router.replace(`/(tabs)/jobs/arrive/${result.job.id}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to create walk-in job.";
       // Race recovery: the bay was taken between preview and submit —

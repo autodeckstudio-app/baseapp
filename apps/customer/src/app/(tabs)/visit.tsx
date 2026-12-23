@@ -19,7 +19,9 @@ import { useExperienceTheme } from "@autodeck/ui/native";
 import { useAuth } from "../../hooks/useAuth";
 import { usePricingVehicle } from "../../lib/vehicle-size";
 import { getServiceCatalogue } from "../../lib/catalogue-service";
-import { cancelVisitRequest, getMyVisitRequests, getVisitWindows, requestVisit, visitOperationId, type VisitWindowDay } from "../../lib/visit-requests";
+import { cancelVisitRequest, getMyVisitRequests, getVisitWindows, requestVisit, sendVisitPhoto, visitOperationId, type VisitWindowDay } from "../../lib/visit-requests";
+import { FileUploader } from "../../ui/inputs";
+import { CheckInCode } from "../../ui/check-in-code";
 import { Button, Field, Kicker, Notice, Pane, Screen, Skeleton, T } from "../../ui/kit";
 
 const ID = /^[A-Za-z0-9_-]{1,120}$/;
@@ -48,6 +50,8 @@ export default function BookVisit() {
   const [day, setDay] = useState<string | null>(null);
   const [window, setWindow] = useState<VisitWindow | null>(null);
   const [problem, setProblem] = useState("");
+  const [photo, setPhoto] = useState<Blob | null>(null);
+  const [photoFor, setPhotoFor] = useState<{ row: VisitRequestRead; photo: Blob } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState<VisitRequestRead | null>(null);
@@ -99,12 +103,22 @@ export default function BookVisit() {
       operation.current = visitOperationId();
       setDone(row);
       setRows((old) => [row, ...old.filter((r) => r.id !== row.id)]);
+      if (photo) { setPhoto(null); void addPhoto(row, photo); }
     } catch (e) {
       const message = e instanceof Error ? e.message : "";
       setError(customerErrorCopy(message, "Booking was not confirmed. Try again; the same request will not be sent twice."));
       void load();
     } finally {
       setBusy(false);
+    }
+  }
+  async function addPhoto(row: VisitRequestRead, blob: Blob) {
+    setPhotoFor(null);
+    try {
+      const next = await sendVisitPhoto(row.id, blob);
+      setRows((old) => old.map((r) => (r.id === next.id ? next : r)));
+    } catch {
+      setPhotoFor({ row, photo: blob });
     }
   }
   async function cancel(row: VisitRequestRead) {
@@ -145,6 +159,7 @@ export default function BookVisit() {
           : "Pick a day and a time to bring your car in. The team confirms the price and timing when you arrive."}
       </T>
       {error ? <Notice title="Needs a check" body={error} /> : null}
+      {photoFor ? <Notice title="Photo not sent" body="Your visit is booked. Only the photo did not go through." action={<Button kind="quiet" label="Send photo again" onPress={() => void addPhoto(photoFor.row, photoFor.photo)} />} /> : null}
       {done ? (
         <Notice
           title="Visit booked"
@@ -199,6 +214,9 @@ export default function BookVisit() {
               {inspection ? (
                 <Field label="What is the problem? (optional)" value={problem} onChangeText={setProblem} placeholder="For example: noise from the front when braking" multiline maxLength={VISIT_PROBLEM_MAX} />
               ) : null}
+              {inspection ? (
+                <FileUploader label="Add a photo (optional)" files={photo ? [{ blob: photo, type: photo.type }] : []} onChange={(files) => setPhoto(files[0]?.blob ?? null)} />
+              ) : null}
               <Button label={inspection ? "Book free inspection" : "Book visit"} busy={busy} disabled={!ready} onPress={() => void submit()} />
             </>
           )}
@@ -216,7 +234,9 @@ export default function BookVisit() {
               <T tone="secondary">{VISIT_WINDOW_LABEL[row.window]}</T>
               <T>{row.vehicleLabel}</T>
               {row.lines.map((l) => <T key={l.serviceId} tone="secondary">{l.name}{l.inspection ? " · free inspection" : ""}</T>)}
-              {row.status === "expected" ? <Button kind="quiet" label="Cancel visit" disabled={busy} onPress={() => void cancel(row)} /> : null}
+              {row.photo ? <T role="caption" tone="secondary">Photo sent to the studio</T> : null}
+              {row.status === "expected" ? <CheckInCode id={row.id} /> : null}
+              {row.status === "expected" ? <Button kind="quiet" hold label="Hold to cancel visit" disabled={busy} onPress={() => void cancel(row)} /> : null}
             </View>
           </Pane>
         ))

@@ -62,6 +62,7 @@ export default function StudioTabsLayout() {
       />
       <Tabs.Screen name="alerts" options={{ title: "Alerts", href: null, headerShown: false }} />
       <Tabs.Screen name="store-orders" options={{ title: "Store orders", href: null, headerShown: false }} />
+      <Tabs.Screen name="check-in" options={{ title: "Check in", href: null, headerShown: false }} />
       <Tabs.Screen name="gift-check" options={{ title: "Check a gift", href: null, headerShown: false }} />
       <Tabs.Screen
         name="memberships"

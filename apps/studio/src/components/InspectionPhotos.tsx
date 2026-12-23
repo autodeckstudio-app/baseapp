@@ -3,6 +3,7 @@ import { Image, Platform, Text, View } from "react-native";
 import { colors, spacing, radius, typography, Button } from "@autodeck/ui";
 import { PhotoThumb } from "./PhotoThumb";
 import { MAX_PHOTOS, checkPhotoUpload, isJobPhotoPath } from "../lib/inspection-photo-rules";
+import { shrinkPhoto } from "@autodeck/ui/web";
 import type { SavedPhoto } from "../lib/check-up-outbox";
 
 /** A photo still on this phone. */
@@ -20,9 +21,9 @@ function WaitingThumb({ blob }: { blob: Blob }) {
   );
 }
 
-/** Damage and condition photos for an inspection. Each is kept on the phone first and sent after. The customer can read the inspection they are attached to. */
 type PickedFiles = ArrayLike<Blob> | null;
 
+/** Damage and condition photos for an inspection. Each is kept on the phone first and sent after. The customer can read the inspection they are attached to. */
 export function InspectionPhotos({ jobId, photos, waiting, readOnly, onAdd }: { jobId: string; photos: string[]; waiting: SavedPhoto[]; readOnly: boolean; onAdd: (blob: Blob) => Promise<void> }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function InspectionPhotos({ jobId, photos, waiting, readOnly, onAdd }: { 
       for (const f of Array.from(files as ArrayLike<Blob>)) {
         const c = checkPhotoUpload(f.type, count);
         if (!c.ok) { setNote(c.error); break; }
-        await onAdd(f);
+        await onAdd(await shrinkPhoto(f));
         count += 1;
       }
     } catch (e) {

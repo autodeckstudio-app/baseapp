@@ -3,7 +3,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createCheckUpOutbox, type CheckUpOutbox, type SavedPhoto } from "./check-up-outbox";
 import { updateInspection } from "./inspection-service";
-import { attachInspectionPhoto, sendInspectionPhoto } from "./inspection-photos";
+import { attachInspectionPhoto, uploadJobPhoto } from "./job-photo-upload";
 
 const DB = "autodeck-check-ups";
 const PHOTOS = "photos";
@@ -41,7 +41,7 @@ export function checkUpsFor(uid: string): CheckUpOutbox {
       ...(edit.items ? { items: Object.entries(edit.items).map(([k, v]) => ({ key: k, ...v })) } : {}),
       ...(edit.overallNotes !== undefined ? { overallNotes: edit.overallNotes } : {}),
     }),
-    uploadPhoto: sendInspectionPhoto,
+    uploadPhoto: (jobId, photo) => uploadJobPhoto("issueInspectionPhotoUploadUrl", jobId, photo),
     attachPhoto: attachInspectionPhoto,
     newId: () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`,
     now: Date.now,

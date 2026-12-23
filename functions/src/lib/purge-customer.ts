@@ -99,7 +99,7 @@ export async function purgeCustomerData(
   for (const row of await rowsOf(COLLECTIONS.reviews(), "customerId")) await blank(row, { comment: "" });
   for (const row of await rowsOf(COLLECTIONS.pickupRequests(), "customerId")) await blank(row, { address: "", note: "", staffNote: "" });
   for (const collection of ["visitRequests", "visitCoordinationRequests"]) {
-    for (const row of await rowsOf(collection, "customerId")) await blank(row, { customerName: ANONYMISED_NAME, customerPhone: null, problem: "", notes: "" });
+    for (const row of await rowsOf(collection, "customerId")) await blank(row, { customerName: ANONYMISED_NAME, customerPhone: null, problem: "", notes: "", photo: null });
   }
   for (const row of await rowsOf(COLLECTIONS.storeOrders(), "customerId")) await blank(row, { address: null, note: null, giftNote: null });
 

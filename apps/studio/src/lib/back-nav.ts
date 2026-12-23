@@ -7,7 +7,7 @@ export const STUDIO_TAB_ROOTS: ReadonlySet<string> = new Set(["", "index", "bays
 const STACKS: ReadonlySet<string> = new Set(["jobs", "lookup"]);
 const PARENTS: Record<string, string> = {
   calendar: "/(tabs)/account", estimates: "/(tabs)/account", "store-orders": "/(tabs)/account",
-  "gift-check": "/(tabs)/lookup", memberships: "/(tabs)/lookup",
+  "gift-check": "/(tabs)/lookup", "check-in": "/(tabs)/expected", memberships: "/(tabs)/lookup",
 };
 
 export function studioBackFallback(segs: string[]): string | null {

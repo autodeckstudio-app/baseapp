@@ -1,3 +1,5 @@
+import { arrivesHere } from "../../../lib/car-arrival";
+import { CarArrivalNote, CarReadyPhoto } from "../../../components/car-condition";
 import { NEXT_STEP_LABEL } from "../../../lib/next-step";
 import{usePublishedServices}from'../../../hooks/usePublishedServices';
 import{JobDelayControl}from'../../../components/JobDelayControl';
@@ -740,7 +742,7 @@ export default function JobDetailScreen() {
           hidden: only the confirmation's Confirm/Cancel may act - no second
           arm/reset path competing with it. */}
       {canAdvance && !advanceConfirm ? (
-        <>{showFinalChecks ? <Fold title="Final check" hint={`${finalChecks.length - finalMissing} of ${finalChecks.length} done`} defaultOpen={missingWarning}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Fold> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={told ?? advanceLabel} variant={told ? "primary" : job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg, ...(told ? { backgroundColor: board.done } : {}) }} /></View></>
+        <><CarReadyPhoto key={`ready:${job.id}`} job={job} />{showFinalChecks ? <Fold title="Final check" hint={`${finalChecks.length - finalMissing} of ${finalChecks.length} done`} defaultOpen={missingWarning}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Fold> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={told ?? advanceLabel} variant={told ? "primary" : job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : arrivesHere(job) ? router.push(`/(tabs)/jobs/arrive/${job.id}`) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg, ...(told ? { backgroundColor: board.done } : {}) }} /></View></>
       ) : null}
 
       {actionError?<ErrorState title="Action not completed" message={actionError} fill={false}/>:null}
@@ -774,7 +776,8 @@ export default function JobDetailScreen() {
       {requiredBayType==='protection'&&['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
       {booking?.inspectionQuoteId&&job.status!=="CANCELLED"?<Fold title="Quote" hint="free inspection" defaultOpen><Section><InspectionQuote quoteId={booking.inspectionQuoteId} jobId={job.id}/></Section></Fold>:null}
       {booking?.priceOnRequest===true&&!booking.inspectionQuoteId&&job.status!=="CANCELLED"?<Fold title="Quotation" hint={booking.quoteStatus ?? "not started"} defaultOpen={booking.quoteStatus!=="approved"}><Section><GarageQuotation booking={booking}/>{booking.quoteStatus==="approved"&&!["DELIVERED","READY_FOR_DELIVERY"].includes(job.status)?<GarageExtraWork jobId={job.id}/>:null}</Section></Fold>:null}
-      <Fold title="Photos and damage note" hint={inspection ? (inspection.status === "finalized" ? "done" : "started") : undefined}>
+      <CarArrivalNote job={job} onEdit={() => router.push(`/(tabs)/jobs/arrive/${job.id}`)} />
+      <Fold title="Full check-up" hint={inspection ? (inspection.status === "finalized" ? "done" : "started") : undefined}>
       <Section>
         {inspection ? (
           <>
@@ -786,9 +789,9 @@ export default function JobDetailScreen() {
             />
           </>
         ) : job.status === "CANCELLED" || job.status === "DELIVERED" ? (
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>No photos or damage note were recorded.</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>No check-up was recorded.</Text>
         ) : (
-          <Button label="Photos / damage note" accessibilityLabel="Add photos or a damage note" onPress={() => void handleStartInspection()} loading={startingInspection} />
+          <Button label="Start check-up" onPress={() => void handleStartInspection()} loading={startingInspection} />
         )}
       </Section>
       </Fold>

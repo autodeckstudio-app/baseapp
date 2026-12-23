@@ -5,8 +5,10 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import { randomUUID } from "node:crypto";
 import { getFirestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
+import { getPrivateFileUrl } from "../../functions/files/getPrivateFileUrl.js";
 import { VISIT_WINDOW_CAP, type StudioConfig, type VisitRequestRead } from "@autodeck/core";
-import { requestVisit, getVisitWindows, getExpectedVisits, updateVisitRequest, getMyVisitRequests } from "../../functions/visit/visitRequests.js";
+import { requestVisit, getVisitWindows, getExpectedVisits, updateVisitRequest, getMyVisitRequests, issueVisitPhotoUploadUrl, attachVisitPhoto } from "../../functions/visit/visitRequests.js";
 
 const db = getFirestore();
 const T = "visit-req-tenant";
@@ -63,6 +65,27 @@ describe("book a visit", () => {
     await expect(plan(c, { window: "morning" })).rejects.toThrow(/already has a planned visit/);
     const arrived = (await updateVisitRequest.run({ data: { id: r.id, expectedVersion: 1, operationId: randomUUID(), action: "arrived" }, auth: studioAuth(uid("staff")) } as never)) as VisitRequestRead;
     expect(arrived.status).toBe("arrived");
+  });
+
+  it("takes one photo of the problem from the customer, readable by them and the studio only", async () => {
+    const c = await customer();
+    const r = await plan(c);
+    const mine = customerAuth(c.customerId);
+    const issue = (auth: unknown) => issueVisitPhotoUploadUrl.run({ data: { id: r.id, contentType: "image/jpeg" }, auth } as never) as Promise<{ path: string }>;
+    const attach = (path: string, auth: unknown = mine) => attachVisitPhoto.run({ data: { id: r.id, path }, auth } as never);
+    const other = await customer();
+    await expect(issue(customerAuth(other.customerId))).rejects.toThrow(/not found/);
+    const { path } = await issue(mine);
+    await expect(attach(path)).rejects.toThrow(/not uploaded/);
+    await getStorage().bucket().file(path).save(Buffer.from("x"), { metadata: { contentType: "image/jpeg", metadata: { customerId: c.customerId } } });
+    await expect(attach(`${T}/customers/${other.customerId}/visits/x.jpg`)).rejects.toThrow(/issued for this visit/);
+    expect(await attach(path)).toMatchObject({ photo: path, version: r.version + 1 });
+    expect(await attach(path)).toMatchObject({ photo: path, version: r.version + 1 });
+    const read = (auth: unknown) => getPrivateFileUrl.run({ data: { kind: "visitPhoto", id: r.id }, auth } as never);
+    expect(await read(mine)).toMatchObject({ expiresInSeconds: 600 });
+    expect(await read(studioAuth(uid("staff")))).toMatchObject({ expiresInSeconds: 600 });
+    await expect(read(customerAuth(other.customerId))).rejects.toThrow(/Not your visit/);
+    await expect(read(studioAuth(uid("staff"), "other"))).rejects.toThrow();
   });
 
   it("refuses closed days, past or far days and enquiry-only services", async () => {

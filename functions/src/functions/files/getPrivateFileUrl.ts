@@ -8,7 +8,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { z } from "zod";
-import type { Customer, PaperVerification, Vehicle } from "@autodeck/core";
+import type { CarArrival, Customer, PaperVerification, Vehicle } from "@autodeck/core";
+import { VISIT_REQUESTS } from "../visit/visitRequests.js";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant, assertStudio } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -19,7 +20,7 @@ import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { assertPhotoProvenance } from "../../lib/photo-provenance.js";
 
 const schema = z.object({
-  kind: z.enum(["paper", "license", "vehiclePhoto", "inspectionPhoto"]),
+  kind: z.enum(["paper", "license", "vehiclePhoto", "inspectionPhoto", "carPhoto", "visitPhoto"]),
   id: z.string().min(1).max(120),
   path: z.string().min(1).max(300).optional(),
 }).strict();
@@ -37,9 +38,12 @@ export const getPrivateFileUrl = onCall({ region: "asia-south1", invoker: "publi
   // Re-read immediately before minting, too: object IO must not leave a stale
   // ownership proof if a transfer happens while the file is being checked.
   async function assertInspectionRead(): Promise<void> {
-    const snap = await db.collection(COLLECTIONS.inspections()).doc(data.id).get();
-    if (!snap.exists) throw new HttpsError("not-found", "Inspection not found.");
-    const inspection = snap.data() as { tenantId: string; customerId: string; vehicleId: string; photos: string[] };
+    // Check-up photos hang on the inspection; the arrival and ready photos hang on the job itself. Same id, same rules.
+    const onJob = data.kind === "carPhoto";
+    const snap = await db.collection(onJob ? COLLECTIONS.jobs() : COLLECTIONS.inspections()).doc(data.id).get();
+    if (!snap.exists) throw new HttpsError("not-found", onJob ? "Visit not found." : "Inspection not found.");
+    const record = snap.data() as { tenantId: string; customerId: string; vehicleId: string; photos?: string[]; arrival?: CarArrival; readyPhoto?: { path: string } };
+    const inspection = { ...record, photos: onJob ? [record.arrival?.photo, record.readyPhoto?.path] : record.photos };
     assertTenant(user, inspection.tenantId);
     if (!data.path || !Array.isArray(inspection.photos) || !inspection.photos.includes(data.path) || !data.path.startsWith(`${inspection.tenantId}/jobs/${data.id}/photos/`)) throw new HttpsError("permission-denied", "Not this inspection's photo.");
     if (user.claims.role === "customer") {
@@ -56,9 +60,18 @@ export const getPrivateFileUrl = onCall({ region: "asia-south1", invoker: "publi
   let checkedPaperGeneration: string | null = null;
   let uploadedPaperGeneration: string | null = null;
   let expectedPrefix: string | null = null;
-  if (data.kind === "inspectionPhoto") {
+  if (data.kind === "inspectionPhoto" || data.kind === "carPhoto") {
     await assertInspectionRead();
     path = data.path ?? null;
+  } else if (data.kind === "visitPhoto") {
+    // The photo a customer sent with a planned visit: that customer and the studio they booked.
+    const row = (await db.collection(VISIT_REQUESTS).doc(data.id).get()).data() as { tenantId: string; studioId: string; customerId: string; photo?: string | null } | undefined;
+    if (!row) throw new HttpsError("not-found", "Visit not found.");
+    assertTenant(user, row.tenantId);
+    if (user.claims.role === "customer" && row.customerId !== customerDocId) throw new HttpsError("permission-denied", "Not your visit.");
+    if (user.claims.role === "studio") assertStudio(user, row.studioId, "Visit");
+    path = row.photo ?? null;
+    expectedPrefix = `${row.tenantId}/customers/${row.customerId}/visits/`;
   } else if (data.kind === "paper") {
     const snap = await db.collection(COLLECTIONS.papers()).doc(data.id).get();
     if (!snap.exists) throw new HttpsError("not-found", "Document not found.");
@@ -149,7 +162,7 @@ export const getPrivateFileUrl = onCall({ region: "asia-south1", invoker: "publi
     }
   }
   if (assertPaperRead) await assertPaperRead();
-  if (data.kind === "inspectionPhoto") await assertInspectionRead();
+  if (data.kind === "inspectionPhoto" || data.kind === "carPhoto") await assertInspectionRead();
   // Known limit, by design: a signed read URL stays usable for up to READ_WINDOW_MS after it
   // is minted. A transfer or archive landing in that window does NOT instantly revoke it -
   // the fresh ownership/tenant/archive checks above gate the MINT, not the bearer URL itself.

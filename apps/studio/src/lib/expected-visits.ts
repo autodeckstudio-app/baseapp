@@ -13,3 +13,6 @@ export async function markExpectedVisit(row: VisitRequestRead, action: "arrived"
 export function walkinFromVisit(row: VisitRequestRead) {
   return { pathname: "/(tabs)/walkin" as const, params: { customerId: row.customerId, vehicleId: row.vehicleId, services: row.lines.map((l) => l.serviceId).join(",") } };
 }
+export async function getVisitPhotoUrl(visitId: string): Promise<string> {
+  return (await httpsCallable<unknown, { url: string }>(functions, "getPrivateFileUrl")({ kind: "visitPhoto", id: visitId })).data.url;
+}

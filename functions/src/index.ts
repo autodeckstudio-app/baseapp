@@ -53,6 +53,7 @@ export { cancelWalkinJob } from "./functions/job/cancelWalkinJob.js";
 export { cancelStartedJob } from "./functions/job/cancelStartedJob.js";
 export { assignBay } from "./functions/job/assignBay.js";
 export { saveJobFinalChecks } from "./functions/job/saveJobFinalChecks.js";
+export { issueCarPhotoUploadUrl, saveCarArrival, saveCarReadyPhoto } from "./functions/job/car-photos.js";
 
 // âââ Payments ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { initiatePayment } from "./functions/payment/initiatePayment.js";
@@ -308,7 +309,7 @@ export{cataloguePriceSourceWorker}from'./functions/service/cataloguePriceWorker.
 export {reportJobDelay} from './functions/job/reportJobDelay.js';
 
 export{requestVisitCoordination,getVisitCoordinationRequests,updateVisitCoordinationRequest}from'./functions/visit/coordinationRequests.js';
-export{requestVisit,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateVisitRequest}from'./functions/visit/visitRequests.js';
+export{requestVisit,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateVisitRequest,issueVisitPhotoUploadUrl,attachVisitPhoto}from'./functions/visit/visitRequests.js';
 export { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "./functions/booking/garageQuote.js";
 export { sendCustomerMessage } from "./functions/customer/sendCustomerMessage.js";
 export { getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder, listStoreOrders, listStoreProducts, updateStoreOrder, saveStoreProduct, saveStoreSettings } from "./functions/store/store.js";

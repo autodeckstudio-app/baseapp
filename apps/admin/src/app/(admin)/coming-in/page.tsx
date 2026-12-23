@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { FIRST_STUDIO_ID, VISIT_STATUS_LABEL, VISIT_WINDOW_LABEL, VISIT_WINDOWS, type VisitRequestRead } from "@autodeck/core";
 import { PageHead } from "../../../experience/Office";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { getExpectedVisits, markVisitNoShow } from "../../../lib/office-queues";
+import { getExpectedVisits, getVisitPhotoUrl, markVisitNoShow } from "../../../lib/office-queues";
 import { studioToday } from "../../../lib/format";
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
@@ -23,6 +23,7 @@ export default function ComingInPage() {
   }, []);
   const [rows, setRows] = useState<VisitRequestRead[] | null>(null);
   const [error, setError] = useState("");
+  const [photos, setPhotos] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -32,6 +33,12 @@ export default function ComingInPage() {
     getExpectedVisits(studioId, day).then((r) => { if (!alive) return; setRows(r.requests); if (!day) setToday(r.day); else setToday((t) => t || studioToday()); }, () => alive && setError("Booked visits could not load. Refresh to try again."));
     return () => { alive = false; };
   }, [claims, studioId, day]);
+
+  async function showPhoto(id: string) {
+    setError("");
+    try { const url = await getVisitPhotoUrl(id); setPhotos((old) => ({ ...old, [id]: url })); }
+    catch { setError("The photo could not load. Try again."); }
+  }
 
   async function noShow(row: VisitRequestRead) {
     setBusy(row.id); setError("");
@@ -61,8 +68,10 @@ export default function ComingInPage() {
                 <div style={{ minWidth: 0 }}>
                   <strong>{r.vehicleLabel}</strong> <span className="ax-chip">{VISIT_STATUS_LABEL[r.status]}</span>
                   <p className="ax-note" style={{ margin: "4px 0 0" }}>{r.customerName} · {r.lines.map((l) => l.name + (l.inspection ? " (free check-up)" : "")).join(", ")}{r.problem ? ` · "${r.problem}"` : ""}</p>
+                  {photos[r.id] ? <img src={photos[r.id]} alt="Photo from the customer" style={{ display: "block", marginTop: 8, maxWidth: "100%", maxHeight: 280, borderRadius: 12 }} /> : null}
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
+                  {r.photo && !photos[r.id] ? <button className="ax-button ax-button--secondary" onClick={() => void showPhoto(r.id)}>See photo</button> : null}
                   {r.customerPhone ? <a className="ax-button ax-button--secondary" href={`tel:${r.customerPhone}`}>Call</a> : null}
                   {r.status === "expected" ? <button className="ax-button ax-button--secondary" disabled={busy !== null} onClick={() => void noShow(r)}>Did not come</button> : null}
                 </div>

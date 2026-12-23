@@ -24,6 +24,7 @@ import { extractUser, extractCustomerUser, assertRole } from "../../middleware/a
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { assertPhotoPaths, assertPhotosUploaded, issuePhotoUpload } from "../../lib/private-photos.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { validate } from "../../middleware/validate.js";
 import { utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
@@ -50,6 +51,7 @@ const view = (r: Row): VisitRequestRead => ({
   day: r.day,
   window: r.window,
   problem: r.problem,
+  photo: r.photo ?? null,
   status: r.status,
   version: r.version,
   createdAt: r.createdAt,
@@ -267,6 +269,44 @@ export const updateVisitRequest = onCall(options, async (request) => {
       before: { status: row.status },
       after: { status: target, version: next.version },
     });
+    return view(next);
+  });
+});
+
+const visitPhotoPrefix = (r: Row) => `${r.tenantId}/customers/${r.customerId}/visits/${r.id}-`;
+async function myOpenVisit(request: Parameters<typeof extractCustomerUser>[0], visitId: string): Promise<Row> {
+  const user = extractCustomerUser(request);
+  assertRole(user, "customer");
+  await enforceRateLimit(subjectFrom(user), "quote.update");
+  const db = getFirestore();
+  const customerId = await requireCustomerDocId(db, "customers", user.claims.tenantId, user.uid);
+  const row = (await db.collection(VISIT_REQUESTS).doc(visitId).get()).data() as Row | undefined;
+  if (!row || row.tenantId !== user.claims.tenantId || row.customerId !== customerId) throw new HttpsError("not-found", "Visit not found.");
+  if (row.status !== "expected") throw new HttpsError("failed-precondition", "This visit is no longer open.");
+  return row;
+}
+
+/** Customer: one photo of the problem on a planned visit. The visit is booked first, so a failed photo never loses it. */
+export const issueVisitPhotoUploadUrl = onCall(options, async (request) => {
+  const d = validate(z.object({ id, contentType: z.enum(["image/jpeg", "image/png", "image/webp"]) }).strict(), request.data);
+  const row = await myOpenVisit(request, d.id);
+  return issuePhotoUpload(visitPhotoPrefix(row), row, d.contentType);
+});
+
+export const attachVisitPhoto = onCall(options, async (request) => {
+  const d = validate(z.object({ id, path: z.string().min(1).max(300) }).strict(), request.data);
+  const row = await myOpenVisit(request, d.id);
+  assertPhotoPaths([d.path], visitPhotoPrefix(row));
+  await assertPhotosUploaded([d.path], row.customerId);
+  const db = getFirestore();
+  return db.runTransaction(async (tx) => {
+    const ref = db.collection(VISIT_REQUESTS).doc(row.id);
+    const now = (await tx.get(ref)).data() as Row;
+    if (now.status !== "expected") throw new HttpsError("failed-precondition", "This visit is no longer open.");
+    if (now.photo === d.path) return view(now);
+    const next: Row = { ...now, photo: d.path, version: now.version + 1, updatedAt: new Date().toISOString() };
+    tx.set(ref, next);
+    writeAuditLog(tx, { action: "visit.photo_added", entityType: "VisitRequest", entityId: ref.id, user: extractUser(request), studioId: row.studioId, after: { photo: true } });
     return view(next);
   });
 });

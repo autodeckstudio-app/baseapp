@@ -4,6 +4,7 @@ import{useCataloguePublication}from'../../../hooks/useCataloguePublication';
 import {MediaFrame} from "../../../ui/MediaFrame";
 import{reviewedStartingPrice,reviewedQuoteRequired}from '../../../lib/reviewed-starting-prices';
 import {detailHomeBack} from "../../../lib/home-service-navigation";
+import { careTipsFor } from "../../../lib/after-visit";
 import { SERVICE_GUIDES, SERVICE_HOMES } from "@autodeck/core";
 import { servicePlacement } from "../../../lib/services-navigation";
 import{SectionTitle,ServiceFacts,ServiceAfterCare,ServiceHero,ServiceNeighbours,ServiceOptions,ServiceQuestions,ServiceReviewsRail}from"../../../ui/service-detail-sections";
@@ -178,7 +179,7 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
   const sc = showcaseFor(service);
   const area = SERVICE_HOMES.find(h=>h.key===servicePlacement(service)?.home)?.label ?? "";
   const guide = SERVICE_GUIDES[servicePlacement(service)?.home as keyof typeof SERVICE_GUIDES];
-  const care = service.careTips?.length ? service.careTips : guide?.care ?? [];
+  const care = careTipsFor(service);
   const optionName = (s: Service) => s.brand && s.brand !== "Standard" && s.brand !== "Add-ons" ? productDisplayName(s) : s.name;
   const options = catalogue.length ? serviceOptions(catalogue, service) : [service];
   const neighbours = catalogue.length ? serviceNeighbours(catalogue, service) : [];

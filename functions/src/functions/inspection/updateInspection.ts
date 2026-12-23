@@ -4,7 +4,6 @@
 // correction/reopen path in this build.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import { getStorage } from "firebase-admin/storage";
 import type { Inspection, InspectionChecklistItem } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser } from "../../middleware/auth.js";
@@ -12,13 +11,8 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { updateInspectionSchema } from "../../schemas/inspection.js";
+import { assertPhotoPaths, assertPhotosUploaded, jobPhotoPrefix } from "../../lib/private-photos.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
-
-// Same allowlist as issueInspectionPhotoUploadUrl.
-const ALLOWED_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-// Generous technical ceiling, not a business policy: phone-camera photos are
-// typically well under 5 MB. Adjust here if larger evidence photos are needed.
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 
 export const updateInspection = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -73,47 +67,11 @@ export const updateInspection = onCall({ region: "asia-south1" , enforceAppCheck
     const now = new Date().toISOString();
     const overallNotes = data.overallNotes !== undefined ? data.overallNotes : inspection.overallNotes;
 
-    // Photo paths: only objects issued by issueInspectionPhotoUploadUrl for
-    // THIS job are accepted (exact tenant+job prefix), appended and deduped.
-    // Anything else is refused, so a client cannot pin another job's or
-    // another tenant's object onto this inspection. The prefix alone proves
-    // nothing, though: every newly attached path is verified against the
-    // actual object - it must exist, carry the customerId binding stamped at
-    // issue time (which is what storage.rules uses to scope the customer's
-    // read), be an allowed image type, and be under the size ceiling.
+    // Appended and deduped; each new path is checked against the stored object first.
     let photos = inspection.photos;
     if (data.addPhotos) {
-      const prefix = `${inspection.tenantId}/jobs/${inspection.jobId}/photos/`;
-      const bad = data.addPhotos.filter((p) => !p.startsWith(prefix));
-      if (bad.length > 0) {
-        throw new HttpsError("invalid-argument", "Photo paths must come from an upload URL issued for this job.");
-      }
-      const newPaths = data.addPhotos.filter((p) => !inspection.photos.includes(p));
-      const bucket = getStorage().bucket();
-      await Promise.all(
-        newPaths.map(async (p) => {
-          const [meta] = await bucket
-            .file(p)
-            .getMetadata()
-            .catch(() => {
-              throw new HttpsError("not-found", "Photo was not uploaded - PUT the bytes to the issued URL before attaching it.");
-            });
-          // GCS lowercases custom-metadata keys stamped via signed-URL PUT
-          // headers (XML API), so the issue-time x-goog-meta-customerId header
-          // lands as "customerid" on the stored object. SDK/JSON-API writes
-          // keep camelCase. Accept both; the binding check itself is unchanged.
-          const boundCustomer = meta.metadata?.["customerid"] ?? meta.metadata?.["customerId"];
-          if (boundCustomer !== inspection.customerId) {
-            throw new HttpsError("failed-precondition", "Photo is not bound to this inspection's customer.");
-          }
-          if (!ALLOWED_PHOTO_TYPES.has(meta.contentType ?? "")) {
-            throw new HttpsError("failed-precondition", "Photo is not an allowed image type (jpeg/png/webp).");
-          }
-          if (Number(meta.size ?? 0) > MAX_PHOTO_BYTES) {
-            throw new HttpsError("failed-precondition", "Photo exceeds the 10 MB size limit.");
-          }
-        }),
-      );
+      assertPhotoPaths(data.addPhotos, jobPhotoPrefix(inspection.tenantId, inspection.jobId));
+      await assertPhotosUploaded(data.addPhotos.filter((p) => !inspection.photos.includes(p)), inspection.customerId);
       const merged = [...new Set([...inspection.photos, ...data.addPhotos])];
       // Reject rather than silently drop: a truncated evidence set must never
       // look like a complete one.

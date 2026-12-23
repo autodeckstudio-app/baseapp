@@ -2,6 +2,7 @@ import {useExperienceTheme} from "@autodeck/ui/native";
 import { useState, useEffect } from "react";
 import { Linking, Platform, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { problemHref } from "../../../lib/problem-report";
 import { doc, getDoc } from "firebase/firestore";
 import type { Customer, Invoice, Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
@@ -172,6 +173,7 @@ export default function InvoiceScreen() {
         else void Linking.openURL(whatsappShareUrl(text));
       }} />
       </View>
+      <Button kind="quiet" label="Report a problem" onPress={() => router.push(problemHref(`Bill ${invoice.invoiceNumber}`))} />
     </Screen>
   );
 
@@ -281,6 +283,7 @@ export default function InvoiceScreen() {
       </View>
 
       {auth.status === "ready" && listOwnerKey(auth)?.key === invoice.customerId && auth.claims.tenantId === invoice.tenantId ? <InvoiceExportAction key={`${auth.status === "ready" ? auth.user.uid : ""}:${invoice.id}`} html={buildInvoiceHtml(docInput)} /> : null}
+      <Button kind="quiet" label="Report a problem" onPress={() => router.push(problemHref(`Bill ${invoice.invoiceNumber}`))} />
       <Button label="Go back" kind="quiet" onPress={originBack ?? (() => router.canGoBack() ? router.back() : router.navigate("/(tabs)/bookings"))} />
     </Screen>
   );

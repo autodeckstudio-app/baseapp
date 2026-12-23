@@ -4,10 +4,9 @@ import { functions } from "./firebase";
 type UploadUrl = { uploadUrl: string; path: string; requiredHeaders?: Record<string, string> };
 
 /** Asks for a short-lived upload link and sends the file with exactly the headers the server named. Returns the stored path. */
-export async function sendInspectionPhoto(jobId: string, file: Blob, fetchImpl: typeof fetch = fetch): Promise<string> {
+export async function uploadJobPhoto(link: "issueInspectionPhotoUploadUrl" | "issueCarPhotoUploadUrl", jobId: string, file: Blob, fetchImpl: typeof fetch = fetch): Promise<string> {
   const contentType = file.type;
-  const issue = httpsCallable<{ jobId: string; contentType: string }, UploadUrl>(functions, "issueInspectionPhotoUploadUrl");
-  const { data } = await issue({ jobId, contentType });
+  const { data } = await httpsCallable<{ jobId: string; contentType: string }, UploadUrl>(functions, link)({ jobId, contentType });
   const res = await fetchImpl(data.uploadUrl, { method: "PUT", headers: data.requiredHeaders ?? { "Content-Type": contentType }, body: file });
   if (!res.ok) throw new Error("The photo did not upload. Try again.");
   return data.path;

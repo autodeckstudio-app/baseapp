@@ -13,6 +13,10 @@ export async function getExpectedVisits(studioId: string, day?: string) {
 export async function markVisitNoShow(row: VisitRequestRead) {
   return (await httpsCallable<unknown, VisitRequestRead>(functions, "updateVisitRequest")({ id: row.id, expectedVersion: row.version, operationId: crypto.randomUUID(), action: "no_show" })).data;
 }
+/** A short-lived link to the photo a customer sent with a planned visit. */
+export async function getVisitPhotoUrl(visitId: string): Promise<string> {
+  return (await httpsCallable<unknown, { url: string }>(functions, "getPrivateFileUrl")({ kind: "visitPhoto", id: visitId })).data.url;
+}
 
 export type GaragePriceRow = { draft: QuoteDraft; car: string; subtotalPaise: number };
 /** Staff prices waiting for the office, oldest first. Equality filters only, so no composite index. */

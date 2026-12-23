@@ -415,8 +415,7 @@ describe("inspection photos — addPhotos path validation", () => {
     // signed-URL PUT carrying the x-goog-meta-customerId header stores the
     // metadata key LOWERCASED ("customerid") - the XML API normalizes header
     // names. The attach-time binding check must accept that casing or every
-    // real browser upload is refused with "not bound to this inspection's
-    // customer".
+    // real browser upload is refused as another customer's photo.
     const lower = `${base}/lower.png`;
     await seedPhotoObjectWithKey(lower, "customerid", job.customerId, "image/png");
     await updateInspection.run({ data: { jobId: job.id, addPhotos: [lower] }, auth: staff } as never);
@@ -463,6 +462,55 @@ describe("inspection photos — addPhotos path validation", () => {
     expect(snap.data()?.photos).toHaveLength(20);
     expect(snap.data()?.photos).not.toContain(extra);
   });
+
+  it("arrival keeps km, marks and one photo; the owner alone can read it; the ready photo waits for finished work", async () => {
+    const { saveCarArrival, saveCarReadyPhoto, issueCarPhotoUploadUrl } = await import("../../functions/job/car-photos.js");
+    const { getPrivateFileUrl } = await import("../../functions/files/getPrivateFileUrl.js");
+    const pinned = new Date(Date.now() + 15 * 86400000).toISOString().slice(0, 10);
+    const { job, customerId } = await freshJob(service, TENANT_A, STUDIO_A, pinned, "17:30");
+    const staff = studioAuth(uid("staff"));
+    const jobRef = db.collection(COLLECTIONS.jobs()).doc(job.id);
+    const issued = (await issueCarPhotoUploadUrl.run({ data: { jobId: job.id, contentType: "image/jpeg" }, auth: staff } as never)) as { path: string; requiredHeaders: Record<string, string> };
+    expect(issued.path.startsWith(`${TENANT_A}/jobs/${job.id}/photos/`)).toBe(true);
+    expect(issued.requiredHeaders["x-goog-meta-customerId"]).toBe(customerId);
+    const save = (data: object, auth: unknown = staff) => saveCarArrival.run({ data: { jobId: job.id, odometer: null, damage: null, photo: null, ...data }, auth } as never) as Promise<{ updatedAt: string }>;
+
+    await expectErr(save({ photo: issued.path }), "not-found", "not uploaded");
+    await seedPhotoObject(issued.path, customerId);
+    const saved = await save({ odometer: 41230, damage: "Scratch on the left door", photo: issued.path });
+    let now = (await jobRef.get()).data() as ServiceJob;
+    expect(now.arrival).toMatchObject({ odometer: 41230, damage: "Scratch on the left door", photo: issued.path });
+    expect(now.updatedAt).toBe(saved.updatedAt);
+    expect(now.status).toBe(job.status);
+    expect((await db.collection(COLLECTIONS.vehicles()).doc(job.vehicleId).get()).data()?.odometer).toBe(41230);
+
+    // A correction keeps the first photo and the first arrival time.
+    await save({ odometer: 41320 });
+    const fixed = (await jobRef.get()).data() as ServiceJob;
+    expect(fixed.arrival).toMatchObject({ at: now.arrival!.at, odometer: 41320, damage: null, photo: issued.path });
+
+    await expectErr(save({ photo: `${TENANT_A}/jobs/another-job/photos/x.jpg` }), "invalid-argument");
+    await expectErr(save({}, customerAuth(customerId)), "permission-denied");
+    await expectErr(save({}, studioAuth(uid("staff"), "sbb-studio-other")), "permission-denied");
+
+    const read = (path: string, who: string) => getPrivateFileUrl.run({ data: { kind: "carPhoto", id: job.id, path }, auth: customerAuth(who) } as never);
+    expect(await read(issued.path, customerId)).toMatchObject({ expiresInSeconds: 600 });
+    await expectErr(read(`${TENANT_A}/jobs/${job.id}/photos/other.jpg`, customerId), "permission-denied");
+    const stranger = uid("stranger");
+    await db.collection(COLLECTIONS.customers()).doc(stranger).set({ id: stranger, authUid: stranger, tenantId: TENANT_A, deletedAt: null });
+    await expectErr(read(issued.path, stranger), "permission-denied");
+
+    const after = `${TENANT_A}/jobs/${job.id}/photos/after.jpg`;
+    await seedPhotoObject(after, customerId);
+    const ready = () => saveCarReadyPhoto.run({ data: { jobId: job.id, photo: after }, auth: staff } as never);
+    await expectErr(ready(), "failed-precondition", "once the work is done");
+    await jobRef.update({ status: "QUALITY_CHECK" });
+    await ready();
+    now = (await jobRef.get()).data() as ServiceJob;
+    expect(now.readyPhoto?.path).toBe(after);
+    await jobRef.update({ status: "DELIVERED" });
+    await expectErr(save({ odometer: 5 }), "failed-precondition", "closed");
+  }, 30000);
 
   it("issueInspectionPhotoUploadUrl refuses before the inspection exists", async () => {
     const { job } = await freshJob(service);
