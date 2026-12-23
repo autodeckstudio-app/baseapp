@@ -1,12 +1,13 @@
 // Store orders at the counter. A customer shows their 4-digit code; staff find the order, pack it, hand it over and take the money.
-// Completing an unpaid order takes the payment in the same step. Cancelling asks once more and puts the stock back.
+// Completing an unpaid order takes the cash in the same step; UPI is recorded by the office, which can see the account.
+// Cancelling asks once more and frees the stock.
 import { useCallback, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { storeOrderHeadline, storeOrderNextSteps, storeStepAction } from "@autodeck/core";
+import { storeOrderHeadline, storeOrderNeedsFitting, storeOrderNextSteps, storeStepAction } from "@autodeck/core";
 import { Button, EmptyState, TextInput, colors, formatPaise, radius, spacing, typography } from "@autodeck/ui";
 import { CanvasTitle } from "../../components/CanvasTitle";
-import { counterErrorText, counterQueue, listCounterOrders, moveCounterOrder, storeNotLive, STORE_NOT_OPEN, type CounterOrder, type CounterStep } from "../../lib/store-counter";
+import { chooseFittingVisit, counterErrorText, counterQueue, listCounterOrders, moveCounterOrder, storeNotLive, STORE_NOT_OPEN, type CounterOrder, type CounterStep, type FittingVisit } from "../../lib/store-counter";
 
 const fitDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
@@ -20,6 +21,7 @@ function TextLink({ label, onPress, disabled, danger }: { label: string; onPress
 
 export default function StoreOrdersScreen() {
   const [orders, setOrders] = useState<CounterOrder[] | null>(null);
+  const [visits, setVisits] = useState<FittingVisit[]>([]);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -31,7 +33,8 @@ export default function StoreOrdersScreen() {
   const load = useCallback(async () => {
     setError("");
     try {
-      setOrders(await listCounterOrders());
+      const r = await listCounterOrders();
+      setOrders(r.orders); setVisits(r.visits);
     } catch (e) {
       if (storeNotLive(e)) { setClosed(true); setOrders([]); }
       else setError("Store orders could not load. Refresh and try again.");
@@ -39,12 +42,14 @@ export default function StoreOrdersScreen() {
   }, []);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  async function act(o: CounterOrder, input: { status?: CounterStep; paid?: true }, done: string) {
+  const act = (o: CounterOrder, input: { status?: CounterStep; payment?: { method: "cash" } }, done: string) => run(o, () => moveCounterOrder({ orderId: o.id, ...input }), done);
+
+  async function run(o: CounterOrder, send: () => Promise<void>, done: string) {
     if (lock.current) return;
     lock.current = true;
     setBusy(o.id); setError(""); setMessage(""); setConfirmCancel(null);
     try {
-      await moveCounterOrder({ orderId: o.id, ...input });
+      await send();
       setMessage(done);
       await load();
     } catch (err) {
@@ -77,6 +82,9 @@ export default function StoreOrdersScreen() {
         const canCancel = steps.includes("cancelled") && !o.paid;
         const needsPay = next === "completed" && !o.paid;
         const working = busy === o.id;
+        const fitted = storeOrderNeedsFitting(o);
+        const theirs = fitted ? visits.filter((v) => !o.customerId || v.customerId === o.customerId) : [];
+        const cash = `Take ${formatPaise(o.totalPaise)} cash`;
         return (
           <View key={o.id} style={{ gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
@@ -91,16 +99,35 @@ export default function StoreOrdersScreen() {
               {o.fulfilment === "deliver" ? `Deliver to ${o.address ?? "-"}` : `Collect at the studio · code ${o.collectionCode}`}
             </Text>
             {o.fittingDay ? <Text style={{ ...typography.body, color: colors.textSecondary }}>Fitting preferred {fitDay(o.fittingDay)}</Text> : null}
+            {o.giftNote ? <Text style={{ ...typography.body, color: colors.textPrimary }}>Wrap as a gift. Write: “{o.giftNote}”</Text> : null}
             {o.note ? <Text style={{ ...typography.body, color: colors.textPrimary }}>“{o.note}”</Text> : null}
             <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{formatPaise(o.totalPaise)}{o.paid ? " paid" : o.fulfilment === "deliver" ? " to take on delivery" : " to take at the counter"}</Text>
+            {fitted ? (
+              <View style={{ gap: spacing.xs }}>
+                <Text style={{ ...typography.body, color: colors.textSecondary }}>{theirs.length ? "Which visit fits this part?" : o.fittingJobId ? "Visit chosen for fitting." : "Book the car in first. Its visit then shows here."}</Text>
+                {theirs.map((v) => {
+                  const on = v.jobId === o.fittingJobId;
+                  return (
+                    <Pressable key={v.jobId} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={v.label} disabled={!!busy}
+                      onPress={() => void run(o, () => chooseFittingVisit(o.id, on ? null : v.jobId), on ? `${o.number} is off the visit.` : `${o.number} is on that visit.`)}
+                      style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: on ? colors.accent : colors.border }}>
+                      <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{on ? `Chosen: ${v.label}` : v.label}</Text>
+                    </Pressable>
+                  );
+                })}
+                {!o.paid ? <Text style={{ ...typography.body, color: colors.textSecondary }}>Take the payment before fitting starts.</Text> : null}
+              </View>
+            ) : null}
             {next ? (
               <View style={{ marginTop: spacing.sm }}>
-                <Button label={working ? "Saving…" : needsPay ? `Take ${formatPaise(o.totalPaise)} and finish` : storeStepAction(next, o.fulfilment)} loading={working} disabled={!!busy}
-                  onPress={() => void act(o, needsPay ? { paid: true, status: "completed" } : { status: next }, needsPay ? `${o.number} paid and done.` : `${o.number}: ${storeStepAction(next, o.fulfilment).toLowerCase()}.`)} />
+                <Button label={working ? "Saving…" : needsPay ? (fitted ? cash : `${cash} and finish`) : storeStepAction(next, o.fulfilment, fitted)} loading={working} disabled={!!busy}
+                  onPress={() => void (needsPay
+                    ? act(o, { payment: { method: "cash" }, ...(fitted ? {} : { status: next }) }, fitted ? `${o.number} is paid.` : `${o.number} paid and done.`)
+                    : act(o, { status: next }, `${o.number}: ${storeStepAction(next, o.fulfilment, fitted).toLowerCase()}.`))} />
               </View>
             ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg, alignItems: "center" }}>
-              {!o.paid && next !== "completed" ? <TextLink label="Payment taken" disabled={!!busy} onPress={() => void act(o, { paid: true }, `${o.number} marked paid.`)} /> : null}
+              {!o.paid && next !== "completed" ? <TextLink label={cash} disabled={!!busy} onPress={() => void act(o, { payment: { method: "cash" } }, `${o.number} is paid.`)} /> : null}
               {o.customerPhone ? <TextLink label="Call" onPress={() => void Linking.openURL(`tel:${o.customerPhone}`)} /> : null}
               {canCancel ? (confirmCancel === o.id
                 ? <><TextLink danger label={`Yes, cancel ${o.number}`} disabled={!!busy} onPress={() => void act(o, { status: "cancelled" }, `${o.number} cancelled. Stock is back.`)} /><TextLink label="Keep it" onPress={() => setConfirmCancel(null)} /></>

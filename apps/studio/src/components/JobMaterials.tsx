@@ -21,7 +21,8 @@ export function JobMaterials({ jobId, studioId, locked }: { jobId: string; studi
     setLoadError(false);
     try {
       const list = await listMaterials(studioId);
-      setItems(list);
+      // Store goods are sold, not used up; the Counter handles them.
+      setItems(list.filter((i) => i.category !== "RETAIL"));
       setUses(await listJobUses(studioId, list, jobId));
     } catch { setLoadError(true); setItems([]); }
   }, [studioId, jobId]);
