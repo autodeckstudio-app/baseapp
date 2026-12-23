@@ -50,6 +50,7 @@ import { membershipCoversWashService } from "../../lib/membership-wash";
 import { getCarListings } from "../../lib/carsale-service";
 import { homeCars } from "../../lib/cars-home";
 import type { CarListingView } from "@autodeck/core";
+import { StoryCircles } from "../../ui/StoryCircles";
 import { StoryViewer } from "../../ui/StoryViewer";
 import { HeroImage, Button, Chip, Kicker, Notice, Pane, Plate, Row, Screen, Skeleton, T, rupees } from "../../ui/kit";
 
@@ -288,7 +289,7 @@ export default function HomeScreen() {
         care={careRings(carJobs, Object.fromEntries(catalogue.map((x) => [x.id, { id: x.id, name: x.name, category: x.category }])), warranties)}
         club={m.membership && m.membership.status === "active" ? { left: Math.max(0, m.membership.washesTotal - m.membership.washesUsed), total: m.membership.washesTotal, tier: m.membership.tier.charAt(0).toUpperCase() + m.membership.tier.slice(1), detail: [m.membership.pickupsTotal ? `${Math.max(0, m.membership.pickupsTotal - (m.membership.pickupsUsed ?? 0))} free pickup${m.membership.pickupsTotal - (m.membership.pickupsUsed ?? 0) === 1 ? "" : "s"}` : null, m.membership.endDate ? `until ${formatDateShort(m.membership.endDate)}` : null].filter(Boolean).join(" \u00b7 ") } : null}
         onUseWash={(() => { const mm = m.membership; const svc = mm && mm.status === "active" && mm.washesTotal > mm.washesUsed ? catalogue.find((x) => x.category === "washing" && membershipCoversWashService(x, mm)) : undefined; return svc ? () => router.push(`/(tabs)/book/${svc.id}`) : undefined; })()}
-        week={playableGroups[0] ? { title: playableGroups[0].title === "Today" ? "New at the studio today" : playableGroups[0].title, sub: `${playableGroups[0].items.length} ${playableGroups[0].items.length === 1 ? "story" : "stories"}`, image: playableGroups[0].cover, onPress: () => { const g = playableGroups[0]!; setOpen(g); setSeen(new Set([...seen, seenKeyOf(g)])); } } : null}
+        stories={(gutter) => <StoryCircles groups={groups} seen={seen} gutter={gutter} onOpen={(g) => { setOpen(g); setSeen(new Set([...seen, seenKeyOf(g)])); }} />}
         reviews={reviewSource && reviewSource.id === bookService?.id && reviewSource.data.recent.some((x) => x.comment.trim()) ? { ...reviewSource.data, recent: reviewSource.data.recent.filter((x) => x.comment.trim()) } : null}
         onGift={() => router.navigate("/(tabs)/gifts")}
         social={[

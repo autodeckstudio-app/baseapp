@@ -8,7 +8,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { extractUser } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { assertTenant } from "../../middleware/auth.js";
-import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
+import { enforcePublicRateLimit, enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { getServiceCatalogueSchema } from "../../schemas/service.js";
 import { calculatePrice, taxFor } from "../../lib/pricing.js";
 import { isSizePriced } from "@autodeck/core";
@@ -46,8 +46,7 @@ export function catalogueDisplayTotals(services: Service[], vehicleCategory: Veh
 async function guestCatalogue(request: CallableRequest) {
   const data = validate(getServiceCatalogueSchema, request.data);
   if (data.customerPublication || data.staffPublication || data.includeInactive) throw new HttpsError("unauthenticated", "Authentication required.");
-  const ip = String(request.rawRequest?.headers?.["x-forwarded-for"] ?? request.rawRequest?.ip ?? "anon").split(",")[0]?.trim() || "anon";
-  await enforceRateLimit({ uid: `ip:${ip}`, tenantId: "public", role: null }, "read.catalogue");
+  await enforcePublicRateLimit(request.rawRequest, "read.catalogue");
   const published = await readPublicCatalogue(GUEST_CATALOGUE_TENANT);
   const services = published.services.filter((s) => data.category === undefined || s.category === data.category);
   const cataloguePublication = { publishId: published.publishId, hash: published.hash };

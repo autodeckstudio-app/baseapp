@@ -169,7 +169,6 @@ it("every journey element has a reason: no None status rows, a call route when o
 });
 it("audit batch: no spinner price labels, no icon placeholders over titles, labelled remove, headline on You, action on every notification",()=>{
   expect(read("src/app/(tabs)/catalogue/index.tsx")).not.toContain("Checking price");
-  expect(read("src/ui/GarageCard.tsx")).toContain(">Remove<");expect(read("src/ui/GarageCard.tsx")).not.toContain('name="close"');
   expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen appBar="You" header={<PageHeader title="You"'); // the common header is the only title (no second "Your account")
   expect(read("src/app/(tabs)/notifications/index.tsx")).toContain("NOTIFICATION_ACTION");
   const home=read("src/ui/HomeView.tsx");expect(home).toContain("isCompactCarRow");expect(home).not.toContain("{car ? car.title : p.greeting}");
@@ -359,7 +358,6 @@ describe("home car cards", () => {
     const h = read("src/ui/HomeView.tsx");
     expect(h).not.toContain('<Icon name="car"');
     expect(h).not.toContain("Care map</Text>");
-    expect(read("src/ui/HeroStage.tsx")).toContain("<Plate value={car.plate} />");
   });
 });
 
@@ -407,11 +405,6 @@ describe("nav order and drawer", () => {
     const idx = read("src/app/(tabs)/index.tsx");
     for (const key of ["membership", "notifications", "studio", "help"]) expect(idx).not.toContain(`{ key: "${key}", label:`);
   });
-  it("Day hero: the car name gets a light pill when a photo sits under it", () => {
-    const h = read("src/ui/HeroStage.tsx");
-    expect(h).toContain("titleNeedsPill(day, !!car.hasPhoto)");
-    expect(h).toContain("export const titleNeedsPill = (day: boolean, hasPhoto: boolean): boolean => day && hasPhoto;");
-  });
   it("no back button on a tab root: tab names never appear in the back bar's SUB_ROOTS", () => {
     const kit = read("src/lib/back-nav.ts");
     const m = kit.match(/const SUB_ROOTS: Record<string, string> = \{([^}]*)\}/);
@@ -440,14 +433,10 @@ describe("nav order and drawer", () => {
     const c = read("src/app/(tabs)/catalogue/index.tsx");
     expect(c).not.toContain("\u2039 {label}");
     expect(c).toContain("router.canGoBack() ? router.back() : navigate(parentPath(path), true) : undefined)}");
-    expect(read("src/ui/GarageCard.tsx")).toContain("minHeight: 44");
   });
   it("a plan wash is labelled as a wash and its expiry date is human readable", () => {
     expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('booking.membershipWashUsed ? "Wash from your plan"');
     expect(read("src/app/(tabs)/book/confirm.tsx")).not.toContain("plan valid until ${washOffer.expiresOn}");
-  });
-  it("garage card title stays readable in Day (pill, dark ink) as on the Home hero", () => {
-    expect(read("src/ui/GarageCard.tsx")).toContain('mode === "light" ? "#1D1B26" : "#FFFFFF"');
   });
   it("the drawer does not repeat anything already in the nav", () => {
     for (const f of ["src/ui/AppBar.tsx", "src/app/(tabs)/index.tsx"]) {
@@ -509,10 +498,6 @@ describe("Cars entry points (owner: buy and sell must be reachable)", () => {
     expect(homeCars([l({ id: "a" }), l({ id: "b", source: "studio" }), l({ id: "c" })]).map((x) => x.id)).toEqual(["b", "a", "c"]);
     expect(homeCars([l({ photoUrls: [] }), l({ status: "pending" })])).toEqual([]);
     expect(homeCars(null)).toEqual([]);
-    const card = read("src/ui/CarsCard.tsx");
-    expect(card).toContain("<ScrollView horizontal");
-    expect(card).toContain("cars.map(");
-    expect(card).toContain("Cars for sale");
   });
   it("Home drawer and Home card both link to Cars and Cars sell, and the Cars page has one Sell button", () => {
     const idx = read("src/app/(tabs)/index.tsx");
@@ -668,20 +653,6 @@ it("car for sale detail has Call studio and I am interested", () => {
   expect(c).toContain('"I am interested"');
 });
 
-describe("home header blends into the page (PWA and web)", () => {
-  it("backdrop is one fixed layer from the top edge with a long fade mask in both themes, no negative-offset band", () => {
-    const b = read("src/ui/HomeBackdrop.tsx");
-    expect(b).toContain('position: "fixed"');
-    expect(b).toContain("top: 0");
-    expect(b).toContain("maskImage: BACKDROP_FADE");
-    expect(b).toContain("transparent 100%");
-    expect(b).not.toContain("top: -140");
-    expect(b).not.toContain("hero-studio");
-    expect(b).not.toContain("backgroundSize: \"cover\"");
-    expect(b).toContain("radial-gradient");
-  });
-});
-
 describe("Home live state",()=>{
  it("uses source status and optional ready time in one dock, no invented stages",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain('event?.title');expect(h).toContain('event?.ready');expect(h).toContain('Ready by {event.ready}');expect(h).not.toContain('LIVE_STEPS')});
 });
@@ -721,15 +692,6 @@ describe("Home scene hierarchy",()=>{
  it('Home keeps care status, services, Club and studio in the designed order',()=>{const h=read('src/ui/HomeScene.tsx');const order=['testID="home-care"','testID="home-service-shortcuts"','testID="home-club"','The studio,'].map(x=>h.indexOf(x));expect(order.every(n=>n>=0)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order);expect(h).not.toContain('<KenBurns')});
 });
 
-describe("Home ambient light is brand orange at low opacity",()=>{
-  it("uses 236,134,56 glows, none above 0.2 alpha",()=>{
-    const b=read("src/ui/HomeBackdrop.tsx");
-    const alphas=[...b.matchAll(/rgba\(236,134,56,([0-9.]+)\)/g)].map((m)=>Number(m[1]));
-    expect(alphas.length).toBeGreaterThanOrEqual(4);
-    expect(Math.max(...alphas)).toBeLessThanOrEqual(0.2);
-  });
-});
-
 describe("no studio photo behind app pages; the page light is the orange lamp glow",()=>{
   it("float theme, admin float.css and orizon.css carry no hero-studio photo (login screens keep theirs)",()=>{
     for (const f of ["../../packages/ui/src/theme/float.ts","../admin/src/experience/float.css","../admin/src/experience/orizon.css"]) expect(read(f)).not.toContain("hero-studio");
@@ -739,7 +701,7 @@ describe("no studio photo behind app pages; the page light is the orange lamp gl
 
 it("gift-covered zero-total detail says no payment needed rather than offering payment (also actual route tested)",()=>{
   const b=read("src/app/(tabs)/bookings/[id].tsx");expect(b).toContain("Boolean(booking.giftId) && booking.priceBreakdown.total === 0");expect(b).toContain("Included with your gift - no payment needed");expect(b).toContain("const canPay = !job?.visitId&&!job?.cashReconciliationId&&!noPaymentDue");
-  const c=read("src/app/(tabs)/book/confirm.tsx");expect(c).toContain("Your service is included. Any selected payable pickup/drop is in this total.");expect(read("src/lib/booking-confirm-copy.ts")).toContain("Your gift covers the selected wash.");expect(c).not.toContain("Price may vary based on final work.");
+  const c=read("src/app/(tabs)/book/confirm.tsx");expect(c).toContain("Your service is included. Any selected payable pickup/drop is in this total.");expect(c).not.toContain("Price may vary based on final work.");
 });
 
 describe("row press targets never nest interactive elements", () => {

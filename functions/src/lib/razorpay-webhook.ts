@@ -29,6 +29,9 @@ import { prepareJobInvoice } from "./job-invoice.js";
 import { runRefundOutbox, adoptProcessedRefundEvidence } from "./refund-outbox.js";
 import { getPaymentProvider } from "./razorpay-provider.js";
 
+/** Outcomes where the provider's message was refused and no money was recorded. */
+const NEEDS_A_PERSON: ReadonlySet<string> = new Set(["amount_mismatch", "ownership_mismatch", "related_mismatch"]);
+
 export type WebhookOutcome =
   | "completed"
   | "link_expired"
@@ -179,8 +182,15 @@ export async function processProviderEvent(
     if (evSnap.exists) return "duplicate";
     const paySnap = await tx.get(paymentRef);
     const payment = paySnap.data() as Payment;
-    const record = (o: WebhookOutcome) =>
+    const record = (o: WebhookOutcome) => {
       tx.set(eventRef, { eventType: ev.eventType, paymentId: payment.id, outcome: o, processedAt: now });
+      // Razorpay reported money that does not fit our record. Nothing was changed, so a person must look.
+      if (NEEDS_A_PERSON.has(o)) {
+        const alert = db.collection(COLLECTIONS.staffAlerts()).doc(`payment_check_${eventRef.id}`);
+        tx.set(alert, { id: alert.id, kind: "payment_event_mismatch", tenantId: payment.tenantId, studioId: payment.studioId ?? null, paymentId: payment.id,
+          eventType: ev.eventType, outcome: o, expectedPaise: payment.amount, reportedPaise: (isPaid ? ev.amount : ev.providerRefundAmount) ?? null, createdAt: now });
+      }
+    };
 
     // A cancel requested while this payment was in progress (24 Oct ruling #2) is resolved
     // by the verified provider result before any ordinary handling.

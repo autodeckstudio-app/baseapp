@@ -20,31 +20,40 @@ const KINDS = {
   papers: { source: () => COLLECTIONS.papers(), copy: () => COLLECTIONS.customerPapers(), clean: customerPaperCopy },
 } as const;
 
-async function sync(kind: keyof typeof KINDS, id: string, after: Doc | undefined): Promise<void> {
+/**
+ * Rebuilds one copy from the staff record as it is now, not from the event. Events can arrive late,
+ * twice or out of order; an older one must never put an older copy back. Reading both in one
+ * transaction makes the last writer always the newest state.
+ */
+export async function syncCustomerCopy(kind: keyof typeof KINDS, id: string): Promise<void> {
   const k = KINDS[kind];
-  const ref = getFirestore().collection(k.copy()).doc(id);
-  if (!after) await ref.delete();
-  else await ref.set(k.clean(after));
+  const db = getFirestore();
+  const ref = db.collection(k.copy()).doc(id);
+  await db.runTransaction(async (tx) => {
+    const now = (await tx.get(db.collection(k.source()).doc(id))).data() as Doc | undefined;
+    if (!now) tx.delete(ref);
+    else tx.set(ref, k.clean(now));
+  });
 }
 
 export const onBookingWrittenCustomerCopy = onDocumentWritten(
-  { document: "bookings/{id}", region: "asia-south1" },
-  async (event) => sync("bookings", event.params.id, event.data?.after?.data()),
+  { document: "bookings/{id}", region: "asia-south1", retry: true },
+  async (event) => syncCustomerCopy("bookings", event.params.id),
 );
 
 export const onPaymentWrittenCustomerCopy = onDocumentWritten(
-  { document: "payments/{id}", region: "asia-south1" },
-  async (event) => sync("payments", event.params.id, event.data?.after?.data()),
+  { document: "payments/{id}", region: "asia-south1", retry: true },
+  async (event) => syncCustomerCopy("payments", event.params.id),
 );
 
 export const onApprovalWrittenCustomerCopy = onDocumentWritten(
-  { document: "approvals/{id}", region: "asia-south1" },
-  async (event) => sync("approvals", event.params.id, event.data?.after?.data()),
+  { document: "approvals/{id}", region: "asia-south1", retry: true },
+  async (event) => syncCustomerCopy("approvals", event.params.id),
 );
 
 export const onPaperWrittenCustomerCopy = onDocumentWritten(
-  { document: "papers/{id}", region: "asia-south1" },
-  async (event) => sync("papers", event.params.id, event.data?.after?.data()),
+  { document: "papers/{id}", region: "asia-south1", retry: true },
+  async (event) => syncCustomerCopy("papers", event.params.id),
 );
 
 const PAGE = 300;

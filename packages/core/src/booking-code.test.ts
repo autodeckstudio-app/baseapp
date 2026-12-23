@@ -46,6 +46,5 @@ describe("dev preview sample is development only", () => {
   const r = (p: string) => readFileSync(`${__dirname}/../../../${p}`, "utf8");
   it("the sample booking path is gated by __DEV__", () => {
     expect(r("apps/customer/src/app/(tabs)/bookings/[id].tsx")).toContain('__DEV__ && mock === "1"');
-    expect(r("apps/customer/src/app/preview-booking.tsx")).toContain("if (!__DEV__) return null");
   });
 });

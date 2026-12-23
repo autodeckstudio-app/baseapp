@@ -8,7 +8,8 @@
 // (matches event.params.logId — the document path, not trusted document
 // content). Firestore triggers deliver at-least-once; `.create()` throws
 // ALREADY_EXISTS (gRPC code 6) on a redelivered event, which is treated as
-// a benign idempotent no-op rather than an error.
+// a benign idempotent no-op rather than an error. That makes it safe to
+// retry: without `retry` one short database fault would lose the message.
 import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { getFirestore } from "firebase-admin/firestore";
 import type { AuditLog, Notification } from "@autodeck/core";
@@ -18,7 +19,7 @@ import { buildNotification, buildStaffAlerts } from "../../lib/notification-even
 const FIRESTORE_ALREADY_EXISTS = 6;
 
 export const onAuditLogCreated = onDocumentCreated(
-  { document: "auditLog/{logId}", region: "asia-south1" },
+  { document: "auditLog/{logId}", region: "asia-south1", retry: true },
   async (event) => {
     const snap = event.data;
     if (!snap) return;

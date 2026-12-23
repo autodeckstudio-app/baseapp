@@ -17,6 +17,15 @@ export function cashDifference(variancePaise: number): { text: string; ok: boole
   return { text: `${formatPaise(Math.abs(variancePaise))} ${variancePaise > 0 ? "more" : "short"}`, ok: false };
 }
 
+/** How the expected drawer cash was worked out, only when something was taken off. */
+export function cashWorking(live: Pick<DayAggregates, "cashPaise" | "cashExpensesPaise" | "cashRefundsPaidPaise">): string {
+  const less = [
+    live.cashExpensesPaise > 0 ? `${formatPaise(live.cashExpensesPaise)} spent` : null,
+    live.cashRefundsPaidPaise ? `${formatPaise(live.cashRefundsPaidPaise)} refunded` : null,
+  ].filter(Boolean);
+  return less.length ? ` (cash taken ${formatPaise(live.cashPaise)}, less ${less.join(" and ")})` : "";
+}
+
 export function DailyCloseView(p: {
   date: string;
   today?: string;
@@ -65,7 +74,7 @@ export function DailyCloseView(p: {
             <div className="ax-close-row ax-close-row--cash">
               <div className="ax-close-what">
                 <span className="ax-close-name">Cash in drawer</span>
-                <span className="ax-sub">App says {formatPaise(expected)}{live && live.cashExpensesPaise > 0 ? ` (cash taken ${formatPaise(live.cashPaise)}, less ${formatPaise(live.cashExpensesPaise)} spent)` : ""}</span>
+                <span className="ax-sub">App says {formatPaise(expected)}{live ? cashWorking(live) : ""}</span>
               </div>
               <input className="ax-close-count" value={counted} onChange={(e) => setCounted(e.target.value.replace(/[^\d.]/g, ""))} placeholder="Counted ₹" inputMode="decimal" aria-label="Counted cash in rupees" disabled={p.busy} />
               {diff ? <span className={`ax-close-tag ${diff.ok ? "is-ok" : "is-off"}`} role="status">{diff.text}</span> : <span className="ax-close-tag is-wait">Count it</span>}
@@ -96,6 +105,7 @@ export function DailyCloseView(p: {
             <dl className="ax-close-sum">
               <div><dt>Payments</dt><dd>{live?.paymentCount ?? 0}</dd></div>
               <div><dt>Taken</dt><dd>{formatPaise(live?.totalRevenuePaise ?? 0)}</dd></div>
+              {live?.refundsPaidPaise ? <div><dt>Refunded</dt><dd>{formatPaise(live.refundsPaidPaise)}</dd></div> : null}
               <div><dt>Expenses</dt><dd>{formatPaise(live?.expensesPaise ?? 0)}</dd></div>
             </dl>
             {needsNote ? (

@@ -1,61 +1,140 @@
-import type { Firestore } from "firebase-admin/firestore";
+import type { DocumentReference, Firestore, QueryDocumentSnapshot } from "firebase-admin/firestore";
 import { COLLECTIONS } from "@autodeck/database";
+import { visitReturnHash } from "./visit-service-return-state.js";
 
 export const ANONYMISED_NAME = "Deleted customer";
 
 export interface PurgeSummary {
-  notificationsDeleted: number;
-  pushTokenDeleted: boolean;
-  vehiclesCleared: number;
+  recordsDeleted: number;
+  recordsAnonymised: number;
+  filesDeleted: number;
   customerAnonymised: boolean;
+}
+
+/** The part of a Storage bucket the purge needs. */
+export interface PurgeBucket {
+  getFiles(options: { prefix: string }): Promise<[Array<{ name: string; delete(options?: { ignoreNotFound?: boolean }): Promise<unknown> }>, ...unknown[]]>;
+}
+
+type Patch = Record<string, unknown>;
+
+/**
+ * Finds the customer record behind a deletion request. A walk-in who later signed in keeps the
+ * record made at the counter, so its id is not the sign-in id. Older requests stored only the
+ * sign-in id, so this is looked up when the request is processed. A record already anonymised by
+ * an earlier, interrupted run is found again. Throws when nothing or more than one record matches.
+ */
+export async function findCustomerForPurge(db: Firestore, tenantId: string, authUid: string): Promise<string> {
+  const customers = db.collection(COLLECTIONS.customers());
+  const direct = await customers.doc(authUid).get();
+  if (direct.exists && direct.get("tenantId") === tenantId) return authUid;
+  const bound = (await customers.where("authUid", "==", authUid).get()).docs.filter((d) => d.get("tenantId") === tenantId);
+  if (bound.length !== 1) throw new Error(bound.length ? "More than one customer record is linked to this account." : "No customer record is linked to this account.");
+  return bound[0]!.id;
 }
 
 /**
  * Erases one customer's personal data after the retention rules the owner set:
- * - kept (untouched, except the customer name copy on invoices is anonymised): invoices, payments, bookings, jobs, warranties, inspections. They only point at the customer id and stay valid for 8 years.
- * - anonymised: the customer record (name, phone, email removed) so those records no longer identify a person.
- * - deleted: notifications, the push token, vehicle photos. Plates stay on the vehicle record for warranty.
- * Idempotent: running it again changes nothing. The Auth user is removed by the caller.
+ * - kept: invoices, payments, bookings, jobs, warranties, inspections. They only point at the customer id and stay
+ *   valid for 8 years. The name copy on invoices is anonymised. Plates stay on the vehicle record for warranty.
+ * - anonymised: the customer record, sale listings, buyer enquiries, reviews, pickup and delivery addresses, activity log.
+ * - deleted: notifications, push tokens, car documents, the driving licence, car photos, messages, sharing links, sign-in codes.
+ * `customerId` is the customer record; `authUid` is the sign-in account. Records may carry either, so both are searched.
+ * Safe to run again: a second run finds nothing left to do. The Auth user is removed by the caller.
  */
-export async function purgeCustomerData(db: Firestore, tenantId: string, customerId: string, nowIso: string): Promise<PurgeSummary> {
-  const summary: PurgeSummary = { notificationsDeleted: 0, pushTokenDeleted: false, vehiclesCleared: 0, customerAnonymised: false };
+export async function purgeCustomerData(
+  db: Firestore, bucket: PurgeBucket, who: { tenantId: string; customerId: string; authUid: string }, nowIso: string,
+): Promise<PurgeSummary> {
+  const { tenantId, customerId } = who;
+  const ids = [...new Set([customerId, who.authUid])];
+  const summary: PurgeSummary = { recordsDeleted: 0, recordsAnonymised: 0, filesDeleted: 0, customerAnonymised: false };
 
-  const notes = await db.collection(COLLECTIONS.notifications()).where("userId", "==", customerId).get();
-  for (const d of notes.docs) {
-    if (d.get("tenantId") && d.get("tenantId") !== tenantId) continue;
-    await d.ref.delete();
-    summary.notificationsDeleted += 1;
+  const rowsOf = async (collection: string, field: string): Promise<QueryDocumentSnapshot[]> => {
+    const pages = await Promise.all(ids.map((id) => db.collection(collection).where(field, "==", id).get()));
+    return pages.flatMap((p) => p.docs).filter((d) => !d.get("tenantId") || d.get("tenantId") === tenantId);
+  };
+  const remove = async (ref: DocumentReference) => { await ref.delete(); summary.recordsDeleted += 1; };
+  /** Writes only the fields that still hold something, so a repeat run changes nothing. */
+  const blank = async (row: QueryDocumentSnapshot, patch: Patch) => {
+    const left = Object.fromEntries(Object.entries(patch).filter(([k, v]) => row.get(k) !== undefined && JSON.stringify(row.get(k)) !== JSON.stringify(v)));
+    if (!Object.keys(left).length) return;
+    await row.ref.update({ ...left, updatedAt: nowIso });
+    summary.recordsAnonymised += 1;
+  };
+  const removeFiles = async (prefix: string) => {
+    const [files] = await bucket.getFiles({ prefix });
+    for (const f of files) { await f.delete({ ignoreNotFound: true }); summary.filesDeleted += 1; }
+  };
+
+  // Files first: a failure here stops the run before the records that point at them are gone.
+  const vehicles = await rowsOf(COLLECTIONS.vehicles(), "ownerId");
+  const deletedVehicles = await rowsOf(COLLECTIONS.deletedVehicles(), "ownerId");
+  const papers = await rowsOf(COLLECTIONS.papers(), "customerId");
+  // A car sold to someone else has a new owner and new files. Only this customer's own papers go from its folder.
+  for (const id of new Set([...vehicles, ...deletedVehicles].map((d) => d.id))) await removeFiles(`${tenantId}/vehicles/${id}/`);
+  for (const p of papers) await removeFiles(`${tenantId}/vehicles/${p.get("vehicleId")}/paper-${p.id}.`);
+  for (const id of ids) await removeFiles(`${tenantId}/customers/${id}/`);
+  const listings = await rowsOf(COLLECTIONS.carListings(), "sellerId");
+  for (const l of listings) for (const path of (l.get("photoPaths") as string[] | undefined) ?? []) if (path.startsWith(`${tenantId}/listings/`)) await removeFiles(path);
+
+  for (const [collection, field] of [
+    [COLLECTIONS.notifications(), "userId"],
+    [COLLECTIONS.customerMessages(), "customerId"],
+    [COLLECTIONS.jobMessages(), "customerId"],
+    [COLLECTIONS.carReportLinks(), "customerId"],
+    [COLLECTIONS.pickupQuotes(), "customerId"],
+    [COLLECTIONS.claimChallenges(), "customerDocId"],
+  ] as const) for (const row of await rowsOf(collection, field)) await remove(row.ref);
+  for (const p of papers) await remove(p.ref);
+  for (const id of ids) {
+    const token = db.collection(COLLECTIONS.pushTokens()).doc(id);
+    if ((await token.get()).exists) await remove(token);
   }
 
-  const tokenRef = db.collection(COLLECTIONS.pushTokens()).doc(customerId);
-  if ((await tokenRef.get()).exists) {
-    await tokenRef.delete();
-    summary.pushTokenDeleted = true;
+  for (const row of vehicles) await blank(row, { photoUrl: null, rcPhotoUrl: null });
+  for (const row of listings) {
+    await blank(row, { sellerName: null, sellerPhone: null, registrationNumber: null, description: null, adminNotes: null, photoPaths: [], ...(row.get("status") === "sold" ? {} : { status: "expired" }) });
   }
+  for (const row of await rowsOf(COLLECTIONS.carLeads(), "buyerId")) await blank(row, { buyerName: ANONYMISED_NAME, buyerPhone: null, note: null, status: "closed" });
+  for (const row of await rowsOf(COLLECTIONS.reviews(), "customerId")) await blank(row, { comment: "" });
+  for (const row of await rowsOf(COLLECTIONS.pickupRequests(), "customerId")) await blank(row, { address: "", note: "", staffNote: "" });
+  for (const collection of ["visitRequests", "visitCoordinationRequests"]) {
+    for (const row of await rowsOf(collection, "customerId")) await blank(row, { customerName: ANONYMISED_NAME, customerPhone: null, problem: "", notes: "" });
+  }
+  for (const row of await rowsOf(COLLECTIONS.storeOrders(), "customerId")) await blank(row, { address: null, note: null });
 
-  const cars = await db.collection(COLLECTIONS.vehicles()).where("ownerId", "==", customerId).get();
-  for (const d of cars.docs) {
-    if (d.get("tenantId") !== tenantId) continue;
-    if (d.get("photoUrl")) {
-      await d.ref.update({ photoUrl: null, updatedAt: nowIso });
-      summary.vehiclesCleared += 1;
+  // Invoices stay, but the customer name copied onto them is anonymised. Sealed ones get a fresh seal.
+  for (const collection of [COLLECTIONS.invoices(), COLLECTIONS.visitInvoices(), COLLECTIONS.visitCancellationChargeInvoices(), COLLECTIONS.visitRetainedTransportInvoices()]) {
+    for (const row of await rowsOf(collection, "customerId")) {
+      const raw = row.data();
+      if (!raw["customerSnapshot"] || raw["customerSnapshot"].name === ANONYMISED_NAME) continue;
+      const customerSnapshot = { name: ANONYMISED_NAME };
+      await row.ref.update(raw["snapshotHash"] ? { customerSnapshot, snapshotHash: visitReturnHash({ ...raw, customerSnapshot, snapshotHash: undefined }) } : { customerSnapshot });
+      summary.recordsAnonymised += 1;
     }
   }
 
-  // Invoices stay (retention), but the customer name copied onto them is anonymised too.
-  const invs = await db.collection(COLLECTIONS.invoices()).where("customerId", "==", customerId).get();
-  for (const d of invs.docs) {
-    if (d.get("tenantId") !== tenantId) continue;
-    if (d.get("customerSnapshot") && d.get("customerSnapshot").name !== ANONYMISED_NAME) {
-      await d.ref.update({ customerSnapshot: { name: ANONYMISED_NAME } });
-    }
+  // The activity log keeps what happened and when, without who this person was.
+  const personal = /name|phone|email|address/i;
+  const scrub = (o: unknown): unknown => (o && typeof o === "object" && !Array.isArray(o) ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, personal.test(k) && v ? ANONYMISED_NAME : v])) : o);
+  for (const row of await rowsOf(COLLECTIONS.auditLog(), "performedBy")) await blankLog(row, { performedByName: ANONYMISED_NAME });
+  for (const row of await rowsOf(COLLECTIONS.auditLog(), "entityId")) {
+    await blankLog(row, { before: scrub(row.get("before")), after: scrub(row.get("after")), ...(row.get("targetLabel") ? { targetLabel: ANONYMISED_NAME } : {}) });
+  }
+  async function blankLog(row: QueryDocumentSnapshot, patch: Patch) {
+    const left = Object.fromEntries(Object.entries(patch).filter(([k, v]) => row.get(k) && JSON.stringify(row.get(k)) !== JSON.stringify(v)));
+    if (!Object.keys(left).length) return;
+    await row.ref.update(left);
+    summary.recordsAnonymised += 1;
   }
 
-  const custRef = db.collection(COLLECTIONS.customers()).doc(customerId);
-  const cust = await custRef.get();
-  if (cust.exists && cust.get("tenantId") === tenantId) {
-    await custRef.update({ name: ANONYMISED_NAME, phone: "", email: null, deletedAt: nowIso, anonymisedAt: nowIso, updatedAt: nowIso });
-    summary.customerAnonymised = true;
+  // Last, so an interrupted run is picked up again with the record still findable.
+  const ref = db.collection(COLLECTIONS.customers()).doc(customerId);
+  const customer = await ref.get();
+  if (!customer.exists || customer.get("tenantId") !== tenantId) throw new Error("Customer record not found.");
+  if (!customer.get("anonymisedAt")) {
+    await ref.update({ name: ANONYMISED_NAME, phone: "", email: null, licensePhotoUrl: null, deletedAt: customer.get("deletedAt") ?? nowIso, anonymisedAt: nowIso, updatedAt: nowIso });
   }
+  summary.customerAnonymised = true;
   return summary;
 }

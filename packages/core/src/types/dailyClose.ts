@@ -11,6 +11,9 @@ export interface DailyClose {
   serviceReturnsPaise?: number;
   cashServiceReturnsPaise?: number;
   onlineServiceReturnsPaise?: number;
+  /** Refunds paid back that day (any method) and the cash part. Absent on days closed before Dec 2026. */
+  refundsPaidPaise?: number;
+  cashRefundsPaidPaise?: number;
   id: string;
   tenantId: string;
   studioId: string;
@@ -21,7 +24,7 @@ export interface DailyClose {
   upiPaise: number;
   cardPaise: number;
   bankTransferPaise: number;
-  totalRevenuePaise: number; // all completed payments that day
+  totalRevenuePaise: number; // all payments received that day, before refunds
   expensesPaise: number; // all expenses recorded that day (any method)
   paymentCount: number;
   expenseCount: number;

@@ -115,7 +115,7 @@ export const refundActionsEnabled = true;
 
 export type RefundDecision = "approve" | "decline";
 
-/** Rule C: a different admin approves or declines a refund above Rs 5,000. The server checks the person. */
+/** Rule C: the admin confirms or declines a refund above Rs 5,000. */
 export async function decideRefundRequest(requestId: string, decision: RefundDecision, note: string): Promise<{ requestId: string; decision: RefundDecision; already: boolean }> {
   const fn = httpsCallable<{ requestId: string; decision: RefundDecision; note: string }, { requestId: string; decision: RefundDecision; already: boolean }>(functions, "decideRefundRequest");
   return (await fn({ requestId, decision, note })).data;

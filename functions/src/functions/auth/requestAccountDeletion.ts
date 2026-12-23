@@ -2,6 +2,7 @@ import { onCall } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
+import { resolveCustomerDocId } from "../../lib/customer-identity.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
@@ -16,15 +17,18 @@ export const requestAccountDeletion = onCall({ region: "asia-south1" , enforceAp
   assertTenant(user, user.claims.tenantId);
   await enforceRateLimit(subjectFrom(user), "account.deletion");
   const db = getFirestore();
+  // A walk-in who later signed in keeps the record made at the counter, so its id is not the sign-in id.
+  const customerId = (await resolveCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid)) ?? user.uid;
   const ref = db.collection(COLLECTIONS.accountDeletionRequests()).doc(user.uid);
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
-    if (snap.exists) return;
+    // Asking twice changes nothing. Someone who cancelled earlier can ask again.
+    if (snap.exists && snap.get("status") !== "CANCELLED") return;
     const now = new Date();
     const plusDays = (n: number) => new Date(now.getTime() + n * 86400000).toISOString();
     // Owner rule: the customer can cancel within 7 days; personal data is erased 30 days after the request.
-    tx.set(ref, { id: user.uid, tenantId: user.claims.tenantId, customerId: user.uid, status: "REQUESTED", createdAt: now.toISOString(), cancelUntil: plusDays(7), purgeAfter: plusDays(30) });
-    writeAuditLog(tx, { action: "account.deletion_requested", entityType: "Customer", entityId: user.uid, user, studioId: null });
+    tx.set(ref, { id: user.uid, tenantId: user.claims.tenantId, customerId, authUid: user.uid, status: "REQUESTED", createdAt: now.toISOString(), cancelUntil: plusDays(7), purgeAfter: plusDays(30) });
+    writeAuditLog(tx, { action: "account.deletion_requested", entityType: "Customer", entityId: customerId, user, studioId: null });
   });
   return { status: "REQUESTED" };
 });

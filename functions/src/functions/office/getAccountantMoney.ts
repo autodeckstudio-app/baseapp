@@ -12,6 +12,7 @@ import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { getAccountantMoneySchema } from "../../schemas/office.js";
 import { utcToLocalDate } from "../../lib/schedule.js";
+import { readReceivedPayments, readRefundsPaid, refundTotals } from "../../lib/payment-money.js";
 import { refundsOwed } from "../../lib/refunds-owed.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
@@ -78,9 +79,9 @@ export const getAccountantMoney = onCall({ region: "asia-south1" , enforceAppChe
 
   const owed = await refundsOwed(db, tenantId, data.studioId);
   const monthStart = `${data.month}-01`;
-  const [paySnap, expSnap, issuedSnap, voidSnap, visitSnap, closeSnaps] = await Promise.all([
-    db.collection(COLLECTIONS.payments()).where("tenantId", "==", tenantId).where("studioId", "==", data.studioId)
-      .where("status", "==", "completed").orderBy("completedAt", "desc").limit(ACCOUNTANT_CAP + 1).get(),
+  const [payments, refunds, expSnap, issuedSnap, voidSnap, visitSnap, closeSnaps] = await Promise.all([
+    readReceivedPayments(db, tenantId, data.studioId, data.month),
+    readRefundsPaid(db, tenantId, data.studioId, data.month),
     db.collection(COLLECTIONS.expenses()).where("tenantId", "==", tenantId).where("studioId", "==", data.studioId)
       .where("month", "==", data.month).orderBy("date", "desc").limit(ACCOUNTANT_CAP + 1).get(),
     db.collection(COLLECTIONS.invoices()).where("tenantId", "==", tenantId).where("studioId", "==", data.studioId)
@@ -94,9 +95,7 @@ export const getAccountantMoney = onCall({ region: "asia-south1" , enforceAppChe
   // A source is complete when it returned no more than the cap, or when its oldest returned row is already
   // older than the month start (so nothing in the month can be missing). Otherwise it is flagged truncated.
   const complete = (n: number, oldest: string | undefined) => n <= ACCOUNTANT_CAP || (!!oldest && Number.isFinite(Date.parse(oldest)) && utcToLocalDate(new Date(oldest),'Asia/Kolkata') < monthStart);
-  const payDocs = paySnap.docs.map((d) => d.data() as Payment);
-  const payTrunc = !complete(payDocs.length, payDocs[payDocs.length - 1]?.completedAt ?? undefined);
-  const payments = payDocs.filter((p) => p.completedAt && utcToLocalDate(new Date(p.completedAt), "Asia/Kolkata").startsWith(data.month));
+  const payTrunc = payments.length > ACCOUNTANT_CAP;
   const expDocs = expSnap.docs.map((d) => d.data() as Expense);
   const expTrunc = expDocs.length > ACCOUNTANT_CAP;
   const invDocs = [...issuedSnap.docs, ...voidSnap.docs].map((d) => d.data() as Invoice);
@@ -137,7 +136,7 @@ export const getAccountantMoney = onCall({ region: "asia-south1" , enforceAppChe
     let exp = 0;
     for (const e of expDocs) { exp += e.amount; byCat[e.category] = (byCat[e.category] ?? 0) + e.amount; }
     report = { month: data.month, totalReceiptsPaise: total, cashPaise: cash, upiPaise: upi, bankTransferPaise: bank, razorpayPaise: razorpay,
-      paymentCount: payments.filter(p=>!p.offlineReceiptSettlement).length+offline.paymentCount+online.paymentCount, expensesPaise: exp, expensesByCategory: byCat };
+      paymentCount: payments.filter(p=>!p.offlineReceiptSettlement).length+offline.paymentCount+online.paymentCount, expensesPaise: exp, expensesByCategory: byCat, ...refundTotals(refunds) };
   }
 
   const serviceReturns=visitReturnLedgerTotals(await readVisitReturnLedger(db,tenantId,data.studioId),data.month);
@@ -159,7 +158,8 @@ export const getAccountantMoney = onCall({ region: "asia-south1" , enforceAppChe
     invoices: combinedInvoices.slice(0, ACCOUNTANT_CAP),
     expenses: expDocs.slice(0, ACCOUNTANT_CAP).map(projectExpense),
     dayCloses,
+    refundsPaid: refundTotals(refunds),
     refundsOwed: { paise: owed.owedPaise, count: owed.count, truncated: owed.truncated },
-    notes:["Actual receipts · Not net revenue","Settlement projections excluded","Excess returns stay separate","Customer returns not netted into receipts","Refunds owed · Current open total","Not a tax-ready export"],
+    notes:["Actual receipts · Not net revenue","Settlement projections excluded","Excess returns stay separate","Customer returns not netted into receipts","Refunds paid · Shown on the day the money went back","Refunds owed · Current open total","Not a tax-ready export"],
   };
 });

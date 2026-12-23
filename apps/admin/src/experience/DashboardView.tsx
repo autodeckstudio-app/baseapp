@@ -62,7 +62,7 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
   if (counts.lowStock) add("warning", "Low stock", `${n(counts.lowStock, "item is", "items are")} at or below low-stock`, "/inventory", "Restock");
   // Customer and staff requests counted on the server (getOfficeQueue).
   const q = counts.queue ?? {};
-  if (q.refundsSecondAdmin) add("danger", "Refund to approve", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} a second admin`, "/payments", "Approve");
+  if (q.refundsSecondAdmin) add("danger", "Refund to confirm", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} your confirmation`, "/payments", "Confirm");
   if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/service-quotes", "Price");
   if (q.rescheduleRequests) add("warning", "New time asked", `${n(q.rescheduleRequests, "customer wants", "customers want")} a different time`, "/bookings", "Answer");
   if (q.pickupRequests) add("warning", "Pickup asked", `${n(q.pickupRequests, "customer wants", "customers want")} the car picked up`, "/pickups", "Plan");

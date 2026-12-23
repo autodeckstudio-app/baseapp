@@ -123,7 +123,7 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
       <Text accessibilityRole="header" style={{ ...display, fontSize: 32, lineHeight: 35, textAlign: "center", color: colors.textPrimary }}>{p.headline ?? p.greeting}</Text>
     </View>
 
-    {p.stories ? <View style={{ paddingHorizontal: G }}>{p.stories}</View> : null}
+    {p.stories ? p.stories(G) : null}
 
     {/* The car, then one action. */}
     <View style={{ gap: 16, paddingHorizontal: G }}>
@@ -201,19 +201,6 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
     </View>
 
     <CampaignSlot campaign={p.campaign} />
-
-    {/* This week at the studio: the newest story. */}
-    {p.week ? <View style={{ gap: 14 }}>
-      <SectionHead title="This week at the studio" />
-      <View style={{ paddingHorizontal: G }}>
-        <Pressable testID="home-week" accessibilityRole="button" accessibilityLabel={`Play ${p.week.title}`} onPress={p.week.onPress} style={{ height: 220, borderRadius: 28, overflow: "hidden", backgroundColor: "#1C1C1E" }}>
-          {p.week.image ? <Image source={{ uri: p.week.image }} resizeMode="cover" style={{ position: "absolute", width: "100%", height: "100%" }} /> : null}
-          <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...grad("linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.75) 100%)", "rgba(0,0,0,.35)") }} />
-          <View pointerEvents="none" style={{ position: "absolute", top: "38%", alignSelf: "center", width: 60, height: 60, borderRadius: 30, backgroundColor: "rgba(255,255,255,.25)", alignItems: "center", justifyContent: "center" }}><View style={{ marginLeft: 4, width: 0, height: 0, borderTopWidth: 10, borderBottomWidth: 10, borderLeftWidth: 16, borderTopColor: "transparent", borderBottomColor: "transparent", borderLeftColor: "#FFFFFF" }} /></View>
-          <View pointerEvents="none" style={{ position: "absolute", left: 18, right: 18, bottom: 18 }}><Text style={{ color: "#FFFFFF", fontSize: 17, fontWeight: "600" }}>{p.week.title}</Text><Text style={{ color: "rgba(255,255,255,.8)", fontSize: 13 }}>{p.week.sub}</Text></View>
-        </Pressable>
-      </View>
-    </View> : null}
 
     {/* What owners say: real reviews only. */}
     {p.reviews && p.reviews.recent.length ? <View testID="home-reviews" style={{ gap: 14 }}>

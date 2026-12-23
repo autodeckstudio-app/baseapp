@@ -1,4 +1,4 @@
-// Dev preview only. Sample data for /preview-booking?mock=1. Not real bookings, not used in production builds.
+// Dev preview only. Sample data for /bookings/[id]?mock=1. Not real bookings, not used in production builds.
 import type { Booking } from "@autodeck/core";
 
 // Today 10:00 to 11:30 India time: the ACTIVE sample shows the car at the studio,

@@ -41,6 +41,12 @@ describe("combo booking through createBooking", () => {
     await expect(book(x, "menu-wash-exterior", ["menu-wash-interior"])).rejects.toMatchObject({ message: expect.stringContaining("Full detail wash") });
     expect(await count(x.cust)).toEqual({ bookings: 0, jobs: 0 });
   });
+  it("a car size smaller than the saved one is refused and writes nothing", async () => {
+    const x = await seed(["combo-size"], "size");
+    const call = createBooking.run({ data: { serviceId: "combo-size", vehicleId: x.veh, vehicleCategory: "hatchback", studioId: x.studio, scheduledDate: monday, scheduledTime: "09:00", idempotencyKey: uid("idem") }, auth: { uid: x.cust, token: { role: "customer", tenantId: T, studioId: null } } } as never);
+    await expect(call).rejects.toMatchObject({ code: "failed-precondition", message: expect.stringContaining("saved as SUV") });
+    expect(await count(x.cust)).toEqual({ bookings: 0, jobs: 0 });
+  });
   it("the same service twice is refused and writes nothing", async () => {
     const x = await seed(["combo-main2"], "dupe");
     await expect(book(x, "combo-main2", ["combo-main2"])).rejects.toMatchObject({ code: "failed-precondition", message: "Each service can be added once." });

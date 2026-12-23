@@ -10,7 +10,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { extractCustomerUser, extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
-import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
+import { enforcePublicRateLimit, enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import {
   adminSaveListingSchema,
   expressInterestSchema,
@@ -245,10 +245,13 @@ export const replaceMyListingPhoto = onCall({ region: "asia-south1" , enforceApp
   await getFirestore().runTransaction(async (tx) => {
     const fresh = (await tx.get(ref)).data() as CarListing;
     if (!ownsId(fresh.sellerId, customerDocId, user.uid)) throw new HttpsError("permission-denied", "This is not your listing.");
+    if (fresh.status === "sold") throw new HttpsError("failed-precondition", "This listing is closed.");
     if (fresh.photoPaths[d.index] !== oldPath || fresh.photoPaths.length !== d.expectedCount) throw new HttpsError("aborted", "Your photos changed. Refresh and try again.");
     const next = fresh.photoPaths.map((p, i) => (i === d.index ? d.newPath : p));
-    tx.update(ref, { photoPaths: next, updatedAt: new Date().toISOString() });
-    writeAuditLog(tx, { action: "carListing.photoReplaced", entityType: "carListing", entityId: ref.id, user, studioId: fresh.studioId, before: { photos: fresh.photoPaths.length }, after: { photos: next.length } });
+    // Buyers only see photos the office has looked at, so a listing on sale goes back to the office, as it does after any other edit.
+    const status = fresh.status === "live" || fresh.status === "reserved" ? "pending" as const : fresh.status;
+    tx.update(ref, { photoPaths: next, updatedAt: new Date().toISOString(), ...(status === fresh.status ? {} : { status, approvedAt: null, expiresAt: null }) });
+    writeAuditLog(tx, { action: "carListing.photoReplaced", entityType: "carListing", entityId: ref.id, user, studioId: fresh.studioId, before: { photos: fresh.photoPaths.length, status: fresh.status }, after: { photos: next.length, status } });
   });
   let oldRemoved = true;
   try { checkPhotos([oldPath], cur.tenantId); await getStorage().bucket().file(oldPath).delete({ ignoreNotFound: true }); } catch { oldRemoved = false; }
@@ -330,6 +333,26 @@ export function gatePrice(v: CarListingView, who: { role: string; uid: string; l
   return { ...v, askingPrice: 0, priceHidden: true };
 }
 
+const ON_SALE: CarListing["status"][] = ["live", "reserved"];
+const OPEN: CarListing["status"][] = ["draft", "pending", "live", "reserved"];
+const CLOSED: CarListing["status"][] = ["sold", "rejected", "expired"];
+
+// A cap without an order drops whichever rows the database keeps last. These reads ask by status or by
+// seller instead, so sold and expired cars can never push a car on sale, or one waiting for review, off a list.
+async function listingsWithStatus(tenantId: string, statuses: CarListing["status"][], cap?: number): Promise<CarListing[]> {
+  const q = col().where("tenantId", "==", tenantId).where("status", "in", statuses);
+  return (await (cap ? q.limit(cap) : q).get()).docs.map((x) => x.data() as CarListing);
+}
+async function listingsOfSeller(tenantId: string, ids: string[]): Promise<CarListing[]> {
+  const snap = await col().where("sellerId", "in", [...new Set(ids)]).get();
+  return snap.docs.map((x) => x.data() as CarListing).filter((l) => l.tenantId === tenantId);
+}
+async function listingsForOffice(tenantId: string): Promise<CarListing[]> {
+  const [open, closed] = await Promise.all([listingsWithStatus(tenantId, OPEN), listingsWithStatus(tenantId, CLOSED, 300)]);
+  closed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return [...open, ...closed.slice(0, 100)];
+}
+
 // Customers: live and reserved listings (not expired), plus their own in any status. Staff with includeAll get private fields too.
 export const listCarListings = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -341,12 +364,13 @@ export const listCarListings = onCall({ region: "asia-south1" , enforceAppCheck:
   const identityId = customerDocId ?? user.uid;
   await enforceRateLimit(subjectFrom(user), "gallery.read");
   const staffAll = user.claims.role !== "customer" && d.includeAll === true;
-  const snap = await col().where("tenantId", "==", user.claims.tenantId).limit(300).get();
   const now = Date.now();
-  const all = snap.docs.map((x) => x.data() as CarListing);
+  const all = staffAll ? await listingsForOffice(user.claims.tenantId)
+    : d.mine === true ? await listingsOfSeller(user.claims.tenantId, [identityId, user.uid])
+    : await listingsWithStatus(user.claims.tenantId, ON_SALE);
   if (staffAll) {
     all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const out = await Promise.all(all.slice(0, 150).map(async (l) => ({ ...(await view(l, identityId)), status: l.status, sellerName: l.sellerName, sellerPhone: l.sellerPhone, registrationNumber: l.registrationNumber, reservePrice: l.reservePrice, adminNotes: l.adminNotes, photoPaths: l.photoPaths, expiresAt: l.expiresAt })));
+    const out = await Promise.all(all.map(async (l) => ({ ...(await view(l, identityId)), status: l.status, sellerName: l.sellerName, sellerPhone: l.sellerPhone, registrationNumber: l.registrationNumber, reservePrice: l.reservePrice, adminNotes: l.adminNotes, photoPaths: l.photoPaths, expiresAt: l.expiresAt })));
     return { listings: out };
   }
   const keep = all
@@ -406,8 +430,10 @@ export const listCarLeads = onCall({ region: "asia-south1" , enforceAppCheck: sh
   assertRole(user, "admin");
   validate(listCarLeadsSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "gallery.read");
-  const snap = await getFirestore().collection(COLLECTIONS.carLeads()).where("tenantId", "==", user.claims.tenantId).limit(300).get();
-  const leads = snap.docs.map((x) => x.data() as CarLead).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  // Every lead still to be handled is listed; only closed ones are capped.
+  const leadsWith = (statuses: CarLead["status"][]) => getFirestore().collection(COLLECTIONS.carLeads()).where("tenantId", "==", user.claims.tenantId).where("status", "in", statuses);
+  const [open, closed] = await Promise.all([leadsWith(["new", "contacted"]).get(), leadsWith(["closed"]).limit(300).get()]);
+  const leads = [...open.docs, ...closed.docs].map((x) => x.data() as CarLead).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return { leads };
 });
 
@@ -426,11 +452,9 @@ export const setCarLeadStatus = onCall({ region: "asia-south1" , enforceAppCheck
 
 // Public browsing: anyone, signed in or not, can see live and reserved cars. Public fields only, never seller details.
 export const listPublicCarListings = onCall({ region: "asia-south1", cors: true , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
-  const ip = String(request.rawRequest?.headers?.["x-forwarded-for"] ?? request.rawRequest?.ip ?? "anon").split(",")[0]?.trim() ?? "anon";
-  await enforceRateLimit({ uid: `ip:${ip}`, tenantId: "public", role: null }, "gallery.read");
-  const snap = await col().where("tenantId", "==", FIRST_TENANT_ID).limit(300).get();
+  await enforcePublicRateLimit(request.rawRequest, "gallery.read");
   const now = Date.now();
-  const keep = snap.docs.map((x) => x.data() as CarListing)
+  const keep = (await listingsWithStatus(FIRST_TENANT_ID, ON_SALE))
     .filter((l) => (l.status === "live" || l.status === "reserved") && (!l.expiresAt || Date.parse(l.expiresAt) > now))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, 60);

@@ -7,7 +7,7 @@ import { getStorage } from "firebase-admin/storage";
 import { FIRST_TENANT_ID, type CarListing } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { canServePublicPhoto, PUBLIC_LISTING_PHOTOS, type PublicListingPhotoReview } from "../../lib/public-listing.js";
-import { enforceRateLimit } from "../../middleware/rateLimit.js";
+import { enforcePublicRateLimit } from "../../middleware/rateLimit.js";
 
 // Anonymous GET: streams the reviewed photo while every gate holds, else 404. no-store always.
 export const publicListingPhoto = onRequest({ region: "asia-south1", invoker: "public" }, async (req, res) => {
@@ -16,8 +16,7 @@ export const publicListingPhoto = onRequest({ region: "asia-south1", invoker: "p
     if (req.method !== "GET") { deny(); return; }
     const listingId = typeof req.query.listingId === "string" ? req.query.listingId : "";
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(listingId)) { deny(); return; }
-    const ip = String(req.headers["x-forwarded-for"] ?? req.ip ?? "anon").split(",")[0]?.trim() ?? "anon";
-    await enforceRateLimit({ uid: `ip:${ip}`, tenantId: "public", role: null }, "gallery.read");
+    await enforcePublicRateLimit(req, "gallery.read");
     const db = getFirestore();
     const [lsnap, rsnap] = await Promise.all([
       db.collection(COLLECTIONS.carListings()).doc(listingId).get(),

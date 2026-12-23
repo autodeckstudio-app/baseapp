@@ -79,8 +79,7 @@ export default function CatalogueScreen() {
   useEffect(()=>setDetailId(null),[selfPath,ownerScope]);
   const navigate = (next: ServicesPath, replace = false) => {
     setQ("");
-    // Stay on the current pathname so dev previews (e.g. /preview-catalogue) keep working,
-    // and keep dev-only params (mock/theme) across in-screen navigation.
+    // Stay on the current pathname, and keep dev-only params (mock/theme) across in-screen navigation.
     const href = {
       pathname: selfPath as "/(tabs)/catalogue",
       params: { ...(params.returnTo==="home"?{returnTo:"home",homeEntry:params.homeEntry??""}:{}), ...pathParams(next), ...(params.mock ? { mock: params.mock } : {}), ...(params.theme ? { theme: params.theme } : {}) },

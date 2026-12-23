@@ -120,7 +120,7 @@ function PaymentsPageContent() {
     setMessage(null);
     try {
       await decideRefundRequest(requestId, decision, note);
-      setMessage(decision === "approve" ? "Second approval saved. The refund is being sent." : "Refund declined. It is on hold in Refunds.");
+      setMessage(decision === "approve" ? "Refund confirmed. It is being sent." : "Refund declined. It is on hold in Refunds.");
       await cycle.refresh();
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Could not save the decision.");
@@ -135,7 +135,7 @@ function PaymentsPageContent() {
     try {
       // Server-side callable re-checks role, amount and state; the UI only asks.
       const r = await refundPayment(paymentId, reason);
-      if (r.awaitingSecondApproval) { setMessage("Refunds above ₹5,000 need a second admin. It is waiting in Refunds."); await cycle.refresh(); }
+      if (r.awaitingSecondApproval) { setMessage("Refunds above ₹5,000 need one more check. Confirm it in Refunds."); await cycle.refresh(); }
       else setMessage("Refund done.");
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Refund failed.");
@@ -158,7 +158,6 @@ function PaymentsPageContent() {
       onContinueScan={() => void cycle.refresh()}
       names={names}
       onRun={() => void handleRunOutbox()}
-      currentUid={user?.uid ?? null}
       decidingId={decidingId}
       onDecide={(id, d, n) => void handleDecide(id, d, n)}
       onOpenInvoice={(id) => router.push(`/invoices/${id}`)}

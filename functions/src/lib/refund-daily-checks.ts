@@ -4,10 +4,18 @@
 //  2. Books check: for online payments, the refunded amount on the payment must equal the sum of
 //     its refund ledger rows (paymentRefunds), which every provider-confirmed refund writes.
 //     A difference raises a staff alert. Read-only against money: it never moves or edits money.
+//  3. Follow-up: refunds already sent to Razorpay are looked up again, so a missed webhook cannot
+//     leave one open for ever. This only reads at the provider and records money it says it returned.
+//     It never sends a refund: sending stays an admin action (rule B).
 // Alerts are idempotent (fixed ids) and appear in Admin with the other payment alerts.
 import type { Firestore } from "firebase-admin/firestore";
+import type { AuthorizedUser } from "@autodeck/auth";
 import { refundStartOverdue } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import type { PaymentProvider } from "./payment-provider.js";
+import { reconcileLegacyRefundClaims } from "./refund-claims.js";
+import { runRefundOutbox } from "./refund-outbox.js";
+import { TENANT_ID } from "./tenant.js";
 
 /** Not yet started at the provider: these are the states rule D watches. */
 export const NOT_STARTED_REFUND_STATUSES = ["awaiting_second_approval", "reserved", "failed", "ambiguous"] as const;
@@ -49,4 +57,11 @@ export async function alertRefundBookMismatches(db: Firestore, nowIso: string = 
     if (created) alerted++;
   }
   return { checked, alerted };
+}
+
+export async function followUpSentRefunds(db: Firestore, provider: PaymentProvider, tenantId: string = TENANT_ID) {
+  const actor = { uid: "system", displayName: "AutoDeck", email: null, claims: { role: "system", tenantId, studioId: null } } as unknown as AuthorizedUser;
+  const sent = await runRefundOutbox(db, provider, { submit: false, limit: 200, tenantId, runnerId: "daily-refund-follow-up" });
+  const claims = await reconcileLegacyRefundClaims(db, provider, { tenantId, actor });
+  return { sent, claims };
 }

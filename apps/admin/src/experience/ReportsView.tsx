@@ -87,10 +87,10 @@ export function ReportsView(p: {
       ) : !r ? null : (
         <>
           <div className="ax-rep-tiles">
-            <div className="ax-rep-tile"><span className="ax-rep-k">{gross}</span><span className="ax-rep-v">{formatPaise(r.totalRevenuePaise)}</span><span className="ax-rep-s">{r.paymentCount} payments</span></div>
+            <div className="ax-rep-tile"><span className="ax-rep-k">{gross}</span><span className="ax-rep-v">{formatPaise(r.totalRevenuePaise)}</span><span className="ax-rep-s">{r.paymentCount} payments{r.refundsPaidPaise ? `, ${formatPaise(r.refundsPaidPaise)} refunded` : ""}</span></div>
             <div className="ax-rep-tile"><span className="ax-rep-k">Cars handed over</span><span className="ax-rep-v">{r.jobsCompleted}</span><span className="ax-rep-s">{r.jobsCreated} came in{r.jobsCancelled ? `, ${r.jobsCancelled} cancelled` : ""}</span></div>
             <div className="ax-rep-tile"><span className="ax-rep-k">Per car</span><span className="ax-rep-v">{perCar === null ? "-" : formatPaise(perCar)}</span><span className="ax-rep-s">on average</span></div>
-            <div className="ax-rep-tile"><span className="ax-rep-k">Spent</span><span className="ax-rep-v">{formatPaise(r.expensesPaise)}</span><span className="ax-rep-s">{LOCAL_VISIT_MONEY_PREVIEW ? "Receipts - expenses" : "Left after spending"} {formatPaise(r.netPaise)}</span></div>
+            <div className="ax-rep-tile"><span className="ax-rep-k">Spent</span><span className="ax-rep-v">{formatPaise(r.expensesPaise)}</span><span className="ax-rep-s">{LOCAL_VISIT_MONEY_PREVIEW ? "Receipts - returns - expenses" : r.refundsPaidPaise ? "Left after refunds and spending" : "Left after spending"} {formatPaise(r.netPaise)}</span></div>
           </div>
 
           <div className="ax-detail">

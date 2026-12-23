@@ -9,7 +9,6 @@ import { createElement } from "react";
 import { HistoryVisitRow } from "./HistoryVisitRow";
 import { Row, LinkAction } from "./kit";
 import { IconAction } from "./IconAction";
-import { FilterPills } from "./FilterPills";
 
 function textOf(el: any): string {
   const walk = (n: any): string => {
@@ -58,13 +57,5 @@ describe("five-item visual wiring", () => {
     expect(sub(kids[0])).toContain("Insurance"); // press target holds title/detail
     expect(sub(kids[0])).not.toContain("✎");    // trailing action is NOT inside it
     expect(JSON.stringify(kids[1])).toContain("Edit Insurance");
-  });
-  it("FilterPills flat mode renders plain text tabs with the selected one underlined", async () => {
-    const el = await render(createElement(FilterPills, {
-      items: [{ key: "all", label: "All" }, { key: "suv", label: "SUV" }], value: "suv", onChange: () => {}, flat: true,
-    }));
-    const t = textOf(el);
-    expect(t).toContain("All");
-    expect(t).toContain("SUV");
   });
 });

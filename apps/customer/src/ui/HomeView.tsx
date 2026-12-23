@@ -22,8 +22,6 @@ export type HomeViewProps = {
   /** Active Club plan. */
   club?: { left: number; total: number; detail: string; tier?: string | null } | null;
   onUseWash?: (() => void) | undefined;
-  /** Newest studio story, shown as one video card. */
-  week?: { title: string; sub: string; image: string | null; onPress: () => void } | null;
   /** Real reviews only. */
   reviews?: { average: number | null; count: number; recent: { rating: number; comment: string; date: string }[] } | null;
   onGift?: () => void;
@@ -48,7 +46,8 @@ export type HomeViewProps = {
   quick?: Array<{ key: string; label: string; icon: NavIconName; onPress: () => void }>;
   banner?: ReactNode;
   initialChip?: string | null;
-  stories?: ReactNode;
+  /** The story circles: Today first when something was posted in the last 24 hours, then the five areas. */
+  stories?: (gutter: number) => ReactNode;
   /** One compact campaign slot. Omit until there is real content. */
   campaign?: Campaign | null;
   /** A live car listing for the Cars card. Null hides it. */

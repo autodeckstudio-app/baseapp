@@ -1,10 +1,10 @@
 // Rule C (packages/core/src/refund-policy.ts): a refund above the second-approval threshold is
-// reserved as awaiting_second_approval and is never sent to the provider until a DIFFERENT admin
-// approves it here. Approve moves it to reserved and drains that one request; decline makes it
+// reserved as awaiting_second_approval and is never sent to the provider until the admin
+// confirms it here with a typed note. Approve moves it to reserved and drains that one request; decline makes it
 // failed and releases the payment's active-reservation guard. Every decision is audit-logged.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import { canGiveSecondApproval } from "@autodeck/core";
+import { canConfirmLargeRefund } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { extractUser, assertRole } from "../../middleware/auth.js";
@@ -31,13 +31,13 @@ export const decideRefundRequest = onCall({ region: "asia-south1", secrets: ["RA
     if (r.status !== "awaiting_second_approval") {
       const done = r.secondApproval?.decision;
       if (done && r.secondApproval?.decidedBy === user.uid && ((done === "approved" && data.decision === "approve") || (done === "declined" && data.decision === "decline"))) return { already: true as const, paymentId: r.paymentId, studioId: r.studioId };
-      throw new HttpsError("failed-precondition", "This refund is no longer waiting for a second approval.");
+      throw new HttpsError("failed-precondition", "This refund is no longer waiting to be confirmed.");
     }
-    if (!canGiveSecondApproval(r.createdBy, user.uid)) throw new HttpsError("permission-denied", "A different admin must give the second approval.");
+    if (!canConfirmLargeRefund(user.uid)) throw new HttpsError("permission-denied", "An admin must confirm this refund.");
     const decision = data.decision === "approve" ? "approved" : "declined";
     tx.update(ref, {
       status: data.decision === "approve" ? "reserved" : "failed",
-      ...(data.decision === "decline" ? { lastError: `Declined by second admin: ${data.note}` } : {}),
+      ...(data.decision === "decline" ? { lastError: `Declined: ${data.note}` } : {}),
       secondApproval: { required: true, decidedBy: user.uid, decidedAt: now, decision, note: data.note },
       updatedAt: now,
     });

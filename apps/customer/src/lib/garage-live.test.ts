@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { liveStep } from "./live-step";
 import { jobStage } from "../ui/job-stage";
 import { LIVE_PROGRESS, careRing, jobStep, liveJobForCar, readyBy } from "./garage-live";
 import { readFileSync } from "node:fs";
@@ -22,19 +21,10 @@ describe("care ring", () => {
   it("is absent without an active plan", () => { expect(careRing(null)).toBeNull(); expect(careRing({ status: "expired", washesTotal: 4, washesUsed: 0 })).toBeNull(); });
   it("never goes negative", () => { expect(careRing({ status: "active", washesTotal: 2, washesUsed: 5 }, now)!.left).toBe(0); });
 });
-describe("garage showroom guards", () => {
-  const g = read("../app/(tabs)/garage/index.tsx"); const s = read("../ui/GarageShowroom.tsx");
-  it("garage floor: snap carousel between cars with a single-car fallback, honest 2D depth", () => {
-    expect(s).toContain("snapToInterval");
-    expect(s).toContain("reflection");
-    expect(s).toMatch(/cars\.length > 1|single|fallback/i);
-    expect(s).toContain("2D");
-  });
-  it("uses only allowed radii and no emoji", () => { expect(s).not.toMatch(/borderRadius: (?!12|16|24|9999|0\b)\d+/); });
-  it("hero fade is a gradient, not a hard band, and the page clears the tab bar", () => { expect(s).toContain("linear-gradient"); expect(g).not.toContain("paddingBottom: 100"); });
+describe("garage live steps", () => {
   it("Home, Garage and the booking screen agree on the step for every live status (Garage once showed Ready during Final checks)", () => {
     for (const st of ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"]) {
-      expect(liveStep(LIVE_PROGRESS[st]!)).toBe(jobStage(st)!.index); expect(jobStep(st)).toBe(jobStage(st)!.index);
+      expect(jobStep(st)).toBe(jobStage(st)!.index);
     }
     expect(read("../app/(tabs)/index.tsx")).toContain("LIVE_PROGRESS[m.liveJob.status]");
   });
@@ -62,10 +52,6 @@ describe("garage services have one price for every car", () => {
 });
 describe("garage All view and selected view share one language", () => {
   const g = read("../app/(tabs)/garage/index.tsx");
-  it("car cards never use stock or generated art, and a missing photo says so", () => {
-    for (const f of ["ui/GarageShowroom.tsx", "ui/CarThumb.tsx", "app/(tabs)/garage/index.tsx"]) expect(read(f)).not.toMatch(/imagery|generated\/|require\(/);
-    expect(read("ui/CarThumb.tsx")).toContain("NO PHOTO YET");
-  });
 });
 import { bookingPayment, PAY_AT_STUDIO_GROUPS } from "@autodeck/core";
 describe("pay in the app at booking", () => {

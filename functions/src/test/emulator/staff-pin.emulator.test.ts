@@ -87,6 +87,18 @@ describe("staff PIN sign-in", () => {
     await expect(signIn(phone, "2468")).resolves.toHaveProperty("token");
   });
 
+  it("wrong PINs sent all at once are each counted: no more than 5 are ever checked", async () => {
+    const emp = await seedStaff();
+    const phone = mobile();
+    await setPin(emp.id, phone, "4826");
+    const out = await Promise.allSettled(Array.from({ length: 12 }, () => signIn(phone, "1357")));
+    const checked = out.filter((r) => r.status === "rejected" && (r.reason as { code?: string }).code === "permission-denied").length;
+    expect(checked).toBeLessThanOrEqual(4);
+    const rec = (await db().collection(COLLECTIONS.staffPins()).doc(emp.id).get()).data()!;
+    expect(rec["lockedUntil"]).not.toBeNull();
+    await expect(signIn(phone, "4826")).rejects.toMatchObject({ code: "resource-exhausted" });
+  });
+
   it("a deactivated staff member cannot sign in", async () => {
     const emp = await seedStaff();
     const phone = mobile();

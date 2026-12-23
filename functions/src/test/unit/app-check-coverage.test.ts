@@ -95,7 +95,6 @@ const ENFORCED = [
   "work/getJobWorkCoverage.ts", // combined read candidate; uses staged enforcement wiring
   "service/catalogueDrafts.ts",
   "service/catalogueManaged.ts",
-  "service/cataloguePanel.ts",
   "service/catalogueDescription.candidate.ts",
   "service/catalogueDescriptionRuntime.ts",
   "service/catalogueRescue.ts",
@@ -295,8 +294,7 @@ const EXCLUDED_NON_CALLABLE = [
 ].sort();
 
 // Public surfaces that must NEVER enforce App Check: the caller is a guest
-// with no sign-in and no attestation-capable client (guest storefront
-// ordering). Every other callable requires auth in code today - including
+// with no sign-in and no attestation-capable client (a shared car report). Every other callable requires auth in code today - including
 // the read paths an earlier review note called "public/guest"
 // (getMembershipPlans, getMyMemberships, getServiceCatalogue, getStudioInfo,
 // getAvailability): they call extractUser and reject anonymous calls, so
@@ -304,7 +302,6 @@ const EXCLUDED_NON_CALLABLE = [
 // non-callable triggers are EXCLUDED_NON_CALLABLE above.
 const NEVER_PUBLIC = [
   "car-report/getCarReport.ts",
-  "shop/placeGuestOrder.ts",
 ].sort();
 
 describe("Phase 5B P1-13: App Check coverage", () => {

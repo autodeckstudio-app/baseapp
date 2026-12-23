@@ -1,8 +1,9 @@
 // Admin-only manual drain: runs the refund outbox against the payment
-// provider (mock in dev/emulator, live Razorpay in production). There is no
-// scheduler: production refunds are submitted inline by the cancellation
-// producer and drained/projected here and by the webhook; this callable is
-// the explicit admin "run the outbox now" surface.
+// provider (mock in dev/emulator, live Razorpay in production). No scheduler
+// ever submits a refund; the daily job only looks up ones already sent.
+// Refunds are submitted inline by the cancellation producer and
+// drained/projected here and by the webhook; this callable is the explicit
+// admin "run the outbox now" surface.
 import { randomUUID } from "node:crypto";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";

@@ -17,33 +17,6 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
     const segs = segments as string[];
     const group = segs[0];
     const inAuth = group === "(auth)";
-    if (
-      __DEV__ &&
-      (group === "preview" ||
-        group === "preview-services" ||
-        group === "preview-car" ||
-        group === "preview-profile" ||
-        group === "preview-bookings" ||
-        group === "preview-booking" ||
-        group === "preview-help" ||
-        group === "preview-combos" ||
-        group === "preview-garage" ||
-        group === "preview-cars" ||
-        group === "preview-membership" ||
-        group === "preview-kit" ||
-        group === "preview-price" ||
-        group === "preview-service" ||
-        group === "preview-studio" ||
-        group === "preview-detail" ||
-        group === "preview-catalogue" ||
-        group === "preview-gifts" ||
-        group === "preview-stories" ||
-        group === "preview-shop" ||
-        group === "preview-quote" ||
-        group === "preview-licence")
-    )
-      return;
-
     // A shared car history report opens for anyone with the link, signed in or not.
     if (group === "report") return;
 

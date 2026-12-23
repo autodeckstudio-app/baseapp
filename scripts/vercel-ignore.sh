@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Vercel ignored-build step for every app. Exit 0 skips the build, exit 1 builds.
-# One rule on every branch (main, staging, pull requests): build when a file
+# One rule on every branch (main, pull requests): build when a file
 # this app uses changed since the last build. No per-branch release fencing.
 app="$1"
 case "$app" in

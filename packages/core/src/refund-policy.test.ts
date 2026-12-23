@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canGiveSecondApproval, needsSecondApproval, secondApprovalBasisPaise, noShowRetainedPaise, refundStartDeadline, refundStartOverdue, SECOND_APPROVAL_ABOVE_PAISE } from "./refund-policy.js";
+import { canConfirmLargeRefund, needsSecondApproval, secondApprovalBasisPaise, noShowRetainedPaise, refundStartDeadline, refundStartOverdue, SECOND_APPROVAL_ABOVE_PAISE } from "./refund-policy.js";
 
 describe("refund policy (rules A to E)", () => {
   it("A: keeps 20% of the service price on a no-show", () => {
@@ -10,7 +10,7 @@ describe("refund policy (rules A to E)", () => {
     expect(noShowRetainedPaise(-5)).toBe(0);
     expect(noShowRetainedPaise(10.5)).toBe(0);
   });
-  it("C: only person-made refunds above Rs 5,000 need a second admin", () => {
+  it("C: only person-made refunds above Rs 5,000 need a second confirmation", () => {
     expect(SECOND_APPROVAL_ABOVE_PAISE).toBe(500_000);
     expect(needsSecondApproval(500_000, "admin-1")).toBe(false);
     expect(needsSecondApproval(500_001, "admin-1")).toBe(true);
@@ -27,11 +27,10 @@ describe("refund policy (rules A to E)", () => {
     expect(secondApprovalBasisPaise(300_000, undefined)).toBe(300_000);
     expect(secondApprovalBasisPaise(300_000, Number.NaN)).toBe(300_000);
   });
-  it("C: the second admin is a different person", () => {
-    expect(canGiveSecondApproval("a", "b")).toBe(true);
-    expect(canGiveSecondApproval("a", "a")).toBe(false);
-    expect(canGiveSecondApproval("a", "")).toBe(false);
-    expect(canGiveSecondApproval("a", "system")).toBe(false);
+  it("C: a signed-in person confirms, never the system", () => {
+    expect(canConfirmLargeRefund("a")).toBe(true);
+    expect(canConfirmLargeRefund("")).toBe(false);
+    expect(canConfirmLargeRefund("system")).toBe(false);
   });
   it("D: two working days, Monday to Friday in IST", () => {
     // Thursday 10:00 IST -> end of Monday IST.

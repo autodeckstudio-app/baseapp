@@ -2,10 +2,10 @@ exec > /tmp/dpl4.log 2>&1
 set -x
 cd ~/baseapp
 git checkout -- functions/package.json
-# Backend deploys come from the commit being released: staging, before it
-# is merged into main (functions first, then apps). See CLAUDE.md.
-git fetch -q origin staging
-git checkout -q origin/staging
+# Backend deploys come from the commit being released: pass it as the first
+# argument, or the latest main is used (functions first, then apps). See CLAUDE.md.
+git fetch -q origin
+git checkout -q --detach "${1:-origin/main}"
 git log --oneline | head -1
 # Guardrail: keep in sync with scripts/cors.json (enforced by
 # functions/src/test/unit/cors-guardrail.test.ts). The two newer headers are

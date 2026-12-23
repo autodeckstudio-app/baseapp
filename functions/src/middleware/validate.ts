@@ -8,8 +8,6 @@ import type { ZodSchema, ZodError, ZodIssue, ZodTypeAny } from "zod";
 // validate() call sites shows the largest legitimate arrays in the low
 // hundreds (inspection photo batches, test-purge ID lists, guest order lines,
 // per-category pricing rows); the ceilings sit well above that observed use.
-// NOT covered: functions that parse without this wrapper (placeGuestOrder
-// calls safeParse directly) - a known residual, tracked separately.
 // Why pre-parse checks exist: zod parses every array item even when a .max()
 // bound is already violated (installed zod 3.25.76, v3/types.cjs
 // ZodArray._parse), so resource checks must run BEFORE schema parsing.
