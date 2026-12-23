@@ -346,8 +346,9 @@ function friendlyMessage(role: UserRole | null): string {
  * contention from a different user), and nesting would risk re-incrementing
  * the counter once per internal retry instead of once per actual request.
  */
-export async function enforceRateLimit(subject: RateLimitSubject, action: RateLimitAction): Promise<void> {
-  const { limit, windowMs } = RATE_LIMITS[action];
+export async function enforceRateLimit(subject: RateLimitSubject, action: RateLimitAction, times = 1): Promise<void> {
+  const { windowMs } = RATE_LIMITS[action];
+  const limit = RATE_LIMITS[action].limit * times;
   const db = getFirestore();
   const key = `${subject.tenantId ?? "_"}__${subject.uid}__${action}`;
   const ref = db.collection(COLLECTIONS.rateLimits()).doc(key);
@@ -368,4 +369,27 @@ export async function enforceRateLimit(subject: RateLimitSubject, action: RateLi
 
     tx.update(ref, { count: state.count + 1 });
   });
+}
+
+/** How much more than one visitor a whole network address may send. */
+const NETWORK_TIMES = 10;
+
+interface PublicRequest { headers?: Record<string, unknown>; ip?: string | undefined }
+
+/** The address a signed-out caller claims, and the one the nearest server saw. Only the second is not the caller's word. */
+export function callerAddresses(req: PublicRequest | undefined): { claimed: string; seen: string } {
+  const chain = String(req?.headers?.["x-forwarded-for"] ?? req?.ip ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  return { claimed: chain[0] ?? "anon", seen: chain[chain.length - 1] ?? "anon" };
+}
+
+/**
+ * Rate limit for callers who are not signed in. The first address in x-forwarded-for can be
+ * made up by the caller, so on its own a new made-up address would start a new count each time.
+ * The address our side recorded (the last one) therefore has its own, larger ceiling. It is
+ * larger because many visitors can share one address (mobile networks, a proxy).
+ */
+export async function enforcePublicRateLimit(req: PublicRequest | undefined, action: RateLimitAction): Promise<void> {
+  const { claimed, seen } = callerAddresses(req);
+  if (seen !== claimed) await enforceRateLimit({ uid: `network:${seen}`, tenantId: "public", role: null }, action, NETWORK_TIMES);
+  await enforceRateLimit({ uid: `ip:${claimed}`, tenantId: "public", role: null }, action);
 }

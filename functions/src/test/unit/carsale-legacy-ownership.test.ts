@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // runs against the fake store.
 const h = vi.hoisted(() => ({ rows: new Map<string, any>(), seq: 0 }));
 
-vi.mock("../../middleware/rateLimit.js", () => ({ enforceRateLimit: vi.fn(), subjectFrom: () => "me" }));
+vi.mock("../../middleware/rateLimit.js", () => ({ enforceRateLimit: vi.fn(), enforcePublicRateLimit: vi.fn(), subjectFrom: () => "me" }));
 vi.mock("../../middleware/audit.js", () => ({ writeAuditLog: () => {} }));
 vi.mock("firebase-admin/storage", () => ({
   getStorage: () => ({
@@ -32,12 +32,12 @@ vi.mock("firebase-admin/firestore", () => {
     set: async (d: any) => { h.rows.set(path, d); },
     update: async (d: any) => { h.rows.set(path, { ...h.rows.get(path), ...d }) },
   });
-  const query = (col: string, filters: Array<[string, unknown]>, lim: number) => ({
-    where: (f: string, _o: string, v: unknown) => query(col, [...filters, [f, v]], lim),
+  const query = (col: string, filters: Array<[string, unknown, string?]>, lim: number) => ({
+    where: (f: string, o: string, v: unknown) => query(col, [...filters, [f, v, o]], lim),
     limit: (n: number) => query(col, filters, n),
     get: async () => ({
       docs: [...h.rows.entries()]
-        .filter(([k, r]) => k.startsWith(col + "/") && filters.every(([f, v]) => r[f] === v))
+        .filter(([k, r]) => k.startsWith(col + "/") && filters.every(([f, v, o]) => (o === "in" ? (v as unknown[]).includes(r[f]) : r[f] === v)))
         .slice(0, lim || 25)
         .map(([k, r]) => ({ id: k.split("/").pop()!, data: () => r })),
     }),
@@ -46,7 +46,7 @@ vi.mock("firebase-admin/firestore", () => {
     getFirestore: () => ({
       collection: (c: string) => ({
         doc: (id?: string) => docRef(`${c}/${id ?? `auto-${++h.seq}`}`),
-        where: (f: string, o: string, v: unknown) => query(c, [[f, v]], 0),
+        where: (f: string, o: string, v: unknown) => query(c, [[f, v, o]], 0),
       }),
       runTransaction: async (fn: any) => fn({
         get: async (r: any) => r.get(),
@@ -130,7 +130,8 @@ describe("carsale legacy ownership (staged customer, doc id != auth uid)", () =>
     expect(h.rows.get("carListings/L1")?.photoPaths).toEqual(["t/listings/b.jpg"]);
     const out = await (replaceMyListingPhoto as any).run(req({ listingId: "L1", index: 0, expectedCount: 1, newPath: "t/listings/c.jpg" }));
     expect(out.oldRemoved).toBe(true);
-    expect(h.rows.get("carListings/L1")?.photoPaths).toEqual(["t/listings/c.jpg"]);
+    // A changed photo goes back to the office before buyers see it.
+    expect(h.rows.get("carListings/L1")).toMatchObject({ photoPaths: ["t/listings/c.jpg"], status: "pending", approvedAt: null });
     await expect((removeMyListingPhoto as any).run(req({ listingId: "L3", index: 0, expectedCount: 2 }))).rejects.toMatchObject({ code: "permission-denied" });
     await expect((replaceMyListingPhoto as any).run(req({ listingId: "L3", index: 0, expectedCount: 2, newPath: "t/listings/d.jpg" }))).rejects.toMatchObject({ code: "permission-denied" });
   });

@@ -7,7 +7,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
-import { enforceRateLimit } from "../../middleware/rateLimit.js";
+import { enforcePublicRateLimit, enforceRateLimit } from "../../middleware/rateLimit.js";
 import { staffPinSignInSchema } from "../../schemas/employee.js";
 import { afterWrongPin, hashPin, isLocked, pinMatches, type PinRecord } from "../../lib/staff-pin.js";
 
@@ -26,8 +26,7 @@ let decoy: Promise<string> | null = null;
 // same hashing time as a wrong PIN, so numbers cannot be probed.
 export const staffPinSignIn = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const data = validate(staffPinSignInSchema, request.data);
-  const ip = request.rawRequest?.ip || "unknown";
-  await enforceRateLimit({ uid: `ip_${ip}`, tenantId: null, role: null }, "auth.pinSignIn");
+  await enforcePublicRateLimit(request.rawRequest, "auth.pinSignIn");
   await enforceRateLimit({ uid: `phone_${data.phone}`, tenantId: null, role: null }, "auth.pinSignIn");
 
   const db = getFirestore();
@@ -48,7 +47,6 @@ export const staffPinSignIn = onCall({ region: "asia-south1", enforceAppCheck: s
   }
 
   const now = Date.now();
-  if (isLocked(rec, now)) throw new HttpsError("resource-exhausted", LOCKED);
   const uid = emp.authUid || `staff_${emp.id}`;
   const actor: AuthorizedUser = {
     uid,
@@ -59,23 +57,28 @@ export const staffPinSignIn = onCall({ region: "asia-south1", enforceAppCheck: s
   };
   const stamp = new Date(now).toISOString();
 
-  if (!(await pinMatches(data.pin, rec.hash))) {
-    const locked = await db.runTransaction(async (tx) => {
-      const cur = (await tx.get(pinRef)).data() as PinRecord | undefined;
-      if (!cur || isLocked(cur, now)) return true;
-      const next = afterWrongPin(cur, now);
-      tx.update(pinRef, { ...next, updatedAt: stamp });
+  // The try is counted before the PIN is checked, so many tries sent at once cannot all be
+  // checked against the same count. A correct PIN clears the count below.
+  const tried = await db.runTransaction(async (tx) => {
+    const cur = (await tx.get(pinRef)).data() as PinRecord | undefined;
+    if (!cur || isLocked(cur, now)) return null;
+    const next = afterWrongPin(cur, now);
+    tx.update(pinRef, { ...next, updatedAt: stamp });
+    return { hash: cur.hash, lockedUntil: next.lockedUntil };
+  });
+  if (!tried) throw new HttpsError("resource-exhausted", LOCKED);
+  if (!(await pinMatches(data.pin, tried.hash))) {
+    await db.runTransaction(async (tx) => {
       writeAuditLog(tx, {
-        action: next.lockedUntil ? "employee.pin_locked" : "employee.pin_failed",
+        action: tried.lockedUntil ? "employee.pin_locked" : "employee.pin_failed",
         entityType: "Employee",
         entityId: emp.id,
         user: actor,
         studioId: emp.studioId,
-        after: { name: emp.name, lockedUntil: next.lockedUntil },
+        after: { name: emp.name, lockedUntil: tried.lockedUntil },
       });
-      return next.lockedUntil !== null;
     });
-    throw new HttpsError(locked ? "resource-exhausted" : "permission-denied", locked ? LOCKED : WRONG);
+    throw new HttpsError(tried.lockedUntil ? "resource-exhausted" : "permission-denied", tried.lockedUntil ? LOCKED : WRONG);
   }
 
   const auth = getAuth();

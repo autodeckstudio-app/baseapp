@@ -10,6 +10,7 @@ import type { CarReport, Vehicle } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import { carReportReleaseEnabled } from "../../lib/release-gates.js";
 import { hitLimiter } from "../../lib/shop-rate-limit.js";
+import { callerAddresses } from "../../middleware/rateLimit.js";
 import { getCarReportSchema } from "../../schemas/car-report.js";
 import { carReportTokenHash, type CarReportLinkDoc } from "./car-report-link.js";
 
@@ -22,9 +23,12 @@ export const getCarReport = onCall({ region: "asia-south1" }, async (request): P
   const parsed = getCarReportSchema.safeParse(request.data);
   if (!parsed.success) throw new HttpsError("not-found", GONE);
   const db = getFirestore();
-  const ip = String(request.rawRequest?.headers?.["x-forwarded-for"] ?? request.rawRequest?.ip ?? "anon").split(",")[0]?.trim() || "anon";
-  const hit = await hitLimiter(db, { scope: "getCarReport", rawId: ip, rule: RULE });
-  if (!hit.allowed) throw new HttpsError("resource-exhausted", "Too many attempts. Try again shortly.");
+  const { claimed, seen } = callerAddresses(request.rawRequest);
+  const hits = await Promise.all([
+    hitLimiter(db, { scope: "getCarReport", rawId: claimed, rule: RULE }),
+    ...(seen === claimed ? [] : [hitLimiter(db, { scope: "getCarReport.network", rawId: seen, rule: { ...RULE, limit: RULE.limit * 10 } })]),
+  ]);
+  if (hits.some((h) => !h.allowed)) throw new HttpsError("resource-exhausted", "Too many attempts. Try again shortly.");
 
   const linkSnap = await db.collection(COLLECTIONS.carReportLinks()).doc(carReportTokenHash(parsed.data.token)).get();
   const link = linkSnap.data() as CarReportLinkDoc | undefined;
