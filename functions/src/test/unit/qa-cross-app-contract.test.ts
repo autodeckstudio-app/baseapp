@@ -33,7 +33,7 @@ function walk(dir: string, out: string[] = []): string[] {
 /** Shipped app source only: no tests, design sandboxes or preview routes. */
 function appSources(app: (typeof APPS)[number]): Array<{ file: string; text: string }> {
   return walk(join(ROOT, "apps", app, "src"))
-    .filter((f) => !/\.test\.|\/design\/|\/preview|dev-sample|pixel-harness/.test(f))
+    .filter((f) => !/\.test\.|dev-sample/.test(f))
     .map((file) => ({ file: relative(ROOT, file), text: readFileSync(file, "utf8") }));
 }
 
