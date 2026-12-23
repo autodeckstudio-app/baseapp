@@ -20,6 +20,7 @@ import "./redesign.css";
 import "./audit.css";
 import "./dashboard.css";
 import "./views.css";
+import "./nav-match.css";
 
 export const STUDIO_LINKS = [
   { href: "/bookings", label: "Bookings" },
