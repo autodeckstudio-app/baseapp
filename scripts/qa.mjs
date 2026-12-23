@@ -65,7 +65,9 @@ if (mode === "e2e-inner") {
   const apps = [
     ["customer", "apps/customer", ["exec", "expo", "start", "--web", "--port", "8081"], 8081],
     ["studio", "apps/studio", ["exec", "expo", "start", "--web", "--port", "8082"], 8082],
-    ["admin", "apps/admin", ["exec", "next", "dev", "-p", "3001"], 3001],
+    // Admin runs as a production build, as it does live. `next dev` compiled each screen on first visit and,
+    // once the 360px walk had opened every screen, stopped answering mid-run in CI (Price changes hang, Dec 2026).
+    ["admin", "apps/admin", ["exec", "sh", "-c", "next build && next start -p 3001"], 3001],
   ];
   const procs = apps.map(([name, cwd, args]) => {
     const p = spawn("pnpm", args, { cwd, env: appEnv, stdio: ["ignore", "pipe", "pipe"] });
