@@ -39,80 +39,68 @@ export function invoiceWords(paise: number): string {
 }
 
 const STATUS: Record<InvoiceDocStatus, { label: string; note: string }> = {
-  paid: { label: "Paid", note: "Settled in full. Thank you." },
-  membership: { label: "Membership", note: "Covered by your AutoDeck membership." },
-  issued: { label: "Issued", note: "Payable at the studio." },
-  void: { label: "Void", note: "This invoice was cancelled and is not payable." },
-  draft: { label: "Draft", note: "Not issued yet." },
+  paid: { label: "Paid", note: "Settled in full" },
+  membership: { label: "Paid", note: "Covered by membership" },
+  issued: { label: "Due", note: "Payable at the studio" },
+  void: { label: "Void", note: "Cancelled, not payable" },
+  draft: { label: "Draft", note: "Not issued" },
 };
 
 const HISTORICAL = "Historical copy - issuer or customer/vehicle details were not fully snapshotted. Not verified for PDF issuance.";
 
 const CSS = `
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600&display=swap');
 @page { size: A4 portrait; margin: 0; }
-*{box-sizing:border-box}html,body{margin:0;padding:0}p,h1,h2,h3{margin:0}
-body{--paper:#FBFAF7;--ink:#17181A;--soft:#5E6168;--faint:#8D9097;--rule:#E6E3DC;--tint:#F4F1EA;--orange:#EC8638;--orange-ink:#B5611F;
- background:var(--paper);color:var(--ink);font:13px/1.5 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.sheet{position:relative;display:flex;flex-direction:column;max-width:794px;margin:0 auto;padding:44px 52px 36px;background:var(--paper);overflow:hidden}
-.sheet:before{content:'';position:absolute;left:0;right:0;top:0;height:6px;background:var(--orange)}
-.top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}
-.logo{width:176px;height:auto;margin-top:6px}
-.doc{text-align:right}
-.kicker,.label,th{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--faint);font-weight:500}
-.num{font:600 22px/1.2 Montserrat,Arial,sans-serif;letter-spacing:-.01em;margin-top:6px}
-.date{color:var(--soft);margin-top:4px}
-.state{display:flex;align-items:center;gap:14px;margin:30px 0 26px;padding:14px 18px;background:var(--tint);border-radius:12px}
-.stamp{font:700 11px/1 Montserrat,Arial,sans-serif;letter-spacing:.18em;text-transform:uppercase;padding:8px 12px;border-radius:7px;border:1.5px solid var(--ink);color:var(--ink)}
-.stamp.paid,.stamp.membership{border-color:var(--orange);color:var(--orange-ink);background:#FDF1E7}
-.stamp.void{border-color:#A4412D;color:#A4412D}
-.state p{color:var(--soft)}
-.parties{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;padding-bottom:26px;border-bottom:1px solid var(--rule)}
-.who{font:600 18px/1.3 Montserrat,Arial,sans-serif;letter-spacing:-.015em;margin-top:8px}
-.car{font-weight:500;margin-top:8px}
-.plate{display:inline-block;margin-top:8px;padding:4px 9px;border:1px solid var(--ink);border-radius:5px;font:600 11.5px/1.2 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em}
-table{width:100%;border-collapse:collapse;margin-top:22px}
-th{text-align:left;padding:0 0 10px;border-bottom:1px solid var(--rule)}
-th.n,td.n{text-align:right;white-space:nowrap}
-td{padding:15px 0;border-bottom:1px solid var(--rule);vertical-align:top}
-tr{break-inside:avoid}
-td.i{width:34px;color:var(--faint);font:500 11px/1.9 ui-monospace,Menlo,Consolas,monospace}
-td.s{padding-right:16px}.s b{font-weight:500}.s small{display:none;color:var(--soft);margin-top:4px}
-td.q{width:56px}td.r{width:110px}td.a{width:120px;font-weight:600}
-.money{display:grid;grid-template-columns:1fr 300px;gap:36px;margin-top:22px;align-items:start}
-.words p{margin-top:8px;font-weight:500;line-height:1.55}
-.sum>div:not(.total){display:flex;justify-content:space-between;gap:16px;padding:5px 0;color:var(--soft)}
-.sum>div:not(.total) b{color:var(--ink);font-weight:500}
-.total{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-top:10px;padding:16px 18px;background:var(--ink);color:#fff;border-radius:12px}
-.total span{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#C9CBD0}
-.total strong{font:700 26px/1 Montserrat,Arial,sans-serif;letter-spacing:-.02em;white-space:nowrap}
-.void-note{margin-top:14px;color:#A4412D}
-.copy{margin-top:14px;color:var(--soft);font-size:11px}
-.spacer{flex:1;min-height:28px}
-.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding-top:22px;border-top:1px solid var(--rule)}
-.tag{font:600 15px/1.35 Montserrat,Arial,sans-serif;letter-spacing:-.015em}.tag em{font-style:normal;color:var(--orange)}
-.addr{margin-top:10px;color:var(--soft);font-size:11px;line-height:1.7}
-.mark{font:600 10px/1 Montserrat,Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--orange-ink)}
-.thanks{margin-top:18px;text-align:center;color:var(--faint);font-size:10.5px;letter-spacing:.04em}
+*{box-sizing:border-box}html,body{margin:0;padding:0}p,h1{margin:0}
+body{--ink:#111214;--soft:#55585E;--faint:#8A8D93;--rule:#E4E4E2;--line:#111214;
+ background:#fff;color:var(--ink);font:12.5px/1.55 Inter,Arial,sans-serif;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{display:flex;flex-direction:column;max-width:794px;margin:0 auto;padding:56px 60px 40px;background:#fff}
+.head{display:flex;justify-content:space-between;align-items:flex-end;padding-bottom:22px;border-bottom:1px solid var(--line)}
+.logo{width:150px;height:auto;display:block}
+h1{font:600 22px/1 Montserrat,Arial,sans-serif;letter-spacing:.02em}
+.label{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:500;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:32px;padding:26px 0}
+.grid+.grid{padding-top:0}
+.name{font-weight:600}
+.soft{color:var(--soft)}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}
+.meta dt{color:var(--soft)}.meta dd{margin:0;text-align:right;font-weight:500}
+.stamp{display:inline-block;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px;border:1px solid var(--ink);border-radius:3px}
+.stamp.void{color:#9B2C1F;border-color:#9B2C1F}
+.plate{letter-spacing:.08em;font-weight:600}
+table.items{width:100%;border-collapse:collapse;margin-top:4px}
+.items th{text-align:left;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:500;padding:0 0 9px;border-bottom:1px solid var(--line)}
+.items td{padding:12px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.items tr{break-inside:avoid}
+.n,.items th.n{text-align:right;white-space:nowrap}
+.i{width:30px;color:var(--faint)}.q{width:50px}.r{width:110px}.a{width:120px}
+.s small{display:none;color:var(--soft);font-size:11px;margin-top:2px}
+.end{display:grid;grid-template-columns:1fr 280px;gap:40px;margin-top:20px;align-items:start}
+.sum div{display:flex;justify-content:space-between;gap:16px;padding:4px 0}
+.sum div span{color:var(--soft)}.sum div b{font-weight:400}.sum .total b{font-weight:600}
+.sum .total{margin-top:6px;padding-top:10px;border-top:1px solid var(--line);font-size:15px;font-weight:600}
+.sum .total span{color:var(--ink)}
+.words{font-weight:500}
+.status{margin-top:16px;color:var(--soft)}
+.void-note{margin-top:10px;color:#9B2C1F}
+.copy{margin-top:10px;color:var(--soft);font-size:11px}
+.spacer{flex:1;min-height:32px}
+.foot{display:flex;justify-content:space-between;gap:24px;padding-top:14px;border-top:1px solid var(--rule);font-size:10.5px;color:var(--faint)}
 .copy-footer{display:none}
-@media print{.copy-footer{display:block;position:fixed;bottom:4mm;left:15mm;right:15mm;font-size:8px;color:var(--soft)}body{background:var(--paper)}.sheet{width:210mm;height:297mm;max-width:none;padding:14mm 15mm 11mm}}
+@media print{.copy-footer{display:block;position:fixed;bottom:4mm;left:16mm;right:16mm;font-size:8px;color:var(--soft)}.sheet{width:210mm;height:297mm;max-width:none;padding:16mm 16mm 12mm}}
 @media screen and (max-width:560px){
- .sheet{padding:34px 20px 26px;border-radius:0}
- .top{flex-direction:column;gap:18px}.doc{text-align:left}.logo{width:150px}
- .state{margin:22px 0 20px;align-items:flex-start}
- .parties{grid-template-columns:1fr;gap:18px}
- th.q,th.r,td.q,td.r,td.i,th.i{display:none}.s small{display:block}
- td.a{width:auto}
- .money{grid-template-columns:1fr;gap:18px}.sum{order:-1}
- .total strong{font-size:22px}
- .foot{flex-direction:column;align-items:flex-start}
+ .sheet{padding:28px 18px 24px}.logo{width:120px}h1{font-size:18px}
+ .grid{grid-template-columns:1fr;gap:20px;padding:20px 0}
+ .i,.q,.r{display:none}.s small{display:block}.a{width:auto}
+ .end{grid-template-columns:1fr;gap:16px}.sum{order:-1}
+ .foot{flex-direction:column;gap:4px}
 }`;
 
 /** The full HTML page. appearance only changes the frame on screen; the content is identical. */
 export function renderInvoiceDoc(d: InvoiceDoc, appearance: "screen" | "print" = "print"): string {
-  const date = d.issuedAt ? new Date(d.issuedAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" }) : "Not issued";
+  const date = d.issuedAt ? new Date(d.issuedAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : "Not issued";
   const s = STATUS[d.status];
-  const lines = d.lines.map((l, i) => `<tr><td class="i">${String(i + 1).padStart(2, "0")}</td><td class="s"><b>${esc(l.name)}</b><small>${l.quantity} × ${inr(l.unitPaise)}</small></td><td class="n q">${l.quantity}</td><td class="n r">${inr(l.unitPaise)}</td><td class="n a">${inr(l.totalPaise)}</td></tr>`).join("");
+  const lines = d.lines.map((l, i) => `<tr><td class="i">${i + 1}</td><td class="s">${esc(l.name)}<small>${l.quantity} × ${inr(l.unitPaise)}</small></td><td class="n q">${l.quantity}</td><td class="n r">${inr(l.unitPaise)}</td><td class="n a">${inr(l.totalPaise)}</td></tr>`).join("");
   const rows = [
     `<div><span>Subtotal</span><b>${inr(d.subtotalPaise)}</b></div>`,
     d.discount && d.discount.paise ? `<div><span>${esc(d.discount.label)}</span><b>− ${inr(d.discount.paise)}</b></div>` : "",
@@ -121,13 +109,13 @@ export function renderInvoiceDoc(d: InvoiceDoc, appearance: "screen" | "print" =
   ].join("");
   const logo = logoDataUri(LOGO_HORIZONTAL_SVG);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(d.number)}</title><style>${CSS}</style></head><body class="${appearance}"><article class="sheet">
-<header class="top"><img class="logo" src="${logo}" alt="AutoDeck"><div class="doc"><p class="kicker">Invoice</p><p class="num">${esc(d.number)}</p><p class="date">${esc(date)}</p></div></header>
-<section class="state"><span class="stamp ${d.status}">${s.label}</span><p>${esc(s.note)}</p></section>
-<section class="parties"><div><p class="label">Billed to</p><p class="who">${esc(d.billedTo || "Customer")}</p></div>${d.vehicle ? `<div><p class="label">Vehicle</p>${d.vehicle.name ? `<p class="car">${esc(d.vehicle.name)}</p>` : ""}<span class="plate">${esc(d.vehicle.plate)}</span></div>` : ""}</section>
-<table><thead><tr><th class="i"></th><th>Service</th><th class="n q">Qty</th><th class="n r">Rate</th><th class="n a">Amount</th></tr></thead><tbody>${lines}</tbody></table>
-<section class="money"><div class="words"><p class="label">Amount in words</p><p>${esc(invoiceWords(d.totalPaise))}</p>${d.voidReason !== undefined && d.status === "void" ? `<p class="void-note">${d.voidReason ? `Reason: ${esc(d.voidReason)}` : ""}</p>` : ""}${d.historical ? `<p class="copy">${HISTORICAL}</p>` : ""}</div><div class="sum">${rows}<div class="total"><span>Total</span><strong>${inr(d.totalPaise)}</strong></div></div></section>
+<header class="head"><img class="logo" src="${logo}" alt="AutoDeck"><h1>INVOICE</h1></header>
+<section class="grid"><div><p class="label">From</p><p class="name">${esc(d.studio.name)}</p><p class="soft">${esc(d.studio.address)}</p>${d.studio.phone ? `<p class="soft">${esc(d.studio.phone)}</p>` : ""}</div>
+<div><dl class="meta"><dt>Invoice no.</dt><dd>${esc(d.number)}</dd><dt>Date</dt><dd>${esc(date)}</dd><dt>Status</dt><dd><span class="stamp ${d.status}">${s.label}</span></dd></dl></div></section>
+<section class="grid"><div><p class="label">Bill to</p><p class="name">${esc(d.billedTo || "Customer")}</p></div>${d.vehicle ? `<div><p class="label">Vehicle</p>${d.vehicle.name ? `<p>${esc(d.vehicle.name)}</p>` : ""}<p class="plate">${esc(d.vehicle.plate)}</p></div>` : ""}</section>
+<table class="items"><thead><tr><th class="i">#</th><th>Description</th><th class="n q">Qty</th><th class="n r">Rate</th><th class="n a">Amount</th></tr></thead><tbody>${lines}</tbody></table>
+<section class="end"><div><p class="label">Amount in words</p><p class="words">${esc(invoiceWords(d.totalPaise))}</p><p class="status">${esc(s.note)}.</p>${d.status === "void" && d.voidReason ? `<p class="void-note">Reason: ${esc(d.voidReason)}</p>` : ""}${d.historical ? `<p class="copy">${HISTORICAL}</p>` : ""}</div><div class="sum">${rows}<div class="total"><span>Total</span><b>${inr(d.totalPaise)}</b></div></div></section>
 <div class="spacer"></div>
-<footer class="foot"><div><p class="tag">Complete car care.<br><em>All under one roof.</em></p><p class="addr">${esc(d.studio.name)} · ${esc(d.studio.address)}<br>${d.studio.phone ? `${esc(d.studio.phone)} · ` : ""}@autodeck.studio</p></div><p class="mark">Considered care.</p></footer>
-<p class="thanks">Thank you for choosing AutoDeck.</p>
+<footer class="foot"><span>Thank you for choosing ${esc(d.studio.name)}.</span><span>This is a computer-generated invoice and needs no signature.</span></footer>
 </article>${d.historical ? `<div class="copy-footer">${esc(d.number)} | ${HISTORICAL}</div>` : ""}</body></html>`;
 }

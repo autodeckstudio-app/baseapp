@@ -8,41 +8,41 @@ type Snapshot={invoiceNumber:string;issuedAt?:string|null;status:string;issuerSn
 export async function renderHouseInvoicePdf(inv:Snapshot):Promise<Buffer>{return new Promise((resolve,reject)=>{
  const doc=new PDFDocument({size:'A4',margin:0,bufferPages:true,info:{Title:inv.invoiceNumber,Author:inv.issuerSnapshot!.tradeName}}),chunks:Buffer[]=[];doc.on('data',c=>chunks.push(c));doc.on('end',()=>resolve(Buffer.concat(chunks)));doc.on('error',reject);
  const dir=process.env['INVOICE_FONT_DIR']??join(__dirname,'invoice-assets');for(const[n,f]of[['body','inter-400.ttf'],['bold','inter-600.ttf'],['display','montserrat-600.ttf'],['medium','montserrat-500.ttf'],['multiscript','autodeck-multiscript.ttf']])doc.registerFont(n!,join(dir,f!));
- const W=595.28,H=841.89,L=40,R=W-40,C=R-L,paper='#FBFAF7',ink='#17181A',soft='#5E6168',faint='#8D9097',rule='#E6E3DC',tint='#F4F1EA',orange='#EC8638',orangeInk='#B5611F',FOOT=126;let y=0;
+ const W=595.28,H=841.89,L=46,R=W-46,C=R-L,ink='#111214',soft='#55585E',faint='#8A8D93',rule='#E4E4E2',FOOT=48;let y=0;
  const font=(s:string,chosen:string)=>/[\u0900-\u097f\u0a80-\u0aff]/.test(s)?'multiscript':chosen;
- function text(s:string,x:number,top:number,width:number,size=10,face='body',color=ink,align:'left'|'right'|'center'='left',spacing=0){doc.font(font(s,face)).fontSize(size).fillColor(color).text(s,x,top,{width,align,lineGap:3,characterSpacing:spacing});return doc.y;}
- const label=(s:string,x:number,top:number,width:number,align:'left'|'right'='left')=>text(s.toUpperCase(),x,top,width,7,'body',faint,align,1.1);
- function line(top:number){doc.moveTo(L,top).lineTo(R,top).lineWidth(.6).strokeColor(rule).stroke();}
- function page(){doc.rect(0,0,W,H).fill(paper);doc.rect(0,0,W,4.5).fill(orange);}
- const cols={i:L,s:L+26,q:R-210,r:R-170,a:R-90};
- function tableHead(){label('Service',cols.s,y,200);label('Qty',cols.q,y,34,'right');label('Rate',cols.r,y,74,'right');label('Amount',cols.a,y,90,'right');y+=16;line(y);}
- function next(){doc.addPage();page();text(inv.invoiceNumber,L,26,C,8.5,'bold',faint,'right');y=56;tableHead();}
+ function text(s:string,x:number,top:number,width:number,size=9.5,face='body',color=ink,align:'left'|'right'|'center'='left',spacing=0){doc.font(font(s,face)).fontSize(size).fillColor(color).text(s,x,top,{width,align,lineGap:2.5,characterSpacing:spacing});return doc.y;}
+ const label=(s:string,x:number,top:number,width:number,align:'left'|'right'='left')=>text(s.toUpperCase(),x,top,width,7,'body',faint,align,.9);
+ function line(top:number,color=rule,width=.6){doc.moveTo(L,top).lineTo(R,top).lineWidth(width).strokeColor(color).stroke();}
+ const cols={i:L,s:L+22,q:R-230,r:R-180,a:R-90};
+ function tableHead(){label('#',cols.i,y,20);label('Description',cols.s,y,200);label('Qty',cols.q,y,40,'right');label('Rate',cols.r,y,80,'right');label('Amount',cols.a,y,90,'right');y+=14;line(y,ink,.8);}
+ function next(){doc.addPage();text(inv.invoiceNumber,L,30,C,8,'body',faint,'right');y=60;tableHead();}
  const money=(n:number)=>'₹'+(n/100).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
  const signed=(n:number)=>(n<0?'− ':'')+money(Math.abs(n));
- page();doc.image(join(dir,'autodeck-logo.png'),L,34,{width:128});
- label('Invoice',R-220,36,220,'right');text(inv.invoiceNumber,R-260,48,260,16,'display',ink,'right');text(new Date(inv.issuedAt!).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'long',year:'numeric'}),R-220,72,220,9.5,'body',soft,'right');
- // Status band: the first thing a customer looks for.
- const membership=inv.settlementKind==='membership_covered',paid=inv.status==='paid';
- const stamp=membership?'MEMBERSHIP':paid?'PAID':'ISSUED',note=membership?'Covered by your AutoDeck membership.':paid?'Settled in full. Thank you.':'Payable at the studio.';
- y=110;doc.roundedRect(L,y,C,42,9).fill(tint);doc.font('display').fontSize(8);const sw=doc.widthOfString(stamp,{characterSpacing:1.6})+20;const warm=membership||paid;
- if(warm)doc.roundedRect(L+13,y+11,sw,20,5).fill('#FDF1E7');doc.roundedRect(L+13,y+11,sw,20,5).lineWidth(1.1).strokeColor(warm?orange:ink).stroke();text(stamp,L+13,y+17.5,sw,8,'display',warm?orangeInk:ink,'center',1.6);text(note,L+sw+26,y+15,C-sw-40,9.5,'body',soft);
- // Billed to and vehicle.
- y=174;label('Billed to',L,y,250);label('Vehicle',L+300,y,C-300);y+=14;const nameBottom=text(inv.customerSnapshot!.name,L,y,280,13.5,'display');
- const vehicle=inv.vehicleSnapshot!,vname=[vehicle.make,vehicle.model].filter((x):x is string=>typeof x==='string'&&x.trim()!=='').join(' ');let vy=y+1;if(vname)vy=text(vname,L+300,vy,C-300,10,'body')+4;
- const plate=vehicle.registrationNumber??'';if(plate){doc.font('bold').fontSize(9);const pw=doc.widthOfString(plate,{characterSpacing:1.2})+16;doc.roundedRect(L+300,vy,pw,18,3.5).lineWidth(.9).strokeColor(ink).stroke();text(plate,L+300,vy+4.5,pw,9,'bold',ink,'center',1.2);vy+=18;}
- y=Math.max(nameBottom,vy)+18;line(y);y+=16;tableHead();
+ const iss=inv.issuerSnapshot!;
+ // Header.
+ doc.image(join(dir,'autodeck-logo.png'),L,44,{width:112});text('INVOICE',R-200,52,200,16,'display',ink,'right',.6);y=84;line(y,ink,.8);
+ // From and invoice details.
+ y+=20;const top=y;label('From',L,top,200);let fy=text(iss.tradeName,L,top+12,240,9.5,'bold');fy=text(iss.address,L,fy+1,240,9,'body',soft);fy=text(iss.phone,L,fy+1,240,9,'body',soft);
+ const mx=R-230;const membership=inv.settlementKind==='membership_covered',paid=inv.status==='paid'||membership;
+ const meta:[string,string][]=[['Invoice no.',inv.invoiceNumber],['Date',new Date(inv.issuedAt!).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'})]];
+ let my=top+12;for(const[k,v]of meta){text(k,mx,my,110,9,'body',soft);text(v,mx+90,my,140,9,'bold',ink,'right');my+=15;}
+ text('Status',mx,my+2,110,9,'body',soft);const stamp=paid?'PAID':'DUE';doc.font('bold').fontSize(7.5);const sw=doc.widthOfString(stamp,{characterSpacing:1})+14;doc.roundedRect(R-sw,my,sw,15,2).lineWidth(.8).strokeColor(ink).stroke();text(stamp,R-sw,my+4,sw,7.5,'bold',ink,'center',1);my+=19;
+ y=Math.max(fy,my)+20;
+ // Bill to and vehicle.
+ label('Bill to',L,y,200);label('Vehicle',mx,y,200);const ny=text(inv.customerSnapshot!.name,L,y+12,240,9.5,'bold');
+ const vehicle=inv.vehicleSnapshot!,vname=[vehicle.make,vehicle.model].filter((x):x is string=>typeof x==='string'&&x.trim()!=='').join(' ');let vy=y+12;if(vname)vy=text(vname,mx,vy,230,9.5);if(vehicle.registrationNumber)vy=text(vehicle.registrationNumber,mx,vy+1,230,9.5,'bold',ink,'left',.8);
+ y=Math.max(ny,vy)+26;tableHead();
  // Wrap text explicitly so even a single oversized immutable line can continue safely.
- const nameWidth=cols.q-cols.s-12;
- function wrapped(s:string,width:number){doc.font(font(s,'body')).fontSize(10);const result:string[]=[];let current='';for(const word of s.split(/(\s+)/)){if(doc.widthOfString(current+word)<=width){current+=word;continue;}if(current.trim())result.push(current.trimEnd());current='';for(const ch of word){if(doc.widthOfString(current+ch)>width&&current){result.push(current);current='';}current+=ch;}}if(current.trim())result.push(current.trimEnd());return result.length?result:[''];}
- const bottom=H-50;
- for(const[i,item]of inv.lineItems.entries()){const lines=wrapped(invoiceServiceLabel(item,{}),nameWidth);if(y+Math.min(lines.length*15+24,160)>bottom)next();y+=12;text(String(i+1).padStart(2,'0'),cols.i,y+1,22,7.5,'body',faint);text(String(item.quantity),cols.q,y,34,10,'body',ink,'right');text(money(item.unitPrice),cols.r,y,74,10,'body',ink,'right');text(money(item.total),cols.a,y,90,10,'bold',ink,'right');for(const part of lines){if(y+30>bottom){next();y+=12;}text(part,cols.s,y,nameWidth,10);y+=15;}y+=9;line(y);}
- // Money and footer stay together; a long invoice gets an intentional closing page.
+ const nameWidth=cols.q-cols.s-10;
+ function wrapped(s:string,width:number){doc.font(font(s,'body')).fontSize(9.5);const result:string[]=[];let current='';for(const word of s.split(/(\s+)/)){if(doc.widthOfString(current+word)<=width){current+=word;continue;}if(current.trim())result.push(current.trimEnd());current='';for(const ch of word){if(doc.widthOfString(current+ch)>width&&current){result.push(current);current='';}current+=ch;}}if(current.trim())result.push(current.trimEnd());return result.length?result:[''];}
+ const bottom=H-60;
+ for(const[i,item]of inv.lineItems.entries()){const lines=wrapped(invoiceServiceLabel(item,{}),nameWidth);if(y+Math.min(lines.length*14+20,160)>bottom)next();y+=10;text(String(i+1),cols.i,y,20,9,'body',faint);text(String(item.quantity),cols.q,y,40,9.5,'body',ink,'right');text(money(item.unitPrice),cols.r,y,80,9.5,'body',ink,'right');text(money(item.total),cols.a,y,90,9.5,'body',ink,'right');for(const part of lines){if(y+28>bottom){next();y+=10;}text(part,cols.s,y,nameWidth,9.5);y+=14;}y+=7;line(y);}
+ // Totals; a long invoice gets an intentional closing page.
  const sumRows:[string,number][]=[['Subtotal',inv.subtotal]];if(inv.discount)sumRows.push([inv.discountDescription??'Discount',-inv.discount]);if(inv.tax>0)sumRows.push([inv.taxDescription??'Tax',inv.tax]);if(inv.roundOffPaise)sumRows.push(['Round off',inv.roundOffPaise]);
- const moneyHeight=20+sumRows.length*19+56;if(y+moneyHeight+FOOT>H-24){doc.addPage();page();text(inv.invoiceNumber,L,26,C,8.5,'bold',faint,'right');y=56;}
- y+=18;const sx=R-220,top=y;label('Amount in words',L,top,240);const words=amountInWords(inv.total).replace(/\s+Rupees?\b/,'').split(/\s+and\s+/);text('Rupees '+words[0]+(words[1]?' and '+words[1]:'')+' Only',L,top+14,250,10,'bold');
- let sy=top;for(const[k,v]of sumRows){text(k,sx,sy,140,9.5,'body',soft);text(signed(v),R-100,sy,100,9.5,'body',ink,'right');sy+=19;}
- sy+=4;doc.roundedRect(sx,sy,220,44,9).fill(ink);text('TOTAL',sx+14,sy+18,80,7.5,'body','#C9CBD0','left',1.2);text(money(inv.total),sx+70,sy+12,136,19,'display','#FFFFFF','right');
- // Footer, pinned to the bottom of the last page.
- let fy=H-FOOT;line(fy);fy+=16;text('Complete car care.',L,fy,300,11.5,'display');text('All under one roof.',L,fy+16,300,11.5,'display',orange);doc.font('display').fontSize(7.5);text('CONSIDERED CARE.',R-160,fy+20,160,7.5,'display',orangeInk,'right',1.5);
- const iss=inv.issuerSnapshot!;text(iss.tradeName+' · '+iss.address,L,fy+40,C-170,8,'body',soft);text(iss.phone+' · @autodeck.studio',L,doc.y+1,C-170,8,'body',soft);text('Thank you for choosing AutoDeck.',L,H-22,C,7.5,'body',faint,'center');
- const pages=doc.bufferedPageRange();if(pages.count>1)for(let i=0;i<pages.count;i++){doc.switchToPage(i);text('Page '+(i+1)+' of '+pages.count,L,H-22,C,7,'body',faint,'right');}doc.end();});}
+ if(y+sumRows.length*17+90+FOOT>H-30){doc.addPage();text(inv.invoiceNumber,L,30,C,8,'body',faint,'right');y=60;}
+ y+=18;const t0=y,sx=R-220;let sy=t0;for(const[k,v]of sumRows){text(k,sx,sy,140,9.5,'body',soft);text(signed(v),R-100,sy,100,9.5,'body',ink,'right');sy+=17;}
+ sy+=4;doc.moveTo(sx,sy).lineTo(R,sy).lineWidth(.8).strokeColor(ink).stroke();sy+=9;text('Total',sx,sy,100,12,'bold');text(money(inv.total),R-140,sy,140,12,'bold',ink,'right');
+ label('Amount in words',L,t0,240);const words=amountInWords(inv.total).replace(/\s+Rupees?\b/,'').split(/\s+and\s+/);let wy=text('Rupees '+words[0]+(words[1]?' and '+words[1]:'')+' Only',L,t0+12,250,9.5,'bold');
+ text((membership?'Covered by membership':paid?'Settled in full':'Payable at the studio')+'.',L,wy+10,250,9,'body',soft);
+ // Footer on every page.
+ const pages=doc.bufferedPageRange();for(let i=0;i<pages.count;i++){doc.switchToPage(i);const fy2=H-FOOT;line(fy2);text('Thank you for choosing '+iss.tradeName+'.',L,fy2+10,C/2,8,'body',faint);text('This is a computer-generated invoice and needs no signature.'+(pages.count>1?'   Page '+(i+1)+' of '+pages.count:''),L+C/2-60,fy2+10,C/2+60,8,'body',faint,'right');}doc.end();});}

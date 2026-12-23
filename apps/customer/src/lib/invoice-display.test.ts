@@ -100,6 +100,7 @@ describe("AutoDeck invoice design (Dec 2026)", () => {
   it("leads with a clear Paid stamp", () => {
     const html = buildInvoiceHtml({ invoice: { invoiceNumber: "INV-2026-00025", issuedAt: "2026-12-21T06:00:00Z", status: "paid", lineItems: [li("Ceramic body")], subtotal: 100, discount: 0, discountDescription: null, taxRatePercent: 0, taxDescription: "No tax", tax: 0, total: 100, issuerSnapshot: issuer } as never, catalogue: {}, studio: { name: "x", address: "y" } });
     expect(html).toContain('class="stamp paid">Paid<');
+    expect(html).toContain("computer-generated invoice");
     expect(html).toContain("Settled in full");
     expect(html).not.toContain("office@example.invalid");
   });
