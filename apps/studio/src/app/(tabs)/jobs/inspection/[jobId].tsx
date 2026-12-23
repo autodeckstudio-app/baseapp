@@ -2,7 +2,7 @@ import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
 import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
 import { useEffect, useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, TextInput as RNTextInput } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { listenToInspection, finalizeInspection, inspectionLoadMessage } from "../../../../lib/inspection-service";
 import type { Inspection, InspectionArea, InspectionRating } from "@autodeck/core";
@@ -12,6 +12,7 @@ import { useOnline } from "@autodeck/ui/native";
 import { useCheckUps } from "../../../../hooks/useCheckUps";
 import { withEdit, type CheckUpEdit } from "../../../../lib/check-up-outbox";
 import { InspectionPhotos } from "../../../../components/InspectionPhotos";
+import { CheckUpNote } from "../../../../components/check-up-note";
 
 const AREA_LABELS: Record<InspectionArea, string> = {
   exterior: "Exterior",
@@ -41,8 +42,6 @@ export default function InspectionScreen() {
   const online = useOnline();
   const [live, setLive] = useState<Inspection | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [overallNotes, setOverallNotes] = useState("");
-  const [, setNotesInitialized] = useState(false);
   const [retryTick,setRetryTick] = useState(0);
   const [confirming,setConfirming] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
@@ -63,11 +62,6 @@ export default function InspectionScreen() {
   const source = held?.saved?.seen ?? live;
   const inspection = source && held?.saved ? withEdit(source, held.saved.edit) : source;
   const readOnly = inspection?.status === "finalized";
-  const savedNotes = inspection ? inspection.overallNotes ?? "" : null;
-  useEffect(() => {
-    if (savedNotes === null) return;
-    setNotesInitialized((already) => { if (!already) setOverallNotes(savedNotes); return true; });
-  }, [savedNotes]);
 
   function keep(edit: CheckUpEdit) {
     if (!jobId || !box || readOnly) return;
@@ -153,12 +147,13 @@ export default function InspectionScreen() {
                       );
                     })}
                   </View>
-                  <RNTextInput
-                    defaultValue={item.notes ?? ""}
+                  <CheckUpNote
+                    accessibilityLabel={`Notes, ${item.label}`}
+                    saved={item.notes ?? null}
                     editable={!readOnly}
                     placeholder="Notes (optional)"
                     placeholderTextColor={colors.textMuted}
-                    onEndEditing={(e) => { const notes = e.nativeEvent.text || null; if (notes !== item.notes) keep({ items: { [item.key]: { notes } } }); }}
+                    onSave={(notes) => keep({ items: { [item.key]: { notes } } })}
                     style={{
                       ...typography.caption,
                       color: colors.textPrimary,
@@ -179,11 +174,11 @@ export default function InspectionScreen() {
       {INSPECTION_PHOTOS_ENABLED && jobId ? <InspectionPhotos jobId={jobId} photos={inspection.photos ?? []} waiting={held?.photos ?? []} readOnly={readOnly} onAdd={(blob) => box ? box.addPhoto(jobId, blob) : Promise.reject(new Error("Sign in again to add photos."))} /> : null}
 
       <Text style={sectionTitle}>Overall Notes</Text>
-      <RNTextInput
-        value={overallNotes}
+      <CheckUpNote
+        accessibilityLabel="Overall notes"
+        saved={inspection.overallNotes ?? null}
         editable={!readOnly}
-        onChangeText={setOverallNotes}
-        onEndEditing={() => { if ((overallNotes || null) !== inspection.overallNotes) keep({ overallNotes: overallNotes || null }); }}
+        onSave={(overall) => keep({ overallNotes: overall })}
         multiline
         placeholder="Overall condition summary…"
         placeholderTextColor={colors.textMuted}
