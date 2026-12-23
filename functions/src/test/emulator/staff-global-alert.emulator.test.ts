@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { collection, query, where, or, orderBy, limit, getDocs } from "firebase/firestore";
 let env: RulesTestEnvironment;
 beforeAll(async()=>{
- env=await initializeTestEnvironment({projectId:process.env["GCLOUD_PROJECT"]!,firestore:{rules:readFileSync(resolve(__dirname,"../../../../firestore.rules"),"utf8"),host:"localhost",port:8099}});
+ env=await initializeTestEnvironment({projectId:process.env["GCLOUD_PROJECT"]!,firestore:{rules:readFileSync(resolve(__dirname,"../../../../firestore.rules"),"utf8"),host:process.env["FIRESTORE_EMULATOR_HOST"]!.split(":")[0]!,port:Number(process.env["FIRESTORE_EMULATOR_HOST"]!.split(":")[1])}});
  await env.withSecurityRulesDisabled(async c=>{const db=c.firestore();for(const [id,tenantId,studioId] of [["global",null,null],["own","t","s"],["other","foreign","s2"]])await db.collection("staffAlerts").doc(id as string).set({id,tenantId,studioId,kind:"unmatched_payment_capture",createdAt:new Date().toISOString()});});
 });
 afterAll(async()=>env.cleanup());
