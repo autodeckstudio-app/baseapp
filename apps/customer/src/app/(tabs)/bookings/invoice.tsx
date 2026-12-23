@@ -104,8 +104,8 @@ export default function InvoiceScreen() {
     const snapshots = invoice as unknown as { customerSnapshot?: Customer; vehicleSnapshot?: Vehicle };
     setCustomer(snapshots.customerSnapshot ?? null);
     setVehicle(snapshots.vehicleSnapshot ?? null);
-    if (!snapshots.customerSnapshot) void getDoc(doc(db, COLLECTIONS.customers(), invoice.customerId)).then((s) => { if (alive && s.exists()) setCustomer(s.data() as Customer); }).catch(() => undefined);
-    if (!snapshots.vehicleSnapshot) void getDoc(doc(db, COLLECTIONS.vehicles(), invoice.vehicleId)).then((s) => { if (alive && s.exists()) setVehicle(s.data() as Vehicle); }).catch(() => undefined);
+    if (!snapshots.customerSnapshot && invoice.customerId) void getDoc(doc(db, COLLECTIONS.customers(), invoice.customerId)).then((s) => { if (alive && s.exists()) setCustomer(s.data() as Customer); }).catch(() => undefined);
+    if (!snapshots.vehicleSnapshot && invoice.vehicleId) void getDoc(doc(db, COLLECTIONS.vehicles(), invoice.vehicleId)).then((s) => { if (alive && s.exists()) setVehicle(s.data() as Vehicle); }).catch(() => undefined);
     return () => { alive = false; };
   }, [invoice]);
 

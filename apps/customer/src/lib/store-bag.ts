@@ -1,8 +1,7 @@
 // The bag lives on this phone until the order is placed. Prices are never stored here:
 // the bag keeps ids and quantities, and every screen prices them from the latest catalogue.
-import { useEffect, useSyncExternalStore } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { STORE_MAX_LINES, STORE_MAX_QTY, type StoreFulfilment } from "@autodeck/core";
+import { STORE_MAX_LINES, STORE_MAX_QTY, type StoreFulfilment, type StoreOrderLine } from "@autodeck/core";
+import { phoneList } from "./phone-list";
 import type { StoreItemView } from "./store-service";
 
 export interface BagLine { productId: string; variantId: string; quantity: number }
@@ -40,33 +39,30 @@ export function newClientKey(): string {
   return `bag-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`.padEnd(16, "0").slice(0, 64);
 }
 
-// One bag per phone, kept across app restarts.
-const KEY = "autodeck.storeBag";
-let bag: BagLine[] = [];
-let loaded = false;
-const listeners = new Set<() => void>();
-const emit = () => listeners.forEach((fn) => fn());
-
-function valid(x: unknown): x is BagLine[] {
-  return Array.isArray(x) && x.every((l) => l && typeof l.productId === "string" && typeof l.variantId === "string" && Number.isInteger(l.quantity) && l.quantity > 0);
+/** What can be bought again from an old order: items still in the store and in stock, not the fitted parts. */
+export function buyAgainLines(lines: Pick<StoreOrderLine, "productId" | "variantId" | "quantity">[], products: StoreItemView[]): BagLine[] {
+  return bagRows(lines.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity })), products).filter((r) => !r.soldOut && !r.item?.fittedAtStudio).map((r) => r.line);
 }
 
-async function load() {
-  if (loaded) return;
-  loaded = true;
-  try { const raw = await AsyncStorage.getItem(KEY); const parsed = raw ? JSON.parse(raw) : []; if (valid(parsed) && !bag.length) { bag = parsed.slice(0, STORE_MAX_LINES); emit(); } } catch { /* empty bag */ }
+/** The newest first, each item once. */
+export function noteViewed(seen: string[], id: string): string[] {
+  return [id, ...seen.filter((x) => x !== id)];
 }
 
-export function updateBag(next: (b: BagLine[]) => BagLine[]) {
-  bag = next(bag);
-  emit();
-  AsyncStorage.setItem(KEY, JSON.stringify(bag)).catch(() => undefined);
-}
+const isLine = (l: unknown): l is BagLine => {
+  const x = l as Partial<BagLine> | null;
+  return !!x && typeof x.productId === "string" && typeof x.variantId === "string" && Number.isInteger(x.quantity) && x.quantity! > 0;
+};
+const bagList = phoneList<BagLine>("autodeck.storeBag", isLine, STORE_MAX_LINES);
+export const updateBag = bagList.update;
+export const useBag = bagList.useList;
 
-export function useBag(): BagLine[] {
-  useEffect(() => { void load(); }, []);
-  return useSyncExternalStore((fn) => { listeners.add(fn); return () => { listeners.delete(fn); }; }, () => bag, () => bag);
-}
+/** Items last opened in the store, kept on this phone only. */
+const viewedList = phoneList<string>("autodeck.storeViewed", (x): x is string => typeof x === "string", 6);
+export const useViewed = viewedList.useList;
+export const clearViewed = () => viewedList.update(() => []);
+/** Reads what is saved first, so opening an item straight from a link does not wipe the list. */
+export const addViewed = (id: string) => viewedList.load().then(() => viewedList.update((l) => noteViewed(l, id)));
 
 /** The next six days from tomorrow (India time) for a preferred fitting day. The studio confirms the day. */
 export function fittingDayOptions(nowMs: number): { value: string; label: string }[] {

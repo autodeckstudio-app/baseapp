@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { getStoreCatalogue, type StoreItemView } from "../../../lib/store-service";
-import { addToBag, updateBag, useBag } from "../../../lib/store-bag";
+import { addToBag, addViewed, updateBag, useBag } from "../../../lib/store-bag";
 import { ChoicePill, Stepper } from "../../../ui/store-bits";
 import { Button, Kicker, Loading, Notice, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
 
@@ -23,6 +23,7 @@ export default function StoreItemScreen() {
       if (!alive) return;
       const p = c.open ? c.products.find((x) => x.id === id) ?? null : null;
       setItem(p);
+      if (p) void addViewed(p.id);
       const first = p?.variants.find((v) => !v.soldOut);
       setVariant((cur) => cur ?? first?.id ?? null);
     }, () => { if (alive) setFailed(true); });
@@ -44,7 +45,7 @@ export default function StoreItemScreen() {
   return (
     <Screen appBar="Store">
       <View style={{ gap: 6 }}>
-        <Kicker>{item.fittedAtStudio ? "Mods · fitted at the studio" : item.department}</Kicker>
+        <Kicker>{[item.fittedAtStudio ? "Mods · fitted at the studio" : item.department, item.limitedCount ? `limited drop, ${item.limitedCount} made` : null].filter(Boolean).join(" · ")}</Kicker>
         <T role="title">{item.name}</T>
         {item.blurb ? <T tone="secondary">{item.blurb}</T> : null}
         <T role="heading">{item.fittedAtStudio ? `${rupees(item.pricePaise)} fitted` : rupees(item.pricePaise)}</T>
@@ -67,7 +68,7 @@ export default function StoreItemScreen() {
       ) : null}
       {item.fittedAtStudio ? (
         <Pane pad="gap">
-          <Row title="Fitted at the studio" detail="Pick a day at checkout. The studio confirms it." last />
+          <Row title="Fitted at the studio" detail="Pick a day at checkout. The studio confirms it. Pay before fitting starts." last />
         </Pane>
       ) : null}
       {item.facts.length ? (

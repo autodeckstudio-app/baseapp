@@ -4,9 +4,9 @@ import { View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { STORE_DEPARTMENTS, type StoreDepartment } from "@autodeck/core";
 import { getStoreCatalogue, type StoreCatalogueView, type StoreItemView } from "../../../lib/store-service";
-import { useBag } from "../../../lib/store-bag";
+import { clearViewed, useBag, useViewed } from "../../../lib/store-bag";
 import { ChoicePill } from "../../../ui/store-bits";
-import { Kicker, Loading, Notice, PageHeader, Pane, Row, Screen, T, Button, rupees } from "../../../ui/kit";
+import { Kicker, LinkAction, Loading, Notice, PageHeader, Pane, Row, Screen, T, Button, rupees } from "../../../ui/kit";
 
 export function storeItemDetail(p: StoreItemView): string {
   const price = rupees(p.pricePaise);
@@ -17,6 +17,7 @@ export function storeItemDetail(p: StoreItemView): string {
 export default function StoreScreen() {
   const router = useRouter();
   const bag = useBag();
+  const viewed = useViewed();
   const [cat, setCat] = useState<StoreCatalogueView | null>(null);
   const [failed, setFailed] = useState(false);
   const [dept, setDept] = useState<StoreDepartment | "All">("All");
@@ -47,9 +48,34 @@ export default function StoreScreen() {
   const shown = cat.products.filter((p) => dept === "All" || p.department === dept);
   const groups = (dept === "All" ? depts : [dept]).map((d) => ({ d, items: shown.filter((p) => p.department === d) })).filter((g) => g.items.length);
 
+  const open = (id: string) => router.push({ pathname: "/(tabs)/store/[id]", params: { id } });
+  const seen = viewed.flatMap((id) => cat.products.filter((p) => p.id === id));
+  const drop = cat.products.find((p) => p.limitedCount && p.variants.some((v) => !v.soldOut));
+
   return (
     <Screen appBar="Store" header={header}>
       {count ? <Button label={`View bag · ${count} ${count === 1 ? "item" : "items"}`} style={{ alignSelf: "stretch" }} onPress={() => router.push("/(tabs)/store/bag")} /> : null}
+      {seen.length && dept === "All" ? (
+        <View style={{ gap: 8 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+            <Kicker>Recently viewed</Kicker>
+            <LinkAction label="Clear" onPress={clearViewed} />
+          </View>
+          <Pane pad="gap">
+            {seen.slice(0, 3).map((p, i, l) => <Row key={p.id} title={p.name} detail={storeItemDetail(p)} detailTone="secondary" last={i === l.length - 1} onPress={() => open(p.id)} />)}
+          </Pane>
+        </View>
+      ) : null}
+      {drop && dept === "All" ? (
+        <Pane pad="inset">
+          <View style={{ gap: 8 }}>
+            <Kicker>{`Limited drop · ${drop.limitedCount} made`}</Kicker>
+            <T role="heading">{drop.name}</T>
+            <T tone="secondary">{[drop.blurb, rupees(drop.pricePaise)].filter(Boolean).join(" ")}</T>
+            <Button kind="quiet" label="Shop the drop" onPress={() => open(drop.id)} />
+          </View>
+        </Pane>
+      ) : null}
       {depts.length > 1 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {(["All", ...depts] as const).map((d) => <ChoicePill key={d} label={d} on={dept === d} onPress={() => setDept(d)} />)}
@@ -60,7 +86,7 @@ export default function StoreScreen() {
           <Kicker>{d === "Mods" ? "Mods · fitted at the studio" : d}</Kicker>
           <Pane pad="gap">
             {items.map((p, i) => (
-              <Row key={p.id} title={p.name} detail={storeItemDetail(p)} detailTone="secondary" last={i === items.length - 1} onPress={() => router.push({ pathname: "/(tabs)/store/[id]", params: { id: p.id } })} />
+              <Row key={p.id} title={p.name} detail={storeItemDetail(p)} detailTone="secondary" last={i === items.length - 1} onPress={() => open(p.id)} />
             ))}
           </Pane>
         </View>
@@ -70,7 +96,10 @@ export default function StoreScreen() {
         <Pane pad="gap">
           <Row title="Collect free" detail="At the studio. Pay when you collect." />
           <Row title="Delivery" detail={cat.deliveryPaise !== null ? `In Ahmedabad · ${rupees(cat.deliveryPaise)}. Pay when it arrives.` : "Not available right now"} />
-          <Row title="Fitting" detail="Mods are fitted at the studio. Pick a day at checkout." last />
+          <Row title="Fitting" detail="Mods are fitted at the studio. Pick a day at checkout. Pay before fitting starts." />
+          <Row title="Gift it" detail="Wrapped at the studio, with your note. Choose it at checkout." />
+          <Row title="Exchange" detail="Within 7 days, unused and in its packing. Fitted parts and opened scents or car care can't come back." />
+          <Row title="Faulty or wrong item" detail="Refunded in full." last />
         </Pane>
       </View>
       <Pane pad="gap">{ordersRow}</Pane>
