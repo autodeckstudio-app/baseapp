@@ -55,7 +55,7 @@ export default function ExpectedVisits() {
   const expected = rows?.filter((r) => r.status === "expected").length ?? 0;
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
-      <CanvasTitle eyebrow={day ? longDay(day) : "Loading"} title="Coming in" />
+      <CanvasTitle eyebrow={day ? longDay(day) : "Loading"} title="Coming in" views={{ group: "comingIn", current: "/(tabs)/expected" }} />
       <Text style={{ ...typography.body, color: colors.textSecondary }}>
         Cars booked in the app. Tap Car is here when one arrives.
       </Text>

@@ -85,7 +85,7 @@ export default function CalendarScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, width: "100%", maxWidth: 1040, alignSelf: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.xl }}>
-        <CanvasTitle eyebrow="Schedule" title="Calendar" />
+        <CanvasTitle eyebrow="Schedule" title="Coming in" views={{ group: "comingIn", current: "/(tabs)/calendar" }} />
         <View style={{ flexDirection: "row", gap: spacing.xs, padding: spacing.xs, borderRadius: 20, marginBottom: spacing.md, ...glass }}>
           {dateDays.map((d) => {
             const [weekday, dayMonth] = formatDisplayDate(d).split(", ");

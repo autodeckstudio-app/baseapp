@@ -49,7 +49,7 @@ export default function Estimates() {
   const now = Date.now();
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
-      <CanvasTitle eyebrow="Walk-in" title="Estimates" />
+      <CanvasTitle eyebrow="Walk-in" title="Quotes" views={{ group: "quotes", current: "/(tabs)/estimates" }} />
       <Text style={{ ...typography.body, color: colors.textSecondary }}>
         Every estimate sent to a customer, how many times it went out and what each earlier amount was, so a new quote never goes above or below what was already offered.
       </Text>

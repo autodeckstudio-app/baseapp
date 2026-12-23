@@ -35,7 +35,7 @@ export default function GiftCheckScreen() {
 
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 640, alignSelf: "center", gap: spacing.lg }}>
-      <CanvasTitle eyebrow="Customer shows a gift" title="Check a gift" />
+      <CanvasTitle eyebrow="Customer shows a gift" title="Counter" views={{ group: "counter", current: "/(tabs)/gift-check" }} />
       <View style={{ ...glass, borderRadius: 28, padding: spacing.lg, gap: spacing.md }}>
         <TextInput label="Gift code" autoCapitalize="characters" autoCorrect={false} value={code} maxLength={20} placeholder="GW-XXXX-XXXX"
           onChangeText={(v) => { seq.current++; setCode(v); setResult(null); setError(null); }} />
