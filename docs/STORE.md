@@ -32,7 +32,7 @@ The rules below are the owner's (23 December 2026) unless marked as ours.
 
 ## Opening the store
 
-1. Deploy the backend, then promote the apps.
+1. Deploy the backend, then promote the apps. Four functions are new: `createCounterSale`, `exchangeStoreItem`, `refundStoreOrder`, `linkStoreOrderToJob`. Check each can be reached: new functions have gone live unreachable before (see `scripts/public-callables.manifest`).
 2. Set `STORE_RELEASE_ENABLED=true` for the functions and `EXPO_PUBLIC_STORE_RELEASE_ENABLED=true` for the customer app, and release both again. Until then every store screen says it is not open.
 3. In Admin, Store: add products with their opening stock and set the delivery charge. Counter sales work from here on.
 4. In Admin, Store: switch the store to open. Customers can order.
