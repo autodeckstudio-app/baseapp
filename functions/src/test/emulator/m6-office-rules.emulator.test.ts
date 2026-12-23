@@ -189,9 +189,9 @@ describe("/papers — staff tenant read, owner read, no client writes", () => {
     await assertSucceeds(studioCtx().firestore().collection("papers").doc("pap-1").get());
   });
 
-  it("The vehicle owner can read their own paper", async () => {
+  it("The vehicle owner reads the customer copy, not the staff paper record (launch plan Phase 2)", async () => {
     await seed("papers", "pap-1", rec);
-    await assertSucceeds(customerCtx("uid-owner").firestore().collection("papers").doc("pap-1").get());
+    await assertFails(customerCtx("uid-owner").firestore().collection("papers").doc("pap-1").get());
   });
 
   it("A different customer cannot read it", async () => {
