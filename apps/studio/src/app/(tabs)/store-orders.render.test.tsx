@@ -21,8 +21,8 @@ it("takes the cash and finishes a ready, unpaid order, after asking once", async
   const s = text(t);
   expect(s).toContain("Priya Shah");
   expect(s).toContain("code 4821");
-  expect(s).toContain("Take ₹998 and finish");
-  await press(t, "Take ₹998 and finish");
+  expect(s).toContain("Take ₹998 cash and finish");
+  await press(t, "Take ₹998 cash and finish");
   expect(h.move).not.toHaveBeenCalled();
   await press(t, "Yes, I have the cash");
   expect(h.move).toHaveBeenCalledWith({ orderId: "o1", payment: { method: "cash" }, status: "completed" });
