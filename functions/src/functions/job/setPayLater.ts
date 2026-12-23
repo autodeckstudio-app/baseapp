@@ -14,7 +14,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
  * "To collect" and in the daily alert until it is paid. Nothing about the price or the bill changes here, and a part
  * that must be paid before fitting still must be. Staff questions about the same car are answered in the same write.
  */
-export const setPayLater = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+export const setPayLater = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "admin");
   const data = validate(setPayLaterSchema, request.data);

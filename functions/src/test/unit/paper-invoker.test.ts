@@ -34,3 +34,16 @@ describe("referral code callable declares public invoker (11 Dec transport fix)"
     expect(source).toMatch(/export const getMyReferralCode = onCall\(\{[^}]*invoker: "public"/);
   });
 });
+
+// Same incident class again (Dec 2026): changeJobService, then attachVisitPhoto and getMonthBills, went live blocked.
+describe("office and visit callables declare public invoker (24 Dec transport fix)", () => {
+  it.each([["job/changeJobService", "changeJobService"], ["job/setPayLater", "setPayLater"], ["office/getMonthBills", "getMonthBills"]])("%s opts in explicitly", (file, name) => {
+    const source = readFileSync(join(__dirname, `../../functions/${file}.ts`), "utf8");
+    expect(source).toMatch(new RegExp(`export const ${name} = onCall\\(\\{[^}]*invoker: "public"`));
+  });
+  it("every visit request callable shares options that opt in", () => {
+    const source = readFileSync(join(__dirname, "../../functions/visit/visitRequests.ts"), "utf8");
+    expect(source).toMatch(/const options = \{[^}]*invoker: "public"/);
+    expect(source).toContain("export const attachVisitPhoto = onCall(options");
+  });
+});

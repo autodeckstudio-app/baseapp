@@ -35,7 +35,7 @@ const OFFICE_CHARGES = "This job has a gift, membership, advance or transport ch
 const MONEY_TAKEN = "A payment already exists for this job. The service can only change before payment.";
 const INVOICED = "This job already has an invoice. The service can only change before that.";
 
-export const changeJobService = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+export const changeJobService = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "studio", "admin");
   const data = validate(changeJobServiceSchema, request.data);

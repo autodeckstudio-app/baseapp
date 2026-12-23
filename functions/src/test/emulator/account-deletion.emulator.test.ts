@@ -25,7 +25,7 @@ const set = (col: string, id: string, data: Record<string, unknown>) => db.colle
 const get = async (col: string, id: string) => (await db.collection(col).doc(id).get()).data();
 const due = (uid: string, customerId: string) => set("accountDeletionRequests", uid, { id: uid, customerId, status: "REQUESTED", purgeAfter: "2026-12-19T00:00:00.000Z" });
 
-const COLS = ["accountDeletionRequests", "customers", "notifications", "pushTokens", "papers", "customerMessages", "vehicles", "carListings", "carLeads", "reviews", "pickupRequests", "invoices", "visitCancellationChargeInvoices", "warranties", "auditLog", "staffAlerts"];
+const COLS = ["accountDeletionRequests", "customers", "notifications", "pushTokens", "papers", "customerMessages", "vehicles", "carListings", "carLeads", "reviews", "pickupRequests", "invoices", "visitCancellationChargeInvoices", "warranties", "auditLog", "staffAlerts", "jobs"];
 
 beforeEach(async () => {
   for (const c of COLS) await db.recursiveDelete(db.collection(c));
@@ -115,5 +115,28 @@ describe("account deletion", () => {
     expect(await get("accountDeletionRequests", "uid1")).toMatchObject({ status: "CANCELLED" });
     await call(requestAccountDeletion);
     expect(await get("accountDeletionRequests", "uid1")).toMatchObject({ status: "REQUESTED" });
+  });
+  // Owner rule, 24 Dec 2026: deletion waits until the bill is paid.
+  const owes = (id: string, customerId: string, over: Record<string, unknown> = {}) => set("jobs", id, { id, customerId, status: "DELIVERED", paymentStatus: "partial", totalAmount: 90000, offlineSettlement: { appliedPaise: 20000 }, ...over });
+  const ask = () => (requestAccountDeletion as unknown as { run: (r: unknown) => Promise<{ status: string }> }).run({ data: {}, auth: { uid: "uid1", token: { role: "customer", tenantId: T, studioId: null } }, rawRequest: {} });
+  it("refuses a request while money is owed, says how much, and accepts it once paid", async () => {
+    await owes("j1", "walkin1");
+    await owes("j2", "other", { totalAmount: 500000 });
+    await expect(ask()).rejects.toMatchObject({ code: "failed-precondition", message: expect.stringContaining("₹700 to pay"), details: { reason: "MONEY_OWED", duePaise: 70000 } });
+    expect(await get("accountDeletionRequests", "uid1")).toBeUndefined();
+    await owes("j1", "walkin1", { paymentStatus: "paid" });
+    await owes("j3", "uid1", { status: "CANCELLED", paymentStatus: "unpaid" });
+    expect(await ask()).toEqual({ status: "REQUESTED" });
+  });
+  it("keeps an older request waiting while money is owed, without an alert, then finishes it once paid", async () => {
+    await due("uid1", "walkin1");
+    await owes("j1", "uid1");
+    expect(await run()).toEqual({ completed: 0, failed: 0 });
+    expect(await get("customers", "walkin1")).toMatchObject({ name: "Asha" });
+    expect(await get("accountDeletionRequests", "uid1")).toMatchObject({ status: "REQUESTED", waitingForPayment: true });
+    expect(await get("staffAlerts", "account_deletion_failed_uid1")).toBeUndefined();
+    await owes("j1", "uid1", { paymentStatus: "paid" });
+    expect(await run()).toEqual({ completed: 1, failed: 0 });
+    expect(await get("accountDeletionRequests", "uid1")).toMatchObject({ status: "COMPLETED", waitingForPayment: false });
   });
 });

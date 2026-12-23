@@ -30,7 +30,8 @@ import { validate } from "../../middleware/validate.js";
 import { utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
 import { COLLECTIONS } from "@autodeck/database";
 
-const options = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() };
+// Public transport only: every handler still checks who is asking. Undeclared, a new one can go live blocked at the front door.
+const options = { region: "asia-south1", invoker: "public" as const, enforceAppCheck: shouldEnforceAppCheck() };
 export const VISIT_REQUESTS = "visitRequests";
 const LOAD = "visitWindowLoad";
 const id = z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/);
