@@ -17,7 +17,7 @@ export default function StudioTabsLayout() {
   return (
     <Tabs
       backBehavior="history"
-      tabBar={(props) => wide ? <SideRail state={props.state as never} navigation={props.navigation as never} /> : <PillTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} activeColor={isNightPalette ? "#FFFFFF" : "#16181C"} inactiveColor={isNightPalette ? "rgba(255,255,255,0.55)" : "rgba(20,22,26,0.45)"} dark={isNightPalette} floating slim />}
+      tabBar={(props) => wide ? <SideRail state={props.state as never} navigation={props.navigation as never} /> : <PillTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} activeColor={isNightPalette ? "rgba(255,255,255,1)" : colors.textPrimary} inactiveColor={isNightPalette ? "rgba(255,255,255,0.55)" : "rgba(20,22,26,0.45)"} dark={isNightPalette} floating slim />}
       screenOptions={() => ({
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,

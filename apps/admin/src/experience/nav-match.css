@@ -23,12 +23,12 @@
   html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab span {
     position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; white-space: nowrap !important;
   }
-  html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab[aria-current="page"] { color: #16181C !important; background: transparent !important; box-shadow: none !important; }
+  html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab[aria-current="page"] { color: var(--ad-text-primary) !important; background: transparent !important; box-shadow: none !important; }
   html:root:root:root:root:root .ax-shell .ax-tabbar .ax-tab[aria-current="page"]::after {
     content: "" !important; position: absolute !important; bottom: 1px !important; left: 50% !important; width: 3px !important; height: 3px !important;
-    margin-left: -1.5px !important; border-radius: 2px !important; background: #EC8638 !important;
+    margin-left: -1.5px !important; border-radius: 2px !important; background: var(--ad-accent-strong) !important;
   }
   html:root:root:root:root:root[data-theme="night"] .ax-shell .ax-tabbar { background: rgba(22,24,28,0.94) !important; border-color: rgba(255,255,255,0.10) !important; }
   html:root:root:root:root:root[data-theme="night"] .ax-shell .ax-tabbar .ax-tab { color: rgba(255,255,255,0.55) !important; }
-  html:root:root:root:root:root[data-theme="night"] .ax-shell .ax-tabbar .ax-tab[aria-current="page"] { color: #FFFFFF !important; }
+  html:root:root:root:root:root[data-theme="night"] .ax-shell .ax-tabbar .ax-tab[aria-current="page"] { color: rgba(255,255,255,1) !important; }
 }

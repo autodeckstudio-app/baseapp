@@ -14,7 +14,7 @@ describe("admin layout polish", () => {
 
   it("loads last so it settles the older layers", () => {
     const order = [...shell.matchAll(/import "\.\/([a-z0-9-]+)\.css";/g)].map((m) => m[1]);
-    expect(order.slice(-6)).toEqual(["polish","actions","brief","redesign","audit","dashboard"]);
+    expect(order.slice(-7)).toEqual(["polish","actions","brief","redesign","audit","dashboard","nav-match"]);
   });
   it("keeps list rows flat (no grey button fill, no rounded corners)", () => {
     expect(css).toMatch(/\.ax-list-row[^{]*\{[^}]*background: transparent !important[^}]*border-radius: 0 !important/);
