@@ -50,11 +50,11 @@ export function HomeServices({ services, onCategory, onAll }: { services: HomeVi
       </Pressable>; })}
       {r === 1 ? <Pressable accessibilityRole="button" accessibilityLabel="See all services" onPress={onAll} style={({ pressed }) => ({ ...tile("", true), transform: [{ scale: pressed ? 0.97 : 1 }] })}>
         <View style={{ position: "absolute", top: 8, left: 10, right: 10, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Text style={{ fontSize: 24, lineHeight: 30, fontWeight: "800", letterSpacing: -0.8, color: floor.onInk }}>{services.length || ""}</Text>
+          <View />
           <NavIcon name="proceed" size={16} color={floor.onInk} cut={floor.ink} />
         </View>
         <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 18, fontWeight: "700", letterSpacing: -0.2, color: floor.onInk }}>See all</Text>
-        <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: "rgba(255,255,255,.72)" }}>services</Text>
+        <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: "rgba(255,255,255,.72)" }}>with prices</Text>
       </Pressable> : null}
     </View>)}
   </View>;
