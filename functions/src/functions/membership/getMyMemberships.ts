@@ -25,7 +25,7 @@ export const getMyMemberships = onCall(
     const data = validate(getMyMembershipsSchema, request.data);
     await enforceRateLimit(subjectFrom(user), "read.myMemberships");
 
-    const isStudioOrAdmin = ["studio", "admin", "superadmin"].includes(
+    const isStudioOrAdmin = ["studio", "admin"].includes(
       user.claims.role,
     );
     const db = getFirestore();

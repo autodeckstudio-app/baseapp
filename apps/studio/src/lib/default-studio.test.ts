@@ -8,7 +8,7 @@ describe("pickDefaultStudio", () => {
   });
   it("gives an admin with no studio the first studio, stably", () => {
     expect(pickDefaultStudio(null, "admin", studios)).toBe("studio-a");
-    expect(pickDefaultStudio(null, "superadmin", [...studios].reverse())).toBe("studio-a");
+    expect(pickDefaultStudio(null, "admin", [...studios].reverse())).toBe("studio-a");
   });
   it("gives studio staff with no studio nothing", () => {
     expect(pickDefaultStudio(null, "studio", studios)).toBeNull();

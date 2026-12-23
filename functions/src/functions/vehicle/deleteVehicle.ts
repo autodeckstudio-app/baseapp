@@ -20,7 +20,7 @@ import { requireCustomerDocId } from "../../lib/customer-identity.js";
 // are kept too.
 export const deleteVehicle = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "admin", "superadmin");
+  assertRole(user, "customer", "admin");
 
   const data = validate(deleteVehicleSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "vehicle.delete");

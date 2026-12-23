@@ -6,7 +6,7 @@ import type{Firestore}from'firebase-admin/firestore';import{catalogueReviewHash}
  * actor. No workbook, mapping, price or coordinate comes from its client body.
  */
 export function priceListSheetController(db:Firestore,actor:{uid:string;tenantId:string;role:string},mapping:{version:string;bindings:readonly PriceBinding[]},source:PriceListPort){
- if(actor.tenantId!==TENANT_ID||!actor.uid||!['admin','superadmin'].includes(actor.role)||!mapping.version||!mapping.bindings.length)throw Error('Mapped business admin required');const fixed=mapping.bindings.filter(b=>b.policy==='fixed'),ids=fixed.map(b=>b.serviceId),panel=cataloguePanelStore(db,actor,ids,{allowZeroPrice:true}),imports=priceListImportStore(db,actor,ids);const previews=db.collection(COLLECTIONS.catalogueSourcePriceImports());
+ if(actor.tenantId!==TENANT_ID||!actor.uid||!['admin'].includes(actor.role)||!mapping.version||!mapping.bindings.length)throw Error('Mapped business admin required');const fixed=mapping.bindings.filter(b=>b.policy==='fixed'),ids=fixed.map(b=>b.serviceId),panel=cataloguePanelStore(db,actor,ids,{allowZeroPrice:true}),imports=priceListImportStore(db,actor,ids);const previews=db.collection(COLLECTIONS.catalogueSourcePriceImports());
  return{
  async list(){return Promise.all(mapping.bindings.map(async b=>{const row=(await db.collection(COLLECTIONS.services()).doc(b.serviceId).get()).data();if(!row||row['tenantId']!==actor.tenantId)throw Error('Mapped service unavailable');return{id:b.serviceId,name:row['name']as string,editable:b.policy==='fixed'};}));},
  read:panel.read,save:panel.save,status:panel.status,

@@ -24,7 +24,7 @@ async function current(tx:Transaction,db:Firestore,user:AuthorizedUser,visitId:s
  * preview routing uses this writer; no provider request/reservation is created.
  * Online entries remain separately owed and unsubmitted. */
 export async function approveVisitServiceReturn(db:Firestore,user:AuthorizedUser,raw:unknown,localRetirement?:DocumentReference){
- assertRole(user,'admin','superadmin');const parsed=base.extend({approved:z.literal(true)}).strict().safeParse(raw);
+ assertRole(user,'admin');const parsed=base.extend({approved:z.literal(true)}).strict().safeParse(raw);
  if(!parsed.success)throw new HttpsError('invalid-argument','Confirm this original-method return approval.');const d=parsed.data;
  return db.runTransaction(async tx=>{
   if(localRetirement&&(await tx.get(localRetirement)).exists)return fail('Saved decision was retired. Review again.');
@@ -48,7 +48,7 @@ export async function approveVisitServiceReturn(db:Firestore,user:AuthorizedUser
  * receipts/payments and issued invoices are immutable; tax/accounting remains
  * explicitly review-needed. Exact source entry and note bind retries. */
 export async function recordVisitServiceManualReturn(db:Firestore,user:AuthorizedUser,raw:unknown,localRetirement?:DocumentReference){
- assertRole(user,'admin','superadmin');const parsed=base.extend({entryKey:z.string().min(1).max(180),returned:z.literal(true)}).strict().safeParse(raw);
+ assertRole(user,'admin');const parsed=base.extend({entryKey:z.string().min(1).max(180),returned:z.literal(true)}).strict().safeParse(raw);
  if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the actual original-method handover.');const d=parsed.data;
  return db.runTransaction(async tx=>{
   if(localRetirement&&(await tx.get(localRetirement)).exists)return fail('Saved decision was retired. Review again.');

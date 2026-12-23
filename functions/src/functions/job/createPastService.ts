@@ -21,7 +21,7 @@ const EARLIEST = "2024-01-01";
 
 export const createPastService = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(createPastServiceSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "job.walkinCreate");
 

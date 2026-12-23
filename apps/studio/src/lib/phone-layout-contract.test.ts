@@ -15,9 +15,9 @@ describe("studio phone layout contract", () => {
     expect(s).toMatch(/top: phone \? 0 : 16/);
     expect(s).toMatch(/borderRadius: phone \? 0 : 44/);
   });
-  it("every tab has a visible name", () => {
+  it("the phone bar matches the customer app's size and layout, and every tab keeps a spoken name", () => {
     const s = read("app/(tabs)/_layout.tsx");
-    for (const n of ["Today", "Bays", "New car", "Find", "Me"]) expect(s).toContain(`"${n}"`);
-    expect(s).toMatch(/labels=\{TAB_LABEL\}/);
+    for (const n of ["Today", "Bay Board", "New car", "Find"]) expect(s).toContain(`title: "${n}"`);
+    expect(s).toMatch(/floating slim \/>/);
   });
 });

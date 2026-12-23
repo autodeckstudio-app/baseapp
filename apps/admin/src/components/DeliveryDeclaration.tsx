@@ -39,8 +39,8 @@ const sameAuth = (a: OperatorAuth | null, b: OperatorAuth | null) =>
  * authority; this only decides what the pane may affirm locally. */
 const affirmable = (a: OperatorAuth | null, job: { tenantId: string; studioId: string }): a is OperatorAuth =>
   a !== null &&
-  (a.role === "studio" || a.role === "admin" || a.role === "superadmin") &&
-  (a.role === "superadmin" || (a.tenantId !== null && a.tenantId === job.tenantId)) &&
+  (a.role === "studio" || a.role === "admin") &&
+  ((a.tenantId !== null && a.tenantId === job.tenantId)) &&
   (a.role !== "studio" || (a.studioId !== null && a.studioId === job.studioId));
 
 /** One string naming EVERYTHING a delivery affirmation is bound to: the job

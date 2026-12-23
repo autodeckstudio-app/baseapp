@@ -8,7 +8,7 @@ import{formatPaise}from'../lib/format';
 const holdLabel=(value:string)=>value.includes('return review')?'Original-method return review':value.includes('transport')?'Transport review needed':value.includes('benefit')?'Benefit review needed':value.includes('handover')?'Handover review needed':'Work state needs review';
 type Review=Awaited<ReturnType<typeof reviewVisitCancellation>>;
 export function VisitCancelControl({visitId,view,bill,onCancelled}:{visitId:string;view:VisitRead|null;bill:VisitBillRead|null;onCancelled:()=>void}){
- const{user,claims}=useAdminAuth(),allowed=!!user&&!!claims&&['admin','superadmin'].includes(claims.role),scope=allowed?JSON.stringify([user.uid,claims.tenantId,visitId]):null;
+ const{user,claims}=useAdminAuth(),allowed=!!user&&!!claims&&['admin'].includes(claims.role),scope=allowed?JSON.stringify([user.uid,claims.tenantId,visitId]):null;
  const epoch=useRef({scope,generation:0});if(epoch.current.scope!==scope)epoch.current={scope,generation:epoch.current.generation+1};const identity=scope?scope+'@'+epoch.current.generation:null,current=useRef(identity);current.current=identity;
  const journal=useMemo(()=>scope?createVisitCancelJournal({uid:user!.uid,tenantId:claims!.tenantId,visitId},()=>current.current===identity):null,[identity]);
  const[state,setState]=useState<{scope:string|null;restored:boolean;pending:VisitCancelCommand|null;error:string|null}>({scope:null,restored:false,pending:null,error:null});

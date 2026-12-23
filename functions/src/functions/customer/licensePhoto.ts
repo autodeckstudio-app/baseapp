@@ -44,7 +44,7 @@ async function loadCustomer(user: ReturnType<typeof extractUser>, requested: str
 
 export const issueLicensePhotoUploadUrl = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const data = validate(issueSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "customer.licenseUpload");
   const { customer, customerId } = await loadCustomer(user, data.customerId);
@@ -62,7 +62,7 @@ export const issueLicensePhotoUploadUrl = onCall({ region: "asia-south1" , enfor
 
 export const publishLicensePhoto = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const data = validate(publishSchema, request.data);
   const { ref, customer, customerId } = await loadCustomer(user, data.customerId);
 

@@ -10,16 +10,16 @@ import { pickDefaultStudio } from "../lib/default-studio";
 type AuthState =
   | { status: "loading" }
   | { status: "unauthenticated" }
-  | { status: "unauthorized"; user: User } // signed in but not studio/admin/superadmin
+  | { status: "unauthorized"; user: User } // signed in but not studio/admin
   | { status: "ready"; user: User; claims: AutoDeckClaims };
 
-const STUDIO_APP_ROLES = new Set(["studio", "admin", "superadmin"]);
+const STUDIO_APP_ROLES = new Set(["studio", "admin"]);
 
 /**
  * Reads and watches Firebase Auth state + custom claims for the studio app.
- * Mirrors apps/customer/src/hooks/useAuth.ts — studio staff sign in with
- * email/password (not phone OTP), so there is no "no claims yet" setup step;
- * claims are always set by the time an account can sign in (addStaffMember).
+ * Staff sign in with mobile number + PIN (staffPinSignIn sets their claims
+ * before returning the sign-in token). Older Google accounts with no claims
+ * yet are resolved once through setupCustomerProfile.
  */
 export function useAuth(): AuthState {
   const [state, setState] = useState<AuthState>({ status: "loading" });

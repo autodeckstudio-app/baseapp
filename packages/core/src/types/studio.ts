@@ -55,10 +55,12 @@ export interface Employee {
   email?: string;
   name: string;
   phone: string;
-  // "accountant" is read-only Money access. No callable, API route or UI creates or assigns it (their role enums reject it).
-  // Any roster entry with this role is fixture or owner-approved data; edits and deactivation are owner or superadmin only.
-  // Access still requires an ACTIVE roster entry matching a verified email at sign-in.
-  role: "studio" | "admin" | "accountant";
+  // The 10-digit mobile number staff sign in with (no +91, no spaces). Set with the PIN.
+  phoneKey?: string;
+  // True once the office has set a sign-in PIN. The PIN itself is only ever stored hashed, server-side.
+  pinSet?: boolean;
+  // Every roster entry is staff. Admin is the owner account only, never a roster role.
+  role: "studio";
   // Which part of the floor this person works: studio (wash, detailing, protection, modifications),
   // garage, or both. Missing means both. Only changes what the studio app shows first; it never blocks work.
   team?: StaffTeam;

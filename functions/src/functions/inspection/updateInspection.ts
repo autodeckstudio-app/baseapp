@@ -23,7 +23,7 @@ const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
 export const updateInspection = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
 
-  if (!["studio", "admin", "superadmin"].includes(user.claims.role)) {
+  if (!["studio", "admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Studio or admin role required.");
   }
 

@@ -17,7 +17,7 @@ const id=z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),schema=z.object({visitId:id,
  * surviving-service funding is changed. A stale counted-money decision is
  * retired durably so it cannot become executable again after a later review. */
 export const recordVisitCancellationCharge=onCall({region:'asia-south1',enforceAppCheck:shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'studio','admin','superadmin');assertConnectedVisitRuntime();const p=schema.safeParse(request.data);if(!p.success)throw new HttpsError('invalid-argument','Review the actual cancellation charge receipt.');const d=p.data;
+ const user=extractUser(request);assertRole(user,'studio','admin');assertConnectedVisitRuntime();const p=schema.safeParse(request.data);if(!p.success)throw new HttpsError('invalid-argument','Review the actual cancellation charge receipt.');const d=p.data;
  if(user.claims.role==='studio'&&d.method!=='cash')throw new HttpsError('permission-denied','Only the office can verify account receipts.');await enforceRateLimit(subjectFrom(user),'payment.recordManual');const db=getFirestore(),key='vcr_'+createHash('sha256').update(JSON.stringify([user.claims.tenantId,user.uid,d.operationId])).digest('hex'),payloadHash=visitReturnHash(d);
  return db.runTransaction(async tx=>{
   const visitRef=db.collection(COLLECTIONS.carVisits()).doc(d.visitId),v=(await tx.get(visitRef)).data();if(!v||v['id']!==d.visitId||v['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&v['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Visit unavailable.');

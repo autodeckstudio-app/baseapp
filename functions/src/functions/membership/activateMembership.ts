@@ -18,7 +18,7 @@ import { activateMembershipSchema } from "../../schemas/membership.js";
 
 export const activateMembership = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const data = validate(activateMembershipSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "membership.activate");

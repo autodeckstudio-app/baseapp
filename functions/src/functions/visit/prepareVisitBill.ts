@@ -13,7 +13,7 @@ const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('h
 /** Freeze one exact itemized collection review. This is not invoice issue,
  * receipt, payment creation, provider work or permission to change history. */
 export const prepareVisitBill=onCall({region:'asia-south1',enforceAppCheck:shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'studio','admin','superadmin');const parsed=schema.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Review the current complete visit bill.');const d=parsed.data;
+ const user=extractUser(request);assertRole(user,'studio','admin');const parsed=schema.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Review the current complete visit bill.');const d=parsed.data;
  await enforceRateLimit(subjectFrom(user),'read.jobs');const db=getFirestore(),opKey=hash([user.claims.tenantId,user.uid,d.operationId]),payloadHash=hash(d),billId='bill_'+hash([d.visitId,d.reviewToken]);
  return db.runTransaction(async tx=>{
   const visit=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(d.visitId))).data();if(!visit||visit['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&visit['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Visit unavailable.');

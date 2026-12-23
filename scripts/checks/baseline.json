@@ -1,7 +1,6 @@
 {
   "branch-name": [],
   "brand-tokens": [
-    "font name in apps/admin/src/app/design/stories/page.tsx",
     "font name in apps/admin/src/app/globals.css",
     "font name in apps/admin/src/app/login/page.tsx",
     "font name in apps/admin/src/experience/DescriptionReviewPanel.tsx",
@@ -24,7 +23,6 @@
     "font name in apps/studio/src/components/CanvasTitle.tsx",
     "hex colour in apps/admin/src/app/(admin)/memberships/page.tsx",
     "hex colour in apps/admin/src/app/(admin)/price-changes/page.tsx",
-    "hex colour in apps/admin/src/app/design/stories/page.tsx",
     "hex colour in apps/admin/src/app/globals.css",
     "hex colour in apps/admin/src/app/layout.tsx",
     "hex colour in apps/admin/src/app/login/page.tsx",
@@ -166,15 +164,10 @@
   "collections": [],
   "container-versions": [],
   "copy-glyphs": [
-    "apps/admin/src/app/(admin)/accountant/page.tsx:\u2039",
-    "apps/admin/src/app/(admin)/accountant/page.tsx:\u203a",
     "apps/admin/src/app/(admin)/bookings/[id]/page.tsx:\u2039",
     "apps/admin/src/app/(admin)/bookings/page.tsx:\u2039",
     "apps/admin/src/app/(admin)/bookings/page.tsx:\u203a",
     "apps/admin/src/app/(admin)/jobs/[id]/page.tsx:\u2039",
-    "apps/admin/src/app/design/agenda/page.tsx:\u2039",
-    "apps/admin/src/app/design/agenda/page.tsx:\u203a",
-    "apps/admin/src/app/design/job/page.tsx:\u2039",
     "apps/admin/src/components/JobPriceEditor.tsx:\u270e",
     "apps/admin/src/components/VisitFeedback.tsx:\u2605",
     "apps/admin/src/experience/AttendanceView.tsx:\u2192",

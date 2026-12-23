@@ -13,7 +13,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // reason the office can relay to the customer.
 export const reviewPaper = onCall({ region: "asia-south1", timeoutSeconds: 60, concurrency: 80, maxInstances: 20, enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(reviewPaperSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "paper.review");
   if (data.decision === "REJECTED" && !data.rejectionReason) {
@@ -27,7 +27,7 @@ export const reviewPaper = onCall({ region: "asia-south1", timeoutSeconds: 60, c
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Paper not found.");
     const before = snap.data() as PaperVerification & { revision?: number };
-    if (user.claims.role !== "superadmin" && before.tenantId !== user.claims.tenantId) {
+    if (before.tenantId !== user.claims.tenantId) {
       throw new HttpsError("permission-denied", "Paper belongs to a different tenant.");
     }
     assertStudio(user, before.studioId, "Paper");

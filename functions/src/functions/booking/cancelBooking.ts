@@ -32,7 +32,7 @@ export const cancelBooking = onCall({ region: "asia-south1", secrets: ["RAZORPAY
   const isCustomer = user.claims.role === "customer";
   const customerDocId=isCustomer?await requireCustomerDocId(db,COLLECTIONS.customers(),user.claims.tenantId,user.uid):null;
   // Cancelling for a customer is admin-only for now (owner decision). Studio staff do not get a cancel here.
-  const isStudioOrAbove = user.claims.role === "admin" || user.claims.role === "superadmin";
+  const isStudioOrAbove = user.claims.role === "admin";
 
   if (isCustomer && booking.customerId !== customerDocId) {
     throw new HttpsError("permission-denied", "Cannot cancel another customer's booking.");

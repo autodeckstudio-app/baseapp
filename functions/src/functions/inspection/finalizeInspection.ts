@@ -17,7 +17,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 export const finalizeInspection = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
 
-  if (!["studio", "admin", "superadmin"].includes(user.claims.role)) {
+  if (!["studio", "admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Studio or admin role required.");
   }
 

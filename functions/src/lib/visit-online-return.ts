@@ -24,7 +24,7 @@ async function current(tx:Transaction,db:Firestore,user:AuthorizedUser,visitId:s
  * source application and a global capture balance inside the same transaction.
  * One service never acquires the sibling's source share or a fake bookingId. */
 export async function reserveVisitOnlineReturn(db:Firestore,user:AuthorizedUser,raw:unknown){
- assertRole(user,'admin','superadmin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact online return reservation.');const d=parsed.data;
+ assertRole(user,'admin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact online return reservation.');const d=parsed.data;
  return db.runTransaction(async tx=>{
   const{scope,progress}=await current(tx,db,user,d.visitId,d.jobId),e=progress.entries.find(eEntry28=>eEntry28.key===d.entryKey);
   if(!e||e.method!=='razorpay_payment_link'||e.returnPaise<=0||progress.status==='awaiting_admin')return fail();
@@ -91,7 +91,7 @@ async function complete(db:Firestore,user:AuthorizedUser,visitId:string,jobId:st
 /** Committed first submit, then exactly one external create. Candidate response
  * alone cannot return money; exact independent fetched evidence is required. */
 export async function qualifyVisitOnlineReturn(db:Firestore,user:AuthorizedUser,visitId:string,jobId:string,requestId:string,port:VisitRefundPort){
- assertRole(user,'admin','superadmin');
+ assertRole(user,'admin');
  const next=await db.runTransaction(async tx=>{const{r}=await load(tx,db,user,visitId,jobId,requestId);if(r.state==='reserved'){tx.update(db.collection(COLLECTIONS.visitServiceOnlineReturns()).doc(r.id),{state:'submitting',updatedAt:new Date().toISOString()});return{r:{...r,state:'submitting' as const},submit:true};}return{r,submit:false};});
  if(next.r.state==='returned')return{outcome:'returned' as const};
  let r=next.r;
@@ -102,7 +102,7 @@ export async function qualifyVisitOnlineReturn(db:Firestore,user:AuthorizedUser,
  }catch{await hold(db,user,visitId,jobId,requestId);return{outcome:'review_required' as const};}
 }
 export async function reconcileVisitOnlineReturn(db:Firestore,user:AuthorizedUser,visitId:string,jobId:string,requestId:string,port:VisitRefundPort){
- assertRole(user,'admin','superadmin');const{r}=await db.runTransaction(tx=>load(tx,db,user,visitId,jobId,requestId));
+ assertRole(user,'admin');const{r}=await db.runTransaction(tx=>load(tx,db,user,visitId,jobId,requestId));
  if(r.state==='returned')return{outcome:'returned' as const};if(r.state==='reserved')return{outcome:'review_required' as const};
  try{
   let fresh=r;

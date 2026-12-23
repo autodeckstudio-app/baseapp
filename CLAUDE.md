@@ -70,6 +70,12 @@ pnpm verify   # repository checks (scripts/checks), then lint, typecheck, test, 
 CI also runs the Firebase emulator suite (`pnpm --filter functions test:emulator`).
 A pull request merges only when all of it is green.
 
+## Roles and sign-in
+
+Three roles only (ADR-014): `customer` (Google), `studio` (mobile + 4-digit PIN
+set on the Admin Team page), `admin` (the owner's Google account only). Do not
+add roles.
+
 ## Non-negotiables
 
 - Business-critical writes go through Cloud Functions. Firestore and Storage

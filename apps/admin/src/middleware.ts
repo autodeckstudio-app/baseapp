@@ -24,8 +24,6 @@ export function middleware(request: NextRequest): NextResponse {
 
 // Excludes /login (must stay reachable to actually sign in), /api (session
 // exchange endpoints must stay reachable pre-cookie), and Next internals.
-// /design (sample screens) is gated like every other page, and is not served
-// at all on the live site (see app/design/layout.tsx).
 export const config = {
   matcher: ["/((?!login|api|__|_next/static|_next/image|favicon.ico|manifest.webmanifest|robots.txt|apple-touch-icon.png|icon-192.png|icon-512.png|hero-studio.jpg|login-car.mp4|login-car-rest.jpg).*)"],
 };

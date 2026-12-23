@@ -13,7 +13,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Admin-only: publish an uploaded image as an offer banner for a date range. Words come from the studio, never from us.
 export const createOffer = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(createOfferSchema, request.data);
   assertStudio(user, data.studioId, "Offer");
   await enforceRateLimit(subjectFrom(user), "gallery.create");

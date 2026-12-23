@@ -14,7 +14,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // client never supplies it.
 export const submitPaper = onCall({ region: "asia-south1", timeoutSeconds: 60, concurrency: 80, maxInstances: 20, enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(submitPaperSchema, request.data);
   assertStudio(user, data.studioId, "Paper");
   await enforceRateLimit(subjectFrom(user), "paper.submit");
@@ -23,7 +23,7 @@ export const submitPaper = onCall({ region: "asia-south1", timeoutSeconds: 60, c
   const vehicleSnap = await db.collection(COLLECTIONS.vehicles()).doc(data.vehicleId).get();
   if (!vehicleSnap.exists) throw new HttpsError("not-found", "Vehicle not found.");
   const vehicle = vehicleSnap.data() as Vehicle;
-  if (user.claims.role !== "superadmin" && vehicle.tenantId !== user.claims.tenantId) {
+  if (vehicle.tenantId !== user.claims.tenantId) {
     throw new HttpsError("permission-denied", "Vehicle belongs to a different tenant.");
   }
 

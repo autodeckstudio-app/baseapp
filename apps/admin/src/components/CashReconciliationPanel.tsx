@@ -10,7 +10,7 @@ export function CashReconciliationPanel({jobId,paymentId}:{jobId:string;paymentI
  const intent=useRef<{payload:string;key:string}|null>(null);
  const[review,setReview]=useState<{scope:string;data:Review}|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const[amount,setAmount]=useState(''),[receivedAt,setReceivedAt]=useState(''),[collector,setCollector]=useState(''),[reason,setReason]=useState(''),[confirmed,setConfirmed]=useState(false),[closeConfirmed,setCloseConfirmed]=useState(false);
- const allowed=!!user&&['admin','superadmin'].includes(claims?.role??'');
+ const allowed=!!user&&['admin'].includes(claims?.role??'');
  const current=allowed&&review?.scope===scope?review.data:null;
  async function load(){const s=scope,g=generation.current;try{const result=await httpsCallable<{jobId:string},Review>(functions,'getCashReconciliationReview')({jobId});if(live.current===s&&generation.current===g){setReview({scope:s,data:result.data});setError('')}}catch(e){if(live.current===s&&generation.current===g){setReview(null);setError(e instanceof Error?e.message:'Could not load cash review.')}}}
  useEffect(()=>{generation.current++;lock.current=false;intent.current=null;setReview(null);setError('');setBusy(false);setAmount('');setReceivedAt('');setCollector('');setReason('');setConfirmed(false);setCloseConfirmed(false);if(allowed)void load();return()=>{generation.current++}},[scope,allowed]);

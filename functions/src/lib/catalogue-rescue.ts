@@ -53,7 +53,7 @@ const TIME_BUDGET_MS=420_000;
 const frozenHash=(d:CatalogueDraft)=>catalogueReviewHash({id:d.id,tenantId:d.tenantId,serviceId:d.serviceId,expectedServiceUpdatedAt:d.expectedServiceUpdatedAt,version:d.version,payload:d.payload,expectedPublicRowHash:d.expectedPublicRowHash??null,publicDestination:d.publicDestination??null,newServiceId:d.newServiceId??null,expectedNewTabHash:d.expectedNewTabHash??null});
 
 export async function rescueCataloguePublish(db:Firestore,port:RescuePort,input:RescueInput,now:()=>number=()=>Date.now()):Promise<RescueResult>{
-  if(!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId)||!['admin','superadmin'].includes(input.actorRole)||!input.actor)throw Error('Scoped office recovery required');
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId)||!['admin'].includes(input.actorRole)||!input.actor)throw Error('Scoped office recovery required');
   const ref=db.collection(COLLECTIONS.cataloguePublishes()).doc(input.publishId),lockRef=db.collection(COLLECTIONS.cataloguePublishLocks()).doc(TENANT_ID);
   const p=(await ref.get()).data();
   if(!p||p['tenantId']!==TENANT_ID)throw Error('Publish unavailable');

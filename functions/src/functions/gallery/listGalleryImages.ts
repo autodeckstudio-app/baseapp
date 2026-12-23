@@ -13,7 +13,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // of active images) — this callable is for the admin management screen.
 export const listGalleryImages = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(listGalleryImagesSchema, request.data);
   assertStudio(user, data.studioId, "Gallery image");
   await enforceRateLimit(subjectFrom(user), "gallery.read");

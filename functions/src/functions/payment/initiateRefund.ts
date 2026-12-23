@@ -21,7 +21,7 @@ import { projectLegacyRefund } from "../../lib/refund-claims.js";
 export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
 
-  if (!["admin", "superadmin"].includes(user.claims.role)) {
+  if (!["admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Admin role required to initiate refunds.");
   }
 

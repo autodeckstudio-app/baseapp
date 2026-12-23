@@ -3,8 +3,9 @@
 //
 // owner email (verified)            -> admin
 // active roster entry (verified)    -> that roster role / studio
+// active roster entry linked by uid  -> studio (mobile + PIN staff, no email)
 // anyone else                       -> customer
-// existing superadmin               -> untouched
+// old superadmin/accountant claims   -> re-resolved by the same rules
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import { FIRST_TENANT_ID, type Employee } from "@autodeck/core";
@@ -30,12 +31,6 @@ export function verifiedEmail(t: Pick<TokenFacts, "email" | "email_verified">): 
 }
 
 export async function resolveClaims(auth: Auth, db: Firestore, token: TokenFacts): Promise<{ claims: AutoDeckClaims; changed: boolean }> {
-  if (token["role"] === "superadmin") {
-    return {
-      claims: { role: "superadmin", tenantId: String(token["tenantId"] ?? FIRST_TENANT_ID), studioId: null },
-      changed: false,
-    };
-  }
   const email = verifiedEmail(token);
   let claims: AutoDeckClaims = { role: "customer", tenantId: FIRST_TENANT_ID, studioId: null };
   let rosterId: string | null = null;
@@ -50,13 +45,27 @@ export async function resolveClaims(auth: Auth, db: Firestore, token: TokenFacts
       .get();
     const doc = snap.docs[0];
     const data = doc?.data() as Partial<Employee> | undefined;
-    if (doc && data && (data.role === "studio" || data.role === "admin" || data.role === "accountant") && typeof data.tenantId === "string") {
+    if (doc && data && data.role === "studio" && typeof data.tenantId === "string") {
       rosterId = doc.id;
       claims = {
         role: data.role,
         tenantId: data.tenantId,
-        studioId: data.role === "studio" ? (data.studioId ?? null) : null,
+        studioId: data.studioId ?? null,
       };
+    }
+  }
+  // Staff who sign in with mobile and PIN have no email: their account is the
+  // one linked on their active roster entry (staffPinSignIn sets authUid).
+  if (claims.role === "customer" && email !== ownerEmail()) {
+    const byUid = await db
+      .collection(COLLECTIONS.employees())
+      .where("authUid", "==", token.uid)
+      .where("active", "==", true)
+      .limit(1)
+      .get();
+    const data = byUid.docs[0]?.data() as Partial<Employee> | undefined;
+    if (data && data.role === "studio" && typeof data.tenantId === "string") {
+      claims = { role: "studio", tenantId: data.tenantId, studioId: data.studioId ?? null };
     }
   }
   const same =

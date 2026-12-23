@@ -61,7 +61,7 @@ function view(g: Gift, now: number) {
  *  is only handed out by getGiftCode after the payment is verified. A buyer who retries gets the same unpaid gift back. */
 export const createGift = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const data = validate(purchaseSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "gift.create");
   const db = getFirestore();
@@ -87,7 +87,7 @@ const adminSellSchema = z.object({
  *  code is returned once to the admin to hand over. The customer can also read it in the app (getGiftCode). Audit-logged. */
 export const adminSellGift = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(adminSellSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gift.admin");
   const db = getFirestore();
@@ -133,7 +133,7 @@ export const adminSellGift = onCall({ region: "asia-south1", enforceAppCheck: sh
  *  after paying gets it again. An unpaid, void, used or expired gift never returns a code. */
 export const getGiftCode = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const data = validate(idSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gift.read");
   const db = getFirestore();
@@ -150,7 +150,7 @@ export const getGiftCode = onCall({ region: "asia-south1" , enforceAppCheck: sho
 
 export const listMyGifts = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   await enforceRateLimit(subjectFrom(user), "gift.read");
   const db = getFirestore();
   const customerDocId = await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
@@ -164,7 +164,7 @@ export const listMyGifts = onCall({ region: "asia-south1" , enforceAppCheck: sho
 /** Recipient claims a code. It binds to this account; a second account cannot claim it. Wrong codes are counted and locked out. */
 export const redeemGift = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   if (!user.phone && !user.email) throw new HttpsError("failed-precondition", "Sign in with your phone number or Google account to redeem a gift.");
   const data = validate(codeSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gift.redeem");
@@ -207,7 +207,7 @@ export const cancelGift = onCall({ region: "asia-south1" , enforceAppCheck: shou
 /** Studio: look a gift up by the code a customer reads out, or by id. */
 export const lookupGift = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(z.object({ code: z.string().max(40).optional(), giftId: z.string().max(100).optional() }).strict(), request.data);
   await enforceRateLimit(subjectFrom(user), "gift.admin");
   const db = getFirestore();
@@ -222,7 +222,7 @@ export const lookupGift = onCall({ region: "asia-south1" , enforceAppCheck: shou
 /** Studio voids a gift that has not been used. A voided gift never works again. */
 export const voidGift = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(voidSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gift.admin");
   const db = getFirestore();

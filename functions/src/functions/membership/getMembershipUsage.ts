@@ -32,7 +32,7 @@ export const getMembershipUsage = onCall(
     const membership = membershipSnap.data() as Membership;
     assertTenant(user, membership.tenantId);
 
-    const isStudioOrAdmin = ["studio", "admin", "superadmin"].includes(
+    const isStudioOrAdmin = ["studio", "admin"].includes(
       user.claims.role,
     );
     const customerId = !isStudioOrAdmin

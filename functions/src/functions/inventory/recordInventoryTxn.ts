@@ -15,14 +15,14 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // (admin-only), which is the documented way to true-up after a stock count.
 export const recordInventoryTxn = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(recordInventoryTxnSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "inventory.txn");
 
   // The floor only takes stock out (used on a job, or wasted). Stock coming in and stock-count
   // corrections stay with the office.
   if (data.type === "ADJUSTMENT" || data.type === "PURCHASE") {
-    assertRole(user, "admin", "superadmin");
+    assertRole(user, "admin");
   }
 
   const db = getFirestore();
@@ -34,7 +34,7 @@ export const recordInventoryTxn = onCall({ region: "asia-south1" , enforceAppChe
     const snap = await tx.get(itemRef);
     if (!snap.exists) throw new HttpsError("not-found", "Inventory item not found.");
     const item = snap.data() as InventoryItem;
-    if (user.claims.role !== "superadmin" && item.tenantId !== user.claims.tenantId) {
+    if (item.tenantId !== user.claims.tenantId) {
       throw new HttpsError("permission-denied", "Item belongs to a different tenant.");
     }
     assertStudio(user, item.studioId, "Inventory item");

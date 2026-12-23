@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Ends the open break on today's self attendance record.
 export const endAttendanceBreak = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   await enforceRateLimit(subjectFrom(user), "attendance.break");
 
   const roster = await rosterRecordFor(user);

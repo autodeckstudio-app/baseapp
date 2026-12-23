@@ -471,7 +471,7 @@ export default function MembershipPlansPage() {
           <PendingQueue tenantId={tenantId} plans={plans} onChanged={() => void refresh()} tick={members.map((m) => `${m.id}:${m.status}`).join("|")} />
           <MembersPanel members={members} plans={plans} />
           <GiftVerification lookup={verifyEnteredGift} />
-          {claims?.role === "admin" || claims?.role === "superadmin" ? <GiftVoid onVoid={voidGiftByCode} /> : null}
+          {claims?.role === "admin" ? <GiftVoid onVoid={voidGiftByCode} /> : null}
           <WalkinSale tenantId={tenantId} plans={plans} onChanged={() => void refresh()} />
         </>
       )}

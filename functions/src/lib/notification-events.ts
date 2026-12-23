@@ -14,6 +14,8 @@ import {visitNotification} from './visit-notification.js';
 // navigate to: job- and payment-sourced events resolve to their owning
 // Booking (the customer app has no standalone job/payment detail screen).
 import type { Firestore } from "firebase-admin/firestore";
+import { getAuth } from "firebase-admin/auth";
+import { ownerEmail } from "./roleResolver.js";
 import type {
   AuditLog,
   Booking,
@@ -748,9 +750,21 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
 async function staffUids(db: Firestore, log: AuditLog, to: QuoteAlertTo): Promise<string[]> {
   const base = db.collection(COLLECTIONS.employees()).where("tenantId", "==", log.tenantId).where("active", "==", true);
   const queries = [];
-  // The office is every active admin and owner (superadmin) account (QA-04).
+  // The office is the owner's account (the only admin), plus any roster entry
+  // still marked admin or superadmin from before the three-role change (QA-04).
   if (to !== "floor") for (const role of ["admin", "superadmin"]) queries.push(base.where("role", "==", role).limit(50).get());
   if (to !== "office" && log.studioId) queries.push(base.where("role", "==", "studio").where("studioId", "==", log.studioId).limit(50).get());
-  const snaps = await Promise.all(queries);
-  return [...new Set(snaps.flatMap((s) => s.docs.map((d) => String((d.data() as { authUid?: unknown }).authUid ?? ""))).filter((u) => u.length > 0))];
+  const [snaps, owner] = await Promise.all([Promise.all(queries), to !== "floor" ? ownerUid() : Promise.resolve(null)]);
+  const uids = snaps.flatMap((s) => s.docs.map((d) => String((d.data() as { authUid?: unknown }).authUid ?? "")));
+  return [...new Set([...uids, owner ?? ""].filter((u) => u.length > 0))];
+}
+
+// The owner may have no roster entry, so their account is found by email. No
+// account yet (or Auth unreachable) means no owner alert, never a failed event.
+async function ownerUid(): Promise<string | null> {
+  try {
+    return (await getAuth().getUserByEmail(ownerEmail())).uid;
+  } catch {
+    return null;
+  }
 }

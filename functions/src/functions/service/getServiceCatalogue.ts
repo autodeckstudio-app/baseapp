@@ -66,7 +66,7 @@ export const getServiceCatalogue = onCall({ region: "asia-south1" , enforceAppCh
   await enforceRateLimit(subjectFrom(user), "read.catalogue");
 
   const db = getFirestore();
-  const isAdmin = user.claims.role === "admin" || user.claims.role === "superadmin";
+  const isAdmin = user.claims.role === "admin";
   if(data.customerPublication){
     if(!isAdmin||user.claims.tenantId!==TENANT_ID)throw new HttpsError('permission-denied','Admin publication readback required');
     const published=await readPublicCatalogue(user.claims.tenantId);

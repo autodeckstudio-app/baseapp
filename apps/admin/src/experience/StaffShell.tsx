@@ -19,6 +19,8 @@ import "./brief.css";
 import "./redesign.css";
 import "./audit.css";
 import "./dashboard.css";
+import "./views.css";
+import "./nav-match.css";
 
 export const STUDIO_LINKS = [
   { href: "/bookings", label: "Bookings" },
@@ -47,12 +49,12 @@ export const OFFICE_LINKS = [
   { href: "/cars", label: "Cars for sale" },
 ] as const;
 
-import { SECTIONS, GROUPS, MORE_LINKS } from "./nav";
+import { SECTIONS, GROUPS, MORE_LINKS, hrefsOf, type NavLink } from "./nav";
 
 const LINK_ICON: Record<string, string> = { "/services": "services", "/inventory": "tools", "/stories": "star", "/offers": "star", "/cars": "car", "/pickups": "car", "/staff": "users", "/studio": "pin", "/papers": "shield", "/audit": "search" };
 
 const RAIL_ICON: Record<string, string> = {
-  "/dashboard": "home", "/bookings": "calendar", "/pickups": "pickup", "/jobs": "wrench", "/attendance": "check-in",
+  "/dashboard": "home", "/bookings": "calendar", "/coming-in": "calendar", "/garage-prices": "inspect", "/messages": "bell", "/store": "car", "/pickups": "pickup", "/jobs": "wrench", "/attendance": "check-in",
   "/customers": "users", "/vehicles": "garage", "/memberships": "membership",
   "/payments": "payments", "/invoices": "invoice", "/expenses": "check-out", "/daily-close": "check", "/reports": "inspect",
   "/services": "services", "/inventory": "tools", "/stories": "star", "/cars": "car",
@@ -61,12 +63,17 @@ const RAIL_ICON: Record<string, string> = {
 
 const ROLE_LABEL: Record<string, string> = {
   admin: "Owner",
-  studio: "Studio",
-  superadmin: "Platform",
+  studio: "Staff",
 };
 
 function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+/** A menu item is open on its own page or any page merged into it. */
+const itemActive = (pathname: string, l: NavLink) => hrefsOf(l).some((h) => isActive(pathname, h));
+/** The merged view showing now: the longest matching address wins (/invoices/past over /invoices). */
+function activeView(pathname: string, l: NavLink): string | undefined {
+  return (l.views ?? []).filter((v) => isActive(pathname, v.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
 /** Grouped list of every page with a search box. Used by the Menu sheet and the /menu page. */
@@ -82,7 +89,7 @@ export function MenuGrid({ sections, pathname }: { sections: typeof SECTIONS; pa
           <p className="ax-label">{sec.label}</p>
           <div className="ax-sheet-grid">
             {sec.links.map((l) => (
-              <Link key={l.href} href={l.href} className="ax-sheet-link" aria-current={isActive(pathname, l.href) ? "page" : undefined}><Icon name={(RAIL_ICON[l.href] ?? LINK_ICON[l.href] ?? "dot") as never} size={18} /><span>{l.label}</span></Link>
+              <Link key={l.href} href={l.href} className="ax-sheet-link" aria-current={itemActive(pathname, l) ? "page" : undefined}><Icon name={(RAIL_ICON[l.href] ?? LINK_ICON[l.href] ?? "dot") as never} size={18} /><span>{l.label}</span></Link>
             ))}
           </div>
         </div>
@@ -137,10 +144,12 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
     return () => {document.removeEventListener("keydown",key);previous?.focus();};
   },[moreOpen]);
   const groups = GROUPS.map((g) => ({ ...g, links: g.links.filter((l) => office || !l.office) })).filter((g) => g.links.length > 0);
-  const activeGroup = groups.find((g) => g.links.some((l) => isActive(pathname, l.href)));
-  const moreActive = !activeGroup && MORE_LINKS.some((l) => isActive(pathname, l.href));
+  const activeGroup = groups.find((g) => g.links.some((l) => itemActive(pathname, l)));
+  const moreActive = !activeGroup && SECTIONS.find((x) => x.key === "setup")!.links.some((l) => itemActive(pathname, l));
   const sections = SECTIONS.map((sec) => ({ ...sec, links: sec.links.filter((l) => office || !l.office) })).filter((sec) => sec.links.length > 0);
-  const activeSection = sections.find((sec) => sec.links.some((l) => isActive(pathname, l.href)));
+  const activeSection = sections.find((sec) => sec.links.some((l) => itemActive(pathname, l)));
+  const activeItem = activeSection?.links.find((l) => itemActive(pathname, l));
+  const viewNow = activeItem ? activeView(pathname, activeItem) : undefined;
   const moreSections = sections;
 
   return (
@@ -174,7 +183,14 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
             {activeSection && activeSection.links.length > 1 ? (
               <nav className="ax-subtabs" aria-label={activeSection.label}>
                 {activeSection.links.map((l) => (
-                  <Link key={l.href} href={l.href} className="ax-subtab" aria-current={isActive(pathname, l.href) ? "page" : undefined}>{l.label}</Link>
+                  <Link key={l.href} href={l.href} className="ax-subtab" aria-current={itemActive(pathname, l) ? "page" : undefined}>{l.label}</Link>
+                ))}
+              </nav>
+            ) : null}
+            {activeItem?.views && viewNow ? (
+              <nav className="ax-views" aria-label={`${activeItem.label} views`}>
+                {activeItem.views.map((v) => (
+                  <Link key={v.href} href={v.href} className="ax-view" aria-current={viewNow === v.href ? "page" : undefined}>{v.label}</Link>
                 ))}
               </nav>
             ) : null}

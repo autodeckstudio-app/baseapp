@@ -14,7 +14,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 /** Cancel a walk-in that was started by mistake: unpaid, not started. Frees the bay and leaves an audit entry. */
 export const cancelWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(cancelWalkinJobSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "job.walkinCancel");
 

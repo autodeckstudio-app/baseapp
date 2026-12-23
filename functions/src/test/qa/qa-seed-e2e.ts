@@ -31,7 +31,11 @@ import { setJobPrices } from "../../functions/job/setJobPrices.js";
 import { submitQuoteDraft, decideQuoteDraft } from "../../functions/booking/garageQuote.js";
 import { stageFixture as advanceJobStatus } from "../emulator/stage-fixture.js";
 import { BAY_RESERVATIONS } from "../../lib/bay-reservations.js";
+import { hashPin } from "../../lib/staff-pin.js";
 import { istSlot, scenarioAPlan } from "./qa-seed-scenario-a.js";
+
+/** Emulator-only staff sign-in for the browser tests. */
+export const QA_STAFF_PIN = { phone: "9800000201", pin: "4826" } as const;
 
 const guard = () => {
   const p = process.env["GCLOUD_PROJECT"] ?? "";
@@ -81,8 +85,11 @@ async function main() {
     await auth.setCustomUserClaims(u.uid, { role: u.role, tenantId: T, studioId: u.role === "studio" ? S : null });
   }
   for (const u of [QA_USERS.admin, QA_USERS.staff]) {
-    await db.collection("employees").doc(u.uid).set({ id: u.uid, tenantId: T, studioId: u.role === "studio" ? S : null, authUid: u.uid, name: u.name, email: u.email, phone: null, role: u.role, active: true, createdAt: now, updatedAt: now });
+    const pin = u.role === "studio" ? { phone: QA_STAFF_PIN.phone, phoneKey: QA_STAFF_PIN.phone, pinSet: true } : { phone: null };
+    await db.collection("employees").doc(u.uid).set({ id: u.uid, tenantId: T, studioId: u.role === "studio" ? S : null, authUid: u.uid, name: u.name, email: u.email, ...pin, role: u.role, active: true, createdAt: now, updatedAt: now });
   }
+  // Staff sign in to the studio app with mobile + PIN (no Google). Test-only PIN for the emulator.
+  await db.collection("staffPins").doc(QA_USERS.staff.uid).set({ tenantId: T, employeeId: QA_USERS.staff.uid, hash: await hashPin(QA_STAFF_PIN.pin), failed: 0, lockedUntil: null, updatedAt: now });
   const cars: Record<string, string> = {};
   for (const [k, u] of [["A", QA_USERS.customerA], ["B", QA_USERS.customerB]] as const) {
     await db.collection("customers").doc(u.uid).set({ id: u.uid, tenantId: T, authUid: u.uid, name: u.name, email: u.email, phone: k === "A" ? "+919800000101" : "+919800000102", notificationPrefs: { push: false, quietMode: false }, createdAt: now, updatedAt: now, deletedAt: null });
@@ -126,7 +133,7 @@ async function main() {
   await run(decideQuoteDraft, as(QA_USERS.admin), { bookingId: b.job.bookingId, revision: 1, decision: "send" });
 
   const final = (await db.collection("jobs").doc(jobA.id).get()).data() as ServiceJob;
-  console.log(JSON.stringify({ users: QA_USERS, scenarioA: { bookingId: a.booking.id, jobId: jobA.id, reg: "ZZ01QA0001", totalPaise: final.totalAmount, date: visitDate, inBay: plan.inBay }, scenarioB: { bookingId: b.job.bookingId, jobId: b.job.id, reg: "ZZ01QA0002", quotePaise: 300000 } }));
+  console.log(JSON.stringify({ users: QA_USERS, staffPin: QA_STAFF_PIN, scenarioA: { bookingId: a.booking.id, jobId: jobA.id, reg: "ZZ01QA0001", totalPaise: final.totalAmount, date: visitDate, inBay: plan.inBay }, scenarioB: { bookingId: b.job.bookingId, jobId: b.job.id, reg: "ZZ01QA0002", quotePaise: 300000 } }));
 }
 
 main().then(() => process.exit(0), (e) => { console.error(e); process.exit(1); });

@@ -12,6 +12,8 @@
  * this suite checks the cross-app side effects the owner asked for.
  */
 import { describe, it, expect, beforeAll } from "vitest";
+import { getAuth } from "firebase-admin/auth";
+import { ownerEmail } from "../../lib/roleResolver.js";
 import { setJobPrices } from "../../functions/job/setJobPrices.js";
 import { recordManualPayment } from "../../functions/payment/recordManualPayment.js";
 import { onAuditLogCreated } from "../../functions/notification/onAuditLogCreated.js";
@@ -84,16 +86,13 @@ describe("QA B: a price edit changes one job only", () => {
     expect(String(notice?.["body"])).not.toMatch(/ZZ-QA rotor|Staff|reason/i);
   });
 
-  it("B4b an active owner (superadmin) account also gets the price alert (QA-04)", async () => {
-    const owner = `ZZ-QA-owner-${Date.now()}`;
-    const now = new Date().toISOString();
-    await db().collection("employees").doc(owner).set({ id: owner, tenantId: c.tenantId, studioId: null, authUid: owner, name: "ZZ-QA Owner", email: `${owner.toLowerCase()}@qa.invalid`, phone: null, role: "superadmin", active: true, createdAt: now, updatedAt: now });
+  it("B4b the owner account (the only admin, no roster entry) also gets the price alert (QA-04)", async () => {
+    const owner = await getAuth().getUserByEmail(ownerEmail()).catch(() => getAuth().createUser({ email: ownerEmail(), emailVerified: true }));
     const w = await quoteWalkIn(c);
     await call(setJobPrices, auth.staff(c), { jobId: w.job.id, mainPaise: 620000, reason: "ZZ-QA owner alert" });
     await fireAudit(w.job.id, "job.price_overridden");
-    const inbox = await notificationsFor(owner);
+    const inbox = await notificationsFor(owner.uid);
     expect(inbox.some((n) => n["type"] === "price_alert_staff" && /Price changed/.test(String(n["title"])))).toBe(true);
-    await db().collection("employees").doc(owner).delete();
   });
 
   it("B5 staff of another studio cannot edit this job, and a customer never can", async () => {

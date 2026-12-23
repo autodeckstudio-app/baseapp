@@ -11,7 +11,7 @@ const fail=():never=>{throw new HttpsError('failed-precondition','Review the sav
  * Existing live request readers do not project this proof yet: activation must
  * include truthful terminal visibility, not treat this local seam as finished UI. */
 export async function closeUnusedVisitTransport(db:Firestore,user:AuthorizedUser,raw:unknown){
- assertRole(user,'admin','superadmin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact saved unused journey legs.');const d=parsed.data;
+ assertRole(user,'admin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact saved unused journey legs.');const d=parsed.data;
  if(new Set(d.unusedLegs).size!==d.unusedLegs.length)return fail();
  const command={...d,unusedLegs:[...d.unusedLegs].sort()},commandHash=visitReturnHash(command);
  return db.runTransaction(async tx=>{

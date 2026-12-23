@@ -151,6 +151,8 @@ const ENFORCED = [
   "dailyclose/performDailyClose.ts",
   "employee/staffDocuments.ts",
   "employee/addStaffMember.ts",
+  "employee/setStaffPin.ts",
+  "employee/staffPinSignIn.ts",
   "employee/deactivateStaffMember.ts",
   "employee/updateStaffRole.ts",
   "expense/createExpense.ts",

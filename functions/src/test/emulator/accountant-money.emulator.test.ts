@@ -1,5 +1,5 @@
 /**
- * TEST. Dedicated read-only "accountant" role: getAccountantMoney projection (real Firestore emulator, seeded FIXTURE
+ * TEST. Admin-only getAccountantMoney projection (real Firestore emulator, seeded FIXTURE
  * data only; no real user, claim or account). Proves the finite allowlist (poisoned source fields never appear),
  * the role matrix, tenant isolation, truncation signalling and that no aggregate is returned when truncated.
  */
@@ -34,7 +34,7 @@ beforeAll(async () => {
 
 describe("getAccountantMoney", () => {
   it("returns only allowlisted fields: no poisoned source value appears anywhere in the output", async () => {
-    const out = await call(auth("accountant"));
+    const out = await call(auth("admin"));
     const text = JSON.stringify(out);
     for (const p of POISON) expect(text, p).not.toContain(p);
     expect(text).not.toContain("future-SECRET");
@@ -47,16 +47,17 @@ describe("getAccountantMoney", () => {
     expect(out["report"]).toMatchObject({ totalReceiptsPaise: 10000, cashPaise: 10000, expensesPaise: 500, paymentCount: 1 });
     expect(out["truncated"]).toEqual({ payments: false, expenses: false, invoices: false });
   });
-  it("role matrix: only accountant; customer, studio, admin, superadmin, unauthenticated are denied", async () => {
-    for (const r of ["customer", "studio", "admin", "superadmin"]) await expect(call(auth(r)), r).rejects.toThrow(/not authorized/);
+  it("role matrix: only admin; customer, studio, retired roles, unauthenticated are denied", async () => {
+    for (const r of ["customer", "studio"]) await expect(call(auth(r)), r).rejects.toThrow(/not authorized/);
+    for (const r of ["superadmin", "accountant"]) await expect(call(auth(r)), r).rejects.toThrow(/sign in again/);
     await expect(call(undefined)).rejects.toThrow(/Authentication required/);
   });
-  it("tenant isolation: an accountant of another tenant cannot read this studio", async () => {
-    await expect(call(auth("accountant", OTHER))).rejects.toThrow(/Studio not found/);
+  it("tenant isolation: an admin of another tenant cannot read this studio", async () => {
+    await expect(call(auth("admin", OTHER))).rejects.toThrow(/Studio not found/);
   });
   it("strict input: unknown keys and a bad month are rejected", async () => {
-    await expect(call(auth("accountant"), { studioId: S, month: MONTH, extra: 1 })).rejects.toBeTruthy();
-    await expect(call(auth("accountant"), { studioId: S, month: "Oct" })).rejects.toBeTruthy();
+    await expect(call(auth("admin"), { studioId: S, month: MONTH, extra: 1 })).rejects.toBeTruthy();
+    await expect(call(auth("admin"), { studioId: S, month: "Oct" })).rejects.toBeTruthy();
   });
   it("over the cap: truncation is signalled and NO aggregate is returned", async () => {
     const T2 = "acct-big", S2 = "acct-big-studio";
@@ -69,7 +70,7 @@ describe("getAccountantMoney", () => {
       }
       await batch.commit();
     }
-    const out = await call(auth("accountant", T2), { studioId: S2, month: MONTH });
+    const out = await call(auth("admin", T2), { studioId: S2, month: MONTH });
     expect((out["truncated"] as Record<string, boolean>)["payments"]).toBe(true);
     expect(out["report"]).toBeNull();
     expect((out["payments"] as unknown[]).length).toBeLessThanOrEqual(ACCOUNTANT_CAP);

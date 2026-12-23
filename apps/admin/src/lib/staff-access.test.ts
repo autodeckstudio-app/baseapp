@@ -12,7 +12,6 @@ describe("staff access", () => {
   });
   it("lets admins everywhere", () => {
     expect(canVisit("admin", "/payments")).toBe(true);
-    expect(canVisit("superadmin", "/staff")).toBe(true);
   });
   it("never lets customers in", () => {
     expect(canVisit("customer", "/jobs")).toBe(false);
@@ -24,17 +23,10 @@ describe("staff access", () => {
   });
 });
 
-describe("accountant", () => {
-  it("sees only /accountant", () => {
-    expect(canVisit("accountant", "/accountant")).toBe(true);
-    expect(canVisit("accountant", "/payments")).toBe(false);
-    expect(canVisit("accountant", "/jobs")).toBe(false);
-    expect(canVisit("accountant", "/dashboard")).toBe(false);
-    expect(canVisit("accountant", "/accountantx")).toBe(false);
-    expect(homeFor("accountant")).toBe("/accountant");
-  });
-  it("other roles cannot use it as a way in", () => {
-    expect(canVisit("studio", "/accountant")).toBe(false);
-    expect(canVisit("customer", "/accountant")).toBe(false);
+describe("retired roles", () => {
+  it("old superadmin and accountant tokens see nothing", () => {
+    expect(canVisit("superadmin" as never, "/staff")).toBe(false);
+    expect(canVisit("accountant" as never, "/accountant")).toBe(false);
+    expect(homeFor("accountant" as never)).toBe("/login");
   });
 });

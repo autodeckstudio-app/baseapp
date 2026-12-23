@@ -20,7 +20,7 @@ import { activeReservationsForBays } from "../../lib/bay-reservations.js";
 // studio lock serializes FIFO admission; bay locks also serialize bookings.
 export const standbyBooking = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(standbyBookingSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "job.assignBay");
   const db = getFirestore();

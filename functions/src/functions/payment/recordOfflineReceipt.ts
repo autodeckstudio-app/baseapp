@@ -18,9 +18,9 @@ import { allocateOfflineReceipt } from '../../lib/offline-receipt.js';
 const schema=z.object({jobId:z.string().min(1),receiptKey:z.string().regex(/^[a-zA-Z0-9_-]{16,80}$/),receivedPaise:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),method:z.enum(['cash','upi_manual','bank_transfer']),reference:z.string().trim().max(200).default('')}).strict();
 /** Actual money received, not a customer/staff UPI claim. No provider call. */
 export const recordOfflineReceipt=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);if(!['studio','admin','superadmin'].includes(user.claims.role))throw new HttpsError('permission-denied','Studio or office role required.');
+ const user=extractUser(request);if(!['studio','admin'].includes(user.claims.role))throw new HttpsError('permission-denied','Studio or office role required.');
  const data=validate(schema,request.data);
- if(data.method!=='cash'&&!['admin','superadmin'].includes(user.claims.role))throw new HttpsError('permission-denied','Only the office can verify account receipts. Staff can record cash.');
+ if(data.method!=='cash'&&!['admin'].includes(user.claims.role))throw new HttpsError('permission-denied','Only the office can verify account receipts. Staff can record cash.');
  await enforceRateLimit(subjectFrom(user),'payment.recordManual');
  const db=getFirestore();
  return db.runTransaction(tx=>recordOfflineReceiptInTx(db,tx,user,{...data,reference:data.reference??''}));

@@ -13,7 +13,7 @@ const fail=(message:string):never=>{throw Error(message)};
  */
 export function nativeDescriptionReview(db:any,sheet:any,actor:any,config:{readSnapshot:()=>Promise<any>;assertQualifiedRuntime:()=>Promise<void>}){
  if(typeof config.assertQualifiedRuntime!=='function')fail('Qualified native description runtime required');
- const authorize=()=>{if(!actor?.appCheckVerified||actor.tenantId!=='automodz'||!actor.uid||!['admin','superadmin'].includes(actor.role))fail('Verified description admin required')};
+ const authorize=()=>{if(!actor?.appCheckVerified||actor.tenantId!=='automodz'||!actor.uid||actor.role!=='admin')fail('Verified description admin required')};
  const actual=catalogueController(db,sheet,actor),tickets=db.collection('catalogueNativeDescriptionReviews');
  function draftHash(d:any){const body={id:d.id,tenantId:d.tenantId,serviceId:d.serviceId,expectedServiceUpdatedAt:d.expectedServiceUpdatedAt,version:d.version,payload:d.payload,expectedPublicRowHash:d.expectedPublicRowHash??null,publicDestination:d.publicDestination??null,newServiceId:d.newServiceId??null,expectedNewTabHash:d.expectedNewTabHash??null};return catalogueReviewHash(body)}
  async function state(draftId:string,version:number,allowed:string[]){

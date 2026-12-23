@@ -1,7 +1,7 @@
 "use client";
 import{useEffect,useRef,useState}from'react';import{visitBayPauseNeeded,type VisitBayOptions,type ServiceJob}from'@autodeck/core';import{useAdminAuth}from'../lib/auth-context';import{getVisitBayOptions,moveVisitBay,releaseVisitBay,type VisitBayCommand}from'../lib/visit-service';
 export function VisitBayControl({job}:{job:ServiceJob}){
- const{user,claims,loading}=useAdminAuth(),allowed=!loading&&!!user&&!!claims&&['admin','superadmin'].includes(claims.role)&&claims.tenantId===job.tenantId;
+ const{user,claims,loading}=useAdminAuth(),allowed=!loading&&!!user&&!!claims&&['admin'].includes(claims.role)&&claims.tenantId===job.tenantId;
  const fingerprint=allowed&&job.visitId?JSON.stringify([user!.uid,claims,job.id,job.updatedAt,job.visitId]):null;const previous=useRef(fingerprint),epoch=useRef(0);if(previous.current!==fingerprint){previous.current=fingerprint;epoch.current++}const key=fingerprint?`${epoch.current}:${fingerprint}`:null,live=useRef(key);live.current=key;const lock=useRef(false),attempt=useRef<VisitBayCommand|null>(null);
  const releaseAttempt=useRef<Parameters<typeof releaseVisitBay>[0]|null>(null);const[emptyChecked,setEmptyChecked]=useState(false);const[vacated,setVacated]=useState<string[]>([]);
  const[state,setState]=useState<{key:string|null;data:VisitBayOptions|null;bay:string;pause:string[];error:string|null}>({key:null,data:null,bay:'',pause:[],error:null}),[busy,setBusy]=useState(false);const s=state.key===key?state:{key,data:null,bay:'',pause:[],error:null};

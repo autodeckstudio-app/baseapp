@@ -93,7 +93,7 @@ describe("guards on the server code", () => {
   });
   it("adminCancelBooking is admin-only, App Check enforced, previews, and routes provider refunds through the outbox only", () => {
     const s = src("functions/booking/adminCancelBooking.ts");
-    expect(s).toContain('assertRole(user, "admin", "superadmin")');
+    expect(s).toContain('assertRole(user, "admin")');
     expect(s).toContain("enforceAppCheck: shouldEnforceAppCheck()");
     expect(s).toContain("data.preview");
     // Single refund authority: provider refunds are RESERVED in the outbox

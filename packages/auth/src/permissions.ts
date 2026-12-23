@@ -17,7 +17,6 @@ export function requireSameTenant(
   user: AuthorizedUser,
   documentTenantId: string,
 ): PermissionResult {
-  if (user.claims.role === "superadmin") return { allowed: true };
   if (user.claims.tenantId === documentTenantId) return { allowed: true };
   return {
     allowed: false,
@@ -29,7 +28,7 @@ export function requireSameStudio(
   user: AuthorizedUser,
   documentStudioId: string,
 ): PermissionResult {
-  if (user.claims.role === "superadmin" || user.claims.role === "admin") {
+  if (user.claims.role === "admin") {
     return { allowed: true };
   }
   if (user.claims.studioId === documentStudioId) return { allowed: true };
@@ -43,7 +42,7 @@ export function requireOwnership(
   user: AuthorizedUser,
   documentOwnerId: string,
 ): PermissionResult {
-  if (user.claims.role === "admin" || user.claims.role === "superadmin") {
+  if (user.claims.role === "admin") {
     return { allowed: true };
   }
   if (user.uid === documentOwnerId) return { allowed: true };

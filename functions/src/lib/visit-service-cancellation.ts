@@ -21,7 +21,7 @@ const fail = (message='Service cancellation needs a fresh original-method review
  * The current supported slice requires paid funding and a fully funded policy
  * fee; fee-due, benefit and transport-anchor decisions remain held. */
 export async function cancelReviewedVisitService(db:Firestore,user:AuthorizedUser,raw:unknown,localRetirement?:DocumentReference) {
-  assertRole(user,'admin','superadmin');
+  assertRole(user,'admin');
   const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact saved service cancellation.');
   const {cancelled:_cancelled,...command}=parsed.data;
   const commandHash=visitReturnHash(command);

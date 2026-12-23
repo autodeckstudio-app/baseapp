@@ -22,7 +22,7 @@ export const settleManualRefund = onCall({ region: "asia-south1", enforceAppChec
   const user = extractUser(request);
 
   // Money-truth records are the office's, never the desk's.
-  if (!["admin", "superadmin"].includes(user.claims.role)) {
+  if (!["admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Admin role required to settle a refund.");
   }
 

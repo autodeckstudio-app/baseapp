@@ -6,7 +6,7 @@ const schema=z.object({eventId:z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+
  * already committed by the existing return runner. No provider call, create,
  * money projection or manual override. Missing/conflicting events stay held. */
 export async function resolveVisitRefundIngress(db:Firestore,user:AuthorizedUser,raw:unknown){
- assertRole(user,'admin','superadmin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Review the exact refund event.');const d=parsed.data;
+ assertRole(user,'admin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Review the exact refund event.');const d=parsed.data;
  return db.runTransaction(async tx=>{
   const ref=db.collection(COLLECTIONS.visitRefundIngress()).doc(refundIngressId(d.eventId)),row=(await tx.get(ref)).data();
   if(!row||row['tenantId']!==user.claims.tenantId||row['eventId']!==d.eventId||row['payloadHash']!==d.payloadHash||typeof row['referenceId']!=='string')throw new HttpsError('not-found','Refund event unavailable.');

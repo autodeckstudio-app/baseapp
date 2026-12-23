@@ -10,7 +10,7 @@ const fail=():never=>{throw new HttpsError('failed-precondition','Review the ori
  * an original-method return awaiting separate approval. No fee/trip priority
  * inference, provider call, money movement or automatic return approval. */
 export async function cancelPartialFundedRetainedVisitService(db:Firestore,user:AuthorizedUser,raw:unknown,retirement?:DocumentReference){
- assertRole(user,'admin','superadmin');assertConnectedVisitRuntime();const p=schema.safeParse(raw);if(!p.success)throw new HttpsError('invalid-argument','Confirm the exact retained journey cancellation.');const d=p.data;
+ assertRole(user,'admin');assertConnectedVisitRuntime();const p=schema.safeParse(raw);if(!p.success)throw new HttpsError('invalid-argument','Confirm the exact retained journey cancellation.');const d=p.data;
  return db.runTransaction(async tx=>{
   if(retirement&&(await tx.get(retirement)).exists)return fail();
   const visitRef=db.collection(COLLECTIONS.carVisits()).doc(d.visitId),v=(await tx.get(visitRef)).data();if(!v||v['id']!==d.visitId||v['tenantId']!==user.claims.tenantId)throw new HttpsError('not-found','Visit unavailable.');await assertCustomerNotErasing(tx,db,v['tenantId'],v['customerId']);

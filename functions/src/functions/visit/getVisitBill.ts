@@ -12,7 +12,7 @@ import { COLLECTIONS } from "@autodeck/database";
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/);
 const input=z.object({visitId:id,cancelJobId:id.optional(),receiptPaise:z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional()}).strict();
 async function read(request:any,self:boolean){
- const user=self?extractCustomerUser(request):extractUser(request);if(self)assertRole(user,'customer');else assertRole(user,'studio','admin','superadmin');
+ const user=self?extractCustomerUser(request):extractUser(request);if(self)assertRole(user,'customer');else assertRole(user,'studio','admin');
  const d=input.safeParse(request.data);if(!d.success)throw new HttpsError('invalid-argument','Check the visit bill.');
  await enforceRateLimit(subjectFrom(user),'read.jobs');const db=getFirestore(),customerId=self?await requireCustomerDocId(db,'customers',user.claims.tenantId,user.uid):null;
  return db.runTransaction(async tx=>{

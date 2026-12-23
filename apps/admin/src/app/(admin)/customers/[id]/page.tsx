@@ -97,18 +97,18 @@ function CustomerDetailBody() {
     <CustomerView
       d={{ customer, vehicles, bookings, jobs, memberships, payments, invoices, notifications, audit, warranties, protections }}
       services={services}
-      plans={claims && ['admin','superadmin'].includes(claims.role) ? plans : undefined}
-      onSellMembership={claims && ['admin','superadmin'].includes(claims.role) ? async (planId, method, reference) => { await createWalkinMembership({ customerId: id, planId, method, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
-      onUpgradeMembership={claims && ['admin','superadmin'].includes(claims.role) ? async (planId, method, reference) => { await adminUpgradeMembership({ customerId: id, planId, method, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
-      onSellGift={claims && ['admin','superadmin'].includes(claims.role) ? async (method, reference) => adminSellGift({ customerId: id, method, ...(reference ? { manualReference: reference } : {}) }) : undefined}
-      onLoadSlots={claims && ['admin','superadmin'].includes(claims.role) ? async (b) => {
+      plans={claims && ['admin'].includes(claims.role) ? plans : undefined}
+      onSellMembership={claims && ['admin'].includes(claims.role) ? async (planId, method, reference) => { await createWalkinMembership({ customerId: id, planId, method, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
+      onUpgradeMembership={claims && ['admin'].includes(claims.role) ? async (planId, method, reference) => { await adminUpgradeMembership({ customerId: id, planId, method, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
+      onSellGift={claims && ['admin'].includes(claims.role) ? async (method, reference) => adminSellGift({ customerId: id, method, ...(reference ? { manualReference: reference } : {}) }) : undefined}
+      onLoadSlots={claims && ['admin'].includes(claims.role) ? async (b) => {
         const startDate = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
         const r = await httpsCallable<unknown, { slots: Array<{ date: string; startTime: string; startAt: string }> }>(functions, "getAvailability")({ serviceId: b.serviceId, studioId: b.studioId, startDate, lookAheadDays: 14 });
         return r.data.slots.filter((s) => Date.parse(s.startAt) > Date.now());
       } : undefined}
-      onReschedule={claims && ['admin','superadmin'].includes(claims.role) ? async (b, slot) => { await httpsCallable(functions, "rescheduleBooking")({ bookingId: b.id, newDate: slot.date, newTime: slot.startTime, idempotencyKey: `admin-${b.id}-${Date.now()}` }); } : undefined}
-      onRequestPickup={claims && ['admin','superadmin'].includes(claims.role) ? async (b, input) => { await httpsCallable(functions, "adminRequestPickupDrop")({ customerId: id, bookingId: b.id, kind: input.kind, address: input.address, ...(input.note ? { note: input.note } : {}) }); } : undefined}
-      onBook={claims && ['admin','superadmin'].includes(claims.role) ? () => router.push(`/customers/${id}/book`) : undefined}
+      onReschedule={claims && ['admin'].includes(claims.role) ? async (b, slot) => { await httpsCallable(functions, "rescheduleBooking")({ bookingId: b.id, newDate: slot.date, newTime: slot.startTime, idempotencyKey: `admin-${b.id}-${Date.now()}` }); } : undefined}
+      onRequestPickup={claims && ['admin'].includes(claims.role) ? async (b, input) => { await httpsCallable(functions, "adminRequestPickupDrop")({ customerId: id, bookingId: b.id, kind: input.kind, address: input.address, ...(input.note ? { note: input.note } : {}) }); } : undefined}
+      onBook={claims && ['admin'].includes(claims.role) ? () => router.push(`/customers/${id}/book`) : undefined}
       onSave={async (patch: ContactPatch) => {
         await httpsCallable<{ customerId: string } & ContactPatch, { updated: boolean }>(functions, "updateCustomerContact")({ customerId: id, ...patch });
       }}

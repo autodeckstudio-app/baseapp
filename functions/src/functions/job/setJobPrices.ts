@@ -26,7 +26,7 @@ const set = (o: Record<string, unknown> | undefined, ...keys: string[]) => keys.
 
 export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(setJobPricesSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "approval.create");
 
