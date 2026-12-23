@@ -8,11 +8,12 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
-import { test, expect, expectSettled, signInEmulatorGoogle, type Problems } from "./fixtures";
+import { test, expect, expectSettled, signInEmulatorGoogle, signInStudioPin, type Problems } from "./fixtures";
 import { URLS } from "../playwright.config";
 
 type Seed = {
   users: Record<"admin" | "staff" | "customerA", { email: string; name: string }>;
+  staffPin: { phone: string; pin: string };
   scenarioA: { bookingId: string; jobId: string };
 };
 const SEED_FILE = process.env["QA_SEED_FILE"] ?? "qa/.seed.json";
@@ -89,7 +90,7 @@ test.describe("360px walk", () => {
 
   test("Studio: every screen is clean at 360px", async ({ page, problems }) => {
     await page.goto(URLS.studio);
-    await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.staff.email, seed.users.staff.name);
+    await signInStudioPin(page, seed.staffPin.phone, seed.staffPin.pin);
     await page.waitForTimeout(2_000);
     const found = await walk(page, problems, URLS.studio, [...STUDIO_SCREENS, `/jobs/${seed.scenarioA.jobId}`]);
     expect(found, found.join("\n")).toEqual([]);
