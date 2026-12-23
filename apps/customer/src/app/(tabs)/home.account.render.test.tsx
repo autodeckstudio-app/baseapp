@@ -40,7 +40,7 @@ it('renders studio hours and stories before a slower car listing settles',async(
  h.info.mockResolvedValueOnce({operatingHours:[{day:2,open:'09:00',close:'18:00'}]} as any);let r:any;await act(async()=>{r=create(<Home/>)});
  let p=r.root.findByType('HomeView').props;expect(p.studio.hours).not.toBe('Opening hours unavailable');expect(p.carsList).toEqual([]);
  await act(async()=>resolveStories([{id:'quick-story',hidden:false,pinned:false,createdAt:new Date().toISOString(),expiresAt:new Date(Date.now()+86400000).toISOString(),mediaType:'image',url:'https://example.test/story.jpg'}]));
- p=r.root.findByType('HomeView').props;expect(p.week?.sub).toBe('1 story');expect(p.carsList).toEqual([]);
+ p=r.root.findByType('HomeView').props;expect(p.stories(20).props.groups[0]).toMatchObject({title:'Today',live:true,items:[{id:'quick-story'}]});await act(async()=>p.stories(20).props.onOpen(p.stories(20).props.groups[0]));expect(r.root.findByType('HomeView').props.stories(20).props.seen.size).toBe(1);p=r.root.findByType('HomeView').props;expect(p.carsList).toEqual([]);
  await act(async()=>resolveCars([{id:'late-car',status:'live',source:'studio',photoUrls:['https://example.test/car.jpg']}]));expect(r.root.findByType('HomeView').props.carsList.map((c:any)=>c.id)).toEqual(['late-car']);await act(async()=>r.unmount());
 });
 
