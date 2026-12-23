@@ -11,7 +11,7 @@ vi.mock("firebase/firestore", () => ({
   onSnapshot: (_: unknown, ok: (s: unknown) => void) => { ok({ exists: () => true, id: "j", data: () => h.job }); return () => undefined; },
 }));
 vi.mock("../lib/studio-service", () => ({ advanceJobStatus: h.advance }));
-vi.mock("../lib/car-arrival", async (real) => ({ ...(await real<typeof import("../lib/car-arrival")>()), saveCarArrival: h.save }));
+vi.mock("../lib/car-arrival", async (real) => ({ ...(await real<Record<string, unknown>>()), saveCarArrival: h.save }));
 vi.mock("../lib/job-photo-upload", () => ({ uploadJobPhoto: h.upload }));
 vi.mock("./CarPhotoField", () => ({ CarPhotoField: (p: object) => React.createElement("PhotoField", p) }));
 import CarArrival from "../app/(tabs)/jobs/arrive/[jobId]";

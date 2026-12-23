@@ -12,6 +12,7 @@ import type { AuditLog, Customer, Invoice, InvoiceStatus, Payment, PaymentStatus
 import { PageHead, Toolbar, Segmented, ListPane, Drawer, type Column } from "./Office";
 import { StatusBadge } from "../components/StatusBadge";
 import { formatPaise, formatDate, formatDateTime, studioToday } from "../lib/format";
+import { invoiceIsPaid } from "@autodeck/ui/invoice";
 import { methodLabel, statusLabel } from "../lib/status-label";
 import type { RefundWork } from "../lib/refund-work-service";
 import { refundStartOverdue, vehicleSnapshotLabel } from "@autodeck/core";
@@ -270,11 +271,15 @@ type BillRow = Pick<Invoice, "id" | "invoiceNumber" | "customerId" | "status" | 
   customerSnapshot?: Invoice["customerSnapshot"];
   shared?: boolean;
   paymentId?: string | null;
+  storeOrderId?: string | null;
   settlementKind?: Invoice["settlementKind"];
   vehicleSnapshot?: Invoice["vehicleSnapshot"];
   lineItems?: Pick<Invoice["lineItems"][number], "description">[];
 };
 const isClubBill = (i: BillRow) => i.settlementKind === "membership_covered";
+/** What the bill itself says: the stored status stays "issued" after the money is taken. */
+export const billState = (i: BillRow): InvoiceStatus =>
+  invoiceIsPaid({ status: i.status, paymentId: i.paymentId ?? null, ...(i.storeOrderId ? { storeOrderId: i.storeOrderId } : {}) }) ? "paid" : i.status;
 /** "Detail, glass coating" or "Detail +2". */
 export function billWork(lines: { description: string }[] | undefined): string {
   const names = (lines ?? []).map((l) => l.description.trim()).filter(Boolean);
@@ -302,7 +307,7 @@ export function InvoicesView(p: {
   const billTo = (i: BillRow) => i.customerName ?? i.customerSnapshot?.name ?? (i.customerId ? p.names[i.customerId] ?? "Customer" : "Counter sale");
   const car = (i: BillRow) => { const v = i.vehicleSnapshot; return v ? (v.model || vehicleSnapshotLabel(v) || v.registrationNumber || "") : ""; };
   const rows = p.invoices.filter((inv) => {
-    if (p.status === "club" ? !isClubBill(inv) : p.status && inv.status !== p.status) return false;
+    if (p.status === "club" ? !isClubBill(inv) : p.status && billState(inv) !== p.status) return false;
     if (!q) return true;
     return [inv.invoiceNumber, inv.id, billTo(inv), inv.vehicleSnapshot?.registrationNumber, car(inv)].filter(Boolean).join(" ").toLowerCase().includes(q);
   });
@@ -320,7 +325,7 @@ export function InvoicesView(p: {
     { key: "work", head: "Work", kind: "muted", width: "minmax(0, 1.6fr)", cell: (i) => billWork(i.lineItems) },
     { key: "total", head: "Amount", kind: "data", align: "end", width: "minmax(0, .8fr)", cell: (i) => (isClubBill(i) && i.total === 0 ? "Club" : formatPaise(i.total)) },
     { key: "by", head: "Paid by", kind: "muted", width: "minmax(0, .7fr)", cell: paidBy },
-    { key: "status", head: "State", width: "100px", cell: (i) => <StatusBadge label={i.status} /> },
+    { key: "status", head: "State", width: "100px", cell: (i) => <StatusBadge label={billState(i)} /> },
   ];
   const head = <PageHead eyebrow="Money" title="Bills" />;
   if (p.error) return <div className="ax-page">{head}<div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;

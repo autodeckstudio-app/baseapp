@@ -27,7 +27,7 @@ function VisitPhoto({ jobId, path, label }: { jobId: string; path: string; label
 export function VisitPhotos({ job }: { job: Pick<ServiceJob, "id" | "arrival" | "readyPhoto"> }) {
   const before = job.arrival?.photo ?? null;
   const after = job.readyPhoto?.path ?? null;
-  const notes = [job.arrival?.odometer != null ? `${job.arrival.odometer.toLocaleString("en-IN")} km on arrival.` : null, job.arrival?.damage ? `Already on the car: ${job.arrival.damage}` : null].filter((x) => x !== null);
+  const notes = [typeof job.arrival?.odometer === "number" ? `${job.arrival.odometer.toLocaleString("en-IN")} km on arrival.` : null, job.arrival?.damage ? `Already on the car: ${job.arrival.damage}` : null].filter((x) => x !== null);
   if (!before && !after && !notes.length) return null;
   return (
     <Pane pad="inset">
