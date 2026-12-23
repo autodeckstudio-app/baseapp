@@ -10,7 +10,6 @@ import { SideRail } from "../../components/SideRail";
 // Five tabs in plain words: Today, Bays, New car, Find, Me. Everything else opens from these.
 const TAB_ICON: Record<string, "home" | "bay" | "plus" | "search" | "profile"> = { index: "home", bays: "bay", walkin: "plus", lookup: "search", account: "profile" };
 
-const TAB_LABEL: Record<string, string> = { index: "Today", bays: "Bays", walkin: "New car", lookup: "Find", account: "Me" };
 
 export default function StudioTabsLayout() {
   const { width } = useWindowDimensions();
@@ -18,7 +17,7 @@ export default function StudioTabsLayout() {
   return (
     <Tabs
       backBehavior="history"
-      tabBar={(props) => wide ? <SideRail state={props.state as never} navigation={props.navigation as never} /> : <PillTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} labels={TAB_LABEL} activeColor={colors.accent} inactiveColor={colors.textMuted} dark={isNightPalette} floating />}
+      tabBar={(props) => wide ? <SideRail state={props.state as never} navigation={props.navigation as never} /> : <PillTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} activeColor={isNightPalette ? "#FFFFFF" : "#16181C"} inactiveColor={isNightPalette ? "rgba(255,255,255,0.55)" : "rgba(20,22,26,0.45)"} dark={isNightPalette} floating slim />}
       screenOptions={() => ({
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
