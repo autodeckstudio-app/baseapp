@@ -3,6 +3,7 @@
 //
 // owner email (verified)            -> admin
 // active roster entry (verified)    -> that roster role / studio
+// active roster entry linked by uid  -> studio (mobile + PIN staff, no email)
 // anyone else                       -> customer
 // old superadmin/accountant claims   -> re-resolved by the same rules
 import type { Auth } from "firebase-admin/auth";
@@ -51,6 +52,20 @@ export async function resolveClaims(auth: Auth, db: Firestore, token: TokenFacts
         tenantId: data.tenantId,
         studioId: data.studioId ?? null,
       };
+    }
+  }
+  // Staff who sign in with mobile and PIN have no email: their account is the
+  // one linked on their active roster entry (staffPinSignIn sets authUid).
+  if (claims.role === "customer" && email !== ownerEmail()) {
+    const byUid = await db
+      .collection(COLLECTIONS.employees())
+      .where("authUid", "==", token.uid)
+      .where("active", "==", true)
+      .limit(1)
+      .get();
+    const data = byUid.docs[0]?.data() as Partial<Employee> | undefined;
+    if (data && data.role === "studio" && typeof data.tenantId === "string") {
+      claims = { role: "studio", tenantId: data.tenantId, studioId: data.studioId ?? null };
     }
   }
   const same =

@@ -2,19 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FIRST_STUDIO_ID, STAFF_TEAM_LABEL } from "@autodeck/core";
-import type { AttendanceRecord, Employee, ServiceJob, StaffAccessRequest } from "@autodeck/core";
+import type { AttendanceRecord, Employee, ServiceJob } from "@autodeck/core";
 import { listenToAttendance } from "../../../lib/attendance-service";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { studioToday } from "../../../lib/format";
 import { ShiftsToday } from "../../../experience/ShiftsToday";
-import { listStaff, listAccessRequests, decideAccessRequest, addStaffMember, updateStaffRole, deactivateStaffMember, setStaffTeam } from "../../../lib/staff-service";
+import { listStaff, addStaffMember, deactivateStaffMember, setStaffTeam, setStaffPin } from "../../../lib/staff-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { TeamView } from "../../../experience/TeamView";
 
 export default function StaffPage() {
   const { claims } = useAdminAuth();
   const [staff, setStaff] = useState<Employee[]>([]);
-  const [requests, setRequests] = useState<StaffAccessRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -24,7 +23,6 @@ export default function StaffPage() {
     if (!claims) return;
     try {
       setStaff(await listStaff(claims.tenantId));
-      setRequests(await listAccessRequests(claims.tenantId).catch(() => []));
     } catch {
       setError("Couldn't load the team.");
     } finally {
@@ -80,25 +78,27 @@ export default function StaffPage() {
     <TeamView
       today={<ShiftsToday staff={staff} records={records} carsByEmployee={carsByEmployee} />}
       staff={staff}
-      requests={requests}
-      onDecide={(r, decision, role) => void run(() => decideAccessRequest(r.uid, decision, role), decision === "approve" ? `${r.name} approved. They can open the studio app now.` : `${r.name} declined.`, "Couldn't save that decision.")}
       loading={loading}
       error={error}
       message={message}
       busy={busy}
-      onAdd={({ name, email, phone, role }) =>
+      onAdd={({ name, phone, team, pin }) =>
         void run(
-          () => addStaffMember({ name, email, ...(phone === undefined ? {} : { phone }), role, studioId: role === "studio" ? FIRST_STUDIO_ID : null }),
-          `${name} can now sign in with Google as ${email}.`,
+          async () => {
+            const { employeeId } = await addStaffMember({ name, phone, role: "studio", studioId: FIRST_STUDIO_ID });
+            if (team !== "both") await setStaffTeam(employeeId, team);
+            try {
+              await setStaffPin(employeeId, phone, pin);
+            } catch (err) {
+              throw new Error(`${name} was added, but the PIN was not saved (${err instanceof Error ? err.message : "try again"}). Use Set PIN.`);
+            }
+          },
+          `${name} is added. They sign in on the studio app with their mobile number and PIN.`,
           "Couldn't add them.",
         )
       }
-      onRole={(emp, role) =>
-        void run(
-          () => updateStaffRole(emp.id, role, emp.studioId ?? FIRST_STUDIO_ID),
-          `${emp.name} now has Staff access.`,
-          "Couldn't change their access.",
-        )
+      onPin={(emp, phone, pin) =>
+        void run(() => setStaffPin(emp.id, phone, pin), `New PIN saved for ${emp.name}. They are signed out until they use it.`, "Couldn't save the PIN.")
       }
       onTeam={(emp, team) =>
         void run(

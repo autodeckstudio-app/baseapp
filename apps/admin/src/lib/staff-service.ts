@@ -3,7 +3,8 @@
 import { collection, getDocs, query, where } from "firebase/firestore";
 import type { Employee, StaffAccessRequest, StaffTeam } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { db } from "./firebase";
+import { httpsCallable } from "firebase/functions";
+import { db, functions } from "./firebase";
 
 export async function listStaff(tenantId: string): Promise<Employee[]> {
   const q = query(collection(db, COLLECTIONS.employees()), where("tenantId", "==", tenantId));
@@ -13,10 +14,9 @@ export async function listStaff(tenantId: string): Promise<Employee[]> {
 
 interface AddStaffMemberInput {
   name: string;
-  // The Google account the person will sign in with.
-  email: string;
-  phone?: string;
-  role: "studio" | "admin";
+  // The 10-digit mobile number they sign in with.
+  phone: string;
+  role: "studio";
   studioId: string | null;
 }
 
@@ -39,9 +39,15 @@ export async function addStaffMember(input: AddStaffMemberInput): Promise<{ empl
   return callStaffRoute("POST", input);
 }
 
+// Sets or resets a staff member's sign-in mobile and PIN. Cloud Function only:
+// the PIN is hashed there and never stored or returned anywhere else.
+export async function setStaffPin(employeeId: string, phone: string, pin: string): Promise<void> {
+  await httpsCallable(functions, "setStaffPin")({ employeeId, phone, pin });
+}
+
 export async function updateStaffRole(
   employeeId: string,
-  role: "studio" | "admin",
+  role: "studio",
   studioId: string | null,
 ): Promise<void> {
   await callStaffRoute("PATCH", { employeeId, role, studioId });
@@ -61,6 +67,6 @@ export async function listAccessRequests(tenantId: string): Promise<StaffAccessR
   return snap.docs.map((d) => d.data() as StaffAccessRequest).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function decideAccessRequest(uid: string, decision: "approve" | "reject", role: "studio" | "admin" = "studio", note?: string): Promise<void> {
+export async function decideAccessRequest(uid: string, decision: "approve" | "reject", role: "studio" = "studio", note?: string): Promise<void> {
   await callStaffRoute("POST", { uid, decision, role, note }, "/api/staff/requests");
 }

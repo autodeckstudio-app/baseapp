@@ -1,4 +1,6 @@
-// Signed in with Google but not on the studio roster: ask the admin for access.
+// Signed in but not (or no longer) on the staff list. A mobile + PIN account has
+// no email: its access was turned off, so it can only sign out. An older Google
+// account can still ask the admin for access.
 import { useEffect, useState } from "react";
 import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
@@ -53,6 +55,13 @@ export default function AccessScreen() {
   }
 
   const leave = () => void signOut(auth).then(() => router.replace("/(auth)/login"));
+  if (user && !user.email) {
+    return (
+      <AuthCard tone="light" role="Staff" title="Access turned off" copy="This account can no longer open the studio app. Ask the office if you think this is a mistake.">
+        <AuthButton surface="light" label="Sign out" onPress={leave} />
+      </AuthCard>
+    );
+  }
   const pending = req?.status === "pending";
   return (
     <AuthCard tone="light" role="Studio staff" title={pending ? "Request sent" : "Ask for studio access"} copy={pending ? `Your admin will review it. You are signed in as ${user?.email ?? ""}. This page updates by itself when you are approved.` : `You are signed in as ${user?.email ?? ""}, which is not on the studio team yet. Send a request and your admin can approve it.`} error={problem}>

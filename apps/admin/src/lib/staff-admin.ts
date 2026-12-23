@@ -6,6 +6,7 @@
 // from the caller's verified claims, audit entry written in the same
 // transaction as the change, and deactivation demotes rather than disables.
 import { ownerEmail } from "./role-resolver";
+import { mobileKey } from "./staff-pin-input";
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
 import type { AuditAction, AuditLog, Employee, StaffTeam } from "@autodeck/core";
@@ -52,9 +53,11 @@ export function parseAddStaff(body: unknown): AddStaffInput {
   const b = (body ?? {}) as Record<string, unknown>;
   const name = typeof b["name"] === "string" ? b["name"].trim() : "";
   if (name.length < 2 || name.length > 100) throw new StaffError(400, "invalid-argument", "Name must be 2-100 characters.");
+  // Staff sign in with mobile + PIN, so the mobile is required and email is optional.
   const email = typeof b["email"] === "string" ? b["email"].trim().toLowerCase() : "";
-  if (!EMAIL.test(email) || email.length > 254) throw new StaffError(400, "invalid-argument", "Enter a valid Google email.");
-  const phone = typeof b["phone"] === "string" ? b["phone"].trim().slice(0, 20) : "";
+  if (email !== "" && (!EMAIL.test(email) || email.length > 254)) throw new StaffError(400, "invalid-argument", "Enter a valid email, or leave it out.");
+  const phone = mobileKey(typeof b["phone"] === "string" ? b["phone"] : "");
+  if (!phone) throw new StaffError(400, "invalid-argument", "Enter a 10-digit mobile number.");
   const role = parseRole(b["role"]);
   return { name, email, phone, role, studioId: parseStudio(role, b["studioId"]) };
 }
@@ -131,17 +134,19 @@ async function loadInTenant(db: Firestore, user: AuthorizedUser, employeeId: str
 
 export async function addStaff(auth: Auth, db: Firestore, user: AuthorizedUser, input: AddStaffInput) {
   const tenantId = user.claims.tenantId;
-  const dup = await db
-    .collection(COLLECTIONS.employees())
-    .where("email", "==", input.email)
-    .where("active", "==", true)
-    .limit(1)
-    .get();
-  if (!dup.empty) throw new StaffError(409, "already-exists", "This email is already on the staff roster.");
-
-  const account = await auth.getUserByEmail(input.email).catch(() => null);
-  if (input.email.trim().toLowerCase() === ownerEmail() || account?.customClaims?.["role"] === "admin") {
-    throw new StaffError(409, "failed-precondition", "The owner account cannot be added as staff.");
+  const staff = db.collection(COLLECTIONS.employees());
+  for (const field of ["phoneKey", "phone"]) {
+    const same = await staff.where(field, "==", input.phone).where("active", "==", true).limit(1).get();
+    if (!same.empty) throw new StaffError(409, "already-exists", "This mobile number is already on the staff list.");
+  }
+  let account = null;
+  if (input.email) {
+    const dup = await staff.where("email", "==", input.email).where("active", "==", true).limit(1).get();
+    if (!dup.empty) throw new StaffError(409, "already-exists", "This email is already on the staff roster.");
+    account = await auth.getUserByEmail(input.email).catch(() => null);
+    if (input.email === ownerEmail() || account?.customClaims?.["role"] === "admin") {
+      throw new StaffError(409, "failed-precondition", "The owner account cannot be added as staff.");
+    }
   }
 
   const now = new Date().toISOString();
@@ -151,7 +156,7 @@ export async function addStaff(auth: Auth, db: Firestore, user: AuthorizedUser, 
     tenantId,
     studioId: input.studioId,
     authUid: account?.uid ?? "",
-    email: input.email,
+    ...(input.email ? { email: input.email } : {}),
     name: input.name,
     phone: input.phone,
     role: input.role,
@@ -164,7 +169,8 @@ export async function addStaff(auth: Auth, db: Firestore, user: AuthorizedUser, 
     tx.set(ref, employee);
     audit(db, tx, user, "employee.created", ref.id, input.studioId, null, {
       name: input.name,
-      email: input.email,
+      ...(input.email ? { email: input.email } : {}),
+      mobileEnding: input.phone.slice(-4),
       role: input.role,
       studioId: input.studioId,
     });

@@ -6,19 +6,18 @@ import { StaffShell } from "../../../experience/StaffShell";
 import { TeamView } from "../../../experience/TeamView";
 import "../../../experience/shell.css";
 
-const E = (id: string, name: string, email: string, role: string, authUid: string, terminatedAt: string | null = null) => ({ id, name, email, role, authUid, terminatedAt, active: !terminatedAt, studioId: role === "studio" ? "main" : null }) as unknown as Employee;
+const E = (id: string, name: string, phone: string, pinSet: boolean, authUid: string, terminatedAt: string | null = null) => ({ id, name, phone, phoneKey: phone, pinSet, role: "studio", authUid, terminatedAt, active: !terminatedAt, studioId: "main" }) as unknown as Employee;
 const ROWS = [
-  E("1", "Studio Owner", "autodeckstudio@gmail.com", "admin", "u0"),
-  E("2", "Vikram Solanki", "vikram.floor@gmail.com", "studio", "u1"),
-  E("3", "Imran Shaikh", "imran.detail@gmail.com", "studio", ""),
-  E("4", "Pooja Rana", "pooja.frontdesk@gmail.com", "admin", "u3"),
-  E("5", "Rahul Vora", "rahul.v@gmail.com", "studio", "u4", "2026-08-01T00:00:00Z"),
+  E("2", "Vikram Solanki", "9876543210", true, "u1"),
+  E("3", "Imran Shaikh", "9825011122", false, ""),
+  E("4", "Pooja Rana", "9909012345", true, "u3"),
+  E("5", "Rahul Vora", "9712300001", true, "u4", "2026-08-01T00:00:00Z"),
 ];
 
 export default function Preview() {
   return (
     <StaffShell pathname="/staff" office role="admin" who="studio@autodeck.example" home="/design/team" onSignOut={() => {}}>
-      <TeamView staff={ROWS} loading={false} error={null} message={null} busy={false} onAdd={() => {}} onRole={() => {}} onRemove={() => {}} requests={[{ uid: "r1", tenantId: "t", email: "kunal.p@gmail.com", name: "Kunal Patel", phone: "98250 11122", status: "pending", createdAt: "2026-10-13T10:00:00Z", updatedAt: "2026-10-13T10:00:00Z", decidedAt: null, decidedBy: null, decisionNote: null }]} onDecide={() => {}} />
+      <TeamView staff={ROWS} loading={false} error={null} message={null} busy={false} onAdd={() => {}} onPin={() => {}} onTeam={() => {}} onRemove={() => {}} />
     </StaffShell>
   );
 }

@@ -55,6 +55,10 @@ export interface Employee {
   email?: string;
   name: string;
   phone: string;
+  // The 10-digit mobile number staff sign in with (no +91, no spaces). Set with the PIN.
+  phoneKey?: string;
+  // True once the office has set a sign-in PIN. The PIN itself is only ever stored hashed, server-side.
+  pinSet?: boolean;
   // Every roster entry is staff. Admin is the owner account only, never a roster role.
   role: "studio";
   // Which part of the floor this person works: studio (wash, detailing, protection, modifications),

@@ -39,21 +39,23 @@ export const addStaffMember = onCall({ region: "asia-south1", enforceAppCheck: s
   const db = getFirestore();
   const adminAuth = getAuth();
   const tenantId = user.claims.tenantId; // server-derived — never from client
-  const email = data.email.toLowerCase();
-
-  const dup = await db
-    .collection(COLLECTIONS.employees())
-    .where("email", "==", email)
-    .where("active", "==", true)
-    .limit(1)
-    .get();
-  if (!dup.empty) {
-    throw new HttpsError("already-exists", "This email is already on the staff roster.");
+  const email = data.email ?? null;
+  const staff = db.collection(COLLECTIONS.employees());
+  for (const field of ["phoneKey", "phone"]) {
+    const same = await staff.where(field, "==", data.phone).where("active", "==", true).limit(1).get();
+    if (!same.empty) throw new HttpsError("already-exists", "This mobile number is already on the staff list.");
   }
 
-  const existingAccount = await adminAuth.getUserByEmail(email).catch(() => null);
-  if (email === ownerEmail() || existingAccount?.customClaims?.["role"] === "admin") {
-    throw new HttpsError("failed-precondition", "The owner account cannot be added as staff.");
+  let existingAccount = null;
+  if (email) {
+    const dup = await staff.where("email", "==", email).where("active", "==", true).limit(1).get();
+    if (!dup.empty) {
+      throw new HttpsError("already-exists", "This email is already on the staff roster.");
+    }
+    existingAccount = await adminAuth.getUserByEmail(email).catch(() => null);
+    if (email === ownerEmail() || existingAccount?.customClaims?.["role"] === "admin") {
+      throw new HttpsError("failed-precondition", "The owner account cannot be added as staff.");
+    }
   }
 
   const now = new Date().toISOString();
@@ -63,9 +65,9 @@ export const addStaffMember = onCall({ region: "asia-south1", enforceAppCheck: s
     tenantId,
     studioId: data.studioId,
     authUid: existingAccount?.uid ?? "",
-    email,
+    ...(email ? { email } : {}),
     name: data.name,
-    phone: data.phone ?? "",
+    phone: data.phone,
     role: data.role,
     active: true,
     createdAt: now,
@@ -81,7 +83,7 @@ export const addStaffMember = onCall({ region: "asia-south1", enforceAppCheck: s
       entityId: employeeRef.id,
       user,
       studioId: data.studioId,
-      after: { name: data.name, email, role: data.role, studioId: data.studioId },
+      after: { name: data.name, ...(email ? { email } : {}), mobileEnding: data.phone.slice(-4), role: data.role, studioId: data.studioId },
     });
   });
 
