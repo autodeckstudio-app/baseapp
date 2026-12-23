@@ -27,13 +27,12 @@ describe("middleware - session cookie presence gate", () => {
     expect(res.headers.get("location")).toBe("http://localhost:3000/login");
   });
 
-  it("gates the /design sample screens like any other page", () => {
+  it("gates every page but sign-in and the session endpoints", () => {
     const matcher = new RegExp(`^${config.matcher[0]}$`);
-    expect(matcher.test("/design")).toBe(true);
-    expect(matcher.test("/design/dashboard")).toBe(true);
+    expect(matcher.test("/invoices/past")).toBe(true);
     expect(matcher.test("/login")).toBe(false);
     expect(matcher.test("/api/session")).toBe(false);
-    const res = middleware(requestTo("/design/dashboard"));
+    const res = middleware(requestTo("/invoices/past"));
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe("http://localhost:3000/login");
   });
