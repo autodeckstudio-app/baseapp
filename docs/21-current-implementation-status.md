@@ -7,11 +7,11 @@
 
 | Part | Where | Built from |
 | --- | --- | --- |
-| Customer app | app.autodeck.in | `c2df29e` |
-| Studio floor app | Vercel `baseapp-studio` | `9111566` |
-| Admin | Vercel `baseapp-admin` | `9111566` |
-| Public site | autodeck.in | `1bf1c3c` |
-| Backend | Firebase `autodeck-studio` | Tag `deployed-functions` on `9111566` |
+| Customer app | app.autodeck.in | `5f16893` |
+| Studio floor app | Vercel `baseapp-studio` | `5f16893` |
+| Admin | Vercel `baseapp-admin` | `5f16893` |
+| Public site | autodeck.in | `6cff422` (the site part of release 3, released early) |
+| Backend | Firebase `autodeck-studio` | Tag `deployed-functions` on `5f16893` |
 
 ## The plan: three releases
 
