@@ -1,4 +1,5 @@
-// Pure rules for the office review of staff requests. A decision is a record only: nothing is refunded, discounted, repriced or paid by deciding.
+// Pure rules for the office review of staff requests. Nothing is refunded, discounted, repriced or paid by deciding.
+// A yes to "pay later" goes through setPayLater; every other decision is a record only.
 export type OfficeRequestStatus = "pending" | "approved" | "rejected";
 export type OfficeRequestTarget = "job" | "booking" | "pickup_request" | "none";
 export interface OfficeRequestRow {
@@ -10,7 +11,7 @@ export interface OfficeRequestRow {
   createdAt?: unknown;
 }
 
-export const DECISION_NOTE = "This records your decision for the staff member. It does not refund, discount or change any price or payment.";
+export const DECISION_NOTE = "This records your decision for the staff member. It does not refund, discount or change any price. Only a yes to pay later lets a car go home before it is paid for.";
 export const STATUS_WORDS: Record<OfficeRequestStatus, string> = { pending: "Waiting", approved: "Approved", rejected: "Not approved" };
 
 function ms(v: unknown): number {

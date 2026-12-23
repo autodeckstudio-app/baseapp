@@ -3,11 +3,13 @@ import {BoundedListNotice} from "../../../components/BoundedListNotice";
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { Payment, PaymentStatus, Customer, Invoice } from "@autodeck/core";
+import type { Payment, PaymentStatus, Customer, Invoice, Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listenToPayments, PAYMENTS_LIST_LIMIT, refundPayment, confirmReceivedPayment } from "../../../lib/payments-service";
 import { useLabels } from "../../../lib/use-labels";
+import { useToCollect } from "../../../lib/to-collect";
+import { ToCollectPanel } from "../../../experience/ToCollectPanel";
 import { studioToday } from "../../../lib/format";
 import { PaymentsView, RefundWorkPanel } from "../../../experience/OfficeViews";
 import { listRefundWork, runRefundOutbox, reconcileRefundClaims, refundActionsEnabled, decideRefundRequest } from "../../../lib/refund-work-service";
@@ -99,6 +101,11 @@ function PaymentsPageContent() {
 
   const names = useLabels(COLLECTIONS.customers(), payments.map((p) => p.customerId ?? ""), (d) => (d as Customer).name);
 
+  const toCollect = useToCollect();
+  const dueCustomers = useLabels(COLLECTIONS.customers(), (toCollect.list?.entries ?? []).map((e) => e.job.customerId), (d) => JSON.stringify({ name: (d as Customer).name ?? "", phone: (d as Customer).phone ?? "" }));
+  const cars = useLabels(COLLECTIONS.vehicles(), (toCollect.list?.entries ?? []).map((e) => e.job.vehicleId), (d) => [(d as Vehicle).make, (d as Vehicle).model].filter(Boolean).join(" "));
+  const people = Object.fromEntries(Object.entries(dueCustomers).map(([id, v]) => [id, v.startsWith("{") ? (JSON.parse(v) as { name: string; phone: string }) : undefined]));
+
   const invoiceNos = useLabels(COLLECTIONS.invoices(), payments.map((p) => p.invoiceId ?? "").filter(Boolean), (d) => (d as Invoice).invoiceNumber ?? "");
 
   async function handleConfirmReceived(payment: Payment) {
@@ -147,7 +154,7 @@ function PaymentsPageContent() {
   return (
     <>
     <PaymentsView
-      attention={<RefundWorkPanel
+      attention={<><ToCollectPanel list={toCollect.list} failed={toCollect.failed} people={people} cars={cars} nowMs={Date.now()} /><RefundWorkPanel
       work={refundWork ? { ...refundWork, legacyClaims: [...legacyAccum.values()] } : refundWork}
       loading={refundWorkLoading}
       error={refundWorkError}
@@ -161,7 +168,7 @@ function PaymentsPageContent() {
       decidingId={decidingId}
       onDecide={(id, d, n) => void handleDecide(id, d, n)}
       onOpenInvoice={(id) => router.push(`/invoices/${id}`)}
-    />}
+    /></>}
       footer={<BoundedListNotice kind="payments" limit={max} onMore={payments.length >= max ? () => setMax((m) => m + PAYMENTS_LIST_LIMIT) : undefined}/>}
       confirmingId={confirmingId}
       onConfirmReceived={(id) => void handleConfirmReceived(id)}

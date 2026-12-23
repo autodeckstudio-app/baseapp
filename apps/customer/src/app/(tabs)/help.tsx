@@ -6,13 +6,14 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { Linking, Pressable, View } from "react-native";
 import { space } from "@autodeck/ui/theme";
 import { useExperienceTheme } from "@autodeck/ui/native";
-import { NavIcon } from "../../ui/NavIcon";
+import { NavIcon, type NavIconName } from "../../ui/NavIcon";
 import { useLang } from "../../lib/i18n";
 import { FAQ, STUDIO_INFO, formatHours, isOpenNow, type LiveStudioInfo } from "../../lib/studio-info";
 import { getStudioInfo } from "../../lib/booking-service";
 import { FIRST_STUDIO_ID } from "@autodeck/core";
-import { Field, Kicker, Notice, PageHeader, Pane, Row, Screen, T } from "../../ui/kit";
+import { Field, Notice, PageHeader, Pane, Row, Screen, SectionTitle, T } from "../../ui/kit";
 import { StudioContactDetails } from "../../ui/StudioContactDetails";
+import { glassPane } from "../../lib/glass-pane";
 import { searchFaq } from "../../lib/faq-search";
 
 export default function HelpScreen() {
@@ -44,21 +45,19 @@ export default function HelpScreen() {
   return (
     <Screen appBar="Help & contact" header={<PageHeader title="Help & contact" sub="Contact the studio or find an answer." />}>
       {typeof serviceName === "string" && serviceName.trim() ? <Notice title={`Ask about ${serviceName.slice(0, 160)}`} body="Call or message to check this service." /> : null}
-      <Pane pad="gap">
-        <Row title="Message the office" detail="Write in the app. They reply here." trailing={<NavIcon name="chat" color={colors.textPrimary} size={22} cut={cut} />} onPress={() => router.navigate("/(tabs)/messages")} last />
-      </Pane>
-      {hasContact ? (
-        <Pane pad="gap">
-          {s.phone ? <Row title={t("Call the studio")} detail="Service help by phone" trailing={<NavIcon name="call" color={colors.textPrimary} size={22} cut={cut} />} onPress={() => void Linking.openURL(`tel:${s.phone}`)} last={!s.whatsapp} /> : null}
-          {s.whatsapp ? <Row title="WhatsApp" detail="Message the studio" trailing={<NavIcon name="whatsapp" color={colors.textPrimary} size={22} cut={cut} />} onPress={() => void Linking.openURL(`https://wa.me/${s.whatsapp}`)} last /> : null}
-        </Pane>
-      ) : (
-        <Notice title="Studio contact unavailable" body="Contact details could not load. Your requests and bookings have not changed." />
-      )}
       {s.address ? (
         <StudioContactDetails address={s.address} hours={s.hours} openNow={openNow} onDirections={s.mapsUrl?()=>void Linking.openURL(s.mapsUrl):undefined}/>
       ) : null}
-      <View style={{gap:8}}><Kicker>{t("Questions")}</Kicker><T role="heading">How can we help?</T></View>
+      <View testID="help-contacts" style={{ flexDirection: "row", gap: 10 }}>
+        {[{ label: "Message", icon: "chat", press: () => router.navigate("/(tabs)/messages") },
+          ...(s.phone ? [{ label: "Call", icon: "call", press: () => void Linking.openURL(`tel:${s.phone}`) }] : []),
+          ...(s.whatsapp ? [{ label: "WhatsApp", icon: "whatsapp", press: () => void Linking.openURL(`https://wa.me/${s.whatsapp}`) }] : []),
+        ].map((c) => <Pressable key={c.label} accessibilityRole="button" accessibilityLabel={c.label === "Message" ? "Message the office" : c.label === "Call" ? "Call the studio" : "WhatsApp the studio"} onPress={c.press} style={({ pressed }) => ({ flex: 1, minHeight: 76, alignItems: "center", justifyContent: "center", gap: 6, ...glassPane(name === "light"), opacity: pressed ? 0.7 : 1 })}>
+          <NavIcon name={c.icon as NavIconName} color={colors.textPrimary} size={22} cut={cut} /><T role="caption" style={{ fontWeight: "600" }}>{c.label}</T>
+        </Pressable>)}
+      </View>
+      {hasContact ? null : <Notice title="Studio contact unavailable" body="Contact details could not load. Your requests and bookings have not changed." />}
+      <SectionTitle>Questions</SectionTitle>
       <Field label="Search questions" value={query} onChangeText={(v: string) => { setQuery(v); setOpen(null); }} placeholder="Type a few words" />
       {query.trim() ? <T role="caption" tone="secondary">Please do not type phone numbers or car plates here.</T> : null}
       {shown.length ? (

@@ -51,6 +51,7 @@ export { advanceJobStatus } from "./functions/job/advanceJobStatus.js";
 export { getStudioJobs } from "./functions/job/getStudioJobs.js";
 export { cancelWalkinJob } from "./functions/job/cancelWalkinJob.js";
 export { cancelStartedJob } from "./functions/job/cancelStartedJob.js";
+export { setPayLater } from "./functions/job/setPayLater.js";
 export { assignBay } from "./functions/job/assignBay.js";
 export { saveJobFinalChecks } from "./functions/job/saveJobFinalChecks.js";
 export { issueCarPhotoUploadUrl, saveCarArrival, saveCarReadyPhoto } from "./functions/job/car-photos.js";

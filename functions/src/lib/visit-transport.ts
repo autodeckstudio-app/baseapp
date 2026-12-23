@@ -1,7 +1,7 @@
 import{assertVisitCancellationChargesSettled}from'./visit-cancellation-charge.js';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {HttpsError} from 'firebase-functions/v2/https';
-import {sharedVisitState,type Booking,type SharedVisit} from '@autodeck/core';
+import {mayGoHomeUnpaid,sharedVisitState,type Booking,type SharedVisit} from '@autodeck/core';
 import {readVisitHandoverMember} from './visit-handover.js';
 import {readVisitMember} from './shared-visit-members.js';
 import {readVisitWorkReadiness} from './visit-work-readiness.js';
@@ -33,7 +33,7 @@ export async function checkVisitDrop(tx:Transaction,db:Firestore,scope:NonNullab
  if(!h||h['visitId']!==scope.visit.id||h['visitRevision']!==scope.visit.revision||(['tenantId','studioId','customerId','vehicleId']as const).some(k=>h[k]!==scope.visit[k])||scope.state==='delivered'&&h['status']!=='complete')throw new HttpsError('failed-precondition','Shared handover changed.');
  for(const{job,member}of scope.members){
   if(job.status==='CANCELLED')continue;
-  if(member.paymentStatus!=='paid'||member.paymentInFlight||member.quotePending)throw new HttpsError('failed-precondition','Settle every visit service before returning the car.');
+  if(member.paymentStatus!=='paid'&&!mayGoHomeUnpaid(job)||member.paymentInFlight||member.quotePending)throw new HttpsError('failed-precondition','Settle every visit service before returning the car.');
   if(job.status==='READY_FOR_DELIVERY')await readVisitHandoverMember(tx,db,job,scope.visit.activeHandoverId);
   else if(h['outcomes']?.[job.id]?.status!=='delivered'||h['outcomes'][job.id].at!==job.sealedAt)throw new HttpsError('failed-precondition','Delivered outcome changed.');
   const work=await readVisitWorkReadiness(tx,db,job);if(!work||!work.ready)throw new HttpsError('failed-precondition','Check every visit service before returning the car.');

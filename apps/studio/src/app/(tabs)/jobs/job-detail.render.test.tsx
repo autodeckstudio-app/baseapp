@@ -94,6 +94,7 @@ vi.mock("../../../lib/approval-service", () => ({
   listenToApprovalsForJob: () => () => {},
 }));
 vi.mock("../../../lib/inspection-service", () => ({ listenToInspection: () => () => {}, startInspection: vi.fn() }));
+vi.mock("../../../lib/admin-approval", () => ({ requestAdminApproval: vi.fn(), listenToAdminRequests: () => () => undefined }));
 vi.mock("../../../components/AdminRequestPanel", () => ({ AdminRequestPanel: () => null }));
 vi.mock("../../../components/UpiQr", () => ({ UpiQr: () => null }));
 // Price editing has its own tests; these cover payment read state only.

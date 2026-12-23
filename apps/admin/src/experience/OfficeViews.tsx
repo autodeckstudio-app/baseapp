@@ -15,7 +15,7 @@ import { formatPaise, formatDate, formatDateTime, studioToday } from "../lib/for
 import { invoiceIsPaid } from "@autodeck/ui/invoice";
 import { methodLabel, statusLabel } from "../lib/status-label";
 import type { RefundWork } from "../lib/refund-work-service";
-import { refundStartOverdue, vehicleSnapshotLabel } from "@autodeck/core";
+import { isToCollect, jobDuePaise, refundStartOverdue, vehicleSnapshotLabel } from "@autodeck/core";
 /** Office screens show a plain sentence, never a backend code such as "internal". */
 const officeError = (e: string) => readableErrorMessage(e, "These records could not load. Check your connection and retry.") ?? e;
 
@@ -43,7 +43,7 @@ export function CustomersView(p: {
   search: string;
   onSearch: (q: string) => void;
   vehicles?: { ownerId: string; registrationNumber?: string; model?: string }[];
-  jobs?: Pick<ServiceJob, "customerId" | "createdAt" | "status" | "paymentStatus" | "totalAmount">[] | undefined;
+  jobs?: Pick<ServiceJob, "customerId" | "createdAt" | "status" | "paymentStatus" | "totalAmount" | "combinedSettlement" | "offlineSettlement">[] | undefined;
   /** Active Club memberships, for the Club column. */
   memberships?: { customerId: string; tier: string; status: string }[] | undefined;
   onPlateLookup: (plate: string) => void;
@@ -60,7 +60,7 @@ export function CustomersView(p: {
     const st = stats.get(j.customerId) ?? { visits: 0, last: "", due: 0, partial: false };
     st.visits += 1;
     if (j.createdAt > st.last) st.last = j.createdAt;
-    if (j.status === "DELIVERED" && j.paymentStatus === "unpaid") st.due += j.totalAmount;
+    if (isToCollect(j)) st.due += jobDuePaise(j);
     if (j.status === "DELIVERED" && j.paymentStatus === "partial") st.partial = true;
     stats.set(j.customerId, st);
   }

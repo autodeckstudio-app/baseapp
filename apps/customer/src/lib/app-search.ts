@@ -18,7 +18,7 @@ export const APP_PAGES: SearchItem[] = [
   { kind: "page", id: "garage", title: "Garage", detail: "Repairs and check-ups", words: "garage repair check-up inspection mechanic brakes service", href: "/(tabs)/repairs" },
   { kind: "page", id: "messages", title: "Messages", detail: "Talk to the office", words: "message chat office contact talk", href: "/(tabs)/messages" },
   { kind: "page", id: "help", title: "Help", detail: "Call, WhatsApp or ask", words: "help call whatsapp support problem", href: "/(tabs)/help" },
-  { kind: "page", id: "settings", title: "Settings", detail: "Alerts and language", words: "settings notifications alerts language hindi gujarati", href: "/(tabs)/settings" },
+  { kind: "page", id: "settings", title: "Settings", detail: "Alerts", words: "settings notifications alerts", href: "/(tabs)/settings" },
   { kind: "page", id: "studio", title: "The studio", detail: "Where we are and opening hours", words: "studio address location map hours timing", href: "/(tabs)/studio" },
 ];
 

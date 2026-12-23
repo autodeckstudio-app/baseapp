@@ -17,10 +17,10 @@ questions on service pages, "For your car", care tips when the car is ready, a
 photo with a check-up request, "Report a problem", the last saved copy when
 offline, forgiving search, and hold to cancel or delete.
 
-Hindi and Gujarati cover buttons, headings, tabs, stages and common words.
-Money rules, refunds, terms and longer explanations stay in English until a
-person who speaks the language has checked them. The words are in
-`packages/ui/src/language/words.ts`.
+The apps are in English only for now (owner, 23 Dec 2026). Gujarati is
+removed. The Hindi words done so far stay in
+`packages/ui/src/language/words.ts`, and the language choice comes back when
+every text is translated and checked by a person who speaks Hindi.
 
 Dropped by the owner on 16 December 2026: sharing a car with family.
 

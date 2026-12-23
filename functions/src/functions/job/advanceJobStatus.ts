@@ -40,7 +40,7 @@ import { readConsultPaymentBinding } from "../../lib/consult-payment.js";
 import { assertFittedPartsPaid } from "../../lib/store-fitting.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { readBayTypeLocks, writeBayTypeLocks, cancelledHeldJobIds } from "../../lib/bay-type-lock.js";
-import { isReservationBackedPending } from "@autodeck/core";
+import { isReservationBackedPending, jobDuePaise, mayGoHomeUnpaid } from "@autodeck/core";
 import { activeReservationsForBays } from "../../lib/bay-reservations.js";
 
 export const advanceJobStatus = onCall(
@@ -398,12 +398,14 @@ export const advanceJobStatus = onCall(
             "This car's current record does not match this job - protection work cannot be recorded for it.",
           );
         }
-        if (freshJob.paymentStatus !== "paid")
+        // The office can let a car go home before the money comes in (setPayLater). Its bill is issued when the money is taken.
+        const payLater = mayGoHomeUnpaid(freshJob);
+        if (freshJob.paymentStatus !== "paid" && !payLater)
           throw new HttpsError(
             "failed-precondition",
             "Collect and confirm full payment before delivering this vehicle.",
           );
-        if(freshJob.visitInvoiceId){await assertVisitMemberInvoice(tx,db,freshJob);}else{
+        if(payLater){/* no bill to check yet */}else if(freshJob.visitInvoiceId){await assertVisitMemberInvoice(tx,db,freshJob);}else{
         // Every delivered visit has a live (not void) invoice. Payment status alone is not enough: a void leaves the job marked paid.
         const invs = await tx.get(
           db
@@ -658,7 +660,7 @@ export const advanceJobStatus = onCall(
         user,
         studioId: freshJob.studioId,
         before: { status: freshJob.status },
-        after: { status: nextStatus },
+        after: { status: nextStatus, ...(nextStatus === "DELIVERED" && jobDuePaise(freshJob) > 0 ? { toCollectPaise: jobDuePaise(freshJob) } : {}) },
       });
 
       return { previousStatus: freshJob.status, newStatus: nextStatus };

@@ -26,7 +26,7 @@ import { NavIcon } from "../../ui/NavIcon";
 import { glassPane } from "../../lib/glass-pane";
 import { metrics } from "../../lib/metrics";
 import { InstallPrompt } from "../../ui/InstallPrompt";
-import { Button, Field, Kicker, Loading, Notice, PageHeader, Pane, Screen, T } from "../../ui/kit";
+import { Button, Field, Kicker, Loading, Notice, Pane, Screen, T } from "../../ui/kit";
 
 const THEME_FONT = "Inter, system-ui, sans-serif";
 
@@ -83,21 +83,20 @@ export default function YouScreen() {
       if(current()){saveLock.current=false;setSaving(false);}
     }
   }
-  async function changeDeletion(cancel:boolean){if(saveLock.current)return;const scope=scopeKey,gen=generation.current;const current=()=>scopeRef.current===scope&&generation.current===gen;saveLock.current=true;setDelBusy(true);try{if(cancel)await cancelAccountDeletion();else await requestAccountDeletion();if(current())setDelStep(cancel?'idle':'sent')}catch{if(current())showActionMessage(cancel?'Could not cancel':'Request not confirmed',cancel?'The 7 day window may have passed. Contact the studio.':'Check your account status before trying again.')}finally{if(current()){saveLock.current=false;setDelBusy(false)}}}
+  async function changeDeletion(cancel:boolean){if(saveLock.current)return;const scope=scopeKey,gen=generation.current;const current=()=>scopeRef.current===scope&&generation.current===gen;saveLock.current=true;setDelBusy(true);try{if(cancel)await cancelAccountDeletion();else await requestAccountDeletion();if(current())setDelStep(cancel?'idle':'sent')}catch(e){const owed=(e as{details?:{reason?:string};message?:string}|null);if(current())owed?.details?.reason==='MONEY_OWED'?showActionMessage('Please pay first',owed.message??''):showActionMessage(cancel?'Could not cancel':'Request not confirmed',cancel?'The 7 day window may have passed. Contact the studio.':'Check your account status before trying again.')}finally{if(current()){saveLock.current=false;setDelBusy(false)}}}
   if (auth.status !== "ready") return <Loading />;
   const name = savedName ?? auth.user.displayName ?? "AutoDeck member";
 
   const light = themeName === "light";
   const go = (path: string) => router.navigate(path as never);
   const groups: YouGroup[] = [
-    { title: "Bills, orders and gifts", rows: [
+    { title: "Bills, gifts and more", rows: [
       { key: "bills", title: "Bills and visits", icon: "bookings", onPress: () => go("/(tabs)/bookings") },
       { key: "quotes", title: "Your quotes", icon: "chat", onPress: () => go("/(tabs)/quotes") },
       { key: "club", title: "Club", icon: "club", onPress: () => go("/(tabs)/membership") },
-      { key: "gifts", title: "Gifts", icon: "gift", onPress: () => go("/(tabs)/gifts") },
+      { key: "gifts", title: "Gifts and offers", icon: "gift", onPress: () => go("/(tabs)/gifts") },
       ...(STORE_RELEASE_ENABLED ? ([{ key: "store", title: "Store", value: "Scents, tees, mods", icon: "grid", onPress: () => go("/(tabs)/store") },
       { key: "store-orders", title: "Store orders", icon: "history", onPress: () => go("/(tabs)/store/orders") }] satisfies YouGroup["rows"]) : []),
-      { key: "offers", title: "Offers", icon: "gift", onPress: () => go("/(tabs)/offers") },
       { key: "cars", title: "Buy and sell cars", icon: "garage", onPress: () => go("/(tabs)/cars") },
     ] },
     { title: "App", rows: [
@@ -106,7 +105,7 @@ export default function YouScreen() {
     ] },
   ];
   return (
-    <Screen appBar="You" header={<PageHeader title="You" sub="Your details, bills and app settings." />}>
+    <Screen appBar="You">
       <ProfileHero
         photoScope={scopeKey}
         name={name}
@@ -151,7 +150,7 @@ export default function YouScreen() {
           </View>
         ) : delStep === "ask" ? (
           <View style={{ gap: space.breath }}>
-            <T role="heading">Delete your account?</T><View style={{gap:space.line}}>{[["Personal data","Removed after 30 days."],["Bills and warranties","Kept for 8 years."],["Retained records","Your name and phone removed."],["Cancel this request","Within 7 days."]].map(([label,detail])=><View key={label} style={{gap:4}}><T role="caption" tone="tertiary">{label}</T><T tone="secondary">{detail}</T></View>)}</View>
+            <T role="heading">Delete your account?</T><View style={{gap:space.line}}>{[["Personal data","Removed after 30 days."],["Bills and warranties","Kept for 8 years."],["Retained records","Your name and phone removed."],["Cancel this request","Within 7 days."],["Money still to pay","Pay it first, then you can delete."]].map(([label,detail])=><View key={label} style={{gap:4}}><T role="caption" tone="tertiary">{label}</T><T tone="secondary">{detail}</T></View>)}</View>
             <View style={{ gap: space.breath }}>
               <Button hold kind="danger" label="Hold to delete account" busy={delBusy} onPress={() => void changeDeletion(false)} />
               <Button kind="quiet" label="Keep my account" onPress={() => setDelStep("idle")} style={{ alignSelf: "stretch" }} />

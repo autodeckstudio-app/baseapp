@@ -116,6 +116,8 @@ export type AuditAction =
   | "job.past_service_created"
   | "job.walkin_cancelled"
   | "job.cancelled"
+  | "job.pay_later_allowed"
+  | "job.pay_later_removed"
   | "job.bay_reassigned"
   | "job.bay_released"
   | "payment.initiated"

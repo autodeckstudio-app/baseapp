@@ -54,6 +54,7 @@ export * from "./service-homes.js";
 export * from "./service-guides.js";
 
 export * from "./customer-job.js";
+export * from "./money-to-collect.js";
 export * from "./final-checks.js";
 
 export * from './reference-ranges.js';

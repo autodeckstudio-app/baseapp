@@ -106,6 +106,8 @@ export interface ServiceJob {
   offlineSettlement?: { appliedPaise: number; officeReturnDuePaise: number; receiptCount: number };
   /** Cash fact held separately from provider closure/allocation. Presence blocks new collection. */
   cashReconciliationId?: string;
+  /** The office let this car go home before the money came in. It stays on "To collect" until it is paid. */
+  payLater?: { at: string; by: string; note: string | null };
   paymentStatus: "unpaid" | "partial" | "paid" | "refunded";
   isWalkIn: boolean;
   createdAt: string;

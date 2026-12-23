@@ -162,11 +162,11 @@ export default function AccountScreen() {
         <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} />
         <Row icon="bookings" label="Counter" hint="Store orders and gift checks" onPress={() => router.push("/(tabs)/store-orders")} last />
       </Section>
-      <Section title="Language">
+      {LANGS.length > 1 ? <Section title="Language">
         <View style={{ padding: 14 }}>
           <Segmented label="Language" value={lang} options={LANGS.map((l) => ({ id: l.code, label: l.label }))} onChange={setLang} />
         </View>
-      </Section>
+      </Section> : null}
       {ADMIN_APPROVAL_ENABLED ? (
         <Section title="Report a problem">
           <StaffProblem uid={authState.user.uid} tenantId={authState.claims.tenantId} studioId={authState.claims.studioId ?? null} />

@@ -1,3 +1,4 @@
+import { ObjectHeader } from "../../ui/PageScene";
 // Settings (phase 3 design): which alerts to send, and where. The in-app list
 // under Notifications always keeps every message; these switches only decide
 // which ones also arrive as a phone alert.
@@ -9,7 +10,7 @@ import { enablePush, pushPermission } from "../../lib/push";
 import { loadNotificationPrefs, saveNotificationPrefs, TOPIC_ROWS, type NotificationPrefs } from "../../lib/notification-prefs";
 import { LANGS, useLang, setLang } from "../../lib/i18n";
 import { ChoicePill } from "../../ui/store-bits";
-import { Kicker, Loading, Notice, PageHeader, Pane, Row, Screen, T } from "../../ui/kit";
+import { Kicker, Loading, Notice, Pane, Row, Screen, T } from "../../ui/kit";
 
 export default function SettingsScreen() {
   const { colors } = useExperienceTheme();
@@ -47,7 +48,7 @@ export default function SettingsScreen() {
     await change({ ...prefs, push: on });
   }
 
-  const header = <PageHeader title="Settings" sub="Choose what we tell you about." />;
+  const header = <ObjectHeader object="tools" title="Settings" sub="Choose what we tell you about." />;
   if (auth.status !== "ready") return <Loading />;
   if (!customerId) return <Screen appBar="Settings" header={header}><Notice title="Your profile is still linking" body="Try again in a moment." /></Screen>;
   if (failed === "load") return <Screen appBar="Settings" header={header}><Notice title="Settings could not load" body="Check your connection and open this page again." /></Screen>;
@@ -95,13 +96,13 @@ export default function SettingsScreen() {
         </Pane>
         <T role="caption" tone="tertiary">Every message also stays under Notifications in the app.</T>
       </View>
-      <View style={{ gap: 8 }}>
+      {LANGS.length > 1 ? <View style={{ gap: 8 }}>
         <Kicker>Language</Kicker>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {LANGS.map((l) => <ChoicePill key={l.code} label={l.label} on={lang === l.code} onPress={() => setLang(l.code)} />)}
         </View>
         <T role="caption" tone="tertiary">{lang === "en" ? "Prices, dates and bills stay the same in every language." : "Preview: some words are translated so far. Prices, dates and bills stay the same."}</T>
-      </View>
+      </View> : null}
     </Screen>
   );
 }

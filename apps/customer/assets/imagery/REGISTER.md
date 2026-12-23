@@ -162,3 +162,7 @@ No installed product or studio package is inferred from these photos. Original s
 | koch-chemie-ceramic-rims-cr001.png | https://www.koch-chemie.com/en/products/ceramic_rims_cr001 | https://media.koch-chemie.com/Mockups/1248x1248/808001_808001__1793676939.png | TEST |
 | koch-chemie-ceramic-neo-c003.png | https://www.koch-chemie.com/en/products/ceramic_neo_c003 | https://media.koch-chemie.com/Mockups/1248x1248/699-S75-01_1__1793677801.png | TEST |
 | kovalent-overlay.png | https://kovalentcoatings.com/products/overlay-ppf-coating/ | https://kovalentcoatings.com/wp-content/uploads/2026/06/overlay-ppf-coating-cars.jpg | TEST |
+
+home/gift-wash.webp, home/car-handover.webp and home/gift-box.webp (24 Dec 2026): cropped, light web copies of generated/ai-wash-foam.jpg, generated/pickup.jpg and floating/gift.png for the closing Home cards.
+
+`pages/*.webp` (24 Dec 2026): light web crops of photos already listed above, one per main page: bookings (ai-wash-rinse), you (ai-tint-done), club (ai-wash-hand), cars (category/detailing), sell (generated/pickup), garage (ai-underbody), offers (ai-polish), quotes (garage-inspection), final (ai-glass), protection (ai-ppf-film). No new source.

@@ -32,7 +32,7 @@ export const onNotificationPush = onDocumentCreated(
       tokens,
       notification: { title: n.title, body: n.body ?? "" },
       data: { entityType: n.entityType ?? "", entityId: n.entityId ?? "" },
-      webpush: { notification: { icon: "/icon-192.png", badge: "/icon-192.png" }, fcmOptions: { link: n.entityType === "VisitIntake" && n.entityId ? `/bookings?estimateId=${encodeURIComponent(n.entityId)}` : n.entityType === "booking" && n.entityId ? `/bookings/${n.entityId}` : n.entityType === "Job" && n.entityId ? `/jobs/${n.entityId}` : "/" } },
+      webpush: { notification: { icon: "/icon-192.png", badge: "/icon-192.png" }, fcmOptions: { link: n.type === "money_to_collect_staff" ? "/payments" : n.entityType === "VisitIntake" && n.entityId ? `/bookings?estimateId=${encodeURIComponent(n.entityId)}` : n.entityType === "booking" && n.entityId ? `/bookings/${n.entityId}` : n.entityType === "Job" && n.entityId ? `/jobs/${n.entityId}` : "/" } },
     });
     const dead = tokens.filter((_, i) => {
       const c = res.responses[i]?.error?.code;

@@ -41,21 +41,26 @@ export function careRings(jobs: FinishedJob[], services: Record<string, DueServi
   return [shine, protection, health];
 }
 
-/** Home's one big line. A live event wins, then what the car is due for. `t` puts it in the app language. */
+/** Longest headline that still fits one line on a 360px phone. */
+export const HEADLINE_MAX = 19;
+
+/** Home's one big line, always short enough for one line, so the car's name stays on its card below.
+ *  A live event wins, then what the car is due for. `t` puts it in the app language. */
 export function homeHeadline(p: { model: string | null; eventKicker: string | null; needTitle: string | null }, t: (s: string) => string = (x) => x): string {
-  const line = (withModel: string, without: string) => (p.model ? t(withModel).replace("{car}", p.model) : t(without));
   switch (p.eventKicker) {
-    case "Needs your OK": return line("Your {car} needs your OK", "Your car needs your OK");
+    case "Needs your OK": return t("We need your OK");
     case "Payment due": return t("Your bill is ready");
-    case "Live now": return line("Your {car} is with us", "Your car is with us");
-    case "Next visit": return t("Your next visit is booked");
+    case "Still to pay": return t("One visit to pay");
+    case "Live now": return t("Your car is with us");
+    case "Next visit": return t("See you soon");
   }
-  if (!p.model) return t("Add your car to begin");
+  if (!p.model) return t("Add your car");
   if (p.needTitle) {
     const what = p.needTitle.replace(/ due$/i, "").toLowerCase();
-    return `Your ${p.model} is due for ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}`;
+    const line = `Time for ${/^[aeiou]/.test(what) ? "an" : "a"} ${what}`;
+    return line.length <= HEADLINE_MAX ? line : t("Care is due");
   }
-  return line("Your {car} is in good hands", "Your car is in good hands");
+  return t("In good hands");
 }
 
 /** "Book a wash · ₹900". Drops a "From" price to lower case so the line reads as one. */

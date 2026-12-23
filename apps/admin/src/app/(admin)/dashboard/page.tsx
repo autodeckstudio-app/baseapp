@@ -6,6 +6,7 @@ import { membershipDay } from "@autodeck/core";
 import { owedFromBookings, refundsOwedTotalText } from "../../../lib/refund-owed-copy";
 import { BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
 import { useEffect, useMemo, useState } from "react";
+import { useToCollect } from "../../../lib/to-collect";
 import { useStaffAlerts } from "../../../components/StaffAlertsNotice";
 import { useRouter } from "next/navigation";
 import { useAdminAuth } from "../../../lib/auth-context";
@@ -34,10 +35,12 @@ export default function DashboardPage() {
 
   const [loaded, setLoaded] = useState({bookings: false, jobs: false, payments: false, approvals: false});
   const staffAlerts = useStaffAlerts();
+  const unpaidCars = useToCollect();
   const [loadError, setLoadError] = useState<string | null>(null);
   // Counts that could not load: named on screen instead of silently showing 0.
   const [missed, setMissed] = useState<string[]>([]);
   const miss = (name: string) => () => setMissed((m) => addMissed(m, name));
+  useEffect(() => { if (unpaidCars.failed) miss("Money to collect")(); }, [unpaidCars.failed]);
   const [boundedNote, setBoundedNote] = useState<string | null>(null);
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
@@ -105,7 +108,6 @@ export default function DashboardPage() {
       .reduce((sum, p) => sum + p.amount, 0);
     const pendingPayments = payments.filter((p) => p.status === "pending" || p.status === "processing");
     const failedPayments = payments.filter((p) => p.status === "failed");
-    const unpaidCompletedJobs = jobs.filter((j) => j.status === "DELIVERED" && j.paymentStatus === "unpaid");
     const staleCutoff = Date.now() - 48 * 3600_000;
     const staleJobs = jobs.filter((j) => {
       if (!["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK"].includes(j.status)) return false;
@@ -163,7 +165,6 @@ export default function DashboardPage() {
       owed,
       pendingPayments,
       failedPayments,
-      unpaidCompletedJobs,
       staleJobs,
       soonExpiring,
     };
@@ -195,7 +196,8 @@ export default function DashboardPage() {
         toCollect: stats.toCollect,
         failedPayments: stats.failedPayments.length,
         paymentsToReview: staffAlerts.length,
-        unpaidDelivered: stats.unpaidCompletedJobs.length,
+        unpaidDelivered: unpaidCars.list?.count ?? 0,
+        toCollectPaise: unpaidCars.list?.totalPaise ?? 0,
         pendingApprovals: pendingApprovals.length,
         staleJobs: stats.staleJobs.length,
         pendingPayments: stats.pendingPayments.length,

@@ -1,3 +1,4 @@
+import { PageScene } from "../../../ui/PageScene";
 import { StatePanel } from "../../../ui/StatePanel";
 import {VisitEstimatesSection} from '../../../ui/VisitEstimatesSection';
 import {useVisitEstimates} from '../../../hooks/useVisitEstimates';
@@ -199,8 +200,9 @@ export default function BookingsScreen() {
     }
   };
 
+  const bookingsLine = error || bookings === null ? "" : [upcoming.length > 0 ? `${upcoming.length} coming up` : "", past.length > 0 ? `${past.length} past` : ""].filter(Boolean).join(" · ") || "Your visits, live and past.";
   return (
-    <Screen appBar="Bookings" header={<PageHeader title="Bookings" sub={error || bookings === null ? "" : [upcoming.length > 0 ? `${upcoming.length} coming up` : "", past.length > 0 ? `${past.length} past` : ""].filter(Boolean).join(" · ") || "Bookings, progress and visit records."} />}>
+    <Screen appBar="Bookings" header={liveJob && stage ? <PageHeader title="Bookings" sub={bookingsLine} /> : <PageScene scene="bookings" title="Bookings" sub={bookingsLine} action={!error && !next ? { label: "Book a service", onPress: () => router.navigate("/(tabs)/catalogue") } : undefined} />}>
       <View style={{ gap: 28 }}>
       {error ? <Notice title="Can't load bookings" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => void load()} />} /> : null}
       {error && bookings === null && owner ? <SavedCopyPanel owner={owner} /> : null}
@@ -255,7 +257,7 @@ export default function BookingsScreen() {
       ) : null}
 
       {!error && jobsReady && !jobsError && !next ? (
-        <StatePanel compact icon="bookings" title="Nothing booked" body="Pick a service and a time. The studio confirms it." action={<Button label="Book a service" onPress={() => router.navigate("/(tabs)/catalogue")} />} />
+        <StatePanel compact icon="bookings" title="Nothing booked" body="Pick a service and a time." {...(liveJob ? { action: <Button label="Book a service" onPress={() => router.navigate("/(tabs)/catalogue")} /> } : {})} />
       ) : null}
 
       {!error && jobsReady && !jobsError && !next && selCar ? <BookingSuggestions vehicle={selCar} suggestions={suggestions} onChooseTime={(serviceId,vehicleId)=>router.push({pathname:"/(tabs)/book/[serviceId]",params:{serviceId,vehicleId}})} /> : null}

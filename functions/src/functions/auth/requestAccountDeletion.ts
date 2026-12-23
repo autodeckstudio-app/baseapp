@@ -1,15 +1,17 @@
-import { onCall } from "firebase-functions/v2/https";
+import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { resolveCustomerDocId } from "../../lib/customer-identity.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
+import { moneyOwedPaise } from "../../lib/money-owed.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 /**
  * Customer asks to delete their account. This only RECORDS the request; nothing is erased here.
- * Erasure follows the retention rules the owner decides (invoices and warranties may need to be kept). New, additive.
+ * Erasure follows the retention rules the owner decides (invoices and warranties may need to be kept).
+ * Owner rule, 24 Dec 2026: an account with a bill still to pay cannot be deleted until it is paid.
  */
 export const requestAccountDeletion = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -24,6 +26,8 @@ export const requestAccountDeletion = onCall({ region: "asia-south1" , enforceAp
     const snap = await tx.get(ref);
     // Asking twice changes nothing. Someone who cancelled earlier can ask again.
     if (snap.exists && snap.get("status") !== "CANCELLED") return;
+    const owed = await moneyOwedPaise(db, user.claims.tenantId, [customerId, user.uid], tx);
+    if (owed > 0) throw new HttpsError("failed-precondition", `You still have ₹${(owed / 100).toLocaleString("en-IN")} to pay. You can delete your account once it is paid.`, { reason: "MONEY_OWED", duePaise: owed });
     const now = new Date();
     const plusDays = (n: number) => new Date(now.getTime() + n * 86400000).toISOString();
     // Owner rule: the customer can cancel within 7 days; personal data is erased 30 days after the request.

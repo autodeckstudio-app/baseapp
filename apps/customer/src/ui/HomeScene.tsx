@@ -13,6 +13,7 @@ import { CarThumb } from "./CarThumb";
 import { CategoryCarImage } from "./CategoryCarImage";
 import { StudioFooterMockup } from "./StudioFooterMockup";
 import { FloatingObject } from "./FloatingObject";
+import { HomeMore } from "./HomeMore";
 import { HomeRing } from "./HomeRing";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { formatPlate } from "./kit";
@@ -99,7 +100,7 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
   const muted = colors.textSecondary;
   const event = p.live && !p.live.idle ? p.live : null;
   const nudge = event ? null : pickIdleNudge({ reminder: p.reminders[0] ?? null, need: null, rebook: null, onReminder: p.onReminders });
-  const action = event ? (event.kicker === "Needs your OK" ? "Review" : event.kicker === "Next visit" || event.kicker === "Payment due" ? "View" : "Track") : nudge?.cta ?? null;
+  const action = event ? (event.kicker === "Needs your OK" ? "Review" : ["Next visit", "Payment due", "Still to pay"].includes(event.kicker) ? "View" : "Track") : nudge?.cta ?? null;
   const actionPress = event?.onPress ?? nudge?.onPress ?? p.onBook;
   const book = p.book ?? null;
   const contacts: Array<{ key: string; label: string; icon: NavIconName; onPress: () => void }> = [...(p.quick ?? []), ...(p.social ?? []).map((s) => ({ key: s.key, label: s.icon === "channel" ? "Channel" : s.title, icon: s.icon, onPress: s.onPress }))];
@@ -119,9 +120,9 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
     </View>
 
     {/* Greeting and the one line that matters. */}
-    <View style={{ alignItems: "center", gap: 8, paddingHorizontal: 28 }}>
+    <View style={{ alignItems: "center", gap: 8, paddingHorizontal: G }}>
       <Text testID="home-greeting" style={{ fontSize: 15, color: muted, textAlign: "center" }}>{p.greeting}</Text>
-      <Text accessibilityRole="header" style={{ ...display, fontSize: 32, lineHeight: 35, textAlign: "center", color: colors.textPrimary }}>{p.headline ?? p.greeting}</Text>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ ...display, fontSize: 30, lineHeight: 36, textAlign: "center", color: colors.textPrimary }}>{p.headline ?? p.greeting}</Text>
     </View>
 
     {p.stories ? p.stories(G) : null}
@@ -222,24 +223,22 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
       <View style={{ ...card, borderRadius: 30, overflow: "hidden" }}>
         <StudioFooterMockup />
         <View style={{ padding: 18, gap: 14 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10, minHeight: 44 }}>
-            <View style={{ flex: 1, gap: 2 }}><Text style={{ ...display, fontSize: 22, color: colors.textPrimary }}>AutoDeck Studio</Text><Text style={{ fontSize: 14, color: muted }}>{p.studio.hours}</Text></View>
-            {p.studio.openText ? <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: p.studio.open === false ? "#FDECEC" : "#E8F6EC" }}><Text style={{ fontSize: 12, fontWeight: "600", color: p.studio.open === false ? "#B42318" : "#1E7A3A" }}>{p.studio.openText}</Text></View> : null}
+          <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ gap: 4, minHeight: 44 }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}><Text numberOfLines={1} style={{ ...display, flexShrink: 1, fontSize: 19, letterSpacing: -0.6, color: colors.textPrimary }}>AutoDeck Studio</Text>
+            {p.studio.openText ? <View style={{ flexShrink: 0, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, backgroundColor: p.studio.open === false ? "#FDECEC" : "#E8F6EC" }}><Text style={{ fontSize: 12, fontWeight: "600", color: p.studio.open === false ? "#B42318" : "#1E7A3A" }}>{p.studio.openText.replace("Open now, until", "Open till")}</Text></View> : null}</View>
+            <Text style={{ fontSize: 13, color: muted }}>{p.studio.hours}</Text>
           </Pressable>
-          {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {contacts.map((b) => <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={b.label} onPress={b.onPress} style={{ flexGrow: 1, flexBasis: "30%", minHeight: 64, borderRadius: 18, backgroundColor: light ? "#F5F5F7" : colors.canvas, alignItems: "center", justifyContent: "center", gap: 6 }}>
-              <NavIcon cut={light ? "#F5F5F7" : colors.canvas} name={b.icon} size={20} color={colors.textPrimary} />
-              <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: colors.textPrimary }}>{b.label}</Text>
+          {/* All five on one line. Icons only; the name is read out by screen readers. */}
+          {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            {contacts.map((b) => <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={b.label} onPress={b.onPress} style={({ pressed }) => ({ width: 48, height: 48, minHeight: 48, borderRadius: 24, backgroundColor: light ? "#F1F1F4" : colors.canvas, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+              <NavIcon cut={light ? "#F1F1F4" : colors.canvas} name={b.icon} size={21} color={colors.textPrimary} />
             </Pressable>)}
           </View> : null}
         </View>
       </View>
     </View>
 
-    {/* Extras. */}
-    <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: G }}>
-      {p.onGift ? <Pressable accessibilityRole="button" accessibilityLabel="Gift a wash" onPress={p.onGift} style={{ ...card, flex: 1, minHeight: 84, borderRadius: 22, padding: 16, justifyContent: "center", gap: 4 }}><Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}><L>Gift a wash</L></Text><Text style={{ fontSize: 13, color: muted }}>Send on WhatsApp</Text></Pressable> : null}
-      {p.onBuyCar ? <Pressable accessibilityRole="button" accessibilityLabel="Buy or sell a car" onPress={p.onBuyCar} style={{ ...card, flex: 1, minHeight: 84, borderRadius: 22, padding: 16, justifyContent: "center", gap: 4 }}><Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}><L>Buy or sell a car</L></Text><Text style={{ fontSize: 13, color: muted }}>Through the studio</Text></Pressable> : null}
-    </View>
+    {/* Gift a wash, and buy or sell a car. */}
+    <HomeMore onGift={p.onGift} onBuyCar={p.onBuyCar} onSellCar={p.onSellCar} carsForSale={p.carsList?.length ?? 0} gutter={G} />
   </View>;
 }

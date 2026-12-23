@@ -54,9 +54,10 @@ Status words used below:
 | Price edit pencil | `JobPriceEditor` | main line, add-ons, approved extras, reason | `setJobPrices` |
 | Change service | `JobServiceEditor` (studio job page, admin job header) | new service, new price, reason; before work and payment only | `changeJobService` |
 | Record payment | `RecordPaymentFields` | Cash (staff), UPI (office confirms) | `recordManualPayment`, `confirmManualPayment`, `recordOfflineReceipt` |
+| Customer pays later | job page | ask the office; hand over after a yes | `requestAdminApproval`, `advanceJobStatus` |
 | Handover | Delivery confirm, declaration | Mark delivered | `advanceJobStatus` |
 | Car arrival | `jobs/arrive/[jobId]`, `(tabs)/check-in` | check-in code scan, photo, km, marks, Car is here | `saveCarArrival`, `saveCarReadyPhoto`, `issueCarPhotoUploadUrl`, `advanceJobStatus` |
-| Me: language, report a problem | `(tabs)/account` | English, Hindi, Gujarati; Send to office | `requestAdminApproval` |
+| Me: report a problem | `(tabs)/account` | Send to office | `requestAdminApproval` |
 | Attendance | `(tabs)/account` | check in, break, check out | `checkInAttendance`, `startAttendanceBreak`, `checkOutAttendance` |
 | Memberships | `(tabs)/memberships` | sell at counter, confirm payment | `createWalkinMembership`, `confirmMembershipPayment` |
 
@@ -66,6 +67,7 @@ Status words used below:
 | --- | --- | --- | --- |
 | Bookings calendar | `/bookings`, `/bookings/[id]` | view, cancel, reschedule | `adminCancelBooking`, `rescheduleBooking` |
 | Books on behalf of customer | `/customers/[id]/book` | service, car, date, time, Note (optional) | `createBooking` with `onBehalfOfCustomerId` |
+| Customer pays later | `/jobs/[id]`, `/office-requests`, `/payments` | allow or take back; list of money to collect with call and WhatsApp | `setPayLater` |
 | Payments and refunds | `/payments` | confirm UPI, refunds | `confirmManualPayment`, `initiateRefund`, `settleManualRefund` |
 | Customers | `/customers`, `/customers/[id]` | cars, documents, notifications | `updateVehicle`, `createVehicle` |
 | Memberships | `/memberships` | plans, sell, upgrade, refund | `createMembershipPlan`, `adminUpgradeMembership`, `cancelMembership` |

@@ -1,3 +1,4 @@
+import { ExploreNext } from "../../ui/ExploreNext";
 // Offers (phase 6 design): every live studio offer in one place, each with the action the studio chose.
 // The Home banner shows only the newest one.
 import { useCallback, useState } from "react";
@@ -5,7 +6,8 @@ import { Image, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import type { OfferView } from "@autodeck/core";
 import { getOffers } from "../../lib/offer-service";
-import { Button, Loading, Notice, PageHeader, Pane, Screen, T } from "../../ui/kit";
+import { GiftsOffersHeader } from "../../ui/GiftsOffersHeader";
+import { Button, Loading, Notice, Pane, Screen, T } from "../../ui/kit";
 
 export function offerHref(o: Pick<OfferView, "link">): string | null {
   if (o.link.kind === "catalogue") return "/(tabs)/catalogue";
@@ -27,13 +29,13 @@ export default function OffersScreen() {
     return () => { alive = false; };
   }, []));
 
-  const header = <PageHeader title="Offers" sub="What the studio is running now." />;
-  if (failed && !offers) return <Screen appBar="Offers" header={header}><Notice title="Offers could not load" body="Check your connection and open this page again." /></Screen>;
+  const header = <GiftsOffersHeader value="offers" />;
+  if (failed && !offers) return <Screen appBar="Gifts and offers" header={header}><Notice title="Offers could not load" body="Check your connection and open this page again." /></Screen>;
   if (!offers) return <Loading />;
-  if (!offers.length) return <Screen appBar="Offers" header={header}><Notice title="No offers right now" body="New offers show here and on Home." /></Screen>;
+  if (!offers.length) return <Screen appBar="Gifts and offers" header={header}><Notice title="No offers right now" body="New offers show here and on Home." /><ExploreNext to={["services", "club"]} /></Screen>;
 
   return (
-    <Screen appBar="Offers" header={header}>
+    <Screen appBar="Gifts and offers" header={header}>
       {offers.map((o) => {
         const href = offerHref(o);
         return (
@@ -47,6 +49,7 @@ export default function OffersScreen() {
           </Pane>
         );
       })}
+      <ExploreNext to={["services", "club"]} />
     </Screen>
   );
 }

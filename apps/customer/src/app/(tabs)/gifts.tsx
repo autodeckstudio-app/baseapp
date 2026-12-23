@@ -1,3 +1,4 @@
+import { ExploreNext } from "../../ui/ExploreNext";
 import { SelectField } from "../../ui/inputs";
 import { StatePanel } from "../../ui/StatePanel";
 // Gifts: buy a foam wash for someone (pay, then get the code to share), enter a code you were given, and see the gifts you bought.
@@ -7,11 +8,12 @@ import { Share, View } from "react-native";
 import { useRouter } from "expo-router";
 import { space } from "@autodeck/ui/theme";
 import { formatGiftCode, GIFT_TERMS, giftDaysLeft, giftValidityLine, normaliseGiftCode } from "@autodeck/core";
-import { Button, Field, Kicker, Notice, PageHeader, Pane, Row, Screen, T, rupees } from "../../ui/kit";
+import { Button, Field, Kicker, Notice, Pane, Row, Screen, T, rupees } from "../../ui/kit";
 import { giftCodeProblem } from '../../lib/gift-code-feedback';
 import { clearGiftLinkCode, peekGiftLinkCode } from "../../lib/gift-link";
 import { GiftCard } from "../../ui/GiftCard";
 import { GiftBuy } from "../../ui/GiftBuy";
+import { GiftsOffersHeader } from "../../ui/GiftsOffersHeader";
 import { GiftHelp } from "../../ui/GiftHelp";
 import { GIFT_LIVE, GIFT_SERVICE_ROUTE, GIFT_STATE_LABEL, setPendingGiftCode } from "../../lib/gift";
 import { claimGift, fetchGiftCode, listMyGifts, startGiftPurchase, requestGiftPaymentLink, type GiftOffer, type GiftView } from "../../lib/gift-service";
@@ -59,7 +61,7 @@ export default function GiftsScreen() {
   const referralCode = auth.status === "ready" ? referralCodeFor(auth.user.uid) : null;
   useRegisterReferralCode(auth.status === "ready" ? auth.user.uid : null, auth.status === "ready" ? auth.claims.role : null);
   const friendPanel = <Pane pad="inset"><View style={{gap:16}}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><T role="heading" style={{flex:1}}>Share AutoDeck</T><Button icon="share" label="Share AutoDeck" onPress={() => void Share.share({ message: referralShareMessage(referralCode) }).catch(() => undefined)} /></View>{referralSubtitle(referralCode)!=="Share AutoDeck"?<T tone="secondary">{referralSubtitle(referralCode)}</T>:null}</View></Pane>;
-  if (!GIFT_LIVE) return <Screen appBar="Friends & gifts" header={<PageHeader title="Friends & gifts" />}>{friendPanel}<StatePanel compact icon="gift" title="Gift a wash" body="Wash gifting is not available yet." /></Screen>;
+  if (!GIFT_LIVE) return <Screen appBar="Gifts and offers" header={<GiftsOffersHeader value="gifts" />}>{friendPanel}<StatePanel compact icon="gift" title="Gift a wash" body="Wash gifting is not available yet." /></Screen>;
 
   const offer=offers.find(o=>o.serviceId===selectedId)??(offers.length?null:legacyOffer);
   async function buy() {
@@ -109,9 +111,9 @@ export default function GiftsScreen() {
     finally {if((ownerRef.current===claimOwner&&ownerEpoch.current===claimEpoch&&mounted.current)){setBusy(false);setGiftAction(null);} }
   }
   const now = Date.now();
-  if(!visible)return <Screen appBar="Friends & gifts" header={<PageHeader title="Friends & gifts" />}><T role="caption" tone="secondary">Loading gifts</T></Screen>;
+  if(!visible)return <Screen appBar="Gifts and offers" header={<GiftsOffersHeader value="gifts" />}><T role="caption" tone="secondary">Loading gifts</T></Screen>;
   return (
-    <Screen appBar="Friends & gifts" header={<PageHeader title="Friends & gifts" />}>
+    <Screen appBar="Gifts and offers" header={<GiftsOffersHeader value="gifts" />}>
       {friendPanel}
       {card ? <GiftCard code={card.code} expiresAt={card.expiresAt} buyerName={buyerName} serviceName={card.serviceName} /> : null}
       {loadFailed ? <Notice title="Could not load gifts" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={load} />} /> : null}
@@ -144,6 +146,7 @@ export default function GiftsScreen() {
           <GiftHelp {...(gifts.length === 1 && gifts[0] ? { tail: gifts[0].tail } : {})} />
         </>
       ) : null}
+      <ExploreNext to={["club", "services"]} />
     </Screen>
   );
 }

@@ -3,7 +3,7 @@ import { it, expect, vi } from 'vitest';
 import { create, act } from 'react-test-renderer';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 vi.mock('react-native',async()=>({...await vi.importActual<any>('react-native'),Image:'Image'}));
-vi.mock('../lib/imagery',()=>({detailingImage:4,serviceImagery:{washing:1,ceramic:2,ppf:5,garage:6,modifications:7},sceneImagery:{heroHome:3},vehicleImagery:{}}));
+vi.mock('../lib/imagery',()=>({homeScenes:{},detailingImage:4,serviceImagery:{washing:1,ceramic:2,ppf:5,garage:6,modifications:7},sceneImagery:{heroHome:3},vehicleImagery:{}}));
 vi.mock('./Drift',()=>({KenBurns:'KenBurns',Rise:({children}:any)=>children}));
 vi.mock('./CarThumb',()=>({CarThumb:'CarThumb'}));
 vi.mock('./CategoryCarImage',()=>({CategoryCarImage:'CategoryCarImage'}));

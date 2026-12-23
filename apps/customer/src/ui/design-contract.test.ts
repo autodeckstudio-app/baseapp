@@ -92,8 +92,12 @@ describe("one design system and one place for everything",()=>{
     }
     expect(bad).toEqual([]);
   });
-  it("opens every tab page with the shared PageHeader and the shared section title",()=>{
-    for(const f of ["bookings/index","membership/index","notifications/index"]) expect(read(`src/app/(tabs)/${f}.tsx`)).toContain("<PageHeader");
+  // Owner, 24 Dec 2026: main pages open with their own photo scene; quiet pages with their object and title on one line.
+  it("opens every main page with its own shared scene, and no two pages share a picture",()=>{
+    const scenes:[string,string][]=[["app/(tabs)/bookings/index","bookings"],["app/(tabs)/membership/index","club"],["app/(tabs)/repairs","garage"],["app/(tabs)/quotes","quotes"],["app/(tabs)/cars/sell","sell"],["ui/CarsHub","cars"],["ui/GiftsOffersHeader","gifts"],["ui/GiftsOffersHeader","offers"]];
+    for(const[f,scene]of scenes)expect(read(`src/${f}.tsx`),f).toContain(`<PageScene scene="${scene}"`);
+    for(const f of ["notifications/index","settings","messages"])expect(read(`src/app/(tabs)/${f}.tsx`),f).toContain("<ObjectHeader");
+    const pictures=[...read("src/lib/page-scenes.ts").matchAll(/from "(\.\.\/\.\.\/assets[^"]+)"/g)].map(m=>m[1]);expect(new Set(pictures).size).toBe(pictures.length);
     expect(read("src/app/(tabs)/bookings/index.tsx")).not.toContain("fontSize: 19");
   });
   it("keeps one entry point per destination",()=>{
@@ -169,7 +173,7 @@ it("every journey element has a reason: no None status rows, a call route when o
 });
 it("audit batch: no spinner price labels, no icon placeholders over titles, labelled remove, headline on You, action on every notification",()=>{
   expect(read("src/app/(tabs)/catalogue/index.tsx")).not.toContain("Checking price");
-  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen appBar="You" header={<PageHeader title="You"'); // the common header is the only title (no second "Your account")
+  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen appBar="You">'); // the customer, photo and name together, is the only headline
   expect(read("src/app/(tabs)/notifications/index.tsx")).toContain("NOTIFICATION_ACTION");
   const home=read("src/ui/HomeView.tsx");expect(home).toContain("isCompactCarRow");expect(home).not.toContain("{car ? car.title : p.greeting}");
   expect(read("src/ui/kit.tsx")).toContain("calc(${bottomClearance}px + env(safe-area-inset-bottom))");
@@ -514,8 +518,8 @@ describe("Cars entry points (owner: buy and sell must be reachable)", () => {
 describe("Cars pages follow the common design rules", () => {
   const pages = ["src/app/(tabs)/cars/index.tsx", "src/app/(tabs)/cars/sell.tsx", "src/app/(tabs)/cars/[id].tsx"];
   it("no second title block: the one header names the screen", () => {
-    expect(read("src/ui/CarsHub.tsx")).toContain('title="Buy & Sell"');
-    expect(read(pages[1]!)).toContain('<PageHeader');
+    expect(read("src/ui/CarsHub.tsx")).toContain('title="Buy and sell"');
+    expect(read(pages[1]!)).toContain('<PageScene');
     expect(read(pages[2]!)).toContain("<Screen onBack={originBack}>");
   });
   it("only the allowed radii and no fixed dark-only surfaces", () => {

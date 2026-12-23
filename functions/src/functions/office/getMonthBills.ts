@@ -12,7 +12,7 @@ import { readMonthBills } from "../../lib/month-bills.js";
 import { istPeriod } from "../../lib/payment-money.js";
 
 /** Admin: every bill dated in one month, ready to print or put in a spreadsheet for the accountant. */
-export const getMonthBills = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+export const getMonthBills = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "admin");
   const data = validate(getMonthBillsSchema, request.data);

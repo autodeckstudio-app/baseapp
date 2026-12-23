@@ -26,10 +26,11 @@ describe("office review of staff requests", () => {
     expect(targetLink({ targetType: "booking", targetId: "../x" })).toBeNull();
     expect(targetLink({ targetType: "none", targetId: null })).toBeNull();
   });
-  it("validates decisions and keeps the record-only wording", () => {
+  it("validates decisions and says what a decision does and does not change", () => {
     expect(checkDecision("approved", "")).toBeNull();
     expect(checkDecision("refund", "")).not.toBeNull();
     expect(checkDecision("rejected", "x".repeat(301))).not.toBeNull();
-    expect(DECISION_NOTE).toMatch(/does not refund, discount or change any price or payment/);
+    expect(DECISION_NOTE).toMatch(/does not refund, discount or change any price\./);
+    expect(DECISION_NOTE).toMatch(/Only a yes to pay later lets a car go home before it is paid for/);
   });
 });

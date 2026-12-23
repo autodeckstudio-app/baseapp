@@ -1,3 +1,4 @@
+import { ExploreNext } from "../../ui/ExploreNext";
 // Search (phase 6 design): services, store items and app pages from one box.
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
@@ -40,6 +41,7 @@ export default function SearchScreen() {
   return (
     <Screen appBar="Search">
       <Field label="Search" value={q} onChangeText={setQ} maxLength={60} autoCapitalize="none" placeholder={STORE_RELEASE_ENABLED ? "Try ceramic, wash, scent or bill" : "Try ceramic, wash or bill"} />
+      {q.trim().length < 2 ? <ExploreNext title="Or go to" to={["services", "bookings", "garage", "club", "gifts", "cars"]} /> : null}
       {offline ? <T role="caption" tone="tertiary">Services could not load. Showing app pages only.</T> : null}
       {q.trim().length >= 2 && !results.length ? <T tone="secondary">{`Nothing found for "${q.trim()}". Try another word, or ask the studio under Help.`}</T> : null}
       {showing ? <T tone="secondary">{`Showing results for ${showing}`}</T> : null}

@@ -1,3 +1,4 @@
+import { ExploreNext } from "../../../ui/ExploreNext";
 import { StatePanel } from "../../../ui/StatePanel";
 import {GarageDisclosure} from '../../../ui/GarageDisclosure';
 import { JourneySheet } from "../../../ui/JourneySheet";
@@ -190,6 +191,7 @@ export default function GarageScreen() {
       ) : null}
       {photoCleanupNote?<Notice title="Photo removal pending" body={photoCleanupNote} action={<Button label="Got it" kind="quiet" onPress={()=>setPhotoCleanupNote(null)}/>}/>:null}
       {archiveActionError?<Notice title="Archived cars" body={archiveActionError} action={<View style={{gap:space.line}}>{archiveActionError.includes("booking")?<Button label="Open bookings to cancel" kind="quiet" onPress={()=>router.navigate("/(tabs)/bookings")}/>:null}<Button icon="refresh" label="Retry" onPress={()=>{setArchiveActionError(null);setRetryTick(n=>n+1);}}/></View>}/>:null}
+      <ExploreNext to={["garage", "cars"]} />
       </View>
     </Screen>
   );

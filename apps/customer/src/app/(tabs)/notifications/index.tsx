@@ -1,3 +1,4 @@
+import { ObjectHeader } from "../../../ui/PageScene";
 import { StatePanel } from "../../../ui/StatePanel";
 import {useSegmentSwipe} from "../../../lib/segment-swipe";
 import { inChip, type NotificationChip } from "../../../lib/notification-groups";
@@ -13,7 +14,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { space } from "@autodeck/ui/theme";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
 import { NavIcon } from "../../../ui/NavIcon";
-import { Button, Kicker, Loading, Notice, PageHeader, Pane, Screen, T } from "../../../ui/kit";
+import { Button, Kicker, Loading, Notice, Pane, Screen, T } from "../../../ui/kit";
 import { db } from "../../../lib/firebase";
 import { enablePush, pushPermission, type PushPermission } from "../../../lib/push";
 import { listenToMyNotifications, markNotificationRead } from "../../../lib/notification-service";
@@ -148,10 +149,9 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <Screen header={<PageHeader kicker="Updates" title="Notifications" />}>
+    <Screen header={<ObjectHeader object="bell" title="Notifications" trailing={canClear ? <Button kind="quiet" label="Clear all" onPress={() => hide(clearable(shown))} /> : null} />}>
       <View testID="notification-tab-swipe" {...notificationSwipe.handlers} style={[{gap:20,minHeight:320},notificationSwipe.style]}>
       <TabPills tabs={[{ key: "all", label: "All" }, { key: "bookings", label: "Bookings" }, { key: "papers", label: "Papers" }, { key: "club", label: "Club" }]} value={chip} onChange={setChip} />
-      {canClear ? <Button kind="quiet" label="Clear all" onPress={() => hide(clearable(shown))} /> : null}
       {pushState === "prompt" && pushPermission() === "prompt" ? (
         <Notice
           title="Get updates on this device"
@@ -183,14 +183,14 @@ export default function NotificationsScreen() {
                     {unread ? <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: colors.accent }} /> : null}
                   </View>
                   {NOTIFICATION_ACTION[item.entityType ?? ""] || !isProtected(item) ? (
-                    <View style={{ marginLeft: 48 + space.line, gap: 9, marginTop: 9 }}>
+                    <View style={{ marginLeft: 48 + space.line, flexDirection: "row", alignItems: "center", gap: 16, marginTop: 9 }}>
                       {NOTIFICATION_ACTION[item.entityType ?? ""] ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel={NOTIFICATION_ACTION[item.entityType ?? ""]} onPress={() => void handlePress(item)} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 6, minHeight: 36, borderRadius: 9999, paddingHorizontal: 14, justifyContent: "center", backgroundColor: ["Approval","VisitIntake"].includes(item.entityType??"") ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor, opacity: pressed ? 0.8 : 1 })}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={NOTIFICATION_ACTION[item.entityType ?? ""]} onPress={() => void handlePress(item)} style={({ pressed }) => ({ minHeight: 36, borderRadius: 9999, paddingHorizontal: 14, justifyContent: "center", backgroundColor: ["Approval","VisitIntake"].includes(item.entityType??"") ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor, opacity: pressed ? 0.8 : 1 })}>
                           <T role="caption" style={{ fontWeight: "700", color: colors.textPrimary }}>{NOTIFICATION_ACTION[item.entityType ?? ""]}</T>
                         </Pressable>
                       ) : null}
                       {!isProtected(item) ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" hitSlop={8} onPress={() => hide([item.id])} style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" hitSlop={8} onPress={() => hide([item.id])} style={{ minHeight: 36, justifyContent: "center" }}>
                           <T role="caption" tone="tertiary">Dismiss</T>
                         </Pressable>
                       ) : null}

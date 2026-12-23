@@ -11,7 +11,7 @@ import{enforceRateLimit,subjectFrom}from'../../middleware/rateLimit.js';
 import{writeAuditLog}from'../../middleware/audit.js';
 import{assertCustomerNotErasing}from'../../lib/customer-erasure-guard.js';
 import{prepareVisitInvoice}from'../../lib/visit-invoice.js';
-import{readVisitBilling}from'../../lib/visit-billing.js';
+import{readVisitBilling,visitMoneyFrozen}from'../../lib/visit-billing.js';
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/),schema=z.object({visitId:id,billId:id,reviewToken:z.string().regex(/^[a-f0-9]{64}$/),operationId:z.string().uuid(),receivedPaise:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),method:z.enum(['cash','upi_manual','bank_transfer']),reference:z.string().trim().max(200).default(''),confirmActualReceipt:z.literal(true)}).strict();
 const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** One actual receipt with exact per-service application journals. A final
@@ -30,7 +30,7 @@ export const recordVisitReceipt=onCall({region:'asia-south1',enforceAppCheck:sho
   if(prior&&attempt)throw new HttpsError('failed-precondition','Receipt operation needs office review.');
   if(prior){if(prior['payloadHash']!==payloadHash)throw new HttpsError('already-exists','This receipt operation belongs to a different receipt.');return{...prior['result'],alreadyRecorded:true};}
   if(attempt){if(attempt['payloadHash']!==payloadHash||attempt['kind']!=='visit_receipt_rejected'||attempt['reason']!=='bill_changed')throw new HttpsError('already-exists','This receipt operation belongs to a different receipt.');return{rejected:true,reason:'bill_changed',command:d};}
-  const current=await readVisitBilling(tx,db,d.visitId);if(current.review.reviewToken!==d.reviewToken||current.visit.activeHandoverId){
+  const current=await readVisitBilling(tx,db,d.visitId);if(current.review.reviewToken!==d.reviewToken||visitMoneyFrozen(current)){
    tx.create(attemptRef,{id:key,kind:'visit_receipt_rejected',reason:'bill_changed',tenantId:user.claims.tenantId,studioId:current.visit.studioId,visitId:d.visitId,recordedBy:user.uid,payloadHash,createdAt:new Date().toISOString()});
    return{rejected:true,reason:'bill_changed',command:d};
   }
@@ -43,7 +43,7 @@ export const recordVisitReceipt=onCall({region:'asia-south1',enforceAppCheck:sho
   const prearrival=entries.some(e=>['PENDING_VEHICLE','STANDBY'].includes(current.members.find(m=>m.job.id===e.jobId)!.job.status));
   if(prearrival)assertConnectedVisitRuntime();
   for(const e of entries){const m=current.members.find(mEntry44=>mEntry44.job.id===e.jobId)!,line=current.review.lines.find(l=>l.jobId===e.jobId)!;
-   if(!['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED','IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY'].includes(m.job.status)||!final&&line.appliedPaise+e.appliedPaise>=line.amountPaise||m.job.settlementKind&&!current.coveredExtras.has(m.job.id)||m.booking?.['membershipId']&&!current.membershipExtras.has(m.job.id)&&!current.coveredExtras.has(m.job.id)||m.booking?.['giftId'])throw new HttpsError('failed-precondition','This service needs final invoice or benefit review. No receipt recorded.');
+   if(!['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED','IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY'].includes(m.job.status)&&!(m.job.status==='DELIVERED'&&m.job.payLater)||!final&&line.appliedPaise+e.appliedPaise>=line.amountPaise||m.job.settlementKind&&!current.coveredExtras.has(m.job.id)||m.booking?.['membershipId']&&!current.membershipExtras.has(m.job.id)&&!current.coveredExtras.has(m.job.id)||m.booking?.['giftId'])throw new HttpsError('failed-precondition','This service needs final invoice or benefit review. No receipt recorded.');
    if(current.membershipExtras.has(m.job.id)||current.coveredExtras.has(m.job.id))assertConnectedVisitRuntime();
    if((m.job.offlineSettlement?.receiptCount??0)>=100)throw new HttpsError('failed-precondition','Receipt history needs office review.');
   }

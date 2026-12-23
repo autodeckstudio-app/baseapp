@@ -168,3 +168,8 @@ export async function readVisitBilling(tx:Transaction,db:Firestore,visitId:strin
  const reviewToken=createHash('sha256').update(JSON.stringify({visit,sources})).digest('hex');
  return{visit,members,coveredExtras,membershipExtras,moneyTokens,returnReviews,benefitReviews,chargeReviews,review:{visitId:visit.id,revision:visit.revision,reviewToken,currency:'INR' as const,sharedInvoices:[...sharedInvoices.values()],totalPaise,appliedPaise,balancePaise:totalPaise-appliedPaise,lines}};
 }
+/** The bill stays frozen while a handover is under way. Once every car service has gone home, money that the office
+ * agreed to take later can come in. */
+export function visitMoneyFrozen(b:Awaited<ReturnType<typeof readVisitBilling>>):boolean{
+ return!!b.visit.activeHandoverId&&!b.members.every(m=>m.job.status==='CANCELLED'||m.job.status==='DELIVERED');
+}
