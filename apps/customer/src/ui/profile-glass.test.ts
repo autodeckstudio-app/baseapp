@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 const read = (p: string) => readFileSync(`${__dirname}/../${p}`, "utf8");
 describe("Profile (concept A)", () => {
   const src = read("app/(tabs)/profile.tsx");
-  it("cards use the same glass pane as Home, and the customer is the one page heading", () => {
-    expect(src).toContain("glassPane(");
+  it("rows sit on the page without a box, and the customer is the one page heading", () => {
+    expect(src).not.toContain("glassPane(");
     expect(read("ui/ProfileHero.tsx")).toContain("<FilmCard");
     expect(src).not.toContain("<PageHeader");
     expect(src).toContain('appBar="You"'); // phase 3 design: the page is called You

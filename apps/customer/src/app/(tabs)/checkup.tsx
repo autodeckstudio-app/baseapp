@@ -1,3 +1,4 @@
+import { ObjectHeader } from "../../ui/PageScene";
 // Check-up (phase 4 design): say what feels wrong, then pick the car and day
 // on the normal booking screen. The note reaches the garage team on the job.
 import { useState } from "react";
@@ -5,7 +6,7 @@ import { Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { CHECKUP_SYMPTOMS, checkupNote } from "../../lib/garage-page";
-import { Button, Field, Kicker, Notice, PageHeader, Screen, T } from "../../ui/kit";
+import { Button, Field, Kicker, Notice, Screen, T } from "../../ui/kit";
 
 export default function CheckupScreen() {
   const { colors } = useExperienceTheme();
@@ -13,7 +14,7 @@ export default function CheckupScreen() {
   const { serviceId } = useLocalSearchParams<{ serviceId?: string }>();
   const [picked, setPicked] = useState<string[]>([]);
   const [text, setText] = useState("");
-  const header = <PageHeader title="Check-up" sub="What's happening with the car?" />;
+  const header = <ObjectHeader object="tools" title="Check-up" sub="What's happening with the car?" />;
   if (typeof serviceId !== "string" || !serviceId) return <Screen appBar="Check-up" header={header}><Notice title="Check-up not found" body="Open Garage and try again." /></Screen>;
   const toggle = (s: string) => setPicked((p) => (p.includes(s) ? p.filter((x) => x !== s) : [...p, s]));
   const note = checkupNote(picked, text);

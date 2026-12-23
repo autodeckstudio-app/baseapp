@@ -2,7 +2,7 @@
    no colour, nav or flow changes. Hero pages (Today) keep their own heading scale. */
 
 /* ---- page heading and KPI tiles: calmer scale, one rhythm ---- */
-html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin: 0 0 16px !important; }
+html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 20px; margin: 0 !important; }
 html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-page-head h1 { font-size: clamp(30px, 3.4vw, 42px) !important; line-height: 1.08 !important; letter-spacing: -1px !important; font-weight: 500 !important; }
 html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-page-head .ax-label { margin: 0 0 4px; }
 html:root:root .ax-shell-frame:not([data-hero="on"]) .ax-kpis { display: flex !important; flex-wrap: wrap; gap: 10px; align-self: flex-end; margin-left: auto; }
@@ -338,3 +338,10 @@ html:root .ax-shell .ax-main > .ax-page { animation: ax-enter 250ms cubic-bezier
 @media (prefers-reduced-motion: reduce) {
   html:root .ax-shell .ax-main > .ax-page { animation: ax-enter-fade 150ms linear both; }
 }
+
+/* ---- even spacing (24 Dec 2026): the gap comes from the container, never from a note inside it ---- */
+html:root:root .ax-shell .ax-panel > .ax-note:last-child, html:root:root .ax-shell .ax-panel > p:last-child,
+html:root:root .ax-shell .ax-panel form > .ax-note:last-child, html:root:root .ax-shell .ax-mem-sec > p:last-child { margin-bottom: 0 !important; }
+html:root:root .ax-shell label.ax-note { display: grid; gap: 6px; margin: 0 !important; }
+html:root:root .ax-shell .ax-main > .ax-subtabs { margin-bottom: var(--ax-gap, 16px); }
+html:root:root .ax-shell .ax-page > .ax-club-new { margin: 0 !important; }

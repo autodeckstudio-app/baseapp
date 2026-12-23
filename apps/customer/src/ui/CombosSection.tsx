@@ -12,10 +12,10 @@ export function CombosSection({ catalogue, onBook }: { catalogue: Service[]; onB
   const combos = comboCards(catalogue);
   if (!combos.length) return null;
   return (
-    <View style={{ gap: space.line }}>
+    <View style={{ gap: 8 }}>
       <SectionTitle>Combos</SectionTitle>
       {combos.map((c) => (
-        <VisitCard key={c.service.id} onPress={() => onBook(c.service.id)} photo={<ServicePhoto service={c.service} height={64} />} title={c.service.name} car={c.parts.join(" + ")} when="" price="" trailing={<T role="title" tone="tertiary" style={{ alignSelf: "center" }}>{"\u203A"}</T>} />
+        <VisitCard key={c.service.id} onPress={() => onBook(c.service.id)} photo={<ServicePhoto service={c.service} height={52} />} title={c.service.name} car={c.parts.join(" + ")} when="" price="" trailing={<T role="heading" tone="tertiary" style={{ alignSelf: "center" }}>{"\u203A"}</T>} />
       ))}
     </View>
   );

@@ -11,6 +11,7 @@ import completeSource from '../../../assets/imagery/generated/ai-interior.jpg';
 import tintSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-tint-detail.jpg';
 import wrapsSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-wrap-detail.jpg';
 import colourSource from '../../../assets/imagery/service-types/colour-ppf.jpg';
+import toolsObjectSource from '../../../assets/floating/small/tools.webp';
 import adDaySource from '../../../assets/brand/ad-logo-day.png';
 import adNightSource from '../../../assets/brand/ad-logo-night.png';
 import logoDaySource from '../../../assets/brand/wordmark-light.png';
@@ -32,3 +33,5 @@ const adNight=typeof adNightSource==='string'?adNightSource:Asset.fromModule(adN
 const logoDay=typeof logoDaySource==='string'?logoDaySource:Asset.fromModule(logoDaySource as number).uri;
 const logo=typeof logoSource==='string'?logoSource:Asset.fromModule(logoSource as number).uri;
 export const media={adDay,adNight,ceramicHero,pps,washing,detailing,paint,garage,modifications,interior,complete,tint,wraps,colour,logo,logoDay};
+/** The Services tab's own object, beside its name. */
+export const toolsObject=typeof toolsObjectSource==='string'?toolsObjectSource:Asset.fromModule(toolsObjectSource as number).uri;

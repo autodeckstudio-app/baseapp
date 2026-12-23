@@ -35,7 +35,7 @@ export function QuickTrack({ booking, job, onBack }: { booking: Booking; job: Se
               <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.accent }} />
               <T role="caption" style={{ fontWeight: "600" }}>{carLine}</T>
             </View>
-            <T role="title" style={{ fontSize: 34, lineHeight: 38, fontWeight: "800", letterSpacing: -1.2, textAlign: "center" }}>{view.headline}</T>
+            <T role="title" style={{ fontSize: 26, lineHeight: 35, fontWeight: "800", letterSpacing: -1.2, textAlign: "center" }}>{view.headline}</T>
             {view.line ? <T role="body" tone="secondary" style={{ textAlign: "center" }}>{view.line}</T> : null}
           </View>
         ) : (

@@ -85,8 +85,8 @@ export default function CalendarScreen() {
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flex: 1, width: "100%", maxWidth: 1040, alignSelf: "center", paddingHorizontal: spacing.lg, paddingTop: spacing.xl }}>
-        <CanvasTitle eyebrow="Schedule" title="Coming in" views={{ group: "comingIn", current: "/(tabs)/calendar" }} />
-        <View style={{ flexDirection: "row", gap: spacing.xs, padding: spacing.xs, borderRadius: 20, marginBottom: spacing.md, ...glass }}>
+        <View style={{ marginBottom: spacing.lg }}><CanvasTitle eyebrow="Schedule" title="Coming in" views={{ group: "comingIn", current: "/(tabs)/calendar" }} /></View>
+        <View style={{ flexDirection: "row", gap: spacing.xs, padding: spacing.xs, borderRadius: 20, marginBottom: spacing.lg, ...glass }}>
           {dateDays.map((d) => {
             const [weekday, dayMonth] = formatDisplayDate(d).split(", ");
             const selected = selectedDate === d;
@@ -105,7 +105,7 @@ export default function CalendarScreen() {
             );
           })}
         </View>
-        <View style={{ marginBottom: spacing.md }}>
+        <View style={{ marginBottom: spacing.lg }}>
           <Segmented label="Show" value={show} options={(["active", "done", "cancelled"] as const).map((k) => ({ id: k, label: `${k === "active" ? "Active" : k === "done" ? "Done" : "Cancelled"} ${counts[k]}` }))} onChange={setShow} />
         </View>
         {loading ? (

@@ -24,7 +24,7 @@ export function SheetTotal({ label, value }: { label: string; value: string }) {
   return (
     <View style={{ gap: 2 }}>
       <Text style={{ color: name==="light"?SOFT:colors.textSecondary, fontSize: 12, fontWeight: "700", letterSpacing: 1.2, textTransform: "uppercase" }}>{label}</Text>
-      <Text style={{ color: name==="light"?INK:colors.textPrimary, fontSize: 36, fontWeight: "800", lineHeight: 42 }}>{value}</Text>
+      <Text style={{ color: name==="light"?INK:colors.textPrimary, fontSize: 26, fontWeight: "800", lineHeight: 42 }}>{value}</Text>
     </View>
   );
 }

@@ -4,7 +4,7 @@ import {priceCache,onPriceCacheScopeChange,PRICE_CACHE_MS} from './price-cache';
 import { getCatalogueDisplayTotals, cachedServiceTotal, priceLabel } from "./catalogue-service";
 import { rupees } from "../ui/kit";
 import { useEffect, useState } from "react";
-import {useVehiclePreference} from "./active-vehicle";
+import {setVehiclePreference,useVehiclePreference,vehiclePreferenceOwner} from "./active-vehicle";
 import { CAR_SEGMENTS, isSizePriced, normalizeSegment, segmentLabel } from "@autodeck/core";
 import type { Service, Vehicle, VehicleCategory } from "@autodeck/core";
 import { listenToMyVehicles } from "./vehicle-service";
@@ -16,7 +16,9 @@ export function usePricingVehicle() {
  const uid=listOwnerKey(auth)?.key??null;const tenant=auth.status==="ready"?auth.claims.tenantId:null;const owner=`${tenant}:${uid}`;const preferred=useVehiclePreference(uid,tenant);
  useEffect(()=>{setSource({owner,vehicles:[]});if(!uid||!tenant)return;let active=true;const stop=listenToMyVehicles(uid,tenant,vs=>{if(active)setSource({owner,vehicles:vs.filter(v=>!v.deletedAt)})},()=>{if(active)setSource({owner,vehicles:[]})});return()=>{active=false;stop()}},[uid,tenant]);
  const vehicles=source.owner===owner?source.vehicles:[];const vehicle=vehicles.find(v=>v.id===preferred)??vehicles[0]??null;
- return {vehicle,category:normalizeSegment(vehicle?.category),label:segmentLabel(vehicle?.category)};
+ /** Picks the car for every page. Only a car on this account can be chosen. */
+ const choose=(id:string)=>{const scope=vehiclePreferenceOwner(uid,tenant);if(scope&&vehicles.some(v=>v.id===id))void setVehiclePreference(scope,id).catch(()=>undefined)};
+ return {vehicle,vehicles,choose,category:normalizeSegment(vehicle?.category),label:segmentLabel(vehicle?.category)};
 }
 
 export function useVehiclePrices(services: Service[], category: VehicleCategory | null) {

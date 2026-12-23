@@ -435,11 +435,11 @@ export default function BookingDetailScreen() {
         <View testID="booking-identity-header" style={{gap:20}}>
           {ready_ ? <View testID="car-ready-hero" style={{borderRadius:28,backgroundColor:"black",paddingHorizontal:20,paddingTop:48,paddingBottom:28,alignItems:"center",gap:10}}>
             {ready_.pill ? <View style={{paddingHorizontal:12,paddingVertical:5,borderRadius:14,backgroundColor:colors.success}}><T role="caption" style={{color:"white",fontWeight:"700"}}>{ready_.pill}</T></View> : null}
-            <T role="title" style={{color:"white",fontSize:36,lineHeight:40,fontWeight:"800",letterSpacing:-1.4,textAlign:"center"}}>{ready_.title}</T>
+            <T role="title" style={{color:"white",fontSize:26,lineHeight:35,fontWeight:"800",letterSpacing:-1.4,textAlign:"center"}}>{ready_.title}</T>
             <T role="body" style={{color:"rgba(255,255,255,0.8)",textAlign:"center"}}>{ready_.line}</T>
           </View> : liveStage ? <View testID="live-visit-hero" style={{alignItems:"center",gap:8}}>
             <View style={{flexDirection:"row",alignItems:"center",gap:8,paddingHorizontal:12,paddingVertical:6,borderRadius:16,backgroundColor:colors.surface}}><View style={{width:8,height:8,borderRadius:4,backgroundColor:colors.accent}}/><T role="caption" style={{fontWeight:"600"}}>{carLine}</T></View>
-            <T role="title" style={{fontSize:34,lineHeight:38,fontWeight:"800",letterSpacing:-1.2,textAlign:"center"}}>{liveStage.headline}</T>
+            <T role="title" style={{fontSize:26,lineHeight:35,fontWeight:"800",letterSpacing:-1.2,textAlign:"center"}}>{liveStage.headline}</T>
             <T role="body" tone="secondary" style={{textAlign:"center"}}>{svc?.name ?? "Service visit"}</T>
           </View> : <View style={{gap:8}}><Kicker>Your visit</Kicker><T role="title">{svc?.name ?? "Service visit"}</T></View>}
           {liveStage ? null : <Pane pad="inset"><View testID="booking-identity-stack" style={{gap:metrics.identityGap}}>

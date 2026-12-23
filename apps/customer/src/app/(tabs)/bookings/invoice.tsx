@@ -1,3 +1,4 @@
+import { ObjectHeader } from "../../../ui/PageScene";
 import {useExperienceTheme} from "@autodeck/ui/native";
 import { useState, useEffect } from "react";
 import { Linking, Platform, View, useWindowDimensions } from "react-native";
@@ -15,7 +16,7 @@ import { downloadInvoiceWeb, getInvoicePdfUrl } from "../../../lib/invoice-downl
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { db } from "../../../lib/firebase";
 import { STUDIO_INFO } from "../../../lib/studio-info";
-import { Button, Chip, Pane, Loading, Notice, PageHeader,Screen, T, rupees } from "../../../ui/kit";
+import { Button, Chip, Pane, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
 import { amountInWords } from "../../../lib/amount-words";
 import { InvoiceExportAction } from "../../../ui/InvoiceExportAction";
 import { HorizonInvoice } from "../../../ui/HorizonInvoice";
@@ -114,7 +115,7 @@ export default function InvoiceScreen() {
 
   if (!error && visitInvoice) {
     return (
-      <Screen onBack={originBack} header={<PageHeader title="Bill"/>}>
+      <Screen onBack={originBack} header={<ObjectHeader object="document" title="Bill"/>}>
         <Pane pad="inset">
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
             <View style={{ gap: 2 }}>
@@ -147,7 +148,7 @@ export default function InvoiceScreen() {
 
   const docInput = { invoice, catalogue, studio: { name: STUDIO_INFO.name, address: STUDIO_INFO.address, phone: STUDIO_INFO.phone }, customer, vehicle };
   if (Platform.OS === "web") return (
-    <Screen onBack={originBack} header={<PageHeader title="Bill"/>}>
+    <Screen onBack={originBack} header={<ObjectHeader object="document" title="Bill"/>}>
       <Pane pad="inset">
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <View style={{ gap: 2 }}>
@@ -178,7 +179,7 @@ export default function InvoiceScreen() {
   );
 
   return (
-    <Screen onBack={originBack} header={<PageHeader title="Bill"/>}>
+    <Screen onBack={originBack} header={<ObjectHeader object="document" title="Bill"/>}>
       <Pane pad="inset"><View style={{gap:10}}><T role="caption" tone="secondary">{invoice.invoiceNumber}</T><T role="title">{rupees(invoice.total)}</T><View style={{alignSelf:"flex-start"}}><Chip label={statusLabel} tone={paid ? "premium" : "neutral"}/></View></View></Pane>
       <View style={{ backgroundColor: IVORY, borderRadius: 24, padding: compact?20:28, gap: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}>
         {/* Header: brand left, invoice identity right */}
@@ -189,7 +190,7 @@ export default function InvoiceScreen() {
             {STUDIO_INFO.phone ? <T role="caption" style={{ color: INK_SOFT }}>{STUDIO_INFO.phone}</T> : null}
           </View>
           <View style={{ alignItems: "flex-start", gap: 4, width:"100%" }}>
-            <T role="display" style={{ color: INK, letterSpacing: 4, fontSize: 28 }}>INVOICE</T>
+            <T role="display" style={{ color: INK, letterSpacing: 4, fontSize: 20 }}>INVOICE</T>
             <T role="bodyStrong" style={{ color: INK }}>{invoice.invoiceNumber}</T>
             <T role="caption" style={{ color: INK_SOFT }}>{invoice.issuedAt ? formatDate(invoice.issuedAt) : "-"}</T>
           </View>

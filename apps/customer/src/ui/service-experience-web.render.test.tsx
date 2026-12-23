@@ -12,7 +12,7 @@ import {serviceSelection} from '../lib/booking-selection';
 const fixture=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../test/fixtures/service-menu-20261122.json'),'utf8')).services;
 const named=(name:string)=>fixture.find((s:any)=>s.name===name)!;
 const callbacks={onPath:vi.fn(),onOpen:vi.fn(),onHelp:vi.fn(),onCoordinate:vi.fn(),onBookSelection:vi.fn(),onChooseCar:vi.fn(),onRefresh:vi.fn()};
-function Harness(){const ids=useSyncExternalStore(serviceSelection.subscribe,()=>serviceSelection.read(h.scope));return <ServiceExperience services={h.rows} path={{home:'detailing'}} selection={{ids,scope:h.scope,toggle:id=>serviceSelection.toggle(h.scope,id),clear:()=>serviceSelection.clear(h.scope)}} pricingVehicle={{category:h.category as any,vehicle:null,label:''}} priceLabel={s=>'current '+s.basePrice} refreshError={false} {...callbacks}/>}
+function Harness(){const ids=useSyncExternalStore(serviceSelection.subscribe,()=>serviceSelection.read(h.scope));return <ServiceExperience services={h.rows} path={{home:'detailing'}} selection={{ids,scope:h.scope,toggle:id=>serviceSelection.toggle(h.scope,id),clear:()=>serviceSelection.clear(h.scope)}} pricingVehicle={{category:h.category as any,vehicle:null,vehicles:[],choose:()=>{},label:''}} priceLabel={s=>'current '+s.basePrice} refreshError={false} {...callbacks}/>}
 const text=(r:any)=>JSON.stringify(r.toJSON());
 const button=(r:any,label:string)=>r.root.findAllByType('button').find((b:any)=>b.props.children===label||b.props['aria-label']===label);
 const mount=async()=>{let r:any;await act(async()=>{r=create(<Harness/>)});return r};

@@ -19,10 +19,10 @@ export function SideDrawer({ open, onClose, name, initial, items }: { open: bool
         <View accessibilityViewIsModal style={{ width: 296, maxWidth: "82%", backgroundColor: bg, paddingTop: 56, paddingBottom: 24, paddingHorizontal: metrics.cardPad, gap: metrics.innerGap, borderTopRightRadius: metrics.cardRadius, borderBottomRightRadius: metrics.cardRadius }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingBottom: metrics.innerGap }}>
             <View style={{ width: 48, height: 48, borderRadius: 9999, borderWidth: 2, borderColor: "#EC8638", alignItems: "center", justifyContent: "center" }}>
-              <Text style={{ color: colors.textPrimary, fontSize: 20, fontWeight: "800" }}>{initial}</Text>
+              <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "800" }}>{initial}</Text>
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text numberOfLines={1} style={{ color: colors.textPrimary, fontSize: 17, fontWeight: "800" }}>{name}</Text>
+              <Text numberOfLines={1} style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "800" }}>{name}</Text>
               <Text style={{ color: colors.textSecondary, fontSize: 12 }}>AutoDeck member</Text>
             </View>
           </View>
@@ -30,7 +30,7 @@ export function SideDrawer({ open, onClose, name, initial, items }: { open: bool
             <Pressable key={it.key} accessibilityRole="button" accessibilityLabel={it.label} onPress={() => { onClose(); it.onPress(); }} style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, minHeight: 48, opacity: pressed ? 0.6 : 1 })}>
               <NavIcon name={navIconFor(it.icon)} color={colors.textPrimary} size={24} cut="#18181C" />
               <View style={{ flex: 1, minWidth: 0 }}>
-                <Text numberOfLines={1} style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "700" }}>{it.label}</Text>
+                <Text numberOfLines={1} style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "700" }}>{it.label}</Text>
                 {it.sub ? <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12 }}>{it.sub}</Text> : null}
               </View>
             </Pressable>

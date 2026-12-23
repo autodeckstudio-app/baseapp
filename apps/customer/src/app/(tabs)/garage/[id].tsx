@@ -27,7 +27,7 @@ import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import { FIRST_STUDIO_ID, segmentLabel } from "@autodeck/core";
 import { space } from "@autodeck/ui/theme";
 import { useExperienceTheme } from "@autodeck/ui/native";
-import { Button, Chip, Field, Kicker, LinkAction, Loading, Notice, Pane, Plate, Row, Screen, T } from "../../../ui/kit";
+import { Button, Chip, Field, Kicker, LinkAction, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
 import { TabPills } from "../../../ui/CarOverview";
 import { db } from "../../../lib/firebase";
 import { updateVehicle, archiveVehicle, uploadVehiclePhoto, uploadVehicleRc, removeVehicleImage, type VehiclePhotoBody } from "../../../lib/vehicle-service";
@@ -757,7 +757,7 @@ export default function VehicleDetailScreen() {
         return (
           <View style={{ gap: space.gap }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-              <T role="label" tone="tertiary">Service history</T>
+              <SectionTitle>Service history</SectionTitle>
               <T role="caption" tone="tertiary">{countLabel(past.length, "visit", "visits")}</T>
             </View>
             {past.length === 0 ? <T role="caption" tone="secondary">Service visits and updates for this car will appear here.</T> : (
@@ -785,7 +785,7 @@ export default function VehicleDetailScreen() {
       })()}
       {historyProtections.length > 0 ? (
         <View style={{ gap: space.breath }}>
-          <Kicker>Protection history</Kicker>
+          <SectionTitle>Protection history</SectionTitle>
           <Pane pad="gap">
             {historyProtections.map((p, i) => (
               <Row
@@ -805,7 +805,7 @@ export default function VehicleDetailScreen() {
       {tab === "protection" && !editing ? (
       <View style={{ gap: space.breath }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-          <Kicker>Protection</Kicker>
+          <SectionTitle>Protection</SectionTitle>
           {warrantyCards.length > 0 ? <T role="caption" tone="tertiary">{countLabel(warrantyCards.length, "card", "cards")}</T> : null}
         </View>
         {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} onOpen={async (warrantyId) => { const url = await warrantyCertificateUrl(warrantyId); await Linking.openURL(url); }} />)}
@@ -818,7 +818,7 @@ export default function VehicleDetailScreen() {
       <>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-        <Kicker>Papers</Kicker>
+        <SectionTitle>Papers</SectionTitle>
         <T role="caption" tone="tertiary">{countLabel(papers.length + documentProtections.length, "paper", "papers")}</T>
       </View>
         <>

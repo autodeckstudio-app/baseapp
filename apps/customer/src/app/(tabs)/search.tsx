@@ -8,7 +8,7 @@ import { getServiceCatalogue } from "../../lib/catalogue-service";
 import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
 import { getStoreCatalogue, type StoreItemView } from "../../lib/store-service";
 import { APP_PAGES, forgivingSearch, type SearchItem } from "../../lib/app-search";
-import { Field, Kicker, Pane, Row, Screen, T, rupees } from "../../ui/kit";
+import { Field, Pane, Row, Screen, T, rupees, SectionTitle } from "../../ui/kit";
 
 const KIND_TITLE = { service: "Services", store: "Store", page: "In the app" } as const;
 
@@ -46,8 +46,8 @@ export default function SearchScreen() {
       {q.trim().length >= 2 && !results.length ? <T tone="secondary">{`Nothing found for "${q.trim()}". Try another word, or ask the studio under Help.`}</T> : null}
       {showing ? <T tone="secondary">{`Showing results for ${showing}`}</T> : null}
       {groups.map(({ k, items }) => (
-        <View key={k} style={{ gap: 8 }}>
-          <Kicker>{KIND_TITLE[k]}</Kicker>
+        <View key={k} style={{ gap: 12 }}>
+          <SectionTitle>{KIND_TITLE[k]}</SectionTitle>
           <Pane pad="gap">
             {items.map((r, i) => <Row key={`${r.kind}:${r.id}`} title={r.title} detail={r.detail} last={i === items.length - 1} onPress={() => router.push(r.href as never)} />)}
           </Pane>

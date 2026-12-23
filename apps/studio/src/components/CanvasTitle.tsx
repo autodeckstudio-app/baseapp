@@ -17,7 +17,7 @@ export function CanvasTitle({ eyebrow, title, views }: { eyebrow?: string; title
   const { t } = useLang();
   const fallback = studioBackFallback(useSegments() as string[]);
   return (
-    <View style={{ minHeight: phoneFont(104, 72), justifyContent: "flex-end", marginBottom: 8 }}>
+    <View style={{ minHeight: phoneFont(104, 72), justifyContent: "flex-end" }}>
       {fallback ? <View style={{ alignSelf: "flex-start" }}><BackButton fallback={fallback} /></View> : null}
       {eyebrow ? (
         <Text style={{ fontSize: 13, fontWeight: "600", color: colors.textMuted }}>{t(eyebrow)}</Text>

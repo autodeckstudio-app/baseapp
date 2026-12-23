@@ -164,7 +164,7 @@ html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-perks{
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-actions{display:flex;gap:16px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-club-link.ax-club-link.ax-club-link{background:transparent !important;border:0 !important;box-shadow:none !important;padding:0 !important;min-height:44px;font-size:14px;font-weight:600;color:var(--ad-text-primary) !important;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell button.ax-club-link.ax-club-link.ax-club-link:disabled{opacity:.5 !important}
-html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-new{margin:4px 0 12px}
+html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-new{margin:0}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-ending{margin:0 0 18px}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-ending th a{color:var(--ad-text-primary);text-decoration:none}
 html:root:root:root:root:root:root:root:root:root:root .ax-shell .ax-club-sell{white-space:nowrap;text-decoration:none}

@@ -7,8 +7,9 @@ const read = (p: string) => readFileSync(join(__dirname, "..", p), "utf8");
 // Help lives beside Notifications; neither header exposes a menu.
 describe("header navigation and legacy route data", () => {
   it("shared and Home headers expose Help without a drawer or profile menu", () => {
-    // Home (phase 1 design) has its own account, wordmark and bell bar; Help sits on the You tab.
-    expect(read("ui/HomeScene.tsx")).toContain('accessibilityLabel="Your account"');
+    // Home uses the same top bar as every page. The profile lives in the bottom bar only, never twice.
+    expect(read("ui/HomeScene.tsx")).toContain("<AppBarView ");
+    expect(read("ui/HomeScene.tsx")).not.toContain("Your account");
     for (const file of ["ui/AppBarView.tsx"]) {
       const source = read(file);
       expect(source).toContain('accessibilityLabel="Help & contact"');

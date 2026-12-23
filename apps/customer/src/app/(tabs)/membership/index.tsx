@@ -1,4 +1,4 @@
-import { PageScene } from "../../../ui/PageScene";
+import { PageScene, ObjectHeader } from "../../../ui/PageScene";
 import { ExploreNext } from "../../../ui/ExploreNext";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { serviceActionSurface } from "../../../lib/service-action-surface";
@@ -9,7 +9,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import type { Membership, MembershipPlan } from "@autodeck/core";
 import { space } from "@autodeck/ui/theme";
 import { StatePanel } from "../../../ui/StatePanel";
-import { Button, Chip, Kicker, Loading, Notice, PageHeader, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
+import { Button, Chip, Loading, Notice, Pane, Row, Screen, T, rupees, SectionTitle } from "../../../ui/kit";
 import { getMembershipPlans, getMembershipUsage } from "../../../lib/membership-service";
 import { PlanCompare } from "../../../ui/PlanCompare";
 import { MembershipCard } from "../../../ui/MembershipCard";
@@ -113,7 +113,7 @@ export default function MembershipScreen() {
   if (error) {
     return (
       <Screen onBack={originBack}>
-        <PageHeader kicker="Membership" title="Your membership" />
+        <ObjectHeader object="club" title="AutoDeck Club" />
         <Notice
           title="Could not load membership"
           body={error}
@@ -131,7 +131,7 @@ export default function MembershipScreen() {
   return (
     <Screen onBack={originBack}
       header={
-        <PageScene scene="club" kicker="AutoDeck Club" title={current ? "Your membership" : "Washes on a plan"} sub={current ? "Your plan, uses and history." : "Pick a plan and pay online."} />
+        <PageScene scene="club" title="AutoDeck Club" sub={current ? "Your plan, uses and history." : "Washes on a plan, paid online."} />
       }
     >
       {current ? (
@@ -165,7 +165,7 @@ export default function MembershipScreen() {
         <StatePanel compact icon="wash" title="No plans available" body="Plans show here when the studio offers them." />
       ) : (
         <View style={{ gap: space.line }}>
-          <Kicker>{current ? "Plans" : "Compare plans"}</Kicker>
+          <SectionTitle>{current ? "Plans" : "Compare plans"}</SectionTitle>
           <PlanCompare cols={cols} onOpen={(id) => router.push({ pathname: "/(tabs)/membership/purchase", params: { planId: id } })} />
         </View>
       )}

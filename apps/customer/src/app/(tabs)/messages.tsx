@@ -1,3 +1,4 @@
+import { metrics } from "../../lib/metrics";
 import { ObjectHeader } from "../../ui/PageScene";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -55,9 +56,9 @@ export default function MessagesScreen() {
           ))}
         </View>
       )}
-      <Pane pad="gap">
+      <Pane pad="gap"><View style={{ gap: metrics.innerGap }}>
         {about ? (
-          <View style={{ gap: 10, marginBottom: 14 }}>
+          <View style={{ gap: 10 }}>
             <T role="caption" tone="secondary">About: {about}</T>
             <View accessibilityRole="radiogroup" accessibilityLabel="What is wrong" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
               {PROBLEM_KINDS.map((k) => (
@@ -73,7 +74,7 @@ export default function MessagesScreen() {
         <T role="caption" tone="secondary">Please do not send card or bank details here.</T>
         {note ? <T role="caption" tone="secondary">{note}</T> : null}
         <Button label="Send" busy={busy} disabled={busy || !messageReady(text)} onPress={() => void send()} />
-      </Pane>
+      </View></Pane>
     </Screen>
   );
 }

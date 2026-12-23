@@ -1,3 +1,4 @@
+import { ObjectHeader } from "../../../ui/PageScene";
 import { StatePanel } from "../../../ui/StatePanel";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { listOwnerKey } from "../../../lib/owner-key";
@@ -5,7 +6,7 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import type { MembershipUsage } from "@autodeck/core";
 import { space } from "@autodeck/ui/theme";
-import { Button, Kicker, PageHeader, Loading, Notice, Pane, Row, Screen, rupees } from "../../../ui/kit";
+import { Button, Loading, Notice, Pane, Row, Screen, rupees } from "../../../ui/kit";
 import { useAuth } from "../../../hooks/useAuth";
 import { listenToMyJobs } from "../../../lib/job-service";
 import { listenToMyInvoices } from "../../../lib/invoice-service";
@@ -66,7 +67,7 @@ export default function MembershipUsageScreen() {
   return (
     <Screen
       header={
-        <PageHeader kicker="Membership" title={usage.length ? `${usage.length} ${usage.length === 1 ? "use" : "uses"} this cycle` : "No usage recorded"} />
+        <ObjectHeader object="club" title={usage.length ? `${usage.length} ${usage.length === 1 ? "use" : "uses"} this cycle` : "No usage recorded"} />
       }
     >
       {usage.length === 0 ? (

@@ -23,10 +23,9 @@ import { signOut } from "../../lib/auth-service";
 import { useAuth } from "../../hooks/useAuth";
 import { ProfileHero } from "../../ui/ProfileHero";
 import { NavIcon } from "../../ui/NavIcon";
-import { glassPane } from "../../lib/glass-pane";
-import { metrics } from "../../lib/metrics";
+import { metrics, listBox } from "../../lib/metrics";
 import { InstallPrompt } from "../../ui/InstallPrompt";
-import { Button, Field, Kicker, Loading, Notice, Pane, Screen, T } from "../../ui/kit";
+import { Button, Field, Loading, Notice, Pane, Screen, SectionTitle, T } from "../../ui/kit";
 
 const THEME_FONT = "Inter, system-ui, sans-serif";
 
@@ -87,7 +86,6 @@ export default function YouScreen() {
   if (auth.status !== "ready") return <Loading />;
   const name = savedName ?? auth.user.displayName ?? "AutoDeck member";
 
-  const light = themeName === "light";
   const go = (path: string) => router.navigate(path as never);
   const groups: YouGroup[] = [
     { title: "Bills, gifts and more", rows: [
@@ -105,7 +103,7 @@ export default function YouScreen() {
     ] },
   ];
   return (
-    <Screen appBar="You">
+    <Screen tab appBar="You">
       <ProfileHero
         photoScope={scopeKey}
         name={name}
@@ -127,8 +125,8 @@ export default function YouScreen() {
       {actionMessage ? <Notice title="Account update" body={actionMessage} /> : null}
       <InstallPrompt />
       <View style={{ gap: 8 }}>
-        <Kicker>Your details</Kicker>
-        <View style={{ ...glassPane(light), paddingHorizontal: 16 }}>
+        <SectionTitle>Your details</SectionTitle>
+        <View style={listBox(colors)}>
           <LicenceSection customerId={auth.status==="ready"?auth.customerDocId:null} scope={scopeKey} upload={uploadLicensePhoto} lock={saveLock} epoch={generation} />
         </View>
       </View>
@@ -158,7 +156,7 @@ export default function YouScreen() {
           </View>
         ) : (
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6 }}>
-            <Pressable accessibilityRole="button" onPress={() => setConfirm(true)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: THEME_FONT, color: colors.textPrimary, fontSize: 15, lineHeight: 22, fontWeight: "500" }}>{t("Sign out")}</Text></Pressable>
+            <Pressable accessibilityRole="button" onPress={() => setConfirm(true)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: THEME_FONT, color: colors.textPrimary, fontSize: 14, lineHeight: 19, fontWeight: "500" }}>{t("Sign out")}</Text></Pressable>
             <Pressable accessibilityRole="button" onPress={() => setDelStep("ask")} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: THEME_FONT, color: colors.textSecondary, fontSize: 12, lineHeight: 16 }}>Delete my account</Text></Pressable>
           </View>
         )}

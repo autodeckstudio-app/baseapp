@@ -33,8 +33,8 @@ export function ProfilePhotoPicker({ scope }: { scope: string }) {
     }
   }
   return <>
-    <Pressable accessibilityRole="button" accessibilityLabel="Choose photo preview" accessibilityHint="Opens a local preview. Your account photo will not change." accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void choose()} style={({ pressed }) => ({ position: "absolute", right: -9, bottom: -9, width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed || busy ? 0.6 : 1 })}>
-      <View pointerEvents="none" style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle, alignItems: "center", justifyContent: "center" }}><NavIcon name="edit" size={17} color={colors.textPrimary} cut={colors.surfaceElevated} /></View>
+    <Pressable accessibilityRole="button" accessibilityLabel="Choose photo preview" accessibilityHint="Opens a local preview. Your account photo will not change." accessibilityState={{ disabled: busy }} disabled={busy} onPress={() => void choose()} style={({ pressed }) => ({ position: "absolute", right: -14, bottom: -14, width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: pressed || busy ? 0.6 : 1 })}>
+      <View pointerEvents="none" style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle, alignItems: "center", justifyContent: "center" }}><NavIcon name="edit" size={12} color={colors.textPrimary} cut={colors.surfaceElevated} /></View>
     </Pressable>
     <Modal visible={Boolean(preview || error)} transparent animationType="fade" onRequestClose={() => { setPreview(null); setError(null); }}>
       <View style={{ flex: 1, backgroundColor: colors.scrim, padding: 20, justifyContent: "center" }}><View accessibilityViewIsModal style={{ maxWidth: 480, maxHeight: "85%", width: "100%", alignSelf: "center", backgroundColor: colors.surfaceElevated, padding: 20, borderRadius: 24 }}>

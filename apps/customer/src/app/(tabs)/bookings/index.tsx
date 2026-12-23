@@ -1,3 +1,4 @@
+import { DateLeaf, TabHead } from "../../../ui/TabHead";
 import { PageScene } from "../../../ui/PageScene";
 import { StatePanel } from "../../../ui/StatePanel";
 import {VisitEstimatesSection} from '../../../ui/VisitEstimatesSection';
@@ -200,10 +201,12 @@ export default function BookingsScreen() {
     }
   };
 
-  const bookingsLine = error || bookings === null ? "" : [upcoming.length > 0 ? `${upcoming.length} coming up` : "", past.length > 0 ? `${past.length} past` : ""].filter(Boolean).join(" · ") || "Your visits, live and past.";
+  // One useful line beside the name: the car in the studio, else the next visit, else what is behind them.
+  const bookingsLine = error || jobsError || bookings === null || !jobsReady ? "" : liveJob ? "Your car is with us now" : next ? `Next visit ${formatDateShort(next.scheduledDate)}, ${next.scheduledTime}` : past.length > 0 ? `${past.length} past ${past.length === 1 ? "visit" : "visits"}` : "No visits yet";
   return (
-    <Screen appBar="Bookings" header={liveJob && stage ? <PageHeader title="Bookings" sub={bookingsLine} /> : <PageScene scene="bookings" title="Bookings" sub={bookingsLine} action={!error && !next ? { label: "Book a service", onPress: () => router.navigate("/(tabs)/catalogue") } : undefined} />}>
-      <View style={{ gap: 28 }}>
+    <Screen tab appBar="Bookings" header={<TabHead mark={<DateLeaf date={next?.scheduledDate ?? todayIst} />} title="Bookings" sub={bookingsLine} live={!!liveJob} />}>
+      {!error && jobsReady && !jobsError && !liveJob && !next && bookings !== null ? <PageScene scene="bookings" title="Nothing booked" sub="Pick a service and a time." action={{ label: "Book now", onPress: () => router.navigate("/(tabs)/catalogue") }} /> : null}
+      <View style={{ gap: metrics.tabGap }}>
       {error ? <Notice title="Can't load bookings" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => void load()} />} /> : null}
       {error && bookings === null && owner ? <SavedCopyPanel owner={owner} /> : null}
       {jobsError ? <Notice title="Can't load your visits" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => jobsRetry.current?.()} />} /> : null}
@@ -227,7 +230,7 @@ export default function BookingsScreen() {
       ) : null}
       </View> : null}
 
-      <View testID="bookings-upcoming" style={{ gap: space.line }}>
+      {next || liveJob ? <View testID="bookings-upcoming" style={{ gap: space.line }}>
       <SectionTitle>Upcoming</SectionTitle>
       {next ? (
         <View style={{ gap: space.line }}>
@@ -256,9 +259,10 @@ export default function BookingsScreen() {
         </View>
       ) : null}
 
-      {!error && jobsReady && !jobsError && !next ? (
-        <StatePanel compact icon="bookings" title="Nothing booked" body="Pick a service and a time." {...(liveJob ? { action: <Button label="Book a service" onPress={() => router.navigate("/(tabs)/catalogue")} /> } : {})} />
+      {!error && jobsReady && !jobsError && !next && liveJob ? (
+        <StatePanel compact icon="bookings" title="Nothing booked" body="Choose a service." action={<Button label="Book now" onPress={() => router.navigate("/(tabs)/catalogue")} />} />
       ) : null}
+      </View> : null}
 
       {!error && jobsReady && !jobsError && !next && selCar ? <BookingSuggestions vehicle={selCar} suggestions={suggestions} onChooseTime={(serviceId,vehicleId)=>router.push({pathname:"/(tabs)/book/[serviceId]",params:{serviceId,vehicleId}})} /> : null}
 
@@ -275,8 +279,6 @@ export default function BookingsScreen() {
           })}
         </View>
       ) : null}
-
-      </View>
 
       {past.length > 0 ? (
         <View testID="bookings-past" style={{ gap: space.line }}>

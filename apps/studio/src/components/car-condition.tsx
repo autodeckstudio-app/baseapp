@@ -9,7 +9,7 @@ import { uploadJobPhoto } from "../lib/job-photo-upload";
 import { CarPhotoField } from "./CarPhotoField";
 import { PhotoThumb } from "./PhotoThumb";
 
-const card = { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md, marginBottom: spacing.lg };
+const card = { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md, marginBottom: spacing.md };
 const isOpen = (job: ServiceJob) => job.status !== "DELIVERED" && job.status !== "CANCELLED";
 
 export function CarArrivalNote({ job, onEdit }: { job: ServiceJob; onEdit: () => void }) {

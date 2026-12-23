@@ -8,7 +8,7 @@ import { Share, View } from "react-native";
 import { useRouter } from "expo-router";
 import { space } from "@autodeck/ui/theme";
 import { formatGiftCode, GIFT_TERMS, giftDaysLeft, giftValidityLine, normaliseGiftCode } from "@autodeck/core";
-import { Button, Field, Kicker, Notice, Pane, Row, Screen, T, rupees } from "../../ui/kit";
+import { Button, Field, Notice, Pane, Row, Screen, T, rupees, SectionTitle } from "../../ui/kit";
 import { giftCodeProblem } from '../../lib/gift-code-feedback';
 import { clearGiftLinkCode, peekGiftLinkCode } from "../../lib/gift-link";
 import { GiftCard } from "../../ui/GiftCard";
@@ -60,7 +60,7 @@ export default function GiftsScreen() {
   useEffect(() => {setStateOwner(owner);setGifts([]);setOffer(null);setOffers([]);setSelectedId("");setClaimed(null);setCard(null);setCode(linkCode());setInfo(null);setError(null);setBusy(false);setGiftAction(null);if (GIFT_LIVE&&owner) load(); return()=>{loadGeneration.current+=1}; }, [load,owner]);
   const referralCode = auth.status === "ready" ? referralCodeFor(auth.user.uid) : null;
   useRegisterReferralCode(auth.status === "ready" ? auth.user.uid : null, auth.status === "ready" ? auth.claims.role : null);
-  const friendPanel = <Pane pad="inset"><View style={{gap:16}}><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><T role="heading" style={{flex:1}}>Share AutoDeck</T><Button icon="share" label="Share AutoDeck" onPress={() => void Share.share({ message: referralShareMessage(referralCode) }).catch(() => undefined)} /></View>{referralSubtitle(referralCode)!=="Share AutoDeck"?<T tone="secondary">{referralSubtitle(referralCode)}</T>:null}</View></Pane>;
+  const friendPanel = <Pane pad="gap"><View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:12}}><T role="bodyStrong" style={{flex:1}}>Share AutoDeck</T><Button icon="share" label="Share AutoDeck" onPress={() => void Share.share({ message: referralShareMessage(referralCode) }).catch(() => undefined)} /></View>{referralSubtitle(referralCode)!=="Share AutoDeck"?<T tone="secondary">{referralSubtitle(referralCode)}</T>:null}</Pane>;
   if (!GIFT_LIVE) return <Screen appBar="Gifts and offers" header={<GiftsOffersHeader value="gifts" />}>{friendPanel}<StatePanel compact icon="gift" title="Gift a wash" body="Wash gifting is not available yet." /></Screen>;
 
   const offer=offers.find(o=>o.serviceId===selectedId)??(offers.length?null:legacyOffer);
@@ -119,22 +119,22 @@ export default function GiftsScreen() {
       {loadFailed ? <Notice title="Could not load gifts" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={load} />} /> : null}
       {loading?<T role="caption" tone="secondary">Loading gifts</T>:null}
       {!loading&&!loadFailed&&gifts.length===0?<StatePanel compact icon="gift" title="No gifts bought yet" body="You can add a code below, or buy a gift when available."/>:null}
-      {offers.length?<Pane pad="inset"><View style={{gap:16}}><T role="heading">Choose a service to gift</T><SelectField label="Gift service" value={selectedId} onChange={setSelectedId} options={[{value:"",label:"Choose Washing or Detailing"},...offers.map(o=>({value:o.serviceId!,label:`${o.serviceName} · ${rupees(o.amountPaise)}`}))]}/></View></Pane>:null}
+      {offers.length?<View style={{gap:10}}><SectionTitle>Choose a service to gift</SectionTitle><SelectField label="Gift service" value={selectedId} onChange={setSelectedId} options={[{value:"",label:"Choose Washing or Detailing"},...offers.map(o=>({value:o.serviceId!,label:`${o.serviceName} · ${rupees(o.amountPaise)}`}))]}/></View>:null}
       {offer ? <GiftBuy serviceName={offer.serviceName} amountPaise={offer.amountPaise} canPay={checkoutSupported || NATIVE_GIFT_PAYMENT_ENABLED} busy={busy&&giftAction==="buy"} disabled={busy} onPay={() => void buy()} /> : null}
-      <Pane pad="inset"><View style={{gap:16}}>
+      <View style={{gap:10}}>
         <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
-          <T role="heading" style={{fontSize:14,lineHeight:20,flexShrink:1}}>Got a gift code?</T>
-          <Button style={{marginTop:0,marginBottom:0,paddingHorizontal:8,flexShrink:0}} label="Use this code" busy={busy&&giftAction==="redeem"} onPress={() => void redeem()} disabled={busy || code.trim() === ""} />
+          <SectionTitle>Got a gift code?</SectionTitle>
+          <Button style={{marginTop:0,marginBottom:0,flexShrink:0}} label="Use this code" busy={busy&&giftAction==="redeem"} onPress={() => void redeem()} disabled={busy || code.trim() === ""} />
         </View>
         <Field label="Gift code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="GW-XXXX-XXXX" maxLength={14} {...(error ? { error } : {})} />
-      </View></Pane>
+      </View>
       {info ? <T role="caption" tone="secondary">{info}</T> : null}
       {claimed?.expiresAt ? (
         <Notice title="Your gift is ready" body={`${claimed.serviceName??"Foam wash"}. Any car, one use. ${giftValidityLine(claimed.expiresAt, now)}`} action={<Button label="Book your service" onPress={() => router.push((claimed.serviceId?`/(tabs)/book/${encodeURIComponent(claimed.serviceId)}`:GIFT_SERVICE_ROUTE) as never)} />} />
       ) : null}
       {gifts.length > 0 ? (
         <>
-          <Kicker>Gifts you bought</Kicker>
+          <SectionTitle>Gifts you bought</SectionTitle>
           <Pane pad="gap">
             {gifts.map((g, i) => {
               const left = g.expiresAt ? giftDaysLeft(g.expiresAt, now) : 0;

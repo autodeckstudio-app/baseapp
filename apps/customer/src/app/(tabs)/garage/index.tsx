@@ -18,6 +18,9 @@ import { CarThumb } from "../../../ui/CarThumb";
 import { listenToMyJobs } from "../../../lib/job-service";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import type { ServiceJob } from "@autodeck/core";
+import { TabHead, TabObject } from "../../../ui/TabHead";
+import garageObject from "../../../../assets/floating/small/garage.webp";
+import { metrics } from "../../../lib/metrics";
 import { Button, Loading, Notice, Plate, PageHeader, Screen, T } from "../../../ui/kit";
 import { liveJobForCar } from "../../../lib/garage-live";
 import { liveTrackTarget } from "../../../lib/bookings-view";
@@ -144,9 +147,12 @@ export default function GarageScreen() {
   const soon = comingUp({ cars: cars.map((c) => ({ id: c.vehicle.id, name: c.vehicle.model ?? c.title })), papers: Object.values(papers).flat(), club: plan ? { name: plan.tier ? plan.tier.charAt(0) + plan.tier.slice(1).toLowerCase() : "Club", endDate: plan.endDate } : null });
   const onSoon = (r: ComingUpRow) => { const v = r.vehicleId ? list.find((x) => x.id === r.vehicleId) : null; if (v) openCar(v, "documents"); else router.navigate("/(tabs)/membership"); };
 
+  // The car being worked on comes first, then how many there are.
+  const atStudio = list.find((v) => liveJobForCar(jobs, v.id));
+  const garageLine = !list.length ? null : atStudio ? `${atStudio.model ?? "Your car"} is at the studio` : `${list.length} car${list.length === 1 ? "" : "s"}, papers and dates`;
   return (
-    <Screen appBar="My cars" header={<PageHeader title="My cars"/>}>
-      <View style={{ gap: 30 }}>
+    <Screen tab appBar="My cars" header={<TabHead mark={<TabObject image={garageObject} />} title="My cars" sub={garageLine} live={!!atStudio} />}>
+      <View style={{ gap: metrics.tabGap }}>
       {ownerUnknown ? <Notice title="Couldn't confirm your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {ownerLinking ? <Notice title="Your profile is waiting to be claimed" body="Claim it to see your cars, bookings and bills here." action={<Button label="Claim your profile" onPress={() => router.push("/(auth)/claim")} />} /> : null}
       {ownerNoProfile ? <Notice title="We couldn't find your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}

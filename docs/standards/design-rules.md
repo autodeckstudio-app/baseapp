@@ -26,12 +26,14 @@ Agreed with the owner on 16 Dec 2026.
 
 | Thing | Value |
 | --- | --- |
-| Side margin | 16 |
+| Side margin | 20 on customer pages, 16 in the studio app |
 | Spacing steps | 4, 8, 12, 16, 24, 32 |
-| Main button | 52 tall, full width less 32, pill corners |
+| Main button | Studio 52 tall. Customer 46 on a page, 44 inside a card. Pill corners |
 | Corners | Card 16, button and box 12, sheet 24 |
 | Row height | 56 with a car or service, 44 text only |
-| Text | 12 label, 13 small, 15 body, 17 row, 20 card, 24 screen title |
+| Text, studio | 12 label, 13 small, 15 body, 17 row, 20 card, 24 screen title |
+| Text, customer | 12 label, 13 small, 14 body, 15 row, 17 section, 20 page title |
+| Gaps, customer | 24 between sections, 8 to 10 from a title to its content. The page container sets the gap, a section adds none of its own |
 | Big number | 32 to 34, one per screen |
 | Shadow | Only on things that float: sheets, menus, pinned bar |
 | Motion | Tap 0.12 s, icon 0.18 s, tab and sheet 0.24 s, page 0.32 s |
@@ -52,6 +54,9 @@ Agreed with the owner on 16 Dec 2026.
 | Menu from its button | The "..." menu grows from its button. A destructive item is last, red, after a divider. |
 | Search that forgives typos | "ceramik" finds Ceramic coating and says "Showing results for ceramic". |
 | Page scene | Each main page opens with its own dark studio photo, its name, one line of live detail and at most one action (`PageScene`). No two pages share a picture. Quiet pages (Notifications, Settings, Messages) use a 3D object and the title on one line (`ObjectHeader`). |
+| Tab head | The five main tabs open with one low row: the tab's own object, its name and one live line (`TabHead`). No large plain headings. |
+| Card and lines | Lists sit in one card with a thin border and hairlines between rows (`cardBox`, `listBox`, `Pane`). Never bare rows on the page, never a card inside a card. Text stays compact so a row fits one or two lines. |
+| Service area page | Wash, Protection, Detailing, Garage and Modifications share one layout (`AreaPage`): photo, filters, sections, then rows with a picture, a name, what you get, the price and one button. |
 | Explore next | Two photo tiles at the foot of a page lead to related pages, each with the picture that page opens with. Not on Bookings, which holds only booking content. |
 | One line first | Picture beside words, status beside a name, price beside a service. A second line only when the text needs it. |
 | Empty state | One line on what is missing and one action ("No cars yet", Add a car). |
@@ -126,13 +131,17 @@ Ready, Handed over.
   addresses instead, last one filled in.
 - No blur fades, mask reveals or cards growing into pages. Pages slide in
   quickly instead.
+- Home's Club card and service tiles move gently on their own (owner, 23 Dec
+  2026): only position and light, stopped off screen and for reduced motion
+  (`HomeMotionStyle`). Nowhere else.
+- Check every customer screen at 360 and at 430 wide.
 - No live driver map. No photos at every job stage. Never show the number of
   bays. Show the studio photo whole, never cropped. Use the real AutoDeck logo.
 
 ## Not copying
 
-- Magnetic buttons, tilting cards, liquid effects: heavy on mid-range Android,
-  or mouse only.
+- Magnetic buttons, cards that tilt under the finger, liquid effects: heavy on
+  mid-range Android, or mouse only.
 - Hiding services to cut choices. Every service stays; we group and order
   instead.
 - GoMechanic's look or layout.

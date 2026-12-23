@@ -30,10 +30,9 @@ export function serviceNeighbours<T extends Item>(all: readonly T[], s: T, max =
 }
 
 /** The facts strip: only what the service record states. No duration (owner rule, 12 Nov) and no invented ratings. */
-export function serviceFacts(s: Item, options: number): { value: string; label: string }[] {
+export function serviceFacts(s: Item): { value: string; label: string }[] {
   const out: { value: string; label: string }[] = [];
   if (s.warrantyLabel?.trim()) out.push({ value: s.warrantyLabel.trim(), label: "Listed warranty" });
   if (s.brand && s.brand !== "Standard" && s.brand !== "Add-ons") out.push({ value: s.brand, label: "Product brand" });
-  if (options > 1) out.push({ value: String(options), label: "Options" });
   return out;
 }

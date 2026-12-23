@@ -50,7 +50,7 @@ export function JobHero(props: {
   const sub = [props.registration, ...rest].filter(Boolean).join(" · ");
   const accent = garage ? floor.garage : floor.studio;
   return (
-    <View accessibilityRole="summary" style={{ gap: 22, marginBottom: spacing.lg }}>
+    <View accessibilityRole="summary" style={{ gap: 22, marginBottom: spacing.md }}>
       <View style={{ gap: 8 }}>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <Tag label={props.bayName} garage={garage} />

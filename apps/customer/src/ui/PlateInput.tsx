@@ -28,7 +28,7 @@ export function PlateInput({ label, value, onChangeText, onBlur, error, maxLengt
           autoCapitalize="characters"
           autoCorrect={false}
           maxLength={maxLength}
-          style={{ flex: 1, minWidth: 0, textAlign: "center", fontSize: 28, fontWeight: "700", letterSpacing: 2, color: plateColors.ink, paddingVertical: 14, paddingHorizontal: 8 }}
+          style={{ flex: 1, minWidth: 0, textAlign: "center", fontSize: 20, fontWeight: "700", letterSpacing: 2, color: plateColors.ink, paddingVertical: 14, paddingHorizontal: 8 }}
         />
       </View>
       {error ? <T role="caption" tone="danger">{error}</T> : null}

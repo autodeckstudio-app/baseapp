@@ -53,7 +53,7 @@ vi.mock("../../../lib/vehicle-service", () => ({
   updateVehicle: vi.fn(), archiveVehicle: vi.fn(), uploadVehiclePhoto: (...a:unknown[])=>h.cover(...a), uploadVehicleRc: (...a:unknown[])=>h.rc(...a), removeVehicleImage: vi.fn(),
   resolveVehiclePhotoUrl: vi.fn(async () => { throw new Error("no photo"); }),
 }));
-vi.mock("../../../lib/metrics", () => ({ metrics: { heroTall: 200, heroCompact: 120 } }));
+vi.mock("../../../lib/metrics", async (original) => ({ ...(await original<any>()) }));
 vi.mock("../../../lib/job-service", () => ({ listenToJobsForVehicle: (_v:any,_t:any,c:any,cb:any)=>{h.privateOwners.push(["jobs",c]);h.jobCb=cb;return()=>{}} }));
 vi.mock("../../../lib/protection-service", () => ({ listenToVehicleProtections: () => () => {}, createMyProtection: vi.fn(), updateMyProtection: vi.fn() }));
 vi.mock("../../../lib/warranty-service", () => ({ listenToVehicleWarranties: () => () => {} }));

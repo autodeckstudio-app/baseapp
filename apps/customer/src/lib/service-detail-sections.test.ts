@@ -17,7 +17,7 @@ describe("service page sections", () => {
     expect(serviceNeighbours([a, b, c, d, e], a).map((x: { id: string }) => x.id)).toEqual(["d"]);
   });
   it("facts come only from the record", () => {
-    expect(serviceFacts({ ...(a as object), brand: "Standard" } as never, 1)).toEqual([]);
-    expect(serviceFacts({ ...(a as object), brand: "Kovalent", warrantyLabel: "3 years" } as never, 3).map((f) => f.label)).toEqual(["Listed warranty", "Product brand", "Options"]);
+    expect(serviceFacts({ ...(a as object), brand: "Standard" } as never)).toEqual([]);
+    expect(serviceFacts({ ...(a as object), brand: "Kovalent", warrantyLabel: "3 years" } as never).map((f) => f.label)).toEqual(["Listed warranty", "Product brand"]);
   });
 });

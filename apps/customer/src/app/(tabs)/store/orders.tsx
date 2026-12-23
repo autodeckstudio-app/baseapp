@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { storeOrderHeadline } from "@autodeck/core";
 import { listMyStoreOrders, type StoreOrderView } from "../../../lib/store-service";
-import { Button, Kicker, Loading, Notice, PageHeader, Pane, Row, Screen, rupees } from "../../../ui/kit";
+import { Button, Loading, Notice, PageHeader, Pane, Row, Screen, rupees, SectionTitle } from "../../../ui/kit";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short" });
 
@@ -37,7 +37,7 @@ export default function StoreOrdersScreen() {
     <Screen appBar="My orders" header={header}>
       {open.length ? (
         <View style={{ gap: 8 }}>
-          <Kicker>Now</Kicker>
+          <SectionTitle>Now</SectionTitle>
           <Pane pad="gap">
             {open.map((o, i) => <Row key={o.id} title={`${storeOrderHeadline(o)} · ${o.number}`} detail={orderSummary(o)} last={i === open.length - 1} onPress={() => go(o)} />)}
           </Pane>
@@ -45,7 +45,7 @@ export default function StoreOrdersScreen() {
       ) : null}
       {past.length ? (
         <View style={{ gap: 8 }}>
-          <Kicker>Past orders</Kicker>
+          <SectionTitle>Past orders</SectionTitle>
           <Pane pad="gap">
             {past.map((o, i) => <Row key={o.id} title={`${storeOrderHeadline(o)} ${day(o.updatedAt)}`} detail={`${o.number} · ${orderSummary(o)}`} last={i === past.length - 1} onPress={() => go(o)} />)}
           </Pane>

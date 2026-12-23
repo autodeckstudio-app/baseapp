@@ -49,5 +49,5 @@ it('keeps fast-source failure visible when another source succeeds and blocks al
  expect(r.root.findByType('HomeView').props.banner.props.children[0].props.title).toBe('Some studio details could not refresh');
  h.auth={...h.auth,customerDocId:'new-public',user:{uid:'new-public',displayName:'New'}};h.info.mockResolvedValue({});h.cars.mockResolvedValue([]);await act(async()=>r.update(<Home/>));
  await act(async()=>{oldCars([{id:'old-car',status:'live',source:'studio',photoUrls:['https://example.test/old.jpg']}]);oldInfo({operatingHours:[{day:2,open:'09:00',close:'18:00'}]});});
- const p=r.root.findByType('HomeView').props;expect(p.carsList).toEqual([]);expect(p.studio.hours).toBe('Opening hours unavailable');expect(p.banner.props.children[0]).toBeNull();await act(async()=>r.unmount());
+ const p=r.root.findByType('HomeView').props;expect(p.carsList).toEqual([]);expect(p.studio.hours).toBe('Opening hours unavailable');expect(p.banner).toBeNull();await act(async()=>r.unmount());
 });

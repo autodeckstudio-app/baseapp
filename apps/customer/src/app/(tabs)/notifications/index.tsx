@@ -1,3 +1,4 @@
+import { listBox } from "../../../lib/metrics";
 import { ObjectHeader } from "../../../ui/PageScene";
 import { StatePanel } from "../../../ui/StatePanel";
 import {useSegmentSwipe} from "../../../lib/segment-swipe";
@@ -14,7 +15,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { space } from "@autodeck/ui/theme";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
 import { NavIcon } from "../../../ui/NavIcon";
-import { Button, Kicker, Loading, Notice, Pane, Screen, T } from "../../../ui/kit";
+import { Button, Loading, Notice, Screen, T, LinkAction } from "../../../ui/kit";
 import { db } from "../../../lib/firebase";
 import { enablePush, pushPermission, type PushPermission } from "../../../lib/push";
 import { listenToMyNotifications, markNotificationRead } from "../../../lib/notification-service";
@@ -149,7 +150,7 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <Screen header={<ObjectHeader object="bell" title="Notifications" trailing={canClear ? <Button kind="quiet" label="Clear all" onPress={() => hide(clearable(shown))} /> : null} />}>
+    <Screen header={<ObjectHeader object="bell" title="Notifications" trailing={canClear ? <LinkAction label="Clear all" onPress={() => hide(clearable(shown))} /> : null} />}>
       <View testID="notification-tab-swipe" {...notificationSwipe.handlers} style={[{gap:20,minHeight:320},notificationSwipe.style]}>
       <TabPills tabs={[{ key: "all", label: "All" }, { key: "bookings", label: "Bookings" }, { key: "papers", label: "Papers" }, { key: "club", label: "Club" }]} value={chip} onChange={setChip} />
       {pushState === "prompt" && pushPermission() === "prompt" ? (
@@ -162,19 +163,19 @@ export default function NotificationsScreen() {
       {shown.length === 0 ? (
         <StatePanel icon="bell" title="You are all caught up" body="Booking and service updates show here. Older read updates hide from this list." />
       ) : (
-        <View style={{ gap: space.line }}>
-          {shown.map((item) => {
+        <View style={listBox(colors)}>
+          {shown.map((item, i) => {
             const unread = item.readAt === null && !asked.has(item.id);
             return (
-              <View key={item.id}>
-                <Pane pad="inset">
+              <View key={item.id} style={{ paddingVertical: 10, borderBottomWidth: i === shown.length - 1 ? 0 : 1, borderBottomColor: colors.borderSubtle }}>
+                <View>
                   {/* One tap area for the card text; its two small buttons sit beside it, never inside it (a button inside a button is invalid on web). */}
                   <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.line }}>
                     <Pressable accessibilityRole="button" accessibilityLabel={repairText(item.title)} onPress={() => void handlePress(item)} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.line, opacity: pressed ? 0.85 : 1 })}>
-                      <View style={{ width: 48, height: 48, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: unread ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor }}>
-                        <NavIcon name="bell" color={unread ? colors.accent : colors.textSecondary} size={20} cut="#18181C" />
+                      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: unread ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor }}>
+                        <NavIcon name="bell" color={unread ? colors.accent : colors.textSecondary} size={16} cut="#18181C" />
                       </View>
-                      <View style={{ flex: 1, minWidth: 0, gap: 9 }}>
+                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                         <T role="bodyStrong">{repairText(item.title)}</T>
                         <T role="caption" tone="secondary">{repairText(item.body)}</T>
                         <T role="caption" tone="tertiary">{formatWhen(item.createdAt)}</T>
@@ -183,20 +184,20 @@ export default function NotificationsScreen() {
                     {unread ? <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: colors.accent }} /> : null}
                   </View>
                   {NOTIFICATION_ACTION[item.entityType ?? ""] || !isProtected(item) ? (
-                    <View style={{ marginLeft: 48 + space.line, flexDirection: "row", alignItems: "center", gap: 16, marginTop: 9 }}>
+                    <View style={{ marginLeft: 36 + space.line, flexDirection: "row", alignItems: "center", gap: 20 }}>
                       {NOTIFICATION_ACTION[item.entityType ?? ""] ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel={NOTIFICATION_ACTION[item.entityType ?? ""]} onPress={() => void handlePress(item)} style={({ pressed }) => ({ minHeight: 36, borderRadius: 9999, paddingHorizontal: 14, justifyContent: "center", backgroundColor: ["Approval","VisitIntake"].includes(item.entityType??"") ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor, opacity: pressed ? 0.8 : 1 })}>
-                          <T role="caption" style={{ fontWeight: "700", color: colors.textPrimary }}>{NOTIFICATION_ACTION[item.entityType ?? ""]}</T>
+                        <Pressable accessibilityRole="button" accessibilityLabel={NOTIFICATION_ACTION[item.entityType ?? ""]} onPress={() => void handlePress(item)} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
+                          <T role="caption" tone="accent" style={{ fontWeight: "700" }}>{NOTIFICATION_ACTION[item.entityType ?? ""]}</T>
                         </Pressable>
                       ) : null}
                       {!isProtected(item) ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" hitSlop={8} onPress={() => hide([item.id])} style={{ minHeight: 36, justifyContent: "center" }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" onPress={() => hide([item.id])} style={{ minHeight: 44, justifyContent: "center" }}>
                           <T role="caption" tone="tertiary">Dismiss</T>
                         </Pressable>
                       ) : null}
                     </View>
                   ) : null}
-                </Pane>
+                </View>
               </View>
             );
           })}
