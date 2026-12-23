@@ -8,8 +8,10 @@ interface Props {
   title: string;
   description: string;
   page?: string;
+  /** Extra structured data for this page, read by search engines. */
+  schema?: object[];
 }
-const { title, description, page = '' } = Astro.props;
+const { title, description, page = '', schema = [] } = Astro.props;
 const isProduction = process.env.VERCEL_ENV === 'production';
 const ogImage = 'https://www.autodeck.in/assets/og.png';
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, '') || '/', 'https://www.autodeck.in').href;
@@ -50,6 +52,7 @@ const localBusiness = {
   <link rel="canonical" href={canonical} />
   <meta property="og:url" content={canonical} />
   <script type="application/ld+json" set:html={JSON.stringify(localBusiness)} />
+  {schema.map(block => <script type="application/ld+json" set:html={JSON.stringify(block)} />)}
   <link rel="icon" type="image/png" href="/assets/favicon.png" />
   <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
   <link rel="preload" href="/assets/redesign/inter.woff2" as="font" type="font/woff2" crossorigin />

@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
+const read=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const slugs=JSON.parse(read('src/data/services.json')).map(s=>s.slug);
+const page=slug=>read('dist/services/'+slug+'/index.html');
+const blocks=html=>[...html.matchAll(/<script type="application\/ld\+json">(.+?)<\/script>/gs)].map(m=>JSON.parse(m[1]));
+test('every service page says what it offers without waiting for a script',()=>{for(const slug of slugs){const html=page(slug);assert.match(html,/data-service-overview/);assert.match(html,/<h2[^>]*>After care<\/h2>/);assert.match(html,/<h2[^>]*>Questions<\/h2>/);assert.match(html,/<title>[^<]+in Ahmedabad/)}});
+test('structured data describes the service and the same questions as the page',()=>{for(const slug of slugs){const html=page(slug),all=blocks(html);const service=all.find(b=>b['@type']==='Service'),faq=all.find(b=>b['@type']==='FAQPage');assert.equal(service.url,'https://www.autodeck.in/services/'+slug);assert(service.hasOfferCatalog.itemListElement.length>0);const text=html.replace(/<script.+?<\/script>/gs,'');for(const q of faq.mainEntity)assert(text.includes(q.name),q.name);assert(!JSON.stringify(service).includes('price'))}});
+test('titles and descriptions differ on every page, and the sitemap lists each one',()=>{const map=read('public/sitemap.xml');for(const pattern of [/<title>([^<]+)/,/name="description" content="([^"]+)/])assert.equal(new Set(slugs.map(s=>page(s).match(pattern)[1])).size,slugs.length);for(const slug of slugs)assert(map.includes('/services/'+slug+'<'))});
