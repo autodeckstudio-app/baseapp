@@ -63,34 +63,55 @@ const SEED: Record<string, Record<string, unknown>> = {
   "employees/emp-staff": { id: "emp-staff", tenantId: T, authUid: STAFF, role: "studio", active: true },
   "quoteDrafts/bk-A": { bookingId: "bk-A", tenantId: T, studioId: S, lines: [] },
   "studioConfig/ZZ-QA-rules-studio": { id: S, tenantId: T, studioId: S },
-  "services/svc-A": { id: "svc-A", tenantId: T, name: "ZZ-QA Wash", basePrice: 50000 },
+  "services/svc-A": { id: "svc-A", tenantId: T, name: "ZZ-QA Wash", basePrice: 50000, active: true },
+  "services/svc-retired": { id: "svc-retired", tenantId: T, name: "ZZ-QA Old wash", basePrice: 50000, active: false },
   "inspections/job-A": { id: "job-A", tenantId: T, studioId: S, customerId: CUST_A, vehicleId: "veh-A" },
   "vehicles/veh-A": { id: "veh-A", tenantId: T, ownerId: CUST_A },
   "adminApprovalRequests/req-S": { id: "req-S", tenantId: T, studioId: S },
   "dailyClosings/close-1": { id: "close-1", tenantId: T, studioId: S },
+  "jobMessages/msg-A": { id: "msg-A", tenantId: T, studioId: S, customerId: CUST_A, body: "ZZ-QA" },
+  "expenses/exp-rent": { id: "exp-rent", tenantId: T, studioId: S, category: "RENT", amount: 100000 },
+  "expenses/exp-advance": { id: "exp-advance", tenantId: T, studioId: S, category: "SALARY_ADVANCE", amount: 500000 },
+  "gallery/img-own": { id: "img-own", tenantId: "automodz", studioId: "studio-ahmedabad", active: true },
+  "gallery/img-hidden": { id: "img-hidden", tenantId: "automodz", studioId: "studio-ahmedabad", active: false },
+  "gallery/img-elsewhere": { id: "img-elsewhere", tenantId: "someone-else", studioId: "their-studio", active: true },
+  "gallery/img-tenant-draft": { id: "img-tenant-draft", tenantId: T, studioId: S, active: false },
 };
 
 // allowed readers per document. Anything not listed must be denied.
 const READ: Array<[string, Role[]]> = [
   [`customers/${CUST_A}`, ["customerA", "staff", "otherStaff", "admin"]],
-  ["bookings/bk-A", ["customerA", "staff", "otherStaff", "admin"]],
+  // Launch plan Phase 2: customers read customerBookings / customerPayments / customerApprovals instead.
+  ["bookings/bk-A", ["staff", "otherStaff", "admin"]],
   ["jobs/job-A", ["staff", "otherStaff", "admin"]],
   ["invoices/inv-A", ["customerA", "staff", "otherStaff", "admin"]],
-  ["payments/pay-A", ["customerA", "staff", "otherStaff", "admin"]],
+  ["payments/pay-A", ["staff", "otherStaff", "admin"]],
   // Customer copies: only the customer they belong to; staff read the staff record.
   ["customerBookings/bk-A", ["customerA"]],
   ["customerPayments/pay-A", ["customerA"]],
   ["customerApprovals/apr-A", ["customerA"]],
   ["customerPapers/pap-A", ["customerA"]],
-  ["notifications/n-cust-A", ["customerA", "staff", "otherStaff", "admin"]],
+  // Each person reads only their own alerts; the office uses getCustomerNotifications.
+  ["notifications/n-cust-A", ["customerA"]],
   ["auditLog/log-price", ["admin"]],
   ["staffAlerts/alert-S", ["staff", "admin"]],
   ["employees/emp-admin", ["admin"]],
   ["quoteDrafts/bk-A", ["staff", "admin"]],
   ["studioConfig/ZZ-QA-rules-studio", ["staff", "otherStaff", "admin"]],
   ["services/svc-A", ["customerA", "customerB", "staff", "otherStaff", "admin"]],
+  // Customers see only services on the menu.
+  ["services/svc-retired", ["staff", "otherStaff", "admin"]],
   ["inspections/job-A", ["customerA", "staff", "otherStaff", "admin"]],
   ["adminApprovalRequests/req-S", ["staff", "admin"]],
+  // Launch plan Phase 2: the retired message thread is unreadable; salary advances are office only;
+  // the public gallery shows only AutoDeck's own studio's active images.
+  ["jobMessages/msg-A", []],
+  ["expenses/exp-rent", ["staff", "otherStaff", "admin"]],
+  ["expenses/exp-advance", ["admin"]],
+  ["gallery/img-own", ["customerA", "customerB", "staff", "otherStaff", "admin", "signedOut"]],
+  ["gallery/img-elsewhere", []],
+  ["gallery/img-hidden", []],
+  ["gallery/img-tenant-draft", ["staff", "otherStaff", "admin"]],
 ];
 const ROLES: Role[] = ["customerA", "customerB", "staff", "otherStaff", "admin", "signedOut"];
 
@@ -150,8 +171,8 @@ describe("QA E: admin-only data stays admin-only", () => {
   it("staff cannot read an admin's price alert", async () => {
     await assertFails(ctx("staff").doc("notifications/n-admin").get());
   });
-  it("staff can still read a customer's notification (Customer 360)", async () => {
-    await assertSucceeds(ctx("staff").doc("notifications/n-cust-A").get());
+  it("staff cannot read a customer's notification directly: the Customer page uses getCustomerNotifications", async () => {
+    await assertFails(ctx("staff").doc("notifications/n-cust-A").get());
   });
   it("admin can read the admin price alert", async () => {
     await assertSucceeds(ctx("admin").doc("notifications/n-admin").get());
