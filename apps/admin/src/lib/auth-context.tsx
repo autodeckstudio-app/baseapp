@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { sameClaims } from "./same-claims";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   onIdTokenChanged,
   GoogleAuthProvider,
@@ -138,7 +139,12 @@ async function exchangeIdTokenForSession(idToken: string): Promise<SessionClaims
 
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [claims, setClaims] = useState<AutoDeckClaims | null>(null);
+  const [claims, setClaimsState] = useState<AutoDeckClaims | null>(null);
+  // Keep the same claims object while its content is unchanged. Screens list claims as an effect
+  // dependency; a fresh but equal object on every session re-check made them stop and restart their
+  // live Firestore listeners in quick succession, which tripped Firestore's "INTERNAL ASSERTION
+  // FAILED: Unexpected state" on Price changes.
+  const setClaims = useCallback((next: AutoDeckClaims | null) => setClaimsState((prev) => (sameClaims(prev, next) ? prev : next)), []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [mfaResolver, setMfaResolver] = useState<MultiFactorResolver | null>(null);
