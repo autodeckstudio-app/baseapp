@@ -78,3 +78,11 @@ it("actual web-specific entry connects Auth and transport under explicit public 
   expect(h.fs).toHaveBeenCalledWith(expect.anything(), "127.0.0.1", 8189);
   expect(h.fn).toHaveBeenCalledWith(expect.anything(), "127.0.0.1", 5001);
 });
+it("the web entry offers everything the native one does", async () => {
+  vi.stubGlobal("__DEV__", false);
+  vi.stubEnv("EXPO_PUBLIC_FIREBASE_PROJECT_ID", "demo-autodeck-shell");
+  const native = Object.keys(await import("./firebase")).sort();
+  const web = (await import("./firebase.web")) as Record<string, unknown>;
+  // The type check only reads firebase.ts, so a name missing here crashes the live web app and nothing else notices.
+  expect(native.filter((name) => web[name] === undefined)).toEqual([]);
+});

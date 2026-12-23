@@ -14,6 +14,7 @@ import {
   connectFirestoreEmulator,
 } from "firebase/firestore";
 import { getFunctions, connectFunctionsEmulator } from "firebase/functions";
+import { getStorage, connectStorageEmulator } from "firebase/storage";
 
 if (!__DEV__ && !process.env["EXPO_PUBLIC_FIREBASE_PROJECT_ID"]) {
   throw new Error(
@@ -31,7 +32,7 @@ const firebaseConfig = {
   projectId: process.env["EXPO_PUBLIC_FIREBASE_PROJECT_ID"] ?? "autodeck-dev",
   storageBucket:
     process.env["EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET"] ??
-    "autodeck-dev.firebasestorage.app",
+    `${process.env["EXPO_PUBLIC_FIREBASE_PROJECT_ID"] ?? "autodeck-dev"}.firebasestorage.app`,
   messagingSenderId:
     process.env["EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID"] ?? "000000000000",
   appId:
@@ -49,6 +50,7 @@ export const db = initializeFirestore(app, {
   experimentalForceLongPolling: true,
 });
 export const functions = getFunctions(app, "asia-south1");
+export const storage = getStorage(app);
 export const useEmulator =
   process.env["EXPO_PUBLIC_USE_FIREBASE_EMULATOR"] === "true";
 if (useEmulator) {
@@ -72,6 +74,13 @@ if (useEmulator) {
       functions,
       host,
       Number(process.env["EXPO_PUBLIC_FUNCTIONS_EMULATOR_PORT"] ?? "5001"),
+    );
+  } catch {}
+  try {
+    connectStorageEmulator(
+      storage,
+      host,
+      Number(process.env["EXPO_PUBLIC_STORAGE_EMULATOR_PORT"] ?? "9199"),
     );
   } catch {}
 }
