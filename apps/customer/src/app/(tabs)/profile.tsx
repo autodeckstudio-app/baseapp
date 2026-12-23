@@ -90,14 +90,13 @@ export default function YouScreen() {
   const light = themeName === "light";
   const go = (path: string) => router.navigate(path as never);
   const groups: YouGroup[] = [
-    { title: "Bills, orders and gifts", rows: [
+    { title: "Bills, gifts and more", rows: [
       { key: "bills", title: "Bills and visits", icon: "bookings", onPress: () => go("/(tabs)/bookings") },
       { key: "quotes", title: "Your quotes", icon: "chat", onPress: () => go("/(tabs)/quotes") },
       { key: "club", title: "Club", icon: "club", onPress: () => go("/(tabs)/membership") },
-      { key: "gifts", title: "Gifts", icon: "gift", onPress: () => go("/(tabs)/gifts") },
+      { key: "gifts", title: "Gifts and offers", icon: "gift", onPress: () => go("/(tabs)/gifts") },
       ...(STORE_RELEASE_ENABLED ? ([{ key: "store", title: "Store", value: "Scents, tees, mods", icon: "grid", onPress: () => go("/(tabs)/store") },
       { key: "store-orders", title: "Store orders", icon: "history", onPress: () => go("/(tabs)/store/orders") }] satisfies YouGroup["rows"]) : []),
-      { key: "offers", title: "Offers", icon: "gift", onPress: () => go("/(tabs)/offers") },
       { key: "cars", title: "Buy and sell cars", icon: "garage", onPress: () => go("/(tabs)/cars") },
     ] },
     { title: "App", rows: [

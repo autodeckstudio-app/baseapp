@@ -13,6 +13,7 @@ import { CarThumb } from "./CarThumb";
 import { CategoryCarImage } from "./CategoryCarImage";
 import { StudioFooterMockup } from "./StudioFooterMockup";
 import { FloatingObject } from "./FloatingObject";
+import { HomeMore } from "./HomeMore";
 import { HomeRing } from "./HomeRing";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { formatPlate } from "./kit";
@@ -227,23 +228,17 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
             {p.studio.openText ? <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: p.studio.open === false ? "#FDECEC" : "#E8F6EC" }}><Text style={{ fontSize: 12, fontWeight: "600", color: p.studio.open === false ? "#B42318" : "#1E7A3A" }}>{p.studio.openText}</Text></View> : null}</View>
             <Text style={{ fontSize: 13, color: muted }}>{p.studio.hours}</Text>
           </Pressable>
-          {/* All five on one line: round buttons with a small name under each. */}
-          {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", marginHorizontal: -14 }}>
-            {contacts.map((b) => <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={b.label} onPress={b.onPress} style={{ flex: 1, minWidth: 0, minHeight: 68, alignItems: "center", justifyContent: "center", gap: 6 }}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: light ? "#F5F5F7" : colors.canvas, alignItems: "center", justifyContent: "center" }}>
-                <NavIcon cut={light ? "#F5F5F7" : colors.canvas} name={b.icon} size={20} color={colors.textPrimary} />
-              </View>
-              <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: "600", letterSpacing: -0.2, color: colors.textPrimary }}>{b.label}</Text>
+          {/* All five on one line. Icons only; the name is read out by screen readers. */}
+          {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", justifyContent: "space-between" }}>
+            {contacts.map((b) => <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={b.label} onPress={b.onPress} style={({ pressed }) => ({ width: 48, height: 48, minHeight: 48, borderRadius: 24, backgroundColor: light ? "#F1F1F4" : colors.canvas, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+              <NavIcon cut={light ? "#F1F1F4" : colors.canvas} name={b.icon} size={21} color={colors.textPrimary} />
             </Pressable>)}
           </View> : null}
         </View>
       </View>
     </View>
 
-    {/* Extras. */}
-    <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: G }}>
-      {p.onGift ? <Pressable accessibilityRole="button" accessibilityLabel="Gift a wash" onPress={p.onGift} style={{ ...card, flex: 1, minHeight: 84, borderRadius: 22, padding: 16, justifyContent: "center", gap: 4 }}><Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}><L>Gift a wash</L></Text><Text style={{ fontSize: 13, color: muted }}>Send on WhatsApp</Text></Pressable> : null}
-      {p.onBuyCar ? <Pressable accessibilityRole="button" accessibilityLabel="Buy or sell a car" onPress={p.onBuyCar} style={{ ...card, flex: 1, minHeight: 84, borderRadius: 22, padding: 16, justifyContent: "center", gap: 4 }}><Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}><L>Buy or sell a car</L></Text><Text style={{ fontSize: 13, color: muted }}>Through the studio</Text></Pressable> : null}
-    </View>
+    {/* Gift a wash, and buy or sell a car. */}
+    <HomeMore onGift={p.onGift} onBuyCar={p.onBuyCar} onSellCar={p.onSellCar} carsForSale={p.carsList?.length ?? 0} gutter={G} />
   </View>;
 }

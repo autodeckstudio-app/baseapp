@@ -2,7 +2,7 @@ import React from "react";import{it,expect,vi}from"vitest";import{create,act}fro
 const platform=vi.hoisted(()=>({os:"web"}));
 const appState=vi.hoisted(()=>({listener:null as null|((state:string)=>void),remove:vi.fn()}));
 vi.mock("react-native",async()=>({...await vi.importActual<any>("react-native"),Platform:{...(await vi.importActual<any>("react-native")).Platform,get OS(){return platform.os}},Image:"Image",AppState:{addEventListener:vi.fn((_event,listener)=>{appState.listener=listener;return {remove:appState.remove}})}}));
-vi.mock("../lib/imagery",()=>({sceneImagery:{},serviceImagery:{},detailingImage:0}));
+vi.mock("../lib/imagery",()=>({homeScenes:{},sceneImagery:{},serviceImagery:{},detailingImage:0}));
 vi.mock("expo/fetch",()=>({fetch:vi.fn()}));
 vi.mock("expo-image-picker",()=>({launchImageLibraryAsync:vi.fn(),requestMediaLibraryPermissionsAsync:vi.fn()}));
 vi.mock("./CarThumb",()=>({CarThumb:()=>null}));

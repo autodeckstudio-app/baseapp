@@ -570,6 +570,9 @@ export default function VehicleDetailScreen() {
   ];
 
 
+  // Beside the car's name on every tab, away while a form is open. Editing happens on Overview.
+  const carActions = !editing && !docOpen && !docEditing && !protEdit && !confirmingArchive
+    ? <GarageDetailActions onEdit={() => { setTab("overview"); setEditing(true); }} onRemove={() => setConfirmingArchive(true)} /> : null;
   const showBookBar = !editing && !docOpen && !docEditing && !protEdit && !confirmingArchive;
   return (
     <View style={{ flex: 1 }}>
@@ -579,6 +582,7 @@ export default function VehicleDetailScreen() {
           {!editing && (newPhoto || vehicle.photoUrl) ? (
           <CarHero
             photo={newPhoto ? (Platform.OS === "web" ? createElement("img", { src: newPhoto.previewUrl, alt: "New car photo", style: { width: "100%", height: 250, objectFit: "cover", display: "block" } }) : <Image source={{uri:newPhoto.previewUrl}} accessibilityLabel="New car photo" style={{width:"100%",height:250}} resizeMode="cover" />) : <CarThumb car={vehicle} height={250} radius={0} />}
+            actions={carActions}
             title={`${vehicle.make} ${vehicle.model}`}
             plate={mockDetail ? null : vehicle.registrationNumber}
             facts={heroFacts}
@@ -592,7 +596,10 @@ export default function VehicleDetailScreen() {
              stand-in above the real name and records. */
           <Pane pad="gap">
             <View style={{ gap: space.line }}>
-              <T role="title">{editing ? "Edit vehicle" : `${vehicle.make} ${vehicle.model}`}</T>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <T role="title" style={{ flexShrink: 1 }}>{editing ? "Edit vehicle" : `${vehicle.make} ${vehicle.model}`}</T>
+                {carActions}
+              </View>
               {editing ? <T role="bodyStrong">{`${vehicle.make} ${vehicle.model}`}</T> : null}
               <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                 {mockDetail ? null : <Plate value={vehicle.registrationNumber} />}
@@ -605,6 +612,7 @@ export default function VehicleDetailScreen() {
       }
     >
       <View testID="garage-detail-swipe-area" {...(!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.handlers:{})} style={[{gap:20},!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.style:null]}>
+      {!editing&&confirmingArchive?<Notice title="Remove from your garage?" body="Service history stays on record." action={<View style={{gap:12}}><Button label="Hold to remove car" hold kind="danger" onPress={()=>void handleArchiveConfirmed()}/><Button label="Keep it" kind="quiet" onPress={()=>setConfirmingArchive(false)}/></View>}/>:null}
       {!editing ? <TabPills tabs={[{ key: "overview", label: "Overview" }, { key: "protection", label: "Protection" }, { key: "papers", label: "Papers" }, { key: "history", label: "History" }]} value={tab} onChange={setTab} /> : null}
       {tab === "overview" ? (
       <>
@@ -703,11 +711,6 @@ export default function VehicleDetailScreen() {
         if (upcoming.length === 0) return null;
         return <CareTimeline title="Coming up" count={countLabel(upcoming.length, "item", "items")} items={upcoming} empty="Nothing due yet. The care plan starts once the studio finishes a service on this car." />;
       })() : null}
-
-      {!editing ? <>
-        <GarageDetailActions onEdit={()=>setEditing(true)} onRemove={()=>setConfirmingArchive(true)}/>
-        {confirmingArchive?<Notice title="Remove from your garage?" body="Service history stays on record." action={<View style={{gap:12}}><Button label="Hold to remove car" hold kind="danger" onPress={()=>void handleArchiveConfirmed()}/><Button label="Keep it" kind="quiet" onPress={()=>setConfirmingArchive(false)}/></View>}/>:null}
-      </>:null}
       </>
       ) : null}
 

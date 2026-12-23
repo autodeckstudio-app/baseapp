@@ -93,7 +93,7 @@ export function T({
 /** Full screen: ambient ground, scrolling column capped at reading width. */
 // One header on every screen: avatar (or Back on a drill-down), screen name, bell. Same height everywhere.
 // Tab roots (index, bookings, catalogue = Services, garage, profile) never show Back: the nav is their way around.
-const BAR_TITLES: Record<string, string> = { bookings: "Bookings", catalogue: "Services", garage: "Garage", profile: "You", membership: "Club", notifications: "Notifications", studio: "The studio", help: "Help", cars: "Cars", book: "Book", approvals: "Approval", invoice: "Bill", gifts: "Gifts", "quote-request": "Request a quote", quotes: "Your quotes", repairs: "Garage", checkup: "Check-up", settings: "Settings", store: "Store", offers: "Offers", search: "Search", messages: "Messages" };
+const BAR_TITLES: Record<string, string> = { bookings: "Bookings", catalogue: "Services", garage: "Garage", profile: "You", membership: "Club", notifications: "Notifications", studio: "The studio", help: "Help", cars: "Cars", book: "Book", approvals: "Approval", invoice: "Bill", gifts: "Gifts and offers", "quote-request": "Request a quote", quotes: "Your quotes", repairs: "Garage", checkup: "Check-up", settings: "Settings", store: "Store", offers: "Gifts and offers", search: "Search", messages: "Messages" };
 function useBar(appBar?: string, onBackOverride?: () => void) {
   const router = useRouter();
   const segs = useSegments() as string[];
