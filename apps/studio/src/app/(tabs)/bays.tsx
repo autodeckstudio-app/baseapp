@@ -21,6 +21,7 @@ import { jobTimeProgress } from "../../lib/job-hero";
 import { useFloorScope } from "../../hooks/useFloorScope";
 import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
 import { floor as board } from "@autodeck/ui/tokens";
+import { L, translate } from "../../lib/language";
 import { STAGE_LABEL } from "../../lib/next-step";
 
 const BAY_TYPE_LABELS: Record<BayType, string> = {
@@ -202,7 +203,7 @@ export default function BayBoardScreen() {
                     accessibilityLabel={`${bay.name} is free. Start a walk-in here`}
                   >
                     <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{bay.name}</Text>
-                    <Text style={{ ...typography.caption, color: colors.textMuted }}>Free</Text>
+                    <Text style={{ ...typography.caption, color: colors.textMuted }}><L>Free</L></Text>
                   </TouchableOpacity>
                 );
               }
@@ -229,7 +230,7 @@ export default function BayBoardScreen() {
                         {/* One status, one line each for car and work, then the clock. No stacked badges. */}
                         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
                           <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{bay.name}</Text>
-                          <Text numberOfLines={1} style={{ flexShrink: 0, maxWidth: "55%", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, overflow: "hidden", fontSize: 12, fontWeight: "600", backgroundColor: bay.bayType === "general" ? board.garageTagBg : board.studioTagBg, color: bay.bayType === "general" ? board.garageTagInk : board.studioTagInk }}>{j.status === "CANCELLED" ? "Cancelled · car still here" : STAGE_LABEL[j.status] ?? jobStatusLabel(j.status)}</Text>
+                          <Text numberOfLines={1} style={{ flexShrink: 0, maxWidth: "55%", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, overflow: "hidden", fontSize: 12, fontWeight: "600", backgroundColor: bay.bayType === "general" ? board.garageTagBg : board.studioTagBg, color: bay.bayType === "general" ? board.garageTagInk : board.studioTagInk }}>{j.status === "CANCELLED" ? "Cancelled · car still here" : translate(STAGE_LABEL[j.status] ?? jobStatusLabel(j.status))}</Text>
                         </View>
                         <Text style={{ ...typography.body, color: colors.textPrimary, marginTop: spacing.xxs }} numberOfLines={1}>
                           {vehicleLabels[j.vehicleId] ?? "…"} · {customerNames[j.customerId] ?? "…"}
@@ -255,7 +256,7 @@ export default function BayBoardScreen() {
                           <Text style={{ ...typography.caption, color: time?.overdue ? colors.error : colors.textMuted, flex: 1 }} numberOfLines={1}>
                             {time ? time.label : hasTimingLabel(visitTiming(j, tickNow)) ? visitTiming(j, tickNow).label : ""}
                           </Text>
-                          {hasPendingApproval ? <StatusBadge label="Approval pending" tone="warning" /> : j.paymentStatus === "paid" ? <Text style={{ ...typography.caption, color: colors.success }}>Paid</Text> : <Text style={{ ...typography.caption, color: colors.textMuted }}>Unpaid</Text>}
+                          {hasPendingApproval ? <StatusBadge label="Approval pending" tone="warning" /> : j.paymentStatus === "paid" ? <Text style={{ ...typography.caption, color: colors.success }}><L>Paid</L></Text> : <Text style={{ ...typography.caption, color: colors.textMuted }}><L>Unpaid</L></Text>}
                         </View>
                       </TouchableOpacity>
                     );

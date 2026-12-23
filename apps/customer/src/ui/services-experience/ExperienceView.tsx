@@ -16,6 +16,7 @@ import { LiveExtras } from "./LiveExtras";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { APP_PAGES, searchItems } from "../../lib/app-search";
+import { correctedQuery } from "@autodeck/core";
 import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
 
 import { areaMedia } from "./area-assets";
@@ -508,11 +509,16 @@ export function ExperienceView() {
     <div className="results">{records.map((s) => serviceRow(s, opts))}</div>
   );
   const query = search.trim().toLowerCase();
-  const matches = query
-    ? all.filter((s) => [s.name, presentationTitle(s), s.brand, s.customerMenu.family, labels[s.customerMenu.home], s.description, ...presentationScope(s).included].join(" ").toLowerCase().includes(query))
-    : [];
+  const searchText = (s: MenuService) => [s.name, presentationTitle(s), s.brand, s.customerMenu.family, labels[s.customerMenu.home], s.description, ...presentationScope(s).included].filter(Boolean).join(" ").toLowerCase();
+  const find = (words: string) => all.filter((s) => searchText(s).includes(words));
+  const appPages = APP_PAGES.filter((pg) => STORE_RELEASE_ENABLED || (pg.id !== "store" && pg.id !== "store-orders"));
+  const typed = query ? find(query) : [];
+  // Nothing under the typed words: try the closest spelling before saying so.
+  const respelled = query && !typed.length && !searchItems(appPages, search).length ? correctedQuery(query, [...all.map(searchText), ...appPages.flatMap((pg) => [pg.title, pg.words])]) : null;
+  const matches = respelled ? find(respelled) : typed;
   // The one search box in the app: it also finds the app's own pages (bills, Club, help...).
-  const pages = searchItems(APP_PAGES.filter((pg) => STORE_RELEASE_ENABLED || (pg.id !== "store" && pg.id !== "store-orders")), search);
+  const pages = searchItems(appPages, respelled ?? search);
+  const showing = respelled && (matches.length || pages.length) ? respelled : null;
   return (
     <div className={"services-experience " + (previewMode === "light" ? "theme-day" : "theme-night")}>
       <style>
@@ -581,6 +587,7 @@ export function ExperienceView() {
               onChooseCar={runtime.onChooseCar}
               onBrowse={changeHome}
               onOpen={runtime.onOpen}
+              ideas={runtime.ideas ?? []}
               search={<label className="search-field"><input type="search" aria-label="Search all services" placeholder="Wash, ceramic, film, AC..." value={search} onChange={(e) => setSearch(e.target.value)} /></label>}
               results={query ? (            <section className="search-results">
               <div className="section-line">
@@ -589,6 +596,7 @@ export function ExperienceView() {
                   Clear search
                 </button>
               </div>
+              {showing ? <p className="empty-note" role="status">Showing results for {showing}</p> : null}
               {matches.length ? resultList(matches) : pages.length ? null : <p className="empty-note">Nothing matches. Try another word or clear the search.</p>}
               {pages.length ? (
                 <>

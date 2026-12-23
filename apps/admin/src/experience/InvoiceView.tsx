@@ -2,7 +2,7 @@
 
 // Invoice: reads like the document the customer receives, with payment and
 // actions beside it. Printing hides the chrome and prints just the document.
-import { buildInvoiceHtml, printInvoiceHtml } from "@autodeck/ui/invoice";
+import { AUTODECK_ISSUER, buildInvoiceHtml, printInvoiceHtml } from "@autodeck/ui/invoice";
 import { useEffect, useState } from "react";
 import { type Customer, type Invoice, type Payment, type Vehicle, customerInvoiceMessage, whatsappToCustomer } from "@autodeck/core";
 import { getServicesIncludingHidden } from "../lib/catalogue-service";
@@ -39,7 +39,7 @@ export function InvoiceView(p: {
   const html = buildInvoiceHtml({
     invoice: inv,
     catalogue,
-    studio: { name: p.studioName, address: "Sunbeam Complex, Old Sharda Mandir Rd, Ellisbridge, Ahmedabad, Gujarat 380006", phone: "+919898679711" },
+    studio: { ...AUTODECK_ISSUER, name: p.studioName },
     customer: customer ?? null,
     vehicle: vehicle ? { make: vehicle.make, model: vehicle.model, registrationNumber: vehicle.registrationNumber } : null,
     appearance: "print",

@@ -6,7 +6,7 @@ import type { Service } from "@autodeck/core";
 import { getServiceCatalogue } from "../../lib/catalogue-service";
 import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
 import { getStoreCatalogue, type StoreItemView } from "../../lib/store-service";
-import { APP_PAGES, searchItems, type SearchItem } from "../../lib/app-search";
+import { APP_PAGES, forgivingSearch, type SearchItem } from "../../lib/app-search";
 import { Field, Kicker, Pane, Row, Screen, T, rupees } from "../../ui/kit";
 
 const KIND_TITLE = { service: "Services", store: "Store", page: "In the app" } as const;
@@ -34,7 +34,7 @@ export default function SearchScreen() {
   }, []);
 
   const index = useMemo(() => searchIndex(services, store), [services, store]);
-  const results = useMemo(() => searchItems(index, q), [index, q]);
+  const { results, showing } = useMemo(() => forgivingSearch(index, q), [index, q]);
   const groups = (["service", "store", "page"] as const).map((k) => ({ k, items: results.filter((r) => r.kind === k) })).filter((g) => g.items.length);
 
   return (
@@ -42,6 +42,7 @@ export default function SearchScreen() {
       <Field label="Search" value={q} onChangeText={setQ} maxLength={60} autoCapitalize="none" placeholder={STORE_RELEASE_ENABLED ? "Try ceramic, wash, scent or bill" : "Try ceramic, wash or bill"} />
       {offline ? <T role="caption" tone="tertiary">Services could not load. Showing app pages only.</T> : null}
       {q.trim().length >= 2 && !results.length ? <T tone="secondary">{`Nothing found for "${q.trim()}". Try another word, or ask the studio under Help.`}</T> : null}
+      {showing ? <T tone="secondary">{`Showing results for ${showing}`}</T> : null}
       {groups.map(({ k, items }) => (
         <View key={k} style={{ gap: 8 }}>
           <Kicker>{KIND_TITLE[k]}</Kicker>

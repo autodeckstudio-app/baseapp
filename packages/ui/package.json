@@ -12,7 +12,9 @@
     "./invoice": "./src/invoice/index.ts",
     "./clock": "./src/clock/useMinuteNow.ts",
     "./readable-error": "./src/components/readable-error.ts",
-    "./web": "./src/web/index.ts"
+    "./web": "./src/web/index.ts",
+    "./language": "./src/language/index.ts",
+    "./language/words": "./src/language/words.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

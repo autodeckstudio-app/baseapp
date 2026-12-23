@@ -1,3 +1,4 @@
+import { L } from "../../lib/language";
 import{usePublishedServices}from'../../hooks/usePublishedServices';
 import {randomUUID} from 'expo-crypto';
 import {prepareVisitIntake} from '../../lib/visit-intake-service';
@@ -292,7 +293,7 @@ export default function WalkinScreen() {
       });
       // Clear the flow first: this tab stays mounted, so the next walk-in must not open on the last customer.
       startOver();
-      router.replace(`/(tabs)/jobs/${result.job.id}`);
+      router.replace(`/(tabs)/jobs/arrive/${result.job.id}`);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to create walk-in job.";
       // Race recovery: the bay was taken between preview and submit —
@@ -402,7 +403,7 @@ export default function WalkinScreen() {
       {notice ? (
         <View accessibilityRole="alert" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm, marginBottom: spacing.sm }}>
           <Text style={{ ...typography.captionMedium, color: colors.success, flexShrink: 1 }}>{notice}</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Hide" onPress={() => setNotice(null)} hitSlop={10}><Text style={{ ...typography.caption, color: colors.textMuted }}>Hide</Text></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Hide" onPress={() => setNotice(null)} hitSlop={10}><Text style={{ ...typography.caption, color: colors.textMuted }}><L>Hide</L></Text></Pressable>
         </View>
       ) : null}
       {justRegistered && customer?.email ? (
@@ -469,7 +470,7 @@ export default function WalkinScreen() {
             <View style={panel}>
               <TextInput label="Number plate" placeholder="GJ 01 AB 1234" autoCapitalize="characters" helperText="Spaces are fine" error={newVehicle.registrationNumber.trim().length >= 8 ? plateProblem : null} value={newVehicle.registrationNumber} onChangeText={(v) => setNewVehicle((p) => ({ ...p, registrationNumber: v }))} />
               {plateOwners.length ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.warning }}>This plate is already on file for {plateOwners.map((c) => c.name).join(", ")}. Check before saving it again.</Text> : null}
-              <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}>Car type</Text>
+              <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}><L>Car type</L></Text>
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.sm }}>
                 {VEHICLE_CATEGORIES.map(({ key, value, label }) => {
                   const on = segmentKey(newVehicleType, newChipKey) === key;
@@ -551,11 +552,11 @@ export default function WalkinScreen() {
           </View>
 
           {toWaitingArea?<View style={panel}>
-            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Waiting area</Text>
+            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}><L>Waiting area</L></Text>
             <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: 2 }}>Inspect the car and fill the quote. It moves into a garage bay once the customer approves.</Text>
           </View>:null}
           {!multi&&!toWaitingArea?<View style={panel}>
-            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, marginBottom: spacing.sm }}>Pick a bay</Text>
+            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, marginBottom: spacing.sm }}><L>Pick a bay</L></Text>
             {freeBays.length === 0 ? (
               <View style={{ gap: spacing.sm }}>
                 <Text style={{ ...typography.body, color: colors.error }}>No {selectedService.requiredBayType} bay is free right now.</Text>
@@ -569,7 +570,7 @@ export default function WalkinScreen() {
                   return (
                     <TouchableOpacity key={bay.id} disabled={busy} accessibilityState={{ selected: on, disabled: busy }} accessibilityLabel={busy ? `${bay.name}, in use` : bay.name} onPress={() => setSelectedBayId(bay.id)} style={{ ...tapRow(on), minWidth: 96, alignItems: "center", opacity: busy ? 0.5 : 1 }}>
                       <Text style={{ ...typography.bodyMedium, color: on ? colors.accentPressed : colors.textPrimary }}>{bay.name}</Text>
-                      {busy ? <Text style={{ ...typography.caption, color: colors.textMuted }}>In use</Text> : null}
+                      {busy ? <Text style={{ ...typography.caption, color: colors.textMuted }}><L>In use</L></Text> : null}
                     </TouchableOpacity>
                   );
                 })}
@@ -586,7 +587,7 @@ export default function WalkinScreen() {
           <View style={{ ...panel, ...(NightPlatform.OS === "web" ? ({ position: "sticky", bottom: wide ? spacing.md : 104, zIndex: 5, boxShadow: "0 12px 30px -14px rgba(0,0,0,.45)" } as object) : {}), flexDirection: "row", alignItems: "center", gap: spacing.md }}>
             <View style={{ flex: 1 }}>
               {multi ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Customer approves the estimate first</Text>
-                : toWaitingArea ? <><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Free inspection</Text><Text style={{ ...typography.caption, color: colors.textMuted }} numberOfLines={1}>Price comes from the quote</Text></>
+                : toWaitingArea ? <><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}><L>Free inspection</L></Text><Text style={{ ...typography.caption, color: colors.textMuted }} numberOfLines={1}>Price comes from the quote</Text></>
                 : priceBreakdown ? <><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>₹{(priceBreakdown.total / 100).toLocaleString("en-IN")}</Text><Text style={{ ...typography.caption, color: colors.textMuted }} numberOfLines={1}>{[priceBreakdown.tax > 0 ? `incl. ${priceBreakdown.taxDescription}` : null, freeBays.find((b) => b.id === selectedBayId)?.name].filter(Boolean).join(" · ")}</Text></>
                 : <Text style={{ ...typography.caption, color: colors.textMuted }}>{priceLoading ? "Checking price…" : vehicleCategory ? "Price unavailable" : "Pick the car type for the price"}</Text>}
             </View>

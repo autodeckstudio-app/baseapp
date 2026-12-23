@@ -1,5 +1,6 @@
+import { L } from "../lib/i18n";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
 import type { Service } from "@autodeck/core";
 import { ServiceIdentityMedia } from "./ServiceIdentityMedia";
@@ -93,6 +94,43 @@ export function ServiceReviewsRail({ reviews }: { reviews: ServiceReviews }) {
   );
 }
 
+/** How to look after the work once the car is home. */
+export function ServiceAfterCare({ tips }: { tips: readonly string[] }) {
+  const { colors } = useExperienceTheme();
+  if (!tips.length) return null;
+  return (
+    <View testID="service-after-care" style={{ gap: 12 }}>
+      <SectionTitle title="After care" />
+      <View style={{ borderRadius: 22, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.surface, paddingHorizontal: 16 }}>
+        {tips.map((tip, i) => <Text key={tip} style={{ color: colors.textPrimary, fontSize: 14, lineHeight: 21, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderSubtle }}>{tip}</Text>)}
+      </View>
+    </View>
+  );
+}
+
+/** Common questions, closed until tapped. One open at a time. */
+export function ServiceQuestions({ items }: { items: readonly { ask: string; answer: string }[] }) {
+  const { colors } = useExperienceTheme();
+  const [open, setOpen] = useState<string | null>(null);
+  if (!items.length) return null;
+  return (
+    <View testID="service-questions" style={{ gap: 12 }}>
+      <SectionTitle title="Questions" />
+      <View style={{ borderRadius: 22, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: colors.surface, paddingHorizontal: 16 }}>
+        {items.map((q, i) => (
+          <View key={q.ask} style={{ borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderSubtle }}>
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: open === q.ask }} onPress={() => setOpen(open === q.ask ? null : q.ask)} style={{ minHeight: 52, flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 }}>
+              <Text style={{ flex: 1, minWidth: 0, color: colors.textPrimary, fontSize: 14, lineHeight: 20, fontWeight: "600" }}>{q.ask}</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 16, fontWeight: "600" }}>{open === q.ask ? "Hide" : "Show"}</Text>
+            </Pressable>
+            {open === q.ask ? <Text style={{ color: colors.textSecondary, fontSize: 14, lineHeight: 21, paddingBottom: 16 }}>{q.answer}</Text> : null}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** Other families in the same area, each at its lowest listed price. */
 export function ServiceNeighbours({ area, items, label, price, onOpen }: { area: string; items: Service[]; label: (s: Service) => string; price: (s: Service) => string; onOpen: (s: Service) => void }) {
   const { colors } = useExperienceTheme();
@@ -108,7 +146,7 @@ export function ServiceNeighbours({ area, items, label, price, onOpen }: { area:
               <Text numberOfLines={2} style={{ color: colors.textPrimary, fontSize: 13, lineHeight: 18, fontWeight: "600" }}>{label(s)}</Text>
               <Text style={{ color: colors.textSecondary, fontSize: 12, lineHeight: 16 }}>{`From ${price(s)}`}</Text>
             </View>
-            <Text style={{ color: colors.textPrimary, fontSize: 12, lineHeight: 16, fontWeight: "600" }}>View</Text>
+            <Text style={{ color: colors.textPrimary, fontSize: 12, lineHeight: 16, fontWeight: "600" }}><L>View</L></Text>
           </Pressable>
         ))}
       </ScrollView>

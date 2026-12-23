@@ -8,6 +8,8 @@ import{LOCAL_VISIT_MONEY_PREVIEW}from"../lib/backend-features";
 import { refundsOwedTotalText } from "../lib/refund-owed-copy";
 import type { OfficeReport } from "../lib/office-service";
 import { PageHead } from "./Office";
+import { CATEGORY_NAME as SERVICE_KIND_NAME } from "./service-kind-names";
+import { weekCompareText, type WeekCompare } from "./week-compare";
 import { formatDate, formatPaise } from "../lib/format";
 
 const CATEGORY_NAME: Record<string, string> = {
@@ -54,6 +56,7 @@ export function monthDays(month: string, byDay: Record<string, number>): { day: 
 export function ReportsView(p: {
   month: string;
   report: OfficeReport | null;
+  week?: WeekCompare | null;
   loading: boolean;
   error: string | null;
   onMonthChange: (month: string) => void;
@@ -63,6 +66,8 @@ export function ReportsView(p: {
   const categories = r ? Object.entries(r.expensesByCategory).sort(([, a], [, b]) => b - a) : [];
   const maxDay = days.reduce((m, d) => Math.max(m, d.paise), 0);
   const methods = r ? ([["Cash", r.cashPaise], ["UPI", r.upiPaise], ["Online", r.razorpayPaise], ["Bank transfer", r.bankTransferPaise]] as [string, number][]).sort((a, b) => b[1] - a[1]) : [];
+  const kinds = Object.entries(r?.billedByKindPaise ?? {}).filter(([, v]) => v > 0).sort(([, a], [, b]) => b - a);
+  const kindName = (k: string) => (k === "store" ? "Store" : SERVICE_KIND_NAME[k as keyof typeof SERVICE_KIND_NAME] ?? "Other");
   const maxCat = categories.reduce((m, d) => Math.max(m, d[1]), 0);
   const pct = (v: number) => (r && r.totalRevenuePaise > 0 ? `${Math.round((v / r.totalRevenuePaise) * 100)}%` : "0%");
   const perCar = r && r.jobsCompleted > 0 ? Math.round(r.totalRevenuePaise / r.jobsCompleted) : null;
@@ -93,6 +98,7 @@ export function ReportsView(p: {
             <div className="ax-rep-tile"><span className="ax-rep-k">Spent</span><span className="ax-rep-v">{formatPaise(r.expensesPaise)}</span><span className="ax-rep-s">{LOCAL_VISIT_MONEY_PREVIEW ? "Receipts - returns - expenses" : r.refundsPaidPaise ? "Left after refunds and spending" : "Left after spending"} {formatPaise(r.netPaise)}</span></div>
           </div>
 
+          {p.week ? <p className="ax-note" data-testid="week-compare" style={{ margin: "0 0 16px" }}>Last 7 days: <strong>{formatPaise(p.week.thisWeek)}</strong>. {weekCompareText(p.week)}{p.week.lastWeek > 0 ? ` (${formatPaise(p.week.lastWeek)})` : ""}.</p> : null}
           <div className="ax-detail">
             <div className="ax-detail-main">
               <section className="ax-panel">
@@ -112,6 +118,17 @@ export function ReportsView(p: {
                 )}
                 {maxDay > 0 ? <p className="ax-note">Best day: {formatDate(days.find((d) => d.paise === maxDay)!.day)}, {formatPaise(maxDay)}.</p> : null}
               </section>
+              {r.billedByKindPaise ? (
+                <section className="ax-panel">
+                  <h2 className="ax-close-h">Billed, by kind of service</h2>
+                  {kinds.length ? (
+                    <ul className="rp-list">
+                      {kinds.map(([kind, paise]) => <li key={kind} className="rp-row"><span className="rp-name">{kindName(kind)}</span><Bar value={paise} max={kinds[0]![1]} /><span className="rp-amt">{formatPaise(paise)}</span></li>)}
+                    </ul>
+                  ) : <p className="ax-note">No bills dated this month.</p>}
+                  <p className="ax-note">Counts bills by their date, so it can differ from the money taken this month.</p>
+                </section>
+              ) : null}
             </div>
 
             <div className="ax-detail-side">

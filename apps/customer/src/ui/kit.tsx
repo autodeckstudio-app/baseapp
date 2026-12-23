@@ -53,13 +53,17 @@ export function textStyle(role: keyof typeof typeScale): TextStyle {
 }
 
 import { ACCENT_TEXT_ROLES } from "../lib/accent";
+import { useLang } from "../lib/i18n";
 export function T({
   role = "body",
   tone = "primary",
   style,
   children,
   numberOfLines,
+  asWritten,
 }: {
+  /** Words a person typed: never swapped for the app language. */
+  asWritten?: boolean;
   role?: keyof typeof typeScale;
   tone?: "primary" | "secondary" | "tertiary" | "accent" | "premium" | "danger" | "onAccent";
   style?: StyleProp<TextStyle>;
@@ -67,6 +71,7 @@ export function T({
   numberOfLines?: number;
 }) {
   const { name, colors } = useExperienceTheme();
+  const { t } = useLang();
   // Accent text is for small highlights only. Large roles (prices, titles, data) stay neutral. See lib/accent.ts.
   if (tone === "accent" && !ACCENT_TEXT_ROLES.includes(role as string)) tone = "primary";
   const color = {
@@ -80,7 +85,7 @@ export function T({
   }[tone];
   return (
     <Text numberOfLines={numberOfLines} style={[textStyle(role), { color }, style]}>
-      {children}
+      {typeof children === "string" && !asWritten ? t(children) : children}
     </Text>
   );
 }
@@ -269,6 +274,52 @@ export function ButtonRow({ children }: { children: ReactNode }) {
   return <ButtonRowContext.Provider value={true}><View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 }}>{children}</View></ButtonRowContext.Provider>;
 }
 
+const HOLD_MS = 1200;
+
+/** Red outline button that fills while it is held. A keyboard or screen reader press, which cannot be held, confirms at once. */
+function HoldToConfirm({ label, busy, disabled, onConfirm, style, testID }: { label: string; busy?: boolean | undefined; disabled?: boolean | undefined; onConfirm?: (() => void) | undefined; style?: StyleProp<ViewStyle>; testID?: string | undefined }) {
+  const { colors } = useExperienceTheme();
+  const reduceMotion = useReduceMotion();
+  const fill = useRef(new Animated.Value(0)).current;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touched = useRef(false);
+  const [holding, setHolding] = useState(false);
+  const off = !!disabled || !!busy;
+  const release = () => {
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = null;
+    fill.stopAnimation();
+    fill.setValue(0);
+    setHolding(false);
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  return (
+    <View style={[{ gap: 6, alignSelf: "stretch" }, style]}>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityState={{ disabled: off, busy: !!busy }}
+        disabled={off}
+        onPressIn={() => {
+          touched.current = true;
+          setHolding(true);
+          if (!reduceMotion) Animated.timing(fill, { toValue: 1, duration: HOLD_MS, easing: Easing.linear, useNativeDriver: false }).start();
+          timer.current = setTimeout(() => { release(); onConfirm?.(); }, HOLD_MS);
+        }}
+        onPressOut={release}
+        onPress={() => { if (touched.current) { touched.current = false; return; } onConfirm?.(); }}
+        style={{ minHeight: 48, borderRadius: 12, borderWidth: 1, borderColor: colors.danger, overflow: "hidden", alignItems: "center", justifyContent: "center", paddingHorizontal: 14, flexDirection: "row", gap: space.breath, opacity: off ? 0.64 : 1, ...(Platform.OS === "web" ? ({ userSelect: "none", WebkitTouchCallout: "none", cursor: "pointer" } as object) : {}) }}
+      >
+        <Animated.View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, bottom: 0, backgroundColor: colors.danger, opacity: 0.18, width: fill.interpolate({ inputRange: [0, 1], outputRange: ["0%", "100%"] }) }} />
+        {busy ? <ActivityIndicator color={colors.danger} /> : null}
+        <T numberOfLines={1} role="bodyStrong" tone="danger" style={{ fontWeight: "600", fontSize: 14, textAlign: "center", flexShrink: 1 }}>{label}</T>
+      </Pressable>
+      <T role="caption" tone="tertiary" style={{ textAlign: "center" }}>{holding ? "Keep holding" : "Press and hold to confirm"}</T>
+    </View>
+  );
+}
+
 export function Button({
   label,
   icon,
@@ -276,10 +327,13 @@ export function Button({
   kind = "primary",
   disabled,
   busy,
+  hold,
   style,
   testID,
 }: {
   label: string;
+  /** Undoable work: the button must be held for a moment, so a stray tap never does it. */
+  hold?: boolean;
   /** Explicitly opt in only when a familiar icon is clear in its local context. */
   icon?: NavIconName;
   onPress?: () => void;
@@ -296,6 +350,7 @@ export function Button({
   const off = disabled || busy;
   // Retry is not obvious from an icon alone: refresh buttons keep their words beside the icon.
   const iconOnly = !!icon && icon !== "refresh";
+  if (hold) return <HoldToConfirm label={label} busy={busy} disabled={disabled} onConfirm={onPress} style={style} testID={testID} />;
   return (
     <Pressable
       testID={testID}

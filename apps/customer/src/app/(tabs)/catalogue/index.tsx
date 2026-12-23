@@ -13,7 +13,9 @@ import {useForegroundRefresh} from '../../../hooks/useForegroundRefresh';
 import {homeCatalogueBack,catalogueReturnParams} from "../../../lib/home-service-navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, Pressable, TextInput, View, useWindowDimensions, Platform } from "react-native";
-import { useLocalSearchParams, usePathname, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, usePathname, useRouter } from "expo-router";
+import { bookingSuggestions, dueSoonFor, lastServiceFor } from "../../../lib/booking-ideas";
+import { rememberedVisits, visitOwner } from "../../../lib/visit-snapshot";
 import { openGarageHome } from "../../../lib/garage-page";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
 import { SERVICE_HOMES, GST_ENABLED, type Service } from "@autodeck/core";
@@ -74,6 +76,15 @@ export default function CatalogueScreen() {
   const path = routePath(params, all);
   const pricingVehicle = usePricingVehicle(),
     prices = useVehiclePrices(all, pricingVehicle.category);
+  // What this car had before or is due for, from the visits Home already loaded. No extra reads here.
+  const [visits,setVisits]=useState(()=>rememberedVisits(null));
+  const visitsOf=auth.status==='ready'?visitOwner(auth.claims.tenantId,auth.customerDocId):null;
+  useFocusEffect(useCallback(()=>{setVisits(rememberedVisits(visitsOf))},[visitsOf]));
+  const carId=pricingVehicle.vehicle?.id??null;
+  const ideas=useMemo(()=>{
+    const byId=Object.fromEntries(all.map(s=>[s.id,s]));const last=lastServiceFor(visits.bookings,carId);
+    return bookingSuggestions(last?byId[last]:undefined,dueSoonFor(visits.jobs,carId,byId));
+  },[all,visits,carId]);
   const selfPath = usePathname();
   const [detailId,setDetailId]=useState<string|null>(null);
   useEffect(()=>setDetailId(null),[selfPath,ownerScope]);
@@ -137,7 +148,7 @@ export default function CatalogueScreen() {
   );
   if(Platform.OS==='web')return <View style={{flex:1,minHeight:0}}>
     <GuestBar/>
-    {!services&&!error?<Screen><Skeleton height={64}/><Skeleton height={180}/></Screen>:<ServiceExperience key={selection.scope??ownerScope??'signed-out'} services={all} path={path} selection={selection} pricingVehicle={pricingVehicle} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} refreshError={error} onRefresh={()=>void load()} onPath={next=>{if(openGarageHome(path,next)){router.navigate('/(tabs)/repairs');return;}setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:'/(tabs)/help',params:{service:text}})} onQuote={s=>{const ref=BRAND_ENQUIRIES.find(x=>x.level==='brand'&&x.brand===s.brand);if(ref)router.push({pathname:'/(tabs)/catalogue/enquiry',params:{id:ref.key}});else router.push({pathname:'/(tabs)/quote-request'});}} onCoordinate={ids=>router.push({pathname:'/(tabs)/visit',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:'/(tabs)/book/[serviceId]',params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(',')}:{})}})}} onChooseCar={()=>router.navigate('/(tabs)/garage')} onVisitRequests={()=>router.navigate('/(tabs)/visit')} onBack={params.returnTo==='home'?()=>{const parent=homeCatalogueBack(path,params.homeEntry);if(parent)navigate(parent,true);else router.navigate('/(tabs)')}:path.home?()=>router.canGoBack()?router.back():navigate(parentPath(path),true):undefined}/>}
+    {!services&&!error?<Screen><Skeleton height={64}/><Skeleton height={180}/></Screen>:<ServiceExperience ideas={ideas} key={selection.scope??ownerScope??'signed-out'} services={all} path={path} selection={selection} pricingVehicle={pricingVehicle} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} refreshError={error} onRefresh={()=>void load()} onPath={next=>{if(openGarageHome(path,next)){router.navigate('/(tabs)/repairs');return;}setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:'/(tabs)/help',params:{service:text}})} onQuote={s=>{const ref=BRAND_ENQUIRIES.find(x=>x.level==='brand'&&x.brand===s.brand);if(ref)router.push({pathname:'/(tabs)/catalogue/enquiry',params:{id:ref.key}});else router.push({pathname:'/(tabs)/quote-request'});}} onCoordinate={ids=>router.push({pathname:'/(tabs)/visit',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:'/(tabs)/book/[serviceId]',params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(',')}:{})}})}} onChooseCar={()=>router.navigate('/(tabs)/garage')} onVisitRequests={()=>router.navigate('/(tabs)/visit')} onBack={params.returnTo==='home'?()=>{const parent=homeCatalogueBack(path,params.homeEntry);if(parent)navigate(parent,true);else router.navigate('/(tabs)')}:path.home?()=>router.canGoBack()?router.back():navigate(parentPath(path),true):undefined}/>}
     <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId}/>:null}</ServiceDetailPopup>
   </View>;
   return (

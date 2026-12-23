@@ -2,13 +2,17 @@ import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
 import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
 import { useEffect, useState } from "react";
-import { View, Text, ScrollView, TouchableOpacity, TextInput as RNTextInput } from "react-native";
+import { View, Text, ScrollView, TouchableOpacity } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { listenToInspection, updateInspection, finalizeInspection, inspectionLoadMessage } from "../../../../lib/inspection-service";
+import { listenToInspection, finalizeInspection, inspectionLoadMessage } from "../../../../lib/inspection-service";
 import type { Inspection, InspectionArea, InspectionRating } from "@autodeck/core";
 import { colors, spacing, radius, typography, Button, StatusBadge, LoadingState, ErrorState } from "@autodeck/ui";
 import { INSPECTION_PHOTOS_ENABLED } from "../../../../lib/backend-features";
+import { useOnline } from "@autodeck/ui/native";
+import { useCheckUps } from "../../../../hooks/useCheckUps";
+import { withEdit, type CheckUpEdit } from "../../../../lib/check-up-outbox";
 import { InspectionPhotos } from "../../../../components/InspectionPhotos";
+import { CheckUpNote } from "../../../../components/check-up-note";
 
 const AREA_LABELS: Record<InspectionArea, string> = {
   exterior: "Exterior",
@@ -32,63 +36,38 @@ const RATING_COLOR: Record<InspectionRating, string> = {
 };
 
 export default function InspectionScreen() {
-  const { jobId } = useLocalSearchParams<{ jobId: string }>();
+  const { jobId, car } = useLocalSearchParams<{ jobId: string; car?: string }>();
   const router = useRouter();
-  const [inspection, setInspection] = useState<Inspection | null | undefined>(undefined);
+  const box = useCheckUps();
+  const online = useOnline();
+  const [live, setLive] = useState<Inspection | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
-  const [savingKey, setSavingKey] = useState<string | null>(null);
-  const [overallNotes, setOverallNotes] = useState("");
-  const [, setNotesInitialized] = useState(false);
   const [retryTick,setRetryTick] = useState(0);
   const [confirming,setConfirming] = useState(false);
   const [finalizing, setFinalizing] = useState(false);
+  const [notKept, setNotKept] = useState(false);
 
   useEffect(() => {
     setError(null);
-    if (!jobId) {setInspection(null);return undefined;}
+    if (!jobId) {setLive(null);return undefined;}
     return listenToInspection(
       jobId,
-      (i) => {
-        setError(null);setInspection(i);
-        setNotesInitialized((already) => {
-          if (i && !already) setOverallNotes(i.overallNotes ?? "");
-          return already || !!i;
-        });
-      },
+      (i) => { setError(null); setLive(i); if (i) void box?.remember(i, car ?? "").catch(() => undefined); },
       (err) => setError(inspectionLoadMessage(err as { code?: string; message?: string })),
     );
-  }, [jobId,retryTick]);
+  }, [jobId,retryTick,box,car]);
 
+  // The last version this phone saw (every server update refreshes it), with unsent changes on top.
+  const held = jobId ? box?.view(jobId) : undefined;
+  const source = held?.saved?.seen ?? live;
+  const inspection = source && held?.saved ? withEdit(source, held.saved.edit) : source;
   const readOnly = inspection?.status === "finalized";
 
-  async function handleSetRating(key: string, rating: InspectionRating) {
-    if (!jobId || readOnly) return;
-    setSavingKey(key);
-    try {
-      await updateInspection({ jobId, items: [{ key, rating }] });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save.");
-    } finally {
-      setSavingKey(null);
-    }
-  }
-
-  async function handleSaveNotes(key: string, notes: string) {
-    if (!jobId || readOnly) return;
-    try {
-      await updateInspection({ jobId, items: [{ key, notes: notes || null }] });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save note.");
-    }
-  }
-
-  async function handleSaveOverallNotes() {
-    if (!jobId || readOnly) return;
-    try {
-      await updateInspection({ jobId, overallNotes: overallNotes || null });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save notes.");
-    }
+  function keep(edit: CheckUpEdit) {
+    if (!jobId || !box || readOnly) return;
+    setNotKept(false);
+    // A full phone is the one case where a change is not safe, so it is said out loud.
+    box.save(jobId, edit).catch(() => setNotKept(true));
   }
 
   async function confirmFinalize() {
@@ -100,7 +79,7 @@ export default function InspectionScreen() {
   }
   function handleFinalize(){setConfirming(true);}
 
-  if (error) return <ErrorState message={error} onRetry={()=>setRetryTick(n=>n+1)} />;
+  if (error && !inspection) return <ErrorState message={error} onRetry={()=>setRetryTick(n=>n+1)} />;
   if (inspection === undefined) return <LoadingState />;
   if (inspection === null) return <ErrorState title="Inspection not found" />;
 
@@ -112,6 +91,23 @@ export default function InspectionScreen() {
         <Text style={{ ...typography.heading, color: colors.textPrimary }}>Inspection</Text>
         <StatusBadge label={readOnly ? "Finalized" : "In Progress"} tone={readOnly ? "success" : "accent"} />
       </View>
+
+      {error || notKept || held?.waiting || !online ? (
+        <View accessibilityLiveRegion="polite" style={{ gap: spacing.sm, padding: spacing.md, marginBottom: spacing.lg, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: held?.saved?.refused || notKept ? colors.error : colors.border }}>
+          <Text style={{ ...typography.bodyMedium, color: held?.saved?.refused || notKept ? colors.error : colors.textPrimary }}>
+            {notKept ? "This phone is full, so the last change was not kept. Free some space and enter it again."
+              : held?.saved?.refused ? "These changes were not accepted"
+              : held?.sending ? "Sending your changes"
+              : held?.waiting ? "Saved on this phone. It sends by itself when there is internet."
+              : !online ? "No internet. Carry on: everything is saved on this phone."
+              : error}
+          </Text>
+          {held?.saved?.refused ? <>
+            <Text style={{ ...typography.caption, color: colors.textSecondary }}>{held.saved.refused}</Text>
+            <Button label="Remove them from this phone" variant="secondary" size="md" fullWidth={false} onPress={() => { if (jobId) void box?.discard(jobId); }} />
+          </> : null}
+        </View>
+      ) : null}
 
       {confirming?<View style={{gap:spacing.sm,padding:spacing.md,marginBottom:spacing.lg,backgroundColor:colors.surface,borderRadius:radius.lg}}><Text style={{color:colors.textPrimary}}>Finalize inspection? The checklist and notes cannot be edited afterward.</Text><Button label="Finalize inspection" loading={finalizing} onPress={()=>void confirmFinalize()}/><Button label="Keep editing" onPress={()=>setConfirming(false)} disabled={finalizing}/></View>:null}
       {areas.map((area) => {
@@ -130,8 +126,10 @@ export default function InspectionScreen() {
                       return (
                         <TouchableOpacity
                           key={r.value}
-                          disabled={readOnly || savingKey === item.key}
-                          onPress={() => void handleSetRating(item.key, r.value)}
+                          disabled={readOnly}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected, disabled: readOnly }}
+                          onPress={() => keep({ items: { [item.key]: { rating: r.value } } })}
                           style={{
                             paddingHorizontal: spacing.md,
                             paddingVertical: spacing.xs,
@@ -149,12 +147,13 @@ export default function InspectionScreen() {
                       );
                     })}
                   </View>
-                  <RNTextInput
-                    defaultValue={item.notes ?? ""}
+                  <CheckUpNote
+                    accessibilityLabel={`Notes, ${item.label}`}
+                    saved={item.notes ?? null}
                     editable={!readOnly}
                     placeholder="Notes (optional)"
                     placeholderTextColor={colors.textMuted}
-                    onEndEditing={(e) => void handleSaveNotes(item.key, e.nativeEvent.text)}
+                    onSave={(notes) => keep({ items: { [item.key]: { notes } } })}
                     style={{
                       ...typography.caption,
                       color: colors.textPrimary,
@@ -172,14 +171,14 @@ export default function InspectionScreen() {
         );
       })}
 
-      {INSPECTION_PHOTOS_ENABLED && jobId ? <InspectionPhotos jobId={jobId} photos={inspection.photos ?? []} readOnly={readOnly} /> : null}
+      {INSPECTION_PHOTOS_ENABLED && jobId ? <InspectionPhotos jobId={jobId} photos={inspection.photos ?? []} waiting={held?.photos ?? []} readOnly={readOnly} onAdd={(blob) => box ? box.addPhoto(jobId, blob) : Promise.reject(new Error("Sign in again to add photos."))} /> : null}
 
       <Text style={sectionTitle}>Overall Notes</Text>
-      <RNTextInput
-        value={overallNotes}
+      <CheckUpNote
+        accessibilityLabel="Overall notes"
+        saved={inspection.overallNotes ?? null}
         editable={!readOnly}
-        onChangeText={setOverallNotes}
-        onEndEditing={() => void handleSaveOverallNotes()}
+        onSave={(overall) => keep({ overallNotes: overall })}
         multiline
         placeholder="Overall condition summary…"
         placeholderTextColor={colors.textMuted}
@@ -196,7 +195,10 @@ export default function InspectionScreen() {
       />
 
       {!readOnly && (
-        <Button label="Finalize Inspection" onPress={handleFinalize} loading={finalizing} variant="destructive" />
+        <>
+          <Button label="Finalize Inspection" onPress={handleFinalize} loading={finalizing} disabled={!online || !!held?.waiting} variant="destructive" />
+          {!online || held?.waiting ? <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}>You can finish once everything has been sent.</Text> : null}
+        </>
       )}
       <View style={{ height: spacing.lg }} />
       <Button label="Back to Job" variant="ghost" onPress={() => router.back()} />

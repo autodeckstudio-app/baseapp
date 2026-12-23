@@ -1,6 +1,7 @@
 // Home, phase 1 design (Dec 2026): one big line about the car, the car itself,
 // one black button, then care status, services, Club, the studio and extras.
 // Every value comes from the screen's live reads; an empty source hides its section.
+import { L } from "../lib/i18n";
 import { Image, Platform, Pressable, ScrollView, Text, View, type ImageSourcePropType, type ViewStyle } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { layout } from "@autodeck/ui/theme";
@@ -51,8 +52,8 @@ function SectionHead({ title, link, onPress }: { title: string; link?: string; o
   const { colors } = useExperienceTheme();
   const G = useGutter();
   return <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: G }}>
-    <Text accessibilityRole="header" style={{ ...display, fontSize: 24, color: colors.textPrimary }}>{title}</Text>
-    {link && onPress ? <Pressable accessibilityRole="button" accessibilityLabel={link} onPress={onPress} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontSize: 14, fontWeight: "600", color: LINK }}>{link}</Text></Pressable> : null}
+    <Text accessibilityRole="header" style={{ ...display, fontSize: 24, color: colors.textPrimary }}><L>{title}</L></Text>
+    {link && onPress ? <Pressable accessibilityRole="button" accessibilityLabel={link} onPress={onPress} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontSize: 14, fontWeight: "600", color: LINK }}><L>{link}</L></Text></Pressable> : null}
   </View>;
 }
 
@@ -63,8 +64,8 @@ function CarHero({ p }: { p: HomeViewProps }) {
   if (!car) {
     return <Pressable testID="home-add-car" accessibilityRole="button" accessibilityLabel="Add a car" onPress={p.onAddCar} style={{ height: 260, borderRadius: 30, overflow: "hidden", backgroundColor: "#1C1C1E", alignItems: "center", justifyContent: "center", gap: 10 }}>
       <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,.14)", alignItems: "center", justifyContent: "center" }}><NavIcon name="garage" cut="#1C1C1E" color="#FFFFFF" size={26} /></View>
-      <Text style={{ ...display, fontSize: 26, color: "#FFFFFF" }}>Add your car</Text>
-      <Text style={{ fontSize: 14, color: "rgba(255,255,255,.75)" }}>Book, track and keep its papers here</Text>
+      <Text style={{ ...display, fontSize: 26, color: "#FFFFFF" }}><L>Add your car</L></Text>
+      <Text style={{ fontSize: 14, color: "rgba(255,255,255,.75)" }}><L>Book, track and keep its papers here</L></Text>
     </Pressable>;
   }
   const go = (n: number) => { const next = p.cars[(n + p.cars.length) % p.cars.length]; if (next && p.onSelectCar) p.onSelectCar(next.id); };
@@ -130,12 +131,12 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
       {event || nudge ? <Pressable testID="home-state-dock" accessibilityRole="button" accessibilityLabel={action ?? "Open"} onPress={actionPress} style={{ ...card, padding: 16, flexDirection: "row", alignItems: "center", gap: 14 }}>
         {event && p.progress !== null ? <HomeRing value={p.progress / 100} color={ORANGE} track={colors.borderSubtle} size={44} stroke={5} ink={colors.textPrimary} muted={colors.textTertiary} /> : <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: event ? ORANGE : colors.danger }} />}
         <View style={{ flex: 1, gap: 3 }}>
-          <Text style={{ fontSize: 12, letterSpacing: 1.2, textTransform: "uppercase", color: muted }}>{event?.kicker ?? nudge?.kicker}</Text>
-          <Text style={{ fontSize: 16, fontWeight: "600", color: colors.textPrimary }}>{event?.title ?? nudge?.title}</Text>
+          <Text style={{ fontSize: 12, letterSpacing: 1.2, textTransform: "uppercase", color: muted }}><L>{event?.kicker ?? nudge?.kicker ?? ""}</L></Text>
+          <Text style={{ fontSize: 16, fontWeight: "600", color: colors.textPrimary }}><L>{event?.title ?? nudge?.title ?? ""}</L></Text>
           {event?.detail || nudge?.detail ? <Text style={{ fontSize: 13, color: muted }}>{event?.detail ?? nudge?.detail}</Text> : null}
           {event?.ready ? <Text style={{ fontSize: 13, color: muted }}>Ready by {event.ready}</Text> : null}
         </View>
-        <Text style={{ fontSize: 14, fontWeight: "600", color: LINK }}>{action}</Text>
+        <Text style={{ fontSize: 14, fontWeight: "600", color: LINK }}><L>{action ?? ""}</L></Text>
       </Pressable> : null}
       <CarHero p={p} />
       {book && p.cars.length > 0 ? <Pressable testID="home-book" accessibilityRole="button" accessibilityLabel={book.label} onPress={book.onPress} style={({ pressed }) => ({ minHeight: 56, borderRadius: 28, backgroundColor: "#111113", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
@@ -143,7 +144,7 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
       </Pressable> : null}
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 6 }}>
         {p.studio.openText ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}><View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: p.studio.open === false ? colors.danger : GREEN }} /><Text numberOfLines={1} style={{ fontSize: 14, color: colors.textSecondary }}>Studio: {p.studio.openText.replace(/^Open now, /, "open ")}</Text></View> : <View />}
-        <Pressable accessibilityRole="button" accessibilityLabel="All services" onPress={p.onAllServices} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontSize: 14, fontWeight: "600", color: LINK }}>All services</Text></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="All services" onPress={p.onAllServices} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontSize: 14, fontWeight: "600", color: LINK }}><L>All services</L></Text></Pressable>
       </View>
     </View>
 
@@ -155,7 +156,7 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
       <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: G }}>
         {p.care.map((c) => <View key={c.key} accessible accessibilityLabel={`${c.label}: ${c.detail}`} style={{ ...card, flex: 1, minWidth: 0, paddingVertical: 16, paddingHorizontal: 6, alignItems: "center", gap: 8 }}>
           <HomeRing value={c.value} color={ringColor(c.tone)} track={light ? "#F1F1F4" : colors.borderSubtle} shield={c.key === "protection" && c.value === null} ink={colors.textPrimary} muted={colors.textTertiary} />
-          <Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}>{c.label}</Text>
+          <Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}><L>{c.label}</L></Text>
           <Text style={{ fontSize: 12, lineHeight: 16, color: muted, textAlign: "center" }}>{c.detail}</Text>
         </View>)}
       </View>
@@ -190,11 +191,11 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
             {p.club.detail ? <Text style={{ fontSize: 14, color: muted }}>{p.club.detail}</Text> : null}
           </View>
         </View> : <View style={{ gap: 6 }}>
-          <Text style={{ ...display, fontSize: 22, color: colors.textPrimary }}>Washes on a plan</Text>
-          <Text style={{ fontSize: 14, lineHeight: 20, color: muted }}>Regular washes for one car, booked in a tap.</Text>
+          <Text style={{ ...display, fontSize: 22, color: colors.textPrimary }}><L>Washes on a plan</L></Text>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: muted }}><L>Regular washes for one car, booked in a tap.</L></Text>
         </View>}
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          {p.club && p.onUseWash ? <Pressable accessibilityRole="button" accessibilityLabel="Use a wash" onPress={p.onUseWash} style={{ minHeight: 48, paddingHorizontal: 24, borderRadius: 24, backgroundColor: "#111113", justifyContent: "center" }}><Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600" }}>Use a wash</Text></Pressable> : <View />}
+          {p.club && p.onUseWash ? <Pressable accessibilityRole="button" accessibilityLabel="Use a wash" onPress={p.onUseWash} style={{ minHeight: 48, paddingHorizontal: 24, borderRadius: 24, backgroundColor: "#111113", justifyContent: "center" }}><Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600" }}><L>Use a wash</L></Text></Pressable> : <View />}
           <Pressable accessibilityRole="button" accessibilityLabel={p.club ? "View plan" : "Explore the Club"} onPress={p.onMembership} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontSize: 15, fontWeight: "600", color: LINK }}>{p.club ? "View plan" : "Explore the Club"}</Text></Pressable>
         </View>
       </View>
@@ -205,7 +206,7 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
     {/* What owners say: real reviews only. */}
     {p.reviews && p.reviews.recent.length ? <View testID="home-reviews" style={{ gap: 14 }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: G }}>
-        <Text accessibilityRole="header" style={{ ...display, fontSize: 24, color: colors.textPrimary }}>What owners say</Text>
+        <Text accessibilityRole="header" style={{ ...display, fontSize: 24, color: colors.textPrimary }}><L>What owners say</L></Text>
         {p.reviews.average !== null ? <Text style={{ fontSize: 14, color: muted }}>{`${p.reviews.average.toFixed(1)} of 5 \u00b7 ${p.reviews.count} review${p.reviews.count === 1 ? "" : "s"}`}</Text> : null}
       </View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: G }}>
@@ -237,8 +238,8 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
 
     {/* Extras. */}
     <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: G }}>
-      {p.onGift ? <Pressable accessibilityRole="button" accessibilityLabel="Gift a wash" onPress={p.onGift} style={{ ...card, flex: 1, minHeight: 84, borderRadius: 22, padding: 16, justifyContent: "center", gap: 4 }}><Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}>Gift a wash</Text><Text style={{ fontSize: 13, color: muted }}>Send on WhatsApp</Text></Pressable> : null}
-      {p.onBuyCar ? <Pressable accessibilityRole="button" accessibilityLabel="Buy or sell a car" onPress={p.onBuyCar} style={{ ...card, flex: 1, minHeight: 84, borderRadius: 22, padding: 16, justifyContent: "center", gap: 4 }}><Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}>Buy or sell a car</Text><Text style={{ fontSize: 13, color: muted }}>Through the studio</Text></Pressable> : null}
+      {p.onGift ? <Pressable accessibilityRole="button" accessibilityLabel="Gift a wash" onPress={p.onGift} style={{ ...card, flex: 1, minHeight: 84, borderRadius: 22, padding: 16, justifyContent: "center", gap: 4 }}><Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}><L>Gift a wash</L></Text><Text style={{ fontSize: 13, color: muted }}>Send on WhatsApp</Text></Pressable> : null}
+      {p.onBuyCar ? <Pressable accessibilityRole="button" accessibilityLabel="Buy or sell a car" onPress={p.onBuyCar} style={{ ...card, flex: 1, minHeight: 84, borderRadius: 22, padding: 16, justifyContent: "center", gap: 4 }}><Text style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}><L>Buy or sell a car</L></Text><Text style={{ fontSize: 13, color: muted }}>Through the studio</Text></Pressable> : null}
     </View>
   </View>;
 }

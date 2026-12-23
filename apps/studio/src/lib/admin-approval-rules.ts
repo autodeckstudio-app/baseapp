@@ -1,3 +1,4 @@
+import { isStaffProblem } from "@autodeck/core";
 // Pure rules for staff requests to admin (provisional backend contract, see admin-approval.ts). A decision is recorded only; nothing is refunded, discounted or repriced.
 export type AdminRequestTarget = "job" | "booking" | "pickup_request" | "none";
 export type AdminRequestInput = { targetType: AdminRequestTarget; targetId?: string; reason: string; amountPaise?: number };
@@ -16,7 +17,7 @@ export type AdminRequestDoc = {
   id: string; tenantId: string; studioId: string;
   targetType: AdminRequestTarget; targetId: string | null; reason: string;
   amountPaise: number | null; status: "pending" | "approved" | "rejected";
-  responseNote?: string | null; createdAt?: { toMillis?: () => number } | string | number | null;
+  requestedBy?: string; responseNote?: string | null; createdAt?: { toMillis?: () => number } | string | number | null;
 };
 
 function ms(v: AdminRequestDoc["createdAt"]): number {
@@ -36,4 +37,9 @@ export function decisionLabel(r: Pick<AdminRequestDoc, "status" | "responseNote"
   if (r.status === "approved") return { title: "Office said yes", detail: r.responseNote?.trim() || null };
   if (r.status === "rejected") return { title: "Office said no", detail: r.responseNote?.trim() || null };
   return { title: "Waiting for the office", detail: null };
+}
+
+/** One person's own problem reports, newest first. */
+export function myProblems(all: AdminRequestDoc[], uid: string): AdminRequestDoc[] {
+  return all.filter((r) => r.requestedBy === uid && isStaffProblem(r)).sort((a, b) => ms(b.createdAt) - ms(a.createdAt)).slice(0, 5);
 }

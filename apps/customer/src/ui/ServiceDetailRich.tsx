@@ -1,3 +1,4 @@
+import { L } from "../lib/i18n";
 import {presentationScope,presentationTitle,reviewedPresentation,isScopeLimit} from '../lib/service-presentation';
 import{raised}from'../lib/raised';
 import{serviceActionSurface}from'../lib/service-action-surface';
@@ -41,7 +42,7 @@ export function ServiceDetailRich({service,siblings,priceLabel,eligible,added,on
    {lines[0]?<Text style={[font,{fontSize:13,lineHeight:20,color:muted}]}>{lines[0]}</Text>:null}
   </View>
   {siblings.length>1?<View>
-   <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:8,marginBottom:7}}><Text style={[font,{fontSize:11,fontWeight:'600'}]}>Choose an option</Text><Text style={[font,{fontSize:10,color:muted}]}>{siblings.length} options</Text></View>
+   <View style={{flexDirection:'row',justifyContent:'space-between',marginTop:8,marginBottom:7}}><Text style={[font,{fontSize:11,fontWeight:'600'}]}><L>Choose an option</L></Text><Text style={[font,{fontSize:10,color:muted}]}>{siblings.length} options</Text></View>
    <View accessibilityRole="radiogroup" accessibilityLabel="Service options">{siblings.map(row=>{const active=row.id===s.id,im=photo(row),logo=row.brand?BRAND_LOGOS[row.brand]:undefined;return <Pressable key={row.id} accessibilityRole="radio" accessibilityLabel={`Select ${row.name}`} accessibilityState={{checked:active}} onPress={()=>{onSelect(row);scrollToTop()}} style={{minHeight:serviceTitle?48:64,borderBottomWidth:1,borderBottomColor:active?'transparent':rule,borderRadius:active?8:0,paddingHorizontal:8,paddingVertical:10,backgroundColor:active?chosen:'transparent',flexDirection:'row',alignItems:'center',gap:8}}>
     {!serviceTitle?<View style={{width:48,height:40,flexShrink:0,alignItems:'center',justifyContent:'center'}}>{im?<Image accessibilityLabel={`${row.name} thumbnail`} source={im} resizeMode="contain" style={{width:48,height:38}}/>:logo?<Image accessibilityLabel={`${row.brand} brand logo`} source={logo.src} resizeMode="contain" style={{width:44,height:28}}/>:<Icon mono name="shield" size={20} color={muted}/>}</View>:null}
     <Text style={[font,{flex:1,minWidth:0,fontSize:12,lineHeight:18,fontWeight:'500'}]}>{optionLabel?optionLabel(row):row.brand&&row.brand!=='Standard'&&row.brand!=='Add-ons'?productDisplayName(row):row.name}</Text>

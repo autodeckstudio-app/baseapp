@@ -8,6 +8,7 @@ import { useAdminAuth } from "../../../lib/auth-context";
 import { listVisitInvoices,type VisitInvoiceRow } from "../../../lib/visit-invoice-service";
 import { listenToInvoices } from "../../../lib/invoices-service";
 import { useLabels } from "../../../lib/use-labels";
+import { MonthBillsDownload } from "../../../components/month-bills-download";
 import { InvoicesView } from "../../../experience/OfficeViews";
 
 export default function InvoicesPage() {
@@ -62,6 +63,8 @@ export default function InvoicesPage() {
       search={search}
       onSearch={setSearch}
       onOpen={(id,shared) => router.push(shared?`/invoices/shared/${id}`:`/invoices/${id}`)}
-    />
+    >
+      <MonthBillsDownload />
+    </InvoicesView>
   );
 }

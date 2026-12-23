@@ -20,6 +20,9 @@ export function gstSplit(inv: Pick<Invoice, "taxRatePercent" | "taxDescription" 
 
 export { inr, invoiceWords, renderInvoiceDoc, type InvoiceDoc, type InvoiceDocStatus } from "./doc.js";
 
+/** Printed on older bills that carry no copy of the studio details. */
+export const AUTODECK_ISSUER = { name: "AutoDeck", address: "Sunbeam Complex, Old Sharda Mandir Rd, Ellisbridge, Ahmedabad, Gujarat 380006", phone: "+919898679711" };
+
 export interface InvoiceDocInput {
   appearance?: "screen" | "print";
   invoice: Invoice;
@@ -64,7 +67,7 @@ export function buildInvoiceHtml({ appearance = "print", ...input }: InvoiceDocI
 
 /** A one-visit invoice (several services, one bill), from its issued snapshot. */
 export function invoiceDocFromVisit(v: VisitInvoiceRead, vehicleName?: string | null): InvoiceDoc {
-  const studio = v.issuerSnapshot ?? { tradeName: "AutoDeck", address: "Sunbeam Complex, Old Sharda Mandir Rd, Ellisbridge, Ahmedabad, Gujarat 380006", phone: "+919898679711" };
+  const studio = v.issuerSnapshot ?? { ...AUTODECK_ISSUER, tradeName: AUTODECK_ISSUER.name };
   const taxes = v.components.filter((c) => c.taxPaise > 0).map((c) => ({ label: c.taxDescription || "Tax", paise: c.taxPaise }));
   return {
     number: v.invoiceNumber, issuedAt: v.issuedAt, status: "issued",
@@ -81,6 +84,13 @@ export function invoiceDocFromVisit(v: VisitInvoiceRead, vehicleName?: string | 
 
 export function buildVisitInvoiceHtml(v: VisitInvoiceRead, appearance: "screen" | "print" = "print"): string {
   return renderInvoiceDoc(invoiceDocFromVisit(v), appearance);
+}
+
+/** Several bills as one document, one bill a page, for printing or saving as a single PDF. */
+export function joinInvoicePages(pages: string[], title: string): string {
+  const sheets = pages.map((html) => /<article[\s\S]*<\/article>/.exec(html)?.[0] ?? "");
+  const style = /<style>[\s\S]*?<\/style>/.exec(pages[0] ?? "")?.[0] ?? "";
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${title.replace(/[<>&]/g, "")}</title>${style}<style>.sheet+.sheet{break-before:page}</style></head><body class="print">${sheets.join("")}</body></html>`;
 }
 
 /** Print the document from a hidden iframe so the app UI can never leak in. */

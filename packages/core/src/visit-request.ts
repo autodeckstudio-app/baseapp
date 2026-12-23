@@ -43,6 +43,8 @@ export type VisitRequestRead = {
   day: string; // YYYY-MM-DD, studio time
   window: VisitWindow;
   problem: string;
+  /** One photo of the problem from the customer: a storage path, read through getPrivateFileUrl. */
+  photo?: string | null;
   status: VisitRequestStatus;
   version: number;
   createdAt: string;

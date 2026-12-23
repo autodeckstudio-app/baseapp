@@ -36,7 +36,7 @@ import { getReview, submitReview } from "../../../lib/review-service";
 import { Pressable } from "react-native";
 import { PickupCard } from "../../../ui/PickupCard";
 import { listenToInspection } from "../../../lib/inspection-service";
-import type { Booking, ServiceJob, Payment, ApprovalRequest, Inspection } from "@autodeck/core";
+import type { Booking, Service, ServiceJob, Payment, ApprovalRequest, Inspection } from "@autodeck/core";
 import { MAX_CUSTOMER_RESCHEDULES, isBookingMissed, isBookingLateToday, bookingCode } from "@autodeck/core";
 import type * as BookingDevSample from "../../../lib/booking-dev-sample";
 // Dev-only sample data: required only under __DEV__ so production bundles never contain it (see metro.config.js and scripts/prod-bundle-guard.mjs).
@@ -56,6 +56,10 @@ import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { metrics } from "../../../lib/metrics";
 import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
 import { NeedAnything } from "../../../ui/need-anything";
+import { AfterVisit } from "../../../ui/after-visit";
+import { CheckInCode } from "../../../ui/check-in-code";
+import { VisitPhotos } from "../../../ui/visit-photos";
+import { problemHref } from "../../../lib/problem-report";
 import { readyHero } from "../../../lib/ready-hero";
 import { peekVisit, rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
 import { QuickTrack } from "../../../ui/QuickTrack";
@@ -183,8 +187,8 @@ export default function BookingDetailScreen() {
 
   useEffect(() => {
     // Dev preview only (__DEV__ is false in production builds): show sample data, no network.
-    if (__DEV__ && devSample && mock === "1") { setBooking(devSample.DEV_SAMPLE_BOOKING); setSvc(devSample.DEV_SAMPLE_SERVICE); setSvcLoaded(true); setLoading(false); setPayment(null); setPaymentRead('ready'); return; }
-    if (__DEV__ && devSample && mock === "2") { setBooking(devSample.DEV_SAMPLE_PREMIUM_BOOKING); setSvc(devSample.DEV_SAMPLE_PREMIUM_SERVICE); setSvcLoaded(true); setLoading(false); setPayment(null); setPaymentRead('ready'); return; }
+    if (__DEV__ && devSample && mock === "1") { setBooking(devSample.DEV_SAMPLE_BOOKING); setSvc(devSample.DEV_SAMPLE_SERVICE as unknown as Service); setSvcLoaded(true); setLoading(false); setPayment(null); setPaymentRead('ready'); return; }
+    if (__DEV__ && devSample && mock === "2") { setBooking(devSample.DEV_SAMPLE_PREMIUM_BOOKING); setSvc(devSample.DEV_SAMPLE_PREMIUM_SERVICE as unknown as Service); setSvcLoaded(true); setLoading(false); setPayment(null); setPaymentRead('ready'); return; }
     if (!id) {setLoading(false);return;}
     let alive=true;setLoading(true);setFeedError(null);setJob(null);setJobRead(false);setPayment(null);setBooking(null);setActionError(null);
     setWalkIn(false);
@@ -270,7 +274,7 @@ export default function BookingDetailScreen() {
     setCar(null);if (authB.status !== "ready" || !booking||!ownerVerified) return;let alive=true;
     const stop=listenToMyVehicles(booking.customerId, authB.claims.tenantId, (vs) => {if(alive)setCar(vs.find((v) => v.id === booking.vehicleId) ?? null)}, () => {});return()=>{alive=false;stop()};
   }, [authB, booking?.vehicleId,ownerVerified,booking?.customerId]);
-  const [svc, setSvc] = useState<{ name: string; brand?: string | null; category: string; imageUrl?: string | null } | null>(null);
+  const [svc, setSvc] = useState<Service | null>(null);
   const [svcLoaded, setSvcLoaded] = useState(false);
   const [checkSvcs, setCheckSvcs] = useState<Array<{ name: string; category: string }>>([]);
   useEffect(() => {
@@ -513,6 +517,8 @@ export default function BookingDetailScreen() {
         <Notice title="Multi-day service" body={`Your car stays at the studio from ${displayDate} through ${displayEndDate}.`} />
       ) : null}
 
+      {!bookingClosed && !missed && (!job || job.status === "PENDING_VEHICLE") ? <CheckInCode id={booking.id} /> : null}
+
       {unconfirmedPreArrival ? <Pane pad="inset"><View style={{gap:metrics.innerGap}}><Kicker tone="accent">Studio status</Kicker><T role="heading">Car not checked in</T><T role="body" tone="secondary">Booking confirmation is pending. Check its status before travelling to the studio.</T></View></Pane> : job && showLiveVisit && jobStage(job.status) ? (
         <LiveJobCard progress={sharedProgress??undefined} visit={job.visitId&&!sharedProgress?<Pane pad="inset"><T role="heading">{sharedVisit?.error?"Visit unavailable":"Checking visit…"}</T></Pane>:undefined} status={sharedProgress?.status??job.status} slotStarted={vt?.phase === "due" || vt?.phase === "not_arrived"} readyText={null} approvals={approvals.filter((a) => a.status === "pending")} busyId={decidingId} error={decideError} onDecide={(approvalId, d) => void handleDecide(approvalId, d)} />
       ) : job && showLiveVisit && ["STANDBY","CANCELLED"].includes(job.status) ? (
@@ -524,7 +530,9 @@ export default function BookingDetailScreen() {
         </Pane>
       ) : null}
 
-      {liveStage ? <NeedAnything onHelp={()=>router.navigate("/(tabs)/help")} note="You get a notification at every stage." /> : null}
+      {job && !["CANCELLED","EXPIRED"].includes(booking.status) ? <VisitPhotos job={job} /> : null}
+      {ready_ || booking.status === "COMPLETED" ? <AfterVisit service={svc} doneAt={readyAt ?? job?.sealedAt ?? null} /> : null}
+      {liveStage || booking.status === "COMPLETED" ? <NeedAnything onHelp={()=>router.navigate("/(tabs)/help")} onProblem={()=>router.push(problemHref(`${svc?.name ?? "Service visit"}, ${displayDate}, ${bookingCode(booking.id)}`))} {...(liveStage ? { note: "You get a notification at every stage." } : {})} /> : null}
 
       {job?.status==='READY_FOR_DELIVERY'&&!job.visitId&&!bookingClosed?<Button label="Confirm collection with studio" kind="quiet" onPress={()=>router.navigate('/(tabs)/studio')}/>:null}
       {/* The live card already walks the stages; the timestamped strip is the record once the visit is closed. */}
@@ -724,7 +732,7 @@ export default function BookingDetailScreen() {
                 <Row title={paidAlready?"Return review":"Payment check"} detail={paidAlready?"Original methods. Admin approval required.":"Any open payment must be checked first."}/>
                 {paidAlready?<Row title="Return status" detail="Not complete until actually returned."/>:null}
                 <Row title="Cancellation" detail="Cannot be undone."/>
-                <Button label="Yes, cancel booking" kind="danger" busy={cancelling} onPress={() => void handleCancelConfirmed()} />
+                <Button label="Hold to cancel booking" hold kind="danger" busy={cancelling} onPress={() => void handleCancelConfirmed()} />
                 {rescheduleEligibility.eligible && (!job||job.status==="PENDING_VEHICLE") ? <Button label="Reschedule instead" kind="primary" onPress={() => { if (mockWriteBlocked()) return; router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: booking.id } }); }} /> : null}
                 <Button label="Keep it" kind="quiet" onPress={() => setConfirmingCancel(false)} />
               </View>

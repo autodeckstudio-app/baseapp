@@ -44,6 +44,7 @@ import { getServiceCatalogue} from "../../lib/catalogue-service";
 import { getStories, groupStories, type StoryGroup } from "../../lib/story-service";
 import { homeStoryGroups, seenKeyOf } from "../../lib/story-groups";
 import { HomeView } from "../../ui/HomeView";
+import { useLang } from "../../lib/i18n";
 import { careRings, homeHeadline, bookLabel } from "../../lib/home-care";
 import { getServiceReviews, type ServiceReviews } from "../../lib/review-service";
 import { membershipCoversWashService } from "../../lib/membership-wash";
@@ -99,6 +100,7 @@ export default function HomeScreen() {
   const router = useRouter();
   const { colors } = useExperienceTheme();
   const ready = auth.status === "ready";
+  const { t } = useLang();
   const ownerKey = ready ? listOwnerKey(auth) : null;
   const owner = ready ? `${auth.claims.tenantId}:${auth.user.uid}:${ownerKey?.key ?? ""}` : null;
   const myCode = ready ? referralCodeFor(auth.user.uid) : null;
@@ -129,8 +131,8 @@ export default function HomeScreen() {
   const publicFocusOwner=useRef<string|null>(null);
   // Publication invalidates catalogue only. Do not restart four unrelated
   // discovery requests (or discard their pending results) on initial version delivery.
-  useCataloguePublication(()=>setCatalogueTick(t=>t+1));
-  useForegroundRefresh(()=>{if(publicFocusOwner.current!==owner){publicFocusOwner.current=owner;return;}setRetryTick(t=>t+1)},owner);
+  useCataloguePublication(()=>setCatalogueTick(n=>n+1));
+  useForegroundRefresh(()=>{if(publicFocusOwner.current!==owner){publicFocusOwner.current=owner;return;}setRetryTick(n=>n+1)},owner);
   useEffect(()=>{setOpen(null);setSeen(new Set())},[owner]);
   useEffect(()=>{
     if(!ready||!owner)return;
@@ -277,14 +279,14 @@ export default function HomeScreen() {
   return (
     <Screen bottomClearance={80}>
       <HomeView
-        greeting={greetingFor(new Date(), m.customer.firstName)}
+        greeting={greetingFor(new Date(), m.customer.firstName).replace(/^Good \w+/, t)}
         initial={(m.customer.firstName ?? auth.user.displayName ?? "A").trim().charAt(0).toUpperCase() || "A"}
         progress={m.liveJob ? m.liveJob.visitId?sharedProgress?LIVE_PROGRESS[sharedProgress.status]??10:null:LIVE_PROGRESS[m.liveJob.status]??10 : null}
         membership={m.membership && m.membership.status === "active" ? { title: `${Math.max(0, m.membership.washesTotal - m.membership.washesUsed)} washes`, detail: `left${m.membership.endDate ? `, until ${formatDateShort(m.membership.endDate)}` : ""}` } : null}
         studio={{ address: STUDIO_INFO.address.replace(", Gujarat", ""), hours: liveInfo?.operatingHours?.length?formatHours(liveInfo.operatingHours):"Opening hours unavailable", openText: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.text ?? null, open: openStatus(liveInfo?.operatingHours, liveInfo?.holidays,new Date(now),liveInfo?.timezone)?.open }}
         campaign={offerToCampaign(offers, (h) => router.push(h as never),now)}
         need={need ? { title: need.title, detail: need.detail, onPress: () => router.push(`/(tabs)/book/${need.serviceId}`) } : null}
-        headline={homeHeadline({ model: car ? car.model : null, eventKicker: live.idle ? null : live.kicker, needTitle: need?.title ?? null })}
+        headline={homeHeadline({ model: car ? car.model : null, eventKicker: live.idle ? null : live.kicker, needTitle: need?.title ?? null }, t)}
         book={bookService ? { label: bookLabel(bookService.name, bookService.category, servicePriceText(bookService, pricingVehicle.category, vehiclePrices)), onPress: () => router.push(`/(tabs)/book/${bookService.id}`) } : null}
         care={careRings(carJobs, Object.fromEntries(catalogue.map((x) => [x.id, { id: x.id, name: x.name, category: x.category }])), warranties)}
         club={m.membership && m.membership.status === "active" ? { left: Math.max(0, m.membership.washesTotal - m.membership.washesUsed), total: m.membership.washesTotal, tier: m.membership.tier.charAt(0).toUpperCase() + m.membership.tier.slice(1), detail: [m.membership.pickupsTotal ? `${Math.max(0, m.membership.pickupsTotal - (m.membership.pickupsUsed ?? 0))} free pickup${m.membership.pickupsTotal - (m.membership.pickupsUsed ?? 0) === 1 ? "" : "s"}` : null, m.membership.endDate ? `until ${formatDateShort(m.membership.endDate)}` : null].filter(Boolean).join(" \u00b7 ") } : null}
@@ -319,7 +321,7 @@ export default function HomeScreen() {
         reminders={reminders}
         live={live}
         rebook={(() => { const b = lastCompletedService(selectedPast); const sv = b ? catalogue.find((x) => x.id === b.serviceId) : undefined; return b && sv && !sv.priceOnRequest ? { serviceName: sv.name, onPress: () => router.push(`/(tabs)/book/${sv.id}`) } : null; })()}
-        banner={<>{((usable&&publicSource.failed.length)||catalogueFailed)?<Notice title="Some studio details could not refresh" body="Showing the last loaded details where available. Retry to check for updates." action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(t=>t+1)}} />} />:null}{home.error ? <Notice title="Some details are unavailable" body={home.error} action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(t=>t+1)}} />} /> : null}{rateB ? <RateCard key={rateB.id} bookingId={rateB.id} serviceName={catalogue.find((x) => x.id === rateB.serviceId)?.name ?? "visit"} /> : null}</>}
+        banner={<>{((usable&&publicSource.failed.length)||catalogueFailed)?<Notice title="Some studio details could not refresh" body="Showing the last loaded details where available. Retry to check for updates." action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(n=>n+1)}} />} />:null}{home.error ? <Notice title="Some details are unavailable" body={home.error} action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(n=>n+1)}} />} /> : null}{rateB ? <RateCard key={rateB.id} bookingId={rateB.id} serviceName={catalogue.find((x) => x.id === rateB.serviceId)?.name ?? "visit"} /> : null}</>}
         onSearch={() => router.navigate("/(tabs)/catalogue")}
         onBell={() => router.navigate("/(tabs)/notifications")}
         onAllServices={() => router.navigate("/(tabs)/catalogue")}

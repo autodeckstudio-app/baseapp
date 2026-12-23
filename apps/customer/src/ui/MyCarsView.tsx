@@ -1,6 +1,7 @@
 // My cars, phase 2 design (Dec 2026): one photo card per car with three numbers
 // and one next step, a dashed Add a car button, then the dates coming up.
 // Presentational only: the screen passes every value from its live reads.
+import { L } from "../lib/i18n";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import type { Vehicle } from "@autodeck/core";
 import { useExperienceTheme } from "@autodeck/ui/native";
@@ -58,11 +59,11 @@ export function MyCarsView(p: { cars: MyCar[]; soon: ComingUpRow[]; onOpen: (v: 
       {p.cars.map((c) => <CarCard key={c.vehicle.id} car={c} onOpen={() => p.onOpen(c.vehicle)} onNext={() => p.onNext(c)} />)}
       <Pressable testID="garage-add" accessibilityRole="button" accessibilityLabel="Add a car" onPress={p.onAdd} style={({ pressed }) => ({ minHeight: 64, borderRadius: 24, borderWidth: 2, borderStyle: "dashed", borderColor: colors.borderStrong, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
         <Text style={{ fontSize: 20, fontWeight: "600", color: colors.textPrimary, marginTop: -2 }}>+</Text>
-        <Text style={{ fontSize: 16, fontWeight: "600", color: colors.textPrimary }}>Add a car</Text>
+        <Text style={{ fontSize: 16, fontWeight: "600", color: colors.textPrimary }}><L>Add a car</L></Text>
       </Pressable>
     </View>
     {p.soon.length ? <View testID="my-cars-soon" style={{ gap: 12 }}>
-      <Text accessibilityRole="header" style={{ fontSize: 17, fontWeight: "600", color: colors.textPrimary }}>Coming up</Text>
+      <Text accessibilityRole="header" style={{ fontSize: 17, fontWeight: "600", color: colors.textPrimary }}><L>Coming up</L></Text>
       <View style={{ borderRadius: 24, backgroundColor: colors.surface, paddingHorizontal: 18 }}>
         {p.soon.map((r, i) => <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={`${r.title}, ${r.detail}, ${r.day} ${r.month}`} onPress={() => p.onSoon(r)} style={{ minHeight: 56, flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderSubtle }}>
           <View style={{ width: 44, alignItems: "center" }}>
@@ -73,7 +74,7 @@ export function MyCarsView(p: { cars: MyCar[]; soon: ComingUpRow[]; onOpen: (v: 
             <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}>{r.title}</Text>
             <Text numberOfLines={1} style={{ fontSize: 13, color: colors.textSecondary }}>{r.detail}</Text>
           </View>
-          <Text style={{ fontSize: 14, fontWeight: "600", color: colors.accentStrong }}>View</Text>
+          <Text style={{ fontSize: 14, fontWeight: "600", color: colors.accentStrong }}><L>View</L></Text>
         </Pressable>)}
       </View>
     </View> : null}

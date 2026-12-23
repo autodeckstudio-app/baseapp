@@ -12,6 +12,7 @@ import { getOfficeReportSchema } from "../../schemas/office.js";
 import { utcToLocalDate } from "../../lib/schedule.js";
 import { PAYMENT_MONEY_CAP, istPeriod, readReceivedPayments, readRefundsPaid, refundTotals } from "../../lib/payment-money.js";
 import { refundsOwed } from "../../lib/refunds-owed.js";
+import { billedByKind, readMonthBills } from "../../lib/month-bills.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 // Admin-only read: monthly Office report. Revenue by method and by day,
@@ -93,6 +94,7 @@ export const getOfficeReport = onCall({ region: "asia-south1" , enforceAppCheck:
     else if (j.status === "CANCELLED") jobsCancelled += 1;
   }
 
+  const billedByKindPaise = await billedByKind(db, await readMonthBills(db, tenantId, data.studioId, data.month));
   const serviceReturns=visitReturnLedgerTotals(await readVisitReturnLedger(db,tenantId,data.studioId),data.month);
 
   return {
@@ -113,6 +115,7 @@ export const getOfficeReport = onCall({ region: "asia-south1" , enforceAppCheck:
     revenueByDay,
     expensesPaise,
     expensesByCategory,
+    billedByKindPaise,
     // Sales stay on the day they were paid; refunds count on the day the money went back.
     ...refunded,
     netPaise: totalRevenuePaise - refunded.refundsPaidPaise - serviceReturns.returnedPaise - expensesPaise,

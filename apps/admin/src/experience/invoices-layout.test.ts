@@ -15,7 +15,7 @@ describe("invoices list: the Issued badge and the amount can never overlap", () 
     expect(narrow).toContain('.ax-list--invoices .ax-list-row > [data-col="status"], .ax-shell .ax-list--money .ax-list-row > [data-col="status"] { grid-column: 2; grid-row: 2; justify-self: end; }');
   });
   it("desktop status and total columns are unchanged", () => {
-    expect(views).toContain('{ key: "status", head: "State", width: "100px", cell: (i) => <StatusBadge label={i.status} /> }');
+    expect(views).toContain('{ key: "status", head: "State", width: "100px", cell: (i) => <StatusBadge label={billState(i)} /> }');
     expect(views).toContain('{ key: "total", head: "Amount", kind: "data", align: "end"');
   });
 });

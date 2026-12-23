@@ -99,6 +99,21 @@ export const saveJobFinalChecksSchema = z.object({
 }).strict();
 export type SaveJobFinalChecksInput = z.infer<typeof saveJobFinalChecksSchema>;
 
+// The car's condition on a visit: one arrival record (km, marks already there, photo) and one photo when it is ready.
+// Photo paths come from issueCarPhotoUploadUrl for the same job.
+export const issueCarPhotoUploadUrlSchema = z.object({
+  jobId: z.string().min(1).max(120),
+  contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+}).strict();
+const photoPath = z.string().min(1).max(300);
+export const saveCarArrivalSchema = z.object({
+  jobId: z.string().min(1).max(120),
+  odometer: z.number().int().min(0).max(2_000_000).nullable(),
+  damage: z.string().trim().min(2).max(500).nullable(),
+  photo: photoPath.nullable(),
+}).strict();
+export const saveCarReadyPhotoSchema = z.object({ jobId: z.string().min(1).max(120), photo: photoPath }).strict();
+
 // Office-only: record a service that was done in the past and issue its invoice. The amount is typed for this entry only.
 export const createPastServiceSchema = z.object({
   customerId: z.string().min(1),

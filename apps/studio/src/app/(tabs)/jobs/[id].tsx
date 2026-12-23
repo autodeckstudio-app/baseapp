@@ -1,3 +1,6 @@
+import { L } from "../../../lib/language";
+import { arrivesHere } from "../../../lib/car-arrival";
+import { CarArrivalNote, CarReadyPhoto } from "../../../components/car-condition";
 import { NEXT_STEP_LABEL } from "../../../lib/next-step";
 import{usePublishedServices}from'../../../hooks/usePublishedServices';
 import{JobDelayControl}from'../../../components/JobDelayControl';
@@ -399,12 +402,17 @@ export default function JobDetailScreen() {
     }
   }
 
+  function openInspection() {
+    if (!job) return;
+    router.push({ pathname: "/(tabs)/jobs/inspection/[jobId]", params: { jobId: job.id, car: vehicle ? [vehicle.make, vehicle.model].filter(Boolean).join(" ") : "" } });
+  }
+
   async function handleStartInspection() {
     if (!job || startingInspection) return;
     setActionError(null);setStartingInspection(true);
     try {
       await startInspection(job.id);
-      router.push(`/(tabs)/jobs/inspection/${job.id}`);
+      openInspection();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Failed to start inspection.");
     } finally {
@@ -735,7 +743,7 @@ export default function JobDetailScreen() {
           hidden: only the confirmation's Confirm/Cancel may act - no second
           arm/reset path competing with it. */}
       {canAdvance && !advanceConfirm ? (
-        <>{showFinalChecks ? <Fold title="Final check" hint={`${finalChecks.length - finalMissing} of ${finalChecks.length} done`} defaultOpen={missingWarning}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Fold> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={told ?? advanceLabel} variant={told ? "primary" : job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg, ...(told ? { backgroundColor: board.done } : {}) }} /></View></>
+        <><CarReadyPhoto key={`ready:${job.id}`} job={job} />{showFinalChecks ? <Fold title="Final check" hint={`${finalChecks.length - finalMissing} of ${finalChecks.length} done`} defaultOpen={missingWarning}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Fold> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={told ?? advanceLabel} variant={told ? "primary" : job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : arrivesHere(job) ? router.push(`/(tabs)/jobs/arrive/${job.id}`) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg, ...(told ? { backgroundColor: board.done } : {}) }} /></View></>
       ) : null}
 
       {actionError?<ErrorState title="Action not completed" message={actionError} fill={false}/>:null}
@@ -769,7 +777,8 @@ export default function JobDetailScreen() {
       {requiredBayType==='protection'&&['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
       {booking?.inspectionQuoteId&&job.status!=="CANCELLED"?<Fold title="Quote" hint="free inspection" defaultOpen><Section><InspectionQuote quoteId={booking.inspectionQuoteId} jobId={job.id}/></Section></Fold>:null}
       {booking?.priceOnRequest===true&&!booking.inspectionQuoteId&&job.status!=="CANCELLED"?<Fold title="Quotation" hint={booking.quoteStatus ?? "not started"} defaultOpen={booking.quoteStatus!=="approved"}><Section><GarageQuotation booking={booking}/>{booking.quoteStatus==="approved"&&!["DELIVERED","READY_FOR_DELIVERY"].includes(job.status)?<GarageExtraWork jobId={job.id}/>:null}</Section></Fold>:null}
-      <Fold title="Photos and damage note" hint={inspection ? (inspection.status === "finalized" ? "done" : "started") : undefined}>
+      <CarArrivalNote job={job} onEdit={() => router.push(`/(tabs)/jobs/arrive/${job.id}`)} />
+      <Fold title="Full check-up" hint={inspection ? (inspection.status === "finalized" ? "done" : "started") : undefined}>
       <Section>
         {inspection ? (
           <>
@@ -777,13 +786,13 @@ export default function JobDetailScreen() {
             <Button
               label={inspection.status === "finalized" ? "View inspection" : "Continue inspection"}
               variant="secondary"
-              onPress={() => router.push(`/(tabs)/jobs/inspection/${job.id}`)}
+              onPress={() => openInspection()}
             />
           </>
         ) : job.status === "CANCELLED" || job.status === "DELIVERED" ? (
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>No photos or damage note were recorded.</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>No check-up was recorded.</Text>
         ) : (
-          <Button label="Photos / damage note" accessibilityLabel="Add photos or a damage note" onPress={() => void handleStartInspection()} loading={startingInspection} />
+          <Button label="Start check-up" onPress={() => void handleStartInspection()} loading={startingInspection} />
         )}
       </Section>
       </Fold>
@@ -800,7 +809,7 @@ export default function JobDetailScreen() {
       {(!job.visitId&&job.status === "PENDING_VEHICLE" && Boolean(job.bookingId)) || (Boolean(job.isWalkIn) && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") || (!job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status)) ? (
         <View style={{marginTop: spacing.sm}}>
           <TouchableOpacity accessibilityRole="button" accessibilityState={{expanded: moreOpen}} onPress={() => setMoreOpen((o) => !o)} style={{flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingVertical: spacing.md, marginBottom: spacing.sm, borderTopWidth: 1, borderTopColor: colors.divider}}>
-            <Text style={{...typography.bodyMedium, color: colors.textPrimary}}>More actions</Text>
+            <Text style={{...typography.bodyMedium, color: colors.textPrimary}}><L>More actions</L></Text>
             <Text style={{...typography.body, color: colors.textMuted}}>{moreOpen ? "Hide" : [!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? "Reschedule" : null, !job.visitId&&compatibleBays.length > 0 && !["STANDBY","DELIVERED","CANCELLED"].includes(job.status) ? "Bay" : null, job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid" ? "Cancel" : null].filter(Boolean).join(", ")}</Text>
           </TouchableOpacity>
           {moreOpen ? <>

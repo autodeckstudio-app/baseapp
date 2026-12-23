@@ -1,3 +1,4 @@
+import { L } from "../lib/language";
 import { Pressable, Text } from "react-native";
 import { useRouter } from "expo-router";
 import { colors } from "@autodeck/ui";
@@ -16,7 +17,7 @@ export function BackButton({ fallback = "/(tabs)", onPress }: { fallback?: strin
       style={{ flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44, paddingRight: 12 }}
     >
       <Text style={{ color: colors.textPrimary, fontSize: 28, lineHeight: 28, marginTop: -3 }}>‹</Text>
-      <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "600" }}>Back</Text>
+      <Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "600" }}><L>Back</L></Text>
     </Pressable>
   );
 }

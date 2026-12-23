@@ -7,6 +7,7 @@ import { Segmented } from "../../components/Segmented";
 import { FIRST_STUDIO_ID, VISIT_STATUS_LABEL, VISIT_WINDOWS, VISIT_WINDOW_LABEL, type VisitRequestRead } from "@autodeck/core";
 import { Button, EmptyState, colors, radius, spacing, typography } from "@autodeck/ui";
 import { useAuth } from "../../hooks/useAuth";
+import { VisitProblemPhoto } from "../../components/visit-problem-photo";
 import { CanvasTitle } from "../../components/CanvasTitle";
 import { getExpectedVisits, markExpectedVisit, walkinFromVisit } from "../../lib/expected-visits";
 
@@ -59,6 +60,7 @@ export default function ExpectedVisits() {
       <Text style={{ ...typography.body, color: colors.textSecondary }}>
         Cars booked in the app. Tap Car is here when one arrives.
       </Text>
+      <Button label="Scan check-in code" variant="secondary" onPress={() => router.push("/(tabs)/check-in")} />
       {today ? (
         <Segmented label="Day" value={day ?? today} options={[0, 1, 2].map((n) => { const d = shift(today, n); return { id: d, label: n === 0 ? "Today" : n === 1 ? "Tomorrow" : new Date(`${d}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", timeZone: "UTC" }) }; })} onChange={(d) => { setRows(null); setDay(d); }} />
       ) : null}
@@ -85,6 +87,7 @@ export default function ExpectedVisits() {
                       <Text key={l.serviceId} style={{ ...typography.body, color: colors.textSecondary }}>{l.name}{l.inspection ? " · free inspection" : ""}</Text>
                     ))}
                     {row.problem ? <Text style={{ ...typography.body, color: colors.textPrimary }}>“{row.problem}”</Text> : null}
+                    {row.photo ? <VisitProblemPhoto visitId={row.id} /> : null}
                     {row.status === "expected" ? (
                       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, marginTop: spacing.sm }}>
                         <Button label="Car is here" disabled={!!busy} onPress={() => void act(row, "arrived")} />

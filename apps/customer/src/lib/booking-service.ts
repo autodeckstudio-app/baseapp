@@ -154,6 +154,8 @@ export async function getMyBookings(uid: string, tenantId: string): Promise<Book
     orderBy("scheduledAt", "desc"),
   );
   const snap = await getDocs(q);
+  // Without internet the SDK answers from memory, often with nothing. That is not "nothing booked".
+  if (snap.metadata?.fromCache) throw new Error("bookings-offline");
   return snap.docs.map((d) => customerBookingState(d.data() as Booking));
 }
 

@@ -12,6 +12,7 @@ if(root){
  const container=root;
  const home=container.dataset.publicCatalogueHome!,familyFilter=container.dataset.publicCatalogueFamily;
  let active=false,stopped=false;
+ const overview=container.querySelector('[data-service-overview]');
  async function refresh(){
   if(active||stopped||document.visibilityState==='hidden')return;active=true;
   try{
@@ -27,7 +28,7 @@ if(root){
    if(!fragment.childNodes.length){const p=document.createElement('p');p.textContent='No service is currently published in this section.';fragment.append(p);}
    const choiceRoot=document.querySelector('[data-public-catalogue-choices]');if(choiceRoot){const choices=document.createDocumentFragment();for(const family of families){const a=document.createElement('a');a.href='#service-'+family.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/,'');const span=document.createElement('span');span.textContent=websiteText(family);a.append(span);choices.append(a)}choiceRoot.replaceChildren(choices);}
    container.replaceChildren(fragment);container.dataset.publicationId=data.publishId;container.dataset.publicationHash=data.hash;container.removeAttribute('aria-busy');
-  }catch{document.querySelector('[data-public-catalogue-choices]')?.replaceChildren();const p=document.createElement('p');p.textContent='Current services could not be checked. Please try again.';const retry=document.createElement('button');retry.className='solid';retry.textContent='Retry services';retry.addEventListener('click',()=>void refresh());container.replaceChildren(p,retry);container.removeAttribute('data-publication-id');container.removeAttribute('data-publication-hash');container.removeAttribute('aria-busy');}
+  }catch{document.querySelector('[data-public-catalogue-choices]')?.replaceChildren();const p=document.createElement('p');p.textContent='Current services could not be checked. Please try again.';const retry=document.createElement('button');retry.className='solid';retry.textContent='Retry services';retry.addEventListener('click',()=>void refresh());container.replaceChildren(...(overview?[overview]:[]),p,retry);container.removeAttribute('data-publication-id');container.removeAttribute('data-publication-hash');container.removeAttribute('aria-busy');}
   finally{active=false;}
  }
  void refresh();let timer=setInterval(()=>void refresh(),60000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refresh()});window.addEventListener('focus',()=>void refresh());window.addEventListener('pagehide',()=>{stopped=true;clearInterval(timer)});window.addEventListener('pageshow',event=>{if(event.persisted){stopped=false;clearInterval(timer);timer=setInterval(()=>void refresh(),60000);void refresh()}});

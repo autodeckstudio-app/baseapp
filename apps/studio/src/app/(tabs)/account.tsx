@@ -8,6 +8,7 @@ import { View, Text, Alert, Platform, Pressable, ScrollView } from "react-native
 import { useRouter } from "expo-router";
 import { httpsCallable } from "firebase/functions";
 import { signOut } from "firebase/auth";
+import { useCheckUps } from "../../hooks/useCheckUps";
 import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import type { AttendanceRecord, Employee } from "@autodeck/core";
@@ -18,38 +19,45 @@ import { STAFF_TEAM_LABEL } from "@autodeck/core";
 import { Icon } from "@autodeck/ui/native";
 import { LOGIN_CAR_CREDIT } from "@autodeck/ui/web";
 import { dayActions } from "../../lib/my-day";
+import { ADMIN_APPROVAL_ENABLED } from "../../lib/backend-features";
+import { StaffProblem } from "../../components/staff-problem";
+import { Segmented } from "../../components/Segmented";
+import { LANGS, setLang, useLang } from "../../lib/language";
 
 type IconName = "home" | "wrench" | "calendar" | "search" | "profile" | "plus" | "check" | "pin" | "close" | "bell" | "users" | "bookings";
 
 // Studio board: plain section titles, white rounded cards on the grey ground.
 const card = () => ({ backgroundColor: isNightPalette ? colors.surface : floor.card, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 22, overflow: "hidden" as const });
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  const { t } = useLang();
   return (
     <View style={{ marginBottom: spacing.xl, gap: 12 }}>
-      <Text style={{ fontSize: 17, fontWeight: "600", color: colors.textPrimary }}>{title}</Text>
+      <Text style={{ fontSize: 17, fontWeight: "600", color: colors.textPrimary }}>{t(title)}</Text>
       <View style={card()}>{children}</View>
     </View>
   );
 }
 
 function Line({ label, value, last }: { label: string; value: string; last?: boolean }) {
+  const { t } = useLang();
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingVertical: 16, paddingHorizontal: 18, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.divider }}>
-      <Text style={{ fontSize: 15, color: colors.textMuted }}>{label}</Text>
+      <Text style={{ fontSize: 15, color: colors.textMuted }}>{t(label)}</Text>
       <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary, flexShrink: 1, textAlign: "right" }}>{value}</Text>
     </View>
   );
 }
 
 function Row({ icon, label, hint, onPress, disabled, last }: { icon: IconName; label: string; hint?: string; onPress: () => void; disabled?: boolean; last?: boolean }) {
+  const { t } = useLang();
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 14, paddingHorizontal: spacing.lg, minHeight: 56, opacity: disabled ? 0.5 : 1, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={t(label)} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 14, paddingHorizontal: spacing.lg, minHeight: 56, opacity: disabled ? 0.5 : 1, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }}>
       <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: floor.track }}>
         <Icon name={icon} color={colors.textPrimary} size={20} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ ...typography.body, color: colors.textPrimary, fontWeight: "600" }}>{label}</Text>
-        {hint ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{hint}</Text> : null}
+        <Text style={{ ...typography.body, color: colors.textPrimary, fontWeight: "600" }}>{t(label)}</Text>
+        {hint ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{t(hint)}</Text> : null}
       </View>
     </Pressable>
   );
@@ -58,8 +66,10 @@ function Row({ icon, label, hint, onPress, disabled, last }: { icon: IconName; l
 
 export default function AccountScreen() {
   const authState = useAuth();
+  const checkUps = useCheckUps();
   const checkoutConfirmation=useBreakCheckoutConfirmation(authState.status==="ready"?authState.user.uid:null),runLock=useRef(false);
   const router = useRouter();
+  const { lang, t } = useLang();
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [me, setMe] = useState<Employee | null>(null);
@@ -102,13 +112,15 @@ export default function AccountScreen() {
   function handleSignOut() {
     // Alert.alert with buttons is a no-op on react-native-web, so confirm natively there.
     const w = globalThis as { confirm?: (m: string) => boolean };
+    const unsent = checkUps?.list().filter((c) => c.waiting).length ?? 0;
+    const ask = `Sign out of AutoDeck Studio?${unsent ? ` ${unsent === 1 ? "1 check-up has" : `${unsent} check-ups have`} not been sent yet. Sign in again on this phone to send ${unsent === 1 ? "it" : "them"}.` : ""}`;
     if (Platform.OS === "web") {
-      if (typeof w.confirm !== "function" || w.confirm("Sign out of AutoDeck Studio?")) {
+      if (typeof w.confirm !== "function" || w.confirm(ask)) {
         void signOut(auth);
       }
       return;
     }
-    Alert.alert("Sign Out", "Sign out of AutoDeck Studio?", [
+    Alert.alert("Sign Out", ask, [
       { text: "Cancel", style: "cancel" },
       { text: "Sign Out", style: "destructive", onPress: () => void signOut(auth) },
     ]);
@@ -128,7 +140,7 @@ export default function AccountScreen() {
       <View accessibilityLabel="My day" style={{ ...card(), padding: 20, gap: 14, marginTop: spacing.md, marginBottom: spacing.xl }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: today?.checkInAt && !today.checkOutAt ? (onBreak ? colors.warning : colors.success) : colors.textMuted }} />
-          <Text style={{ fontSize: 16, fontWeight: "600", color: colors.textPrimary, flexShrink: 1 }}>{dayState}</Text>
+          <Text style={{ fontSize: 16, fontWeight: "600", color: colors.textPrimary, flexShrink: 1 }}>{t(dayState)}</Text>
         </View>
         {acts.in ? <Button label="Check in" fullWidth loading={busy === "in"} disabled={busy !== null} onPress={() => void run("in", "checkInAttendance", "Checked in for today.")} /> : null}
         {acts.out ? <Button label={onBreak ? "End break & check out" : "Check out"} variant="secondary" fullWidth loading={busy === "out"} disabled={busy !== null} onPress={() => void run("out", "checkOutAttendance", "Checked out. See you tomorrow.")} /> : null}
@@ -150,8 +162,18 @@ export default function AccountScreen() {
         <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} />
         <Row icon="bookings" label="Counter" hint="Store orders and gift checks" onPress={() => router.push("/(tabs)/store-orders")} last />
       </Section>
+      <Section title="Language">
+        <View style={{ padding: 14 }}>
+          <Segmented label="Language" value={lang} options={LANGS.map((l) => ({ id: l.code, label: l.label }))} onChange={setLang} />
+        </View>
+      </Section>
+      {ADMIN_APPROVAL_ENABLED ? (
+        <Section title="Report a problem">
+          <StaffProblem uid={authState.user.uid} tenantId={authState.claims.tenantId} studioId={authState.claims.studioId ?? null} />
+        </Section>
+      ) : null}
       <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={handleSignOut} style={{ minHeight: 44, alignSelf: "center", justifyContent: "center", paddingHorizontal: 16 }}>
-        <Text style={{ fontSize: 15, color: colors.textMuted, textDecorationLine: "underline" } as never}>Sign out</Text>
+        <Text style={{ fontSize: 15, color: colors.textMuted, textDecorationLine: "underline" } as never}>{t("Sign out")}</Text>
       </Pressable>
       <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", paddingVertical: spacing.md }}>{LOGIN_CAR_CREDIT}</Text>
     </ScrollView>

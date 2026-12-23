@@ -33,7 +33,7 @@ const firebaseConfig = {
   projectId: process.env["EXPO_PUBLIC_FIREBASE_PROJECT_ID"] ?? "autodeck-dev",
   storageBucket:
     process.env["EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET"] ??
-    "autodeck-dev.firebasestorage.app",
+    `${process.env["EXPO_PUBLIC_FIREBASE_PROJECT_ID"] ?? "autodeck-dev"}.firebasestorage.app`,
   messagingSenderId:
     process.env["EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID"] ?? "000000000000",
   appId:

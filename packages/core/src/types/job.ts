@@ -20,6 +20,14 @@ export interface JobStatusHistoryEntry {
   notes: string | null;
 }
 
+export interface CarArrival {
+  at: string;
+  odometer: number | null; // km
+  /** Marks the car already had, in staff's words. Null means none were seen. */
+  damage: string | null;
+  photo: string | null;
+}
+
 export interface ServiceJob {
   /** Store orders whose parts are fitted on this visit. Unpaid ones stop work from starting. */
   storeOrderIds?: string[];
@@ -27,6 +35,10 @@ export interface ServiceJob {
   pastService?: { serviceDate: string; enteredAt: string; enteredBy: string; note: string | null };
   /** Final checks ticked so far, keyed by check id (see final-checks.ts). Partial saves are normal. */
   finalChecks?: FinalCheckTicks;
+  /** What staff noted when the car came in. The photo is a storage path, read through getPrivateFileUrl. */
+  arrival?: CarArrival;
+  /** One photo of the finished car, shown to the customer next to the arrival photo. */
+  readyPhoto?: { at: string; path: string };
   delayReported?: { at: string; by: string; auditId: string };
   combinedPayment?:CombinedPaymentSnapshot;
   combinedSettlement?:{advancePaymentId:string|null;advanceCapturedPaise:number;balanceDuePaise:number;settlementPaymentId:string|null;settledAt:string|null};

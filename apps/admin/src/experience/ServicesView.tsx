@@ -11,8 +11,8 @@ import { PageHead, Toolbar, Segmented, Drawer } from "./Office";
 import { formatPaise } from "../lib/format";
 import { uploadServiceImage } from "../lib/service-image";
 import { EMPTY_SERVICE, draftFromService, toServicePayload, promoteEnquiryDraft, type ServiceDraft, type ServicePayload } from "./services-draft";
+import { CATEGORY_NAME } from "./service-kind-names";
 
-export const CATEGORY_NAME: Record<ServiceCategory, string> = { washing: "Wash and care", ceramic: "Ceramic", ppf: "Paint film", coating: "Coatings", tinting: "Window film", inspection: "Inspection", other: "More", garage: "Garage", modifications: "Modifications and wraps", pickup: "Pickup and drop" };
 const CATEGORY_BLURB: Record<ServiceCategory, string> = { washing: "Quick, safe cleans", ceramic: "Deep gloss that lasts", ppf: "Stone-chip armour", coating: "Shine and easy upkeep", tinting: "Heat and privacy", inspection: "Know before you fix", other: "Extras", garage: "Health checks and repairs", modifications: "Consult only", pickup: "Flat-rate pickup and drop" };
 const CATEGORY_ICON: Record<ServiceCategory, IconName> = { washing: "wash", ceramic: "ceramic", ppf: "ppf", coating: "coating", tinting: "tint", inspection: "inspect", other: "tools", garage: "inspect", modifications: "tools", pickup: "tools" };
 // Same order the customer app shows.

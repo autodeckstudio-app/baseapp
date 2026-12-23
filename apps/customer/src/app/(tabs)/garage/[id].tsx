@@ -59,6 +59,7 @@ import { HistoryVisitRow } from "../../../ui/HistoryVisitRow";
 import { buildUpcoming, buildHistory, countLabel } from "../../../lib/car-timeline";
 import { eWarrantyCards, protectionMilestones, type DeclaredInput, type WarrantyInput } from "../../../lib/protection-plan";
 import { EWarrantyCard } from "../../../ui/EWarrantyCard";
+import { savePapersCopy, savedCopyOwner } from "../../../lib/saved-copy";
 import {customerErrorCopy} from '../../../lib/server-error';
 
 
@@ -84,9 +85,12 @@ export default function VehicleDetailScreen() {
   const ownerKey = listOwnerKey(auth);
   const ownerId = auth.status === "ready" && ownerKey ? ownerKey.key : null;
 
+  const savedOwner = auth.status === "ready" && ownerId ? savedCopyOwner(auth.claims.tenantId, auth.user.uid, ownerId) : null;
+  const carLabel = useRef("Your car");
   const [feedError,setFeedError] = useState<string|null>(null);
   const [retryTick,setRetryTick] = useState(0);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
+  if (vehicle) carLabel.current = [vehicle.make, vehicle.model].filter(Boolean).join(" ") || "Your car";
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -233,7 +237,7 @@ export default function VehicleDetailScreen() {
   useEffect(() => {
     if (mockDetail) { setPapers(mockDetail.papers); return undefined; }
     setPapers([]);if (!id || auth.status !== "ready" || !ownerId) return undefined;let alive=true;
-    const stop=listenToVehiclePapers(id, auth.claims.tenantId, ownerId, rows=>{if(alive)setPapers(rows)}, ()=>{if(alive)setFeedError("Could not load some car records. Check your connection and retry.")});return()=>{alive=false;stop()};
+    const stop=listenToVehiclePapers(id, auth.claims.tenantId, ownerId, (rows,fresh)=>{if(!alive)return;setPapers(rows);if(fresh&&savedOwner)void savePapersCopy(savedOwner,id,carLabel.current,rows)}, ()=>{if(alive)setFeedError("Could not load some car records. Check your connection and retry.")});return()=>{alive=false;stop()};
   }, [id, authKey,retryTick]);
 
   useEffect(() => {
@@ -702,7 +706,7 @@ export default function VehicleDetailScreen() {
 
       {!editing ? <>
         <GarageDetailActions onEdit={()=>setEditing(true)} onRemove={()=>setConfirmingArchive(true)}/>
-        {confirmingArchive?<Notice title="Remove from your garage?" body="Service history stays on record." action={<View style={{flexDirection:"row",flexWrap:"wrap",gap:12}}><Button label="Yes, remove" kind="danger" onPress={()=>void handleArchiveConfirmed()}/><Button label="Keep it" kind="quiet" onPress={()=>setConfirmingArchive(false)}/></View>}/>:null}
+        {confirmingArchive?<Notice title="Remove from your garage?" body="Service history stays on record." action={<View style={{gap:12}}><Button label="Hold to remove car" hold kind="danger" onPress={()=>void handleArchiveConfirmed()}/><Button label="Keep it" kind="quiet" onPress={()=>setConfirmingArchive(false)}/></View>}/>:null}
       </>:null}
       </>
       ) : null}
@@ -895,7 +899,7 @@ export default function VehicleDetailScreen() {
             </Pane>
           ) : null}
           {deleteId ? (
-            <Notice title="Delete this document?" body={`${(() => { const t = papers.find((x) => x.id === deleteId); return t ? `${paperName(t)}${t.reference ? ` · ${t.reference}` : ""}. ` : ""; })()}The document and its photo will no longer be available in the garage. Your car and bookings are not affected.`} action={<View style={{ gap: space.breath }}><Button label="Delete" busy={docBusy&&docAction==="delete"} disabled={docBusy} onPress={() => void handleDeleteDoc(deleteId)} /><Button label="Cancel" kind="quiet" onPress={() => setDeleteId(null)} /></View>} />
+            <Notice title="Delete this document?" body={`${(() => { const t = papers.find((x) => x.id === deleteId); return t ? `${paperName(t)}${t.reference ? ` · ${t.reference}` : ""}. ` : ""; })()}The document and its photo will no longer be available in the garage. Your car and bookings are not affected.`} action={<View style={{ gap: space.breath }}><Button label="Hold to delete document" hold kind="danger" busy={docBusy&&docAction==="delete"} disabled={docBusy} onPress={() => void handleDeleteDoc(deleteId)} /><Button label="Cancel" kind="quiet" onPress={() => setDeleteId(null)} /></View>} />
           ) : null}
           {docOpen ? (
             <Pane pad="inset"><View style={{ gap: 22 }}><View style={{gap:8}}><Kicker>YOUR DOCUMENT</Kicker><T role="heading">{docEditing?"Edit document":"Add a document"}</T></View>

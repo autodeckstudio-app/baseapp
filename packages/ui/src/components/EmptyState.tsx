@@ -1,4 +1,5 @@
 import { View, Text } from "react-native";
+import { useLang } from "../language/index.js";
 import { colors } from "../tokens/colors.js";
 import { spacing } from "../tokens/spacing.js";
 import { typography } from "../tokens/typography.js";
@@ -13,6 +14,7 @@ export interface EmptyStateProps {
 }
 
 export function EmptyState({ title, message, actionLabel, onAction, fill = true }: EmptyStateProps) {
+  const { t } = useLang();
   return (
     <View
       style={{
@@ -23,7 +25,7 @@ export function EmptyState({ title, message, actionLabel, onAction, fill = true 
       }}
     >
       <Text style={{ ...typography.title, color: colors.textPrimary, marginBottom: spacing.xs, textAlign: "center" }}>
-        {title}
+        {t(title)}
       </Text>
       {message && (
         <Text
@@ -34,7 +36,7 @@ export function EmptyState({ title, message, actionLabel, onAction, fill = true 
             marginBottom: actionLabel ? spacing.lg : 0,
           }}
         >
-          {message}
+          {t(message)}
         </Text>
       )}
       {actionLabel && onAction && (

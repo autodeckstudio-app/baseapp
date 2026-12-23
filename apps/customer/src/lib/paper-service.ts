@@ -12,7 +12,8 @@ export function listenToVehiclePapers(
   vehicleId: string,
   tenantId: string,
   customerId: string,
-  onData: (papers: MyPaper[]) => void,
+  /** `fresh` is false when the phone answered from memory because it has no internet. */
+  onData: (papers: MyPaper[], fresh: boolean) => void,
   onError: (err: Error) => void,
 ): Unsubscribe {
   const q = query(
@@ -23,7 +24,7 @@ export function listenToVehiclePapers(
   );
   return onSnapshot(
     q,
-    (snap) => onData(snap.docs.map((d) => d.data() as MyPaper).filter((p) => !p.supersededAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt))),
+    (snap) => onData(snap.docs.map((d) => d.data() as MyPaper).filter((p) => !p.supersededAt).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), snap.metadata?.fromCache !== true),
     onError,
   );
 }

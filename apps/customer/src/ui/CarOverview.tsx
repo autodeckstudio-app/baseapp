@@ -1,4 +1,5 @@
 // Car details screen pieces in the Raised theme: round tab pills and the Overview card.
+import { L } from "../lib/i18n";
 import type { ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
@@ -65,7 +66,7 @@ export function CarOverview(p: OverviewProps) {
       {p.last ? (
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" }}>Last service</Text>
+            <Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" }}><L>Last service</L></Text>
             <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "700" }}>{p.last.title}</Text>
             <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{p.last.detail}</Text>
           </View>

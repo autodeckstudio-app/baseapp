@@ -1,6 +1,7 @@
 // Garage quote on an inspected car (plan step 2, docs/GARAGE-QUOTES-PLAN.md): staff write the part and
 // labour lines and the findings, the office checks the exact revision, and every step stays on the
 // timeline. Nothing here prices for the customer: the server totals the lines in paise.
+import { L } from "../lib/language";
 import { useEffect, useMemo, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { colors, spacing, radius, typography, Button } from "@autodeck/ui";
@@ -136,7 +137,7 @@ export function QuoteJourneyPanel({ quote, busy, onCommand }: { quote: StudioQuo
 
       {timeline.length ? (
         <View style={{ gap: 6 }}>
-          <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>History</Text>
+          <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}><L>History</L></Text>
           {timeline.map((h, i) => (
             <View key={i} style={{ flexDirection: "row", gap: spacing.sm }}>
               <Text style={{ ...typography.caption, color: colors.textMuted, minWidth: 116 }}>{when(h.at)}</Text>

@@ -6,6 +6,7 @@ import {
   TextInput as RNTextInput,
   type TextInputProps as RNTextInputProps,
 } from "react-native";
+import { useLang } from "../language/index.js";
 import { colors } from "../tokens/colors.js";
 import { spacing } from "../tokens/spacing.js";
 import { radius } from "../tokens/radius.js";
@@ -19,6 +20,7 @@ export interface TextInputProps extends Omit<RNTextInputProps, "style"> {
 
 /** Labelled text field with a focus state and inline error message. */
 export function TextInput({ label, error, helperText, onFocus, onBlur, ...rest }: TextInputProps) {
+  const { t } = useLang();
   const [focused, setFocused] = useState(false);
   const hasError = Boolean(error);
 
@@ -26,7 +28,7 @@ export function TextInput({ label, error, helperText, onFocus, onBlur, ...rest }
     <View style={{ marginBottom: spacing.md }}>
       {label && (
         <Text style={{ ...typography.captionMedium, color: colors.textSecondary, marginBottom: spacing.xs }}>
-          {label}
+          {t(label)}
         </Text>
       )}
       <RNTextInput
@@ -52,7 +54,7 @@ export function TextInput({ label, error, helperText, onFocus, onBlur, ...rest }
           minHeight: 44,
           ...(Platform.OS === "web" ? ({ boxShadow: "inset 2px 3px 6px rgba(40,30,60,0.10), inset -1px -1px 3px rgba(255,255,255,0.9)", outlineStyle: "none" } as object) : {}),
         }}
-        accessibilityLabel={label}
+        accessibilityLabel={label ? t(label) : undefined}
         {...rest}
       />
       {hasError ? (

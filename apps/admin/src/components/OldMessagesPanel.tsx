@@ -7,6 +7,7 @@ import { useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
 import { useAdminAuth } from "../lib/auth-context";
+import { csvText, saveCsv } from "../lib/csv";
 
 export type OldMessage = { id: string; createdAt: string; studioId: string; jobId: string; customerId: string; sender: string; senderName: string; text: string };
 type ExportPage = { rows: OldMessage[]; next: string | null; total: number };
@@ -28,14 +29,7 @@ export async function downloadAll(call: ExportCall): Promise<OldMessage[]> {
   throw new Error("too many pages");
 }
 
-/** CSV that opens cleanly in Excel or Google Sheets. Cells that start with = + - @ are prefixed so they stay text. */
-export function toCsv(rows: OldMessage[]): string {
-  const cell = (v: string) => {
-    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-  };
-  return "\uFEFF" + [COLUMNS.join(","), ...rows.map((r) => COLUMNS.map((c) => cell(r[c] ?? "")).join(","))].join("\r\n") + "\r\n";
-}
+export const toCsv = (rows: OldMessage[]): string => csvText(COLUMNS, rows.map((r) => COLUMNS.map((c) => r[c] ?? "")));
 
 export async function deleteAll(call: DeleteCall, exportedCount: number): Promise<number> {
   let total = 0;
@@ -45,20 +39,6 @@ export async function deleteAll(call: DeleteCall, exportedCount: number): Promis
     if (r.remaining === 0 || r.deleted === 0) return total;
   }
   return total;
-}
-
-function saveFile(csv: string) {
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  try {
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `autodeck-old-messages-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  } finally {
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
-  }
 }
 
 export function OldMessagesPanel({
@@ -82,7 +62,7 @@ export function OldMessagesPanel({
         setNote("There are no old messages. Nothing to download or delete.");
         setDownloaded(null);
       } else {
-        saveFile(toCsv(rows));
+        saveCsv(`autodeck-old-messages-${new Date().toISOString().slice(0, 10)}`, toCsv(rows));
         setDownloaded(rows.length);
         setNote(`Downloaded ${rows.length} old messages. Keep the file safe before deleting.`);
       }
