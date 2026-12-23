@@ -1,3 +1,5 @@
+import { PageScene } from "./PageScene";
+import { ExploreNext } from "./ExploreNext";
 import { StatePanel } from "./StatePanel";
 import { TabPills } from "./CarOverview";
 import { SelectField } from "./inputs";
@@ -8,7 +10,7 @@ import { NavIcon } from "./NavIcon";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import type { CarListingView } from "@autodeck/core";
 import { space } from "@autodeck/ui/theme";
-import { Button, Chip, Field, Kicker, Notice, PageHeader, Screen, Skeleton, T } from "./kit";
+import { Button, Chip, Field, Kicker, Notice, Screen, Skeleton, T } from "./kit";
 import { carPriceText } from "../lib/cars-home";
 import { useAuth } from "../hooks/useAuth";
 import { glassPane } from "../lib/glass-pane";
@@ -175,12 +177,11 @@ export function CarsHub({ all, mine, error, mineError = false, initialTab = "buy
   const clear = () => { setQuery(""); setFuel(null); setBody(null); setBudget("any"); };
   const chipBorder = themeNight ? "rgba(255,255,255,0.28)" : "rgba(29,27,38,0.16)";
   return (
-    <Screen {...(header ? { header } : { appBar: "Cars", header: <PageHeader title="Buy & Sell" sub="Cars and listings with AutoDeck." /> })}>
+    <Screen {...(header ? { header } : { appBar: "Cars", header: <PageScene scene="cars" kicker="Through the studio" title="Buy and sell" sub={all?.length ? `${all.length} car${all.length === 1 ? "" : "s"} for sale now` : "Find your next car, or list yours."} /> })}>
     <View style={{ gap: 14 }}>
       <TabSwitch tab={tab} onChange={setTab} />
       {tab === "sell" && mineError ? <Notice title="Can't load your listings" body="Check your connection and retry before submitting again." action={<Button label="Retry" onPress={onRetry}/>} /> : null}
       {tab === "sell" ? <SellHub mine={mine} onSell={onSell} onOpen={onOpen} /> : null}
-      {tab === "buy" ? <View style={{ gap: 2 }}><T role="bodyStrong" style={{ fontSize: 18 }}>Cars for sale</T><T role="caption" tone="secondary" style={{ fontSize: 12, lineHeight: 16 }}>Find a car. Enquire with the studio.</T></View> : null}
       {tab === "buy" && all && all.length > 0 ? (
         <View style={{ gap: 8 }}>
           <SearchBox value={query} onChange={setQuery} />
@@ -206,13 +207,14 @@ export function CarsHub({ all, mine, error, mineError = false, initialTab = "buy
       ) : null}
       {tab === "buy" && error ? <Notice title="Can't load cars" body="Check your connection and try again." action={<Button kind="quiet" label="Retry" onPress={onRetry} />} /> : null}
       {tab === "buy" && !all && !error ? <View style={{ gap: space.line }}><Skeleton height={200} /><Skeleton height={90} /></View> : null}
-      {tab === "buy" && all && all.length === 0 ? <StatePanel icon="garage" title="No cars listed yet" body="New cars appear here as soon as the studio lists them." /> : null}
+      {tab === "buy" && all && all.length === 0 ? <StatePanel compact icon="garage" title="No cars listed yet" body="New cars show here when the studio lists them." /> : null}
       {tab === "buy" && all && all.length > 0 && shown.length === 0 && filtering ? <StatePanel icon="search" title="No cars match" body="Try a wider budget or clear the search." action={<Button kind="quiet" label="Clear filters" onPress={clear} />} /> : null}
       {tab === "buy" && shown.length > 0 ? (
         <View style={{ gap: 12 }}>
           {shown.map((l, i) => i === 0 ? <FeatureCard key={l.id} l={l} onPress={() => onOpen(l.id)} /> : <RowCard key={l.id} l={l} onPress={() => onOpen(l.id)} />)}
         </View>
       ) : null}
+      <ExploreNext to={["garage", "services"]} />
       <T role="caption" tone="tertiary">AutoDeck lists cars to help buyers and sellers meet. We are not a party to the sale, and ownership papers and transfer are between buyer and seller.</T>
     </View>
     </Screen>

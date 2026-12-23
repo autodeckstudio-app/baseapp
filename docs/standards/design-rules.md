@@ -51,6 +51,9 @@ Agreed with the owner on 16 Dec 2026.
 | Button becomes progress | Pay and uploads fill the button as a bar, then show the result ("Paid ₹16,500"). |
 | Menu from its button | The "..." menu grows from its button. A destructive item is last, red, after a divider. |
 | Search that forgives typos | "ceramik" finds Ceramic coating and says "Showing results for ceramic". |
+| Page scene | Each main page opens with its own dark studio photo, its name, one line of live detail and at most one action (`PageScene`). No two pages share a picture. Quiet pages (Notifications, Settings, Messages) use a 3D object and the title on one line (`ObjectHeader`). |
+| Explore next | Two photo tiles at the foot of a page lead to related pages, each with the picture that page opens with. Not on Bookings, which holds only booking content. |
+| One line first | Picture beside words, status beside a name, price beside a service. A second line only when the text needs it. |
 | Empty state | One line on what is missing and one action ("No cars yet", Add a car). |
 
 ## Where each pattern is used

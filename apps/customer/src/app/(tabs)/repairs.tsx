@@ -1,3 +1,5 @@
+import { PageScene } from "../../ui/PageScene";
+import { ExploreNext } from "../../ui/ExploreNext";
 // Garage (phase 4 design): repairs and check-ups for any car. The check-up is
 // the paid inspection; everything else is quoted before any work starts.
 import { useCallback, useEffect, useState } from "react";
@@ -11,7 +13,7 @@ import { listOwnerKey } from "../../lib/owner-key";
 import { waitingStudioQuotes } from "../../lib/waiting-studio-quotes";
 import { servicePriceText } from "../../lib/vehicle-size";
 import { checkupService, fixedGarageServices } from "../../lib/garage-page";
-import { Button, Kicker, Loading, Notice, PageHeader, Pane, Row, Screen, T } from "../../ui/kit";
+import { Button, Kicker, Loading, Notice, Pane, Row, Screen, T } from "../../ui/kit";
 
 export default function GarageScreen() {
   const router = useRouter();
@@ -35,7 +37,7 @@ export default function GarageScreen() {
     return () => { alive = false; };
   }, [ownerId, tenantId]));
 
-  const header = <PageHeader title="Garage" sub="Repairs and check-ups for any car." />;
+  const header = <PageScene scene="garage" kicker="Repairs and check-ups" title="Bring it in" sub="We check it and quote before any work." />;
   if (failed) return <Screen appBar="Garage" header={header}><Notice title="Garage prices could not load" body="Check your connection and open this page again." /></Screen>;
   if (!services) return <Loading />;
   const checkup = checkupService(services);
@@ -46,8 +48,6 @@ export default function GarageScreen() {
   return (
     <Screen appBar="Garage" header={header}>
       <View style={{ gap: 12 }}>
-        <T role="heading">Something feels off? Bring it in.</T>
-        <T tone="secondary">We check it and send a quote before any work.</T>
         {checkup ? (
           <Button label={`Book a check-up · ${price(checkup)}`} style={{ alignSelf: "stretch" }} onPress={() => router.push({ pathname: "/(tabs)/checkup", params: { serviceId: checkup.id } })} />
         ) : (
@@ -59,7 +59,7 @@ export default function GarageScreen() {
           <Kicker>Fixed price</Kicker>
           <Pane pad="gap">
             {fixed.map((s, i) => (
-              <Row key={s.id} title={s.name} detail={price(s)} detailTone="secondary" last={i === fixed.length - 1} onPress={() => router.push({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id } })} />
+              <Row key={s.id} title={s.name} trailing={<T role="bodyStrong">{price(s)}</T>} last={i === fixed.length - 1} onPress={() => router.push({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id } })} />
             ))}
           </Pane>
         </View>
@@ -76,6 +76,7 @@ export default function GarageScreen() {
         </Pane>
       </View>
       <Button kind="quiet" label="All garage services" onPress={() => router.navigate({ pathname: "/(tabs)/catalogue", params: { home: "garage" } })} />
+      <ExploreNext to={["services", "cars"]} />
     </Screen>
   );
 }

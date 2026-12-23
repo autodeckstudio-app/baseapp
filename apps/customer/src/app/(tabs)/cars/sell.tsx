@@ -1,3 +1,4 @@
+import { PageScene } from "../../../ui/PageScene";
 import { useCarsEntry } from "../../../hooks/useCarsEntry";
 import { JourneySteps } from "../../../ui/JourneySteps";
 import { readPendingListing, writePendingListing, clearPendingListing } from "../../../lib/cars-pending";
@@ -14,7 +15,7 @@ import { listOwnerKey } from "../../../lib/owner-key";
 import { sellCarLabel, sellPrefillFromVehicle } from "../../../lib/sell-prefill";
 import { useRouter } from "expo-router";
 import { space } from "@autodeck/ui/theme";
-import { Button, Field, Kicker, Notice, PageHeader, Pane, Screen, T } from "../../../ui/kit";
+import { Button, Field, Kicker, Notice, Pane, Screen, T } from "../../../ui/kit";
 import { getCarListings, getMyListingSubmission, submitMyListing, uploadListingPhoto, type SellInput } from "../../../lib/carsale-service";
 
 import { validateSellStep, sellNumber, type SellForm as F, type SellErrors } from "../../../lib/sell-validation";
@@ -152,7 +153,7 @@ export default function SellScreen() {
     );
   }
   return (
-    <Screen onBack={originBack} appBar="Sell your car" header={<PageHeader title="List your car" sub="Add your car for studio review." />}>
+    <Screen onBack={originBack} appBar="Sell your car" header={<PageScene scene="sell" title="List your car" sub="The studio checks it, then buyers see it." />}>
       <JourneySteps labels={steps} current={step} />
       {step===0 && garage.length > 0 && <View style={{ gap: space.hair }}>
         <Kicker tone="accent">Pick your car</Kicker>

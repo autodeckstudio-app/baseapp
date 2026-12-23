@@ -1,3 +1,5 @@
+import { PageScene } from "../../../ui/PageScene";
+import { ExploreNext } from "../../../ui/ExploreNext";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { serviceActionSurface } from "../../../lib/service-action-surface";
 import { metrics } from "../../../lib/metrics";
@@ -129,7 +131,7 @@ export default function MembershipScreen() {
   return (
     <Screen onBack={originBack}
       header={
-        <PageHeader kicker="Membership" title={current ? "Your membership" : "Choose your wash plan"} sub={current ? null : "Pick a plan and pay online."} />
+        <PageScene scene="club" kicker="AutoDeck Club" title={current ? "Your membership" : "Washes on a plan"} sub={current ? "Your plan, uses and history." : "Pick a plan and pay online."} />
       }
     >
       {current ? (
@@ -160,13 +162,14 @@ export default function MembershipScreen() {
       )}
 
       {cols.length === 0 ? (
-        <StatePanel icon="wash" title="No plans available" body="Membership plans show here when the studio offers them." />
+        <StatePanel compact icon="wash" title="No plans available" body="Plans show here when the studio offers them." />
       ) : (
         <View style={{ gap: space.line }}>
           <Kicker>{current ? "Plans" : "Compare plans"}</Kicker>
           <PlanCompare cols={cols} onOpen={(id) => router.push({ pathname: "/(tabs)/membership/purchase", params: { planId: id } })} />
         </View>
       )}
+      <ExploreNext to={["services", "gifts"]} />
     </Screen>
   );
 }

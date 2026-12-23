@@ -1,6 +1,6 @@
 import React from 'react';import{act,create,type ReactTestRenderer}from'react-test-renderer';import{describe,it,expect,vi,beforeEach}from'vitest';
 const h=vi.hoisted(()=>({push:vi.fn(),navigate:vi.fn(),params:{serviceId:'svc-check'} as any,catalogue:vi.fn(),bookings:vi.fn()}));
-vi.mock('react-native',()=>({View:(p:any)=>React.createElement('View',p),Pressable:(p:any)=>React.createElement('Pressable',p)}));
+vi.mock('../../ui/PageScene',()=>({PageScene:'PageScene',ObjectHeader:'ObjectHeader'}));vi.mock('../../ui/ExploreNext',()=>({ExploreNext:'ExploreNext'}));vi.mock('react-native',()=>({View:(p:any)=>React.createElement('View',p),Pressable:(p:any)=>React.createElement('Pressable',p)}));
 vi.mock('expo-router',()=>({useRouter:()=>({push:h.push,navigate:h.navigate}),useLocalSearchParams:()=>h.params,useFocusEffect:(f:any)=>React.useEffect(f,[])}));
 vi.mock('@autodeck/ui/native',()=>({useExperienceTheme:()=>({colors:{}})}));
 vi.mock('../../hooks/useAuth',()=>({useAuth:()=>({status:'ready',user:{uid:'u'},customerDocId:'c1',claims:{role:'customer',tenantId:'t'}})}));

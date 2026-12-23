@@ -44,6 +44,7 @@ vi.mock("../../../lib/auth-service", () => ({
   isClaimRequired: () => false,
   signOut: async () => {},
 }));
+import { Pressable } from 'react-native';
 import { writeFileSync } from "node:fs";
 import {StyleSheet} from "react-native";
 import React from "react";
@@ -258,7 +259,7 @@ it("real job-ID consult fallback uses linked booking ID and exact displayed revi
   expect(h.queries.some((q) => q[0] === "bookings")).toBe(true);
   expect(h.queries.every((q) => q[1] === "c" && q[2] === "t")).toBe(true);
   expect(text(list)).toContain('Track');
-  await act(async()=>list.root.findAllByType(Button).find((b:any)=>b.props.label==='Track')!.props.onPress());
+  await act(async()=>list.root.findAllByType(Pressable).find((b:any)=>b.props.accessibilityLabel==='Track')!.props.onPress());
   expect(h.routes).toContain('/(tabs)/bookings/j');
   await act(async () => list.unmount());
   await act(async () => {

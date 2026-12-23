@@ -1,3 +1,4 @@
+import { ExploreNext } from "../../ui/ExploreNext";
 import { SelectField } from "../../ui/inputs";
 import { StatePanel } from "../../ui/StatePanel";
 // Gifts: buy a foam wash for someone (pay, then get the code to share), enter a code you were given, and see the gifts you bought.
@@ -145,6 +146,7 @@ export default function GiftsScreen() {
           <GiftHelp {...(gifts.length === 1 && gifts[0] ? { tail: gifts[0].tail } : {})} />
         </>
       ) : null}
+      <ExploreNext to={["club", "services"]} />
     </Screen>
   );
 }

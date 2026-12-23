@@ -1,3 +1,4 @@
+import { Pressable } from 'react-native';
 import React from 'react';
 import { create, act } from 'react-test-renderer';
 import { it, expect, vi } from 'vitest';
@@ -15,14 +16,15 @@ const card = async (quoteStatus: string | undefined, onAction = vi.fn()) => {
   return r;
 };
 
+const liveActions = (r: any) => r.root.findAllByType(Pressable);
+
 it('Bookings card, quote sent: says a quote waits for approval and its action opens the quote', async () => {
   const onAction = vi.fn();
   const r = await card('quoted', onAction);
   const text = textOf(r);
   expect(text).toContain('A quote is waiting for your approval');
   expect(text).not.toContain('will start shortly');
-  const button = r.root.findAllByType(Button).find((b: any) => b.props.label === 'View quote');
-  await act(async () => button.props.onPress());
+  await act(async () => liveActions(r).find((b: any) => b.props.accessibilityLabel === 'View quote').props.onPress());
   expect(onAction).toHaveBeenCalled();
   await act(async () => r.unmount());
 });
@@ -30,7 +32,7 @@ it('Bookings card, quote sent: says a quote waits for approval and its action op
 it('Bookings card, quote requested: says the studio is preparing the quote', async () => {
   const r = await card('requested');
   expect(textOf(r)).toContain('The studio is preparing your quote');
-  expect(r.root.findAllByType(Button).map((b: any) => b.props.label)).toEqual(['Track']);
+  expect(liveActions(r).map((b: any) => b.props.accessibilityLabel)).toEqual(['Track']);
   await act(async () => r.unmount());
 });
 

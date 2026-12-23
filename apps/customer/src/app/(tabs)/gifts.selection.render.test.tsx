@@ -1,9 +1,10 @@
 // referral-register reaches the Firebase client at import; these screens only need its hook to be inert here.
-vi.mock("../../lib/referral-register",()=>({useRegisterReferralCode:()=>undefined}));
+vi.mock('../../ui/GiftsOffersHeader',()=>({GiftsOffersHeader:'GiftsOffersHeader'}));vi.mock('../../ui/ExploreNext',()=>({ExploreNext:'ExploreNext'}));vi.mock("../../lib/referral-register",()=>({useRegisterReferralCode:()=>undefined}));
 import React from 'react';import {it,expect,vi,beforeEach} from 'vitest';import {create,act} from 'react-test-renderer';
 const h=vi.hoisted(()=>({linkCode:null as string|null,clearLink:vi.fn(),list:vi.fn(),start:vi.fn(),pay:vi.fn(),fetch:vi.fn(),claim:vi.fn(),pending:vi.fn(),push:vi.fn()}));
 vi.mock('expo-router',()=>({useRouter:()=>({push:h.push})}));
-vi.mock('../../hooks/useAuth',()=>({useAuth:()=>({status:'ready',claims:{tenantId:'t'},user:{uid:'local'}})}));
+vi.mock('../../hooks/useAuth',()=>({useAuth:()=>({status:'ready',claims:{tenantId:'t'},user:{uid:'local'}})}));
+
 vi.mock("../../lib/gift-link",()=>({peekGiftLinkCode:()=>h.linkCode,clearGiftLinkCode:()=>h.clearLink()}));
 vi.mock('../../ui/inputs',()=>({SelectField:'SelectField'}));
 vi.mock('../../lib/gift',()=>({GIFT_LIVE:true,GIFT_SERVICE_ROUTE:'legacy',GIFT_STATE_LABEL:{unused:'Unused'},setPendingGiftCode:h.pending}));

@@ -1,28 +1,33 @@
-// The "In the studio" card on Bookings: stage, one plain line, progress and one action.
-import { View } from "react-native";
-import { metrics } from "../lib/metrics";
-import { glassInner } from "../lib/glass";
-import { Button, Kicker, Pane, T } from "./kit";
+// The "In the studio" card on Bookings: a photo that changes with the stage, one plain line, progress and one action.
+import { Pressable, Text, View } from "react-native";
+import { floor } from "@autodeck/ui/tokens";
+import { L } from "../lib/i18n";
+import { stageScene } from "../lib/page-scenes";
+import { useReduceMotion } from "../lib/reduce-motion";
+import { FilmCard, FilmKicker, FilmPill, SOFT_WHITE } from "./film";
 import { STAGES } from "./job-stage";
 
 export function LiveStageCard({ stage, readyText, actionLabel, onAction }: { stage: { index: number; headline: string; line: string }; readyText: string | null; actionLabel: string; onAction: () => void }) {
+  const moving = !useReduceMotion();
   return (
-    <Pane pad="inset">
-      <View style={{ gap: metrics.innerGap }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <Kicker tone="accent">In the studio</Kicker>
-          <T role="caption" tone="secondary">Step {Math.max(stage.index + 1, 1)} of {STAGES.length}</T>
+    <FilmCard testID="live-stage" image={stageScene(stage.index)} height={320} moving={moving} enter>
+      <View style={{ gap: 14 }}>
+        <View style={{ gap: 4 }}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+            <FilmKicker>In the studio</FilmKicker>
+            <Text style={{ fontSize: 12, color: SOFT_WHITE }}>Step {Math.max(stage.index + 1, 1)} of {STAGES.length}</Text>
+          </View>
+          <Text accessibilityRole="header" style={{ fontSize: 26, lineHeight: 32, fontWeight: "800", letterSpacing: -0.8, color: floor.onInk }}><L>{stage.headline}</L></Text>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: SOFT_WHITE }}><L>{stage.line}</L></Text>
         </View>
-        <T role="heading">{stage.headline}</T>
-        <T role="body" tone="secondary">{stage.line}</T>
         <View accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(stage.index + 1, 0)} of ${STAGES.length}`} style={{ flexDirection: "row", gap: 6 }}>
-          {STAGES.map((st, i) => <View key={st} style={{ flex: 1, height: 6, borderRadius: 4, backgroundColor: i <= stage.index ? "#EC8638" : glassInner.backgroundColor }} />)}
+          {STAGES.map((st, i) => <View key={st} style={{ flex: 1, height: 5, borderRadius: 4, backgroundColor: i <= stage.index ? floor.studio : "rgba(255,255,255,.3)" }} />)}
         </View>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-          <T role="bodyStrong" style={{ flex: 1 }}>{readyText ? `Ready ${readyText}` : ""}</T>
-          <Button label={actionLabel} onPress={onAction} style={{ marginTop: 0 }} />
+          <Text style={{ flex: 1, fontSize: 13, fontWeight: "600", color: floor.onInk }}>{readyText ? `Ready ${readyText}` : ""}</Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={actionLabel} onPress={onAction} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}><FilmPill solid label={actionLabel} /></Pressable>
         </View>
       </View>
-    </Pane>
+    </FilmCard>
   );
 }

@@ -1,6 +1,6 @@
 import React from 'react';import{act,create,type ReactTestRenderer}from'react-test-renderer';import{describe,it,expect,vi,beforeEach}from'vitest';
 const h=vi.hoisted(()=>({auth:{status:'ready',user:{uid:'u'},customerDocId:'c1',claims:{role:'customer',tenantId:'t'}} as any,load:vi.fn(),save:vi.fn(),perm:'on' as string,enable:vi.fn()}));
-vi.mock('react-native',()=>({View:(p:any)=>React.createElement('View',p),Switch:(p:any)=>React.createElement('Switch',p),Pressable:(p:any)=>React.createElement('Pressable',p)}));
+vi.mock('../../ui/PageScene',()=>({PageScene:'PageScene',ObjectHeader:'ObjectHeader'}));vi.mock('react-native',()=>({View:(p:any)=>React.createElement('View',p),Switch:(p:any)=>React.createElement('Switch',p),Pressable:(p:any)=>React.createElement('Pressable',p)}));
 vi.mock('@react-native-async-storage/async-storage',()=>({default:{getItem:async()=>null,setItem:async()=>undefined}}));
 vi.mock('@autodeck/ui/native',()=>({useExperienceTheme:()=>({colors:{}})}));
 vi.mock('../../hooks/useAuth',()=>({useAuth:()=>h.auth}));

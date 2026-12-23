@@ -224,8 +224,8 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
         <StudioFooterMockup />
         <View style={{ padding: 18, gap: 14 }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ gap: 4, minHeight: 44 }}>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6 }}><Text numberOfLines={1} style={{ ...display, fontSize: 22, color: colors.textPrimary }}>AutoDeck Studio</Text>
-            {p.studio.openText ? <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: p.studio.open === false ? "#FDECEC" : "#E8F6EC" }}><Text style={{ fontSize: 12, fontWeight: "600", color: p.studio.open === false ? "#B42318" : "#1E7A3A" }}>{p.studio.openText}</Text></View> : null}</View>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}><Text numberOfLines={1} style={{ ...display, flexShrink: 1, fontSize: 19, letterSpacing: -0.6, color: colors.textPrimary }}>AutoDeck Studio</Text>
+            {p.studio.openText ? <View style={{ flexShrink: 0, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, backgroundColor: p.studio.open === false ? "#FDECEC" : "#E8F6EC" }}><Text style={{ fontSize: 12, fontWeight: "600", color: p.studio.open === false ? "#B42318" : "#1E7A3A" }}>{p.studio.openText.replace("Open now, until", "Open till")}</Text></View> : null}</View>
             <Text style={{ fontSize: 13, color: muted }}>{p.studio.hours}</Text>
           </Pressable>
           {/* All five on one line. Icons only; the name is read out by screen readers. */}
