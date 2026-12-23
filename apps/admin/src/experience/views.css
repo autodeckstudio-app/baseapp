@@ -1,0 +1,17 @@
+
+/* Merged pages (23 Dec 2026): a small two-way switch under the page tabs,
+   e.g. Bills | Past bills. Plain segmented control, 44px tall touch targets. */
+html:root .ax-shell .ax-main > .ax-views {
+  display: inline-flex; gap: 4px; padding: 4px; margin: 4px 0 12px; border-radius: 14px;
+  background: rgba(20,22,26,0.06); max-width: 100%; overflow-x: auto; scrollbar-width: none;
+}
+html:root .ax-shell .ax-main > .ax-views::-webkit-scrollbar { display: none; }
+html:root .ax-shell .ax-views > .ax-view {
+  display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 10px; white-space: nowrap;
+  font-size: 14px; font-weight: 600; color: var(--ad-text-secondary, rgba(20,22,26,0.6)); text-decoration: none;
+}
+html:root .ax-shell .ax-views > .ax-view[aria-current="page"] { background: rgba(255,255,255,1); color: var(--ad-text-primary); box-shadow: 0 1px 3px rgba(20,22,26,0.14); }
+html:root[data-theme="night"] .ax-shell .ax-main > .ax-views { background: rgba(255,255,255,0.08); }
+html:root[data-theme="night"] .ax-shell .ax-views > .ax-view[aria-current="page"] { background: rgba(255,255,255,0.16); color: rgba(255,255,255,1); }
+/* Keep the switch above pages that pull their first card upward. */
+html:root .ax-shell .ax-main > .ax-views { position: relative; z-index: 3; flex: 0 0 auto; min-height: 44px; box-sizing: border-box; }
