@@ -1,4 +1,4 @@
-// Dev preview only. A read-only copy of how these services looked in the live admin Services page on 22 Oct 2026 (ids, names, prices, descriptions as shown). Not used in production builds.
+// How these services looked in the live admin Services page on 22 Oct 2026. Test data only.
 import type { Service } from "@autodeck/core";
 
 export const LIVE_PACKAGE_SAMPLE = [

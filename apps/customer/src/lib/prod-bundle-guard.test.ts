@@ -12,11 +12,10 @@ describe("dev samples stay out of production", () => {
     expect(r("src/app/(tabs)/garage/index.tsx")).toContain("dev-garage-loader");
     expect(r("src/lib/dev-garage-loader.ts")).toMatch(/__DEV__\s*\?[\s\S]*require\("\.\/garage-dev-sample"\)/);
   });
-  it("metro blocks preview routes and sample modules in production exports", () => {
+  it("metro blocks sample modules in production exports", () => {
     const t = r("metro.config.js");
     expect(t).toContain('process.env.NODE_ENV === "production"');
-    expect(t).toContain("garage-dev-sample|booking-dev-sample|live-packages-sample");
-    expect(t).toContain("preview[^");
+    expect(t).toContain("garage-dev-sample|booking-dev-sample|catalogue-dev-sample");
   });
   it("the production build runs the bundle guard", () => {
     expect(JSON.parse(r("vercel.json")).buildCommand).toContain("scripts/prod-bundle-guard.mjs");

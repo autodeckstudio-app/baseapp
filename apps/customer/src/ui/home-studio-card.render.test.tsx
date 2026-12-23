@@ -5,7 +5,6 @@ vi.mock("react-native",async()=>({...await vi.importActual<any>("react-native"),
 vi.mock("../lib/imagery",()=>({sceneImagery:{},serviceImagery:{},detailingImage:0}));
 vi.mock("expo/fetch",()=>({fetch:vi.fn()}));
 vi.mock("expo-image-picker",()=>({launchImageLibraryAsync:vi.fn(),requestMediaLibraryPermissionsAsync:vi.fn()}));
-vi.mock("./CarsCard",()=>({CarsCard:()=>null}));
 vi.mock("./CarThumb",()=>({CarThumb:()=>null}));
 const motion=vi.hoisted(()=>({reduced:false}));
 vi.mock("../lib/reduce-motion",()=>({useReduceMotion:()=>motion.reduced}));

@@ -2,7 +2,7 @@ import type * as NodeFs from "node:fs";
 import type * as NodePath from "node:path";
 import { describe, expect, it } from "vitest";
 import { MENU_SEED } from "@autodeck/core";
-import { LIVE_PACKAGE_SAMPLE } from "./live-packages-sample";
+import { LIVE_PACKAGE_SAMPLE } from "../../test/fixtures/live-packages";
 import { bookingSuggestions, comboCards, dueSoonFor, lastServiceFor, pickDay } from "./booking-ideas";
 
 const svc = (m: (typeof MENU_SEED)[number]) => ({ id: m.id, name: m.name, category: m.category, active: true, priceOnRequest: m.consult === true }) as never;

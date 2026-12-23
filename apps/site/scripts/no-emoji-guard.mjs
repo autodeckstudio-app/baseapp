@@ -1,7 +1,7 @@
 // No-emoji guard for the AutoDeck site.
 // Fails when site copy or UI source contains emoji, emoji variation selectors,
 // or the pictographic arrow/dingbat characters we removed from the design
-// (thin-line SVG icons in src/components/Arrow.astro replaced them).
+// (thin-line SVG icons replaced them).
 // Run: node scripts/no-emoji-guard.mjs
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -34,7 +34,7 @@ function walk(dir) {
 for (const d of SCAN_DIRS) walk(join(ROOT, d));
 
 if (failures.length) {
-  console.error('No-emoji guard failed. Remove these characters (use the Arrow.astro icon component instead):');
+  console.error('No-emoji guard failed. Remove these characters (use a thin-line SVG icon instead):');
   for (const f of failures.slice(0, 30)) console.error('  ' + f);
   if (failures.length > 30) console.error(`  ... and ${failures.length - 30} more`);
   process.exit(1);

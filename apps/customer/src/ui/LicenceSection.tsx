@@ -1,5 +1,4 @@
-// The driving-licence block of the You tab. Extracted so the real section can be
-// previewed session-free at /preview-licence (dev only) and tested on its own.
+// The driving-licence block of the You tab, on its own so it can be tested alone.
 // The upload shares the screen's save lock and epoch with the name save: one write
 // at a time, and a late result from before an account switch touches nothing.
 import { useEffect, useRef, useState, type MutableRefObject } from "react";

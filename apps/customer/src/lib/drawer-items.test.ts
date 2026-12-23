@@ -45,6 +45,5 @@ describe("header navigation and legacy route data", () => {
     expect(hub).not.toMatch(/imagery|stock\/|generated|CarThumb|require\(/);
     expect(hub).toContain('No photo');
     expect(hub.match(/photoUrls\[0\]/g)?.length).toBe(2);
-    expect(read("app/preview-cars.tsx")).not.toMatch(/imagery|jpg|require\(/);
   });
 });
