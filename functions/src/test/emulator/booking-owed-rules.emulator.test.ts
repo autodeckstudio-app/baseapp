@@ -48,9 +48,9 @@ describe("manualRefundDuePaise is server only", () => {
       expect((await c.firestore().doc(`bookings/${ID}`).get()).data()).toMatchObject({ manualRefundDuePaise: 10000, status: "CANCELLED" });
     });
   });
-  it("reads: own customer, studio, admin yes; other customer, other tenant, accountant, unauthenticated no", async () => {
+  it("reads: studio, admin yes; any customer (they read the customer copy), other tenant, accountant, unauthenticated no", async () => {
     const rd = (ctx: ReturnType<RulesTestEnvironment["authenticatedContext"]>) => ctx.firestore().doc(`bookings/${ID}`).get();
-    await assertSucceeds(rd(env.authenticatedContext("cust1", roles["customer"]!.claims)));
+    await assertFails(rd(env.authenticatedContext("cust1", roles["customer"]!.claims)));
     await assertSucceeds(rd(env.authenticatedContext("st1", roles["studio"]!.claims)));
     await assertSucceeds(rd(env.authenticatedContext("ad1", roles["admin"]!.claims)));
     await assertFails(rd(env.authenticatedContext("cust2", { role: "customer", tenantId: T, studioId: null })));

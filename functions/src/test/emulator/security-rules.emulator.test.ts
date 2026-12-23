@@ -387,10 +387,10 @@ async function seedJob(
 }
 
 describe("/bookings — ownership and isolation", () => {
-  it("Customer can read their own booking", async () => {
+  it("Customer cannot read even their own booking record: they read the customer copy (launch plan Phase 2)", async () => {
     await seedBooking("booking-alice", "uid-alice");
     const alice = testEnv.authenticatedContext("uid-alice", makeCustomerClaims("uid-alice"));
-    await assertSucceeds(alice.firestore().collection("bookings").doc("booking-alice").get());
+    await assertFails(alice.firestore().collection("bookings").doc("booking-alice").get());
   });
 
   it("Customer cannot read another customer's booking", async () => {
@@ -641,10 +641,10 @@ async function seedInvoice(
 }
 
 describe("/payments — client cannot write payment success", () => {
-  it("Customer can read their own payment", async () => {
+  it("Customer cannot read even their own payment record: they read the customer copy (launch plan Phase 2)", async () => {
     await seedPayment("payment-alice", "uid-alice");
     const alice = testEnv.authenticatedContext("uid-alice", makeCustomerClaims("uid-alice"));
-    await assertSucceeds(alice.firestore().collection("payments").doc("payment-alice").get());
+    await assertFails(alice.firestore().collection("payments").doc("payment-alice").get());
   });
 
   it("Customer cannot read another customer's payment", async () => {
@@ -1059,10 +1059,10 @@ async function seedWalkinInvoice(invoiceId: string, customerId: string, tenantId
 }
 
 describe("Walk-in financial records — same protections as booking-sourced records", () => {
-  it("Customer can read their own walk-in payment (bookingId: null)", async () => {
+  it("Customer cannot read even their own walk-in payment record (bookingId: null): customer copy only", async () => {
     await seedWalkinPayment("wpay-alice", "uid-alice");
     const alice = testEnv.authenticatedContext("uid-alice", makeCustomerClaims("uid-alice"));
-    await assertSucceeds(alice.firestore().collection("payments").doc("wpay-alice").get());
+    await assertFails(alice.firestore().collection("payments").doc("wpay-alice").get());
   });
 
   it("Customer cannot directly write a walk-in payment (Cloud Function only)", async () => {
@@ -1512,10 +1512,10 @@ describe("/approvals — customer read-own, Cloud Function writes only", () => {
     );
   });
 
-  it("Customer can read their own approval", async () => {
+  it("Customer cannot read even their own approval record: they read the customer copy (launch plan Phase 2)", async () => {
     await seedApproval("appr-2", "uid-alice");
     const alice = testEnv.authenticatedContext("uid-alice", makeCustomerClaims("uid-alice"));
-    await assertSucceeds(alice.firestore().collection("approvals").doc("appr-2").get());
+    await assertFails(alice.firestore().collection("approvals").doc("appr-2").get());
   });
 
   it("Cross-customer: Bob cannot read Alice's approval", async () => {

@@ -35,7 +35,9 @@ export function WeekWindows({ studioId, today }: { studioId: string; today: stri
     let alive = true;
     setCounts(null); setFailed(false);
     const list = Array.from({ length: DAYS }, (_, i) => shiftDay(start, i));
-    Promise.all(list.map((d) => getExpectedVisits(studioId, d))).then(
+    // One day at a time: every call counts against the same per-user limit in one server
+    // transaction, so seven calls at once queue on that record and can time out.
+    (async () => { const out = []; for (const d of list) out.push(await getExpectedVisits(studioId, d)); return out; })().then(
       (res) => alive && setCounts(Object.fromEntries(res.map((r, i) => [list[i]!, countByWindow(r.requests)]))),
       () => alive && setFailed(true),
     );

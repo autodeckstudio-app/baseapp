@@ -51,6 +51,15 @@ async function walk(page: Page, problems: Problems, base: string, paths: string[
   page.on("response", (r) => {
     if (r.status() >= 400) bad.push(`${r.status()} ${r.request().method()} ${r.url().replace(/\?.*$/, "")}`);
   });
+  // Warm-up: the first screen after sign-in opens the page's first database connection, and on a busy CI
+  // runner that first attempt to the emulator can time out once and log "Could not reach Cloud Firestore
+  // backend" before the SDK reconnects. Open the first screen once untimed, then walk every screen from
+  // the start; a connection that stays down still fails the walk on the second visit.
+  if (paths[0]) {
+    await page.goto(`${base}${paths[0]}`);
+    await expectSettled(page, 15_000).catch(() => {});
+    await page.waitForTimeout(1_000);
+  }
   for (const path of paths) {
     bad.length = 0;
     problems.console.length = 0;

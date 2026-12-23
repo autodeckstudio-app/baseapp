@@ -226,9 +226,9 @@ service cloud.firestore {
 
 
     match /bookings/{bookingId} {
-      allow read: if isAuthenticated()
-                  && (isSuperadmin() || ownTenant(resource.data))
-                  && (isStudioOrAbove() || ownsCustomerRef(resource.data.customerId));
+      // Staff only (launch plan Phase 2). Customers read customerBookings/{id}, a copy without staff notes or ids.
+      allow read: if isStudioOrAbove()
+                  && (isSuperadmin() || ownTenant(resource.data));
       allow create: if false; // Cloud Function only
       // Cloud Function only (rescheduleBooking/cancelBooking/etc.) â no
       // legitimate client caller exists (every app mutation already goes
@@ -270,17 +270,16 @@ service cloud.firestore {
 
     // Job chat history. The chat feature was removed (22 Oct 2026); old messages stay here untouched and nothing can write.
     match /jobMessages/{messageId} {
-      allow read: if isAuthenticated()
-                  && (isSuperadmin() || ownTenant(resource.data))
-                  && (isStudioOrAbove() || ownsCustomerRef(resource.data.customerId));
+      // Retired thread (launch plan Phase 2): no app reads it. Kept, unreadable, until it is exported and deleted.
+      allow read: if false;
       allow write: if false;
     }
 
     // âââ /approvals/{approvalId} ââââââââââââââââââââââââââââââââââââââââââââ
     match /approvals/{approvalId} {
-      allow read: if isAuthenticated()
-                  && (isSuperadmin() || ownTenant(resource.data))
-                  && (isStudioOrAbove() || ownsCustomerRef(resource.data.customerId));
+      // Staff only (launch plan Phase 2). Customers read customerApprovals/{id}, a copy without staff ids.
+      allow read: if isStudioOrAbove()
+                  && (isSuperadmin() || ownTenant(resource.data));
       allow create: if false; // Cloud Function only
       allow update: if false; // Cloud Function only (respondToApproval)
       allow delete: if false;
@@ -331,9 +330,9 @@ service cloud.firestore {
 
     // âââ /payments/{paymentId} ââââââââââââââââââââââââââââââââââââââââââââââ
     match /payments/{paymentId} {
-      allow read: if isAuthenticated()
-                  && (isSuperadmin() || ownTenant(resource.data))
-                  && (isStudioOrAbove() || ownsCustomerRef(resource.data.customerId));
+      // Staff only (launch plan Phase 2). Customers read customerPayments/{id}, a copy without provider ids or counter references.
+      allow read: if isStudioOrAbove()
+                  && (isSuperadmin() || ownTenant(resource.data));
       allow create: if false; // Cloud Function / Admin SDK only
       allow update: if false; // Cloud Function / Admin SDK only
       allow delete: if false; // Immutable
@@ -420,8 +419,10 @@ service cloud.firestore {
       allow write: if false;
     }
     match /services/{serviceId} {
+      // Customers see only services on the menu (launch plan Phase 2); staff see every service.
       allow read: if isAuthenticated()
-                  && (isSuperadmin() || ownTenant(resource.data));
+                  && (isSuperadmin() || ownTenant(resource.data))
+                  && (!isCustomer() || resource.data.active == true);
       allow write: if false;
     }
 
@@ -467,19 +468,11 @@ service cloud.firestore {
 
     // âââ /notifications/{notificationId} ââââââââââââââââââââââââââââââââââââ
     match /notifications/{notificationId} {
-      // Studio/admin read tenant notifications too: the admin Customer 360
-      // page subscribes to a customer's notifications, and without the
-      // isStudioOrAbove() branch every such query is denied ("Missing or
-      // insufficient permissions") because no query can prove
-      // resource.data.userId == request.auth.uid for another user's records.
-      // Staff alerts are admin only (QA-02): studio staff read customer
-      // notifications and their own alerts, never another person's staff
-      // alert (price changes, office quote alerts, staff messages).
+      // Each person reads only their own alerts (launch plan Phase 2): staff by their sign-in id, customers by their
+      // customer record (or the older sign-in id). The office reads a customer's alerts through getCustomerNotifications.
       allow read: if isAuthenticated()
                   && (isSuperadmin() || ownTenant(resource.data))
-                  && (isAdminOrAbove()
-                      || (isStudio() && (resource.data.userId == request.auth.uid
-                                         || !(resource.data.type in ['price_alert_staff', 'quote_alert_staff', 'job_message_staff'])))
+                  && (resource.data.userId == request.auth.uid
                       || ownsCustomerRef(resource.data.userId));
       allow write: if false; // Cloud Function only
     }
@@ -565,7 +558,9 @@ service cloud.firestore {
     // Studio staff read their tenant's expense records. All writes go through
     // Cloud Functions (admin-only create/update/delete).
     match /expenses/{expenseId} {
-      allow read: if isStudioOrAbove() && ownTenant(resource.data);
+      // Salary advances are office only (launch plan Phase 2); studio staff see the other expenses.
+      allow read: if ownTenant(resource.data)
+                  && (isAdminOrAbove() || (isStudio() && resource.data.category != 'SALARY_ADVANCE'));
       allow write: if false;
     }
 
@@ -588,14 +583,10 @@ service cloud.firestore {
     // Studio staff read their tenant's papers; the vehicle owner reads their
     // own via denormalized customerId. Function-only writes.
     match /papers/{paperId} {
-      allow read: if (isStudioOrAbove() && ownTenant(resource.data)
-                      && (isAdminOrAbove() || ownStudio(resource.data)))
-                  || (isAuthenticated() && ownTenant(resource.data)
-                      && ownsCustomerRef(resource.data.customerId)
-                      && exists(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId))
-                      && ownTenant(get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data)
-                      && get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data.ownerId == resource.data.customerId
-                      && get(/databases/$(database)/documents/vehicles/$(resource.data.vehicleId)).data.get("deletedAt", null) == null);
+      // Staff only (launch plan Phase 2). Customers read customerPapers/{id}, a copy without reviewer, staff notes
+      // or staff transcriptions, with the same still-owns-the-car check.
+      allow read: if isStudioOrAbove() && ownTenant(resource.data)
+                  && (isAdminOrAbove() || ownStudio(resource.data));
       allow write: if false;
     }
 
@@ -623,7 +614,10 @@ service cloud.firestore {
     // model): anyone can read ACTIVE images; unpublished ones require staff.
     // Function-only writes. Documents contain no customer data.
     match /gallery/{imageId} {
-      allow read: if resource.data.active == true
+      // Public: only active images of AutoDeck's own studio (launch plan Phase 2). Staff see their tenant's images.
+      allow read: if (resource.data.active == true
+                      && resource.data.tenantId == 'automodz'
+                      && resource.data.studioId == 'studio-ahmedabad')
                   || (isStudioOrAbove() && ownTenant(resource.data));
       allow write: if false;
     }
