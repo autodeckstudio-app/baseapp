@@ -6,7 +6,7 @@ import {readVisitMember} from './shared-visit-members.js';
 import {readVisitWorkReadiness} from './visit-work-readiness.js';
 import {readRecordedHandover} from './recorded-work-handover.js';
 import { COLLECTIONS } from "@autodeck/database";
-import{HttpsError}from'firebase-functions/v2/https';import type{Firestore,Transaction}from'firebase-admin/firestore';import type{ServiceJob}from'@autodeck/core';
+import{HttpsError}from'firebase-functions/v2/https';import type{Firestore,Transaction}from'firebase-admin/firestore';import{mayGoHomeUnpaid,type ServiceJob}from'@autodeck/core';
 /** Participation is read and written in the SAME transaction as delivery.
  * Never a bulk transition or a promise of cross-job atomic delivery. */
 export async function readVisitHandoverMember(tx:Transaction,db:Firestore,job:ServiceJob,manifestId:string|undefined){
@@ -27,7 +27,7 @@ export async function readVisitHandoverMember(tx:Transaction,db:Firestore,job:Se
   const outcome=manifest['outcomes'][memberId],checked=manifest['expected'][memberId];
   if(outcome){if(member.status!=='DELIVERED'||outcome.status!=='delivered'||member.sealedAt!==outcome.at)throw new HttpsError('failed-precondition','Delivered outcome changed.');continue;}
   if(member.status==='CANCELLED'&&!checked)continue;
-  if(member.status!=='READY_FOR_DELIVERY'||!checked||member.updatedAt!==checked.updatedAt||projection.paymentStatus!=='paid'||projection.paymentInFlight||projection.cancellationPending||projection.quotePending)throw new HttpsError('failed-precondition','Shared handover changed. Review every remaining service.');
+  if(member.status!=='READY_FOR_DELIVERY'||!checked||member.updatedAt!==checked.updatedAt||projection.paymentStatus!=='paid'&&!mayGoHomeUnpaid(member)||projection.paymentInFlight||projection.cancellationPending||projection.quotePending)throw new HttpsError('failed-precondition','Shared handover changed. Review every remaining service.');
   const ready=await readVisitWorkReadiness(tx,db,member);if(ready&&!ready.ready)throw new HttpsError('failed-precondition','Shared work changed. Review every remaining service.');
   const snapshot=visitWorkReview((await tx.get(db.collection(COLLECTIONS.jobPerformedWork()).doc(member.id))).data());
   if(!snapshot||snapshot.revision!==checked.recordedWorkRevision||snapshot.hash!==checked.recordedWorkHash)throw new HttpsError('failed-precondition','Shared work changed. Review every remaining service.');

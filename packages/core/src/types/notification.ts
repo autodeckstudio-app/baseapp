@@ -37,6 +37,7 @@ export type NotificationType =
   | "price_alert_staff"
   | "quote_alert_staff"
   | "floor_alert_staff"
+  | "money_to_collect_staff"
   | "reschedule_declined"
   | "paper_verified"
   | "paper_rejected"
@@ -81,6 +82,7 @@ export function notificationTopic(type: NotificationType): NotificationTopic | n
     case "price_alert_staff":
     case "quote_alert_staff":
     case "floor_alert_staff":
+    case "money_to_collect_staff":
       return null;
     case "expiry_reminder":
     case "booking_reminder":

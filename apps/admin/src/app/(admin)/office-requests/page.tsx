@@ -2,11 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { isStaffProblem, staffProblemText } from "@autodeck/core";
+import { isPayLaterRequest, isStaffProblem, PAY_LATER_PREFIX, staffProblemText } from "@autodeck/core";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { StatusBadge } from "../../../components/StatusBadge";
 import { ADMIN_APPROVAL_REVIEW_ENABLED } from "../../../lib/backend-features";
 import { listenToOfficeRequests, respondToOfficeRequest } from "../../../lib/office-request-service";
+import { setPayLater } from "../../../lib/to-collect";
 import { DECISION_NOTE, STATUS_WORDS, targetLink, type OfficeRequestRow } from "../../../lib/office-request-rules";
 
 type Tab = "pending" | "decided" | "all";
@@ -51,7 +52,11 @@ function Review() {
   async function decide(r: OfficeRequestRow, decision: "approved" | "rejected") {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(r.id); setError(null);
-    try { await respondToOfficeRequest(r.id, decision, notes[r.id] ?? ""); }
+    // Saying yes to "pay later" is the one answer that changes the car: it may go home, and the question is closed with it.
+    try {
+      if (decision === "approved" && isPayLaterRequest(r) && r.targetId) await setPayLater(r.targetId, true, notes[r.id] ?? "");
+      else await respondToOfficeRequest(r.id, decision, notes[r.id] ?? "");
+    }
     catch (e) { setError(e instanceof Error && e.message ? e.message : "Couldn't record that decision."); }
     finally { busyRef.current = false; setBusy(null); }
   }
@@ -78,10 +83,12 @@ function Review() {
           {shown.map((r) => {
             const link = targetLink(r);
             const problem = isStaffProblem(r);
+            const later = isPayLaterRequest(r);
             return (
               <section key={r.id} className="ax-panel ax-pu-card">
-                <div className="ax-pu-top"><h2>{problem ? "Problem reported" : TARGET_WORDS[r.targetType] ?? "Request"}</h2><StatusBadge label={problem && r.status !== "pending" ? "Seen" : STATUS_WORDS[r.status] ?? r.status} /></div>
-                <p className="ax-pu-addr">{problem ? staffProblemText(r.reason) : r.reason}</p>
+                <div className="ax-pu-top"><h2>{problem ? "Problem reported" : later ? "Customer pays later?" : TARGET_WORDS[r.targetType] ?? "Request"}</h2><StatusBadge label={problem && r.status !== "pending" ? "Seen" : STATUS_WORDS[r.status] ?? r.status} /></div>
+                <p className="ax-pu-addr">{problem ? staffProblemText(r.reason) : later ? r.reason.slice(PAY_LATER_PREFIX.length) : r.reason}</p>
+                {later && r.status === "pending" ? <p className="ax-pu-hint">If you allow it, the car can go home and the money waits in Payments until it is paid.</p> : null}
                 {typeof r.amountPaise === "number" ? <p className="ax-pu-hint">{`Amount mentioned: ₹${(r.amountPaise / 100).toLocaleString("en-IN")} (for reference only)`}</p> : null}
                 {r.status === "pending" ? (
                   <textarea rows={1} aria-label="Note for the staff member" placeholder="Note (optional)" value={notes[r.id] ?? ""} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} maxLength={300} className="ax-pu-note" />
@@ -91,7 +98,7 @@ function Review() {
                   {r.status === "pending" ? (
                     <div className="ax-pu-actions">
                       {problem ? null : <button type="button" className="ax-button" disabled={busy !== null} onClick={() => void decide(r, "rejected")}>Decline</button>}
-                      <button type="button" className="ax-button" disabled={busy !== null} onClick={() => void decide(r, "approved")}>{problem ? "Mark as seen" : "Approve"}</button>
+                      <button type="button" className="ax-button" disabled={busy !== null} onClick={() => void decide(r, "approved")}>{problem ? "Mark as seen" : later ? "Allow pay later" : "Approve"}</button>
                     </div>
                   ) : null}
                 </div>

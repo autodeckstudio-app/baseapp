@@ -19,7 +19,7 @@
 | --- | --- |
 | 1. Fix | Money, privacy, booking price and access faults; alerts that retry; story circles on Home; removal of unused code. Backend first, then the apps. |
 | 2. Sell | One stock system, store payments and returns, counter sales in Admin ([rules](STORE.md)). The store stays off until the owner opens it. |
-| 3. Grow | Check-ups that work offline, one-screen car arrival with a check-in code, before and after photos, service pages on the public site, admin bookings and month downloads, Hindi and Gujarati ([checklist](ui-checklist.md)). |
+| 3. Grow | Check-ups that work offline, one-screen car arrival with a check-in code, before and after photos, service pages on the public site, admin bookings and month downloads ([checklist](ui-checklist.md)). |
 
 ## Flows connected end to end
 
@@ -31,6 +31,7 @@ Each flow below has the four steps (customer acts, office or floor sees it, staf
 - Problem reports: from customers (messages) and from staff (Staff requests in Admin).
 - Job stages, delay reports, price changes, service change, approvals for extra work.
 - Payments at the studio (cash, manual UPI), offline receipt book, invoices, daily close.
+- Customer pays later: staff ask, only the admin allows it, the car goes home, and the amount waits in Admin Payments ("to collect") with an alert every morning until it is paid. No day limit. Works for one service or a whole shared visit (`setPayLater`).
 - Pickup and drop with handover, memberships, gifts, papers (RC and insurance) review, protection records, reviews and replies, customer messages.
 
 ## Switched off on purpose
@@ -41,6 +42,7 @@ Each flow below has the four steps (customer acts, office or floor sees it, staf
 | Store and public car history | Kept off by default in PR #185. | `EXPO_PUBLIC_STORE_RELEASE_ENABLED` / `EXPO_PUBLIC_CAR_REPORT_RELEASE_ENABLED` set to `true` in Vercel, after an owner decision. |
 | Online combined checkout for gifts, washes, pickup benefit and quotes | Online money paths; each needs its own payment check. Paying at the studio works today. | Owner decision, then `docs/PAYMENTS-DEPLOY.md`. |
 | Connected visit release (one visit bill across services, retained transport) | Runs on the emulator only. | `*_CONNECTED_VISIT_RELEASE` variables for the live project, after an owner decision. |
+| Hindi | Only about one text in ten is translated. Gujarati was removed (owner, 23 Dec 2026). | All texts translated and checked, then add Hindi to `LANGS` in `packages/ui/src/language/index.ts`. |
 | Referrals | Parked by the owner (11 Dec 2026). | Owner decision. |
 | Native gift payment | Native store builds are not shipped. | A native release. |
 

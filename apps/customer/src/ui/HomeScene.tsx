@@ -99,7 +99,7 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
   const muted = colors.textSecondary;
   const event = p.live && !p.live.idle ? p.live : null;
   const nudge = event ? null : pickIdleNudge({ reminder: p.reminders[0] ?? null, need: null, rebook: null, onReminder: p.onReminders });
-  const action = event ? (event.kicker === "Needs your OK" ? "Review" : event.kicker === "Next visit" || event.kicker === "Payment due" ? "View" : "Track") : nudge?.cta ?? null;
+  const action = event ? (event.kicker === "Needs your OK" ? "Review" : ["Next visit", "Payment due", "Still to pay"].includes(event.kicker) ? "View" : "Track") : nudge?.cta ?? null;
   const actionPress = event?.onPress ?? nudge?.onPress ?? p.onBook;
   const book = p.book ?? null;
   const contacts: Array<{ key: string; label: string; icon: NavIconName; onPress: () => void }> = [...(p.quick ?? []), ...(p.social ?? []).map((s) => ({ key: s.key, label: s.icon === "channel" ? "Channel" : s.title, icon: s.icon, onPress: s.onPress }))];

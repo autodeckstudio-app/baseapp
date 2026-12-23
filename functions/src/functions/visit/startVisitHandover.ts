@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto';
 import {z} from 'zod';
 import {onCall,HttpsError} from 'firebase-functions/v2/https';
 import {getFirestore} from 'firebase-admin/firestore';
-import {sharedVisitState,type SharedVisit} from '@autodeck/core';
+import {mayGoHomeUnpaid,sharedVisitState,type SharedVisit} from '@autodeck/core';
 import {extractUser,assertRole} from '../../middleware/auth.js';
 import {shouldEnforceAppCheck} from '../../lib/environment.js';
 import {writeAuditLog} from '../../middleware/audit.js';
@@ -52,7 +52,7 @@ export const startVisitHandover=onCall({region:'asia-south1',enforceAppCheck: sh
    if(outcome)throw new HttpsError('failed-precondition','Delivered outcome changed.');
    if(job.status==='CANCELLED')continue;
    if(job.status!=='READY_FOR_DELIVERY'||member.quotePending)throw new HttpsError('failed-precondition','Every service must be ready.');
-   if(member.paymentStatus!=='paid'||member.paymentInFlight)throw new HttpsError('failed-precondition','Settle every service before handover.');
+   if(member.paymentStatus!=='paid'&&!mayGoHomeUnpaid(job)||member.paymentInFlight)throw new HttpsError('failed-precondition','Settle every service before handover.');
    const work=await readVisitWorkReadiness(tx,db,job);if(work&&!work.ready)throw new HttpsError('failed-precondition','Check every service before handover.');
    const w=(await tx.get(db.collection(COLLECTIONS.jobPerformedWork()).doc(job.id))).data(),revision=w?.['ledger']?.revision;
    const checked=visitWorkReview(w),reviewed=data.members.find(m=>m.jobId===job.id)?.recordedWork,priorReview=data.review?.members.find(m=>m.jobId===job.id)?.recordedWork;

@@ -20,7 +20,7 @@ export interface DashboardViewProps {
   refundsOwedText?: string | null;
   tiles: { bookings: number; delivered: number; walkins: number; staffPresent: number };
   floor: { arriving: number; working: number; ready: number; delivered: number };
-  counts: { garagePrices?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; comingIn?: number; failedPayments: number; unpaidDelivered: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
+  counts: { garagePrices?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; comingIn?: number; failedPayments: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
   /** Live floor: one row per bay in use. */
   floorNow?: { bay: string; car: string; status: string }[];
   /** Every bay, busy or free, in floor order. */
@@ -53,7 +53,7 @@ export function DashboardView({ today, now, revenueToday, refundsOwedText, tiles
   if (refundsOwedText) add("warning", "Refunds owed", refundsOwedText, "/bookings", "View");
   if (counts.paymentsToReview) add("danger", "Payment to check", `${n(counts.paymentsToReview, "payment needs", "payments need")} a manual check`, "/payments", "Review");
   if (counts.failedPayments) add("danger", "Payment failed", `${n(counts.failedPayments, "payment", "payments")} failed`, "/payments", "Review");
-  if (counts.unpaidDelivered) add("danger", "Bill not paid", `${n(counts.unpaidDelivered, "delivered car", "delivered cars")} not paid for yet`, "/jobs", "Collect");
+  if (counts.unpaidDelivered) add("danger", counts.toCollectPaise ? `${formatPaise(counts.toCollectPaise)} to collect` : "Money to collect", `${n(counts.unpaidDelivered, "car", "cars")} went home without paying`, "/payments", "Collect");
   if (counts.pendingApprovals) add("warning", "Extra work waiting", `${n(counts.pendingApprovals, "extra-work request is", "extra-work requests are")} waiting on the customer`, "/jobs", "View");
   if (floor.ready) add("warning", "Hand over", `${n(floor.ready, "car is", "cars are")} ready for pickup`, "/jobs", "Open");
   if (counts.staleJobs) add("warning", "Job not moving", `${n(counts.staleJobs, "job hasn't", "jobs haven't")} moved in over 48 hours`, "/jobs", "Check");

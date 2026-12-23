@@ -47,6 +47,7 @@ export function homeHeadline(p: { model: string | null; eventKicker: string | nu
   switch (p.eventKicker) {
     case "Needs your OK": return line("Your {car} needs your OK", "Your car needs your OK");
     case "Payment due": return t("Your bill is ready");
+    case "Still to pay": return t("One visit still to pay");
     case "Live now": return line("Your {car} is with us", "Your car is with us");
     case "Next visit": return t("Your next visit is booked");
   }

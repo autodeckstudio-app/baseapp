@@ -76,6 +76,13 @@ export const cancelStartedJobSchema = z.object({
   reason: z.string().trim().min(3).max(300),
 }).strict();
 
+/** Let a customer take the car now and pay later, or take that back before the car leaves. */
+export const setPayLaterSchema = z.object({
+  jobId: z.string().min(1),
+  allow: z.boolean(),
+  note: z.string().trim().max(300).nullish(),
+}).strict();
+
 export const getStudioJobsSchema = z.object({
   studioId: z.string().min(1),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Must be YYYY-MM-DD").optional(),

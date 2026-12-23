@@ -4,7 +4,7 @@ import {VisitBayControl} from "./VisitBayControl";
 import {JoinVisit} from "./JoinVisit";
 import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
-import {jobStageCommand} from "@autodeck/core";
+import {jobStageCommand,mayGoHomeUnpaid} from "@autodeck/core";
 import type { ServiceJob, StudioConfig } from "@autodeck/core";
 import { doc, getDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
@@ -100,6 +100,7 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
     finally { setBusy(false); }
   }
   const next = NEXT[job.status];
+  const paidOrLater = job.paymentStatus === "paid" || mayGoHomeUnpaid(job);
   if (!next && job.status !== "STANDBY") return null;
   return <section className="ax-card" style={{ display: "grid", gap: 12, padding: 20 }}>
     <h2 className="ax-label">Job controls</h2>
@@ -116,8 +117,8 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
     {!job.visitId&&job.status === "STANDBY" ? <><p>Waiting since {new Date(job.standbyArrivedAt ?? job.createdAt).toLocaleString("en-IN", {timeZone: "Asia/Kolkata"})}. No bay or time reserved.</p><button className="ax-button ax-button--primary" disabled={busy} onClick={() => void prepareStandby()}>Admit from standby</button></> : null}
     {job.status === "PENDING_VEHICLE" && job.bookingId ? <button className="ax-button" disabled={busy || Date.parse(job.scheduledAt) > Date.now()} onClick={() => setOperation("enqueue")}>Arrived - standby</button> : null}
     {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <button type="button" className="ax-inline-add" style={{ justifySelf: "start" }} disabled={busy} onClick={() => setOperation("rework")}>Not up to standard? Send back for rework</button> : null}
-    {job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" ? <p role="status">{job.totalAmount === 0 ? "Settle the membership-covered visit before marking delivered." : "Collect and confirm full payment before marking delivered."}</p> : null}
-    {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (job.status === "READY_FOR_DELIVERY" ? <DeliveryDeclaration key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={() => setAdvanceConfirm(null)} onCancel={() => setAdvanceConfirm(null)} /> : <div style={{ display: "grid", gap: 8 }}><p>{next}? This updates the studio, admin and customer tracker.</p><button className="ax-button ax-button--primary" disabled={busy} onClick={() => void advance()}>Confirm {next.toLowerCase()}</button><button className="ax-button" disabled={busy} onClick={() => setAdvanceConfirm(null)}>Cancel</button></div>) : <button className={job.status === "READY_FOR_DELIVERY" ? "ax-button" : "ax-button ax-button--primary"} disabled={busy || (job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid")} onClick={() => job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: routeId, jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void advance()}>{next}</button>}</> : null}
+    {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">{job.totalAmount === 0 ? "Settle the membership-covered visit before marking delivered." : "Collect and confirm full payment before marking delivered."}</p> : null}
+    {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (job.status === "READY_FOR_DELIVERY" ? <DeliveryDeclaration key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={() => setAdvanceConfirm(null)} onCancel={() => setAdvanceConfirm(null)} /> : <div style={{ display: "grid", gap: 8 }}><p>{next}? This updates the studio, admin and customer tracker.</p><button className="ax-button ax-button--primary" disabled={busy} onClick={() => void advance()}>Confirm {next.toLowerCase()}</button><button className="ax-button" disabled={busy} onClick={() => setAdvanceConfirm(null)}>Cancel</button></div>) : <button className={job.status === "READY_FOR_DELIVERY" ? "ax-button" : "ax-button ax-button--primary"} disabled={busy || (job.status === "READY_FOR_DELIVERY" && !paidOrLater)} onClick={() => job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: routeId, jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void advance()}>{next}</button>}</> : null}
     {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? <>
       <p>Late arrival? Move this booking to an upcoming slot before check-in. Same booking and job kept.</p>
       {!open ? <button className="ax-button" disabled={busy} onClick={() => void loadSlots()}>Reschedule</button> : <>

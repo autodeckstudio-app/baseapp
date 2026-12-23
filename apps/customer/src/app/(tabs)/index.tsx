@@ -249,6 +249,8 @@ export default function HomeScreen() {
         return router.push("/(tabs)/garage/add");
       case "book":
         return router.navigate("/(tabs)/catalogue");
+      case "payVisit":
+        return router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: a.targetId ?? "", returnTo: "home" } });
       case "payInvoice":
         return a.targetId ? router.push(invoiceHref(a.targetId)) : router.navigate("/(tabs)/bookings");
       case "viewBooking":
@@ -269,6 +271,8 @@ export default function HomeScreen() {
       ? { kicker: "Payment due", title: "View your bill", detail: "Review the issued bill", onPress: () => router.push({ ...invoiceHref(m.dueInvoice!.id), params: { invoiceId: m.dueInvoice!.id, returnTo: "home" } }) }
     : m.liveJob
       ? { kicker: "Live now", title: m.liveJob.visitId?(sharedProgress?.headline??(sharedVisit?.error?"Visit unavailable":"Checking visit…")):JOB_STAGE[m.liveJob.status] ?? "In the studio", detail: sharedProgress?.line??sinceLabel(m.liveJob.scheduledAt), ready: !m.liveJob.visitId&&m.liveJob.estimatedEndAt && new Date(m.liveJob.estimatedEndAt).getTime() > Date.now() ? new Date(m.liveJob.estimatedEndAt).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" }) : null, onPress: () => router.push(liveId ? { pathname: "/(tabs)/bookings/[id]", params: { id: liveId, returnTo: "home" } } : "/(tabs)/bookings") }
+      : m.toPay
+        ? { kicker: "Still to pay", title: `${rupees(m.toPay.duePaise)} to pay`, detail: "Pay at the studio", onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.toPay!.targetId, returnTo: "home" } }) }
       : m.upcomingBooking
         ? { kicker: "Next visit", title: `${formatDateShort(m.upcomingBooking.scheduledDate)} \u00b7 ${m.upcomingBooking.scheduledTime}`, detail: m.upcomingBooking.status === "PENDING" ? "Waiting for the studio to confirm" : "Confirmed", onPress: () => router.push(nextId ? { pathname: "/(tabs)/bookings/[id]", params: { id: nextId, returnTo: "home" } } : "/(tabs)/bookings") }
         : { kicker: copy.kicker, title: m.primaryAction.label, detail: copy.line, onPress: act, idle: true };

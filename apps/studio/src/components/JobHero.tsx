@@ -4,6 +4,7 @@ import { useLang } from "../lib/language";
 import { Text, View } from "react-native";
 import { colors, floor, isNightPalette, phoneFont, spacing, typography } from "@autodeck/ui";
 import type { ServiceJob } from "@autodeck/core";
+import { mayGoHomeUnpaid } from "@autodeck/core";
 import { JOB_STAGES, KIND_LABEL, jobKind, jobStageIndex, jobTimeProgress } from "../lib/job-hero";
 import { STAGE_LABEL } from "../lib/next-step";
 
@@ -42,6 +43,7 @@ export function JobHero(props: {
   const stage = jobStageIndex(job.status);
   const time = jobTimeProgress(job, props.now);
   const { t } = useLang();
+  const hint = job.status === "READY_FOR_DELIVERY" && (job.paymentStatus === "paid" || mayGoHomeUnpaid(job)) ? "The customer has been told. Give the car back." : STAGE_HINT[job.status];
   const stateName = STAGE_LABEL[job.status] ?? (job.status === "DELIVERED" ? "Handed over" : job.status === "CANCELLED" ? "Cancelled" : job.status);
   // "Hyundai Creta · Asha Patel" arrives as one line: the car goes big, the customer joins the plate below it.
   const [car, ...rest] = props.vehicleLine.split(" · ");
@@ -69,7 +71,7 @@ export function JobHero(props: {
           </View>
         ) : null}
         <Text style={{ ...typography.body, fontSize: 14, color: colors.textSecondary }}>{props.serviceName ?? "Loading service…"}</Text>
-        {STAGE_HINT[job.status] ? <Text style={{ ...typography.caption, fontSize: 13, color: colors.textMuted }}>{STAGE_HINT[job.status]}</Text> : null}
+        {hint ? <Text style={{ ...typography.caption, fontSize: 13, color: colors.textMuted }}>{hint}</Text> : null}
         {time ? <Text style={{ ...typography.captionMedium, fontSize: 13, color: time.overdue ? colors.error : colors.textSecondary }}>{time.label}</Text> : null}
         <Text style={{ ...typography.caption, fontSize: 13, color: props.paid ? colors.success : colors.textMuted }}>Payment: {props.paymentLabel}</Text>
       </View>

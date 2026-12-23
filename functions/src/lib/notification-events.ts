@@ -17,6 +17,7 @@ import type { Firestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { ownerEmail } from "./roleResolver.js";
 import type {
+  AdminApprovalRequest,
   AuditLog,
   Booking,
   ServiceJob,
@@ -30,7 +31,7 @@ import type {
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
-import { isBookingMissed, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
+import { isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, isBookingMissed, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface NotificationDraft {
@@ -603,6 +604,13 @@ export async function buildStaffAlerts(
     body = `${who} changed ${from} (${formatPaise(before)}) to ${to} (${formatPaise(after)}).${reason ? ` Reason: ${reason}.` : ""}`;
     entityType = "Job";
     entityId = log.entityId;
+  } else if (log.action === "adminApproval.requested") {
+    // Staff are waiting at the counter for this answer, so the office hears at once.
+    const ask = (await db.collection(COLLECTIONS.adminApprovalRequests()).doc(log.entityId).get()).data() as AdminApprovalRequest | undefined;
+    if (!ask || ask.tenantId !== log.tenantId || ask.status !== "pending") return [];
+    title = isPayLaterRequest(ask) ? "Can this customer pay later?" : isStaffProblem(ask) ? "Staff reported a problem" : "Staff need an answer";
+    body = isPayLaterRequest(ask) ? ask.reason.slice(PAY_LATER_PREFIX.length) : isStaffProblem(ask) ? staffProblemText(ask.reason) : ask.reason;
+    if (ask.targetType === "job") { entityType = "Job"; entityId = ask.targetId; }
   } else if (log.action === "customer.message_to_office") {
     const text = String(log.metadata?.["text"] ?? "").trim();
     const name = String(log.after?.["name"] ?? "").trim() || "A customer";
@@ -635,7 +643,7 @@ export async function buildStaffAlerts(
     return floorStaffAlerts(db, log);
   }
 
-  const uids = await staffUids(db, log, "office");
+  const uids = (await staffUids(db, log, "office")).filter((uid) => log.action !== "adminApproval.requested" || uid !== log.performedBy);
   return uids.map((uid) => ({
     userId: uid,
     type: "price_alert_staff" as NotificationDraft["type"],
@@ -677,7 +685,8 @@ export type FloorFacts =
   | { kind: "booking"; status: string; when: string; vehicle: string }
   | { kind: "approval"; serviceName: string; vehicle: string }
   | { kind: "pickup"; status: string; legs: "pickup" | "drop" | "both"; when: string | null }
-  | { kind: "store"; number: string; fulfilment: string };
+  | { kind: "store"; number: string; fulfilment: string }
+  | { kind: "payLater"; duePaise: number; vehicle: string };
 
 export function floorAlertText(action: string, f: FloorFacts): { title: string; body: string } | null {
   if (f.kind === "booking") {
@@ -689,6 +698,7 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
     if (action === "booking.rescheduled" || action === "booking.reschedule_decided") return { title: "Booking moved", body: `${cap(f.vehicle)} now comes ${f.when}.` };
     return null;
   }
+  if (f.kind === "payLater") return { title: "Pay later allowed", body: `Hand over ${f.vehicle}. ${formatPaise(f.duePaise)} will be collected later.` };
   if (f.kind === "store") {
     if (action === "store.order_placed") return { title: "New store order", body: `Order ${f.number}: pack it ${f.fulfilment === "deliver" ? "for delivery" : "for the customer to collect"}.` };
     return null;
@@ -705,7 +715,7 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
   return null;
 }
 
-const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.rescheduled", "booking.reschedule_decided", "store.order_placed", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office"]);
+const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.rescheduled", "booking.reschedule_decided", "store.order_placed", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office", "job.pay_later_allowed"]);
 
 /** Floor alerts (studio staff at the event's studio): new, moved or cancelled bookings, the customer's answer on
  *  extra work, pickups to do and new store orders to pack. Nobody is alerted about their own step. */
@@ -724,6 +734,14 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
     studioId = o.studioId ?? log.studioId ?? FIRST_STUDIO_ID;
     entityType = "StoreOrder";
     facts = { kind: "store", number: o.number ?? "", fulfilment: o.fulfilment ?? "collect" };
+  } else if (log.action === "job.pay_later_allowed") {
+    const j = (await db.collection(COLLECTIONS.jobs()).doc(log.entityId).get()).data() as ServiceJob | undefined;
+    // The amount in the log covers every service of a shared visit, not only this one.
+    const duePaise = log.after?.["duePaise"];
+    if (!j || j.tenantId !== log.tenantId || typeof duePaise !== "number") return [];
+    studioId = j.studioId;
+    entityType = "Job";
+    facts = { kind: "payLater", duePaise, vehicle: await vehicleLabel(db, j.vehicleId) };
   } else if (log.action.startsWith("booking.")) {
     const b = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
     if (!b || b.tenantId !== log.tenantId) return [];
@@ -758,7 +776,7 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
   }));
 }
 
-async function staffUids(db: Firestore, log: AuditLog, to: QuoteAlertTo): Promise<string[]> {
+export async function staffUids(db: Firestore, log: Pick<AuditLog, "tenantId" | "studioId">, to: QuoteAlertTo): Promise<string[]> {
   const base = db.collection(COLLECTIONS.employees()).where("tenantId", "==", log.tenantId).where("active", "==", true);
   const queries = [];
   // The office is the owner's account (the only admin), plus any roster entry

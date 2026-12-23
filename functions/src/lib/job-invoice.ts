@@ -59,7 +59,14 @@ export async function prepareJobInvoice(
   ]);
 
   const live = priorSnap.docs.find((d) => (d.data() as Invoice).status !== "void");
-  if (live) return { existing: true, invoiceId: live.id };
+  if (live) {
+    // A past service entered as unpaid already has its bill. The money that comes in later belongs to that bill, not a second one.
+    const bill = live.data() as Invoice;
+    if (paymentId && job.pastService && bill.pastService && bill.status === "issued" && bill.paymentId === null && bill.total === job.totalAmount) {
+      return { existing: false, invoiceRef: live.ref, invoice: { ...bill, paymentId } };
+    }
+    return { existing: true, invoiceId: live.id };
+  }
 
   const additionalWork = approvalsSnap.docs
     .map((d) => d.data() as ApprovalRequest)

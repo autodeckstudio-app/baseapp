@@ -43,7 +43,7 @@ export async function recordOfflineReceiptInTx(db:Firestore,tx:Transaction,user:
    }else if(hold?.state!=='settled')throw new HttpsError('failed-precondition','Cash reconciliation is held. Do not collect again.');
   }else if(reconciliation)throw new HttpsError('failed-precondition','Cash reconciliation hold missing.');
   await assertCustomerNotErasing(tx,db,job.tenantId,job.customerId);
-  if(!['VEHICLE_RECEIVED','IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY'].includes(job.status)||job.paymentStatus==='paid'||job.paymentStatus==='refunded'||job.settlementKind==='membership_covered')throw new HttpsError('failed-precondition','This job is not open for a receipt.');
+  if(!['VEHICLE_RECEIVED','IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY'].includes(job.status)&&!(job.status==='DELIVERED'&&job.payLater)||job.paymentStatus==='paid'||job.paymentStatus==='refunded'||job.settlementKind==='membership_covered')throw new HttpsError('failed-precondition','This job is not open for a receipt.');
   const booking=job.bookingId?(await tx.get(db.collection(COLLECTIONS.bookings()).doc(job.bookingId))).data():undefined;
   if(booking && (booking['id']!==job.bookingId||booking['tenantId']!==job.tenantId||booking['studioId']!==job.studioId||booking['customerId']!==job.customerId||booking['status']==='CANCELLED'||booking['status']==='EXPIRED'||!Number.isSafeInteger(booking['totalAmount'])))throw new HttpsError('failed-precondition','Linked booking scope needs office review.');
   const combinedBasis=await readCombinedPaymentBasis(db,tx,job);

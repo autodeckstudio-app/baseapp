@@ -3,13 +3,15 @@
 // It never invents lifecycle state: every hero state traces to a record.
 //
 // Priority (deterministic): approval waiting > payment due > in service >
-// ready for pickup > upcoming booking > protection attention > idle/empty.
+// ready for pickup > still to pay > upcoming booking > protection attention > idle/empty.
+// "Still to pay" is a car that went home on a yes from the office, so it never hides a car that is in the studio now.
 import type { Booking } from "./types/booking.js";
 import type { Vehicle } from "./types/customer.js";
 import type { ApprovalRequest, ServiceJob } from "./types/job.js";
 import type { Invoice } from "./types/payment.js";
 import type { Protection } from "./types/protection.js";
 import type { Membership } from "./types/membership.js";
+import { toCollect } from "./money-to-collect.js";
 
 export type CustomerHeroState =
   | "empty"
@@ -27,6 +29,7 @@ export type CustomerActionKind =
   | "followVisit"
   | "reviewApproval"
   | "payInvoice"
+  | "payVisit"
   | "reviewProtection";
 
 export interface CustomerAction {
@@ -69,6 +72,8 @@ export interface CustomerHomeModel {
   liveJob?: ServiceJob | undefined;
   pendingApproval?: ApprovalRequest | undefined;
   dueInvoice?: Invoice | undefined;
+  /** The oldest visit that went home before it was paid for. */
+  toPay?: { targetId: string; duePaise: number } | undefined;
   protections: ProtectionAttention[];
   membership?: Membership | undefined;
   recentHistory: ServiceJob[];
@@ -166,7 +171,11 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
   // Invoices are issued when money is taken, so "issued" alone does not mean
   // money is owed. An invoice is due only while its job still shows an unpaid
   // or part-paid balance.
-  const owedJobIds = new Set(mine(input.jobs).filter((j) => j.paymentStatus === "unpaid" || j.paymentStatus === "partial").map((j) => j.id));
+  const wentHome = toCollect(mine(input.jobs)).entries;
+  const payLaterIds = new Set(wentHome.flatMap((e) => e.jobs.map((j) => j.id)));
+  const oldest = wentHome[0];
+  const toPay = oldest ? { targetId: oldest.job.bookingId ?? oldest.job.id, duePaise: oldest.duePaise } : undefined;
+  const owedJobIds = new Set(mine(input.jobs).filter((j) => !payLaterIds.has(j.id)).filter((j) => j.paymentStatus === "unpaid" || j.paymentStatus === "partial").map((j) => j.id));
   const dueInvoice = mine(input.invoices)
     .filter((i) => i.status === "issued" && i.jobId !== null && owedJobIds.has(i.jobId))
     .sort((a, b) => (a.issuedAt ?? a.createdAt).localeCompare(b.issuedAt ?? b.createdAt))[0];
@@ -203,6 +212,9 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
   } else if (readyJob) {
     heroState = "ready";
     primaryAction = { kind: "followVisit", label: "Ready", targetId: readyJob.bookingId ?? readyJob.id };
+  } else if (toPay) {
+    heroState = "paymentDue";
+    primaryAction = { kind: "payVisit", label: "View visit", targetId: toPay.targetId };
   } else if (upcomingBooking) {
     heroState = "booked";
     primaryAction = { kind: "viewBooking", label: "View booking", targetId: upcomingBooking.id };
@@ -224,6 +236,7 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
     liveJob: liveJob ?? readyJob,
     pendingApproval,
     dueInvoice,
+    toPay,
     protections,
     membership,
     recentHistory,
