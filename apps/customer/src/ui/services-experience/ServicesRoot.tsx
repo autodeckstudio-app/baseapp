@@ -41,6 +41,8 @@ export function ServicesRoot(p: {
   onChooseCar: () => void;
   onBrowse: (home: Home) => void;
   onOpen: (id: string) => void;
+  /** What this car had before or is due for. Empty hides the section. */
+  ideas?: Array<{ service: Service; reason: string }>;
   /** Search results replace the sections while a search is typed. */
   results?: React.ReactNode;
 }) {
@@ -66,6 +68,14 @@ export function ServicesRoot(p: {
         <em>Take a look</em>
       </span>
     </button> : null}
+
+    {p.carName && p.ideas?.length ? <section className="sr-section" data-testid="services-for-car">
+      <h2>For your {p.carName}</h2>
+      {p.ideas.map(({ service, reason }) => <button type="button" key={service.id} className="sr-idea" onClick={() => p.onOpen(service.id)} aria-label={`Open ${service.name}. ${reason}`}>
+        <span><strong>{service.name}</strong><span>{reason}</span></span>
+        {p.priceOf(service) ? <b>{p.priceOf(service)}</b> : null}
+      </button>)}
+    </section> : null}
 
     <section className="sr-section">
       <h2>Everything we do</h2>
@@ -126,6 +136,11 @@ export const servicesRootCSS = `
 .services-experience .sr-feature-copy span{font-size:14px;opacity:.88}
 .services-experience .sr-feature-copy em{font-style:normal;margin-top:8px;align-self:flex-start;min-height:40px;padding:0 18px;border-radius:20px;background:white;color:black;display:flex;align-items:center;font-size:14px;font-weight:600}
 .services-experience .sr-section{display:flex;flex-direction:column;gap:14px}
+.services-experience .sr-idea{width:100%;min-height:72px;border:0;border-radius:24px;background:var(--panel);padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:left;color:var(--ink);cursor:pointer}
+.services-experience .sr-idea>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.services-experience .sr-idea strong{font-size:16px;font-weight:600}
+.services-experience .sr-idea span span{font-size:13px;color:var(--muted)}
+.services-experience .sr-idea b{flex:none;font-size:16px;font-weight:700}
 .services-experience .sr-area{height:170px;border-radius:28px}
 .services-experience .sr-side-shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.72) 0%,rgba(0,0,0,.15) 72%)}
 .services-experience .sr-area-copy{position:absolute;left:22px;top:0;bottom:0;max-width:220px;display:flex;flex-direction:column;justify-content:center;gap:6px}

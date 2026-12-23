@@ -101,7 +101,7 @@ export default function StoreOrderScreen() {
       {confirmCancel ? (
         <View style={{ gap: 4 }}>
           <T>Cancel this order? Nothing is charged.</T>
-          <Button label="Yes, cancel the order" kind="danger" busy={busy} style={{ alignSelf: "stretch" }} onPress={() => void cancel()} />
+          <Button label="Hold to cancel order" hold kind="danger" busy={busy} style={{ alignSelf: "stretch" }} onPress={() => void cancel()} />
           <Button kind="quiet" label="Keep the order" onPress={() => setConfirmCancel(false)} />
         </View>
       ) : (

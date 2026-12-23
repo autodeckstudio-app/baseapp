@@ -1,6 +1,6 @@
 import React from 'react';import {act,create} from 'react-test-renderer';import {beforeEach,expect,it,vi} from 'vitest';
 const h=vi.hoisted(()=>({owner:'one',rows:[]as any[],reads:[]as ((rows:any[])=>void)[],published:null as null|(()=>void),props:null as any,params:{}as any,router:{push:vi.fn(),replace:vi.fn(),navigate:vi.fn(),back:vi.fn(),canGoBack:vi.fn(()=>false)}}));
-vi.mock('expo-router',()=>({useRouter:()=>h.router,useLocalSearchParams:()=>h.params,usePathname:()=>'/catalogue'}));
+vi.mock('expo-router',()=>({useRouter:()=>h.router,useLocalSearchParams:()=>h.params,usePathname:()=>'/catalogue',useFocusEffect:(fn:any)=>React.useEffect(fn,[fn])}));
 vi.mock('react-native',()=>({Platform:{OS:'web'},View:'View',Text:'Text',Pressable:'Pressable',TextInput:'TextInput',useWindowDimensions:()=>({height:844,width:390})}));
 vi.mock('../../../ui/ServiceExperience',()=>({default:(props:any)=>{h.props=props;return <section/>}}));
 vi.mock('../../../ui/ServiceJourney',()=>({ServiceJourney:()=>null}));vi.mock('../../../ui/ServiceSelectionBar',()=>({ServiceSelectionBar:()=>null}));

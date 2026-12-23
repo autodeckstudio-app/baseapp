@@ -18,7 +18,7 @@ describe("one menu map", () => {
     expect(read("ui/AppBar.tsx")).toContain('onHelp={ready ? undefined : go("/(tabs)/help")}');
   });
   it("the Services search also finds the app's own pages", () => {
-    expect(read("ui/services-experience/ExperienceView.tsx")).toContain("searchItems(APP_PAGES");
+    expect(read("ui/services-experience/ExperienceView.tsx")).toContain("searchItems(appPages");
     expect(searchItems(APP_PAGES, "bill").map((p) => p.id)).toContain("bookings");
     expect(searchItems(APP_PAGES, "help").map((p) => p.id)).toContain("help");
   });

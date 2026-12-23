@@ -8,6 +8,7 @@ import { groundFor, groundImageFor } from "../lib/ground";
 import { setSurfaceMode, glassSurface } from "../lib/glass";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
+import { registerOfflineShell } from "@autodeck/ui/web";
 import { AutoExperienceThemeProvider, useExperienceTheme, installWebFonts } from "@autodeck/ui/native";
 import { CustomerAuthProvider, useAuth } from "../hooks/useAuth";
 import { NavigationGuard } from "../ui/NavigationGuard";
@@ -15,6 +16,7 @@ import { onForegroundPush, syncPushRegistration } from "../lib/push";
 import { installWebVitals } from "../lib/web-vitals";
 import { T } from "../ui/kit";
 import { ConnectionBanner } from "../ui/ConnectionBanner";
+import { OfflineSavedCopy } from "../ui/saved-copy";
 import { ContractUpdateBanner } from "../ui/ContractUpdateBanner";
 import { NativeUpdateGate } from "../ui/NativeUpdateGate";
 import { CustomerSessionBoundary } from "../ui/CustomerSessionBoundary";
@@ -68,6 +70,7 @@ function ThemedRoot() {
   const { name, colors } = useExperienceTheme();
   useEffect(() => {
     installWebVitals();
+    if (!__DEV__) void registerOfflineShell();
   }, []);
   setSurfaceMode(name);
   const GROUND_COLOR = groundFor(name);
@@ -97,7 +100,7 @@ function ThemedRoot() {
       ) : null}
       <ConnectionBanner />
       <ContractUpdateBanner />
-      <NativeUpdateGate><CustomerSessionBoundary><ErrorBoundary>
+      <NativeUpdateGate><OfflineSavedCopy><CustomerSessionBoundary><ErrorBoundary>
       <NavigationGuard key={name}>
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: "transparent" }, animation: "fade", animationDuration: 250 }}>
           <Stack.Screen name="(auth)" />
@@ -105,7 +108,7 @@ function ThemedRoot() {
         </Stack>
       </NavigationGuard>
       </ErrorBoundary>
-      <PushBridge /></CustomerSessionBoundary></NativeUpdateGate>
+      <PushBridge /></CustomerSessionBoundary></OfflineSavedCopy></NativeUpdateGate>
     </View>
   );
 }

@@ -2,6 +2,7 @@ import { createContext, createElement, useContext, useEffect, useState, type Rea
 import type { User } from "firebase/auth";
 import type { AutoDeckClaims } from "@autodeck/auth";
 import { onIdTokenChanged, resolveExistingCustomerDocId, resolveMyCustomerDocResolution, type CustomerDocResolution } from "../lib/auth-service";
+import { forgetSavedCopy } from "../lib/saved-copy";
 import { priceCache } from "../lib/price-cache";
 
 type AuthState =
@@ -60,6 +61,7 @@ function useAuthSubscription(enabled: boolean): AuthState {
       priceCache.setScope(null, null);
       setState({ status: "loading" });
       if (!user) {
+        void forgetSavedCopy();
         priceCache.setScope(null, null);
         setState({ status: "unauthenticated" });
         return;

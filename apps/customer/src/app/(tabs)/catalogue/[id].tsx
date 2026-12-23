@@ -4,9 +4,9 @@ import{useCataloguePublication}from'../../../hooks/useCataloguePublication';
 import {MediaFrame} from "../../../ui/MediaFrame";
 import{reviewedStartingPrice,reviewedQuoteRequired}from '../../../lib/reviewed-starting-prices';
 import {detailHomeBack} from "../../../lib/home-service-navigation";
-import { SERVICE_HOMES } from "@autodeck/core";
+import { SERVICE_GUIDES, SERVICE_HOMES } from "@autodeck/core";
 import { servicePlacement } from "../../../lib/services-navigation";
-import{SectionTitle,ServiceFacts,ServiceHero,ServiceNeighbours,ServiceOptions,ServiceReviewsRail}from"../../../ui/service-detail-sections";
+import{SectionTitle,ServiceFacts,ServiceAfterCare,ServiceHero,ServiceNeighbours,ServiceOptions,ServiceQuestions,ServiceReviewsRail}from"../../../ui/service-detail-sections";
 import{serviceFacts,serviceNeighbours,serviceOptions}from"../../../lib/service-detail-sections";
 import{reviewedPresentation}from"../../../lib/service-presentation";
 import { customerOfferingVisible } from '../../../lib/customer-offering-visibility';
@@ -177,6 +177,8 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
 
   const sc = showcaseFor(service);
   const area = SERVICE_HOMES.find(h=>h.key===servicePlacement(service)?.home)?.label ?? "";
+  const guide = SERVICE_GUIDES[servicePlacement(service)?.home as keyof typeof SERVICE_GUIDES];
+  const care = service.careTips?.length ? service.careTips : guide?.care ?? [];
   const optionName = (s: Service) => s.brand && s.brand !== "Standard" && s.brand !== "Add-ons" ? productDisplayName(s) : s.name;
   const options = catalogue.length ? serviceOptions(catalogue, service) : [service];
   const neighbours = catalogue.length ? serviceNeighbours(catalogue, service) : [];
@@ -237,7 +239,7 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
 
         <>
 
-        <ServiceScope placement="details" showContactAndTip={false} service={service} careTip={(service.careTips ?? [])[0] ?? null} onAsk={() => router.push({ pathname: "/(tabs)/help", params: { service: service.name } })} />
+        <ServiceScope placement="details" showContactAndTip={false} service={service} onAsk={() => router.push({ pathname: "/(tabs)/help", params: { service: service.name } })} />
 
         {sc.benefits.length > 0 ? (
           <View style={{ gap: space.breath }}>
@@ -253,6 +255,9 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
 
 
         </>
+
+        <ServiceAfterCare tips={care}/>
+        <ServiceQuestions key={service.id} items={guide?.questions ?? []}/>
 
         {area ? <ServiceNeighbours area={area} items={neighbours} label={optionName} price={s=>priceLabel(s)} onOpen={open}/> : null}
 

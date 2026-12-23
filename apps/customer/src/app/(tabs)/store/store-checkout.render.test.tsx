@@ -90,7 +90,7 @@ describe('Store order page', () => {
     expect(byType(r, 'T').map((t) => t.props.children)).toContain('4827');
     await act(async () => byType(r, 'LinkAction').find((l) => l.props.label === 'Cancel order')!.props.onPress());
     expect(h.cancel).not.toHaveBeenCalled();
-    await act(async () => byType(r, 'Button').find((b) => b.props.label === 'Yes, cancel the order')!.props.onPress());
+    await act(async () => byType(r, 'Button').find((b) => b.props.label === 'Hold to cancel order')!.props.onPress());
     expect(h.cancel).toHaveBeenCalledWith('so_1');
     expect(byType(r, 'T').map((t) => t.props.children)).not.toContain('4827');
   });

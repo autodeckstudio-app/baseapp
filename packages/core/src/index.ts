@@ -7,6 +7,7 @@ export * from "./pricing-category.js";
 export * from "./invoice-display.js";
 export * from "./booking-code.js";
 export * from "./customer-search.js";
+export * from "./forgiving-search.js";
 export * from "./menu.js";
 export * from "./pickup-zone.js";
 export * from "./pay-online.js";

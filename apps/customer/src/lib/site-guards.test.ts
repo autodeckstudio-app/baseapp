@@ -22,7 +22,9 @@ describe("public site guards", () => {
     expect(paths.length).toBeGreaterThanOrEqual(5);
     for (const p of paths) {
       const file = p === "/" ? "index" : p.slice(1);
-      expect(existsSync(join(site, "src/pages", `${file}.astro`)), p).toBe(true);
+      // The six service pages come from one template; its own test checks every address.
+      const page = file.startsWith("services/") ? "services/[slug]" : file;
+      expect(existsSync(join(site, "src/pages", `${page}.astro`)), p).toBe(true);
     }
   });
   it("published legal content keeps approved neutral Terms and privacy protections", () => {

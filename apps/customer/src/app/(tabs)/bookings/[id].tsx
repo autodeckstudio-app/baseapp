@@ -724,7 +724,7 @@ export default function BookingDetailScreen() {
                 <Row title={paidAlready?"Return review":"Payment check"} detail={paidAlready?"Original methods. Admin approval required.":"Any open payment must be checked first."}/>
                 {paidAlready?<Row title="Return status" detail="Not complete until actually returned."/>:null}
                 <Row title="Cancellation" detail="Cannot be undone."/>
-                <Button label="Yes, cancel booking" kind="danger" busy={cancelling} onPress={() => void handleCancelConfirmed()} />
+                <Button label="Hold to cancel booking" hold kind="danger" busy={cancelling} onPress={() => void handleCancelConfirmed()} />
                 {rescheduleEligibility.eligible && (!job||job.status==="PENDING_VEHICLE") ? <Button label="Reschedule instead" kind="primary" onPress={() => { if (mockWriteBlocked()) return; router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: booking.id } }); }} /> : null}
                 <Button label="Keep it" kind="quiet" onPress={() => setConfirmingCancel(false)} />
               </View>

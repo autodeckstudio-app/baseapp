@@ -589,7 +589,7 @@ describe("car detail and add car (batch 1)", () => {
 });
 
 describe("service detail (batch 2)", () => {
-  it("is one page: no Overview/Includes tabs, scope once via ServiceScope, no Questions block", () => {
+  it("is one page: no Overview/Includes tabs, scope once via ServiceScope, after care and questions once each", () => {
     const d = read("src/app/(tabs)/catalogue/[id].tsx");
     expect(d).not.toContain("TabPills");
     expect(d).not.toContain('label: "Overview"');
@@ -599,9 +599,10 @@ describe("service detail (batch 2)", () => {
     expect(d).toContain('placement="description"');
     expect(d).toContain('placement="details"');
     expect(d).not.toContain('placement="combined"');
-    expect((d.match(/H\("Questions"/g) ?? []).length).toBe(0); // questions list removed; one Ask-the-studio row in the scope card instead
-    expect(d).not.toContain("FAQS");
-    expect(d).toContain("careTip="); // exactly one care tip shown, inside the scope card
+    // Release 3 (approved service page design): care and questions have their own sections, so the scope card shows neither.
+    expect((d.match(/<ServiceQuestions /g) ?? []).length).toBe(1);
+    expect((d.match(/<ServiceAfterCare /g) ?? []).length).toBe(1);
+    expect(d).not.toContain("careTip=");
     const scope = read("src/ui/ServiceScope.tsx");
     expect(scope).not.toContain("Before you book");
     expect(scope).toContain("What's included");

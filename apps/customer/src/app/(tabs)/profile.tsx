@@ -152,9 +152,9 @@ export default function YouScreen() {
         ) : delStep === "ask" ? (
           <View style={{ gap: space.breath }}>
             <T role="heading">Delete your account?</T><View style={{gap:space.line}}>{[["Personal data","Removed after 30 days."],["Bills and warranties","Kept for 8 years."],["Retained records","Your name and phone removed."],["Cancel this request","Within 7 days."]].map(([label,detail])=><View key={label} style={{gap:4}}><T role="caption" tone="tertiary">{label}</T><T tone="secondary">{detail}</T></View>)}</View>
-            <View style={{ flexDirection: "row", gap: space.breath }}>
-              <Button kind="danger" label="Send request" busy={delBusy} style={{ flex: 1 }} onPress={() => void changeDeletion(false)} />
-              <Button kind="quiet" label="Cancel" onPress={() => setDelStep("idle")} style={{ flex: 1 }} />
+            <View style={{ gap: space.breath }}>
+              <Button hold kind="danger" label="Hold to delete account" busy={delBusy} onPress={() => void changeDeletion(false)} />
+              <Button kind="quiet" label="Keep my account" onPress={() => setDelStep("idle")} style={{ alignSelf: "stretch" }} />
             </View>
           </View>
         ) : (

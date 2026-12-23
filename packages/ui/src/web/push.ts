@@ -17,6 +17,14 @@ export type WebPushDeps = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const g = globalThis as any;
 
+/**
+ * Lets the web app open without internet: the service worker keeps the last page it served (offline-shell.js).
+ * The same worker carries web push, because a site can have only one. Never throws and never asks for anything.
+ */
+export async function registerOfflineShell(): Promise<void> {
+  try { await g.navigator?.serviceWorker?.register("/firebase-messaging-sw.js"); } catch { /* private window or blocked worker: the app works as before, online only */ }
+}
+
 export function createWebPush(deps: WebPushDeps) {
   const pushAvailable = (): boolean =>
     g.document !== undefined && deps.vapidKey !== "" && g.Notification !== undefined && g.navigator?.serviceWorker !== undefined;

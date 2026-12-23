@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { APP_PAGES, searchItems, type SearchItem } from "./app-search";
+import { APP_PAGES, forgivingSearch, searchItems, type SearchItem } from "./app-search";
 
 const items: SearchItem[] = [
   { kind: "service", id: "ppf", title: "Paint protection film", detail: "Protection", words: "ppf", href: "/x" },
@@ -19,5 +19,16 @@ describe("searchItems", () => {
     expect(searchItems(items, "INVOICE").map((i) => i.id)).toContain("bookings");
     expect(searchItems(items, "check-up").map((i) => i.id)).toContain("garage");
     expect(searchItems(items, "scent").map((i) => i.id)[0]).toBe("scent");
+  });
+});
+
+describe("forgivingSearch", () => {
+  it("shows the closest word when the typed one finds nothing, and says so", () => {
+    expect(forgivingSearch(items, "protecton")).toMatchObject({ showing: "protection" });
+    expect(forgivingSearch(items, "protecton").results[0]!.id).toBe("ppf");
+  });
+  it("says nothing when the word was right or is not close to anything", () => {
+    expect(forgivingSearch(items, "wash").showing).toBeNull();
+    expect(forgivingSearch(items, "helicopter")).toEqual({ results: [], showing: null });
   });
 });

@@ -1,5 +1,7 @@
 // Search (phase 6 design): one box for services, store items and the app's own pages.
 // Runs on the phone over lists the app already loads; nothing extra is sent anywhere.
+import { correctedQuery } from "@autodeck/core";
+
 export type SearchKind = "service" | "store" | "page";
 export interface SearchItem { kind: SearchKind; id: string; title: string; detail: string; words: string; href: string }
 
@@ -37,4 +39,14 @@ export function searchItems(items: SearchItem[], query: string): SearchItem[] {
   }
   const order: Record<SearchKind, number> = { service: 0, store: 1, page: 2 };
   return scored.sort((a, b) => a.score - b.score || order[a.item.kind] - order[b.item.kind] || a.item.title.localeCompare(b.item.title)).slice(0, 30).map((s) => s.item);
+}
+
+/** The same search, but when nothing matches a small spelling mistake is corrected and `showing` says which words were used. */
+export function forgivingSearch(items: SearchItem[], query: string): { results: SearchItem[]; showing: string | null } {
+  const results = searchItems(items, query);
+  if (results.length || norm(query).length < 2) return { results, showing: null };
+  const fixed = correctedQuery(query, items.flatMap((i) => [i.title, i.detail, i.words]));
+  if (!fixed) return { results, showing: null };
+  const again = searchItems(items, fixed);
+  return again.length ? { results: again, showing: fixed } : { results, showing: null };
 }

@@ -23,6 +23,8 @@ import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { ServicePhoto } from "../../../ui/ServicePhoto";
 import type { Service, Vehicle } from "@autodeck/core";
 import { getMyBookings } from "../../../lib/booking-service";
+import { saveBookingsCopy } from "../../../lib/saved-copy";
+import { SavedCopyPanel } from "../../../ui/saved-copy";
 import { rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
 
 import { listenToMyJobs, bookingFromJob } from "../../../lib/job-service";
@@ -116,6 +118,13 @@ export default function BookingsScreen() {
   // and the empty states underneath, stay honest.
   const estimates=useVisitEstimates(owner,auth.status==="ready"?auth.customerDocId:null,typeof estimateId==="string"?estimateId:null,()=>void load());
 
+  // Keep what the list shows on the phone, so it can still be read without internet.
+  useEffect(() => {
+    if (!owner || bookings === null) return;
+    const names = { ...Object.fromEntries(Object.values(svcs).map((x) => [x.id, x.name])), ...extraNames };
+    void saveBookingsCopy(owner, bookings, (b) => visitTitle(visitServices(b, undefined, names)), (b) => vehicleSnapshotLabel(cars[b.vehicleId] ?? b.vehicleSnapshot) || "Car");
+  }, [owner, bookings, svcs, extraNames, cars]);
+
   // Tabs stay mounted: reload every time the screen gains focus so a fresh booking shows up.
   useFocusEffect(
     useCallback(() => {
@@ -194,6 +203,7 @@ export default function BookingsScreen() {
     <Screen appBar="Bookings" header={<PageHeader title="Bookings" sub={error || bookings === null ? "" : [upcoming.length > 0 ? `${upcoming.length} coming up` : "", past.length > 0 ? `${past.length} past` : ""].filter(Boolean).join(" · ") || "Bookings, progress and visit records."} />}>
       <View style={{ gap: 28 }}>
       {error ? <Notice title="Can't load bookings" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => void load()} />} /> : null}
+      {error && bookings === null && owner ? <SavedCopyPanel owner={owner} /> : null}
       {jobsError ? <Notice title="Can't load your visits" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => jobsRetry.current?.()} />} /> : null}
 
       {liveNow ? <View testID="bookings-live" style={{ gap: space.line }}>
@@ -233,7 +243,7 @@ export default function BookingsScreen() {
               body={nextCancel ? cancelConfirmBody(nextCancel, !next.membershipWashUsed && next.settlementKind !== "membership_covered" && (next.paymentStatus === "paid" || next.paymentStatus === "partial")) : ""}
               action={
                 <View style={{ gap: space.breath }}>
-                  <Button label="Yes, cancel booking" kind="danger" busy={cancelBusy} onPress={() => void doCancel()} />
+                  <Button label="Hold to cancel booking" hold kind="danger" busy={cancelBusy} onPress={() => void doCancel()} />
                   <Button label="Keep it" kind="quiet" onPress={() => setConfirmCancel(false)} />
                 </View>
               }

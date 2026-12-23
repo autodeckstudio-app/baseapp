@@ -1,4 +1,6 @@
 // Web push service worker. Public Firebase web config only (same values the app bundle ships).
+// First, so the app still opens offline even if push cannot load.
+importScripts("/offline-shell.js");
 importScripts("https://www.gstatic.com/firebasejs/11.0.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/11.0.2/firebase-messaging-compat.js");
 firebase.initializeApp({
