@@ -14,7 +14,6 @@ settings, language, You, and all store screens (switched off).
 
 | Missing or partly built | Release |
 | --- | --- |
-| Store: recently viewed, limited drop, gift wrap, buy again | 2 |
 | Check-in code to show at the desk (and the staff scan) | 3 |
 | Share a car with family | 3 |
 | Before and after photos of each visit | 3 |
@@ -49,12 +48,11 @@ quotes, new car, find, customer, club, messages, Me.
 
 Built: sign in, dashboard, floor, bookings, garage quotes, pickups, customers,
 staff and attendance, club, reviews, bills, payments, day close, reports,
-services and prices, store orders, setup, offers and stories, audit log, and
+services and prices, store orders, counter sales, setup, offers and stories, audit log, and
 the phone layout.
 
 | Missing or partly built | Release |
 | --- | --- |
-| Counter sales | 2 |
 | Add a booking from the Bookings page (today: from the studio app) | 3 |
 | Week view with how full each window is | 3 |
 | Download all bills for a month | 3 |
