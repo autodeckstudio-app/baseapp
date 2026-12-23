@@ -260,6 +260,8 @@ These numbers are illustrative. Business owner must set final pricing. Prices ar
 2. V2 (English + Gujarati) — adds local market depth; LTR, no layout changes needed
 3. V3 (English + Hindi + Gujarati) — widest reach
 
+**Decided (owner, 23 Dec 2026):** English only for now. Gujarati is removed. Hindi returns when all texts are done.
+
 **Recommendation:** V1 English-only. V2 or V3 for Gujarati/Hindi when customer feedback indicates demand. Arabic RTL is NOT planned for AutoDeck — this is an India-market product.
 
 **Owner:** Business owner  

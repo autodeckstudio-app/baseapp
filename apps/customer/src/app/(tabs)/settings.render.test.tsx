@@ -41,12 +41,10 @@ describe('Settings',()=>{
   expect(sw(r,'App notifications').props.value).toBe(false);
  });
 });
-it('language choice switches the app language and says only some words are translated',async()=>{
+it('no language choice shows while English is the only language',async()=>{
   let r:any;await act(async()=>{r=create(<Settings/>);});
-  const pill=(l:string)=>r.root.findAll((n:any)=>n.props.accessibilityLabel===l&&typeof n.props.onPress==='function')[0];
-  expect(pill('English').props.accessibilityState.selected).toBe(true);
-  await act(async()=>pill('ગુજરાતી').props.onPress());
-  expect(pill('ગુજરાતી').props.accessibilityState.selected).toBe(true);
-  expect(r.root.findAll((n:any)=>n.type==='T').map((n:any)=>String(n.props.children)).join(' ')).toContain('Preview: some words are translated so far.');
-  await act(async()=>pill('English').props.onPress());
+  const seen=r.root.findAll((n:any)=>typeof n.props.children==='string').map((n:any)=>n.props.children).join(' ');
+  expect(seen).toContain('Tell me about');
+  expect(seen).not.toMatch(/Language|English|Preview: some words/);
+  expect(r.root.findAll((n:any)=>n.props.accessibilityLabel==='English')).toHaveLength(0);
 });

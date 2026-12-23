@@ -95,13 +95,13 @@ export default function SettingsScreen() {
         </Pane>
         <T role="caption" tone="tertiary">Every message also stays under Notifications in the app.</T>
       </View>
-      <View style={{ gap: 8 }}>
+      {LANGS.length > 1 ? <View style={{ gap: 8 }}>
         <Kicker>Language</Kicker>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {LANGS.map((l) => <ChoicePill key={l.code} label={l.label} on={lang === l.code} onPress={() => setLang(l.code)} />)}
         </View>
         <T role="caption" tone="tertiary">{lang === "en" ? "Prices, dates and bills stay the same in every language." : "Preview: some words are translated so far. Prices, dates and bills stay the same."}</T>
-      </View>
+      </View> : null}
     </Screen>
   );
 }
