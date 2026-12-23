@@ -119,9 +119,9 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
     </View>
 
     {/* Greeting and the one line that matters. */}
-    <View style={{ alignItems: "center", gap: 8, paddingHorizontal: 28 }}>
+    <View style={{ alignItems: "center", gap: 8, paddingHorizontal: G }}>
       <Text testID="home-greeting" style={{ fontSize: 15, color: muted, textAlign: "center" }}>{p.greeting}</Text>
-      <Text accessibilityRole="header" style={{ ...display, fontSize: 32, lineHeight: 35, textAlign: "center", color: colors.textPrimary }}>{p.headline ?? p.greeting}</Text>
+      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ ...display, fontSize: 30, lineHeight: 36, textAlign: "center", color: colors.textPrimary }}>{p.headline ?? p.greeting}</Text>
     </View>
 
     {p.stories ? p.stories(G) : null}
@@ -222,14 +222,18 @@ export function HomeScene({ p }: { p: HomeViewProps }) {
       <View style={{ ...card, borderRadius: 30, overflow: "hidden" }}>
         <StudioFooterMockup />
         <View style={{ padding: 18, gap: 14 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 10, minHeight: 44 }}>
-            <View style={{ flex: 1, gap: 2 }}><Text style={{ ...display, fontSize: 22, color: colors.textPrimary }}>AutoDeck Studio</Text><Text style={{ fontSize: 14, color: muted }}>{p.studio.hours}</Text></View>
-            {p.studio.openText ? <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: p.studio.open === false ? "#FDECEC" : "#E8F6EC" }}><Text style={{ fontSize: 12, fontWeight: "600", color: p.studio.open === false ? "#B42318" : "#1E7A3A" }}>{p.studio.openText}</Text></View> : null}
+          <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ gap: 4, minHeight: 44 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 6 }}><Text numberOfLines={1} style={{ ...display, fontSize: 22, color: colors.textPrimary }}>AutoDeck Studio</Text>
+            {p.studio.openText ? <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10, backgroundColor: p.studio.open === false ? "#FDECEC" : "#E8F6EC" }}><Text style={{ fontSize: 12, fontWeight: "600", color: p.studio.open === false ? "#B42318" : "#1E7A3A" }}>{p.studio.openText}</Text></View> : null}</View>
+            <Text style={{ fontSize: 13, color: muted }}>{p.studio.hours}</Text>
           </Pressable>
-          {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {contacts.map((b) => <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={b.label} onPress={b.onPress} style={{ flexGrow: 1, flexBasis: "30%", minHeight: 64, borderRadius: 18, backgroundColor: light ? "#F5F5F7" : colors.canvas, alignItems: "center", justifyContent: "center", gap: 6 }}>
-              <NavIcon cut={light ? "#F5F5F7" : colors.canvas} name={b.icon} size={20} color={colors.textPrimary} />
-              <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: colors.textPrimary }}>{b.label}</Text>
+          {/* All five on one line: round buttons with a small name under each. */}
+          {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", marginHorizontal: -14 }}>
+            {contacts.map((b) => <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={b.label} onPress={b.onPress} style={{ flex: 1, minWidth: 0, minHeight: 68, alignItems: "center", justifyContent: "center", gap: 6 }}>
+              <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: light ? "#F5F5F7" : colors.canvas, alignItems: "center", justifyContent: "center" }}>
+                <NavIcon cut={light ? "#F5F5F7" : colors.canvas} name={b.icon} size={20} color={colors.textPrimary} />
+              </View>
+              <Text numberOfLines={1} style={{ fontSize: 11, fontWeight: "600", letterSpacing: -0.2, color: colors.textPrimary }}>{b.label}</Text>
             </Pressable>)}
           </View> : null}
         </View>

@@ -1,6 +1,6 @@
 // "Customer pays later" (owner, 23 Dec 2026): the office allows one car to go home unpaid, no day limit, and the amount
 // stays on "To collect" and in the daily alert until it is paid.
-import { describe, it, expect, beforeAll } from "vitest";
+import { describe, it, expect, beforeAll, onTestFinished } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import type { AuditLog } from "@autodeck/core";
@@ -119,7 +119,9 @@ describe("customer pays later", () => {
 it("one alert a day to the office with the total and who has waited longest, and none once it is all paid", async () => {
   T = `pl-daily-${Date.now()}`;
   await db.collection("employees").doc(`adm-${T}`).set({ id: `adm-${T}`, tenantId: T, role: "admin", authUid: `adm-${T}`, active: true });
-  await getAuth().createUser({ email: ownerEmail() }).catch(() => undefined); // the owner's own account hears too
+  // The owner's own account hears too. Removed after, so no other test finds an extra admin.
+  const made = await getAuth().createUser({ email: ownerEmail() }).catch(() => null);
+  if (made) onTestFinished(async () => { await getAuth().deleteUser(made.uid); });
   const now = Date.parse("2026-12-23T03:30:00.000Z");
   const old = await car({ status: "DELIVERED", sealedAt: "2026-12-11T10:00:00.000Z" });
   const part = await car({ status: "DELIVERED", paymentStatus: "partial", offlineSettlement: { appliedPaise: 20000, officeReturnDuePaise: 0, receiptCount: 1 }, sealedAt: "2026-12-22T10:00:00.000Z" });

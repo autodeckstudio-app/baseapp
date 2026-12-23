@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookLabel, careRings, homeHeadline } from "./home-care";
+import { bookLabel, careRings, HEADLINE_MAX, homeHeadline } from "./home-care";
 
 const now = Date.parse("2026-12-16T12:00:00Z");
 const day = 86_400_000;
@@ -33,17 +33,26 @@ describe("careRings", () => {
 });
 
 describe("homeHeadline", () => {
+  const say = (eventKicker: string | null, needTitle: string | null = null, model: string | null = "Creta") => homeHeadline({ model, eventKicker, needTitle });
   it("puts a live event first", () => {
-    expect(homeHeadline({ model: "Creta", eventKicker: "Live now", needTitle: "Wash due" })).toBe("Your Creta is with us");
-    expect(homeHeadline({ model: "Creta", eventKicker: "Needs your OK", needTitle: null })).toBe("Your Creta needs your OK");
+    expect(say("Live now", "Wash due")).toBe("Your car is with us");
+    expect(say("Needs your OK")).toBe("We need your OK");
+    expect(say("Still to pay", "Wash due")).toBe("One visit to pay");
   });
-  it("then what the car is due for, with the right article", () => {
-    expect(homeHeadline({ model: "Creta", eventKicker: null, needTitle: "Wash due" })).toBe("Your Creta is due for a wash");
-    expect(homeHeadline({ model: "Creta", eventKicker: null, needTitle: "Inspection due" })).toBe("Your Creta is due for an inspection");
+  it("then what the car is due for", () => {
+    expect(say(null, "Wash due")).toBe("Time for a wash");
+    expect(say(null, "Interior deep cleaning due")).toBe("Care is due");
+    expect(say(null)).toBe("In good hands");
+    expect(say(null, null, null)).toBe("Add your car");
   });
-  it("asks for a car when there is none, and never ends in a full stop", () => {
-    expect(homeHeadline({ model: null, eventKicker: null, needTitle: null })).toBe("Add your car to begin");
-    expect(homeHeadline({ model: "Creta", eventKicker: null, needTitle: null })).not.toMatch(/\.$/);
+  it("always fits one line, however long the car's name is", () => {
+    for (const kicker of ["Needs your OK", "Payment due", "Still to pay", "Live now", "Next visit", null])
+      for (const need of [null, "Wash due", "Inspection due", "Ceramic coating due"])
+        for (const model of [null, "Grand Vitara Strong Hybrid"]) {
+          const line = say(kicker, need, model);
+          expect(line.length, line).toBeLessThanOrEqual(HEADLINE_MAX);
+          expect(line).not.toMatch(/\.$/);
+        }
   });
 });
 
