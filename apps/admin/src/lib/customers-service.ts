@@ -1,7 +1,8 @@
 "use client";
 
 import { collection, query, where, orderBy, limit, doc, getDocs, onSnapshot, type Unsubscribe } from "firebase/firestore";
-import { db } from "./firebase";
+import { db, functions } from "./firebase";
+import { httpsCallable } from "firebase/functions";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import type {
   Customer,
@@ -176,20 +177,19 @@ export function listenToCustomerInvoices(
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Invoice)), onError);
 }
 
+// Launch plan Phase 2: notifications are readable only by the person they are addressed to, so the office
+// reads a customer's alerts through the server. Same shape as the other listeners for the page: it answers
+// once on open (alerts are a history list, not live floor state) and the returned stop is a no-op after that.
 export function listenToCustomerNotifications(
   customerId: string,
-  tenantId: string,
+  _tenantId: string,
   onData: (notifications: Notification[]) => void,
   onError: (err: Error) => void,
+  call = httpsCallable<{ customerId: string }, { notifications: Notification[] }>(functions, "getCustomerNotifications"),
 ): Unsubscribe {
-  const q = query(
-    collection(db, COLLECTIONS.notifications()),
-    where("tenantId", "==", tenantId),
-    where("userId", "==", customerId),
-    orderBy("createdAt", "desc"),
-    limit(50),
-  );
-  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Notification)), onError);
+  let alive = true;
+  void call({ customerId }).then((r) => { if (alive) onData(r.data.notifications); }, (e: unknown) => { if (alive) onError(e instanceof Error ? e : new Error(String(e))); });
+  return () => { alive = false; };
 }
 
 // Customer-entity audit trail only (customer.created / customer.profile_updated).

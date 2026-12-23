@@ -24,6 +24,7 @@ export { issueVehiclePhotoUploadUrl } from "./functions/vehicle/issueVehiclePhot
 
 // âââ Service Catalogue âââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { getServiceCatalogue } from "./functions/service/getServiceCatalogue.js";
+export { getServiceNames } from "./functions/service/getServiceNames.js";
 export { saveCatalogueDraft, getCatalogueDrafts, reviewCatalogueDraftVersion, discardCatalogueDraft } from "./functions/service/catalogueDrafts.js";
 export { cataloguePublicSheetWorker, getManagedCataloguePublishStatus, reviewManagedCatalogue, publishManagedCatalogue, inspectManagedCatalogueRecovery, reviewManagedCatalogueRecovery, finishManagedCatalogueRecovery } from "./functions/service/catalogueRuntime.js";
 export { recoverManagedCataloguePublish } from "./functions/service/catalogueRescue.js";
@@ -198,6 +199,7 @@ export { recordWebVital } from "./functions/customer/recordWebVital.js";
 // âââ Notifications ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { onAuditLogCreated } from "./functions/notification/onAuditLogCreated.js";
 export { markNotificationRead } from "./functions/notification/markNotificationRead.js";
+export { getCustomerNotifications } from "./functions/notification/getCustomerNotifications.js";
 
 // âââ Admin-only smoke test (deployed in every environment, not emulator-only â
 // see functions/src/functions/health.ts) âââââââââââââââââââââââââââââââââââ
@@ -311,3 +313,4 @@ export { getMyCarReportLink, setCarReportLink } from "./functions/car-report/car
 export { getCarReport } from "./functions/car-report/getCarReport.js";
 export { sendOfficeMessage, getMyMessages, listOfficeMessages, markOfficeMessagesRead } from "./functions/customer/office-messages.js";
 export { getFloorThread, messageCustomerFromFloor } from "./functions/customer/floor-messages.js";
+export { exportOldMessages, deleteOldMessages } from "./functions/old-messages/old-messages.js";

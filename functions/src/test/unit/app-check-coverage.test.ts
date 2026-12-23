@@ -55,6 +55,7 @@ function listTsFilesRecursive(dir: string): string[] {
 // the admin app gets a genuine free App Check provider (ReCaptchaV3Provider)
 // with no native/EAS blocker.
 const ENFORCED = [
+  "old-messages/old-messages.ts",
   "job/createPastService.ts",
   "booking/adminRequestPickupDrop.ts",
   "membership/adminUpgradeMembership.ts",
@@ -64,6 +65,8 @@ const ENFORCED = [
   "visit/visitRequests.ts",
   "customer/sendCustomerMessage.ts",
   "store/store.ts",
+  "notification/getCustomerNotifications.ts",
+  "service/getServiceNames.ts",
   "customer-copy/customer-copies.ts", // backfillCustomerCopies enforces; the two copy triggers live beside it
   "car-report/car-report-link.ts",
   "booking/replyToReview.ts",

@@ -17,7 +17,6 @@ import { colors, floor, isNightPalette, spacing, typography, Button, LoadingStat
 import { STAFF_TEAM_LABEL } from "@autodeck/core";
 import { Icon } from "@autodeck/ui/native";
 import { LOGIN_CAR_CREDIT } from "@autodeck/ui/web";
-import { StaffDocument } from "../../components/StaffDocument";
 import { dayActions } from "../../lib/my-day";
 
 type IconName = "home" | "wrench" | "calendar" | "search" | "profile" | "plus" | "check" | "pin" | "close" | "bell" | "users" | "bookings";
@@ -64,7 +63,6 @@ export default function AccountScreen() {
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [me, setMe] = useState<Employee | null>(null);
-  const [docOff, setDocOff] = useState(false);
   const [today, setToday] = useState<AttendanceRecord | null>(null);
   const uid = authState.status === "ready" ? authState.user.uid : null;
   const tenantId = authState.status === "ready" ? authState.claims.tenantId : null;
@@ -145,7 +143,6 @@ export default function AccountScreen() {
         <Line label="Email" value={me?.email ?? email} last />
       </Section>
 
-      {me&&!docOff?<Section title="Document"><StaffDocument employeeId={me.id} revisionKey={me.documentReview?`${me.documentReview.revision}:${me.documentReview.status}`:undefined} onUnavailable={()=>setDocOff(true)}/></Section>:null}
 
       <Section title="Other screens">
         <Row icon="calendar" label="Cars coming in" hint="Customers who booked a visit" onPress={() => router.push("/(tabs)/expected")} />

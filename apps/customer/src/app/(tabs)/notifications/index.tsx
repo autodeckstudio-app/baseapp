@@ -166,31 +166,38 @@ export default function NotificationsScreen() {
           {shown.map((item) => {
             const unread = item.readAt === null && !asked.has(item.id);
             return (
-              <Pressable key={item.id} accessibilityRole="button" onPress={() => void handlePress(item)} style={({ pressed }) => ({ transform: [{ scale: pressed ? 0.985 : 1 }] })}>
+              <View key={item.id}>
                 <Pane pad="inset">
+                  {/* One tap area for the card text; its two small buttons sit beside it, never inside it (a button inside a button is invalid on web). */}
                   <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.line }}>
-                    <View style={{ width: 48, height: 48, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: unread ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor }}>
-                      <NavIcon name="bell" color={unread ? colors.accent : colors.textSecondary} size={20} cut="#18181C" />
-                    </View>
-                    <View style={{ flex: 1, minWidth: 0, gap: 9 }}>
-                      <T role="bodyStrong">{repairText(item.title)}</T>
-                      <T role="caption" tone="secondary">{repairText(item.body)}</T>
-                      <T role="caption" tone="tertiary">{formatWhen(item.createdAt)}</T>
+                    <Pressable accessibilityRole="button" accessibilityLabel={repairText(item.title)} onPress={() => void handlePress(item)} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.line, opacity: pressed ? 0.85 : 1 })}>
+                      <View style={{ width: 48, height: 48, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: unread ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor }}>
+                        <NavIcon name="bell" color={unread ? colors.accent : colors.textSecondary} size={20} cut="#18181C" />
+                      </View>
+                      <View style={{ flex: 1, minWidth: 0, gap: 9 }}>
+                        <T role="bodyStrong">{repairText(item.title)}</T>
+                        <T role="caption" tone="secondary">{repairText(item.body)}</T>
+                        <T role="caption" tone="tertiary">{formatWhen(item.createdAt)}</T>
+                      </View>
+                    </Pressable>
+                    {unread ? <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: colors.accent }} /> : null}
+                  </View>
+                  {NOTIFICATION_ACTION[item.entityType ?? ""] || !isProtected(item) ? (
+                    <View style={{ marginLeft: 48 + space.line, gap: 9, marginTop: 9 }}>
                       {NOTIFICATION_ACTION[item.entityType ?? ""] ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel={NOTIFICATION_ACTION[item.entityType ?? ""]} onPress={(e) => { e.stopPropagation?.(); void handlePress(item); }} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 6, minHeight: 36, borderRadius: 9999, paddingHorizontal: 14, justifyContent: "center", backgroundColor: ["Approval","VisitIntake"].includes(item.entityType??"") ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor, opacity: pressed ? 0.8 : 1 })}>
+                        <Pressable accessibilityRole="button" accessibilityLabel={NOTIFICATION_ACTION[item.entityType ?? ""]} onPress={() => void handlePress(item)} style={({ pressed }) => ({ alignSelf: "flex-start", marginTop: 6, minHeight: 36, borderRadius: 9999, paddingHorizontal: 14, justifyContent: "center", backgroundColor: ["Approval","VisitIntake"].includes(item.entityType??"") ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor, opacity: pressed ? 0.8 : 1 })}>
                           <T role="caption" style={{ fontWeight: "700", color: colors.textPrimary }}>{NOTIFICATION_ACTION[item.entityType ?? ""]}</T>
                         </Pressable>
                       ) : null}
                       {!isProtected(item) ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" hitSlop={8} onPress={(e) => { e.stopPropagation?.(); hide([item.id]); }} style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}>
+                        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" hitSlop={8} onPress={() => hide([item.id])} style={{ alignSelf: "flex-start", minHeight: 32, justifyContent: "center" }}>
                           <T role="caption" tone="tertiary">Dismiss</T>
                         </Pressable>
                       ) : null}
                     </View>
-                    {unread ? <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: colors.accent }} /> : null}
-                  </View>
+                  ) : null}
                 </Pane>
-              </Pressable>
+              </View>
             );
           })}
         </View>

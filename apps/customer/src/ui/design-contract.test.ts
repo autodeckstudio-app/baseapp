@@ -641,7 +641,7 @@ describe("booking detail (batch 3)", () => {
 
 it("invoice web view leads with a Total card and offers Download PDF and Share only", () => {
   const i = read("src/app/(tabs)/bookings/invoice.tsx");
-  expect(i).toContain('label="Download PDF"');
+  expect(i).toContain('"Download PDF"'); expect(i).toContain('downloadInvoiceWeb(');
   expect(i).toContain('label="Share"');
   expect(i).not.toContain('label="Save as PDF"');
 });

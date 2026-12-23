@@ -13,6 +13,7 @@ import { installWebFonts, AutoExperienceThemeProvider } from "@autodeck/ui/nativ
 installWebFonts();
 import { useAuth } from "../hooks/useAuth";
 import { ContractUpdateBanner } from "../components/ContractUpdateBanner";
+import { OfflineBanner } from "@autodeck/ui/native";
 import { staffPush } from "../lib/alerts-service";
 
 function NavigationGuard({ children }: { children: React.ReactNode }) {
@@ -110,6 +111,7 @@ export default function RootLayout() {
       </RouteErrorBoundary>
     </NavigationGuard>
     <ContractUpdateBanner />
+    <OfflineBanner message="No internet. Job updates will not save until you reconnect." />
     </View>
     </AutoExperienceThemeProvider>
   );

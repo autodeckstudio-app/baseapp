@@ -59,6 +59,7 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
   test("Customer A sees Working on it, the same total and a Price updated notice", async ({ page }) => {
     await page.goto(URLS.customer);
     await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.customerA.email, seed.users.customerA.name);
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
     await page.goto(`${URLS.customer}/bookings`);
     await expectSettled(page);
     await expect(page.getByText(/Working on it/i).first()).toBeVisible();
