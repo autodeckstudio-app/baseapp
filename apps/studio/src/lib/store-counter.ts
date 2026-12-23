@@ -47,7 +47,7 @@ export function counterQueue(orders: CounterOrder[], search: string): CounterOrd
 /** Plain words for a failed counter action. The floor takes cash; the office records money sent to the account. */
 export function counterErrorText(err: unknown): string {
   const m = err instanceof Error ? err.message : "";
-  if (/Take the payment|is cancelled|is paid|already paid|cannot move|Choose the visit|has not started|in stock/i.test(m)) return m.replace(/^.*?: /, "");
+  if (/Take the payment|is cancelled|is paid|already paid|cannot move|Choose the visit|has not started|visit is over|visit belongs|in stock/i.test(m)) return m.replace(/^.*?: /, "");
   return "That did not go through. Refresh and try again.";
 }
 

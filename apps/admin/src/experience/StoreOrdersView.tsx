@@ -3,7 +3,7 @@
 // Store orders for the counter: who ordered, how they get it, and the next step. Payment, fitting, refunds and exchanges are in the opened order.
 import { useState, type ReactNode } from "react";
 import { storeOrderHeadline, storeOrderNeedsFitting, storeOrderNextSteps } from "@autodeck/core";
-import { PageHead } from "./Office";
+import { PageHead, Segmented } from "./Office";
 import { formatDateTime, formatPaise } from "../lib/format";
 import { storeStepAction } from "../lib/store-admin";
 import { storeOrderCounts } from "./store-orders";
@@ -68,11 +68,7 @@ export function StoreOrdersView(p: {
       {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
       {p.message && <p className="ax-status-msg">{p.message}</p>}
       <section className="ax-panel">
-        <div role="tablist" aria-label="Which orders" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {([["open", `To do (${open.length})`], ["done", "Done and cancelled"], ["all", "All"]] as const).map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={filter === k} className={filter === k ? "ax-chip ax-chip--accent" : "ax-chip"} onClick={() => setFilter(k)}>{label}</button>
-          ))}
-        </div>
+        <Segmented value={filter} onChange={setFilter} options={[{ value: "open", label: `To do (${open.length})` }, { value: "done", label: "Closed" }, { value: "all", label: "All" }]} />
         <p className="ax-note" style={{ marginTop: 8 }}>Customers pay at the studio or on delivery. Check the collection code before handing over.</p>
         {p.loading ? [0, 1, 2].map((i) => <div key={i} className="ax-skel ax-skel--row" />) : shown.length === 0 ? (
           <p className="ax-note">{filter === "open" ? "Nothing to do. New orders show here." : "No orders here yet."}</p>

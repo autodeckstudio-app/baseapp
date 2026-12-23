@@ -165,15 +165,15 @@ export function InventoryView(p: {
             ) : p.items.length === 0 ? (
               <p className="ax-note">No items yet. Add the first one from the form.</p>
             ) : (
-              <ul className="ax-list">
+              <ul className="ax-list ax-store-list">
                 {p.items.map((item) => {
                   const low = item.stockQty <= item.lowStockThreshold;
                   return (
                     <li key={item.id} className="ax-list-row">
-                      <button type="button" className="ax-slot-main" onClick={() => p.onSelect(item)} style={{ textAlign: "left", background: "none", border: "none", cursor: "pointer" }}>
-                        <span className="ax-person-name">{item.name}</span>
+                      <span className="ax-slot-main">
+                        <button type="button" className="ax-svc-link" onClick={() => p.onSelect(item)}>{item.name}</button>
                         <span className="ax-sub">{CATEGORY_NAME[item.category]}{item.category === "RETAIL" ? ` · ${item.sku}${item.heldQty ? ` · ${item.heldQty} kept for orders` : ""}` : ` · cost ${formatPaise(item.costPerUnit)}/${UNIT_NAME[item.unit]}`}</span>
-                      </button>
+                      </span>
                       <span className={`ax-expiry ${low ? "ax-expiry--danger" : "ax-expiry--ok"}`}>
                         {item.stockQty} {UNIT_NAME[item.unit]}{low ? " · low" : ""}
                       </span>

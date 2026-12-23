@@ -28,6 +28,7 @@ export default function StoreOrdersScreen() {
   const [message, setMessage] = useState("");
   const [closed, setClosed] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
+  const [confirmCash, setConfirmCash] = useState<string | null>(null);
   const lock = useRef(false);
 
   const load = useCallback(async () => {
@@ -47,7 +48,7 @@ export default function StoreOrdersScreen() {
   async function run(o: CounterOrder, send: () => Promise<void>, done: string) {
     if (lock.current) return;
     lock.current = true;
-    setBusy(o.id); setError(""); setMessage(""); setConfirmCancel(null);
+    setBusy(o.id); setError(""); setMessage(""); setConfirmCancel(null); setConfirmCash(null);
     try {
       await send();
       setMessage(done);
@@ -67,7 +68,7 @@ export default function StoreOrdersScreen() {
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 720, alignSelf: "center", gap: spacing.lg }}>
       <CanvasTitle eyebrow="Customer shows a code" title="Counter" views={{ group: "counter", current: "/(tabs)/store-orders" }} />
       <TextInput label="Code, order number, name or phone" value={search} maxLength={40} autoCorrect={false} placeholder="4-digit code the customer shows"
-        onChangeText={(v) => { setSearch(v); setConfirmCancel(null); }} />
+        onChangeText={(v) => { setSearch(v); setConfirmCancel(null); setConfirmCash(null); }} />
       {message ? <Text accessibilityRole="alert" style={{ ...typography.bodyMedium, color: colors.success }}>{message}</Text> : null}
       {error ? <Text accessibilityRole="alert" style={{ ...typography.bodyMedium, color: colors.error }}>{error}</Text> : null}
       {queue === null ? (
@@ -84,6 +85,7 @@ export default function StoreOrdersScreen() {
         const working = busy === o.id;
         const fitted = storeOrderNeedsFitting(o);
         const theirs = fitted ? visits.filter((v) => !o.customerId || v.customerId === o.customerId) : [];
+        const finish = needsPay && !fitted;
         const cash = `Take ${formatPaise(o.totalPaise)} cash`;
         return (
           <View key={o.id} style={{ gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
@@ -118,16 +120,21 @@ export default function StoreOrdersScreen() {
                 {!o.paid ? <Text style={{ ...typography.body, color: colors.textSecondary }}>Take the payment before fitting starts.</Text> : null}
               </View>
             ) : null}
-            {next ? (
+            {confirmCash === o.id ? (
+              <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
+                <Text style={{ ...typography.body, color: colors.textPrimary }}>{`Do you have ${formatPaise(o.totalPaise)} in hand? This makes the bill.`}</Text>
+                <Button label={working ? "Saving…" : "Yes, I have the cash"} loading={working} disabled={!!busy}
+                  onPress={() => void act(o, { payment: { method: "cash" }, ...(finish ? { status: "completed" as const } : {}) }, finish ? `${o.number} paid and done.` : `${o.number} is paid.`)} />
+                <TextLink label="Not yet" disabled={!!busy} onPress={() => setConfirmCash(null)} />
+              </View>
+            ) : next ? (
               <View style={{ marginTop: spacing.sm }}>
-                <Button label={working ? "Saving…" : needsPay ? (fitted ? cash : `${cash} and finish`) : storeStepAction(next, o.fulfilment, fitted)} loading={working} disabled={!!busy}
-                  onPress={() => void (needsPay
-                    ? act(o, { payment: { method: "cash" }, ...(fitted ? {} : { status: next }) }, fitted ? `${o.number} is paid.` : `${o.number} paid and done.`)
-                    : act(o, { status: next }, `${o.number}: ${storeStepAction(next, o.fulfilment, fitted).toLowerCase()}.`))} />
+                <Button label={working ? "Saving…" : needsPay ? (finish ? `${cash} and finish` : cash) : storeStepAction(next, o.fulfilment, fitted)} loading={working} disabled={!!busy}
+                  onPress={() => { if (needsPay) setConfirmCash(o.id); else void act(o, { status: next }, `${o.number}: ${storeStepAction(next, o.fulfilment, fitted).toLowerCase()}.`); }} />
               </View>
             ) : null}
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg, alignItems: "center" }}>
-              {!o.paid && next !== "completed" ? <TextLink label={cash} disabled={!!busy} onPress={() => void act(o, { payment: { method: "cash" } }, `${o.number} is paid.`)} /> : null}
+              {!o.paid && next !== "completed" && confirmCash !== o.id ? <TextLink label={cash} disabled={!!busy} onPress={() => setConfirmCash(o.id)} /> : null}
               {o.customerPhone ? <TextLink label="Call" onPress={() => void Linking.openURL(`tel:${o.customerPhone}`)} /> : null}
               {canCancel ? (confirmCancel === o.id
                 ? <><TextLink danger label={`Yes, cancel ${o.number}`} disabled={!!busy} onPress={() => void act(o, { status: "cancelled" }, `${o.number} cancelled. Stock is back.`)} /><TextLink label="Keep it" onPress={() => setConfirmCancel(null)} /></>

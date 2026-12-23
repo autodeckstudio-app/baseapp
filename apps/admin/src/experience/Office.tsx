@@ -150,5 +150,6 @@ export function Drawer({ title, eyebrow, onClose, children, portal=false }: { ti
       </aside>
     </div>
   );
-  return portal && typeof document!=="undefined" ? createPortal(content,document.body) : content;
+  // Outside the shell the panel still needs the shell's styles; display:contents adds the class without a box.
+  return portal && typeof document!=="undefined" ? createPortal(<div className="ax-shell" style={{ display: "contents" }}>{content}</div>,document.body) : content;
 }
