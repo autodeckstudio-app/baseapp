@@ -399,12 +399,17 @@ export default function JobDetailScreen() {
     }
   }
 
+  function openInspection() {
+    if (!job) return;
+    router.push({ pathname: "/(tabs)/jobs/inspection/[jobId]", params: { jobId: job.id, car: vehicle ? [vehicle.make, vehicle.model].filter(Boolean).join(" ") : "" } });
+  }
+
   async function handleStartInspection() {
     if (!job || startingInspection) return;
     setActionError(null);setStartingInspection(true);
     try {
       await startInspection(job.id);
-      router.push(`/(tabs)/jobs/inspection/${job.id}`);
+      openInspection();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Failed to start inspection.");
     } finally {
@@ -777,7 +782,7 @@ export default function JobDetailScreen() {
             <Button
               label={inspection.status === "finalized" ? "View inspection" : "Continue inspection"}
               variant="secondary"
-              onPress={() => router.push(`/(tabs)/jobs/inspection/${job.id}`)}
+              onPress={() => openInspection()}
             />
           </>
         ) : job.status === "CANCELLED" || job.status === "DELIVERED" ? (

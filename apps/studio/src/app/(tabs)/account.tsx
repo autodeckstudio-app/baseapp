@@ -8,6 +8,7 @@ import { View, Text, Alert, Platform, Pressable, ScrollView } from "react-native
 import { useRouter } from "expo-router";
 import { httpsCallable } from "firebase/functions";
 import { signOut } from "firebase/auth";
+import { useCheckUps } from "../../hooks/useCheckUps";
 import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import type { AttendanceRecord, Employee } from "@autodeck/core";
@@ -58,6 +59,7 @@ function Row({ icon, label, hint, onPress, disabled, last }: { icon: IconName; l
 
 export default function AccountScreen() {
   const authState = useAuth();
+  const checkUps = useCheckUps();
   const checkoutConfirmation=useBreakCheckoutConfirmation(authState.status==="ready"?authState.user.uid:null),runLock=useRef(false);
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
@@ -102,13 +104,15 @@ export default function AccountScreen() {
   function handleSignOut() {
     // Alert.alert with buttons is a no-op on react-native-web, so confirm natively there.
     const w = globalThis as { confirm?: (m: string) => boolean };
+    const unsent = checkUps?.list().filter((c) => c.waiting).length ?? 0;
+    const ask = `Sign out of AutoDeck Studio?${unsent ? ` ${unsent === 1 ? "1 check-up has" : `${unsent} check-ups have`} not been sent yet. Sign in again on this phone to send ${unsent === 1 ? "it" : "them"}.` : ""}`;
     if (Platform.OS === "web") {
-      if (typeof w.confirm !== "function" || w.confirm("Sign out of AutoDeck Studio?")) {
+      if (typeof w.confirm !== "function" || w.confirm(ask)) {
         void signOut(auth);
       }
       return;
     }
-    Alert.alert("Sign Out", "Sign out of AutoDeck Studio?", [
+    Alert.alert("Sign Out", ask, [
       { text: "Cancel", style: "cancel" },
       { text: "Sign Out", style: "destructive", onPress: () => void signOut(auth) },
     ]);

@@ -10,9 +10,9 @@ const setOnline = (on: boolean) => Object.defineProperty(globalThis.navigator, "
 describe("Studio says plainly when the internet drops", () => {
   it("shows the bar only while offline", () => {
     setOnline(false);
-    const html = renderToStaticMarkup(<OfflineBanner message="No internet. Job updates will not save until you reconnect." />);
+    const html = renderToStaticMarkup(<OfflineBanner message="No internet. Check-ups are kept on this phone; other updates wait until you reconnect." />);
     expect(html).toContain("offline-banner");
-    expect(html).toContain("Job updates will not save until you reconnect");
+    expect(html).toContain("Check-ups are kept on this phone");
     setOnline(true);
     expect(renderToStaticMarkup(<OfflineBanner />)).toBe("");
   });

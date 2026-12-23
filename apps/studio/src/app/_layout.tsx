@@ -12,8 +12,10 @@ import { installWebFonts, AutoExperienceThemeProvider } from "@autodeck/ui/nativ
 
 installWebFonts();
 import { useAuth } from "../hooks/useAuth";
+import { CheckUpSender } from "../components/CheckUpsOnPhone";
 import { ContractUpdateBanner } from "../components/ContractUpdateBanner";
 import { OfflineBanner } from "@autodeck/ui/native";
+import { registerOfflineShell } from "@autodeck/ui/web";
 import { staffPush } from "../lib/alerts-service";
 
 function NavigationGuard({ children }: { children: React.ReactNode }) {
@@ -68,6 +70,8 @@ function canvasFrame(width: number): Record<string, unknown> {
 
 export default function RootLayout() {
   const { width } = useWindowDimensions();
+  // The app opens without internet, so a check-up can start in the basement.
+  useEffect(() => { if (Platform.OS === "web" && !__DEV__) void registerOfflineShell(); }, []);
   // react-navigation paints every nested screen and header with its theme background (a light grey, rgb(242,242,242)).
   // On web that hid the shared ambient photo on stacked pages such as Lookup. Clear exactly that colour, once, for every page.
   useEffect(() => {
@@ -110,8 +114,9 @@ export default function RootLayout() {
         </Stack>
       </RouteErrorBoundary>
     </NavigationGuard>
+    <CheckUpSender />
     <ContractUpdateBanner />
-    <OfflineBanner message="No internet. Job updates will not save until you reconnect." />
+    <OfflineBanner message="No internet. Check-ups are kept on this phone; other updates wait until you reconnect." />
     </View>
     </AutoExperienceThemeProvider>
   );

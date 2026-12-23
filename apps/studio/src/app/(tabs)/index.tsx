@@ -23,6 +23,7 @@ import { useComingToday } from "../../hooks/useComingToday";
 import { VISIT_WINDOW_LABEL, visitTiming, quoteBlocksWork } from "@autodeck/core";
 import { waitingDetail } from "../../lib/waiting-row";
 import { NEXT_STEP_LABEL, STAGE_LABEL, isGarageType } from "../../lib/next-step";
+import { CheckUpsOnPhone } from "../../components/CheckUpsOnPhone";
 import { NextStepCard } from "../../components/NextStepCard";
 import { useQuoteStatusByBooking } from "../../hooks/useQuoteStatusByBooking";
 
@@ -76,9 +77,11 @@ export default function TodaysJobsScreen() {
   }, [studioId, tenantId, owner, dayKey, attempt]);
 
   if (authState.status === "ready" && !studioId) return <ErrorState title="No studio assigned" message="This account is not linked to a studio yet. Ask an admin to assign one." onRetry={() => setAttempt(n => n + 1)} />;
-  if (sourceScope!==feedScope) return <LoadingState label="Loading studio floor" />;
-  if (error) return <ErrorState title="Floor unavailable" message={error} onRetry={() => setAttempt(n => n + 1)} />;
-  if (loading || !queueReady) return <LoadingState label="Loading studio floor" />;
+  // Without a signal the floor may never load; check-ups kept on this phone still open from here.
+  const kept = <View style={{ padding: spacing.lg, paddingBottom: 0 }}><CheckUpsOnPhone /></View>;
+  if (sourceScope!==feedScope) return <View style={{ flex: 1 }}>{kept}<LoadingState label="Loading studio floor" /></View>;
+  if (error) return <View style={{ flex: 1 }}>{kept}<ErrorState title="Floor unavailable" message={error} onRetry={() => setAttempt(n => n + 1)} /></View>;
+  if (loading || !queueReady) return <View style={{ flex: 1 }}>{kept}<LoadingState label="Loading studio floor" /></View>;
 
   // Studio or garage staff see their own floor first; "All" shows everything. Office and "both" always see all.
   const bayType: Record<string, string> = Object.fromEntries(labels.bayList.map((b) => [b.id, b.bayType]));
@@ -189,6 +192,7 @@ export default function TodaysJobsScreen() {
     <ScrollView style={{ flex: 1, ...(nightMaterial ? {} : { backgroundColor: board.ground }) }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, flexGrow: 1, width: "100%", maxWidth: 1180, alignSelf: "center", gap: spacing.lg }}>
       {/* Same title block as Bays, Pickups, Calendar, Lookup and Account. New car lives in the tab bar. */}
       <CanvasTitle eyebrow={longDate} title="Today" />
+      <CheckUpsOnPhone />
       <FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} />
       {strip}
       {day.noProfile && !day.ready ? null : (

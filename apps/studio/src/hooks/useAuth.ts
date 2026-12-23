@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { onIdTokenChanged, type User } from "firebase/auth";
 import type { AutoDeckClaims } from "@autodeck/auth";
 import { httpsCallable } from "firebase/functions";
@@ -12,6 +13,21 @@ type AuthState =
   | { status: "unauthenticated" }
   | { status: "unauthorized"; user: User } // signed in but not studio/admin
   | { status: "ready"; user: User; claims: AutoDeckClaims };
+
+const KEPT = "autodeck.studio-session";
+/** Who last worked on this phone, so the app opens without internet. Removed at sign-out. Names no secret. */
+async function keepClaims(uid: string | null, claims: AutoDeckClaims | null): Promise<void> {
+  try {
+    if (uid && claims) await AsyncStorage.setItem(KEPT, JSON.stringify({ uid, claims }));
+    else await AsyncStorage.removeItem(KEPT);
+  } catch { /* storage full or blocked: the app then needs internet to open */ }
+}
+async function keptClaims(uid: string): Promise<AutoDeckClaims | null> {
+  try {
+    const x = JSON.parse((await AsyncStorage.getItem(KEPT)) ?? "null") as { uid?: string; claims?: AutoDeckClaims } | null;
+    return x?.uid === uid && x.claims && STUDIO_APP_ROLES.has(x.claims.role) ? x.claims : null;
+  } catch { return null; }
+}
 
 const STUDIO_APP_ROLES = new Set(["studio", "admin"]);
 
@@ -30,13 +46,17 @@ export function useAuth(): AuthState {
       const current=++generation;
       setState({status:"loading"});
       if (!user) {
+        void keepClaims(null, null);
         if(current!==generation)return;
         setState({ status: "unauthenticated" });
         return;
       }
 
       let tokenResult;
-      try{tokenResult=await user.getIdTokenResult();}catch{if(current===generation)setState({status:"unauthenticated"});return;}
+      try{tokenResult=await user.getIdTokenResult();}catch(err){
+        // No internet and the hourly pass ran out: open as last time. The server still checks every action.
+        const kept=(err as{code?:string}|null)?.code==="auth/network-request-failed"?await keptClaims(user.uid):null;
+        if(current===generation)setState(kept?{status:"ready",user,claims:kept}:{status:"unauthenticated"});return;}
       if(current!==generation)return;
       if (typeof (tokenResult.claims as Record<string, unknown>)["role"] !== "string") {
         // First Google sign-in: the server resolves the role from the staff
@@ -67,15 +87,9 @@ export function useAuth(): AuthState {
           }
         }
         if(current!==generation)return;
-        setState({
-          status: "ready",
-          user,
-          claims: {
-            role: role as AutoDeckClaims["role"],
-            tenantId,
-            studioId,
-          },
-        });
+        const claims: AutoDeckClaims = { role: role as AutoDeckClaims["role"], tenantId, studioId };
+        if (studioId) void keepClaims(user.uid, claims);
+        setState({ status: "ready", user, claims });
       } else {
         // Signed in but not a studio-app role (e.g. a customer account, or a
         // deactivated staff member whose claims haven't been revoked yet).
