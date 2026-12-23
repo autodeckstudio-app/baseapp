@@ -12,7 +12,7 @@ import { advanceAllowed } from "@autodeck/core";
 import type {QuoteJourney} from "@autodeck/core";
 import {QUOTE_HISTORY_LIMIT} from "@autodeck/core";
 import {hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
-import { customerServiceName } from "@autodeck/core";
+import { customerServiceName, normalizeSegment, segmentLabel } from "@autodeck/core";
 import { bookingStartState } from "../../lib/booking-hold.js";
 import { advancePaymentEnabled } from "../../lib/advance-payment.js";
 import { assertNotPriorityHeld } from "../../lib/priority-access.js";
@@ -125,6 +125,12 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   }
   if (vehicle.ownerId !== customerDocId) {
     throw new HttpsError("permission-denied", "Vehicle does not belong to this customer.");
+  }
+  // Size-priced work follows the car's saved size, as it does for a counter job. Otherwise a
+  // booking could name a smaller size than the car has and get the smaller price.
+  const savedSize = normalizeSegment(vehicle.category);
+  if (savedSize && savedSize !== normalizeSegment(data.vehicleCategory)) {
+    throw new HttpsError("failed-precondition", `This car is saved as ${segmentLabel(savedSize)}. Go back and choose the time again to see the right price.`);
   }
   if(serviceOnlineBookingIssue(service))throw new HttpsError('failed-precondition',service.customerMenu?.bookingMode==='walk_in'?'This check is walk-in only. No online slot is created.':'The studio must coordinate this service. Confirm timing before work.');
   if (service.customerMenu?.priceMode==='inspection'&&!data.quoteJourneyId) throw new HttpsError('failed-precondition','Bring your car to the studio for inspection. Agree work and price before service.');
