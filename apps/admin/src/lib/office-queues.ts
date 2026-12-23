@@ -2,7 +2,7 @@
 // Office queues fed by the customer and studio apps: booked visits and garage prices waiting for the office.
 import { collection, doc, getDoc, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import { quoteDraftSubtotal, vehicleSnapshotLabel, type Booking, type QuoteDraft, type VisitRequestRead } from "@autodeck/core";
+import { quoteDraftSubtotal, vehicleSnapshotLabel, type Booking, type QuoteDraft, type VisitRequestRead, type VisitWindow, type VisitWindowIssue } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "./firebase";
 import { formatPlate } from "./format";
@@ -13,6 +13,19 @@ export async function getExpectedVisits(studioId: string, day?: string) {
 export async function markVisitNoShow(row: VisitRequestRead) {
   return (await httpsCallable<unknown, VisitRequestRead>(functions, "updateVisitRequest")({ id: row.id, expectedVersion: row.version, operationId: crypto.randomUUID(), action: "no_show" })).data;
 }
+export type OfficeVisitPlan = { operationId: string; studioId: string; customerId: string; vehicleId: string; serviceIds: string[]; day: string; window: VisitWindow; problem?: string };
+/** Books a visit for a customer who called. The server checks the window, the car and the one-visit-a-car rule. */
+export async function planVisitForCustomer(input: OfficeVisitPlan) {
+  return (await httpsCallable<OfficeVisitPlan, VisitRequestRead>(functions, "requestVisitForCustomer")(input)).data;
+}
+export async function getVisitWindows(studioId: string) {
+  return (await httpsCallable<unknown, { today: string; days: { day: string; windows: { window: VisitWindow; issue: VisitWindowIssue | null }[] }[] }>(functions, "getVisitWindows")({ studioId })).data.days;
+}
+/** The customer called to cancel. The window is free again. */
+export async function cancelVisitForCustomer(row: VisitRequestRead) {
+  return (await httpsCallable<unknown, VisitRequestRead>(functions, "updateVisitRequest")({ id: row.id, expectedVersion: row.version, operationId: crypto.randomUUID(), action: "withdraw" })).data;
+}
+
 /** A short-lived link to the photo a customer sent with a planned visit. */
 export async function getVisitPhotoUrl(visitId: string): Promise<string> {
   return (await httpsCallable<unknown, { url: string }>(functions, "getPrivateFileUrl")({ kind: "visitPhoto", id: visitId })).data.url;

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FIRST_STUDIO_ID } from "@autodeck/core";
 import { getOfficeReport, type OfficeReport } from "../../../lib/office-service";
 import { useAdminAuth } from "../../../lib/auth-context";
+import { shiftDay, studioToday } from "../../../lib/format";
+import { weekCompare, type WeekCompare } from "../../../experience/week-compare";
 import { ReportsView } from "../../../experience/ReportsView";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 
@@ -41,6 +43,19 @@ export default function ReportsPage() {
     }
   }, [studioId, month]);
 
+  // This month only: the last seven days against the week before, which can start in the month before.
+  const [week, setWeek] = useState<WeekCompare | null>(null);
+  useEffect(() => {
+    const today = studioToday();
+    setWeek(null);
+    if (!report || report.month !== today.slice(0, 7)) return undefined;
+    let alive = true;
+    const before = shiftDay(today, -13).slice(0, 7);
+    const earlier = before === report.month ? Promise.resolve({}) : getOfficeReport(studioId, before).then((r) => r.revenueByDay);
+    earlier.then((days) => { if (alive) setWeek(weekCompare({ ...days, ...report.revenueByDay }, today)); }, () => undefined);
+    return () => { alive = false; };
+  }, [report, studioId]);
+
   useEffect(() => {
     void refresh();
     return () => { generation.current++; };
@@ -50,6 +65,7 @@ export default function ReportsPage() {
     <ReportsView
       month={month}
       report={report}
+      week={week}
       loading={loading}
       error={error}
       onMonthChange={setMonth}

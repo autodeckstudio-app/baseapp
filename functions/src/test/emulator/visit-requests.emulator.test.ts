@@ -8,7 +8,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { getPrivateFileUrl } from "../../functions/files/getPrivateFileUrl.js";
 import { VISIT_WINDOW_CAP, type StudioConfig, type VisitRequestRead } from "@autodeck/core";
-import { requestVisit, getVisitWindows, getExpectedVisits, updateVisitRequest, getMyVisitRequests, issueVisitPhotoUploadUrl, attachVisitPhoto } from "../../functions/visit/visitRequests.js";
+import { requestVisit, getVisitWindows, getExpectedVisits, updateVisitRequest, getMyVisitRequests, requestVisitForCustomer, issueVisitPhotoUploadUrl, attachVisitPhoto } from "../../functions/visit/visitRequests.js";
 
 const db = getFirestore();
 const T = "visit-req-tenant";
@@ -86,6 +86,20 @@ describe("book a visit", () => {
     expect(await read(studioAuth(uid("staff")))).toMatchObject({ expiresInSeconds: 600 });
     await expect(read(customerAuth(other.customerId))).rejects.toThrow(/Not your visit/);
     await expect(read(studioAuth(uid("staff"), "other"))).rejects.toThrow();
+  });
+
+  it("the office books for a customer who called and can cancel it again; staff and strangers' cars are refused", async () => {
+    const c = await customer(), other = await customer();
+    const admin = { uid: uid("admin"), token: { role: "admin", tenantId: T, studioId: null } };
+    const book = (extra: Record<string, unknown> = {}, auth: unknown = admin) => requestVisitForCustomer.run({ data: { operationId: randomUUID(), studioId: S, customerId: c.customerId, vehicleId: c.vehicleId, serviceIds: ["vr-wash"], day: TOMORROW, window: "morning", ...extra }, auth } as never) as Promise<VisitRequestRead>;
+    await expect(book({}, studioAuth(uid("staff")))).rejects.toThrow();
+    await expect(book({ vehicleId: other.vehicleId })).rejects.toThrow(/current customer and one of their cars/);
+    const r = await book();
+    expect(r).toMatchObject({ customerId: c.customerId, status: "expected", window: "morning" });
+    await expect(book()).rejects.toThrow(/already has a planned visit/);
+    const mine = (await getMyVisitRequests.run({ data: {}, auth: customerAuth(c.customerId) } as never)) as { requests: VisitRequestRead[] };
+    expect(mine.requests.map((x) => x.id)).toContain(r.id);
+    expect(await updateVisitRequest.run({ data: { id: r.id, expectedVersion: r.version, operationId: randomUUID(), action: "withdraw" }, auth: admin } as never)).toMatchObject({ status: "withdrawn" });
   });
 
   it("refuses closed days, past or far days and enquiry-only services", async () => {

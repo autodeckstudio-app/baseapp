@@ -80,16 +80,30 @@ const start = z
   })
   .strict();
 
-/** Customer: plan a visit for one car. One open plan per car; a full or closed window is refused. */
+/** Customer: plan a visit for one of their cars. */
 export const requestVisit = onCall(options, async (request) => {
   const user = extractCustomerUser(request);
   assertRole(user, "customer");
   const d = validate(start, request.data);
-  if (new Set(d.serviceIds).size !== d.serviceIds.length) throw new HttpsError("invalid-argument", "Choose each service once.");
   await enforceRateLimit(subjectFrom(user), "quote.create");
+  return planVisit(user, await requireCustomerDocId(getFirestore(), "customers", user.claims.tenantId, user.uid), d);
+});
+
+/** Office: the same plan for a customer who called. Same limits as the app: one open plan per car, no full or closed window. */
+export const requestVisitForCustomer = onCall(options, async (request) => {
+  const user = extractUser(request);
+  assertRole(user, "admin");
+  const { customerId, ...d } = validate(start.extend({ customerId: id }).strict(), request.data);
+  await enforceRateLimit(subjectFrom(user), "quote.create");
+  return planVisit(user, customerId, d);
+});
+
+/** One open plan per car; a full or closed window is refused. */
+async function planVisit(user: ReturnType<typeof extractUser>, customerId: string, d: z.infer<typeof start>): Promise<VisitRequestRead> {
+  if (new Set(d.serviceIds).size !== d.serviceIds.length) throw new HttpsError("invalid-argument", "Choose each service once.");
   const db = getFirestore();
   const tenantId = user.claims.tenantId;
-  const customerId = await requireCustomerDocId(db, "customers", tenantId, user.uid);
+  const byOffice = user.claims.role !== "customer";
   const requestId = "visitreq_" + digest([tenantId, customerId, d.operationId]);
   const ref = db.collection(VISIT_REQUESTS).doc(requestId);
   const sourceHash = digest([d.studioId, d.vehicleId, [...d.serviceIds].sort(), d.day, d.window, d.problem ?? ""]);
@@ -109,10 +123,10 @@ export const requestVisit = onCall(options, async (request) => {
     const customer = c!.data(),
       car = v!.data();
     if (
-      !c!.exists || customer?.["tenantId"] !== tenantId || customer?.["authUid"] !== user.uid || customer?.["deletedAt"] ||
+      !c!.exists || customer?.["tenantId"] !== tenantId || (!byOffice && customer?.["authUid"] !== user.uid) || customer?.["deletedAt"] ||
       !v!.exists || car?.["tenantId"] !== tenantId || car?.["ownerId"] !== customerId || car?.["deletedAt"]
     )
-      throw new HttpsError("permission-denied", "Choose a current car on your account.");
+      throw new HttpsError("permission-denied", byOffice ? "Choose a current customer and one of their cars." : "Choose a current car on your account.");
     const cfg = config!.data() as StudioConfig | undefined;
     if (!cfg || cfg.tenantId !== tenantId) throw new HttpsError("failed-precondition", "Studio is unavailable.");
     const services = snaps.map((s, i) => (s.exists ? ({ ...s.data(), id: d.serviceIds[i] } as Service) : null));
@@ -155,13 +169,13 @@ export const requestVisit = onCall(options, async (request) => {
       entityId: ref.id,
       user,
       studioId: d.studioId,
-      after: { serviceIds: d.serviceIds, vehicleId: d.vehicleId, day: d.day, window: d.window },
+      after: { serviceIds: d.serviceIds, vehicleId: d.vehicleId, day: d.day, window: d.window, ...(byOffice ? { byOffice: true } : {}) },
     });
     return view(row);
   });
-});
+}
 
-/** Customer: which windows are open on the next days, so full or closed ones are not offered. */
+/** Customer (and the office, which books the same windows): which windows are open on the next days, so full or closed ones are not offered. */
 export const getVisitWindows = onCall(options, async (request) => {
   const user = extractCustomerUser(request);
   assertRole(user, "customer");
@@ -233,20 +247,20 @@ const change = z
   .strict();
 const TARGET: Record<z.infer<typeof change>["action"], Exclude<VisitRequestStatus, "expected">> = { withdraw: "withdrawn", arrived: "arrived", no_show: "no_show" };
 
-/** Customer cancels; studio marks the car arrived or not come. Cancel and no-show free the window. */
+/** Customer or office cancels; studio marks the car arrived or not come. Cancel and no-show free the window. */
 export const updateVisitRequest = onCall(options, async (request) => {
   const user = extractUser(request);
   const d = validate(change, request.data);
-  if (d.action === "withdraw") assertRole(user, "customer");
+  if (d.action === "withdraw") assertRole(user, "customer", "admin");
   else assertRole(user, "studio", "admin");
   await enforceRateLimit(subjectFrom(user), "quote.update");
   const db = getFirestore();
-  const customerId = d.action === "withdraw" ? await requireCustomerDocId(db, "customers", user.claims.tenantId, extractCustomerUser(request).uid) : null;
+  const customerId = user.claims.role === "customer" ? await requireCustomerDocId(db, "customers", user.claims.tenantId, extractCustomerUser(request).uid) : null;
   return db.runTransaction(async (tx) => {
     const ref = db.collection(VISIT_REQUESTS).doc(d.id);
     const row = (await tx.get(ref)).data() as Row | undefined;
     if (!row || row.tenantId !== user.claims.tenantId) throw new HttpsError("not-found", "Visit not found.");
-    if ((d.action === "withdraw" && customerId !== row.customerId) || (user.claims.role === "studio" && user.claims.studioId !== row.studioId))
+    if ((customerId && customerId !== row.customerId) || (user.claims.role === "studio" && user.claims.studioId !== row.studioId))
       throw new HttpsError("permission-denied", "This visit belongs to another account or studio.");
     const target = TARGET[d.action];
     if (row.lastOperationId === d.operationId) {

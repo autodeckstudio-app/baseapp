@@ -165,6 +165,7 @@ export default function BookingsPage() {
           <p className="ax-label">Cars</p>
           <h1>Bookings</h1>
         </div>
+        <button type="button" className="ax-button ax-button--primary" onClick={() => router.push("/bookings/new")}>Add booking</button>
       </header>
       {waiting.length > 0 && (
         <section className="ax-panel ax-book-needs" aria-label="Waiting on you">

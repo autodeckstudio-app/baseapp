@@ -196,6 +196,7 @@ export { listOffers } from "./functions/offer/listOffers.js";
 export { getOfficeDashboard } from "./functions/office/getOfficeDashboard.js";
 export { getOfficeQueue } from "./functions/office/getOfficeQueue.js";
 export { getOfficeReport } from "./functions/office/getOfficeReport.js";
+export { getMonthBills } from "./functions/office/getMonthBills.js";
 export { getAccountantMoney } from "./functions/office/getAccountantMoney.js";
 export { recordWebVital } from "./functions/customer/recordWebVital.js";
 
@@ -309,7 +310,7 @@ export{cataloguePriceSourceWorker}from'./functions/service/cataloguePriceWorker.
 export {reportJobDelay} from './functions/job/reportJobDelay.js';
 
 export{requestVisitCoordination,getVisitCoordinationRequests,updateVisitCoordinationRequest}from'./functions/visit/coordinationRequests.js';
-export{requestVisit,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateVisitRequest,issueVisitPhotoUploadUrl,attachVisitPhoto}from'./functions/visit/visitRequests.js';
+export{requestVisit,requestVisitForCustomer,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateVisitRequest,issueVisitPhotoUploadUrl,attachVisitPhoto}from'./functions/visit/visitRequests.js';
 export { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "./functions/booking/garageQuote.js";
 export { sendCustomerMessage } from "./functions/customer/sendCustomerMessage.js";
 export { getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder, listStoreOrders, listStoreProducts, updateStoreOrder, saveStoreProduct, saveStoreSettings } from "./functions/store/store.js";

@@ -296,6 +296,7 @@ export function InvoicesView(p: {
   onSearch: (q: string) => void;
   onOpen: (id: string,shared?:boolean) => void;
   onAddPast?: (() => void) | undefined;
+  children?: React.ReactNode;
 }) {
   const q = p.search.trim().toLowerCase();
   const billTo = (i: BillRow) => i.customerName ?? i.customerSnapshot?.name ?? (i.customerId ? p.names[i.customerId] ?? "Customer" : "Counter sale");
@@ -327,6 +328,7 @@ export function InvoicesView(p: {
   return (
     <div className="ax-page">
       {head}
+      {p.children}
       <Toolbar count={{ shown: rows.length, total: p.invoices.length }}>
         <input className="ax-search" type="search" aria-label="Search bills" placeholder="Bill number, customer or car" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
         {p.onAddPast ? <button type="button" className="ax-linkbtn" style={{ background: "none", border: 0, boxShadow: "none", width: "auto", minHeight: 44, padding: "0 4px", whiteSpace: "nowrap", alignSelf: "flex-start" }} onClick={p.onAddPast}>Add a past service</button> : null}

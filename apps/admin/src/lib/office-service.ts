@@ -60,6 +60,8 @@ export interface OfficeReport {
   revenueByDay: Record<string, number>;
   expensesPaise: number;
   expensesByCategory: Record<string, number>;
+  /** The month's bills by kind of service. Missing until the matching backend is live. */
+  billedByKindPaise?: Record<string, number>;
   netPaise: number;
   jobsCreated: number;
   jobsCompleted: number;

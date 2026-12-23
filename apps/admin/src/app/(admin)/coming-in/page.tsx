@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { FIRST_STUDIO_ID, VISIT_STATUS_LABEL, VISIT_WINDOW_LABEL, VISIT_WINDOWS, type VisitRequestRead } from "@autodeck/core";
 import { PageHead } from "../../../experience/Office";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { getExpectedVisits, getVisitPhotoUrl, markVisitNoShow } from "../../../lib/office-queues";
+import { cancelVisitForCustomer, getExpectedVisits, getVisitPhotoUrl, markVisitNoShow } from "../../../lib/office-queues";
 import { studioToday } from "../../../lib/format";
 
 const addDays = (day: string, n: number) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
@@ -25,6 +25,7 @@ export default function ComingInPage() {
   const [error, setError] = useState("");
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState<string | null>(null);
 
   useEffect(() => {
     if (!claims) return;
@@ -40,9 +41,9 @@ export default function ComingInPage() {
     catch { setError("The photo could not load. Try again."); }
   }
 
-  async function noShow(row: VisitRequestRead) {
+  async function close(row: VisitRequestRead, change: typeof markVisitNoShow) {
     setBusy(row.id); setError("");
-    try { const next = await markVisitNoShow(row); setRows((old) => old?.map((r) => (r.id === next.id ? next : r)) ?? null); }
+    try { const next = await change(row); setRows((old) => old?.map((r) => (r.id === next.id ? next : r)) ?? null); }
     catch { setError("That was not saved. Refresh and try again."); }
     finally { setBusy(null); }
   }
@@ -70,10 +71,13 @@ export default function ComingInPage() {
                   <p className="ax-note" style={{ margin: "4px 0 0" }}>{r.customerName} · {r.lines.map((l) => l.name + (l.inspection ? " (free check-up)" : "")).join(", ")}{r.problem ? ` · "${r.problem}"` : ""}</p>
                   {photos[r.id] ? <img src={photos[r.id]} alt="Photo from the customer" style={{ display: "block", marginTop: 8, maxWidth: "100%", maxHeight: 280, borderRadius: 12 }} /> : null}
                 </div>
-                <div style={{ display: "flex", gap: 8 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                   {r.photo && !photos[r.id] ? <button className="ax-button ax-button--secondary" onClick={() => void showPhoto(r.id)}>See photo</button> : null}
                   {r.customerPhone ? <a className="ax-button ax-button--secondary" href={`tel:${r.customerPhone}`}>Call</a> : null}
-                  {r.status === "expected" ? <button className="ax-button ax-button--secondary" disabled={busy !== null} onClick={() => void noShow(r)}>Did not come</button> : null}
+                  {r.status === "expected" ? <button className="ax-button ax-button--secondary" disabled={busy !== null} onClick={() => void close(r, markVisitNoShow)}>Did not come</button> : null}
+                  {r.status === "expected" ? cancelling === r.id
+                    ? <button className="ax-button ax-button--danger" disabled={busy !== null} onClick={() => { setCancelling(null); void close(r, cancelVisitForCustomer); }}>Yes, cancel visit</button>
+                    : <button className="ax-button ax-button--secondary" disabled={busy !== null} onClick={() => setCancelling(r.id)}>Cancel visit</button> : null}
                 </div>
               </div>
             ))}

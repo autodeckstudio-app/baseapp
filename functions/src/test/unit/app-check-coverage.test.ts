@@ -209,6 +209,7 @@ const ENFORCED = [
   "offer/listOffers.ts",
   "offer/updateOffer.ts",
   "office/getAccountantMoney.ts",
+  "office/getMonthBills.ts",
   "office/getOfficeDashboard.ts",
   "office/getOfficeQueue.ts",
   "office/getOfficeReport.ts",

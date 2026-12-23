@@ -52,6 +52,7 @@ export type AuditAction =
   | "job.status_advanced"
   | "job.final_checks_saved"
   | "job.arrival_saved"
+  | "invoice.month_downloaded"
   | "visit.photo_added"
   | "job.ready_photo_saved"
   | "job.membership_covered"
