@@ -249,6 +249,7 @@ export { getOfflineReceiptReview, settleOfflineReturn } from "./functions/paymen
 export {issuePickupHandoverPhotoUploadUrl,recordPickupHandover,getPickupHandoverPhotos,getPickupHandover} from "./functions/booking/pickupHandover.js";
 
 export {getInvoicePdfUrl} from './functions/invoice/getInvoicePdfUrl.js';
+export { findMyInvoice } from './functions/invoice/findMyInvoice.js';
 export { issueWarrantyCertificateUploadUrl, attachWarrantyCertificate, getWarrantyCertificateUrl } from './functions/warranty/certificate.js';
 export {onInvoiceCreatedPdf} from './functions/invoice/onInvoiceCreatedPdf.js';
 

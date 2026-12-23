@@ -66,6 +66,7 @@ const ENFORCED = [
   "customer/sendCustomerMessage.ts",
   "store/store.ts",
   "notification/getCustomerNotifications.ts",
+  "invoice/findMyInvoice.ts",
   "service/getServiceNames.ts",
   "customer-copy/customer-copies.ts", // backfillCustomerCopies enforces; the two copy triggers live beside it
   "car-report/car-report-link.ts",

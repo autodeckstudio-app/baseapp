@@ -149,7 +149,8 @@ export type RateLimitAction =
   | "read.membershipPlans"
   | "read.membershipUsage"
   | "notification.markRead"
-  | "read.customerNotifications";
+  | "read.customerNotifications"
+  | "read.myInvoice";
 
 interface RateLimitConfig {
   limit: number;
@@ -307,6 +308,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "read.studioInfo": { limit: 60, windowMs: 60_000 },
   "read.catalogue": { limit: 120, windowMs: 60_000 },
   "read.customerNotifications": { limit: 60, windowMs: 60_000 },
+  "read.myInvoice": { limit: 30, windowMs: 60_000 },
   "read.calculatePrice": { limit: 120, windowMs: 60_000 },
   "read.studioJobs": { limit: 120, windowMs: 60_000 },
   "read.myMemberships": { limit: 120, windowMs: 60_000 },
