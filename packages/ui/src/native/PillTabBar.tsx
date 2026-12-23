@@ -22,10 +22,54 @@ type Props = {
   /** Thinner bar (studio): 48px tall. */
   compact?: boolean;
   floating?: boolean; // true = overlay the screen (absolute), false = sits in the layout
+  /** The customer app's bar size and layout: 12px from the sides, at most 360px wide,
+   * 8px above the safe area, 22px corners, icons only with a small orange dot under the active one. */
+  slim?: boolean;
 };
 
 /** Floating pill bar: icons only, each centred in an equal slot, active tab in a rounded highlight. */
-export function PillTabBar({ state, descriptors, navigation, icons, activeColor, inactiveColor, badges, labels, floating = false, compact = false, dark = false, resetOnPress = false }: Props) {
+export function PillTabBar(props: Props) {
+  if (props.slim) return <SlimTabBar {...props} />;
+  return <RoundTabBar {...props} />;
+}
+
+function SlimTabBar({ state, descriptors, navigation, icons, activeColor, inactiveColor, badges, dark = false, resetOnPress = false }: Props) {
+  const visible = state.routes.filter((r) => descriptors[r.key]?.options.href !== null && icons[r.name]);
+  return (
+    <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8) as unknown as number, alignItems: "center", paddingHorizontal: 12 }}>
+      <View style={{ width: "100%", maxWidth: 360, flexDirection: "row", alignItems: "center", justifyContent: "space-around", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 22, borderWidth: 1, borderColor: dark ? "rgba(255,255,255,0.10)" : "rgba(20,22,26,0.10)", backgroundColor: dark ? "rgba(22,24,28,0.94)" : "rgba(255,255,255,0.96)", shadowColor: "#14161A", shadowOpacity: 0.18, shadowRadius: 14, shadowOffset: { width: 0, height: 8 }, elevation: 8, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px) saturate(140%)", WebkitBackdropFilter: "blur(16px) saturate(140%)" } as object) : {}) }}>
+        {visible.map((route) => {
+          const focused = state.routes[state.index]?.key === route.key;
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityLabel={descriptors[route.key]?.options.title ?? route.name}
+              accessibilityState={focused ? { selected: true } : {}}
+              onPress={() => {
+                const ev = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+                if (ev.defaultPrevented) return;
+                if (resetOnPress) {
+                  navigation.navigate(route.name, { screen: "index", params: { cat: undefined, brand: undefined, need: undefined } });
+                  emitTabPressed(route.name);
+                } else if (!focused) navigation.navigate(route.name);
+              }}
+              style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 2, opacity: pressed ? 0.7 : 1 })}
+            >
+              <View style={{ width: 52, height: 32, alignItems: "center", justifyContent: "center" }}>
+                <Icon name={icons[route.name] ?? "home"} color={focused ? activeColor : inactiveColor} size={24} filled={focused} mono={!focused} />
+                {badges?.[route.name] ? <View style={{ position: "absolute", top: 2, right: 12, width: 8, height: 8, borderRadius: 4, backgroundColor: "#E5484D" }} /> : null}
+              </View>
+              {focused ? <View style={{ position: "absolute", bottom: 1, width: 3, height: 3, borderRadius: 2, backgroundColor: "#EC8638" }} /> : null}
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function RoundTabBar({ state, descriptors, navigation, icons, activeColor, inactiveColor, badges, labels, floating = false, compact = false, dark = false, resetOnPress = false }: Props) {
   const barH = compact ? 48 : labels ? 68 : 62;
   const visible = state.routes.filter((r) => descriptors[r.key]?.options.href !== null && icons[r.name]);
   return (

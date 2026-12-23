@@ -20,7 +20,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 export const recordManualPayment = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
 
-  if (!["studio", "admin", "superadmin"].includes(user.claims.role)) {
+  if (!["studio", "admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Studio or admin role required.");
   }
 
@@ -32,7 +32,7 @@ export const recordManualPayment = onCall({ region: "asia-south1" , enforceAppCh
   // office-only act, because only the office can verify the money actually
   // reached the account. Staff one-step records stay cash-only. Other
   // methods are unchanged.
-  if (data.method === "upi_manual" && !["admin", "superadmin"].includes(user.claims.role)) {
+  if (data.method === "upi_manual" && !["admin"].includes(user.claims.role)) {
     throw new HttpsError(
       "permission-denied",
       "Only the office can record account payments. Staff can record cash payments.",

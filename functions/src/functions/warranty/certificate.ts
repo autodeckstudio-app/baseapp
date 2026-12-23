@@ -45,7 +45,7 @@ async function loadForStaff(user: AuthorizedUser, warrantyId: string) {
 
 export const issueWarrantyCertificateUploadUrl = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(z.object({ warrantyId: id, contentType: z.enum(["application/pdf", "image/jpeg", "image/png"]) }).strict(), request.data);
   await enforceRateLimit(subjectFrom(user), "warranty.certificateUpload");
   const w = await loadForStaff(user, data.warrantyId);
@@ -58,7 +58,7 @@ export const issueWarrantyCertificateUploadUrl = onCall({ region: "asia-south1",
 
 export const attachWarrantyCertificate = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(z.object({ warrantyId: id, path: z.string().min(1).max(400) }).strict(), request.data);
   await enforceRateLimit(subjectFrom(user), "warranty.certificateUpload");
   const w = await loadForStaff(user, data.warrantyId);
@@ -87,7 +87,7 @@ export const attachWarrantyCertificate = onCall({ region: "asia-south1", enforce
 
 export const getWarrantyCertificateUrl = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const { warrantyId } = validate(z.object({ warrantyId: id }).strict(), request.data);
   await enforceRateLimit(subjectFrom(user), "warranty.certificateRead");
   const db = getFirestore();

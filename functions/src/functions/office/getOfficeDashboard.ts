@@ -15,7 +15,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // papers into a single response so the dashboard is not six client queries.
 export const getOfficeDashboard = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(getOfficeDashboardSchema, request.data);
   assertStudio(user, data.studioId, "Dashboard");
   await enforceRateLimit(subjectFrom(user), "office.dashboard");

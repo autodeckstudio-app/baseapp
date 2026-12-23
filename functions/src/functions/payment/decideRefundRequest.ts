@@ -17,7 +17,7 @@ import { releaseGuard, runRefundOutbox, type RefundRequest } from "../../lib/ref
 
 export const decideRefundRequest = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(decideRefundRequestSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "payment.refund");
   const db = getFirestore();

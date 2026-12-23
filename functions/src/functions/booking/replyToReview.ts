@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const replyToReview = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(replyToReviewSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "review.reply");
   const db = getFirestore();

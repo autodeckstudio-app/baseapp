@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Admin-only: pin to Highlights (permanent), unpin, hide (soft remove) or edit the caption. Nothing is deleted.
 export const updateStory = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(updateStorySchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gallery.create");
 

@@ -7,7 +7,7 @@ import{readScopedRetainedTransportList}from'../../lib/visit-retained-transport-b
 import{shouldEnforceAppCheck}from'../../lib/environment.js';
 /** Default-off coordinated release entrypoint. Original scope proof remains mandatory. */
 export async function readLocalRetainedTransportList(request:CallableRequest){
- const user=extractUser(request);assertRole(user,'customer','studio','admin','superadmin');
+ const user=extractUser(request);assertRole(user,'customer','studio','admin');
  assertConnectedVisitRuntime();
  return readScopedRetainedTransportList(getFirestore(),user,request.data);
 }

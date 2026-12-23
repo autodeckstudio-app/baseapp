@@ -24,7 +24,7 @@ const UPLOAD_WINDOW_MS = 10 * 60 * 1000;
 
 export const issueVehiclePhotoUploadUrl = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
 
   const data = validate(issueVehiclePhotoUploadUrlSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "vehicle.photoUpload");

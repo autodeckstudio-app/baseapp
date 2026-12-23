@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Admin-only: edit the words, end it early or extend it, hide or show. Nothing is deleted.
 export const updateOffer = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(updateOfferSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gallery.create");
 

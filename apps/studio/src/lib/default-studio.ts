@@ -7,7 +7,7 @@ export function pickDefaultStudio(
   studios: { id: string }[],
 ): string | null {
   if (claimStudioId) return claimStudioId;
-  if (role !== "admin" && role !== "superadmin") return null;
+  if (role !== "admin") return null;
   const ids = studios.map((s) => s.id).sort();
   return ids[0] ?? null;
 }

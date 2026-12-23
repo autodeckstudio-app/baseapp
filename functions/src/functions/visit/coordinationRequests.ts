@@ -206,7 +206,7 @@ const list = z
   .strict();
 export const getVisitCoordinationRequests = onCall(options, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const d = validate(list, request.data ?? {}),
     db = getFirestore();
   await enforceRateLimit(subjectFrom(user), "read.catalogue");
@@ -221,7 +221,7 @@ export const getVisitCoordinationRequests = onCall(options, async (request) => {
       );
     q = q.where("customerId", "==", customerId);
   } else {
-    assertRole(user, "studio", "admin", "superadmin");
+    assertRole(user, "studio", "admin");
     if (user.claims.role === "studio" && user.claims.studioId !== d.studioId)
       throw new HttpsError("permission-denied", "Another studio.");
     q = q.where("studioId", "==", d.studioId);
@@ -258,7 +258,7 @@ export const updateVisitCoordinationRequest = onCall(
       d = validate(update, request.data),
       db = getFirestore();
     if (d.action === "reply") {
-      assertRole(user, "studio", "admin", "superadmin");
+      assertRole(user, "studio", "admin");
       if (!d.reply)
         throw new HttpsError(
           "invalid-argument",

@@ -21,7 +21,7 @@ const hash = (x: unknown) => createHash('sha256').update(JSON.stringify(x)).dige
 const validId = (s: unknown): s is string => typeof s === 'string' && /^[A-Za-z0-9_-]{1,120}$/.test(s);
 const fail = (message = 'Visit provider claim needs review.'): never => { throw new HttpsError('failed-precondition', message); };
 type ClaimCommand = { visitId: string; billId: string; reviewToken: string; operationId: string; confirmed: true };
-function checkRole(user: AuthorizedUser) { assertRole(user, 'studio', 'admin', 'superadmin'); }
+function checkRole(user: AuthorizedUser) { assertRole(user, 'studio', 'admin'); }
 async function readScope(tx: Transaction, db: Firestore, user: AuthorizedUser, visitId: string) {
   checkRole(user);
   if (!validId(visitId)) return fail();

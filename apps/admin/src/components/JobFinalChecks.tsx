@@ -31,7 +31,7 @@ export function JobFinalChecks({ job }: { job: ServiceJob }) {
   const ticks = job.finalChecks ?? {};
   const on = (id: string) => (id in pending ? pending[id]! : Boolean(ticks[id]));
   const done = checks.filter((c) => on(c.id)).length;
-  const canTick = job.status !== 'DELIVERED' && ['admin', 'superadmin'].includes(claims.role);
+  const canTick = job.status !== 'DELIVERED' && ['admin'].includes(claims.role);
   async function toggle(id: string) {
     const next = !on(id);
     setError(null);

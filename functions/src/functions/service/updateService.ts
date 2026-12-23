@@ -13,7 +13,7 @@ import { assertValidMinorUnits } from "../../lib/pricing.js";
 
 export const updateService = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const data = validate(updateServiceSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "service.update");

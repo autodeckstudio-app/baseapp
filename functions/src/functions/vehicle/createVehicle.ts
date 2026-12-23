@@ -13,7 +13,7 @@ import { requireCustomerDocId, resolveCustomerDocId } from "../../lib/customer-i
 
 export const createVehicle = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   assertTenant(user, user.claims.tenantId);
 
   const data = validate(createVehicleSchema, request.data);

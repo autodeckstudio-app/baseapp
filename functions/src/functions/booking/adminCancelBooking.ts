@@ -453,7 +453,7 @@ export const adminCancelBooking = onCall(
   { region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const user = extractUser(request);
-    assertRole(user, "admin", "superadmin");
+    assertRole(user, "admin");
     assertTenant(user, user.claims.tenantId);
     const data = validate(adminCancelSchema, request.data);
     if (!data.preview) await enforceRateLimit(subjectFrom(user), "booking.adminCancel");
@@ -463,7 +463,7 @@ export const adminCancelBooking = onCall(
 
 export const settleCancellationFee = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   assertTenant(user, user.claims.tenantId);
   const data = validate(settleFeeSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "booking.settleFee");

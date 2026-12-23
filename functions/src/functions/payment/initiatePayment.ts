@@ -45,7 +45,7 @@ export const initiatePayment = onCall({ region: "asia-south1", secrets: ["RAZORP
   if(job.tenantId!==user.claims.tenantId)throw new HttpsError("permission-denied","Cross-tenant access denied.");
   assertStudio(user,job.studioId,"Job");
   const isOwner = user.claims.role==="customer" && job.customerId === await requireCustomerDocId(db,COLLECTIONS.customers(),user.claims.tenantId,user.uid);
-  const isStudioOrAdmin = ["studio", "admin", "superadmin"].includes(user.claims.role);
+  const isStudioOrAdmin = ["studio", "admin"].includes(user.claims.role);
   if (!isOwner && !isStudioOrAdmin) {
     throw new HttpsError("permission-denied", "Cannot initiate payment for this job.");
   }

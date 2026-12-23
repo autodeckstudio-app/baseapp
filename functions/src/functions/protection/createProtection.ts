@@ -16,7 +16,7 @@ import { createProtectionSchema } from "../../schemas/protection.js";
 
 export const createProtection = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const data = validate(createProtectionSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "protection.create");

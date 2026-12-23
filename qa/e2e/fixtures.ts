@@ -106,6 +106,19 @@ export async function signInEmulatorGoogle(page: Page, trigger: () => Promise<vo
   if (popup !== page) await popup.waitForEvent("close", { timeout: 20_000 }).catch(() => undefined);
 }
 
+/**
+ * Studio staff sign in with mobile number + 4-digit PIN (no Google).
+ * The ZZ-QA seed gives the test staff member an emulator-only PIN.
+ */
+export async function signInStudioPin(page: Page, phone: string, pin: string) {
+  await page.getByLabel("Mobile number").fill(phone);
+  await page.getByLabel("4-digit PIN").fill(pin);
+  const slide = page.getByTestId("studio-pin-sign-in");
+  await slide.focus();
+  await page.keyboard.press("Enter");
+  await page.waitForURL((u) => !/\/login/.test(u.pathname), { timeout: 30_000 });
+}
+
 export const test = base.extend<{ problems: Problems }>({
   problems: [async ({ page, context }, use, info) => {
     const problems: Problems = { console: [], network: [], blockedWrites: [] };

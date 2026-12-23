@@ -310,7 +310,7 @@ export default function JobDetailPage() {
 
 
           {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id}/> : null}
-          {CASH_RECONCILIATION_ENABLED&&currentScope&&currentPayment&&['admin','superadmin'].includes(claims?.role??'')&&(Boolean((job as ServiceJob&{cashReconciliationId?:string}).cashReconciliationId)||(currentPayment.method==='razorpay_payment_link'&&['pending','processing'].includes(currentPayment.status)))?<CashReconciliationPanel key={[job.id,user?.uid,claims?.tenantId].join('|')} jobId={job.id} paymentId={currentPayment.id}/>:null}
+          {CASH_RECONCILIATION_ENABLED&&currentScope&&currentPayment&&['admin'].includes(claims?.role??'')&&(Boolean((job as ServiceJob&{cashReconciliationId?:string}).cashReconciliationId)||(currentPayment.method==='razorpay_payment_link'&&['pending','processing'].includes(currentPayment.status)))?<CashReconciliationPanel key={[job.id,user?.uid,claims?.tenantId].join('|')} jobId={job.id} paymentId={currentPayment.id}/>:null}
           <JobPaymentPanel compact onRefreshPayment={()=>{setPayment(undefined);setStatus("Refreshing AutoDeck payment record. This does not charge or record money.");setAttempt(n=>n+1)}}
             job={job}
             booking={booking}

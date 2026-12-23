@@ -13,7 +13,7 @@ export function JobCancelControl({ job, onDone }: { job: ServiceJob; onDone?: ()
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const allowed = !loading && !!user && claims?.tenantId === job.tenantId && ['admin', 'superadmin'].includes(claims.role);
+  const allowed = !loading && !!user && claims?.tenantId === job.tenantId && ['admin'].includes(claims.role);
   if (!allowed || job.visitId || job.status === 'DELIVERED' || job.status === 'CANCELLED') return null;
   if (job.bookingId && (job.status === 'PENDING_VEHICLE' || job.status === 'STANDBY')) return null; // booking cancel handles these
   async function send() {

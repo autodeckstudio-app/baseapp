@@ -205,7 +205,7 @@ export const getMyVisitRequests = onCall(options, async (request) => {
 /** Studio and office: the cars expected on one day, by window. */
 export const getExpectedVisits = onCall(options, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const d = validate(z.object({ studioId: id, day: day.optional() }).strict(), request.data);
   if (user.claims.role === "studio" && user.claims.studioId !== d.studioId) throw new HttpsError("permission-denied", "Another studio.");
   await enforceRateLimit(subjectFrom(user), "read.jobs");
@@ -236,7 +236,7 @@ export const updateVisitRequest = onCall(options, async (request) => {
   const user = extractUser(request);
   const d = validate(change, request.data);
   if (d.action === "withdraw") assertRole(user, "customer");
-  else assertRole(user, "studio", "admin", "superadmin");
+  else assertRole(user, "studio", "admin");
   await enforceRateLimit(subjectFrom(user), "quote.update");
   const db = getFirestore();
   const customerId = d.action === "withdraw" ? await requireCustomerDocId(db, "customers", user.claims.tenantId, extractCustomerUser(request).uid) : null;

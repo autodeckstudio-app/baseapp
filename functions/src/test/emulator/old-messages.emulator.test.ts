@@ -22,15 +22,15 @@ beforeAll(async () => {
 });
 
 describe("old messages export and delete", () => {
-  it("only the owner (superadmin) may export or delete", async () => {
-    for (const role of ["admin", "studio", "customer"]) {
+  it("only the owner (admin) may export or delete", async () => {
+    for (const role of ["studio", "customer"]) {
       await expect(exp(auth(role))).rejects.toMatchObject({ code: "permission-denied" });
       await expect(del(auth(role), { confirm: CONFIRM, exportedCount: 99 })).rejects.toMatchObject({ code: "permission-denied" });
     }
   });
 
   it("exports every message of the owner's tenant only, with a total, and audit-logs it", async () => {
-    const r = await exp(auth("superadmin"));
+    const r = await exp(auth("admin"));
     expect(r.rows.map((x) => x.id)).toEqual(["om-0", "om-1", "om-2"]);
     expect(r.total).toBe(3);
     expect(r.next).toBeNull();
@@ -40,18 +40,18 @@ describe("old messages export and delete", () => {
   });
 
   it("refuses to delete without the exact confirm words, or if fewer were downloaded than exist", async () => {
-    await expect(del(auth("superadmin"), { confirm: "yes", exportedCount: 3 })).rejects.toMatchObject({ code: "invalid-argument" });
-    await expect(del(auth("superadmin"), { confirm: CONFIRM, exportedCount: 2 })).rejects.toMatchObject({ code: "failed-precondition" });
+    await expect(del(auth("admin"), { confirm: "yes", exportedCount: 3 })).rejects.toMatchObject({ code: "invalid-argument" });
+    await expect(del(auth("admin"), { confirm: CONFIRM, exportedCount: 2 })).rejects.toMatchObject({ code: "failed-precondition" });
     expect((await db.collection("jobMessages").where("tenantId", "==", T).get()).size).toBe(3);
   });
 
   it("deletes the tenant's messages after a full export, leaves other tenants alone, and audit-logs it", async () => {
-    const r = await del(auth("superadmin"), { confirm: CONFIRM, exportedCount: 3 });
+    const r = await del(auth("admin"), { confirm: CONFIRM, exportedCount: 3 });
     expect(r).toEqual({ deleted: 3, remaining: 0 });
     expect((await db.collection("jobMessages").where("tenantId", "==", T).get()).size).toBe(0);
     expect((await db.doc("jobMessages/om-other").get()).exists).toBe(true);
     const logs = await db.collection("auditLog").where("action", "==", "data.old_messages_deleted").get();
     expect(logs.size).toBe(1);
-    expect((await del(auth("superadmin"), { confirm: CONFIRM, exportedCount: 0 })).deleted).toBe(0);
+    expect((await del(auth("admin"), { confirm: CONFIRM, exportedCount: 0 })).deleted).toBe(0);
   });
 });

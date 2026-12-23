@@ -47,6 +47,8 @@ export const COLLECTIONS = {
   attendance: () => "attendance",
   // staffAccessRequests/{uid} - a signed-in person asking the admin for studio access
   staffAccessRequests: () => "staffAccessRequests",
+  // staffPins/{employeeId} - server-only: the hashed sign-in PIN and its lockout counters. No client rule.
+  staffPins: () => "staffPins",
   expenses: () => "expenses",
   inventoryItems: () => "inventoryItems",
   inventoryTxns: () => "inventoryTxns",

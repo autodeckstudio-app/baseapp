@@ -28,7 +28,7 @@ export interface AdminApprovalRequest {
   requestedBy: string; // uid of the studio/admin user who created it
   status: AdminApprovalStatus;
   respondedAt: string | null;
-  respondedBy: string | null; // admin/superadmin uid
+  respondedBy: string | null; // admin uid
   responseNote: string | null;
   createdAt: string;
   updatedAt: string;

@@ -1,14 +1,11 @@
 "use client";
 
-// Team: who can sign in and what they see. Studio staff get the floor app;
-// Office staff get everything. Access is by Google account on this roster.
+// Team: who can sign in to the studio app. Staff sign in with their mobile
+// number and a 4-digit PIN that the owner sets here. Admin is the owner only.
 import { useState, type ReactNode } from "react";
-import type { Employee, StaffAccessRequest, StaffTeam } from "@autodeck/core";
+import type { Employee, StaffTeam } from "@autodeck/core";
 import { PageHead } from "./Office";
-
-type Role = "studio" | "admin";
-const ROLE_NAME: Record<Role, string> = { studio: "Studio", admin: "Admin" };
-const ROLE_HINT: Record<Role, string> = { studio: "Bookings • jobs", admin: "Money • team • settings" };
+import { mobileKey, pinOk, showMobile } from "../lib/staff-pin-input";
 
 function initials(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? "").join("") || "?";
@@ -20,26 +17,32 @@ export function TeamView(p: {
   error: string | null;
   message: string | null;
   busy: boolean;
-  onAdd: (input: { name: string; email: string; phone?: string; role: Role }) => void;
-  onRole: (emp: Employee, role: Role) => void;
-  /** Studio staff only: which part of the floor they see first in the studio app. */
+  onAdd: (input: { name: string; phone: string; team: StaffTeam; pin: string }) => void;
+  onPin: (emp: Employee, phone: string, pin: string) => void;
+  /** Which part of the floor they see first in the studio app. */
   onTeam?: (emp: Employee, team: StaffTeam) => void;
   onRemove: (emp: Employee) => void;
-  requests?: StaffAccessRequest[];
-  onDecide?: (req: StaffAccessRequest, decision: "approve" | "reject", role: Role) => void;
   /** Today's shifts, shown above the team list. */
   today?: ReactNode;
 }) {
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [role, setRole] = useState<Role>("studio");
+  const [team, setTeam] = useState<StaffTeam>("both");
+  const [pin, setPin] = useState("");
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [pinFor, setPinFor] = useState<string | null>(null);
+  const [rowPhone, setRowPhone] = useState("");
+  const [rowPin, setRowPin] = useState("");
   const current = p.staff.filter((s) => !s.terminatedAt);
   const past = p.staff.filter((s) => s.terminatedAt);
-  const pendingReqs = (p.requests ?? []).filter((r) => r.status === "pending");
-  const [reqRole, setReqRole] = useState<Role>("studio");
-  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+  const addOk = name.trim().length >= 2 && mobileKey(phone) !== null && pinOk(pin);
+
+  const openPin = (emp: Employee) => {
+    setPinFor(emp.id);
+    setRowPhone(emp.phoneKey ?? mobileKey(emp.phone) ?? "");
+    setRowPin("");
+    setConfirmId(null);
+  };
 
   return (
     <div className="ax-page">
@@ -50,67 +53,59 @@ export function TeamView(p: {
 
       <div className="ax-detail">
         <div className="ax-detail-main">
-          {pendingReqs.length > 0 && (
-            <section className="ax-panel">
-              <span className="ax-label">Waiting for your approval</span>
-              <ul className="ax-people">
-                {pendingReqs.map((r) => (
-                  <li key={r.uid} className="ax-person">
-                    <span className="ax-avatar" aria-hidden="true">{initials(r.name)}</span>
-                    <span className="ax-person-main">
-                      <span className="ax-person-name">{r.name}</span>
-                      <span className="ax-sub">{r.email}{r.phone ? ` · ${r.phone}` : ""}</span>
-                    </span>
-                    <select value={reqRole} onChange={(e) => setReqRole(e.target.value as Role)} aria-label={`Access for ${r.name}`} disabled={p.busy}>
-                      <option value="studio">Studio</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                    <span className="ax-row-actions">
-                      <button type="button" className="ax-button ax-button--primary" disabled={p.busy} onClick={() => p.onDecide?.(r, "approve", reqRole)}>Approve</button>
-                      <button type="button" className="ax-button" disabled={p.busy} onClick={() => p.onDecide?.(r, "reject", reqRole)}>Decline</button>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
           <section className="ax-panel">
-            <span className="ax-label">People with access</span>
+            <span className="ax-label">Staff</span>
             {p.loading ? (
               [0, 1, 2].map((i) => <div key={i} className="ax-skel ax-skel--row" />)
             ) : current.length === 0 ? (
-              <p className="ax-note">No one on the team yet. Add the first person on the right.</p>
+              <p className="ax-note">No staff yet. Add the first person on the right.</p>
             ) : (
               <ul className="ax-people">
-                {([...current.filter(e=>e.role!=="admin"),...current.filter(e=>e.role==="admin")]).map((emp,i,ordered) => (
+                {current.map((emp) => (
                   <li key={emp.id} className="ax-person ax-person--staff">
-                    {i===0||(ordered[i-1]?.role==="admin")!==(emp.role==="admin")?<span className="ax-label ax-person-group" style={{paddingTop:i===0?0:12}}>{emp.role==="admin"?"Admin":"Staff"}</span>:null}
                     <span className={`ax-avatar ax-avatar--${emp.role}`} aria-hidden="true">{initials(emp.name)}</span>
                     <span className="ax-person-main">
                       <span className="ax-person-name">{emp.name}</span>
-                      <span className="ax-sub">{emp.email ?? emp.phone}{emp.authUid ? "" : " · hasn't signed in yet"}</span>
-                    </span>
-                    <span className="ax-person-controls">
-                    <select value={emp.role} onChange={(e) => p.onRole(emp, e.target.value as Role)} aria-label={`Access for ${emp.name}`} disabled={p.busy}>
-                      <option value="studio">Studio</option>
-                      <option value="admin">Admin</option>
-                    </select>
-                    {emp.role === "studio" && p.onTeam ? (
-                      <select value={emp.team ?? "both"} onChange={(e) => p.onTeam?.(emp, e.target.value as StaffTeam)} aria-label={`Team for ${emp.name}`} title="What they see first in the studio app" disabled={p.busy}>
-                        <option value="studio">Studio team</option>
-                        <option value="garage">Garage team</option>
-                        <option value="both">Both teams</option>
-                      </select>
-                    ) : null}
-                    {confirmId === emp.id ? (
-                      <span className="ax-row-actions">
-                        <button type="button" className="ax-button ax-button--danger" disabled={p.busy} onClick={() => { p.onRemove(emp); setConfirmId(null); }}>Remove access</button>
-                        <button type="button" className="ax-button" onClick={() => setConfirmId(null)}>Keep</button>
+                      <span className="ax-sub">
+                        {showMobile(emp.phoneKey ?? emp.phone) || "No mobile"} · {emp.pinSet ? "PIN set" : "No PIN yet: they cannot sign in"}
                       </span>
-                    ) : (
-                      <button type="button" className="ax-button" onClick={() => setConfirmId(emp.id)}>Remove</button>
-                    )}
                     </span>
+                    {pinFor === emp.id ? (
+                      <form
+                        className="ax-row-actions"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const key = mobileKey(rowPhone);
+                          if (!key || !pinOk(rowPin)) return;
+                          p.onPin(emp, key, rowPin);
+                          setPinFor(null);
+                        }}
+                      >
+                        <input type="tel" inputMode="numeric" value={rowPhone} onChange={(e) => setRowPhone(e.target.value)} aria-label={`Mobile number for ${emp.name}`} placeholder="Mobile" style={{ width: 130 }} />
+                        <input type="password" inputMode="numeric" maxLength={4} value={rowPin} onChange={(e) => setRowPin(e.target.value.replace(/\D/g, ""))} aria-label={`New PIN for ${emp.name}`} placeholder="PIN" autoComplete="new-password" style={{ width: 70 }} />
+                        <button type="submit" className="ax-button ax-button--primary" disabled={p.busy || !mobileKey(rowPhone) || !pinOk(rowPin)}>Save PIN</button>
+                        <button type="button" className="ax-button" onClick={() => setPinFor(null)}>Cancel</button>
+                      </form>
+                    ) : (
+                      <span className="ax-person-controls">
+                        {p.onTeam ? (
+                          <select value={emp.team ?? "both"} onChange={(e) => p.onTeam?.(emp, e.target.value as StaffTeam)} aria-label={`Team for ${emp.name}`} title="What they see first in the studio app" disabled={p.busy}>
+                            <option value="studio">Studio team</option>
+                            <option value="garage">Garage team</option>
+                            <option value="both">Both teams</option>
+                          </select>
+                        ) : null}
+                        <button type="button" className="ax-button" disabled={p.busy} onClick={() => openPin(emp)}>{emp.pinSet ? "Reset PIN" : "Set PIN"}</button>
+                        {confirmId === emp.id ? (
+                          <span className="ax-row-actions">
+                            <button type="button" className="ax-button ax-button--danger" disabled={p.busy} onClick={() => { p.onRemove(emp); setConfirmId(null); }}>Remove access</button>
+                            <button type="button" className="ax-button" onClick={() => setConfirmId(null)}>Keep</button>
+                          </span>
+                        ) : (
+                          <button type="button" className="ax-button" onClick={() => setConfirmId(emp.id)}>Remove</button>
+                        )}
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -118,14 +113,14 @@ export function TeamView(p: {
           </section>
           {past.length > 0 && (
             <section className="ax-panel">
-              <span className="ax-label">Former team</span>
+              <span className="ax-label">Former staff</span>
               <ul className="ax-people">
                 {past.map((emp) => (
                   <li key={emp.id} className="ax-person is-past">
                     <span className="ax-avatar" aria-hidden="true">{initials(emp.name)}</span>
                     <span className="ax-person-main">
                       <span className="ax-person-name">{emp.name}</span>
-                      <span className="ax-sub">{emp.email ?? emp.phone} · access removed</span>
+                      <span className="ax-sub">{showMobile(emp.phoneKey ?? emp.phone) || "No mobile"} · access removed</span>
                     </span>
                   </li>
                 ))}
@@ -139,42 +134,44 @@ export function TeamView(p: {
             className="ax-panel"
             onSubmit={(e) => {
               e.preventDefault();
-              // Contact number is optional: the Google account alone grants sign-in
-              // (basket item 1: name/email/contact; the Google account alone grants sign-in.)
-              p.onAdd({ name: name.trim(), email: email.trim().toLowerCase(), ...(phone.trim() === "" ? {} : { phone: phone.trim() }), role });
+              const key = mobileKey(phone);
+              if (!addOk || !key) return;
+              p.onAdd({ name: name.trim(), phone: key, team, pin });
               setName("");
-              setEmail("");
               setPhone("");
+              setTeam("both");
+              setPin("");
             }}
           >
-            <span className="ax-label">Add someone</span>
+            <span className="ax-label">Add staff</span>
             <label className="ax-form-row">
               <span>Name</span>
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Vikram Solanki" autoComplete="off" />
             </label>
             <label className="ax-form-row">
-              <span>Google account</span>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@gmail.com" autoComplete="off" />
+              <span>Mobile number</span>
+              <input type="tel" inputMode="numeric" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" autoComplete="off" />
             </label>
             <label className="ax-form-row">
-              <span>Contact number (optional)</span>
-              <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" autoComplete="off" />
+              <span>Team</span>
+              <select value={team} onChange={(e) => setTeam(e.target.value as StaffTeam)}>
+                <option value="studio">Studio team</option>
+                <option value="garage">Garage team</option>
+                <option value="both">Both teams</option>
+              </select>
             </label>
-            <div className="ax-form-row">
-              <span>Access</span>
-              <div className="ax-choice">
-                {(["studio", "admin"] as Role[]).map((r) => (
-                  <button key={r} type="button" aria-pressed={role === r} className="ax-choice-opt" onClick={() => setRole(r)}>
-                    <span className="ax-choice-title">{ROLE_NAME[r]}</span>
-                    <span className="ax-sub">{ROLE_HINT[r]}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <button type="submit" className="ax-button ax-button--primary" style={{ width: "100%" }} disabled={p.busy || !name.trim() || !emailOk}>
-              Add to team
+            <label className="ax-form-row">
+              <span>4-digit PIN</span>
+              <input type="password" inputMode="numeric" maxLength={4} value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))} placeholder="••••" autoComplete="new-password" />
+            </label>
+            <button type="submit" className="ax-button ax-button--primary" style={{ width: "100%" }} disabled={p.busy || !addOk}>
+              Add staff
             </button>
-            <div className="ax-note" style={{display:"grid",gap:6}}><span>Sign-in: exact Google email.</span><span>Invite: nothing sent automatically.</span><span>Next: tell them access is ready.</span></div>
+            <div className="ax-note" style={{ display: "grid", gap: 6 }}>
+              <span>They sign in on the studio app with this mobile number and PIN.</span>
+              <span>Tell them the PIN in person. Nothing is sent.</span>
+              <span>5 wrong PINs lock it for 15 minutes. Reset PIN unlocks it.</span>
+            </div>
           </form>
         </aside>
       </div>

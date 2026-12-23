@@ -19,7 +19,7 @@ export function OfflineReceiptPanel({ jobId }: { jobId: string }) {
  const [review, setReview] = useState<Review | null>(null), [error, setError] = useState<string | null>(null);
  const [busy, setBusy] = useState(false), [amount, setAmount] = useState(""), [method, setMethod] = useState<Method>("cash"), [reference, setReference] = useState("");
  const [verified, setVerified] = useState(false), [note, setNote] = useState(""), [returnMethod, setReturnMethod] = useState<Method>("cash");
- const allowed = !!user && ["admin", "superadmin"].includes(claims?.role ?? "");
+ const allowed = !!user && ["admin"].includes(claims?.role ?? "");
  const current = review && resolved === scope && allowed ? review : null;
  async function load() {
   const expected = scope, n = generation.current;

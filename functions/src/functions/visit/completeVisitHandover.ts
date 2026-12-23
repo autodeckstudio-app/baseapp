@@ -12,7 +12,7 @@ const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/),input=z.object({ma
  * atomic cross-job transaction. A failed member stops the attempt; committed
  * members stand and retries skip only their exact durable outcomes. */
 export const completeVisitHandover=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'studio','admin','superadmin');const p=input.safeParse(request.data);if(!p.success)throw new HttpsError('invalid-argument','Review shared handover.');
+ const user=extractUser(request);assertRole(user,'studio','admin');const p=input.safeParse(request.data);if(!p.success)throw new HttpsError('invalid-argument','Review shared handover.');
  await enforceRateLimit(subjectFrom(user),'job.advanceStatus');const db=getFirestore(),ref=db.collection(COLLECTIONS.visitHandovers()).doc(p.data.manifestId);
  async function read(){return db.runTransaction(async tx=>{
   const snap=await tx.get(ref),m=snap.data();if(!m||m['id']!==snap.id||m['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&m['studioId']!==user.claims.studioId||!Array.isArray(m['jobIds'])||m['jobIds'].length<1||m['jobIds'].length>20||new Set(m['jobIds']).size!==m['jobIds'].length||!m['expected']||!m['outcomes'])throw new HttpsError('not-found','Shared handover unavailable.');

@@ -16,7 +16,7 @@ export async function cancelOfflineVisit(user:AuthorizedUser,data:{bookingId:str
  const customerId=actor==='customer'?await requireCustomerDocId(db,'customers',user.claims.tenantId,user.uid):null;
  return db.runTransaction(async tx=>{
   const snap=await tx.get(ref);if(!snap.exists)throw new HttpsError('not-found','Booking not found.');const b=snap.data()as Booking;
-  if(b.id!==data.bookingId||b.tenantId!==user.claims.tenantId||(actor==='customer'&&b.customerId!==customerId)||!['customer','admin','superadmin'].includes(user.claims.role))throw new HttpsError('permission-denied','Booking scope unavailable.');
+  if(b.id!==data.bookingId||b.tenantId!==user.claims.tenantId||(actor==='customer'&&b.customerId!==customerId)||!['customer','admin'].includes(user.claims.role))throw new HttpsError('permission-denied','Booking scope unavailable.');
   if(b.status==='CANCELLED')return{success:true,alreadyCancelled:true};
   if(['COMPLETED','EXPIRED'].includes(b.status)||b.advancePaymentId||b.cancelIntent)throw new HttpsError('failed-precondition','Booking payment or cancellation history needs office review.');
   const jobs=await tx.get(db.collection(COLLECTIONS.jobs()).where('bookingId','==',b.id).limit(2));if(jobs.size!==1)throw new HttpsError('failed-precondition','Exact receipt-funded job unavailable.');

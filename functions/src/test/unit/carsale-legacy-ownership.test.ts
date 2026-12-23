@@ -167,7 +167,7 @@ describe("carsale legacy ownership (staged customer, doc id != auth uid)", () =>
     await expect((markMyListingSold as any).run(req({ listingId: "L1" }))).rejects.toMatchObject({ code: "permission-denied" });
     // The new owner is a different auth mapped to a different doc, and the record follows them.
     const newOwnerMine = await (listCarListings as any).run(req({ mine: true }, OTHER_UID));
-    expect(newOwnerMine.listings.map((l: any) => l.id)).toEqual(["L1", "L3", "L4"]); // L1 transfer plus their own legacy rows
+    expect(newOwnerMine.listings.map((l: any) => l.id).sort()).toEqual(["L1", "L3", "L4"]); // L1 transfer plus their own legacy rows
     await (markMyListingSold as any).run(req({ listingId: "L1" }, OTHER_UID));
     expect(h.rows.get("carListings/L1")?.status).toBe("sold");
   });

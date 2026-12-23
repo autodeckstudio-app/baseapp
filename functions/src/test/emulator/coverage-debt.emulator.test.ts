@@ -33,6 +33,12 @@ function uid(prefix: string): string {
   return `${prefix}-${Date.now()}-${seq}`;
 }
 
+// A fresh valid mobile per call: staff are added with a mobile number now.
+function mob(): string {
+  seq += 1;
+  return `9${String((Date.now() * 31 + seq * 7919) % 1_000_000_000).padStart(9, "0")}`;
+}
+
 function studioAuth(authUid: string, studioId: string, tenantId = TENANT_A) {
   return { uid: authUid, token: { role: "studio", tenantId, studioId } };
 }
@@ -274,7 +280,7 @@ describe("Staff management (addStaffMember / updateStaffRole / deactivateStaffMe
     const email = `${uid("newstaff")}@coverage-test.local`;
 
     const result = (await addStaffMember.run({
-      data: { name: "New Studio Staff", email, role: "studio", studioId: STUDIO_A },
+      data: { name: "New Studio Staff", phone: mob(), email, role: "studio", studioId: STUDIO_A },
       auth: adminAuth(adminUid),
     } as never)) as { employeeId: string };
 
@@ -294,7 +300,7 @@ describe("Staff management (addStaffMember / updateStaffRole / deactivateStaffMe
     const email = `${uid("existing")}@coverage-test.local`;
     const account = await getAuth().createUser({ email, emailVerified: true });
     const result = (await addStaffMember.run({
-      data: { name: "Existing Customer", email, role: "studio", studioId: STUDIO_A },
+      data: { name: "Existing Customer", phone: mob(), email, role: "studio", studioId: STUDIO_A },
       auth: adminAuth(uid("admin")),
     } as never)) as { employeeId: string };
 
@@ -306,19 +312,19 @@ describe("Staff management (addStaffMember / updateStaffRole / deactivateStaffMe
     expect(customClaims?.["studioId"]).toBe(STUDIO_A);
   });
 
-  it("rejects role='admin' with a non-null studioId", async () => {
+  it("rejects role='admin': admin is the owner account only, never a roster role", async () => {
     await expect(
       addStaffMember.run({
-        data: { name: "Bad Admin", email: `${uid("bad")}@coverage-test.local`, role: "admin", studioId: STUDIO_A },
+        data: { name: "Bad Admin", phone: mob(), email: `${uid("bad")}@coverage-test.local`, role: "admin", studioId: STUDIO_A },
         auth: adminAuth(uid("admin")),
       } as never),
-    ).rejects.toThrow(/not studio-scoped/);
+    ).rejects.toThrow(/Invalid enum value/);
   });
 
   it("rejects role='studio' with a null studioId", async () => {
     await expect(
       addStaffMember.run({
-        data: { name: "Bad Studio", email: `${uid("bad")}@coverage-test.local`, role: "studio", studioId: null },
+        data: { name: "Bad Studio", phone: mob(), email: `${uid("bad")}@coverage-test.local`, role: "studio", studioId: null },
         auth: adminAuth(uid("admin")),
       } as never),
     ).rejects.toThrow(/require a studioId/);
@@ -327,13 +333,13 @@ describe("Staff management (addStaffMember / updateStaffRole / deactivateStaffMe
   it("rejects a duplicate email", async () => {
     const email = `${uid("dup")}@coverage-test.local`;
     await addStaffMember.run({
-      data: { name: "First", email, role: "studio", studioId: STUDIO_A },
+      data: { name: "First", phone: mob(), email, role: "studio", studioId: STUDIO_A },
       auth: adminAuth(uid("admin")),
     } as never);
 
     await expect(
       addStaffMember.run({
-        data: { name: "Second", email, role: "studio", studioId: STUDIO_A },
+        data: { name: "Second", phone: mob(), email, role: "studio", studioId: STUDIO_A },
         auth: adminAuth(uid("admin")),
       } as never),
     ).rejects.toThrow(/already on the staff roster/);
@@ -342,7 +348,7 @@ describe("Staff management (addStaffMember / updateStaffRole / deactivateStaffMe
   it("studio-role caller is rejected (admin-only)", async () => {
     await expect(
       addStaffMember.run({
-        data: { name: "X", email: `${uid("x")}@coverage-test.local`, role: "studio", studioId: STUDIO_A },
+        data: { name: "X", phone: mob(), email: `${uid("x")}@coverage-test.local`, role: "studio", studioId: STUDIO_A },
         auth: studioAuth(uid("staff"), STUDIO_A),
       } as never),
     ).rejects.toThrow();
@@ -368,7 +374,7 @@ describe("Staff management (addStaffMember / updateStaffRole / deactivateStaffMe
 
     await expect(
       addStaffMember.run({
-        data: { name: "Orphan Risk", email, role: "studio", studioId: STUDIO_A },
+        data: { name: "Orphan Risk", phone: mob(), email, role: "studio", studioId: STUDIO_A },
         auth: adminAuth(uid("admin-orphan")),
       } as never),
     ).rejects.toThrow(/simulated Firestore failure/);
@@ -384,7 +390,7 @@ describe("Staff management (addStaffMember / updateStaffRole / deactivateStaffMe
 
     // A genuine retry with the same email must succeed cleanly.
     const retryResult = (await addStaffMember.run({
-      data: { name: "Orphan Risk Retry", email, role: "studio", studioId: STUDIO_A },
+      data: { name: "Orphan Risk Retry", phone: mob(), email, role: "studio", studioId: STUDIO_A },
       auth: adminAuth(uid("admin-orphan-retry")),
     } as never)) as { employeeId: string };
 

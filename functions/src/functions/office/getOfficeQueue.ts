@@ -34,7 +34,7 @@ export function lowReviewWaiting(r: { rating?: unknown; officeReply?: unknown })
 // ask for something (a listing, a reschedule, a quote, a pickup) and nothing told the office.
 export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<OfficeQueue> => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   validate(getOfficeQueueSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "office.queue");
 

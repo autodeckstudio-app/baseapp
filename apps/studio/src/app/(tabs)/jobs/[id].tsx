@@ -364,7 +364,7 @@ export default function JobDetailScreen() {
   // visit job, idempotent on the backend (replay returns the same row).
   async function handleRecordRefresh() {
     if (refreshGeneration.current.epoch !== refreshEpoch || refreshBusy.current === refreshEpoch || !job || !bookingMembership?.refresh) return;
-    if (!advanceAuth || !["studio", "admin", "superadmin"].includes(advanceAuth.role ?? "") || advanceAuth.tenantId !== job.tenantId) return;
+    if (!advanceAuth || !["studio", "admin"].includes(advanceAuth.role ?? "") || advanceAuth.tenantId !== job.tenantId) return;
     if (refreshVisitState(bookingMembership.membership, job, bookingMembership.refresh.recordedRowId) !== "recordable" || refreshBlockedJobId === job.id) return;
     if (bookingMembership.refresh.usageUnverified) return; // verify the visit record first
     refreshBusy.current = refreshEpoch;
@@ -526,7 +526,7 @@ export default function JobDetailScreen() {
 
   function handleRecordCashPayment() {
     if(job?.bookingId&&(!booking||(booking.priceOnRequest===true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true)&&booking.quoteStatus!=="approved"))return;
-    if (!job?.id||!advanceAuth||advanceAuth.tenantId!==job.tenantId||!["studio","admin","superadmin"].includes(advanceAuth.role??"")||(advanceAuth.role==="studio"&&advanceAuth.studioId!==job.studioId)) return;
+    if (!job?.id||!advanceAuth||advanceAuth.tenantId!==job.tenantId||!["studio","admin"].includes(advanceAuth.role??"")||(advanceAuth.role==="studio"&&advanceAuth.studioId!==job.studioId)) return;
     setCashError(null); setPayMethod("cash"); setPayVerified(false); setPayRef("");
     setCashConfirm({ mode: "record", armId: ++payArmSeq.current, jobId: job.id, tenantId: job.tenantId, paymentId: null, epoch: paymentEpoch.current, gen: payGen });
   }

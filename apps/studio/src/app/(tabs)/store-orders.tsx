@@ -60,7 +60,7 @@ export default function StoreOrdersScreen() {
 
   return (
     <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 720, alignSelf: "center", gap: spacing.lg }}>
-      <CanvasTitle eyebrow="Counter" title="Store orders" />
+      <CanvasTitle eyebrow="Customer shows a code" title="Counter" views={{ group: "counter", current: "/(tabs)/store-orders" }} />
       <TextInput label="Code, order number, name or phone" value={search} maxLength={40} autoCorrect={false} placeholder="4-digit code the customer shows"
         onChangeText={(v) => { setSearch(v); setConfirmCancel(null); }} />
       {message ? <Text accessibilityRole="alert" style={{ ...typography.bodyMedium, color: colors.success }}>{message}</Text> : null}

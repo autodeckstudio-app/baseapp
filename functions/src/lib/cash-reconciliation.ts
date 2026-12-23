@@ -27,7 +27,7 @@ type Intent = CashFact & { id: string; tenantId: string; studioId: string; custo
   state: 'held' | 'review' | 'settled'; createdAt: string };
 type HeldJob = ServiceJob & { cashReconciliationId?: string };
 function scope(user: AuthorizedUser, j: HeldJob) {
-  assertRole(user, 'admin', 'superadmin');
+  assertRole(user, 'admin');
   if (j.tenantId !== user.claims.tenantId) throw new HttpsError('permission-denied', 'Cross-tenant cash reconciliation denied.');
   assertStudio(user, j.studioId, 'Job');
 }
@@ -45,7 +45,7 @@ function bound(j: HeldJob, p: Payment, f: CashFact) {
 /** Records the actual cash fact separately from allocation. Never sets paid,
  * issues an invoice, changes work/QC/handover or infers receipt amount from bill. */
 export async function holdCashReconciliation(db: Firestore, user: AuthorizedUser, raw: unknown) {
-  assertRole(user, 'admin', 'superadmin');
+  assertRole(user, 'admin');
   const f = input.parse(raw);
   if (Date.parse(f.receivedAt) > Date.now() + 300000) throw new HttpsError('invalid-argument', 'Receipt time is in the future.');
   const ref = db.collection(COLLECTIONS.cashReconciliations()).doc(f.receiptKey);
@@ -83,7 +83,7 @@ export async function holdCashReconciliation(db: Firestore, user: AuthorizedUser
  * transactions. A concurrent capture wins the transaction read and holds cash.
  * A later capture is recorded by the existing webhook in office review only. */
 export async function runCashReconciliation(db: Firestore, user: AuthorizedUser, id: string, provider: PaymentProvider) {
-  assertRole(user,'admin','superadmin');
+  assertRole(user,'admin');
   if (!/^[a-zA-Z0-9_-]{16,80}$/.test(id)) throw new HttpsError('invalid-argument','Invalid reconciliation key.');
   const ref = db.collection(COLLECTIONS.cashReconciliations()).doc(id);
   const intent = await db.runTransaction(async tx => {

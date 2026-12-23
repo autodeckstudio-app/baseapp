@@ -41,7 +41,7 @@ describe("refunds owed aggregate", () => {
     expect(r).toMatchObject({ refundsOwedPaise: 20000, refundsOwedCount: 2, refundsOwedTruncated: false, totalRevenuePaise: 20000, netPaise: 20000 });
   });
   it("accountant projection: separate refundsOwed block and an honest note; receipts not netted", async () => {
-    const r = await run(getAccountantMoney, { uid: "u", token: { role: "accountant", tenantId: T, studioId: null }, rawToken: "x" }, { studioId: S, month: "2026-10" });
+    const r = await run(getAccountantMoney, { uid: "u", token: { role: "admin", tenantId: T, studioId: null }, rawToken: "x" }, { studioId: S, month: "2026-10" });
     expect(r["refundsOwed"]).toEqual({ paise: 20000, count: 2, truncated: false });
     expect(r["report"]).toMatchObject({ totalReceiptsPaise: 20000 });
     expect(r["notes"]).toEqual(expect.arrayContaining(["Customer returns not netted into receipts", "Refunds owed · Current open total"]));
@@ -59,7 +59,7 @@ describe("refunds owed aggregate", () => {
     await db.collection("studioConfig").doc(studio).set({tenantId:tenant});
     for(const [id,due] of [["valid",3000],["bad",-1]] as const) await db.collection("bookings").doc(tenant+id).set({id:tenant+id,tenantId:tenant,studioId:studio,status:"CANCELLED",manualRefundDuePaise:due});
     const auth={uid:"boundary-reader",token:{role:"admin",tenantId:tenant,studioId:null},rawToken:"x"};
-    const daily=await dayAggregates(tenant,studio,"2026-10-10"),office=await run(getOfficeReport,auth,{studioId:studio,month:"2026-10"}),accountant=await run(getAccountantMoney,{...auth,token:{...auth.token,role:"accountant"}},{studioId:studio,month:"2026-10"});
+    const daily=await dayAggregates(tenant,studio,"2026-10-10"),office=await run(getOfficeReport,auth,{studioId:studio,month:"2026-10"}),accountant=await run(getAccountantMoney,{...auth,token:{...auth.token,role:"admin"}},{studioId:studio,month:"2026-10"});
     for(const r of [daily,office]) expect(r).toMatchObject({refundsOwedPaise:3000,refundsOwedCount:1,refundsOwedTruncated:true,totalRevenuePaise:0});
     expect(accountant["refundsOwed"]).toEqual({paise:3000,count:1,truncated:true});expect(accountant["report"]).toMatchObject({totalReceiptsPaise:0});
   });

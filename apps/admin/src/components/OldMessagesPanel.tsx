@@ -1,5 +1,5 @@
 "use client";
-// Launch plan Phase 2: the retired per-job chat. Owner (superadmin) only. Step 1 downloads every
+// Launch plan Phase 2: the retired per-job chat. Owner (admin) only. Step 1 downloads every
 // old message to a spreadsheet file (CSV). Step 2, offered only after a full download in this
 // visit, deletes them. The server checks the role again, refuses to delete more than was
 // downloaded, and audit-logs both steps.
@@ -70,7 +70,7 @@ export function OldMessagesPanel({
   const [note, setNote] = useState<string | null>(null);
   const [downloaded, setDownloaded] = useState<number | null>(null);
   const [typed, setTyped] = useState("");
-  if (!user || claims?.role !== "superadmin") return null;
+  if (!user || claims?.role !== "admin") return null;
 
   async function download() {
     if (busy) return;

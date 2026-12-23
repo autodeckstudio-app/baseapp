@@ -28,7 +28,7 @@ const READ_WINDOW_MS = 10 * 60 * 1000;
 
 export const getPrivateFileUrl = onCall({ region: "asia-south1", invoker: "public", timeoutSeconds: 60, concurrency: 80, maxInstances: 20, enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const data = validate(schema, request.data);
   await enforceRateLimit(subjectFrom(user), "file.read");
   const db = getFirestore();

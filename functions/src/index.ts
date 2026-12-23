@@ -107,6 +107,8 @@ export { upsertBay } from "./functions/studio/upsertBay.js";
 export { addStaffMember } from "./functions/employee/addStaffMember.js";
 export { updateStaffRole } from "./functions/employee/updateStaffRole.js";
 export { deactivateStaffMember } from "./functions/employee/deactivateStaffMember.js";
+export { setStaffPin } from "./functions/employee/setStaffPin.js";
+export { staffPinSignIn } from "./functions/employee/staffPinSignIn.js";
 
 // âââ Approvals (Phase 3) ââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { createApproval } from "./functions/approval/createApproval.js";

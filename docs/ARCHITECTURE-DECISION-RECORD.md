@@ -438,3 +438,24 @@ V1 payment flow: Razorpay Payment Links via WhatsApp. The amount is computed ser
 - Customer does not need to be in the app to complete payment
 - Razorpay production account requires India-registered business — REQUIRES APPROVAL
 - All Razorpay keys stored in Firebase Secret Manager; never in client bundles
+
+
+---
+
+## ADR-014: Three roles, owner-only Admin, staff sign in with mobile + PIN
+
+**Status:** Accepted (owner, 23 December 2026). Ships with the three-roles and staff-PIN changes.
+
+**Context:** Roles had grown to customer, studio, admin, superadmin and accountant. Staff signed in with Google and had to ask for access. The owner wants one owner account for Admin, staff on a PIN the office controls, and everyone else a customer.
+
+**Decision:**
+- Roles: `customer`, `studio`, `admin`. `superadmin` and `accountant` are folded into `admin`.
+- Admin is the owner's verified Google account only, checked on the server and in every callable.
+- Staff sign in to the studio app with mobile number + 4-digit PIN set on the Admin Team page (`setStaffPin`, `staffPinSignIn`). Google access requests are removed.
+- The Admin menu is 22 items (merged pages show a small switch); the studio app has 10 screens.
+
+**Consequences:**
+- Live needs "Service Account Token Creator" for the functions service account (`docs/AUTH-DEPLOY.md`).
+- Before release, switch any Team entry marked Admin to staff.
+- The `staffAccessRequests` rules block is now unused; remove it in a reviewed rules change.
+- Supersedes the role lists in docs 05, 06, 08 (8.2) and 19 where they differ.

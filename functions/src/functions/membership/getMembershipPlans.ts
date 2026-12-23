@@ -14,7 +14,7 @@ export const getMembershipPlans = onCall({ region: "asia-south1" , enforceAppChe
   await enforceRateLimit(subjectFrom(user), "read.membershipPlans");
 
   const db = getFirestore();
-  const isAdmin = user.claims.role === "admin" || user.claims.role === "superadmin";
+  const isAdmin = user.claims.role === "admin";
 
   let query = db
     .collection(COLLECTIONS.membershipPlans())

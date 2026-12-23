@@ -139,19 +139,16 @@ export default function AccountScreen() {
       <Section title="My details">
         <Line label="Name" value={me?.name ?? email} />
         <Line label="Team" value={me?.team ? STAFF_TEAM_LABEL[me.team] : authState.claims.role === "admin" ? "Office" : "Studio"} />
-        {me?.phone ? <Line label="Phone" value={me.phone} /> : null}
-        <Line label="Email" value={me?.email ?? email} last />
+        {me?.email ? <><Line label="Phone" value={me?.phone ?? "-"} /><Line label="Email" value={me.email} last /></> : <Line label="Phone" value={me?.phone ?? "-"} last />}
       </Section>
 
 
       <Section title="Other screens">
-        <Row icon="calendar" label="Cars coming in" hint="Customers who booked a visit" onPress={() => router.push("/(tabs)/expected")} />
-        <Row icon="wrench" label="Cars waiting for a price" hint="Check the car and write the price" onPress={() => router.push("/(tabs)/service-quotes")} />
-        <Row icon="bookings" label="Estimates" hint="What was sent to customers, and how many times" onPress={() => router.push("/(tabs)/estimates")} />
+        <Row icon="calendar" label="Coming in" hint="Booked visits today and later days" onPress={() => router.push("/(tabs)/expected")} />
+        <Row icon="wrench" label="Quotes" hint="Cars waiting for a price, and estimates sent" onPress={() => router.push("/(tabs)/service-quotes")} />
         <Row icon="pin" label="Pickup and drop" hint="Customers asking for pickup or drop" onPress={() => router.push("/(tabs)/pickups")} />
-        <Row icon="bookings" label="Later days" hint="Bookings for the coming days" onPress={() => router.push("/(tabs)/calendar")} />
         <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} />
-        <Row icon="bookings" label="Store orders" hint="Pack, hand over and take payment" onPress={() => router.push("/(tabs)/store-orders")} last />
+        <Row icon="bookings" label="Counter" hint="Store orders and gift checks" onPress={() => router.push("/(tabs)/store-orders")} last />
       </Section>
       <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={handleSignOut} style={{ minHeight: 44, alignSelf: "center", justifyContent: "center", paddingHorizontal: 16 }}>
         <Text style={{ fontSize: 15, color: colors.textMuted, textDecorationLine: "underline" } as never}>Sign out</Text>

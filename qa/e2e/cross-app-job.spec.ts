@@ -12,11 +12,12 @@
  * Sign-in goes through the Auth emulator's Google page, the same path as live.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { test, expect, expectSettled, expectWhiteTheme, expectCleanCopy, signInEmulatorGoogle } from "./fixtures";
+import { test, expect, expectSettled, expectWhiteTheme, expectCleanCopy, signInEmulatorGoogle, signInStudioPin } from "./fixtures";
 import { URLS } from "../playwright.config";
 
 type Seed = {
   users: Record<"admin" | "staff" | "customerA" | "customerB", { email: string; name: string }>;
+  staffPin: { phone: string; pin: string };
   scenarioA: { reg: string; totalPaise: number };
   scenarioB: { reg: string };
 };
@@ -31,7 +32,7 @@ const rupees = (p: number) => new RegExp(`(₹|Rs\\.?)\\s?${Math.round(p / 100).
 test.describe("Scenario A: admin booking, staff price edit", () => {
   test("Studio Today shows the car with the edited total", async ({ page }) => {
     await page.goto(URLS.studio);
-    await signInEmulatorGoogle(page, () => page.getByRole("button", { name: /google/i }).first().click(), seed.users.staff.email, seed.users.staff.name);
+    await signInStudioPin(page, seed.staffPin.phone, seed.staffPin.pin);
     await expectSettled(page);
     await expectWhiteTheme(page);
     await expectCleanCopy(page);

@@ -21,7 +21,7 @@ async function run(
   request: NextRequest,
   fn: (user: Caller, body: unknown) => Promise<unknown>,
 ): Promise<NextResponse> {
-  const user = await requireSession(request, ["admin", "superadmin"]);
+  const user = await requireSession(request, ["admin"]);
   if (!user) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   let body: unknown;
   try {

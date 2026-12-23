@@ -57,7 +57,7 @@ function checkText(description: string | null | undefined): void {
 // Admin or customer: short-lived signed PUT URL for one listing photo.
 export const issueListingPhotoUploadUrl = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "admin", "superadmin");
+  assertRole(user, "customer", "admin");
   const data = validate(issueListingPhotoUploadUrlSchema, request.data);
   await enforceRateLimit(subjectFrom(user), user.claims.role === "customer" ? "paper.submit" : "gallery.create");
   const path = `${user.claims.tenantId}/listings/${randomUUID()}.${EXT[data.contentType]}`;
@@ -68,7 +68,7 @@ export const issueListingPhotoUploadUrl = onCall({ region: "asia-south1" , enfor
 // Admin: create or edit a listing (studio stock, or fix up a customer's), set draft/live/reserved/sold.
 export const adminSaveListing = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const d = validate(adminSaveListingSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gallery.create");
   checkPhotos(d.photoPaths, user.claims.tenantId);
@@ -257,7 +257,7 @@ export const replaceMyListingPhoto = onCall({ region: "asia-south1" , enforceApp
 
 export const reviewListing = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const d = validate(reviewListingSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gallery.create");
   if (d.decision === "reject" && !d.reason?.trim()) throw new HttpsError("invalid-argument", "Add a short reason for the seller.");
@@ -281,7 +281,7 @@ export const reviewListing = onCall({ region: "asia-south1" , enforceAppCheck: s
 // expectedSha256 pins an approval to exact reviewed bytes: a changed photo can never be silently approved.
 export const approveListingPhoto = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const d = validate(approveListingPhotoSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gallery.create");
   const db = getFirestore();
@@ -333,7 +333,7 @@ export function gatePrice(v: CarListingView, who: { role: string; uid: string; l
 // Customers: live and reserved listings (not expired), plus their own in any status. Staff with includeAll get private fields too.
 export const listCarListings = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const d = validate(listCarListingsSchema, request.data ?? {});
   const customerDocId = user.claims.role === "customer"
     ? await requireCustomerDocId(getFirestore(), COLLECTIONS.customers(), user.claims.tenantId, user.uid)
@@ -403,7 +403,7 @@ export const expressInterest = onCall({ region: "asia-south1" , enforceAppCheck:
 
 export const listCarLeads = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   validate(listCarLeadsSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "gallery.read");
   const snap = await getFirestore().collection(COLLECTIONS.carLeads()).where("tenantId", "==", user.claims.tenantId).limit(300).get();
@@ -413,7 +413,7 @@ export const listCarLeads = onCall({ region: "asia-south1" , enforceAppCheck: sh
 
 export const setCarLeadStatus = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const d = validate(setLeadStatusSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gallery.create");
   const ref = getFirestore().collection(COLLECTIONS.carLeads()).doc(d.leadId);

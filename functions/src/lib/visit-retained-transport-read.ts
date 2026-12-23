@@ -7,12 +7,12 @@ const unavailable=():never=>{throw new HttpsError('not-found','Original retained
  * remains a fact; terminal physical disposition is a separate verified state.
  * Never interprets absence of a stamp as permission to remove a future trip. */
 export async function readScopedRetainedVisitTransport(db:Firestore,user:AuthorizedUser,visitId:string){
- assertRole(user,'customer','studio','admin','superadmin');if(!/^[A-Za-z0-9_-]{1,120}$/.test(visitId))return unavailable();
+ assertRole(user,'customer','studio','admin');if(!/^[A-Za-z0-9_-]{1,120}$/.test(visitId))return unavailable();
  return db.runTransaction(tx=>readScopedRetainedVisitTransportInTransaction(tx,db,user,visitId));
 }
 /** Internal transaction seam so bounded list reads share one consistent snapshot. */
 export async function readScopedRetainedVisitTransportInTransaction(tx:Transaction,db:Firestore,user:AuthorizedUser,visitId:string){
- assertRole(user,'customer','studio','admin','superadmin');
+ assertRole(user,'customer','studio','admin');
  if(!/^[A-Za-z0-9_-]{1,120}$/.test(visitId))return unavailable();
   const visit=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(visitId))).data();
   if(!visit||visit['id']!==visitId||visit['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&visit['studioId']!==user.claims.studioId)return unavailable();

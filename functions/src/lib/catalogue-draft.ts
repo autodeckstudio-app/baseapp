@@ -21,7 +21,7 @@ export function reviewCatalogueDraft(draft:CatalogueDraft,{actor,role='admin',no
  if(trustedMissingRow&&(!trustedNewRow||!draft.serviceId||(draft.publicDestination===null||draft.publicDestination===undefined)||trustedPublicRowHash!==null))throw Error('Trusted new row required');
  if(trustedNewRow&&(!draft.publicDestination||!/^[a-f0-9]{64}$/.test(trustedNewRow.tabHash)))throw Error('Trusted new row required');
  if(trustedPublicRowHash!==null&&!/^[a-f0-9]{64}$/.test(trustedPublicRowHash))throw Error('Trusted public row version required');
- if(!['admin','superadmin'].includes(role))throw Error('Reviewer role denied');
+ if(!['admin'].includes(role))throw Error('Reviewer role denied');
  if(!draft.serviceId&&!draft.publicDestination)throw Error('Choose an explicit public catalogue destination');
  if(draft.state!=='draft'||draft.version!==expectedVersion||draft.expectedServiceUpdatedAt!==currentServiceUpdatedAt)throw Error('Stale or unavailable draft review');
  const body={id:draft.id,tenantId:draft.tenantId,serviceId:draft.serviceId,expectedServiceUpdatedAt:draft.expectedServiceUpdatedAt,version:draft.version,payload:draft.payload,expectedPublicRowHash:trustedPublicRowHash,publicDestination:draft.publicDestination??null,newServiceId:trustedNewRow?.serviceId??null,expectedNewTabHash:trustedNewRow?.tabHash??null};

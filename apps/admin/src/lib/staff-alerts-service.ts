@@ -16,9 +16,7 @@ export function listenToStaffAlerts(
   onError: (err: Error) => void,
 ): Unsubscribe {
   const col = collection(db, COLLECTIONS.staffAlerts());
-  const q = scope.role === "superadmin"
-    ? query(col, or(where("tenantId", "==", scope.tenantId), where("tenantId", "==", null)), orderBy("createdAt", "desc"), limit(50))
-    : scope.role === "studio" && scope.studioId
+  const q = scope.role === "studio" && scope.studioId
       ? query(col, where("tenantId", "==", scope.tenantId), where("studioId", "==", scope.studioId), orderBy("createdAt", "desc"), limit(50))
       : query(col, where("tenantId", "==", scope.tenantId), orderBy("createdAt", "desc"), limit(50));
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as StaffAlert)), onError);

@@ -18,7 +18,7 @@ const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('h
  * receipt issues one new invoice for only previously unissued obligations.
  * No per-job payment is invented and no provider is called. */
 export const recordVisitReceipt=onCall({region:'asia-south1',enforceAppCheck:shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'studio','admin','superadmin');const parsed=schema.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Review the actual visit receipt.');const d=parsed.data;
+ const user=extractUser(request);assertRole(user,'studio','admin');const parsed=schema.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Review the actual visit receipt.');const d=parsed.data;
  if(d.method!=='cash'&&user.claims.role==='studio')throw new HttpsError('permission-denied','Only the office can verify account receipts.');
  await enforceRateLimit(subjectFrom(user),'payment.recordManual');const db=getFirestore(),key='vr_'+hash([user.claims.tenantId,user.uid,d.operationId]),payloadHash=hash(d);
  return db.runTransaction(async tx=>{

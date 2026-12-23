@@ -13,7 +13,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // server-side (expired / expiring within 30 days, Asia/Kolkata today).
 export const listPapers = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(listPapersSchema, request.data);
   assertStudio(user, data.studioId, "Paper");
   await enforceRateLimit(subjectFrom(user), "paper.read");

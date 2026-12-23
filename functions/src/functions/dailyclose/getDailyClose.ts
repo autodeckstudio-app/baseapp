@@ -13,7 +13,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // live aggregates for that date so the screen can preview before closing.
 export const getDailyClose = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(getDailyCloseSchema, request.data);
   assertStudio(user, data.studioId, "Daily close");
   await enforceRateLimit(subjectFrom(user), "dailyClose.read");

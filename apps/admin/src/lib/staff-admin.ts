@@ -6,6 +6,7 @@
 // from the caller's verified claims, audit entry written in the same
 // transaction as the change, and deactivation demotes rather than disables.
 import { ownerEmail } from "./role-resolver";
+import { mobileKey } from "./staff-pin-input";
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
 import type { AuditAction, AuditLog, Employee, StaffTeam } from "@autodeck/core";
@@ -24,19 +25,16 @@ export class StaffError extends Error {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-type StaffRole = "studio" | "admin";
+type StaffRole = "studio";
 
 function parseRole(v: unknown): StaffRole {
-  if (v === "studio" || v === "admin") return v;
-  throw new StaffError(400, "invalid-argument", "role must be 'studio' or 'admin'.");
+  if (v === "studio") return v;
+  throw new StaffError(400, "invalid-argument", "role must be 'studio'. Admin is the owner account only.");
 }
 
 function parseStudio(role: StaffRole, v: unknown): string | null {
   const studioId = v === null || v === undefined ? null : typeof v === "string" && v.trim() ? v.trim() : undefined;
   if (studioId === undefined) throw new StaffError(400, "invalid-argument", "studioId must be a string or null.");
-  if (role === "admin" && studioId !== null) {
-    throw new StaffError(400, "invalid-argument", "Tenant admins are not studio-scoped - studioId must be null for role 'admin'.");
-  }
   if (role === "studio" && studioId === null) {
     throw new StaffError(400, "invalid-argument", "Studio staff require a studioId.");
   }
@@ -55,9 +53,11 @@ export function parseAddStaff(body: unknown): AddStaffInput {
   const b = (body ?? {}) as Record<string, unknown>;
   const name = typeof b["name"] === "string" ? b["name"].trim() : "";
   if (name.length < 2 || name.length > 100) throw new StaffError(400, "invalid-argument", "Name must be 2-100 characters.");
+  // Staff sign in with mobile + PIN, so the mobile is required and email is optional.
   const email = typeof b["email"] === "string" ? b["email"].trim().toLowerCase() : "";
-  if (!EMAIL.test(email) || email.length > 254) throw new StaffError(400, "invalid-argument", "Enter a valid Google email.");
-  const phone = typeof b["phone"] === "string" ? b["phone"].trim().slice(0, 20) : "";
+  if (email !== "" && (!EMAIL.test(email) || email.length > 254)) throw new StaffError(400, "invalid-argument", "Enter a valid email, or leave it out.");
+  const phone = mobileKey(typeof b["phone"] === "string" ? b["phone"] : "");
+  if (!phone) throw new StaffError(400, "invalid-argument", "Enter a 10-digit mobile number.");
   const role = parseRole(b["role"]);
   return { name, email, phone, role, studioId: parseStudio(role, b["studioId"]) };
 }
@@ -126,7 +126,7 @@ async function loadInTenant(db: Firestore, user: AuthorizedUser, employeeId: str
   const snap = await ref.get();
   if (!snap.exists) throw new StaffError(404, "not-found", "Employee not found.");
   const existing = snap.data() as Employee;
-  if (user.claims.role !== "superadmin" && existing.tenantId !== user.claims.tenantId) {
+  if (existing.tenantId !== user.claims.tenantId) {
     throw new StaffError(404, "not-found", "Employee not found.");
   }
   return { ref, existing };
@@ -134,17 +134,19 @@ async function loadInTenant(db: Firestore, user: AuthorizedUser, employeeId: str
 
 export async function addStaff(auth: Auth, db: Firestore, user: AuthorizedUser, input: AddStaffInput) {
   const tenantId = user.claims.tenantId;
-  const dup = await db
-    .collection(COLLECTIONS.employees())
-    .where("email", "==", input.email)
-    .where("active", "==", true)
-    .limit(1)
-    .get();
-  if (!dup.empty) throw new StaffError(409, "already-exists", "This email is already on the staff roster.");
-
-  const account = await auth.getUserByEmail(input.email).catch(() => null);
-  if (account?.customClaims?.["role"] === "superadmin") {
-    throw new StaffError(409, "failed-precondition", "Platform accounts cannot be added as staff.");
+  const staff = db.collection(COLLECTIONS.employees());
+  for (const field of ["phoneKey", "phone"]) {
+    const same = await staff.where(field, "==", input.phone).where("active", "==", true).limit(1).get();
+    if (!same.empty) throw new StaffError(409, "already-exists", "This mobile number is already on the staff list.");
+  }
+  let account = null;
+  if (input.email) {
+    const dup = await staff.where("email", "==", input.email).where("active", "==", true).limit(1).get();
+    if (!dup.empty) throw new StaffError(409, "already-exists", "This email is already on the staff roster.");
+    account = await auth.getUserByEmail(input.email).catch(() => null);
+    if (input.email === ownerEmail() || account?.customClaims?.["role"] === "admin") {
+      throw new StaffError(409, "failed-precondition", "The owner account cannot be added as staff.");
+    }
   }
 
   const now = new Date().toISOString();
@@ -154,7 +156,7 @@ export async function addStaff(auth: Auth, db: Firestore, user: AuthorizedUser, 
     tenantId,
     studioId: input.studioId,
     authUid: account?.uid ?? "",
-    email: input.email,
+    ...(input.email ? { email: input.email } : {}),
     name: input.name,
     phone: input.phone,
     role: input.role,
@@ -167,7 +169,8 @@ export async function addStaff(auth: Auth, db: Firestore, user: AuthorizedUser, 
     tx.set(ref, employee);
     audit(db, tx, user, "employee.created", ref.id, input.studioId, null, {
       name: input.name,
-      email: input.email,
+      ...(input.email ? { email: input.email } : {}),
+      mobileEnding: input.phone.slice(-4),
       role: input.role,
       studioId: input.studioId,
     });
@@ -190,10 +193,6 @@ export async function changeRole(
   const { ref, existing } = await loadInTenant(db, user, input.employeeId);
   if (existing.terminatedAt) {
     throw new StaffError(409, "failed-precondition", "Cannot change role of a terminated employee.");
-  }
-  // An accountant roster entry is not editable by an ordinary admin: only the platform superadmin or the owner account.
-  if (existing.role === "accountant" && user.claims.role !== "superadmin" && (user.email ?? "").trim().toLowerCase() !== ownerEmail()) {
-    throw new StaffError(403, "permission-denied", "Only the owner or a platform operator can change an accountant entry.");
   }
   const linked = existing.authUid !== "";
   if (linked) {
@@ -228,9 +227,6 @@ export async function changeRole(
 
 export async function deactivate(auth: Auth, db: Firestore, user: AuthorizedUser, employeeId: string) {
   const { ref, existing } = await loadInTenant(db, user, employeeId);
-  if (existing.role === "accountant" && user.claims.role !== "superadmin" && (user.email ?? "").trim().toLowerCase() !== ownerEmail()) {
-    throw new StaffError(403, "permission-denied", "Only the owner or a platform operator can change an accountant entry.");
-  }
   if (existing.terminatedAt) return { employeeId, alreadyTerminated: true };
   if (existing.authUid) {
     await auth.setCustomUserClaims(existing.authUid, {
@@ -249,56 +245,3 @@ export async function deactivate(auth: Auth, db: Firestore, user: AuthorizedUser
   return { employeeId, alreadyTerminated: false };
 }
 
-export interface DecideAccessInput {
-  uid: string;
-  decision: "approve" | "reject";
-  role: StaffRole;
-  note: string | null;
-}
-
-export function parseDecideAccess(body: unknown): DecideAccessInput {
-  const b = (body ?? {}) as Record<string, unknown>;
-  const uid = typeof b["uid"] === "string" ? b["uid"] : "";
-  if (!uid) throw new StaffError(400, "invalid-argument", "uid is required.");
-  const decision = b["decision"];
-  if (decision !== "approve" && decision !== "reject") throw new StaffError(400, "invalid-argument", "decision must be approve or reject.");
-  const role = b["role"] === undefined ? "studio" : parseRole(b["role"]);
-  const note = typeof b["note"] === "string" && b["note"].trim() ? b["note"].trim().slice(0, 200) : null;
-  return { uid, decision, role, note };
-}
-
-/**
- * Approve or decline a studio access request. Approval adds the person to the
- * roster (same rules as addStaff) using the name and email they submitted, then
- * marks the request approved. The tenant always comes from the admin's claims.
- */
-export async function decideAccessRequest(auth: Auth, db: Firestore, user: AuthorizedUser, input: DecideAccessInput, studioId: string) {
-  const ref = db.collection(COLLECTIONS.staffAccessRequests()).doc(input.uid);
-  const snap = await ref.get();
-  if (!snap.exists) throw new StaffError(404, "not-found", "Request not found.");
-  const req = snap.data() as { tenantId: string; email: string; name: string; phone: string; status: string };
-  if (user.claims.role !== "superadmin" && req.tenantId !== user.claims.tenantId) throw new StaffError(404, "not-found", "Request not found.");
-  if (req.status !== "pending") throw new StaffError(409, "failed-precondition", "This request was already handled.");
-  const now = new Date().toISOString();
-  if (input.decision === "approve") {
-    await addStaff(auth, db, user, {
-      name: req.name, email: req.email.toLowerCase(), phone: req.phone ?? "",
-      role: input.role, studioId: input.role === "studio" ? studioId : null,
-    });
-    // The person asked with this uid: link and promote that exact account now.
-    const emp = await db.collection(COLLECTIONS.employees()).where("email", "==", req.email.toLowerCase()).where("active", "==", true).limit(1).get();
-    const doc = emp.docs[0];
-    if (doc && !(doc.data() as Employee).authUid) {
-      await doc.ref.update({ authUid: input.uid, updatedAt: now });
-      await auth
-        .setCustomUserClaims(input.uid, { role: input.role, tenantId: user.claims.tenantId, studioId: input.role === "studio" ? studioId : null })
-        .then(() => auth.revokeRefreshTokens(input.uid))
-        .catch(() => undefined);
-    }
-  }
-  await db.runTransaction(async (tx) => {
-    tx.update(ref, { status: input.decision === "approve" ? "approved" : "rejected", decidedAt: now, decidedBy: user.uid, decisionNote: input.note, updatedAt: now });
-    audit(db, tx, user, input.decision === "approve" ? "staffAccess.approved" : "staffAccess.rejected", input.uid, null, { status: "pending" }, { status: input.decision, email: req.email });
-  });
-  return { uid: input.uid, status: input.decision === "approve" ? "approved" : "rejected" };
-}

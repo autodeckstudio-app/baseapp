@@ -16,7 +16,7 @@ import { sweepStaleApprovals } from "../../lib/expiry-sweeps.js";
 
 export const expireStaleApprovals = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const db = getFirestore();
   return sweepStaleApprovals(db, {

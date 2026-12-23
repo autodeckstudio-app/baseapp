@@ -16,7 +16,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const respondToAdminApproval = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   assertTenant(user, user.claims.tenantId);
 
   const data = validate(respondToAdminApprovalSchema, request.data);

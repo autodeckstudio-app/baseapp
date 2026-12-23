@@ -72,7 +72,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   // against the customer, so price, free bay, membership and gift rules are the same as for a self booking.
   let onBehalfCustomerId: string | null = null;
   if (data.onBehalfOfCustomerId) {
-    assertRole(user, "admin", "superadmin");
+    assertRole(user, "admin");
     if (data.combinedReview || data.quoteJourneyId || data.payMode === "online") {
       throw new HttpsError("failed-precondition", "An admin booking for a customer is paid at the studio and cannot use a quote journey or online checkout.");
     }

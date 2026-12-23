@@ -7,7 +7,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { Expense, Invoice, Payment } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { extractAccountantUser } from "../../middleware/auth.js";
+import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { getAccountantMoneySchema } from "../../schemas/office.js";
@@ -64,7 +64,8 @@ function daysOf(month: string): string[] {
 }
 
 export const getAccountantMoney = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
-  const user = extractAccountantUser(request);
+  const user = extractUser(request);
+  assertRole(user, "admin");
   const data = validate(getAccountantMoneySchema, request.data);
   await enforceRateLimit(subjectFrom(user), "office.accountantMoney");
   const db = getFirestore();

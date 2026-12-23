@@ -7,7 +7,7 @@ import{createVisitReceiptJournal}from'../lib/visit-receipt-journal';
 import{formatPaise}from'../lib/format';
 type Review=Awaited<ReturnType<typeof reviewVisitReceipt>>;
 export function VisitReceiptControl({visitId,view,bill,onRecorded}:{visitId:string;view:VisitRead|null;bill:VisitBillRead|null;onRecorded:()=>void}){
- const{user,claims}=useAdminAuth(),allowed=!!user&&!!claims&&['admin','superadmin'].includes(claims.role),scope=allowed?JSON.stringify([user.uid,claims.tenantId,visitId]):null;
+ const{user,claims}=useAdminAuth(),allowed=!!user&&!!claims&&['admin'].includes(claims.role),scope=allowed?JSON.stringify([user.uid,claims.tenantId,visitId]):null;
  const epoch=useRef({scope,generation:0});if(epoch.current.scope!==scope)epoch.current={scope,generation:epoch.current.generation+1};const identity=scope?scope+'@'+epoch.current.generation:null;
  const current=useRef(identity);current.current=identity;
  const journal=useMemo(()=>scope?createVisitReceiptJournal({uid:user!.uid,tenantId:claims!.tenantId,visitId},()=>current.current===identity):null,[identity]);

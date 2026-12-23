@@ -33,7 +33,7 @@ function commandFor(raw: unknown) {
   return parsed.data;
 }
 async function scopeFor(tx: Transaction, db: Firestore, user: AuthorizedUser, visitId: string) {
-  assertRole(user, 'admin', 'superadmin');
+  assertRole(user, 'admin');
   const v = (await tx.get(db.collection(COLLECTIONS.carVisits()).doc(visitId))).data();
   if (!v || v['id'] !== visitId || v['tenantId'] !== user.claims.tenantId)
     throw new HttpsError('not-found', 'Visit unavailable.');
@@ -58,7 +58,7 @@ function storedPlan(raw: Record<string, any> | undefined, user: AuthorizedUser, 
  * execution MUST call readCurrentVisitServiceReturnPlan in its own transaction.
  * That check is not approval either. Existing Admin refund approval still applies. */
 export async function prepareVisitServiceReturnPlan(db: Firestore, user: AuthorizedUser, raw: unknown) {
-  assertRole(user, 'admin', 'superadmin');
+  assertRole(user, 'admin');
   const command = commandFor(raw), key = keyFor(user, command.operationId);
   return db.runTransaction(async tx => {
     const visit = await scopeFor(tx, db, user, command.visitId);
@@ -82,7 +82,7 @@ export async function prepareVisitServiceReturnPlan(db: Firestore, user: Authori
  * Call before ANY writes. Exact actor, reason, source identities, fee window,
  * money, membership, work, ownership and transport must still match. */
 export async function readCurrentVisitServiceReturnPlan(tx: Transaction, db: Firestore, user: AuthorizedUser, raw: unknown) {
-  assertRole(user, 'admin', 'superadmin');
+  assertRole(user, 'admin');
   const command = commandFor(raw), visit = await scopeFor(tx, db, user, command.visitId);
   const snap = await tx.get(db.collection(COLLECTIONS.visitServiceReturnPlans()).doc(keyFor(user, command.operationId)));
   const plan = storedPlan(snap.data(), user, command, visit);
