@@ -35,7 +35,7 @@ export default function StorePage() {
     <StoreView
       settings={settings}
       products={products}
-      isAdmin={claims?.role === "admin" || claims?.role === "superadmin"}
+      isAdmin={claims?.role === "admin"}
       loading={loading}
       busy={busy}
       error={error}

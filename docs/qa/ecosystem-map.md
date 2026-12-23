@@ -5,8 +5,8 @@ Mapped from the code on `staging` (8 Dec 2026). Three apps, one backend:
 | Part | Folder | Signs in with | Reads | Writes |
 | --- | --- | --- | --- | --- |
 | Customer | `apps/customer` | Google | own bookings, payments, invoices, notifications, inspections (Firestore rules); jobs through `getCustomerJobs` only | Cloud Functions only |
-| Studio (staff) | `apps/studio` | Google | jobs, bookings, customers, studio settings for the tenant | Cloud Functions only |
-| Admin (office) | `apps/admin` | Google | everything in the tenant, plus audit log (Price changes) | Cloud Functions only |
+| Studio (staff) | `apps/studio` | Mobile + PIN (`staffPinSignIn`) | jobs, bookings, customers, studio settings for the tenant | Cloud Functions only |
+| Admin (owner) | `apps/admin` | Owner's Google account only | everything in the tenant, plus audit log (Price changes) | Cloud Functions only |
 | Backend | `functions` | | 292 exported functions, Firestore rules, Storage rules | |
 
 Status words used below:
@@ -69,7 +69,7 @@ Status words used below:
 | Memberships | `/memberships` | plans, sell, upgrade, refund | `createMembershipPlan`, `adminUpgradeMembership`, `cancelMembership` |
 | Pricing and catalogue | `/services`, `/menu`, `/garage-prices` | drafts, Review and publish | `saveCatalogueDraft`, `publishManagedCatalogue` |
 | Inventory | `/inventory` | items, stock moves | `addInventoryItem`, `recordInventoryTxn` |
-| Reports | `/reports`, `/accountant` | office report, money | `getOfficeReport`, `getAccountantMoney` |
+| Reports | `/daily-close`, `/reports` | office report, money | `getOfficeReport`, `getAccountantMoney` |
 | Daily close | `/daily-close` | close the day | `getDailyClose`, `performDailyClose` |
 | Staff | `/staff`, `/attendance` | add, role, deactivate, documents | `addStaffMember`, `updateStaffRole` |
 | Gifts | from customer and payments pages | gift wash, payment link | `gift`, `requestGiftPaymentLink` |

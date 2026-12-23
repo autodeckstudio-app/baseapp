@@ -13,6 +13,21 @@
 | Admin | Vercel `baseapp-admin` | Production deploy on `d177a208`. |
 | Backend | Firebase `autodeck-studio` | Tag `deployed-functions` on `34d1055b`. No change to `functions`, rules or indexes between that commit and `d177a208`. |
 
+## Built, waiting to release (23 December 2026)
+
+On work branches, in this order. Each needs functions deployed before its apps.
+
+| Branch | What it does |
+| --- | --- |
+| `claude/customer-invoice` | Customer opens their own invoice by link (`findMyInvoice`); Admin "Send to customer". |
+| `claude/invoice-design` | Plain formal A4 invoice (server PDF and screen). |
+| `claude/three-roles` | Roles are customer, studio, admin; Admin is the owner account only (ADR-014). |
+| `claude/staff-pin` | Staff sign in with mobile + PIN; Team page sets and resets PINs. |
+| `claude/nav-bar-match` | Admin and studio phone bars match the customer bar. |
+| `claude/admin-compact` | Admin menu 31 to 22 items; preview pages and Google access requests removed. |
+| `claude/studio-compact` | Studio 13 to 10 screens. |
+| `claude/staff-polish` | All of the above combined, with the browser tests moved to PIN sign-in and the docs clean-up. |
+
 ## Flows connected end to end
 
 Each flow below has the four steps (customer acts, office or floor sees it, staff act, customer sees the result) and server tests:

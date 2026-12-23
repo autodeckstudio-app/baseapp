@@ -11,7 +11,7 @@ const fail=():never=>{throw new HttpsError('not-found','Original charge invoice 
 /** Private on-demand derivative of one verified immutable original. No storage,
  * public token, issue rewrite, receipt, provider or money movement. */
 export async function readSeparateInvoiceSource(db:Firestore,user:AuthorizedUser,d:{jobId:string;kind:'retained'|'cancellation'}){
- assertRole(user,'customer','studio','admin','superadmin');
+ assertRole(user,'customer','studio','admin');
  return db.runTransaction(async tx=>{
   const j=(await tx.get(db.collection(COLLECTIONS.jobs()).doc(d.jobId))).data();if(!j||j['id']!==d.jobId||j['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&j['studioId']!==user.claims.studioId||!j['visitId'])return fail();
   const c=(await tx.get(db.collection(COLLECTIONS.customers()).doc(j['customerId']))).data();if(!c||c['tenantId']!==user.claims.tenantId||c['deletedAt']||c['erasureState']==='purging'||user.claims.role==='customer'&&c['authUid']!==user.uid)return fail();

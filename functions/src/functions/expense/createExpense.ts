@@ -14,7 +14,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // server-side from the business date so listExpenses is a single where().
 export const createExpense = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(createExpenseSchema, request.data);
   assertStudio(user, data.studioId, "Expense");
   await enforceRateLimit(subjectFrom(user), "expense.create");

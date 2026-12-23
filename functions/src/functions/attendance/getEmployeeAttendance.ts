@@ -13,11 +13,11 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // their own history; reading anyone else's requires admin (or superadmin).
 export const getEmployeeAttendance = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(getEmployeeAttendanceSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "attendance.readEmployee");
 
-  const isAdmin = user.claims.role === "admin" || user.claims.role === "superadmin";
+  const isAdmin = user.claims.role === "admin";
   if (!isAdmin) {
     const roster = await rosterRecordFor(user);
     if (roster.id !== data.employeeId) {

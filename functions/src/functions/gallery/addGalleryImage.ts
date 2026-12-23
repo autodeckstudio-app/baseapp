@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Admin-only: publish an image to the studio's public gallery.
 export const addGalleryImage = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(addGalleryImageSchema, request.data);
   assertStudio(user, data.studioId, "Gallery image");
   await enforceRateLimit(subjectFrom(user), "gallery.create");

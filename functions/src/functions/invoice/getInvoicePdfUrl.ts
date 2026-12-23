@@ -9,7 +9,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit,subjectFrom } from "../../middleware/rateLimit.js";
 export const getInvoicePdfUrl=onCall({region:"asia-south1",enforceAppCheck: shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,"customer","admin","superadmin","studio");
+ const user=extractUser(request);assertRole(user,"customer","admin","studio");
  const {invoiceId}=validate(z.object({invoiceId:z.string().min(1).max(128).regex(/^[^/]+$/)}).strict(),request.data);
  await enforceRateLimit(subjectFrom(user),"dailyClose.read");const db=getFirestore();
  const snap=await db.collection(COLLECTIONS.invoices()).doc(invoiceId).get();if(!snap.exists)throw new HttpsError("not-found","Invoice not found.");

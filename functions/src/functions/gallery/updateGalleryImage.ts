@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Admin-only: edit caption/category/order or unpublish (active: false).
 export const updateGalleryImage = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(updateGalleryImageSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gallery.update");
 
@@ -23,7 +23,7 @@ export const updateGalleryImage = onCall({ region: "asia-south1" , enforceAppChe
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Gallery image not found.");
     const before = snap.data() as GalleryImage;
-    if (user.claims.role !== "superadmin" && before.tenantId !== user.claims.tenantId) {
+    if (before.tenantId !== user.claims.tenantId) {
       throw new HttpsError("permission-denied", "Image belongs to a different tenant.");
     }
     assertStudio(user, before.studioId, "Gallery image");

@@ -23,7 +23,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
 
   const data = validate(createWalkinMembershipSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "membership.walkin");

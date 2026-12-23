@@ -11,7 +11,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const getStudioJobs = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(getStudioJobsSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "read.studioJobs");
 

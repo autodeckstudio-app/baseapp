@@ -26,7 +26,7 @@ const schema = z.object({
  */
 export const createWalkinCustomer = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   assertTenant(user, user.claims.tenantId);
   const data = validate(schema, request.data);
   await enforceRateLimit(subjectFrom(user), "customer.walkin");

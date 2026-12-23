@@ -63,7 +63,7 @@ export default function InventoryPage() {
     }
   }
 
-  const isAdmin = claims?.role === "admin" || claims?.role === "superadmin";
+  const isAdmin = claims?.role === "admin";
 
   return (
     <InventoryView

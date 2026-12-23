@@ -13,7 +13,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // every stock movement goes through recordInventoryTxn.
 export const updateInventoryItem = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(updateInventoryItemSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "inventory.update");
 
@@ -24,7 +24,7 @@ export const updateInventoryItem = onCall({ region: "asia-south1" , enforceAppCh
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Inventory item not found.");
     const before = snap.data() as InventoryItem;
-    if (user.claims.role !== "superadmin" && before.tenantId !== user.claims.tenantId) {
+    if (before.tenantId !== user.claims.tenantId) {
       throw new HttpsError("permission-denied", "Item belongs to a different tenant.");
     }
     assertStudio(user, before.studioId, "Inventory item");

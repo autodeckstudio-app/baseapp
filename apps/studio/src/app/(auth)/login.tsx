@@ -1,88 +1,62 @@
-import { useEffect, useState } from "react";
-import { Alert, Platform, Text } from "react-native";
+import { useState } from "react";
+import { Platform, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { GoogleAuthProvider, getRedirectResult, signInWithEmailAndPassword, signInWithPopup, signInWithRedirect } from "firebase/auth";
+import { signInWithCustomToken } from "firebase/auth";
+import { httpsCallable } from "firebase/functions";
 import type { FirebaseError } from "firebase/app";
-import { auth } from "../../lib/firebase";
+import { auth, functions } from "../../lib/firebase";
 import { TextInput } from "@autodeck/ui";
 import { AuthButton, AuthCard } from "@autodeck/ui/native";
 import { LoginLive, SlideToSignIn } from "@autodeck/ui/web";
+import { pinSignInProblem, readMobile } from "../../lib/pin-sign-in";
 
+// Staff sign in with the mobile number and 4-digit PIN the owner set on the
+// Admin Team page. The server checks the PIN and returns a sign-in token.
 export default function StudioLoginScreen() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [mobile, setMobile] = useState("");
+  const [pin, setPin] = useState("");
   const [loading, setLoading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
 
-  // Coming back from a full-page Google redirect (used on iPhone Safari): pick up the result or show why it failed.
-  useEffect(() => {
-    if (Platform.OS !== "web") return;
-    getRedirectResult(auth).then((r) => { if (r) router.replace("/(tabs)"); }).catch((e) => setProblem(`Sign in did not finish (${(e as FirebaseError).code ?? "unknown"}).`));
-  }, [router]);
-
-  async function handleGoogle() {
+  async function handleSignIn() {
+    const phone = readMobile(mobile);
+    if (!phone) { setProblem("Enter your 10-digit mobile number."); return; }
+    if (!/^\d{4}$/.test(pin)) { setProblem("Enter your 4-digit PIN."); return; }
     setLoading(true);
     setProblem(null);
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: "select_account" });
     try {
-      await signInWithPopup(auth, provider);
+      const r = await httpsCallable<{ phone: string; pin: string }, { token: string }>(functions, "staffPinSignIn")({ phone, pin });
+      await signInWithCustomToken(auth, r.data.token);
       router.replace("/(tabs)");
-      // Stay busy until this screen is replaced so login does not flash back;
-      // the timer releases the button if navigation never happens.
+      // Stay busy until this screen is replaced so login does not flash back.
       setTimeout(() => setLoading(false), 10000);
-      return;
     } catch (e) {
-      const code = (e as FirebaseError).code ?? "";
-      if (/popup-closed|cancelled-popup/.test(code)) {
-        // Person closed the window: nothing to report.
-      } else if (/popup-blocked|operation-not-supported|web-storage-unsupported|internal-error|argument-error/.test(code)) {
-        // Popups are blocked on some phones and in-app browsers: use a full-page redirect.
-        try {
-          await signInWithRedirect(auth, provider);
-          return;
-        } catch (e2) {
-          setProblem(`Could not open Google sign in (${(e2 as FirebaseError).code ?? "unknown"}). Try Chrome, or open the link in your browser app.`);
-        }
-      } else {
-        setProblem(`Could not sign in with Google (${code || "unknown"}).`);
-      }
-    }
-    setLoading(false);
-  }
-
-  async function handleLogin() {
-    if (!email.trim() || !password) return;
-    setLoading(true);
-    try {
-      await signInWithEmailAndPassword(auth, email.trim(), password);
-      router.replace("/(tabs)");
-    } catch (err) {
-      const firebaseErr = err as FirebaseError;
-      Alert.alert("Sign in failed", firebaseErr.message ?? "Unknown error.");
-    } finally {
+      setProblem(pinSignInProblem(e as FirebaseError));
+      setPin("");
       setLoading(false);
     }
   }
 
+  const fields = (
+    <View style={{ gap: 10 }}>
+      <TextInput testID="studio-mobile" placeholder="Mobile number" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" maxLength={16} editable={!loading} accessibilityLabel="Mobile number" />
+      <TextInput testID="studio-pin" placeholder="4-digit PIN" value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, "").slice(0, 4))} keyboardType="number-pad" secureTextEntry maxLength={4} editable={!loading} accessibilityLabel="4-digit PIN" onSubmitEditing={() => void handleSignIn()} />
+    </View>
+  );
+
   if (Platform.OS === "web") {
     return (
-      <LoginLive kicker="Floor team" line1="Ready for" line2="the floor" note="Use the Google account the office added."
-        action={<SlideToSignIn testID="studio-google-sign-in" label="Slide to sign in with Google" busy={loading} onGo={() => void handleGoogle()} />}>
-        {problem ? <Text accessibilityRole="alert" style={{ color: "#B3261E", fontSize: 13, textAlign: "center", backgroundColor: "#FFFFFF", borderRadius: 12, padding: 10 }}>{problem}</Text> : null}
-      </LoginLive>
+      <LoginLive kicker="Floor team" line1="Ready for" line2="the floor" note="Use the mobile number and PIN the office gave you. Forgot your PIN? Ask the office to reset it."
+        action={<>{problem ? <Text accessibilityRole="alert" style={{ color: "#B3261E", fontSize: 13, textAlign: "center", backgroundColor: "#FFFFFF", borderRadius: 12, padding: 10 }}>{problem}</Text> : null}{fields}<SlideToSignIn testID="studio-pin-sign-in" label="Slide to sign in" icon="arrow" busyLabel="Signing in" busy={loading} onGo={() => void handleSignIn()} /></>} />
     );
   }
   return (
-    <AuthCard tone="light" car role="Staff" title="Bring the shine" copy="Today's cars, walk-ins and bays, for the studio team." error={problem}>
-      {(
-        <>
-          <TextInput placeholder="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false} editable={!loading} />
-          <TextInput placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry editable={!loading} />
-          <AuthButton surface="light" label="Sign In" onPress={() => void handleLogin()} busy={loading} />
-        </>
-      )}
+    <AuthCard tone="light" car role="Staff" title="Bring the shine" copy="Sign in with the mobile number and PIN the office gave you." error={problem}>
+      <>
+        {fields}
+        <AuthButton surface="light" label="Sign in" onPress={() => void handleSignIn()} busy={loading} />
+      </>
     </AuthCard>
   );
 }

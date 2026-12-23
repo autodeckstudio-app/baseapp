@@ -415,27 +415,26 @@ All Cloud Function inputs are validated with Zod before any handler logic execut
 
 ## 8.9 Authentication Security
 
-### Customer — Phone OTP
+Current as of 23 December 2026 (ADR-014). Three roles only: `customer`, `studio`, `admin`.
 
-- Firebase Auth phone authentication with OTP delivery via SMS
-- India country code (+91) pre-selected in phone entry UI; phone format validated client-side before submission
-- reCAPTCHA App Check required to prevent automated OTP abuse
-- Firebase Auth handles OTP rate limiting (5 attempts per phone per hour)
-- No server-side OTP storage needed — Firebase Auth manages the full verification flow
+### Customer — Google
 
-### Customer — Apple Sign-In (NOT in V1)
+- The customer web app signs in with Google through Firebase Auth, on the app's own host (`docs/AUTH-DEPLOY.md`).
+- Anyone who is not the owner and not on the staff list is a customer.
 
-- V1 uses phone OTP only — no social login — Apple Sign-In is therefore not required by App Store guidelines
-- If social login (Google/Apple) is added in V2+: Apple Sign-In must be added simultaneously, nonce generated client-side, hashed, sent to Firebase for verification
+### Staff (studio app) — mobile number + 4-digit PIN
 
-### Admin — Email/Password
+- The office adds a person on the Admin Team page with name, mobile, team and PIN. There is no self-registration and no access request.
+- `staffPinSignIn` (unauthenticated callable, App Check) checks the mobile and PIN and returns a Firebase custom token with `{ role: "studio", tenantId, studioId }`.
+- PINs are stored only as salted scrypt hashes in `staffPins` (server-only collection; the catch-all deny rule covers it). Weak PINs (1111, 1234) are refused.
+- An unknown number and a wrong PIN get the same answer. 5 wrong PINs lock the PIN for 15 minutes; rate limits per number and per network address.
+- Set, reset, sign-in, wrong try and lock are audit-logged, never with the PIN. A reset revokes the person's refresh tokens.
+- Live needs the functions service account to hold "Service Account Token Creator" so `createCustomToken` can sign.
 
-- Admin accounts are internal, business-managed — no self-registration
-- Accounts created manually by owner via Firebase Auth console or admin-only Cloud Function
-- Strong password required (min 12 characters, enforced at creation)
-- Multi-factor authentication (TOTP) strongly recommended; enforced for owner account
-- Session cookie: httpOnly, Secure, SameSite=Strict, 14-day sliding expiry
-- Explicit logout revokes session cookie and Firebase refresh token
+### Admin — owner account only
+
+- The Admin app accepts only the owner's verified Google account (`ownerEmail()`), on the server (`apps/admin/src/lib/server-session.ts`) and in every callable (`roleRefusal` in `functions/src/middleware/auth.ts`).
+- Old role claims (`superadmin`, `accountant`) are refused with "Your access has changed. Sign out and sign in again."
 
 ### Custom Claims
 

@@ -10,7 +10,7 @@ import {readCustomerNotificationTarget} from '../../lib/customer-notification-ta
 import { COLLECTIONS } from "@autodeck/database";
 const schema=z.object({jobId:z.string().min(1).max(128).regex(/^[^/]+$/),expectedUpdatedAt:z.string().min(1).max(128)}).strict();
 export const reportJobDelay=onCall({region:'asia-south1',enforceAppCheck:shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'studio','admin','superadmin');const data=validate(schema,request.data);await enforceRateLimit(subjectFrom(user),'job.reportDelay');
+ const user=extractUser(request);assertRole(user,'studio','admin');const data=validate(schema,request.data);await enforceRateLimit(subjectFrom(user),'job.reportDelay');
  const db=getFirestore();return db.runTransaction(async tx=>{
   const ref=db.collection(COLLECTIONS.jobs()).doc(data.jobId),job=(await tx.get(ref)).data() as ServiceJob|undefined;
   if(!job)throw new HttpsError('not-found','Job not found.');assertTenant(user,job.tenantId);

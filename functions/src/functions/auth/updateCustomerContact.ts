@@ -24,7 +24,7 @@ const schema = z.object({
  */
 export const updateCustomerContact = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   assertTenant(user, user.claims.tenantId);
   const data = validate(schema, request.data);
   if (data.name === undefined && data.email === undefined && data.phone === undefined) {

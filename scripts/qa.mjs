@@ -15,7 +15,7 @@
 // Results: functions/qa-results/*.json and qa/report/index.html (with a video and a
 // screenshot for every failed browser test).
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { LOCAL_PROJECT_ID, assertLocalProject, serverEmulatorEnv, appEmulatorEnv, inertFunctionsEnvFiles } from "./lib/local-emulator-env.mjs";
 
@@ -59,7 +59,9 @@ if (mode === "e2e-inner") {
   // EXPO_OFFLINE and EXPO_NO_DEPENDENCY_VALIDATION: Expo's start-up otherwise fetches package versions from
   // expo.dev, and a blank or cut-off reply crashed an app's start in CI (21-22 Dec). The browser tests need no
   // network check.
-  const appEnv = { ...env, CI: "1", EXPO_OFFLINE: "1", EXPO_NO_DEPENDENCY_VALIDATION: "1", ...appEmulatorEnv("127.0.0.1", PROJECT) };
+  // Admin belongs to the owner's email only (ADR-014). On the emulator the seeded ZZ-QA admin stands in for the owner.
+  const qaOwner = JSON.parse(readFileSync("qa/.seed.json", "utf8")).users.admin.email;
+  const appEnv = { ...env, CI: "1", EXPO_OFFLINE: "1", EXPO_NO_DEPENDENCY_VALIDATION: "1", AUTODECK_OWNER_EMAIL: qaOwner, ...appEmulatorEnv("127.0.0.1", PROJECT) };
   const apps = [
     ["customer", "apps/customer", ["exec", "expo", "start", "--web", "--port", "8081"], 8081],
     ["studio", "apps/studio", ["exec", "expo", "start", "--web", "--port", "8082"], 8082],

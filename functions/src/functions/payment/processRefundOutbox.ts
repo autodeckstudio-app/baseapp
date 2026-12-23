@@ -16,7 +16,7 @@ import { runRefundOutbox } from "../../lib/refund-outbox.js";
 
 export const processRefundOutbox = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  if (!["admin", "superadmin"].includes(user.claims.role)) {
+  if (!["admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Admin role required to run the refund outbox.");
   }
   const data = validate(processRefundOutboxSchema, request.data);

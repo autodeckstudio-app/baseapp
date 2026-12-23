@@ -1,7 +1,8 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SECTIONS, MORE_LINKS, GROUPS } from "./nav";
+import { SECTIONS, MORE_LINKS, GROUPS, hrefsOf } from "./nav";
+import { existsSync } from "node:fs";
 
 const appDir = join(__dirname, "../app/(admin)");
 /** Pages kept in the code but taken off every menu (owner, 20 Oct): Gallery. Quotes is back on the menu (owner, 13 Dec). */
@@ -12,13 +13,13 @@ const routes = readdirSync(appDir).filter((n) => statSync(join(appDir, n)).isDir
 
 import { ADMIN_APPROVAL_REVIEW_ENABLED } from "../lib/backend-features";
 describe("admin navigation", () => {
-  const reachable = new Set([...SECTIONS.flatMap((s) => s.links.map((l) => l.href)), ...MORE_LINKS.map((l) => l.href), ...GROUPS.flatMap((g) => g.links.map((l) => l.href))]);
+  const reachable = new Set([...SECTIONS.flatMap((s) => s.links.flatMap(hrefsOf)), ...MORE_LINKS.map((l) => l.href), ...GROUPS.flatMap((g) => g.links.map((l) => l.href))]);
   it("every page in the app is reachable from the menu (no URL-only pages)", () => {
     // /office-requests stays off every menu while its backend flag is false (same rule as the accountant page).
     expect(routes.filter((r) => !reachable.has(r) && !(r === "/office-requests" && !ADMIN_APPROVAL_REVIEW_ENABLED))).toEqual([]);
   });
   it("every menu link points at a real page", () => {
-    expect([...reachable].filter((h) => !routes.includes(h))).toEqual([]);
+    expect([...reachable].filter((h) => !existsSync(join(appDir, h, "page.tsx")))).toEqual([]);
   });
 });
 
@@ -32,3 +33,19 @@ describe("menu sheet", () => {
 });
 
 describe("accountant page", () => { it("is on no staff menu", () => { expect([...SECTIONS.flatMap((s) => s.links.map((l) => l.href)), ...MORE_LINKS.map((l) => l.href), ...GROUPS.flatMap((g) => g.links.map((l) => l.href))]).not.toContain("/accountant"); }); });
+
+describe("compact menu (owner, 23 Dec 2026)", () => {
+  it("has 22 items, and each merged page lights up its item", () => {
+    expect(SECTIONS.flatMap((s) => s.links)).toHaveLength(22);
+    const owner = (h: string) => SECTIONS.flatMap((s) => s.links).find((l) => hrefsOf(l).includes(h))?.label;
+    expect(owner("/bookings")).toBe("Bookings");
+    expect(owner("/service-quotes")).toBe("Quotes");
+    expect(owner("/papers")).toBe("Car records");
+    expect(owner("/attendance")).toBe("Staff");
+    expect(owner("/invoices/past")).toBe("Bills");
+    expect(owner("/reports")).toBe("Reports");
+    expect(owner("/price-changes")).toBe("Audit log");
+    expect(owner("/stories")).toBe("Promotions");
+    expect(owner("/store-orders")).toBe("Store");
+  });
+});

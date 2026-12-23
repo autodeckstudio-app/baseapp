@@ -19,7 +19,7 @@ export const checkOutAttendance = onCall(
   { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const user = extractUser(request);
-    assertRole(user, "studio", "admin", "superadmin");
+    assertRole(user, "studio", "admin");
     const data = validate(
       attendanceCheckSchema
         .extend({ endOpenBreak: z.boolean().optional() })

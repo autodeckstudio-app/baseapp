@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // one category. Ordered by date desc; capped at 200 rows per call.
 export const listExpenses = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(listExpensesSchema, request.data);
   assertStudio(user, data.studioId, "Expense");
   await enforceRateLimit(subjectFrom(user), "expense.read");

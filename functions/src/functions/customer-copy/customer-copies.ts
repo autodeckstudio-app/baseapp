@@ -54,7 +54,7 @@ export const backfillCustomerCopies = onCall(
   { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck(), timeoutSeconds: 300 },
   async (request): Promise<BackfillCustomerCopiesResponse> => {
     const user = extractUser(request);
-    assertRole(user, "superadmin");
+    assertRole(user, "admin");
     const { kind, startAfter } = validate(backfillCustomerCopiesSchema, request.data);
     const k = KINDS[kind];
     const db = getFirestore();

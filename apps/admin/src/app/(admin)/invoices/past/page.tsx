@@ -22,7 +22,7 @@ const ymd = (d: Date) => new Date(d.getTime() + 5.5 * 3600_000).toISOString().sl
 export default function PastServicePage() {
   const { claims, loading } = useAdminAuth();
   if (loading || !claims) return <div className="ax-page" role="status">Checking access…</div>;
-  if (!["admin", "superadmin"].includes(claims.role)) return <div className="ax-panel ax-empty"><p className="ax-title">Admin only</p></div>;
+  if (!["admin"].includes(claims.role)) return <div className="ax-panel ax-empty"><p className="ax-title">Admin only</p></div>;
   return <Body tenantId={claims.tenantId} claimStudioId={(claims as { studioId?: string }).studioId ?? ""} />;
 }
 

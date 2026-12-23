@@ -20,7 +20,7 @@ const CAR_ON_SITE = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_
  */
 export const cancelStartedJob = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(cancelStartedJobSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "job.cancel");
 

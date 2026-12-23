@@ -51,7 +51,7 @@ export default function InvoicesPage() {
 
   return (
     <InvoicesView
-      onAddPast={claims && ["admin","superadmin"].includes(claims.role) ? () => router.push("/invoices/past") : undefined}
+      onAddPast={claims && ["admin"].includes(claims.role) ? () => router.push("/invoices/past") : undefined}
       invoices={resolved!==scope||visitResolved!==scope?[]:[...invoices,...visitInvoices.map(i=>({...i,shared:true}))].sort((a,b)=>(b.issuedAt??"").localeCompare(a.issuedAt??""))}
       names={names}
       methods={methods}

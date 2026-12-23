@@ -16,6 +16,8 @@ export type RateLimitAction =
   | "read.jobs"
   | "quote.create" | "quote.update" | "quote.list"
   | "auth.setupProfile"
+  | "auth.pinSignIn"
+  | "employee.setPin"
   | "auth.resolveClaims"
   | "booking.create"
   | "booking.cancel"
@@ -177,6 +179,9 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "quote.update": {limit:20,windowMs:60_000},
   "quote.list": {limit:30,windowMs:60_000},
   "auth.setupProfile": { limit: 10, windowMs: 60_000 },
+  // Counted per mobile number and per network address, on top of the 5-try PIN lock.
+  "auth.pinSignIn": { limit: 20, windowMs: 600_000 },
+  "employee.setPin": { limit: 20, windowMs: 60_000 },
   "auth.resolveClaims": { limit: 20, windowMs: 60_000 },
   "booking.create": { limit: 10, windowMs: 60_000 },
   "booking.cancel": { limit: 10, windowMs: 60_000 },
@@ -325,7 +330,7 @@ export function subjectFrom(user: AuthorizedUser): RateLimitSubject {
 
 function friendlyMessage(role: UserRole | null): string {
   if (role === "studio") return "Too many attempts. Please wait before trying again.";
-  if (role === "admin" || role === "superadmin") return "Too many requests. Please try again shortly.";
+  if (role === "admin") return "Too many requests. Please try again shortly.";
   return "Too many attempts. Please wait and try again.";
 }
 

@@ -110,13 +110,10 @@ describe("POST /api/session", () => {
     expect(res.status).toBe(403);
   });
 
-  it("accepts studio staff scoped to a studio (Studio floor only; layout gates the rest)", async () => {
+  it("refuses studio staff: they use the studio app, never an Admin session", async () => {
     const { idToken } = await createTestUser("studio-ok", "studio", "session-tenant", { studioId: "studio-a" });
     const res = await POST(postRequest(idToken));
-    expect(res.status).toBe(200);
-    const body = (await res.json()) as { claims: { role: string; studioId: string | null } };
-    expect(body.claims.role).toBe("studio");
-    expect(body.claims.studioId).toBe("studio-a");
+    expect(res.status).toBe(403);
   });
 
   it("rejects an admin token whose email is not verified", async () => {
@@ -154,10 +151,10 @@ describe("POST /api/session", () => {
     // production-only guards, e.g. apps/admin/src/lib/firebase.ts).
   });
 
-  it("also accepts a superadmin", async () => {
+  it("refuses an old superadmin token", async () => {
     const { idToken } = await createTestUser("superadmin", "superadmin");
     const res = await POST(postRequest(idToken));
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
   });
 });
 

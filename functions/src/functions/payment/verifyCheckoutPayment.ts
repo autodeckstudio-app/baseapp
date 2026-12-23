@@ -30,7 +30,7 @@ export const verifyCheckoutPayment = onCall({ region: "asia-south1", secrets: ["
   const payment = snap.data() as Payment;
   let paymentOwnerId = user.uid;
   if (payment.targetType === "gift") {
-    assertRole(user, "customer", "studio", "admin", "superadmin");
+    assertRole(user, "customer", "studio", "admin");
     paymentOwnerId = await requireCustomerDocId(getFirestore(), COLLECTIONS.customers(), user.claims.tenantId, user.uid);
   }
   if (payment.customerId !== paymentOwnerId || payment.tenantId !== user.claims.tenantId) throw new HttpsError("permission-denied", "Cannot verify this payment.");

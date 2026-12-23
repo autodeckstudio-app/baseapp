@@ -12,7 +12,7 @@ import { setServiceActiveSchema } from "../../schemas/service.js";
 
 export const setServiceActive = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const data = validate(setServiceActiveSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "service.setActive");

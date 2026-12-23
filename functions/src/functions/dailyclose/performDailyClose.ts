@@ -15,7 +15,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Re-closing a closed date requires reclose: true and is audited separately.
 export const performDailyClose = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(performDailyCloseSchema, request.data);
   assertStudio(user, data.studioId, "Daily close");
   await enforceRateLimit(subjectFrom(user), "dailyClose.perform");

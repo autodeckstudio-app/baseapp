@@ -19,7 +19,7 @@ export default function BookForCustomerPage() {
   const { id } = useParams<{ id: string }>();
   const { claims, loading } = useAdminAuth();
   if (loading || !claims) return <div className="ax-page" role="status">Checking access…</div>;
-  if (!["admin", "superadmin"].includes(claims.role)) return <div className="ax-panel ax-empty"><p className="ax-title">Admin only</p></div>;
+  if (!["admin"].includes(claims.role)) return <div className="ax-panel ax-empty"><p className="ax-title">Admin only</p></div>;
   return <Body key={id} id={id} tenantId={claims.tenantId} studioId={(claims as { studioId?: string }).studioId ?? ""} />;
 }
 

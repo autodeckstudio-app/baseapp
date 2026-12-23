@@ -8,7 +8,7 @@ const id=z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),schema=z.object({requestIds:
  * private source retrieval, then returns verified retention or explicit legacy
  * disposition. No callable, direct rules, UI/listener or action authority. */
 export async function readScopedRetainedTransportList(db:Firestore,user:AuthorizedUser,raw:unknown){
- assertRole(user,'customer','studio','admin','superadmin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Choose at most20 exact journey rows.');const ids=parsed.data.requestIds;if(new Set(ids).size!==ids.length)return fail();
+ assertRole(user,'customer','studio','admin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Choose at most20 exact journey rows.');const ids=parsed.data.requestIds;if(new Set(ids).size!==ids.length)return fail();
  return db.runTransaction(async tx=>{
   const scoped=[];
   // Validate the entire audience before any private financial proof is read.

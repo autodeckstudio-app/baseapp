@@ -19,9 +19,6 @@ describe("claimsFor", () => {
     const c = claimsFor("tech@gmail.com", { id: "e1", role: "studio", studioId: "studio-ahmedabad", tenantId: "t1" });
     expect(c).toEqual({ role: "studio", tenantId: "t1", studioId: "studio-ahmedabad" });
   });
-  it("does not studio-scope roster admins", () => {
-    expect(claimsFor("m@gmail.com", { id: "e2", role: "admin", studioId: "x", tenantId: "t1" }).studioId).toBeNull();
-  });
   it("defaults everyone else to customer", () => {
     expect(claimsFor("someone@gmail.com", null).role).toBe("customer");
     expect(claimsFor(null, null).role).toBe("customer");
@@ -49,11 +46,11 @@ describe("accountant roster role", () => {
     return { auth, db, set };
   };
   const tok = (email: string, role = "customer") => ({ uid: "u1", email, email_verified: true, role, tenantId: "t1", studioId: null }) as never;
-  it("an ACTIVE accountant roster entry gives accountant, roster tenant, studioId null (a studioId on the doc is ignored)", async () => {
-    const { auth, db, set } = mk({ role: "accountant", tenantId: "t9", studioId: "s1", active: true });
-    const r = await resolveAndSyncClaims(auth, db, tok("ca@example.com"));
-    expect(r).toEqual({ claims: { role: "accountant", tenantId: "t9", studioId: null }, changed: true });
-    expect(set[0]).toEqual({ role: "accountant", tenantId: "t9", studioId: null });
+  it("a roster entry left over with the old admin or accountant role never grants access", async () => {
+    for (const role of ["admin", "accountant"]) {
+      const { auth, db } = mk({ role, tenantId: "t9", studioId: "s1", active: true });
+      expect((await resolveAndSyncClaims(auth, db, tok("ca@example.com"))).claims.role).toBe("customer");
+    }
   });
   it("no roster entry (missing or inactive: the query only returns active ones) demotes an accountant token to customer", async () => {
     const { auth, db, set } = mk();
@@ -65,14 +62,13 @@ describe("accountant roster role", () => {
     expect((await resolveAndSyncClaims(mk().auth, mk().db, tok(DEFAULT_OWNER_EMAIL, "accountant"))).claims.role).toBe("admin");
     expect((await resolveAndSyncClaims(mk().auth, mk().db, tok("x@example.com"))).claims.role).toBe("customer");
   });
-  it("superadmin tokens are untouched", async () => {
-    const { auth, db, set } = mk({ role: "accountant", tenantId: "t9", active: true });
-    expect((await resolveAndSyncClaims(auth, db, tok("a@b.com", "superadmin"))).claims.role).toBe("superadmin");
-    expect(set).toHaveLength(0);
+  it("an old superadmin token is re-resolved like any other (not the owner: customer)", async () => {
+    const { auth, db, set } = mk();
+    expect((await resolveAndSyncClaims(auth, db, tok("a@b.com", "superadmin"))).claims.role).toBe("customer");
+    expect(set).toHaveLength(1);
   });
-  it("admin and studio roster entries are unchanged (admin studioId null, studio keeps studio)", async () => {
+  it("studio roster entries keep their studio", async () => {
     expect((await resolveAndSyncClaims(mk({ role: "studio", tenantId: "t1", studioId: "s1", active: true }).auth, mk({ role: "studio", tenantId: "t1", studioId: "s1", active: true }).db, tok("s@example.com"))).claims).toEqual({ role: "studio", tenantId: "t1", studioId: "s1" });
-    expect(claimsFor("m@example.com", { id: "e", role: "admin", studioId: "x", tenantId: "t1" }).studioId).toBeNull();
   });
   it("no staff input path accepts 'accountant' (add and role change both reject it)", () => {
     expect(() => parseAddStaff({ name: "Nina Rao", email: "n@example.com", phone: "", role: "accountant", studioId: null })).toThrow();

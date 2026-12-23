@@ -30,7 +30,7 @@ import {
 
 export const publishVehiclePhoto = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const data = validate(publishVehiclePhotoSchema, request.data);
   const db = getFirestore();
   const ref = db.collection(COLLECTIONS.vehicles()).doc(data.vehicleId);

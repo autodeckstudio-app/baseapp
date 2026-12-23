@@ -16,7 +16,7 @@ const ACTIVE_STATUSES = ["awaiting_second_approval", "reserved", "submitting", "
 
 export const listRefundWork = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  if (!["admin", "superadmin"].includes(user.claims.role)) {
+  if (!["admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Admin role required to view refund work.");
   }
   await enforceRateLimit(subjectFrom(user), "payment.refund");

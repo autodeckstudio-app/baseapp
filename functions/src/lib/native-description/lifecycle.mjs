@@ -5,7 +5,7 @@ const copy=structuredClone,fail=m=>{throw Error(m)},ID=/^[A-Za-z0-9_-]{1,128}$/,
  * fallback. Mandatory qualification port gates review/effects. Source/public
  * effects are not atomic; only final canonical/customer/journal commit is. */
 export function nativeDescriptionLifecycle(db,actor,ports){
- if(typeof ports?.assertQualifiedRuntime!=='function'||actor?.tenantId!==TENANT_ID||!actor.appCheckVerified||!ID.test(actor.uid??'')||!['admin','superadmin'].includes(actor.role))fail('Verified isolated description lifecycle required');
+ if(typeof ports?.assertQualifiedRuntime!=='function'||actor?.tenantId!==TENANT_ID||!actor.appCheckVerified||!ID.test(actor.uid??'')||!['admin'].includes(actor.role))fail('Verified isolated description lifecycle required');
  const operations=db.collection('catalogueNativeDescriptionOperations'),sourceLock=db.collection('catalogueSourceAccessLocks').doc(TENANT_ID),publishLock=db.collection('cataloguePublishLocks').doc(TENANT_ID),registryRef=db.collection('catalogueSourceRegistries').doc(TENANT_ID),customerRef=db.collection('catalogueCustomerSnapshots').doc(TENANT_ID);
  const projection=s=>[s.id,s.name,s.brand??'',s.description,s.active?'active':'hidden'];
  async function preimage(tx,op,publishing){

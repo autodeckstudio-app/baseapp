@@ -27,7 +27,7 @@ export const exportOldMessages = onCall(
   { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck(), timeoutSeconds: 120 },
   async (request): Promise<ExportOldMessagesResponse> => {
     const user = extractUser(request);
-    assertRole(user, "superadmin");
+    assertRole(user, "admin");
     const { startAfter } = validate(exportOldMessagesSchema, request.data);
     const db = getFirestore();
     const base = db.collection(COLLECTIONS.jobMessages()).where("tenantId", "==", user.claims.tenantId);
@@ -57,7 +57,7 @@ export const deleteOldMessages = onCall(
   { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck(), timeoutSeconds: 120 },
   async (request): Promise<DeleteOldMessagesResponse> => {
     const user = extractUser(request);
-    assertRole(user, "superadmin");
+    assertRole(user, "admin");
     const { exportedCount } = validate(deleteOldMessagesSchema, request.data);
     const db = getFirestore();
     const base = db.collection(COLLECTIONS.jobMessages()).where("tenantId", "==", user.claims.tenantId);

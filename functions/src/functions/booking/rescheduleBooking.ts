@@ -27,8 +27,7 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
   const isCustomer = user.claims.role === "customer";
   const isStudioOrAbove =
     user.claims.role === "studio" ||
-    user.claims.role === "admin" ||
-    user.claims.role === "superadmin";
+    user.claims.role === "admin";
 
   const bookingSnap = await db.collection(COLLECTIONS.bookings()).doc(data.bookingId).get();
   if (!bookingSnap.exists) throw new HttpsError("not-found", "Booking not found.");

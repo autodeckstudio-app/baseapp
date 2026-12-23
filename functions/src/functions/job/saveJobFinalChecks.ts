@@ -13,7 +13,7 @@ import { saveJobFinalChecksSchema } from "../../schemas/job.js";
 // This never blocks Mark ready: advanceJobStatus does not read finalChecks (owner decision: warn only).
 export const saveJobFinalChecks = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(saveJobFinalChecksSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "job.assignBay");
 

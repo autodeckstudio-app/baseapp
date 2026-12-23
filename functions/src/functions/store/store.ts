@@ -23,7 +23,7 @@ import {
 } from "../../schemas/store.js";
 
 const opts = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() } as const;
-const STAFF = ["studio", "admin", "superadmin"] as const;
+const STAFF = ["studio", "admin"] as const;
 const DAY = 86_400_000;
 
 const CLOSED: StoreSettings = { open: false, deliveryPaise: 0 };
@@ -285,7 +285,7 @@ export const updateStoreOrder = onCall(opts, async (request) => {
 /** Admin: add or edit a store item. */
 export const saveStoreProduct = onCall(opts, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   requireStoreRelease();
   const data = validate(saveStoreProductSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "store.admin");
@@ -320,7 +320,7 @@ export const saveStoreProduct = onCall(opts, async (request) => {
 /** Admin: open or close the store and set the delivery charge. */
 export const saveStoreSettings = onCall(opts, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   requireStoreRelease();
   const data = validate(saveStoreSettingsSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "store.admin");

@@ -10,7 +10,7 @@ import{WorkAndCoverage}from'./WorkAndCoverage';
 // visibility gate OFF until the server/data workflow is reviewed and activated.
 export function JobWorkAndCoverage({jobId,vehicle,mode='self'}:{jobId:string;vehicle:string;mode?:'self'|'staff'}){
  const auth=useAuth();const ready=auth.status==='ready';
- const allowed=mode==='self'||(ready&&['studio','admin','superadmin'].includes(auth.claims.role));
+ const allowed=mode==='self'||(ready&&['studio','admin'].includes(auth.claims.role));
  const scope=ready&&allowed?JSON.stringify([auth.user.uid,auth.customerDocId,auth.claims.tenantId,auth.claims.role,auth.claims.studioId,jobId,mode]):null;
  const[state,setState]=useState<{scope:string|null;data:JobWorkCoverage|null;error:boolean}>({scope:null,data:null,error:false});const[attempt,setAttempt]=useState(0);
  useEffect(()=>{let alive=true;setState({scope,data:null,error:false});if(!scope)return;

@@ -36,7 +36,7 @@ export async function rosterRecordById(user: AuthorizedUser, employeeId: string)
     throw new HttpsError("not-found", "Employee not found.");
   }
   const employee = snap.data() as Employee;
-  if (user.claims.role !== "superadmin" && employee.tenantId !== user.claims.tenantId) {
+  if (employee.tenantId !== user.claims.tenantId) {
     throw new HttpsError("permission-denied", "Access denied to this employee.");
   }
   return employee;

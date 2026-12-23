@@ -311,11 +311,10 @@ describe("membership-covered zero settlement (synthetic linkage fixtures)", () =
       "COVERED limiter counts1->2, normal idempotent retry same invoice, count60 resource-exhausted",
     );
   });
-  it("assertStudio allows own-studio/admin/superadmin and denies mismatch", async () => {
+  it("assertStudio allows own-studio/admin and denies mismatch", async () => {
     for (const a of [
       auth("studio", "covered", "s"),
       auth("admin", "covered", "other"),
-      auth("superadmin", "covered", "other"),
     ]) {
       const id = await seed();
       await expect(run(id, a)).resolves.toMatchObject({ alreadySettled: false });

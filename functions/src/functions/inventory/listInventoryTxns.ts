@@ -11,7 +11,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Studio-and-above read: stock movement history, newest first, capped at 200.
 export const listInventoryTxns = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(listInventoryTxnsSchema, request.data);
   assertStudio(user, data.studioId, "Inventory txn");
   await enforceRateLimit(subjectFrom(user), "inventory.read");

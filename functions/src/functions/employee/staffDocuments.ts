@@ -28,7 +28,7 @@ const MAX = 5 * 1024 * 1024;
 /** Optional employee evidence. Never used by authentication or described as government verification. */
 async function employee(request: any, employeeId: string, selfOnly = false) {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const db = getFirestore(),
     ref = db.collection(COLLECTIONS.employees()).doc(employeeId),
     snap = await ref.get(),
@@ -48,7 +48,7 @@ async function employee(request: any, employeeId: string, selfOnly = false) {
   return { user, db, ref, e, own };
 }
 export const issueStaffDocumentUpload = onCall(options, async (request) => {
-  assertRole(extractUser(request), "studio", "admin", "superadmin");
+  assertRole(extractUser(request), "studio", "admin");
       if (!staffDocumentsEnabled())
         throw new HttpsError("failed-precondition", "Staff documents are not available yet.", {
           reason: "staff_documents_disabled",
@@ -99,7 +99,7 @@ export const issueStaffDocumentUpload = onCall(options, async (request) => {
   return { uploadId: key, path, uploadUrl: url, requiredHeaders: headers };
 });
 export const submitStaffDocument = onCall(options, async (request) => {
-  assertRole(extractUser(request), "studio", "admin", "superadmin");
+  assertRole(extractUser(request), "studio", "admin");
       if (!staffDocumentsEnabled())
         throw new HttpsError("failed-precondition", "Staff documents are not available yet.", {
           reason: "staff_documents_disabled",
@@ -200,7 +200,7 @@ export const submitStaffDocument = onCall(options, async (request) => {
   return { submitted: true, revision: d.uploadId };
 });
 export const getStaffDocument = onCall(options, async (request) => {
-  assertRole(extractUser(request), "studio", "admin", "superadmin");
+  assertRole(extractUser(request), "studio", "admin");
       if (!staffDocumentsEnabled())
         throw new HttpsError("failed-precondition", "Staff documents are not available yet.", {
           reason: "staff_documents_disabled",
@@ -249,7 +249,7 @@ export const getStaffDocument = onCall(options, async (request) => {
   };
 });
 export const reviewStaffDocument = onCall(options, async (request) => {
-  assertRole(extractUser(request), "studio", "admin", "superadmin");
+  assertRole(extractUser(request), "studio", "admin");
       if (!staffDocumentsEnabled())
         throw new HttpsError("failed-precondition", "Staff documents are not available yet.", {
           reason: "staff_documents_disabled",
@@ -265,7 +265,7 @@ export const reviewStaffDocument = onCall(options, async (request) => {
       request.data,
     ),
     scope = await employee(request, d.employeeId);
-  assertRole(scope.user, "admin", "superadmin");
+  assertRole(scope.user, "admin");
   await enforceRateLimit(subjectFrom(scope.user), "employee.documentReview");
   const { db, user, ref, e } = scope,
     dr = db.collection(COLLECTIONS.staffDocuments()).doc(d.employeeId),

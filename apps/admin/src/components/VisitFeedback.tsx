@@ -2,7 +2,7 @@
 import{useEffect,useState}from'react';
 import{useAdminAuth}from'../lib/auth-context';
 import{getVisitFeedback,type VisitFeedback as Feedback,type VisitFeedbackTarget}from'../lib/visit-feedback';
-export function VisitFeedback({target}:{target:VisitFeedbackTarget}){const{user,claims}=useAdminAuth();const scope=user&&claims&&['admin','superadmin'].includes(claims.role)?`${user.uid}|${claims.tenantId}|${target.jobId??target.bookingId}`:'';return scope?<ScopedFeedback key={scope} target={target}/>:null;}
+export function VisitFeedback({target}:{target:VisitFeedbackTarget}){const{user,claims}=useAdminAuth();const scope=user&&claims&&['admin'].includes(claims.role)?`${user.uid}|${claims.tenantId}|${target.jobId??target.bookingId}`:'';return scope?<ScopedFeedback key={scope} target={target}/>:null;}
 function ScopedFeedback({target}:{target:VisitFeedbackTarget}){const[review,setReview]=useState<Feedback|null>(null),[state,setState]=useState<'loading'|'ready'|'error'>('loading'),[attempt,setAttempt]=useState(0);
  useEffect(()=>{let alive=true;setReview(null);setState('loading');void getVisitFeedback(target).then(r=>{if(alive){setReview(r);setState('ready')}}).catch(()=>{if(alive)setState('error')});return()=>{alive=false}},[target.jobId,target.bookingId,attempt]);
  return <VisitFeedbackCard review={review} state={state} onRetry={()=>setAttempt(n=>n+1)}/>;

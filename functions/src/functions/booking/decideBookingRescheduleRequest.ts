@@ -26,7 +26,7 @@ export const decideBookingRescheduleRequest = onCall({ region: "asia-south1", en
   await enforceRateLimit(subjectFrom(user), "booking.reschedule");
 
   // Adopted rule says Admin approval - studio staff do not decide (stricter reading).
-  if (user.claims.role !== "admin" && user.claims.role !== "superadmin") {
+  if (user.claims.role !== "admin") {
     throw new HttpsError("permission-denied", "Only an admin can decide a reschedule request.");
   }
 

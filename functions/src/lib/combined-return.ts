@@ -40,7 +40,7 @@ export async function readCombinedFunding(db:Firestore,tx:Transaction,b:Booking,
 export async function decideCombinedReturn(db:Firestore,user:AuthorizedUser,data:{bookingId:string;reason:string;feeAction:'charge'|'waive';preview?:boolean|undefined;paymentCheck?:{confirmed:true;note:string}|undefined},actor:'admin'|'customer',kind:'cancellation'|'no_show',chargePaise?:number|null):Promise<{success?:boolean;[key:string]:unknown}>{
  return db.runTransaction(async tx=>{
   const ref=db.collection(COLLECTIONS.bookings()).doc(data.bookingId),b=(await tx.get(ref)).data()as Booking&{combinedReturn?:CombinedReturn;noShowResolution?:string}|undefined;
-  if(!b)throw new HttpsError('not-found','Booking not found.');if(!['admin','superadmin','customer'].includes(user.claims.role)||b.tenantId!==user.claims.tenantId||(user.claims.studioId&&user.claims.studioId!==b.studioId))throw new HttpsError('permission-denied','Booking scope unavailable.');
+  if(!b)throw new HttpsError('not-found','Booking not found.');if(!['admin','customer'].includes(user.claims.role)||b.tenantId!==user.claims.tenantId||(user.claims.studioId&&user.claims.studioId!==b.studioId))throw new HttpsError('permission-denied','Booking scope unavailable.');
   if(actor==='customer'){const c=(await tx.get(db.collection(COLLECTIONS.customers()).doc(b.customerId))).data();if(!c||c['authUid']!==user.uid||c['tenantId']!==b.tenantId||c['deletedAt'])throw new HttpsError('permission-denied','Customer scope changed.');}
   if(b.combinedReturn)return{success:true,alreadyCancelled:true,...b.combinedReturn};
   if(kind==='no_show'?(b.status!=='CANCELLED'||!b.missedAt||b.noShowResolution):['CANCELLED','EXPIRED','COMPLETED'].includes(b.status))fail('Booking status does not allow this decision.');

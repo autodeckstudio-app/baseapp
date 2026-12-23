@@ -14,7 +14,7 @@ import { updateStudioSettingsSchema } from "../../schemas/studio.js";
 // Holidays and bays are mutated through their own dedicated functions.
 export const updateStudioSettings = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const data = validate(updateStudioSettingsSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "studio.updateSettings");

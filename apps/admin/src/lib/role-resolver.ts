@@ -43,7 +43,7 @@ export function claimsFor(email: string | null, roster: RosterMatch | null): Aut
     return {
       role: roster.role,
       tenantId: roster.tenantId,
-      studioId: roster.role === "studio" ? roster.studioId : null,
+      studioId: roster.studioId,
     };
   }
   return { role: "customer", tenantId: FIRST_TENANT_ID, studioId: null };
@@ -67,7 +67,7 @@ export async function findActiveRosterEntry(db: Firestore, email: string): Promi
   const doc = snap.docs[0];
   if (!doc) return null;
   const data = doc.data() as Partial<Employee>;
-  if (data.role !== "studio" && data.role !== "admin" && data.role !== "accountant") return null;
+  if (data.role !== "studio") return null;
   if (typeof data.tenantId !== "string") return null;
   return { id: doc.id, role: data.role, studioId: data.studioId ?? null, tenantId: data.tenantId };
 }
@@ -80,22 +80,12 @@ export interface Resolution {
 // Computes the account's role and writes it to custom claims when it
 // differs. Promotion and demotion both happen here: a deactivated or
 // removed roster entry drops the account back to customer on its next
-// sign-in. Existing superadmin claims (platform operators) are left alone.
+// sign-in. Old superadmin or accountant claims are replaced the same way.
 export async function resolveAndSyncClaims(
   auth: Auth,
   db: Firestore,
   decoded: DecodedIdToken,
 ): Promise<Resolution> {
-  if (decoded["role"] === "superadmin") {
-    return {
-      claims: {
-        role: "superadmin",
-        tenantId: String(decoded["tenantId"] ?? FIRST_TENANT_ID),
-        studioId: null,
-      },
-      changed: false,
-    };
-  }
   const email = verifiedEmail(decoded);
   const roster = email && email !== ownerEmail() ? await findActiveRosterEntry(db, email) : null;
   const claims = claimsFor(email, roster);

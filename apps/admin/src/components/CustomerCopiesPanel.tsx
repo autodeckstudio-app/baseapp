@@ -1,6 +1,6 @@
 "use client";
 // Launch plan Phase 2: one-time fill of the customer copies of bookings and payments for records
-// written before the copy function was deployed. Owner (superadmin) only; the server checks the
+// written before the copy function was deployed. Owner (admin) only; the server checks the
 // role again and audit-logs each page. Safe to run more than once.
 import { useState } from "react";
 import { httpsCallable } from "firebase/functions";
@@ -26,7 +26,7 @@ export function CustomerCopiesPanel() {
   const { user, claims } = useAdminAuth();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  if (!user || claims?.role !== "superadmin") return null;
+  if (!user || claims?.role !== "admin") return null;
   async function run() {
     if (busy) return;
     setBusy(true);

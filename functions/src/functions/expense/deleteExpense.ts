@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Admin-only: remove a wrongly-recorded expense. Audited with full before-state.
 export const deleteExpense = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(deleteExpenseSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "expense.delete");
 
@@ -23,7 +23,7 @@ export const deleteExpense = onCall({ region: "asia-south1" , enforceAppCheck: s
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Expense not found.");
     const before = snap.data() as Expense;
-    if (user.claims.role !== "superadmin" && before.tenantId !== user.claims.tenantId) {
+    if (before.tenantId !== user.claims.tenantId) {
       throw new HttpsError("permission-denied", "Expense belongs to a different tenant.");
     }
     assertStudio(user, before.studioId, "Expense");

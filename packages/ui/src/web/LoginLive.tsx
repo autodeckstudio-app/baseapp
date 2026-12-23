@@ -59,8 +59,11 @@ function Seal() {
 type Point = { clientX: number; pointerId: number };
 type Track = { getBoundingClientRect(): { width: number }; setPointerCapture?(id: number): void };
 
-/** Glass slide-to-sign-in. A slide past 70%, a tap, or Enter/Space all call onGo once. */
-export function SlideToSignIn({ label, busy, onGo, testID }: { label: string; busy: boolean; onGo: () => void; testID?: string }) {
+const ARROW = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E5640F" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+/** Glass slide-to-sign-in. A slide past 70%, a tap, or Enter/Space all call onGo once.
+ * `icon` "google" (default) shows the Google mark; "arrow" is for sign-ins that are not Google. */
+export function SlideToSignIn({ label, busy, onGo, testID, icon = "google", busyLabel = "Opening Google" }: { label: string; busy: boolean; onGo: () => void; testID?: string; icon?: "google" | "arrow"; busyLabel?: string }) {
   const track = useRef<Track | null>(null);
   const drag = useRef<{ start: number; max: number; moved: number } | null>(null);
   const [x, setX] = useState(0);
@@ -79,9 +82,9 @@ export function SlideToSignIn({ label, busy, onGo, testID }: { label: string; bu
     onPointerCancel: () => { drag.current = null; setDragging(false); setX(0); },
     style: { position: "relative", height: 64, borderRadius: 32, background: "rgba(255,255,255,.28)", border: "1px solid rgba(255,255,255,.75)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.8), 0 10px 30px rgba(40,44,52,.14)", WebkitBackdropFilter: "blur(18px) saturate(1.6)", backdropFilter: "blur(18px) saturate(1.6)", overflow: "hidden", cursor: busy ? "progress" : "grab", touchAction: "none", userSelect: "none", WebkitUserSelect: "none", fontFamily: FONT },
   },
-    h("div", { className: busy ? "" : "al-label", style: { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: `0 34px 0 ${KNOB + 4}px`, fontSize: 15, fontWeight: 600, color: INK, opacity: Math.max(0.2, 1 - x / 160), pointerEvents: "none" } }, busy ? "Opening Google" : label),
+    h("div", { className: busy ? "" : "al-label", style: { position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: `0 34px 0 ${KNOB + 4}px`, fontSize: 15, fontWeight: 600, color: INK, opacity: Math.max(0.2, 1 - x / 160), pointerEvents: "none" } }, busy ? busyLabel : label),
     h("div", { "aria-hidden": true, style: { position: "absolute", right: 18, top: 0, bottom: 0, display: "flex", alignItems: "center", pointerEvents: "none" }, dangerouslySetInnerHTML: { __html: CHEVRONS } }),
-    h("div", { className: "al-knob", "aria-hidden": true, style: { position: "absolute", left: 6, top: 6, width: KNOB, height: KNOB, borderRadius: KNOB / 2, background: "#FFFFFF", boxShadow: "0 4px 14px rgba(40,44,52,.22)", display: "flex", alignItems: "center", justifyContent: "center", transform: `translateX(${x}px)`, pointerEvents: "none" }, dangerouslySetInnerHTML: { __html: G } }));
+    h("div", { className: "al-knob", "aria-hidden": true, style: { position: "absolute", left: 6, top: 6, width: KNOB, height: KNOB, borderRadius: KNOB / 2, background: "#FFFFFF", boxShadow: "0 4px 14px rgba(40,44,52,.22)", display: "flex", alignItems: "center", justifyContent: "center", transform: `translateX(${x}px)`, pointerEvents: "none" }, dangerouslySetInnerHTML: { __html: icon === "arrow" ? ARROW : G } }));
 }
 
 /** `action` is the sign-in control (normally a SlideToSignIn); `children` are small extras under the note. */

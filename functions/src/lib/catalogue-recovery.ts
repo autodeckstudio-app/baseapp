@@ -8,7 +8,7 @@ import { COLLECTIONS } from "@autodeck/database";
  * current DB source must both verify before even presenting recovery choices.
  */
 export async function inspectCatalogueRecovery(db:Firestore,input:{publishId:string;tenantId:string;actorRole:string},sheet:{readMany?:(requests:ReviewedType0[])=>Promise<ReviewedType1[]>;read:(id:string)=>Promise<{hash:string;cells:unknown[]}>;inspectNewRow?:(id:string,destination:string)=>Promise<{expectedTabHash:string}>}){
- if(!['admin','superadmin'].includes(input.actorRole)||input.tenantId!==TENANT_ID||!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId))throw Error('Scoped office recovery required');
+ if(!['admin'].includes(input.actorRole)||input.tenantId!==TENANT_ID||!/^[A-Za-z0-9_-]{1,128}$/.test(input.publishId))throw Error('Scoped office recovery required');
  const p=(await db.collection(COLLECTIONS.cataloguePublishes()).doc(input.publishId).get()).data();if(!p||p['tenantId']!==input.tenantId||p['phase']==='complete')throw Error('Unfinished publish required');
  const lock=(await db.collection(COLLECTIONS.cataloguePublishLocks()).doc(input.tenantId).get()).data();if(lock?.['activePublishId']!==input.publishId)throw Error('Recovery lock mismatch');
  const rows: {draftId:string;serviceId:string;sheet:'before'|'after'|'conflict';sourceUnchanged:boolean}[]=[];

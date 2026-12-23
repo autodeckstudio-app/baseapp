@@ -14,12 +14,12 @@ const LIMIT = 50;
 
 export const getCustomerNotifications = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<GetCustomerNotificationsResponse> => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const { customerId } = validate(getCustomerNotificationsSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "read.customerNotifications");
   const db = getFirestore();
   const customer = (await db.collection(COLLECTIONS.customers()).doc(customerId).get()).data();
-  if (!customer || (user.claims.role !== "superadmin" && customer["tenantId"] !== user.claims.tenantId)) throw new HttpsError("not-found", "Customer not found.");
+  if (!customer || (customer["tenantId"] !== user.claims.tenantId)) throw new HttpsError("not-found", "Customer not found.");
   const tenantId = String(customer["tenantId"]);
   // Newer alerts address the customer record id; older ones may address the sign-in id.
   const recipients = [...new Set([customerId, customer["authUid"]].filter((v): v is string => typeof v === "string" && v.length > 0))];

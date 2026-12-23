@@ -12,7 +12,7 @@ import { prepareJobInvoice } from "../../lib/job-invoice.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 export const settleMembershipCoveredJob = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const { jobId } = validate(
     z.object({ jobId: z.string().min(1).max(128) }).strict(),
     request.data,

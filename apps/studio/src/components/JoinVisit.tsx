@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from 'react';import {View,Text,Pressable} from 'react-native';import {Button,colors,spacing} from '@autodeck/ui';import type {ServiceJob} from '@autodeck/core';import {onStaffAuthChanged,type StaffAuth} from '../lib/studio-service';import {getVisitJoinOptions,joinVisit,type JoinOptions} from '../lib/visit-service';
 export function JoinVisit({job}:{job:ServiceJob}){
- const[auth,setAuth]=useState<StaffAuth|null|undefined>(undefined);useEffect(()=>onStaffAuthChanged(setAuth),[]);const allowed=!!auth&&auth.tenantId===job.tenantId&&(['admin','superadmin'].includes(auth.role??'')||auth.role==='studio'&&auth.studioId===job.studioId);
+ const[auth,setAuth]=useState<StaffAuth|null|undefined>(undefined);useEffect(()=>onStaffAuthChanged(setAuth),[]);const allowed=!!auth&&auth.tenantId===job.tenantId&&(['admin'].includes(auth.role??'')||auth.role==='studio'&&auth.studioId===job.studioId);
  const scope=allowed?JSON.stringify([auth,job.id,job.updatedAt,job.visitId]):null,live=useRef(scope);live.current=scope;
  const[state,setState]=useState<{scope:string|null;open:boolean;data:JoinOptions|null;selected:string[];error:string|null}>({scope:null,open:false,data:null,selected:[],error:null}),[busy,setBusy]=useState(false);const lock=useRef(false),attempt=useRef<Parameters<typeof joinVisit>[0]|null>(null);
  useEffect(()=>{attempt.current=null;setState({scope,open:false,data:null,selected:[],error:null})},[scope]);
