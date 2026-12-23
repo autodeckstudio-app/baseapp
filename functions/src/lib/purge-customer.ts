@@ -101,7 +101,7 @@ export async function purgeCustomerData(
   for (const collection of ["visitRequests", "visitCoordinationRequests"]) {
     for (const row of await rowsOf(collection, "customerId")) await blank(row, { customerName: ANONYMISED_NAME, customerPhone: null, problem: "", notes: "" });
   }
-  for (const row of await rowsOf(COLLECTIONS.storeOrders(), "customerId")) await blank(row, { address: null, note: null });
+  for (const row of await rowsOf(COLLECTIONS.storeOrders(), "customerId")) await blank(row, { address: null, note: null, giftNote: null });
 
   // Invoices stay, but the customer name copied onto them is anonymised. Sealed ones get a fresh seal.
   for (const collection of [COLLECTIONS.invoices(), COLLECTIONS.visitInvoices(), COLLECTIONS.visitCancellationChargeInvoices(), COLLECTIONS.visitRetainedTransportInvoices()]) {

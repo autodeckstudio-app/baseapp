@@ -54,6 +54,8 @@ export const voidInvoice = onCall({ region: "asia-south1", enforceAppCheck: shou
     throw new HttpsError("permission-denied", "Cross-tenant access denied.");
   }
 
+  if (preCheckInvoice.storeOrderId) throw new HttpsError("failed-precondition", "Refund the store order instead. That voids its bill.");
+
   await db.runTransaction(async (tx) => {
     const invoiceSnap = await tx.get(invoiceRef);
     if (!invoiceSnap.exists) throw new HttpsError("not-found", "Invoice not found.");

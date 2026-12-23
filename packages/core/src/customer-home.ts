@@ -157,7 +157,7 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
     };
   }
 
-  const mine = <T extends { vehicleId: string }>(xs: T[]) => xs.filter((x) => x.vehicleId === active.id);
+  const mine = <T extends { vehicleId: string | null }>(xs: T[]) => xs.filter((x) => x.vehicleId === active.id);
   const nowIso = now.toISOString();
 
   const pendingApproval = mine(input.approvals)
@@ -168,7 +168,7 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
   // or part-paid balance.
   const owedJobIds = new Set(mine(input.jobs).filter((j) => j.paymentStatus === "unpaid" || j.paymentStatus === "partial").map((j) => j.id));
   const dueInvoice = mine(input.invoices)
-    .filter((i) => i.status === "issued" && owedJobIds.has(i.jobId))
+    .filter((i) => i.status === "issued" && i.jobId !== null && owedJobIds.has(i.jobId))
     .sort((a, b) => (a.issuedAt ?? a.createdAt).localeCompare(b.issuedAt ?? b.createdAt))[0];
   const jobs = mine(input.jobs);
   const liveJob = jobs

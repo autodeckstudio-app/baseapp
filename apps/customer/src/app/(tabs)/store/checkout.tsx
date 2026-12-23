@@ -18,6 +18,8 @@ export default function CheckoutScreen() {
   const [address, setAddress] = useState("");
   const [day, setDay] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  const [gift, setGift] = useState(false);
+  const [giftNote, setGiftNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // One key per checkout: a retry after a dropped connection returns the same order, never a second one.
@@ -42,10 +44,13 @@ export default function CheckoutScreen() {
   }
   const canDeliver = cat.deliveryPaise !== null;
   const t = bagTotals(rows, how, cat.deliveryPaise);
+  const canWrap = rows.some((r) => !r.item?.fittedAtStudio);
+  const wrap = gift && canWrap;
+  const ready = (how === "collect" || address.trim().length >= 8) && (!wrap || giftNote.trim().length > 0);
   const addressOk = how === "collect" || address.trim().length >= 8;
 
   const place = async () => {
-    if (busy || !addressOk) return;
+    if (busy || !ready) return;
     setBusy(true);
     setError(null);
     try {
@@ -54,6 +59,7 @@ export default function CheckoutScreen() {
         fulfilment: how, clientKey,
         ...(how === "deliver" ? { address: address.trim() } : {}),
         ...(t.needsFitting && day ? { fittingDay: day } : {}),
+        ...(wrap ? { giftNote: giftNote.trim() } : {}),
         ...(note.trim() ? { note: note.trim() } : {}),
       });
       updateBag(() => []);
@@ -87,7 +93,14 @@ export default function CheckoutScreen() {
           <T role="caption" tone="secondary">Drop the car off in the morning. The studio calls to confirm the day.</T>
         </View>
       ) : null}
-      <Field label="Note for the studio (optional)" value={note} onChangeText={setNote} maxLength={300} placeholder="For example: gift wrap, please." />
+      {canWrap ? (
+        <View style={{ gap: 8 }}>
+          <Kicker>Is it a gift?</Kicker>
+          <View style={{ flexDirection: "row" }}><ChoicePill role="checkbox" label="Wrap it · Free" on={gift} onPress={() => setGift(!gift)} /></View>
+          {gift ? <Field label="Note to write on it" value={giftNote} onChangeText={setGiftNote} maxLength={200} multiline placeholder="Happy birthday, Papa." /> : null}
+        </View>
+      ) : null}
+      <Field label="Note for the studio (optional)" value={note} onChangeText={setNote} maxLength={300} />
       <View style={{ gap: 8 }}>
         <Kicker>Summary</Kicker>
         <Pane pad="gap">
@@ -96,10 +109,11 @@ export default function CheckoutScreen() {
           {t.needsFitting ? <Row title="Fitting" detail="Included" /> : null}
           <Row title="Total" detail={rupees(t.totalPaise)} last />
         </Pane>
-        <T role="caption" tone="secondary">{how === "deliver" ? "Pay when it arrives: UPI or cash." : "Pay at the studio when you collect: UPI, card or cash."}</T>
+        <T role="caption" tone="secondary">{how === "deliver" ? "Pay when it arrives: UPI or cash." : t.needsFitting ? "Pay at the studio before fitting starts: UPI or cash." : "Pay at the studio when you collect: UPI or cash. We keep it for 7 days once it is ready."}</T>
       </View>
+      <T role="caption" tone="secondary">Unused items can be exchanged within 7 days. No money back unless the item is faulty or wrong.</T>
       {error ? <Notice title="Order not placed" body={error} /> : null}
-      <Button label={`Place order · ${rupees(t.totalPaise)}`} busy={busy} disabled={!addressOk} style={{ alignSelf: "stretch" }} onPress={() => void place()} />
+      <Button label={`Place order · ${rupees(t.totalPaise)}`} busy={busy} disabled={!ready} style={{ alignSelf: "stretch" }} onPress={() => void place()} />
     </Screen>
   );
 }

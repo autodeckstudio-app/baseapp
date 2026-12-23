@@ -99,7 +99,7 @@ html:root:root .ax-shell .ax-rw-row { display: flex; flex-wrap: wrap; align-item
 html:root:root .ax-shell .ax-rw .ax-muted { font-size: 13px; }
 
 /* ---- a list inside a card is a plain list, not a second card ---- */
-html:root:root .ax-shell .ax-panel > ul.ax-list {
+html:root:root .ax-shell .ax-panel > ul.ax-list, html:root:root .ax-shell .ax-form-section > ul.ax-list {
   background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   border-radius: 0 !important; padding: 0 !important; margin: 12px 0 0 !important; list-style: none; overflow: visible;
 }

@@ -1,21 +1,25 @@
 "use client";
 // Store, staff side. Every change goes through a Cloud Function (audit-logged); the app only shows and sends.
 import { httpsCallable } from "firebase/functions";
-import type { StoreDepartment, StoreFulfilment, StoreOrderLine, StoreOrderStatus, StoreProduct } from "@autodeck/core";
+import type { StoreLineInput, StoreOrder, StoreOrderStatus, StorePayMethod, StoreProduct, StoreRefundReason } from "@autodeck/core";
 import { functions } from "./firebase";
 import { skipIfOff } from "./backend-info";
 
-export interface AdminStoreOrder {
-  id: string; number: string; lines: StoreOrderLine[]; subtotalPaise: number; deliveryPaise: number; totalPaise: number;
-  fulfilment: StoreFulfilment; address: string | null; fittingDay: string | null; note: string | null;
-  status: StoreOrderStatus; paid: boolean; collectionCode: string; history: { status: StoreOrderStatus; at: string }[];
-  createdAt: string; updatedAt: string; customerId: string; customerName: string | null; customerPhone: string | null;
+/** An order as listStoreOrders sends it: the stored record less its internal ids, plus who bought it. */
+export interface AdminStoreOrder extends Pick<StoreOrder,
+  "id" | "number" | "channel" | "lines" | "subtotalPaise" | "discountPaise" | "discountReason" | "deliveryPaise" | "totalPaise" | "fulfilment" | "address" | "fittingDay" | "note" | "status" | "paid" | "collectionCode" | "history" | "createdAt" | "updatedAt" | "customerId"> {
+  exchangeOf: NonNullable<StoreOrder["exchangeOf"]> | null; giftNote: string | null; fittingJobId: string | null;
+  invoiceId: string | null; invoiceNumber: string | null; refundedPaise: number; refunds: NonNullable<StoreOrder["refunds"]>;
+  exchangeUntil: string | null; cancelsAt: string | null; customerName: string | null; customerPhone: string | null;
 }
+/** A car booked in or on the floor that could have the part fitted. */
+export interface FittingVisit { jobId: string; customerId: string; label: string }
 export interface StoreSettingsView { open: boolean; deliveryPaise: number }
-export interface StoreProductInput {
-  productId?: string; name: string; department: StoreDepartment; blurb: string; pricePaise: number; active: boolean;
-  variants: { id: string; label: string; stock: number }[]; fittedAtStudio?: boolean; facts?: { label: string; value: string }[]; sortOrder?: number;
+export interface StoreProductInput extends Pick<StoreProduct, "name" | "department" | "blurb" | "pricePaise" | "active" | "fittedAtStudio" | "facts" | "limitedCount" | "sortOrder"> {
+  productId?: string;
+  variants: { id: string; label: string; openingStock?: number; sku?: string; barcode?: string }[];
 }
+export interface StorePayInput { method: StorePayMethod; reference?: string }
 
 export async function listStoreProducts(): Promise<{ settings: StoreSettingsView; products: StoreProduct[] }> {
   await skipIfOff("store");
@@ -27,13 +31,22 @@ export async function saveStoreProduct(input: StoreProductInput): Promise<StoreP
 export async function saveStoreSettings(input: StoreSettingsView): Promise<StoreSettingsView> {
   return (await httpsCallable<StoreSettingsView, StoreSettingsView>(functions, "saveStoreSettings")(input)).data;
 }
-export async function listStoreOrders(): Promise<AdminStoreOrder[]> {
+export async function listStoreOrders(): Promise<{ orders: AdminStoreOrder[]; visits: FittingVisit[] }> {
   await skipIfOff("store");
-  return (await httpsCallable<Record<string, never>, { orders: AdminStoreOrder[] }>(functions, "listStoreOrders")({})).data.orders;
+  return (await httpsCallable<Record<string, never>, { orders: AdminStoreOrder[]; visits: FittingVisit[] }>(functions, "listStoreOrders")({})).data;
 }
-export async function updateStoreOrder(input: { orderId: string; status?: Exclude<StoreOrderStatus, "placed">; paid?: true; reason?: string }): Promise<void> {
-  await httpsCallable(functions, "updateStoreOrder")(input);
-}
+const send = async <I>(name: string, input: I): Promise<AdminStoreOrder> => (await httpsCallable<I, { order: AdminStoreOrder }>(functions, name)(input)).data.order;
+
+export const updateStoreOrder = (input: { orderId: string; status?: Exclude<StoreOrderStatus, "placed">; payment?: StorePayInput; reason?: string }) => send("updateStoreOrder", input);
+export const linkStoreOrderToJob = (input: { orderId: string; jobId: string | null }) => send("linkStoreOrderToJob", input);
+export const createCounterSale = (input: {
+  lines: StoreLineInput[]; customerId?: string; buyerName?: string; buyerPhone?: string; discountPaise?: number; discountReason?: string; payment?: StorePayInput; clientKey: string;
+}) => send("createCounterSale", input);
+export const exchangeStoreItem = (input: StoreLineInput & { orderId: string; unused: true; lines: StoreLineInput[]; payment?: StorePayInput; clientKey: string }) => send("exchangeStoreItem", input);
+export const refundStoreOrder = (input: { orderId: string; reason: StoreRefundReason; note: string; lines?: StoreLineInput[]; clientKey: string }) => send("refundStoreOrder", input);
+
+/** One key per form, kept across retries, so a lost answer never sells or refunds twice. */
+export const newClientKey = () => crypto.randomUUID();
 
 /** True when the Store's server functions are not on this Firebase project yet: a callable that
  *  does not exist answers "not-found". The screen then says the Store is not open, not an error. */

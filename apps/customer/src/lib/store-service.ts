@@ -1,23 +1,22 @@
 // Store calls. Prices, stock and the delivery charge come from the server; the app only shows them.
 import { httpsCallable } from "firebase/functions";
-import type { StoreDepartment, StoreFulfilment, StoreOrderLine, StoreOrderStatus } from "@autodeck/core";
+import type { StoreDepartment, StoreFulfilment, StoreOrder } from "@autodeck/core";
 import { functions } from "./firebase";
 
 export interface StoreItemView {
   id: string; name: string; department: StoreDepartment; blurb: string; pricePaise: number; fittedAtStudio: boolean;
-  facts: { label: string; value: string }[];
+  facts: { label: string; value: string }[]; limitedCount: number | null;
   variants: { id: string; label: string; soldOut: boolean }[];
 }
 export interface StoreCatalogueView { open: boolean; deliveryPaise: number | null; products: StoreItemView[] }
-export interface StoreOrderView {
-  id: string; number: string; lines: StoreOrderLine[]; subtotalPaise: number; deliveryPaise: number; totalPaise: number;
-  fulfilment: StoreFulfilment; address: string | null; fittingDay: string | null; note: string | null;
-  status: StoreOrderStatus; paid: boolean; collectionCode: string; history: { status: StoreOrderStatus; at: string }[];
-  createdAt: string; updatedAt: string;
+export interface StoreOrderView extends Pick<StoreOrder,
+  "id" | "number" | "channel" | "lines" | "subtotalPaise" | "discountPaise" | "deliveryPaise" | "totalPaise" | "fulfilment" | "address" | "fittingDay" | "note" | "status" | "paid" | "collectionCode" | "history" | "createdAt" | "updatedAt"> {
+  exchangeOf: NonNullable<StoreOrder["exchangeOf"]> | null; giftNote: string | null; invoiceId: string | null; invoiceNumber: string | null;
+  refundedPaise: number; exchangeUntil: string | null; cancelsAt: string | null;
 }
 export interface PlaceStoreOrderInput {
   lines: { productId: string; variantId: string; quantity: number }[];
-  fulfilment: StoreFulfilment; address?: string; fittingDay?: string; note?: string; clientKey: string;
+  fulfilment: StoreFulfilment; address?: string; fittingDay?: string; note?: string; giftNote?: string; clientKey: string;
 }
 
 export async function getStoreCatalogue(): Promise<StoreCatalogueView> {

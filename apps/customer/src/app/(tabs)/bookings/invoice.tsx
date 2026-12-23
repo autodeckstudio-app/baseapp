@@ -9,7 +9,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { listenToInvoice, listenToInvoiceByNumber, listenToInvoiceForJob } from "../../../lib/invoice-service";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { invoiceShareText, whatsappShareUrl } from "../../../lib/invoice-share";
-import { buildInvoiceHtml, gstSplit, serviceLabel } from "../../../lib/invoice-display";
+import { buildInvoiceHtml, gstSplit, invoiceIsPaid, serviceLabel } from "../../../lib/invoice-display";
 import { downloadInvoiceWeb, getInvoicePdfUrl } from "../../../lib/invoice-download";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { db } from "../../../lib/firebase";
@@ -104,8 +104,8 @@ export default function InvoiceScreen() {
     const snapshots = invoice as unknown as { customerSnapshot?: Customer; vehicleSnapshot?: Vehicle };
     setCustomer(snapshots.customerSnapshot ?? null);
     setVehicle(snapshots.vehicleSnapshot ?? null);
-    if (!snapshots.customerSnapshot) void getDoc(doc(db, COLLECTIONS.customers(), invoice.customerId)).then((s) => { if (alive && s.exists()) setCustomer(s.data() as Customer); }).catch(() => undefined);
-    if (!snapshots.vehicleSnapshot) void getDoc(doc(db, COLLECTIONS.vehicles(), invoice.vehicleId)).then((s) => { if (alive && s.exists()) setVehicle(s.data() as Vehicle); }).catch(() => undefined);
+    if (!snapshots.customerSnapshot && invoice.customerId) void getDoc(doc(db, COLLECTIONS.customers(), invoice.customerId)).then((s) => { if (alive && s.exists()) setCustomer(s.data() as Customer); }).catch(() => undefined);
+    if (!snapshots.vehicleSnapshot && invoice.vehicleId) void getDoc(doc(db, COLLECTIONS.vehicles(), invoice.vehicleId)).then((s) => { if (alive && s.exists()) setVehicle(s.data() as Vehicle); }).catch(() => undefined);
     return () => { alive = false; };
   }, [invoice]);
 
@@ -141,7 +141,8 @@ export default function InvoiceScreen() {
   }
 
   const { split: gstSplitOn, cgst, sgst } = gstSplit(invoice);
-  const statusLabel = invoice.settlementKind === "membership_covered" ? "Membership-covered" : invoice.status === "void" ? "Void" : invoice.status === "paid" ? "Paid" : "Issued";
+  const paid = invoiceIsPaid(invoice);
+  const statusLabel = invoice.settlementKind === "membership_covered" ? "Membership-covered" : invoice.status === "void" ? "Void" : paid ? "Paid" : "Issued";
 
   const docInput = { invoice, catalogue, studio: { name: STUDIO_INFO.name, address: STUDIO_INFO.address, phone: STUDIO_INFO.phone }, customer, vehicle };
   if (Platform.OS === "web") return (
@@ -152,7 +153,7 @@ export default function InvoiceScreen() {
             <T role="caption" tone="secondary">{invoice.invoiceNumber}</T>
             <T role="title">{rupees(invoice.total)}</T>
           </View>
-          <Chip label={statusLabel} tone={invoice.status === "paid" ? "premium" : "neutral"} />
+          <Chip label={statusLabel} tone={paid ? "premium" : "neutral"} />
         </View>
       </Pane>
       <HorizonInvoice html={buildInvoiceHtml({ ...docInput, appearance: "screen" })} />
@@ -176,7 +177,7 @@ export default function InvoiceScreen() {
 
   return (
     <Screen onBack={originBack} header={<PageHeader title="Bill"/>}>
-      <Pane pad="inset"><View style={{gap:10}}><T role="caption" tone="secondary">{invoice.invoiceNumber}</T><T role="title">{rupees(invoice.total)}</T><View style={{alignSelf:"flex-start"}}><Chip label={statusLabel} tone={invoice.status === "paid" ? "premium" : "neutral"}/></View></View></Pane>
+      <Pane pad="inset"><View style={{gap:10}}><T role="caption" tone="secondary">{invoice.invoiceNumber}</T><T role="title">{rupees(invoice.total)}</T><View style={{alignSelf:"flex-start"}}><Chip label={statusLabel} tone={paid ? "premium" : "neutral"}/></View></View></Pane>
       <View style={{ backgroundColor: IVORY, borderRadius: 24, padding: compact?20:28, gap: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}>
         {/* Header: brand left, invoice identity right */}
         <View style={{ flexDirection: "column", alignItems: "flex-start", gap: 16 }}>

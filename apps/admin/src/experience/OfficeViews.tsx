@@ -164,10 +164,11 @@ export function PaymentsView(p: {
   const [ackId, setAckId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const q = p.search.trim().toLowerCase();
+  const buyer = (x: Payment) => (x.customerId ? p.names[x.customerId] ?? "Customer" : "Counter sale");
   const rows = p.payments.filter((x) => {
     if (p.status === "pending" ? !(x.status === "pending" || x.status === "processing") : p.status && x.status !== p.status) return false;
     if (!q) return true;
-    return [x.id, x.customerId, x.jobId, x.bookingId, p.names[x.customerId], x.invoiceId ? p.invoiceNos?.[x.invoiceId] : ""].filter(Boolean).join(" ").toLowerCase().includes(q);
+    return [x.id, x.customerId, x.jobId, x.bookingId, buyer(x), x.invoiceId ? p.invoiceNos?.[x.invoiceId] : ""].filter(Boolean).join(" ").toLowerCase().includes(q);
   });
   const done = p.payments.filter((x) => x.status === "completed");
   const takenToday = done.filter((x) => studioToday(new Date(x.createdAt)) === p.today).reduce((s, x) => s + x.amount, 0);
@@ -176,7 +177,7 @@ export function PaymentsView(p: {
 
   // A row is one line of facts; every action lives in the panel that opens when the row is tapped.
   const cols: Column<Payment>[] = [
-    { key: "who", head: "Customer", kind: "strong", width: "minmax(96px, 1.6fr)", cell: (x) => p.names[x.customerId] ?? "Customer" },
+    { key: "who", head: "Customer", kind: "strong", width: "minmax(96px, 1.6fr)", cell: buyer },
     { key: "when", head: "When", kind: "muted", width: "minmax(120px, 1fr)", cell: (x) => `${shortWhen(x.createdAt)} · ${methodLabel(x.method)}` },
     { key: "status", head: "Status", width: "112px", cell: (x) => x.externalReturnRecordId ? <StatusBadge label="Returned outside" tone="neutral" /> : (x.status === "pending" || x.status === "processing" ? <StatusBadge label="To confirm" tone="warning" /> : <StatusBadge label={x.status} />) },
     { key: "amt", head: "Amount", kind: "data", align: "end", width: "96px", cell: (x) => formatPaise(x.amount) },
@@ -213,7 +214,7 @@ export function PaymentsView(p: {
       />
       {p.footer}
       {open && (
-        <Drawer eyebrow={formatDateTime(open.createdAt)} title={`${formatPaise(open.amount)} · ${p.names[open.customerId] ?? "Customer"}`} onClose={() => setOpenId(null)} portal>
+        <Drawer eyebrow={formatDateTime(open.createdAt)} title={`${formatPaise(open.amount)} · ${buyer(open)}`} onClose={() => setOpenId(null)} portal>
           <div className="kv"><span>Method</span><span>{methodLabel(open.method)}</span></div>
           <div className="kv"><span>Status</span><span>{open.externalReturnRecordId ? "Returned outside Razorpay" : open.status === "pending" || open.status === "processing" ? "To confirm" : statusLabel(open.status)}</span></div>
           {open.invoiceId ? <div className="kv"><span>Bill</span><span>{p.invoiceNos?.[open.invoiceId] || "Bill"}</span></div> : null}
@@ -266,6 +267,7 @@ const INVOICE_FILTERS: { value: BillFilter; label: string }[] = [
 ];
 type BillRow = Pick<Invoice, "id" | "invoiceNumber" | "customerId" | "status" | "total" | "issuedAt"> & {
   customerName?: string;
+  customerSnapshot?: Invoice["customerSnapshot"];
   shared?: boolean;
   paymentId?: string | null;
   settlementKind?: Invoice["settlementKind"];
@@ -296,11 +298,12 @@ export function InvoicesView(p: {
   onAddPast?: (() => void) | undefined;
 }) {
   const q = p.search.trim().toLowerCase();
+  const billTo = (i: BillRow) => i.customerName ?? i.customerSnapshot?.name ?? (i.customerId ? p.names[i.customerId] ?? "Customer" : "Counter sale");
   const car = (i: BillRow) => { const v = i.vehicleSnapshot; return v ? (v.model || vehicleSnapshotLabel(v) || v.registrationNumber || "") : ""; };
   const rows = p.invoices.filter((inv) => {
     if (p.status === "club" ? !isClubBill(inv) : p.status && inv.status !== p.status) return false;
     if (!q) return true;
-    return [inv.invoiceNumber, inv.id, inv.customerName, p.names[inv.customerId], inv.vehicleSnapshot?.registrationNumber, car(inv)].filter(Boolean).join(" ").toLowerCase().includes(q);
+    return [inv.invoiceNumber, inv.id, billTo(inv), inv.vehicleSnapshot?.registrationNumber, car(inv)].filter(Boolean).join(" ").toLowerCase().includes(q);
   });
   const paidBy = (i: BillRow) => {
     if (isClubBill(i)) return "Club";
@@ -311,7 +314,7 @@ export function InvoicesView(p: {
     { key: "no", head: "Bill", kind: "data", width: "minmax(0, 1.1fr)", cell: (i) => (
       <span className="ax-cust-cell"><span>{i.invoiceNumber || "Draft"}</span><span className="ax-cust-sub">{i.issuedAt ? formatDate(i.issuedAt) : "Not issued"}</span></span>
     ) },
-    { key: "who", head: "Customer", kind: "strong", width: "minmax(0, 1.3fr)", cell: (i) => i.customerName ?? p.names[i.customerId] ?? "Customer" },
+    { key: "who", head: "Customer", kind: "strong", width: "minmax(0, 1.3fr)", cell: billTo },
     { key: "car", head: "Car", kind: "muted", width: "minmax(0, .9fr)", cell: (i) => car(i) },
     { key: "work", head: "Work", kind: "muted", width: "minmax(0, 1.6fr)", cell: (i) => billWork(i.lineItems) },
     { key: "total", head: "Amount", kind: "data", align: "end", width: "minmax(0, .8fr)", cell: (i) => (isClubBill(i) && i.total === 0 ? "Club" : formatPaise(i.total)) },

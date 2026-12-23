@@ -50,9 +50,6 @@ describe("garage services have one price for every car", () => {
     expect(c).toContain("service.category==='garage'?'Price':'Price for your car'");
   });
 });
-describe("garage All view and selected view share one language", () => {
-  const g = read("../app/(tabs)/garage/index.tsx");
-});
 import { bookingPayment, PAY_AT_STUDIO_GROUPS } from "@autodeck/core";
 describe("pay in the app at booking", () => {
   it("regular services are paid online with no studio choice, bigger groups may pay at the studio, quotes and zero totals have no online payment", () => {

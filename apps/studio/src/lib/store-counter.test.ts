@@ -3,7 +3,7 @@ vi.mock("./firebase", () => ({ functions: {} }));
 import { counterErrorText, counterQueue, type CounterOrder } from "./store-counter";
 
 const order = (over: Partial<CounterOrder>): CounterOrder => ({
-  id: "o1", number: "AD-S-1001", lines: [], totalPaise: 49900, fulfilment: "collect", address: null, fittingDay: null, note: null,
+  id: "o1", number: "AD-S-1001", lines: [], totalPaise: 49900, fulfilment: "collect", address: null, fittingDay: null, note: null, giftNote: null, fittingJobId: null, customerId: "c1",
   status: "placed", paid: false, collectionCode: "4821", createdAt: "2026-12-16T05:00:00.000Z", customerName: "Priya Shah", customerPhone: "+91 98250 11223", ...over,
 });
 

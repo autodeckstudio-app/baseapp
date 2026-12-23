@@ -10,39 +10,44 @@ import { formatPaise } from "../lib/format";
 import { rupeesInput, variantIdFrom } from "../lib/store-admin";
 import type { StoreProductInput, StoreSettingsView } from "../lib/store-service";
 
-type Row = { id: string | null; label: string; stock: string };
-type Draft = { productId?: string; name: string; department: StoreDepartment; blurb: string; price: string; active: boolean; fittedAtStudio: boolean; rows: Row[] };
+type Row = { id: string | null; label: string; stock: string; sku: string; barcode: string };
+const newRow = (): Row => ({ id: null, label: "", stock: "", sku: "", barcode: "" });
+type Draft = { productId?: string; name: string; department: StoreDepartment; blurb: string; price: string; active: boolean; fittedAtStudio: boolean; limited: string; rows: Row[] };
 
-const blank = (): Draft => ({ name: "", department: "Scent", blurb: "", price: "", active: true, fittedAtStudio: false, rows: [{ id: null, label: "", stock: "" }] });
+const blank = (): Draft => ({ name: "", department: "Scent", blurb: "", price: "", active: true, fittedAtStudio: false, limited: "", rows: [newRow()] });
 const fromProduct = (p: StoreProduct): Draft => ({
   productId: p.id, name: p.name, department: p.department, blurb: p.blurb, price: String(p.pricePaise / 100), active: p.active,
-  fittedAtStudio: p.fittedAtStudio === true, rows: p.variants.map((v) => ({ id: v.id, label: v.label, stock: String(v.stock) })),
+  fittedAtStudio: p.fittedAtStudio === true, limited: p.limitedCount ? String(p.limitedCount) : "",
+  rows: p.variants.map((v) => ({ id: v.id, label: v.label, stock: String(v.stock), sku: v.sku ?? "", barcode: v.barcode ?? "" })),
 });
 const stockOf = (p: StoreProduct) => p.variants.reduce((n, v) => n + v.stock, 0);
 
-/** The draft as the server expects it, or the first thing to fix. */
 /** A plain text link. Inline so list and form button styles do not turn it into a box. */
 const LINK = { background: "none", border: 0, boxShadow: "none", width: "auto", minHeight: 0, height: "auto", padding: "11px 0", whiteSpace: "nowrap" } as const;
 
+/** The draft as the server expects it, or the first thing to fix. Stock is typed only for a new size; after that it changes in Stock. */
 export function storeDraftToInput(d: Draft, keep?: StoreProduct): { input: StoreProductInput } | { error: string } {
   if (d.name.trim().length < 2) return { error: "Add a name." };
   const pricePaise = rupeesInput(d.price);
   if (pricePaise === null || pricePaise < 100) return { error: "Add a price of at least ₹1." };
+  if (d.limited.trim() && !/^[1-9]\d{0,5}$/.test(d.limited.trim())) return { error: "How many were made must be a whole number." };
   const rows = d.rows.filter((r) => r.label.trim() || r.stock.trim());
   if (rows.length === 0) return { error: "Add at least one size, colour or type, with its stock." };
   const taken: string[] = rows.flatMap((r) => (r.id ? [r.id] : []));
   const variants: StoreProductInput["variants"] = [];
   for (const r of rows) {
     if (!r.label.trim()) return { error: "Each row needs a name, like Vent clip or Large." };
-    if (!/^\d+$/.test(r.stock.trim())) return { error: `Stock for ${r.label.trim()} must be a whole number.` };
+    if (!r.id && !/^\d+$/.test(r.stock.trim())) return { error: `Stock for ${r.label.trim()} must be a whole number.` };
     const id = r.id ?? variantIdFrom(r.label, taken);
     taken.push(id);
-    variants.push({ id, label: r.label.trim(), stock: Number(r.stock.trim()) });
+    if (![r.sku, r.barcode].every((c) => /^[A-Za-z0-9._/-]*$/.test(c.trim()))) return { error: `Codes for ${r.label.trim()} can use letters, digits, dot, dash or slash.` };
+    variants.push({ id, label: r.label.trim(), ...(r.id ? {} : { openingStock: Number(r.stock.trim()) }), ...(r.sku.trim() ? { sku: r.sku.trim() } : {}), barcode: r.barcode.trim() });
   }
   return {
     input: {
       ...(d.productId ? { productId: d.productId } : {}), name: d.name.trim(), department: d.department, blurb: d.blurb.trim(),
       pricePaise, active: d.active, variants, fittedAtStudio: d.department === "Mods" && d.fittedAtStudio,
+      ...(d.limited.trim() ? { limitedCount: Number(d.limited.trim()) } : {}),
       ...(keep?.facts ? { facts: keep.facts } : {}), ...(keep?.sortOrder !== undefined ? { sortOrder: keep.sortOrder } : {}),
     },
   };
@@ -141,12 +146,21 @@ export function StoreView(p: {
                   </label>
                   <span className="ax-note">Sizes, colours or types, with stock</span>
                   {draft.rows.map((r, i) => (
-                    <div key={i} className="ax-form-pair">
+                    <div key={r.id ?? `new-${i}`} className="ax-form-section">
+                    <div className="ax-form-pair">
                       <input value={r.label} onChange={(e) => setRow(i, { label: e.target.value })} placeholder="e.g. Vent clip" aria-label={`Option ${i + 1} name`} maxLength={40} disabled={p.busy} />
-                      <input value={r.stock} onChange={(e) => setRow(i, { stock: e.target.value })} placeholder="Stock" inputMode="numeric" aria-label={`Option ${i + 1} stock`} disabled={p.busy} />
+                      {r.id ? <span className="ax-note" style={{ alignSelf: "center" }}>{r.stock} free to sell</span>
+                        : <input value={r.stock} onChange={(e) => setRow(i, { stock: e.target.value })} placeholder="Stock" inputMode="numeric" aria-label={`Option ${i + 1} stock`} disabled={p.busy} />}
+                    </div>
+                    <div className="ax-form-pair">
+                      <input value={r.sku} onChange={(e) => setRow(i, { sku: e.target.value })} placeholder="Code (made for you if blank)" aria-label={`Option ${i + 1} code`} maxLength={40} disabled={p.busy} />
+                      <input value={r.barcode} onChange={(e) => setRow(i, { barcode: e.target.value })} placeholder="Barcode (scan or type)" aria-label={`Option ${i + 1} barcode`} maxLength={40} disabled={p.busy} />
+                    </div>
                     </div>
                   ))}
-                  {draft.rows.length < 20 ? <button type="button" className="ax-linkbtn" style={LINK} disabled={p.busy} onClick={() => set({ rows: [...draft.rows, { id: null, label: "", stock: "" }] })}>Add another option</button> : null}
+                  {draft.rows.length < 20 ? <button type="button" className="ax-linkbtn" style={LINK} disabled={p.busy} onClick={() => set({ rows: [...draft.rows, newRow()] })}>Add another option</button> : null}
+                  {draft.productId ? <p className="ax-note">Change the count of a size in Stock.</p> : null}
+                  <input value={draft.limited} onChange={(e) => set({ limited: e.target.value })} placeholder="Limited drop: how many were made" aria-label="Limited drop, how many were made" inputMode="numeric" disabled={p.busy} />
                   {draft.department === "Mods" ? <Check on={draft.fittedAtStudio} label="Fitted at the studio" disabled={p.busy} onChange={(v) => set({ fittedAtStudio: v })} /> : null}
                   <Check on={draft.active} label="On sale (untick to hide)" disabled={p.busy} onChange={(v) => set({ active: v })} />
                   {checked && "error" in checked ? <p className="ax-note" role="status">{checked.error}</p> : null}

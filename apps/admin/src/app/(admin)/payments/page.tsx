@@ -97,7 +97,7 @@ function PaymentsPageContent() {
     );
   }, [claims, max]);
 
-  const names = useLabels(COLLECTIONS.customers(), payments.map((p) => p.customerId), (d) => (d as Customer).name);
+  const names = useLabels(COLLECTIONS.customers(), payments.map((p) => p.customerId ?? ""), (d) => (d as Customer).name);
 
   const invoiceNos = useLabels(COLLECTIONS.invoices(), payments.map((p) => p.invoiceId ?? "").filter(Boolean), (d) => (d as Invoice).invoiceNumber ?? "");
 

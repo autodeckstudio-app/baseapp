@@ -3,6 +3,7 @@ import { onSchedule } from "firebase-functions/v2/scheduler";
 import { getFirestore } from "firebase-admin/firestore";
 import { sendExpiryReminders } from "../../lib/expiry-reminders.js";
 import { sendMembershipReminders } from "../../lib/membership-reminders.js";
+import { cancelUncollectedStoreOrders } from "../../lib/store-uncollected.js";
 import { sendGiftReminders } from "../../lib/gift-reminders.js";
 
 export const expiryRemindersScheduled = onSchedule(
@@ -11,5 +12,6 @@ export const expiryRemindersScheduled = onSchedule(
     await sendExpiryReminders(getFirestore());
     await sendMembershipReminders(getFirestore());
     await sendGiftReminders(getFirestore());
+    await cancelUncollectedStoreOrders(getFirestore());
   },
 );

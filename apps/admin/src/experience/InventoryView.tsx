@@ -14,7 +14,11 @@ const CATEGORY_NAME: Record<InventoryCategory, string> = {
   WASH: "Wash",
   INTERIOR: "Interior",
   OTHER: "Other",
+  RETAIL: "Store",
 };
+
+/** Store items are added in Store, not here. */
+type MaterialCategory = Exclude<InventoryCategory, "RETAIL">;
 
 const UNIT_NAME: Record<InventoryUnit, string> = { ML: "ml", FT: "ft", PCS: "pcs", GM: "gm" };
 
@@ -23,6 +27,8 @@ const TXN_NAME: Record<InventoryTxnType, string> = {
   USAGE: "Usage",
   ADJUSTMENT: "Adjustment",
   WASTAGE: "Wastage",
+  SALE: "Sold",
+  RETURN: "Back in stock",
 };
 
 export function InventoryView(p: {
@@ -35,12 +41,12 @@ export function InventoryView(p: {
   error: string | null;
   message: string | null;
   onSelect: (item: InventoryItem | null) => void;
-  onAdd: (input: { name: string; category: InventoryCategory; unit: InventoryUnit; stockQty: number; lowStockThreshold: number; costPerUnitPaise: number }) => void;
+  onAdd: (input: { name: string; category: MaterialCategory; unit: InventoryUnit; stockQty: number; lowStockThreshold: number; costPerUnitPaise: number }) => void;
   onTxn: (item: InventoryItem, type: InventoryTxnType, qtyDelta: number, notes: string) => void;
   onDeactivate: (item: InventoryItem) => void;
 }) {
   const [name, setName] = useState("");
-  const [category, setCategory] = useState<InventoryCategory>("WASH");
+  const [category, setCategory] = useState<MaterialCategory>("WASH");
   const [unit, setUnit] = useState<InventoryUnit>("ML");
   const [opening, setOpening] = useState("");
   const [threshold, setThreshold] = useState("");
@@ -52,7 +58,8 @@ export function InventoryView(p: {
 
   const lowStock = p.items.filter((i) => i.stockQty <= i.lowStockThreshold);
   const qty = Number(txnQty);
-  const qtyOk = Number.isFinite(qty) && qty > 0;
+  const counting = txnType === "ADJUSTMENT";
+  const qtyOk = txnQty.trim() !== "" && Number.isFinite(qty) && (counting ? qty >= 0 && qty !== p.selected?.stockQty : qty > 0);
 
   if (p.selected) {
     const item = p.selected;
@@ -89,15 +96,18 @@ export function InventoryView(p: {
               <span className="ax-label">
                 On hand · <strong className="ax-data">{item.stockQty} {UNIT_NAME[item.unit]}</strong>
               </span>
+              {item.category === "RETAIL" ? (
+                <p className="ax-note">{item.heldQty ?? 0} kept for customer orders. Code {item.sku}{item.barcode ? ` · barcode ${item.barcode}` : ""}. Name and price are in Store.</p>
+              ) : null}
               <div className="ax-form-section">
                 <div className="ax-form-pair">
                   <select value={txnType} onChange={(e) => setTxnType(e.target.value as InventoryTxnType)} aria-label="Movement type" disabled={p.busy}>
                     <option value="USAGE">Usage (stock out)</option>
                     <option value="PURCHASE">Purchase (stock in)</option>
                     <option value="WASTAGE">Wastage (stock out)</option>
-                    {p.isAdmin && <option value="ADJUSTMENT">Adjustment (Office)</option>}
+                    {p.isAdmin && <option value="ADJUSTMENT">Count correction (Office)</option>}
                   </select>
-                  <input value={txnQty} onChange={(e) => setTxnQty(e.target.value)} placeholder={`Qty (${UNIT_NAME[item.unit]})`} inputMode="decimal" aria-label="Quantity" disabled={p.busy} />
+                  <input value={txnQty} onChange={(e) => setTxnQty(e.target.value)} placeholder={counting ? `Counted (${UNIT_NAME[item.unit]})` : `Qty (${UNIT_NAME[item.unit]})`} inputMode="decimal" aria-label="Quantity" disabled={p.busy} />
                 </div>
                 <input value={txnNotes} onChange={(e) => setTxnNotes(e.target.value)} placeholder="Note (optional)" aria-label="Note" disabled={p.busy} />
                 <button
@@ -105,19 +115,19 @@ export function InventoryView(p: {
                   className="ax-button ax-button--primary"
                   disabled={p.busy || !qtyOk}
                   onClick={() => {
-                    const delta = txnType === "PURCHASE" ? qty : txnType === "ADJUSTMENT" ? qty : -qty;
+                    const delta = counting ? Math.round((qty - item.stockQty) * 1000) / 1000 : txnType === "PURCHASE" ? qty : -qty;
                     p.onTxn(item, txnType, delta, txnNotes.trim());
                     setTxnQty(""); setTxnNotes("");
                   }}
                 >
                   Record movement
                 </button>
-                <p className="ax-note">Stock can't go below zero. Use Adjustment after a physical count.</p>
+                <p className="ax-note">{counting ? "Type how many are really there. The difference is recorded." : "Stock can't go below zero."}</p>
               </div>
             </section>
             <div className="ax-panel-actions">
               <button type="button" className="ax-button" onClick={() => p.onSelect(null)}>Back to all items</button>
-              {p.isAdmin && (
+              {p.isAdmin && item.category !== "RETAIL" && (
                 confirmId === item.id ? (
                   <button type="button" className="ax-button ax-button--danger" disabled={p.busy} onClick={() => { p.onDeactivate(item); setConfirmId(null); }}>
                     Deactivate item
@@ -155,15 +165,15 @@ export function InventoryView(p: {
             ) : p.items.length === 0 ? (
               <p className="ax-note">No items yet. Add the first one from the form.</p>
             ) : (
-              <ul className="ax-list">
+              <ul className="ax-list ax-store-list">
                 {p.items.map((item) => {
                   const low = item.stockQty <= item.lowStockThreshold;
                   return (
                     <li key={item.id} className="ax-list-row">
-                      <button type="button" className="ax-slot-main" onClick={() => p.onSelect(item)} style={{ textAlign: "left", background: "none", border: "none", cursor: "pointer" }}>
-                        <span className="ax-person-name">{item.name}</span>
-                        <span className="ax-sub">{CATEGORY_NAME[item.category]} · cost {formatPaise(item.costPerUnit)}/{UNIT_NAME[item.unit]}</span>
-                      </button>
+                      <span className="ax-slot-main">
+                        <button type="button" className="ax-svc-link" onClick={() => p.onSelect(item)}>{item.name}</button>
+                        <span className="ax-sub">{CATEGORY_NAME[item.category]}{item.category === "RETAIL" ? ` · ${item.sku}${item.heldQty ? ` · ${item.heldQty} kept for orders` : ""}` : ` · cost ${formatPaise(item.costPerUnit)}/${UNIT_NAME[item.unit]}`}</span>
+                      </span>
                       <span className={`ax-expiry ${low ? "ax-expiry--danger" : "ax-expiry--ok"}`}>
                         {item.stockQty} {UNIT_NAME[item.unit]}{low ? " · low" : ""}
                       </span>
@@ -182,8 +192,8 @@ export function InventoryView(p: {
               <div className="ax-form-section">
                 <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Item name" aria-label="Item name" disabled={p.busy} />
                 <div className="ax-form-pair">
-                  <select value={category} onChange={(e) => setCategory(e.target.value as InventoryCategory)} aria-label="Category" disabled={p.busy}>
-                    {(Object.keys(CATEGORY_NAME) as InventoryCategory[]).map((c) => (
+                  <select value={category} onChange={(e) => setCategory(e.target.value as MaterialCategory)} aria-label="Category" disabled={p.busy}>
+                    {(Object.keys(CATEGORY_NAME) as InventoryCategory[]).filter((c) => c !== "RETAIL").map((c) => (
                       <option key={c} value={c}>{CATEGORY_NAME[c]}</option>
                     ))}
                   </select>

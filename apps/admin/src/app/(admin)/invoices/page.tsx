@@ -46,7 +46,7 @@ export default function InvoicesPage() {
   }, [claims,scope]);
 
   useEffect(()=>{let alive=true;const current=scope;setVisitInvoices([]);setVisitError(null);setVisitLoading(true);if(!claims)return;void listVisitInvoices().then(rows=>{if(alive&&live.current===current){setVisitResolved(current);setVisitInvoices(rows);setVisitLoading(false)}}).catch(e=>{if(alive&&live.current===current){setVisitResolved(current);setVisitError(e instanceof Error?e.message:'Visit invoice history unavailable');setVisitLoading(false)}});return()=>{alive=false}},[claims,scope]);
-  const names = useLabels(COLLECTIONS.customers(), invoices.map((i) => i.customerId), (d) => (d as Customer).name);
+  const names = useLabels(COLLECTIONS.customers(), invoices.map((i) => i.customerId ?? ""), (d) => (d as Customer).name);
   const methods = useLabels(COLLECTIONS.payments(), invoices.map((i) => i.paymentId ?? ""), (d) => (d as Payment).method);
 
   return (

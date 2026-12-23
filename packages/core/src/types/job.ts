@@ -21,6 +21,8 @@ export interface JobStatusHistoryEntry {
 }
 
 export interface ServiceJob {
+  /** Store orders whose parts are fitted on this visit. Unpaid ones stop work from starting. */
+  storeOrderIds?: string[];
   /** Set only on a job entered afterwards by the office for a service done in the past (no booking, no bay, no notices). */
   pastService?: { serviceDate: string; enteredAt: string; enteredBy: string; note: string | null };
   /** Final checks ticked so far, keyed by check id (see final-checks.ts). Partial saves are normal. */

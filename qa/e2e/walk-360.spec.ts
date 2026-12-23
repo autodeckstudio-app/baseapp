@@ -36,7 +36,7 @@ export const ADMIN_SCREENS = [
   "/dashboard", "/menu", "/bookings", "/jobs", "/coming-in", "/customers", "/cars", "/vehicles", "/payments",
   "/invoices", "/invoices/past", "/daily-close", "/expenses", "/reports", "/memberships", "/offers", "/services",
   "/garage-prices", "/price-changes", "/service-quotes", "/office-requests", "/papers", "/messages", "/reviews",
-  "/pickups", "/inventory", "/store", "/store-orders", "/stories", "/studio", "/staff", "/attendance", "/audit",
+  "/pickups", "/inventory", "/store", "/store-orders", "/counter-sale", "/stories", "/studio", "/staff", "/attendance", "/audit",
 ];
 
 /** Opens each screen and returns one line per problem found. */

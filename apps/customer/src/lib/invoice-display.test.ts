@@ -105,3 +105,9 @@ describe("AutoDeck invoice design (Dec 2026)", () => {
     expect(html).not.toContain("office@example.invalid");
   });
 });
+
+it("says Paid once money is recorded on the bill, Due only while none is", () => {
+  const bill = { invoiceNumber: "INV-2026-00030", issuedAt: "2026-12-23T10:00:00Z", status: "issued", paymentId: null, lineItems: [li("Wash")], subtotal: 70000, tax: 0, total: 70000 } as unknown as Invoice;
+  const stamp = (over: object) => /class="stamp [a-z]+">([A-Za-z]+)</.exec(buildInvoiceHtml({ invoice: { ...bill, ...over } as Invoice, catalogue: {}, studio: { name: "AutoDeck", address: "" } }))?.[1];
+  expect([stamp({}), stamp({ paymentId: "p1" }), stamp({ storeOrderId: "so_1" }), stamp({ paymentId: "p1", status: "void" })]).toEqual(["Due", "Paid", "Paid", "Void"]);
+});

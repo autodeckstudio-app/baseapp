@@ -29,6 +29,11 @@ export interface InvoiceDocInput {
   vehicle?: { make: string; model: string; registrationNumber: string } | null;
 }
 
+/** A bill is issued when the money is taken, so one with a payment is paid. A store bill is only ever written on payment. */
+export function invoiceIsPaid(inv: Pick<Invoice, "status" | "paymentId" | "storeOrderId">): boolean {
+  return inv.status === "paid" || (inv.status === "issued" && (!!inv.paymentId || !!inv.storeOrderId));
+}
+
 /** A single-job invoice, from its issued snapshot. Customer phone and staff are never printed. */
 export function invoiceDocFromJob({ invoice: inv, catalogue, studio, customer, vehicle }: Omit<InvoiceDocInput, "appearance">): InvoiceDoc {
   if (inv.issuerSnapshot) studio = { name: inv.issuerSnapshot.tradeName, address: inv.issuerSnapshot.address, phone: inv.issuerSnapshot.phone };
@@ -36,7 +41,7 @@ export function invoiceDocFromJob({ invoice: inv, catalogue, studio, customer, v
   customer = snapshot.customerSnapshot ?? customer;
   vehicle = snapshot.vehicleSnapshot ?? vehicle;
   const { split, cgst, sgst } = gstSplit(inv);
-  const status: InvoiceDoc["status"] = inv.settlementKind === "membership_covered" ? "membership" : inv.status === "void" ? "void" : inv.status === "paid" ? "paid" : inv.status === "draft" ? "draft" : "issued";
+  const status: InvoiceDoc["status"] = inv.settlementKind === "membership_covered" ? "membership" : invoiceIsPaid(inv) ? "paid" : inv.status;
   return {
     number: inv.invoiceNumber, issuedAt: inv.issuedAt, status,
     studio: { name: studio.name, address: studio.address, phone: studio.phone ?? null },
@@ -48,7 +53,7 @@ export function invoiceDocFromJob({ invoice: inv, catalogue, studio, customer, v
     tax: inv.tax > 0 ? (split ? [{ label: "CGST 9%", paise: cgst }, { label: "SGST 9%", paise: sgst }] : [{ label: inv.taxDescription, paise: inv.tax }]) : null,
     roundOffPaise: inv.roundOffPaise ?? 0, totalPaise: inv.total,
     voidReason: inv.status === "void" ? inv.voidedReason ?? null : undefined,
-    historical: !inv.issuerSnapshot || !inv.customerSnapshot || !inv.vehicleSnapshot,
+    historical: !inv.issuerSnapshot || (!inv.storeOrderId && (!inv.customerSnapshot || !inv.vehicleSnapshot)),
   };
 }
 

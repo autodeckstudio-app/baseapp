@@ -18,7 +18,7 @@
 | Release | What it holds |
 | --- | --- |
 | 1. Fix | Money, privacy, booking price and access faults; alerts that retry; story circles on Home; removal of unused code. Backend first, then the apps. |
-| 2. Sell | One stock system, store payments and returns, counter sales in Admin. The store stays off until all of it works. |
+| 2. Sell | One stock system, store payments and returns, counter sales in Admin ([rules](STORE.md)). The store stays off until the owner opens it. |
 | 3. Grow | Offline inspections on the floor, service pages on the public site, the remaining redesign screens ([checklist](ui-checklist.md)). |
 
 ## Flows connected end to end

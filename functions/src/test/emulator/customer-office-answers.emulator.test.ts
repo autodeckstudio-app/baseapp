@@ -13,7 +13,7 @@ async function fixture() {
   await db.collection("vehicles").doc(`v-${id}`).set({ id: `v-${id}`, tenantId, ownerId: cust, make: "Tata", model: "Nexon", registrationNumber: "GJ01AB1234" });
   await db.collection("bookings").doc(`b-${id}`).set({ id: `b-${id}`, tenantId, customerId: cust, studioId: "studio-ahmedabad", vehicleId: `v-${id}`, status: "CONFIRMED", scheduledAt: "2026-12-20T05:30:00.000Z" });
   await db.collection("papers").doc(`p-${id}`).set({ id: `p-${id}`, tenantId, customerId: cust, vehicleId: `v-${id}`, kind: "RC" });
-  await db.collection("storeOrders").doc(`o-${id}`).set({ id: `o-${id}`, tenantId, number: "AD-S-9", fulfilment: "deliver" });
+  await db.collection("storeOrders").doc(`o-${id}`).set({ id: `o-${id}`, tenantId, number: "AD-S-9", fulfilment: "deliver", lines: [] });
   await db.collection("carListings").doc(`l-${id}`).set({ id: `l-${id}`, tenantId, sellerId: cust, rejectionReason: "Add a clear front photo." });
   const log = (action: string, entityType: string, entityId: string, extra: Record<string, unknown> = {}) =>
     ({ id: `log-${id}-${action}`, tenantId, action, entityType, entityId, performedBy: "admin", performedByRole: "admin", studioId: null, before: null, after: null, metadata: {}, createdAt: new Date().toISOString(), ...extra }) as unknown as AuditLog;

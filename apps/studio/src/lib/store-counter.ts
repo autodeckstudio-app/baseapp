@@ -7,6 +7,7 @@ import { skipIfOff } from "./backend-info";
 export interface CounterOrder {
   id: string; number: string; lines: StoreOrderLine[]; totalPaise: number;
   fulfilment: StoreFulfilment; address: string | null; fittingDay: string | null; note: string | null;
+  giftNote: string | null; fittingJobId: string | null; customerId: string | null;
   status: StoreOrderStatus; paid: boolean; collectionCode: string; createdAt: string;
   customerName: string | null; customerPhone: string | null;
 }
@@ -15,13 +16,20 @@ export type CounterStep = Exclude<StoreOrderStatus, "placed">;
 
 const OPEN: ReadonlySet<StoreOrderStatus> = new Set(["placed", "packed", "ready", "out_for_delivery"]);
 
-export async function listCounterOrders(): Promise<CounterOrder[]> {
+/** A car booked in or on the floor that could have the part fitted. */
+export interface FittingVisit { jobId: string; customerId: string; label: string }
+
+export async function listCounterOrders(): Promise<{ orders: CounterOrder[]; visits: FittingVisit[] }> {
   await skipIfOff("store");
-  return (await httpsCallable<Record<string, never>, { orders: CounterOrder[] }>(functions, "listStoreOrders")({})).data.orders;
+  return (await httpsCallable<Record<string, never>, { orders: CounterOrder[]; visits: FittingVisit[] }>(functions, "listStoreOrders")({})).data;
 }
 
-export async function moveCounterOrder(input: { orderId: string; status?: CounterStep; paid?: true }): Promise<void> {
+export async function moveCounterOrder(input: { orderId: string; status?: CounterStep; payment?: { method: "cash" } }): Promise<void> {
   await httpsCallable(functions, "updateStoreOrder")(input);
+}
+
+export async function chooseFittingVisit(orderId: string, jobId: string | null): Promise<void> {
+  await httpsCallable(functions, "linkStoreOrderToJob")({ orderId, jobId });
 }
 
 /** Open orders, oldest first so the counter serves them in turn. A typed code, order number, name or phone narrows the list. */
@@ -36,10 +44,10 @@ export function counterQueue(orders: CounterOrder[], search: string): CounterOrd
   return orders.filter((o) => OPEN.has(o.status) && matches(o)).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** Plain words for a failed counter action. */
+/** Plain words for a failed counter action. The floor takes cash; the office records money sent to the account. */
 export function counterErrorText(err: unknown): string {
   const m = err instanceof Error ? err.message : "";
-  if (/Take the payment first|is cancelled|is paid|cannot move/i.test(m)) return m.replace(/^.*?: /, "");
+  if (/Take the payment|is cancelled|is paid|already paid|cannot move|Choose the visit|has not started|visit is over|visit belongs|in stock/i.test(m)) return m.replace(/^.*?: /, "");
   return "That did not go through. Refresh and try again.";
 }
 
