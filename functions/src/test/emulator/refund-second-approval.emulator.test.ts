@@ -1,7 +1,7 @@
 /**
  * Rule C (packages/core/src/refund-policy.ts): a person-made refund above Rs 5,000 is reserved as
- * awaiting_second_approval, is never submitted by the outbox runner, and moves only when a
- * DIFFERENT admin approves it (then it is submitted) or declines it (then it is released).
+ * awaiting_second_approval, is never submitted by the outbox runner, and moves only when the
+ * admin confirms it with a note (then it is submitted) or declines it (then it is released).
  * Mock provider only.
  */
 import { describe, it, expect, beforeEach } from "vitest";
@@ -48,7 +48,7 @@ beforeEach(async () => {
   }
 });
 
-describe("second admin for refunds above Rs 5,000", () => {
+describe("second confirmation for refunds above Rs 5,000", () => {
   it("Rs 5,000 exactly goes straight to reserved; above it waits and blocks a duplicate", async () => {
     const small = payment(500_000); await seed(small);
     const a = await reserveRefund(db, { payment: small, amountPaise: 500_000, reason: "at limit", createdBy: "admin-a" });
@@ -75,20 +75,31 @@ describe("second admin for refunds above Rs 5,000", () => {
     expect(await status(requestId)).toBe("reserved");
   });
 
-  it("the admin who asked cannot approve; a different admin can, and it is submitted", async () => {
+  it("the admin confirms it with a note, it is submitted, and both steps are on record", async () => {
     const p = payment(800_000); await seed(p);
     const { requestId } = await reserveRefund(db, { payment: p, amountPaise: 800_000, reason: "big", createdBy: "admin-a" });
-    await expect(decide("admin-a", { requestId, decision: "approve", note: "checked" })).rejects.toThrow(/different admin/);
-    const r = await decide("admin-b", { requestId, decision: "approve", note: "checked bill" });
+    await expect(decide("admin-a", { requestId, decision: "approve", note: "" })).rejects.toThrow();
+    expect(await status(requestId)).toBe("awaiting_second_approval");
+    const r = await decide("admin-a", { requestId, decision: "approve", note: "checked bill" });
     expect(r["decision"]).toBe("approve");
     const after = (await db.collection(COLLECTIONS.refundRequests()).doc(requestId).get()).data()!;
     expect(after["status"]).not.toBe("awaiting_second_approval");
-    expect(after["secondApproval"]).toMatchObject({ decidedBy: "admin-b", decision: "approved" });
+    expect(after["secondApproval"]).toMatchObject({ decidedBy: "admin-a", decision: "approved" });
     const audit = await db.collection(COLLECTIONS.auditLog()).where("entityId", "==", requestId).get();
     expect(audit.docs.map((d) => d.data()["action"])).toContain("refund.second_approval_given");
     // Idempotent repeat by the same approver; a decline after approval is refused.
-    expect((await decide("admin-b", { requestId, decision: "approve", note: "checked bill" }))["already"]).toBe(true);
+    expect((await decide("admin-a", { requestId, decision: "approve", note: "checked bill" }))["already"]).toBe(true);
     await expect(decide("admin-c", { requestId, decision: "decline", note: "late" })).rejects.toThrow(/no longer waiting/);
+  });
+
+  it("staff and customers cannot confirm it", async () => {
+    const p = payment(800_000); await seed(p);
+    const { requestId } = await reserveRefund(db, { payment: p, amountPaise: 800_000, reason: "big", createdBy: "admin-a" });
+    for (const role of ["studio", "customer"]) {
+      const who = { auth: { uid: `u-${role}`, token: { role, tenantId: "t1", studioId: "s1" } }, rawRequest: {} as never, acceptsStreaming: false };
+      await expect((decideRefundRequest as unknown as Run).run({ ...who, data: { requestId, decision: "approve", note: "checked" } })).rejects.toMatchObject({ code: "permission-denied" });
+    }
+    expect(await status(requestId)).toBe("awaiting_second_approval");
   });
 
   it("a decline fails the request and frees the payment for a new refund", async () => {
@@ -117,7 +128,7 @@ describe("second admin for refunds above Rs 5,000", () => {
     expect(pay["refundAmount"] ?? null).toBeNull();
   });
   // Split visit (20% now, balance later): each payment gets its own request, but Rule C is
-  // checked on the booking's whole return, so two shares under Rs 5,000 still need a second admin.
+  // checked on the booking's whole return, so two shares under Rs 5,000 still need a second confirmation.
   async function splitVisit(advancePaise: number, balancePaise: number) {
     const adv = payment(advancePaise), bal = payment(balancePaise);
     bal.jobId = adv.jobId; bal.bookingId = adv.bookingId;
@@ -132,7 +143,7 @@ describe("second admin for refunds above Rs 5,000", () => {
     return { adv: await plan(adv), bal: await plan(bal) };
   }
 
-  it("a split visit returning Rs 6,000 as Rs 1,200 + Rs 4,800 waits for a second admin on both shares", async () => {
+  it("a split visit returning Rs 6,000 as Rs 1,200 + Rs 4,800 waits for a second confirmation on both shares", async () => {
     const r = await splitVisit(120_000, 480_000);
     expect(r.adv.ok && r.adv.request.status).toBe("awaiting_second_approval");
     expect(r.bal.ok && r.bal.request.status).toBe("awaiting_second_approval");

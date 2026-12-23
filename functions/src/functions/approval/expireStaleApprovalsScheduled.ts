@@ -19,13 +19,15 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { sweepStaleApprovals } from "../../lib/expiry-sweeps.js";
 import { retryFailedVehiclePhotoCleanups } from "../../lib/vehicle-delete.js";
-import { alertOverdueRefunds, alertRefundBookMismatches } from "../../lib/refund-daily-checks.js";
+import { getPaymentProvider } from "../../lib/razorpay-provider.js";
+import { alertOverdueRefunds, alertRefundBookMismatches, followUpSentRefunds } from "../../lib/refund-daily-checks.js";
 
 export const expireStaleApprovalsScheduled = onSchedule(
-  { schedule: "0 2 * * *", timeZone: "Asia/Kolkata", region: "asia-south1" },
+  { schedule: "0 2 * * *", timeZone: "Asia/Kolkata", region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], timeoutSeconds: 300 },
   async () => {
     const db = getFirestore();
     // Refund guardrails ride this existing daily job (no new billed scheduler job). Each is independent.
+    try { logger.info("Sent refunds followed up", await followUpSentRefunds(db, getPaymentProvider())); } catch (err) { logger.error("Sent refund follow-up failed", { error: err instanceof Error ? err.message : String(err) }); }
     try { logger.info("Overdue refund check", await alertOverdueRefunds(db)); } catch (err) { logger.error("Overdue refund check failed", { error: err instanceof Error ? err.message : String(err) }); }
     try { logger.info("Refund books check", await alertRefundBookMismatches(db)); } catch (err) { logger.error("Refund books check failed", { error: err instanceof Error ? err.message : String(err) }); }
     // The two sweeps are independent: a failure in either one must not skip

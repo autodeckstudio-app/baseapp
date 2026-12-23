@@ -32,7 +32,7 @@ export const initiateRefundSchema = z.object({
   reason: z.string().min(1).max(500),
 }).strict();
 
-/** Rule C: a different admin approves or declines a refund above the second-approval threshold. */
+/** Rule C: the admin confirms or declines a refund above the second-approval threshold. */
 export const decideRefundRequestSchema = z.object({
   requestId: z.string().min(1).max(200),
   decision: z.enum(["approve", "decline"]),

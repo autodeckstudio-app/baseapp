@@ -67,7 +67,7 @@ export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPA
 
   // Rule C (refund-policy.ts): a refund above the second-approval threshold never goes straight to
   // the provider from here. It is reserved in the outbox as awaiting_second_approval (balance held,
-  // duplicates refused) and a different admin approves it with decideRefundRequest.
+  // duplicates refused) and the admin confirms it with decideRefundRequest.
   if (needsSecondApproval(payment.amount, user.uid)) {
     if (payment.externalReturnRecordId) throw new HttpsError("failed-precondition", "Owner-reported external return recorded; provider refunds are blocked for reconciliation.");
     if (payment.bookingId) {
@@ -81,7 +81,7 @@ export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPA
       throw new HttpsError("failed-precondition", e instanceof Error ? e.message : "Refund could not be reserved.");
     }
     await db.runTransaction(async (tx) => { writeAuditLog(tx, { action: "refund.second_approval_required", entityType: "RefundRequest", entityId: requestId, user, studioId: payment.studioId ?? null, after: { paymentId: payment.id, amountPaise: payment.amount, reason: data.reason } }); });
-    return { success: true, awaitingSecondApproval: true, requestId, message: "Refunds above Rs 5,000 need a second admin. It is waiting in Refunds." };
+    return { success: true, awaitingSecondApproval: true, requestId, message: "Refunds above Rs 5,000 need one more check. Confirm it in Refunds." };
   }
 
   const now = new Date().toISOString();

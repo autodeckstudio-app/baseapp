@@ -34,7 +34,7 @@ import { readMembershipForRefund, deactivateRefundedMembershipInTx, alertMembers
 // evidence only), NEVER blindly resubmitted.
 // awaiting_second_approval = rule C (refund-policy.ts): a person-made refund above the threshold is
 // reserved against the payment (balance held, duplicates refused) but never submitted until a
-// different admin approves it (approveRefundRequest). A decline makes it failed and releases it.
+// admin confirms it (decideRefundRequest). A decline makes it failed and releases it.
 export type RefundRequestStatus = "awaiting_second_approval" | "reserved" | "submitting" | "submitted" | "accepted" | "ambiguous" | "projected" | "failed";
 
 export interface RefundRequest {
