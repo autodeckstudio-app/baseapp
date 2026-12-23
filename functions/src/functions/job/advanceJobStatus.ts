@@ -37,6 +37,7 @@ import {
   type ProtectionWorkEvent,
 } from "../../lib/protection-effects.js";
 import { readConsultPaymentBinding } from "../../lib/consult-payment.js";
+import { assertFittedPartsPaid } from "../../lib/store-fitting.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { readBayTypeLocks, writeBayTypeLocks, cancelledHeldJobIds } from "../../lib/bay-type-lock.js";
 import { isReservationBackedPending } from "@autodeck/core";
@@ -191,6 +192,7 @@ export const advanceJobStatus = onCall(
           `No forward transition available from status '${freshJob.status}'.`,
         );
       }
+      if (nextStatus === "IN_PROGRESS" && !data.rework) await assertFittedPartsPaid(tx, db, freshJob);
       if(freshJob.visitId&&nextStatus==='VEHICLE_RECEIVED')throw new HttpsError('failed-precondition','Mark arrived, then admit the shared car with its service bays.');
       if(freshJob.visitBayPause)throw new HttpsError('failed-precondition','Resume this service in a compatible bay before advancing work.');
       // Ready/pickup is a whole-visit outcome, never completion of just one

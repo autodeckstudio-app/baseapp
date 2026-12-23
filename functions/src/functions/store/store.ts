@@ -1,15 +1,17 @@
-// AutoDeck Store, first version (owner, 16 Dec 2026): customers order in the app and pay at the studio
+// AutoDeck Store (owner, 16 Dec 2026): customers order in the app and pay at the studio
 // or on delivery. They collect at the studio for free, or have it delivered in Ahmedabad for the delivery
 // charge the owner sets. Mods are fitted at the studio on a preferred day the studio then confirms.
 //
 // Customer: getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder.
-// Staff: listStoreOrders, listStoreProducts, updateStoreOrder (next step, mark paid). Admin: saveStoreProduct, saveStoreSettings.
+// Staff: listStoreOrders, listStoreProducts, updateStoreOrder (next step, take payment). Admin: saveStoreProduct, saveStoreSettings.
+// Counter sales, exchanges, refunds and fitting are in counter.ts; stock in lib/store-stock.ts; money in lib/store-money.ts.
 // Every write is a function (rules deny clients) and is audit-logged. Prices and stock come from the server only.
 import { createHash, randomInt } from "node:crypto";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import { priceStoreBag, storeOrderNextSteps, customerCanCancelStoreOrder, STORE_PRICE_ERROR_TEXT } from "@autodeck/core";
-import type { StoreOrder, StoreProduct, StoreSettings, StoreOrderStatus } from "@autodeck/core";
+import { FIRST_STUDIO_ID, STORE_EXCHANGE_DAYS, STORE_PRICE_ERROR_TEXT, customerCanCancelStoreOrder, priceStoreBag, storeAutoCancelAt, storeOrderNeedsFitting, storeOrderNextSteps } from "@autodeck/core";
+import type { InventoryItem, InventoryTxn, ServiceJob, StoreOrder, StoreProduct, StoreSettings, StoreOrderStatus } from "@autodeck/core";
+import type { AuthorizedUser } from "@autodeck/auth";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -18,17 +20,19 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { storeReleaseEnabled } from "../../lib/release-gates.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
+import { StockBook, readStoreItems, storeItemId, withStock } from "../../lib/store-stock.js";
+import { settleStoreOrder } from "../../lib/store-money.js";
 import {
   placeStoreOrderSchema, storeOrderIdSchema, listStoreProductsSchema, updateStoreOrderSchema, saveStoreProductSchema, saveStoreSettingsSchema,
 } from "../../schemas/store.js";
 
-const opts = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() } as const;
+export const opts = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() } as const;
 const STAFF = ["studio", "admin"] as const;
-const DAY = 86_400_000;
+export const DAY = 86_400_000;
 
 const CLOSED: StoreSettings = { open: false, deliveryPaise: 0 };
 
-function requireStoreRelease(): void {
+export function requireStoreRelease(): void {
   if (!storeReleaseEnabled()) throw new HttpsError("failed-precondition", "The store is not open yet.");
 }
 
@@ -42,22 +46,48 @@ function settingsFrom(data: FirebaseFirestore.DocumentData | undefined): StoreSe
 function productView(p: StoreProduct) {
   return {
     id: p.id, name: p.name, department: p.department, blurb: p.blurb, pricePaise: p.pricePaise,
-    fittedAtStudio: p.fittedAtStudio === true, facts: p.facts ?? [],
+    fittedAtStudio: p.fittedAtStudio === true, facts: p.facts ?? [], limitedCount: p.limitedCount ?? null,
     variants: p.variants.map((v) => ({ id: v.id, label: v.label, soldOut: v.stock <= 0 })),
   };
 }
 
-function orderView(o: StoreOrder) {
+export function orderView(o: StoreOrder) {
   return {
-    id: o.id, number: o.number, lines: o.lines, subtotalPaise: o.subtotalPaise, deliveryPaise: o.deliveryPaise, totalPaise: o.totalPaise,
-    fulfilment: o.fulfilment, address: o.address, fittingDay: o.fittingDay, note: o.note, status: o.status, paid: o.paid,
+    id: o.id, number: o.number, channel: o.channel, lines: o.lines, subtotalPaise: o.subtotalPaise, discountPaise: o.discountPaise,
+    exchangeOf: o.exchangeOf ?? null, deliveryPaise: o.deliveryPaise, totalPaise: o.totalPaise,
+    fulfilment: o.fulfilment, address: o.address, fittingDay: o.fittingDay, fittingJobId: o.fittingJobId ?? null, note: o.note, giftNote: o.giftNote ?? null,
+    status: o.status, paid: o.paid, invoiceId: o.invoiceId ?? null, invoiceNumber: o.invoiceNumber ?? null, refundedPaise: o.refundedPaise ?? 0,
+    exchangeUntil: o.exchangeUntil ?? null, cancelsAt: storeAutoCancelAt(o),
     collectionCode: o.collectionCode, history: o.history, createdAt: o.createdAt, updatedAt: o.updatedAt,
   };
 }
 
-async function tenantProducts(db: FirebaseFirestore.Firestore, tenantId: string): Promise<StoreProduct[]> {
-  const snap = await db.collection(COLLECTIONS.storeProducts()).where("tenantId", "==", tenantId).get();
-  return snap.docs.map((d) => ({ ...(d.data() as StoreProduct), id: d.id }));
+async function tenantProducts(db: FirebaseFirestore.Firestore, tenantId: string, staff = false): Promise<StoreProduct[]> {
+  const [snap, items] = await Promise.all([db.collection(COLLECTIONS.storeProducts()).where("tenantId", "==", tenantId).get(), readStoreItems(db, tenantId)]);
+  return withStock(snap.docs.map((d) => ({ ...(d.data() as StoreProduct), id: d.id })), items, staff);
+}
+
+/** The products and stock lines a sale touches, read inside its transaction. */
+export async function readForSale(tx: FirebaseFirestore.Transaction, db: FirebaseFirestore.Firestore, tenantId: string, lines: { productId: string; variantId: string }[]) {
+  const ids = [...new Set(lines.map((l) => l.productId))];
+  const [snaps, stock] = await Promise.all([
+    ids.length ? tx.getAll(...ids.map((pid) => db.collection(COLLECTIONS.storeProducts()).doc(pid))) : [],
+    StockBook.read(tx, db, tenantId, lines),
+  ]);
+  const found = snaps.filter((s) => s.exists).map((s) => ({ ...(s.data() as StoreProduct), id: s.id })).filter((p) => p.tenantId === tenantId);
+  return { products: withStock(found, stock.items), stock };
+}
+
+/** The next order number. Read before the transaction's writes, then call `take` with them. */
+export async function nextStoreNumber(tx: FirebaseFirestore.Transaction, db: FirebaseFirestore.Firestore, tenantId: string) {
+  const ref = db.collection(COLLECTIONS.storeCounters()).doc(tenantId);
+  const next = (Number((await tx.get(ref)).data()?.["last"]) || 1000) + 1;
+  return { number: `AD-S-${next}`, take: () => { tx.set(ref, { last: next, tenantId }, { merge: true }); } };
+}
+
+/** What changes on an order the moment the buyer has the goods. */
+export function handedOver(now: string): Pick<StoreOrder, "exchangeUntil"> {
+  return { exchangeUntil: new Date(Date.parse(now) + STORE_EXCHANGE_DAYS * DAY).toISOString() };
 }
 
 /** The store for the app. Customers see items only while the store is open; staff always see them, to check before opening. */
@@ -104,40 +134,30 @@ export const placeStoreOrder = onCall(opts, async (request) => {
   }
   const orderRef = db.collection(COLLECTIONS.storeOrders()).doc(storeOrderId(customerId, data.clientKey));
   const settingsRef = db.collection(COLLECTIONS.storeSettings()).doc(tenantId);
-  const counterRef = db.collection(COLLECTIONS.storeCounters()).doc(tenantId);
-  const productIds = [...new Set(data.lines.map((l) => l.productId))];
-  const productRefs = productIds.map((pid) => db.collection(COLLECTIONS.storeProducts()).doc(pid));
 
   const order = await db.runTransaction(async (tx) => {
     const settings = settingsFrom((await tx.get(settingsRef)).data());
     if (!settings.open) throw new HttpsError("failed-precondition", "The store is not open yet.");
     const existing = await tx.get(orderRef);
     if (existing.exists) return existing.data() as StoreOrder;
-    const snaps = await Promise.all(productRefs.map((r) => tx.get(r)));
-    const products = snaps.filter((s) => s.exists).map((s) => ({ ...(s.data() as StoreProduct), id: s.id })).filter((p) => p.tenantId === tenantId);
+    const { products, stock } = await readForSale(tx, db, tenantId, data.lines);
     const priced = priceStoreBag(products, settings, data.lines, data.fulfilment);
     if (!priced.ok) throw new HttpsError("failed-precondition", STORE_PRICE_ERROR_TEXT[priced.code]);
     const hasFitting = priced.lines.some((l) => l.fittedAtStudio);
-    const counter = await tx.get(counterRef);
-    const next = (Number(counter.data()?.["last"]) || 1000) + 1;
+    const { number, take } = await nextStoreNumber(tx, db, tenantId);
     const now = new Date().toISOString();
     const o: StoreOrder = {
-      id: orderRef.id, tenantId, customerId, number: `AD-S-${next}`,
-      lines: priced.lines, subtotalPaise: priced.subtotalPaise, deliveryPaise: priced.deliveryPaise, totalPaise: priced.totalPaise,
+      id: orderRef.id, tenantId, studioId: FIRST_STUDIO_ID, channel: "app", customerId, number,
+      lines: priced.lines, subtotalPaise: priced.subtotalPaise, discountPaise: 0, discountReason: null, deliveryPaise: priced.deliveryPaise, totalPaise: priced.totalPaise,
       fulfilment: data.fulfilment, address: data.fulfilment === "deliver" ? data.address ?? null : null,
-      fittingDay: hasFitting ? data.fittingDay ?? null : null, note: data.note || null,
+      fittingDay: hasFitting ? data.fittingDay ?? null : null, note: data.note || null, giftNote: data.giftNote ?? null,
       status: "placed", paid: false, collectionCode: String(randomInt(1000, 10000)),
       history: [{ status: "placed", at: now }], createdAt: now, updatedAt: now,
     };
-    // Hold the stock now; a cancel gives it back.
-    for (const p of products) {
-      const variants = p.variants.map((v) => {
-        const taken = priced.lines.filter((l) => l.productId === p.id && l.variantId === v.id).reduce((s, l) => s + l.quantity, 0);
-        return taken ? { ...v, stock: v.stock - taken } : v;
-      });
-      tx.update(db.collection(COLLECTIONS.storeProducts()).doc(p.id), { variants, updatedAt: now });
-    }
-    tx.set(counterRef, { last: next, tenantId }, { merge: true });
+    // Hold the stock now; a cancel frees it. The count goes down when the customer gets the goods.
+    for (const l of o.lines) stock.hold(l, l.quantity);
+    stock.write(tx, db, { orderId: o.id, note: o.number, uid: user.uid, now });
+    take();
     tx.create(orderRef, o);
     writeAuditLog(tx, {
       action: "store.order_placed", entityType: "StoreOrder", entityId: o.id, user, studioId: user.claims.studioId ?? null,
@@ -163,25 +183,7 @@ export const listMyStoreOrders = onCall(opts, async (request) => {
   return { orders: orders.map(orderView) };
 });
 
-function restoreStock(tx: FirebaseFirestore.Transaction, db: FirebaseFirestore.Firestore, o: StoreOrder, products: Map<string, StoreProduct>, now: string) {
-  for (const [pid, p] of products) {
-    const variants = p.variants.map((v) => {
-      const back = o.lines.filter((l) => l.productId === pid && l.variantId === v.id).reduce((s, l) => s + l.quantity, 0);
-      return back ? { ...v, stock: v.stock + back } : v;
-    });
-    tx.update(db.collection(COLLECTIONS.storeProducts()).doc(pid), { variants, updatedAt: now });
-  }
-}
-
-async function readProductsFor(tx: FirebaseFirestore.Transaction, db: FirebaseFirestore.Firestore, o: StoreOrder) {
-  const ids = [...new Set(o.lines.map((l) => l.productId))];
-  const snaps = await Promise.all(ids.map((pid) => tx.get(db.collection(COLLECTIONS.storeProducts()).doc(pid))));
-  const map = new Map<string, StoreProduct>();
-  for (const s of snaps) if (s.exists) map.set(s.id, { ...(s.data() as StoreProduct), id: s.id });
-  return map;
-}
-
-/** The customer cancels before the studio packs it. Stock goes back. */
+/** The customer cancels before the studio packs it. The held stock is free again. */
 export const cancelStoreOrder = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, "customer");
@@ -197,9 +199,11 @@ export const cancelStoreOrder = onCall(opts, async (request) => {
     if (!o || o.customerId !== customerId || o.tenantId !== user.claims.tenantId) throw new HttpsError("not-found", "Order not found.");
     if (o.status === "cancelled") return o;
     if (!customerCanCancelStoreOrder(o)) throw new HttpsError("failed-precondition", "The studio has already packed this order. Message the office to change it.");
-    const products = await readProductsFor(tx, db, o);
+    if (o.paid) throw new HttpsError("failed-precondition", "This order is paid. Message the office to cancel it.");
+    const stock = await StockBook.read(tx, db, o.tenantId, o.lines);
     const now = new Date().toISOString();
-    restoreStock(tx, db, o, products, now);
+    for (const l of o.lines) stock.release(l, l.quantity);
+    stock.write(tx, db, { orderId: o.id, note: o.number, uid: user.uid, now });
     const next: StoreOrder = { ...o, status: "cancelled", history: [...o.history, { status: "cancelled", at: now }], updatedAt: now };
     tx.set(ref, next);
     writeAuditLog(tx, { action: "store.order_cancelled", entityType: "StoreOrder", entityId: o.id, user, studioId: null, before: { status: o.status }, after: { status: "cancelled" }, metadata: { by: "customer", number: o.number } });
@@ -215,15 +219,28 @@ export const listStoreOrders = onCall(opts, async (request) => {
   requireStoreRelease();
   await enforceRateLimit(subjectFrom(user), "store.admin");
   const db = getFirestore();
-  const snap = await db.collection(COLLECTIONS.storeOrders()).where("tenantId", "==", user.claims.tenantId).limit(500).get();
-  const orders = snap.docs.map((d) => d.data() as StoreOrder).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 200);
+  // Newest first, plus every order still open however old it is, so none drops off the list.
+  const col = db.collection(COLLECTIONS.storeOrders());
+  const [recent, open] = await Promise.all([
+    col.orderBy("createdAt", "desc").limit(200).get(),
+    col.where("status", "in", ["placed", "packed", "ready", "out_for_delivery"]).limit(500).get(),
+  ]);
+  const byId = new Map([...recent.docs, ...open.docs].map((d) => [d.id, d.data() as StoreOrder]));
+  const orders = [...byId.values()].filter((o) => o.tenantId === user.claims.tenantId).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   // Staff need a name and phone to call about a pick-up or a delivery.
-  const ids = [...new Set(orders.map((o) => o.customerId))];
+  const ids = [...new Set(orders.flatMap((o) => (o.customerId ? [o.customerId] : [])))];
   const people = ids.length ? await db.getAll(...ids.map((id) => db.collection(COLLECTIONS.customers()).doc(id))) : [];
   const who = new Map(people.filter((d) => d.exists && d.data()?.["tenantId"] === user.claims.tenantId)
     .map((d) => [d.id, { name: String(d.data()?.["name"] ?? ""), phone: String(d.data()?.["phone"] ?? "") }]));
   return {
-    orders: orders.map((o) => ({ ...orderView(o), customerId: o.customerId, customerName: who.get(o.customerId)?.name || null, customerPhone: who.get(o.customerId)?.phone || null })),
+    visits: orders.some((o) => storeOrderNeedsFitting(o) && storeOrderNextSteps(o).length > 0) ? await openVisits(db, user) : [],
+    orders: orders.map((o) => {
+      const c = o.customerId ? who.get(o.customerId) : undefined;
+      return {
+        ...orderView(o), customerId: o.customerId, customerName: c?.name || o.buyerName || null, customerPhone: c?.phone || o.buyerPhone || null,
+        discountReason: o.discountReason, refunds: o.refunds ?? [],
+      };
+    }),
   };
 });
 
@@ -237,12 +254,26 @@ export const listStoreProducts = onCall(opts, async (request) => {
   const db = getFirestore();
   const tenantId = user.claims.tenantId;
   const settings = settingsFrom((await db.collection(COLLECTIONS.storeSettings()).doc(tenantId).get()).data());
-  const products = (await tenantProducts(db, tenantId))
+  const products = (await tenantProducts(db, tenantId, true))
     .sort((a, b) => (a.sortOrder ?? 1000) - (b.sortOrder ?? 1000) || a.name.localeCompare(b.name));
   return { settings: { open: settings.open, deliveryPaise: settings.deliveryPaise >= 0 ? settings.deliveryPaise : 0 }, products };
 });
 
-/** Staff: move an order to its next step, or mark it paid. Completing needs the money taken. */
+/** Cars booked in or on the floor, so staff can say which visit fits a part. */
+async function openVisits(db: FirebaseFirestore.Firestore, user: AuthorizedUser): Promise<{ jobId: string; customerId: string; label: string }[]> {
+  const snap = await db.collection(COLLECTIONS.jobs()).where("tenantId", "==", user.claims.tenantId)
+    .where("status", "in", ["PENDING_VEHICLE", "STANDBY", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"]).limit(300).get();
+  const jobs = snap.docs.map((d) => ({ ...(d.data() as ServiceJob), id: d.id })).filter((j) => user.claims.role === "admin" || j.studioId === user.claims.studioId);
+  if (jobs.length === 0) return [];
+  const cars = await db.getAll(...[...new Set(jobs.map((j) => j.vehicleId))].map((id) => db.collection(COLLECTIONS.vehicles()).doc(id)), { fieldMask: ["make", "model", "registrationNumber"] });
+  const carOf = new Map(cars.map((c) => [c.id, [c.get("model") || c.get("make"), c.get("registrationNumber")].filter(Boolean).join(", ")]));
+  return jobs.map((j) => ({
+    jobId: j.id, customerId: j.customerId,
+    label: [carOf.get(j.vehicleId) || "Car", new Date(j.scheduledAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" })].join(" · "),
+  }));
+}
+
+/** Staff: move an order to its next step, take its payment, or both. The buyer gets the goods only once they are paid for. */
 export const updateStoreOrder = onCall(opts, async (request) => {
   const user = extractUser(request);
   assertRole(user, ...STAFF);
@@ -252,28 +283,36 @@ export const updateStoreOrder = onCall(opts, async (request) => {
   const db = getFirestore();
   const ref = db.collection(COLLECTIONS.storeOrders()).doc(data.orderId);
   const order = await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const o = snap.data() as StoreOrder | undefined;
+    const o = (await tx.get(ref)).data() as StoreOrder | undefined;
     if (!o) throw new HttpsError("not-found", "Order not found.");
     assertTenant(user, o.tenantId);
+    const to: StoreOrderStatus | undefined = data.status;
+    if (to && !storeOrderNextSteps(o).includes(to)) throw new HttpsError("failed-precondition", "This order cannot move to that step. Refresh and try again.");
+    if (data.payment && o.status === "cancelled") throw new HttpsError("failed-precondition", "This order is cancelled.");
+    if (data.payment && o.paid) throw new HttpsError("failed-precondition", "This order is already paid.");
+    if (to === "completed" && !o.paid && !data.payment) throw new HttpsError("failed-precondition", "Take the payment first, then mark it done.");
+    if (to === "cancelled" && (o.paid || data.payment)) throw new HttpsError("failed-precondition", "This order is paid. The office refunds it, and that cancels it.");
+    if (to === "completed" && storeOrderNeedsFitting(o)) {
+      if (!o.fittingJobId) throw new HttpsError("failed-precondition", "Choose the visit that fits this part first.");
+      const job = (await tx.get(db.collection(COLLECTIONS.jobs()).doc(o.fittingJobId))).data() as ServiceJob | undefined;
+      if (!job || !["IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"].includes(job.status)) {
+        throw new HttpsError("failed-precondition", "Work on the car has not started, so the part is not fitted yet.");
+      }
+    }
     const now = new Date().toISOString();
-    let next: StoreOrder = { ...o };
-    if (data.paid) {
-      if (o.status === "cancelled") throw new HttpsError("failed-precondition", "This order is cancelled.");
-      next.paid = true;
+    const stock = to === "completed" || to === "cancelled" ? await StockBook.read(tx, db, o.tenantId, o.lines) : null;
+    const money = data.payment ? await settleStoreOrder(tx, db, user, o, data.payment, now) : {};
+    for (const l of stock ? o.lines : []) {
+      if (to === "completed") stock!.sell(l, l.quantity, true);
+      else stock!.release(l, l.quantity);
     }
-    if (data.status) {
-      const to: StoreOrderStatus = data.status;
-      if (!storeOrderNextSteps(o).includes(to)) throw new HttpsError("failed-precondition", "This order cannot move to that step. Refresh and try again.");
-      if (to === "completed" && !next.paid) throw new HttpsError("failed-precondition", "Take the payment first, then mark it done.");
-      if (to === "cancelled" && next.paid) throw new HttpsError("failed-precondition", "This order is paid. Refund it at the counter before cancelling.");
-      if (to === "cancelled") restoreStock(tx, db, o, await readProductsFor(tx, db, o), now);
-      next = { ...next, status: to, history: [...o.history, { status: to, at: now }] };
-    }
-    next.updatedAt = now;
+    stock?.write(tx, db, { orderId: o.id, note: o.number, uid: user.uid, now });
+    const next: StoreOrder = {
+      ...o, ...money, ...(to ? { status: to, history: [...o.history, { status: to, at: now }] } : {}), ...(to === "completed" ? handedOver(now) : {}), updatedAt: now,
+    };
     tx.set(ref, next);
     writeAuditLog(tx, {
-      action: "store.order_updated", entityType: "StoreOrder", entityId: o.id, user, studioId: user.claims.studioId ?? null,
+      action: "store.order_updated", entityType: "StoreOrder", entityId: o.id, user, studioId: o.studioId,
       before: { status: o.status, paid: o.paid }, after: { status: next.status, paid: next.paid },
       metadata: { number: o.number, customerId: o.customerId, ...(data.reason ? { reason: data.reason } : {}) },
     });
@@ -281,6 +320,16 @@ export const updateStoreOrder = onCall(opts, async (request) => {
   });
   return { order: orderView(order) };
 });
+
+/** A readable code for a new size or colour, e.g. SCE-STUDIO-VENTCL. */
+function newSku(p: { department: string; name: string }, label: string, taken: Set<string>): string {
+  const part = (s: string, n: number) => s.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, n);
+  const base = [part(p.department, 3), part(p.name, 6), part(label, 6)].filter(Boolean).join("-");
+  let sku = base;
+  for (let n = 2; taken.has(sku); n++) sku = `${base}-${n}`;
+  taken.add(sku);
+  return sku;
+}
 
 /** Admin: add or edit a store item. */
 export const saveStoreProduct = onCall(opts, async (request) => {
@@ -294,27 +343,66 @@ export const saveStoreProduct = onCall(opts, async (request) => {
   const ref = data.productId ? col.doc(data.productId) : col.doc();
   if (new Set(data.variants.map((v) => v.id)).size !== data.variants.length) throw new HttpsError("invalid-argument", "Each size or colour needs its own id.");
   const saved = await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+    const [snap, shelf] = await Promise.all([
+      tx.get(ref), tx.get(db.collection(COLLECTIONS.inventoryItems()).where("tenantId", "==", user.claims.tenantId).where("category", "==", "RETAIL")),
+    ]);
     const before = snap.data() as StoreProduct | undefined;
     if (data.productId && !before) throw new HttpsError("not-found", "Item not found.");
     if (before) assertTenant(user, before.tenantId);
     const now = new Date().toISOString();
     const p: StoreProduct = {
       id: ref.id, tenantId: user.claims.tenantId, name: data.name, department: data.department, blurb: data.blurb,
-      pricePaise: data.pricePaise, active: data.active, variants: data.variants,
+      pricePaise: data.pricePaise, active: data.active, variants: data.variants.map((v) => ({ id: v.id, label: v.label, stock: 0 })),
       ...(data.fittedAtStudio !== undefined ? { fittedAtStudio: data.fittedAtStudio } : {}),
       ...(data.facts ? { facts: data.facts } : {}), ...(data.sortOrder !== undefined ? { sortOrder: data.sortOrder } : {}),
+      ...(data.limitedCount ? { limitedCount: data.limitedCount } : {}),
       updatedAt: now,
     };
-    tx.set(ref, p);
+
+    // Each size or colour has one stock line. Its count changes only through recorded movements.
+    const items = new Map(shelf.docs.map((d) => [d.id, d.data() as InventoryItem]));
+    const mine = new Set(data.variants.map((v) => storeItemId({ productId: ref.id, variantId: v.id })));
+    const others = [...items.values()].filter((i) => !mine.has(i.id));
+    const skus = new Set(others.map((i) => i.sku ?? "")), barcodes = new Set(others.map((i) => i.barcode ?? ""));
+    for (const v of data.variants) {
+      const sku = v.sku?.toUpperCase();
+      if ((sku && skus.has(sku)) || (v.barcode && barcodes.has(v.barcode))) throw new HttpsError("already-exists", `The code on ${v.label} is already used by another item.`);
+      if (sku) skus.add(sku);
+      if (v.barcode) barcodes.add(v.barcode);
+    }
+    for (const old of before?.variants ?? []) {
+      const i = items.get(storeItemId({ productId: ref.id, variantId: old.id }));
+      if (!i || mine.has(i.id)) continue;
+      if (i.stockQty > 0 || (i.heldQty ?? 0) > 0) throw new HttpsError("failed-precondition", `${old.label} still has stock. Bring it to 0 in Stock before removing it.`);
+      tx.update(db.collection(COLLECTIONS.inventoryItems()).doc(i.id), { active: false, updatedAt: now });
+    }
+    for (const v of data.variants) {
+      const id = storeItemId({ productId: ref.id, variantId: v.id });
+      const old = items.get(id);
+      const opening = before?.variants.some((x) => x.id === v.id) && old ? 0 : v.openingStock ?? 0;
+      const item: InventoryItem = {
+        id, tenantId: p.tenantId, studioId: FIRST_STUDIO_ID, category: "RETAIL", unit: "PCS", lowStockThreshold: 0, costPerUnit: 0, heldQty: 0, createdAt: now,
+        ...old,
+        name: `${p.name} (${v.label})`, storeProductId: ref.id, storeVariantId: v.id, stockQty: (old?.stockQty ?? 0) + opening, active: true,
+        sku: v.sku?.toUpperCase() || old?.sku || newSku(p, v.label, skus), barcode: v.barcode === undefined ? old?.barcode ?? null : v.barcode || null, updatedAt: now,
+      };
+      tx.set(db.collection(COLLECTIONS.inventoryItems()).doc(id), item);
+      if (opening > 0) {
+        const t = db.collection(COLLECTIONS.inventoryTxns()).doc();
+        const row: InventoryTxn = { id: t.id, tenantId: p.tenantId, studioId: item.studioId, itemId: id, type: "PURCHASE", qtyDelta: opening, refType: "none", refId: null, notes: "First count", createdBy: user.uid, createdAt: now };
+        tx.set(t, row);
+      }
+    }
+    tx.set(ref, { ...p, variants: p.variants.map((v) => ({ id: v.id, label: v.label })) });
     writeAuditLog(tx, {
       action: "store.product_saved", entityType: "StoreProduct", entityId: ref.id, user, studioId: user.claims.studioId ?? null,
       before: before ? { name: before.name, pricePaise: before.pricePaise, active: before.active } : null,
       after: { name: p.name, pricePaise: p.pricePaise, active: p.active },
     });
-    return p;
+    return p.id;
   });
-  return { product: saved };
+  const product = (await tenantProducts(db, user.claims.tenantId, true)).find((p) => p.id === saved);
+  return { product };
 });
 
 /** Admin: open or close the store and set the delivery charge. */

@@ -76,7 +76,7 @@ export async function readRefundsPaid(db: Firestore, tenantId: string, studioId:
   const mine = (d: { tenantId?: string; studioId?: string | null } | undefined) => d?.tenantId === tenantId && d.studioId === studioId;
   const out: RefundPaid[] = [];
 
-  // Online refunds: one ledger row per provider refund, so two part refunds stay on their own days.
+  // Online and store refunds: one ledger row per refund, so two part refunds stay on their own days.
   const rows = onlineRows.docs.map((d) => d.data() as { paymentId: string; amountPaise: number; createdAt: string }).filter((r) => inPeriod(r.createdAt, period));
   const ids = [...new Set(rows.map((r) => r.paymentId))];
   const payments = new Map<string, Payment>();
@@ -93,7 +93,7 @@ export async function readRefundsPaid(db: Firestore, tenantId: string, studioId:
   for (const doc of refundedPayments.docs) {
     const p = doc.data() as Payment;
     if (!mine(p) || !inPeriod(p.refundedAt, period) || !p.refundAmount) continue;
-    if (p.method === "razorpay_payment_link") {
+    if (p.method === "razorpay_payment_link" || p.targetType === "store") {
       const ledger = await db.collection(COLLECTIONS.paymentRefunds()).where("paymentId", "==", doc.id).limit(1).get();
       if (!ledger.empty) continue;
     }

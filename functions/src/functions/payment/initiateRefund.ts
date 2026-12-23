@@ -37,6 +37,7 @@ export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPA
   if (payment.tenantId !== user.claims.tenantId) {
     throw new HttpsError("permission-denied", "Cross-tenant access denied.");
   }
+  if (payment.targetType === "store") throw new HttpsError("failed-precondition", "Refund a store sale from its order, so the stock and the bill stay right.");
   // Mutual interlock with the booking-refund outbox: a payment with an active
   // outbox reservation is refused here, so this legacy single-shot path and
   // the outbox runner can never both submit provider refunds for the same

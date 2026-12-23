@@ -13,13 +13,18 @@ const auth = (uid: string, tenantId: string, role = "customer") => ({ uid, token
 const call = (fn: { run: (r: never) => Promise<unknown> }, data: unknown, a: ReturnType<typeof auth>) => fn.run({ data, auth: a } as never) as Promise<any>;
 const key = () => `store-key-${Date.now()}-${n++}`.padEnd(20, "x");
 
+const shelf = async (productId: string, variantId: string) => {
+  const i = (await db.collection("inventoryItems").doc(`store_${productId}__${variantId}`).get()).data()!;
+  return { onHand: i["stockQty"], held: i["heldQty"] };
+};
+
 async function setup() {
   const tenantId = `store-t-${Date.now()}-${n++}`;
   const uid = `store-c-${n++}`;
   await db.collection("customers").doc(uid).set({ id: uid, tenantId, authUid: uid, name: "Store Buyer", phone: "+919800000999", createdAt: new Date().toISOString() });
   const admin = auth(`store-admin-${n++}`, tenantId, "admin");
-  const { product } = await call(saveStoreProduct, { name: "Studio scent No. 1", department: "Scent", blurb: "Clean and warm.", pricePaise: 89900, active: true, variants: [{ id: "clip", label: "Vent clip", stock: 2 }] }, admin);
-  const { product: mod } = await call(saveStoreProduct, { name: "Ambient light kit", department: "Mods", blurb: "Soft light.", pricePaise: 650000, active: true, fittedAtStudio: true, variants: [{ id: "warm", label: "Warm white", stock: 1 }] }, admin);
+  const { product } = await call(saveStoreProduct, { name: "Studio scent No. 1", department: "Scent", blurb: "Clean and warm.", pricePaise: 89900, active: true, variants: [{ id: "clip", label: "Vent clip", openingStock: 2 }] }, admin);
+  const { product: mod } = await call(saveStoreProduct, { name: "Ambient light kit", department: "Mods", blurb: "Soft light.", pricePaise: 650000, active: true, fittedAtStudio: true, variants: [{ id: "warm", label: "Warm white", openingStock: 1 }] }, admin);
   return { tenantId, customer: auth(uid, tenantId), admin, scent: product.id as string, mod: mod.id as string };
 }
 
@@ -46,8 +51,7 @@ it("places an order priced on the server, holds stock, replays the same key, and
   expect(first.number).toMatch(/^AD-S-\d+$/);
   expect(first.collectionCode).toMatch(/^\d{4}$/);
   expect((await call(placeStoreOrder, req, s.customer)).order.id).toBe(first.id);
-  const stock = (await db.collection("storeProducts").doc(s.scent).get()).data()!.variants[0].stock;
-  expect(stock).toBe(0);
+  expect(await shelf(s.scent, "clip")).toEqual({ onHand: 2, held: 2 });
   await expect(call(placeStoreOrder, { lines: [{ productId: s.scent, variantId: "clip", quantity: 1 }], fulfilment: "collect", clientKey: key() }, s.customer)).rejects.toThrow(/sold out/);
   await expect(call(placeStoreOrder, { ...req, clientKey: key(), lines: [{ productId: s.scent, variantId: "clip", quantity: 1 }], totalPaise: 1 }, s.customer)).rejects.toThrow();
   const mine = (await call(listMyStoreOrders, {}, s.customer)).orders;
@@ -72,7 +76,7 @@ it("customer cancels before packing and stock comes back; staff steps need payme
   await call(saveStoreSettings, { open: true, deliveryPaise: 9900 }, s.admin);
   const a = (await call(placeStoreOrder, { lines: [{ productId: s.scent, variantId: "clip", quantity: 1 }], fulfilment: "collect", clientKey: key() }, s.customer)).order;
   expect((await call(cancelStoreOrder, { orderId: a.id }, s.customer)).order.status).toBe("cancelled");
-  expect((await db.collection("storeProducts").doc(s.scent).get()).data()!.variants[0].stock).toBe(2);
+  expect(await shelf(s.scent, "clip")).toEqual({ onHand: 2, held: 0 });
 
   const b = (await call(placeStoreOrder, { lines: [{ productId: s.scent, variantId: "clip", quantity: 1 }], fulfilment: "collect", clientKey: key() }, s.customer)).order;
   await expect(call(updateStoreOrder, { orderId: b.id, status: "packed" }, s.customer)).rejects.toThrow();
@@ -81,20 +85,21 @@ it("customer cancels before packing and stock comes back; staff steps need payme
   await expect(call(updateStoreOrder, { orderId: b.id, status: "completed" }, s.admin)).rejects.toThrow(/cannot move/);
   await call(updateStoreOrder, { orderId: b.id, status: "ready" }, s.admin);
   await expect(call(updateStoreOrder, { orderId: b.id, status: "completed" }, s.admin)).rejects.toThrow(/payment/);
-  const done = (await call(updateStoreOrder, { orderId: b.id, status: "completed", paid: true }, s.admin)).order;
+  const done = (await call(updateStoreOrder, { orderId: b.id, status: "completed", payment: { method: "cash" } }, s.admin)).order;
   expect(done).toMatchObject({ status: "completed", paid: true });
+  expect(await shelf(s.scent, "clip")).toEqual({ onHand: 1, held: 0 });
   expect(done.history.map((h: { status: string }) => h.status)).toEqual(["placed", "packed", "ready", "completed"]);
   const outsider = auth("store-outsider", "another-tenant", "admin");
-  await expect(call(updateStoreOrder, { orderId: b.id, paid: true }, outsider)).rejects.toThrow();
+  await expect(call(updateStoreOrder, { orderId: b.id, status: "packed" }, outsider)).rejects.toThrow();
 });
 
 it("staff see every item with stock (hidden ones too) and orders with the customer's name and phone", async () => {
   const s = await setup();
-  await call(saveStoreProduct, { productId: s.mod, name: "Ambient light kit", department: "Mods", blurb: "Soft light.", pricePaise: 650000, active: false, fittedAtStudio: true, variants: [{ id: "warm", label: "Warm white", stock: 4 }] }, s.admin);
+  await call(saveStoreProduct, { productId: s.mod, name: "Ambient light kit", department: "Mods", blurb: "Soft light.", pricePaise: 650000, active: false, fittedAtStudio: true, variants: [{ id: "warm", label: "Warm white", openingStock: 9 }] }, s.admin);
   await call(saveStoreSettings, { open: true, deliveryPaise: 4900 }, s.admin);
   const list = await call(listStoreProducts, {}, s.admin);
   expect(list.settings).toEqual({ open: true, deliveryPaise: 4900 });
-  expect(list.products.find((p: { id: string }) => p.id === s.mod)).toMatchObject({ active: false, variants: [{ id: "warm", stock: 4 }] });
+  expect(list.products.find((p: { id: string }) => p.id === s.mod)).toMatchObject({ active: false, variants: [{ id: "warm", stock: 1, onHand: 1, held: 0, sku: "MOD-AMBIEN-WARMWH" }] }); // an existing size keeps its count
   await expect(call(listStoreProducts, {}, s.customer)).rejects.toThrow();
   await call(placeStoreOrder, { lines: [{ productId: s.scent, variantId: "clip", quantity: 1 }], fulfilment: "collect", clientKey: key() }, s.customer);
   const { orders } = await call(listStoreOrders, {}, s.admin);
@@ -121,13 +126,13 @@ it("defaults to off for every store callable, even with a saved open setting and
   await expect(call(updateStoreOrder, { orderId: order.id, status: "packed" }, s.admin)).rejects.toMatchObject(closed);
   await expect(call(saveStoreProduct, {
     productId: s.scent, name: "Changed scent", department: "Scent", blurb: "Changed.",
-    pricePaise: 9000, active: true, variants: [{ id: "clip", label: "Vent clip", stock: 5 }],
+    pricePaise: 9000, active: true, variants: [{ id: "clip", label: "Vent clip" }],
   }, s.admin)).rejects.toMatchObject(closed);
   await expect(call(saveStoreSettings, { open: true, deliveryPaise: 0 }, s.admin)).rejects.toMatchObject(closed);
 
   expect((await db.collection("storeOrders").where("tenantId", "==", s.tenantId).get()).docs.map((d) => d.id)).toEqual([order.id]);
   expect((await db.collection("storeOrders").doc(order.id).get()).data()?.["status"]).toBe("placed");
-  expect((await db.collection("storeProducts").doc(s.scent).get()).data()?.["variants"][0].stock).toBe(1);
+  expect(await shelf(s.scent, "clip")).toEqual({ onHand: 2, held: 1 });
   expect((await db.collection("storeSettings").doc(s.tenantId).get()).data()?.["deliveryPaise"]).toBe(9900);
 });
 

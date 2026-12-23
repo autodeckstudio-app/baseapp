@@ -19,7 +19,7 @@ export type InvoiceStatus = "draft" | "issued" | "paid" | "void";
 // "booking" is the pay-at-studio ADVANCE (basket item 4, owner-adopted policy
 // 2 Nov 2026). No such record can exist while ADVANCE_PAYMENT_ENABLED is
 // false; readers compare with === and fall through safely.
-export type PaymentTargetType = "job" | "membership" | "gift" | "booking";
+export type PaymentTargetType = "job" | "membership" | "gift" | "booking" | "store";
 
 export interface Payment {
   combinedBasis?:{version:2;totalPaise:number;advancePaymentId:string|null;advanceCapturedPaise:number;balanceDuePaise:number};
@@ -33,7 +33,8 @@ export interface Payment {
   bookingId: string | null;
   membershipId: string | null; // set when targetType === "membership"
   giftId?: string | null; // set when targetType === "gift"
-  customerId: string;
+  storeOrderId?: string | null; // set when targetType === "store"
+  customerId: string | null; // null only for a counter sale to someone without an account
   // Amount is ALWAYS taken from booking.totalAmount — never from client request
   amount: number; // paise
   currency: string; // "INR"
@@ -100,10 +101,14 @@ export interface Invoice {
   id: string;
   tenantId: string;
   studioId: string;
-  jobId: string;
+  /** A bill is for one visit (jobId and vehicleId set) or one store sale (storeOrderId set, those null). */
+  jobId: string | null;
   bookingId: string | null;
-  customerId: string;
-  vehicleId: string;
+  customerId: string | null; // null only for a counter sale to someone without an account
+  vehicleId: string | null;
+  storeOrderId?: string;
+  /** Store sales: money given back for part of the bill. A full refund voids the bill instead. */
+  refundedPaise?: number;
   // One visit == one job == one invoice. visitId always equals jobId; it is the
   // durable visit identity that survives deletion of the vehicle or catalogue entries.
   visitId?: string;

@@ -26,10 +26,11 @@ import type {
   Vehicle,
   ApprovalRequest,
   QuoteJourney,
+  StoreOrder,
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
-import { isBookingMissed, FIRST_STUDIO_ID } from "@autodeck/core";
+import { isBookingMissed, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface NotificationDraft {
@@ -278,7 +279,8 @@ export async function buildNotification(
       const payment = (await db.collection(COLLECTIONS.payments()).doc(log.entityId).get()).data() as
         | Payment
         | undefined;
-      if (!payment) return null;
+      // A store sale sends its bill, which says the same thing. A walk-in buyer has no account to tell.
+      if (!payment || payment.targetType === "store" || !payment.customerId) return null;
 
       const type: NotificationType = log.action === "payment.completed" ? "payment_successful" : "payment_failed";
       const title =
@@ -317,7 +319,7 @@ export async function buildNotification(
       const invoice = (await db.collection(COLLECTIONS.invoices()).doc(log.entityId).get()).data() as
         | Invoice
         | undefined;
-      if (!invoice) return null;
+      if (!invoice?.customerId) return null;
       return {
         userId: invoice.customerId,
         type: "invoice_issued",
@@ -530,19 +532,28 @@ export async function buildNotification(
       const before = log.before?.["status"], next = log.after?.["status"];
       const customerId = log.metadata?.["customerId"], number = log.metadata?.["number"];
       if (typeof customerId !== "string" || next === before || typeof next !== "string") return null;
-      const order = (await db.collection(COLLECTIONS.storeOrders()).doc(log.entityId).get()).data() as { fulfilment?: string } | undefined;
+      const order = (await db.collection(COLLECTIONS.storeOrders()).doc(log.entityId).get()).data() as StoreOrder | undefined;
+      const fitted = !!order && storeOrderNeedsFitting(order);
       const ref = typeof number === "string" || typeof number === "number" ? ` ${number}` : "";
       const reason = typeof log.metadata?.["reason"] === "string" ? ` ${log.metadata["reason"] as string}` : "";
       const text: Record<string, [string, string]> = {
         packed: ["Order packed", `Order${ref} is packed.`],
-        ready: ["Ready to collect", `Order${ref} is ready. Collect it at the studio and pay there.`],
+        ready: fitted
+          ? ["Ready to fit", `Your part for order${ref} is ready.${order.paid ? "" : " Pay at the studio before we fit it."}`]
+          : ["Ready to collect", `Order${ref} is ready. ${order?.paid ? "Collect it at the studio." : "Collect it at the studio within 7 days and pay there."}`],
         out_for_delivery: ["On the way", `Order${ref} is out for delivery.`],
-        completed: ["Order done", `Order${ref} is complete. Thank you.`],
+        completed: ["Order done", `Order${ref} is complete. Thank you.${fitted ? "" : " Unused items can be exchanged for 7 days."}`],
         cancelled: ["Order cancelled", `The studio cancelled order${ref}.${reason}`],
       };
       const t = text[next];
       if (!t || (next === "packed" && order?.fulfilment !== "deliver")) return null;
       return { userId: customerId, type: "store_order_update", title: t[0], body: t[1], entityType: "StoreOrder", entityId: log.entityId };
+    }
+
+    case "store.refunded": {
+      const customerId = log.metadata?.["customerId"], amount = log.after?.["amountPaise"];
+      if (typeof customerId !== "string" || typeof amount !== "number") return null;
+      return { userId: customerId, type: "store_order_update", title: "Money returned", body: `${formatPaise(amount)} is refunded for order ${String(log.metadata?.["number"] ?? "")}.`, entityType: "StoreOrder", entityId: log.entityId };
     }
 
     case "carListing.reviewed": {

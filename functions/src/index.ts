@@ -312,6 +312,7 @@ export{requestVisit,getVisitWindows,getMyVisitRequests,getExpectedVisits,updateV
 export { submitQuoteDraft, decideQuoteDraft, officeAnswerQuote } from "./functions/booking/garageQuote.js";
 export { sendCustomerMessage } from "./functions/customer/sendCustomerMessage.js";
 export { getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder, listStoreOrders, listStoreProducts, updateStoreOrder, saveStoreProduct, saveStoreSettings } from "./functions/store/store.js";
+export { createCounterSale, exchangeStoreItem, refundStoreOrder, linkStoreOrderToJob } from "./functions/store/counter.js";
 export { getMyCarReportLink, setCarReportLink } from "./functions/car-report/car-report-link.js";
 export { getCarReport } from "./functions/car-report/getCarReport.js";
 export { sendOfficeMessage, getMyMessages, listOfficeMessages, markOfficeMessagesRead } from "./functions/customer/office-messages.js";

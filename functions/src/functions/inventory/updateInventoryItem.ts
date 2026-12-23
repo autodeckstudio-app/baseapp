@@ -29,6 +29,11 @@ export const updateInventoryItem = onCall({ region: "asia-south1" , enforceAppCh
     }
     assertStudio(user, before.studioId, "Inventory item");
 
+    // A store item's name, codes and on/off switch belong to the Store screen.
+    if (before.category === "RETAIL" && (["name", "category", "unit", "active"] as const).some((k) => data[k] !== undefined && data[k] !== before[k])) {
+      throw new HttpsError("failed-precondition", "Change this item in Store. Only its alert level and cost change here.");
+    }
+
     const patch: Record<string, unknown> = { updatedAt: new Date().toISOString() };
     for (const key of ["name", "category", "unit", "lowStockThreshold", "costPerUnit", "active"] as const) {
       if (data[key] !== undefined) patch[key] = data[key];

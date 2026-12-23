@@ -47,6 +47,11 @@ export const recordInventoryTxn = onCall({ region: "asia-south1" , enforceAppChe
         `Insufficient stock: on hand ${item.stockQty} ${item.unit}, requested delta ${data.qtyDelta}.`,
       );
     }
+    if (item.category === "RETAIL" && !Number.isInteger(data.qtyDelta)) throw new HttpsError("invalid-argument", "Store items are counted in whole pieces.");
+    // Units promised to customers are not used up in the workshop. A count or a breakage records what is really there.
+    if (data.type === "USAGE" && resultingQty < (item.heldQty ?? 0)) {
+      throw new HttpsError("failed-precondition", `${item.heldQty} of these are kept for customer orders.`);
+    }
 
     const now = new Date().toISOString();
     const txn: InventoryTxn = {
