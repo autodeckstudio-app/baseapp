@@ -88,7 +88,7 @@ export default function Quotes() {
 
   return <Screen appBar="Your quotes" header={<PageHeader title="Your quotes" sub="Requests, studio offers and your decisions." />}><QuoteInboxIntro/>
     <WaitingStudioQuotes bookings={waiting} serviceName={b => services.find(s => s.id === b.serviceId)?.name} onOpen={b => router.push({ pathname: '/(tabs)/bookings/[id]', params: { id: b.id } } as never)}/>
-    {!SERVICE_QUOTE_JOURNEY_READY ? <Notice title="Not active in this candidate" body="Server, booking and native acceptance checks must pass before this journey is released."/>
+    {!SERVICE_QUOTE_JOURNEY_READY ? <Notice title="Quotes are not open yet" body="Call or message the studio and we will send you a price."/>
       : auth.status === 'ready' && !auth.customerDocId ? <Notice title={auth.claims.role !== 'customer' ? 'Quotes use a customer account' : 'Customer profile could not be verified'} body={auth.claims.role !== 'customer' ? 'You are signed in with a staff or admin account. You can browse services here, but quote requests need a customer account. Your staff access has not changed.' : 'We could not verify the customer profile linked to this sign-in. Your quotes have not been changed. Return to your account and try signing in again, or contact the studio.'} action={<Button label="Go to your account" onPress={() => router.navigate('/(tabs)/profile')}/>}/>
       : !owner ? <Notice title="Sign in to see your quotes" body="Your requests stay with your profile."/>
       : <>
