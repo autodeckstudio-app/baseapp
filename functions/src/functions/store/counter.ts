@@ -9,14 +9,16 @@ import {
 import type { Customer, ServiceJob, StoreOrder, StoreOrderLine, StoreRefund } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
+import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { createCounterSaleSchema, exchangeStoreItemSchema, linkStoreOrderToJobSchema, refundStoreOrderSchema } from "../../schemas/store.js";
 import { StockBook } from "../../lib/store-stock.js";
 import { readStoreMoneyTrail, settleStoreOrder, writeStoreRefund } from "../../lib/store-money.js";
-import { handedOver, nextStoreNumber, opts, orderView, readForSale, requireStoreRelease, storeOrderId } from "./store.js";
+import { handedOver, nextStoreNumber, orderView, readForSale, requireStoreRelease, storeOrderId } from "./store.js";
 
+const opts = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() } as const;
 const COUNTER = { open: true, deliveryPaise: -1 };
 
 function counterOrder(o: Pick<StoreOrder, "id" | "tenantId" | "number" | "customerId" | "lines" | "subtotalPaise" | "totalPaise" | "status"> & Partial<StoreOrder>, now: string): StoreOrder {

@@ -26,7 +26,7 @@ import {
   placeStoreOrderSchema, storeOrderIdSchema, listStoreProductsSchema, updateStoreOrderSchema, saveStoreProductSchema, saveStoreSettingsSchema,
 } from "../../schemas/store.js";
 
-export const opts = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() } as const;
+const opts = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() } as const;
 const STAFF = ["studio", "admin"] as const;
 export const DAY = 86_400_000;
 
