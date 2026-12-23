@@ -313,3 +313,4 @@ export { getMyCarReportLink, setCarReportLink } from "./functions/car-report/car
 export { getCarReport } from "./functions/car-report/getCarReport.js";
 export { sendOfficeMessage, getMyMessages, listOfficeMessages, markOfficeMessagesRead } from "./functions/customer/office-messages.js";
 export { getFloorThread, messageCustomerFromFloor } from "./functions/customer/floor-messages.js";
+export { exportOldMessages, deleteOldMessages } from "./functions/old-messages/old-messages.js";

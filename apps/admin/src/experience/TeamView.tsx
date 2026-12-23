@@ -4,7 +4,6 @@
 // Office staff get everything. Access is by Google account on this roster.
 import { useState, type ReactNode } from "react";
 import type { Employee, StaffAccessRequest, StaffTeam } from "@autodeck/core";
-import { StaffDocumentReview } from "./StaffDocumentReview";
 import { PageHead } from "./Office";
 
 type Role = "studio" | "admin";
@@ -112,7 +111,6 @@ export function TeamView(p: {
                       <button type="button" className="ax-button" onClick={() => setConfirmId(emp.id)}>Remove</button>
                     )}
                     </span>
-                    {emp.authUid?<StaffDocumentReview employeeId={emp.id} revisionKey={emp.documentReview?`${emp.documentReview.revision}:${emp.documentReview.status}`:undefined}/>:null}
                   </li>
                 ))}
               </ul>

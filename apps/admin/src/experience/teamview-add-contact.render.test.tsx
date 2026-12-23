@@ -10,8 +10,8 @@ describe("Team add form collects name, email and contact", () => {
     expect(src).toContain("Contact number (optional)");
     expect(src).toContain("{ phone: phone.trim() }");
   });
-  it("email alone grants sign-in (no Aadhaar gate in the add path)", () => {
+  it("email alone grants sign-in, and the staff Aadhaar review is gone (owner decision, 2 Nov)", () => {
     expect(src).not.toContain("requiredDocument");
-    expect(src).toContain("StaffDocumentReview employeeId={emp.id}");
+    expect(src).not.toContain("StaffDocumentReview");
   });
 });
