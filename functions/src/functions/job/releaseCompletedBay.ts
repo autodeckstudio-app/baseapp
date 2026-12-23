@@ -14,7 +14,7 @@ const schema=z.object({jobId:z.string().min(1),confirmWorkCompleteAndBayEmpty:z.
 // Explicit physical confirmation only. Ready status alone NEVER frees a bay.
 // This does not deliver a car, mark a payment paid or issue protection/warranty.
 export const releaseCompletedBay=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck(),},async request=>{
- const user=extractUser(request);assertRole(user,'studio','admin','superadmin');
+ const user=extractUser(request);assertRole(user,'studio','admin');
  const data=validate(schema,request.data);await enforceRateLimit(subjectFrom(user),'job.assignBay');
  const db=getFirestore(),ref=db.collection(COLLECTIONS.jobs()).doc(data.jobId);
  return db.runTransaction(async tx=>{

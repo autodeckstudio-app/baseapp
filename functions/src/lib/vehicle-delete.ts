@@ -178,7 +178,7 @@ export async function permanentlyDeleteVehicle(
   if (actor.role === "customer" && vehicle.ownerId !== actor.customerId) {
     throw new VehicleDeleteError("permission-denied", "You do not own this vehicle.");
   }
-  if (!["customer", "admin", "superadmin"].includes(actor.role)) {
+  if (!["customer", "admin"].includes(actor.role)) {
     throw new VehicleDeleteError("permission-denied", "Only the owner or an admin can delete a vehicle.");
   }
 

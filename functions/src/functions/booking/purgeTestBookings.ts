@@ -62,7 +62,7 @@ export const purgeTestBookings = onCall(
   { region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const user = extractUser(request);
-    assertRole(user, "admin", "superadmin");
+    assertRole(user, "admin");
     assertTenant(user, user.claims.tenantId);
     const data = validate(purgeSchema, request.data);
     const dryRun = data.dryRun ?? true;

@@ -21,7 +21,7 @@ import { z } from "zod";
 import { giftState, GIFT_SERVICE_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { verifyCheckoutPaymentSchema } from "../../schemas/payment.js";
-const roles = ["customer", "studio", "admin", "superadmin"];
+const roles = ["customer", "studio", "admin"];
 const auth = (role = "customer", uid = "u", tenantId = "t") => ({ uid, token: { role, tenantId, email: "local@example.invalid", studioId: null } });
 const code = "GW-ABCD-2345";
 const gift = (extra = {}) => ({ id: "g", tenantId: "t", buyerId: "canonical", status: "ACTIVE", amountPaise: 90000, codeHash: hashGiftCode(code), codeTail: "2345", createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 86400000).toISOString(), claimedBy: null, refundRequested: false, ...extra });

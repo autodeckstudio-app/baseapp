@@ -188,7 +188,7 @@ export const requestPickupDrop = onCall({ region: "asia-south1" , enforceAppChec
 /** Studio or admin confirms, completes or declines a pickup request. New, additive. */
 export const updatePickupRequest = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   assertTenant(user, user.claims.tenantId);
   const data = validate(updateSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "pickup.update");
@@ -208,7 +208,7 @@ export const updatePickupRequest = onCall({ region: "asia-south1" , enforceAppCh
       throw new HttpsError("failed-precondition", `A ${cur.status.toLowerCase()} request cannot be changed to ${data.status.toLowerCase()}.`);
     }
     if (data.feePaise !== undefined) {
-      if (user.claims.role !== "admin" && user.claims.role !== "superadmin") throw new HttpsError("permission-denied", "Only an admin can set the pickup fee.");
+      if (user.claims.role !== "admin") throw new HttpsError("permission-denied", "Only an admin can set the pickup fee.");
       if (cur.feePaise !== null && cur.feePaise !== undefined) throw new HttpsError("failed-precondition", "The fee was already worked out from the customer's pin.");
       if (cur.status !== "REQUESTED") throw new HttpsError("failed-precondition", "Set the fee before confirming the request.");
     }

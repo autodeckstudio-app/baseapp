@@ -37,7 +37,7 @@ const INVOICED = "This job already has an invoice. The service can only change b
 
 export const changeJobService = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(changeJobServiceSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "job.assignBay");
 

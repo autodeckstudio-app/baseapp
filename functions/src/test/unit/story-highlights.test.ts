@@ -24,7 +24,7 @@ describe("story highlights are exactly the five", () => {
   it("deleteStory is exported, admin only, audited, and removes the file after the record", () => {
     expect(readFileSync(`${__dirname}/../../index.ts`, "utf8")).toContain("deleteStory");
     const s = readFileSync(`${__dirname}/../../functions/story/deleteStory.ts`, "utf8");
-    expect(s).toContain('assertRole(user, "admin", "superadmin")'); expect(s).toContain("story.deleted");
+    expect(s).toContain('assertRole(user, "admin")'); expect(s).toContain("story.deleted");
     expect(s.indexOf("tx.delete(ref)")).toBeLessThan(s.indexOf(".delete({ ignoreNotFound"));
   });
 });

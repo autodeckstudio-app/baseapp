@@ -20,7 +20,7 @@ const schema = z.object({
 
 export const recordExternalReturn = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  if (!["admin", "superadmin"].includes(user.claims.role)) throw new HttpsError("permission-denied", "Admin required.");
+  if (!["admin"].includes(user.claims.role)) throw new HttpsError("permission-denied", "Admin required.");
   const parsed = schema.safeParse(request.data);
   if (!parsed.success) throw new HttpsError("invalid-argument", "Payment set, total and owner statement reference are required.");
   const data = parsed.data;

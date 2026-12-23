@@ -6,8 +6,8 @@ import{createWorkCommandJournal}from'../lib/work-command-journal';
 type Job=Pick<ServiceJob,'id'|'tenantId'|'studioId'|'vehicleId'|'customerId'>;
 /** Lock performed-work evidence only. This does not deliver a car or issue coverage. */
 export function LockJobWork({job,snapshot,onSaved}:{job:Job;snapshot:JobWorkCoverage;onSaved:()=>void}){
- const auth=useAdminAuth();const allowed=!auth.loading&&!!auth.user&&!!auth.claims&&['admin','superadmin'].includes(auth.claims.role)&&auth.claims.tenantId===job.tenantId;
- const scope:WorkCommandScope|null=allowed?{uid:auth.user!.uid,role:auth.claims!.role as 'admin'|'superadmin',tenantId:job.tenantId,studioId:auth.claims!.studioId,jobId:job.id,vehicleId:job.vehicleId,customerId:job.customerId}:null;
+ const auth=useAdminAuth();const allowed=!auth.loading&&!!auth.user&&!!auth.claims&&['admin'].includes(auth.claims.role)&&auth.claims.tenantId===job.tenantId;
+ const scope:WorkCommandScope|null=allowed?{uid:auth.user!.uid,role:auth.claims!.role as 'admin',tenantId:job.tenantId,studioId:auth.claims!.studioId,jobId:job.id,vehicleId:job.vehicleId,customerId:job.customerId}:null;
  const key=scope?JSON.stringify(scope):null;const active=useRef({key,epoch:0});if(active.current.key!==key)active.current={key,epoch:active.current.epoch+1};const epoch=active.current.epoch;const current=()=>!!key&&active.current.key===key&&active.current.epoch===epoch;
  const journal=scope?createWorkCommandJournal(scope,current):null;
  const[state,setState]=useState<{key:string|null;phase:'checking'|'ready'|'pending'|'blocked';pending:WorkRecordCommand|null}>({key:null,phase:'checking',pending:null});const[confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(false);const flight=useRef(false);

@@ -46,7 +46,7 @@ const JOB_STATUSES_OPEN_FOR_QUOTE = new Set(["VEHICLE_RECEIVED", "STANDBY", "PEN
 
 export const submitQuoteDraft = onCall(options, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(submitSchema, request.data);
   const lines = data.lines.map((l) => ({ kind: l.kind, label: l.label.trim(), amountPaise: l.amountPaise }));
   const findings = data.findings.trim();
@@ -97,7 +97,7 @@ export const submitQuoteDraft = onCall(options, async (request) => {
 
 export const decideQuoteDraft = onCall(options, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(decideSchema, request.data);
   if (data.decision === "return" && !data.note?.trim()) throw new HttpsError("invalid-argument", "Say what staff should change.");
   await enforceRateLimit(subjectFrom(user), "quote.draft");
@@ -144,7 +144,7 @@ const officeAnswerSchema = z.object({
 /** Office records the customer's yes or no for a customer who is not on the app (phone, WhatsApp, at the counter). */
 export const officeAnswerQuote = onCall(options, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(officeAnswerSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "booking.quoteRespond");
   const db = getFirestore();

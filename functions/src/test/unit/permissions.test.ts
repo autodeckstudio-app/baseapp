@@ -57,11 +57,9 @@ describe("requireSameTenant", () => {
     }
   });
 
-  it("superadmin bypasses tenant check", () => {
-    const user = makeUser({
-      claims: { role: "superadmin", tenantId: "platform", studioId: null },
-    });
-    expect(requireSameTenant(user, "any-tenant").allowed).toBe(true);
+  it("admin does not cross tenants", () => {
+    const user = makeUser({ claims: { role: "admin", tenantId: "automodz", studioId: null } });
+    expect(requireSameTenant(user, "another-tenant").allowed).toBe(false);
   });
 });
 
@@ -86,12 +84,6 @@ describe("requireSameStudio", () => {
     expect(requireSameStudio(user, "any-studio").allowed).toBe(true);
   });
 
-  it("superadmin bypasses studio check", () => {
-    const user = makeUser({
-      claims: { role: "superadmin", tenantId: "platform", studioId: null },
-    });
-    expect(requireSameStudio(user, "any-studio").allowed).toBe(true);
-  });
 });
 
 describe("requireOwnership", () => {

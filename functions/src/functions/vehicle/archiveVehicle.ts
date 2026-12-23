@@ -12,7 +12,7 @@ import { requireCustomerDocId } from "../../lib/customer-identity.js";
 
 export const archiveVehicle = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
 
   const data = validate(archiveVehicleSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "vehicle.archive");

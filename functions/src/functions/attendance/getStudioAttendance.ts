@@ -14,7 +14,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // their tenant.
 export const getStudioAttendance = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(getStudioAttendanceSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "attendance.readStudio");
 

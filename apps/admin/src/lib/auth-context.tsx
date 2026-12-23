@@ -237,7 +237,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
           }
           // Final binding check: whatever the source, publish only claims the
           // server bound to the CURRENT token's principal.
-          if (effective && (effective.uid !== nextUser.uid||!["admin","superadmin","accountant"].includes(effective.role))) effective = null;
+          if (effective && (effective.uid !== nextUser.uid||!["admin"].includes(effective.role))) effective = null;
           if (!effective) {
             // Client SDK still thinks it's signed in but the server session is
             // absent/expired/revoked - bring the two back into agreement
@@ -267,7 +267,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
 
     // Revalidate the host session on return and while this tab is visible. No account-wide revocation.
     let checkingHostSession=false;
-    const recheckHostSession=async()=>{if(!active||checkingHostSession||signingInRef.current||!auth.currentUser||document.visibilityState==="hidden")return;checkingHostSession=true;const nextUser=auth.currentUser,my=authGen;try{const session=await fetchSessionClaims();if(!active||my!==authGen)return;if(!session||session.uid!==nextUser.uid||!["admin","superadmin","accountant"].includes(session.role)){++authGen;setUser(null);setClaims(null);setLoading(false);setError("Admin access is unavailable. Studio staff should use the Studio app.");}else{setUser(nextUser);setClaims(session)}}finally{checkingHostSession=false}};
+    const recheckHostSession=async()=>{if(!active||checkingHostSession||signingInRef.current||!auth.currentUser||document.visibilityState==="hidden")return;checkingHostSession=true;const nextUser=auth.currentUser,my=authGen;try{const session=await fetchSessionClaims();if(!active||my!==authGen)return;if(!session||session.uid!==nextUser.uid||!["admin"].includes(session.role)){++authGen;setUser(null);setClaims(null);setLoading(false);setError("Admin access is unavailable. Studio staff should use the Studio app.");}else{setUser(nextUser);setClaims(session)}}finally{checkingHostSession=false}};
     const focusRecheck=()=>{void recheckHostSession()};
     if(typeof window!=="undefined")window.addEventListener("focus",focusRecheck);
     if(typeof document!=="undefined")document.addEventListener("visibilitychange",focusRecheck);
@@ -331,7 +331,7 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
     }
     if (resolved.changed) idToken = await nextUser.getIdToken(true);
     const sessionClaims = await exchangeIdTokenForSession(idToken);
-    if (!sessionClaims || sessionClaims.uid !== nextUser.uid||!["admin","superadmin","accountant"].includes(sessionClaims.role)) {
+    if (!sessionClaims || sessionClaims.uid !== nextUser.uid||!["admin"].includes(sessionClaims.role)) {
       await firebaseSignOut(auth);
       setUser(null);
       setClaims(null);

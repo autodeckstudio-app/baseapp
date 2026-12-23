@@ -19,7 +19,7 @@ const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('h
  * money returns and transport retention require their connected adapters,
  * never a silent use of a single-job refund or pickup-close shortcut. */
 export const cancelVisitService=onCall({region:'asia-south1',enforceAppCheck:shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'admin','superadmin');const parsed=schema.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Review this visit service before cancellation.');const d=parsed.data;
+ const user=extractUser(request);assertRole(user,'admin');const parsed=schema.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Review this visit service before cancellation.');const d=parsed.data;
  await enforceRateLimit(subjectFrom(user),'booking.cancel');const db=getFirestore(),key=hash([user.claims.tenantId,user.uid,d.operationId]),payloadHash=hash(d);
  return db.runTransaction(async tx=>{
   const ref=db.collection(COLLECTIONS.carVisits()).doc(d.visitId),v=(await tx.get(ref)).data();if(!v||v['tenantId']!==user.claims.tenantId)throw new HttpsError('not-found','Visit unavailable.');

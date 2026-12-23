@@ -8,7 +8,7 @@ import { shouldEnforceAppCheck }from'../../lib/environment.js';
 import { COLLECTIONS } from "@autodeck/database";
 import{visitReviewTargetSchema,resolveVisitReviewTarget}from'../../lib/visit-review-target.js';
 export const getVisitFeedback=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'admin','superadmin');const input=validate(visitReviewTargetSchema,request.data);await enforceRateLimit(subjectFrom(user),'read.jobs');
+ const user=extractUser(request);assertRole(user,'admin');const input=validate(visitReviewTargetSchema,request.data);await enforceRateLimit(subjectFrom(user),'read.jobs');
  const db=getFirestore();return db.runTransaction(async tx=>{
   const source=(await tx.get(db.collection(input.jobId?'jobs':'bookings').doc((input.jobId??input.bookingId)!))).data();
   if(!source||source['tenantId']!==user.claims.tenantId||typeof source['customerId']!=='string')throw new HttpsError('not-found','Visit unavailable.');

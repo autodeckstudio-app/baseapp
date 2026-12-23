@@ -10,10 +10,10 @@ import { pickDefaultStudio } from "../lib/default-studio";
 type AuthState =
   | { status: "loading" }
   | { status: "unauthenticated" }
-  | { status: "unauthorized"; user: User } // signed in but not studio/admin/superadmin
+  | { status: "unauthorized"; user: User } // signed in but not studio/admin
   | { status: "ready"; user: User; claims: AutoDeckClaims };
 
-const STUDIO_APP_ROLES = new Set(["studio", "admin", "superadmin"]);
+const STUDIO_APP_ROLES = new Set(["studio", "admin"]);
 
 /**
  * Reads and watches Firebase Auth state + custom claims for the studio app.

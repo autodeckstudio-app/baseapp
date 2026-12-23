@@ -9,7 +9,7 @@ import{createVisitReceiptJournal}from'../lib/visit-receipt-journal';
 const formatPaise=(n:number)=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:2}).format(n/100);
 type Review=Awaited<ReturnType<typeof reviewVisitReceipt>>;
 export function VisitReceiptControl({visitId,view,bill,onRecorded}:{visitId:string;view:VisitRead|null;bill:VisitBillRead|null;onRecorded:()=>void}){
- const auth=useAuth(),user=auth.status==='ready'?auth.user:null,claims=auth.status==='ready'?auth.claims:null,allowed=!!user&&!!claims&&['studio','admin','superadmin'].includes(claims.role),scope=allowed?JSON.stringify([user.uid,claims.tenantId,claims.role,claims.studioId,visitId]):null;
+ const auth=useAuth(),user=auth.status==='ready'?auth.user:null,claims=auth.status==='ready'?auth.claims:null,allowed=!!user&&!!claims&&['studio','admin'].includes(claims.role),scope=allowed?JSON.stringify([user.uid,claims.tenantId,claims.role,claims.studioId,visitId]):null;
  const epoch=useRef({scope,generation:0});if(epoch.current.scope!==scope)epoch.current={scope,generation:epoch.current.generation+1};const identity=scope?scope+'@'+epoch.current.generation:null;
  const current=useRef(identity);current.current=identity;
  const journal=useMemo(()=>scope?createVisitReceiptJournal({uid:user!.uid,tenantId:claims!.tenantId,visitId},()=>current.current===identity):null,[identity]);

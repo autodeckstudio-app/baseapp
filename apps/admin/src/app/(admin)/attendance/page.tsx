@@ -91,7 +91,7 @@ export default function AttendancePage() {
       rosterFailed={rosterFailed}
       me={me}
       myRecord={myRecord}
-      isAdmin={claims?.role === "admin" || claims?.role === "superadmin"}
+      isAdmin={claims?.role === "admin"}
       loading={loading}
       busy={busy}
       error={error}

@@ -13,7 +13,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Admin-only: remove a story for good (record and file). Hiding is the soft option; this is the real delete.
 export const deleteStory = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(deleteStorySchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gallery.create");
 

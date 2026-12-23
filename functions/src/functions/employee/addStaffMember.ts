@@ -4,6 +4,7 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import type { Employee } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import { ownerEmail } from "../../lib/roleResolver.js";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
@@ -26,17 +27,11 @@ import { addStaffMemberSchema } from "../../schemas/employee.js";
 //   'studio' = studio staff, scoped to a single studioId.
 export const addStaffMember = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const data = validate(addStaffMemberSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "employee.add");
 
-  if (data.role === "admin" && data.studioId !== null) {
-    throw new HttpsError(
-      "invalid-argument",
-      "Tenant admins are not studio-scoped — studioId must be null for role 'admin'.",
-    );
-  }
   if (data.role === "studio" && data.studioId === null) {
     throw new HttpsError("invalid-argument", "Studio staff require a studioId.");
   }
@@ -57,8 +52,8 @@ export const addStaffMember = onCall({ region: "asia-south1", enforceAppCheck: s
   }
 
   const existingAccount = await adminAuth.getUserByEmail(email).catch(() => null);
-  if (existingAccount?.customClaims?.["role"] === "superadmin") {
-    throw new HttpsError("failed-precondition", "Platform accounts cannot be added as staff.");
+  if (email === ownerEmail() || existingAccount?.customClaims?.["role"] === "admin") {
+    throw new HttpsError("failed-precondition", "The owner account cannot be added as staff.");
   }
 
   const now = new Date().toISOString();

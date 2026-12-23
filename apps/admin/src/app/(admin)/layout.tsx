@@ -12,7 +12,7 @@ import { ContractUpdateNotice } from "../../experience/ContractUpdateNotice";
 import { OfflineNotice } from "../../experience/OfflineNotice";
 import "../../experience/shell.css";
 
-// Admin host requires an Admin/superadmin session, or the separate read-only accountant scope.
+// Admin host requires the owner's Admin session.
 // Studio staff use the separate Studio app, including when an old Admin tab returns to focus.
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -43,20 +43,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   if (!user || !claims || !canVisit(claims.role, pathname)) return null;
-  if (claims.role === "accountant") {
-    // Minimal read-only frame: no Office/Studio navigation, no push alerts, only Money and sign out.
-    return (
-      <div className="ax-shell">
-        <Ambient>
-          <header style={{ display: "flex", justifyContent: "space-between", padding: "16px var(--ad-space-section)" }}>
-            <span className="ax-label">AutoDeck, accountant</span>
-            <button type="button" className="ax-button" onClick={() => void signOut()}>Sign out</button>
-          </header>
-          <main style={{ padding: "0 var(--ad-space-section) var(--ad-space-section)" }}><OfflineNotice /><ContractUpdateNotice />{children}</main>
-        </Ambient>
-      </div>
-    );
-  }
   const office = canSeeOffice(claims.role);
   const who = user.displayName || user.email || "Signed in";
 

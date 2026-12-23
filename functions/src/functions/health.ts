@@ -18,7 +18,7 @@ import { extractUser, assertRole } from "../middleware/auth.js";
  * expireStaleApprovals/expireStaleMemberships specifically BECAUSE
  * "unauthenticated requests are already rejected by extractUser before any
  * rate-limit code runs" — an assumption that was never actually true for
- * this function. Restoring the assertRole("admin","superadmin") check here
+ * this function. Restoring the assertRole("admin") check here
  * (matching those same two ops-utility callables exactly) makes that
  * assumption correct again, so no rate limit is added — consistent with
  * the existing documented LOW-tier exemption, not a new gap.
@@ -27,7 +27,7 @@ export const healthCheck = onCall(
   { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
     const user = extractUser(request);
-    assertRole(user, "admin", "superadmin");
+    assertRole(user, "admin");
 
     const db = getFirestore();
     await db.collection("_health").doc("ping").set({ ts: new Date().toISOString() });

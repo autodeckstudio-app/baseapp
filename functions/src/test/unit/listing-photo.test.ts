@@ -48,7 +48,7 @@ describe("revocable handler and feed wiring (source)", () => {
     expect(feed).toContain('createHash("sha256")');
     expect(feed).toContain("assertTenant(user, listing.tenantId)");
     expect(feed).toContain('"carListing.photoApproved"');
-    expect(feed).toContain('assertRole(user, "admin", "superadmin")');
+    expect(feed).toContain('assertRole(user, "admin")');
     expect(feed).toContain("review.contentSha256 !== d.expectedSha256.toLowerCase()");
   });
   it("feed adds photoUrl only via the gate and keeps the raw-photo ban", () => {

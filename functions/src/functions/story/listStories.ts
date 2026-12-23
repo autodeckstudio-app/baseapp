@@ -14,7 +14,7 @@ const READ_WINDOW_MS = 60 * 60 * 1000;
 // Customers get live (under 24h) and pinned stories; staff can ask for everything. Media comes back as 1-hour signed URLs.
 export const listStories = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const data = validate(listStoriesSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "gallery.read");
 

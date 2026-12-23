@@ -16,7 +16,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // office sees as an unverified presence needing the employee's own check-in.
 export const markAttendance = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(markAttendanceSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "attendance.mark");
 

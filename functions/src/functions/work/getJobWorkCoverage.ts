@@ -20,7 +20,7 @@ const termSchema=z.object({id,version:z.number().int().positive(),productId:id,c
 // source; a matching product name alone never supplies coverage.
 async function read(request:any,self:boolean){
  const user=self?extractCustomerUser(request):extractUser(request);
- if(!self)assertRole(user,'studio','admin','superadmin');
+ if(!self)assertRole(user,'studio','admin');
  const parsed=input.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Check the visit reference.');
  await enforceRateLimit(subjectFrom(user),'read.jobs');const db=getFirestore();
  const cid=self?await requireCustomerDocId(db,COLLECTIONS.customers(),user.claims.tenantId,user.uid):null;

@@ -13,8 +13,9 @@ const admin = vi.hoisted(() => ({
 vi.mock("../../../lib/firebase-admin", () => ({ getAdminAuth: () => admin }));
 
 import { GET, POST, SESSION_COOKIE_NAME } from "./route";
+import { ownerEmail } from "../../../lib/role-resolver";
 
-const decoded = { uid: "u1", email_verified: true, role: "admin", tenantId: "t", studioId: null };
+const decoded = { uid: "u1", email: ownerEmail(), email_verified: true, role: "admin", tenantId: "t", studioId: null };
 
 beforeEach(() => {
   admin.verifySessionCookie.mockReset();

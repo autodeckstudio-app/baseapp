@@ -19,7 +19,7 @@ const fail=():never=>{throw new HttpsError('failed-precondition','Review this re
  * money, return money, reprice or skip full-visit handover/work/payment checks.
  * The production closed-booking guard is not relaxed by this internal seam. */
 export async function progressRetainedVisitTransport(db:Firestore,user:AuthorizedUser,raw:unknown){
- assertRole(user,'studio','admin','superadmin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact retained journey leg.');const d=parsed.data;
+ assertRole(user,'studio','admin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact retained journey leg.');const d=parsed.data;
  return db.runTransaction(async tx=>{
   const visit=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(d.visitId))).data();
   if(!visit||visit['id']!==d.visitId||visit['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&visit['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Visit unavailable.');

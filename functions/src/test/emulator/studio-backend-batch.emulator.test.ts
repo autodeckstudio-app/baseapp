@@ -731,7 +731,7 @@ import { endAttendanceBreak } from "../../functions/attendance/endAttendanceBrea
 import { checkOutAttendance } from "../../functions/attendance/checkOutAttendance.js";
 import type { Employee } from "@autodeck/core";
 
-async function seedEmployee(authUid: string, studioId: string | null, tenantId = TENANT_A, role: "studio" | "admin" = "studio") {
+async function seedEmployee(authUid: string, studioId: string | null, tenantId = TENANT_A, role: "studio" = "studio") {
   const now = new Date().toISOString();
   const employee: Employee = {
     id: uid("emp"),
@@ -818,12 +818,6 @@ describe("attendance callables - day state machine", () => {
     await expectErr(checkOutAttendance.run({ data: {}, auth } as never), "permission-denied");
   });
 
-  it("a tenant admin (studioId null roster) cannot self check in: failed-precondition", async () => {
-    const adminUid = uid("tadmin");
-    await seedEmployee(adminUid, null, TENANT_A, "admin");
-    const auth = { uid: adminUid, token: { role: "admin", tenantId: TENANT_A, studioId: null }, rawToken: "test" };
-    await expectErr(checkInAttendance.run({ data: {}, auth } as never), "failed-precondition", "not studio-scoped");
-  });
 });
 
 // ─── 6. Pickup leg progress (additive visibility) ───────────────────────────

@@ -166,8 +166,6 @@
   "collections": [],
   "container-versions": [],
   "copy-glyphs": [
-    "apps/admin/src/app/(admin)/accountant/page.tsx:\u2039",
-    "apps/admin/src/app/(admin)/accountant/page.tsx:\u203a",
     "apps/admin/src/app/(admin)/bookings/[id]/page.tsx:\u2039",
     "apps/admin/src/app/(admin)/bookings/page.tsx:\u2039",
     "apps/admin/src/app/(admin)/bookings/page.tsx:\u203a",

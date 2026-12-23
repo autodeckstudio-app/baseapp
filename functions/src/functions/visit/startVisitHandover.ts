@@ -21,7 +21,7 @@ const input=z.object({visitId:id,expectedRevision:z.number().int().positive(),op
 /** Reconfirmation replaces only the frozen handover check, never a job,
  * payment or prior delivered outcome. Every remaining service is rechecked. */
 export const startVisitHandover=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'studio','admin','superadmin');
+ const user=extractUser(request);assertRole(user,'studio','admin');
  const p=input.safeParse(request.data);if(!p.success)throw new HttpsError('invalid-argument','Check shared handover.');
  const data=p.data;await enforceRateLimit(subjectFrom(user),'job.advanceStatus');
  const db=getFirestore(),key=createHash('sha256').update([user.claims.tenantId,user.uid,data.operationId].join('|')).digest('hex'),manifestId=`handover_${key}`,ref=db.collection(COLLECTIONS.visitHandovers()).doc(manifestId),payloadHash=createHash('sha256').update(JSON.stringify(data)).digest('hex');

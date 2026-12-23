@@ -1,7 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from 'react';import type {ServiceJob} from '@autodeck/core';import {useAdminAuth} from '../lib/auth-context';import {getVisitJoinOptions,joinVisit,type JoinOptions} from '../lib/visit-service';
 export function JoinVisit({job}:{job:ServiceJob}){
- const{user,claims,loading}=useAdminAuth(),allowed=!loading&&!!user&&!!claims&&['admin','superadmin'].includes(claims.role)&&claims.tenantId===job.tenantId;
+ const{user,claims,loading}=useAdminAuth(),allowed=!loading&&!!user&&!!claims&&['admin'].includes(claims.role)&&claims.tenantId===job.tenantId;
  const scope=allowed?JSON.stringify([user!.uid,claims,job.id,job.updatedAt,job.visitId]):null,live=useRef(scope);live.current=scope;
  const[state,setState]=useState<{scope:string|null;open:boolean;data:JoinOptions|null;selected:string[];error:string|null}>({scope:null,open:false,data:null,selected:[],error:null}),[busy,setBusy]=useState(false);const lock=useRef(false),attempt=useRef<Parameters<typeof joinVisit>[0]|null>(null);
  useEffect(()=>{attempt.current=null;setState({scope,open:false,data:null,selected:[],error:null})},[scope]);

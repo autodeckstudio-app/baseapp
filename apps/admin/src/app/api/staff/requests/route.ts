@@ -6,7 +6,7 @@ import { requireSession } from "../../../../lib/server-session";
 import { StaffError, decideAccessRequest, parseDecideAccess } from "../../../../lib/staff-admin";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
-  const user = await requireSession(request, ["admin", "superadmin"]);
+  const user = await requireSession(request, ["admin"]);
   if (!user) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   let body: unknown;
   try {

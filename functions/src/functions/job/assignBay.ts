@@ -23,7 +23,7 @@ import { addDays } from "../../lib/schedule.js";
 
 export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(assignBaySchema, request.data);
   await enforceRateLimit(subjectFrom(user), "job.assignBay");
 

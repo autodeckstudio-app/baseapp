@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // server-side so the Office dashboard and Inventory screen agree.
 export const listInventoryItems = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(listInventoryItemsSchema, request.data);
   assertStudio(user, data.studioId, "Inventory item");
   await enforceRateLimit(subjectFrom(user), "inventory.read");

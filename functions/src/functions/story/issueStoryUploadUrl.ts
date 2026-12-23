@@ -14,7 +14,7 @@ const UPLOAD_WINDOW_MS = 10 * 60 * 1000;
 
 export const issueStoryUploadUrl = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(issueStoryUploadUrlSchema, request.data);
   assertStudio(user, data.studioId, "Story");
   await enforceRateLimit(subjectFrom(user), "gallery.create");

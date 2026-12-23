@@ -11,7 +11,7 @@ import { removeHolidaySchema } from "../../schemas/studio.js";
 
 export const removeHoliday = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const data = validate(removeHolidaySchema, request.data);
   await enforceRateLimit(subjectFrom(user), "studio.removeHoliday");

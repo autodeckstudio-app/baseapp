@@ -323,7 +323,7 @@ export function subjectFrom(user: AuthorizedUser): RateLimitSubject {
 
 function friendlyMessage(role: UserRole | null): string {
   if (role === "studio") return "Too many attempts. Please wait before trying again.";
-  if (role === "admin" || role === "superadmin") return "Too many requests. Please try again shortly.";
+  if (role === "admin") return "Too many requests. Please try again shortly.";
   return "Too many attempts. Please wait and try again.";
 }
 

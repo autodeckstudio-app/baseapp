@@ -14,7 +14,7 @@ export function JobWorkSession({job}:{job:Job}){
  const[auth,setAuth]=useState<StaffAuth|null|undefined>();
  const authRef=useRef(auth);const jobRef=useRef(job);jobRef.current=job;
  useEffect(()=>onStaffAuthChanged(a=>{authRef.current=a;setAuth(a)}),[]);
- const keyFor=(a:StaffAuth|null|undefined,j:Job)=>a&&a.uid&&a.tenantId===j.tenantId&&(['admin','superadmin'].includes(a.role??'')||a.role==='studio'&&a.studioId===j.studioId)?JSON.stringify([a.uid,a.tenantId,a.role,a.studioId,j]):null;
+ const keyFor=(a:StaffAuth|null|undefined,j:Job)=>a&&a.uid&&a.tenantId===j.tenantId&&(['admin'].includes(a.role??'')||a.role==='studio'&&a.studioId===j.studioId)?JSON.stringify([a.uid,a.tenantId,a.role,a.studioId,j]):null;
  const key=keyFor(auth,job);const[load,setLoad]=useState(0);const[mode,setMode]=useState<'record'|'qc'>('record');
  const[extraState,setExtraState]=useState<{key:string|null;items:WorkExtraOption[];error:boolean}>({key:null,items:[],error:false});
  useEffect(()=>{let alive=true;setExtraState({key,items:[],error:false});if(!key)return;const scope:WorkCommandScope={uid:auth!.uid,tenantId:job.tenantId,role:auth!.role as WorkCommandScope['role'],studioId:job.studioId,jobId:job.id,vehicleId:job.vehicleId,customerId:job.customerId};const stop=listenToWorkExtras(scope,items=>{if(alive)setExtraState({key,items,error:false})},()=>{if(alive)setExtraState({key,items:[],error:true})});return()=>{alive=false;stop()}},[key]);

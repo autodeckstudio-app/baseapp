@@ -306,13 +306,13 @@ describe("Staff management (addStaffMember / updateStaffRole / deactivateStaffMe
     expect(customClaims?.["studioId"]).toBe(STUDIO_A);
   });
 
-  it("rejects role='admin' with a non-null studioId", async () => {
+  it("rejects role='admin': admin is the owner account only, never a roster role", async () => {
     await expect(
       addStaffMember.run({
         data: { name: "Bad Admin", email: `${uid("bad")}@coverage-test.local`, role: "admin", studioId: STUDIO_A },
         auth: adminAuth(uid("admin")),
       } as never),
-    ).rejects.toThrow(/not studio-scoped/);
+    ).rejects.toThrow(/Invalid enum value/);
   });
 
   it("rejects role='studio' with a null studioId", async () => {

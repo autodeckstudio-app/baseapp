@@ -4,7 +4,6 @@ import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import type { Employee } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { ownerEmail } from "../../lib/roleResolver.js";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
@@ -15,17 +14,11 @@ import { updateStaffRoleSchema } from "../../schemas/employee.js";
 // Employee record are updated together so they never drift out of sync.
 export const updateStaffRole = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const data = validate(updateStaffRoleSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "employee.updateRole");
 
-  if (data.role === "admin" && data.studioId !== null) {
-    throw new HttpsError(
-      "invalid-argument",
-      "Tenant admins are not studio-scoped — studioId must be null for role 'admin'.",
-    );
-  }
   if (data.role === "studio" && data.studioId === null) {
     throw new HttpsError("invalid-argument", "Studio staff require a studioId.");
   }
@@ -40,10 +33,6 @@ export const updateStaffRole = onCall({ region: "asia-south1", enforceAppCheck: 
 
   if (existing.terminatedAt) {
     throw new HttpsError("failed-precondition", "Cannot change role of a terminated employee.");
-  }
-  // An accountant roster entry is not editable by an ordinary admin: only the platform superadmin or the owner account.
-  if (existing.role === "accountant" && user.claims.role !== "superadmin" && (user.email ?? "").trim().toLowerCase() !== ownerEmail()) {
-    throw new HttpsError("permission-denied", "Only the owner or a platform operator can change an accountant entry.");
   }
 
   const adminAuth = getAuth();

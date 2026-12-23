@@ -47,7 +47,7 @@ export async function readVisitGiftCancellationReview(tx:Transaction,db:Firestor
 /** DORMANT zero-recipient-money cancellation. No buyer refund, new cash
  * receipt, new expiry, different recipient or benefit substitution. */
 export async function cancelVisitGiftService(db:Firestore,user:AuthorizedUser,raw:unknown,localRetirement?:DocumentReference){
- assertRole(user,'admin','superadmin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact gift-service cancellation.');const d=parsed.data;
+ assertRole(user,'admin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Confirm the exact gift-service cancellation.');const d=parsed.data;
  return db.runTransaction(async tx=>{
   if(localRetirement&&(await tx.get(localRetirement)).exists)return fail();
   const v=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(d.visitId))).data();if(!v||v['id']!==d.visitId||v['tenantId']!==user.claims.tenantId)throw new HttpsError('not-found','Visit unavailable.');

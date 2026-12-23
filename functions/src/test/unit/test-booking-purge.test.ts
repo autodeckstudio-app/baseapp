@@ -60,7 +60,7 @@ describe("test-booking purge validation (fail-closed)", () => {
 describe("purgeTestBookings endpoint shape (source pins)", () => {
   const fn = src("functions/booking/purgeTestBookings.ts");
   it("is admin/superadmin only - not a generalized destructive endpoint", () => {
-    expect(fn).toContain('assertRole(user, "admin", "superadmin")');
+    expect(fn).toContain('assertRole(user, "admin")');
   });
   it("validates input with a strict schema", () => {
     expect(fn).toContain(".strict()");

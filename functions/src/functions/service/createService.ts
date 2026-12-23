@@ -13,7 +13,7 @@ import { assertValidMinorUnits } from "../../lib/pricing.js";
 
 export const createService = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   assertTenant(user, user.claims.tenantId);
 
   assertReviewedCatalogueWrite(user.claims.tenantId);

@@ -5,7 +5,7 @@ const input=z.object({jobId:z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/)
 /** Candidate discovery does not group. Staff choose exact compatible jobs
  * after seeing service/date/state; the join transaction rechecks every one. */
 export const getVisitJoinOptions=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'studio','admin','superadmin');const p=input.safeParse(request.data);if(!p.success)throw new HttpsError('invalid-argument','Check visit.');await enforceRateLimit(subjectFrom(user),'read.jobs');const db=getFirestore();
+ const user=extractUser(request);assertRole(user,'studio','admin');const p=input.safeParse(request.data);if(!p.success)throw new HttpsError('invalid-argument','Check visit.');await enforceRateLimit(subjectFrom(user),'read.jobs');const db=getFirestore();
  return db.runTransaction(async tx=>{
   const anchor=await readVisitMember(tx,db,p.data.jobId),j=anchor.job;
   if(j.tenantId!==user.claims.tenantId||user.claims.role==='studio'&&j.studioId!==user.claims.studioId)throw new HttpsError('not-found','Job unavailable.');

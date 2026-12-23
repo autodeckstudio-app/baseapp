@@ -12,7 +12,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Admin-only: register a new stockable item at a studio.
 export const addInventoryItem = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(addInventoryItemSchema, request.data);
   assertStudio(user, data.studioId, "Inventory item");
   await enforceRateLimit(subjectFrom(user), "inventory.create");

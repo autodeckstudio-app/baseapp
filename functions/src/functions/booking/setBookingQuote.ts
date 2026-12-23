@@ -93,7 +93,7 @@ export async function applyBookingQuote(
 
 export const setBookingQuote = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(schema, request.data);
   await enforceRateLimit(subjectFrom(user), "booking.quote");
   await getFirestore().runTransaction((tx) => applyBookingQuote(tx, user, data));

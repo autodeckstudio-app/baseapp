@@ -95,8 +95,8 @@ export default function StaffPage() {
       }
       onRole={(emp, role) =>
         void run(
-          () => updateStaffRole(emp.id, role, role === "studio" ? (emp.studioId ?? FIRST_STUDIO_ID) : null),
-          `${emp.name} now has ${role === "admin" ? "Office" : "Studio"} access.`,
+          () => updateStaffRole(emp.id, role, emp.studioId ?? FIRST_STUDIO_ID),
+          `${emp.name} now has Staff access.`,
           "Couldn't change their access.",
         )
       }

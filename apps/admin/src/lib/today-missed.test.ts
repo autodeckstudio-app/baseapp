@@ -22,8 +22,8 @@ describe("Admin Today never shows a failed count as 0 without saying so", () => 
 });
 
 describe("offline notice on every admin page", () => {
-  it("is mounted in both admin frames", () => {
+  it("is mounted in the admin frame", () => {
     const layout = readFileSync(new URL("../app/(admin)/layout.tsx", import.meta.url), "utf8");
-    expect(layout.match(/<OfflineNotice \/>/g)?.length).toBe(2);
+    expect(layout.match(/<OfflineNotice \/>/g)?.length).toBe(1);
   });
 });

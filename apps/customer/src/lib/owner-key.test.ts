@@ -19,7 +19,7 @@ describe("listOwnerKey", () => {
   });
 
   it("staff with a founded absent resolution get their own uid as legacy-self", () => {
-    for (const role of ["studio", "admin", "superadmin", "accountant"] as const) {
+    for (const role of ["studio", "admin"] as const) {
       expect(listOwnerKey({ ...base, claims: { role, tenantId: "t" }, customerDocId: null, customerDocResolution: "absent" }))
         .toEqual({ key: "uid-1", kind: "legacy-self" });
     }

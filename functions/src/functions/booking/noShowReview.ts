@@ -69,7 +69,7 @@ async function loadNoShow(db: FirebaseFirestore.Firestore, bookingId: string): P
 }
 
 function assertAdmin(user: ReturnType<typeof extractUser>) {
-  if (!["admin", "superadmin"].includes(user.claims.role)) {
+  if (!["admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Admin role required for no-show review.");
   }
 }

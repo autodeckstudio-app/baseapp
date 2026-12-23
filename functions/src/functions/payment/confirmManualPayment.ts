@@ -21,7 +21,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 export const confirmManualPayment = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
 
-  if (!["studio", "admin", "superadmin"].includes(user.claims.role)) {
+  if (!["studio", "admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Studio or admin role required.");
   }
 
@@ -52,7 +52,7 @@ export const confirmManualPayment = onCall({ region: "asia-south1" , enforceAppC
   // account - admin or superadmin. Staff cannot see the account, so their
   // confirmation would be unverifiable. Cash stays staff-confirmable: the
   // notes are physically in hand at the counter. Other methods are unchanged.
-  if (payment.method === "upi_manual" && !["admin", "superadmin"].includes(user.claims.role)) {
+  if (payment.method === "upi_manual" && !["admin"].includes(user.claims.role)) {
     throw new HttpsError(
       "permission-denied",
       "Only the office can confirm account payments. Staff can confirm cash.",

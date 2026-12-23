@@ -15,7 +15,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Admin-only: publish an uploaded photo/video as a 24-hour story (optionally pinned as a Highlight).
 export const createStory = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(createStorySchema, request.data);
   assertStudio(user, data.studioId, "Story");
   await enforceRateLimit(subjectFrom(user), "gallery.create");

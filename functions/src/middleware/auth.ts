@@ -1,6 +1,24 @@
 import type { CallableRequest } from "firebase-functions/v2/https";
 import { HttpsError } from "firebase-functions/v2/https";
 import type { AuthorizedUser, AutoDeckClaims, UserRole } from "@autodeck/auth";
+import { isProductionProject } from "../lib/environment.js";
+import { ownerEmail, verifiedEmail } from "../lib/roleResolver.js";
+
+/** The three roles. Anything else on a token (old "superadmin" or "accountant") is refused. */
+const ROLES: ReadonlySet<string> = new Set<UserRole>(["customer", "studio", "admin"]);
+
+/**
+ * Why a token's role is refused, or null when it is allowed.
+ * Admin belongs to the owner's verified email alone. Claims are only ever set
+ * by server code that follows that rule; on the live project this check holds
+ * even for an older admin token issued before the rule.
+ */
+export function roleRefusal(token: Record<string, unknown>, live: boolean): string | null {
+  const role = token["role"];
+  if (typeof role !== "string" || !ROLES.has(role)) return "Your access has changed. Sign out and sign in again.";
+  if (role === "admin" && live && verifiedEmail(token) !== ownerEmail()) return "Admin access belongs to the owner account only.";
+  return null;
+}
 
 /**
  * Extracts the raw authenticated user from a callable request.
@@ -13,8 +31,9 @@ export function extractRawAuth(
   if (!request.auth) {
     throw new HttpsError("unauthenticated", "Authentication required.");
   }
-  if ((request.auth.token as Record<string, unknown>)["role"] === "accountant") {
-    throw new HttpsError("permission-denied", "Role 'accountant' is not authorized for this operation.");
+  const role = (request.auth.token as Record<string, unknown>)["role"];
+  if (role !== undefined && !ROLES.has(String(role))) {
+    throw new HttpsError("permission-denied", "Your access has changed. Sign out and sign in again.");
   }
   return {
     uid: request.auth.uid,
@@ -29,22 +48,7 @@ export function extractRawAuth(
  * Use extractRawAuth instead for functions that run before claims are established.
  */
 export function extractUser(request: CallableRequest): AuthorizedUser {
-  const user = readUser(request);
-  // Default-deny for the read-only accountant role: every callable that goes through extractUser (and so every
-  // assertRole site and every endpoint without one) rejects it. Only extractAccountantUser admits it.
-  if (user.claims.role === "accountant") {
-    throw new HttpsError("permission-denied", "Role 'accountant' is not authorized for this operation.");
-  }
-  return user;
-}
-
-/** The ONLY extractor that admits the accountant role (the read-only Money projection). */
-export function extractAccountantUser(request: CallableRequest): AuthorizedUser {
-  const user = readUser(request);
-  if (user.claims.role !== "accountant") {
-    throw new HttpsError("permission-denied", `Role '${user.claims.role}' is not authorized for this operation.`);
-  }
-  return user;
+  return readUser(request);
 }
 
 function readUser(request: CallableRequest): AuthorizedUser {
@@ -64,6 +68,9 @@ function readUser(request: CallableRequest): AuthorizedUser {
       "Account setup incomplete. Sign in again after profile setup.",
     );
   }
+
+  const refusal = roleRefusal(rawClaims, isProductionProject());
+  if (refusal) throw new HttpsError("permission-denied", refusal);
 
   const claims: AutoDeckClaims = {
     role: rawClaims["role"] as UserRole,
@@ -97,7 +104,6 @@ export function assertRole(user: AuthorizedUser, ...roles: UserRole[]): void {
  * Asserts the user belongs to the specified tenant.
  */
 export function assertTenant(user: AuthorizedUser, documentTenantId: string): void {
-  if (user.claims.role === "superadmin") return;
   if (user.claims.tenantId !== documentTenantId) {
     throw new HttpsError("permission-denied", "Cross-tenant access denied.");
   }
@@ -127,6 +133,6 @@ export function assertStudio(user: AuthorizedUser, documentStudioId: string, ent
  */
 export function extractCustomerUser(request: CallableRequest): AuthorizedUser {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   return { ...user, claims: { ...user.claims, role: "customer", studioId: null } };
 }

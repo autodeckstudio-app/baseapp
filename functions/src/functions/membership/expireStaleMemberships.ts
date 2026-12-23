@@ -20,7 +20,7 @@ import { sweepStaleMemberships, sweepStalePendingMemberships } from "../../lib/e
 
 export const expireStaleMemberships = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
 
   const db = getFirestore();
   const actor = { uid: user.uid, role: user.claims.role };

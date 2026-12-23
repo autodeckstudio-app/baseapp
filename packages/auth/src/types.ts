@@ -1,4 +1,4 @@
-export type UserRole = "customer" | "studio" | "admin" | "superadmin" | "accountant";
+export type UserRole = "customer" | "studio" | "admin";
 
 /**
  * Firebase custom claims — embedded in the ID token.

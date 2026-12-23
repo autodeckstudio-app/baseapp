@@ -13,7 +13,7 @@ const schema = z.object({ serviceId: z.string().min(1) }).strict();
 
 export const getServiceReviews = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const data = validate(schema, request.data);
   await enforceRateLimit(subjectFrom(user), "booking.review");
 

@@ -18,7 +18,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // the same payment/expense sources as Daily Close so numbers always agree.
 export const getOfficeReport = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin", "superadmin");
+  assertRole(user, "studio", "admin");
   const data = validate(getOfficeReportSchema, request.data);
   assertStudio(user, data.studioId, "Report");
   await enforceRateLimit(subjectFrom(user), "office.report");

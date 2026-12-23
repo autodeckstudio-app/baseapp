@@ -7,7 +7,7 @@ const input=z.object({operationId:z.string().uuid(),confirmed:z.literal(true),ex
 /** Explicit grouping only. No payment, approval, work, invoice or transport
  * request is edited by joining. Duplicate transport scopes fail closed. */
 export const joinVisit=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()},async request=>{
- const user=extractUser(request);assertRole(user,'studio','admin','superadmin');const parsed=input.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Check selected visit members.');const data=parsed.data;await enforceRateLimit(subjectFrom(user),'job.advanceStatus');
+ const user=extractUser(request);assertRole(user,'studio','admin');const parsed=input.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Check selected visit members.');const data=parsed.data;await enforceRateLimit(subjectFrom(user),'job.advanceStatus');
  const db=getFirestore(),key=createHash('sha256').update([user.claims.tenantId,user.uid,data.operationId].join('|')).digest('hex'),visitId=data.existingVisit?.visitId??`visit_${key}`,ref=db.collection(COLLECTIONS.carVisits()).doc(visitId),receipt=db.collection(COLLECTIONS.visitJoinReceipts()).doc(key),payloadHash=createHash('sha256').update(JSON.stringify(data)).digest('hex');
  return db.runTransaction(async tx=>{
   const saved=await tx.get(receipt);

@@ -70,7 +70,7 @@ export const getMyMessages = onCall(opts, async (request) => {
 /** Office: one customer's thread, or (no customerId) the latest customer messages across the studio with names. */
 export const listOfficeMessages = onCall(opts, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(listOfficeMessagesSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "message.read");
   const db = getFirestore();
@@ -96,7 +96,7 @@ export const listOfficeMessages = onCall(opts, async (request) => {
 /** Office marks a customer's messages as read. */
 export const markOfficeMessagesRead = onCall(opts, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(markOfficeMessagesReadSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "message.read");
   const db = getFirestore();

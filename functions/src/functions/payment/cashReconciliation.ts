@@ -19,7 +19,7 @@ const config={region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()};
 // SOURCE PREPARATION ONLY: exported here for isolated tests, deliberately NOT
 // exported by index.ts until a separately reviewed financial activation release.
 export const getCashReconciliationReview=onCall(config,async request=>{
- const user=extractUser(request);assertRole(user,'admin','superadmin');
+ const user=extractUser(request);assertRole(user,'admin');
  const data=validate(readSchema,request.data);await enforceRateLimit(subjectFrom(user),'payment.recordManual');
  const db=getFirestore();
  return db.runTransaction(async tx=>{
@@ -35,12 +35,12 @@ export const getCashReconciliationReview=onCall(config,async request=>{
  });
 });
 export const recordCashAlreadyReceived=onCall(config,async request=>{
- const user=extractUser(request);assertRole(user,'admin','superadmin');
+ const user=extractUser(request);assertRole(user,'admin');
  const data=validate(holdSchema,request.data);await enforceRateLimit(subjectFrom(user),'payment.recordManual');
  return holdCashReconciliation(getFirestore(),user,data);
 });
 export const reconcileCashAlreadyReceived=onCall({...config,secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET"]},async request=>{
- const user=extractUser(request);assertRole(user,'admin','superadmin');
+ const user=extractUser(request);assertRole(user,'admin');
  const data=validate(runSchema,request.data);await enforceRateLimit(subjectFrom(user),'payment.recordManual');
  return runCashReconciliation(getFirestore(),user,data.reconciliationId,getPaymentProvider());
 });

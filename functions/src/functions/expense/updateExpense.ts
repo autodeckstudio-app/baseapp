@@ -13,7 +13,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // Admin-only: correct an expense entry. Changing the date re-derives month.
 export const updateExpense = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(updateExpenseSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "expense.update");
   if (data.amount !== undefined) assertValidMinorUnits(data.amount, "amount");
@@ -25,7 +25,7 @@ export const updateExpense = onCall({ region: "asia-south1" , enforceAppCheck: s
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Expense not found.");
     const before = snap.data() as Expense;
-    if (user.claims.role !== "superadmin" && before.tenantId !== user.claims.tenantId) {
+    if (before.tenantId !== user.claims.tenantId) {
       throw new HttpsError("permission-denied", "Expense belongs to a different tenant.");
     }
     assertStudio(user, before.studioId, "Expense");

@@ -1,8 +1,8 @@
 import { z } from "zod";
 
-// Staff roles assignable through the admin app. "superadmin" is platform-level
-// and is never granted through this flow.
-const staffRoleEnum = z.enum(["studio", "admin"]);
+// The only role the roster grants is staff ("studio"). Admin is the owner's
+// account alone (roleResolver.ownerEmail) and is never granted through the roster.
+const staffRoleEnum = z.enum(["studio"]);
 
 export const addStaffMemberSchema = z.object({
   name: z.string().min(2).max(100).trim(),

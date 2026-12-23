@@ -14,7 +14,7 @@ const READ_WINDOW_MS = 60 * 60 * 1000;
 // Customers get offers that are live right now (started, not ended, not hidden). Staff can ask for everything.
 export const listOffers = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "customer", "studio", "admin", "superadmin");
+  assertRole(user, "customer", "studio", "admin");
   const data = validate(listOffersSchema, request.data ?? {});
   await enforceRateLimit(subjectFrom(user), "gallery.read");
 

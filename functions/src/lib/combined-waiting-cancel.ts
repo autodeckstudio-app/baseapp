@@ -8,7 +8,7 @@ import {getPaymentProvider} from './razorpay-provider.js';
 import { COLLECTIONS } from "@autodeck/database";
 /** Save the retained-slot intent before closing the link, so a racing capture sees the intent. No refund or cancellation here. */
 export async function requestCombinedWaitingCancel(db:Firestore,user:AuthorizedUser,data:{bookingId:string;reason:string;preview?:boolean|undefined},actor:'admin'|'customer'){
- if(!['admin','superadmin','customer'].includes(user.claims.role)||(actor==='admin'&&user.claims.role==='customer'))throw new HttpsError('permission-denied','Cancellation role unavailable.');
+ if(!['admin','customer'].includes(user.claims.role)||(actor==='admin'&&user.claims.role==='customer'))throw new HttpsError('permission-denied','Cancellation role unavailable.');
  const result=await db.runTransaction(async tx=>{
   const ref=db.collection(COLLECTIONS.bookings()).doc(data.bookingId),b=(await tx.get(ref)).data()as Booking|undefined;
   if(!b||b.tenantId!==user.claims.tenantId||(user.claims.studioId&&user.claims.studioId!==b.studioId))throw new HttpsError('permission-denied','Cancellation scope changed.');

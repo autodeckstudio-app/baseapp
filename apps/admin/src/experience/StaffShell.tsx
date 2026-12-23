@@ -61,8 +61,7 @@ const RAIL_ICON: Record<string, string> = {
 
 const ROLE_LABEL: Record<string, string> = {
   admin: "Owner",
-  studio: "Studio",
-  superadmin: "Platform",
+  studio: "Staff",
 };
 
 function isActive(pathname: string, href: string): boolean {

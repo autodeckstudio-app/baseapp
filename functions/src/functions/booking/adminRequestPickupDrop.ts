@@ -25,7 +25,7 @@ const schema = z.object({
 
 export const adminRequestPickupDrop = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(schema, request.data);
   await enforceRateLimit(subjectFrom(user), "pickup.request");
   const db = getFirestore();

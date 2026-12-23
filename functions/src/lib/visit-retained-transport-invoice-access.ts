@@ -5,7 +5,7 @@ const unavailable=():never=>{throw new HttpsError('not-found','Retained journey 
  * source/captured funding through the full private bill before projecting only
  * invoice content. Scope checked before that private financial retrieval. */
 export async function readScopedRetainedTransportInvoice(db:Firestore,user:AuthorizedUser,invoiceId:string){
- assertRole(user,'customer','studio','admin','superadmin');if(!/^vti_[a-f0-9]{64}$/.test(invoiceId))return unavailable();
+ assertRole(user,'customer','studio','admin');if(!/^vti_[a-f0-9]{64}$/.test(invoiceId))return unavailable();
  return db.runTransaction(async tx=>{
   const raw=(await tx.get(db.collection(COLLECTIONS.visitRetainedTransportInvoices()).doc(invoiceId))).data();if(!raw||raw['id']!==invoiceId||raw['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&raw['studioId']!==user.claims.studioId)return unavailable();
   const customer=(await tx.get(db.collection(COLLECTIONS.customers()).doc(raw['customerId']))).data();if(!customer||customer['tenantId']!==user.claims.tenantId||customer['deletedAt']||customer['erasureState']==='purging'||user.claims.role==='customer'&&customer['authUid']!==user.uid)return unavailable();

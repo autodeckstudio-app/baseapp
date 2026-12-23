@@ -28,7 +28,7 @@ import { voidInvoiceSchema } from "../../schemas/invoice.js";
 export const voidInvoice = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
 
-  if (!["admin", "superadmin"].includes(user.claims.role)) {
+  if (!["admin"].includes(user.claims.role)) {
     throw new HttpsError("permission-denied", "Admin role required to void invoices.");
   }
 

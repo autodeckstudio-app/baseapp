@@ -15,7 +15,7 @@ const schema = z.object({ customerId: z.string().min(1).max(128), text: z.string
 
 export const sendCustomerMessage = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(schema, request.data);
   await enforceRateLimit(subjectFrom(user), "customer.message");
   const db = getFirestore();

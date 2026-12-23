@@ -13,7 +13,7 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 // mistaken delete can be re-added from the audit record.
 export const deleteGalleryImage = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "admin", "superadmin");
+  assertRole(user, "admin");
   const data = validate(deleteGalleryImageSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "gallery.delete");
 
@@ -24,7 +24,7 @@ export const deleteGalleryImage = onCall({ region: "asia-south1" , enforceAppChe
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Gallery image not found.");
     const before = snap.data() as GalleryImage;
-    if (user.claims.role !== "superadmin" && before.tenantId !== user.claims.tenantId) {
+    if (before.tenantId !== user.claims.tenantId) {
       throw new HttpsError("permission-denied", "Image belongs to a different tenant.");
     }
     assertStudio(user, before.studioId, "Gallery image");
