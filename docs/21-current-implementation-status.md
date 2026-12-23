@@ -1,32 +1,25 @@
 # 21 - Current Implementation Status
 
-**As checked:** 21 December 2026
-**Source of truth:** `main` at `d177a208` (PR #188, released 20 December 2026)
-**Shape:** three web apps on Vercel (customer, studio floor, admin) and one Firebase backend in asia-south1. Native store builds are a later decision.
+**As checked:** 23 December 2026, from Vercel and the `deployed-functions` tag
+**Shape:** three web apps on Vercel (customer, studio floor, admin), the public site, and one Firebase backend in asia-south1. Native store builds are a later decision.
 
 ## What is live
 
-| Part | Where | State |
+| Part | Where | Built from |
 | --- | --- | --- |
-| Customer app | app.autodeck.in | Production deploy on `d177a208` (20 Dec 2026). |
-| Studio floor app | Vercel `baseapp-studio` | Production deploy on `d177a208`. Redesign (Today, Job page, Bays, Pickups, Inspections, Store orders, Alerts, Memberships, Me) shipped in PR #184. |
-| Admin | Vercel `baseapp-admin` | Production deploy on `d177a208`. |
-| Backend | Firebase `autodeck-studio` | Tag `deployed-functions` on `34d1055b`. No change to `functions`, rules or indexes between that commit and `d177a208`. |
+| Customer app | app.autodeck.in | `c2df29e` |
+| Studio floor app | Vercel `baseapp-studio` | `9111566` |
+| Admin | Vercel `baseapp-admin` | `9111566` |
+| Public site | autodeck.in | `1bf1c3c` |
+| Backend | Firebase `autodeck-studio` | Tag `deployed-functions` on `9111566` |
 
-## Built, waiting to release (23 December 2026)
+## The plan: three releases
 
-On work branches, in this order. Each needs functions deployed before its apps.
-
-| Branch | What it does |
+| Release | What it holds |
 | --- | --- |
-| `claude/customer-invoice` | Customer opens their own invoice by link (`findMyInvoice`); Admin "Send to customer". |
-| `claude/invoice-design` | Plain formal A4 invoice (server PDF and screen). |
-| `claude/three-roles` | Roles are customer, studio, admin; Admin is the owner account only (ADR-014). |
-| `claude/staff-pin` | Staff sign in with mobile + PIN; Team page sets and resets PINs. |
-| `claude/nav-bar-match` | Admin and studio phone bars match the customer bar. |
-| `claude/admin-compact` | Admin menu 31 to 22 items; preview pages and Google access requests removed. |
-| `claude/studio-compact` | Studio 13 to 10 screens. |
-| `claude/staff-polish` | All of the above combined, with the browser tests moved to PIN sign-in and the docs clean-up. |
+| 1. Fix | Money, privacy, booking price and access faults; alerts that retry; story circles on Home; removal of unused code. Backend first, then the apps. |
+| 2. Sell | One stock system, store payments and returns, counter sales in Admin. The store stays off until all of it works. |
+| 3. Grow | Offline inspections on the floor, service pages on the public site, the remaining redesign screens. |
 
 ## Flows connected end to end
 
@@ -53,7 +46,7 @@ Each flow below has the four steps (customer acts, office or floor sees it, staf
 
 - `pnpm verify`: repository checks, lint, typecheck, unit tests, build.
 - `pnpm test:render`: screen render tests for all three apps (added to CI on 21 Dec 2026).
-- Emulator suite and the cross-app browser suite (`qa-browser`) run in CI. The last six runs on `main` and pull requests were green.
+- Emulator suite and the cross-app browser suite (`qa-browser`) run in CI.
 
 ## Known small gaps
 

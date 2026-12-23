@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { productSources, read, trackedFiles, isCode } from "./lib.mjs";
 
-const ENTRY = [/\/src\/app\//, /\/src\/pages\//, /^functions\/src\/index\.ts$/, /\/index\.[cm]?[jt]sx?$/, /\/middleware\.ts$/, /\/instrumentation\.ts$/, /\.config\.[cm]?[jt]s$/, /^apps\/site\/src\/(layouts|scripts)\//];
+const ENTRY = [/\/src\/app\//, /\/src\/pages\//, /^functions\/src\/index\.ts$/, /\/index\.[cm]?[jt]sx?$/, /\/middleware\.ts$/, /\/instrumentation\.ts$/, /\.config\.[cm]?[jt]s$/, /^apps\/site\/src\/(layouts|scripts)\//, /^functions\/src\/scripts\//];
 
 export default {
   name: "orphans-and-duplicates",
@@ -10,7 +10,7 @@ export default {
   run() {
     const out = [];
     const specs = new Set();
-    for (const p of trackedFiles().filter((f) => isCode(f) || /\.(astro|mdx?)$/.test(f))) {
+    for (const p of trackedFiles().filter((f) => isCode(f) || /\.mts$/.test(f) || /\.(astro|mdx?)$/.test(f))) {
       for (const m of read(p).matchAll(/(?:from\s*|import\s*\(\s*|require\(\s*|import\s+)["'`]([^"'`]+)["'`]/g)) {
         const last = m[1].split("/").at(-1).replace(/\.[cm]?[jt]sx?$/, "");
         specs.add(last);
