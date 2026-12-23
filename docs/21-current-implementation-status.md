@@ -19,7 +19,7 @@
 | --- | --- |
 | 1. Fix | Money, privacy, booking price and access faults; alerts that retry; story circles on Home; removal of unused code. Backend first, then the apps. |
 | 2. Sell | One stock system, store payments and returns, counter sales in Admin ([rules](STORE.md)). The store stays off until the owner opens it. |
-| 3. Grow | Offline inspections on the floor, service pages on the public site, the remaining redesign screens ([checklist](ui-checklist.md)). |
+| 3. Grow | Check-ups that work offline, one-screen car arrival with a check-in code, before and after photos, service pages on the public site, admin bookings and month downloads, Hindi and Gujarati ([checklist](ui-checklist.md)). |
 
 ## Flows connected end to end
 
@@ -27,6 +27,8 @@ Each flow below has the four steps (customer acts, office or floor sees it, staf
 
 - Booking, reschedule, cancel, no-show.
 - Garage quotes: request, inspection walk-in, staff draft, office check or send back, customer yes or no, reopen, booking from an accepted quote (`createBooking` records it in the same transaction). Alerts for every step are in `functions/src/lib/notification-events.ts`.
+- Arrival and ready photos of the car: staff take them, the customer sees them on the visit page (private files, opened through short-lived links).
+- Problem reports: from customers (messages) and from staff (Staff requests in Admin).
 - Job stages, delay reports, price changes, service change, approvals for extra work.
 - Payments at the studio (cash, manual UPI), offline receipt book, invoices, daily close.
 - Pickup and drop with handover, memberships, gifts, papers (RC and insurance) review, protection records, reviews and replies, customer messages.

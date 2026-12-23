@@ -53,13 +53,17 @@ export function textStyle(role: keyof typeof typeScale): TextStyle {
 }
 
 import { ACCENT_TEXT_ROLES } from "../lib/accent";
+import { useLang } from "../lib/i18n";
 export function T({
   role = "body",
   tone = "primary",
   style,
   children,
   numberOfLines,
+  asWritten,
 }: {
+  /** Words a person typed: never swapped for the app language. */
+  asWritten?: boolean;
   role?: keyof typeof typeScale;
   tone?: "primary" | "secondary" | "tertiary" | "accent" | "premium" | "danger" | "onAccent";
   style?: StyleProp<TextStyle>;
@@ -67,6 +71,7 @@ export function T({
   numberOfLines?: number;
 }) {
   const { name, colors } = useExperienceTheme();
+  const { t } = useLang();
   // Accent text is for small highlights only. Large roles (prices, titles, data) stay neutral. See lib/accent.ts.
   if (tone === "accent" && !ACCENT_TEXT_ROLES.includes(role as string)) tone = "primary";
   const color = {
@@ -80,7 +85,7 @@ export function T({
   }[tone];
   return (
     <Text numberOfLines={numberOfLines} style={[textStyle(role), { color }, style]}>
-      {children}
+      {typeof children === "string" && !asWritten ? t(children) : children}
     </Text>
   );
 }

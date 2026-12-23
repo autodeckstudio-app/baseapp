@@ -1,5 +1,6 @@
 // Job page header (Studio board, Dec 2026): team tags, the car in big type, plate and customer, then one glass card
 // with where the car stands, the five steps as a bar, and time left. Display only: the next-step button sits below it.
+import { useLang } from "../lib/language";
 import { Text, View } from "react-native";
 import { colors, floor, isNightPalette, phoneFont, spacing, typography } from "@autodeck/ui";
 import type { ServiceJob } from "@autodeck/core";
@@ -40,6 +41,7 @@ export function JobHero(props: {
   const garage = kind === "garage";
   const stage = jobStageIndex(job.status);
   const time = jobTimeProgress(job, props.now);
+  const { t } = useLang();
   const stateName = STAGE_LABEL[job.status] ?? (job.status === "DELIVERED" ? "Handed over" : job.status === "CANCELLED" ? "Cancelled" : job.status);
   // "Hyundai Creta · Asha Patel" arrives as one line: the car goes big, the customer joins the plate below it.
   const [car, ...rest] = props.vehicleLine.split(" · ");
@@ -58,7 +60,7 @@ export function JobHero(props: {
       </View>
       <View style={{ borderRadius: 26, padding: 20, gap: 14, backgroundColor: isNightPalette ? colors.surface : floor.card }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-          <Text numberOfLines={1} style={{ fontSize: 26, fontWeight: "700", letterSpacing: -0.8, color: colors.textPrimary, flexShrink: 1 }}>{stateName}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 26, fontWeight: "700", letterSpacing: -0.8, color: colors.textPrimary, flexShrink: 1 }}>{t(stateName)}</Text>
           {stage >= 0 ? <Text style={{ ...typography.caption, fontSize: 13, color: colors.textMuted }}>{stage + 1} of {JOB_STAGES.length}</Text> : null}
         </View>
         {stage >= 0 ? (

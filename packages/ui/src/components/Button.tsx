@@ -6,6 +6,7 @@ import { ActivityIndicator, Platform, Pressable, Text, type StyleProp, type View
 import { colors } from "../tokens/colors.js";
 import { isStaffLight } from "../theme/autoMode.js";
 import { floor } from "../tokens/floor.js";
+import { useLang } from "../language/index.js";
 import { spacing } from "../tokens/spacing.js";
 import { typography } from "../tokens/typography.js";
 
@@ -41,6 +42,7 @@ export function Button({
   fullWidth = true,
   style,
 }: ButtonProps) {
+  const { t } = useLang();
   const s = SIZE_STYLES[size];
   const isDisabled = disabled || loading;
 
@@ -51,7 +53,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel??label}
+      accessibilityLabel={accessibilityLabel??t(label)}
       accessibilityState={{ disabled: isDisabled, busy: loading }}
       onPress={onPress}
       disabled={isDisabled}
@@ -82,7 +84,7 @@ export function Button({
       {loading ? (
         <ActivityIndicator color={variant === "destructive" ? colors.error : look(false).ink} />
       ) : (
-        <Text numberOfLines={1} style={{ textAlign:"center",flexShrink:1,color: variant === "destructive" ? colors.error : web && isStaffLight() && variant === "primary" ? floor.onInk : look(false).ink, fontSize: s.fontSize, fontWeight: "600" }}>{label}</Text>
+        <Text numberOfLines={1} style={{ textAlign:"center",flexShrink:1,color: variant === "destructive" ? colors.error : web && isStaffLight() && variant === "primary" ? floor.onInk : look(false).ink, fontSize: s.fontSize, fontWeight: "600" }}>{t(label)}</Text>
       )}
     </Pressable>
   );

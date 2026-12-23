@@ -35,6 +35,7 @@ export type {
   AdminApprovalStatus,
   AdminApprovalTargetType,
 } from "./admin-approval.js";
+export { STAFF_PROBLEM_PREFIX, isStaffProblem, staffProblemText } from "./admin-approval.js";
 export type { StaffAccessStatus, StaffAccessRequest } from "./staff-access.js";
 export type { AttendanceStatus, AttendanceBreak, AttendanceRecord } from "./attendance.js";
 export type {

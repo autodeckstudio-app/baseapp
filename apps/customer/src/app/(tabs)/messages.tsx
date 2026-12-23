@@ -48,7 +48,7 @@ export default function MessagesScreen() {
         <View style={{ gap: 8 }}>
           {thread.map((m) => (
             <View key={m.id} style={{ alignSelf: m.from === "customer" ? "flex-end" : "flex-start", maxWidth: "85%", paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, backgroundColor: m.from === "customer" ? "rgba(236,134,56,0.18)" : colors.surface }}>
-              <T>{m.text}</T>
+              <T asWritten>{m.text}</T>
               <T role="caption" tone="tertiary">{m.from === "office" ? "AutoDeck" : "You"} · {when(m.createdAt)}</T>
             </View>
           ))}

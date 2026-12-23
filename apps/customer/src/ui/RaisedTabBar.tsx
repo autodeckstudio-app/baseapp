@@ -1,3 +1,4 @@
+import { useLang } from "../lib/i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 // Customer tab bar: short labels, official AD centre mark, and theme-aware raised material.
 // It shrinks while the page scrolls down and returns on scroll up.
@@ -19,6 +20,7 @@ type Props = {
 };
 
 export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
+  const { t: word } = useLang();
   const { name } = useExperienceTheme();
   const insets = useSafeAreaInsets();
   const light = name === "light";
@@ -52,7 +54,7 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-around", width: "100%", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 22, borderWidth: 1, ...surfaces.card,...island, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px) saturate(140%)", WebkitBackdropFilter: "blur(16px) saturate(140%)" } as object) : null) }}>
         {visible.map((route) => {
           const focused = activeKey === route.key;
-          const label = descriptors[route.key]?.options.title ?? route.name;
+          const label = word(descriptors[route.key]?.options.title ?? route.name);
           return (
             <Pressable
               key={route.key}

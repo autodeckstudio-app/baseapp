@@ -33,3 +33,8 @@ export interface AdminApprovalRequest {
   createdAt: string;
   updatedAt: string;
 }
+
+/** A staff member reporting a problem (not asking for a yes or no): a request about nothing specific whose text starts with this. */
+export const STAFF_PROBLEM_PREFIX = "Problem: ";
+export const isStaffProblem = (r: Pick<AdminApprovalRequest, "targetType" | "reason">): boolean => r.targetType === "none" && r.reason.startsWith(STAFF_PROBLEM_PREFIX);
+export const staffProblemText = (reason: string): string => reason.slice(STAFF_PROBLEM_PREFIX.length);

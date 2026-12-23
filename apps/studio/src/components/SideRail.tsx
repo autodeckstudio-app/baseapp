@@ -1,3 +1,4 @@
+import { useLang } from "../lib/language";
 import { Pressable, View, Text } from "react-native";
 import { colors, isNightPalette } from "@autodeck/ui";
 import { Icon } from "@autodeck/ui/native";
@@ -30,6 +31,7 @@ const MORE: { name: string; label: string }[] = [
 ];
 
 export function SideRail({ state, navigation }: Props) {
+  const { t } = useLang();
   const active = railActive(state.routes[state.index]?.name);
   const item = (name: string, label: string, big: boolean, icon?: (typeof MAIN)[number]["icon"]) => {
     const on = active === name;
@@ -37,12 +39,12 @@ export function SideRail({ state, navigation }: Props) {
       <Pressable
         key={name}
         accessibilityRole="button"
-        accessibilityLabel={label}
+        accessibilityLabel={t(label)}
         onPress={() => navigation.navigate(name)}
         style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: big ? 48 : 38, paddingHorizontal: 14, borderRadius: 999, ...(on ? ({ backgroundColor: "#FFF1E6" } as object) : {}) }}
       >
         {icon ? <Icon name={icon} size={20} mono={!on} color={on ? ACTIVE_INK : colors.textPrimary} /> : null}
-        <Text style={{ fontSize: big ? 16 : 13, fontWeight: big ? "600" : "500", color: on ? ACTIVE_INK : colors.textPrimary, opacity: big || on ? 1 : 0.82 }}>{label}</Text>
+        <Text style={{ fontSize: big ? 16 : 13, fontWeight: big ? "600" : "500", color: on ? ACTIVE_INK : colors.textPrimary, opacity: big || on ? 1 : 0.82 }}>{t(label)}</Text>
       </Pressable>
     );
   };

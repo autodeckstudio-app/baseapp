@@ -55,6 +55,8 @@ Status words used below:
 | Change service | `JobServiceEditor` (studio job page, admin job header) | new service, new price, reason; before work and payment only | `changeJobService` |
 | Record payment | `RecordPaymentFields` | Cash (staff), UPI (office confirms) | `recordManualPayment`, `confirmManualPayment`, `recordOfflineReceipt` |
 | Handover | Delivery confirm, declaration | Mark delivered | `advanceJobStatus` |
+| Car arrival | `jobs/arrive/[jobId]`, `(tabs)/check-in` | check-in code scan, photo, km, marks, Car is here | `saveCarArrival`, `saveCarReadyPhoto`, `issueCarPhotoUploadUrl`, `advanceJobStatus` |
+| Me: language, report a problem | `(tabs)/account` | English, Hindi, Gujarati; Send to office | `requestAdminApproval` |
 | Attendance | `(tabs)/account` | check in, break, check out | `checkInAttendance`, `startAttendanceBreak`, `checkOutAttendance` |
 | Memberships | `(tabs)/memberships` | sell at counter, confirm payment | `createWalkinMembership`, `confirmMembershipPayment` |
 
