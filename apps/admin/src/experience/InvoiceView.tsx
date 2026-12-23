@@ -4,7 +4,7 @@
 // actions beside it. Printing hides the chrome and prints just the document.
 import { buildInvoiceHtml, printInvoiceHtml } from "@autodeck/ui/invoice";
 import { useEffect, useState } from "react";
-import { type Customer, type Invoice, type Payment, type Vehicle } from "@autodeck/core";
+import { type Customer, type Invoice, type Payment, type Vehicle, customerInvoiceMessage, whatsappToCustomer } from "@autodeck/core";
 import { getServicesIncludingHidden } from "../lib/catalogue-service";
 import { StatusBadge } from "../components/StatusBadge";
 import { formatPaise } from "../lib/format";
@@ -77,6 +77,7 @@ export function InvoiceView(p: {
             <div className="ax-panel-actions" style={{ marginTop: 0 }}>
               <button type="button" className="ax-button ax-button--primary" onClick={() => printInvoiceHtml(html)}>Print</button>
               {INVOICE_PDF_ENABLED&&<button type="button" className="ax-button" disabled={pdfBusy||inv.pdfStatus!=="ready"||!["issued","paid"].includes(inv.status)} onClick={()=>void downloadPdf()}>Download verified PDF</button>}
+              {["issued","paid"].includes(inv.status)&&<a className="ax-button" href={whatsappToCustomer(customerInvoiceMessage({invoiceNumber:inv.invoiceNumber,totalPaise:inv.total,studioName:p.studioName}),customer?.phone)} target="_blank" rel="noopener noreferrer">Send to customer</a>}
               {pdfError&&<p role="alert">{pdfError}</p>}
               <button type="button" className="ax-button" onClick={() => p.onOpen(`/jobs/${inv.jobId}`)}>Open job</button>
               {inv.bookingId && <button type="button" className="ax-button" onClick={() => p.onOpen(`/bookings/${inv.bookingId}`)}>Open booking</button>}

@@ -8,6 +8,7 @@ import { Ambient } from "../../ui/kit";
 import { claimCustomerRecord, setupCustomerProfile, refreshAuthToken, isClaimRequired, signOut, rememberMyCustomerDocId } from "../../lib/auth-service";
 import { Button, Kicker, Pane, T } from "../../ui/kit";
 import { homeOrGiftRedeem } from "../../lib/gift-link";
+import { consumeAuthReturn } from "../../lib/auth-return";
 
 /**
  * The studio created a record for this email at the counter (walk-in).
@@ -46,7 +47,8 @@ export default function ClaimScreen() {
         : typeof (res.customer as { id?: unknown })?.id === "string" ? (res.customer as { id: string }).id : claim.customerId;
       await rememberMyCustomerDocId(id);
       await refreshAuthToken();
-      router.replace(homeOrGiftRedeem("/(tabs)"));
+      // A first-time customer who came from a link (an invoice, a booking) goes back to it after setup.
+      router.replace(consumeAuthReturn() ?? homeOrGiftRedeem("/(tabs)"));
     } catch {
       // Flat by design: wrong code, expired code and locked code all read the same.
       setError("That code did not work. Check it with the studio.");

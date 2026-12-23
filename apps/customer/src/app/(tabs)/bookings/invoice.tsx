@@ -18,6 +18,9 @@ import { Button, Chip, Pane, Loading, Notice, PageHeader,Screen, T, rupees } fro
 import { amountInWords } from "../../../lib/amount-words";
 import { InvoiceExportAction } from "../../../ui/InvoiceExportAction";
 import { HorizonInvoice } from "../../../ui/HorizonInvoice";
+import { findMyInvoice, getMyVisitInvoice } from "../../../lib/my-invoice-service";
+import { VisitInvoices } from "../../../ui/VisitInvoices";
+import type { VisitInvoiceRead } from "@autodeck/core";
 
 // Ivory invoice palette: off-white paper, one orange accent, thin separators.
 
@@ -45,6 +48,7 @@ export default function InvoiceScreen() {
   const compact=useWindowDimensions().width<600;
   const [retryTick,setRetryTick] = useState(0);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
+  const [visitInvoice, setVisitInvoice] = useState<VisitInvoiceRead | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [catalogue, setCatalogue] = useState<Record<string, string>>({});
@@ -55,12 +59,22 @@ export default function InvoiceScreen() {
   useEffect(() => {
     let alive=true;const onData = (inv: Invoice | null) => { if(!alive)return;setError(null); setInvoice(inv); setLoading(false); };
     const onErr = (_err: Error) => { if(!alive)return;setError("Your bill could not load. Check your connection and retry."); setLoading(false); };
-    setInvoice(null);setCustomer(null);setVehicle(null);setLoading(true); setError(null);
+    setInvoice(null);setCustomer(null);setVehicle(null);setVisitInvoice(null);setLoading(true); setError(null);
     if (number) {
       if (auth.status === "loading") return undefined;
       const invoiceOwnerKey=listOwnerKey(auth);
       if (auth.status !== "ready"||!invoiceOwnerKey) { setLoading(false); return undefined; }
-      const stop=listenToInvoiceByNumber(String(number).toUpperCase(), auth.claims.tenantId, invoiceOwnerKey.key, onData, onErr);return()=>{alive=false;stop()};
+      // A shared /invoice/<number> link: the server says which invoice it is (one-visit or single-job),
+      // for this customer only. If the server cannot answer, single-job invoices still open from the app's own read.
+      let stop: (() => void) | null = null;
+      const number_ = String(number).toUpperCase();
+      void findMyInvoice(number_).then((ref) => {
+        if (!alive) return;
+        if (!ref) { setLoading(false); return; }
+        if (ref.kind === "job") { stop = listenToInvoice(ref.invoiceId, onData, onErr); return; }
+        void getMyVisitInvoice(ref.invoiceId).then((v) => { if (alive) { setVisitInvoice(v); setLoading(false); } }, () => onErr(new Error("visit")));
+      }, () => { if (alive) stop = listenToInvoiceByNumber(number_, auth.claims.tenantId, invoiceOwnerKey.key, onData, onErr); });
+      return () => { alive = false; stop?.(); };
     }
     if (invoiceId){const stop=listenToInvoice(invoiceId, onData, onErr);return()=>{alive=false;stop()};}
     if (!jobId || !tenantId || !customerId) { setLoading(false); return; }
@@ -97,12 +111,29 @@ export default function InvoiceScreen() {
 
   if (loading) return <Loading label="Opening the bill" />;
 
+  if (!error && visitInvoice) {
+    return (
+      <Screen onBack={originBack} header={<PageHeader title="Bill"/>}>
+        <Pane pad="inset">
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+            <View style={{ gap: 2 }}>
+              <T role="caption" tone="secondary">{visitInvoice.invoiceNumber}</T>
+              <T role="title">{rupees(visitInvoice.totalPaise)}</T>
+            </View>
+            <Chip label="Issued" tone="neutral" />
+          </View>
+        </Pane>
+        <Pane pad="inset"><View style={{ gap: 12 }}><VisitInvoices invoices={[visitInvoice]} initiallyOpen /></View></Pane>
+      </Screen>
+    );
+  }
+
   if (error || !invoice) {
     return (
       <Screen onBack={originBack}>
         <Notice
-          title={error ? "Couldn't load the bill" : "No bill yet"}
-          body={error ?? "It's issued once payment is confirmed."}
+          title={error ? "Couldn't load the bill" : number ? "This bill isn't on your account" : "No bill yet"}
+          body={error ?? (number ? `${String(number).toUpperCase()} belongs to another account. Sign in with the account you used at the studio, or ask the studio to send it again.` : "It's issued once payment is confirmed.")}
           action={error?<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>:<Button label="Go back" onPress={originBack ?? (() => router.canGoBack() ? router.back() : router.navigate("/(tabs)/bookings"))} />}
         />
       </Screen>
