@@ -46,8 +46,8 @@ export default function InvoiceDetailPage() {
   useEffect(() => {
     if (!invoice) return undefined;
     let alive=true;const current=scope;
-    void getCustomer(invoice.customerId).then(c=>{if(alive&&live.current===current)setCustomer(c)}).catch(()=>undefined);
-    void getVehicle(invoice.vehicleId).then(v=>{if(alive&&live.current===current)setVehicle(v)}).catch(()=>undefined);
+    if(invoice.customerId)void getCustomer(invoice.customerId).then(c=>{if(alive&&live.current===current)setCustomer(c)}).catch(()=>undefined);
+    if(invoice.vehicleId)void getVehicle(invoice.vehicleId).then(v=>{if(alive&&live.current===current)setVehicle(v)}).catch(()=>undefined);
     if (!claims || !invoice.paymentId) { setPayment(null); return ()=>{alive=false}; }
     const q = query(collection(db, COLLECTIONS.payments()), where("tenantId", "==", claims.tenantId), where("invoiceId", "==", invoice.id));
     const stop=onSnapshot(q, (snap) => {if(alive&&live.current===current)setPayment(snap.empty ? null : (snap.docs[0]?.data() as Payment))}, (err) => {if(alive&&live.current===current)setError(err.message)});

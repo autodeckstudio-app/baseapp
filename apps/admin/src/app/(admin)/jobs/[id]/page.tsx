@@ -19,6 +19,7 @@ import {OFFLINE_RECEIPT_REGISTER_ENABLED} from "../../../../lib/backend-features
 import { MembershipSettlement } from "../../../../components/MembershipSettlement";
 import { JobPaymentPanel } from "../../../../components/JobPaymentPanel";
 import { JobPriceEditor } from "../../../../components/JobPriceEditor";
+import { JobStoreParts } from "../../../../experience/JobStoreParts";
 import { JobServiceEditor, serviceChangeLocked } from "../../../../components/JobServiceEditor";
 import { membershipCoveredLabel } from "@autodeck/core";
 
@@ -254,6 +255,7 @@ export default function JobDetailPage() {
           )}
 
 
+          <JobStoreParts job={job} onOpen={() => router.push("/store-orders")} />
           <JobPriceEditor job={job} approvals={approvals} />
           {approvals.length > 0 && (
             <section className="ax-panel">

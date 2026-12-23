@@ -5,7 +5,7 @@ const amount=(v:number)=>Number.isSafeInteger(v)&&v>=0;
  * is an immutable bill snapshot, never by itself evidence of debt or payment. */
 export function customerServiceBalance(customer:Scope,jobs:ServiceJob[],payments:Payment[],invoices:Invoice[]){
  let duePaise=0;const review=new Set<string>();
- const scoped=(v:{tenantId:string;customerId:string})=>v.tenantId===customer.tenantId&&v.customerId===customer.id;
+ const scoped=(v:{tenantId:string;customerId:string|null})=>v.tenantId===customer.tenantId&&v.customerId===customer.id;
  for(const j of jobs){
   if(!scoped(j)){review.add('job:'+j.id);continue;}
   if(j.status==='CANCELLED')continue; // Cancellation/return obligations have their own ledger.
@@ -39,7 +39,8 @@ export function customerServiceBalance(customer:Scope,jobs:ServiceJob[],payments
   if(j.paymentStatus!=='unpaid'||j.offlineSettlement||j.combinedSettlement||j.settlementKind==='membership_covered'||j.totalAmount===0&&live.length>0){review.add('job:'+j.id);continue;}
   duePaise+=j.totalAmount;
  }
- for(const i of invoices)if(i.status!=='void'&&!jobs.some(j=>j.id===i.jobId))review.add('invoice:'+i.id);
+ // A store sale's bill has no job and is always paid.
+ for(const i of invoices)if(i.status!=='void'&&!i.storeOrderId&&!jobs.some(j=>j.id===i.jobId))review.add('invoice:'+i.id);
  if(!amount(duePaise))return{duePaise:0,needsReview:Math.max(1,review.size)};
  return {duePaise,needsReview:review.size};
 }

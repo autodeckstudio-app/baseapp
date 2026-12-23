@@ -70,7 +70,8 @@ export function InvoiceView(p: {
                 <div className="kv"><span>Method</span><span>{methodLabel(p.payment.method)}</span></div>
                 <div className="kv"><span>Amount</span><span className="ax-data">{formatPaise(p.payment.amount)}</span></div>
               </>
-            ) : <p className="ax-note" style={{ marginTop: 0 }}>{inv.settlementKind === "membership_covered" ? "Membership-covered" : "Not paid yet."}</p>}
+            ) : <p className="ax-note" style={{ marginTop: 0 }}>{inv.settlementKind === "membership_covered" ? "Membership-covered" : inv.storeOrderId ? "Nothing to pay." : "Not paid yet."}</p>}
+            {inv.refundedPaise ? <div className="kv"><span>Refunded</span><span className="ax-data">{formatPaise(inv.refundedPaise)}</span></div> : null}
           </section>
           <section className="ax-panel">
             <span className="ax-label">Actions</span>
@@ -79,11 +80,12 @@ export function InvoiceView(p: {
               {INVOICE_PDF_ENABLED&&<button type="button" className="ax-button" disabled={pdfBusy||inv.pdfStatus!=="ready"||!["issued","paid"].includes(inv.status)} onClick={()=>void downloadPdf()}>Download verified PDF</button>}
               {["issued","paid"].includes(inv.status)&&<a className="ax-button" href={whatsappToCustomer(customerInvoiceMessage({invoiceNumber:inv.invoiceNumber,totalPaise:inv.total,studioName:p.studioName}),customer?.phone)} target="_blank" rel="noopener noreferrer">Send to customer</a>}
               {pdfError&&<p role="alert">{pdfError}</p>}
-              <button type="button" className="ax-button" onClick={() => p.onOpen(`/jobs/${inv.jobId}`)}>Open job</button>
+              {inv.jobId && <button type="button" className="ax-button" onClick={() => p.onOpen(`/jobs/${inv.jobId}`)}>Open job</button>}
+              {inv.storeOrderId && <button type="button" className="ax-button" onClick={() => p.onOpen("/store-orders")}>Open store orders</button>}
               {inv.bookingId && <button type="button" className="ax-button" onClick={() => p.onOpen(`/bookings/${inv.bookingId}`)}>Open booking</button>}
             </div>
           </section>
-          {inv.status !== "void" && inv.settlementKind !== "membership_covered" && (
+          {inv.status !== "void" && inv.settlementKind !== "membership_covered" && !inv.storeOrderId && (
             <section className="ax-panel">
               <span className="ax-label">Void</span>
               {p.payment === undefined ? null : inv.status === "paid" || p.payment?.status === "completed" ? (

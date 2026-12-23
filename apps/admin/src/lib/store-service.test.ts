@@ -27,7 +27,7 @@ describe("store screens and the store launch switch", () => {
 
   it("asks as before when the backend is older and does not say", async () => {
     h.info = { apiVersion: 1, minClientApiVersion: 1 };
-    await expect(listStoreOrders()).resolves.toEqual([]);
+    await expect(listStoreOrders()).resolves.toEqual({ orders: [] });
     expect(h.calls).toEqual(["getBackendInfo", "listStoreOrders"]);
   });
 });
