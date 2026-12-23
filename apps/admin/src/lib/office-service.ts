@@ -16,6 +16,10 @@ export interface DayAggregates {
   cashExpensesPaise: number;
   expenseCount: number;
   expectedCashPaise: number;
+  /** Money paid back in this period. Missing until the matching backend is live. */
+  refundsPaidPaise?: number;
+  cashRefundsPaidPaise?: number;
+  refundsPaidCount?: number;
   refundsOwedPaise: number;
   refundsOwedCount: number;
   refundsOwedTruncated: boolean;
@@ -60,6 +64,10 @@ export interface OfficeReport {
   jobsCreated: number;
   jobsCompleted: number;
   jobsCancelled: number;
+  /** Money paid back in this period. Missing until the matching backend is live. */
+  refundsPaidPaise?: number;
+  cashRefundsPaidPaise?: number;
+  refundsPaidCount?: number;
   refundsOwedPaise: number;
   refundsOwedCount: number;
   refundsOwedTruncated: boolean;

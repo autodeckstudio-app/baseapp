@@ -10,12 +10,12 @@ import { dayAggregates } from "../../lib/dayAggregates.js";
 import { utcToLocalDate } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
-// Studio-and-above read: one-call Office dashboard for today (Asia/Kolkata).
+// Admin-only read: one-call Office dashboard for today (Asia/Kolkata).
 // Aggregates jobs, revenue, attendance, approvals, low stock and pending
 // papers into a single response so the dashboard is not six client queries.
 export const getOfficeDashboard = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
-  assertRole(user, "studio", "admin");
+  assertRole(user, "admin");
   const data = validate(getOfficeDashboardSchema, request.data);
   assertStudio(user, data.studioId, "Dashboard");
   await enforceRateLimit(subjectFrom(user), "office.dashboard");

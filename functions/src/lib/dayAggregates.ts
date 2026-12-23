@@ -2,16 +2,16 @@ import {readVisitReturnLedger,visitReturnLedgerTotals} from './visit-return-ledg
 import {readVisitOnlineLedger,visitOnlineLedgerTotals} from './visit-online-ledger.js';
 import {readOfflineLedger,offlineLedgerTotals} from "./offline-ledger.js";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Expense, Payment } from "@autodeck/core";
+import type { Expense } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { utcToLocalDate } from "./schedule.js";
+import { readReceivedPayments, readRefundsPaid, refundTotals } from "./payment-money.js";
 import { refundsOwed } from "./refunds-owed.js";
 
 export interface DayAggregates {
   serviceReturns?: ReturnType<typeof visitReturnLedgerTotals>;
   offlineReturnsPaise?: number;
   cashOfflineReturnsPaise?: number;
-  cashPaise: number; // completed cash payments (gross, before cash expenses)
+  cashPaise: number; // cash received (gross, before cash expenses and refunds)
   upiPaise: number;
   bankTransferPaise: number;
   razorpayPaise: number; // card/netbanking via payment link
@@ -21,6 +21,10 @@ export interface DayAggregates {
   cashExpensesPaise: number;
   expenseCount: number;
   expectedCashPaise: number; // gross cash less cash expenses and actual cash returns
+  /** Refunds paid back on this date, whenever the sale was. Beside the gross figures, never inside them. */
+  refundsPaidPaise: number;
+  cashRefundsPaidPaise: number;
+  refundsPaidCount: number;
   /** OPEN manual refunds owed to customers (running total, not for this date, not netted into any figure above). */
   refundsOwedPaise: number;
   refundsOwedCount: number;
@@ -39,14 +43,11 @@ export async function dayAggregates(
 ): Promise<DayAggregates> {
   const db = getFirestore();
 
-  const paymentsSnap = await db
-    .collection(COLLECTIONS.payments())
-    .where("tenantId", "==", tenantId)
-    .where("studioId", "==", studioId)
-    .where("status", "==", "completed")
-    .orderBy("completedAt", "desc")
-    .limit(1000)
-    .get();
+  const [payments, refunds] = await Promise.all([
+    readReceivedPayments(db, tenantId, studioId, date),
+    readRefundsPaid(db, tenantId, studioId, date),
+  ]);
+  const refunded = refundTotals(refunds);
 
   const agg: DayAggregates = {
     cashPaise: 0,
@@ -59,15 +60,14 @@ export async function dayAggregates(
     cashExpensesPaise: 0,
     expenseCount: 0,
     expectedCashPaise: 0,
+    ...refunded,
     refundsOwedPaise: 0,
     refundsOwedCount: 0,
     refundsOwedTruncated: false,
   };
 
-  for (const doc of paymentsSnap.docs) {
-    const p = doc.data() as Payment;
-    if (!p.completedAt || p.offlineReceiptSettlement) continue;
-    if (utcToLocalDate(new Date(p.completedAt), "Asia/Kolkata") !== date) continue;
+  for (const p of payments) {
+    if (p.offlineReceiptSettlement) continue;
     agg.paymentCount += 1;
     agg.totalRevenuePaise += p.amount;
     if (p.method === "cash") agg.cashPaise += p.amount;
@@ -99,7 +99,7 @@ export async function dayAggregates(
   agg.offlineReturnsPaise = offline.returnedPaise; agg.cashOfflineReturnsPaise = offline.cashReturnedPaise;
   const serviceReturns=visitReturnLedgerTotals(await readVisitReturnLedger(db,tenantId,studioId),date);
   agg.serviceReturns=serviceReturns;
-  agg.expectedCashPaise = agg.cashPaise - agg.cashExpensesPaise - offline.cashReturnedPaise - serviceReturns.cashReturnedPaise;
+  agg.expectedCashPaise = agg.cashPaise - agg.cashExpensesPaise - offline.cashReturnedPaise - serviceReturns.cashReturnedPaise - refunded.cashRefundsPaidPaise;
   const owed = await refundsOwed(db, tenantId, studioId);
   agg.refundsOwedPaise = owed.owedPaise; agg.refundsOwedCount = owed.count; agg.refundsOwedTruncated = owed.truncated;
   return agg;
