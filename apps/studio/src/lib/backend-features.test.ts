@@ -36,11 +36,11 @@ describe("backend features enabled with their backend release", () => {
   it("QR display on the membership walk-in sale via the guarded collection fields (UPI already live there); job-sheet QR wiring is dormant behind UPI_RECORD_ENABLED", () => {
     expect(src("../app/(tabs)/memberships.tsx")).toContain("<MembershipPaymentFields ");
     expect(src("../components/MembershipPaymentFields.tsx")).toContain('{method === "upi_manual" ? <UpiQr /> : null}');
-    expect(src("../components/RecordPaymentFields.tsx")).toContain("{upi ? <UpiQr /> : null}");
+    expect(src("../components/RecordPaymentFields.tsx")).toMatch(/method === "upi_manual" \? \(\s*<>[\s\S]*<UpiQr \/>/);
   });
   it("the screens are gated on those flags", () => {
     expect(src("../app/(tabs)/jobs/inspection/[jobId].tsx")).toContain("INSPECTION_PHOTOS_ENABLED && jobId");
-    expect(src("../app/(tabs)/jobs/[id].tsx")).toContain("ADMIN_APPROVAL_ENABLED && job");
+    expect(src("../app/(tabs)/jobs/[id].tsx")).toContain('open === "office" && ADMIN_APPROVAL_ENABLED');
     expect(src("../app/(tabs)/jobs/[id].tsx")).toContain("UPI_RECORD_ENABLED && cashConfirm.mode === \"record\"");
     expect(src("../app/(tabs)/pickups.tsx")).toContain("PICKUP_LEG_PROGRESS_ENABLED && confirmed");
   });
@@ -50,7 +50,7 @@ describe("backend features enabled with their backend release", () => {
 describe("record payment confirm wording", () => {
   it("UPI is a claim for the office, never cash or staff-confirmed wording", () => {
     const s = require("fs").readFileSync(require("path").join(__dirname, "../app/(tabs)/jobs/[id].tsx"), "utf8");
-    expect(s).toMatch(/payMethod === "upi_manual" \? "Payment claimed\?/);
+    expect(s).toMatch(/payMethod === "upi_manual" \? <Text[^>]*>The office checks the account\. The bill stays unpaid until then\./);
     expect(s).not.toMatch(/Record UPI payment/);
   });
 });
@@ -107,9 +107,9 @@ import { payErrorNote } from "./record-payment-rules";
 describe("payment error wording", () => {
   it("passes through only rule refusals and hides raw network or internal errors", () => {
     expect(payErrorNote(Object.assign(new Error("This job already has a payment."), { code: "functions/already-exists" }), "record")).toBe("This job already has a payment.");
-    expect(payErrorNote(Object.assign(new Error("Firebase: Error (functions/internal)"), { code: "functions/internal" }), "record")).toMatch(/Check the job's payment status/);
-    expect(payErrorNote(new Error("network down"), "confirm")).toMatch(/Could not confirm the payment/);
-    expect(payErrorNote("x", "record")).toMatch(/Could not record/);
+    expect(payErrorNote(Object.assign(new Error("Firebase: Error (functions/internal)"), { code: "functions/internal" }), "record")).toMatch(/Check if the bill already shows paid/);
+    expect(payErrorNote(new Error("network down"), "confirm")).toMatch(/Not confirmed/);
+    expect(payErrorNote("x", "record")).toMatch(/Not saved/);
   });
   it("the job screen routes payment errors through payErrorNote", () => {
     const s = require("fs").readFileSync(require("path").join(__dirname, "../app/(tabs)/jobs/[id].tsx"), "utf8");

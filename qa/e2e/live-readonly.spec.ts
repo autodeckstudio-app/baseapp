@@ -33,7 +33,7 @@ const SIGNED_OUT: Array<[string, string]> = [
 ];
 
 const CUSTOMER = ["/", "/services", "/bookings", "/garage", "/cars", "/quotes", "/notifications", "/membership", "/profile", "/help"];
-const STUDIO = ["/", "/jobs", "/bays", "/calendar", "/pickups", "/lookup", "/walkin", "/service-quotes", "/memberships", "/expected", "/account"];
+const STUDIO = ["/", "/jobs", "/bays", "/pickups", "/lookup", "/walkin", "/service-quotes", "/memberships", "/account"];
 const ADMIN = ["/dashboard", "/bookings", "/jobs", "/studio", "/payments", "/customers", "/memberships", "/services", "/garage-prices", "/menu", "/inventory", "/reports", "/daily-close", "/staff", "/price-changes", "/service-quotes", "/pickups", "/invoices", "/attendance", "/audit", "/coming-in", "/office-requests", "/papers", "/expenses", "/offers", "/reviews", "/vehicles", "/cars", "/gallery", "/stories", "/accountant"];
 
 function screenTest(name: string, url: string) {

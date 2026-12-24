@@ -1,23 +1,26 @@
 // A car comes in: one photo, km and marks it already had, on one screen. Then "Car is here".
-import { L } from "../../../../lib/language";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { jobStageCommand, type ServiceJob, type Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { Button, ErrorState, LoadingState, TextInput, colors, radius, spacing, typography } from "@autodeck/ui";
+import { Button, ErrorState, LoadingState, TextInput } from "@autodeck/ui";
+import { floor } from "@autodeck/ui/tokens";
 import { db } from "../../../../lib/firebase";
 import { advanceJobStatus } from "../../../../lib/studio-service";
 import { arrivesHere, checkArrival, kmWarning, saveCarArrival, type Marks } from "../../../../lib/car-arrival";
 import { uploadJobPhoto } from "../../../../lib/job-photo-upload";
+import { carFace } from "../../../../lib/job-people";
 import { CarPhotoField } from "../../../../components/CarPhotoField";
+import { Dock, FloorPage, Hall, HallCar, HallWords, Quiet, Section, Segment, TopBar, WIDE } from "../../../../components/floor-kit";
 
 const MARKS: { id: Exclude<Marks, null>; label: string }[] = [{ id: "none", label: "No marks" }, { id: "some", label: "Has marks" }];
 
 export default function CarArrivalScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   const router = useRouter();
+  const wide = useWindowDimensions().width >= WIDE;
   const [job, setJob] = useState<ServiceJob | null | undefined>(undefined);
   const [car, setCar] = useState<Vehicle | null>(null);
   const [km, setKm] = useState("");
@@ -79,32 +82,34 @@ export default function CarArrivalScreen() {
   }
 
   const warning = kmWarning(km, car?.odometer);
-  return (
-    <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, width: "100%", maxWidth: 640, alignSelf: "center", gap: spacing.lg }}>
-      <View style={{ gap: 4 }}>
-        <Text style={{ ...typography.heading, color: colors.textPrimary }}>{car ? `${car.make} ${car.model}` : "Car"}</Text>
-        {car?.registrationNumber ? <Text style={{ ...typography.body, color: colors.textMuted }}>{car.registrationNumber}</Text> : null}
-      </View>
-      <CarPhotoField label="Photo of the car" hint="The customer sees this as the before photo." photo={photo} stored={job.arrival?.photo ?? null} busy={busy} onPick={setPhoto} />
-      <View>
-        <TextInput label="Km on the meter" keyboardType="number-pad" inputMode="numeric" maxLength={9} value={km} onChangeText={(v) => { setKm(v); setError(null); }} placeholder="41230" />
-        {warning ? <Text style={{ ...typography.caption, color: colors.textPrimary }}>{warning}</Text> : null}
-      </View>
-      <View style={{ gap: spacing.sm }}>
-        <Text style={{ ...typography.captionMedium, color: colors.textSecondary }}><L>Already damaged?</L></Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel="Already damaged" style={{ flexDirection: "row", gap: spacing.sm }}>
-          {MARKS.map((m) => (
-            <Pressable key={m.id} accessibilityRole="radio" accessibilityState={{ checked: marks === m.id }} aria-checked={marks === m.id} onPress={() => { setMarks(m.id); setError(null); }}
-              style={{ flex: 1, minHeight: 52, borderRadius: radius.lg, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface, borderWidth: marks === m.id ? 2 : 1, borderColor: marks === m.id ? colors.textPrimary : colors.border }}>
-              <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{m.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-        {marks === "some" ? <TextInput label="Where are the marks?" value={damage} onChangeText={(v) => { setDamage(v); setError(null); }} maxLength={500} multiline placeholder="Scratch on the left door" /> : null}
-      </View>
-      {error ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.error }}>{error}</Text> : null}
-      <Button label={moves ? "Car is here" : "Save"} loading={busy} disabled={busy} onPress={() => void save()} />
+  const face = carFace(car ?? job.vehicleSnapshot);
+  const buttons = (
+    <View style={{ gap: 8 }}>
+      {error ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null}
+      <Button label={moves ? "Car is here" : "Save"} fullWidth loading={busy} disabled={busy} onPress={() => void save()} />
       {moves || job.arrival ? null : <Button label="Skip" variant="ghost" disabled={busy} onPress={open} />}
-    </ScrollView>
+    </View>
+  );
+  return (
+    <View style={{ flex: 1 }}>
+      <FloorPage label={face.name} docked hall={(
+        <Hall>
+          <TopBar onBack={() => (router.canGoBack() ? router.back() : open())} />
+          <HallCar paint={face.paint} name={face.name} />
+          <HallWords title={face.name} sub={face.plate || undefined}>{wide ? <View style={{ marginTop: 16 }}>{buttons}</View> : null}</HallWords>
+        </Hall>
+      )}>
+        <CarPhotoField label="Photo of the car" hint="The customer sees this as the before photo." photo={photo} stored={job.arrival?.photo ?? null} busy={busy} onPick={setPhoto} />
+        <View>
+          <TextInput label="Km on the meter" keyboardType="number-pad" inputMode="numeric" maxLength={9} value={km} onChangeText={(v) => { setKm(v); setError(null); }} placeholder="41230" />
+          {warning ? <Quiet>{warning}</Quiet> : null}
+        </View>
+        <Section title="Marks it came with">
+          <Segment label="Marks it came with" value={marks ?? ("" as "none" | "some" | "")} options={MARKS as { id: "none" | "some" | ""; label: string }[]} onChange={(v) => { setMarks((v || null) as Marks); setError(null); }} />
+          {marks === "some" ? <TextInput label="Where are they?" value={damage} onChangeText={(v) => { setDamage(v); setError(null); }} maxLength={500} multiline placeholder="Scratch on the left door" /> : null}
+        </Section>
+      </FloorPage>
+      {wide ? null : <Dock>{buttons}</Dock>}
+    </View>
   );
 }

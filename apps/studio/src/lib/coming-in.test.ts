@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import type { Booking, ServiceJob, VisitRequestRead } from "@autodeck/core";
+import { arrivalTime, arrivals, dayChips, dayRest, restLine } from "./coming-in";
+
+const day = "2026-12-24";
+const job = (id: string, status: string, at = "2026-12-24T05:30:00Z") => ({ id, status, scheduledAt: at }) as ServiceJob;
+const visit = (id: string, window: string, status = "expected") => ({ id, window, status }) as VisitRequestRead;
+
+describe("Coming in", () => {
+  it("puts every kind of booking in one list, earliest first", () => {
+    const list = arrivals(day, [job("j", "PENDING_VEHICLE"), job("here", "IN_PROGRESS")], [visit("pm", "afternoon"), visit("am", "morning"), visit("gone", "morning", "arrived")], [{ id: "b", scheduledAt: "2026-12-24T11:00:00Z" } as Booking]);
+    expect(list.map((a) => a.id)).toEqual(["am", "j", "pm", "b"]);
+    expect(list.map(arrivalTime)).toEqual(["Morning", "11:00", "Afternoon", "4:30"]);
+  });
+  it("says what else belongs to the day, so finished and cancelled cars stay findable", () => {
+    const rest = dayRest([job("a", "IN_PROGRESS"), job("b", "DELIVERED"), job("c", "DELIVERED"), job("d", "CANCELLED"), job("e", "PENDING_VEHICLE")], [visit("v", "morning", "no_show")]);
+    expect(restLine(rest)).toBe("1 here, 2 done, 2 cancelled");
+    expect(restLine(dayRest([], []))).toBe("");
+  });
+  it("names the days the way people say them", () => {
+    expect(dayChips(day, 4).map((d) => d.label)).toEqual(["Today", "Tomorrow", "Saturday", "Sunday"]);
+    expect(dayChips("2026-12-31", 2)[1]!.id).toBe("2027-01-01");
+  });
+});

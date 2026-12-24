@@ -1,116 +1,132 @@
-vi.mock('../../hooks/usePublishedServices',async()=>{const React=await import('react');const api=await import('../../lib/approval-service');return {usePublishedServices:()=>{const [services,setServices]=React.useState<any[]>([]);React.useEffect(()=>{void api.getActiveServices().then(setServices)},[]);return{services,loading:false,error:null,revision:0,refresh:()=>{},isCurrent:()=>true}}}});
-vi.mock('expo-crypto',()=>({randomUUID:()=> '318c5ddc-de7c-4427-b36f-e4981ed97530'}));
-vi.mock('../../lib/visit-intake-service',()=>({prepareVisitIntake:async()=>{throw Error('not used')}}));
-// Walk-in intake render proof: after a FRESH staged registration the counter
-// code is issued and shown exactly once with the tell-the-customer copy; for
-// an existing record no code is issued or shown. Services, auth and router
-// are mocked at the module boundary; the kit is mocked to host views. Proves
-// wiring + copy, not on-device styling.
-import { describe, expect, it, vi, beforeEach } from "vitest";
-import { create, act } from "react-test-renderer";
-import React, { createElement } from "react";
+// The New car page as staff use it, with the real kit and the services mocked at the edge: one tap for a car
+// on file, one button for a new one, the one-time code, and several services as one price the customer approves.
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { createElement } from "react";
 
-const registerMock = vi.fn();
-const issueMock = vi.fn();
-vi.mock("../../lib/walkin-service", () => ({
-  findCustomersBySearch: async () => [],
-  registerWalkinCustomer: (input: unknown) => registerMock(input),
-  issueClaimCode: (id: string) => issueMock(id),
-  getVehiclesForCustomer: async () => [],
-  createVehicleForCustomer: async () => ({}),
-  previewServicePrice: async () => ({ breakdown: null }),
+const h = vi.hoisted(() => ({
+  register: vi.fn(), issue: vi.fn(), vehicle: vi.fn(), cars: vi.fn(), job: vi.fn(), prepare: vi.fn(), replace: vi.fn(),
+  feed: { revision: 0 }, people: [] as { id: string; name: string; phone?: string }[], plates: new Map<string, string[]>(),
 }));
-vi.mock("../../lib/studio-service", () => ({
-  listenToJobsByDate: () => () => {},
-  getStudioConfig: async () => ({ bays: [] }),
-  createWalkinJob: async () => ({}),
-}));
-vi.mock("../../lib/lookup-service", () => ({
-  loadCustomerDirectory: async () => ({ customers: [], vehicles: [] }),
-  filterDirectory: () => [],
-}));
-vi.mock("../../lib/approval-service", () => ({ getActiveServices: async () => [] }));
-vi.mock("../../hooks/useAuth", () => ({
-  useAuth: () => ({ status: "ready", user: { uid: "staff1" }, claims: { tenantId: "automodz", role: "studio", studioId: "s1" } }),
-}));
-vi.mock("expo-router", () => ({
-  useLocalSearchParams: () => ({}),
-  useRouter: () => ({ push: () => {}, back: () => {}, replace: () => {} }),
-}));
-vi.mock("@autodeck/ui", () => ({
-  isNightPalette: () => true,
-  colors: new Proxy({}, { get: () => "#fff" }),
-  spacing: new Proxy({}, { get: () => 8 }),
-  radius: new Proxy({}, { get: () => 8 }),
-  typography: new Proxy({}, { get: () => ({}) }),
-  Button: ({ label, onPress }: { label: string; onPress?: () => void }) =>
-    createElement("Pressable", { onPress, accessibilityRole: "button" }, createElement("Text", null, label)),
-  TextInput: (props: Record<string, unknown>) => createElement("TextInput", props),
-  StatusBadge: () => null,
-  LoadingState: () => null,
-  ErrorState: ({ title, message }: { title: string; message: string }) =>
-    createElement("Text", null, `${title}: ${message}`),
-}));
-vi.mock('@autodeck/ui/native',()=>({PickRow:()=>null}));vi.mock("@autodeck/ui/theme", () => ({ nightGroundStyle: () => ({}), nightSurfaceStyle: () => ({}) }));
+vi.mock("expo-crypto", () => ({ randomUUID: () => "318c5ddc-de7c-4427-b36f-e4981ed97530" }));
+vi.mock("expo-router", () => ({ useLocalSearchParams: () => ({}), useRouter: () => ({ push: () => {}, back: () => {}, canGoBack: () => false, replace: h.replace }) }));
+const auth = vi.hoisted(() => ({ status: "ready", user: { uid: "staff" }, claims: { tenantId: "t", role: "studio", studioId: "s" } }));
+vi.mock("../../hooks/useAuth", () => ({ useAuth: () => auth }));
+const SERVICES = vi.hoisted(() => [
+  { id: "wash", name: "SAMPLE Wash", category: "washing", requiredBayType: "wash", basePrice: 10000, active: true },
+  { id: "deep", name: "SAMPLE Deep wash", category: "washing", requiredBayType: "wash", basePrice: 20000, active: true },
+  { id: "look", name: "SAMPLE Brake noise", category: "garage", requiredBayType: "general", basePrice: 0, priceOnRequest: true, active: true },
+  { id: "first-look", name: "OFFLINE FIRST LOOK", category: "washing", requiredBayType: "wash", basePrice: 0, active: true, customerMenu: { bookingMode: "walk_in", home: "washing", family: "Car wash", priceMode: "quote", priceNote: "", priceCondition: "" } },
+]);
+vi.mock("../../hooks/usePublishedServices", () => ({ usePublishedServices: () => ({ services: SERVICES, loading: false, error: null, revision: h.feed.revision, refresh: () => {}, isCurrent: () => true }) }));
+vi.mock("../../lib/visit-intake-service", () => ({ prepareVisitIntake: (i: unknown) => h.prepare(i) }));
+vi.mock("../../lib/studio-service", () => ({ listenToJobsByDate: () => () => {}, getStudioConfig: async () => ({ bays: [{ id: "b1", name: "Bay 1", bayType: "wash", active: true }, { id: "b2", name: "Bay 2", bayType: "wash", active: true }] }), createWalkinJob: (i: unknown) => h.job(i) }));
+vi.mock("../../lib/lookup-service", () => ({ loadCustomerDirectory: async () => ({ customers: h.people, plates: h.plates }), filterDirectory: (d: { customers: { name: string }[] }, q: string) => d.customers.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())) }));
+vi.mock("../../lib/walkin-service", () => ({ getVehiclesForCustomer: (...a: unknown[]) => h.cars(...a), registerWalkinCustomer: (i: unknown) => h.register(i), issueClaimCode: (id: string) => h.issue(id), createVehicleForCustomer: (i: unknown) => h.vehicle(i), previewServicePrice: async () => ({ breakdown: { total: 59900, tax: 0 } }) }));
+vi.mock("../../components/Sheet", () => ({ Sheet: (p: { open: boolean; title: string; children?: unknown }) => (p.open ? createElement("div", { "data-sheet": p.title }, p.title, p.children as never) : null) }));
 
-import WalkinScreen from "./walkin";
+import NewCarScreen from "./walkin";
 
-function textOf(el: ReturnType<typeof create>): string {
-  const walk = (n: unknown): string => {
-    if (n === null || n === undefined || typeof n === "boolean") return "";
-    if (typeof n === "string") return n;
-    if (Array.isArray(n)) return n.map(walk).join(" ");
-    return walk((n as { children?: unknown }).children);
-  };
-  return walk(el.toJSON()).replace(/\s+/g, " ").trim();
+type El = ReactTestRenderer;
+const text = (el: El): string => { const walk = (n: unknown): string => (n === null || n === undefined || typeof n === "boolean" ? "" : typeof n === "string" ? n : Array.isArray(n) ? n.map(walk).join(" ") : walk((n as { children?: unknown }).children)); return walk(el.toJSON()).replace(/\s+/g, " ").trim(); };
+const flush = () => act(async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); });
+async function open() { let el!: El; await act(async () => { el = create(createElement(NewCarScreen)); }); await flush(); return el; }
+async function type(el: El, label: string, value: string) { await act(async () => { el.root.find((n) => n.props.label === label && typeof n.props.onChangeText === "function").props.onChangeText(value); }); }
+async function tap(el: El, words: string) {
+  const own = (n: { children: unknown[] }): string => n.children.map((c) => (typeof c === "string" ? c : own(c as { children: unknown[] }))).join(" ");
+  const hits = el.root.findAll((n) => typeof n.props.onPress === "function" && !n.props.disabled && (n.props.label === words || n.props.title === words || n.props.accessibilityLabel === words || own(n as never).includes(words)));
+  if (!hits.length) throw new Error(`Missing "${words}" in: ${text(el)}`);
+  await act(async () => { hits[hits.length - 1]!.props.onPress(); });
+  await flush();
+}
+const creta = { id: "v", ownerId: "c", make: "Hyundai", model: "Creta", registrationNumber: "GJ01AB1234", category: "suv", color: "Atlas White" };
+async function newCar(el: El) {
+  await type(el, "Number plate", "gj 01 ab 1234"); await type(el, "Brand", "Hyundai"); await type(el, "Model", "Creta"); await type(el, "Year", "2022");
+  await tap(el, "Wash"); await tap(el, "SAMPLE Wash");
 }
 
-async function renderScreen() {
-  let el!: ReturnType<typeof create>;
-  await act(async () => { el = create(createElement(WalkinScreen)); });
-  await act(async () => { await Promise.resolve(); });
-  return el!;
-}
+beforeEach(() => {
+  for (const f of [h.register, h.issue, h.vehicle, h.cars, h.job, h.prepare, h.replace]) f.mockReset();
+  h.feed.revision = 0; h.people = []; h.plates = new Map();
+  h.cars.mockResolvedValue([]); h.vehicle.mockResolvedValue(creta); h.job.mockResolvedValue({ job: { id: "j1" } });
+});
 
-async function registerNew(el: ReturnType<typeof create>, name: string, email: string) {
-  await act(async () => { el.root.findByProps({ label: "Add new customer" }).props.onPress(); });
-  await act(async () => { el.root.findByProps({ label: "Name" }).props.onChangeText(name); });
-  await act(async () => { el.root.findByProps({ label: "Email (optional)" }).props.onChangeText(email); });
-  await act(async () => { el.root.findByProps({ label: "Save and continue" }).props.onPress(); });
-}
+describe("a car we have not seen before", () => {
+  const asha = { id: "c", name: "Asha Rao", email: "asha@example.com", phone: null };
+  async function fill(el: El) { await newCar(el); await type(el, "Name", "Asha Rao"); await type(el, "Email, to see the visit in the app", "Asha@example.com"); }
 
-const staged = { id: "staged-1", tenantId: "automodz", name: "Asha Rao", email: "asha@example.com", phone: null, authUid: null, deletedAt: null };
+  it("saves the person, the car and the visit with one button, in that order, in a free bay", async () => {
+    h.register.mockResolvedValue({ customer: { ...asha, email: null }, created: true });
+    const el = await open(); await newCar(el); await type(el, "Name", "Asha Rao");
+    await tap(el, "Car is here");
+    expect(h.register).toHaveBeenCalledWith({ name: "Asha Rao" });
+    expect(h.vehicle).toHaveBeenCalledWith(expect.objectContaining({ ownerId: "c", registrationNumber: "GJ01AB1234", make: "Hyundai", model: "Creta", year: 2022 }));
+    expect(h.job).toHaveBeenCalledWith(expect.objectContaining({ serviceId: "wash", vehicleId: "v", customerId: "c", studioId: "s", bayId: "b1" }));
+    expect(h.issue).not.toHaveBeenCalled();
+    expect(h.replace).toHaveBeenCalledWith("/(tabs)/jobs/arrive/j1");
+  });
+  it("shows the one-time code once, and opens the car only after Done", async () => {
+    h.register.mockResolvedValue({ customer: asha, created: true }); h.issue.mockResolvedValue({ code: "K7X2-9QWD", expiresAt: "" });
+    const el = await open(); await fill(el); await tap(el, "Car is here");
+    expect(h.issue).toHaveBeenCalledTimes(1); expect(h.issue).toHaveBeenCalledWith("c");
+    expect(text(el)).toContain("K7X2-9QWD"); expect(text(el)).toContain("continue with Google using asha@example.com");
+    expect(h.replace).not.toHaveBeenCalled();
+    await tap(el, "Done");
+    expect(h.replace).toHaveBeenCalledWith("/(tabs)/jobs/arrive/j1"); expect(text(el)).not.toContain("K7X2-9QWD");
+  });
+  it("a code that fails never stops the car", async () => {
+    h.register.mockResolvedValue({ customer: asha, created: true }); h.issue.mockRejectedValue(new Error("unavailable"));
+    const el = await open(); await fill(el); await tap(el, "Car is here");
+    expect(h.job).toHaveBeenCalled(); expect(text(el)).toContain("continue with Google using asha@example.com"); expect(text(el)).not.toContain("Shown once");
+  });
+  it("someone already on file gets no code", async () => {
+    h.register.mockResolvedValue({ customer: asha, created: false });
+    const el = await open(); await fill(el); await tap(el, "Car is here");
+    expect(h.issue).not.toHaveBeenCalled(); expect(h.replace).toHaveBeenCalled();
+  });
+  it("says what is missing and saves nothing", async () => {
+    const el = await open(); await tap(el, "Car is here");
+    expect(text(el)).toContain("Write the number plate."); expect(h.register).not.toHaveBeenCalled(); expect(h.job).not.toHaveBeenCalled();
+  });
+  it("a failed save keeps what was done, so the second tap does not add the person twice", async () => {
+    h.register.mockResolvedValue({ customer: { ...asha, email: null }, created: true }); h.job.mockRejectedValueOnce(new Error("bay is occupied"));
+    const el = await open(); await newCar(el); await type(el, "Name", "Asha Rao"); await tap(el, "Car is here");
+    expect(text(el)).toContain("That bay was just taken"); expect(h.replace).not.toHaveBeenCalled();
+    await tap(el, "Car is here");
+    expect(h.register).toHaveBeenCalledTimes(1); expect(h.vehicle).toHaveBeenCalledTimes(1); expect(h.job).toHaveBeenCalledTimes(2); expect(h.replace).toHaveBeenCalled();
+  });
+});
 
-beforeEach(() => { registerMock.mockReset(); issueMock.mockReset(); });
+describe("a car already with us", () => {
+  beforeEach(() => { h.people = [{ id: "c", name: "Riya Shah", phone: "+919876543210" }]; h.plates = new Map([["c", ["GJ01AB1234"]]]); h.cars.mockResolvedValue([creta]); });
 
-describe("Walk-in counter code", () => {
-  it("fresh registration issues the code once and shows the tell-them copy", async () => {
-    registerMock.mockResolvedValue({ customer: staged, created: true });
-    issueMock.mockResolvedValue({ code: "K7X2-9QWD", expiresAt: "2026-12-04T00:00:00Z" });
-    const el = await renderScreen();
-    await registerNew(el, "Asha Rao", "asha@example.com");
-    const t = textOf(el);
-    expect(issueMock).toHaveBeenCalledWith("staged-1");
-    expect(t).toContain("Counter code: K7X2-9QWD");
-    expect(t).toContain("Shown once; a new code from the admin page replaces it.");
-    expect(t).toContain("continue with Google using asha@example.com");
+  it("is one tap from part of the plate, and the person comes along", async () => {
+    const el = await open(); await type(el, "Number plate", "1234"); await tap(el, "GJ01AB1234");
+    expect(text(el)).toContain("Hyundai Creta"); expect(text(el)).toContain("Riya Shah");
+    await tap(el, "Wash"); expect(text(el)).not.toContain("OFFLINE FIRST LOOK"); await tap(el, "SAMPLE Wash");
+    expect(text(el)).toContain("₹599"); await tap(el, "Car is here");
+    expect(h.register).not.toHaveBeenCalled(); expect(h.vehicle).not.toHaveBeenCalled();
+    expect(h.job).toHaveBeenCalledWith({ serviceId: "wash", vehicleId: "v", vehicleCategory: "suv", customerId: "c", studioId: "s", bayId: "b1" });
+  });
+  it("work priced after a look waits in the free area, with no bay", async () => {
+    const el = await open(); await type(el, "Number plate", "1234"); await tap(el, "GJ01AB1234"); await tap(el, "Repair"); await tap(el, "SAMPLE Brake noise");
+    expect(text(el)).toContain("Waits in the free area"); await tap(el, "Car is here");
+    expect(h.job).toHaveBeenCalledWith(expect.objectContaining({ serviceId: "look", waitingArea: true })); expect(h.job.mock.calls[0]![0]).not.toHaveProperty("bayId");
   });
 
-  it("existing record: no code issued, no code copy", async () => {
-    registerMock.mockResolvedValue({ customer: staged, created: false });
-    const el = await renderScreen();
-    await registerNew(el, "Asha Rao", "asha@example.com");
-    expect(issueMock).not.toHaveBeenCalled();
-    expect(textOf(el)).not.toContain("Counter code");
+  async function two(el: El) { await type(el, "Number plate", "1234"); await tap(el, "GJ01AB1234"); await tap(el, "Wash"); await tap(el, "SAMPLE Wash"); await tap(el, "Something else too?"); await tap(el, "Wash"); await tap(el, "SAMPLE Deep wash"); }
+  it("several services are one price the customer approves: no bay kept, no work started", async () => {
+    h.prepare.mockResolvedValue({ id: "i", status: "offered", totalAmount: 30000, lines: [{ id: "a", name: "SAMPLE Wash", totalAmount: 10000 }, { id: "b", name: "SAMPLE Deep wash", totalAmount: 20000 }] });
+    const el = await open(); await two(el); expect(text(el)).not.toContain("Free now"); await tap(el, "Ask the customer");
+    expect(h.prepare).toHaveBeenCalledWith({ operationId: "318c5ddc-de7c-4427-b36f-e4981ed97530", studioId: "s", customerId: "c", vehicleId: "v", serviceIds: ["wash", "deep"] });
+    expect(h.job).not.toHaveBeenCalled(); expect(text(el)).toContain("Waiting for the customer's yes"); expect(text(el)).toContain("No work started and no bay kept yet");
+    await tap(el, "Next car"); expect(text(el)).toContain("Type the plate first");
   });
-
-  it("code issue failure never blocks intake and shows no code copy", async () => {
-    registerMock.mockResolvedValue({ customer: staged, created: true });
-    issueMock.mockRejectedValue(new Error("unavailable"));
-    const el = await renderScreen();
-    await registerNew(el, "Asha Rao", "asha@example.com");
-    const t = textOf(el);
-    expect(t).not.toContain("Counter code");
-    expect(t).toContain("continue with Google using asha@example.com");
+  it("a change to the service list drops the choice and an answer still on its way", async () => {
+    let answer!: (v: unknown) => void; h.prepare.mockImplementationOnce(() => new Promise((r) => { answer = r; }));
+    const el = await open(); await two(el); await tap(el, "Ask the customer"); expect(h.prepare).toHaveBeenCalled();
+    h.feed.revision = 1; await act(async () => { el.update(createElement(NewCarScreen)); }); await flush();
+    await act(async () => { answer({ id: "OLD", status: "offered", totalAmount: 30000, lines: [{ id: "x", name: "STALE ESTIMATE", totalAmount: 30000 }] }); }); await flush();
+    expect(text(el)).not.toContain("STALE ESTIMATE"); expect(text(el)).not.toContain("Waiting for the customer"); expect(text(el)).toContain("What is it here for?");
   });
 });

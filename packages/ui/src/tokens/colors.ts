@@ -104,11 +104,15 @@ export function applyCustomerDark(): void {
   Object.assign(dayColors as unknown as Palette, dark);
 }
 
+/** Text fields are sunken by default. The floor app asks for white fields with a clear edge, easier to see in a bright workshop. */
+export const fieldLook = { white: false };
+
 /**
  * Studio floor app only (Studio board, Dec 2026): light grey ground with white cards, so every
  * card on every studio screen stands out without per-screen colours. Call once at app start.
  */
 export function applyStudioFloor(): void {
+  fieldLook.white = true;
   Object.assign(dayColors as unknown as Palette, {
     background: floor.ground, surface: floor.card, surfaceElevated: floor.card, surfaceSunken: floor.track,
   } satisfies Partial<Palette>);

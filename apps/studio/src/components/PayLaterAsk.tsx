@@ -17,7 +17,7 @@ export function PayLaterAsk({ job }: { job: ServiceJob }) {
   const due = jobDuePaise(job);
   const amount = job.visitId || !due ? "the money" : formatPaise(due);
   const line = { ...typography.body, color: colors.textPrimary };
-  if (mayGoHomeUnpaid(job)) return <Text style={{ ...line, marginBottom: spacing.md }}>{`The customer pays later. Hand over the car. The office will collect ${amount}.`}</Text>;
+  if (mayGoHomeUnpaid(job)) return <Text style={line}>{`The customer pays later. Hand over the car. The office will collect ${amount}.`}</Text>;
   async function send() {
     if (busy) return;
     setBusy(true); setFailed(false);
@@ -26,7 +26,7 @@ export function PayLaterAsk({ job }: { job: ServiceJob }) {
     finally { setBusy(false); }
   }
   return (
-    <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
+    <View style={{ gap: 12 }}>
       <Text style={line}>{`Collect ${amount} before you hand over the car.`}</Text>
       {last?.status === "pending" ? <Text style={{ ...typography.body, color: colors.textSecondary }}>You asked the office if the customer can pay later. Wait for their answer.</Text> : (
         <>

@@ -15,12 +15,12 @@ it('shows every quote on the car and marks the one on screen', async () => {
   const load = vi.fn(async () => rows);
   let r: any;
   await act(async () => { r = create(<QuoteHistory quote={quote} busy={false} load={load} />); });
-  await act(async () => { r.root.findAll((n: any) => n.props?.label === 'History for this car' && typeof n.props?.onPress === 'function')[0].props.onPress(); });
+  await act(async () => { r.root.findAll((n: any) => n.props?.accessibilityLabel === 'Earlier prices for this car' && typeof n.props?.onPress === 'function')[0].props.onPress(); });
   expect(load).toHaveBeenCalledWith({ vehicleId: 'car1' });
   const text = textOf(r);
-  expect(text).toContain('Every quote on this car');
+  expect(text).toContain('Full body');
   expect(text).toContain('Front PPF');
-  expect(text).toContain('this quote');
+  expect(text).toContain('this one');
   expect(text).toContain('₹2,500');
   await act(async () => r.unmount());
 });
@@ -29,8 +29,8 @@ it('asks for the customer list separately and says when there is nothing else', 
   const load = vi.fn(async () => []);
   let r: any;
   await act(async () => { r = create(<QuoteHistory quote={quote} busy={false} load={load} />); });
-  await act(async () => { r.root.findAll((n: any) => n.props?.label === 'History for this customer' && typeof n.props?.onPress === 'function')[0].props.onPress(); });
+  await act(async () => { r.root.findAll((n: any) => n.props?.accessibilityLabel === 'Earlier prices for this customer' && typeof n.props?.onPress === 'function')[0].props.onPress(); });
   expect(load).toHaveBeenCalledWith({ customerId: 'c1' });
-  expect(textOf(r)).toContain('No other quote for this customer yet.');
+  expect(textOf(r)).toContain('None for this customer yet');
   await act(async () => r.unmount());
 });

@@ -1,277 +1,232 @@
-import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle, floatCard } from "@autodeck/ui/theme";
-import { CanvasBackdrop, CanvasTitle } from "../../components/CanvasTitle";
-import { useState, useEffect } from "react";
-import { View, Text, ScrollView, TouchableOpacity, Pressable } from "react-native";
-import { Segmented } from "../../components/Segmented";
+// Floor: every bay from above, who is in it and how long it needs (Team design, Dec 2026).
+// Tap a car to open it. Tap a waiting car, then a free bay, to put it there; tap a free bay on its own to start a new car in it.
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "../../lib/firebase";
-import { COLLECTIONS } from "@autodeck/database";
-import { listenToJobsByDate, listenToStandby, getStudioConfig } from "../../lib/studio-service";
-import { listenToPendingApprovalsForStudio, getActiveServices } from "../../lib/approval-service";
-import { jobHoldsBay, visitTiming, hasTimingLabel } from "@autodeck/core";
-import type { ServiceJob, StudioConfig, Bay, ApprovalRequest, Vehicle, Customer, BayType } from "@autodeck/core";
-import { colors, spacing, radius, typography, Button, StatusBadge, ErrorState, jobStatusLabel } from "@autodeck/ui";
+import { formatSpan, jobHoldsBay, quoteBlocksWork, visitTiming } from "@autodeck/core";
+import type { ApprovalRequest, Bay, BayType, ServiceJob, StudioConfig } from "@autodeck/core";
+import { ErrorState } from "@autodeck/ui";
 import { useMinuteNow } from "@autodeck/ui/clock";
+import { Icon } from "@autodeck/ui/native";
+import { floor as tone, floorArt } from "@autodeck/ui/tokens";
+import { CarPicture } from "../../components/CarPicture";
+import { BAR_SPACE, Chips, Panel, ListRow, Quiet, ScopeSwitch, Section, TopBar, WIDE } from "../../components/floor-kit";
 import { useAuth } from "../../hooks/useAuth";
-import { bayOccupancy } from "../../lib/bay-holders";
-import { jobTimeProgress } from "../../lib/job-hero";
+import { useJobLabels } from "../../hooks/useBayNames";
 import { useFloorScope } from "../../hooks/useFloorScope";
-import { FloorScopeSwitch } from "../../components/FloorScopeSwitch";
-import { floor as board } from "@autodeck/ui/tokens";
-import { L, translate } from "../../lib/language";
-import { STAGE_LABEL } from "../../lib/next-step";
+import { useJobPeople } from "../../hooks/useJobPeople";
+import { useQuoteStatusByBooking } from "../../hooks/useQuoteStatusByBooking";
+import { useStudioDay } from "../../hooks/useStudioDay";
+import { listenToPendingApprovalsForStudio } from "../../lib/approval-service";
+import { bayOccupancy } from "../../lib/bay-holders";
+import { addDays, clock } from "../../lib/coming-in";
+import { jobTimeProgress } from "../../lib/job-hero";
+import { getStudioConfig, listenToJobsByDate, listenToStandby, updateStandby } from "../../lib/studio-service";
+import { STEP_NOW, carStep } from "../../lib/today-list";
 
-const BAY_TYPE_LABELS: Record<BayType, string> = {
-  wash: "Washing",
-  protection: "Protection",
-  general: "Garage",
-};
+const ZONE: Record<BayType, string> = { wash: "Wash", protection: "Protection", general: "Garage" };
+const ZONES: BayType[] = ["wash", "protection", "general"];
+const BAY_H = 186;
 
-const dayLabel = (d: string) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
+/** What a bay says under the car: time left, late, or the step when no clock runs. */
+function bayNote(j: ServiceJob, now: number): { text: string; late: boolean } {
+  if (j.status === "CANCELLED") return { text: "Cancelled, still here", late: true };
+  const timing = visitTiming(j, now);
+  if (timing.phase === "overrun") return { text: `${formatSpan(timing.minutes)} late`, late: true };
+  if (timing.phase === "not_arrived") return { text: "Did not come yet", late: true };
+  if (j.status === "PENDING_VEHICLE") return { text: `Comes ${clock(j.scheduledAt)}`, late: false };
+  if (j.status === "READY_FOR_DELIVERY") return { text: "Ready", late: false };
+  return { text: timing.phase === "running" ? formatSpan(timing.minutes) : STEP_NOW[carStep(j)], late: false };
+}
 
-const todayIST = (plusDays = 0): string => new Date(Date.now() + plusDays * 864e5).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-const glassCard = () => ({ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}) });
-
-
-export default function BayBoardScreen() {
+export default function FloorScreen() {
   // Re-check bay occupancy every minute: a no-show frees its bay when the slot end passes.
-  const tickNow = useMinuteNow();
+  const now = useMinuteNow();
   const auth = useAuth();
   const router = useRouter();
-  const floor = useFloorScope();
+  const scope = useFloorScope();
+  const today = useStudioDay();
+  const wide = useWindowDimensions().width >= WIDE;
   const [config, setConfig] = useState<StudioConfig | null>(null);
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
-  const [parked, setParked] = useState<ServiceJob[]>([]);
-  // Today shows who is in each bay now; Tomorrow shows what is booked into each bay.
+  const [waiting, setWaiting] = useState<ServiceJob[]>([]);
+  // Now shows who is in each bay; Tomorrow shows what is booked into each bay.
   const [tomorrow, setTomorrow] = useState(false);
-  const [pendingApprovals, setPendingApprovals] = useState<ApprovalRequest[]>([]);
-  const [serviceNames, setServiceNames] = useState<Record<string, string>>({});
-  const [vehicleLabels, setVehicleLabels] = useState<Record<string, string>>({});
-  const [customerNames, setCustomerNames] = useState<Record<string, string>>({});
+  const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [jobsReady, setJobsReady] = useState(false);
-  const [approvalsReady, setApprovalsReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [parking, setParking] = useState<string | null>(null);
+  const [parked, setParked] = useState<string | null>(null);
+  const [problem, setProblem] = useState("");
 
   const studioId = auth.status === "ready" ? auth.claims.studioId : null;
+  const tenantId = auth.status === "ready" ? auth.claims.tenantId : null;
+  const owner = auth.status === "ready" ? `${tenantId}:${studioId}:${auth.user.uid}` : null;
+  const labels = useJobLabels(studioId, owner, tenantId);
+  const people = useJobPeople([...jobs, ...waiting], owner, tenantId);
+  const quotes = useQuoteStatusByBooking(tenantId, studioId, today);
+  const day = tomorrow ? addDays(today, 1) : today;
 
   useEffect(() => {
-    if (!studioId) return;
+    if (!studioId) return undefined;
+    let active = true;
     setLoading(true); setError(null);
-    void getStudioConfig(studioId).then((c) => {
-      setConfig(c);
-      setLoading(false);
-    }).catch((err: Error) => { setError(err.message); setLoading(false); });
+    getStudioConfig(studioId).then((c) => { if (active) { setConfig(c); setLoading(false); } }, (err: Error) => { if (active) { setError(err.message); setLoading(false); } });
+    return () => { active = false; };
   }, [studioId, attempt]);
 
   useEffect(() => {
-    if (auth.status !== "ready" || !studioId) return undefined;
+    if (!tenantId || !studioId) return undefined;
     setJobsReady(false);
-    const stopJobs = listenToJobsByDate(auth.claims.tenantId, studioId, todayIST(tomorrow ? 1 : 0), data => { setJobs(data); setJobsReady(true); }, err => setError(err.message));
-    const stopParked = listenToStandby(auth.claims.tenantId, studioId, setParked, err => setError(err.message));
-    return () => { stopJobs(); stopParked(); };
-  }, [auth.status, studioId, attempt, tomorrow]);
+    const fail = (err: Error) => setError(err.message);
+    const stops = [listenToJobsByDate(tenantId, studioId, day, (rows) => { setJobs(rows); setJobsReady(true); }, fail), listenToStandby(tenantId, studioId, setWaiting, fail)];
+    return () => stops.forEach((stop) => stop());
+  }, [tenantId, studioId, attempt, day]);
 
-  useEffect(() => {
-    if (auth.status !== "ready" || !studioId) return undefined;
-    setApprovalsReady(false);
-    return listenToPendingApprovalsForStudio(auth.claims.tenantId, studioId, data => { setPendingApprovals(data); setApprovalsReady(true); }, err => setError(err.message));
-  }, [auth.status, studioId, attempt]);
+  // The sign on a bay is a help, not a gate: if it cannot be read the floor still shows.
+  useEffect(() => (tenantId && studioId ? listenToPendingApprovalsForStudio(tenantId, studioId, setApprovals, () => setApprovals([])) : undefined), [tenantId, studioId, attempt]);
 
-  useEffect(() => {
-    void getActiveServices({catalogueOnly:false}).then((services) => {
-      const map: Record<string, string> = {};
-      for (const s of services) map[s.id] = s.name;
-      setServiceNames(map);
-    }).catch(() => undefined);
-  }, []);
+  if (error) return <ErrorState title="Floor unavailable" message={error} onRetry={() => setAttempt((n) => n + 1)} />;
+  if (!loading && !config) return <ErrorState title="Studio not set up" message="The bays are missing. Ask the owner to add them in the office app." onRetry={() => setAttempt((n) => n + 1)} />;
 
-  // Lazily resolve vehicle/customer display labels for whichever jobs are
-  // currently occupying a bay — small dataset (today's active jobs only).
-  useEffect(() => {
-    const occupying = [...jobs, ...parked];
-    const missingVehicleIds = [...new Set(occupying.map((j) => j.vehicleId))].filter((id) => !(id in vehicleLabels));
-    const missingCustomerIds = [...new Set(occupying.map((j) => j.customerId))].filter(
-      (id) => !(id in customerNames),
-    );
-    if (missingVehicleIds.length === 0 && missingCustomerIds.length === 0) return;
+  const ready = !loading && jobsReady;
+  const shownZones = ZONES.filter((z) => !scope.types || scope.types.includes(z));
+  const baysOf = (z: BayType) => (config?.bays ?? []).filter((b) => b.bayType === z);
+  const mine = waiting.filter((j) => { const t = labels.serviceBayType[j.serviceId]; return !scope.types || !t || scope.types.includes(t); });
+  // A shared visit is moved from its own page, and a price the customer has not accepted keeps the car out of a bay.
+  const canPark = (j: ServiceJob) => !j.visitId && !quoteBlocksWork(j.bookingId ? quotes[j.bookingId] : undefined) && !!labels.serviceBayType[j.serviceId];
+  const pick = tomorrow ? undefined : mine.find((j) => j.id === picked);
 
-    void Promise.all([
-      Promise.all(
-        missingVehicleIds.map(async (id) => {
-          const snap = await getDoc(doc(db, COLLECTIONS.vehicles(), id));
-          if (!snap.exists()) return [id, "Vehicle"] as const;
-          const v = snap.data() as Vehicle;
-          return [id, `${v.make} ${v.model}`] as const;
-        }),
-      ),
-      Promise.all(
-        missingCustomerIds.map(async (id) => {
-          const snap = await getDoc(doc(db, COLLECTIONS.customers(), id));
-          if (!snap.exists()) return [id, "Customer"] as const;
-          const c = snap.data() as Customer;
-          return [id, c.name] as const;
-        }),
-      ),
-    ]).then(([vehiclePairs, customerPairs]) => {
-      if (vehiclePairs.length > 0) setVehicleLabels((prev) => ({ ...prev, ...Object.fromEntries(vehiclePairs) }));
-      if (customerPairs.length > 0) setCustomerNames((prev) => ({ ...prev, ...Object.fromEntries(customerPairs) }));
-    }).catch((err: Error) => setError(err.message));
-  }, [jobs, parked]);
-
-  if (error) return <ErrorState title="Bay board unavailable" message={error} onRetry={() => setAttempt(n => n + 1)} />;
-  // QA brief S2: the board's shape shows at once while the floor loads, instead of a spinner.
-  if (loading || !jobsReady || !approvalsReady) return (
-    <View style={{ flex: 1 }} accessibilityLabel="Loading bays and current work" accessibilityRole="progressbar">
-      <CanvasBackdrop />
-      <View style={{ padding: spacing.lg, paddingTop: spacing.xl, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.sm }}>
-        <View style={{ marginBottom: spacing.lg }}><CanvasTitle eyebrow="Studio floor" title="Bays" /></View>
-        {[0.35, 1, 1, 0.35, 1, 1, 1].map((w, i) => <View key={i} style={{ ...glassCard(), borderRadius: w < 1 ? 8 : radius.lg, height: w < 1 ? 22 : 76, width: `${w * 100}%`, opacity: 0.6, marginTop: w < 1 && i ? spacing.lg : 0 }} />)}
-      </View>
-    </View>
-  );
-  if (!config) return <ErrorState title="Studio not configured" message="The studio configuration is missing. Ask the owner to set up bays." onRetry={() => setAttempt(n => n + 1)} />;
-
-  const groups = new Map<BayType, Bay[]>();
-  // Studio or garage staff see their own bays first; "All" shows the whole floor.
-  for (const bay of config.bays.filter((b) => !floor.types || floor.types.includes(b.bayType))) {
-    const list = groups.get(bay.bayType) ?? [];
-    list.push(bay);
-    groups.set(bay.bayType, list);
+  async function park(j: ServiceJob, bay: Bay) {
+    if (parking) return;
+    setParking(bay.id); setProblem("");
+    try { await updateStandby(j.id, "admit", bay.id); setParked(j.id); setPicked(null); }
+    catch (err) { setProblem(err instanceof Error && err.message ? err.message : "The car was not moved. Try again."); }
+    finally { setParking(null); }
   }
 
+  const cell = { width: (wide ? "calc((100% - 40px) / 6)" : "calc((100% - 16px) / 3)") as unknown as number, minWidth: 0, height: BAY_H, borderRadius: 16, overflow: "hidden", alignItems: "center", justifyContent: "flex-end", paddingHorizontal: 4, paddingBottom: 8 } as const;
+  const lit = { backgroundImage: floorArt.bay, boxShadow: floorArt.bayEdge } as object;
+  const lines = (
+    <>
+      <View style={{ position: "absolute", left: "18%", right: "18%", top: 0, height: 4, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: tone.onInk, ...({ boxShadow: floorArt.bayLamp } as object) }} />
+      <View style={{ position: "absolute", left: 12, right: 12, top: 14, height: 124, borderWidth: 2, borderTopWidth: 0, borderColor: tone.onInk, borderRadius: 3 }} />
+    </>
+  );
+  const word = (text: string, color: string, bold = true) => <Text numberOfLines={1} style={{ fontSize: bold ? 13 : 12, lineHeight: bold ? 17 : 16, fontWeight: bold ? "700" : "400", color, maxWidth: "100%" }}>{text}</Text>;
+
+  function bayTile(bay: Bay) {
+    if (tomorrow) {
+      const booked = jobs.filter((j) => j.bayId === bay.id && jobHoldsBay(j, Date.parse(j.scheduledAt)));
+      const first = booked[0];
+      const f = first ? people.face(first) : null;
+      return (
+        <Pressable key={bay.id} accessibilityRole="button" disabled={!first} accessibilityLabel={first ? `${bay.name}, ${f!.name}, ${clock(first.scheduledAt)}` : `${bay.name}, nothing booked`} onPress={() => first && router.push(`/(tabs)/jobs/${first.id}`)} style={{ ...cell, ...lit }}>
+          {lines}
+          {f ? <CarPicture paint={f.paint} view="top" height={122} style={{ position: "absolute", top: 11, left: "50%", transform: "translateX(-50%)", opacity: 0.55 }} /> : null}
+          {word(f ? f.model : "Free", f ? tone.ink : tone.soft)}
+          {word(first ? `${clock(first.scheduledAt)}${booked.length > 1 ? `, +${booked.length - 1} more` : ""}` : bay.name, tone.soft, false)}
+        </Pressable>
+      );
+    }
+    const { jobs: here, conflict } = bayOccupancy(jobs, bay.id, now);
+    const j = here[0];
+    if (!j) {
+      const fits = pick && labels.serviceBayType[pick.serviceId] === bay.bayType;
+      return (
+        <Pressable key={bay.id} accessibilityRole="button" disabled={parking !== null} accessibilityState={{ busy: parking === bay.id }} accessibilityLabel={fits ? `Park ${people.face(pick).name} in ${bay.name}` : `${bay.name} is free. Start a new car here`}
+          onPress={() => (fits ? void park(pick, bay) : router.push({ pathname: "/(tabs)/walkin", params: { bayId: bay.id } }))}
+          style={{ ...cell, ...lit, ...(fits ? ({ backgroundImage: floorArt.bayPicked, boxShadow: `inset 0 0 0 2.5px ${tone.studio}` } as object) : {}) }}>
+          {lines}
+          {word(parking === bay.id ? "Parking" : fits ? "Park here" : "Free", fits ? tone.link : tone.soft)}
+          {word(bay.name, tone.soft, false)}
+        </Pressable>
+      );
+    }
+    const f = people.face(j);
+    const note = conflict ? { text: `${here.length} cars here`, late: true } : approvals.some((a) => a.jobId === j.id) ? { text: "Waiting for a yes", late: false } : bayNote(j, now);
+    const done = j.status === "READY_FOR_DELIVERY" ? 1 : jobTimeProgress(j, now)?.fraction ?? 0;
+    return (
+      <Pressable key={bay.id} accessibilityRole="button" accessibilityLabel={`${bay.name}, ${f.name}, ${note.text}`} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} style={({ pressed }) => ({ ...cell, ...lit, opacity: pressed ? 0.7 : 1, ...(conflict ? ({ boxShadow: `inset 0 0 0 2.5px ${tone.late}` } as object) : {}) })}>
+        {lines}
+        <CarPicture paint={f.paint} view="top" height={122} {...(parked === j.id ? { move: "drive" as const } : {})} style={{ position: "absolute", top: 11, left: "50%", transform: "translateX(-50%)", ...(j.status === "PENDING_VEHICLE" ? { opacity: 0.45 } : {}) }} />
+        <View style={{ position: "absolute", left: 6, top: 16, width: 4, height: 118, borderRadius: 4, overflow: "hidden", backgroundColor: tone.barOff }}>
+          <View style={{ width: 4, height: 118, borderRadius: 4, backgroundColor: note.late ? tone.late : bay.bayType === "general" ? tone.garageDeep : tone.studio, ...({ transform: `translateY(${100 - Math.round(done * 100)}%)`, transition: "transform .5s cubic-bezier(.2,.8,.2,1)" } as object) }} />
+        </View>
+        {word(f.model, tone.ink)}
+        <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, fontWeight: note.late ? "600" : "400", color: note.late ? tone.late : tone.soft }}>{note.text}</Text>
+      </Pressable>
+    );
+  }
+
+  const off = (config?.bays ?? []).filter((b) => !b.active && (!scope.types || scope.types.includes(b.bayType)));
+  const crowded = ready && !tomorrow ? (config?.bays ?? []).filter((b) => b.active && shownZones.includes(b.bayType)).map((b) => ({ bay: b, ...bayOccupancy(jobs, b.id, now) })).filter((x) => x.conflict) : [];
+
   return (
-    <View style={{ flex: 1 }}>
-      <CanvasBackdrop />
-      <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center" }}>
-        <View style={{ marginBottom: spacing.lg }}><CanvasTitle eyebrow="Studio floor" title="Bays" /></View>
-        {floor.team && floor.team !== "both" ? <View style={{ marginBottom: spacing.lg }}><FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} /></View> : null}
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.lg, gap: spacing.sm }}>
-          <Segmented label="Day" value={tomorrow ? "tomorrow" : "today"} options={[{ id: "today", label: "Today" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => setTomorrow(v === "tomorrow")} />
-          <Button label="New car" size="md" onPress={() => router.push("/(tabs)/walkin")} />
-        </View>
-        {/* Parking: cars that are here but not in a bay yet. */}
-        <View style={{ marginBottom: spacing.xl }}>
-          <Text style={sectionTitle}>Parking · {parked.length} {parked.length === 1 ? "car" : "cars"}</Text>
-          {parked.length ? parked.map((j) => (
-            <TouchableOpacity key={j.id} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} style={{ ...glassCard(), borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.sm }}>
-              <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }} numberOfLines={1}>{vehicleLabels[j.vehicleId] ?? "…"} · {customerNames[j.customerId] ?? "…"}</Text>
-              <Text style={{ ...typography.caption, color: colors.textMuted }} numberOfLines={1}>{serviceNames[j.serviceId] ?? "Service"} · waiting for a bay</Text>
-            </TouchableOpacity>
-          )) : <Text style={{ ...typography.caption, color: colors.textMuted }}>No car is parked and waiting.</Text>}
-        </View>
-
-        {[...groups.entries()].map(([bayType, bays]) => (
-          <View key={bayType} style={{ marginBottom: spacing.xl }}>
-            <Text style={sectionTitle}>
-              {BAY_TYPE_LABELS[bayType] ?? bayType} · {tomorrow ? `${bays.filter((b) => b.active && jobs.some((j) => j.bayId === b.id && jobHoldsBay(j, Date.parse(j.scheduledAt)))).length} of ${bays.filter((b) => b.active).length} booked` : `${bays.filter((b) => b.active && bayOccupancy(jobs, b.id, tickNow).jobs.length > 0).length} of ${bays.filter((b) => b.active).length} in use`}
-            </Text>
-            {bays.map((bay) => {
-              const occupancy = bayOccupancy(jobs, bay.id, tickNow);
-              const job = occupancy.jobs[0];
-
-              if (!bay.active) return null; // listed once below the section instead of as a card
-              if (tomorrow) {
-                const booked = jobs.filter((j) => j.bayId === bay.id && jobHoldsBay(j, Date.parse(j.scheduledAt)));
-                return (
-                  <View key={bay.id} style={{ ...glassCard(), borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.sm, gap: 2 }}>
-                    <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{bay.name}</Text>
-                    <Text style={{ ...typography.caption, color: colors.textMuted }}>{booked.length ? booked.map((j) => `${vehicleLabels[j.vehicleId] ?? "…"} · ${serviceNames[j.serviceId] ?? "Service"}`).join("\n") : "Nothing booked"}</Text>
-                  </View>
-                );
-              }
-              if (!job) {
-                return (
-                  <TouchableOpacity
-                    key={bay.id}
-                    onPress={() => router.push({ pathname: "/(tabs)/walkin", params: { bayId: bay.id } })}
-                    style={{
-                      ...glassCard(),
-                      borderRadius: radius.lg,
-                      paddingHorizontal: spacing.md,
-                      minHeight: 52,
-                      marginBottom: spacing.sm,
-                      flexDirection: "row",
-                      alignItems: "center",
-                      justifyContent: "space-between",
-                      gap: spacing.sm,
-                    }}
-                    accessibilityLabel={`${bay.name} is free. Start a walk-in here`}
-                  >
-                    <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{bay.name}</Text>
-                    <Text style={{ ...typography.caption, color: colors.textMuted }}><L>Free</L></Text>
-                  </TouchableOpacity>
-                );
-              }
-
-              return (
-                <View key={bay.id} style={occupancy.conflict ? { marginBottom: spacing.sm, borderRadius: 28, borderWidth: 2, borderColor: colors.border, padding: spacing.xs } : undefined}>
-                  {occupancy.conflict && (
-                    <View style={{ paddingHorizontal: spacing.sm, paddingTop: spacing.xs, paddingBottom: spacing.sm }}>
-                      <StatusBadge label={`${occupancy.jobs.length} jobs in this bay`} tone="warning" />
-                      <Text style={{ ...typography.caption, color: colors.textSecondary, marginTop: spacing.xxs }}>
-                        More than one job is marked as in this bay. Open each job to check. Nothing was changed automatically.
-                      </Text>
-                    </View>
-                  )}
-                  {occupancy.jobs.map((j) => {
-                    const hasPendingApproval = pendingApprovals.some((a) => a.jobId === j.id);
-                    const time = jobTimeProgress(j, tickNow);
-                    return (
-                      <TouchableOpacity
-                        key={j.id}
-                        onPress={() => router.push(`/(tabs)/jobs/${j.id}`)}
-                        style={{ ...glassCard(), borderRadius: 28, padding: spacing.md, marginBottom: occupancy.conflict ? spacing.xs : spacing.sm }}
-                      >
-                        {/* One status, one line each for car and work, then the clock. No stacked badges. */}
-                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
-                          <Text style={{ ...typography.bodyMedium, color: colors.textPrimary, flex: 1 }} numberOfLines={1}>{bay.name}</Text>
-                          <Text numberOfLines={1} style={{ flexShrink: 0, maxWidth: "55%", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10, overflow: "hidden", fontSize: 12, fontWeight: "600", backgroundColor: bay.bayType === "general" ? board.garageTagBg : board.studioTagBg, color: bay.bayType === "general" ? board.garageTagInk : board.studioTagInk }}>{j.status === "CANCELLED" ? "Cancelled · car still here" : translate(STAGE_LABEL[j.status] ?? jobStatusLabel(j.status))}</Text>
-                        </View>
-                        <Text style={{ ...typography.body, color: colors.textPrimary, marginTop: spacing.xxs }} numberOfLines={1}>
-                          {vehicleLabels[j.vehicleId] ?? "…"} · {customerNames[j.customerId] ?? "…"}
-                        </Text>
-                        <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: 2 }} numberOfLines={1}>
-                          {[
-                            serviceNames[j.serviceId] ?? "Service",
-                            j.isWalkIn ? "Walk-in" : null,
-                            j.scheduledDate !== todayIST() ? `since ${dayLabel(j.scheduledDate)}` : null,
-                            j.scheduledDate !== j.estimatedEndDate ? `until ${dayLabel(j.estimatedEndDate)}` : null,
-                            occupancy.conflict ? `slot ${new Date(j.scheduledAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}` : null,
-                          ].filter(Boolean).join(" · ")}
-                        </Text>
-                        {/* Time used against the estimate; red once it runs over. Ready cars show their pickup note instead. */}
-                        {time ? (
-                          <View style={{ marginTop: spacing.sm, gap: 4 }}>
-                            <View style={{ height: 6, borderRadius: 3, backgroundColor: colors.divider, overflow: "hidden" }}>
-                              <View style={{ width: `${Math.round(time.fraction * 100)}%`, height: 6, backgroundColor: time.overdue ? colors.error : bay.bayType === "general" ? board.garage : board.studio }} />
-                            </View>
-                          </View>
-                        ) : null}
-                        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm, marginTop: time ? 4 : spacing.xs }}>
-                          <Text style={{ ...typography.caption, color: time?.overdue ? colors.error : colors.textMuted, flex: 1 }} numberOfLines={1}>
-                            {time ? time.label : hasTimingLabel(visitTiming(j, tickNow)) ? visitTiming(j, tickNow).label : ""}
-                          </Text>
-                          {hasPendingApproval ? <StatusBadge label="Approval pending" tone="warning" /> : j.paymentStatus === "paid" ? <Text style={{ ...typography.caption, color: colors.success }}><L>Paid</L></Text> : <Text style={{ ...typography.caption, color: colors.textMuted }}><L>Unpaid</L></Text>}
-                        </View>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-              );
-            })}
-            {bays.some((b) => !b.active) ? (
-              <Text style={{ ...typography.caption, color: colors.textMuted }}>Switched off: {bays.filter((b) => !b.active).map((b) => b.name).join(", ")}</Text>
-            ) : null}
+    <ScrollView accessibilityLabel="Floor" style={{ flex: 1, backgroundColor: tone.ground }} contentContainerStyle={{ paddingBottom: BAR_SPACE, width: "100%", maxWidth: wide ? 1180 : 640, alignSelf: "center" }}>
+      <TopBar right={scope.team && scope.team !== "both" ? <ScopeSwitch showAll={scope.showAll} onChange={scope.setShowAll} /> : null} />
+      <View style={{ paddingHorizontal: 16, gap: 24 }}>
+        <Chips label="Day" value={tomorrow ? "tomorrow" : "now"} options={[{ id: "now", label: "Now" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => { setTomorrow(v === "tomorrow"); setPicked(null); }} />
+        {!ready ? (
+          <View accessibilityRole="progressbar" accessibilityLabel="Loading the floor" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+            {[0, 1, 2, 3, 4, 5].map((i) => <View key={i} style={{ ...cell, ...lit, opacity: 0.6 }} />)}
           </View>
+        ) : shownZones.map((z, i) => {
+          const bays = baysOf(z).filter((b) => b.active);
+          if (!bays.length && i) return null;
+          return (
+            <View key={z} accessibilityLabel={ZONE[z]} style={{ gap: 8 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
+                <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: z === "general" ? tone.garage : tone.studio }} />
+                <Text accessibilityRole="header" style={{ fontSize: 15, fontWeight: "700", color: tone.ink }}>{ZONE[z]}</Text>
+              </View>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {bays.map(bayTile)}
+                {i === 0 && !tomorrow ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel="New car" onPress={() => router.push("/(tabs)/walkin")} style={{ ...cell, justifyContent: "center", paddingBottom: 0, gap: 4, borderWidth: 1.5, borderColor: tone.addEdge }}>
+                    <Icon name="plus" size={26} color={tone.ink} />
+                    <Text style={{ fontSize: 14, fontWeight: "600", color: tone.ink }}>New car</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </View>
+          );
+        })}
+
+        {crowded.map((x) => (
+          <Section key={x.bay.id} title={`${x.bay.name} has ${x.jobs.length} cars`}>
+            <Panel>{x.jobs.map((j) => { const f = people.face(j); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={`Planned ${clock(j.scheduledAt)}`} end="Check" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
+          </Section>
         ))}
-      </ScrollView>
-    </View>
+
+        {ready && !tomorrow ? (
+          <Section title="Waiting for a bay">
+            {mine.length ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
+                {mine.map((j) => {
+                  const f = people.face(j), on = pick?.id === j.id, quote = j.bookingId ? quotes[j.bookingId] : undefined;
+                  const service = labels.services[j.serviceId] ?? j.lines?.[0]?.name ?? "";
+                  return (
+                    <Pressable key={j.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${f.name}, ${f.plate}`} onPress={() => { setProblem(""); if (canPark(j)) setPicked(on ? null : j.id); else router.push(`/(tabs)/jobs/${j.id}`); }}
+                      style={{ width: 164, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: tone.card, ...({ boxShadow: on ? `inset 0 0 0 2.5px ${tone.ink}` : `inset 0 0 0 1px ${tone.edge}` } as object) }}>
+                      <CarPicture paint={f.paint} view="side" height={36} style={{ marginBottom: 6 }} />
+                      <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "700", color: tone.ink }}>{f.name}</Text>
+                      <Text numberOfLines={1} style={{ fontSize: 12, color: tone.soft }}>{f.plate || service}</Text>
+                      <Text numberOfLines={1} style={{ fontSize: 12, color: tone.soft }}>{quoteBlocksWork(quote) ? STEP_NOW[carStep(j, quote)] : service}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            ) : <Quiet>Nobody is waiting.</Quiet>}
+            {problem ? <Text accessibilityRole="alert" style={{ fontSize: 14, fontWeight: "600", color: tone.late }}>{problem}</Text> : null}
+            {pick ? <Panel><ListRow title={`Tap a free ${ZONE[labels.serviceBayType[pick.serviceId] as BayType]?.toLowerCase() ?? ""} bay`} sub={people.face(pick).name} end="Open car" onPress={() => router.push(`/(tabs)/jobs/${pick.id}`)} /></Panel> : null}
+          </Section>
+        ) : null}
+        {off.length ? <Quiet>Not in use: {off.map((b) => b.name).join(", ")}</Quiet> : null}
+      </View>
+    </ScrollView>
   );
 }
-
-const sectionTitle = { ...typography.title, color: colors.textPrimary, marginBottom: spacing.sm } as const;

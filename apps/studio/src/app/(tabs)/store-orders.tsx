@@ -2,148 +2,125 @@
 // Completing an unpaid order takes the cash in the same step; UPI is recorded by the office, which can see the account.
 // Cancelling asks once more and frees the stock.
 import { useCallback, useRef, useState } from "react";
-import { Linking, Pressable, ScrollView, Text, View } from "react-native";
-import { useFocusEffect } from "expo-router";
+import { Linking, View } from "react-native";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { storeOrderHeadline, storeOrderNeedsFitting, storeOrderNextSteps, storeStepAction } from "@autodeck/core";
-import { Button, EmptyState, TextInput, colors, formatPaise, radius, spacing, typography } from "@autodeck/ui";
-import { CanvasTitle } from "../../components/CanvasTitle";
+import { Button, TextInput, formatPaise } from "@autodeck/ui";
+import { DeskPage, NotReady } from "../../components/DeskPage";
+import { Choice } from "../../components/NewCarFields";
+import { ListRow, Note, Panel, Quiet, Section, TextLink } from "../../components/floor-kit";
+import { Sheet } from "../../components/Sheet";
 import { chooseFittingVisit, counterErrorText, counterQueue, listCounterOrders, moveCounterOrder, storeNotLive, STORE_NOT_OPEN, type CounterOrder, type CounterStep, type FittingVisit } from "../../lib/store-counter";
 
 const fitDay = (d: string) => new Date(`${d}T00:00:00+05:30`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
-function TextLink({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", opacity: disabled ? 0.5 : 1 }}>
-      <Text numberOfLines={1} style={{ ...typography.bodyMedium, color: danger ? colors.error : colors.textPrimary, textDecorationLine: "underline" }}>{label}</Text>
-    </Pressable>
-  );
-}
-
 export default function StoreOrdersScreen() {
+  const { code } = useLocalSearchParams<{ code?: string }>();
   const [orders, setOrders] = useState<CounterOrder[] | null>(null);
   const [visits, setVisits] = useState<FittingVisit[]>([]);
-  const [search, setSearch] = useState("");
-  const [busy, setBusy] = useState<string | null>(null);
+  const [search, setSearch] = useState(code ?? "");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [closed, setClosed] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
-  const [confirmCash, setConfirmCash] = useState<string | null>(null);
+  const [asking, setAsking] = useState<"cash" | "cancel" | null>(null);
   const lock = useRef(false);
+  const scanned = useRef(code ?? "");
 
   const load = useCallback(async () => {
     setError("");
     try {
       const r = await listCounterOrders();
       setOrders(r.orders); setVisits(r.visits);
+      // A scanned code opens its order straight away.
+      const hit = scanned.current ? counterQueue(r.orders, scanned.current) : [];
+      scanned.current = "";
+      if (hit.length === 1) setOpenId(hit[0]!.id);
     } catch (e) {
       if (storeNotLive(e)) { setClosed(true); setOrders([]); }
-      else setError("Store orders could not load. Refresh and try again.");
+      else setError("Store orders could not load. Check your internet.");
     }
   }, []);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
-  const act = (o: CounterOrder, input: { status?: CounterStep; payment?: { method: "cash" } }, done: string) => run(o, () => moveCounterOrder({ orderId: o.id, ...input }), done);
-
-  async function run(o: CounterOrder, send: () => Promise<void>, done: string) {
+  async function run(send: () => Promise<void>, done: string) {
     if (lock.current) return;
     lock.current = true;
-    setBusy(o.id); setError(""); setMessage(""); setConfirmCancel(null); setConfirmCash(null);
-    try {
-      await send();
-      setMessage(done);
-      await load();
-    } catch (err) {
-      setError(counterErrorText(err));
-      void load();
-    } finally {
-      lock.current = false;
-      setBusy(null);
-    }
+    setBusy(true); setError(""); setMessage(""); setAsking(null);
+    let failed = "";
+    try { await send(); setMessage(done); } catch (err) { failed = counterErrorText(err); }
+    await load();
+    if (failed) setError(failed);
+    lock.current = false;
+    setBusy(false);
   }
+  const act = (o: CounterOrder, input: { status?: CounterStep; payment?: { method: "cash" } }, done: string) => run(() => moveCounterOrder({ orderId: o.id, ...input }), done);
+  const show = (id: string | null) => { setAsking(null); setError(""); setMessage(""); setOpenId(id); };
 
   const queue = orders ? counterQueue(orders, search) : null;
+  const picked = orders ? counterQueue(orders, "").find((x) => x.id === openId) ?? null : null;
+
+  function order(o: CounterOrder) {
+    const steps = storeOrderNextSteps(o).filter((s): s is CounterStep => s !== "placed");
+    const next = steps.find((s) => s !== "cancelled");
+    const canCancel = steps.includes("cancelled") && !o.paid;
+    const needsPay = next === "completed" && !o.paid;
+    const fitted = storeOrderNeedsFitting(o);
+    const theirs = fitted ? visits.filter((v) => !o.customerId || v.customerId === o.customerId) : [];
+    const finish = needsPay && !fitted;
+    const cash = `Take ${formatPaise(o.totalPaise)} cash`;
+    return (
+      <>
+        <Panel>
+          <ListRow title={storeOrderHeadline(o)} sub={o.number} end={formatPaise(o.totalPaise)} endSub={o.paid ? "Paid" : "Not paid yet"} tone="ink" />
+          {o.lines.map((l) => <ListRow key={`${l.productId}-${l.variantId}`} title={l.name} sub={l.variantLabel} end={`${l.quantity} pc`} tone="ink" />)}
+          {o.fulfilment === "deliver" ? <ListRow title="Deliver to" sub={o.address ?? "No address"} long /> : <ListRow title="Collects here" sub={`Their code ${o.collectionCode}`} />}
+          {o.giftNote ? <ListRow title="Wrap as a gift, write" sub={o.giftNote} long /> : null}
+          {o.note ? <ListRow title="Their note" sub={o.note} long /> : null}
+          {o.fittingDay ? <ListRow title="Wants it fitted" end={fitDay(o.fittingDay)} tone="ink" /> : null}
+          {o.customerPhone ? <ListRow title={o.customerName ?? "Customer"} sub={o.customerPhone} label="Call" end="Call" onPress={() => void Linking.openURL(`tel:${o.customerPhone}`)} /> : null}
+        </Panel>
+        {fitted ? (
+          <Section title="Which visit fits it?">
+            {theirs.length ? <View style={{ gap: 8 }}>{theirs.map((v) => { const on = v.jobId === o.fittingJobId; return <Choice key={v.jobId} label={v.label} spoken={v.label} on={on} onPress={() => void run(() => chooseFittingVisit(o.id, on ? null : v.jobId), on ? "Taken off the visit." : "Put on that visit.")} />; })}</View>
+              : <Quiet>{o.fittingJobId ? "Its visit is chosen." : "Book the car in first. Its visit then shows here."}</Quiet>}
+            {!o.paid ? <Quiet>Take the money before fitting starts.</Quiet> : null}
+          </Section>
+        ) : null}
+        {error ? <Note bad>{error}</Note> : message ? <Note>{message}</Note> : null}
+        {asking === "cash" ? (
+          <>
+            <Quiet>{`Is ${formatPaise(o.totalPaise)} in your hand? This makes the bill.`}</Quiet>
+            <Button label="Yes, I have the cash" loading={busy} disabled={busy} onPress={() => void act(o, { payment: { method: "cash" }, ...(finish ? { status: "completed" as const } : {}) }, finish ? `${o.number} is paid and done.` : `${o.number} is paid.`)} />
+            <Button label="Not yet" variant="ghost" disabled={busy} onPress={() => setAsking(null)} />
+          </>
+        ) : asking === "cancel" ? (
+          <>
+            <Quiet>The items go back on the shelf.</Quiet>
+            <Button label={`Yes, cancel ${o.number}`} loading={busy} disabled={busy} onPress={() => void act(o, { status: "cancelled" }, `${o.number} is cancelled.`)} />
+            <Button label="Keep it" variant="ghost" disabled={busy} onPress={() => setAsking(null)} />
+          </>
+        ) : (
+          <>
+            {next ? <Button label={needsPay ? (finish ? `${cash} and finish` : cash) : storeStepAction(next, o.fulfilment, fitted)} loading={busy} disabled={busy} onPress={() => { if (needsPay) setAsking("cash"); else void act(o, { status: next }, "Saved."); }} /> : null}
+            {!o.paid && next !== "completed" ? <Button label={cash} variant="secondary" disabled={busy} onPress={() => setAsking("cash")} /> : null}
+            {canCancel ? <TextLink label="Cancel order" danger disabled={busy} onPress={() => setAsking("cancel")} /> : null}
+          </>
+        )}
+      </>
+    );
+  }
 
   return (
-    <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 720, alignSelf: "center", gap: spacing.lg }}>
-      <CanvasTitle eyebrow="Customer shows a code" title="Counter" views={{ group: "counter", current: "/(tabs)/store-orders" }} />
-      <TextInput label="Code, order number, name or phone" value={search} maxLength={40} autoCorrect={false} placeholder="4-digit code the customer shows"
-        onChangeText={(v) => { setSearch(v); setConfirmCancel(null); setConfirmCash(null); }} />
-      {message ? <Text accessibilityRole="alert" style={{ ...typography.bodyMedium, color: colors.success }}>{message}</Text> : null}
-      {error ? <Text accessibilityRole="alert" style={{ ...typography.bodyMedium, color: colors.error }}>{error}</Text> : null}
-      {queue === null ? (
-        <Text style={{ ...typography.body, color: colors.textSecondary }}>{error ? "" : "Loading…"}</Text>
-      ) : queue.length === 0 ? (
-        closed
-          ? <EmptyState title="Store not open yet" message={STORE_NOT_OPEN} fill={false} />
-          : <EmptyState title={search.trim() ? "No open order matches" : "No store orders to do"} message={search.trim() ? "Check the code with the customer." : "Orders customers place in the app show here."} fill={false} />
-      ) : queue.map((o) => {
-        const steps = storeOrderNextSteps(o).filter((s): s is CounterStep => s !== "placed");
-        const next = steps.find((s) => s !== "cancelled");
-        const canCancel = steps.includes("cancelled") && !o.paid;
-        const needsPay = next === "completed" && !o.paid;
-        const working = busy === o.id;
-        const fitted = storeOrderNeedsFitting(o);
-        const theirs = fitted ? visits.filter((v) => !o.customerId || v.customerId === o.customerId) : [];
-        const finish = needsPay && !fitted;
-        const cash = `Take ${formatPaise(o.totalPaise)} cash`;
-        return (
-          <View key={o.id} style={{ gap: spacing.xs, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: spacing.sm }}>
-              <Text style={{ ...typography.label, color: colors.accent }}>{storeOrderHeadline(o)}{o.paid ? " · paid" : ""}</Text>
-              <Text style={{ ...typography.caption, color: colors.textMuted }}>{o.number}</Text>
-            </View>
-            <Text style={{ ...typography.heading, color: colors.textPrimary }}>{o.customerName ?? "Customer"}</Text>
-            {o.lines.map((l) => (
-              <Text key={`${l.productId}-${l.variantId}`} style={{ ...typography.body, color: colors.textPrimary }}>{l.quantity} × {l.name} · {l.variantLabel}</Text>
-            ))}
-            <Text style={{ ...typography.body, color: colors.textSecondary }}>
-              {o.fulfilment === "deliver" ? `Deliver to ${o.address ?? "-"}` : `Collect at the studio · code ${o.collectionCode}`}
-            </Text>
-            {o.fittingDay ? <Text style={{ ...typography.body, color: colors.textSecondary }}>Fitting preferred {fitDay(o.fittingDay)}</Text> : null}
-            {o.giftNote ? <Text style={{ ...typography.body, color: colors.textPrimary }}>Wrap as a gift. Write: “{o.giftNote}”</Text> : null}
-            {o.note ? <Text style={{ ...typography.body, color: colors.textPrimary }}>“{o.note}”</Text> : null}
-            <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{formatPaise(o.totalPaise)}{o.paid ? " paid" : o.fulfilment === "deliver" ? " to take on delivery" : " to take at the counter"}</Text>
-            {fitted ? (
-              <View style={{ gap: spacing.xs }}>
-                <Text style={{ ...typography.body, color: colors.textSecondary }}>{theirs.length ? "Which visit fits this part?" : o.fittingJobId ? "Visit chosen for fitting." : "Book the car in first. Its visit then shows here."}</Text>
-                {theirs.map((v) => {
-                  const on = v.jobId === o.fittingJobId;
-                  return (
-                    <Pressable key={v.jobId} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={v.label} disabled={!!busy}
-                      onPress={() => void run(o, () => chooseFittingVisit(o.id, on ? null : v.jobId), on ? `${o.number} is off the visit.` : `${o.number} is on that visit.`)}
-                      style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: on ? colors.accent : colors.border }}>
-                      <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{on ? `Chosen: ${v.label}` : v.label}</Text>
-                    </Pressable>
-                  );
-                })}
-                {!o.paid ? <Text style={{ ...typography.body, color: colors.textSecondary }}>Take the payment before fitting starts.</Text> : null}
-              </View>
-            ) : null}
-            {confirmCash === o.id ? (
-              <View style={{ gap: spacing.sm, marginTop: spacing.sm }}>
-                <Text style={{ ...typography.body, color: colors.textPrimary }}>{`Do you have ${formatPaise(o.totalPaise)} in hand? This makes the bill.`}</Text>
-                <Button label={working ? "Saving…" : "Yes, I have the cash"} loading={working} disabled={!!busy}
-                  onPress={() => void act(o, { payment: { method: "cash" }, ...(finish ? { status: "completed" as const } : {}) }, finish ? `${o.number} paid and done.` : `${o.number} is paid.`)} />
-                <TextLink label="Not yet" disabled={!!busy} onPress={() => setConfirmCash(null)} />
-              </View>
-            ) : next ? (
-              <View style={{ marginTop: spacing.sm }}>
-                <Button label={working ? "Saving…" : needsPay ? (finish ? `${cash} and finish` : cash) : storeStepAction(next, o.fulfilment, fitted)} loading={working} disabled={!!busy}
-                  onPress={() => { if (needsPay) setConfirmCash(o.id); else void act(o, { status: next }, `${o.number}: ${storeStepAction(next, o.fulfilment, fitted).toLowerCase()}.`); }} />
-              </View>
-            ) : null}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: spacing.lg, alignItems: "center" }}>
-              {!o.paid && next !== "completed" && confirmCash !== o.id ? <TextLink label={cash} disabled={!!busy} onPress={() => setConfirmCash(o.id)} /> : null}
-              {o.customerPhone ? <TextLink label="Call" onPress={() => void Linking.openURL(`tel:${o.customerPhone}`)} /> : null}
-              {canCancel ? (confirmCancel === o.id
-                ? <><TextLink danger label={`Yes, cancel ${o.number}`} disabled={!!busy} onPress={() => void act(o, { status: "cancelled" }, `${o.number} cancelled. Stock is back.`)} /><TextLink label="Keep it" onPress={() => setConfirmCancel(null)} /></>
-                : <TextLink label="Cancel order" disabled={!!busy} onPress={() => setConfirmCancel(o.id)} />) : null}
-            </View>
-          </View>
-        );
-      })}
-      {orders ? <TextLink label="Refresh" disabled={!!busy} onPress={() => { setMessage(""); void load(); }} /> : null}
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <DeskPage title="Store orders" top={<View style={{ marginTop: 14 }}><TextInput label="Code, name or phone" value={search} maxLength={40} autoCorrect={false} placeholder="4821" onChangeText={setSearch} /></View>}>
+        {!picked && message ? <Note>{message}</Note> : null}
+        {queue === null || (error && !picked) ? <NotReady error={error} onRetry={() => void load()} /> : null}
+        {queue && !queue.length && !error ? <Quiet>{closed ? STORE_NOT_OPEN : search.trim() ? "No open order matches. Check the code with the customer." : "No store orders to do."}</Quiet> : null}
+        {queue?.length ? <Panel>{queue.map((x) => <ListRow key={x.id} title={x.customerName ?? "Customer"} sub={`${storeOrderHeadline(x)}, ${x.number}`} end={formatPaise(x.totalPaise)} endSub={x.paid ? "Paid" : "Not paid"} tone="ink" onPress={() => show(x.id)} />)}</Panel> : null}
+      </DeskPage>
+      <Sheet open={!!picked} title={picked?.customerName ?? "Order"} onClose={() => setOpenId(null)}>{picked ? order(picked) : null}</Sheet>
+    </View>
   );
 }

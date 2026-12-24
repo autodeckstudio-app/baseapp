@@ -1,182 +1,103 @@
-import{useBreakCheckoutConfirmation}from "../../hooks/useBreakCheckoutConfirmation";
-import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle, floatCard } from "@autodeck/ui/theme";
-import { CanvasBackdrop, CanvasTitle } from "../../components/CanvasTitle";
-import { useEffect, useState,useRef } from "react";
-import { View, Text, Alert, Platform, Pressable, ScrollView } from "react-native";
+// Me: my day, my week, tell the office something is broken, and the way out (Team design, Dec 2026).
+import { useState } from "react";
+import { Alert, Platform, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { httpsCallable } from "firebase/functions";
 import { signOut } from "firebase/auth";
-import { useCheckUps } from "../../hooks/useCheckUps";
-import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
-import { COLLECTIONS } from "@autodeck/database";
-import type { AttendanceRecord, Employee } from "@autodeck/core";
-import { auth, db, functions } from "../../lib/firebase";
-import { useAuth } from "../../hooks/useAuth";
-import { colors, floor, isNightPalette, spacing, typography, Button, LoadingState } from "@autodeck/ui";
 import { STAFF_TEAM_LABEL } from "@autodeck/core";
-import { Icon } from "@autodeck/ui/native";
+import { Button, LoadingState } from "@autodeck/ui";
+import { floor } from "@autodeck/ui/tokens";
 import { SIGN_IN_CAR_CREDIT } from "@autodeck/ui/web";
-import { dayActions } from "../../lib/my-day";
-import { ADMIN_APPROVAL_ENABLED } from "../../lib/backend-features";
+import { FloorPage, Hall, HallWords, ListRow, Panel, Section, TopBar, panel } from "../../components/floor-kit";
+import { Sheet } from "../../components/Sheet";
 import { StaffProblem } from "../../components/staff-problem";
-import { Segmented } from "../../components/Segmented";
-import { LANGS, setLang, useLang } from "../../lib/language";
+import { useAuth } from "../../hooks/useAuth";
+import { useCheckUps } from "../../hooks/useCheckUps";
+import { useMyDay } from "../../hooks/useMyDay";
+import { useMyWeek } from "../../hooks/useMyWeek";
+import { useNewAlerts } from "../../hooks/useNewAlerts";
+import { useStudioDay } from "../../hooks/useStudioDay";
+import { ADMIN_APPROVAL_ENABLED } from "../../lib/backend-features";
+import { auth } from "../../lib/firebase";
+import { weekBars } from "../../lib/my-week";
 
-type IconName = "home" | "wrench" | "calendar" | "search" | "profile" | "plus" | "check" | "pin" | "close" | "bell" | "users" | "bookings";
+const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
-// Studio board: plain section titles, white rounded cards on the grey ground.
-const card = () => ({ backgroundColor: isNightPalette ? colors.surface : floor.card, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 22, overflow: "hidden" as const });
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  const { t } = useLang();
-  return (
-    <View style={{ marginBottom: spacing.xl, gap: 12 }}>
-      <Text style={{ fontSize: 17, fontWeight: "600", color: colors.textPrimary }}>{t(title)}</Text>
-      <View style={card()}>{children}</View>
-    </View>
-  );
-}
-
-function Line({ label, value, last }: { label: string; value: string; last?: boolean }) {
-  const { t } = useLang();
-  return (
-    <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12, paddingVertical: 16, paddingHorizontal: 18, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.divider }}>
-      <Text style={{ fontSize: 15, color: colors.textMuted }}>{t(label)}</Text>
-      <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary, flexShrink: 1, textAlign: "right" }}>{value}</Text>
-    </View>
-  );
-}
-
-function Row({ icon, label, hint, onPress, disabled, last }: { icon: IconName; label: string; hint?: string; onPress: () => void; disabled?: boolean; last?: boolean }) {
-  const { t } = useLang();
-  return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={t(label)} style={{ flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: 14, paddingHorizontal: spacing.lg, minHeight: 56, opacity: disabled ? 0.5 : 1, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }}>
-      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: floor.track }}>
-        <Icon name={icon} color={colors.textPrimary} size={20} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ ...typography.body, color: colors.textPrimary, fontWeight: "600" }}>{t(label)}</Text>
-        {hint ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{t(hint)}</Text> : null}
-      </View>
-    </Pressable>
-  );
-}
-
-
-export default function AccountScreen() {
-  const authState = useAuth();
-  const checkUps = useCheckUps();
-  const checkoutConfirmation=useBreakCheckoutConfirmation(authState.status==="ready"?authState.user.uid:null),runLock=useRef(false);
+export default function MeScreen() {
+  const state = useAuth();
   const router = useRouter();
-  const { lang, t } = useLang();
-  const [busy, setBusy] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
-  const [me, setMe] = useState<Employee | null>(null);
-  const [today, setToday] = useState<AttendanceRecord | null>(null);
-  const uid = authState.status === "ready" ? authState.user.uid : null;
-  const tenantId = authState.status === "ready" ? authState.claims.tenantId : null;
-  useEffect(() => {
-    if (!uid || !tenantId) return;
-    return onSnapshot(query(collection(db, COLLECTIONS.employees()), where("tenantId", "==", tenantId), where("authUid", "==", uid)), (snap) => setMe((snap.docs[0]?.data() as Employee | undefined) ?? null), () => setMe(null));
-  }, [uid, tenantId]);
-  useEffect(() => {
-    if (!me || !tenantId) return;
-    const date = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-    return onSnapshot(doc(db, COLLECTIONS.attendance(), `${tenantId}__${me.id}__${date}`), (snap) => setToday(snap.exists() ? (snap.data() as AttendanceRecord) : null), () => setToday(null));
-  }, [me, tenantId]);
-  const hhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "-");
-  const onBreak = !!today?.breaks.some((b) => !b.endedAt);
-  const dayState = !today?.checkInAt ? "Not checked in yet" : today.checkOutAt ? `Checked out ${hhmm(today.checkOutAt)} · ${Math.floor(today.workedMinutes / 60)}h ${today.workedMinutes % 60}m worked` : onBreak ? `On break · in since ${hhmm(today.checkInAt)}` : `Working · in since ${hhmm(today.checkInAt)}`;
+  const checkUps = useCheckUps();
+  const day = useMyDay();
+  const today = useStudioDay();
+  const alerts = useNewAlerts();
+  const ready = state.status === "ready";
+  const week = useMyWeek(ready ? state.claims.tenantId : null, day.person?.id ?? null, today);
+  const [ask, setAsk] = useState<"broken" | "pin" | null>(null);
+  if (!ready) return <LoadingState />;
 
-  const acts = me ? dayActions(today) : { in: false, bs: false, be: false, out: false };
+  const acts = day.actions;
+  const rec = day.record;
+  const team = day.person?.team ? `${STAFF_TEAM_LABEL[day.person.team]} team` : state.claims.role === "admin" ? "Office" : "Studio team";
+  const now = !day.ready ? "" : !rec?.checkInAt ? "not checked in yet" : rec.checkOutAt ? `left at ${clock(rec.checkOutAt)}` : `here since ${clock(rec.checkInAt)}`;
+  const { bars, total } = weekBars(week, rec, today, Date.now());
 
-  async function run(label: string, fn: string, done: string) {
-    if(busy||runLock.current) return;
-    runLock.current=true;
-    setBusy(label);
-    setNote(null);
-    try {
-      if(label==="out"&&onBreak&&!await checkoutConfirmation.confirm())return;
-      await httpsCallable(functions, fn)(label==="out"&&onBreak?{endOpenBreak:true}:{});
-      setNote(done);
-    } catch (e) {
-      const m = e instanceof Error ? e.message : "";
-      setNote(/already/i.test(m) ? m : "That did not go through. Try again.");
-    } finally {
-      runLock.current=false;
-      setBusy(null);
-    }
-  }
-
-  function handleSignOut() {
-    // Alert.alert with buttons is a no-op on react-native-web, so confirm natively there.
+  function leave() {
+    // Alert.alert with buttons does nothing on the web, so the browser asks there.
     const w = globalThis as { confirm?: (m: string) => boolean };
     const unsent = checkUps?.list().filter((c) => c.waiting).length ?? 0;
-    const ask = `Sign out of AutoDeck Studio?${unsent ? ` ${unsent === 1 ? "1 check-up has" : `${unsent} check-ups have`} not been sent yet. Sign in again on this phone to send ${unsent === 1 ? "it" : "them"}.` : ""}`;
-    if (Platform.OS === "web") {
-      if (typeof w.confirm !== "function" || w.confirm(ask)) {
-        void signOut(auth);
-      }
-      return;
-    }
-    Alert.alert("Sign Out", ask, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Sign Out", style: "destructive", onPress: () => void signOut(auth) },
-    ]);
+    const text = `Sign out of AutoDeck Studio?${unsent ? ` ${unsent === 1 ? "1 check-up has" : `${unsent} check-ups have`} not been sent yet. Sign in again on this phone to send ${unsent === 1 ? "it" : "them"}.` : ""}`;
+    if (Platform.OS === "web") { if (typeof w.confirm !== "function" || w.confirm(text)) void signOut(auth); return; }
+    Alert.alert("Sign out", text, [{ text: "Cancel", style: "cancel" }, { text: "Sign out", style: "destructive", onPress: () => void signOut(auth) }]);
   }
-
-  if (authState.status !== "ready") return <LoadingState />;
-
-  const email = authState.user.email ?? "Studio staff";
 
   return (
     <View style={{ flex: 1 }}>
-    {checkoutConfirmation.dialog}
-    <CanvasBackdrop />
-    <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center" }}>
-      <CanvasTitle eyebrow={me?.team ? `${STAFF_TEAM_LABEL[me.team]} team` : authState.claims.role === "admin" ? "Office" : "Studio"} title={me?.name ?? "Me"} />
-
-      <View accessibilityLabel="My day" style={{ ...card(), padding: 20, gap: 14, marginTop: spacing.lg, marginBottom: spacing.xl }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-          <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: today?.checkInAt && !today.checkOutAt ? (onBreak ? colors.warning : colors.success) : colors.textMuted }} />
-          <Text style={{ fontSize: 16, fontWeight: "600", color: colors.textPrimary, flexShrink: 1 }}>{t(dayState)}</Text>
-        </View>
-        {acts.in ? <Button label="Check in" fullWidth loading={busy === "in"} disabled={busy !== null} onPress={() => void run("in", "checkInAttendance", "Checked in for today.")} /> : null}
-        {acts.out ? <Button label={onBreak ? "End break & check out" : "Check out"} variant="secondary" fullWidth loading={busy === "out"} disabled={busy !== null} onPress={() => void run("out", "checkOutAttendance", "Checked out. See you tomorrow.")} /> : null}
-        {!me ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Your admin has not linked your profile yet, so check in is off.</Text> : null}
-        {note ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{note}</Text> : null}
-      </View>
-
-      <Section title="My details">
-        <Line label="Name" value={me?.name ?? email} />
-        <Line label="Team" value={me?.team ? STAFF_TEAM_LABEL[me.team] : authState.claims.role === "admin" ? "Office" : "Studio"} />
-        {me?.email ? <><Line label="Phone" value={me?.phone ?? "-"} /><Line label="Email" value={me.email} last /></> : <Line label="Phone" value={me?.phone ?? "-"} last />}
-      </Section>
-
-
-      <Section title="Other screens">
-        <Row icon="calendar" label="Coming in" hint="Booked visits today and later days" onPress={() => router.push("/(tabs)/expected")} />
-        <Row icon="wrench" label="Quotes" hint="Cars waiting for a price, and estimates sent" onPress={() => router.push("/(tabs)/service-quotes")} />
-        <Row icon="pin" label="Pickup and drop" hint="Customers asking for pickup or drop" onPress={() => router.push("/(tabs)/pickups")} />
-        <Row icon="check" label="Memberships" hint="Approve payments and sell plans" onPress={() => router.push("/(tabs)/memberships")} />
-        <Row icon="bookings" label="Counter" hint="Store orders and gift checks" onPress={() => router.push("/(tabs)/store-orders")} last />
-      </Section>
-      {LANGS.length > 1 ? <Section title="Language">
-        <View style={{ padding: 14 }}>
-          <Segmented label="Language" value={lang} options={LANGS.map((l) => ({ id: l.code, label: l.label }))} onChange={setLang} />
-        </View>
-      </Section> : null}
-      {ADMIN_APPROVAL_ENABLED ? (
-        <Section title="Report a problem">
-          <StaffProblem uid={authState.user.uid} tenantId={authState.claims.tenantId} studioId={authState.claims.studioId ?? null} />
+      {day.confirmDialog}
+      <FloorPage label="Me" hall={(
+        <Hall low>
+          <TopBar />
+          <HallWords title={day.person?.name ?? state.user.displayName ?? "Me"} sub={[team, now].filter(Boolean).join(", ")}>
+            <View style={{ marginTop: 14, gap: 8 }}>
+              {acts.in ? <Button label="Check in" fullWidth loading={day.busy === "in"} disabled={day.busy !== null} onPress={() => void day.run("in")} /> : null}
+              {acts.out ? <Button label={day.onBreak ? "End break and check out" : "Check out"} fullWidth loading={day.busy === "out"} disabled={day.busy !== null} onPress={() => void day.run("out")} /> : null}
+              {day.noProfile ? <Text style={{ fontSize: 14, lineHeight: 20, color: floor.soft }}>The office has not added you to the team list yet, so check in is off.</Text> : null}
+              {day.note ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, color: floor.soft }}>{day.note}</Text> : null}
+              {day.readError ? <Button label="Try again" variant="secondary" onPress={day.retry} /> : null}
+            </View>
+          </HallWords>
+        </Hall>
+      )}>
+        {total ? (
+          <Section title="This week" note={total}>
+            <View style={{ ...panel, flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 12 }}>
+              {bars.map((b) => (
+                <View key={b.day} accessible accessibilityLabel={b.spoken} style={{ flex: 1, alignItems: "center", gap: 8 }}>
+                  <View style={{ height: 84, width: "100%", maxWidth: 34, justifyContent: "flex-end" }}>
+                    <View style={{ height: Math.max(4, Math.round(84 * b.share)), borderRadius: 8, backgroundColor: b.today && b.share ? floor.studio : b.share ? floor.pastBar : floor.track }} />
+                  </View>
+                  <Text style={{ fontSize: 13, fontWeight: b.today ? "700" : "500", color: b.today ? floor.ink : floor.soft }}>{b.label}</Text>
+                </View>
+              ))}
+            </View>
+          </Section>
+        ) : null}
+        <Panel>
+          {ADMIN_APPROVAL_ENABLED ? <ListRow title="Something is broken" sub="Tell the office" end="Tell" onPress={() => setAsk("broken")} /> : null}
+          <ListRow title="Alerts" sub={alerts ? `${alerts} not read` : "Bookings, answers, pickups"} end="Open" onPress={() => router.push("/(tabs)/alerts")} />
+          {ADMIN_APPROVAL_ENABLED ? <ListRow title="Change my PIN" sub="The office gives you a new one" end="Ask" onPress={() => setAsk("pin")} /> : null}
+        </Panel>
+        <Section title="At the desk">
+          <Panel>
+            <ListRow title="Prices" sub="Cars waiting for a price" end="Open" onPress={() => router.push("/(tabs)/service-quotes")} />
+            <ListRow title="Pickup and drop" end="Open" onPress={() => router.push("/(tabs)/pickups")} />
+            <ListRow title="Store orders" end="Open" onPress={() => router.push("/(tabs)/store-orders")} />
+          </Panel>
         </Section>
-      ) : null}
-      <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={handleSignOut} style={{ minHeight: 44, alignSelf: "center", justifyContent: "center", paddingHorizontal: 16 }}>
-        <Text style={{ fontSize: 15, color: colors.textMuted, textDecorationLine: "underline" } as never}>{t("Sign out")}</Text>
-      </Pressable>
-      <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", paddingVertical: spacing.md }}>{SIGN_IN_CAR_CREDIT}</Text>
-    </ScrollView>
+        <Panel><ListRow title="Sign out" sub={day.person?.phone ?? state.user.email ?? undefined} end="Sign out" onPress={leave} /></Panel>
+        <Text style={{ fontSize: 12, lineHeight: 18, color: floor.soft, textAlign: "center" }}>{SIGN_IN_CAR_CREDIT}</Text>
+      </FloorPage>
+      <Sheet open={ask !== null} title={ask === "pin" ? "Ask for a new PIN" : "Something is broken"} onClose={() => setAsk(null)}>
+        {ask ? <StaffProblem key={ask} uid={state.user.uid} tenantId={state.claims.tenantId} studioId={state.claims.studioId ?? null} {...(ask === "pin" ? { start: "I need a new PIN." } : {})} /> : null}
+      </Sheet>
     </View>
   );
 }

@@ -1,24 +1,22 @@
-import{RetainedTransportActions}from"../../components/RetainedTransportActions";
-import{RETAINED_TRANSPORT_PREVIEW,useRetainedTransportPreview}from'../../lib/use-retained-transport-preview';
-import{retainedTransportLabel}from'@autodeck/core';
-import { pickupEligibility } from "@autodeck/core";
-import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform } from "react-native";
-import { floatCard } from "@autodeck/ui/theme";
-import { CanvasTitle } from "../../components/CanvasTitle";
+// Pickup and drop requests: agree a time on the phone, mark each trip, then mark the request done.
+import { retainedTransportLabel, pickupEligibility } from "@autodeck/core";
+import { RetainedTransportActions } from "../../components/RetainedTransportActions";
+import { RETAINED_TRANSPORT_PREVIEW, useRetainedTransportPreview } from "../../lib/use-retained-transport-preview";
+import { DeskPage, NotReady } from "../../components/DeskPage";
+import { ListRow, Note, Panel, Quiet, Section, Segment, TextLink } from "../../components/floor-kit";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { View, Text, TextInput, FlatList, Pressable } from "react-native";
+import { View } from "react-native";
 import { collection, doc, getDoc, getDocs, query, where, onSnapshot } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "../../lib/firebase";
 import { useAuth } from "../../hooks/useAuth";
-import { colors, spacing, typography, Button, EmptyState, ErrorState, LoadingState } from "@autodeck/ui";
+import { Button } from "@autodeck/ui";
 import { AgreedTimeInput } from "../../components/AgreedTimeInput";
 import {PickupHandoverForm, type PickupHandoverSummary} from "../../components/PickupHandoverForm";
 import {PICKUP_HANDOVER_ENABLED} from "../../lib/backend-features";
 import { PICKUP_LEG_PROGRESS_ENABLED } from "../../lib/backend-features";
-import { legsFor, canMarkLeg, legPayload, outstandingNote, type LegName } from "../../lib/pickup-legs";
+import { legsFor, canMarkLeg, legPayload, type LegName } from "../../lib/pickup-legs";
 import { pickupFeeLabel, confirmBlockReason, checkAgreedTime } from "../../lib/pickup-form";
 
 type Bk = { plate: string; car: string; when: string; status: string };
@@ -71,7 +69,7 @@ export default function PickupsScreen() {
         const d = b.data() as { vehicleSnapshot?: { registrationNumber?: string | null; make?: string | null; model?: string | null }; scheduledAt?: string; status?: string };
         const v = d.vehicleSnapshot;
         found[r.id] = { plate: v?.registrationNumber ?? "", car: [v?.make, v?.model].filter(Boolean).join(" "), when: d.scheduledAt ? formatAgreed(d.scheduledAt) : "", status: d.status ?? "" };
-      } catch { throw new Error("Booking status unavailable. Requests could not be checked."); }
+      } catch { throw new Error("Booking status unavailable. Try again."); }
     }));
     if(generation!==loadGeneration.current||liveScope.current!==scope)return;
     setBookings(found);
@@ -145,68 +143,61 @@ export default function PickupsScreen() {
     }
   }
 
-  if (RETAINED_TRANSPORT_PREVIEW && verified.status==="unavailable")return <ErrorState title="Requests unavailable" message="Try again." onRetry={()=>void load().catch(e=>setError(e instanceof Error?e.message:"Try again."))}/>;
-  if (error && rows === null) return <ErrorState title="Requests unavailable" message={error} onRetry={()=>void load().catch(e=>setError(e instanceof Error?e.message:"Try again."))}/>;
-  if (rows === null || resolvedScope!==principalScope || RETAINED_TRANSPORT_PREVIEW&&verified.status!=="ready") return <LoadingState />;
-  const input = { ...typography.caption, color: colors.textPrimary, backgroundColor: colors.surfaceSunken, borderWidth: 1, borderColor: colors.border, borderRadius: 14, paddingHorizontal: spacing.sm, height: 38, flex: 1, minWidth: 150 } as const;
-  const wide = NightPlatform.OS === "web";
-  return (
-    <FlatList
-      style={{ flex: 1, backgroundColor: "transparent" }}
-      ListHeaderComponent={<View style={{ marginBottom: spacing.sm }}><CanvasTitle eyebrow="Pickup and drop" title={history?RETAINED_TRANSPORT_PREVIEW?"History":"Completed pickups":"Pickups"}/>{PICKUP_HANDOVER_ENABLED||RETAINED_TRANSPORT_PREVIEW?<Pressable accessibilityRole="button" accessibilityLabel={history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"} onPress={()=>setHistory(v=>!v)} style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start"}}><Text style={{...typography.bodyMedium,color:colors.textPrimary,textDecorationLine:"underline"}}>{history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"}</Text></Pressable>:null}</View>}
-      contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.sm }}
-      data={shownRows}
-      keyExtractor={(r) => r.id}
-      ListFooterComponent={!RETAINED_TRANSPORT_PREVIEW&&hidden > 0 ? <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", marginTop: spacing.md }}>{hidden} request{hidden === 1 ? "" : "s"} hidden (booking cancelled, expired, missing, or nothing left to do).</Text> : null}
-      ListEmptyComponent={<EmptyState title="No pickup or drop requests right now" message="Requests customers make for pickup or drop show here." fill={false} />}
-      renderItem={({ item: r }) => {
-        const retained=physical.get(r.id);
-        const asked = r.kind !== "drop" ? (r.requestedPickupTime || r.preferredTime) : r.requestedDropTime;
-        const agreed = [!retained?.unusedLegs.includes("pickup")&&r.agreedPickupAt ? `Pickup ${formatAgreed(r.agreedPickupAt)}` : "", !retained?.unusedLegs.includes("drop")&&r.agreedDropAt ? `Drop ${formatAgreed(r.agreedDropAt)}` : ""].filter(Boolean).join("  ·  ");
-        const confirmed = r.status === "CONFIRMED";
-        const block = confirmBlockReason(r);
-        return (
-          <View style={{ backgroundColor: colors.surface, ...(wide ? floatCard(nightMaterial) : {}), borderRadius: 28, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, gap: spacing.sm }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-              <Text style={{ ...typography.body, fontWeight: "700", color: colors.textPrimary }}>{KIND[r.kind] ?? r.kind}</Text>
-              <View style={{ paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999, backgroundColor: retained?.placement==='active' ? "rgba(236,134,56,.2)" : confirmed ? "rgba(120,200,140,.2)" : "rgba(236,134,56,.2)" }}>
-                <Text style={{ fontSize: 12, fontWeight: "600", color: retained ? colors.textPrimary : confirmed ? "#8fd6a0" : colors.accent }}>{retained?retainedTransportLabel(retained):history ? r.status === "DONE" ? "Done" : "Declined" : confirmed ? "Confirmed" : "New"}</Text>
-              </View>
-              {asked ? <Text style={{ ...typography.caption, color: colors.textMuted, marginLeft: "auto" }}>Asked for {asked}</Text> : null}
-            </View>
-            {bookings[r.id] ? <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textPrimary, fontWeight: "600" }}>{[bookings[r.id]?.plate, bookings[r.id]?.car].filter(Boolean).join(" · ")}{bookings[r.id]?.when ? `  ·  Booking ${bookings[r.id]?.when}` : ""}</Text> : null}
-            <Text numberOfLines={2} style={{ ...typography.caption, color: colors.textPrimary, opacity: 0.85 }}>{r.address}</Text>
-            <Text accessibilityLabel="Pickup fee" style={{ ...typography.caption, color: r.feePaise === null || r.feePaise === undefined ? colors.accent : colors.textMuted, fontWeight: "600" }}>{`${retained?"Original quote":"Fee"}: ${pickupFeeLabel(r.feePaise, r.memberMembershipId, r.kind)}`}</Text>
-            {block && !retained ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{block}</Text> : null}
-            {confirmed && agreed ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{agreed}</Text> : null}
-            {!retained && r.status === "REQUESTED" ? (
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-                {r.kind !== "drop" ? <AgreedTimeInput label="Pickup time agreed on the call" value={agreedPickup[r.id] ?? ""} onChange={(v) => setAgreedPickup((s) => ({ ...s, [r.id]: v }))} /> : null}
-                {r.kind !== "pickup" ? <AgreedTimeInput label="Drop time agreed on the call" value={agreedDrop[r.id] ?? ""} onChange={(v) => setAgreedDrop((s) => ({ ...s, [r.id]: v }))} /> : null}
-              </View>
-            ) : null}
-            {PICKUP_LEG_PROGRESS_ENABLED && confirmed ? (
-              <View style={{ gap: spacing.xs }}>
-                {legsFor(r).filter(l=>!retained||!retained.unusedLegs.includes(l.leg)).map((l) => (
-                  <View key={l.leg} style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, flexWrap: "wrap" }}>
-                    <Text style={{ ...typography.caption, color: colors.textPrimary, fontWeight: "600" }}>{l.doneAt ? `${l.label} done ${formatAgreed(l.doneAt)}` : `${l.label} not done yet`}</Text>
-                    {!retained&&!l.doneAt ? <Button label={l.leg === "pickup" ? "Picked up" : "Dropped back"} size="md" variant="secondary" fullWidth={false} disabled={busy !== null} onPress={() => void markLeg(r, l.leg)} /> : null}
-                  </View>
-                ))}
-                {!retained&&outstandingNote(r) ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{outstandingNote(r)}</Text> : null}
-              </View>
-            ) : null}
-            {retained?.placement==='active'?<RetainedTransportActions key={principalScope+JSON.stringify(retained)} requestId={r.id}/>:null}
-            {!retained&&PICKUP_HANDOVER_ENABLED && (confirmed || history) ? <View style={{gap:spacing.sm}}>{legsFor(r).map(l=><PickupHandoverForm key={`${r.id}:${l.leg}:${tenantId}:${studioId}:${principalId}`} requestId={r.id} leg={l.leg} record={l.leg==="pickup"?r.pickupHandover:r.dropHandover} unavailable={r.handoverUnavailable} readOnly={history} onSaved={()=>void load()}/>)}</View> : null}
-            {error && rows !== null && errId === r.id ? <Text style={{ ...typography.caption, color: colors.error }}>{error}</Text> : null}
-            {!retained&&!history ? <View style={{ flexDirection: "row", gap: spacing.sm }}>
-              {r.status === "REQUESTED" ? <Button label="Confirm" size="md" fullWidth={false} disabled={busy !== null || block !== null} loading={busy === r.id} onPress={() => void setStatus(r, "CONFIRMED")} /> : null}
-              {confirmed ? <Button label="Mark done" size="md" fullWidth={false} disabled={busy !== null} loading={busy === r.id} onPress={() => void setStatus(r, "DONE")} /> : null}
-              <Button label="Decline" size="md" variant="secondary" fullWidth={false} disabled={busy !== null} loading={busy === r.id} onPress={() => void setStatus(r, "DECLINED")} />
-            </View> : null}
+  const retry = () => { setError(null); void load().catch((e) => setError(e instanceof Error ? e.message : "Try again.")); };
+  const broken = RETAINED_TRANSPORT_PREVIEW && verified.status === "unavailable" ? "Check your internet." : error && rows === null ? error : null;
+  const waiting = rows === null || resolvedScope !== principalScope || (RETAINED_TRANSPORT_PREVIEW && verified.status !== "ready");
+  const list = broken || waiting ? [] : shownRows ?? [];
+
+  function card(r: Req) {
+    const retained = physical.get(r.id);
+    const confirmed = r.status === "CONFIRMED";
+    const isNew = r.status === "REQUESTED";
+    const block = confirmBlockReason(r);
+    const b = bookings[r.id];
+    const asked = r.kind !== "drop" ? (r.requestedPickupTime || r.preferredTime) : r.requestedDropTime;
+    const legs = legsFor(r).filter((l) => !retained || !retained.unusedLegs.includes(l.leg));
+    const agreed = (leg: LegName) => (leg === "pickup" ? r.agreedPickupAt : r.agreedDropAt);
+    const state = retained ? retainedTransportLabel(retained) : history ? (r.status === "DONE" ? "Done" : "Declined") : confirmed ? "Agreed" : "New";
+    return (
+      <Section key={r.id} title={KIND[r.kind] ?? r.kind} note={state}>
+        <Panel>
+          <ListRow title={b?.car || "Car"} sub={[b?.plate, b?.when && `booked ${b.when}`].filter(Boolean).join(", ") || undefined} long />
+          <ListRow title="Address" sub={r.address} long />
+          {isNew && asked ? <ListRow title="They asked for" end={asked} tone="ink" /> : null}
+          <ListRow title={retained ? "Original quote" : "Fee"} end={pickupFeeLabel(r.feePaise, r.memberMembershipId, r.kind)} tone="ink" />
+          {confirmed || history ? legs.map((l) => {
+            const time = agreed(l.leg);
+            const mark = PICKUP_LEG_PROGRESS_ENABLED && confirmed && !retained && !history && !l.doneAt;
+            return <ListRow key={l.leg} title={l.label} sub={l.doneAt ? `Done ${formatAgreed(l.doneAt)}` : time ? `Agreed ${formatAgreed(time)}` : "Not done yet"} long end={mark ? (l.leg === "pickup" ? "Picked up" : "Dropped back") : undefined} onPress={mark && busy === null ? () => void markLeg(r, l.leg) : undefined} />;
+          }) : null}
+        </Panel>
+        {!retained && isNew ? (
+          <View style={{ gap: 10 }}>
+            {r.kind !== "drop" ? <AgreedTimeInput label="Pickup time agreed on the call" value={agreedPickup[r.id] ?? ""} onChange={(v) => setAgreedPickup((s) => ({ ...s, [r.id]: v }))} /> : null}
+            {r.kind !== "pickup" ? <AgreedTimeInput label="Drop time agreed on the call" value={agreedDrop[r.id] ?? ""} onChange={(v) => setAgreedDrop((s) => ({ ...s, [r.id]: v }))} /> : null}
           </View>
-        );
-      }}
-    />
+        ) : null}
+        {block && !retained ? <Quiet>{block}</Quiet> : null}
+        {retained?.placement === "active" ? <RetainedTransportActions key={principalScope + JSON.stringify(retained)} requestId={r.id} /> : null}
+        {!retained && PICKUP_HANDOVER_ENABLED && (confirmed || history) ? legsFor(r).map((l) => <PickupHandoverForm key={`${r.id}:${l.leg}:${tenantId}:${studioId}:${principalId}`} requestId={r.id} leg={l.leg} record={l.leg === "pickup" ? r.pickupHandover : r.dropHandover} unavailable={r.handoverUnavailable} readOnly={history} onSaved={() => void load()} />) : null}
+        {error && errId === r.id ? <Note bad>{error}</Note> : null}
+        {!retained && !history ? (
+          <View style={{ gap: 8 }}>
+            {isNew ? <Button label="Agree the time" disabled={busy !== null || block !== null} loading={busy === r.id} onPress={() => void setStatus(r, "CONFIRMED")} /> : null}
+            {confirmed ? <Button label="Mark done" disabled={busy !== null} loading={busy === r.id} onPress={() => void setStatus(r, "DONE")} /> : null}
+            <TextLink label="Decline" danger disabled={busy !== null} onPress={() => void setStatus(r, "DECLINED")} />
+          </View>
+        ) : null}
+      </Section>
+    );
+  }
+
+  return (
+    <DeskPage title="Pickup and drop" top={PICKUP_HANDOVER_ENABLED || RETAINED_TRANSPORT_PREVIEW ? <View style={{ marginTop: 14 }}><Segment label="Which requests to show" value={history ? "past" : "open"} options={[{ id: "open", label: "To do" }, { id: "past", label: "Past" }]} onChange={(v) => setHistory(v === "past")} /></View> : null}>
+      {broken || waiting ? <NotReady error={broken} onRetry={retry} /> : null}
+      {!broken && !waiting && !list.length ? <Quiet>{history ? "Nothing here yet." : "No pickup or drop requests right now."}</Quiet> : null}
+      {list.map(card)}
+      {!RETAINED_TRANSPORT_PREVIEW && !broken && !waiting && hidden > 0 ? <Quiet>{`${hidden} more ${hidden === 1 ? "is" : "are"} not shown: the booking was cancelled, or nothing is left to do.`}</Quiet> : null}
+    </DeskPage>
   );
 }

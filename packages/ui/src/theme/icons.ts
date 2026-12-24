@@ -3,11 +3,19 @@
 export type IconName =
   | "home" | "services" | "bookings" | "garage" | "profile" | "wash" | "ceramic" | "coating" | "ppf" | "tint" | "inspect"
   | "search" | "wrench" | "check" | "star" | "pin" | "club" | "bell" | "users" | "plus" | "calendar" | "car" | "tools" | "shield" | "dot" | "close"
-  | "bay" | "break" | "check-in" | "check-out" | "detailing" | "invoice" | "membership" | "notifications" | "payments" | "photos" | "pickup" | "ppf-film" | "settings" | "walk-in" | "window-tint" | "phone" | "chat" | "menu" | "gift" | "sun" | "moon";
+  | "bay" | "break" | "check-in" | "check-out" | "detailing" | "invoice" | "membership" | "notifications" | "payments" | "photos" | "pickup" | "ppf-film" | "settings" | "walk-in" | "window-tint" | "phone" | "chat" | "menu" | "gift" | "sun" | "moon"
+  | "today" | "floor" | "find" | "me" | "more" | "back" | "message";
 
 import { DUOTONE, DUOTONE_ALIAS } from "./glyphs.js";
 
 const P: Partial<Record<IconName, string>> = {
+  today: '<path d="M4 6.5h2M10 6.5h10M4 12h2M10 12h10M4 17.5h2M10 17.5h10"/>',
+  floor: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M9.2 4v9M14.8 4v9M3.5 16.5h17"/>',
+  find: '<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><circle cx="11.5" cy="11.5" r="3"/><path d="m14 14 2.2 2.2"/>',
+  me: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
+  more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>',
+  back: '<path d="m14 6-6 6 6 6"/>',
+  message: '<path d="M4 5.5h16v11H10l-4.5 3.5v-3.5H4z"/>',
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/>',
   chat: '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22z"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',

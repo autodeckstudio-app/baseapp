@@ -2,10 +2,11 @@
 // the server prices it (tax added) and the customer gets a new price to say yes or no. Work stays as agreed until then.
 import { useState } from "react";
 import { Text, TextInput, View } from "react-native";
-import { colors, spacing, radius, typography, Button } from "@autodeck/ui";
+import { colors, spacing, typography, Button } from "@autodeck/ui";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { quoteDraftSubtotal, rupeesToPaise } from "@autodeck/core";
 import { createApproval } from "../lib/approval-service";
+import { field } from "./floor-kit";
 import { QuoteLines, type QuoteRow } from "./GarageQuotation";
 
 const fresh = (): QuoteRow[] => [{ key: 1, kind: "part", label: "", amount: "" }];
@@ -18,7 +19,7 @@ export function GarageExtraWork({ jobId }: { jobId: string }) {
   const [msg, setMsg] = useState<string | null>(null);
   const lines = rows.map((r) => ({ kind: r.kind, label: r.label.trim(), amountPaise: rupeesToPaise(r.amount) ?? 0 }));
   const ok = why.trim().length > 0 && lines.every((l) => l.label && l.amountPaise > 0);
-  const input = { ...typography.body, color: colors.textPrimary, backgroundColor: colors.surfaceSunken, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 44 } as const;
+  const input = field;
 
   async function send() {
     setBusy(true); setMsg(null);
@@ -33,7 +34,7 @@ export function GarageExtraWork({ jobId }: { jobId: string }) {
   return (
     <View style={{ gap: spacing.sm }}>
       <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Add more work</Text>
-      <TextInput accessibilityLabel="Why this work is needed" multiline value={why} onChangeText={setWhy} placeholder="What did you find? The customer reads this." placeholderTextColor={colors.textMuted} style={{ ...input, minHeight: 72, paddingVertical: spacing.sm, textAlignVertical: "top" }} />
+      <TextInput accessibilityLabel="Why this work is needed" multiline value={why} onChangeText={setWhy} placeholder="What did you find? The customer reads this." placeholderTextColor={colors.textMuted} style={{ ...input, minHeight: 104, textAlignVertical: "top" }} />
       <QuoteLines rows={rows} setRows={setRows} input={input} />
       <Text style={{ ...typography.caption, color: colors.textSecondary }}>Extra ₹{(quoteDraftSubtotal(lines) / 100).toLocaleString("en-IN")} before GST. The customer must say yes first.</Text>
       {msg ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>{msg}</Text> : null}

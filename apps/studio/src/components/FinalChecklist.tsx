@@ -1,9 +1,9 @@
 // Final checks for the services on this job. Every tick saves to the job straight away (who and when), so staff can
 // tick some, leave, and come back later. Missing checks warn before Mark ready; they never block it.
-import { L } from "../lib/language";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { colors, floor, isNightPalette, spacing, typography } from "@autodeck/ui";
+import { colors, floor, spacing, typography } from "@autodeck/ui";
+import { panel } from "./floor-kit";
 import type { FinalCheck, FinalCheckTicks } from "@autodeck/core";
 import { saveJobFinalChecks } from "../lib/studio-service";
 
@@ -43,19 +43,18 @@ export function FinalChecklist({ jobId, checks, saved, onMissing }: { jobId: str
 
   if (checks.length === 0) return null;
   return (
-    <View accessibilityLabel="Final check" style={{ gap: spacing.xs, marginBottom: spacing.md }}>
-      <Text style={{ ...typography.caption, color: colors.textSecondary, marginBottom: 4 }}><L>Tick each point. Ticks save as you go.</L></Text>
-      <View style={{ backgroundColor: isNightPalette ? colors.surface : floor.card, borderRadius: 22, paddingHorizontal: 18 }}>
+    <View accessibilityLabel="Final check" style={{ gap: spacing.xs }}>
+      <View style={{ ...panel, paddingHorizontal: 14 }}>
       {checks.map((c, i) => {
         const on = isTicked(c.id);
         const tick = ticks[c.id];
         return (
-          <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => void toggle(c.id)} style={{ minHeight: 58, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 14, borderTopWidth: i ? 1 : 0, borderTopColor: colors.divider }}>
+          <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => void toggle(c.id)} style={{ minHeight: 56, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 14, borderTopWidth: i ? 1 : 0, borderTopColor: floor.line }}>
             <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 2, borderColor: colors.borderStrong, backgroundColor: on ? floor.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
               {on ? <Text style={{ color: floor.onInk, fontSize: 14, fontWeight: "700" }}>✓</Text> : null}
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 16, color: colors.textPrimary }}>{c.label}</Text>
+              <Text style={{ fontSize: 15, lineHeight: 20, color: floor.ink }}>{c.label}</Text>
               {on && tick ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{tick.byName}, {whenLabel(tick.at)}</Text> : null}
             </View>
           </Pressable>

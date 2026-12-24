@@ -1,21 +1,26 @@
-import { L } from "../../../lib/language";
-import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform, View, Text, ScrollView, Pressable, useWindowDimensions } from "react-native";
-import { floatCard } from "@autodeck/ui/theme";
+// Find: one box for a plate, a phone or a name, and one button for any code a customer shows (Team design, Dec 2026).
 import { useEffect, useRef, useState } from "react";
+import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
+import type { Customer, ServiceJob, Vehicle } from "@autodeck/core";
+import { Button, LoadingState, SearchInput, TextInput } from "@autodeck/ui";
+import { floor } from "@autodeck/ui/tokens";
+import { CodeSheet } from "../../../components/CodeSheet";
+import { FloorPage, Hall, HallWords, ListRow, Panel, Quiet, Section, TopBar } from "../../../components/floor-kit";
+import { Sheet } from "../../../components/Sheet";
 import { useAuth } from "../../../hooks/useAuth";
+import { useJobPeople } from "../../../hooks/useJobPeople";
+import { useStudioDay } from "../../../hooks/useStudioDay";
+import { carFace } from "../../../lib/job-people";
 import { registerWalkinCustomer } from "../../../lib/walkin-service";
+import { listenToJobsByDate } from "../../../lib/studio-service";
 import { searchCustomersAnyField, searchVehiclesByPlate, loadCustomerDirectory, filterDirectory, type CustomerDirectory } from "../../../lib/lookup-service";
-import type { Customer, Vehicle } from "@autodeck/core";
-import { colors, spacing, typography, Button, TextInput, SearchInput, ErrorState, LoadingState } from "@autodeck/ui";
-import { CanvasTitle } from "../../../components/CanvasTitle";
+
+const SHORT = 6;
 
 export default function LookupScreen() {
   const auth = useAuth();
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const wide = width >= 900;
   const [query, setQuery] = useState("");
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,8 +32,21 @@ export default function LookupScreen() {
   const [newCust, setNewCust] = useState({ name: "", email: "", phone: "" });
   const [addMsg, setAddMsg] = useState<string | null>(null);
   const [directory, setDirectory] = useState<CustomerDirectory | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const [scan, setScan] = useState(false);
   const seq = useRef(0);
   const tenantId = auth.status === "ready" ? auth.claims.tenantId : null;
+  const studioId = auth.status === "ready" ? auth.claims.studioId : null;
+  const today = useStudioDay();
+  const [seen, setSeen] = useState<ServiceJob[]>([]);
+  const people = useJobPeople(seen, auth.status === "ready" ? `${tenantId}:${auth.user.uid}` : null, tenantId);
+
+  // The cars of the day, so the one in front of you is usually one tap away. If it cannot be read, searching still works.
+  useEffect(() => {
+    setSeen([]);
+    if (!tenantId || !studioId) return undefined;
+    return listenToJobsByDate(tenantId, studioId, today, (rows) => setSeen(rows.filter((j) => j.status !== "CANCELLED")), () => setSeen([]));
+  }, [tenantId, studioId, today]);
 
   useEffect(() => { if (tenantId) void loadCustomerDirectory(tenantId).then(setDirectory).catch(() => setDirectory({ customers: [], plates: new Map() })); }, [tenantId, adding]);
 
@@ -58,121 +76,74 @@ export default function LookupScreen() {
 
   if (auth.status !== "ready") return <LoadingState />;
 
-  const glass = { backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}) };
+  const typed = query.trim().length >= 2;
   const none = searched && !error && customers.length === 0 && vehicles.length === 0;
-  const initials = (n: string) => n.trim().split(/\s+/).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? "").join("") || "?";
+  const person = (c: Customer) => <ListRow key={c.id} title={c.name} sub={c.phone || c.email || "No phone on file"} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${c.id}`)} />;
+  const everyone = directory ? filterDirectory(directory, "") : [];
+  const openAdd = () => { const q = query.trim(); setAddMsg(null); setNewCust({ name: "", email: q.includes("@") ? q.toLowerCase() : "", phone: /^[\d\s+]+$/.test(q) ? q : "" }); setShowAdd(true); };
+  function save() {
+    const email = newCust.email.trim().toLowerCase();
+    if (newCust.name.trim().length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setAddMsg("Write a name and a full email."); return; }
+    setAdding(true); setAddMsg(null);
+    registerWalkinCustomer({ name: newCust.name.trim(), email, ...(newCust.phone.trim() ? { phone: newCust.phone.trim() } : {}) })
+      .then(({ customer: c }) => { setShowAdd(false); router.push(`/(tabs)/lookup/customer/${c.id}`); })
+      .catch((err) => setAddMsg(err instanceof Error ? err.message : "Could not add the customer."))
+      .finally(() => setAdding(false));
+  }
 
-  const customerRow = (c: Customer) => (
-    <Pressable key={c.id} accessibilityRole="button" onPress={() => router.push(`/(tabs)/lookup/customer/${c.id}`)} style={{ ...glass, borderRadius: 28, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-      <View style={{ width: 44, height: 44, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(236,134,56,.18)" }}>
-        <Text style={{ color: colors.accent, fontWeight: "700" }}>{initials(c.name)}</Text>
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ ...typography.body, fontWeight: "600", color: colors.textPrimary }}>{c.name}</Text>
-        <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{[c.phone, c.email].filter(Boolean).join(" · ") || "No contact on file"}</Text>
-      </View>
-      <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
-    </Pressable>
-  );
-  const vehicleRow = (v: Vehicle) => (
-    <Pressable key={v.id} accessibilityRole="button" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} style={{ ...glass, borderRadius: 28, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, flexDirection: "row", alignItems: "center", gap: spacing.md }}>
-      <View style={{ paddingVertical: 6, paddingHorizontal: 10, borderRadius: 10, backgroundColor: "rgba(255,255,255,.94)" }}>
-        <Text style={{ color: "#18181C", fontWeight: "700", letterSpacing: 1 }}>{v.registrationNumber}</Text>
-      </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text numberOfLines={1} style={{ ...typography.body, fontWeight: "600", color: colors.textPrimary }}>{[v.year, v.make, v.model].filter(Boolean).join(" ")}</Text>
-        {v.color ? <Text numberOfLines={1} style={{ ...typography.caption, color: colors.textMuted }}>{v.color}</Text> : null}
-      </View>
-      <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
-    </Pressable>
+  const hall = (
+    <Hall low>
+      <TopBar />
+      <HallWords title="Find anything">
+        <View style={{ marginTop: 10, gap: 10 }}>
+          <SearchInput value={query} onChangeText={setQuery} placeholder="Plate, phone or name" />
+          <Button label="Scan a code" onPress={() => setScan(true)} />
+        </View>
+      </HallWords>
+    </Hall>
   );
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, flexGrow: 1, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.lg }}>
-        <CanvasTitle eyebrow="Customers, cars and plans" title="Find" />
-        <Pressable accessibilityRole="button" accessibilityLabel="Memberships" onPress={() => router.push("/(tabs)/memberships")} style={{ ...glass, borderRadius: 20, padding: spacing.md, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}><L>Memberships</L></Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Sell a plan or check a member</Text></View>
-          <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Check-in code" onPress={() => router.push("/(tabs)/check-in")} style={{ ...glass, borderRadius: 20, padding: spacing.md, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}><L>Check-in code</L></Text><Text style={{ ...typography.caption, color: colors.textMuted }}><L>Customer shows a booking code</L></Text></View>
-          <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
-        </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel="Check a gift" onPress={() => router.push("/(tabs)/gift-check")} style={{ ...glass, borderRadius: 20, padding: spacing.md, minHeight: 52, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <View><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}><L>Check a gift</L></Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Customer shows a gift code</Text></View>
-          <Text style={{ color: colors.textMuted, fontSize: 22 }}>›</Text>
-        </Pressable>
-        <View style={{ ...glass, borderRadius: 28, padding: spacing.md, gap: spacing.sm }}>
-          <SearchInput value={query} onChangeText={setQuery} placeholder="Name, phone, email or number plate" />
-          <Text style={{ ...typography.caption, color: colors.textMuted, paddingHorizontal: spacing.sm }}>{searching ? "Searching..." : "Results appear as you type. Cars and customers are searched together."}</Text>
-        </View>
-
-        {error ? <ErrorState title="Search unavailable" message={error} onRetry={() => setQuery((q) => q + " ")} fill={false} /> : null}
-
-        {none ? (
-          <View style={{ ...glass, borderRadius: 28, padding: spacing.xl, alignItems: "center", gap: spacing.sm }}>
-            <Text style={{ ...typography.title, color: colors.textPrimary }}>No match for "{query.trim()}"</Text>
-            <Text style={{ ...typography.body, color: colors.textMuted, textAlign: "center" }}>Check the spelling or try the plate. If they are new, add them below.</Text>
-          </View>
+      <FloorPage label="Find" hall={hall}>
+        {typed ? (
+          <>
+            {error ? <Panel><ListRow title="Search did not work" sub="Check your internet" end="Try again" onPress={() => setQuery((q) => `${q} `)} /></Panel> : null}
+            {searching && !customers.length && !vehicles.length ? <Quiet>Looking</Quiet> : null}
+            {vehicles.length ? <Section title="Cars"><Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} paint={f.paint} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel></Section> : null}
+            {customers.length ? <Section title="People"><Panel>{customers.map(person)}</Panel></Section> : null}
+          </>
+        ) : seen.length ? (
+          <Section title="Seen today">
+            <Panel>{seen.slice(0, SHORT).map((j) => { const f = people.face(j); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={[f.plate, people.customer(j)].filter(Boolean).join(", ") || undefined} long end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
+          </Section>
         ) : null}
 
-        {query.trim().length < 2 ? (
-          <View style={{ gap: spacing.sm }}>
-            <Text style={{ ...typography.title, color: colors.textPrimary }}>{directory ? `All customers (${directory.customers.length})` : "All customers"}</Text>
-            {directory === null ? <View accessibilityRole="progressbar" accessibilityLabel="Loading customers" style={{ gap: spacing.sm }}>{[0, 1, 2, 3].map((i) => <View key={i} style={{ height: 56, borderRadius: 16, backgroundColor: colors.divider, opacity: 0.5 }} />)}</View> : directory.customers.length === 0 ? <Text style={{ ...typography.body, color: colors.textMuted }}>No customers yet. Add the first one below.</Text> : filterDirectory(directory, "").slice(0, 60).map(customerRow)}
-            {directory && directory.customers.length > 60 ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Showing the first 60. Search to find the rest.</Text> : null}
-          </View>
-        ) : null}
+        <Panel>
+          <ListRow title={none ? "Nobody found" : "Not in the list?"} sub="First time here" end="New car" onPress={() => router.push("/(tabs)/walkin")} />
+          <ListRow title="Add a person" sub="Without a car" end="Add" onPress={openAdd} />
+          <ListRow title="Club members" sub="Sell a plan or take a payment" end="Open" onPress={() => router.push("/(tabs)/memberships")} />
+        </Panel>
 
-        {customers.length > 0 || vehicles.length > 0 ? (
-          <View style={{ flexDirection: wide ? "row" : "column", gap: spacing.lg, alignItems: "flex-start" }}>
-            {customers.length > 0 ? (
-              <View style={{ flex: 1, width: "100%", gap: spacing.sm }}>
-                <Text style={{ ...typography.title, color: colors.textPrimary }}>Customers ({customers.length})</Text>
-                {customers.map(customerRow)}
-              </View>
-            ) : null}
-            {vehicles.length > 0 ? (
-              <View style={{ flex: 1, width: "100%", gap: spacing.sm }}>
-                <Text style={{ ...typography.title, color: colors.textPrimary }}>Cars ({vehicles.length})</Text>
-                {vehicles.map(vehicleRow)}
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-
-      {(
-        <View style={{ marginTop: spacing.xl, gap: spacing.sm }}>
-          {!showAdd ? (
-            <Button label="Add customer" onPress={() => { setShowAdd(true); setAddMsg(null); const q = query.trim(); setNewCust({ name: "", email: q.includes("@") ? q.toLowerCase() : "", phone: /^[\d\s+]+$/.test(q) ? q : "" }); }} />
-          ) : (
-            <View style={{ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, padding: spacing.lg, gap: spacing.sm }}>
-              <Text style={{ ...typography.title, color: colors.textPrimary }}><L>Add customer</L></Text>
-              <TextInput label="Name" value={newCust.name} onChangeText={(v) => setNewCust((p) => ({ ...p, name: v }))} />
-              <TextInput label="Email" keyboardType="email-address" autoCapitalize="none" value={newCust.email} onChangeText={(v) => setNewCust((p) => ({ ...p, email: v }))} />
-              <TextInput label="Phone (optional)" keyboardType="phone-pad" value={newCust.phone} onChangeText={(v) => setNewCust((p) => ({ ...p, phone: v }))} />
-              {addMsg ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{addMsg}</Text> : null}
-              <Button
-                label="Save customer"
-                loading={adding}
-                onPress={() => {
-                  const email = newCust.email.trim().toLowerCase();
-                  if (newCust.name.trim().length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setAddMsg("Enter a name and a valid email."); return; }
-                  setAdding(true); setAddMsg(null);
-                  registerWalkinCustomer({ name: newCust.name.trim(), email, ...(newCust.phone.trim() ? { phone: newCust.phone.trim() } : {}) })
-                    .then(({ customer: c, created }) => { setShowAdd(false); setCustomers([c]); setSearched(true); setQuery(c.name); if (!created) setAddMsg("That email already had an account."); })
-                    .catch((err) => setAddMsg(err instanceof Error ? err.message : "Could not add the customer."))
-                    .finally(() => setAdding(false));
-                }}
-              />
-              <Button label="Cancel" onPress={() => setShowAdd(false)} />
-            </View>
-          )}
-        </View>
-      )}
-
-    </ScrollView>
+        {typed ? null : (
+          <Section title="All customers" {...(directory ? { note: String(directory.customers.length) } : {})}>
+            {directory === null ? <Quiet>Loading</Quiet> : everyone.length === 0 ? <Quiet>No customers yet.</Quiet> : (
+              <Panel>
+                {everyone.slice(0, showAll ? 60 : SHORT).map(person)}
+                {everyone.length > SHORT ? <ListRow title={showAll ? "Show fewer" : "Show more"} sub={showAll && everyone.length > 60 ? "First 60 shown. Search for the rest." : undefined} onPress={() => setShowAll((v) => !v)} /> : null}
+              </Panel>
+            )}
+          </Section>
+        )}
+      </FloorPage>
+      <CodeSheet open={scan} onClose={() => setScan(false)} />
+      <Sheet open={showAdd} title="Add a person" onClose={() => { if (!adding) setShowAdd(false); }}>
+        <TextInput label="Name" value={newCust.name} onChangeText={(v) => setNewCust((p) => ({ ...p, name: v }))} />
+        <TextInput label="Email" keyboardType="email-address" autoCapitalize="none" value={newCust.email} onChangeText={(v) => setNewCust((p) => ({ ...p, email: v }))} />
+        <TextInput label="Mobile, if you have it" keyboardType="phone-pad" value={newCust.phone} onChangeText={(v) => setNewCust((p) => ({ ...p, phone: v }))} />
+        {addMsg ? <Text accessibilityRole="alert" style={{ fontSize: 14, fontWeight: "600", color: floor.late }}>{addMsg}</Text> : null}
+        <Button label="Save" loading={adding} onPress={save} />
+      </Sheet>
     </View>
   );
 }
