@@ -41,6 +41,10 @@ describe("Store page", () => {
     const r = await draw(page({ closed: "Not live", products: null, orders: null }));
     expect(text(r)).toContain("Not live"); expect(text(r)).toContain("Wash foam"); expect(text(r)).not.toContain("On the shelf");
   });
+  it("a failed read says so once and never keeps on loading", async () => {
+    const r = await draw(page({ error: "The store could not load.", products: null, orders: null }));
+    expect(text(r)).toContain("The store could not load."); expect(text(r)).toContain("Wash foam"); expect(text(r)).not.toContain("Loading");
+  });
 });
 
 describe("Stock", () => {

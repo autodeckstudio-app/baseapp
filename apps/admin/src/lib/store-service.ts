@@ -48,10 +48,11 @@ export const refundStoreOrder = (input: { orderId: string; reason: StoreRefundRe
 /** One key per form, kept across retries, so a lost answer never sells or refunds twice. */
 export const newClientKey = () => crypto.randomUUID();
 
-/** True when the Store's server functions are not on this Firebase project yet: a callable that
- *  does not exist answers "not-found". The screen then says the Store is not open, not an error. */
+/** True when the Store is switched off: its server functions answer "not open yet", or are not on this
+ *  Firebase project at all. The screen then says the Store is not open, not an error. */
 export function storeNotLive(e: unknown): boolean {
-  const code = (e as { code?: unknown } | null)?.code;
+  const { code, message } = (e ?? {}) as { code?: unknown; message?: unknown };
+  if (code === "functions/failed-precondition") return typeof message === "string" && message.includes("store is not open");
   return code === "functions/not-found" || code === "functions/unimplemented";
 }
 export const STORE_NOT_OPEN = "The Store is not open yet. Items and orders will show here once it is switched on.";

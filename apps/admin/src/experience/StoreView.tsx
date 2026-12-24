@@ -83,7 +83,8 @@ export function StoreView(p: {
   const orders = (p.orders ?? []).filter((o) => (past || q ? true : open(o)) && has(o.number, o.customerName, o.customerPhone, itemsIn(o)));
   const shelf = (p.products ?? []).filter((x) => has(x.name, x.department, ...x.variants.flatMap((v) => [v.sku, v.barcode])));
   const used = (p.stock ?? []).filter((i) => i.category !== "RETAIL" && has(i.name)).sort((a, b) => Number(isLow(b)) - Number(isLow(a)) || a.name.localeCompare(b.name));
-  const wait = <p className="of-soft" role="status">Loading</p>;
+  // The reason a read failed is said once on top; a part without data must not say "Loading" for ever.
+  const wait = p.error ? null : <p className="of-soft" role="status">Loading</p>;
   const add = (label: string, kind: "new-item" | "new-material") => (p.isAdmin ? <button type="button" className="of-link" aria-label={label} onClick={() => p.onOpen({ kind })}>Add</button> : null);
   return (
     <div className="of-page">
