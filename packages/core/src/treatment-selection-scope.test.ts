@@ -24,3 +24,12 @@ describe('separate ceramic and PPF choices',()=>{
  it('blocks two PPF alternatives',()=>expect(selectionScopeIssue([option('Film A','ppf'),option('Film B','ppf')])).toContain('alternative paint protection films'));
  it('allows ceramic together with PPF',()=>expect(selectionScopeIssue([option('Ceramic A','ceramic'),option('Film A','ppf')])).toBeNull());
 });
+
+describe('Vacuum & Polish and a wash',()=>{
+ const wash=(name:string,description:string)=>({name,category:'washing' as const,description});
+ const vacuum=wash('Vacuum & Polish','Dry interior vacuum\nDashboard + door polish\nBoot included');
+ it.each([wash('Regular Wash','Exterior foam wash\nInterior vacuum\nNo wax or sealant'),wash('Wash & Wax','Koch-Chemie shampoo wash\nSeparate wax application\nInterior vacuum\nNo machine polishing')])('is a choice, because $name already vacuums (owner, 24 Dec)',w=>{
+  expect(selectionScopeIssue([w,vacuum])).toBe(`${w.name} and Vacuum & Polish both include vacuuming. Choose one, so you never pay for it twice.`);
+ });
+ it('stays open on its own',()=>expect(selectionScopeIssue([vacuum])).toBeNull());
+});

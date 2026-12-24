@@ -4,7 +4,7 @@
  * Customer A's car is in the studio (seeded Scenario A). With getCustomerJobs
  * stalled in the browser, Bookings must say "Can't load your visits" within
  * about 10s (8s call timeout) and never show the empty state. Once the network
- * is back, Try again brings the Track button back without a page reload.
+ * is back, Try again brings the Watch it button back without a page reload.
  * Emulator only: nothing here reaches live, and nothing is created.
  */
 import { existsSync, readFileSync } from "node:fs";
@@ -44,7 +44,7 @@ test("a stalled visits read shows Can't load your visits, never Nothing booked, 
   // Network back: Try again reads at once and the car in the studio is followable again.
   stalled = false;
   await page.getByText("Try again", { exact: true }).filter({ visible: true }).last().click();
-  await expect(page.getByText("Track", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Watch it", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("Can't load your visits")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("visits-read-recovered.png") });
 });

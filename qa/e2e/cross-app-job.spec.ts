@@ -63,7 +63,7 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await page.goto(`${URLS.customer}/bookings`);
     await expectSettled(page);
     await expect(page.getByText(/Working on it/i).first()).toBeVisible();
-    await page.getByText("Track", { exact: true }).first().click();
+    await page.getByText("Watch it", { exact: true }).first().click();
     await expectSettled(page);
     await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).filter({ visible: true }).first()).toBeVisible();
     await page.goto(`${URLS.customer}/notifications`);
@@ -81,20 +81,20 @@ test.describe("Scenario B: quote on request", () => {
     // QA-11: "Your quotes" lists the studio quote waiting for approval, linking to its booking.
     await page.goto(`${URLS.customer}/quotes`);
     await expectSettled(page);
-    await expect(page.getByText("Studio quotes waiting for you").first()).toBeVisible();
-    await expect(page.getByText("Review quote", { exact: true }).first()).toBeVisible();
-    // The Bookings card says a quote is waiting, and its action opens the booking's quote.
+    await expect(page.getByText("Waiting for your yes", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Review quote: / }).first()).toBeVisible();
+    // Bookings says the price is ready, and its button opens the booking's quote.
     await page.goto(`${URLS.customer}/bookings`);
     await expectSettled(page);
-    await expect(page.getByText("A quote is waiting for your approval").first()).toBeVisible();
+    await expect(page.getByText("Your price is ready", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/will start shortly/)).toHaveCount(0);
-    await page.getByText("View quote", { exact: true }).first().click();
+    await page.getByText("See it", { exact: true }).first().click();
     await expectSettled(page);
     await expect(page.getByText(/^(Garage|Studio) quote$/).first()).toBeVisible();
     await expect(page.getByText(/ZZ-QA brake pads/).first()).toBeVisible();
     await expect(page.getByText(/^Approve ₹/).first()).toBeVisible();
     // QA-10: no work can start before approval, so no false delay; the line says who the quote waits on.
     await expect(page.getByText(/Taking longer than planned/)).toHaveCount(0);
-    await expect(page.getByText("Waiting for your quote approval").first()).toBeVisible();
+    await expect(page.getByText("We start only after your yes.", { exact: true }).first()).toBeVisible();
   });
 });
