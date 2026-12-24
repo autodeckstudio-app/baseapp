@@ -21,4 +21,5 @@ metadata was stripped on re-encode, so this file carries the attribution.
 CC BY 2.0: https://creativecommons.org/licenses/by/2.0/
 CC BY-SA 2.0: https://creativecommons.org/licenses/by-sa/2.0/
 Replace this file's entries when placeholders are swapped for studio photography.
-| sign-in/*.webp (public/, also in the Team app) | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | Khronos contributors, from a model by Unity Fan | CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/ | repainted, own studio light, rendered |
+| sign-in/car.webp, sign-in/car-wide.webp (public/) | [Tata Punch](https://sketchfab.com/3d-models/tata-punch-1a85da7678ba4f708cfbee0d9303c5d7) | [RahulD](https://sketchfab.com/rahuld) | CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/ | badge removed, repainted, own studio light, rendered |
+| cars/*.webp (public/) and the Team app's sign-in pictures | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | Khronos contributors, from a model by Unity Fan | CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/ | repainted, own studio light, rendered |

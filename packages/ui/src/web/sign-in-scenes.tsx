@@ -5,6 +5,8 @@
 // 3D car: "Car Concept" by Khronos contributors from a model by Unity Fan, CC BY 4.0. Credit is shown in About.
 import { useEffect, useState, type ReactNode } from "react";
 
+/** The car on the Customer sign-in screen. */
+export const CUSTOMER_CAR_CREDIT = "3D cars: Tata Punch by RahulD, and Car Concept by Khronos contributors and Unity Fan, CC BY 4.0, changed by AutoDeck";
 export const SIGN_IN_CAR_CREDIT = "3D car based on Car Concept by Khronos contributors and Unity Fan, CC BY 4.0";
 
 const INK = "#17191D";
@@ -63,7 +65,7 @@ const STUDIO_CSS = PILL
   + ".si-studio .si-col{position:relative;min-height:100%;box-sizing:border-box;display:flex;flex-direction:column;padding:calc(28px + env(safe-area-inset-top,0px)) 20px calc(12px + env(safe-area-inset-bottom,0px))}"
   + ".si-studio .si-low{margin-top:auto;width:100%;max-width:440px;display:flex;flex-direction:column;gap:12px}"
   + `.si-studio h1{margin:0 0 6px;font:800 32px/1.08 ${DISPLAY};letter-spacing:-.6px;color:#fff}`
-  + "@media (min-width:760px){.si-studio .si-shade{inset:0;background:linear-gradient(90deg,#0B0C0F,rgba(11,12,15,.72) 38%,rgba(11,12,15,0) 62%)}.si-studio .si-col{padding:48px 64px}.si-studio h1{font-size:52px;margin-bottom:16px}.si-studio .si-low{max-width:380px;margin-bottom:auto}}";
+  + "@media (min-width:760px) and (min-aspect-ratio:1/1){.si-studio .si-pic{object-position:88% 50%}.si-studio .si-shade{inset:0;background:linear-gradient(90deg,#0B0C0F,rgba(11,12,15,.72) 38%,rgba(11,12,15,0) 62%)}.si-studio .si-col{padding:48px 64px}.si-studio h1{font-size:52px;margin-bottom:16px}.si-studio .si-low{max-width:380px;margin-bottom:auto}}";
 
 /** Customer: the car in our studio, one line and one button. */
 export function StudioSignIn({ title, action, children }: { title: string; action: ReactNode; children?: ReactNode }) {
@@ -72,8 +74,8 @@ export function StudioSignIn({ title, action, children }: { title: string; actio
     <div className="si-scene si-studio">
       <style dangerouslySetInnerHTML={{ __html: STUDIO_CSS }} />
       <picture>
-        <source media="(min-width: 760px)" srcSet="/sign-in/studio-wide.webp" />
-        <img className="si-pic" src="/sign-in/studio.webp" alt="" />
+        <source media="(min-width: 760px) and (min-aspect-ratio: 1/1)" srcSet="/sign-in/car-wide.webp" />
+        <img className="si-pic" src="/sign-in/car.webp" alt="" />
       </picture>
       <div className="si-shade" />
       <div className="si-col">
