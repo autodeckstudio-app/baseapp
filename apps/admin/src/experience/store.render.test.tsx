@@ -92,4 +92,8 @@ describe("Sell", () => {
     await press(r, "New sale"); await add(); await press(r, "Take");
     expect(sell.mock.calls[2]![0].clientKey).not.toBe(sell.mock.calls[0]![0].clientKey);
   });
+  it("says why when the shelf cannot be read, instead of loading for ever", async () => {
+    const r = await draw(<SellPanel open products={null} problem="The Store is not open yet." isAdmin onClose={() => undefined} findCustomer={async () => null} sell={vi.fn() as never} />);
+    expect(text(r)).toContain("The Store is not open yet."); expect(text(r)).not.toContain("Loading"); expect(text(r)).not.toContain("Payment");
+  });
 });

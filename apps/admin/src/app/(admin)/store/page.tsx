@@ -82,7 +82,7 @@ function StorePageContent() {
         refund: (o, r) => then(refundStoreOrder({ orderId: o.id, ...r })),
         exchange: (o, x) => then(exchangeStoreItem({ orderId: o.id, unused: true, ...x })),
       }} />
-      <SellPanel open={sell} products={products} isAdmin={isAdmin} onClose={shut} sell={(input) => then(createCounterSale(input))}
+      <SellPanel open={sell} products={products} problem={closed ?? error} isAdmin={isAdmin} onClose={shut} sell={(input) => then(createCounterSale(input))}
         findCustomer={async (phone) => { const c = claims ? await findCustomerByPhone(claims.tenantId, normalizePhone(phone)) : null; return c ? { id: c.id, name: c.name || phone } : null; }} />
     </>
   );
