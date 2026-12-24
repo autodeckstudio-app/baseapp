@@ -1,7 +1,7 @@
 import React from 'react';
 import type {Home} from './model';
 
-const categoryTabs:[Home,string][]=[['washing','Wash & care'],['paint','Protection'],['detailing','Detailing'],['garage','Garage'],['modifications','Modifications']];
+const categoryTabs:[Home,string][]=[['paint','Protect'],['detailing','Detail'],['washing','Wash'],['garage','Repair'],['modifications','Modifications']];
 export function ServiceCategoryTabs({selected,onBrowse}:{selected:Home;onBrowse:(home:Home)=>void}){
  return <nav className="service-area-shortcuts" aria-label="Service areas">{categoryTabs.map(([home,label])=><button type="button" key={home} aria-current={selected===home?'page':undefined} onClick={()=>onBrowse(home)}>{label}</button>)}</nav>;
 }

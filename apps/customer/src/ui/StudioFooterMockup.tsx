@@ -24,5 +24,5 @@ export function useStudioFrontage() {
 export function StudioFooterMockup({ rounded = true }: { /** Off when the photo fills the top of a panel. */ rounded?: boolean }) {
   const { colors } = useExperienceTheme();
   const {source,period}=useStudioFrontage();
-  return <View testID='home-studio-mockup' style={{ width: '100%', gap: 6 }}><View style={{ width: '100%', aspectRatio: 1155 / 438, borderRadius: rounded ? 16 : 0, overflow: 'hidden' }}><Image source={source} accessibilityLabel={`AutoDeck studio frontage, ${period === 'day' ? 'day' : 'evening'}, promotional reconstruction`} resizeMode='contain' style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} /></View><Text style={{ ...textStyle('caption'), color: colors.textSecondary, fontSize: 12, lineHeight: 16, paddingHorizontal: 14 }}>Studio promotional image</Text></View>;
+  return <View testID='home-studio-mockup' style={{ width: '100%', gap: 6 }}><View style={{ width: '100%', aspectRatio: 1155 / 438, borderRadius: rounded ? 16 : 0, overflow: 'hidden' }}><Image source={source} accessibilityLabel={`AutoDeck studio frontage, ${period === 'day' ? 'day' : 'evening'}, promotional reconstruction`} resizeMode='contain' style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }} /></View></View>;
 }

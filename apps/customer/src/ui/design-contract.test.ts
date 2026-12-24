@@ -118,7 +118,7 @@ describe("one design system and one place for everything",()=>{
     expect(bar).toContain("maxWidth: 360");
     // One icon style in the bar (owner, 30 Nov): line icons for every tab, AD monogram for Home.
     expect(bar).toContain("<NavIcon name={icons[route.name]");
-    expect(bar).toContain("size={24}");
+    expect(bar).toContain("size={21}");
     expect(bar).not.toContain("FloatingObject");
     expect(bar).toContain("onNavCompact");
     // Dark island bar with no per-tab labels and no circle behind the AD monogram (19 Nov user nav choice).
@@ -145,7 +145,7 @@ describe("sizes come from one rulebook",()=>{
 describe("surfaces share one radius and one padding",()=>{
   it("every card takes its corner from the rulebook, nothing is tilted",()=>{
     const r=read("src/lib/raised.ts");
-    expect(r).not.toContain("borderRadius: 26");expect(r).not.toContain("borderRadius: 30");expect(metrics.cardRadius).toBe(18);
+    expect(r).not.toContain("borderRadius: 26");expect(r).not.toContain("borderRadius: 30");expect(metrics.cardRadius).toBe(16);
     expect(read("src/ui/ProfileHero.tsx")).not.toContain("rotate");
     expect(read("src/lib/metrics.ts")).toContain('borderRadius: metrics.cardRadius');
   });
@@ -173,7 +173,7 @@ it("every journey element has a reason: no None status rows, a call route when o
 });
 it("audit batch: no spinner price labels, no icon placeholders over titles, labelled remove, headline on You, action on every notification",()=>{
   expect(read("src/app/(tabs)/catalogue/index.tsx")).not.toContain("Checking price");
-  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen tab appBar="You">'); // the customer, photo and name together, is the only headline
+  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen tab appBar="You" header={<ProfileHero'); // the customer, photo and name together, is the only headline
   expect(read("src/app/(tabs)/notifications/index.tsx")).toContain("NOTIFICATION_ACTION");
   expect(read("src/ui/floor.tsx")).toContain("env(safe-area-inset-bottom)");
 });

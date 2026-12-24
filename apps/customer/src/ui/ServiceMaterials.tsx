@@ -10,7 +10,7 @@ const HOMES: Array<{ key: string; label: string; word: string; cats: string[]; o
   { key: "paint", label: "Protection", word: "Protect", cats: ["ppf", "ceramic"], object: "ceramic", material: "lacquer" },
   { key: "detailing", label: "Detailing", word: "Detail", cats: ["coating"], object: "surface", material: "foam" },
   { key: "garage", label: "Garage", word: "Repair", cats: ["garage", "inspection", "other"], object: "tools", material: "steel" },
-  { key: "modifications", label: "Modifications", word: "Personalise", cats: ["modifications", "tinting"], object: "layers", material: "film" },
+  { key: "modifications", label: "Modifications", word: "Modifications", cats: ["modifications", "tinting"], object: "layers", material: "film" },
 ];
 const rupeeValue = (s: string) => { const n = Number(s.replace(/[^0-9]/g, "")); return s.includes("\u20b9") && n > 0 ? n : null; };
 /** The lowest real price in a home, or null. Quote-only services never set a "from" price. */

@@ -34,7 +34,7 @@ export function CarStoryAchievements({ story }: { story: CarStory }) {
   return <View testID="car-story-achievements" style={{ gap: 20 }}>
     <Animated.View style={{ opacity: reveal }}>
       <View style={{ flex: 1, minWidth: 150, gap: 4 }}>
-        <Text style={{ color: colors.textPrimary, fontSize: 24, fontWeight: "800", letterSpacing: -0.8 }}>{visits}</Text>
+        <Text style={{ color: colors.textPrimary, fontSize: 20, fontWeight: "700", letterSpacing: -0.8 }}>{visits}</Text>
         <Text testID="car-story-earned-title" style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "700" }}>{currentTitle}</Text>
         {story.since ? <Text style={{ color: colors.textSecondary, fontSize: 12 }}>First recorded visit · {story.since}</Text> : null}
       </View>

@@ -15,8 +15,8 @@ export function CarPicker({ visible, cars, selectedId, onPick, onAdd, onClose }:
       <Pressable accessibilityRole="button" accessibilityLabel="Close car list" onPress={onClose} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }} />
       <View testID="car-picker" accessibilityViewIsModal style={{ width: "100%", maxWidth: 560, maxHeight: "80%", alignSelf: "center", borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: colors.canvas, padding: 20, paddingBottom: 32, gap: 16 }}>
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-          <Text accessibilityRole="header" style={{ fontSize: 17, lineHeight: 22, fontWeight: "700", letterSpacing: -0.4, color: colors.textPrimary }}><L>Which car?</L></Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" }}><Text style={{ fontSize: 14, fontWeight: "600", color: colors.textSecondary }}><L>Close</L></Text></Pressable>
+          <Text accessibilityRole="header" style={{ fontSize: 15, lineHeight: 20, fontWeight: "700", letterSpacing: -0.4, color: colors.textPrimary }}><L>Which car?</L></Text>
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={{ minWidth: 44, minHeight: 44, alignItems: "flex-end", justifyContent: "center" }}><Text style={{ fontSize: 13, fontWeight: "500", color: colors.textSecondary }}><L>Close</L></Text></Pressable>
         </View>
         <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 10 }}>
           {cars.map((v) => {
@@ -25,7 +25,7 @@ export function CarPicker({ visible, cars, selectedId, onPick, onAdd, onClose }:
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, padding: 8, borderRadius: 16, borderWidth: 2, borderColor: on ? colors.accent : colors.borderSubtle, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
               <CarThumb car={v} height={44} width={64} radius={12} />
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}>{name}</Text>
+                <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: colors.textPrimary }}>{name}</Text>
                 <Text numberOfLines={1} style={{ fontSize: 13, color: colors.textSecondary }}>{formatPlate(v.registrationNumber)}</Text>
               </View>
               {on ? <Text style={{ fontSize: 13, fontWeight: "600", color: colors.accentStrong, paddingRight: 6 }}><L>Selected</L></Text> : null}

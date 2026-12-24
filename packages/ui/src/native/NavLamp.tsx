@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Platform, View } from "react-native";
 
 /** Glass of the bottom bar, the same in every app: dark for customers, light for staff. */
-export const NAV_BAR = { height: 48, radius: 24, side: 8 } as const;
+export const NAV_BAR = { height: 46, radius: 23, side: 8 } as const;
 export function navGlass(dark: boolean): object {
   const fill = dark ? "rgba(24,27,32,0.86)" : "rgba(248,250,252,0.88)";
   return {

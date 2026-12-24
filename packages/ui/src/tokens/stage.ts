@@ -33,7 +33,7 @@ export const stage = {
 export const stageArt = {
   floor: "linear-gradient(#F3F5F7, #DFE2E7 520px, #E8EAEE)",
   floorEdge: "0 -1px 0 #FFF, 0 -18px 34px rgba(0,0,0,.2)",
-  panelEdge: "inset 0 1px 0 #FFF, 0 1px 0 #C6CBD3, 0 14px 24px -16px rgba(43,51,66,.3)",
+  panelEdge: "inset 0 1px 0 #FFF, 0 0 0 .5px #CDD2D9",
   page: "linear-gradient(#15171B 50%, #E8EAEE 50%)",
   showShade: "linear-gradient(rgba(8,9,11,.5), rgba(8,9,11,0) 18%, rgba(8,9,11,0) 58%, rgba(8,9,11,.72) 82%, #08090B)",
   lowShade: "linear-gradient(rgba(12,13,15,.6), rgba(12,13,15,0) 24%, rgba(12,13,15,0) 46%, rgba(12,13,15,.82) 78%, #0C0D0F)",
@@ -59,4 +59,4 @@ export const stageArt = {
 } as const;
 
 /** The big words on the dark part. */
-export const stageHeading = { fontFamily: "Montserrat, Inter, system-ui, sans-serif", fontWeight: "800", letterSpacing: -0.5 } as const;
+export const stageHeading = { fontFamily: "Montserrat, Inter, system-ui, sans-serif", fontWeight: "700", letterSpacing: -0.4 } as const;

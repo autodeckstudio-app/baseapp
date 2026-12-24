@@ -272,7 +272,7 @@ it('actual private job/invoice listeners canonical owner and old callbacks canno
 it('editing uses only one selected cover preview, compact controls and cancelling restores saved cover',async()=>{
  const el=await mount();await act(async()=>h.vehicleCb?.({exists:()=>true,metadata:{fromCache:false},data:()=>({...vehicle,photoUrl:'vehicles/v1/cover.jpg'})}));
  await act(async()=>press(el,'Edit vehicle'));
- expect(textOf(el)).toContain('Edit vehicle');expect(textOf(el)).not.toContain('Book a service');
+ expect(textOf(el)).toContain('Edit Honda City');expect(textOf(el)).not.toContain('Book a service');
  const uploader=()=>el.root.findAll(n=>n.props.label==='Replace car photo'&&typeof n.props.onChange==='function')[0]!;
  expect(uploader().props.compact).toBe(true);mkdirSync('/tmp/ad-ui15',{recursive:true});writeFileSync('/tmp/ad-ui15/edit-saved-tree.json',JSON.stringify(el.toJSON()));
  const blob=new Blob(['fixture'],{type:'image/jpeg',lastModified:0});

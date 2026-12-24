@@ -103,14 +103,13 @@ export default function YouScreen() {
     ] },
   ];
   return (
-    <Screen tab appBar="You">
-      <ProfileHero
+    <Screen tab appBar="You" header={<ProfileHero
         photoScope={scopeKey}
         name={name}
         photoUrl={auth.user.photoURL ?? auth.user.providerData?.find(p=>p.providerId==='google.com')?.photoURL ?? null}
         email={auth.user.email}
         onEdit={() => { setDraft(name === "AutoDeck member" ? "" : name); setSaveError(null); setEditing(true); }}
-      />
+      />}>
       {editing ? (
         <View style={{ gap: space.breath }}>
           <Field label="Your name" value={draft} onChangeText={setDraft} autoCapitalize="words" maxLength={100} />

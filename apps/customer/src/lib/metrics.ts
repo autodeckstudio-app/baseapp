@@ -1,16 +1,16 @@
 // One size rulebook for every customer page. Screens import these instead of picking numbers.
-// Scale: 4 8 12 16 20. Panel corner 18, inner corner 12. Section gap 24, inside a section 12.
+// Small to medium, never large (owner, 24 Dec 2026). Panel corner 16, inner corner 12. Section gap 22, inside a section 12.
 import type { ViewStyle } from "react-native";
 import { stageArt } from "@autodeck/ui/tokens";
 
 export const metrics = {
-  sectionGap: 24,
+  sectionGap: 22,
   /** Between sections on the five main tabs. */
-  tabGap: 28,
+  tabGap: 22,
   innerGap: 12,
   identityGap: 8,
-  cardPad: 14,
-  cardRadius: 18,
+  cardPad: 12,
+  cardRadius: 16,
   innerRadius: 12,
   rowPadV: 12,
   rowPadH: 16,
@@ -28,4 +28,4 @@ export const cardBox = (colors: { surface: string }) => ({ borderRadius: metrics
 export const listBox = (colors: { surface: string }) => ({ ...cardBox(colors), paddingHorizontal: metrics.cardPad, paddingVertical: 2 });
 
 /** Allowed values on the 4-point scale; the guard test checks the shared metrics against it. */
-export const SCALE = [0, 4, 8, 12, 14, 16, 18, 20, 24, 28, 32, 44, 56, 64, 128, 200, 260, 340] as const;
+export const SCALE = [0, 4, 8, 12, 14, 16, 18, 20, 22, 24, 28, 32, 44, 56, 64, 128, 200, 260, 340] as const;

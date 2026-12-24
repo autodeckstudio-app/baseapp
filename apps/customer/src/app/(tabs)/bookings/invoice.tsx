@@ -190,7 +190,7 @@ export default function InvoiceScreen() {
             {STUDIO_INFO.phone ? <T role="caption" style={{ color: INK_SOFT }}>{STUDIO_INFO.phone}</T> : null}
           </View>
           <View style={{ alignItems: "flex-start", gap: 4, width:"100%" }}>
-            <T role="display" style={{ color: INK, letterSpacing: 4, fontSize: 20 }}>INVOICE</T>
+            <T role="display" style={{ color: INK, letterSpacing: 4, fontSize: 16 }}>INVOICE</T>
             <T role="bodyStrong" style={{ color: INK }}>{invoice.invoiceNumber}</T>
             <T role="caption" style={{ color: INK_SOFT }}>{invoice.issuedAt ? formatDate(invoice.issuedAt) : "-"}</T>
           </View>

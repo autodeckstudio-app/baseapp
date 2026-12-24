@@ -114,7 +114,7 @@ export default function ApprovalDetailScreen() {
       header={<ObjectHeader object="tools" title={isPending ? "One more thing found" : "Extra work"} sub={STATUS_LABELS[approval.status] ?? approval.status} />}
     >
       <Pane pad="inset"><View style={{gap:16}}>
-        <T role="heading" style={{fontSize:17,lineHeight:23}}>{approval.serviceName}</T>
+        <T role="heading" style={{fontSize:15,lineHeight:20}}>{approval.serviceName}</T>
         <T tone="secondary">{approval.reason}</T>
         {approval.lines?.map((l, i) => <Row key={i} title={l.label} detail={l.kind === "part" ? "Part" : "Labour"} trailing={<T role="data">{rupees(l.amountPaise)}</T>} />)}
         {approval.lines ? <T role="caption" tone="tertiary">Prices before GST. The additional cost below includes GST.</T> : null}

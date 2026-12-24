@@ -25,7 +25,7 @@ import { previewSelectionPrice } from "../../lib/selection-price-preview";
 import { cancelVisitRequest, getMyVisitRequests, getVisitWindows, requestVisit, sendVisitPhoto, visitOperationId, type VisitWindowDay } from "../../lib/visit-requests";
 import { FileUploader } from "../../ui/inputs";
 import { CheckInCode } from "../../ui/check-in-code";
-import { Button, Field, Kicker, Notice, Pane, Screen, Skeleton, T, rupees } from "../../ui/kit";
+import { Button, Field, Kicker, Notice, Pane, PageHeader, Screen, Skeleton, T, rupees } from "../../ui/kit";
 
 const ID = /^[A-Za-z0-9_-]{1,120}$/;
 const dayLabel = (day: string, today: string) => {
@@ -168,8 +168,7 @@ export default function BookVisit() {
   });
 
   return (
-    <Screen appBar="Book a visit">
-      <T role="title">{inspection ? (fixed.length ? "One visit for everything" : "Bring your car for a free inspection") : "Book a visit"}</T>
+    <Screen appBar="Book a visit" header={<PageHeader title={inspection ? (fixed.length ? "One visit for everything" : "Bring your car for a free inspection") : "Book a visit"} />}>
       <T tone="secondary">
         {inspection
           ? fixed.length ? "Pick a day and a time. We check the repair for free, then send you one total. Work starts only after you approve it." : "Pick a day and a time. We inspect the car for free, then send you one quote. Work starts only after you approve it."

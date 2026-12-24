@@ -16,7 +16,7 @@ const AREAS: Array<{ home: Home; word: string; line: string; image: string }> = 
   { home: "paint", word: "Protect", line: "Ceramic coating or clear paint film.", image: media.paint },
   { home: "detailing", word: "Detail", line: "Glass, wheels, leather and trim.", image: media.detailing },
   { home: "garage", word: "Repair", line: "Checks and repairs by our mechanics.", image: media.garage },
-  { home: "modifications", word: "Personalise", line: "Tint, colour film and styling.", image: media.modifications },
+  { home: "modifications", word: "Modifications", line: "Tint, colour film and styling.", image: media.modifications },
 ];
 const STEPS: Array<[string, string, string]> = [
   ["Book in a minute", "Pick a service, a day and a time.", "M7 3v3M17 3v3M4 8h16M5 5h14v15H5z"],

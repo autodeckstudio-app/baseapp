@@ -33,7 +33,7 @@ import { TabPills } from "../../../ui/CarOverview";
 import { db } from "../../../lib/firebase";
 import { updateVehicle, archiveVehicle, uploadVehiclePhoto, uploadVehicleRc, removeVehicleImage, type VehiclePhotoBody } from "../../../lib/vehicle-service";
 import { metrics } from "../../../lib/metrics";
-import { CarHero } from "../../../ui/CarHero";
+import { HeadRow } from "../../../ui/stage";
 import { CarThumb } from "../../../ui/CarThumb";
 import { listenToJobsForVehicle } from "../../../lib/job-service";
 import { isCalendarDate, listenToVehicleProtections, updateMyProtection } from "../../../lib/protection-service";
@@ -577,41 +577,16 @@ export default function VehicleDetailScreen() {
   const showBookBar = !editing && !docOpen && !docEditing && !protEdit && !confirmingArchive;
   return (
     <View style={{ flex: 1 }}>
-    <Screen onBack={originBack} viewportBottomInset={showBookBar ? 152 : 0}
-      header={
-        <View style={{ gap: space.breath }}>
-          {!editing && (newPhoto || vehicle.photoUrl) ? (
-          <CarHero
-            photo={newPhoto ? (Platform.OS === "web" ? createElement("img", { src: newPhoto.previewUrl, alt: "New car photo", style: { width: "100%", height: 250, objectFit: "cover", display: "block" } }) : <Image source={{uri:newPhoto.previewUrl}} accessibilityLabel="New car photo" style={{width:"100%",height:250}} resizeMode="cover" />) : <CarThumb car={vehicle} height={250} radius={0} />}
-            actions={carActions}
-            title={`${vehicle.make} ${vehicle.model}`}
-            plate={mockDetail ? null : vehicle.registrationNumber}
-            facts={heroFacts}
-            compact={false}
-            next={null}
-            onNext={undefined}
-            onBook={undefined}
-          />
-          ) : (
-          /* No recorded photo of THIS car: compact identity, never a stock
-             stand-in above the real name and records. */
-          <Pane pad="gap">
-            <View style={{ gap: space.line }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <T role="title" style={{ flexShrink: 1 }}>{editing ? "Edit vehicle" : `${vehicle.make} ${vehicle.model}`}</T>
-                {carActions}
-              </View>
-              {editing ? <T role="bodyStrong">{`${vehicle.make} ${vehicle.model}`}</T> : null}
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                {mockDetail ? null : <Plate value={vehicle.registrationNumber} />}
-                <T role="caption" tone="secondary">{heroFacts.filter((f) => f.value && f.value !== "-").map((f) => f.value).join("  ·  ")}</T>
-              </View>
-            </View>
-          </Pane>
-          )}
-        </View>
-      }
+    <Screen onBack={originBack} bottomClearance={showBookBar ? 148 : 96}
+      header={<View style={{ gap: space.line }}>
+        <HeadRow title={editing ? `Edit ${vehicle.make} ${vehicle.model}` : `${vehicle.make} ${vehicle.model}`} sub={heroFacts.filter((f) => f.value && f.value !== "-").map((f) => f.value).join(", ")} trailing={carActions} />
+        {mockDetail ? null : <Plate value={vehicle.registrationNumber} />}
+      </View>      }
     >
+      {/* Only a photo of THIS car, never a stock stand-in above the real name and records. */}
+      {!editing && (newPhoto || vehicle.photoUrl) ? <View testID="car-photo" style={{ height: 190, borderRadius: metrics.cardRadius, overflow: "hidden" }}>
+        {newPhoto ? (Platform.OS === "web" ? createElement("img", { src: newPhoto.previewUrl, alt: "New car photo", style: { width: "100%", height: 190, objectFit: "cover", display: "block" } }) : <Image source={{uri:newPhoto.previewUrl}} accessibilityLabel="New car photo" style={{width:"100%",height:190}} resizeMode="cover" />) : <CarThumb car={vehicle} height={190} radius={0} />}
+      </View> : null}
       <View testID="garage-detail-swipe-area" {...(!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.handlers:{})} style={[{gap:20},!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.style:null]}>
       {!editing&&confirmingArchive?<Notice title="Remove from your garage?" body="Service history stays on record." action={<View style={{gap:12}}><Button label="Hold to remove car" hold kind="danger" onPress={()=>void handleArchiveConfirmed()}/><Button label="Keep it" kind="quiet" onPress={()=>setConfirmingArchive(false)}/></View>}/>:null}
       {!editing ? <TabPills tabs={[{ key: "overview", label: "Overview" }, { key: "protection", label: "Protection" }, { key: "papers", label: "Papers" }, { key: "history", label: "History" }]} value={tab} onChange={setTab} /> : null}
@@ -951,7 +926,7 @@ export default function VehicleDetailScreen() {
       </View>
     </Screen>
     {showBookBar ? (
-      <View style={{ position: "absolute", bottom: 92, left: 24, right: 24 }}>
+      <View style={{ position: "absolute", bottom: 66, left: 28, right: 28 }}>
         <Button label={`Book for this ${vehicle.model}`} style={{ alignSelf: "stretch" }} onPress={() => router.navigate("/(tabs)/catalogue")} />
       </View>
     ) : null}

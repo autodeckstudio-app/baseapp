@@ -15,6 +15,6 @@ export function DateLeaf({ date }: { date: string }) {
   const [, month, day] = date.split("-").map(Number);
   return <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: MARK, height: MARK, borderRadius: 14, overflow: "hidden", backgroundColor: stage.panel }}>
     <View style={{ height: 19, alignItems: "center", justifyContent: "center", backgroundColor: stage.ember }}><Text style={{ fontSize: 12, lineHeight: 15, fontWeight: "700", color: stage.onNight }}>{MONTHS[(month ?? 1) - 1]}</Text></View>
-    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 20, lineHeight: 24, fontWeight: "800", letterSpacing: -0.5, color: stage.ink }}>{day}</Text></View>
+    <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}><Text style={{ fontSize: 16, lineHeight: 21, fontWeight: "700", letterSpacing: -0.5, color: stage.ink }}>{day}</Text></View>
   </View>;
 }

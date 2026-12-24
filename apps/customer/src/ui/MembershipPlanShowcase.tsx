@@ -11,7 +11,7 @@ export function MembershipPlanShowcase({price,washes,pickups,priority,discount}:
    <Image source={require('../../assets/imagery/membership.jpg')} resizeMode="cover" accessibilityLabel="Promotional car photograph" style={{position:'absolute',width:'100%',height:'100%'}}/>
    <View pointerEvents="none" style={{position:'absolute',inset:0,backgroundColor:'rgba(8,12,17,.12)',...(Platform.OS==='web'?{backgroundImage:'linear-gradient(180deg,rgba(6,10,15,.08) 28%,rgba(6,10,15,.16) 52%,rgba(6,10,15,.96) 100%)'}:{})}}/>
    <View style={{position:'absolute',top:18,left:20,paddingHorizontal:10,paddingVertical:5,borderRadius:8,borderWidth:1,borderColor:'rgba(255,255,255,.22)',backgroundColor:'rgba(15,20,27,.55)'}}><T role="label" style={{color:'#f2e5cc',fontSize:10,letterSpacing:1.7}}>YOUR PLAN</T></View>
-   <View style={{position:'absolute',bottom:19,left:20,right:20,flexDirection:'row',alignItems:'baseline'}}><T role="display" style={{color:'#fff',fontSize:26,lineHeight:35,letterSpacing:-1.2}}>{rupees(price)}</T><T role="caption" style={{color:'#d2d8df'}}> / month</T></View>
+   <View style={{position:'absolute',bottom:19,left:20,right:20,flexDirection:'row',alignItems:'baseline'}}><T role="display" style={{color:'#fff',fontSize:22,lineHeight:28,letterSpacing:-1.2}}>{rupees(price)}</T><T role="caption" style={{color:'#d2d8df'}}> / month</T></View>
   </View>
   <View style={{paddingHorizontal:20,paddingBottom:5,backgroundColor:colors.surface}}>
   {rows.map((r,i)=><View key={r.label} style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:12,minHeight:68,paddingVertical:13,borderBottomWidth:i===rows.length-1?0:1,borderColor:colors.borderSubtle}}>

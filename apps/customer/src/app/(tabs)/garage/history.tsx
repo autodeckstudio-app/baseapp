@@ -1,4 +1,3 @@
-import { SceneIntro } from "../../../ui/SceneIntro";
 import { listOwnerKey } from "../../../lib/owner-key";
 // Permanent service history. Keyed by vehicleId only and built from the
 // customer's own jobs and invoices, so it still works after the car document
@@ -12,7 +11,7 @@ import { doc, getDoc } from "firebase/firestore";
 import type { Invoice, ServiceJob, Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { space } from "@autodeck/ui/theme";
-import { Button, Kicker, LinkAction, Loading, Notice, Pane, Screen, T } from "../../../ui/kit";
+import { Button, Kicker, LinkAction, Loading, Notice, Pane, PageHeader, Screen, T } from "../../../ui/kit";
 import { HistoryVisitRow } from "../../../ui/HistoryVisitRow";
 import { CAR_REPORT_RELEASE_ENABLED } from "../../../lib/release-gates";
 import { CarReportShare } from "../../../ui/CarReportShare";
@@ -75,7 +74,7 @@ export default function ServiceHistoryScreen() {
   if (auth.status !== "ready" || jobs === null) return <Loading label="Opening service history" />;
 
   return (
-    <Screen header={<View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: space.hair }}><View style={{ gap: space.hair, flex: 1, minWidth: 0 }}><SceneIntro compact eyebrow="Service history" title={!vehicleId?"All your visits":vehicle ? `${vehicle.make} ${vehicle.model}` : "Removed car"}/></View><T role="caption" tone="secondary">{jobs.length === 1 ? "1 visit" : `${jobs.length} visits`}</T></View>}>
+    <Screen header={<PageHeader title={!vehicleId ? "All your visits" : vehicle ? `${vehicle.make} ${vehicle.model}` : "Removed car"} sub={jobs.length === 1 ? "1 visit" : `${jobs.length} visits`} />}>
       {jobs.length === 0 ? (
         <Notice title="No service history" body="No visits are on record for this car." />
       ) : (

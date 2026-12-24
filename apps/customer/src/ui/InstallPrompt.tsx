@@ -88,7 +88,7 @@ export function InstallPrompt() {
   return (
     <View style={{ width: "100%", padding: 18, gap: 14, borderRadius: 24, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle }}>
       <Text style={{ color: colors.accentStrong, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" }}>Get the app</Text>
-      <Text style={{ color: colors.textPrimary, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 16, lineHeight: 22, fontWeight: "700" }}>Add AutoDeck to your home screen</Text>
+      <Text style={{ color: colors.textPrimary, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 14, lineHeight: 19, fontWeight: "700" }}>Add AutoDeck to your home screen</Text>
       <Text style={{ color: colors.textSecondary, fontSize: 14, lineHeight: 19 }}>Opens full screen like an app, with one tap from your phone.</Text>
       {mode === "ios" ? (
         <View style={{ gap: 10 }}>

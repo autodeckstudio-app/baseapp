@@ -10,11 +10,11 @@ export function TabPills<K extends string>({ tabs, value, onChange }: { tabs: Ar
   const { colors } = useExperienceTheme();
   const { name } = useExperienceTheme();
   return (
-    <View style={{ flexDirection: "row", flexWrap: "nowrap", padding: 2, gap: 2, borderRadius: 24, backgroundColor: name === "light" ? stage.silver : stage.chip, borderWidth: 1, borderColor: colors.borderSubtle }}>
+    <View style={{ flexDirection: "row", flexWrap: "nowrap", padding: 2, gap: 2, borderRadius: 22, backgroundColor: name === "light" ? stage.silver : stage.chip, borderWidth: 1, borderColor: colors.borderSubtle }}>
       {tabs.map((t) => {
         const on = t.key === value;
-        return <Pressable key={t.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(t.key)} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", alignItems: "center", borderRadius: 22, paddingHorizontal: 4, opacity: pressed ? 0.8 : 1, backgroundColor: on ? (name === "light" ? "#FFFFFF" : "#3B4B60") : "transparent", ...(on ? { shadowColor: "#172436", shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } } : {}) })}>
-          <Text numberOfLines={1} style={{ color: on ? colors.textPrimary : colors.textSecondary, fontSize: 13, fontWeight: "600" }}>{t.label}</Text>
+        return <Pressable key={t.key} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={3} onPress={() => onChange(t.key)} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 40, justifyContent: "center", alignItems: "center", borderRadius: 22, paddingHorizontal: 4, opacity: pressed ? 0.8 : 1, backgroundColor: on ? stage.onNight : "transparent", ...(on ? { shadowColor: "#172436", shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } } : {}) })}>
+          <Text numberOfLines={1} style={{ color: on ? stage.ink : colors.textSecondary, fontSize: 13, fontWeight: on ? "600" : "500" }}>{t.label}</Text>
         </Pressable>;
       })}
     </View>
@@ -32,7 +32,7 @@ function Card({ title, children, onPress }: { title: string; children: ReactNode
   const r = raised(name);
   const body = (
     <View style={{ padding: 16, gap: 10, ...r.sheet }}>
-      <Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" }}>{title}</Text>
+      <Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: "700", letterSpacing: 1.2, textTransform: "uppercase" }}>{title}</Text>
       {children}
     </View>
   );
@@ -47,7 +47,7 @@ export function CarOverview(p: OverviewProps) {
       {p.due ? (
         <Card title="Next due">
           <View style={{ gap: 2 }}>
-            <Text style={{ color: colors.textPrimary, fontSize: 15, fontWeight: "800" }}>{p.due.label}</Text>
+            <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "700" }}>{p.due.label}</Text>
             <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{p.due.line} · {p.due.date}</Text>
           </View>
         </Card>
@@ -67,11 +67,11 @@ export function CarOverview(p: OverviewProps) {
       {p.last ? (
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.borderSubtle }}>
           <View style={{ flex: 1, gap: 2 }}>
-            <Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: "800", letterSpacing: 1.2, textTransform: "uppercase" }}><L>Last service</L></Text>
+            <Text style={{ color: colors.textTertiary, fontSize: 11, fontWeight: "700", letterSpacing: 1.2, textTransform: "uppercase" }}><L>Last service</L></Text>
             <Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "700" }}>{p.last.title}</Text>
             <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{p.last.detail}</Text>
           </View>
-          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: "800", letterSpacing: 0.6 }}>{p.last.status}</Text>
+          <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: "700", letterSpacing: 0.6 }}>{p.last.status}</Text>
         </View>
       ) : null}
 

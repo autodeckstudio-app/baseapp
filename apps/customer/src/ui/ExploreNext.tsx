@@ -25,7 +25,7 @@ export function ExploreNext({ to, title = "Explore next" }: { to: Place[]; title
       {to.map((k) => { const p = PLACES[k]; return <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${p.title}. ${p.line}`} onPress={() => router.navigate(p.href as never)} style={({ pressed }) => ({ flexGrow: 1, flexBasis: "45%", height: 88, borderRadius: 16, overflow: "hidden", backgroundColor: floor.ink, justifyContent: "flex-end", opacity: pressed ? 0.85 : 1 })}>
         <Image source={p.image} resizeMode="cover" accessibilityIgnoresInvertColors style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%" }} />
         <View style={{ paddingHorizontal: 12, paddingTop: 24, paddingBottom: 8, backgroundImage: "linear-gradient(180deg, rgba(10,10,12,0) 0%, rgba(10,10,12,.88) 70%)" } as never}>
-          <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "700", color: floor.onInk }}><L>{p.title}</L></Text>
+          <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "700", color: floor.onInk }}><L>{p.title}</L></Text>
           <Text numberOfLines={1} style={{ fontSize: 12, color: "rgba(255,255,255,.82)" }}><L>{p.line}</L></Text>
         </View>
       </Pressable>; })}

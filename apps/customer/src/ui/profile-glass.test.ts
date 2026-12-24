@@ -5,7 +5,7 @@ describe("Profile (concept A)", () => {
   const src = read("app/(tabs)/profile.tsx");
   it("rows sit on the page without a box, and the customer is the one page heading", () => {
     expect(src).not.toContain("glassPane(");
-    expect(read("ui/ProfileHero.tsx")).toContain("<FilmCard");
+    expect(src).toContain("header={<ProfileHero");
     expect(src).not.toContain("<PageHeader");
     expect(src).toContain('appBar="You"'); // phase 3 design: the page is called You
   });

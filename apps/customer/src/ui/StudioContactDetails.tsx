@@ -17,6 +17,5 @@ export function StudioContactDetails({address,hours,onDirections}:{address:strin
    </View>
    <Pressable accessibilityRole="button" accessibilityLabel="Directions to AutoDeck Studio" onPress={onDirections} style={{width:72,minHeight:44}}><Image source={locationMap} accessibilityLabel="Google map of AutoDeck near Netaji Road and Gujarat College Road" resizeMode="cover" style={{width:72,height:48,borderRadius:8}}/></Pressable>
   </View>
-  <T role="caption" tone="tertiary" style={{paddingHorizontal:14}}>Studio promotional image</T>
  </View>;
 }

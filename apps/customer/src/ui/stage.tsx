@@ -13,7 +13,7 @@ const web = Platform.OS === "web";
 const fill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
 const art = (css: string, flat = "transparent"): ViewStyle => (web ? ({ backgroundImage: css } as ViewStyle) : { backgroundColor: flat });
 /** How far the floor slides over the scene. */
-export const FLOOR_LIP = 22;
+export const FLOOR_LIP = 20;
 
 /** A layer the browser moves by itself. Plain element, because React Native Web drops class names. */
 export function Layer({ motion, style, children, ...rest }: { motion?: string | false | undefined; style?: object; children?: ReactNode; [k: string]: unknown }) {
@@ -29,16 +29,16 @@ export function StageTubes({ height = 150, dim = false }: { height?: number; dim
   </Layer>;
 }
 
-/** The one main action on the dark part: white, one line. */
+/** The one main action on the dark part: white, one line. It looks 36 tall; the press area is 44. */
 export function StagePill({ label, onPress, testID, disabled }: { label: string; onPress: () => void; testID?: string; disabled?: boolean }) {
-  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: 20, borderRadius: 24, backgroundColor: stage.onNight, alignItems: "center", justifyContent: "center", flexShrink: 1, opacity: disabled ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "700", color: stage.ink }}><L>{label}</L></Text>
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", flexShrink: 1, opacity: disabled ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+    <View style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, backgroundColor: stage.onNight, alignItems: "center", justifyContent: "center" }}><Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: stage.ink }}><L>{label}</L></Text></View>
   </Pressable>;
 }
 /** The second choice beside it: words only. */
 export function StageWord({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, justifyContent: "center", flexShrink: 0, opacity: pressed ? 0.7 : 1 })}>
-    <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: stage.onNight }}><L>{label}</L></Text>
+    <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "500", color: stage.onNight }}><L>{label}</L></Text>
   </Pressable>;
 }
 
@@ -47,10 +47,10 @@ export type StageAction = { label: string; onPress: () => void; testID?: string 
 /** Headline, one short line, then the actions. */
 export function StageWords({ title, sub, main, other, big = false, children, testID }: { title?: string | null | undefined; sub?: string | null | undefined; main?: StageAction | null | undefined; other?: StageAction | null | undefined; big?: boolean; children?: ReactNode; testID?: string }) {
   return <View testID={testID} pointerEvents="box-none">
-    {title ? <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: big ? 40 : 27, lineHeight: big ? 42 : 31, letterSpacing: big ? -1.5 : -0.5, color: stage.onNight, ...(web ? ({ textWrap: "balance" } as object) : {}) } as never}>{title}</Text> : null}
-    {sub ? <Text numberOfLines={2} style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: stage.softOnNight }}>{sub}</Text> : null}
+    {title ? <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: big ? 24 : 22, lineHeight: big ? 28 : 26, color: stage.onNight, ...(web ? ({ textWrap: "balance" } as object) : {}) } as never}>{title}</Text> : null}
+    {sub ? <Text numberOfLines={2} style={{ marginTop: 4, fontSize: 13, lineHeight: 18, color: stage.softOnNight }}>{sub}</Text> : null}
     {children}
-    {main || other ? <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginTop: 14 }}>
+    {main || other ? <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 }}>
       {main ? <StagePill {...main} /> : null}
       {other ? <StageWord {...other} /> : null}
     </View> : null}
@@ -64,7 +64,7 @@ export function Scene({ kind, back, gutter, bar, children, over, testID }: { kin
       <Layer motion="st-far">{back}</Layer>
       <View pointerEvents="none" style={{ ...fill, ...art(kind === "show" ? stageArt.showShade : stageArt.lowShade) }} />
       {over}
-      <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: FLOOR_LIP + 20, paddingHorizontal: gutter }}>{children}</View>
+      <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: FLOOR_LIP + 16, paddingHorizontal: gutter }}>{children}</View>
       {bar ? <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: gutter }}>{bar}</View> : null}
     </View>
   </View>;
@@ -84,15 +84,15 @@ export function ScenePhoto({ src, position = "50% 30%", fade = true }: { src: st
 export function HeadRow({ title, sub, object, mark, trailing, live, testID }: { title: string; sub?: string | null | undefined; object?: FloatingObjectName | undefined; /** Any small picture in place of the object. */ mark?: ReactNode; trailing?: ReactNode; live?: boolean; testID?: string }) {
   // On the dark band it reads white; the same row placed on the floor reads dark.
   const { name } = useExperienceTheme(), dark = name !== "light";
-  return <View testID={testID} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: dark ? 72 : 44 }}>
+  return <View testID={testID} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: dark ? 58 : 44 }}>
     <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-      <Text accessibilityRole="header" numberOfLines={2} style={{ ...stageHeading, fontSize: 24, lineHeight: 28, color: dark ? stage.onNight : stage.ink } as never}><L>{title}</L></Text>
+      <Text accessibilityRole="header" numberOfLines={2} style={{ ...stageHeading, fontSize: 19, lineHeight: 24, color: dark ? stage.onNight : stage.ink } as never}><L>{title}</L></Text>
       {sub ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
         {live ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: stage.ember }} /> : null}
-        <Text numberOfLines={2} style={{ flexShrink: 1, fontSize: 14, lineHeight: 19, color: dark ? stage.softOnNight : stage.soft }}><L>{sub}</L></Text>
+        <Text numberOfLines={2} style={{ flexShrink: 1, fontSize: 13, lineHeight: 18, color: dark ? stage.softOnNight : stage.soft }}><L>{sub}</L></Text>
       </View> : null}
     </View>
-    {trailing ? <View style={{ flexShrink: 0 }}>{trailing}</View> : mark ? <View style={{ flexShrink: 0 }}>{mark}</View> : object ? <FloatingObject name={object} size={72} /> : null}
+    {trailing ? <View style={{ flexShrink: 0 }}>{trailing}</View> : mark ? <View style={{ flexShrink: 0 }}>{mark}</View> : object ? <FloatingObject name={object} size={58} /> : null}
   </View>;
 }
 
@@ -106,7 +106,7 @@ export function StageHead({ gutter, bar, pinned = false, children }: { gutter: n
 
 /** The scene while it loads: the shape of a headline and a button. */
 export function StageGhost() {
-  return <View accessibilityLabel="Loading" style={{ gap: 14 }}><Ghost onNight height={24} width="60%" /><Ghost onNight height={46} width={118} radius={24} /></View>;
+  return <View accessibilityLabel="Loading" style={{ gap: 14 }}><Ghost onNight height={24} width="60%" /><Ghost onNight height={36} width={104} radius={18} /></View>;
 }
 
 /** Placeholder while something loads. */

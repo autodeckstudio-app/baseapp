@@ -30,16 +30,11 @@ describe("garage live steps", () => {
   });
 });
 describe("car detail cover guards", () => {
-  const d = read("../app/(tabs)/garage/[id].tsx"); const h = read("../ui/CarHero.tsx"); const o = read("../ui/CarOverview.tsx");
+  const d = read("../app/(tabs)/garage/[id].tsx"); const o = read("../ui/CarOverview.tsx");
   it("keeps booking in Services, not a duplicate action on the car page", () => {
-    // Approved 3-tab redesign (mockup 00-tabs-final; Gauri 2 Nov 14:44; Meet accept 16:25):
-    // the car page's single Book action sits in the Upcoming tab; the hero strip stays for other consumers only.
-    expect((h.match(/Book a service/g) ?? []).length).toBe(1);
     expect((d.match(/label="Book a service"/g) ?? []).length).toBe(0);
-    expect(d).toContain("onBook={undefined}");
     expect(o).not.toMatch(/Book a service|onBook|>Book</);
   });
-  it("car identity precedes recorded photo and labeled facts", () => { expect(h).toContain("compact ? 200 : 250"); expect(h.indexOf("{title}")).toBeLessThan(h.indexOf("{photo}")); expect(h).toContain("fontSize: 22"); });
   it("empty states are one quiet line, not a block with a button", () => { expect(d).not.toContain('<Notice title="No care plan yet"'); expect(o).not.toContain("No service history yet"); });
 });
 describe("garage services have one price for every car", () => {

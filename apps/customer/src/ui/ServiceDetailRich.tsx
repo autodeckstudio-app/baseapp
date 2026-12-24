@@ -35,7 +35,7 @@ export function ServiceDetailRich({service,siblings,priceLabel,eligible,added,on
   <ServiceIdentityMedia service={s} compact={!!serviceTitle}/>
   <View style={{gap:7}}>
    <View style={{flexDirection:'row',alignItems:'baseline',justifyContent:'space-between',gap:10}}>
-    <Text accessibilityRole="header" style={[font,{flex:1,minWidth:0,fontSize:18,lineHeight:25,letterSpacing:-.7,fontWeight:'600'}]}>{serviceTitle??presentationTitle(s)}</Text>
+    <Text accessibilityRole="header" style={[font,{flex:1,minWidth:0,fontSize:15,lineHeight:20,letterSpacing:-.7,fontWeight:'600'}]}>{serviceTitle??presentationTitle(s)}</Text>
     <Text style={[font,{maxWidth:'43%',flexShrink:0,textAlign:'right',fontSize:quote?13:20,lineHeight:28,fontWeight:'600',letterSpacing:-.4}]}>{price(s)}</Text>
    </View>
    {serviceTitle?<Text style={[font,{fontSize:12,lineHeight:17,color:accent}]}>{optionLabel?.(s)??s.name}</Text>:null}

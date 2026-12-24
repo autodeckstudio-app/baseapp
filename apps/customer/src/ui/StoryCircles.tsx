@@ -8,7 +8,7 @@ import { StoryCover } from "./StoryCover";
 import { T } from "./kit";
 
 // Same names as the service categories everywhere else in the app (UI audit item 18).
-const STORY_LABEL: Record<string, string> = { Washing: "Wash & care" };
+const STORY_LABEL: Record<string, string> = { Washing: "Wash", Detailing: "Detail", Protection: "Protect", Garage: "Repair" };
 
 export function StoryCircles({ groups, seen, onOpen, gutter = 0 }: { groups: StoryGroup[]; seen: Set<string>; onOpen: (g: StoryGroup) => void; /** Side space inside the scroll, so the row runs to the screen edge. */ gutter?: number }) {
   const { colors } = useExperienceTheme();

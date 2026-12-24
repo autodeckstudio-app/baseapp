@@ -22,7 +22,7 @@ export function MembershipCard({ membership, today }: { membership: Membership; 
           {pending ? <Chip label="Payment pending" /> : label ? <Chip label={label} tone={s.endingSoon || s.ended ? "accent" : "neutral"} /> : null}
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 22 }}>
-          <T role="display" style={{fontSize:64,lineHeight:70}}>{pending ? s.total : s.left}</T>
+          <T role="display" style={{fontSize:44,lineHeight:50}}>{pending ? s.total : s.left}</T>
           <T tone="secondary">{pending ? "washes after activation" : `of ${s.total} washes left`}</T>
         </View>
         {!pending?<View accessibilityRole="progressbar" accessibilityLabel={`${s.left} of ${s.total} washes left`} style={{ flexDirection: "row", gap: 5 }}>

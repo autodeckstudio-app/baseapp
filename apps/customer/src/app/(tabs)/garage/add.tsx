@@ -2,7 +2,7 @@ import {GarageDisclosure} from '../../../ui/GarageDisclosure';
 import { carSizeLabel, currentVehicleYear, listedCarSize } from '@autodeck/core';
 import { CarColourField, CarNameFields, CarSizeField } from '../../../ui/CarNameFields';
 import { useReduceMotion } from "../../../lib/reduce-motion";
-import { SceneIntro } from "../../../ui/SceneIntro";
+import { HeadRow } from "../../../ui/stage";
 import { PlateInput } from "../../../ui/PlateInput";
 import { validAppliedDate, todayStudioDate } from "../../../lib/applied-date";
 import { DateField, FileUploader, SelectField } from "../../../ui/inputs";
@@ -13,7 +13,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { space } from "@autodeck/ui/theme";
 import { COLLECTIONS } from "@autodeck/database";
 import type { Vehicle, VehicleCategory } from "@autodeck/core";
-import { Button, Field, Kicker, Notice, Pane, Screen, T, formatPlate } from "../../../ui/kit";
+import { Button, Field, Kicker, Notice, Pane, PageHeader, Screen, T, formatPlate } from "../../../ui/kit";
 import { ModalCard } from "../../../ui/ModalCard";
 import { useAuth } from "../../../hooks/useAuth";
 import { db } from "../../../lib/firebase";
@@ -515,11 +515,11 @@ export default function AddVehicleScreen() {
     void handleAdd();
   }
   const done = !!savedId && !photoFailed && !protectionFailed && !(journal && journalPending(journal));
-  const doneSub = [form.color.trim(), carSizeLabel({ make: form.make, model: form.model, category: size }), form.year.trim()].filter(Boolean).join(" · ");
+  const doneSub = [form.color.trim(), carSizeLabel({ make: form.make, model: form.model, category: size }), form.year.trim()].filter(Boolean).join(", ");
 
   if (done && savedId) {
     return (
-      <Screen header={<SceneIntro compact eyebrow="Your garage" title={`${form.make.trim()} ${form.model.trim()} added`} detail={[formatPlate(normalizePlate(form.registrationNumber)), doneSub].filter(Boolean).join(" · ")} />}>
+      <Screen header={<PageHeader title={`${form.make.trim()} ${form.model.trim()} added`} sub={[formatPlate(normalizePlate(form.registrationNumber)), doneSub].filter(Boolean).join(", ")} />}>
         <Pane pad="inset"><View style={{ gap: space.line }}>
           <T role="bodyStrong">Add its papers later</T>
           <T role="caption" tone="secondary">Insurance and PUC dates, so we can remind you.</T>
@@ -533,7 +533,7 @@ export default function AddVehicleScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-      <Screen onBack={step > 0 && !editsFrozen() ? () => setStep((s) => s - 1) : undefined} header={<SceneIntro compact eyebrow={`Add a car · Step ${step + 1} of ${STEPS.length}`} title={STEPS[step]!.title} detail={STEPS[step]!.sub}/>}>
+      <Screen onBack={step > 0 && !editsFrozen() ? () => setStep((s) => s - 1) : undefined} header={<HeadRow title={STEPS[step]!.title} sub={STEPS[step]!.sub} trailing={<T role="caption" tone="secondary">{`Step ${step + 1} of ${STEPS.length}`}</T>} />}>
         {/* Frozen while a save is in flight or a journal has pending stages:
             pointer events blocked for EVERY input path (fields, selects,
             date, photo) and the handlers no-op too, so no path can bypass

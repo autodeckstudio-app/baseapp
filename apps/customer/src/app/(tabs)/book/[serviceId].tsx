@@ -241,7 +241,7 @@ export default function BookServiceScreen() {
         {sizeError ? <T role="caption" tone="danger">{sizeError}</T> : null}
         <View testID="book-total" style={{ borderTopWidth: 1, borderTopColor: colors.borderSubtle, paddingTop: 16, marginTop: 8, flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
           <T role="body" tone="secondary">Total</T>
-          <T role="title" style={{ fontWeight: "800", letterSpacing: -0.8 }}>{total !== null ? rupees(total) : "..."}</T>
+          <T role="title" style={{ fontWeight: "700", letterSpacing: -0.8 }}>{total !== null ? rupees(total) : "..."}</T>
         </View>
         <Button style={{alignSelf:"stretch",width:"100%",marginTop:4,marginBottom:4}} label={pickedSlot ? `Continue with ${pickedSlot.startTime}` : "Pick a time to continue"} disabled={!pickedSlot || !selectedVehicle || vehiclesError || sizeSaving || total===null} busy={sizeSaving} onPress={() => { if (pickedSlot) void handleSelectSlot(pickedSlot); }} />
         <T role="caption" tone="secondary" style={{ textAlign: "center" }}>Next, you check everything and choose how your car gets here.</T>

@@ -42,9 +42,9 @@ const FALLBACK: Record<TypeRole["family"], string> = {
   data: Platform.select({ web: "Inter, 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, sans-serif", default: "Menlo" }) ?? "Menlo",
 };
 
-/** Customer phone sizes (owner, 23 Dec 2026): one step under the shared scale, like other everyday apps. 12px stays the smallest. */
+/** Customer phone sizes (owner, 24 Dec 2026): small to medium on every page. 12px stays the smallest. */
 const PHONE: Record<keyof typeof typeScale, readonly [size: number, lineHeight: number]> = {
-  display: [24, 30], title: [20, 26], heading: [16, 22], body: [14, 20], bodyStrong: [14, 20], data: [13, 18], label: [12, 16], caption: [12, 16],
+  display: [22, 28], title: [18, 24], heading: [15, 20], body: [13, 18], bodyStrong: [14, 19], data: [13, 18], label: [12, 16], caption: [12, 16],
 };
 
 export function textStyle(role: keyof typeof typeScale): TextStyle {
@@ -231,7 +231,7 @@ export function Pane({ children, pad = "gap", tone, fill, style, testID }: Glass
 
 export function Kicker({ children, tone = "tertiary" }: { children: ReactNode; tone?: "tertiary" | "accent" | "premium" }) {
   return (
-    <T role="bodyStrong" tone={tone === "tertiary" ? "primary" : tone} style={{ fontSize: 15, lineHeight: 20 }}>
+    <T role="bodyStrong" tone={tone === "tertiary" ? "primary" : tone} style={{ fontSize: 14, lineHeight: 19 }}>
       {children}
     </T>
   );
@@ -546,7 +546,7 @@ export function Notice({ title, body, facts, action }: { title: string; body?: s
   // One short quiet button sits beside the words; anything longer goes below them.
   const props = isValidElement(action) && action.type === Button ? action.props as { label: string; kind?: string; hold?: boolean } : null;
   const beside = !!props && props.kind === "quiet" && !props.hold && props.label.length <= 12;
-  return <View style={{ ...cardBox(colors), padding: 14, gap: 12 }}><View style={{ flexDirection: "row", alignItems: beside ? "center" : "flex-start", gap: 12 }}>
+  return <View style={{ ...cardBox(colors), padding: 12, gap: 12 }}><View style={{ flexDirection: "row", alignItems: beside ? "center" : "flex-start", gap: 12 }}>
     <View style={{ width: 3, alignSelf: "stretch", borderRadius: 2, backgroundColor: colors.accent }} />
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}><T role="bodyStrong">{title}</T>{facts?.length ? <InformationFacts items={facts} /> : body ? <T tone="secondary" style={{ fontSize: 13, lineHeight: 18 }}>{body}</T> : null}</View>
     {beside ? <View style={{ flexShrink: 0 }}>{action}</View> : null}
@@ -613,7 +613,7 @@ export function Field({
             borderRadius: 16,
             paddingHorizontal: 16,
             paddingVertical: 12,
-            minHeight: multiline ? 112 : 52,
+            minHeight: multiline ? 104 : 48,
             textAlignVertical: multiline ? "top" : "auto",
           },
         ]}

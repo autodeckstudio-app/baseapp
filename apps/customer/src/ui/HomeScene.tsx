@@ -65,10 +65,10 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
         <PanelRow object="tools" title="It feels or sounds wrong" word="Choose" onPress={() => p.onCategory("garage")} />
       </Panel>
     </Section> : p.care?.length && !event ? <Section name="How it is doing" testID="home-care">
-      <View style={{ ...panelBox, paddingHorizontal: 14, paddingVertical: 8 }}>
-        {p.care.map((c) => <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`${c.label}: ${c.detail}`} onPress={press[c.key]} style={({ pressed }) => ({ minHeight: 50, justifyContent: "center", gap: 7, opacity: pressed ? 0.7 : 1 })}>
+      <View style={{ ...panelBox, paddingHorizontal: 12, paddingVertical: 6 }}>
+        {p.care.map((c) => <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`${c.label}: ${c.detail}`} onPress={press[c.key]} style={({ pressed }) => ({ minHeight: 46, justifyContent: "center", gap: 6, opacity: pressed ? 0.7 : 1 })}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-            <Text style={{ fontSize: 15, fontWeight: "700", color: stage.ink }}><L>{c.label}</L></Text>
+            <Text style={{ fontSize: 14, fontWeight: "500", color: stage.ink }}><L>{c.label}</L></Text>
             <Text numberOfLines={1} style={{ fontSize: 13, color: stage.soft }}>{c.detail}</Text>
           </View>
           <Tube value={c.value} />
@@ -87,9 +87,9 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
     {/* What owners say: real reviews only. */}
     {p.reviews && p.reviews.recent.length ? <Section name="What owners say" testID="home-reviews" side={p.reviews.average !== null ? <Text style={{ fontSize: 13, color: stage.soft }}>{`${p.reviews.average.toFixed(1)} of 5, ${p.reviews.count} review${p.reviews.count === 1 ? "" : "s"}`}</Text> : null}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: 10, paddingHorizontal: gutter, paddingBottom: 14 }}>
-        {p.reviews.recent.slice(0, 6).map((r, n) => <View key={n} style={{ ...panelBox, width: 240, padding: 14, gap: 8 }}>
+        {p.reviews.recent.slice(0, 6).map((r, n) => <View key={n} style={{ ...panelBox, width: 220, padding: 12, gap: 8 }}>
           <View accessible accessibilityLabel={`${r.rating} of 5`} style={{ flexDirection: "row", gap: 4 }}>{[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i < r.rating ? stage.ember : stage.tube }} />)}</View>
-          <Text numberOfLines={3} style={{ fontSize: 14, lineHeight: 19, color: stage.ink }}>{r.comment}</Text>
+          <Text numberOfLines={3} style={{ fontSize: 13, lineHeight: 18, color: stage.ink }}>{r.comment}</Text>
         </View>)}
       </ScrollView>
     </Section> : null}
@@ -102,7 +102,7 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
     <View testID="home-studio" style={{ ...panelBox, overflow: "hidden" }}>
       <StudioFooterMockup rounded={false} />
       <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ minHeight: 48, paddingHorizontal: 14, paddingTop: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, fontWeight: "700", color: stage.ink }}>AutoDeck Studio</Text>
+        <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 14, fontWeight: "600", color: stage.ink }}>AutoDeck Studio</Text>
         <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 13, fontWeight: "600", color: p.studio.open === false ? stage.danger : p.studio.openText ? stage.done : stage.soft }}>{p.studio.openText ? p.studio.openText.replace("Open now, until", "Open till") : p.studio.hours}</Text>
       </Pressable>
       {/* All five on one line. Icons only; the name is read out by screen readers. */}

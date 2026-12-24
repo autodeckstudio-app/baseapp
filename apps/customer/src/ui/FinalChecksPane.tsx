@@ -13,7 +13,7 @@ export function FinalChecksPane({ services, ticks }: { services: Array<{ name: s
   return (
     <View accessibilityLabel="What we check before handover" style={{ borderRadius: metrics.cardRadius, padding: metrics.cardPad, gap: 12, ...raised(name).card }}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-        <Text style={{ flexShrink: 1, color: colors.textPrimary, fontSize: 15, fontWeight: '700' }}>What we check before handover</Text>
+        <Text style={{ flexShrink: 1, color: colors.textPrimary, fontSize: 14, fontWeight: '700' }}>What we check before handover</Text>
         <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{done} of {checks.length}</Text>
       </View>
       {checks.map((c) => {
@@ -21,7 +21,7 @@ export function FinalChecksPane({ services, ticks }: { services: Array<{ name: s
         return (
           <View key={c.id} accessibilityLabel={`${c.label}, ${t ? 'checked' : 'not yet'}`} style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
             <View style={{ width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, borderColor: t ? colors.textPrimary : colors.borderSubtle, alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
-              {t ? <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '800' }}>✓</Text> : null}
+              {t ? <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: "700" }}>✓</Text> : null}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <Text style={{ color: t ? colors.textPrimary : colors.textSecondary, fontSize: 14, lineHeight: 19 }}>{c.label}</Text>
