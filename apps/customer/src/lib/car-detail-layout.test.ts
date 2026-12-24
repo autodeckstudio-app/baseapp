@@ -4,7 +4,7 @@ const read = (p: string) => readFileSync(`${__dirname}/../${p}`, "utf8");
 
 describe("car detail layout", () => {
   it("tab pills never wrap and car detail uses the approved 4-tab layout", () => {
-    const o = read("ui/CarOverview.tsx");
+    const o = read("ui/TabPills.tsx");
     expect(o).toContain('flexWrap: "nowrap"');
     expect(o).not.toContain('flexWrap: "wrap", gap: 10');
     // Approved redesign (mockup 00-tabs-final; Gauri "looks nice" 2 Nov 14:44; Meet accept 16:25):

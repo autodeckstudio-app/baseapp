@@ -26,10 +26,12 @@ describe("back navigation coverage", () => {
 
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-describe("garage history Back to garage", () => {
-  it("returns to the previous page instead of pushing a new garage entry", () => {
+describe("the list of every visit", () => {
+  it("has the shared Back only, no second way back in the page", () => {
     const s = readFileSync(join(__dirname, "../app/(tabs)/garage/history.tsx"), "utf8");
-    expect(s).toContain('router.canGoBack() ? router.back() : router.replace("/(tabs)/garage")');
+    expect(s).toContain("<Screen");
+    expect(s).not.toContain("Back to garage");
+    expect(backFallback(["(tabs)", "garage", "history"])).toBe("/(tabs)/garage");
     expect(s).not.toContain('router.push("/(tabs)/garage")');
   });
 });

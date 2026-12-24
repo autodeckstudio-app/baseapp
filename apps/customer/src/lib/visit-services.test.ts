@@ -9,6 +9,7 @@ describe("what a visit was for", () => {
     expect(visitServices({ serviceId: "s1" }, inv("Quick wash", "Pickup Fee", "Drop Fee", "Quick wash", "Polish"), cat)).toEqual(["Quick wash", "Polish"]);
   });
   it("falls back to the catalogue when there is no invoice yet", () => expect(visitServices({ serviceId: "s1" }, null, cat)).toEqual(["Quick wash"]));
+  it("a service that left the menu keeps the name written on the visit", () => expect(visitServices({ serviceId: "gone", lines: [{ name: "3M Ceramic" }] }, null, cat)).toEqual(["3M Ceramic"]));
   it("unknown everything shows a plain label, not Studio visit", () => {
     expect(visitTitle(visitServices({ serviceId: "gone" }, undefined, cat))).toBe(VISIT_FALLBACK);
     expect(VISIT_FALLBACK).not.toMatch(/studio visit/i);
@@ -25,8 +26,3 @@ describe("what a visit was for", () => {
   });
 });
 
-describe("history invoice button spacing", () => {
-  it("is padded away from the row divider and the card edge", () => {
-    expect(readFileSync("src/ui/HistoryVisitRow.tsx", "utf8")).toMatch(/paddingHorizontal: 16, paddingBottom: 12/);
-  });
-});

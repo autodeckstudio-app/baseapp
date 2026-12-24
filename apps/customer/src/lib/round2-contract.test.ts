@@ -8,7 +8,7 @@ describe('Round 2 safeguards',()=>{
  it('all file inputs are routed through the shared uploader',()=>{for(const p of ['app/(tabs)/garage/add.tsx','app/(tabs)/garage/[id].tsx','app/(tabs)/cars/sell.tsx']){expect(source(p)).toContain('<FileUploader');expect(source(p)).not.toContain('type: "file"');}});
 });
 describe('retained history routing contracts',()=>{
- it('global history does not require a garage car and shows orphan invoices',()=>{const s=source('app/(tabs)/garage/history.tsx');expect(s).toContain('listenToMyJobs');expect(s).toContain('listenToMyInvoices');expect(s).toContain('invoices.filter(inv=>!jobs.some');expect(s).not.toContain('if (!vehicleId || auth.status');});
+ it('global history does not require a garage car and shows orphan invoices',()=>{const s=source('app/(tabs)/garage/history.tsx');expect(s).toContain('listenToMyJobs');expect(s).toContain('listenToMyInvoices');expect(s).toContain('invoices.filter((inv) => !jobs.some');expect(s).not.toContain('if (!vehicleId || auth.status');});
  it('invoice uses immutable snapshots after vehicle removal',()=>{const s=source('app/(tabs)/bookings/invoice.tsx');expect(s).toContain('snapshots.vehicleSnapshot');expect(s).toContain('snapshots.customerSnapshot');});
 });
 

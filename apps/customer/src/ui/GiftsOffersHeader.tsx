@@ -1,6 +1,6 @@
 import { useRouter } from "expo-router";
 import { View } from "react-native";
-import { TabPills } from "./CarOverview";
+import { TabPills } from "./TabPills";
 import { PageScene } from "./PageScene";
 
 /** Gifts and offers are one section with two tabs. Each keeps its own address, so gift links and alerts still open the right one. */

@@ -1,8 +1,7 @@
 import React from 'react';
 import { it, expect, vi } from 'vitest';
 import { create, act } from 'react-test-renderer';
-// My cars (phase 2 design): one card per car; tapping the photo opens the car
-// page, the foot line books or follows, and Coming up lists paper dates.
+// My cars : one car at a time, its story, its papers, and the way to the other car.
 const h = vi.hoisted(() => ({ push: vi.fn(), navigate: vi.fn(), setActive: vi.fn() }));
 // react-native-web Modal portals into document.body, invisible to react-test-renderer;
 // swap it for a passthrough so the pop-up content is assertable. Production keeps the real Modal.
@@ -35,6 +34,7 @@ vi.mock('../../../lib/paper-service', () => ({
   },
   daysUntil: (iso: string) => Math.ceil((Date.parse(iso) - Date.now()) / 86_400_000),
 }));
+vi.mock('../../../lib/warranty-service',()=>({listenToVehicleWarranties:(...a:any[])=>{a.find((x)=>typeof x==='function')?.([]);return()=>{}}}));
 vi.mock('../../../lib/dev-garage-loader', () => ({ devGarage: null, devGarageDetail: null }));
 vi.mock('../../../ui/CarThumb', () => ({ CarThumb: () => null }));
 import Page from './index';
@@ -43,31 +43,23 @@ const text = (r: ReturnType<typeof create>) => JSON.stringify(r.toJSON());
 const byLabel = (r: ReturnType<typeof create>, label: string) =>
   r.root.findAll((n) => n.props && n.props.accessibilityLabel === label && typeof n.props.onPress === 'function')[0];
 
-it('shows one card per car with its numbers and next step, and a tap opens the car page', async () => {
-  let r!: ReturnType<typeof create>;
-  await act(async () => { r = create(<Page />); });
-  await act(async () => {});
-  expect(byLabel(r, 'Open BMW M340i')).toBeTruthy();
-  expect(byLabel(r, 'Open Mahindra Thar')).toBeTruthy();
-  expect(text(r)).toContain('Black · Sedan · 2023');
-  expect(r.root.findAll((n) => n.props.accessibilityLabel === 'Visit: 1').length).toBeGreaterThan(0);
-  await act(async () => { byLabel(r, 'Open BMW M340i')!.props.onPress(); });
-  expect(h.setActive).toHaveBeenCalledWith('a', expect.any(String), expect.any(String));
-  expect(h.push).toHaveBeenCalledWith({ pathname: '/(tabs)/garage/[id]', params: { id: 'a' } });
+const open = async () => { let r!: ReturnType<typeof create>; await act(async () => { r = create(<Page />); }); await act(async () => {}); return r; };
+
+it('shows one car with its story and papers, and Car details opens its page', async () => {
+  const r = await open();
+  for (const w of ['BMW M340i', 'Its story', 'Detail', 'How it is doing', 'Its papers', 'Show it off']) expect(text(r)).toContain(w);
+  expect(text(r)).not.toContain('Mahindra Thar');
+  const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Car details') && typeof n.props.onPress === 'function')[0]!;
+  await act(async () => { row.props.onPress(); });
+  expect(JSON.stringify(h.push.mock.lastCall)).toContain('/(tabs)/garage/');
   await act(async () => r.unmount());
 });
 
-it('the foot line books a due car, and Coming up opens that car on its papers', async () => {
-  let r!: ReturnType<typeof create>;
-  await act(async () => { r = create(<Page />); });
-  await act(async () => {});
-  const foot = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.endsWith('. Book') && typeof n.props.onPress === 'function')[0]!;
-  await act(async () => { foot.props.onPress(); });
-  expect(h.navigate).toHaveBeenCalledWith('/(tabs)/catalogue');
-  expect(text(r)).toContain('Coming up');
-  expect(text(r)).toContain('Insurance renews');
-  const row = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.startsWith('Insurance renews') && typeof n.props.onPress === 'function')[0]!;
-  await act(async () => { row.props.onPress(); });
-  expect(h.push).toHaveBeenLastCalledWith({ pathname: '/(tabs)/garage/[id]', params: { id: 'a', tab: 'documents' } });
+it('Change car opens the list, and picking the other car keeps it as the chosen one', async () => {
+  const r = await open();
+  await act(async () => { byLabel(r, 'Change car')!.props.onPress(); });
+  const other = r.root.findAll((n) => typeof n.props.accessibilityLabel === 'string' && n.props.accessibilityLabel.includes('Mahindra Thar') && typeof n.props.onPress === 'function')[0]!;
+  await act(async () => { other.props.onPress(); });
+  expect(h.setActive).toHaveBeenCalledWith('b', expect.any(String), expect.any(String));
   await act(async () => r.unmount());
 });

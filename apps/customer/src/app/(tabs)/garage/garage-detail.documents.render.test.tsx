@@ -29,7 +29,6 @@ const h = vi.hoisted(() => ({
   cover: vi.fn(), rc: vi.fn(),
 }));
 
-vi.mock("../../../ui/CategoryCarImage", () => ({ CategoryCarImage: () => null }));
 vi.mock("react-native", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return {
@@ -149,7 +148,7 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
     await act(async () => { typeReference(el, "POL-777"); });
     // First save: the server commits the record + number, but the acknowledgement is lost.
     h.submitMyPaper.mockRejectedValueOnce(Object.assign(new Error("Could not save the document."), { code: "functions/unavailable" }));
-    await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
+    await act(async () => { press(el, "Save paper"); await Promise.resolve(); });
     expect(h.submitMyPaper).toHaveBeenCalledTimes(1);
     expect(h.submitMyPaper.mock.calls[0]![0]).toMatchObject({ reference: "POL-777", submissionId: OP_ID });
     expect(textOf(el)).toContain("Can't add this document"); // the failure is shown, not swallowed
@@ -157,7 +156,7 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
     await pushPapers(el, [orphan(OP_ID)]);
     // Retry: numberClash must NOT block this submission's own record...
     h.submitMyPaper.mockResolvedValueOnce({ replayed: true, photoUploaded: false }); // server replay: same record id, upload skipped (no photo)
-    await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
+    await act(async () => { press(el, "Save paper"); await Promise.resolve(); });
     expect(h.submitMyPaper).toHaveBeenCalledTimes(2);
     expect(h.submitMyPaper.mock.calls[1]![0]).toMatchObject({ reference: "POL-777", submissionId: OP_ID });
     expect(textOf(el)).not.toContain("Can't add this document");
@@ -172,7 +171,7 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
     await act(async () => { typeReference(el, "POL-777"); });
     // First save: ack lost after the server committed; capture THIS form session's operation id.
     h.submitMyPaper.mockRejectedValueOnce(Object.assign(new Error("Could not save the document."), { code: "functions/unavailable" }));
-    await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
+    await act(async () => { press(el, "Save paper"); await Promise.resolve(); });
     const sessionOp = (h.submitMyPaper.mock.calls[0]![0] as { submissionId: string }).submissionId;
     await pushPapers(el, [orphan(sessionOp)]);
     // Pick a photo through the real uploader seam.
@@ -186,11 +185,11 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
     expect(textOf(el)).toContain("Photo selected - it uploads when you save.");
     // The server replays the ORIGINAL save: record exists, but this session's new photo did not upload.
     h.submitMyPaper.mockResolvedValueOnce({ replayed: true, photoUploaded: false });
-    await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
+    await act(async () => { press(el, "Save paper"); await Promise.resolve(); });
     expect(textOf(el)).toContain("Your earlier save went through. The photo you just picked was not uploaded. Check the saved paper under Papers."); // honest notice, never a silent discard
     expect(textOf(el)).not.toContain("went through with the original photo"); // never claims the ORIGINAL photo is still on file (a later edit may have replaced it)
     expect(textOf(el)).not.toContain("keeps the photo it already had"); // ...and never claims ANY photo is on file (it may have been removed since)
-    expect(textOf(el)).not.toContain("Submit for verification"); // the form closed
+    expect(textOf(el)).not.toContain("Save paper"); // the form closed
     expect(textOf(el)).toContain("POL-777"); // the saved record is listed
   });
 
@@ -204,7 +203,7 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
     // the screen only warns when a photo was actually picked, so emulate that path by having the
     // service report a replay where the upload did not happen.)
     h.submitMyPaper.mockResolvedValueOnce({ replayed: true, photoUploaded: false });
-    await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
+    await act(async () => { press(el, "Save paper"); await Promise.resolve(); });
     // No photo was picked in this mounted flow, so no misleading notice may appear.
     expect(textOf(el)).not.toContain("was not uploaded");
     expect(textOf(el)).toContain("POL-777");
@@ -216,7 +215,7 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
     await pushPapers(el, [orphan("ffffffff-0000-4000-8000-0000000000aa")]); // older/foreign pending submission
     await act(async () => { press(el, "Add a paper"); });
     await act(async () => { typeReference(el, "POL-777"); });
-    await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
+    await act(async () => { press(el, "Save paper"); await Promise.resolve(); });
     expect(h.submitMyPaper).not.toHaveBeenCalled();
     expect(textOf(el)).toContain("This number is already saved on one of your documents.");
   });
@@ -227,7 +226,7 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
     await act(async () => { press(el, "Add a paper"); });
     await act(async () => { typeReference(el, "POL-779"); });
     h.submitMyPaper.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
+    await act(async () => { press(el, "Save paper"); await Promise.resolve(); });
     expect(textOf(el)).toContain("Couldn't confirm the save. Check your documents, then retry if it isn't there.");
     expect(textOf(el)).not.toContain("Failed to fetch");
     expect(textOf(el)).not.toContain("did not go through"); // a lost response can follow a committed write
@@ -240,7 +239,7 @@ describe("mounted document-add retry after a lost acknowledgement", () => {
     await act(async () => { typeReference(el, "POL-778"); });
     // putPaperPhoto failed AFTER the record committed: heading must name the photo failure, never "Can't add".
     h.submitMyPaper.mockRejectedValueOnce(new Error("Saved, but the photo did not upload (500)."));
-    await act(async () => { press(el, "Submit for verification"); await Promise.resolve(); });
+    await act(async () => { press(el, "Save paper"); await Promise.resolve(); });
     expect(textOf(el)).toContain("Photo did not upload");
     expect(textOf(el)).toContain("Saved, but the photo did not upload (500).");
     expect(textOf(el)).not.toContain("Can't add this document");
@@ -261,8 +260,8 @@ describe("mounted garage native photo entry joins",()=>{
  });
 });
 
-it("native expiry partial or invalid draft is rejected by Save without blur",async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,"Papers"));await act(async()=>press(el,"Add a paper"));await act(async()=>typeReference(el,"POL-NATIVE"));for(const date of ["2028-02-","2027-02-29"]){const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==="Expiry date (optional)")!;await act(async()=>input.props.onChangeText(date));await act(async()=>press(el,"Submit for verification"));expect(h.submitMyPaper).not.toHaveBeenCalled();expect(textOf(el)).toContain("valid expiry date");}});
-it('native valid expiry Save without blur persists exact new draft',async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,'Papers'));await act(async()=>press(el,'Add a paper'));await act(async()=>typeReference(el,'POL-VALID'));const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==='Expiry date (optional)')!;await act(async()=>input.props.onChangeText('2028-02-29'));h.submitMyPaper.mockResolvedValue({replayed:false,photoUploaded:false});await act(async()=>press(el,'Submit for verification'));expect(h.submitMyPaper).toHaveBeenCalledWith(expect.objectContaining({expiresOn:'2028-02-29'}));});
+it("native expiry partial or invalid draft is rejected by Save without blur",async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,"Papers"));await act(async()=>press(el,"Add a paper"));await act(async()=>typeReference(el,"POL-NATIVE"));for(const date of ["2028-02-","2027-02-29"]){const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==="Expiry date (optional)")!;await act(async()=>input.props.onChangeText(date));await act(async()=>press(el,"Save paper"));expect(h.submitMyPaper).not.toHaveBeenCalled();expect(textOf(el)).toContain("valid expiry date");}});
+it('native valid expiry Save without blur persists exact new draft',async()=>{h.native=true;const el=await mount();act(()=>switchTab(el,'Papers'));await act(async()=>press(el,'Add a paper'));await act(async()=>typeReference(el,'POL-VALID'));const input=el.root.findAllByType(TextInput).find(n=>n.props.accessibilityLabel==='Expiry date (optional)')!;await act(async()=>input.props.onChangeText('2028-02-29'));h.submitMyPaper.mockResolvedValue({replayed:false,photoUploaded:false});await act(async()=>press(el,'Save paper'));expect(h.submitMyPaper).toHaveBeenCalledWith(expect.objectContaining({expiresOn:'2028-02-29'}));});
 
 it('actual garage canonical paper owner and old car snapshots ignored after route change',async()=>{const el=await mount();expect(h.owners.at(-1)).toBe('canonical-profile');const old=h.vehicleCb;__params.current={id:'v2'};await act(async()=>el.update(createElement(VehicleDetailScreen)));await act(async()=>h.vehicleCb?.({exists:()=>true,metadata:{fromCache:false},data:()=>({...vehicle,id:'v2',make:'NEW-CAR'})}));await act(async()=>old?.({exists:()=>true,metadata:{fromCache:false},data:()=>({...vehicle,make:'PRIVATE-OLD'})}));expect(textOf(el)).not.toContain('PRIVATE-OLD');expect(textOf(el)).toContain('NEW-CAR');await act(async()=>el.unmount())});
 
@@ -290,24 +289,24 @@ it("garage detail mounts shared swipe handlers on its tab content",async()=>{con
 import{getMyBookings}from'../../../lib/booking-service';
 it('Upcoming uses confirmed empty only after bookings resolve; pending and failed reads are not empty',async()=>{
  let resolve!:(x:any[])=>void;vi.mocked(getMyBookings).mockImplementationOnce(()=>new Promise(r=>{resolve=r}) as any);
- const el=await mount();expect(textOf(el)).toContain('Loading upcoming bookings...');expect(textOf(el)).not.toContain('No upcoming bookings');await act(async()=>resolve([]));expect(textOf(el)).toContain('No upcoming bookings');expect(el.root.findAll(n=>n.props.label==='Book a service'&&typeof n.props.onPress==='function')).toHaveLength(0);await act(async()=>el.unmount());
- vi.mocked(getMyBookings).mockRejectedValueOnce(Error('read failure'));const failed=await mount();expect(textOf(failed)).toContain('Car records unavailable');expect(textOf(failed)).not.toContain('No upcoming bookings');await act(async()=>failed.unmount());
+ const el=await mount();expect(textOf(el)).toContain('Checking your next visits…');expect(textOf(el)).not.toContain('No visit booked');await act(async()=>resolve([]));expect(textOf(el)).toContain('No visit booked');expect(el.root.findAll(n=>n.props.label==='Book a service'&&typeof n.props.onPress==='function')).toHaveLength(0);await act(async()=>el.unmount());
+ vi.mocked(getMyBookings).mockRejectedValueOnce(Error('read failure'));const failed=await mount();expect(textOf(failed)).toContain('Car records unavailable');expect(textOf(failed)).not.toContain('No visit booked');await act(async()=>failed.unmount());
 });
 
 it('finalize failure after a committed document uses the partial-save title, never generic add failure',async()=>{
  const el=await mount();act(()=>switchTab(el,'Papers'));await act(async()=>press(el,'Add a paper'));await act(async()=>typeReference(el,'POL-PARTIAL'));
  h.submitMyPaper.mockRejectedValueOnce(new Error('Saved, but automatic checks did not finish. Open Documents to review the saved photo. Do not add it again.'));
- await act(async()=>press(el,'Submit for verification'));
+ await act(async()=>press(el,'Save paper'));
  expect(textOf(el)).toContain('Document saved, checks unfinished');expect(textOf(el)).toContain('Do not add it again.');expect(textOf(el)).not.toContain("Can't add this document");expect(h.submitMyPaper).toHaveBeenCalledTimes(1);await act(async()=>el.unmount());
 });
-it('real car History mounts earned visit achievements only from delivered job records',async()=>{
+it('History lists every visit in plain words, with no levels to earn',async()=>{
  const el=await mount();await act(async()=>h.jobCb?.([{id:'d1',vehicleId:'v1',status:'DELIVERED',sealedAt:'2026-10-11T09:00:00Z',createdAt:'2026-10-10T09:00:00Z',services:[]},{id:'not-complete',vehicleId:'v1',status:'IN_PROGRESS',createdAt:'2026-10-09T09:00:00Z',services:[]}]));
- act(()=>switchTab(el,'History'));expect(textOf(el)).toContain('First Spark');expect(textOf(el)).toContain('1 visit · Earned');expect(textOf(el)).toContain('2 more completed visits');expect(textOf(el)).not.toContain('3 more completed visits');await act(async()=>el.unmount());
+ act(()=>switchTab(el,'History'));expect(textOf(el)).toContain('2 visits');expect(textOf(el)).toContain('Working on it');expect(textOf(el)).not.toMatch(/IN_PROGRESS|DELIVERED|Earned|First Spark/);await act(async()=>el.unmount());
 });
-it("a tab=documents link (from My cars Coming up) opens the Papers tab with the pinned Book bar",async()=>{
+it("a tab=documents link (from My cars Coming up) opens the Papers tab with its one button",async()=>{
   __params.current={id:"v1",tab:"documents"};
   const el=await mount();
-  expect(textOf(el)).toContain("Only you can see these.");
-  expect(textOf(el)).toContain("Book for this City");
+  expect(textOf(el)).toContain("Only you and the studio can see these.");
+  expect(textOf(el)).toContain("Add a paper");expect(textOf(el)).not.toContain("Book for this City");
   await act(async()=>el.unmount());
 });

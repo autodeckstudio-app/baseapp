@@ -10,13 +10,14 @@ import { carShot, paintOf } from "../lib/car-shots";
 import type { HomeViewProps } from "./home-view";
 import { AppBarView } from "./AppBarView";
 import { CampaignSlot } from "./CampaignSlot";
+import { CareMeters } from "./CareMeters";
 import { CarStage, CarTags } from "./CarStage";
 import { HomeClub } from "./HomeClub";
 import { ServiceMaterials } from "./ServiceMaterials";
 import { PaintDemo } from "./services/PaintDemo";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { StudioFooterMockup } from "./StudioFooterMockup";
-import { MoreLine, Panel, PanelRow, Section, Tube, panelBox } from "./floor";
+import { MoreLine, Panel, PanelRow, Section, panelBox } from "./floor";
 import { Scene, ScenePhoto, StageWords } from "./stage";
 
 /** The scene on top. The page passes it to Screen, so it scrolls away under the floor. */
@@ -65,17 +66,7 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
         <PanelRow object="surface" title="The paint looks dull" word="Choose" onPress={() => p.onCategory("paint")} />
         <PanelRow object="tools" title="It feels or sounds wrong" word="Choose" onPress={() => p.onCategory("garage")} />
       </Panel>
-    </Section> : p.care?.length && !event ? <Section name="How it is doing" testID="home-care">
-      <View style={{ ...panelBox, paddingHorizontal: 12, paddingVertical: 6 }}>
-        {p.care.map((c) => <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`${c.label}: ${c.detail}`} onPress={press[c.key]} style={({ pressed }) => ({ minHeight: 46, justifyContent: "center", gap: 6, opacity: pressed ? 0.7 : 1 })}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
-            <Text style={{ fontSize: 14, fontWeight: "500", color: stage.ink }}><L>{c.label}</L></Text>
-            <Text numberOfLines={1} style={{ fontSize: 13, color: stage.soft }}>{c.detail}</Text>
-          </View>
-          <Tube value={c.value} />
-        </Pressable>)}
-      </View>
-    </Section> : null}
+    </Section> : p.care?.length && !event ? <CareMeters testID="home-care" care={p.care} onPress={(k) => press[k]?.()} /> : null}
 
     <Section name="Services" testID="home-services">
       <ServiceMaterials services={p.services} onCategory={p.onCategory} />

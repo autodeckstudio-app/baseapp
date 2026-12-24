@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import type { Vehicle } from "@autodeck/core";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { L } from "../lib/i18n";
-import { CarThumb } from "./CarThumb";
+import { CarMark } from "./CarMark";
 import { formatPlate } from "./kit";
 
 export function CarPicker({ visible, cars, selectedId, onPick, onAdd, onClose }: { visible: boolean; cars: Vehicle[]; selectedId: string | null; onPick: (id: string) => void; onAdd: () => void; onClose: () => void }) {
@@ -23,7 +23,7 @@ export function CarPicker({ visible, cars, selectedId, onPick, onAdd, onClose }:
             const on = v.id === selectedId, name = [v.make, v.model].filter(Boolean).join(" ") || "Car";
             return <Pressable key={v.id} accessibilityRole="radio" accessibilityLabel={`${name}, ${formatPlate(v.registrationNumber)}`} accessibilityState={{ checked: on }} onPress={() => { onPick(v.id); onClose(); }}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, padding: 8, borderRadius: 16, borderWidth: 2, borderColor: on ? colors.accent : colors.borderSubtle, backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 })}>
-              <CarThumb car={v} height={44} width={64} radius={12} />
+              <CarMark car={v} />
               <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
                 <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: colors.textPrimary }}>{name}</Text>
                 <Text numberOfLines={1} style={{ fontSize: 13, color: colors.textSecondary }}>{formatPlate(v.registrationNumber)}</Text>

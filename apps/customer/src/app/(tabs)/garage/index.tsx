@@ -1,15 +1,12 @@
-import { ExploreNext } from "../../../ui/ExploreNext";
 import { StatePanel } from "../../../ui/StatePanel";
 import {GarageDisclosure} from '../../../ui/GarageDisclosure';
-import { JourneySheet } from "../../../ui/JourneySheet";
-// My cars, phase 2 design (Dec 2026): one photo card per car with protection,
-// visits and health, one next step, Add a car, then the dates coming up.
-// Opening a car makes it the active one on Home and opens its page.
-import { useEffect, useRef, useState } from "react";
-import { Pressable, View } from "react-native";
+// My cars (Customer design, Dec 2026): the chosen car in the studio, its story, how it is doing and its papers.
+// Changing the car here changes it on every page. Papers, warranties, visits and details open the car's own page.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Pressable, View, useWindowDimensions } from "react-native";
 import { useRouter, useLocalSearchParams } from "expo-router";
 import type { Vehicle } from "@autodeck/core";
-import { space } from "@autodeck/ui/theme";
+import { layout, space } from "@autodeck/ui/theme";
 import { deleteVehiclePermanently, restoreVehicle, listenToMyArchivedVehicles, listenToMyVehicles } from "../../../lib/vehicle-service";
 import { useAuth } from "../../../hooks/useAuth";
 import { listOwnerKey } from "../../../lib/owner-key";
@@ -20,16 +17,28 @@ import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import type { ServiceJob } from "@autodeck/core";
 import { ObjectHeader } from "../../../ui/PageScene";
 import { metrics } from "../../../lib/metrics";
-import { Button, Loading, Notice, Plate, PageHeader, Screen, T } from "../../../ui/kit";
+import { Button, Loading, Notice, Plate, Screen, T, formatPlate } from "../../../ui/kit";
 import { liveJobForCar } from "../../../lib/garage-live";
 import { liveTrackTarget } from "../../../lib/bookings-view";
 import { listenToMyMemberships } from "../../../lib/home-service";
-import type { Membership } from "@autodeck/core";
+import { isOutside, type Membership, type Warranty } from "@autodeck/core";
 import { devGarage } from "../../../lib/dev-garage-loader";
 import { listenToVehiclePapers, type MyPaper } from "../../../lib/paper-service";
 import {customerErrorCopy} from '../../../lib/server-error';
-import { MyCarsView, carSub, type MyCar } from "../../../ui/MyCarsView";
-import { carNext, carStats, comingUp, type ComingUpRow } from "../../../lib/my-cars";
+import { MyCarsScene, MyCarsView, carSub } from "../../../ui/MyCarsView";
+import { CarPicker } from "../../../ui/CarPicker";
+import { ShowOff } from "../../../ui/ShowOff";
+import { comingUp, paperRows } from "../../../lib/my-cars";
+import { carLine } from "../../../lib/car-line";
+import { careRings } from "../../../lib/home-care";
+import { buildCarePlan } from "../../../lib/care-plan";
+import { buildUpcoming } from "../../../lib/car-timeline";
+import { protectionMilestones } from "../../../lib/protection-plan";
+import { listenToVehicleWarranties } from "../../../lib/warranty-service";
+import { finishedAt } from "../../../lib/care-due";
+import { paintOf } from "../../../lib/car-shots";
+import { homeCategoryTarget } from "../../../lib/home-service-navigation";
+import { useVehiclePreference } from "../../../lib/active-vehicle";
 
 
 export default function GarageScreen() {
@@ -88,6 +97,23 @@ export default function GarageScreen() {
   useEffect(()=>{if(mock)return;setArchived([]);setShowArchived(false);if(!uid||!tenantId)return;let alive=true;const stop=listenToMyArchivedVehicles(uid,tenantId,v=>{if(alive)setArchived(v)},()=>{if(alive)setArchiveActionError("Could not load archived cars. Retry before restoring or deleting.")});return()=>{alive=false;stop()};},[uid,tenantId,retryTick]);
   async function restore(v:Vehicle){if(archiveLock.current)return;const scopeOwner=ownerKey,gen=archiveGeneration.current;const current=()=>ownerRef.current===scopeOwner&&archiveGeneration.current===gen;archiveLock.current=true;setArchiveActionBusy(v.id);setArchiveActionError(null);try{await restoreVehicle(v.id);}catch(e){if(current())setArchiveActionError(e instanceof Error?e.message:"The restore was not confirmed. Refresh before trying again.");}finally{if(current()){archiveLock.current=false;setArchiveActionBusy(null);}}}
 
+  const { width } = useWindowDimensions(), gutter = width < 360 ? layout.screenInsetCompact : layout.screenInset;
+  const [picking, setPicking] = useState(false);
+  const [showing, setShowing] = useState(false);
+  const preferred = useVehiclePreference(uid, tenantId);
+  const list = [...(vehicles ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  // The car chosen anywhere in the app; a choice that is not one of these cars is ignored.
+  const car = list.find((v) => v.id === preferred) ?? list[0] ?? null;
+  const carId = car?.id ?? null;
+  const [warranties, setWarranties] = useState<Warranty[]>([]);
+  useEffect(() => {
+    setWarranties([]);
+    if (mockOn || !uid || !tenantId || !carId) return;
+    let alive = true;
+    const stop = listenToVehicleWarranties(carId, tenantId, uid, (rows) => { if (alive) setWarranties(rows); }, () => undefined);
+    return () => { alive = false; stop(); };
+  }, [carId, uid, tenantId, mockOn, retryTick]);
+
   // Watchdog: if the vehicles stream never delivers (no data, no error),
   // show the connection notice instead of spinning forever.
   useEffect(() => {
@@ -105,16 +131,6 @@ export default function GarageScreen() {
   }, [auth.status, retryTick, vehicles]);
 
   if (!vehicles && !error && !ownerMissing) return <Loading label="Opening your cars" />;
-  const openCar = (v: Vehicle, tab?: string) => {
-    void setActiveVehicle(v.id,uid,tenantId);
-    router.push({ pathname: "/(tabs)/garage/[id]", params: tab ? { id: v.id, tab } : { id: v.id } });
-  };
-  const onNext = (c: MyCar) => {
-    void setActiveVehicle(c.vehicle.id,uid,tenantId);
-    const lj = c.next.action === "Follow" ? liveJobForCar(jobs, c.vehicle.id) : null;
-    if (lj) { const t = liveTrackTarget(lj, null); router.push(t ? `/(tabs)/bookings/${t}` : "/(tabs)/bookings"); return; }
-    router.navigate("/(tabs)/catalogue");
-  };
   async function confirmDeletePermanently() {
     if (!deleting||archiveLock.current) return;
     const scopeOwner=ownerKey,gen=archiveGeneration.current;const current=()=>ownerRef.current===scopeOwner&&archiveGeneration.current===gen;archiveLock.current=true;
@@ -137,31 +153,36 @@ export default function GarageScreen() {
       if(current()){archiveLock.current=false;setArchiveActionBusy(null);}
     }
   }
-  const list = [...(vehicles ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  const services = svcMap;
-  const cars: MyCar[] = list.map((v) => {
-    const own = jobs.filter((j) => j.vehicleId === v.id);
-    return { vehicle: v, title: `${v.make ?? ""} ${v.model ?? ""}`.trim() || "Car", sub: carSub(v), stats: carStats(own, services), next: carNext(jobs, v.id, services) };
-  });
-  const soon = comingUp({ cars: cars.map((c) => ({ id: c.vehicle.id, name: c.vehicle.model ?? c.title })), papers: Object.values(papers).flat(), club: plan ? { name: plan.tier ? plan.tier.charAt(0) + plan.tier.slice(1).toLowerCase() : "Club", endDate: plan.endDate } : null });
-  const onSoon = (r: ComingUpRow) => { const v = r.vehicleId ? list.find((x) => x.id === r.vehicleId) : null; if (v) openCar(v, "documents"); else router.navigate("/(tabs)/membership"); };
-
-  // The car being worked on comes first, then how many there are.
-  const atStudio = list.find((v) => liveJobForCar(jobs, v.id));
-  const garageLine = !list.length ? null : atStudio ? `${atStudio.model ?? "Your car"} is at the studio` : `${list.length} car${list.length === 1 ? "" : "s"}, papers and dates`;
+  const open = (tab: string) => { if (carId) router.push({ pathname: "/(tabs)/garage/[id]", params: { id: carId, tab } }); };
+  const addCar = () => router.push("/(tabs)/garage/add");
+  const name = car ? `${car.make ?? ""} ${car.model ?? ""}`.trim() || "Your car" : "";
+  const own = jobs.filter((j) => j.vehicleId === carId);
+  const live = carId ? liveJobForCar(jobs, carId) : null;
+  const follow = () => { const t = live ? liveTrackTarget(live, null) : null; router.push(t ? `/(tabs)/bookings/${t}` : "/(tabs)/bookings"); };
+  const cover = warranties.filter((w) => w.revokedAt === null);
+  const care = [
+    ...buildUpcoming({ plan: { ...buildCarePlan({ jobs: own, services: svcMap, warranties: [] }), warranties: [] }, papers: [] }),
+    ...protectionMilestones({ warranties: cover.map((w) => ({ id: w.id, label: w.warrantyLabel, serviceName: w.serviceName, category: svcMap[w.serviceId]?.category ?? "", startDate: w.startDate, endDate: w.endDate, hasCertificate: !!w.certificatePath, revokedAt: w.revokedAt })), declared: [] }),
+  ];
+  const carPapers = carId ? papers[carId] ?? [] : [];
+  const dates = car ? comingUp({ cars: [{ id: car.id, name }], papers: carPapers, club: plan ? { name: plan.tier ?? "Club", endDate: plan.endDate } : null }) : [];
   return (
-    <Screen tab appBar="My cars" header={<ObjectHeader object="garage" title="My cars" sub={garageLine} />}>
+    <Screen tab appBar="My cars" {...(car ? { scene: (frame: { bar: ReactNode; gutter: number }) => <MyCarsScene paint={paintOf(car.color)} name={name} plate={formatPlate(car.registrationNumber)} gutter={frame.gutter} bar={frame.bar}
+      main={live ? { label: "Follow the visit", onPress: follow, testID: "car-follow" } : { label: "Show it off", onPress: () => setShowing(true), testID: "car-show-off" }}
+      other={list.length > 1 ? { label: "Change car", onPress: () => setPicking(true), testID: "car-change" } : { label: "Add a car", onPress: addCar, testID: "garage-add" }} /> } : { header: <ObjectHeader object="garage" title="My cars" /> })}>
       <View style={{ gap: metrics.tabGap }}>
       {ownerUnknown ? <Notice title="Couldn't confirm your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {ownerLinking ? <Notice title="Your profile is waiting to be claimed" body="Claim it to see your cars, bookings and bills here." action={<Button label="Claim your profile" onPress={() => router.push("/(auth)/claim")} />} /> : null}
       {ownerNoProfile ? <Notice title="We couldn't find your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {error ? <Notice title="Can't load your cars" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {list.length === 0 && !error && !ownerUnknown && !ownerLinking && !ownerNoProfile ? (
-        <StatePanel icon="garage" title="No cars yet" body="Add your car once. Bookings, bills and papers attach to it from then on." action={<Button label="Add a car" onPress={() => router.push("/(tabs)/garage/add")} testID="garage-add" />} />
-      ) : list.length > 0 ? (
-        <MyCarsView cars={cars} soon={soon} onOpen={(v) => openCar(v)} onNext={onNext} onAdd={() => router.push("/(tabs)/garage/add")} onSoon={onSoon} />
+        <StatePanel icon="garage" title="No cars yet" body="Add your car once. Bookings, bills and papers attach to it from then on." action={<Button label="Add a car" onPress={addCar} testID="garage-add" />} />
+      ) : car ? (
+        <MyCarsView sub={carSub(car)} gutter={gutter} visits={own.filter((j) => finishedAt(j)).length} papers={paperRows(carPapers)}
+          line={carLine({ jobs: own, services: svcMap, live: live ? (isOutside(live) ? "Drying" : "At the studio") : null, care, dates })}
+          care={careRings(own, svcMap, cover)} onFirst={() => router.navigate("/(tabs)/catalogue")}
+          onCare={(k) => router.push(homeCategoryTarget(k === "shine" ? "washing" : k === "protection" ? "paint" : "garage") as never)} onTab={open} />
       ) : null}
-      <JourneySheet kind="garage"/>
       {archived.length > 0 ? (
         <View style={{ gap: space.line }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Archived cars" onPress={() => setShowArchived((v) => !v)} style={{ minHeight:48, alignSelf:"flex-start", justifyContent:"center" }}>
@@ -196,8 +217,9 @@ export default function GarageScreen() {
       ) : null}
       {photoCleanupNote?<Notice title="Photo removal pending" body={photoCleanupNote} action={<Button label="Got it" kind="quiet" onPress={()=>setPhotoCleanupNote(null)}/>}/>:null}
       {archiveActionError?<Notice title="Archived cars" body={archiveActionError} action={<View style={{gap:space.line}}>{archiveActionError.includes("booking")?<Button label="Open bookings to cancel" kind="quiet" onPress={()=>router.navigate("/(tabs)/bookings")}/>:null}<Button icon="refresh" label="Retry" onPress={()=>{setArchiveActionError(null);setRetryTick(n=>n+1);}}/></View>}/>:null}
-      <ExploreNext to={["garage", "cars"]} />
       </View>
+      <CarPicker visible={picking} cars={list} selectedId={carId} onPick={(id) => void setActiveVehicle(id, uid, tenantId)} onAdd={addCar} onClose={() => setPicking(false)} />
+      {car ? <ShowOff visible={showing} paint={paintOf(car.color)} name={name} onClose={() => setShowing(false)} /> : null}
     </Screen>
   );
 }

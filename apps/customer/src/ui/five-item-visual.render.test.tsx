@@ -3,7 +3,7 @@
 // compact history rows (date block + status chip + small invoice link), the
 // consolidated Documents row with trailing edit/delete rendered OUTSIDE the row
 // pressable, and the flat Garage filter tabs. Text-tree proof, not pixels.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { create, act } from "react-test-renderer";
 import { createElement } from "react";
 import { HistoryVisitRow } from "./HistoryVisitRow";
@@ -26,18 +26,15 @@ async function render(el: any) {
 }
 
 describe("five-item visual wiring", () => {
-  it("HistoryVisitRow renders the compact date block, title, caption, gold status chip and a small invoice link", async () => {
-    const el = await render(createElement(HistoryVisitRow, {
-      at: "2026-10-24T10:00:00Z", title: "Interior clean", caption: "24 Oct 2026 · Ceramic top-up",
-      status: "DELIVERED", first: true, onPress: () => {},
-      extra: createElement(LinkAction, { label: "View invoice INV-1042", onPress: () => {} }),
-    }));
+  it("HistoryVisitRow says what was done and when, a state only when it is not finished, and the bill as one word", async () => {
+    const bill = vi.fn();
+    const el = await render(createElement(HistoryVisitRow, { at: "2026-10-24T10:00:00Z", title: "Interior clean", caption: "Ceramic top-up", status: "DELIVERED", onPress: () => {}, bill: { label: "View bill INV-1042", onPress: bill } }));
     const t = textOf(el);
-    expect(t).toContain("Interior clean");
-    expect(t).toContain("24 Oct 2026 · Ceramic top-up");
-    expect(t).toContain("DELIVERED");
-    expect(t).toContain("View invoice INV-1042");
-    expect(t).toContain("Oct"); // month under the date block (uppercase is a style)
+    for (const w of ["Interior clean", "24 Oct 2026, Ceramic top-up", "Bill"]) expect(t).toContain(w);
+    expect(t).not.toMatch(/DELIVERED|Handed over/);
+    act(() => { el.root.findAll((n) => n.props.accessibilityLabel === "View bill INV-1042" && typeof n.props.onPress === "function")[0]!.props.onPress(); });
+    expect(bill).toHaveBeenCalledOnce();
+    expect(textOf(await render(createElement(HistoryVisitRow, { at: "2026-10-24T10:00:00Z", title: "Wash", status: "IN_PROGRESS" })))).toContain("Working on it");
   });
   it("Documents Row keeps edit/delete trailing actions as siblings of the row pressable, with the label and review note", async () => {
     const el = await render(createElement(Row, {

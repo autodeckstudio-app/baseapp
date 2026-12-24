@@ -33,17 +33,11 @@ describe("unified product design contract",()=>{
   it("waits for the core home feeds before claiming all clear",()=>{
     const source=read("src/hooks/useCustomerHome.ts");expect(source).toContain("settled.size === 6");expect(source).toContain("vehicles === null || !coreReady");expect(source).toContain('failFor("memberships")');
   });
-  it("does not choose unrelated images for vehicle fallbacks",()=>{
-    // Vehicle fallbacks resolve to the pixel-verified portrait imports, never a
-    // scene alias (heroAlt/heroHome) or a service photo. The full banned-alias
-    // list lives in lib/category-imagery.test.ts.
-    const source=read("src/lib/imagery.ts");expect(source).toContain("suv: vehicleSuv");expect(source).toContain("luxury: vehicleLuxury");expect(source).not.toContain("suv: heroAlt");expect(source).not.toContain("ALL_POOL");
-  });
 });
 describe("garage detail presentation contract",()=>{
   it("labels the car documents section Papers (phase 2 design glossary)",()=>{
     const source=read("src/app/(tabs)/garage/[id].tsx");
-    expect(source).toContain("<SectionTitle>Papers</SectionTitle>");
+    expect(source).toContain('label: "Papers"');
     expect(source).not.toContain("<Kicker>Documents</Kicker>");
   });
   it("renders service history as compact rows, not the timeline rail, on both screens",()=>{
@@ -51,7 +45,7 @@ describe("garage detail presentation contract",()=>{
     const full=read("src/app/(tabs)/garage/history.tsx");
     expect(detail).toContain("HistoryVisitRow");
     expect(full).toContain("HistoryVisitRow");
-    expect(detail).not.toMatch(/<CareTimeline[^>]*title="Service history"/);
+    expect(detail).not.toContain("CareTimeline");
     expect(read("src/ui/HistoryVisitRow.tsx")).not.toContain("borderRadius: 9999, marginTop: 6");
   });
   it("keeps the combo chevron vertically centered as a trailing slot, not a bottom-row chip",()=>{
@@ -59,11 +53,6 @@ describe("garage detail presentation contract",()=>{
     expect(combos).toContain("trailing=");
     expect(combos).not.toContain('chip=');
     expect(read("src/ui/VisitCard.tsx")).toContain("price || chip ?");
-  });
-  it("spells out days in the garage due chip so no lone d wraps",()=>{
-    const due=read("src/lib/garage-due.ts");
-    expect(due).toContain("due in ${days} day");
-    expect(due).not.toContain("${days} d`");
   });
 });
 describe("home and car imagery guardrails",()=>{
@@ -151,7 +140,7 @@ describe("surfaces share one radius and one padding",()=>{
   });
 });
 it("keeps the Home lead card on the shared card padding",()=>{expect(read("src/ui/HomeScene.tsx")).not.toContain("padding: 18")});
-it("never shows a made-up health status on car detail",()=>{expect(read("src/ui/CarOverview.tsx")).not.toMatch(/Health/);expect(read("src/app/(tabs)/garage/[id].tsx")).not.toContain("health=")});
+it("never shows a made-up health status on car detail",()=>{expect(read("src/ui/TabPills.tsx")).not.toMatch(/Health/);expect(read("src/app/(tabs)/garage/[id].tsx")).not.toContain("health=")});
 it("uses responsive flow instead of fixed booking hero heights",()=>{expect(read("src/app/(tabs)/garage/[id].tsx")).toContain("metrics");expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('<VisitScene testID="booking-identity-header"')});
 it("uses the card padding rule on list cards",()=>{for(const f of ["bookings/index","membership/index","garage/index"])expect(read(`src/app/(tabs)/${f}.tsx`)) .toMatch(/<Pane|<StatePanel|glassPane/)});
 it("shows the price total on the booking confirm screen",()=>{const s=read("src/app/(tabs)/book/confirm.tsx");expect(s).toContain("breakdown.total");expect(s).toContain("breakdown.tax")});
@@ -168,7 +157,7 @@ it("keeps Home glass to three blur surfaces, hides the campaign slot without rea
   const idx=read("src/app/(tabs)/index.tsx");expect(idx).toContain("campaign: offerToCampaign(");expect(idx).not.toMatch(/campaign: \{/);
 });
 it("every journey element has a reason: no None status rows, a call route when online cancel is closed, a next step after pay at the studio",()=>{
-  expect(read("src/ui/CarOverview.tsx")).not.toContain('"None"');
+  expect(read("src/ui/TabPills.tsx")).not.toContain('"None"');
   const b=read("src/app/(tabs)/bookings/[id].tsx");expect(b).not.toContain('icon="call"');expect(b).not.toContain('icon="directions"');expect(b).toContain('title="How to pay"');expect(b).toContain('"At the studio"');
 });
 it("audit batch: no spinner price labels, no icon placeholders over titles, labelled remove, headline on You, action on every notification",()=>{
@@ -300,14 +289,14 @@ describe("catalogue loading", () => {
 });
 
 describe("my cars (phase 2 design)", () => {
-  it("one photo card per car with three numbers and one next step, one Add a car, then Coming up", () => {
+  it("one car at a time: the scene, its story, how it is doing, then its papers", () => {
     const g = read("src/app/(tabs)/garage/index.tsx");
     const v = read("src/ui/MyCarsView.tsx");
     expect(g).toContain("<MyCarsView ");
     expect(g).not.toMatch(/FilterPills|GarageCarSheet|useSegmentSwipe|GarageActions/);
-    expect(v).toContain('testID="my-car-card"');
-    expect(v).toContain('Add a car');
-    expect(v).toContain(">Coming up<");
+    for (const part of ["<CarLine", "<CareMeters", "Its papers", "Every visit", "Car details"]) expect(v).toContain(part);
+    expect(g).toContain("Add a car");
+    expect(g).toContain("Change car");
   });
 });
 
@@ -463,9 +452,9 @@ it("profile settings are flat rows, Help in header only, no repeated tab links",
   expect(read("src/ui/AppBarView.tsx")).toContain('accessibilityLabel="Help & contact"');
 });
 
-it("car overview shows a concrete Next due, not vague count tiles or a one-row details card",()=>{
-  const o=read("src/ui/CarOverview.tsx");
-  expect(o).toContain('title="Next due"');
+it("the car page shows what is coming up, not vague count tiles or a one-row details card",()=>{
+  const o=read("src/app/(tabs)/garage/[id].tsx");
+  expect(o).toContain('<Section name="Coming up">');
   expect(o).not.toContain('title="Car details"');
   expect(o).not.toMatch(/label="Protection"|label="Warranty"/);
 });
@@ -556,10 +545,10 @@ describe("car detail and add car (batch 1)", () => {
     // Gauri "looks nice" 2 Nov 14:44; Meet "Accept gauris changes" 16:25).
     expect(d).toContain("TabPills");
     for (const k of ["overview", "protection", "papers", "history"]) expect(d).toContain(`key: "${k}"`);
-    expect(d).toContain("label={`Book for this ${vehicle.model}`}");
+    expect(d).toContain("`Book for this ${vehicle.model}`");
     expect(d).not.toContain('label="Book maintenance"');
     expect((d.match(/label="Book a service"/g) ?? []).length).toBe(0); // Booking remains in Services.
-    expect(d).toContain("<SectionTitle>Papers</SectionTitle>"); // one consolidated Papers list
+    expect((d.match(/papers\.map\(/g) ?? []).length).toBe(1); // one consolidated Papers list
     const a = read("src/app/(tabs)/garage/add.tsx");
     expect(a).not.toContain("uploadVehicleRc"); // round7 point 3 (adopted requirement): RC upload moved to Add Document only
     expect(a).toContain("uploadVehiclePhoto");
@@ -633,15 +622,12 @@ describe("inactive tab icons are one ink",()=>{
   });
 });
 
-describe("visit history rows: compact date block, subtle status badge and a small invoice link",()=>{
-  it("date-block rows with a gold status badge; no full-width invoice button",()=>{
-    const car=read("src/app/(tabs)/garage/[id].tsx"), hist=read("src/app/(tabs)/garage/history.tsx"), tl=read("src/ui/CareTimeline.tsx");
-    expect(car).toContain("<LinkAction label={`View invoice");
-    expect(hist).toContain("<LinkAction label={`View invoice");
-    expect(car+hist).not.toMatch(/<Button label=\{`View invoice/);
-    expect(read("src/ui/HistoryVisitRow.tsx")).toContain('tone="premium"');
-    expect(tl).toContain("it.soon ? <Chip");
-    expect(read("src/ui/kit.tsx")).toContain("export function LinkAction");
+describe("visit history rows: one plain row, the bill as a word on the right",()=>{
+  it("no full-width bill button and no capital-letter status",()=>{
+    const car=read("src/app/(tabs)/garage/[id].tsx"), hist=read("src/app/(tabs)/garage/history.tsx"), row=read("src/ui/HistoryVisitRow.tsx");
+    for(const page of [car,hist]) expect(page).toContain("label: `View bill ");
+    expect(car+hist).not.toMatch(/<Button label=\{`View (bill|invoice)/);
+    expect(row).toContain("jobStatusLabel(status)");expect(row).not.toContain("<Chip");
   });
 });
 

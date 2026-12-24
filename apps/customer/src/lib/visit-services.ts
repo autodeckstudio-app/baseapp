@@ -6,11 +6,13 @@ type Line = { description?: string; serviceName?: string; total?: number };
 const FEE = /^(pickup|drop) fee$/i;
 
 /** Distinct service names for a visit, booked service first. */
-export function visitServices(job: { serviceId: string }, invoice: { lineItems?: Line[] } | null | undefined, catalogue: Record<string, string>): string[] {
+export function visitServices(job: { serviceId: string; lines?: ReadonlyArray<{ name: string }> | null | undefined }, invoice: { lineItems?: Line[] } | null | undefined, catalogue: Record<string, string>): string[] {
   const out: string[] = [];
   const add = (n?: string | null) => { const t = (n ?? "").trim(); if (t && !FEE.test(t) && !out.includes(t)) out.push(t); };
   for (const li of invoice?.lineItems ?? []) add(li.serviceName ?? li.description);
   if (out.length === 0) add(catalogue[job.serviceId]);
+  // The service has left the menu: the visit still knows what it was called.
+  if (out.length === 0) for (const l of job.lines ?? []) add(l.name);
   return out;
 }
 

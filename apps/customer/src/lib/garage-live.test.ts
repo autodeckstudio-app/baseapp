@@ -30,7 +30,7 @@ describe("garage live steps", () => {
   });
 });
 describe("car detail cover guards", () => {
-  const d = read("../app/(tabs)/garage/[id].tsx"); const o = read("../ui/CarOverview.tsx");
+  const d = read("../app/(tabs)/garage/[id].tsx"); const o = read("../ui/TabPills.tsx");
   it("keeps booking in Services, not a duplicate action on the car page", () => {
     expect((d.match(/label="Book a service"/g) ?? []).length).toBe(0);
     expect(o).not.toMatch(/Book a service|onBook|>Book</);

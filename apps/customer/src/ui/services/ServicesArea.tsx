@@ -6,7 +6,7 @@ import type { CarPaint, Service } from "@autodeck/core";
 import { AREAS, GUIDE, WORRIES, areaOf, asksForPrice, byPrice, guideResult, kindOf, kindPath, kindRows, kindWords, monthlyLine, ofKinds, oneFact, pickFor, plainName, productName, rowFact, type AreaKey, type AreaPick, type AreaView, type GuideAnswer, type KindRow, type Worry } from "../../lib/services-area";
 import { needsFreeCheck } from "../../lib/service-cart";
 import type { ServicesPath } from "../../lib/services-navigation";
-import { TabPills } from "../CarOverview";
+import { TabPills } from "../TabPills";
 import { Panel, PanelRow, Section, type Material } from "../floor";
 import { PaintDemo } from "./PaintDemo";
 import { AreaTabs, PaintDots, PickCard, ProductMark, WorkScene } from "./service-pieces";

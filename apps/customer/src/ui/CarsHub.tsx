@@ -1,7 +1,7 @@
 import { PageScene } from "./PageScene";
 import { ExploreNext } from "./ExploreNext";
 import { StatePanel } from "./StatePanel";
-import { TabPills } from "./CarOverview";
+import { TabPills } from "./TabPills";
 import { SelectField } from "./inputs";
 // Cars for sale: studio stock and approved customer cars as a grid of photo cards, plus "Sell your car" and your own listings.
 import { useEffect, useMemo, useState } from "react";

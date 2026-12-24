@@ -4,7 +4,7 @@ import { ObjectHeader } from "../../../ui/PageScene";
 import { StatePanel } from "../../../ui/StatePanel";
 import {useSegmentSwipe} from "../../../lib/segment-swipe";
 import { inChip, type NotificationChip } from "../../../lib/notification-groups";
-import { TabPills } from "../../../ui/CarOverview";
+import { TabPills } from "../../../ui/TabPills";
 import { repairText } from "../../../lib/text-repair";
 import { invoiceHref } from "../../../lib/invoice-display";
 import { useState, useEffect, useCallback } from "react";
