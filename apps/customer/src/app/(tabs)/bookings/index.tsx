@@ -1,3 +1,4 @@
+import { clockTime } from "../../../lib/clock";
 import {VisitEstimatesSection} from '../../../ui/VisitEstimatesSection';
 import {useVisitEstimates} from '../../../hooks/useVisitEstimates';
 import {useSharedVisit} from '../../../hooks/useSharedVisit';
@@ -145,7 +146,7 @@ export default function BookingsScreen() {
   const nameOf = (b: Booking): string[] => visitServices(b, invoices.find((i) => i.jobId === b.id || i.bookingId === b.id), known);
 
   const carList = Object.values(cars);
-  const dayAndTime = (b: Booking) => `${formatDateShort(b.scheduledDate)}, ${b.scheduledTime}`;
+  const dayAndTime = (b: Booking) => `${formatDateShort(b.scheduledDate)}, ${clockTime(b.scheduledTime)}`;
   const list = (items: Booking[]) => <Panel>
     {items.map((b) => {
       const car = cars[b.vehicleId] ?? (b.vehicleSnapshot ? { ...b.vehicleSnapshot, photoUrl: null, category: b.vehicleCategory } : undefined);
@@ -161,7 +162,7 @@ export default function BookingsScreen() {
   const stage = liveJob ? liveJob.visitId?sharedProgress?{...jobStage(sharedProgress.status)!,headline:sharedProgress.headline,line:quoteLine(liveQuote)??sharedProgress.line}:null:dryingStage(jobStage(liveJob.status, false, liveQuote), liveJob) : null;
   const stay = liveJob?.visitId ? null : liveJob?.stay ?? liveBooking?.stay ?? null;
   const todayIst = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
-  const readyText = stay && stage && stage.index < 3 ? `Goes home ${dayWords(stay.until, todayIst)}` : !liveJob?.visitId && liveBooking && stage && stage.index < 3 && readyIsAhead(liveBooking.estimatedEndDate, liveBooking.estimatedEndTime) ? `Ready ${formatDateShort(liveBooking.estimatedEndDate)}, ${liveBooking.estimatedEndTime}` : null;
+  const readyText = stay && stage && stage.index < 3 ? `Goes home ${dayWords(stay.until, todayIst)}` : !liveJob?.visitId && liveBooking && stage && stage.index < 3 && readyIsAhead(liveBooking.estimatedEndDate, liveBooking.estimatedEndTime) ? `Ready ${formatDateShort(liveBooking.estimatedEndDate)}, ${clockTime(liveBooking.estimatedEndTime)}` : null;
   const pending = approvals.filter((a) => a.status === "pending");
   const next = upcoming[0];
   const nextCar = next ? cars[next.vehicleId] ?? (next.vehicleSnapshot ? { ...next.vehicleSnapshot, photoUrl: null, category: next.vehicleCategory } : undefined) : undefined;
@@ -203,7 +204,7 @@ export default function BookingsScreen() {
     : liveJob && stage && done ? { picture: "covered", title: "It is ready", main: { label: "Unveil it", onPress: () => openVisit(liveId!) } }
     : liveJob && stage && liveQuote === "quoted" ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: "See it", onPress: () => openVisit(liveId!) } }
     : liveJob && stage ? { picture: "live", title: minutes ? `${minutes} min` : stage.headline, big: !!minutes, sub: minutes ? "until it is ready" : liveQuote === "requested" || liveQuote === "quoted" ? stage.line : readyText ?? stage.line, step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: liveQuote === "quoted" ? "See the price" : "Watch it", onPress: () => openVisit(liveId!) } }
-    : next ? { picture: "booked", title: nextMissed ? "You missed this one" : next.status === "PENDING" ? "Not confirmed yet" : `See you ${dayWords(next.scheduledDate, todayIst)}`, sub: [next.scheduledTime, visitTitle(nameOf(next))].join(", "), main: { label: "See the visit", onPress: () => openVisit(next.id) }, other: nextElig?.eligible ? { label: "Change the time", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : null }
+    : next ? { picture: "booked", title: nextMissed ? "You missed this one" : next.status === "PENDING" ? "Not confirmed yet" : `See you ${dayWords(next.scheduledDate, todayIst)}`, sub: [clockTime(next.scheduledTime), visitTitle(nameOf(next))].join(", "), main: { label: "See the visit", onPress: () => openVisit(next.id) }, other: nextElig?.eligible ? { label: "Change the time", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : null }
     : nothing ? { picture: "none", title: "Nothing booked", main: { label: "Book now", onPress: () => router.navigate("/(tabs)/catalogue") } }
     : { picture: "none", title: failed ? "This did not load" : "Your visits" };
   return (
@@ -224,7 +225,7 @@ export default function BookingsScreen() {
       {next ? <View testID="bookings-upcoming" style={{ gap: 12 }}>
         {liveJob ? <Section name="Coming up">{list([next])}</Section> : !nextMissed && next.status === "CONFIRMED" ? <Ticket line="Show this at the studio" code={bookingCode(next.id)} /> : null}
         {!liveJob ? <Panel>
-          <PanelRow object="garage" title={carName(nextCar)} sub={`${formatDateShort(next.scheduledDate)}, ${next.scheduledTime}`} word={nextMissed ? "Missed" : next.status === "PENDING" && next.payMode === "online" ? "Pay to confirm" : STATUS[next.status]} onPress={() => openVisit(next.id)} />
+          <PanelRow object="garage" title={carName(nextCar)} sub={`${formatDateShort(next.scheduledDate)}, ${clockTime(next.scheduledTime)}`} word={nextMissed ? "Missed" : next.status === "PENDING" && next.payMode === "online" ? "Pay to confirm" : STATUS[next.status]} onPress={() => openVisit(next.id)} />
           {nextCancel?.canCancel && !confirmCancel ? <PanelRow testID="next-visit-cancel" object="bookings" title="Cannot make it?" word="Cancel" label="Cancel this visit" onPress={() => setConfirmCancel(true)} /> : null}
         </Panel> : null}
         {nextElig && !nextElig.eligible && nextElig.reason ? <T role="caption" tone="tertiary">{nextElig.reason}</T> : null}

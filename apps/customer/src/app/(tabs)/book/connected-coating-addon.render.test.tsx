@@ -23,7 +23,7 @@ it('no extra-service selector on a ceramic booking: only the chosen service reac
   expect(text(r)).not.toContain('Add to this visit');
   expect(text(r)).not.toContain('Sample fabric coating');
   expect(text(r)).not.toContain('Sample rival coat');
-  const slot=r.root.findAll((x:any)=>typeof x.props.onPress==='function'&&x.props.accessibilityLabel==='Time 10:00')[0]!;
+  const slot=r.root.findAll((x:any)=>typeof x.props.onPress==='function'&&x.props.accessibilityLabel==='Time 10:00 am')[0]!;
   await act(async()=>slot.props.onPress());
   await act(async()=>button(r,'Continue').props.onPress());
   expect(h.navigate).toHaveBeenCalledWith(expect.objectContaining({params:expect.not.objectContaining({extras:expect.anything()})}));

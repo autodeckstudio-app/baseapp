@@ -6,11 +6,13 @@ vi.mock("../lib/online", () => ({ useOnline: () => h.online }));
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => h.auth }));
 vi.mock("../lib/saved-copy", () => ({ readSavedCopy: async () => h.copy }));
 vi.mock("@autodeck/ui", () => ({ formatDateShort: (s: string) => s }));
-vi.mock("./kit", () => ({ Kicker: "Kicker", Pane: "Pane", Row: "Row", Screen: "Screen", T: "T" }));
+vi.mock("./ObjectHeader", () => ({ ObjectHeader: "ObjectHeader" }));
+vi.mock("./kit", () => ({ Screen: "Screen", T: "T" }));
+import { words } from "../../test/stubs/find";
 import { OfflineSavedCopy, SavedCopyPanel } from "./saved-copy";
 
 const copy = { owner: "me", bookingsAt: Date.UTC(2026, 11, 23, 10, 40), bookings: [{ id: "b", code: "AD-1", service: "Foam wash", car: "Tata Nexon", date: "2 Jan", time: "10:00", status: "CONFIRMED" }], papers: { v: { car: "Tata Nexon", at: 0, rows: [{ id: "p", name: "Insurance", expiresOn: null }] } } };
-const text = (r: ReactTestRenderer) => JSON.stringify(r.toJSON());
+const text = (r: ReactTestRenderer) => words(r.toJSON());
 const show = async (ui: React.ReactElement) => { let r!: ReactTestRenderer; await act(async () => { r = create(ui); }); return r; };
 
 it("opening offline without a checked account shows the saved copy, and the app again otherwise", async () => {
@@ -33,6 +35,6 @@ it("opening offline without a checked account shows the saved copy, and the app 
 
 it("a screen only shows the signed-in customer's own copy", async () => {
   h.copy = copy;
-  expect(text(await show(<SavedCopyPanel owner="someone-else" />))).toBe("null");
+  expect(text(await show(<SavedCopyPanel owner="someone-else" />))).toBe("");
   expect(text(await show(<SavedCopyPanel owner="me" />))).toContain("Foam wash");
 });

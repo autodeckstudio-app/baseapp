@@ -49,6 +49,7 @@ import { enablePush, pushPermission } from "../../../lib/push";
 import { shouldAskPush, PUSH_ASKED_KEY } from "../../../lib/push-ask";
 import { LiveJobCard } from "../../../ui/LiveJobCard";
 import { JobTimeline } from "../../../ui/JobTimeline";
+import { clockTime } from "../../../lib/clock";
 import { FinalChecksPane } from "../../../ui/FinalChecksPane";
 import { dryingStage, jobStage, readyIsAhead } from "../../../ui/job-stage";
 import { ServicePhoto } from "../../../ui/ServicePhoto";
@@ -422,7 +423,7 @@ export default function BookingDetailScreen() {
   const calendarVisit = stay ? { ...booking, estimatedEndDate: booking.scheduledDate, estimatedEndTime: booking.scheduledTime } : booking;
   const isMultiDay = ready ? ready.date !== booking.scheduledDate : false;
   const displayEndDate = new Date(`${ready?.date ?? booking.scheduledDate}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
-  const readyClock = ready?.time ? new Date(`${ready.date}T${ready.time}:00+05:30`).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }) : null;
+  const readyClock = ready?.time ? clockTime(ready.time) : null;
 
   // While the car is at the studio the page opens like the design's Live visit: car, where it is now, and when it should be ready.
   const liveStage = job && showLiveVisit && !unconfirmedPreArrival && !bookingClosed ? (sharedProgress ? { headline: sharedProgress.headline } : dryingStage(jobStage(job.status, vt?.phase === "due" || vt?.phase === "not_arrived", booking.quoteStatus), job)) : null;

@@ -40,6 +40,7 @@ import { Button, Field, Loading, Notice, Screen, T, formatPlate, rupees } from "
 import { REFERRAL_LIVE, normaliseReferralCode, referralCodeToSend } from "../../../lib/referral";
 import { describePickupQuote, getDeviceLocation, getPickupQuote, requestPickupDrop } from "../../../lib/pickup-service";
 import {PickupTimeField} from "../../../ui/PickupTimeField";
+import { clockTime } from "../../../lib/clock";
 import { pickupDayHoursFor, pickupSlotOptions, validPickupSlot, type PickupDayHours } from "../../../lib/pickup-slots";
 import { PickupOptions } from "../../../ui/PickupOptions";
 import { useAuth } from "../../../hooks/useAuth";
@@ -491,9 +492,9 @@ export default function BookingConfirmScreen() {
       <Facts testID="visit-facts" rows={[
         { label: extraNames.length ? "Services" : "Service", value: [service?.name ?? "-", ...extraNames] },
         { label: "Car", value: vehicle ? [`${vehicle.make} ${vehicle.model}`, formatPlate(vehicle.registrationNumber)] : "-" },
-        { label: "Drop it off", value: [displayDate, params.scheduledTime].filter(Boolean).join(", ") || "-" },
+        { label: "Drop it off", value: [displayDate, params.scheduledTime && clockTime(params.scheduledTime)].filter(Boolean).join(", ") || "-" },
         stays ? { label: "Stays with us", value: durationLabel } : null,
-        { label: stays ? "Goes home" : "Expected ready", value: displayEndDate ? (isMultiDay ? `${displayEndDate}${!stays && params.endTime ? `, ${params.endTime}` : ""}` : `Same day${params.endTime ? `, ${params.endTime}` : ""}`) : "-" },
+        { label: stays ? "Goes home" : "Expected ready", value: displayEndDate ? (isMultiDay ? `${displayEndDate}${!stays && params.endTime ? `, ${clockTime(params.endTime)}` : ""}` : `Same day${params.endTime ? `, ${clockTime(params.endTime)}` : ""}`) : "-" },
       ]} />
 
       {giftCode ? <Notice title="Covered by your gift" body="You will not pay for this service. The studio confirms the price is covered." /> : null}
@@ -528,7 +529,7 @@ export default function BookingConfirmScreen() {
                   label={pickupKind === "both" ? "Preferred pickup time (optional)" : "Preferred time (optional)"}
                   value={chosenSlot}
                   onChange={setPickupSlot}
-                  options={[{ value: "", label: "No preference" }, ...pickupSlots.map((s) => ({ value: s, label: s }))]}
+                  options={[{ value: "", label: "No preference" }, ...pickupSlots.map((s) => ({ value: s, label: clockTime(s) }))]}
                 />
                 <T role="caption" tone="secondary">This is your preference, not a confirmed slot. The studio agrees the exact time with you by phone call.</T>
               </>
@@ -560,7 +561,7 @@ export default function BookingConfirmScreen() {
         <AdvancePaymentSheet
           visible={advanceSheet}
           serviceName={service?.name ?? "Service"}
-          visitLabel={[displayDate, params.scheduledTime].filter(Boolean).join(", ")}
+          visitLabel={[displayDate, params.scheduledTime && clockTime(params.scheduledTime)].filter(Boolean).join(", ")}
           serviceTotalPaise={advancePreview.serviceTotalPaise}
           advancePaise={advancePreview.advancePaise}
           balancePaise={advancePreview.serviceTotalPaise - advancePreview.advancePaise}
