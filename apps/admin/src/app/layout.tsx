@@ -5,11 +5,9 @@ import { ThemeStyle } from "../experience/ThemeStyle";
 import { ShutterLayer } from "../experience/ShutterLayer";
 import { AutoThemeScript } from "../experience/AutoTheme";
 import "./globals.css";
-import "../experience/experience.css";
-import "../experience/garage.css";
+import "../experience/frame.css";
 
-// Experience type faces (OFL). Exposed as CSS variables; screens opt in
-// through the ax- type classes as they migrate.
+// The two brand type faces (OFL), as CSS variables.
 const display = localFont({ src: "../fonts/montserrat-latin-wght-normal.woff2", weight: "100 900", variable: "--ad-font-display", display: "swap" });
 const body = localFont({ src: "../fonts/inter-latin-wght-normal.woff2", weight: "100 900", variable: "--ad-font-body", display: "swap" });
 const data = localFont({ src: "../fonts/inter-latin-wght-normal.woff2", weight: "100 900", variable: "--ad-font-data", display: "swap" });

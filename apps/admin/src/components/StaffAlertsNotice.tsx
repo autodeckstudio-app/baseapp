@@ -47,12 +47,10 @@ export function StaffAlertsContent({ alerts }: { alerts: StaffAlert[] }) {
   if (alerts.length === 0) return null;
   const kinds = Array.from(new Set(alerts.map((a) => a.kind)));
   return (
-    <div className="ax-panel" role="status" data-testid="staff-alerts-notice">
-      <span className="ax-label">Needs a manual check</span>
-      {alerts.length >= 50 ? <p>Showing the 50 newest notices. Older notices remain recorded and may still need a check.</p> : null}
-      {kinds.map((k) => (
-        <p key={k} style={{ margin: "4px 0 0" }}>{(TEXT[k] ?? (() => "An automatic step needs a manual check."))(alerts.filter((a) => a.kind === k).length)}</p>
-      ))}
+    <div className="of-card of-note" role="status" data-testid="staff-alerts-notice">
+      <b>Check by hand</b>
+      {alerts.length >= 50 ? <p>Showing the 50 newest notices. Older ones may still need a check.</p> : null}
+      {kinds.map((k) => <p key={k}>{(TEXT[k] ?? (() => "An automatic step needs a manual check."))(alerts.filter((a) => a.kind === k).length)}</p>)}
     </div>
   );
 }

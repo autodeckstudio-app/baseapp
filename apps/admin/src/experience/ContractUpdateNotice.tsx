@@ -14,9 +14,9 @@ export function ContractUpdateNotice() {
   }, []);
   if (!stale) return null;
   return (
-    <div role="alert" className="ax-card" style={{ margin: "12px 0", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-      <span>A new version of Admin is ready.</span>
-      <button type="button" className="ax-button" onClick={() => window.location.reload()}>Reload</button>
+    <div role="alert" className="of-card of-strip of-alert">
+      <b>A new version is ready</b>
+      <button type="button" className="of-btn of-btn--small" onClick={() => window.location.reload()}>Reload</button>
     </div>
   );
 }

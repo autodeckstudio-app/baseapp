@@ -17,12 +17,13 @@ describe("admin pickup row state", () => {
     const full = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`x${i}`, "ACTIVE"]));
     expect(pickupRowState(r, "unseen", full, 300).actionable).toBe(true);
   });
-  it("the page keeps the request visible and disables Approve/Mark done, not Decline", () => {
+  it("the page keeps the request visible and blocks yes and done, not no", () => {
     const p = readFileSync(join(__dirname, "../app/(admin)/pickups/page.tsx"), "utf8");
     expect(p).toContain("pickupRowState(");
-    expect(p).toContain('disabled={busy !== null || blocked} onClick={() => void act(r, "CONFIRMED")}');
-    expect(p).toContain('disabled={busy !== null || blocked} onClick={() => void act(r, "DONE")}');
-    expect(p).toMatch(/disabled=\{busy !== null\} onClick=\{\(\) => void act\(r, "DECLINED"\)\}/);
+    const panel = readFileSync(join(__dirname, "../experience/pickup-panel.tsx"), "utf8");
+    expect(panel.match(/disabled=\{busy \|\| !state\.actionable\}/g)).toHaveLength(2);
+    // Saying no stays open for a booking that was cancelled.
+    expect(panel).toContain('{live ? <Row onPress={() => answer(plain("DECLINED")');
   });
 });
 
@@ -43,4 +44,4 @@ describe("admin pickup counts", () => {
   });
 });
 
-it('tab totals count both waiting rows once, without confusing plus arithmetic or changing eligibility',async()=>{const{pickupTabCount}=await import('./pickup-booking-state');const c=pickupCounts([{kind:'pickup',status:'REQUESTED',bookingId:'ok'},{kind:'pickup',status:'REQUESTED',bookingId:'gone'}],{ok:'ACTIVE'},300);expect(pickupTabCount(c,'REQUESTED')).toBe(2);expect(c.REQUESTED).toBe(1);expect(c.closeRequested).toBe(1);expect(pickupTabCount(c,'ALL')).toBe(2);const page=readFileSync(join(__dirname,'../app/(admin)/pickups/page.tsx'),'utf8');expect(page).not.toContain('to close`');expect(page).not.toContain('Rs 100 per leg');expect(page).toContain('need booking review');expect(page).toContain('PICKUP_FREE_ROAD_METERS/1000');});
+it('tab totals count both waiting rows once, without confusing plus arithmetic or changing eligibility',async()=>{const{pickupTabCount}=await import('./pickup-booking-state');const c=pickupCounts([{kind:'pickup',status:'REQUESTED',bookingId:'ok'},{kind:'pickup',status:'REQUESTED',bookingId:'gone'}],{ok:'ACTIVE'},300);expect(pickupTabCount(c,'REQUESTED')).toBe(2);expect(c.REQUESTED).toBe(1);expect(c.closeRequested).toBe(1);expect(pickupTabCount(c,'ALL')).toBe(2);const page=readFileSync(join(__dirname,'../app/(admin)/pickups/page.tsx'),'utf8');expect(page).not.toContain('to close`');expect(page).not.toContain('Rs 100 per leg');expect(page).toContain('Check booking');const panel=readFileSync(join(__dirname,'../experience/pickup-panel.tsx'),'utf8');expect(panel).toContain('PICKUP_FREE_ROAD_METERS / 1000');});

@@ -1,15 +1,15 @@
 "use client";
 
-// Invoice: reads like the document the customer receives, with payment and
-// actions beside it. Printing hides the chrome and prints just the document.
+// One bill, shown as the customer gets it, with its payment and what to do beside it.
+// Printing hides everything except the bill.
 import { AUTODECK_ISSUER, buildInvoiceHtml, printInvoiceHtml } from "@autodeck/ui/invoice";
 import { useEffect, useState } from "react";
 import { type Customer, type Invoice, type Payment, type Vehicle, customerInvoiceMessage, whatsappToCustomer } from "@autodeck/core";
 import { getServicesIncludingHidden } from "../lib/catalogue-service";
-import { StatusBadge } from "../components/StatusBadge";
 import { formatPaise } from "../lib/format";
-import { methodLabel } from "../lib/status-label";
+import { methodLabel, statusLabel } from "../lib/status-label";
 
+import { Fold, Head, Named, Row, Rows, Sec } from "./office-kit";
 import {INVOICE_PDF_ENABLED} from "../lib/backend-features";
 import {httpsCallable} from "firebase/functions";
 import {functions} from "../lib/firebase";
@@ -24,7 +24,6 @@ export function InvoiceView(p: {
   voiding: boolean;
   onVoid: (reason: string) => void;
   onBack: () => void;
-  onOpen: (href: string) => void;
 }) {
   const inv = p.invoice;
   const [catalogue, setCatalogue] = useState<Record<string, string>>({});
@@ -44,66 +43,54 @@ export function InvoiceView(p: {
     vehicle: vehicle ? { make: vehicle.make, model: vehicle.model, registrationNumber: vehicle.registrationNumber } : null,
     appearance: "print",
   });
-  const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
   const [pdfBusy,setPdfBusy]=useState(false),[pdfError,setPdfError]=useState<string|null>(null);
-  async function downloadPdf(){if(pdfBusy)return;setPdfBusy(true);setPdfError(null);try{const{data}=await httpsCallable<{invoiceId:string},{url:string}>(functions,"getInvoicePdfUrl")({invoiceId:inv.id});window.open(data.url,"_blank","noopener,noreferrer")}catch{setPdfError("PDF is not available. The office needs to review its issued snapshots.")}finally{setPdfBusy(false)}}
+  async function downloadPdf(){if(pdfBusy)return;setPdfBusy(true);setPdfError(null);try{const{data}=await httpsCallable<{invoiceId:string},{url:string}>(functions,"getInvoicePdfUrl")({invoiceId:inv.id});window.open(data.url,"_blank","noopener,noreferrer")}catch{setPdfError("The PDF is not ready. Print it instead.")}finally{setPdfBusy(false)}}
+
+  const sent = ["issued", "paid"].includes(inv.status);
+  const pay = p.payment;
 
   return (
-    <div className="ax-page">
-      <button type="button" className="ax-back ax-noprint" onClick={p.onBack} style={{ background: "none", border: "none", padding: 0, minHeight: 0 }}>‹ Back</button>
-      {p.message && <p className="ax-status-msg ax-noprint">{p.message}</p>}
-      <div className="ax-detail" style={{ marginTop: 16 }}>
-        <div className="ax-detail-main ax-invoice-doc">
-          <iframe title="Invoice" srcDoc={html} scrolling="no" onLoad={(e) => {
+    <div className="of-page">
+      <div className="of-noprint"><Head title={inv.invoiceNumber || "Draft bill"} sub={[customer?.name, vehicle ? `${vehicle.make} ${vehicle.model}` : ""].filter(Boolean).join(", ")} onBack={p.onBack}><button type="button" className="of-go of-go--small" onClick={() => printInvoiceHtml(html)}>Print</button></Head></div>
+      {p.message ? <p className="of-ok of-noprint" role="status">{p.message}</p> : null}
+      <div className="of-cols of-cols--flat">
+        <div className="of-bill">
+          <iframe title="Bill" srcDoc={html} scrolling="no" onLoad={(e) => {
             const d = e.currentTarget.contentDocument;
             if (d) e.currentTarget.style.height = `${Math.ceil(d.body.scrollHeight)}px`;
-          }} style={{ display: "block", width: "100%", maxWidth: 794, height: 1100, border: 0, borderRadius: 18, margin: "0 auto", background: "#f8f6f0" }} />
+          }} />
         </div>
-
-        <aside className="ax-detail-side ax-noprint">
-          <section className="ax-panel">
-            <span className="ax-label">Payment</span>
-            {p.payment === undefined ? <p className="ax-note" style={{ marginTop: 0 }} role="status">Checking payment</p> : p.payment ? (
-              <>
-                <div className="kv"><span>Status</span><StatusBadge label={p.payment.status} /></div>
-                <div className="kv"><span>Method</span><span>{methodLabel(p.payment.method)}</span></div>
-                <div className="kv"><span>Amount</span><span className="ax-data">{formatPaise(p.payment.amount)}</span></div>
-              </>
-            ) : <p className="ax-note" style={{ marginTop: 0 }}>{inv.settlementKind === "membership_covered" ? "Membership-covered" : inv.storeOrderId ? "Nothing to pay." : "Not paid yet."}</p>}
-            {inv.refundedPaise ? <div className="kv"><span>Refunded</span><span className="ax-data">{formatPaise(inv.refundedPaise)}</span></div> : null}
-          </section>
-          <section className="ax-panel">
-            <span className="ax-label">Actions</span>
-            <div className="ax-panel-actions" style={{ marginTop: 0 }}>
-              <button type="button" className="ax-button ax-button--primary" onClick={() => printInvoiceHtml(html)}>Print</button>
-              {INVOICE_PDF_ENABLED&&<button type="button" className="ax-button" disabled={pdfBusy||inv.pdfStatus!=="ready"||!["issued","paid"].includes(inv.status)} onClick={()=>void downloadPdf()}>Download verified PDF</button>}
-              {["issued","paid"].includes(inv.status)&&<a className="ax-button" href={whatsappToCustomer(customerInvoiceMessage({invoiceNumber:inv.invoiceNumber,totalPaise:inv.total,studioName:p.studioName}),customer?.phone)} target="_blank" rel="noopener noreferrer">Send to customer</a>}
-              {pdfError&&<p role="alert">{pdfError}</p>}
-              {inv.jobId && <button type="button" className="ax-button" onClick={() => p.onOpen(`/jobs/${inv.jobId}`)}>Open job</button>}
-              {inv.storeOrderId && <button type="button" className="ax-button" onClick={() => p.onOpen("/store-orders")}>Open store orders</button>}
-              {inv.bookingId && <button type="button" className="ax-button" onClick={() => p.onOpen(`/bookings/${inv.bookingId}`)}>Open booking</button>}
-            </div>
-          </section>
-          {inv.status !== "void" && inv.settlementKind !== "membership_covered" && !inv.storeOrderId && (
-            <section className="ax-panel">
-              <span className="ax-label">Void</span>
-              {p.payment === undefined ? null : inv.status === "paid" || p.payment?.status === "completed" ? (
-                <p className="ax-note" style={{ marginTop: 0 }}>A paid invoice can&apos;t be voided. Refund the payment first.</p>
-              ) : confirming ? (
-                <form onSubmit={(e) => { e.preventDefault(); if (reason.trim()) p.onVoid(reason.trim()); }}>
-                  <label className="ax-form-row"><span>Why is it being voided?</span><input value={reason} onChange={(e) => setReason(e.target.value)} /></label>
-                  <div className="ax-panel-actions">
-                    <button type="submit" className="ax-button ax-button--danger" disabled={p.voiding || !reason.trim()}>{p.voiding ? "Voiding" : "Void invoice"}</button>
-                    <button type="button" className="ax-button" onClick={() => setConfirming(false)}>Keep</button>
-                  </div>
+        <div className="of-stack of-noprint">
+          {sent ? <a className="of-btn" href={whatsappToCustomer(customerInvoiceMessage({ invoiceNumber: inv.invoiceNumber, totalPaise: inv.total, studioName: p.studioName }), customer?.phone)} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> : null}
+          {INVOICE_PDF_ENABLED ? <button type="button" className="of-btn" disabled={pdfBusy || inv.pdfStatus !== "ready" || !sent} onClick={() => void downloadPdf()}>{pdfBusy ? "Opening" : "Download PDF"}</button> : null}
+          {pdfError ? <p className="of-error" role="alert">{pdfError}</p> : null}
+          <Sec title="Payment">
+            {pay === undefined ? <p className="of-soft" role="status">Checking payment</p> : (
+              <Rows>
+                {pay ? <Row title={methodLabel(pay.method)} sub={statusLabel(pay.status)} end={formatPaise(pay.amount)} tone="plain" /> : <Row title={inv.settlementKind === "membership_covered" ? "Paid with a Club wash" : inv.storeOrderId ? "Nothing to pay" : "Not paid yet"} />}
+                {inv.refundedPaise ? <Row title="Given back" end={formatPaise(inv.refundedPaise)} tone="plain" /> : null}
+              </Rows>
+            )}
+          </Sec>
+          {inv.jobId || inv.storeOrderId || inv.bookingId || inv.customerId ? (
+            <Rows>
+              {inv.jobId ? <Row href={`/jobs/${inv.jobId}`} title="The visit" sub="Work done, photos, times" end="Open" /> : inv.bookingId ? <Row href={`/bookings/${inv.bookingId}`} title="The booking" end="Open" /> : null}
+              {inv.storeOrderId ? <Row href={`/store?order=${inv.storeOrderId}`} title="The store order" end="Open" /> : null}
+              {inv.customerId ? <Row href={`/customers/${inv.customerId}`} title={customer?.name ?? "The customer"} sub="Calls, visits, bills" end="Open" /> : null}
+            </Rows>
+          ) : null}
+          {inv.status !== "void" && inv.settlementKind !== "membership_covered" && !inv.storeOrderId && pay !== undefined ? (
+            <Fold title="Cancel this bill">
+              {inv.status === "paid" || pay?.status === "completed" ? <p className="of-soft">It is paid. Give the money back first.</p> : (
+                <form className="of-write" onSubmit={(e) => { e.preventDefault(); if (reason.trim()) p.onVoid(reason.trim()); }}>
+                  <Named name="Why?"><input className="of-field" value={reason} onChange={(e) => setReason(e.target.value)} /></Named>
+                  <button type="submit" className="of-btn" disabled={p.voiding || !reason.trim()}>{p.voiding ? "Saving" : "Cancel the bill"}</button>
                 </form>
-              ) : (
-                <button type="button" className="ax-button" onClick={() => setConfirming(true)}>Void this invoice</button>
               )}
-            </section>
-          )}
-        </aside>
+            </Fold>
+          ) : null}
+        </div>
       </div>
     </div>
   );

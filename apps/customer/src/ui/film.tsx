@@ -22,9 +22,9 @@ const fill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, botto
 export const SOFT_WHITE = "rgba(255,255,255,.85)";
 
 /** White or glass pill for use on a film card. */
-export function FilmPill({ label, solid }: { label: string; solid?: boolean }) {
-  return <View style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: "center", backgroundColor: solid ? floor.onInk : "rgba(255,255,255,.18)", ...(web && !solid ? ({ backdropFilter: "blur(16px)" } as ViewStyle) : {}) }}>
-    <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: solid ? floor.ink : floor.onInk }}><L>{label}</L></Text>
+export function FilmPill({ label, solid, small }: { label: string; solid?: boolean; small?: boolean }) {
+  return <View style={{ height: small ? 34 : 36, paddingHorizontal: small ? 12 : 16, borderRadius: 18, justifyContent: "center", backgroundColor: solid ? floor.onInk : "rgba(255,255,255,.18)", ...(web && !solid ? ({ backdropFilter: "blur(16px)" } as ViewStyle) : {}) }}>
+    <Text numberOfLines={1} style={{ fontSize: small ? 13 : 14, fontWeight: "600", color: solid ? floor.ink : floor.onInk }}><L>{label}</L></Text>
   </View>;
 }
 

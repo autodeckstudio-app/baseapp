@@ -1,17 +1,10 @@
 "use client";
 
-// /menu: the same grouped page list as the Menu sheet, as a real page so the link never 404s.
+// Every page of the Office, by icon.
 import { usePathname } from "next/navigation";
 import { MenuGrid } from "../../../experience/StaffShell";
-import { PageHead } from "../../../experience/Office";
 import { SECTIONS } from "../../../experience/nav";
 
 export default function MenuPage() {
-  const pathname = usePathname() ?? "/menu";
-  return (
-    <div className="ax-page ax-menu-page">
-      <PageHead eyebrow="AutoDeck" title="Menu" />
-      <MenuGrid sections={SECTIONS} pathname={pathname} />
-    </div>
-  );
+  return <div className="of-page"><h1 className="of-only-read">All pages</h1><MenuGrid sections={SECTIONS} pathname={usePathname() ?? "/menu"} /></div>;
 }

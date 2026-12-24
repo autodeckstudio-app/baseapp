@@ -25,6 +25,6 @@ describe("admin cancel UI", () => {
     expect(read("components/BookingPanels.tsx")).toContain("<CancelBookingPanel");
     expect(read("app/(admin)/bookings/[id]/page.tsx")).toContain("<BookingPanels");
     expect(read("app/(admin)/jobs/[id]/page.tsx")).toContain("<BookingPanels");
-    expect(read("app/(admin)/pickups/page.tsx")).toContain("Pickup fee in rupees");
+    expect(read("experience/pickup-panel.tsx")).toContain("Fee in rupees");
   });
 });

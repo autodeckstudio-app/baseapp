@@ -12,6 +12,13 @@ describe("Coming in", () => {
     expect(list.map((a) => a.id)).toEqual(["am", "j", "pm", "b"]);
     expect(list.map(arrivalTime)).toEqual(["Morning", "11:00", "Afternoon", "4:30"]);
   });
+  it("a car that is here with nothing saved leads the list until its work is saved", () => {
+    const came = (started: boolean) => ({ ...visit("came", "evening", "arrived"), started }) as VisitRequestRead;
+    const list = arrivals(day, [], [visit("am", "morning"), came(false)], []);
+    expect(list.map((a) => [a.id, arrivalTime(a)])).toEqual([["came", "Continue"], ["am", "Morning"]]);
+    expect(arrivals(day, [], [came(true)], [])).toEqual([]);
+    expect(dayRest([], [came(false)]).came).toEqual([]); expect(dayRest([], [came(true)]).came).toHaveLength(1);
+  });
   it("says what else belongs to the day, so finished and cancelled cars stay findable", () => {
     const rest = dayRest([job("a", "IN_PROGRESS"), job("b", "DELIVERED"), job("c", "DELIVERED"), job("d", "CANCELLED"), job("e", "PENDING_VEHICLE")], [visit("v", "morning", "no_show")]);
     expect(restLine(rest)).toBe("1 here, 2 done, 2 cancelled");

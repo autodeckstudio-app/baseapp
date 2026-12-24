@@ -1,6 +1,5 @@
 'use client';
 // Admin edit of this job's line prices (up or down) until a payment or invoice exists.
-// A subtle pencil sits next to each price; there is no big edit button.
 // The server re-checks everything. The catalogue and Sheet are not changed.
 import { useState } from "react";
 import { httpsCallable } from "firebase/functions";
@@ -11,16 +10,6 @@ import { formatPaise } from "../lib/format";
 
 const rupees = (p: number) => (p / 100).toFixed(2).replace(/\.00$/, "");
 type In = { jobId: string; reason: string; mainPaise?: number; addOns?: { id: string; pricePaise: number }[]; extras?: { approvalId: string; unitPaise: number }[] };
-
-const pencilStyle = {
-  border: "none",
-  background: "none",
-  cursor: "pointer",
-  padding: "0 0 0 6px",
-  fontSize: 13,
-  opacity: 0.55,
-  verticalAlign: "baseline",
-} as const;
 
 export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals: ApprovalRequest[] }) {
   const j = job as ServiceJob & { invoiceId?: string; visitInvoiceId?: string; settlementKind?: string; offlineSettlement?: { appliedPaise: number; officeReturnDuePaise: number } };
@@ -64,40 +53,40 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
 
   if (open === null) {
     return (
-      <section className="ax-panel">
+      <section className="of-card of-block">
         {rows.map((r) => (
-          <div key={r.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 4 }}>
-            <span className="ax-label">{r.label}</span>
-            <span className="ax-label">
+          <div className="of-kv" key={r.key}>
+            <span className="of-label">{r.label}</span>
+            <span className="of-acts">
               ₹{rupees(r.current)}
-              <button type="button" aria-label={`Edit ${r.label} price`} title="Edit price" style={pencilStyle} onClick={() => setOpen(r.key)}>✎</button>
+              <button type="button" aria-label={`Edit ${r.label} price`} title="Edit price" className="of-link" onClick={() => setOpen(r.key)}>Change</button>
             </span>
           </div>
         ))}
-        {msg ? <p className="ax-status-msg" role="status">{msg}</p> : null}
+        {msg ? <p className="of-said" role="status">{msg}</p> : null}
       </section>
     );
   }
   return (
-    <section className="ax-panel">
-      <span className="ax-label">Edit prices for this job</span>
-      <p className="ax-label">Applies to this job only. {partialPaid ? `The customer has already paid ${formatPaise(j.offlineSettlement!.appliedPaise)}. Only a price increase is allowed; the difference is collected as the balance due.` : "Up or down, allowed until a payment or invoice exists."} Job total now {formatPaise(job.totalAmount)}.</p>
+    <section className="of-card of-block">
+      <span className="of-label">Change the price</span>
+      <p className="of-soft">Only for this visit. {partialPaid ? `The customer has already paid ${formatPaise(j.offlineSettlement!.appliedPaise)}. You can only raise the price, and they pay the difference.` : "You can change it until they pay."} Now {formatPaise(job.totalAmount)}.</p>
       {parsed.map((r) => (
-        <label key={r.key} style={{ display: "block", marginTop: 8 }}>
-          <span className="ax-label">{r.label} (now ₹{rupees(r.current)})</span>
+        <label className="of-named" key={r.key}>
+          <span className="of-label">{r.label} (now ₹{rupees(r.current)})</span>
           <input inputMode="decimal" autoFocus={r.key === open} value={vals[r.key] ?? ""} placeholder={rupees(r.current)} onChange={(e) => setVals((v) => ({ ...v, [r.key]: e.target.value }))} aria-label={`${r.label} price in rupees`} />
-          {r.bad ? <span className="ax-status-msg ax-status-msg--warn" role="alert">Enter an amount in rupees.</span> : null}
+          {r.bad ? <span className="of-error" role="alert">Enter an amount in rupees.</span> : null}
         </label>
       ))}
-      <label style={{ display: "block", marginTop: 8 }}>
-        <span className="ax-label">Reason (kept in the audit log)</span>
+      <label className="of-named">
+        <span className="of-label">Why?</span>
         <input value={why} onChange={(e) => setWhy(e.target.value)} aria-label="Reason for the price change" />
       </label>
-      <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
-        <button className="ax-button" disabled={!ok || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save prices"}</button>
-        <button className="ax-button" onClick={() => { setOpen(null); setMsg(null); }}>Cancel</button>
+      <div className="of-acts">
+        <button className="of-btn" disabled={!ok || busy} onClick={() => void save()}>{busy ? "Saving" : "Save prices"}</button>
+        <button className="of-btn" onClick={() => { setOpen(null); setMsg(null); }}>Cancel</button>
       </div>
-      {msg ? <p className="ax-status-msg ax-status-msg--warn" role="alert">{msg}</p> : null}
+      {msg ? <p className="of-error" role="alert">{msg}</p> : null}
     </section>
   );
 }

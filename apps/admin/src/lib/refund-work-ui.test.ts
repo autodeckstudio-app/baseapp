@@ -5,7 +5,7 @@ const read = (p: string) => readFileSync(`${__dirname}/../${p}`, "utf8");
 
 describe("admin refund recovery surface", () => {
   const service = read("lib/refund-work-service.ts");
-  const panel = read("experience/OfficeViews.tsx");
+  const panel = read("experience/RefundWorkPanel.tsx");
   const page = read("app/(admin)/payments/page.tsx");
   const cycle = read("lib/refund-work-cycle.ts");
 

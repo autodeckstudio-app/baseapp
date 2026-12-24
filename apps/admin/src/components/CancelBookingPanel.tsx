@@ -7,6 +7,7 @@ import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import type { Booking, Payment, ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { adminCancelBooking, settleCancellationFee, settleManualRefund, type CancelSummary } from "../lib/bookings-service";
+import { Fold } from "../experience/office-kit";
 import { formatPaise } from "../lib/format";
 
 const CANCELLABLE = ["PENDING_VEHICLE", "STANDBY", "VEHICLE_RECEIVED"];
@@ -40,12 +41,12 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
   }
 
   const settleBlock = (
-    <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 8 }}>
+    <div className="of-in">
       <label><span>How was the money returned</span>
         <input value={settleNote} onChange={(e) => setSettleNote(e.target.value)} placeholder="e.g. handed back at the counter" maxLength={500} />
       </label>
-      <div className="ax-row" style={{display:"flex",flexWrap:"wrap",gap:8}}>
-        <button className="ax-button ax-button--primary" disabled={busy || settleNote.trim().length < 3} onClick={() => run(async () => {
+      <div className="of-acts">
+        <button className="of-btn of-btn--main" disabled={busy || settleNote.trim().length < 3} onClick={() => run(async () => {
           const pid = await findOwedPaymentId();
           await settleManualRefund(pid, settleNote.trim());
         }, () => setMsg("Refund marked as returned. The owed amount is cleared."))}>Mark refund returned</button>
@@ -64,81 +65,80 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
 
   if(booking.visitId)return null;
 
-  if ((booking.cancelIntent?.state === "waiting" || booking.cancelIntent?.state === "needs_review")&&(!booking.combinedPayment||!reviewWaiting)) return <section className="ax-panel"><span className="ax-label">Cancellation requested</span>{booking.combinedPayment?<><dl className="ax-scope-facts"><div><dt>Booking</dt><dd>Booked time stays held.</dd></div><div><dt>Next step</dt><dd>Check payment, then review cancellation.</dd></div><div><dt>Refund</dt><dd>No automatic refund.</dd></div></dl></>:<><h3 style={{margin:"12px 0"}}>Not cancelled yet</h3><dl className="ax-scope-facts"><div><dt>Booked time</dt><dd>Held while the online payment resolves.</dd></div>{booking.cancelIntent?.state === "needs_review" ? <><div><dt>Online payment</dt><dd>Payment may still be in progress or arrive.</dd></div><div><dt>If payment arrives</dt><dd>Booking cancels automatically with a refund reserved.</dd></div><div><dt>Next step</dt><dd>Check payment in the Razorpay dashboard.</dd></div></>:null}</dl></>}{booking.combinedPayment?<button type="button" className="ax-button" onClick={()=>setReviewWaiting(true)}>Review after payment check</button>:null}{msg?<p className="ax-status-msg">{msg}</p>:null}{warn?<p role="alert" className="ax-status-msg ax-status-msg--warn">{warn}</p>:null}</section>;
+  if ((booking.cancelIntent?.state === "waiting" || booking.cancelIntent?.state === "needs_review")&&(!booking.combinedPayment||!reviewWaiting)) return <section className="of-card of-block"><span className="of-label">Cancellation requested</span>{booking.combinedPayment?<><dl className="of-facts"><div><dt>Booking</dt><dd>Booked time stays held.</dd></div><div><dt>Next step</dt><dd>Check payment, then review cancellation.</dd></div><div><dt>Refund</dt><dd>No automatic refund.</dd></div></dl></>:<><h3>Not cancelled yet</h3><dl className="of-facts"><div><dt>Booked time</dt><dd>Held while the online payment resolves.</dd></div>{booking.cancelIntent?.state === "needs_review" ? <><div><dt>Online payment</dt><dd>Payment may still be in progress or arrive.</dd></div><div><dt>If payment arrives</dt><dd>Booking cancels automatically with a refund reserved.</dd></div><div><dt>Next step</dt><dd>Check payment in the Razorpay dashboard.</dd></div></>:null}</dl></>}{booking.combinedPayment?<button type="button" className="of-btn" onClick={()=>setReviewWaiting(true)}>Review after payment check</button>:null}{msg?<p className="of-said">{msg}</p>:null}{warn?<p role="alert" className="of-error">{warn}</p>:null}</section>;
 
   if(cancelled&&booking.combinedPayment)return <CombinedReturnPanel bookingId={booking.id} revision={booking.updatedAt}/>;
   if (cancelled) {
     const owed = typeof booking.manualRefundDuePaise === "number" && booking.manualRefundDuePaise > 0 ? booking.manualRefundDuePaise : 0;
     if (!(booking.cancellationFeePaise && booking.cancellationFeePaise > 0)) {
       return owed > 0 ? (
-        <section className="ax-panel" data-testid="refund-owed">
-          <span className="ax-label">Refund owed</span>
-          <p className="ax-note">{refundOwedText(owed)}</p>
+        <section className="of-card of-block" data-testid="refund-owed">
+          <span className="of-label">Refund owed</span>
+          <p className="of-soft">{refundOwedText(owed)}</p>
           {settleBlock}
-          {msg ? <p className="ax-status-msg">{msg}</p> : null}
-          {warn ? <p className="ax-status-msg ax-status-msg--warn" role="alert">{warn}</p> : null}
+          {msg ? <p className="of-said">{msg}</p> : null}
+          {warn ? <p className="of-error" role="alert">{warn}</p> : null}
         </section>
       ) : null;
     }
     const st = booking.cancellationFeeStatus;
     return (
-      <section className="ax-panel">
-        <span className="ax-label">Cancellation fee</span>
-        <div className="kv"><span>Fee</span><span>{formatPaise(booking.cancellationFeePaise)}</span></div>
-        <div className="kv"><span>Status</span><span>{st === "due" ? "Due" : st === "collected" ? "Collected" : st === "withheld" ? "Kept from the refund" : st === "waived" ? "Waived" : "Due"}</span></div>
-        {owed > 0 ? <p className="ax-note" data-testid="refund-owed">{refundOwedText(owed)}</p> : null}
+      <section className="of-card of-block">
+        <span className="of-label">Cancellation fee</span>
+        <div className="of-kv"><span>Fee</span><span>{formatPaise(booking.cancellationFeePaise)}</span></div>
+        <div className="of-kv"><span>Status</span><span>{st === "due" ? "Due" : st === "collected" ? "Collected" : st === "withheld" ? "Kept from the refund" : st === "waived" ? "Waived" : "Due"}</span></div>
+        {owed > 0 ? <p className="of-soft" data-testid="refund-owed">{refundOwedText(owed)}</p> : null}
         {owed > 0 ? settleBlock : null}
-        {typeof booking.refundedPaise === "number" && booking.refundedPaise > 0 ? <div className="kv"><span>Refunded</span><span>{formatPaise(booking.refundedPaise)}</span></div> : null}
+        {typeof booking.refundedPaise === "number" && booking.refundedPaise > 0 ? <div className="of-kv"><span>Refunded</span><span>{formatPaise(booking.refundedPaise)}</span></div> : null}
         {(!st || st === "due") ? (
-          <div className="ax-row" style={{display:"flex",flexWrap:"wrap",gap:8}}>
-            <button className="ax-button ax-button--primary" disabled={busy} onClick={() => run(() => settleCancellationFee(booking.id, "collected"), () => setMsg("Marked as collected."))}>Mark fee collected</button>
-            <button className="ax-button" disabled={busy} onClick={() => run(() => settleCancellationFee(booking.id, "waived"), () => setMsg("Fee waived."))}>Waive fee</button>
+          <div className="of-acts">
+            <button className="of-btn of-btn--main" disabled={busy} onClick={() => run(() => settleCancellationFee(booking.id, "collected"), () => setMsg("Marked as collected."))}>Mark fee collected</button>
+            <button className="of-btn" disabled={busy} onClick={() => run(() => settleCancellationFee(booking.id, "waived"), () => setMsg("Fee waived."))}>Waive fee</button>
           </div>
         ) : null}
-        {msg ? <p className="ax-status-msg">{msg}</p> : null}
-        {warn ? <p className="ax-status-msg ax-status-msg--warn" role="alert">{warn}</p> : null}
+        {msg ? <p className="of-said">{msg}</p> : null}
+        {warn ? <p className="of-error" role="alert">{warn}</p> : null}
       </section>
     );
   }
   if (closed) return null;
-  if (compact && started) return <details className="ax-panel ax-job-disclosure"><summary>Cancellation unavailable</summary><p className="ax-status-msg">Work has started on this job, so it cannot be cancelled from here.</p></details>;
+  if (compact && started) return null; // the visit page has its own cancel once work starts
 
   return (
-    <section className="ax-panel">
-      <span className="ax-label">Cancel booking</span>
-      {started ? <p className="ax-status-msg">Work has started on this job, so it cannot be cancelled from here.</p> : (
+    <Fold title="Cancel this booking">
+      {started ? <p className="of-said">Work has started on this job, so it cannot be cancelled from here.</p> : (
         <>
           <label><span>Reason</span>
-            <input style={{color:"#1B1A19"}} value={reason} onChange={(e) => { setReason(e.target.value); setPreview(null); }} placeholder="Why is it being cancelled" maxLength={500} />
+            <input value={reason} onChange={(e) => { setReason(e.target.value); setPreview(null); }} placeholder="Why is it being cancelled" maxLength={500} />
           </label>
           <label><span>Cancellation fee</span>
-            <select style={{color:"#1B1A19"}} value={feeAction} onChange={(e) => { setFeeAction(e.target.value as "charge" | "waive"); setPreview(null); }}>
+            <select value={feeAction} onChange={(e) => { setFeeAction(e.target.value as "charge" | "waive"); setPreview(null); }}>
               <option value="charge">Apply customer fee</option>
               <option value="waive">No fee: studio cancelled</option>
             </select>
           </label>
-          {isWaiting?<div style={{display:'grid',gap:8}}><label style={{display:'flex',gap:8}}><input type="checkbox" checked={paymentChecked} onChange={e=>{setPaymentChecked(e.target.checked);setPreview(null);}}/><span>I checked the original payment in Razorpay.</span></label><label><span>Payment check evidence</span><input style={{color:"#1B1A19"}} aria-label="Payment check evidence" value={paymentCheckNote} maxLength={500} onChange={e=>{setPaymentCheckNote(e.target.value);setPreview(null);}}/></label></div>:null}
+          {isWaiting?<div className="of-in"><label className="of-tick"><input type="checkbox" checked={paymentChecked} onChange={e=>{setPaymentChecked(e.target.checked);setPreview(null);}}/><span>I checked the original payment in Razorpay.</span></label><label><span>Payment check evidence</span><input aria-label="Payment check evidence" value={paymentCheckNote} maxLength={500} onChange={e=>{setPaymentCheckNote(e.target.value);setPreview(null);}}/></label></div>:null}
           {!preview ? (
-            <button className="ax-button" disabled={busy || reason.trim().length < 3 || isWaiting&&!paymentCheck}
+            <button className="of-btn" disabled={busy || reason.trim().length < 3 || isWaiting&&!paymentCheck}
               onClick={() => run(() => adminCancelBooking({ bookingId: booking.id, reason: reason.trim(), feeAction,paymentCheck, preview: true }), setPreview)}>Review</button>
-          ) : preview.cancellationPending ? <div style={{display:'grid',gap:8}}><span className="ax-note">Online payment unresolved. Booked time stays held.</span><button className="ax-button" disabled={busy} onClick={()=>run(()=>adminCancelBooking({bookingId:booking.id,reason:reason.trim(),feeAction}),()=>{setMsg("Payment check requested. Booking not cancelled.");setPreview(null);setReviewWaiting(false);})}>Request payment check</button><button className="ax-button" disabled={busy} onClick={()=>setPreview(null)}>Back</button></div> : (
+          ) : preview.cancellationPending ? <div className="of-in"><span className="of-soft">Online payment unresolved. Booked time stays held.</span><button className="of-btn" disabled={busy} onClick={()=>run(()=>adminCancelBooking({bookingId:booking.id,reason:reason.trim(),feeAction}),()=>{setMsg("Payment check requested. Booking not cancelled.");setPreview(null);setReviewWaiting(false);})}>Request payment check</button><button className="of-btn" disabled={busy} onClick={()=>setPreview(null)}>Back</button></div> : (
             <>
-              <div className="kv"><span>Paid</span><span>{formatPaise(preview.paidPaise)}</span></div>
-              <div className="kv"><span>Fee</span><span>{formatPaise(preview.feePaise)}{preview.feeStatus === "due" ? " (due, nothing paid yet)" : ""}</span></div>
-              <div className="kv"><span>Refund to customer</span><span>{formatPaise(preview.refundPaise)}</span></div>
-              {preview.refundPaise > 0 && preview.method !== "razorpay_payment_link" && preview.method !== "combined_original_methods" ? <p className="ax-status-msg">This was not paid online. Give the {formatPaise(preview.refundPaise)} back by hand.</p> : null}
-              {preview.method==="combined_original_methods"?<><div className="kv"><span>Fee allocation</span><span>Advance first.</span></div><div className="kv"><span>Percentage fee basis</span><span>Service incl. GST.</span></div><div className="kv"><span>Unused transport</span><span>Excluded from percentage fee.</span></div><div className="kv"><span>Returns</span><span>Original methods. Separate approval follows.</span></div></>:null}
-              <div className="ax-row" style={{display:"flex",flexWrap:"wrap",gap:8}}>
-                <button className="ax-button ax-button--danger" disabled={busy}
+              <div className="of-kv"><span>Paid</span><span>{formatPaise(preview.paidPaise)}</span></div>
+              <div className="of-kv"><span>Fee</span><span>{formatPaise(preview.feePaise)}{preview.feeStatus === "due" ? " (due, nothing paid yet)" : ""}</span></div>
+              <div className="of-kv"><span>Refund to customer</span><span>{formatPaise(preview.refundPaise)}</span></div>
+              {preview.refundPaise > 0 && preview.method !== "razorpay_payment_link" && preview.method !== "combined_original_methods" ? <p className="of-said">This was not paid online. Give the {formatPaise(preview.refundPaise)} back by hand.</p> : null}
+              {preview.method==="combined_original_methods"?<><div className="of-kv"><span>Fee allocation</span><span>Advance first.</span></div><div className="of-kv"><span>Percentage fee basis</span><span>Service incl. GST.</span></div><div className="of-kv"><span>Unused transport</span><span>Excluded from percentage fee.</span></div><div className="of-kv"><span>Returns</span><span>Original methods. Separate approval follows.</span></div></>:null}
+              <div className="of-acts">
+                <button className="of-btn" disabled={busy}
                   onClick={() => run(() => adminCancelBooking({ bookingId: booking.id, reason: reason.trim(), feeAction,paymentCheck }), (result) => {if(result.cancellationPending){setMsg("Payment check still pending. Booking not cancelled.");setPreview(null);setReviewWaiting(false);}else setMsg("Booking cancelled.");})}>Confirm cancel</button>
-                <button className="ax-button" disabled={busy} onClick={() => setPreview(null)}>Back</button>
+                <button className="of-btn" disabled={busy} onClick={() => setPreview(null)}>Back</button>
               </div>
             </>
           )}
         </>
       )}
-      {msg ? <p className="ax-status-msg">{msg}</p> : null}
-      {warn ? <p className="ax-status-msg ax-status-msg--warn" role="alert">{warn}</p> : null}
-    </section>
+      {msg ? <p className="of-said">{msg}</p> : null}
+      {warn ? <p className="of-error" role="alert">{warn}</p> : null}
+    </Fold>
   );
 }

@@ -13,14 +13,12 @@ export function PushAlertsButton() {
   return (
     <button
       type="button"
-      className="ax-corner-out"
       title={state === "denied" ? "Alerts are blocked in this browser's settings" : "Turn on alerts for customer messages"}
-      aria-label="Turn on message alerts"
       disabled={busy || state === "denied"}
       onClick={() => { setBusy(true); void enablePush().then(setState).catch(() => undefined).finally(() => setBusy(false)); }}
     >
       <Icon name="bell" size={18} />
-      <span className="ax-corner-out-t">Alerts</span>
+      <span>{state === "denied" ? "Alerts are blocked in this browser" : "Turn on alerts"}</span>
     </button>
   );
 }

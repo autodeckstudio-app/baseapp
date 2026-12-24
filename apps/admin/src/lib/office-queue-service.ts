@@ -9,6 +9,11 @@ export type OfficeQueue = {
   buyerInterest: number;
   rescheduleRequests: number;
   quoteRequests: number;
+  /** Cars and colours typed by hand, to add to the shared list. */
+  carsToList: number;
+  /** Several services in one visit: prices to write, and prices not answered yet. */
+  visitPricesToWrite: number;
+  visitPricesUnanswered: number;
   pickupRequests: number;
   storeOrdersToPack: number;
   clubPaymentsWaiting: number;

@@ -6,6 +6,7 @@ import type { StoreLineInput, StoreProduct } from "@autodeck/core";
 import { formatPaise } from "../lib/format";
 import { findStoreItems, itemByCode, type ShelfItem } from "../lib/store-admin";
 import type { StorePayInput } from "../lib/store-service";
+import { Row, Rows } from "./office-kit";
 
 /** Search by name, or scan: a barcode scanner types the code and presses Enter, which adds the item. */
 export function StoreItemPicker(p: { products: StoreProduct[]; lines: StoreLineInput[]; disabled: boolean; fitted?: boolean; onChange: (lines: StoreLineInput[]) => void }) {
@@ -28,8 +29,8 @@ export function StoreItemPicker(p: { products: StoreProduct[]; lines: StoreLineI
   };
 
   return (
-    <div className="ax-form-section">
-      <input value={text} disabled={p.disabled} type="search" placeholder="Scan a barcode, or type a name or code" aria-label="Find an item"
+    <div className="of-answer">
+      <input className="of-field" value={text} disabled={p.disabled} type="search" placeholder="Scan, or type a name" aria-label="Find an item"
         onChange={(e) => { setText(e.target.value); setNote(null); }}
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
@@ -37,40 +38,25 @@ export function StoreItemPicker(p: { products: StoreProduct[]; lines: StoreLineI
           const hit = itemByCode(shelf, text) ?? (found.length === 1 ? found[0] : undefined);
           if (hit) add(hit); else if (text.trim()) setNote(found.length ? "Choose one from the list." : "No item with that name or code.");
         }} />
-      {note ? <p className="ax-note" role="status">{note}</p> : null}
-      {found.length > 0 ? (
-        <ul className="ax-list ax-store-list">
-          {found.map((i) => (
-            <li key={i.key} className="ax-list-row">
-              <span className="ax-slot-main">
-                <button type="button" className="ax-svc-link" disabled={p.disabled || i.stock === 0} onClick={() => add(i)}>{i.name}</button>
-                <span className="ax-sub">{i.stock === 0 ? "Out of stock" : `${i.stock} left`}{i.fitted ? " · fitted here" : ""}</span>
-              </span>
-              <span className="ax-slot-amt">{formatPaise(i.pricePaise)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      {note ? <p className="of-soft" role="status">{note}</p> : null}
+      {found.length > 0 ? <Rows>{found.map((i) => <Row key={i.key} {...(p.disabled || i.stock === 0 ? {} : { onPress: () => add(i) })} title={i.name} sub={`${i.stock === 0 ? "Sold out" : `${i.stock} left`}${i.fitted ? ", fitted here" : ""}`} end={formatPaise(i.pricePaise)} tone="plain" />)}</Rows> : null}
       {p.lines.length > 0 ? (
-        <ul className="ax-list ax-store-list" aria-label="Items chosen">
+        <div className="of-card of-rows" role="group" aria-label="Items chosen">
           {p.lines.map((l) => {
             const item = shelf.find(same(l));
             if (!item) return null;
             return (
-              <li key={item.key} className="ax-list-row">
-                <span className="ax-slot-main">
-                  <span className="ax-person-name">{item.name}</span>
-                  <span className="ax-store-qty">
-                    <button type="button" className="ax-svc-link" aria-label={`One less ${item.name}`} disabled={p.disabled} onClick={() => setQty(item, l.quantity - 1)}>{l.quantity === 1 ? "Remove" : "Less"}</button>
-                    <span aria-label="Quantity">{l.quantity}</span>
-                    <button type="button" className="ax-svc-link" aria-label={`One more ${item.name}`} disabled={p.disabled || l.quantity >= item.stock} onClick={() => setQty(item, l.quantity + 1)}>More</button>
-                  </span>
+              <div key={item.key} className="of-row">
+                <span className="of-row-in"><b>{item.name}</b><small>{formatPaise(item.pricePaise * l.quantity)}</small></span>
+                <span className="of-count">
+                  <button type="button" aria-label={l.quantity === 1 ? `Remove ${item.name}` : `One less ${item.name}`} disabled={p.disabled} onClick={() => setQty(item, l.quantity - 1)}>-</button>
+                  <b aria-label="How many">{l.quantity}</b>
+                  <button type="button" aria-label={`One more ${item.name}`} disabled={p.disabled || l.quantity >= item.stock} onClick={() => setQty(item, l.quantity + 1)}>+</button>
                 </span>
-                <span className="ax-slot-amt">{formatPaise(item.pricePaise * l.quantity)}</span>
-              </li>
+              </div>
             );
           })}
-        </ul>
+        </div>
       ) : null}
     </div>
   );
@@ -84,15 +70,11 @@ export function linesTotal(products: StoreProduct[], lines: StoreLineInput[]): n
 export function PayFields(p: { value: StorePayInput; disabled: boolean; onChange: (v: StorePayInput) => void }) {
   const { method, reference = "" } = p.value;
   return (
-    <div className="ax-form-pair">
-      <select value={method} aria-label="How they paid" disabled={p.disabled} onChange={(e) => p.onChange({ ...p.value, method: e.target.value as StorePayInput["method"] })}>
-        <option value="cash">Cash</option>
-        <option value="upi_manual">UPI</option>
-        <option value="bank_transfer">Bank transfer</option>
-      </select>
-      {method === "cash" ? null : (
-        <input value={reference} aria-label="Payment reference" placeholder="Reference (optional)" maxLength={60} disabled={p.disabled} onChange={(e) => p.onChange({ ...p.value, reference: e.target.value })} />
-      )}
+    <div className="of-answer">
+      <div className="of-seg of-seg--wide" role="group" aria-label="How they paid">
+        {([["cash", "Cash"], ["upi_manual", "UPI"], ["bank_transfer", "Bank"]] as const).map(([v, l]) => <button key={v} type="button" disabled={p.disabled} aria-pressed={method === v} onClick={() => p.onChange({ ...p.value, method: v })}>{l}</button>)}
+      </div>
+      {method === "cash" ? null : <input className="of-field" value={reference} aria-label="Payment reference" placeholder="Reference, if you have it" maxLength={60} disabled={p.disabled} onChange={(e) => p.onChange({ ...p.value, reference: e.target.value })} />}
     </div>
   );
 }

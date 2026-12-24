@@ -50,3 +50,5 @@ export type ReviewRow = { id: string; customerId?: string; bookingId: string | n
 export function listenToReviews(tenantId: string, onData: (rows: ReviewRow[]) => void, onError: () => void): Unsubscribe {
   return onSnapshot(query(collection(db, COLLECTIONS.reviews()), where("tenantId", "==", tenantId)), (s) => onData(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<ReviewRow, "id">) })).sort((a, b) => b.createdAt.localeCompare(a.createdAt))), onError);
 }
+/** Sent again, it replaces the first reply. */
+export async function replyToReview(reviewId: string, text: string): Promise<void> { await httpsCallable(functions, "replyToReview")({ reviewId, text }); }

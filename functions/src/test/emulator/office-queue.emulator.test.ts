@@ -28,6 +28,8 @@ it("counts every request that waits on the office, and nothing that is already h
     put("bookings", "n1", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at }),
     put("bookings", "n2", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, noShowResolution: "waive" }),
     put("serviceQuoteJourneys", "j1", { phase: "requested" }), put("serviceQuoteJourneys", "j2", { phase: "offered" }),
+    put("visitIntakes", "w1", { status: "draft" }), put("visitIntakes", "w2", { status: "accepted" }), put("visitIntakes", "w3", { status: "offered", lastOfferedAt: at, expiresAt: "2099-01-01T00:00:00Z" }), put("visitIntakes", "w4", { status: "offered", lastOfferedAt: "2026-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" }), put("visitIntakes", "w5", { status: "offered", lastOfferedAt: at, expiresAt: "2026-01-01T00:00:00Z" }),
+    put("carRequests", "y1", { status: "new" }), put("carRequests", "y2", { status: "added" }),
     put("serviceQuoteJourneys", "j3", { phase: "inspection_completed" }),
     put("pickupRequests", "p1", { status: "REQUESTED" }), put("pickupRequests", "p2", { status: "CONFIRMED" }),
     put("storeOrders", "s1", { status: "placed" }), put("storeOrders", "s2", { status: "packed" }),
@@ -47,7 +49,7 @@ it("counts every request that waits on the office, and nothing that is already h
   expect(await call({}, as("admin", t))).toMatchObject({ storeOrdersToPack: 0, pickupRequests: 1 });
   vi.stubEnv("STORE_RELEASE_ENABLED", "true");
   expect(await call({}, as("admin", t))).toEqual({
-    listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, pickupRequests: 1,
+    carsToList: 1, listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, visitPricesToWrite: 1, visitPricesUnanswered: 2, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1,
     refundsSecondAdmin: 1, noShowsToResolve: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],
   });

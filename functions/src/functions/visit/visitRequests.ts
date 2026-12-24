@@ -9,6 +9,7 @@ import { getFirestore, type Transaction, type Firestore } from "firebase-admin/f
 import {
   VISIT_PROBLEM_MAX,
   VISIT_SERVICES_MAX,
+  visitClash,
   VISIT_WINDOWS,
   VISIT_WINDOW_ISSUE_TEXT,
   canPlanVisit,
@@ -133,6 +134,8 @@ async function planVisit(user: ReturnType<typeof extractUser>, customerId: strin
     const services = snaps.map((s, i) => (s.exists ? ({ ...s.data(), id: d.serviceIds[i] } as Service) : null));
     if (services.some((s) => !s || s.tenantId !== tenantId || !canPlanVisit(s)))
       throw new HttpsError("failed-precondition", "A selected service is no longer available. Refresh and choose again.");
+    const clash = visitClash(services as Service[]);
+    if (clash) throw new HttpsError("failed-precondition", clash);
     const open = await tx.get(
       db.collection(VISIT_REQUESTS).where("tenantId", "==", tenantId).where("vehicleId", "==", d.vehicleId).where("status", "==", "expected").limit(1),
     );
@@ -235,7 +238,14 @@ export const getExpectedVisits = onCall(options, async (request) => {
   ).docs.map((x) => x.data() as Row);
   const order = Object.fromEntries(VISIT_WINDOWS.map((w, i) => [w, i]));
   rows.sort((a, b) => order[a.window]! - order[b.window]! || (a.createdAt < b.createdAt ? -1 : 1));
-  return { day: target, requests: rows.map(view) };
+  // A car that came leaves the list only once a job or a visit price exists for it.
+  const here = rows.filter((r) => r.status === "arrived");
+  const began = await Promise.all(here.map(async (r) => {
+    const since = async (name: string) => (await db.collection(name).where("tenantId", "==", r.tenantId).where("vehicleId", "==", r.vehicleId).limit(200).get()).docs.some((x) => String(x.data()["createdAt"]) >= r.updatedAt);
+    return (await since(COLLECTIONS.jobs())) || (await since(COLLECTIONS.visitIntakes()));
+  }));
+  const started = new Map(here.map((r, i) => [r.id, began[i] === true]));
+  return { day: target, requests: rows.map((r) => ({ ...view(r), ...(started.has(r.id) ? { started: started.get(r.id) === true } : {}) })) };
 });
 
 const change = z

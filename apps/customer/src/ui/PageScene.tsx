@@ -12,14 +12,14 @@ import { TabHead } from "./TabHead";
 export function PageScene({ scene, title, sub, action }: { scene: PageSceneName; title: string; sub?: string | null; action?: { label: string; onPress: () => void } | undefined }) {
   const moving = !useReduceMotion();
   const { image, object } = pageScenes[scene];
-  return <FilmCard testID={`scene-${scene}`} image={image} height={action ? 132 : 92} moving={moving} enter object={object ? <FloatingObject name={object} size={40} /> : undefined}>
-    <View style={{ gap: 10 }}>
-      {/* The words stay clear of the object in the corner. */}
-      <View style={{ gap: 1, paddingRight: object ? 48 : 0 }}>
+  return <FilmCard testID={`scene-${scene}`} image={image} height={92} moving={moving} enter object={object && !action ? <FloatingObject name={object} size={40} /> : undefined}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      {/* The words stay clear of the object in the corner; with an action, the button takes that side. */}
+      <View style={{ flex: 1, minWidth: 0, gap: 1, paddingRight: object && !action ? 48 : 0 }}>
         <Text accessibilityRole="header" numberOfLines={1} style={{ fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.6, color: floor.onInk }}><L>{title}</L></Text>
         {sub ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, color: SOFT_WHITE }}><L>{sub}</L></Text> : null}
       </View>
-      {action ? <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={({ pressed }) => ({ alignSelf: "flex-start", opacity: pressed ? 0.8 : 1 })}><FilmPill solid label={action.label} /></Pressable> : null}
+      {action ? <Pressable accessibilityRole="button" accessibilityLabel={action.label} onPress={action.onPress} style={({ pressed }) => ({ flexShrink: 0, opacity: pressed ? 0.8 : 1 })}><FilmPill solid label={action.label} /></Pressable> : null}
     </View>
   </FilmCard>;
 }

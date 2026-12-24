@@ -12,9 +12,9 @@ describe("bayLabel", () => {
 
 import { readFileSync } from "node:fs";
 describe("jobs page never prints a raw bay id", () => {
-  it("list view cells use bayLabel", () => {
+  it("the car panel gets the bay by name", () => {
     const s = readFileSync(`${__dirname}/../app/(admin)/jobs/page.tsx`, "utf8");
     expect(s).not.toMatch(/<td>\{j\.bayId\}<\/td>/);
-    expect(s).toContain("bayLabel(j.bayId, bays)");
+    expect(s).toContain("bayLabel(jobAt.bayId, bays)");
   });
 });

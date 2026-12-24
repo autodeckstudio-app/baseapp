@@ -585,11 +585,14 @@ export function Field({
   error,
   onBlur,
   editable,
+  autoFocus = false,
 }: {
   onBlur?: (() => void) | undefined;
   /** Forwarded to the underlying TextInput: false blocks keyboard input on
    *  an already-focused field, which pointer-events alone cannot. */
   editable?: boolean | undefined;
+  /** Ready to type as soon as it shows. */
+  autoFocus?: boolean;
   error?: string | undefined;
   maxLength?: number;
   label: string;
@@ -607,6 +610,7 @@ export function Field({
       <T role="label" tone="tertiary">{label}</T>
       <TextInput
         editable={editable}
+        autoFocus={autoFocus}
         accessibilityLabel={label}
         value={value}
         onChangeText={onChangeText}

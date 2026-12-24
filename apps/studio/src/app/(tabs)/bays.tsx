@@ -20,9 +20,9 @@ import { useStudioDay } from "../../hooks/useStudioDay";
 import { listenToPendingApprovalsForStudio } from "../../lib/approval-service";
 import { bayOccupancy } from "../../lib/bay-holders";
 import { addDays, clock } from "../../lib/coming-in";
-import { jobTimeProgress } from "../../lib/job-hero";
+import { jobTimeProgress } from "@autodeck/core";
 import { getStudioConfig, listenToJobsByDate, listenToStandby, updateStandby } from "../../lib/studio-service";
-import { STEP_NOW, carStep } from "../../lib/today-list";
+import { STEP_NOW, carStep } from "@autodeck/core";
 
 const ZONE: Record<BayType, string> = { wash: "Wash", protection: "Protection", general: "Garage" };
 const ZONES: BayType[] = ["wash", "protection", "general"];

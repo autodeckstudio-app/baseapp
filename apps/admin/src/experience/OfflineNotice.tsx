@@ -21,8 +21,8 @@ export function OfflineNotice() {
   const online = useBrowserOnline();
   if (online) return null;
   return (
-    <div role="alert" data-testid="offline-notice" className="ax-card" style={{ margin: "12px 0", padding: "14px 16px", fontWeight: 700 }}>
-      No internet. Changes will not save until you reconnect. Counts on this page may be out of date.
+    <div role="alert" data-testid="offline-notice" className="of-card of-alert">
+      No internet. Nothing saves until it is back.
     </div>
   );
 }

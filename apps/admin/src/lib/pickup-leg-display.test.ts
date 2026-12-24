@@ -18,7 +18,7 @@ describe("admin pickup leg visibility (read-only)", () => {
     expect(outstandingLegNote({ kind: "both", status: "CONFIRMED", pickupCompletedAt: "2026-10-26T04:30:00Z", dropCompletedAt: "2026-10-26T12:30:00Z" })).toBeNull();
   });
   it("the page keeps its status actions and does not call any new function", () => {
-    const p = readFileSync(join(__dirname, "../app/(admin)/pickups/page.tsx"), "utf8");
+    const p = readFileSync(join(__dirname, "../experience/pickup-panel.tsx"), "utf8");
     expect(p).toContain("doneLegLines(r, formatAgreed)");
     expect(p).not.toMatch(/markLegCompleted|advanceJobStatus|recordManualPayment/);
     expect(readFileSync(join(__dirname, "pickup-service.ts"), "utf8")).not.toContain("markLegCompleted");

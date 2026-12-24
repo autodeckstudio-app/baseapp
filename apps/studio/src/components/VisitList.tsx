@@ -4,7 +4,7 @@ import { useRouter } from "expo-router";
 import type { ServiceJob } from "@autodeck/core";
 import { formatPaise } from "@autodeck/ui";
 import type { CarFace } from "../lib/job-people";
-import { STEP_NOW, carStep } from "../lib/today-list";
+import { STEP_NOW, carStep } from "@autodeck/core";
 import { ListRow, Panel } from "./floor-kit";
 
 const SHORT = 6;

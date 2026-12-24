@@ -2,8 +2,11 @@
 // Pick a customer by mobile number and one of their cars, or add either on the spot. The customer is not messaged.
 import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
-import { coloursFor, findCarModel, STAFF_SEGMENTS, listedCarSize, suggestCarMakes, suggestCarModels, type Customer, type Vehicle } from "@autodeck/core";
+import type { Customer, Vehicle } from "@autodeck/core";
 import { functions } from "../lib/firebase";
+import { CarFields, carFieldsSize } from "./car-fields";
+import { CarPic, Named, Note, Row, Rows, Sec } from "../experience/office-kit";
+import { formatPlate } from "../lib/format";
 import { listenToCustomerVehicles } from "../lib/customers-service";
 import { findCustomerByPhone, normalizePhone } from "../lib/membership-service";
 
@@ -51,65 +54,46 @@ export function CustomerCarPicker({ tenantId, customer, vehicle, onCustomer, onV
     if (!customer || !addCar) return;
     const year = Number(addCar.year);
     const reg = addCar.reg.trim().toUpperCase().replace(/[\s-]+/g, "");
-    if (!reg || !addCar.make.trim() || !addCar.model.trim() || !addCar.color.trim() || !Number.isInteger(year) || year < 1980 || !(addCar.category || listedCarSize(addCar.make, addCar.model))) { setMsg("Fill the registration, make, model, year, colour and size."); return; }
+    if (!reg || !addCar.make.trim() || !addCar.model.trim() || !addCar.color.trim() || !Number.isInteger(year) || year < 1980 || !carFieldsSize(addCar)) { setMsg("Fill in plate, year, brand, model, colour and size."); return; }
     setMsg(null); setBusy(true);
     try {
-      const r = await httpsCallable<unknown, { vehicleId?: string; id?: string }>(functions, "createVehicle")({ registrationNumber: reg, make: addCar.make.trim(), model: addCar.model.trim(), year, color: addCar.color.trim(), category: addCar.category || listedCarSize(addCar.make, addCar.model), ownerId: customer.id });
+      const r = await httpsCallable<unknown, { vehicleId?: string; id?: string }>(functions, "createVehicle")({ registrationNumber: reg, make: addCar.make.trim(), model: addCar.model.trim(), year, color: addCar.color.trim(), category: carFieldsSize(addCar), ownerId: customer.id });
       const nid = r.data.vehicleId ?? r.data.id;
       if (nid) setNewCarId(nid);
       setAddCar(null);
     } catch (e) { setMsg(e instanceof Error ? e.message : "Could not add the car."); } finally { setBusy(false); }
   }
 
-
+  const digits = phone.replace(/[^0-9]/g, "").length >= 10;
   return (
     <>
-          <section className="ax-panel">
-            <span className="ax-label">Customer</span>
-            {customer ? (
-              <div className="kv"><span>{customer.name}{customer.phone ? ` · ${customer.phone}` : ""}</span><button type="button" className="ax-button" onClick={() => { onCustomer(null); setSearched(false); }}>Change</button></div>
-            ) : (
-              <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-                <label className="ax-form-row"><span>Mobile number</span><input value={phone} onChange={(e) => { setPhone(e.target.value); setSearched(false); }} onKeyDown={(e) => { if (e.key === "Enter" && !busy && phone.replace(/[^0-9]/g, "").length >= 10) void lookup(); }} placeholder="10 digit number" /></label>
-                <div className="ax-panel-actions"><button type="button" className="ax-button" disabled={busy || phone.replace(/[^0-9]/g, "").length < 10} onClick={() => void lookup()}>Find</button></div>
-                {searched && !customer ? (
-                  <>
-                    <p className="ax-note" style={{ margin: 0 }}>No customer with this number. Add them now with a name. They are not sent anything.</p>
-                    <label className="ax-form-row"><span>Name</span><input value={newName} onChange={(e) => setNewName(e.target.value)} /></label>
-                    <div className="ax-panel-actions"><button type="button" className="ax-button ax-button--primary" disabled={busy || newName.trim().length < 2} onClick={() => void quickCustomer()}>Add customer</button></div>
-                  </>
-                ) : null}
-              </div>
-            )}
-          </section>
-          <section className="ax-panel">
-            <span className="ax-label">Car</span>
-            {!customer ? <p className="ax-note" style={{ marginTop: 8 }}>Pick the customer first.</p> : (
-              <>
-                {vehicles.length === 0 && !addCar ? <p className="ax-note" style={{ marginTop: 8 }}>No cars yet.</p> : null}
-                <div className="ax-panel-actions" style={{ marginTop: 8 }}>
-                  {vehicles.map((v) => <button key={v.id} type="button" className={`ax-button${v.id === vehicle?.id ? " ax-button--primary" : ""}`} onClick={() => onVehicle(v)}>{v.registrationNumber} · {v.make} {v.model}</button>)}
-                  {!addCar ? <button type="button" className="ax-button" onClick={() => setAddCar({ reg: "", make: "", model: "", year: "", color: "", category: "" })}>Add a car</button> : null}
-                </div>
-                {vehicle && !vehicle.category ? <p className="ax-note" style={{ color: "var(--ad-warning)" }}>This car has no size set. Set it on the customer page first.</p> : null}
-                {addCar ? (
-                  <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-                    <label className="ax-form-row"><span>Registration</span><input value={addCar.reg} onChange={(e) => setAddCar({ ...addCar, reg: e.target.value })} /></label>
-                    <label className="ax-form-row"><span>Make</span><input list="car-makes" value={addCar.make} onChange={(e) => setAddCar({ ...addCar, make: e.target.value })} /></label>
-                    <label className="ax-form-row"><span>Model</span><input list="car-models" value={addCar.model} onChange={(e) => setAddCar({ ...addCar, model: e.target.value })} /></label>
-                    <label className="ax-form-row"><span>Year</span><input inputMode="numeric" value={addCar.year} onChange={(e) => setAddCar({ ...addCar, year: e.target.value })} /></label>
-                    <label className="ax-form-row"><span>Colour</span><input list="car-colours" value={addCar.color} onChange={(e) => setAddCar({ ...addCar, color: e.target.value })} /></label>
-                    <label className="ax-form-row"><span>Size</span><select value={addCar.category || (listedCarSize(addCar.make, addCar.model) ?? "")} onChange={(e) => setAddCar({ ...addCar, category: e.target.value })}><option value="">Choose</option>{STAFF_SEGMENTS.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}</select></label>
-                    <datalist id="car-makes">{suggestCarMakes("", 60).map((m) => <option key={m} value={m} />)}</datalist>
-                    <datalist id="car-models">{suggestCarModels(addCar.make, "", 80).map((m) => <option key={m} value={m} />)}</datalist>
-                    <datalist id="car-colours">{coloursFor(findCarModel(addCar.make, addCar.model)).map((c) => <option key={c.name} value={c.name} />)}</datalist>
-                    <div className="ax-panel-actions"><button type="button" className="ax-button ax-button--primary" disabled={busy} onClick={() => void saveCar()}>Save car</button><button type="button" className="ax-button" onClick={() => setAddCar(null)}>Cancel</button></div>
-                  </div>
-                ) : null}
-              </>
-            )}
-          </section>
-      {msg ? <p className="ax-note" role="alert" style={{ color: "var(--ad-warning)" }}>{msg}</p> : null}
+      <Sec title="Customer" end={customer ? <button type="button" className="of-link" onClick={() => { onCustomer(null); setSearched(false); }}>Change</button> : null}>
+        {customer ? <Rows><Row title={customer.name} sub={customer.phone ?? ""} /></Rows> : (
+          <div className="of-card of-write">
+            <Named name="Mobile number"><span className="of-size"><input className="of-field" inputMode="tel" value={phone} onChange={(e) => { setPhone(e.target.value); setSearched(false); }} onKeyDown={(e) => { if (e.key === "Enter" && !busy && digits) void lookup(); }} /><button type="button" className="of-btn" disabled={busy || !digits} onClick={() => void lookup()}>Find</button></span></Named>
+            {searched ? (
+              <Named name="New here. Their name" hint="They are not sent anything."><span className="of-size"><input className="of-field" value={newName} onChange={(e) => setNewName(e.target.value)} /><button type="button" className="of-btn" disabled={busy || newName.trim().length < 2} onClick={() => void quickCustomer()}>Add</button></span></Named>
+            ) : null}
+          </div>
+        )}
+      </Sec>
+      <Sec title="Car" end={customer && !addCar ? <button type="button" className="of-link" onClick={() => setAddCar({ reg: "", make: "", model: "", year: "", color: "", category: "" })}>Add a car</button> : null}>
+        {!customer ? <Note title="Choose the customer first" /> : vehicles.length ? (
+          <Rows>{vehicles.map((v) => <Row key={v.id} onPress={() => onVehicle(v)} pic={<CarPic color={v.color} />} title={`${v.make} ${v.model}`} sub={formatPlate(v.registrationNumber)} end={v.id === vehicle?.id ? "Chosen" : "Choose"} tone={v.id === vehicle?.id ? "ok" : "act"} />)}</Rows>
+        ) : addCar ? null : <Note title="No car yet" />}
+        {vehicle && !vehicle.category ? <p className="of-error">This car has no size. Set it on the customer&apos;s page first.</p> : null}
+        {customer && addCar ? (
+          <div className="of-card of-write of-visit--next">
+            <div className="of-pair">
+              <Named name="Number plate"><input className="of-field" value={addCar.reg} onChange={(e) => setAddCar({ ...addCar, reg: e.target.value })} /></Named>
+              <Named name="Year"><input className="of-field" inputMode="numeric" value={addCar.year} onChange={(e) => setAddCar({ ...addCar, year: e.target.value })} /></Named>
+            </div>
+            <CarFields car={addCar} onChange={(part) => setAddCar((c) => (c ? { ...c, ...part } : c))} />
+            <div className="of-pair"><button type="button" className="of-btn" onClick={() => setAddCar(null)}>Cancel</button><button type="button" className="of-btn of-btn--main" disabled={busy} onClick={() => void saveCar()}>{busy ? "Saving" : "Save car"}</button></div>
+          </div>
+        ) : null}
+      </Sec>
+      {msg ? <p className="of-error" role="alert">{msg}</p> : null}
     </>
   );
 }

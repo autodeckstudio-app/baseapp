@@ -107,9 +107,9 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     setRadio(el, "work");
-    click(el, "Add replace");
+    click(el, "Add replaced");
     pickSelect(el, "Replace target 1", "p1");
-    click(el, "Confirm mark delivered");
+    click(el, "Yes, hand it over");
     await flush();
     expect(advanceCallable).toHaveBeenCalledTimes(1);
     const payload = advanceCallable.mock.calls[0]![0] as { jobId: string; protectionWork: { action: string; targetProtectionId: string | null; expectedRevision: number | null; kind: string; coverage: string }[] };
@@ -161,12 +161,12 @@ describe("JobControls + DeliveryDeclaration mounted interaction", () => {
     click(el, "Hand over car");
     await flush();
     setRadio(el, "none");
-    click(el, "Confirm mark delivered");
+    click(el, "Yes, hand it over");
     // The job moves under the in-flight commit.
     act(() => { el.update(createElement(JobControls, { job: job({ id: "jB", vehicleId: "vB" }) })); });
     act(() => { finish({ data: {} }); });
     await flush();
-    expect(textOf(el)).not.toContain("Could not mark delivered");
+    expect(textOf(el)).not.toContain("That was not saved");
     // B never saw A's declaration rendered as its own.
     expect(declRenders.filter((r) => r.startsWith("jB"))).toEqual([]);
   });

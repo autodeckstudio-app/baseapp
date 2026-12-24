@@ -46,10 +46,15 @@ export type VisitRequestRead = {
   /** One photo of the problem from the customer: a storage path, read through getPrivateFileUrl. */
   photo?: string | null;
   status: VisitRequestStatus;
+  /** Studio lists only, for a car that came: false until its work or its price is saved, so it is never forgotten at the door. */
+  started?: boolean;
   version: number;
   createdAt: string;
   updatedAt: string;
 };
+
+/** The car is here but nothing has been saved for it yet. */
+export const visitNotStarted = (v: Pick<VisitRequestRead, "status" | "started">): boolean => v.status === "arrived" && v.started === false;
 
 type Bookable = Pick<Service, "active" | "catalogueEntryKind" | "customerMenu">;
 /** Any active service a customer can bring the car in for. */

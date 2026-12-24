@@ -220,7 +220,7 @@ export function ExperienceView() {
     const was = cart.ids.includes(s.id);
     const result = cart.toggle(s);
     setCartProblem(!result.ok || result.replacedIds.length > 0);
-    const replacement = result.replacedIds.length
+    const replacement = result.note ? result.note : result.replacedIds.length
       ? "Replaced " + result.replacedIds.map((id) => all.find((x) => x.id === id)?.name || id).join(", ") + " with " + s.name + "."
       : "";
     setCartNotice(result.error || (!result.ok ? "This selection could not be changed." : replacement));

@@ -34,12 +34,12 @@ export function WarrantyCertificateControl({ warranty, onAttached }: { warranty:
     catch { setMessage("Couldn't open the card. Try again."); }
   }
   return (
-    <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-      <div className="kv"><span>Brand e-warranty</span><span>{warranty.certificatePath ? "Attached" : "Not attached"}</span></div>
-      {warranty.certificatePath ? <button type="button" className="ax-button" onClick={() => void view()}>View card</button> : null}
+    <div className="of-in">
+      <div className="of-kv"><span>Brand e-warranty</span><span>{warranty.certificatePath ? "Attached" : "Not attached"}</span></div>
+      {warranty.certificatePath ? <button type="button" className="of-btn" onClick={() => void view()}>View card</button> : null}
       <input type="file" aria-label="Brand e-warranty card" accept={TYPES.join(",")} disabled={busy} onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-      <button type="button" className="ax-button" disabled={!file || busy} onClick={() => void attach()}>{busy ? "Attaching..." : warranty.certificatePath ? "Replace card" : "Attach card"}</button>
-      {message ? <p role="status" className="ax-sub">{message}</p> : null}
+      <button type="button" className="of-btn" disabled={!file || busy} onClick={() => void attach()}>{busy ? "Attaching..." : warranty.certificatePath ? "Replace card" : "Attach card"}</button>
+      {message ? <p role="status" className="of-soft">{message}</p> : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // Book a visit: one or more services, a day and a time window. Garage work priced by quote is a free inspection.
 // No slot, bay or payment is made here. The studio sees the car on its Expected list.
 import { CarPicker } from "../../ui/CarPicker";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { customerErrorCopy } from "../../lib/server-error";
 import { Pressable, ScrollView, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
@@ -12,6 +12,7 @@ import {
   VISIT_WINDOW_ISSUE_TEXT,
   VISIT_WINDOW_LABEL,
   canPlanVisit,
+  visitClash,
   type Service,
   type VisitRequestRead,
   type VisitWindow,
@@ -20,10 +21,11 @@ import { useExperienceTheme } from "@autodeck/ui/native";
 import { useAuth } from "../../hooks/useAuth";
 import { usePricingVehicle } from "../../lib/vehicle-size";
 import { getServiceCatalogue } from "../../lib/catalogue-service";
+import { previewSelectionPrice } from "../../lib/selection-price-preview";
 import { cancelVisitRequest, getMyVisitRequests, getVisitWindows, requestVisit, sendVisitPhoto, visitOperationId, type VisitWindowDay } from "../../lib/visit-requests";
 import { FileUploader } from "../../ui/inputs";
 import { CheckInCode } from "../../ui/check-in-code";
-import { Button, Field, Kicker, Notice, Pane, Screen, Skeleton, T } from "../../ui/kit";
+import { Button, Field, Kicker, Notice, Pane, Screen, Skeleton, T, rupees } from "../../ui/kit";
 
 const ID = /^[A-Za-z0-9_-]{1,120}$/;
 const dayLabel = (day: string, today: string) => {
@@ -82,11 +84,24 @@ export default function BookVisit() {
   );
 
   const chosen = ids.map((x) => catalogue?.find((s) => s.id === x)).filter((s): s is Service => !!s && canPlanVisit(s));
+  const clash = visitClash(chosen);
   const inspection = chosen.some((s) => s.priceOnRequest === true);
+  // The fixed work has its price today; the repair gets one after the free check.
+  const fixed = chosen.filter((s) => s.priceOnRequest !== true);
+  const category = car.category;
+  const priceKey = category && fixed.length ? JSON.stringify([category, fixed]) : null;
+  const [price, setPrice] = useState<{ key: string; total: number } | null>(null);
+  useEffect(() => {
+    if (!priceKey || !category) return undefined;
+    let alive = true;
+    void previewSelectionPrice(fixed, category).then((r) => { if (alive) setPrice({ key: priceKey, total: r.total }); }, () => undefined);
+    return () => { alive = false; };
+  }, [priceKey]);
+  const priceNow = price && price.key === priceKey ? rupees(price.total) : null;
   const openForCar = rows.find((r) => r.status === "expected" && r.vehicleId === car.vehicle?.id) ?? null;
   const selectedDay = days.find((x) => x.day === day) ?? null;
   const windowOk = !!selectedDay?.windows.find((w) => w.window === window && !w.issue);
-  const ready = !!car.vehicle && chosen.length > 0 && chosen.length === ids.length && windowOk && !busy && !openForCar;
+  const ready = !!car.vehicle && chosen.length > 0 && chosen.length === ids.length && !clash && windowOk && !busy && !openForCar;
 
   async function submit() {
     if (!ready || !car.vehicle || !day || !window) return;
@@ -154,10 +169,10 @@ export default function BookVisit() {
 
   return (
     <Screen appBar="Book a visit">
-      <T role="title">{inspection ? "Bring your car for a free inspection" : "Book a visit"}</T>
+      <T role="title">{inspection ? (fixed.length ? "One visit for everything" : "Bring your car for a free inspection") : "Book a visit"}</T>
       <T tone="secondary">
         {inspection
-          ? "Pick a day and a time. We inspect the car for free, then send you one quote. Work starts only after you approve it."
+          ? fixed.length ? "Pick a day and a time. We check the repair for free, then send you one total. Work starts only after you approve it." : "Pick a day and a time. We inspect the car for free, then send you one quote. Work starts only after you approve it."
           : "Pick a day and a time to bring your car in. The team confirms the price and timing when you arrive."}
       </T>
       {error ? <Notice title="Needs a check" body={error} /> : null}
@@ -177,6 +192,8 @@ export default function BookVisit() {
               <CarPicker visible={carPicker} cars={car.vehicles} selectedId={car.vehicle?.id ?? null} onPick={car.choose} onAdd={() => router.push("/(tabs)/garage/add")} onClose={() => setCarPicker(false)} />
               <Kicker>Services</Kicker>
               {catalogue === null ? <Skeleton height={40} /> : chosen.map((s) => <T key={s.id}>{s.name}{s.priceOnRequest ? " · free inspection, then quote" : ""}</T>)}
+              {priceNow ? <T role="bodyStrong">{inspection ? `${priceNow} today, plus the repair price after the check` : priceNow}</T> : null}
+              {clash ? <Notice title="Same work twice" body={clash} /> : null}
               {catalogue !== null && chosen.length !== ids.length ? <T tone="secondary">A service you picked is no longer available. Go back to Services and choose again.</T> : null}
             </View>
           </Pane>
@@ -220,7 +237,7 @@ export default function BookVisit() {
               {inspection ? (
                 <FileUploader label="Add a photo (optional)" files={photo ? [{ blob: photo, type: photo.type }] : []} onChange={(files) => setPhoto(files[0]?.blob ?? null)} />
               ) : null}
-              <Button label={inspection ? "Book free inspection" : "Book visit"} busy={busy} disabled={!ready} onPress={() => void submit()} />
+              <Button label={inspection && !fixed.length ? "Book free inspection" : "Book visit"} busy={busy} disabled={!ready} onPress={() => void submit()} />
             </>
           )}
         </>

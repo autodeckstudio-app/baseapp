@@ -28,6 +28,8 @@ export type AuditAction =
   | "customer.profile_updated"
   | "vehicle.created"
   | "vehicle.updated"
+  | "carList.added"
+  | "carList.ignored"
   | "vehicle.archived"
   | "vehicle.restored"
   | "vehicle.photo_added"

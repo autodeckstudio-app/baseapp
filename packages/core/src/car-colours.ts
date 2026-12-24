@@ -1,3 +1,5 @@
+import { PAINT_HEX, addedColours, squashCar } from "./car-additions.js";
+
 /**
  * Factory colours by car, as each brand names them on its own India site or brochure
  * (AutoDeck Car Master sheet, 24 Dec 2026). Two-tone roofs are left out: the body
@@ -146,7 +148,8 @@ export const CAR_COLOURS: Array<{ name: string; hex: string }> = [
 /** Factory colours of a listed car first, then the plain ones. */
 export function coloursFor(car: { make: string; model: string } | null): CarColour[] {
   const own = (car && FACTORY[car.make]?.[car.model]) || [];
-  return [...own.map((name) => { const hex = HEX.get(name); return hex ? { name, hex } : { name }; }), ...CAR_COLOURS.filter((c) => !own.includes(c.name))];
+  const added = car ? addedColours().filter((a) => squashCar(a.make) === squashCar(car.make) && squashCar(a.model) === squashCar(car.model) && !own.includes(a.colour)) : [];
+  return [...own.map((name) => { const hex = HEX.get(name); return hex ? { name, hex } : { name }; }), ...added.map((a) => ({ name: a.colour, hex: PAINT_HEX[a.paint] })), ...CAR_COLOURS.filter((c) => !own.includes(c.name))];
 }
 export const FACTORY_CARS: Array<{ make: string; model: string }> = Object.entries(FACTORY).flatMap(([make, models]) => Object.keys(models).map((model) => ({ make, model })));
 
@@ -156,6 +159,12 @@ export type CarPaint = (typeof CAR_PAINTS)[number];
 
 const PLAIN = new Map(CAR_COLOURS.map((c) => [c.name.toLowerCase(), c.hex] as const));
 const ANY_CASE = new Map([...HEX].map(([name, hex]) => [name.toLowerCase(), hex] as const));
+const NAMED = new Set(Object.values(FACTORY).flatMap((models) => Object.values(models).flat()).map((n) => n.toLowerCase()));
+/** A colour name on any list: factory, plain, or added by the office. */
+export function knownColour(name: string): boolean {
+  const n = name.trim().toLowerCase();
+  return ANY_CASE.has(n) || PLAIN.has(n) || NAMED.has(n) || addedColours().some((a) => a.colour.toLowerCase() === n);
+}
 /** Words people type when the colour is not on a list; the last word in a name says the most ("Pearl White"). */
 const WORDS: Array<[RegExp, CarPaint]> = [
   [/white|ivory|pearl/, "white"], [/silver|platinum/, "silver"], [/gr[ea]y|graphite|gun ?metal|titanium/, "grey"], [/black|ebony/, "black"],
@@ -183,6 +192,8 @@ export function carPaint(name: string | null | undefined): CarPaint | null {
   if (!n) return null;
   const hex = ANY_CASE.get(n) ?? PLAIN.get(n);
   if (hex) return paintOfHex(hex);
+  const added = addedColours().find((a) => a.colour.toLowerCase() === n);
+  if (added) return added.paint;
   const found = WORDS.map(([word, paint]) => ({ paint, at: n.search(word) })).filter((x) => x.at >= 0).sort((a, b) => b.at - a.at)[0];
   return found?.paint ?? null;
 }

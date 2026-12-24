@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldPath } from "firebase-admin/firestore";
-import { selectionScopeIssue, type Service } from "@autodeck/core";
+import { visitClash, type Service } from "@autodeck/core";
 import {
   extractUser,
   extractCustomerUser,
@@ -152,7 +152,7 @@ export const requestVisitCoordination = onCall(options, async (request) => {
         "failed-precondition",
         "A selected service is no longer available for this request.",
       );
-    const issue = selectionScopeIssue(services);
+    const issue = visitClash(services);
     if (issue) throw new HttpsError("failed-precondition", issue);
     if (new Set(services.map((s) => s.requiredBayType)).size < 2)
       throw new HttpsError(

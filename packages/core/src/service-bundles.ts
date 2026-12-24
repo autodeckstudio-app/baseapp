@@ -1,3 +1,5 @@
+import { includedWork, type IncludingService } from "./service-includes.js";
+import { selectionScopeIssue } from "./service-selection-scope.js";
 /** Services that already contain other services. Booking both is paying twice for the same work, so it is refused (server) and not offered (apps).
  *  Only relations stated in the service's own description are listed: "Full detail wash: Interior deep clean and exterior detail wash together." */
 export const SERVICE_INCLUDES: Readonly<Record<string, readonly string[]>> = {
@@ -38,6 +40,20 @@ export function redundantPairs(ids: readonly string[]): Array<[string, string]> 
   const out: Array<[string, string]> = [];
   for (const big of ids) for (const small of ids) if (big !== small && includesService(big, small)) out.push([big, small]);
   return out;
+}
+
+/** Why these services cannot go into one visit, in plain words, or null. The one rule for the customer app, staff, office and server. */
+export function visitClash(services: readonly IncludingService[]): string | null {
+  const included = includedWork(services);
+  if (included) return included.text;
+  const scope = selectionScopeIssue(services);
+  if (scope) return scope;
+  const ids = services.flatMap((s) => (s.id === undefined ? [] : [s.id]));
+  const name = (id: string) => services.find((s) => s.id === id)?.name ?? "That service";
+  const inside = redundantPairs(ids)[0];
+  if (inside) return `${name(inside[0])} already includes ${name(inside[1])}. Remove ${name(inside[1])}.`;
+  const pair = conflictingPair(ids);
+  return pair ? `${name(pair[0])} and ${name(pair[1])} cannot be done together. Choose one.` : null;
 }
 
 /** The bundle that a set of services adds up to: every service it includes is present and the bundle itself is not. Customers who pick the parts get offered the whole. */

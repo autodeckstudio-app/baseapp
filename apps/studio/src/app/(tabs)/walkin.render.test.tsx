@@ -5,7 +5,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { createElement } from "react";
 
 const h = vi.hoisted(() => ({
-  register: vi.fn(), issue: vi.fn(), vehicle: vi.fn(), cars: vi.fn(), job: vi.fn(), prepare: vi.fn(), replace: vi.fn(),
+  register: vi.fn(), issue: vi.fn(), vehicle: vi.fn(), cars: vi.fn(), job: vi.fn(), prepare: vi.fn(), size: vi.fn(), replace: vi.fn(),
   feed: { revision: 0 }, people: [] as { id: string; name: string; phone?: string }[], plates: new Map<string, string[]>(),
 }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "318c5ddc-de7c-4427-b36f-e4981ed97530" }));
@@ -15,6 +15,8 @@ vi.mock("../../hooks/useAuth", () => ({ useAuth: () => auth }));
 const SERVICES = vi.hoisted(() => [
   { id: "wash", name: "SAMPLE Wash", category: "washing", requiredBayType: "wash", basePrice: 10000, active: true },
   { id: "deep", name: "SAMPLE Deep wash", category: "washing", requiredBayType: "wash", basePrice: 20000, active: true },
+  { id: "coat", name: "SAMPLE Ceramic", category: "ceramic", requiredBayType: "protection", basePrice: 900000, active: true },
+  { id: "svc-wash-regular", name: "SAMPLE Plain wash", category: "washing", requiredBayType: "wash", basePrice: 10000, active: true },
   { id: "look", name: "SAMPLE Brake noise", category: "garage", requiredBayType: "general", basePrice: 0, priceOnRequest: true, active: true },
   { id: "first-look", name: "OFFLINE FIRST LOOK", category: "washing", requiredBayType: "wash", basePrice: 0, active: true, customerMenu: { bookingMode: "walk_in", home: "washing", family: "Car wash", priceMode: "quote", priceNote: "", priceCondition: "" } },
 ]);
@@ -22,7 +24,7 @@ vi.mock("../../hooks/usePublishedServices", () => ({ usePublishedServices: () =>
 vi.mock("../../lib/visit-intake-service", () => ({ prepareVisitIntake: (i: unknown) => h.prepare(i) }));
 vi.mock("../../lib/studio-service", () => ({ listenToJobsByDate: () => () => {}, getStudioConfig: async () => ({ bays: [{ id: "b1", name: "Bay 1", bayType: "wash", active: true }, { id: "b2", name: "Bay 2", bayType: "wash", active: true }] }), createWalkinJob: (i: unknown) => h.job(i) }));
 vi.mock("../../lib/lookup-service", () => ({ loadCustomerDirectory: async () => ({ customers: h.people, plates: h.plates }), filterDirectory: (d: { customers: { name: string }[] }, q: string) => d.customers.filter((c) => c.name.toLowerCase().includes(q.toLowerCase())) }));
-vi.mock("../../lib/walkin-service", () => ({ getVehiclesForCustomer: (...a: unknown[]) => h.cars(...a), registerWalkinCustomer: (i: unknown) => h.register(i), issueClaimCode: (id: string) => h.issue(id), createVehicleForCustomer: (i: unknown) => h.vehicle(i), previewServicePrice: async () => ({ breakdown: { total: 59900, tax: 0 } }) }));
+vi.mock("../../lib/walkin-service", () => ({ getVehiclesForCustomer: (...a: unknown[]) => h.cars(...a), registerWalkinCustomer: (i: unknown) => h.register(i), issueClaimCode: (id: string) => h.issue(id), createVehicleForCustomer: (i: unknown) => h.vehicle(i), saveCarSize: (...a: unknown[]) => h.size(...a), previewServicePrice: async () => ({ breakdown: { total: 59900, tax: 0 } }) }));
 vi.mock("../../components/Sheet", () => ({ Sheet: (p: { open: boolean; title: string; children?: unknown }) => (p.open ? createElement("div", { "data-sheet": p.title }, p.title, p.children as never) : null) }));
 
 import NewCarScreen from "./walkin";
@@ -46,7 +48,7 @@ async function newCar(el: El) {
 }
 
 beforeEach(() => {
-  for (const f of [h.register, h.issue, h.vehicle, h.cars, h.job, h.prepare, h.replace]) f.mockReset();
+  for (const f of [h.register, h.issue, h.vehicle, h.cars, h.job, h.prepare, h.size, h.replace]) f.mockReset();
   h.feed.revision = 0; h.people = []; h.plates = new Map();
   h.cars.mockResolvedValue([]); h.vehicle.mockResolvedValue(creta); h.job.mockResolvedValue({ job: { id: "j1" } });
 });
@@ -121,6 +123,19 @@ describe("a car already with us", () => {
     expect(h.prepare).toHaveBeenCalledWith({ operationId: "318c5ddc-de7c-4427-b36f-e4981ed97530", studioId: "s", customerId: "c", vehicleId: "v", serviceIds: ["wash", "deep"] });
     expect(h.job).not.toHaveBeenCalled(); expect(text(el)).toContain("Waiting for the customer's yes"); expect(text(el)).toContain("No work started and no bay kept yet");
     await tap(el, "Next car"); expect(text(el)).toContain("Type the plate first");
+  });
+  it("a car on file with no size is asked once, and the size is saved before several services are priced", async () => {
+    h.cars.mockResolvedValue([{ ...creta, category: undefined }]); h.prepare.mockResolvedValue({ id: "i", status: "offered", totalAmount: 30000, lines: [] });
+    const el = await open(); await two(el); expect(text(el)).toContain("How big is it?");
+    await tap(el, "Ask the customer"); expect(h.prepare).not.toHaveBeenCalled();
+    await tap(el, "SUV"); await tap(el, "Ask the customer");
+    expect(h.size).toHaveBeenCalledWith("v", expect.any(String)); expect(h.prepare).toHaveBeenCalledOnce();
+    expect(h.size.mock.invocationCallOrder[0]!).toBeLessThan(h.prepare.mock.invocationCallOrder[0]!);
+  });
+  it("a wash next to ceramic says why and is not sent to the customer", async () => {
+    const el = await open(); await type(el, "Number plate", "1234"); await tap(el, "GJ01AB1234"); await tap(el, "Protection"); await tap(el, "SAMPLE Ceramic"); await tap(el, "Something else too?"); await tap(el, "Wash"); await tap(el, "SAMPLE Plain wash");
+    expect(text(el)).toContain("SAMPLE Ceramic already includes a wash. SAMPLE Plain wash is not needed.");
+    await tap(el, "Ask the customer"); expect(h.prepare).not.toHaveBeenCalled();
   });
   it("a change to the service list drops the choice and an answer still on its way", async () => {
     let answer!: (v: unknown) => void; h.prepare.mockImplementationOnce(() => new Promise((r) => { answer = r; }));

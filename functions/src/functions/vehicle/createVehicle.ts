@@ -9,6 +9,7 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { createVehicleSchema } from "../../schemas/vehicle.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { readyAddedCars, noteUnlistedCar } from "../../lib/car-list.js";
 import { requireCustomerDocId, resolveCustomerDocId } from "../../lib/customer-identity.js";
 
 export const createVehicle = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -44,6 +45,7 @@ export const createVehicle = onCall({ region: "asia-south1" , enforceAppCheck: s
     ownerId = data.ownerId;
   }
 
+  await readyAddedCars(db, user.claims.tenantId);
   const now = new Date().toISOString();
   const vehicle: Vehicle = {
     id: ref.id,
@@ -102,5 +104,6 @@ export const createVehicle = onCall({ region: "asia-south1" , enforceAppCheck: s
     });
   });
 
+  await noteUnlistedCar(db, vehicle, user.claims.role === "customer");
   return { vehicle };
 });

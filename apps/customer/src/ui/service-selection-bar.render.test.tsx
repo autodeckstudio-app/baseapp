@@ -13,7 +13,7 @@ it('mixed bays are priced by ONE combined booking calculation (approved), withou
  h.price.mockResolvedValueOnce({breakdown:{total:110000,currency:'INR'}});
  let r:any;await act(async()=>{r=create(view(services))});
  expect(h.price.mock.calls).toEqual([['a','sedan',['b'],FIRST_STUDIO_ID]]);
- expect(text(r)).toContain('Service subtotal PRICE:110000');
+ expect(text(r)).toContain('PRICE:110000');
  expect(text(r)).not.toContain('Membership/transport not included.');
  expect(text(r)).not.toContain('Not final booking price.');
  expect(text(r)).not.toContain('Timing by studio');

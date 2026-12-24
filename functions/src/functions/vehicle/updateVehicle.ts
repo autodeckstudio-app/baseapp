@@ -9,6 +9,7 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { updateVehicleSchema } from "../../schemas/vehicle.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { readyAddedCars, noteUnlistedCar } from "../../lib/car-list.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 
 export const updateVehicle = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -22,6 +23,8 @@ export const updateVehicle = onCall({ region: "asia-south1" , enforceAppCheck: s
   const customerDocId = user.claims.role === "customer" ? await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid) : null;
   const ref = db.collection(COLLECTIONS.vehicles()).doc(data.vehicleId);
 
+  await readyAddedCars(db, user.claims.tenantId);
+  const done: { car?: Vehicle } = {};
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
 
@@ -79,7 +82,9 @@ export const updateVehicle = onCall({ region: "asia-south1" , enforceAppCheck: s
       before: { registrationNumber: existing.registrationNumber },
       after: updates,
     });
+    done.car = { ...existing, ...updates, id: data.vehicleId } as Vehicle;
   });
+  if (done.car && (data.make !== undefined || data.model !== undefined || data.color !== undefined)) await noteUnlistedCar(db, done.car, user.claims.role === "customer");
 
   return { vehicleId: data.vehicleId };
 });

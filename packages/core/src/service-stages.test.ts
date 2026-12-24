@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures are built so these values exist; a missing value fails the test. */
 import { describe, expect, it } from "vitest";
 import {
-  cartStages, duplicateWash, planStages, serviceStages, shouldAskDuplicateWash, withoutStandaloneWash,
-  DUPLICATE_WASH_PROMPT, type Interval, type PlanBay, type StageService,
+  cartStages, planStages, serviceStages,
+  type Interval, type PlanBay, type StageService,
 } from "./service-stages.js";
 import type { Service } from "./types/service.js";
 import { visitScheduleProblem } from "./visit-schedule.js";
@@ -13,7 +13,7 @@ const BAYS: PlanBay[] = [
   { id: "det-1", bayType: "protection", active: true }, { id: "det-2", bayType: "protection", active: true },
   { id: "gar-1", bayType: "general", active: true }, { id: "gar-2", bayType: "general", active: true },
 ];
-// Preparation is staff-managed and never scheduled; includesExteriorWash only drives the duplicate-wash prompt.
+// Preparation is staff-managed and never scheduled.
 type Svc = StageService & Pick<Service, "standaloneExteriorWash" | "includesExteriorWash">;
 const wash: Svc = { id: "wash", name: "Regular Wash", requiredBayType: "wash", estimatedDurationMinutes: 30, standaloneExteriorWash: true };
 const ppf: Svc = { id: "ppf", name: "PPF", requiredBayType: "protection", estimatedDurationMinutes: 180, includesExteriorWash: true };
@@ -71,11 +71,6 @@ describe("planStages: scenarios", () => {
   it("D. Wash + Garage needs both resources", () => {
     expect(resources(plan([garage, wash], "10:00"))).toEqual(["main:wash", "main:general"]);
     expect(plan([garage, wash], "10:00", busy({ "gar-1": [["10:00", "12:00"]], "gar-2": [["10:00", "12:00"]] }))).toBeNull();
-  });
-  it("E. Wash removed at checkout: only the PPF installation is scheduled", () => {
-    const d = duplicateWash([wash, ppf])!;
-    const kept = [wash, ppf].filter((s) => withoutStandaloneWash(["wash", "ppf"], d).includes(s.id));
-    expect(resources(plan(kept, "10:00"))).toEqual(["main:protection"]);
   });
   it("E. Wash kept: the extra wash is real extra work in a customer Wash Bay, then the PPF installation", () => {
     const p = plan([wash, ppf], "10:00")!;
@@ -143,34 +138,5 @@ describe("planStages: capacity rules", () => {
     const long = { ...ppf, estimatedDurationMinutes: 600 };
     const p = planStages({ startAt: at("10:00"), stages: cartStages([long], policy), bays: BAYS, occupied: busy({}), workEnd, transferMinutes: 0 })!;
     expect(p[0]!.endAt).toBe("2026-12-02T12:00:00.000Z"); // 10:00 + 480 min to 18:00, then 120 min next day
-  });
-});
-
-describe("duplicate-wash confirmation", () => {
-  it("fires for a standalone wash next to a service that includes a wash", () => {
-    expect(duplicateWash([wash, extDetail, ppf])).toMatchObject({ standaloneWashIds: ["wash"], includingServiceIds: ["ext", "ppf"] });
-  });
-  it("does not fire for Window Tint, which is not configured to include a wash", () => {
-    expect(duplicateWash([wash, tint])).toBeNull();
-  });
-  it("does not fire without a standalone wash", () => {
-    expect(duplicateWash([ppf, extDetail])).toBeNull();
-  });
-  it("asks once per cart state and again after the cart changes", () => {
-    const d = duplicateWash([wash, ppf]);
-    expect(shouldAskDuplicateWash(d, null)).toBe(true);
-    expect(shouldAskDuplicateWash(d, d!.key)).toBe(false);
-    expect(shouldAskDuplicateWash(duplicateWash([wash, ppf, extDetail]), d!.key)).toBe(true);
-  });
-  it("a standalone wash never counts as including a wash, so it cannot duplicate itself", () => {
-    expect(duplicateWash([{ ...wash, includesExteriorWash: true }])).toBeNull();
-    expect(duplicateWash([{ ...wash, includesExteriorWash: true }, ppf])).toMatchObject({ standaloneWashIds: ["wash"], includingServiceIds: ["ppf"] });
-  });
-  it("the key ignores cart order", () => {
-    expect(duplicateWash([ppf, wash])!.key).toBe(duplicateWash([wash, ppf])!.key);
-  });
-  it("uses the exact approved wording", () => {
-    expect(DUPLICATE_WASH_PROMPT.body).toBe("Wash is already included in one or more of your selected services. You have also added a separate Wash. Would you like to remove the additional Wash from your cart?");
-    expect([DUPLICATE_WASH_PROMPT.remove, DUPLICATE_WASH_PROMPT.keep]).toEqual(["Yes, remove extra Wash", "No, keep Wash"]);
   });
 });

@@ -11,7 +11,7 @@ export interface OfficeRequestRow {
   createdAt?: unknown;
 }
 
-export const DECISION_NOTE = "This records your decision for the staff member. It does not refund, discount or change any price. Only a yes to pay later lets a car go home before it is paid for.";
+export const DECISION_NOTE = "The team sees your answer. It does not refund, discount or change any price. Only a yes to pay later lets a car go home before it is paid for.";
 export const STATUS_WORDS: Record<OfficeRequestStatus, string> = { pending: "Waiting", approved: "Approved", rejected: "Not approved" };
 
 function ms(v: unknown): number {

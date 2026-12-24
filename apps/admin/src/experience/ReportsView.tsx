@@ -1,161 +1,97 @@
 "use client";
 
-// Reports: the monthly Office view - revenue by method and day, expenses by
-// category, job throughput. Same server-side sources as Daily Close, so the
-// numbers always agree.
-import{VisitReturnTotals}from"../components/VisitReturnTotals";
-import{LOCAL_VISIT_MONEY_PREVIEW}from"../lib/backend-features";
+// Money, month: what came in each day, what brought it in, how it was paid and what went out.
+// Same server figures as Close the day, so the numbers always agree.
+import { OfficeIcon } from "./OfficeIcon";
+import { useState, type ReactNode } from "react";
+import type { Expense } from "@autodeck/core";
+import { VisitReturnTotals } from "../components/VisitReturnTotals";
+import { LOCAL_VISIT_MONEY_PREVIEW } from "../lib/backend-features";
 import { refundsOwedTotalText } from "../lib/refund-owed-copy";
 import type { OfficeReport } from "../lib/office-service";
-import { PageHead } from "./Office";
+import { expenseRow, SPENT_ON } from "../lib/office-money";
 import { CATEGORY_NAME as SERVICE_KIND_NAME } from "./service-kind-names";
 import { weekCompareText, type WeekCompare } from "./week-compare";
 import { formatDate, formatPaise } from "../lib/format";
+import { Note, Row, Rows, Sec, Way } from "./office-kit";
+import { MoneySwitch } from "./MoneyView";
 
-const CATEGORY_NAME: Record<string, string> = {
-  SUPPLIES: "Supplies",
-  EQUIPMENT: "Equipment",
-  RENT: "Rent",
-  UTILITIES: "Utilities",
-  SALARY_ADVANCE: "Salary advance",
-  MAINTENANCE: "Maintenance",
-  MARKETING: "Marketing",
-  OTHER: "Other",
-};
-
-function shiftMonth(m: string, delta: number): string {
-  const [y, mo] = m.split("-").map(Number);
-  const d = new Date(y!, (mo! - 1) + delta, 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+export function shiftMonth(m: string, delta: number): string {
+  const [y = 0, mo = 1] = m.split("-").map(Number);
+  return new Date(Date.UTC(y, mo - 1 + delta, 1)).toISOString().slice(0, 7);
 }
-function monthLabel(m: string): string {
-  const [y, mo] = m.split("-").map(Number);
-  return new Date(y!, mo! - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
-}
-function Bar({ value, max }: { value: number; max: number }) {
-  const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0;
-  return <span className="ax-bar" aria-hidden="true"><span style={{ width: `${value > 0 ? pct : 0}%` }} /></span>;
-}
-const Chevron = ({ back }: { back?: boolean }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={back ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>
-);
-/** "₹3.62 lakh", "₹42k" or "₹850": short money for chart labels and tiles. */
-export function shortRupees(paise: number): string {
-  const r = Math.round(paise / 100);
-  if (r >= 100000) return `₹${(r / 100000).toFixed(2).replace(/\.?0+$/, "")} lakh`;
-  if (r >= 1000) return `₹${Math.round(r / 1000)}k`;
-  return `₹${r.toLocaleString("en-IN")}`;
-}
+export const monthLabel = (m: string): string => new Date(`${m}-01T12:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
 /** Every day of the month, so quiet days show as gaps, not missing columns. */
 export function monthDays(month: string, byDay: Record<string, number>): { day: string; n: number; paise: number }[] {
-  const [y, m] = month.split("-").map(Number);
-  const count = new Date(Date.UTC(y!, m!, 0)).getUTCDate();
+  const [y = 0, m = 1] = month.split("-").map(Number);
+  const count = new Date(Date.UTC(y, m, 0)).getUTCDate();
   return Array.from({ length: count }, (_, i) => { const day = `${month}-${String(i + 1).padStart(2, "0")}`; return { day, n: i + 1, paise: byDay[day] ?? 0 }; });
 }
 
 export function ReportsView(p: {
-  month: string;
-  report: OfficeReport | null;
-  week?: WeekCompare | null;
-  loading: boolean;
-  error: string | null;
-  onMonthChange: (month: string) => void;
+  month: string; /** This month, the last one to offer. */ now: string;
+  report: OfficeReport | null; week?: WeekCompare | null; loading: boolean; error: string | null;
+  /** This month's entries; null while loading or when they could not load. */
+  expenses: Expense[] | null; onExpense: (id: string) => void; onAdd: () => void;
+  onMonthChange: (month: string) => void; children?: ReactNode;
 }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const [allOut, setAllOut] = useState(false);
   const r = p.report;
   const days = r ? monthDays(p.month, r.revenueByDay) : [];
-  const categories = r ? Object.entries(r.expensesByCategory).sort(([, a], [, b]) => b - a) : [];
-  const maxDay = days.reduce((m, d) => Math.max(m, d.paise), 0);
-  const methods = r ? ([["Cash", r.cashPaise], ["UPI", r.upiPaise], ["Online", r.razorpayPaise], ["Bank transfer", r.bankTransferPaise]] as [string, number][]).sort((a, b) => b[1] - a[1]) : [];
+  const best = days.reduce((m, d) => Math.max(m, d.paise), 0);
+  const on = days.find((d) => d.day === picked);
+  const methods = r ? ([["UPI", r.upiPaise], ["Cash", r.cashPaise], ["Online", r.razorpayPaise], ["Bank", r.bankTransferPaise]] as [string, number][]).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]) : [];
   const kinds = Object.entries(r?.billedByKindPaise ?? {}).filter(([, v]) => v > 0).sort(([, a], [, b]) => b - a);
   const kindName = (k: string) => (k === "store" ? "Store" : SERVICE_KIND_NAME[k as keyof typeof SERVICE_KIND_NAME] ?? "Other");
-  const maxCat = categories.reduce((m, d) => Math.max(m, d[1]), 0);
-  const pct = (v: number) => (r && r.totalRevenuePaise > 0 ? `${Math.round((v / r.totalRevenuePaise) * 100)}%` : "0%");
-  const perCar = r && r.jobsCompleted > 0 ? Math.round(r.totalRevenuePaise / r.jobsCompleted) : null;
-  const gross = LOCAL_VISIT_MONEY_PREVIEW ? "Gross receipts" : "Taken";
+  const out = r ? Object.entries(r.expensesByCategory).filter(([, v]) => v > 0).sort(([, a], [, b]) => b - a) : [];
+  const owed = r ? refundsOwedTotalText(r.refundsOwedPaise, r.refundsOwedCount, r.refundsOwedTruncated) : null;
+  const top = (list: [string, number][]) => list[0]?.[1] || 1;
+  const entries = p.expenses ?? [];
 
   return (
-    <div className="ax-page ax-rep">
-      <div className="ax-rep-head">
-        <PageHead eyebrow={`Money · ${monthLabel(p.month)}`} title="Reports" />
-        <div className="rp-month" role="group" aria-label="Month">
-          <button type="button" className="ax-button" aria-label="Previous month" onClick={() => p.onMonthChange(shiftMonth(p.month, -1))}><Chevron back /></button>
-          <span className="rp-month-label" aria-live="polite">{monthLabel(p.month)}</span>
-          <button type="button" className="ax-button" aria-label="Next month" onClick={() => p.onMonthChange(shiftMonth(p.month, 1))}><Chevron /></button>
+    <div className="of-page">
+      <h1 className="of-only-read">{`Money in ${monthLabel(p.month)}`}</h1>
+      <div className="of-tools-row of-tools-row--ends">
+        <MoneySwitch at="month" />
+        <div className="of-month" role="group" aria-label="Month">
+          <button type="button" className="of-round" aria-label="Month before" onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, -1)); }}><OfficeIcon name="back" size={18} /></button>
+          <b aria-live="polite">{monthLabel(p.month)}</b>
+          <button type="button" className="of-round" aria-label="Next month" disabled={p.month >= p.now} onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, 1)); }}><OfficeIcon name="next" size={18} /></button>
         </div>
       </div>
-      {r && refundsOwedTotalText(r.refundsOwedPaise, r.refundsOwedCount, r.refundsOwedTruncated) ? <p className="ax-status-msg" data-testid="refunds-owed-total">{refundsOwedTotalText(r.refundsOwedPaise, r.refundsOwedCount, r.refundsOwedTruncated)}</p> : null}
-      {r&&LOCAL_VISIT_MONEY_PREVIEW?<VisitReturnTotals value={r.serviceReturns}/>:null}
-      {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
-
-      {p.loading ? (
-        [0, 1, 2].map((i) => <div key={i} className="ax-skel ax-skel--row" />)
-      ) : !r ? null : (
-        <>
-          <div className="ax-rep-tiles">
-            <div className="ax-rep-tile"><span className="ax-rep-k">{gross}</span><span className="ax-rep-v">{formatPaise(r.totalRevenuePaise)}</span><span className="ax-rep-s">{r.paymentCount} payments{r.refundsPaidPaise ? `, ${formatPaise(r.refundsPaidPaise)} refunded` : ""}</span></div>
-            <div className="ax-rep-tile"><span className="ax-rep-k">Cars handed over</span><span className="ax-rep-v">{r.jobsCompleted}</span><span className="ax-rep-s">{r.jobsCreated} came in{r.jobsCancelled ? `, ${r.jobsCancelled} cancelled` : ""}</span></div>
-            <div className="ax-rep-tile"><span className="ax-rep-k">Per car</span><span className="ax-rep-v">{perCar === null ? "-" : formatPaise(perCar)}</span><span className="ax-rep-s">on average</span></div>
-            <div className="ax-rep-tile"><span className="ax-rep-k">Spent</span><span className="ax-rep-v">{formatPaise(r.expensesPaise)}</span><span className="ax-rep-s">{LOCAL_VISIT_MONEY_PREVIEW ? "Receipts - returns - expenses" : r.refundsPaidPaise ? "Left after refunds and spending" : "Left after spending"} {formatPaise(r.netPaise)}</span></div>
-          </div>
-
-          {p.week ? <p className="ax-note" data-testid="week-compare" style={{ margin: "0 0 16px" }}>Last 7 days: <strong>{formatPaise(p.week.thisWeek)}</strong>. {weekCompareText(p.week)}{p.week.lastWeek > 0 ? ` (${formatPaise(p.week.lastWeek)})` : ""}.</p> : null}
-          <div className="ax-detail">
-            <div className="ax-detail-main">
-              <section className="ax-panel">
-                <h2 className="ax-close-h">Money in, by day</h2>
-                {maxDay === 0 ? (
-                  <p className="ax-note">No completed payments this month.</p>
-                ) : (
-                  <div className="ax-rep-chart" role="img" aria-label={`Money in each day of ${monthLabel(p.month)}`}>
-                    {days.map((d) => (
-                      <div key={d.day} className="ax-rep-col" title={`${formatDate(d.day)}: ${formatPaise(d.paise)}`}>
-                        <span className="ax-rep-amt">{d.paise === maxDay ? shortRupees(d.paise) : ""}</span>
-                        <span className="ax-rep-bar" style={{ height: `${d.paise > 0 ? Math.max(4, Math.round((d.paise / maxDay) * 100)) : 0}%` }} data-best={d.paise === maxDay ? "1" : undefined} />
-                        <span className="ax-rep-day">{d.n === 1 || d.n % 5 === 0 ? d.n : ""}</span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                {maxDay > 0 ? <p className="ax-note">Best day: {formatDate(days.find((d) => d.paise === maxDay)!.day)}, {formatPaise(maxDay)}.</p> : null}
-              </section>
-              {r.billedByKindPaise ? (
-                <section className="ax-panel">
-                  <h2 className="ax-close-h">Billed, by kind of service</h2>
-                  {kinds.length ? (
-                    <ul className="rp-list">
-                      {kinds.map(([kind, paise]) => <li key={kind} className="rp-row"><span className="rp-name">{kindName(kind)}</span><Bar value={paise} max={kinds[0]![1]} /><span className="rp-amt">{formatPaise(paise)}</span></li>)}
-                    </ul>
-                  ) : <p className="ax-note">No bills dated this month.</p>}
-                  <p className="ax-note">Counts bills by their date, so it can differ from the money taken this month.</p>
-                </section>
+      {p.error ? <Note title="The month could not load">{p.error}</Note> : p.loading || !r ? <p role="status" className="of-soft">Loading</p> : (
+        <div className="of-cols of-cols--flat">
+          <div className="of-stack">
+            <section className="of-card of-taken" aria-label="Money taken">
+              <strong>{formatPaise(on ? on.paise : r.totalRevenuePaise)}</strong>
+              <small>{on ? formatDate(on.day) : p.week ? `taken. Last 7 days ${formatPaise(p.week.thisWeek)}, ${weekCompareText(p.week).toLowerCase()}` : `taken, ${r.paymentCount} ${r.paymentCount === 1 ? "payment" : "payments"}`}</small>
+              {best ? (
+                <>
+                  <div className="of-days" role="group" aria-label="Money taken each day">{days.map((d) => <button key={d.day} type="button" aria-label={`${formatDate(d.day)}, ${formatPaise(d.paise)}`} aria-pressed={d.day === picked} onClick={() => setPicked(d.day === picked ? null : d.day)}><i style={{ transform: `scaleY(${d.paise ? Math.max(0.03, d.paise / best) : 0})` }} /></button>)}</div>
+                  <div className="of-axis" aria-hidden="true"><span>1</span><span>{Math.round(days.length / 2)}</span><span>{days.length}</span></div>
+                </>
               ) : null}
+            </section>
+            <div className="of-facts-row">
+              <div className="of-card"><b>{r.jobsCompleted}</b><small>{`${r.jobsCompleted === 1 ? "car" : "cars"} given back`}</small></div>
+              <div className="of-card"><b>{r.jobsCompleted ? formatPaise(Math.round(r.totalRevenuePaise / r.jobsCompleted / 100) * 100) : "-"}</b><small>a car, on average</small></div>
+              <div className="of-card"><b>{formatPaise(r.netPaise)}</b><small>{r.refundsPaidPaise ? "left after refunds and spending" : "left after spending"}</small></div>
             </div>
-
-            <div className="ax-detail-side">
-              <section className="ax-panel">
-                <h2 className="ax-close-h">How it was paid</h2>
-                <ul className="rp-list">
-                  {methods.map(([name, amt]) => (
-                    <li key={name} className="rp-row"><span className="rp-name">{name}</span><Bar value={amt} max={r.totalRevenuePaise} /><span className="rp-amt">{pct(amt)}</span></li>
-                  ))}
-                </ul>
-              </section>
-
-              <section className="ax-panel">
-                <h2 className="ax-close-h">Spent on</h2>
-                {categories.length === 0 ? (
-                  <p className="ax-note">No expenses recorded this month.</p>
-                ) : (
-                  <ul className="rp-list">
-                    {categories.map(([cat, amount]) => (
-                      <li key={cat} className="rp-row"><span className="rp-name">{CATEGORY_NAME[cat] ?? cat}</span><Bar value={amount} max={maxCat} /><span className="rp-amt">{formatPaise(amount)}</span></li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            </div>
+            {LOCAL_VISIT_MONEY_PREVIEW ? <VisitReturnTotals value={r.serviceReturns} /> : null}
+            {owed ? <p className="of-soft" data-testid="refunds-owed-total">{owed}</p> : null}
+            <Sec title="What went out" end={<button type="button" className="of-link" onClick={p.onAdd}>Add</button>}>
+              {entries.length ? <><Rows>{entries.slice(0, allOut ? entries.length : 8).map((e) => { const x = expenseRow(e); return <Row key={e.id} onPress={() => p.onExpense(e.id)} title={x.title} sub={x.sub} end={x.end} tone="plain" />; })}</Rows>{!allOut && entries.length > 8 ? <button type="button" className="of-more" onClick={() => setAllOut(true)}>{`Show all ${entries.length}`}</button> : null}</>
+                : <Note title={p.expenses ? "Nothing spent yet" : r.expensesPaise ? "The entries could not load" : "Nothing spent yet"} />}
+            </Sec>
           </div>
-        </>
+          <div className="of-stack">
+            {r.billedByKindPaise ? <Sec title="What brought it in">{kinds.length ? <div className="of-card of-ways">{kinds.map(([k, v]) => <Way key={k} name={kindName(k)} end={formatPaise(v)} part={v / top(kinds)} />)}<p className="of-soft">From bills dated this month, so it can differ from money taken.</p></div> : <Note title="No bills this month" />}</Sec> : null}
+            {methods.length ? <Sec title="How it was paid"><div className="of-card of-ways">{methods.map(([k, v]) => <Way key={k} name={k} end={formatPaise(v)} part={v / top(methods)} />)}{r.refundsPaidPaise ? <Way name="Given back" end={`- ${formatPaise(r.refundsPaidPaise)}`} part={r.refundsPaidPaise / top(methods)} /> : null}</div></Sec> : null}
+            {out.length ? <Sec title="Spent on"><div className="of-card of-ways">{out.map(([k, v]) => <Way key={k} name={SPENT_ON[k as keyof typeof SPENT_ON] ?? "Other"} end={formatPaise(v)} part={v / top(out)} />)}</div></Sec> : null}
+            {p.children}
+          </div>
+        </div>
       )}
     </div>
   );

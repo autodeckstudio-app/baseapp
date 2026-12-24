@@ -20,6 +20,7 @@ export * from "./visit-status.js";
 export * from "./api-version.js";
 export * from "./intent-key.js";
 export * from "./service-bundles.js";
+export * from "./service-includes.js";
 export * from "./service-stages.js";
 export * from "./occupancy.js";
 export * from "./visit-plan.js";
@@ -126,5 +127,9 @@ export { JOB_STATUS_LABEL, IN_STUDIO_STATUSES, IN_STUDIO_LABEL, isInStudio, jobS
 export * from "./quote-draft.js";
 export * from "./visit-request.js";
 export * from "./invoice-link";
+export * from "./car-additions.js";
 export * from "./car-models.js";
 export * from "./car-colours.js";
+export * from "./job-progress.js";
+export * from "./car-step.js";
+export * from "./visit-car.js";

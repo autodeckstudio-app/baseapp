@@ -11,7 +11,7 @@ import{SectionTitle,ServiceBar,ServicePoints,ServiceFacts,ServiceAfterCare,Servi
 import{serviceFacts,serviceNeighbours,serviceOptions}from"../../../lib/service-detail-sections";
 import{presentationCare,presentationScope,reviewedPresentation}from"../../../lib/service-presentation";
 import{keramikSpecs,keramikSpecRows}from"../../../ui/services-experience/keramik-specs";
-import{isCartEligible}from"../../../lib/service-cart";
+import{isCartEligible,needsFreeCheck}from"../../../lib/service-cart";
 import{metrics}from"../../../lib/metrics";
 import { customerOfferingVisible } from '../../../lib/customer-offering-visibility';
 import{SERVICE_QUOTE_JOURNEY_READY}from "../../../lib/service-quote";
@@ -38,7 +38,7 @@ import { ServicePrice } from "../../../ui/ServicePrice";
 import { ServicePhoto } from "../../../ui/ServicePhoto";
 import { COPY_IS_DRAFT, SHOW_BEFORE_AFTER, showcaseFor } from "../../../lib/showcase";
 import { getServiceReviews, type ServiceReviews } from "../../../lib/review-service";
-import { FIRST_STUDIO_ID, alignedCustomerPriceLabel, isFreeInspection } from "@autodeck/core";
+import { FIRST_STUDIO_ID, alignedCustomerPriceLabel } from "@autodeck/core";
 import { requireSignIn } from "../../../lib/require-sign-in";
 import { STUDIO_INFO } from "../../../lib/studio-info";
 import { getAvailability, todayIST } from "../../../lib/booking-service";
@@ -179,7 +179,7 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
   // price block above carries the one action (Garage / Try again), so there is no second, enabled-looking Book button.
   const quoteOnly = !!service && (service.priceOnRequest === true || reviewedQuoteRequired(service));
   // Garage work priced by quote: the customer books a free inspection visit instead of a chat.
-  const freeInspection = !!service && isFreeInspection(service) && !reviewedQuoteRequired(service) && servicePlacement(service)?.home === "garage";
+  const freeInspection = !!service && needsFreeCheck(service);
   const showBar = !!service && !service.customerMenu?.bookingMode && !guest && sheetBarVisible({ priceOnRequest: (service.priceOnRequest === true || reviewedQuoteRequired(service)), loading: priceLoading, hasTotal: priceBreakdown !== null, needsCarType, error: priceError !== null });
   if (loading) return <Loading label="Opening the menu" />;
   if (loadError) return <Screen textBack onBack={homeBack?()=>router.replace(homeBack as never):undefined}><Notice title="Can't load this service" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={onRetry}/>} /></Screen>;
@@ -208,8 +208,8 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
   // The bar carries a plain total, and the menu price while the server confirms it; the price block above stays for anything that needs a sentence or a breakdown.
   const plainTotal = showBar && priceBreakdown !== null && priceBreakdown.total === priceBreakdown.basePrice && !priceBreakdown.addOns.length && !priceBreakdown.membershipDiscount;
   const bar = focused && showBar ? <ServiceBar note={cartNote} floating={!embedded} price={quote ? null : priceBreakdown ? rupees(priceBreakdown.total) : priceLoading ? priceLabel(service) : null} sub={pricingVehicle.vehicle?.model ? `for your ${pricingVehicle.vehicle.model}` : null}>
-    {cart && !quote && isCartEligible(service) ? <Button kind="quiet" label={added ? "Added" : "Add"} onPress={() => setCartNote(cart.onToggle(service))} style={{ paddingHorizontal: 18 }} /> : null}
-    <Button label={freeInspection?"Book free inspection":quote?"Discuss your requirements":"Book now"} disabled={!quote&&priceBreakdown===null} onPress={act} style={quote?{flex:1}:{}}/>
+    {cart && (!quote || freeInspection) && isCartEligible(service) ? <Button kind="quiet" label={added ? "Added" : "Add"} onPress={() => setCartNote(cart.onToggle(service))} style={{ paddingHorizontal: 18 }} /> : null}
+    <Button label={freeInspection?"Book free inspection":quote?"Discuss your requirements":"Book now"} disabled={!quote&&priceBreakdown===null} onPress={act} style={quote&&!freeInspection?{flex:1}:{}}/>
   </ServiceBar> : null;
   const DetailLayout=embedded?PopupDetailLayout:Screen;
   return (

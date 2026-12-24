@@ -1,5 +1,5 @@
 // The day's arrivals in one list, whichever way the customer booked. Pure, so the order and the words can be tested.
-import { VISIT_WINDOW_HOURS, type Booking, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
+import { VISIT_WINDOW_HOURS, visitNotStarted, type Booking, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
 
 export type Arrival =
   | { kind: "job"; id: string; at: string; job: ServiceJob }
@@ -22,13 +22,13 @@ export function clock(iso: string): string {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).replace(/\s?(am|pm)$/i, "");
 }
 const WINDOW_WORD: Record<VisitRequestRead["window"], string> = { morning: "Morning", afternoon: "Afternoon", evening: "Evening" };
-export const arrivalTime = (a: Arrival) => (a.kind === "visit" ? WINDOW_WORD[a.visit.window] : clock(a.at));
+export const arrivalTime = (a: Arrival) => (a.kind === "visit" && visitNotStarted(a.visit) ? "Continue" : a.kind === "visit" ? WINDOW_WORD[a.visit.window] : clock(a.at));
 
-/** Cars still to come that day, earliest first. A multi-day job that started earlier is already here, so it is not listed. */
+/** Cars still to come that day, earliest first; a car that is here with nothing saved yet leads the list. A multi-day job that started earlier is already here, so it is not listed. */
 export function arrivals(day: string, jobs: ServiceJob[], visits: VisitRequestRead[], bookings: Booking[]): Arrival[] {
   const list: Arrival[] = [
     ...jobs.filter((j) => j.status === "PENDING_VEHICLE").map((job) => ({ kind: "job" as const, id: job.id, at: job.scheduledAt, job })),
-    ...visits.filter((v) => v.status === "expected").map((visit) => ({ kind: "visit" as const, id: visit.id, at: `${day}T${VISIT_WINDOW_HOURS[visit.window].start}:00+05:30`, visit })),
+    ...visits.filter((v) => v.status === "expected" || visitNotStarted(v)).map((visit) => ({ kind: "visit" as const, id: visit.id, at: visitNotStarted(visit) ? `${day}T00:00:00+05:30` : `${day}T${VISIT_WINDOW_HOURS[visit.window].start}:00+05:30`, visit })),
     ...bookings.map((booking) => ({ kind: "booking" as const, id: booking.id, at: booking.scheduledAt, booking })),
   ];
   return list.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id));
@@ -42,7 +42,7 @@ export function dayRest(jobs: ServiceJob[], visits: VisitRequestRead[]): DayRest
     done: jobs.filter((j) => j.status === "DELIVERED"),
     cancelled: jobs.filter((j) => j.status === "CANCELLED"),
     missed: visits.filter((v) => v.status === "no_show" || v.status === "withdrawn"),
-    came: visits.filter((v) => v.status === "arrived"),
+    came: visits.filter((v) => v.status === "arrived" && !visitNotStarted(v)),
   };
 }
 /** "2 here, 3 done, 1 cancelled"; empty when there is nothing else that day. */

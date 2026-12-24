@@ -14,7 +14,7 @@ describe("web text fields are 16px or larger", () => {
     expect(read("apps/studio/public/index.html")).toMatch(/@media \(max-width: 820px\)[\s\S]*textarea[\s\S]*font-size: 16px !important/);
   });
   it("Admin phone rule, with no viewport lock", () => {
-    expect(read("apps/admin/src/app/globals.css")).toMatch(/@media \(max-width: 820px\)[\s\S]*font-size: 16px !important/);
+    expect(read("apps/admin/src/app/globals.css")).toMatch(/@media \(max-width: 860px\)[\s\S]*font-size: 16px !important/);
     expect(read("apps/admin/src/app/layout.tsx")).not.toMatch(/maximum-scale|userScalable|user-scalable/);
     expect(read("apps/studio/public/index.html")).not.toMatch(/maximum-scale|user-scalable/);
   });

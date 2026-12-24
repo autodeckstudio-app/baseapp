@@ -1,20 +1,19 @@
 "use client";
-// Bills page: every bill dated in one month, as one PDF or one spreadsheet.
-import { useState } from "react";
+// Money, month: every bill dated in that month, as one PDF or one spreadsheet.
+import { useEffect, useState } from "react";
 import { FIRST_STUDIO_ID } from "@autodeck/core";
 import { printInvoiceHtml } from "@autodeck/ui/invoice";
 import { useAdminAuth } from "../lib/auth-context";
 import { getServicesIncludingHidden } from "../lib/catalogue-service";
 import { saveCsv } from "../lib/csv";
-import { studioToday } from "../lib/format";
+import { Row, Rows, Sec } from "../experience/office-kit";
 import { getMonthBills, monthBillsCsv, monthBillsHtml } from "../lib/month-bills";
 
-export function MonthBillsDownload() {
+export function MonthBillsDownload({ month }: { month: string }) {
   const { claims } = useAdminAuth();
-  const now = studioToday().slice(0, 7);
-  const [month, setMonth] = useState(now);
   const [busy, setBusy] = useState<"pdf" | "sheet" | null>(null);
   const [note, setNote] = useState("");
+  useEffect(() => setNote(""), [month]);
   if (claims?.role !== "admin") return null;
 
   async function run(kind: "pdf" | "sheet") {
@@ -37,14 +36,12 @@ export function MonthBillsDownload() {
   }
 
   return (
-    <section className="ax-panel" aria-label="Download a month of bills" style={{ marginBottom: 16 }}>
-      <h2 className="ax-close-h">Download a month of bills</h2>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-        <input type="month" aria-label="Month" value={month} max={now} min="2024-01" onChange={(e) => { setMonth(e.target.value); setNote(""); }} style={{ minHeight: 44, width: "auto" }} />
-        <button type="button" className="ax-button" disabled={!!busy || !month} onClick={() => void run("pdf")}>{busy === "pdf" ? "Preparing" : "All bills as PDF"}</button>
-        <button type="button" className="ax-button" disabled={!!busy || !month} onClick={() => void run("sheet")}>{busy === "sheet" ? "Preparing" : "Spreadsheet"}</button>
-      </div>
-      {note ? <p className="ax-note" role="status">{note}</p> : null}
-    </section>
+    <Sec title="This month's bills">
+      <Rows>
+        <Row onPress={() => { if (!busy) void run("pdf"); }} title="All bills as PDF" sub="To print or send" end={busy === "pdf" ? "Preparing" : "Get"} />
+        <Row onPress={() => { if (!busy) void run("sheet"); }} title="Spreadsheet" sub="For the accountant" end={busy === "sheet" ? "Preparing" : "Get"} />
+      </Rows>
+      {note ? <p className="of-soft" role="status">{note}</p> : null}
+    </Sec>
   );
 }

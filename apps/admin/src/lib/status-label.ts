@@ -30,6 +30,7 @@ const LABELS: Record<string, string> = {
   unverified: "Unverified",
   approved: "Approved",
   rejected: "Declined",
+  suv: "SUV",
 };
 
 export function statusLabel(value: string | null | undefined): string {

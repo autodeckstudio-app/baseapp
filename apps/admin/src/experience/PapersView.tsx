@@ -1,12 +1,14 @@
 "use client";
 
-// Papers: customer vehicle documents (RC, insurance, PUC, FASTag) awaiting
-// office verification. Staff register the document from the physical copy;
-// verify or reject with a reason the customer can be told.
-import { useState } from "react";
+// Papers customers send (RC, insurance, PUC, FASTag): open one, look at the original, accept it or
+// say why not. The customer is told either way. A paper handed over at the counter is added here too.
+import { useState, type ReactNode } from "react";
 import type { PaperKind, PaperVerification, Vehicle } from "@autodeck/core";
-import { PageHead, Segmented } from "./Office";
-import { formatDate } from "../lib/format";
+import { formatDate, formatPlate } from "../lib/format";
+import { Chips } from "./floor-view";
+import { Fold, Named, Note, Row, Rows, Tick } from "./office-kit";
+import { SidePanel } from "./SidePanel";
+import { RecordsSwitch } from "./VehiclesView";
 
 const KIND_NAME: Record<PaperKind, string> = {
   RC: "RC book",
@@ -16,6 +18,7 @@ const KIND_NAME: Record<PaperKind, string> = {
   OTHER: "Other paper",
 };
 
+const FILTERS = [["PENDING", "To check"], ["VERIFIED", "Accepted"], ["REJECTED", "Not accepted"]] as const;
 type StatusFilter = "PENDING" | "VERIFIED" | "REJECTED";
 
 export type PaperPatch = { reference?: string; issuedOn?: string | null; expiresOn?: string | null; notes?: string | null };
@@ -46,176 +49,114 @@ export function PapersView(p: {
   /** Correct details. Only changed fields are sent; null clears a date or the note. */
   onUpdate?: (paper: PaperVerification, patch: PaperPatch) => Promise<boolean>;
 }) {
-  const [evidence, setEvidence] = useState<{paperId:string;url:string|null;error:string|null;busy:boolean}|null>(null);
-  const [plate, setPlate] = useState("");
-  const [found, setFound] = useState<Vehicle | null | "searching" | "missing">(null);
-  const [kind, setKind] = useState<PaperKind>("INSURANCE");
-  const [reference, setReference] = useState("");
-  const [expiresOn, setExpiresOn] = useState("");
-  const [notes, setNotes] = useState("");
-  const [verifyId, setVerifyId] = useState<string | null>(null);
-  const [inspectedPlate, setInspectedPlate] = useState("");
-  const [originalInspected, setOriginalInspected] = useState(false);
-  const [rejectId, setRejectId] = useState<string | null>(null);
-  const [rejectReason, setRejectReason] = useState("");
-  const [edit, setEdit] = useState<{ paperId: string; reference: string; issuedOn: string; expiresOn: string; notes: string } | null>(null);
-
+  const [at, setAt] = useState<PaperVerification | null>(null);
+  const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const vehicleName = (v: Vehicle | undefined) => (v ? `${v.make} ${v.model} · ${v.registrationNumber}` : "Car not found");
-  const why = (paper: PaperVerification) => {
-    const reason = paper.verificationReason?.replace(/^Needs review:\s*/i, "").trim();
-    if (paper.status === "REJECTED") return paper.rejectionReason ? `Not accepted: ${paper.rejectionReason}` : "Not accepted.";
-    if (paper.status === "VERIFIED") return paper.verificationMode === "automatic" ? "Checked automatically." : "Checked by staff.";
-    return reason ? `Why it waits: ${reason}` : "Check the original before you accept it.";
-  };
-  const openOriginal = (paper: PaperVerification) => {
-    setEvidence({ paperId: paper.id, url: null, error: null, busy: true });
-    void p.onOpenEvidence(paper.id)
-      .then((url) => setEvidence({ paperId: paper.id, url, error: url ? null : "No photo was added. Check the paper itself before you accept it.", busy: false }))
-      .catch((err) => setEvidence({ paperId: paper.id, url: null, error: err instanceof Error ? err.message : "Could not open the photo. Try again.", busy: false }));
-  };
-  const close = () => { setVerifyId(null); setRejectId(null); setRejectReason(""); setInspectedPlate(""); setOriginalInspected(false); };
-
+  const carName = (v: Vehicle | undefined) => (v ? `${v.make} ${v.model}, ${formatPlate(v.registrationNumber)}` : "Car not found");
+  const said = <>{p.error ? <p className="of-error" role="alert">{p.error}</p> : null}{p.message ? <p className="of-ok" role="status">{p.message}</p> : null}</>;
   return (
-    <div className="ax-page ax-papers">
-      <PageHead eyebrow="People" title="Documents" />
-      <p className="ax-note">Papers customers add wait here. Look at the original, then accept it or say why not. The customer is told either way.</p>
-      {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
-      {p.message && <p className="ax-status-msg">{p.message}</p>}
-
-      <div className="ax-detail">
-        <div className="ax-detail-main">
-          <section className="ax-panel">
-            <Segmented<StatusFilter>
-              value={p.filter}
-              options={[
-                { value: "PENDING", label: "To check" },
-                { value: "VERIFIED", label: "Accepted" },
-                { value: "REJECTED", label: "Not accepted" },
-              ]}
-              onChange={p.onFilter}
-            />
-            {p.loading ? (
-              [0, 1, 2].map((i) => <div key={i} className="ax-skel ax-skel--row" />)
-            ) : p.papers.length === 0 ? (
-              <p className="ax-note">{p.filter === "PENDING" ? "Nothing to check. New papers show up here as customers add them." : "None yet."}</p>
-            ) : (
-              <ul className="ax-paper-list">
-                {p.papers.map((paper) => {
-                  const expired = paper.expiresOn !== null && paper.expiresOn < today;
-                  const checking = verifyId === paper.id, refusing = rejectId === paper.id, editing = edit?.paperId === paper.id;
-                  return (
-                    <li key={paper.id} className="ax-paper-card">
-                      <div className="ax-paper-top">
-                        <span className="ax-close-h">{KIND_NAME[paper.kind]}</span>
-                        {expired && <span className="ax-expiry ax-expiry--danger">Expired</span>}
-                      </div>
-                      <p className="ax-paper-car">{vehicleName(p.vehiclesById.get(paper.vehicleId))}</p>
-                      <p className="ax-sub">Number {paper.reference}{paper.expiresOn ? ` · valid till ${formatDate(paper.expiresOn)}` : ""}</p>
-                      <p className="ax-sub">{why(paper)}</p>
-
-                      <div className="ax-paper-links">
-                        <button type="button" className="ax-svc-link" disabled={evidence?.busy} onClick={() => openOriginal(paper)}>See the original</button>
-                        {p.onUpdate && !editing && <button type="button" className="ax-svc-link" disabled={p.busy} onClick={() => { close(); setEdit({ paperId: paper.id, reference: paper.reference, issuedOn: paper.issuedOn ?? "", expiresOn: paper.expiresOn ?? "", notes: paper.notes ?? "" }); }}>Correct details</button>}
-                        {paper.status === "PENDING" && !refusing && !checking && <button type="button" className="ax-svc-link" onClick={() => { close(); setEdit(null); setRejectId(paper.id); }}>Not accepted</button>}
-                      </div>
-                      {evidence?.paperId === paper.id && (evidence.busy ? <p className="ax-sub">Opening…</p> : evidence.url ? <a className="ax-paper-open" href={evidence.url} target="_blank" rel="noopener noreferrer">Open the photo (link works for a few minutes)</a> : <p className="ax-sub" role="alert">{evidence.error}</p>)}
-
-                      {editing && edit && (
-                        <div className="ax-paper-form" role="group" aria-label="Correct document details">
-                          <input value={edit.reference} onChange={(e) => setEdit({ ...edit, reference: e.target.value })} maxLength={120} placeholder="Paper or policy number" aria-label="Reference number" disabled={p.busy} />
-                          <div className="ax-form-pair">
-                            <label className="ax-sub">Issued on<input type="date" value={edit.issuedOn} onChange={(e) => setEdit({ ...edit, issuedOn: e.target.value })} aria-label="Issued on" disabled={p.busy} /></label>
-                            <label className="ax-sub">Valid till<input type="date" value={edit.expiresOn} onChange={(e) => setEdit({ ...edit, expiresOn: e.target.value })} aria-label="Expires on" disabled={p.busy} /></label>
-                          </div>
-                          <input value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} maxLength={300} placeholder="Note (optional)" aria-label="Note" disabled={p.busy} />
-                          {paper.status !== "PENDING" && <p className="ax-note">Saving moves it back to To check, so someone looks at the original again.</p>}
-                          <button
-                            type="button"
-                            className="ax-close-btn"
-                            disabled={p.busy || !edit.reference.trim()}
-                            onClick={() => {
-                              const patch = paperPatch(paper, { reference: edit.reference.trim(), issuedOn: edit.issuedOn, expiresOn: edit.expiresOn, notes: edit.notes.trim() });
-                              if (Object.keys(patch).length === 0) { setEdit(null); return; }
-                              void p.onUpdate?.(paper, patch).then((ok) => { if (ok) setEdit(null); });
-                            }}
-                          >
-                            Save changes
-                          </button>
-                          <button type="button" className="ax-svc-link" disabled={p.busy} onClick={() => setEdit(null)}>Cancel</button>
-                        </div>
-                      )}
-
-                      {paper.status === "PENDING" && !editing && (checking ? (
-                        <div className="ax-paper-form">
-                          <input aria-label="Plate printed on original document" placeholder="Plate printed on the paper" maxLength={30} value={inspectedPlate} onChange={(e) => setInspectedPlate(e.target.value.toUpperCase())} />
-                          <label className="ax-paper-tick"><input type="checkbox" checked={originalInspected} onChange={(e) => setOriginalInspected(e.target.checked)} /><span>I saw the original and the plate matches</span></label>
-                          <button type="button" className="ax-close-btn" disabled={p.busy || !originalInspected || !inspectedPlate.trim()} onClick={() => void p.onReview(paper, "VERIFIED", "", inspectedPlate.trim()).then((ok) => { if (ok) close(); })}>Accept</button>
-                          <button type="button" className="ax-svc-link" disabled={p.busy} onClick={close}>Cancel</button>
-                        </div>
-                      ) : refusing ? (
-                        <div className="ax-paper-form">
-                          <input value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} maxLength={300} placeholder="Why not? The customer sees this" aria-label="Rejection reason" />
-                          <button type="button" className="ax-close-btn" disabled={p.busy || !rejectReason.trim()} onClick={() => void p.onReview(paper, "REJECTED", rejectReason.trim()).then((ok) => { if (ok) close(); })}>Send to customer</button>
-                          <button type="button" className="ax-svc-link" disabled={p.busy} onClick={close}>Cancel</button>
-                        </div>
-                      ) : (
-                        <button type="button" className="ax-close-btn" disabled={p.busy} onClick={() => { close(); setEdit(null); setVerifyId(paper.id); }}>Check it</button>
-                      ))}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
-
-        <div className="ax-detail-side">
-          <section className="ax-panel ax-paper-form">
-            <h2 className="ax-close-h">Add a paper at the counter</h2>
-            <p className="ax-sub">For a paper a customer hands over in person.</p>
-            <div className="ax-form-pair">
-              <input value={plate} onChange={(e) => { setPlate(e.target.value.toUpperCase()); setFound(null); }} placeholder="Plate, e.g. GJ01AB1234" aria-label="Vehicle plate" disabled={p.busy} />
-              <button
-                type="button"
-                className="ax-svc-link"
-                disabled={p.busy || plate.trim().length < 6}
-                onClick={() => {
-                  setFound("searching");
-                  void p.onResolvePlate(plate.trim()).then((v) => setFound(v ?? "missing"));
-                }}
-              >
-                Find car
-              </button>
-            </div>
-            {found === "searching" && <p className="ax-note">Searching…</p>}
-            {found === "missing" && <p className="ax-status-msg ax-status-msg--warn">No car with that plate.</p>}
-            {found && found !== "searching" && found !== "missing" && <p className="ax-status-msg">{vehicleName(found)}</p>}
-            <div className="ax-form-pair">
-              <select value={kind} onChange={(e) => setKind(e.target.value as PaperKind)} aria-label="Document kind" disabled={p.busy}>
-                {(Object.keys(KIND_NAME) as PaperKind[]).map((k) => (
-                  <option key={k} value={k}>{KIND_NAME[k]}</option>
-                ))}
-              </select>
-              <input type="date" value={expiresOn} onChange={(e) => setExpiresOn(e.target.value)} aria-label="Expiry date" disabled={p.busy} />
-            </div>
-            <input value={reference} onChange={(e) => setReference(e.target.value)} placeholder="Paper or policy number" aria-label="Reference number" disabled={p.busy} />
-            <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Note (optional)" aria-label="Note" disabled={p.busy} />
-            <button
-              type="button"
-              className="ax-close-btn"
-              disabled={p.busy || !found || found === "searching" || found === "missing" || !reference.trim()}
-              onClick={() => {
-                if (!found || found === "searching" || found === "missing") return;
-                p.onSubmit({ vehicleId: found.id, kind, reference: reference.trim(), expiresOn, notes: notes.trim() });
-                setReference(""); setExpiresOn(""); setNotes(""); setFound(null); setPlate("");
-              }}
-            >
-              Add for checking
-            </button>
-          </section>
-        </div>
-      </div>
+    <div className="of-page">
+      <h1 className="of-only-read">Papers to check</h1>
+      <div className="of-tools-row of-tools-row--ends"><RecordsSwitch at="papers" /><button type="button" className="of-go of-go--small" onClick={() => setAdding(true)}>Add a paper</button></div>
+      <Chips label="Show" value={p.filter} options={FILTERS} onPick={p.onFilter} />
+      {open || adding ? null : said}
+      {p.loading ? <p className="of-soft" role="status">Loading</p> : p.papers.length === 0 ? <Note title={p.filter === "PENDING" ? "Nothing to check" : "None yet"} /> : (
+        <Rows>
+          {p.papers.map((x) => {
+            const ended = !!x.expiresOn && x.expiresOn < today;
+            return <Row key={x.id} onPress={() => { setAt(x); setOpen(true); }} title={KIND_NAME[x.kind]} sub={carName(p.vehiclesById.get(x.vehicleId))} {...(x.status === "PENDING" ? { end: "Check it", tone: "go" as const } : ended ? { end: "Expired", tone: "late" as const } : { end: "Open" })} />;
+          })}
+        </Rows>
+      )}
+      <PaperPanel key={at?.id ?? "none"} p={p} paper={p.papers.find((x) => x.id === at?.id) ?? at} open={open} car={carName(at ? p.vehiclesById.get(at.vehicleId) : undefined)} today={today} said={said} onClose={() => setOpen(false)} />
+      <CounterPaper p={p} open={adding} onClose={() => setAdding(false)} carName={carName} />
     </div>
+  );
+}
+
+type Props = Parameters<typeof PapersView>[0];
+
+function PaperPanel({ p, paper, open, car, today, said, onClose }: { p: Props; paper: PaperVerification | null; open: boolean; car: string; today: string; said: ReactNode; onClose: () => void }) {
+  const [original, setOriginal] = useState<{ url: string | null; error: string | null; busy: boolean } | null>(null);
+  const [plate, setPlate] = useState("");
+  const [seen, setSeen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [edit, setEdit] = useState({ reference: paper?.reference ?? "", issuedOn: paper?.issuedOn ?? "", expiresOn: paper?.expiresOn ?? "", notes: paper?.notes ?? "" });
+  if (!paper) return null;
+  const waiting = paper.status === "PENDING", ended = !!paper.expiresOn && paper.expiresOn < today;
+  const show = () => {
+    setOriginal({ url: null, error: null, busy: true });
+    void p.onOpenEvidence(paper.id)
+      .then((url) => setOriginal({ url, error: url ? null : "No photo was added. Look at the paper itself before you accept it.", busy: false }))
+      .catch((err) => setOriginal({ url: null, error: err instanceof Error ? err.message : "Could not open the photo. Try again.", busy: false }));
+  };
+  const answer = (decision: "VERIFIED" | "REJECTED", why: string, read?: string) => void p.onReview(paper, decision, why, read).then((ok) => { if (ok) onClose(); });
+  const waitsFor = paper.verificationReason?.replace(/^Needs review:\s*/i, "").trim();
+  const state = waiting ? waitsFor : paper.status === "REJECTED" ? paper.rejectionReason ?? "" : paper.verificationMode === "automatic" ? "Checked automatically" : "Checked by the team";
+  const patch = paperPatch(paper, { reference: edit.reference.trim(), issuedOn: edit.issuedOn, expiresOn: edit.expiresOn, notes: edit.notes.trim() });
+  return (
+    <SidePanel open={open} title={KIND_NAME[paper.kind]} sub={car} onClose={onClose}
+      foot={waiting ? <button type="button" className="of-go" disabled={p.busy || !seen || !plate.trim()} onClick={() => answer("VERIFIED", "", plate.trim())}>{p.busy ? "Saving" : "Accept"}</button> : null}>
+      {said}
+      {state ? <Note title={waiting ? "Why it waits" : paper.status === "REJECTED" ? "Not accepted" : "Accepted"}>{state}</Note> : null}
+      <Rows>
+        <Row title="Number" end={paper.reference} tone="plain" />
+        {paper.expiresOn ? <Row title="Valid till" end={formatDate(paper.expiresOn)} tone={ended ? "late" : "plain"} /> : null}
+        {paper.notes ? <Row title="Note" sub={paper.notes} /> : null}
+      </Rows>
+      {original?.url ? <a className="of-btn" href={original.url} target="_blank" rel="noopener noreferrer">Open the photo</a> : <button type="button" className="of-btn" disabled={original?.busy} onClick={show}>{original?.busy ? "Opening" : "See the original"}</button>}
+      {original?.error ? <p className="of-error" role="alert">{original.error}</p> : null}
+      {waiting ? (
+        <div className="of-write">
+          <Named name="Plate printed on the paper"><input className="of-field" aria-label="Plate printed on original document" maxLength={30} value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} /></Named>
+          <Tick on={seen} label="I saw the original and the plate matches" onChange={setSeen} />
+        </div>
+      ) : null}
+      {waiting ? (
+        <Fold title="Not right?">
+          <div className="of-write">
+            <Named name="Why not?" hint="The customer sees this."><input className="of-field" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} aria-label="Rejection reason" /></Named>
+            <button type="button" className="of-btn" disabled={p.busy || !reason.trim()} onClick={() => answer("REJECTED", reason.trim())}>Send to customer</button>
+          </div>
+        </Fold>
+      ) : null}
+      {p.onUpdate ? (
+        <Fold title="Correct details">
+          <div className="of-write">
+            <Named name="Paper or policy number"><input className="of-field" value={edit.reference} onChange={(e) => setEdit({ ...edit, reference: e.target.value })} maxLength={120} aria-label="Reference number" disabled={p.busy} /></Named>
+            <div className="of-pair of-pair--dates">
+              <Named name="Issued on"><input className="of-field" type="date" value={edit.issuedOn} onChange={(e) => setEdit({ ...edit, issuedOn: e.target.value })} aria-label="Issued on" disabled={p.busy} /></Named>
+              <Named name="Valid till"><input className="of-field" type="date" value={edit.expiresOn} onChange={(e) => setEdit({ ...edit, expiresOn: e.target.value })} aria-label="Expires on" disabled={p.busy} /></Named>
+            </div>
+            <Named name="Note"><input className="of-field" value={edit.notes} onChange={(e) => setEdit({ ...edit, notes: e.target.value })} maxLength={300} aria-label="Note" disabled={p.busy} /></Named>
+            {waiting ? null : <p className="of-soft">Saving moves it back to To check, so someone looks at the original again.</p>}
+            <button type="button" className="of-btn" disabled={p.busy || !edit.reference.trim() || !Object.keys(patch).length} onClick={() => void p.onUpdate?.(paper, patch).then((ok) => { if (ok) onClose(); })}>Save changes</button>
+          </div>
+        </Fold>
+      ) : null}
+    </SidePanel>
+  );
+}
+
+const BLANK = { plate: "", kind: "INSURANCE" as PaperKind, reference: "", expiresOn: "", notes: "" };
+/** A paper the customer hands over in person. */
+function CounterPaper({ p, open, onClose, carName }: { p: Props; open: boolean; onClose: () => void; carName: (v: Vehicle | undefined) => string }) {
+  const [f, setF] = useState(BLANK);
+  const [found, setFound] = useState<Vehicle | "searching" | "missing" | null>(null);
+  const car = found && typeof found === "object" ? found : null;
+  const find = () => { if (p.busy || f.plate.trim().length < 6) return; setFound("searching"); void p.onResolvePlate(f.plate.trim()).then((v) => setFound(v ?? "missing"), () => setFound("missing")); };
+  const save = () => { if (!car) return; p.onSubmit({ vehicleId: car.id, kind: f.kind, reference: f.reference.trim(), expiresOn: f.expiresOn, notes: f.notes.trim() }); setF(BLANK); setFound(null); onClose(); };
+  return (
+    <SidePanel open={open} title="Add a paper" sub="Handed over at the counter" onClose={onClose} foot={<button type="button" className="of-go" disabled={p.busy || !car || !f.reference.trim()} onClick={save}>Add for checking</button>}>
+      <div className="of-write">
+        <Named name="Number plate"><span className="of-size"><input className="of-field" value={f.plate} onChange={(e) => { setF({ ...f, plate: e.target.value.toUpperCase() }); setFound(null); }} aria-label="Vehicle plate" disabled={p.busy} /><button type="button" className="of-btn" disabled={p.busy || f.plate.trim().length < 6} onClick={find}>{found === "searching" ? "Looking" : "Find car"}</button></span></Named>
+        {found === "missing" ? <p className="of-error" role="alert">No car with that plate.</p> : car ? <p className="of-ok">{carName(car)}</p> : null}
+        <Named name="Paper"><select className="of-field" value={f.kind} onChange={(e) => setF({ ...f, kind: e.target.value as PaperKind })} aria-label="Document kind" disabled={p.busy}>{(Object.keys(KIND_NAME) as PaperKind[]).map((k) => <option key={k} value={k}>{KIND_NAME[k]}</option>)}</select></Named>
+        <Named name="Paper or policy number"><input className="of-field" value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} aria-label="Paper number" disabled={p.busy} /></Named>
+        <Named name="Valid till"><input className="of-field" type="date" value={f.expiresOn} onChange={(e) => setF({ ...f, expiresOn: e.target.value })} aria-label="Expiry date" disabled={p.busy} /></Named>
+        <Named name="Note"><input className="of-field" value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} disabled={p.busy} /></Named>
+      </div>
+    </SidePanel>
   );
 }

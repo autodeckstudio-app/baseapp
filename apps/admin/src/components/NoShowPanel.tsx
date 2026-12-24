@@ -46,14 +46,14 @@ function ResolvedNoShow({ bookingId, fallbackResolution }: { bookingId: string; 
       ? "Refund recorded; status unavailable right now."
       : null;
   return (
-    <section className="ax-panel">
-      <span className="ax-label">No-show</span>
-      <div className="kv"><span>Resolution</span><span>{resolution}</span></div>
-      {resolution === "charge" ? <div className="kv"><span>Charge kept</span><span className="ax-data">{formatPaise(chargePaise)}</span></div> : null}
+    <section className="of-card of-block">
+      <span className="of-label">No-show</span>
+      <div className="of-kv"><span>Resolution</span><span>{resolution}</span></div>
+      {resolution === "charge" ? <div className="of-kv"><span>Charge kept</span><span>{formatPaise(chargePaise)}</span></div> : null}
       {state && hasRefundRequest && state.refundStatus !== null ? (
-        <div className="kv"><span>Refund</span><span>{state.refundAmountPaise !== null ? `${formatPaise(state.refundAmountPaise)} - ` : ""}{REFUND_STATE_LABEL[state.refundStatus] ?? "Status unavailable right now."}</span></div>
+        <div className="of-kv"><span>Refund</span><span>{state.refundAmountPaise !== null ? `${formatPaise(state.refundAmountPaise)} - ` : ""}{REFUND_STATE_LABEL[state.refundStatus] ?? "Status unavailable right now."}</span></div>
       ) : null}
-      {refundText && (hasRefundRequest || !state) ? <div className="kv"><span>Refund</span><span>{refundText}</span></div> : null}
+      {refundText && (hasRefundRequest || !state) ? <div className="of-kv"><span>Refund</span><span>{refundText}</span></div> : null}
     </section>
   );
 }
@@ -106,36 +106,36 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
   if (resolved) return <ResolvedNoShow bookingId={booking.id} fallbackResolution={resolved} />;
 
   return (
-    <section className="ax-panel">
-      <span className="ax-label">No-show review</span>
-      <p className="ax-note">The customer never arrived and the booking was auto-cancelled at studio close. Record how you tried to reach them, then decide the charge. {preview?.policyNote}</p>
+    <section className="of-card of-block">
+      <span className="of-label">No-show review</span>
+      <p className="of-soft">The customer never arrived and the booking was auto-cancelled at studio close. Record how you tried to reach them, then decide the charge. {preview?.policyNote}</p>
 
       {contactLog.length > 0 ? (
-        <div style={{ display: "grid", gap: 4, margin: "8px 0" }}>
-          {contactLog.map((c, i) => <p key={i} className="ax-note">{new Date(c.at).toLocaleString("en-IN")} · {c.channel} · {c.note}</p>)}
+        <div className="of-in">
+          {contactLog.map((c, i) => <p key={i} className="of-soft">{new Date(c.at).toLocaleString("en-IN")} · {c.channel} · {c.note}</p>)}
         </div>
-      ) : <p className="ax-note">No contact recorded yet.</p>}
+      ) : <p className="of-soft">No contact recorded yet.</p>}
 
-      <div style={{ display: "flex", gap: 8, marginTop: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <select className="ax-input" style={{ width: "auto" }} value={channel} onChange={(e) => setChannel(e.target.value as typeof channel)}>
+      <div className="of-acts">
+        <select className="of-field" value={channel} onChange={(e) => setChannel(e.target.value as typeof channel)}>
           {CHANNELS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
-        <input className="ax-input" style={{ flex: 1, minWidth: 180 }} placeholder="What was said?" value={note} onChange={(e) => setNote(e.target.value)} />
-        <button type="button" className="ax-button" disabled={busy || note.trim().length < 3} onClick={() => void saveContact()}>Record contact</button>
+        <input className="of-field" placeholder="What was said?" value={note} onChange={(e) => setNote(e.target.value)} />
+        <button type="button" className="of-btn" disabled={busy || note.trim().length < 3} onClick={() => void saveContact()}>Record contact</button>
       </div>
 
       {done ? <p role="status">{done}</p> : preview ? (
-        <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
-          {preview.capturedPaise === 0 ? <p className="ax-note">No online payment was captured, so there is nothing to refund.</p> : null}
+        <div className="of-in">
+          {preview.capturedPaise === 0 ? <p className="of-soft">No online payment was captured, so there is nothing to refund.</p> : null}
           {preview.candidates.map((c) => (
-            <button key={c.key} type="button" className={picked === c.key ? "ax-button ax-button--primary" : "ax-button"} aria-pressed={picked === c.key} disabled={busy} onClick={() => setPicked(c.key)}>
+            <button key={c.key} type="button" className={picked === c.key ? "of-btn of-btn--main" : "of-btn"} aria-pressed={picked === c.key} disabled={busy} onClick={() => setPicked(c.key)}>
               {c.key === "flat_rs100" ? "Charge ₹100" : c.key === "pct_20" ? "Charge 20%" : c.key === "service_20" ? "Keep 20% service only" : "Waive the charge"}: keep {formatPaise(c.chargePaise)}, refund {formatPaise(c.refundPaise)}
             </button>
           ))}
           {picked ? (
             <>
-              <input className="ax-input" placeholder="Reason for this decision (required)" value={reason} onChange={(e) => setReason(e.target.value)} />
-              <button type="button" className="ax-button ax-button--primary" disabled={busy || reason.trim().length < 3} onClick={() => void confirm()}>Confirm resolution</button>
+              <input className="of-field" placeholder="Reason for this decision (required)" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <button type="button" className="of-btn of-btn--main" disabled={busy || reason.trim().length < 3} onClick={() => void confirm()}>Confirm resolution</button>
             </>
           ) : null}
         </div>

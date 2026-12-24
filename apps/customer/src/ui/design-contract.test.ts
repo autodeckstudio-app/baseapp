@@ -698,8 +698,8 @@ describe("Home scene hierarchy",()=>{
 });
 
 describe("no studio photo behind app pages; the page light is the orange lamp glow",()=>{
-  it("float theme, admin float.css and orizon.css carry no hero-studio photo (login screens keep theirs)",()=>{
-    for (const f of ["../../packages/ui/src/theme/float.ts","../admin/src/experience/float.css","../admin/src/experience/orizon.css"]) expect(read(f)).not.toContain("hero-studio");
+  it("float theme and the Office frame carry no hero-studio photo (login screens keep theirs)",()=>{
+    for (const f of ["../../packages/ui/src/theme/float.ts","../admin/src/experience/frame.css"]) expect(read(f)).not.toContain("hero-studio");
     expect(read("../../packages/ui/src/theme/float.ts")).toContain("export const LAMP_GLOW");
   });
 });

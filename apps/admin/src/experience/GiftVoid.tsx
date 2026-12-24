@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { normaliseGiftCode } from "@autodeck/core";
+import { Sec } from "./office-kit";
 
 export type GiftVoidOutcome = { ok: true; tail: string } | { ok: false; message: string };
 
@@ -25,7 +26,7 @@ export function GiftVoid({ onVoid }: { onVoid: (code: string, reason: string) =>
     try {
       const outcome = await onVoid(normalised, reason.trim());
       if (outcome.ok) {
-        setDone(`Gift ending ${outcome.tail} is void. It can no longer be used.`);
+        setDone(`Gift ending ${outcome.tail} is stopped. It can no longer be used.`);
         setCode("");
         setReason("");
       } else {
@@ -38,33 +39,24 @@ export function GiftVoid({ onVoid }: { onVoid: (code: string, reason: string) =>
   }
 
   return (
-    <section className="ax-panel ax-gift-void" aria-label="Void a gift">
-      <span className="ax-label">Void a gift</span>
-      <p className="ax-note">For an unused gift that should not work any more, for example one bought by mistake. Gifts are not refunded through the app.</p>
-      <div className="ax-form-section">
-        <label className="ax-form-row">
-          <span>Gift code</span>
-          <input value={code} autoComplete="off" maxLength={40} placeholder="GW…" disabled={busy} onChange={(e) => { setCode(e.target.value); setConfirming(false); setDone(null); setError(null); }} />
-        </label>
-        <label className="ax-form-row">
-          <span>Reason</span>
-          <input value={reason} maxLength={300} placeholder="Why this gift is being voided" disabled={busy} onChange={(e) => { setReason(e.target.value); setConfirming(false); }} />
-        </label>
-        {code && !normalised ? <p className="ax-note" role="alert">Enter GW followed by 8 code characters, without 0, 1, I or O.</p> : null}
+    <Sec title="Stop a gift">
+      <div className="of-write">
+        <input className="of-field" aria-label="Code of the gift to stop" value={code} autoComplete="off" maxLength={40} placeholder="GW-XXXX-XXXX" disabled={busy} onChange={(e) => { setCode(e.target.value); setConfirming(false); setDone(null); setError(null); }} />
+        <input className="of-field" aria-label="Why stop it" value={reason} maxLength={300} placeholder="Why stop it?" disabled={busy} onChange={(e) => { setReason(e.target.value); setConfirming(false); }} />
+        <p className="of-soft">Only for an unused gift, such as one bought by mistake. No money goes back through the app.</p>
+        {code && !normalised ? <p className="of-soft" role="alert">Enter GW followed by 8 code characters, without 0, 1, I or O.</p> : null}
         {confirming ? (
-          <div className="ax-confirm-panel" role="group" aria-label="Confirm void">
-            <span>Void this gift for good? This cannot be undone.</span>
-            <div className="ax-confirm-buttons">
-              <button type="button" className="ax-button ax-button--danger" disabled={busy} onClick={() => void submit()}>{busy ? "Voiding" : "Void gift"}</button>
-              <button type="button" className="ax-button" disabled={busy} onClick={() => setConfirming(false)}>Keep it</button>
+          <div className="of-answer" role="group" aria-label="Confirm">
+            <b>Stop this gift for good? This cannot be undone.</b>
+            <div className="of-pair">
+              <button type="button" className="of-btn" disabled={busy} onClick={() => setConfirming(false)}>Keep it</button>
+              <button type="button" className="of-go" disabled={busy} onClick={() => void submit()}>{busy ? "Saving" : "Yes, stop it"}</button>
             </div>
           </div>
-        ) : (
-          <button type="button" className="ax-button ax-button--danger" disabled={busy || !normalised || !reason.trim()} onClick={() => setConfirming(true)}>Void gift</button>
-        )}
-        {error ? <p className="ax-status-msg ax-status-msg--warn" role="alert">{error}</p> : null}
-        {done ? <p className="ax-status-msg" role="status">{done}</p> : null}
+        ) : <button type="button" className="of-btn" disabled={busy || !normalised || !reason.trim()} onClick={() => setConfirming(true)}>Stop this gift</button>}
+        {error ? <p className="of-error" role="alert">{error}</p> : null}
+        {done ? <p className="of-ok" role="status">{done}</p> : null}
       </div>
-    </section>
+    </Sec>
   );
 }

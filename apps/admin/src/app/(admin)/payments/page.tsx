@@ -1,38 +1,55 @@
 "use client";
-import {BoundedListNotice} from "../../../components/BoundedListNotice";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { Payment, PaymentStatus, Customer, Invoice, Vehicle } from "@autodeck/core";
+import { FIRST_STUDIO_ID, vehicleSnapshotLabel, type Customer, type Expense, type Invoice, type Payment } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listenToPayments, PAYMENTS_LIST_LIMIT, refundPayment, confirmReceivedPayment } from "../../../lib/payments-service";
-import { useLabels } from "../../../lib/use-labels";
+import { createExpense, deleteExpense, listenToExpenses, updateExpense } from "../../../lib/expense-service";
+import { useRecords } from "../../../lib/use-labels";
 import { useToCollect } from "../../../lib/to-collect";
-import { ToCollectPanel } from "../../../experience/ToCollectPanel";
 import { studioToday } from "../../../lib/format";
-import { PaymentsView, RefundWorkPanel } from "../../../experience/OfficeViews";
+import { carFromRecord, noCar } from "../../../lib/office-today";
+import { carOfJob, MONEY_FILTERS, moneyRows, payerName, spentOn, takenOn, type BillFacts, type MoneyFilter, type MoneyRow } from "../../../lib/office-money";
+import { DuePanel, MoneyView, PaymentPanel, SpendPanel } from "../../../experience/MoneyView";
+import { CloseDayPanel } from "../../../experience/CloseDayPanel";
+import { RefundWorkPanel } from "../../../experience/RefundWorkPanel";
+import { Note } from "../../../experience/office-kit";
 import { listRefundWork, runRefundOutbox, reconcileRefundClaims, refundActionsEnabled, decideRefundRequest } from "../../../lib/refund-work-service";
 import { runRefundAction } from "../../../lib/refund-work-actions";
 import { createRefundWorkCycle, type RefundWorkCycle } from "../../../lib/refund-work-cycle";
 
+type Person = { name: string; phone: string };
+const personFrom = (d: unknown): Person => ({ name: (d as Customer).name ?? "Customer", phone: (d as Customer).phone ?? "" });
+const billFrom = (d: unknown): BillFacts => ({ no: (d as Invoice).invoiceNumber ?? "", car: vehicleSnapshotLabel((d as Invoice).vehicleSnapshot ?? null) || "" });
+const noPerson = (): Person => ({ name: "Customer", phone: "" });
+const noBill = (): BillFacts => ({ no: "", car: "" });
+
 function PaymentsPageContent() {
   const { claims, user } = useAdminAuth();
   const router = useRouter();
-  const [payments, setPayments] = useState<Payment[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<PaymentStatus | "">("");
+  const today = studioToday();
+  const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
+  const [payments, setPayments] = useState<Payment[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [expenses, setExpenses] = useState<Expense[] | null>(null);
+  const [filter, setFilter] = useState<MoneyFilter>("all");
   const [search, setSearch] = useState("");
   const [max, setMax] = useState(PAYMENTS_LIST_LIMIT);
+  const [open, setOpen] = useState<MoneyRow["open"] | null>(null);
+  const [panel, setPanel] = useState<"row" | "spend" | "close" | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  // Links from Today, Add and old addresses open one filter, one payment or one panel.
   const searchParams = useSearchParams();
   useEffect(() => {
-    const q = searchParams.get("search");
+    const q = searchParams.get("search"), show = searchParams.get("show");
     if (q) setSearch(q);
+    if (MONEY_FILTERS.some(([v]) => v === show)) setFilter(show as MoneyFilter);
+    if (searchParams.get("add") === "out") { setOpen(null); setPanel("spend"); }
+    if (searchParams.get("close")) setPanel("close");
   }, [searchParams]);
-  const [refundingId, setRefundingId] = useState<string | null>(null);
-  const [confirmingId, setConfirmingId] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const shut = useCallback(() => { setPanel(null); if (searchParams.get("add") || searchParams.get("close")) router.replace("/payments"); }, [router, searchParams]);
   // Identity-scoped review cycle (login, tenant switch AND logout all reset
   // it): a delayed response from a previous identity can never repopulate
   // the new identity's rows, surface its error, or move its spinner, and a
@@ -83,43 +100,26 @@ function PaymentsPageContent() {
 
   useEffect(() => {
     if (!claims) return undefined;
-    setLoading(true);
     return listenToPayments(
       claims.tenantId,
       (data) => {
-        setError(null);
+        setFailed(false);
         setPayments(data);
-        setLoading(false);
       },
-      (err) => {
-        setError(err.message);
-        setLoading(false);
-      },
+      () => setFailed(true),
       max,
     );
   }, [claims, max]);
 
-  const names = useLabels(COLLECTIONS.customers(), payments.map((p) => p.customerId ?? ""), (d) => (d as Customer).name);
+  useEffect(() => (claims ? listenToExpenses(claims.tenantId, studioId, today.slice(0, 7), setExpenses, () => setExpenses(null)) : undefined), [claims, studioId, today]);
 
   const toCollect = useToCollect();
-  const dueCustomers = useLabels(COLLECTIONS.customers(), (toCollect.list?.entries ?? []).map((e) => e.job.customerId), (d) => JSON.stringify({ name: (d as Customer).name ?? "", phone: (d as Customer).phone ?? "" }));
-  const cars = useLabels(COLLECTIONS.vehicles(), (toCollect.list?.entries ?? []).map((e) => e.job.vehicleId), (d) => [(d as Vehicle).make, (d as Vehicle).model].filter(Boolean).join(" "));
-  const people = Object.fromEntries(Object.entries(dueCustomers).map(([id, v]) => [id, v.startsWith("{") ? (JSON.parse(v) as { name: string; phone: string }) : undefined]));
-
-  const invoiceNos = useLabels(COLLECTIONS.invoices(), payments.map((p) => p.invoiceId ?? "").filter(Boolean), (d) => (d as Invoice).invoiceNumber ?? "");
-
-  async function handleConfirmReceived(payment: Payment) {
-    setConfirmingId(payment.id);
-    setMessage(null);
-    try {
-      await confirmReceivedPayment(payment);
-      setMessage(payment.membershipId ? "Membership payment confirmed - the membership is now active." : "Payment confirmed received. Invoice issued.");
-    } catch (e) {
-      setMessage(e instanceof Error ? e.message : "Could not confirm the payment. Check its status, then try again.");
-    } finally {
-      setConfirmingId(null);
-    }
-  }
+  const due = useMemo(() => toCollect.list?.entries ?? [], [toCollect.list]);
+  const paid = useMemo(() => payments ?? [], [payments]);
+  const people = useRecords(COLLECTIONS.customers(), useMemo(() => [...paid.map((p) => p.customerId ?? ""), ...due.map((e) => e.job.customerId)], [paid, due]), personFrom, noPerson);
+  const bills = useRecords(COLLECTIONS.invoices(), useMemo(() => paid.map((p) => p.invoiceId ?? ""), [paid]), billFrom, noBill);
+  const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => due.map((e) => e.job.vehicleId), [due]), carFromRecord, noCar);
+  const names = useMemo(() => Object.fromEntries(Object.entries(people).map(([id, p]) => [id, p.name])), [people]);
 
   const [decidingId, setDecidingId] = useState<string | null>(null);
   async function handleDecide(requestId: string, decision: "approve" | "decline", note: string) {
@@ -127,7 +127,7 @@ function PaymentsPageContent() {
     setMessage(null);
     try {
       await decideRefundRequest(requestId, decision, note);
-      setMessage(decision === "approve" ? "Refund confirmed. It is being sent." : "Refund declined. It is on hold in Refunds.");
+      setMessage(decision === "approve" ? "Refund confirmed. It is being sent." : "Refund declined. It stays on hold.");
       await cycle.refresh();
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Could not save the decision.");
@@ -135,58 +135,58 @@ function PaymentsPageContent() {
       setDecidingId(null);
     }
   }
-
-  async function handleRefund(paymentId: string, reason: string) {
-    setRefundingId(paymentId);
-    setMessage(null);
-    try {
-      // Server-side callable re-checks role, amount and state; the UI only asks.
-      const r = await refundPayment(paymentId, reason);
-      if (r.awaitingSecondApproval) { setMessage("Refunds above ₹5,000 need one more check. Confirm it in Refunds."); await cycle.refresh(); }
-      else setMessage("Refund done.");
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Refund failed.");
-    } finally {
-      setRefundingId(null);
-    }
+  /** The server checks role, amount and state again; the page only asks. */
+  async function refund(payment: Payment, reason: string): Promise<string> {
+    const r = await refundPayment(payment.id, reason);
+    await cycle.refresh();
+    return r.awaitingSecondApproval ? "Refunds above ₹5,000 need one more yes. Confirm it in Refunds." : "Done. The money is on its way back.";
   }
 
+  const now = Date.now();
+  const rows = payments ? moneyRows({ payments, expenses: expenses ?? [], due, today, now, names, bills, cars }, filter, search) : null;
+  const payment = open?.kind === "paid" ? paid.find((p) => p.id === open.id) ?? null : null;
+  const entry = open?.kind === "due" ? due.find((e) => e.key === open.id) ?? null : null;
+  const expense = open?.kind === "out" ? expenses?.find((e) => e.id === open.id) ?? null : null;
+  const work = refundWork ? { ...refundWork, legacyClaims: [...legacyAccum.values()] } : refundWork;
+  const openRefunds = work ? work.requests.length + work.reviewPayments.length + work.legacyClaims.length : 0;
   return (
     <>
-    <PaymentsView
-      attention={<><ToCollectPanel list={toCollect.list} failed={toCollect.failed} people={people} cars={cars} nowMs={Date.now()} /><RefundWorkPanel
-      work={refundWork ? { ...refundWork, legacyClaims: [...legacyAccum.values()] } : refundWork}
-      loading={refundWorkLoading}
-      error={refundWorkError}
-      running={runningOutbox}
-      reconciling={reconciling}
-      actionsEnabled={refundActionsEnabled}
-      onReconcile={() => void handleReconcileClaims()}
-      onContinueScan={() => void cycle.refresh()}
-      names={names}
-      onRun={() => void handleRunOutbox()}
-      decidingId={decidingId}
-      onDecide={(id, d, n) => void handleDecide(id, d, n)}
-      onOpenInvoice={(id) => router.push(`/invoices/${id}`)}
-    /></>}
-      footer={<BoundedListNotice kind="payments" limit={max} onMore={payments.length >= max ? () => setMax((m) => m + PAYMENTS_LIST_LIMIT) : undefined}/>}
-      confirmingId={confirmingId}
-      onConfirmReceived={(id) => void handleConfirmReceived(id)}
-      payments={payments}
-      names={names}
-      invoiceNos={invoiceNos}
-      loading={loading || payments.some((x) => !!x.customerId && !(x.customerId in names))}
-      error={error}
-      status={status}
-      onStatus={setStatus}
-      search={search}
-      onSearch={setSearch}
-      message={message}
-      refundingId={refundingId}
-      onRefund={(id, reason) => void handleRefund(id, reason)}
-      onOpenInvoice={(id) => router.push(`/invoices/${id}`)}
-      today={studioToday()}
-    />
+      <MoneyView
+        rows={rows} error={failed} filter={filter} onFilter={setFilter} search={search} onSearch={setSearch}
+        taken={takenOn(paid, today)} due={toCollect.list ? toCollect.list.totalPaise : null} spent={spentOn(expenses ?? [], today)}
+        onOpen={(o) => { setOpen(o); setPanel(o.kind === "out" ? "spend" : "row"); }}
+        onAdd={() => { setOpen(null); setPanel("spend"); }}
+        onClose={() => setPanel("close")}
+        onMore={paid.length >= max && (search.trim() || filter === "refunds" || filter === "check") ? () => setMax((m) => m + PAYMENTS_LIST_LIMIT) : undefined}
+        notices={<>
+          {toCollect.failed ? <Note title="Money to collect could not load">Refresh to try again.</Note> : null}
+          {message ? <p role="status" className="of-soft">{message}</p> : null}
+        </>}
+        refunds={filter === "refunds" || (filter === "all" && !search.trim() && (openRefunds > 0 || refundWorkError)) ? (
+          <RefundWorkPanel
+            work={work}
+            loading={refundWorkLoading}
+            error={refundWorkError}
+            running={runningOutbox}
+            reconciling={reconciling}
+            actionsEnabled={refundActionsEnabled}
+            onReconcile={() => void handleReconcileClaims()}
+            onContinueScan={() => void cycle.refresh()}
+            names={names}
+            onRun={() => void handleRunOutbox()}
+            decidingId={decidingId}
+            onDecide={(id, d, n) => void handleDecide(id, d, n)}
+            onOpenInvoice={(id) => router.push(`/invoices/${id}`)}
+          />
+        ) : null}
+      />
+      <DuePanel entry={entry} car={entry ? carOfJob(entry.job, cars) : ""} person={entry ? people[entry.job.customerId] : undefined} now={now} open={panel === "row" && !!entry} onClose={shut} />
+      <PaymentPanel key={payment?.id ?? "none"} payment={payment} name={payment ? payerName(payment, names) : ""} car={payment?.invoiceId ? bills[payment.invoiceId]?.car ?? "" : ""} bill={payment?.invoiceId ? bills[payment.invoiceId]?.no ?? "" : ""}
+        open={panel === "row" && !!payment} onClose={shut} act={{ confirm: confirmReceivedPayment, refund }} />
+      <SpendPanel key={expense?.id ?? "new"} entry={expense} today={today} open={panel === "spend"} onClose={shut}
+        onAdd={(s) => createExpense({ studioId, amount: s.amountPaise, category: s.category, paidVia: s.paidVia, date: s.date, ...(s.vendor ? { vendor: s.vendor } : {}), ...(s.notes ? { notes: s.notes } : {}) })}
+        onChange={(e, patch) => updateExpense({ expenseId: e.id, ...patch })} onDelete={(e) => deleteExpense(e.id)} />
+      <CloseDayPanel open={panel === "close"} studioId={studioId} today={today} duePaise={toCollect.list?.totalPaise ?? null} onClose={shut} onDue={() => { shut(); setFilter("collect"); }} />
     </>
   );
 }
@@ -195,7 +195,7 @@ function PaymentsPageContent() {
  * production builds (Next 15 CSR-bailout rule). */
 export default function PaymentsPage() {
   return (
-    <Suspense fallback={<p className="ax-muted">Loading payments...</p>}>
+    <Suspense fallback={<p className="of-soft">Loading</p>}>
       <PaymentsPageContent />
     </Suspense>
   );

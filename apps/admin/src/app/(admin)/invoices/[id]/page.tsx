@@ -10,6 +10,7 @@ import { getCustomer, getVehicle } from "../../../../lib/bookings-service";
 import { collection, query, where, onSnapshot } from "firebase/firestore";
 import { db } from "../../../../lib/firebase";
 import { COLLECTIONS } from "@autodeck/database";
+import { Note } from "../../../../experience/office-kit";
 import { InvoiceView } from "../../../../experience/InvoiceView";
 import { getStudioConfig } from "../../../../lib/studio-service";
 import { FIRST_STUDIO_ID } from "@autodeck/core";
@@ -61,17 +62,17 @@ export default function InvoiceDetailPage() {
     try {
       await voidInvoice(invoice.id, reason);
       // Server callable re-checks role and refuses paid invoices.
-      setStatus("Invoice voided.");
+      setStatus("Bill cancelled.");
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Couldn't void the invoice.");
+      setStatus(err instanceof Error ? err.message : "Couldn't cancel the bill.");
     } finally {
       setVoiding(false);
     }
   }
 
-  if (error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Couldn&apos;t load this invoice</p><p>{error}</p></div>;
-  if (invoice === undefined||resolved!==scope) return <div className="ax-page"><div className="ax-skel" style={{ height: 480 }} /></div>;
-  if (invoice === null) return <div className="ax-panel ax-empty"><p className="ax-title">Invoice not found</p><p>Check the number and try again.</p></div>;
+  if (error) return <div role="alert"><Note title="This bill could not load">{error}</Note></div>;
+  if (invoice === undefined||resolved!==scope) return <p className="of-soft" role="status">Loading</p>;
+  if (invoice === null) return <Note title="Bill not found">Check the number and try again.</Note>;
 
   return (
     <InvoiceView
@@ -85,7 +86,6 @@ export default function InvoiceDetailPage() {
       voiding={voiding}
       onVoid={(r) => void handleVoid(r)}
       onBack={() => goBackOrTo(router, "/invoices")}
-      onOpen={(href) => router.push(href)}
     />
   );
 }

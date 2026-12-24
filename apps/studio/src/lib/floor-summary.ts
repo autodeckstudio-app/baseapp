@@ -1,6 +1,6 @@
 // Pure helpers for the Today dashboard and the Bays board: where every car is in the job, and how full each bay type is.
 import { jobHoldsBay, type ServiceJob } from "@autodeck/core";
-import { jobKind, KIND_LABEL, type JobKind } from "./job-hero";
+import { jobKind, KIND_LABEL, type JobKind } from "@autodeck/core";
 
 /** The floor stages shown on Today, in job order. "Due" is a booked car that has not arrived yet. */
 export const PIPELINE = [

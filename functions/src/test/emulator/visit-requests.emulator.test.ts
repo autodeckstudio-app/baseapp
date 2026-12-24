@@ -65,6 +65,13 @@ describe("book a visit", () => {
     await expect(plan(c, { window: "morning" })).rejects.toThrow(/already has a planned visit/);
     const arrived = (await updateVisitRequest.run({ data: { id: r.id, expectedVersion: 1, operationId: randomUUID(), action: "arrived" }, auth: studioAuth(uid("staff")) } as never)) as VisitRequestRead;
     expect(arrived.status).toBe("arrived");
+    // Here, but nothing saved yet: it stays on the list as not started until a job or a price exists.
+    const seen = async () => ((await getExpectedVisits.run({ data: { studioId: S, day: TOMORROW }, auth: studioAuth(uid("staff")) } as never)) as { requests: VisitRequestRead[] }).requests.find((x) => x.id === r.id)?.started;
+    const job = db.collection("jobs").doc(uid("job"));
+    await job.set({ tenantId: T, vehicleId: c.vehicleId, createdAt: "2026-01-01T00:00:00.000Z" }); // an older visit does not count
+    expect(await seen()).toBe(false);
+    await db.collection("visitIntakes").doc(uid("intake")).set({ tenantId: T, vehicleId: c.vehicleId, createdAt: new Date().toISOString() });
+    expect(await seen()).toBe(true);
   });
 
   it("takes one photo of the problem from the customer, readable by them and the studio only", async () => {

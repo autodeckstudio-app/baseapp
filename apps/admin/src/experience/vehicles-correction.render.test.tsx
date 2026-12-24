@@ -10,6 +10,8 @@ import { describe, expect, it, vi } from "vitest";
 import { create, act, type ReactTestRenderer } from "react-test-renderer";
 import { createElement } from "react";
 import type { Protection, Vehicle } from "@autodeck/core";
+vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }: { title: string; sub?: string; foot?: unknown; open: boolean; children: unknown }) => open ? <section><h2>{title}</h2>{sub}{children as never}{foot as never}</section> : null }));
+vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: unknown }) => <a href={href}>{children as never}</a> }));
 import { VehiclesView, COVERAGE_LABEL, type CorrectionDraft } from "./VehiclesView";
 
 const prot = (id: string, o: Partial<Protection> = {}): Protection => ({
@@ -78,7 +80,7 @@ describe("VehiclesView admin correction form", () => {
     ] });
     expect(buttons(r).filter((b) => textOf(b).trim() === "Correct")).toHaveLength(1);
     const t = allText(r);
-    expect(t).toContain("Superseded");
+    expect(t).toContain("Replaced");
     expect(t).toContain("Removed");
     expect(t).toContain("History");
     expect(t).not.toContain("garbage-legacy");
@@ -88,12 +90,12 @@ describe("VehiclesView admin correction form", () => {
     const onCorrect = vi.fn();
     const r = mount({ protections: [prot("p1", { coverage: "full_front" })], onCorrect });
     act(() => { buttonByText(r, "Correct").props.onClick(); });
-    expect(inputByLabel(r, "Provider").props.value).toBe("Garware");
+    expect(inputByLabel(r, "Company").props.value).toBe("Garware");
     expect(inputByLabel(r, "Policy or reference number").props.value).toBe("P-1");
-    expect(inputByLabel(r, "Warranty (years)").props.value).toBe("5");
+    expect(inputByLabel(r, "Warranty in years").props.value).toBe("5");
     expect(buttonByText(r, "Save correction").props.disabled).toBe(true);
     expect(allText(r)).toContain(COVERAGE_LABEL.full_front);
-    act(() => { inputByLabel(r, "Provider").props.onChange({ target: { value: "XPEL" } }); });
+    act(() => { inputByLabel(r, "Company").props.onChange({ target: { value: "XPEL" } }); });
     act(() => { radioByLabel(r, "Keep as recorded").props.onChange(); });
     expect(buttonByText(r, "Save correction").props.disabled).toBe(false);
     submit(correctionForm(r));
@@ -130,7 +132,7 @@ describe("VehiclesView admin correction form", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
     act(() => { buttonByText(r, "Correct").props.onClick(); });
-    for (const part of ["Provider", "Policy or reference number", "Notes", "Warranty (years)"]) {
+    for (const part of ["Company", "Policy or reference number", "Note", "Warranty in years"]) {
       act(() => { inputByLabel(r, part).props.onChange({ target: { value: "" } }); });
     }
     act(() => { radioByLabel(r, "Keep as recorded").props.onChange(); });
@@ -146,7 +148,7 @@ describe("VehiclesView admin correction form", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
     act(() => { buttonByText(r, "Correct").props.onClick(); });
-    act(() => { inputByLabel(r, "Warranty (years)").props.onChange({ target: { value: "abc" } }); });
+    act(() => { inputByLabel(r, "Warranty in years").props.onChange({ target: { value: "abc" } }); });
     act(() => { radioByLabel(r, "Keep as recorded").props.onChange(); });
     submit(correctionForm(r));
     expect(onCorrect).not.toHaveBeenCalled();

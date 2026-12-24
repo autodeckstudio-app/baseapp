@@ -27,20 +27,21 @@ export function JobCancelControl({ job, onDone }: { job: ServiceJob; onDone?: ()
       setMsg(e instanceof Error ? e.message : 'Could not cancel this job.');
     } finally { setBusy(false); }
   }
+  if (!open && !msg) return <section className="of-card of-strip"><b>Cancel this visit</b><button type="button" className="of-btn of-btn--small" onClick={() => setOpen(true)}>Cancel</button></section>;
   return (
-    <section className="ax-panel">
-      <p className="ax-label">Cancel job</p>
-      {msg ? <p role="status" className="ax-note">{msg}</p> : null}
+    <section className="of-card of-block">
+      <p className="of-label">Cancel this visit</p>
+      {msg ? <p role="status" className="of-soft">{msg}</p> : null}
       {open ? (
         <form onSubmit={(e) => { e.preventDefault(); if (reason.trim().length >= 3) void send(); }}>
-          <label className="ax-form-row"><span>Why is it being cancelled?</span><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></label>
-          <p className="ax-note">If money was taken, refund it from Payments first. An unpaid bill on this job is voided.</p>
-          <div className="ax-panel-actions">
-            <button type="submit" className="ax-button ax-button--danger" disabled={busy || reason.trim().length < 3}>{busy ? 'Cancelling' : 'Cancel job'}</button>
-            <button type="button" className="ax-button" disabled={busy} onClick={() => setOpen(false)}>Keep job</button>
+          <label className="of-named"><span>Why is it being cancelled?</span><input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} /></label>
+          <p className="of-soft">If they paid, give the money back first.</p>
+          <div className="of-acts">
+            <button type="submit" className="of-btn" disabled={busy || reason.trim().length < 3}>{busy ? 'Cancelling' : 'Cancel the visit'}</button>
+            <button type="button" className="of-btn" disabled={busy} onClick={() => setOpen(false)}>Keep it</button>
           </div>
         </form>
-      ) : <button type="button" className="ax-button" onClick={() => setOpen(true)}>Cancel this job</button>}
+      ) : null}
     </section>
   );
 }

@@ -1,37 +1,37 @@
 "use client";
 import { addMissed, todayMissedNote } from "../../../lib/today-missed";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
-import { membershipDay } from "@autodeck/core";
+import { visitNotStarted, membershipDay } from "@autodeck/core";
 
 import { owedFromBookings, refundsOwedTotalText } from "../../../lib/refund-owed-copy";
 import { BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
 import { useEffect, useMemo, useState } from "react";
 import { useToCollect } from "../../../lib/to-collect";
 import { useStaffAlerts } from "../../../components/StaffAlertsNotice";
-import { useRouter } from "next/navigation";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listenToBookings } from "../../../lib/bookings-service";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { listenToPayments } from "../../../lib/payments-service";
 import { listenToPendingApprovals, listenToExpiringMemberships, listenToTodayAttendance, listenToLowStock, listenToPendingPapers } from "../../../lib/dashboard-service";
-import { studioToday } from "../../../lib/format";
+import { visitCard } from "../../../lib/office-board";
+import { formatPaise, studioToday } from "../../../lib/format";
 import { DashboardView } from "../../../experience/DashboardView";
-import { FIRST_STUDIO_ID, jobStatusLabel, vehicleSnapshotLabel } from "@autodeck/core";
+import { FIRST_STUDIO_ID } from "@autodeck/core";
+import { COLLECTIONS } from "@autodeck/database";
+import { useRecords } from "../../../lib/use-labels";
 import { listenToGaragePrices, getExpectedVisits } from "../../../lib/office-queues";
 import { loadInbox } from "../../../lib/messages-service";
 import { listenToOfficeRequests } from "../../../lib/office-request-service";
 import { getOfficeQueue, type OfficeQueue } from "../../../lib/office-queue-service";
 import { getStudioConfig } from "../../../lib/studio-service";
-import { bayLabel } from "../../../lib/bay-label";
-import type { Booking, ServiceJob, Payment, ApprovalRequest, Membership } from "@autodeck/core";
+import { arrivalsToday, carFromRecord, floorBays, isOnTodaysFloor, noCar, withCars, type StudioBay } from "../../../lib/office-today";
+import { Note } from "../../../experience/office-kit";
+import type { Booking, ServiceJob, Payment, ApprovalRequest, Membership, VisitRequestRead } from "@autodeck/core";
 
-const WINDOW_SHORT: Record<string, string> = { morning: "10 to 1", afternoon: "1 to 5", evening: "5 to 8" };
-const ON_FLOOR = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"];
 
 export default function DashboardPage() {
   const { claims } = useAdminAuth();
-  const router = useRouter();
 
   const [loaded, setLoaded] = useState({bookings: false, jobs: false, payments: false, approvals: false});
   const staffAlerts = useStaffAlerts();
@@ -50,7 +50,8 @@ export default function DashboardPage() {
   const [staffPresent, setStaffPresent] = useState(0);
   const [lowStock, setLowStock] = useState(0);
   const [pendingPapers, setPendingPapers] = useState(0);
-  const [queues, setQueues] = useState({ garagePrices: 0, staffRequests: 0, comingIn: 0 });
+  const [queues, setQueues] = useState({ garagePrices: 0, staffRequests: 0 });
+  const [garageQuote, setGarageQuote] = useState<string | undefined>();
   const [unreadMessages, setUnreadMessages] = useState(0);
   // Customer and staff requests waiting on the office. Refreshed every minute and when the tab comes back.
   const [officeQueue, setOfficeQueue] = useState<Partial<OfficeQueue>>({});
@@ -64,8 +65,12 @@ export default function DashboardPage() {
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
   }, [claims]);
   useEffect(() => { if (!claims) return; void loadInbox().then((i) => setUnreadMessages(i.filter((m) => !m.officeReadAt).length)).catch(() => { setUnreadMessages(0); miss("Messages")(); }); }, [claims]);
-  const [bays, setBays] = useState<{ id: string; name: string; bayType?: string; active?: boolean }[]>([]);
-  const [comingInRows, setComingInRows] = useState<{ car: string; work: string; window: string }[]>([]);
+  const [bays, setBays] = useState<StudioBay[]>([]);
+  const [visits, setVisits] = useState<VisitRequestRead[]>([]);
+  const [notStarted, setNotStarted] = useState(0);
+  // The time left on each car moves on by itself.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(t); }, []);
 
   useEffect(() => {
     if (!claims) return undefined;
@@ -75,7 +80,7 @@ export default function DashboardPage() {
       listenToPayments(claims.tenantId, data => {setPayments(data);setLoaded(l => ({...l, payments: true}));}, err => setLoadError(err.message)),
       listenToPendingApprovals(claims.tenantId, data => {setPendingApprovals(data);setLoaded(l => ({...l, approvals: true}));}, err => setLoadError(err.message)),
       listenToExpiringMemberships(claims.tenantId, setExpiringMemberships, miss("Memberships")),
-      listenToGaragePrices(claims.tenantId, (r) => setQueues((q) => ({ ...q, garagePrices: r.length })), miss("Garage prices")),
+      listenToGaragePrices(claims.tenantId, (r) => { setQueues((q) => ({ ...q, garagePrices: r.length })); setGarageQuote(r[0] ? `${r[0].car}, ${formatPaise(r[0].subtotalPaise)}` : undefined); }, miss("Garage prices")),
       listenToOfficeRequests(claims.tenantId, (r) => setQueues((q) => ({ ...q, staffRequests: r.filter((x) => x.status === "pending").length })), miss("Staff requests")),
     ];
     const studioId = claims.studioId ?? FIRST_STUDIO_ID;
@@ -87,9 +92,8 @@ export default function DashboardPage() {
       listenToTodayAttendance(claims.tenantId, studioId, studioToday(), setStaffPresent, miss("Staff present")),
     );
     void getExpectedVisits(studioId).then((r) => {
-      const expected = r.requests.filter((x) => x.status === "expected");
-      setQueues((q) => ({ ...q, comingIn: expected.length }));
-      setComingInRows(expected.map((x) => ({ car: x.vehicleLabel, work: x.lines.map((l) => l.name).join(", ") || "Check-up", window: WINDOW_SHORT[x.window] ?? x.window })));
+      setVisits(r.requests.filter((x) => x.status === "expected"));
+      setNotStarted(r.requests.filter(visitNotStarted).length);
     }, miss("Coming in"));
     void getStudioConfig(studioId).then((c) => setBays(c?.bays ?? []), miss("Bays"));
     return () => unsubs.forEach((u) => u());
@@ -122,42 +126,19 @@ export default function DashboardPage() {
     const owed = owedFromBookings(bookings, bookings.length >= BOOKINGS_LIST_LIMIT);
     const soonExpiring = expiringMemberships.filter((m) => m.endDate && m.endDate <= membershipDay(Date.now() + 7 * 86400000));
 
-    const floor = {
-      arriving: jobs.filter((j) => j.status === "PENDING_VEHICLE" && j.scheduledDate === today).length,
-      working: jobs.filter((j) => ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK"].includes(j.status)).length,
-      ready: jobs.filter((j) => j.status === "READY_FOR_DELIVERY").length,
-      delivered: completedToday.length,
-    };
-
     const answerCutoff = Date.now() - 2 * 3600_000;
     const open = (b: Booking) => !["CANCELLED", "COMPLETED", "EXPIRED"].includes(b.status);
     const awaitingAnswer = bookings.filter((b) => open(b) && b.quoteStatus === "quoted" && Date.parse(b.updatedAt) < answerCutoff).length;
     const toCollect = bookings.filter((b) => open(b) && b.quoteStatus === "declined").length;
-    const floorNow = jobs.filter((j) => j.bayId && ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"].includes(j.status))
-      .map((j) => ({ bay: bayLabel(j.bayId, bays) ?? "Bay", car: vehicleSnapshotLabel(j.vehicleSnapshot) || (j.lines?.[0]?.name ?? "Car"), status: jobStatusLabel(j.status) ?? "" }))
-      .sort((a, b) => a.bay.localeCompare(b.bay));
-
     const takenToday = payments.filter((p) => p.status === "completed" && studioToday(new Date(p.createdAt)) === today);
     const takenSplit = {
       upi: takenToday.filter((p) => p.method === "upi_manual" || p.method === "razorpay_payment_link").reduce((s, p) => s + p.amount, 0),
       cash: takenToday.filter((p) => p.method === "cash").reduce((s, p) => s + p.amount, 0),
       other: takenToday.filter((p) => p.method === "bank_transfer").reduce((s, p) => s + p.amount, 0),
     };
-    const garageBay = new Set(bays.filter((b) => b.bayType === "general").map((b) => b.id));
-    const working = jobs.filter((j) => ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK"].includes(j.status));
-    const carsIn = { garage: working.filter((j) => j.bayId && garageBay.has(j.bayId)).length, studio: working.filter((j) => !(j.bayId && garageBay.has(j.bayId))).length };
-    const readyJob = jobs.filter((j) => j.status === "READY_FOR_DELIVERY").sort((a, b) => a.updatedAt.localeCompare(b.updatedAt))[0];
-    const readyNext = readyJob ? (vehicleSnapshotLabel(readyJob.vehicleSnapshot) || null) : null;
-    const byBay = new Map(jobs.filter((j) => j.bayId && ON_FLOOR.includes(j.status)).map((j) => [j.bayId as string, j]));
-    const bayGrid = bays.filter((b) => b.active !== false).map((b) => {
-      const j = byBay.get(b.id);
-      return { bay: b.name, car: j ? (vehicleSnapshotLabel(j.vehicleSnapshot) || (j.lines?.[0]?.name ?? "Car")) : null, status: j ? (jobStatusLabel(j.status) ?? "") : "", garage: b.bayType === "general" };
-    });
-
     return {
-      takenSplit, carsIn, readyNext, bayGrid,
-      awaitingAnswer, toCollect, floorNow,
-      floor,
+      takenSplit, awaitingAnswer, toCollect,
+      ready: jobs.filter((j) => j.status === "READY_FOR_DELIVERY").length,
       todaysBookingsCount: todaysBookings.length,
       completedTodayCount: completedToday.length,
       walkinsTodayCount: walkinsToday.length,
@@ -168,30 +149,33 @@ export default function DashboardPage() {
       staleJobs,
       soonExpiring,
     };
-  }, [bookings, jobs, payments, expiringMemberships, today, bays]);
+  }, [bookings, jobs, payments, expiringMemberships, today]);
+  const floorJobs = useMemo(() => jobs.filter((j) => isOnTodaysFloor(j, today)), [jobs, today]);
+  const carIds = useMemo(() => [...floorJobs, ...visits].map((x) => x.vehicleId), [floorJobs, visits]);
+  const cars = useRecords(COLLECTIONS.vehicles(), carIds, carFromRecord, noCar);
+  const seen = useMemo(() => withCars(floorJobs, cars), [floorJobs, cars]);
+  const floor = useMemo(() => floorBays(seen, bays, Object.fromEntries(bookings.map((b) => [b.id, b.quoteStatus])), now), [seen, bays, bookings, now]);
+  const arrivals = useMemo(() => [...arrivalsToday(seen, today), ...visits.map((v) => visitCard(v, cars[v.vehicleId])).map((c) => ({ key: c.key, car: c.car, color: c.color, work: c.work, when: c.note, href: "/jobs" }))], [seen, visits, cars, today]);
 
-  if (loadError) return <div className="ax-panel" role="alert">Could not load today. {readableErrorMessage(loadError)} Refresh to try again.</div>;
-  if (!Object.values(loaded).every(Boolean)) return <div className="ax-panel" role="status">Loading today's studio and payments...</div>;
+  if (loadError) return <div role="alert"><Note title="Could not load today">{readableErrorMessage(loadError)} Refresh to try again.</Note></div>;
+  if (!Object.values(loaded).every(Boolean)) return <div className="of-today" role="status" aria-label="Loading today"><section className="of-band of-band--wait"><header><h1>Today</h1></header></section></div>;
 
   return (
-    <>
-    <BoundedJobsNotice note={boundedNote} />
-    {todayMissedNote(missed) ? <div className="ax-panel" role="status" data-testid="today-missed" style={{ marginBottom: 12, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}><span>{todayMissedNote(missed)}</span><button type="button" className="ax-button" onClick={() => window.location.reload()}>Refresh</button></div> : null}
     <DashboardView
+      onChanged={() => void getOfficeQueue().then(setOfficeQueue, miss("Customer requests"))}
+      notice={<><BoundedJobsNotice note={boundedNote} />{todayMissedNote(missed) ? <div className="of-missed" role="status" data-testid="today-missed"><Note title="Some of this could not load">{todayMissedNote(missed)}</Note><button type="button" className="of-text" onClick={() => window.location.reload()}>Refresh</button></div> : null}</>}
       today={today}
-      now={new Date()}
       revenueToday={stats.revenueToday}
+      takenSplit={stats.takenSplit}
       refundsOwedText={refundsOwedTotalText(stats.owed.paise, stats.owed.count, stats.owed.truncated)}
       tiles={{ bookings: stats.todaysBookingsCount, delivered: stats.completedTodayCount, walkins: stats.walkinsTodayCount, staffPresent }}
-      floor={stats.floor}
-      floorNow={stats.floorNow}
-      bayGrid={stats.bayGrid.length ? stats.bayGrid : undefined}
-      takenSplit={stats.takenSplit}
-      carsIn={stats.carsIn}
-      readyNext={stats.readyNext}
-      comingInRows={comingInRows}
+      ready={stats.ready}
+      floor={floor}
+      arrivals={arrivals}
+      garageQuote={garageQuote}
       counts={{
         ...queues,
+        notStarted,
         awaitingAnswer: stats.awaitingAnswer,
         toCollect: stats.toCollect,
         failedPayments: stats.failedPayments.length,
@@ -207,8 +191,6 @@ export default function DashboardPage() {
         unreadMessages,
         queue: officeQueue,
       }}
-      onOpen={(href) => router.push(href)}
     />
-    </>
   );
 }

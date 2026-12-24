@@ -6,12 +6,16 @@ import "../lib/webAlert";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { Platform, View, useWindowDimensions } from "react-native";
-import { auth } from "../lib/firebase";
+import { httpsCallable } from "firebase/functions";
+import type { CarAddition } from "@autodeck/core";
+import { auth, functions } from "../lib/firebase";
 import { colors, floor, isNightPalette, watchMode, RouteErrorBoundary } from "@autodeck/ui";
 import { installWebFonts, AutoExperienceThemeProvider } from "@autodeck/ui/native";
 
 installWebFonts();
+connectCarList(async () => (await httpsCallable<unknown, { added: CarAddition[] }>(functions, "getCarList", { timeout: 15000 })({})).data.added);
 import { useAuth } from "../hooks/useAuth";
+import { connectCarList, loadCarList } from "@autodeck/ui/car-list";
 import { CheckUpSender } from "../components/CheckUpsOnPhone";
 import { ContractUpdateBanner } from "../components/ContractUpdateBanner";
 import { OfflineBanner } from "@autodeck/ui/native";
@@ -34,6 +38,7 @@ function NavigationGuard({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Re-register this device for phone alerts on each signed-in session (never prompts).
+  useEffect(() => { if (authState.status === "ready") void loadCarList(); }, [authState.status]);
   useEffect(() => { if (authState.status === "ready") void staffPush.syncPushRegistration(); }, [authState.status]);
 
   useEffect(() => {

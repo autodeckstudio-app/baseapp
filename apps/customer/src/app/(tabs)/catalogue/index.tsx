@@ -96,7 +96,7 @@ export default function CatalogueScreen() {
   const detailCart={ids:selection.ids,onToggle:(s:Service)=>{
     const done=toggleCartService(s,all,{ids:serviceSelection.read(selection.scope),toggle:id=>serviceSelection.toggle(selection.scope,id)});
     if(!done.ok)return done.error??'This could not be added. Try again.';
-    return done.replacedIds.length?`Replaces ${done.replacedIds.map(id=>all.find(x=>x.id===id)?.name??'the earlier choice').join(', ')}.`:null;
+    return done.note?done.note:done.replacedIds.length?`Replaces ${done.replacedIds.map(id=>all.find(x=>x.id===id)?.name??'the earlier choice').join(', ')}.`:null;
   }};
   const navigate = (next: ServicesPath, replace = false) => {
     setQ("");

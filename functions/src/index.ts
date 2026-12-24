@@ -8,6 +8,7 @@ export { resolveClaims } from "./functions/auth/resolveClaims.js";
 
 // âââ Vehicle âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { createVehicle } from "./functions/vehicle/createVehicle.js";
+export { getCarList, getCarRequests, decideCarRequest } from "./functions/vehicle/car-list.js";
 export { updateVehicle } from "./functions/vehicle/updateVehicle.js";
 export { archiveVehicle } from "./functions/vehicle/archiveVehicle.js";
 export { restoreVehicle } from "./functions/vehicle/restoreVehicle.js";
@@ -279,7 +280,7 @@ export {completeVisitHandover} from './functions/visit/completeVisitHandover.js'
 
 export {getVisitJoinOptions} from './functions/visit/getVisitJoinOptions.js';
 
-export {manageWalkinVisitIntake,getStaffWalkinVisitIntakes,getVisitIntakeHistory,requestWalkinVisitIntakeRefresh,prepareWalkinVisitIntake,offerWalkinVisitIntake,respondToWalkinVisitIntake,getMyWalkinVisitIntakes} from './functions/visit/walkinVisitIntake.js';
+export {manageWalkinVisitIntake,getStaffWalkinVisitIntakes,getVisitIntakeHistory,requestWalkinVisitIntakeRefresh,prepareWalkinVisitIntake,offerWalkinVisitIntake,respondToWalkinVisitIntake,answerVisitIntakeForCustomer,getMyWalkinVisitIntakes} from './functions/visit/walkinVisitIntake.js';
 
 export {releaseVisitBay,getVisitBayOptions,moveVisitBay} from './functions/visit/visitBay.js';
 export {getVisitScheduleReview,rescheduleVisit} from './functions/visit/visitSchedule.js';

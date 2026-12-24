@@ -123,12 +123,13 @@ describe("QA contract: one set of car sizes everywhere (rule A)", () => {
 
   it("Studio walk-in and Admin customer car pickers use the shared staff sizes", () => {
     const walkin = readFileSync(join(ROOT, "apps/studio/src/app/(tabs)/walkin.tsx"), "utf8");
-    const adminCustomer = readFileSync(join(ROOT, "apps/admin/src/experience/CustomerView.tsx"), "utf8");
+    const adminCustomer = readFileSync(join(ROOT, "apps/admin/src/experience/customer-panels.tsx"), "utf8");
     const customerSizes = readFileSync(join(ROOT, "apps/customer/src/lib/vehicle-size.ts"), "utf8");
     const newCar = readFileSync(join(ROOT, "apps/studio/src/components/NewCarFields.tsx"), "utf8");
     expect(walkin).toMatch(/from "[^"]*components\/NewCarFields"/);
     expect(newCar).toMatch(/STAFF_SEGMENTS\.map/);
-    expect(adminCustomer).toMatch(/STAFF_SEGMENTS/);
+    expect(adminCustomer).toMatch(/from "[^"]*components\/car-fields"/);
+    expect(readFileSync(join(ROOT, "apps/admin/src/components/car-fields.tsx"), "utf8")).toMatch(/STAFF_SEGMENTS\.map/);
     expect(customerSizes).toMatch(/CAR_SEGMENTS/);
   });
 });

@@ -1,16 +1,17 @@
-// Guard: on phones the fixed bottom tab bar must never cover final content
-// at maximum scroll. The phone tab-bar block in canvas.css pads the main
-// scroller; keep that padding comfortably taller than the bar itself
-// (bar: 64px + 10px offset = 74px + safe area).
+// Guard: on a phone the bottom bar must never cover the last content at maximum scroll.
+// The bar is 48px high and sits 10px above the safe area (58px), so the page keeps more than that free.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const css = readFileSync(new URL("./canvas.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("./frame.css", import.meta.url), "utf8");
+const phone = css.slice(css.indexOf("@media (max-width: 860px)"));
 
-describe("phone tab bar clearance", () => {
-  it("pads the main scroller at least 96px plus safe area", () => {
-    const m = css.match(/Phone tab bar[\s\S]*?\.ax-shell-frame > \.ax-main \{ padding-bottom: calc\((\d+)px \+ env\(safe-area-inset-bottom\)\)/);
-    expect(m, "phone tab-bar padding rule not found").toBeTruthy();
-    expect(Number(m![1])).toBeGreaterThanOrEqual(96);
+describe("phone bottom bar clearance", () => {
+  it("leaves the bar and at least 16px free under the page, plus the safe area", () => {
+    const bar = phone.match(/\.of-nav \{[^}]*bottom: calc\((\d+)px \+ env\(safe-area-inset-bottom\)\)[^}]*height: (\d+)px/);
+    const page = phone.match(/\.of-main \{ padding: 0 var\(--of-side\) calc\((\d+)px \+ env\(safe-area-inset-bottom\)\)/);
+    expect(bar, "bottom bar rule not found").toBeTruthy();
+    expect(page, "page padding rule not found").toBeTruthy();
+    expect(Number(page![1])).toBeGreaterThanOrEqual(Number(bar![1]) + Number(bar![2]) + 16);
   });
 });

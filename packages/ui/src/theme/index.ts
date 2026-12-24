@@ -25,3 +25,4 @@ export * from "./night.js";
 export * from "./float.js";
 
 export * from "./material.js";
+export { floor } from "../tokens/floor.js";

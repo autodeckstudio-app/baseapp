@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { billWork } from "./OfficeViews";
+import { billWork } from "./InvoicesView";
 
 describe("bill work column", () => {
   it("names up to two jobs, then counts the rest", () => {

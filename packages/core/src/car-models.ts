@@ -1,5 +1,7 @@
 import type { VehicleCategory } from "./types/index.js";
 import { STAFF_SEGMENTS } from "./car-segments.js";
+import { knownColour } from "./car-colours.js";
+import { addedCars, squashCar as squash } from "./car-additions.js";
 
 /**
  * Cars seen on Indian roads, by brand, with the size each one belongs to.
@@ -121,7 +123,6 @@ export const CAR_MAKES: CarMake[] = [
 
 export interface CarModelMatch { make: string; model: string; size: VehicleCategory; sizeKey: SegmentKey; sizeLabel: string }
 
-const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const FLAT: Array<CarModelMatch & { makeId: string; modelId: string }> = CAR_MAKES.flatMap((m) =>
   (Object.entries(m.models) as Array<[SegmentKey, string[]]>).flatMap(([sizeKey, names]) => {
     const seg = STAFF_SEGMENTS.find((s) => s.key === sizeKey);
@@ -129,11 +130,30 @@ const FLAT: Array<CarModelMatch & { makeId: string; modelId: string }> = CAR_MAK
     return names.map((model) => ({ make: m.make, model, size: seg.value, sizeKey, sizeLabel: seg.label, makeId: squash(m.make), modelId: squash(model) }));
   }));
 
-/** The brand a person means by what they typed, or null. */
+/** The built-in cars, then the ones the office added. */
+function allCars(): typeof FLAT {
+  const added = addedCars().flatMap((a) => {
+    const seg = STAFF_SEGMENTS.find((s) => s.key === a.sizeKey), makeId = squash(a.make), modelId = squash(a.model);
+    if (!seg || FLAT.some((c) => c.makeId === makeId && c.modelId === modelId)) return [];
+    return [{ make: a.make, model: a.model, size: seg.value, sizeKey: a.sizeKey as SegmentKey, sizeLabel: seg.label, makeId, modelId }];
+  });
+  return added.length ? [...FLAT, ...added] : FLAT;
+}
+const spelt = (m: CarMake, q: string) => squash(m.make) === q || (m.also ?? []).some((a) => squash(a) === q);
+function allMakes(): CarMake[] {
+  const fresh = new Map<string, CarMake>();
+  for (const a of addedCars()) { const id = squash(a.make); if (!CAR_MAKES.some((m) => spelt(m, id))) fresh.set(id, { make: a.make, models: {} }); }
+  return fresh.size ? [...CAR_MAKES, ...fresh.values()] : CAR_MAKES;
+}
+
+/** The brand a person means by what they typed, or null. A spelling the office put right once is known from then on. */
 export function findCarMake(text: string): CarMake | null {
   const q = squash(text);
   if (!q) return null;
-  return CAR_MAKES.find((m) => squash(m.make) === q || (m.also ?? []).some((a) => squash(a) === q)) ?? null;
+  const makes = allMakes(), hit = makes.find((m) => spelt(m, q));
+  if (hit) return hit;
+  const fixed = addedCars().find((a) => squash(a.typedMake) === q);
+  return fixed ? makes.find((m) => spelt(m, squash(fixed.make))) ?? null : null;
 }
 
 /**
@@ -142,16 +162,18 @@ export function findCarMake(text: string): CarMake | null {
  * words open the text wins, so "Thar Roxx AX7L" is a Thar Roxx, not a Thar.
  */
 export function findCarModel(make: string, model: string): CarModelMatch | null {
+  const fixed = addedCars().find((a) => squash(a.typedMake) === squash(make) && squash(a.typedModel) === squash(model));
+  if (fixed && (squash(fixed.make) !== squash(make) || squash(fixed.model) !== squash(model))) return findCarModel(fixed.make, fixed.model);
   const brand = findCarMake(make);
   if (!brand) return null;
   let words = model.trim();
   // "Hyundai Creta" typed into the model box.
   for (const name of [brand.make, ...(brand.also ?? [])]) if (words.toLowerCase().startsWith(`${name.toLowerCase()} `)) { words = words.slice(name.length + 1); break; }
   const parts = words.split(/[\s/(),]+/).filter(Boolean).map(squash);
-  const makeId = squash(brand.make);
+  const makeId = squash(brand.make), cars = allCars();
   for (let n = parts.length; n > 0; n--) {
     const id = parts.slice(0, n).join("");
-    const hit = FLAT.find((c) => c.makeId === makeId && c.modelId === id);
+    const hit = cars.find((c) => c.makeId === makeId && c.modelId === id);
     if (hit) return { make: hit.make, model: hit.model, size: hit.size, sizeKey: hit.sizeKey, sizeLabel: hit.sizeLabel };
   }
   return null;
@@ -172,10 +194,10 @@ export function carSizeLabel(car: { make?: string | null; model?: string | null;
 
 /** Brands to offer for what is typed so far; the common ones first when nothing is typed. */
 export function suggestCarMakes(text: string, limit = 8): string[] {
-  const q = squash(text);
-  if (!q) return CAR_MAKES.slice(0, limit).map((m) => m.make);
-  const starts = CAR_MAKES.filter((m) => [m.make, ...(m.also ?? [])].some((n) => squash(n).startsWith(q)));
-  const holds = CAR_MAKES.filter((m) => !starts.includes(m) && squash(m.make).includes(q));
+  const q = squash(text), makes = allMakes();
+  if (!q) return makes.slice(0, limit).map((m) => m.make);
+  const starts = makes.filter((m) => [m.make, ...(m.also ?? [])].some((n) => squash(n).startsWith(q)));
+  const holds = makes.filter((m) => !starts.includes(m) && squash(m.make).includes(q));
   return [...starts, ...holds].slice(0, limit).map((m) => m.make);
 }
 
@@ -186,7 +208,16 @@ export function suggestCarModels(make: string, text: string, limit = 12): string
   const makeId = squash(brand.make);
   const q = squash(text);
   const rank = (c: { model: string }) => { const i = (brand.top ?? []).indexOf(c.model); return i < 0 ? 99 : i; };
-  const all = FLAT.filter((c) => c.makeId === makeId).sort((a, b) => rank(a) - rank(b));
+  const all = allCars().filter((c) => c.makeId === makeId).sort((a, b) => rank(a) - rank(b));
   if (!q) return all.slice(0, limit).map((c) => c.model);
   return [...all.filter((c) => c.modelId.startsWith(q)), ...all.filter((c) => !c.modelId.startsWith(q) && c.modelId.includes(q))].slice(0, limit).map((c) => c.model);
+}
+
+/** What a typed car adds to the office's list to check: a car that is not listed, or a colour nobody has named before. */
+export function unlistedParts(car: { make: string; model: string; color: string }): Array<{ kind: "car"; make: string; model: string } | { kind: "colour"; make: string; model: string; colour: string }> {
+  const listed = findCarModel(car.make, car.model), colour = car.color.trim(), at = { make: listed?.make ?? car.make.trim(), model: listed?.model ?? car.model.trim() };
+  return [
+    ...(!listed && squash(car.make) && squash(car.model) ? [{ kind: "car" as const, ...at }] : []),
+    ...(squash(colour) && colour.toLowerCase() !== "unspecified" && !knownColour(colour) ? [{ kind: "colour" as const, ...at, colour }] : []),
+  ];
 }

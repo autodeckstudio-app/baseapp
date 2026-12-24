@@ -3,11 +3,12 @@ import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
 import { useAdminAuth } from "../lib/auth-context";
-import { formatPaise } from "../lib/format";
+import { formatDateTime, formatPaise } from "../lib/format";
 type Method = "cash" | "upi_manual" | "bank_transfer";
 type Receipt = { id: string; createdAt: string; method: Method; receivedPaise: number; appliedPaise: number; officeReturnDuePaise: number };
 type Obligation = { id: string; status: string; amountPaise: number; kind?: string };
 type Review = { cancelled: boolean; receipts: Receipt[]; obligations: Obligation[]; balanceDuePaise: number; officeReturnDuePaise: number };
+const METHOD: Record<Method, string> = { cash: "cash", upi_manual: "UPI", bank_transfer: "bank transfer" };
 /** Actual receipt register only. No provider collection, refund or automatic credit. */
 export function OfflineReceiptPanel({ jobId }: { jobId: string }) {
  const { user, claims } = useAdminAuth();
@@ -65,29 +66,30 @@ export function OfflineReceiptPanel({ jobId }: { jobId: string }) {
   finally { if (liveScope.current === expected && generation.current === n) { lock.current = false; setBusy(false); } }
  }
  if (!allowed) return null;
- return <section className="ax-panel">
-  <span className="ax-label">Actual offline receipts</span>
-  <p className="ax-note">Record verified money only. Part payment leaves a balance. Excess is returned by the office, never as automatic credit or refund.</p>
+ if (current && !error && current.balanceDuePaise <= 0 && !current.receipts.length && current.officeReturnDuePaise <= 0) return null; // nothing was or can be paid in parts
+ const toSort = !!error || !!current && (current.receipts.length > 0 || current.officeReturnDuePaise > 0);
+ return <details className="of-card of-block" open={toSort || undefined}>
+  <summary>Paid in parts</summary>
   {error && <p role="alert">{error}</p>}
   {current ? <>
-   {current.cancelled && <p className="ax-note">Visit cancelled. A return remains owed until the office records the actual return.</p>}
-   <div className="kv"><span>Balance due</span><span>{formatPaise(current.balanceDuePaise)}</span></div>
-   <div className="kv"><span>Total office return due</span><span>{formatPaise(current.officeReturnDuePaise)}</span></div>
-   {current.receipts.map(r => <p className="ax-note" key={r.id}>{r.createdAt} - {r.method} - received {formatPaise(r.receivedPaise)}, applied {formatPaise(r.appliedPaise)}, excess {formatPaise(r.officeReturnDuePaise)}</p>)}
+   {current.cancelled && <p className="of-soft">Visit cancelled. Write it here once the money is given back.</p>}
+   <div className="of-kv"><span>Still to pay</span><span>{formatPaise(current.balanceDuePaise)}</span></div>
+   {current.officeReturnDuePaise > 0 && <div className="of-kv"><span>To give back</span><span>{formatPaise(current.officeReturnDuePaise)}</span></div>}
+   {current.receipts.map(r => <p className="of-soft" key={r.id}>{formatPaise(r.receivedPaise)} by {METHOD[r.method]}, {formatDateTime(r.createdAt)}{r.officeReturnDuePaise > 0 ? `. ${formatPaise(r.officeReturnDuePaise)} too much` : ""}</p>)}
    {current.balanceDuePaise > 0 && !current.cancelled && <>
-    <label className="ax-form-row">Actual amount received (Rs)<input aria-label="Actual amount received" value={amount} inputMode="decimal" onChange={e => setAmount(e.target.value)} /></label>
-    <label className="ax-form-row">Method<select value={method} onChange={e => setMethod(e.target.value as Method)}><option value="cash">Cash</option><option value="upi_manual">UPI verified by office</option><option value="bank_transfer">Bank transfer verified by office</option></select></label>
-    <label className="ax-form-row">Reference<input value={reference} onChange={e => setReference(e.target.value)} /></label>
-    <label><input type="checkbox" checked={verified} onChange={e => setVerified(e.target.checked)} /> I checked the actual money received.</label>
-    <button className="ax-button" disabled={busy || !verified} onClick={() => void record()}>Record actual receipt</button>
+    <label className="of-named">Amount in rupees<input aria-label="Actual amount received" value={amount} inputMode="decimal" onChange={e => setAmount(e.target.value)} /></label>
+    <label className="of-named">Paid with<select value={method} onChange={e => setMethod(e.target.value as Method)}><option value="cash">Cash</option><option value="upi_manual">UPI</option><option value="bank_transfer">Bank transfer</option></select></label>
+    <label className="of-named">Reference<input value={reference} onChange={e => setReference(e.target.value)} /></label>
+    <label><input type="checkbox" checked={verified} onChange={e => setVerified(e.target.checked)} /> I have checked this money came in</label>
+    <button className="of-btn" disabled={busy || !verified} onClick={() => void record()}>Save payment</button>
    </>}
    {current.officeReturnDuePaise > 0 && <>
-    <p className="ax-note">Office only: record a return after the money has actually been handed back. This does not send money.</p>
-    <label className="ax-form-row">Actual return method<select value={returnMethod} onChange={e => setReturnMethod(e.target.value as Method)}><option value="cash">Cash</option><option value="upi_manual">UPI</option><option value="bank_transfer">Bank transfer</option></select></label>
-    <label className="ax-form-row">Return reference or evidence note<input aria-label="Return evidence note" value={note} onChange={e => setNote(e.target.value)} /></label>
-    {current.obligations.filter(o => o.status === "due" && o.amountPaise > 0 && o.amountPaise <= current.officeReturnDuePaise).map(o => <button className="ax-button" disabled={busy || note.trim().length < 3} key={o.id} onClick={() => void returned(o.id)}>{o.kind === "cancellation" ? "Record cancellation return" : "Record excess return"}: {formatPaise(o.amountPaise)}</button>)}
+    <p className="of-soft">Give the money back first, then write it here. This does not send money.</p>
+    <label className="of-named">Given back with<select value={returnMethod} onChange={e => setReturnMethod(e.target.value as Method)}><option value="cash">Cash</option><option value="upi_manual">UPI</option><option value="bank_transfer">Bank transfer</option></select></label>
+    <label className="of-named">How was it given back?<input aria-label="Return evidence note" value={note} onChange={e => setNote(e.target.value)} /></label>
+    {current.obligations.filter(o => o.status === "due" && o.amountPaise > 0 && o.amountPaise <= current.officeReturnDuePaise).map(o => <button className="of-btn" disabled={busy || note.trim().length < 3} key={o.id} onClick={() => void returned(o.id)}>{o.kind === "cancellation" ? "Cancelled visit, gave back" : "Paid too much, gave back"} {formatPaise(o.amountPaise)}</button>)}
    </>}
-  </> : <p>Loading receipt register.</p>}
-  <button className="ax-button" disabled={busy} onClick={() => void load()}>Refresh receipts</button>
- </section>;
+  </> : <p>Loading</p>}
+  <button className="of-btn" disabled={busy} onClick={() => void load()}>Check again</button>
+ </details>;
 }

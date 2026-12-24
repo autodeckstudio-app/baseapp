@@ -10,9 +10,9 @@ it("gift, buy and sell each open their own page, and the count of cars is the re
   await act(async () => { r = create(<HomeMore onGift={gift} onBuyCar={buy} onSellCar={sell} carsForSale={3} gutter={16} />); });
   await press(r, "Gift a wash"); await press(r, "Buy or sell a car"); await press(r, "Sell your car");
   for (const f of [gift, buy, sell]) expect(f).toHaveBeenCalledOnce();
-  expect(JSON.stringify(r.toJSON())).toContain("3 cars for sale now");
+  expect(JSON.stringify(r.toJSON())).toContain("3 cars for sale");
   await act(async () => r.update(<HomeMore onGift={gift} onBuyCar={buy} carsForSale={0} gutter={16} />));
-  expect(JSON.stringify(r.toJSON())).not.toContain("for sale now");
+  expect(JSON.stringify(r.toJSON())).not.toContain("for sale");
   await act(async () => r.unmount());
 });
 it("has no movement when the customer asked for less, and no empty section", async () => {

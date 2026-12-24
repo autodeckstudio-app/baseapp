@@ -12,7 +12,7 @@ describe("staff manual-check alert", () => {
     expect(page).not.toContain("reviewReason");
   });
   it("studio-visible /bookings page renders the notice", () => {
-    expect(read("../app/(admin)/bookings/page.tsx")).toContain("<StaffAlertsNotice />");
+    expect(read("./BookingsView.tsx")).toContain("<StaffAlertsNotice />");
   });
   it("service scopes studio role by studioId and exposes no write", () => {
     const svc = read("../lib/staff-alerts-service.ts");

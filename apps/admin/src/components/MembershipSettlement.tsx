@@ -24,15 +24,14 @@ export function MembershipSettlement({
   )
     return null;
   return (
-    <section className="ax-panel">
-      <span className="ax-label">Membership-covered, not yet settled</span>
-      <p className="ax-note">
-        The server checks the consumed wash and issues the zero-total invoice. This does not record
-        money received.
+    <section className="of-card of-block">
+      <span className="of-label">Club visit, not closed yet</span>
+      <p className="of-soft">
+        Uses the Club wash and makes a bill of ₹0.
       </p>
       {error ? <p role="alert">{error}</p> : null}
       <button
-        className="ax-button"
+        className="of-btn"
         disabled={busy}
         onClick={() => {
           setBusy(true);
@@ -45,7 +44,7 @@ export function MembershipSettlement({
             .finally(() => setBusy(false));
         }}
       >
-        Settle membership-covered visit
+        Close the Club visit
       </button>
     </section>
   );

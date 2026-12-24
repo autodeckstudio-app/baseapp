@@ -127,20 +127,20 @@ export function CatalogueReview({
     }
   }
   return (
-    <section className="ax-publish-simple" aria-label="Unpublished changes">
+    <section className="of-refunds of-changes" aria-label="Unpublished changes">
       {recent.length && !blocked ? (
-        <div className="ax-publish-strip">
+        <div className="of-card of-strip">
           <div>
             <strong>
               {recent.length === 1
                 ? "1 unpublished change"
                 : `${recent.length} unpublished changes`}
             </strong>
-            <p>Your live menu is unchanged.</p>
+            <p>Customers still see the old menu.</p>
           </div>
           <button
             ref={trigger}
-            className="ax-button ax-button--primary"
+            className="of-btn of-btn--main"
             disabled={busy}
             onClick={() => open(recent)}
           >
@@ -149,30 +149,30 @@ export function CatalogueReview({
         </div>
       ) : null}
       {earlier.length || publishedCount ? (
-        <details className="ax-saved-changes">
+        <details className="of-card of-fold">
           <summary>
             Saved drafts{earlier.length ? ` (${earlier.length})` : ""} &amp;
             history
           </summary>
           {earlier.length ? (
-            <p className="ax-sub">
+            <p className="of-soft">
               Saved earlier. Not included in your new changes.
             </p>
           ) : null}
           {earlier.map((d) => (
-            <article key={d.id} className="ax-saved-draft">
+            <article key={d.id} className="of-refund">
               <div>
                 <button
-                  className="ax-link"
+                  className="of-link"
                   disabled={busy}
                   onClick={() => setExpanded(expanded === d.id ? null : d.id)}
                 >
                   {d.payload.name}
                 </button>
-                <span className="ax-sub"> Saved draft</span>
+                <span className="of-soft"> Saved draft</span>
               </div>
               <button
-                className="ax-button"
+                className="of-btn"
                 disabled={busy}
                 onClick={() => open([d])}
               >
@@ -182,7 +182,7 @@ export function CatalogueReview({
                 <div style={{ gridColumn: "1 / -1" }}>
                   {onEdit ? (
                     <button
-                      className="ax-link"
+                      className="of-link"
                       disabled={busy}
                       onClick={() => onEdit(d)}
                     >
@@ -195,7 +195,7 @@ export function CatalogueReview({
                         Discard this saved draft? Your live menu stays
                         unchanged.{" "}
                         <button
-                          className="ax-link"
+                          className="of-link"
                           disabled={busy}
                           onClick={() => {
                             setConfirmDiscard(null);
@@ -205,7 +205,7 @@ export function CatalogueReview({
                           Yes, discard draft
                         </button>
                         <button
-                          className="ax-link"
+                          className="of-link"
                           onClick={() => setConfirmDiscard(null)}
                         >
                           Keep draft
@@ -213,7 +213,7 @@ export function CatalogueReview({
                       </span>
                     ) : (
                       <button
-                        className="ax-link"
+                        className="of-link"
                         disabled={busy}
                         onClick={() => setConfirmDiscard(d.id)}
                       >
@@ -229,7 +229,7 @@ export function CatalogueReview({
             <details>
               <summary>History ({publishedCount})</summary>
               <button
-                className="ax-link"
+                className="of-link"
                 disabled={historyBusy}
                 onClick={() => void loadHistory()}
               >
@@ -240,28 +240,28 @@ export function CatalogueReview({
               ))}
               {historyCursor ? (
                 <button
-                  className="ax-link"
+                  className="of-link"
                   disabled={historyBusy}
                   onClick={() => void loadHistory(historyCursor)}
                 >
                   Load older
                 </button>
               ) : null}
-              {historyError ? <p role="alert">{historyError}</p> : null}
+              {historyError ? <p role="alert" className="of-error">{historyError}</p> : null}
             </details>
           ) : null}
         </details>
       ) : null}
       {frozen ? (
         <Overlay>
-          <div className="ax-publish-overlay" onClick={close}>
+          <div className="of-layer of-ask" data-on="1" onClick={close}>
             <section
               role="dialog"
               aria-modal="true"
               aria-label="Publish changes"
               tabIndex={-1}
               ref={dialog}
-              className="ax-publish-dialog"
+              className="of-ask-box"
               onClick={(e) => e.stopPropagation()}
               onKeyDown={(e) => {
                 if (e.key === "Escape") {
@@ -291,10 +291,10 @@ export function CatalogueReview({
               }}
             >
               <h2>Publish changes?</h2>
-              {!descriptionMode&&onPrepareSourceReview?(sourceBusy?<p role="status">Checking actual sheet prices...</p>:sourceError?<p role="alert">{sourceError}</p>:sourceReview?<SourcePriceReview review={sourceReview} confirmed={noSheetEdits} onConfirm={setNoSheetEdits}/>:null):null}
-              {descriptionSelectionProblem?<p role="alert">{descriptionSelectionProblem}</p>:descriptionMode&&descriptionApi?<DescriptionReviewPanel key={chosen[0]!.id+':'+chosen[0]!.version} draftId={chosen[0]!.id} version={chosen[0]!.version} name={services.find(s=>s.id===chosen[0]!.serviceId)!.name} api={descriptionApi} {...(onDescriptionStarted?{onOperationStarted:onDescriptionStarted}:{})} {...(onDescriptionVerified?{onVerified:onDescriptionVerified}:{})} {...(onDescriptionUncertain?{onUncertain:onDescriptionUncertain}:{})}/>:null}
-              {!descriptionMode?<><p className="ax-sub">Only these changes will go live.</p>
-              <div className="ax-publish-diff">
+              {!descriptionMode&&onPrepareSourceReview?(sourceBusy?<p role="status">Checking actual sheet prices...</p>:sourceError?<p role="alert" className="of-error">{sourceError}</p>:sourceReview?<SourcePriceReview review={sourceReview} confirmed={noSheetEdits} onConfirm={setNoSheetEdits}/>:null):null}
+              {descriptionSelectionProblem?<p role="alert" className="of-error">{descriptionSelectionProblem}</p>:descriptionMode&&descriptionApi?<DescriptionReviewPanel key={chosen[0]!.id+':'+chosen[0]!.version} draftId={chosen[0]!.id} version={chosen[0]!.version} name={services.find(s=>s.id===chosen[0]!.serviceId)!.name} api={descriptionApi} {...(onDescriptionStarted?{onOperationStarted:onDescriptionStarted}:{})} {...(onDescriptionVerified?{onVerified:onDescriptionVerified}:{})} {...(onDescriptionUncertain?{onUncertain:onDescriptionUncertain}:{})}/>:null}
+              {!descriptionMode?<><p className="of-soft">Only these changes will go live.</p>
+              <div className="of-refunds">
                 {frozen.map((d) => {
                   const source = services.find((s) => s.id === d.serviceId),
                     lines = catalogueChangeLines(d, source);
@@ -304,7 +304,7 @@ export function CatalogueReview({
                     visible = main.length ? main : lines.slice(0, 2),
                     other = lines.filter((l) => !visible.includes(l));
                   return (
-                    <article key={d.id}>
+                    <article key={d.id} className="of-change">
                       <label>
                         <input
                           type="checkbox"
@@ -339,7 +339,7 @@ export function CatalogueReview({
                       ) : null}
                       {onEdit ? (
                         <button
-                          className="ax-link"
+                          className="of-link"
                           disabled={busy}
                           onClick={() => {
                             close();
@@ -354,23 +354,23 @@ export function CatalogueReview({
                 })}
               </div>
               {problem ? (
-                <p role="alert" className="ax-status-msg ax-status-msg--warn">
+                <p role="alert" className="of-error">
                   {problem}
                 </p>
               ) : null}
-              {error ? <p role="alert">{error}</p> : null}
-              <footer>
-                <button className="ax-button" disabled={busy} onClick={close}>
+              {error ? <p role="alert" className="of-error">{error}</p> : null}
+              <footer className="of-pair">
+                <button className="of-btn" disabled={busy} onClick={close}>
                   Cancel
                 </button>
                 <button
-                  className="ax-button ax-button--primary"
+                  className="of-btn of-btn--main"
                   disabled={descriptionMode || busy || Boolean(problem) || !onReviewAndPublish || Boolean(onPrepareSourceReview&&(!sourceReview||sourceBusy||!noSheetEdits))}
                   onClick={() => void publish()}
                 >
-                  {busy ? "Publishing…" : "Publish"}
+                  {busy ? "Publishing" : "Publish"}
                 </button>
-              </footer></>:<button className="ax-button" disabled={busy} onClick={close}>Close review</button>}
+              </footer></>:<button className="of-btn" disabled={busy} onClick={close}>Close review</button>}
             </section>
           </div>
         </Overlay>
