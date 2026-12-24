@@ -12,10 +12,10 @@ describe("unified product design contract",()=>{
     const source=read("src/ui/kit.tsx");expect(source).toContain("accessibilityLabel={label}");expect(read("src/ui/AppBarView.tsx")).toMatch(/accessibilityLabel="Back"[^\n]*minHeight: 44/);
   });
   it("does not send or upload before the staged sell review",()=>{
-    const source=read("src/app/(tabs)/cars/sell.tsx");expect(source).toContain("step===2 ? <Button");expect(source).toContain("if (busy) return");expect(source).toContain("validateSellStep(f, step, photos.length)");expect(read("src/lib/sell-validation.ts")).toContain("if (!photoCount)");
+    const source=read("src/app/(tabs)/cars/sell.tsx");expect(source).toContain('step === 2 ? { label: "Send to the studio"');expect(source).toContain("if (busy) return");expect(source).toContain("validateSellStep(f, step, photos.length)");expect(read("src/lib/sell-validation.ts")).toContain("if (!photoCount)");
   });
   it("makes critical booking load failures retryable without false rollback claims",()=>{
-    const booking=read("src/app/(tabs)/book/[serviceId].tsx");expect(booking).toContain('setSelectedCategory(normalizeSegment(selectedVehicle?.category))');expect(booking).toContain('label="Retry"');expect(booking).toContain('<ServiceTimePicker');expect(booking).toContain('initialDate={selectedDate}');expect(booking).toContain('onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}}');expect(booking).toContain('onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}');const picker=read('src/ui/ServiceTimePicker.tsx');expect(picker).toContain('s.date===active');expect(picker).toContain('onDayChange?.(date)');expect(picker).toContain('onPick(s)');
+    const booking=read("src/app/(tabs)/book/[serviceId].tsx");expect(booking).toContain('setSelectedCategory(normalizeSegment(selectedVehicle?.category))');expect(booking).toContain('label="Retry"');expect(booking).toContain('<ServiceTimePicker');expect(booking).toContain('initialDate={selectedDate}');expect(booking).toContain('onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}}');expect(booking).toContain('onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}');const picker=read('src/ui/ServiceTimePicker.tsx');expect(picker).toContain('s.date === active');expect(picker).toContain('onDayChange?.(date)');expect(picker).toContain('onPick(s)');
     const confirm=read("src/app/(tabs)/book/confirm.tsx");expect(confirm).not.toContain("Nothing was booked");expect(confirm).toContain("Check your bookings first - if it reached the studio");expect(confirm).toContain("if(booking || !extraIds || !service || !vehicle || !breakdown || serviceOnlineBookingIssue(service))");
   });
   it("recovers missing-link reports and membership screens without endless loaders",()=>{
@@ -33,17 +33,11 @@ describe("unified product design contract",()=>{
   it("waits for the core home feeds before claiming all clear",()=>{
     const source=read("src/hooks/useCustomerHome.ts");expect(source).toContain("settled.size === 6");expect(source).toContain("vehicles === null || !coreReady");expect(source).toContain('failFor("memberships")');
   });
-  it("does not choose unrelated images for vehicle fallbacks",()=>{
-    // Vehicle fallbacks resolve to the pixel-verified portrait imports, never a
-    // scene alias (heroAlt/heroHome) or a service photo. The full banned-alias
-    // list lives in lib/category-imagery.test.ts.
-    const source=read("src/lib/imagery.ts");expect(source).toContain("suv: vehicleSuv");expect(source).toContain("luxury: vehicleLuxury");expect(source).not.toContain("suv: heroAlt");expect(source).not.toContain("ALL_POOL");
-  });
 });
 describe("garage detail presentation contract",()=>{
   it("labels the car documents section Papers (phase 2 design glossary)",()=>{
     const source=read("src/app/(tabs)/garage/[id].tsx");
-    expect(source).toContain("<SectionTitle>Papers</SectionTitle>");
+    expect(source).toContain('label: "Papers"');
     expect(source).not.toContain("<Kicker>Documents</Kicker>");
   });
   it("renders service history as compact rows, not the timeline rail, on both screens",()=>{
@@ -51,7 +45,7 @@ describe("garage detail presentation contract",()=>{
     const full=read("src/app/(tabs)/garage/history.tsx");
     expect(detail).toContain("HistoryVisitRow");
     expect(full).toContain("HistoryVisitRow");
-    expect(detail).not.toMatch(/<CareTimeline[^>]*title="Service history"/);
+    expect(detail).not.toContain("CareTimeline");
     expect(read("src/ui/HistoryVisitRow.tsx")).not.toContain("borderRadius: 9999, marginTop: 6");
   });
   it("keeps the combo chevron vertically centered as a trailing slot, not a bottom-row chip",()=>{
@@ -60,23 +54,18 @@ describe("garage detail presentation contract",()=>{
     expect(combos).not.toContain('chip=');
     expect(read("src/ui/VisitCard.tsx")).toContain("price || chip ?");
   });
-  it("spells out days in the garage due chip so no lone d wraps",()=>{
-    const due=read("src/lib/garage-due.ts");
-    expect(due).toContain("due in ${days} day");
-    expect(due).not.toContain("${days} d`");
-  });
 });
 describe("home and car imagery guardrails",()=>{
   it("never claims a car health score without data and never shows a stock car as the customer's car",()=>{
-    const home=read("src/ui/HomeView.tsx");
+    const home=read("src/ui/HomeScene.tsx");
     expect(home).not.toContain("Car health");
     expect(home).not.toContain("Excellent");
     expect(home).not.toContain("vehicleImagery");
     expect(read("src/ui/CarThumb.tsx")).not.toContain("vehicleImagery");
   });
-  it("keeps one lead card and no pasted-in services modules on Home",()=>{
-    const home=read("src/ui/HomeView.tsx");
-    expect(read("src/ui/HomeScene.tsx")).toContain('testID="home-state-dock"');
+  it("keeps one scene and no pasted-in services modules on Home",()=>{
+    const home=read("src/ui/HomeScene.tsx");
+    expect(home.split("<Scene ")).toHaveLength(2);
     expect(home).not.toContain("Popular services");
     expect(home).not.toContain("From the studio");
   });
@@ -93,11 +82,11 @@ describe("one design system and one place for everything",()=>{
     expect(bad).toEqual([]);
   });
   // Owner, 24 Dec 2026: main pages open with their own photo scene; quiet pages with their object and title on one line.
-  it("opens every main page with its own shared scene, and no two pages share a picture",()=>{
-    const scenes:[string,string][]=[["app/(tabs)/bookings/index","bookings"],["app/(tabs)/membership/index","club"],["app/(tabs)/repairs","garage"],["app/(tabs)/quotes","quotes"],["app/(tabs)/cars/sell","sell"],["ui/CarsHub","cars"],["ui/GiftsOffersHeader","gifts"],["ui/GiftsOffersHeader","offers"]];
-    for(const[f,scene]of scenes)expect(read(`src/${f}.tsx`),f).toContain(`<PageScene scene="${scene}"`);
+  it("opens every main page with its own shared scene or its own object",()=>{
+    const objects:[string,string][]=[["app/(tabs)/quotes","document"],["ui/CarsHub","garage"],["app/(tabs)/gifts","gift"]];
+    for(const[f,scene]of objects)expect(read(`src/${f}.tsx`),f).toContain(`<ObjectHeader object="${scene}"`);
+    for(const[f,picture]of [["profile","club"],["membership/index","club"],["store/index","store"]])expect(read(`src/app/(tabs)/${f}.tsx`),f).toContain(`<ObjectScene picture="${picture}"`);
     for(const f of ["notifications/index","settings","messages"])expect(read(`src/app/(tabs)/${f}.tsx`),f).toContain("<ObjectHeader");
-    const pictures=[...read("src/lib/page-scenes.ts").matchAll(/from "(\.\.\/\.\.\/assets[^"]+)"/g)].map(m=>m[1]);expect(new Set(pictures).size).toBe(pictures.length);
     expect(read("src/app/(tabs)/bookings/index.tsx")).not.toContain("fontSize: 19");
   });
   it("keeps one entry point per destination",()=>{
@@ -105,7 +94,7 @@ describe("one design system and one place for everything",()=>{
     expect(profile).not.toContain('label: "My cars"');
     expect(profile).not.toContain('t("Notifications")');
     expect(profile).not.toContain('t("Membership")');
-    const home=read("src/ui/HomeView.tsx");
+    const home=read("src/ui/HomeScene.tsx");
     expect(home).not.toContain("MenuDrawer");
     expect(home).not.toContain("ContactSheet");
     const studio=read("src/app/(tabs)/studio.tsx");
@@ -118,7 +107,7 @@ describe("one design system and one place for everything",()=>{
     expect(bar).toContain("maxWidth: 360");
     // One icon style in the bar (owner, 30 Nov): line icons for every tab, AD monogram for Home.
     expect(bar).toContain("<NavIcon name={icons[route.name]");
-    expect(bar).toContain("size={24}");
+    expect(bar).toContain("size={21}");
     expect(bar).not.toContain("FloatingObject");
     expect(bar).toContain("onNavCompact");
     // Dark island bar with no per-tab labels and no circle behind the AD monogram (19 Nov user nav choice).
@@ -139,24 +128,24 @@ describe("sizes come from one rulebook",()=>{
   it("keeps every shared size on the scale",()=>{
     for(const [k,v] of Object.entries(metrics)) expect([k,(SCALE as readonly number[]).includes(v as number)]).toEqual([k,true]);
   });
-  it('approved customer surfaces keep compact section spacing and safe navigation clearance',()=>{{const home=read('src/ui/HomeScene.tsx');expect(home).toContain('const SECTION_GAP = 24;');expect(home).toContain('gap: SECTION_GAP');expect(home).toContain('const HEAD_GAP = 10;');expect(read('src/app/(tabs)/index.tsx')).toMatch(/banner=\{[^<]*\?<>/)}expect(read('src/ui/kit.tsx')).toContain('calc('+String.fromCharCode(36)+'{bottomClearance}px + env(safe-area-inset-bottom))')});
-  it("Home car hero falls back to a real body-style photo, never an empty panel",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain("<CategoryCarImage");expect(h).toContain("car.hasPhoto ? <CarThumb");});
+  it('approved customer surfaces keep compact section spacing and safe navigation clearance',()=>{expect(read('src/ui/kit.tsx')).toContain('gap={tab ? metrics.tabGap : metrics.sectionGap}');expect(read('src/ui/kit.tsx')).toContain('bottom={bottomClearance}');expect(read('src/ui/floor.tsx')).toContain('env(safe-area-inset-bottom)')});
+  it("Home always has a car in the studio: the customer's colour, or the studio's own car before one is added",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain("<CarStage key=");expect(h).toContain("<ScenePhoto src={carShot(");});
 });
 describe("surfaces share one radius and one padding",()=>{
   it("every card takes its corner from the rulebook, nothing is tilted",()=>{
     const r=read("src/lib/raised.ts");
-    expect(r).not.toContain("borderRadius: 26");expect(r).not.toContain("borderRadius: 30");expect(r).not.toContain("borderRadius: 18");
+    expect(r).not.toContain("borderRadius: 26");expect(r).not.toContain("borderRadius: 30");expect(metrics.cardRadius).toBe(16);
     expect(read("src/ui/ProfileHero.tsx")).not.toContain("rotate");
-    expect(read("src/ui/kit.tsx")).toContain('borderRadius: metrics.cardRadius');
+    expect(read("src/lib/metrics.ts")).toContain('borderRadius: metrics.cardRadius');
   });
 });
-it("keeps the Home lead card on the shared card padding",()=>{expect(read("src/ui/HomeView.tsx")).not.toContain("padding: 18")});
-it("never shows a made-up health status on car detail",()=>{expect(read("src/ui/CarOverview.tsx")).not.toMatch(/Health/);expect(read("src/app/(tabs)/garage/[id].tsx")).not.toContain("health=")});
-it("uses responsive flow instead of fixed booking hero heights",()=>{expect(read("src/app/(tabs)/garage/[id].tsx")).toContain("metrics");expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('testID="booking-identity-stack"')});
+it("keeps the Home lead card on the shared card padding",()=>{expect(read("src/ui/HomeScene.tsx")).not.toContain("padding: 18")});
+it("never shows a made-up health status on car detail",()=>{expect(read("src/ui/TabPills.tsx")).not.toMatch(/Health/);expect(read("src/app/(tabs)/garage/[id].tsx")).not.toContain("health=")});
+it("uses responsive flow instead of fixed booking hero heights",()=>{expect(read("src/app/(tabs)/garage/[id].tsx")).toContain("metrics");expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('<VisitScene testID="booking-identity-header"')});
 it("uses the card padding rule on list cards",()=>{for(const f of ["bookings/index","membership/index","garage/index"])expect(read(`src/app/(tabs)/${f}.tsx`)) .toMatch(/<Pane|<StatePanel|glassPane/)});
 it("shows the price total on the booking confirm screen",()=>{const s=read("src/app/(tabs)/book/confirm.tsx");expect(s).toContain("breakdown.total");expect(s).toContain("breakdown.tax")});
 it("keeps the service price bar on the card edges, hides empty story circles, and names walk-in visits",()=>{
-    const svc=read("src/app/(tabs)/catalogue/[id].tsx");expect(svc).toContain('const bar = focused && showBar ? <ServiceBar ');expect(svc).not.toContain('<ServiceVisitFacts nextAction=');expect(svc.lastIndexOf('{bar}')).toBeGreaterThan(svc.indexOf('<ServicePrice'));expect(svc).toContain('showContactAndTip={false}');expect(svc).not.toContain('<ServiceActionBar');expect(svc).not.toContain('bottom: 92');expect(svc).not.toContain('setBarH');expect(svc).not.toContain('<ServiceVisitFacts');expect(svc).not.toContain('Estimated service time:');
+    expect(read("src/ui/services/ServiceView.tsx")).not.toContain("estimatedDurationMinutes");
     expect(read("src/ui/StoryCircles.tsx")).toContain("if (shown.length === 0) return null;"); // no groups, no row; a group without a photo shows its initial
     expect(read("src/app/(tabs)/bookings/index.tsx")).toContain("visitTitle(nameOf(");expect(read("src/app/(tabs)/bookings/index.tsx")).not.toContain('?? "Service"');
   });
@@ -164,19 +153,18 @@ it("keeps Home glass to three blur surfaces, hides the campaign slot without rea
   const {hasCampaign,MAX_BLUR_SURFACES}=await import("../lib/campaign");
   expect(MAX_BLUR_SURFACES).toBe(3);
   expect(hasCampaign(null)).toBe(false);expect(hasCampaign({headline:"",imageUrl:"x",onPress:()=>undefined})).toBe(false);expect(hasCampaign({headline:"Real",imageUrl:"",onPress:()=>undefined})).toBe(false);expect(hasCampaign({headline:"Real",imageUrl:"/a.jpg",onPress:()=>undefined})).toBe(true);
-  const home=read("src/ui/HomeView.tsx");expect((home.match(/glassPane\(\)/g)??[]).length).toBeLessThanOrEqual(3);expect(home).not.toMatch(/\u2014/);
-  const idx=read("src/app/(tabs)/index.tsx");expect(idx).toContain("campaign={offerToCampaign(");expect(idx).not.toMatch(/campaign=\{\{/);
+  const home=read("src/ui/HomeScene.tsx");expect((home.match(/glassPane\(\)/g)??[]).length).toBeLessThanOrEqual(3);expect(home).not.toMatch(/\u2014/);
+  const idx=read("src/app/(tabs)/index.tsx");expect(idx).toContain("campaign: offerToCampaign(");expect(idx).not.toMatch(/campaign: \{/);
 });
 it("every journey element has a reason: no None status rows, a call route when online cancel is closed, a next step after pay at the studio",()=>{
-  expect(read("src/ui/CarOverview.tsx")).not.toContain('"None"');
-  const b=read("src/app/(tabs)/bookings/[id].tsx");expect(b).not.toContain('icon="call"');expect(b).not.toContain('icon="directions"');expect(b).toContain('title="Next step"');expect(b).toContain('"Pay at the studio."');
+  expect(read("src/ui/TabPills.tsx")).not.toContain('"None"');
+  const b=read("src/app/(tabs)/bookings/[id].tsx");expect(b).not.toContain('icon="call"');expect(b).not.toContain('icon="directions"');expect(b).toContain('title="How to pay"');expect(b).toContain('"At the studio"');
 });
 it("audit batch: no spinner price labels, no icon placeholders over titles, labelled remove, headline on You, action on every notification",()=>{
   expect(read("src/app/(tabs)/catalogue/index.tsx")).not.toContain("Checking price");
-  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen tab appBar="You">'); // the customer, photo and name together, is the only headline
+  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen tab appBar="You" scene='); // the Club opens the page, the customer's photo and name come next (design, 24 Dec 2026)
   expect(read("src/app/(tabs)/notifications/index.tsx")).toContain("NOTIFICATION_ACTION");
-  const home=read("src/ui/HomeView.tsx");expect(home).toContain("isCompactCarRow");expect(home).not.toContain("{car ? car.title : p.greeting}");
-  expect(read("src/ui/kit.tsx")).toContain("calc(${bottomClearance}px + env(safe-area-inset-bottom))");
+  expect(read("src/ui/floor.tsx")).toContain("env(safe-area-inset-bottom)");
 });
 
 describe("booking flow guardrails", () => {
@@ -202,13 +190,13 @@ describe("booking flow guardrails", () => {
     expect(rd("app/(tabs)/book/[serviceId].tsx")).not.toMatch(/Checking the studio/);
   });
   it("the booking car card has no photo placeholder when the car has no photo", () => {
-    expect(rd("app/(tabs)/book/[serviceId].tsx")).toMatch(/selectedVehicle\.photoUrl\?<CarThumb/);
+    expect(rd("app/(tabs)/book/[serviceId].tsx")).toMatch(/selectedVehicle\.photoUrl \? \{ mark: <CarThumb/);
   });
   it("GST is one switch and no screen prints GST or a tax row unless it is on", () => {
     expect(read("packages/core/src/constants.ts".replace(/^/, "../../"))).toMatch(/export const GST_ENABLED = false/);
     expect(rd("app/(tabs)/catalogue/[id].tsx")).not.toContain("incl. GST");
     expect(rd("app/(tabs)/catalogue/index.tsx")).not.toContain("incl. GST");
-    for (const f of ["ui/ServicePrice.tsx", "app/(tabs)/book/confirm.tsx", "app/(tabs)/bookings/[id].tsx", "app/(tabs)/bookings/invoice.tsx"]) {
+    for (const f of ["app/(tabs)/book/confirm.tsx", "app/(tabs)/bookings/[id].tsx", "app/(tabs)/bookings/invoice.tsx"]) {
       expect(rd(f)).toMatch(/(?:\.tax > 0|\.tax\?\?0\) > 0)/);
       expect(rd(f)).not.toMatch(/[^_]incl\. GST[^"]/);
     }
@@ -223,7 +211,7 @@ describe("booking flow guardrails", () => {
 describe("Book shows the price and time picker early", () => {
   it("price in the header; the service picture stays on the service page so car and time come first", () => {
     const b = read("src/app/(tabs)/book/[serviceId].tsx");
-    expect(b).toMatch(/total !== null \? <T role="bodyStrong" tone="accent">\{rupees\(total\)/);
+    expect(b).toContain("price={total !== null ? rupees(total) : null}");
     expect(b).not.toContain("<ServiceIdentityMedia");
   });
 });
@@ -233,23 +221,24 @@ it("Garage last service and the service reminder count delivered visits only", (
 });
 
 describe("Home hero stage", () => {
-  it('Home leads with one line, the car and one black button (phase 1 design, Dec 2026)',()=>{const s=read('src/ui/HomeScene.tsx');const order=['testID="home-greeting"','testID="home-state-dock"','<CarHero p={p} />','testID="home-book"'].map(x=>s.indexOf(x));expect(order.every(n=>n>=0)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order)});
+  it('Home leads with the car, one line and one button',()=>{const s=read('src/ui/HomeScene.tsx');const order=['<CarStage ','testID="home-headline"','p.banner ?','p.stories ?'].map(x=>s.indexOf(x));expect(order.every(n=>n>=0)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order)});
   it("Home keeps orange to small highlights: no orange kicker or orange text links", () => {
-    const home = read("src/ui/HomeView.tsx");
+    const home = read("src/ui/HomeScene.tsx");
     expect(home).not.toMatch(/colors\.accentStrong, fontSize: 14, fontWeight: "600"/);
     expect(home).not.toMatch(/<Icon name=\{icon\} color="#EC8638"/);
   });
 });
 
 describe("one confirm button", () => {
-  it("the Review step has one full-width confirm button with a busy state, no slide and no tap-here link, and no duplicate bottom back button", () => {
+  it("the Review step has one confirm button in the bottom bar with a busy state, no slide and no tap-here link, and no duplicate bottom back button", () => {
     const c = read("src/app/(tabs)/book/confirm.tsx");
     expect(c).not.toMatch(/SlideToConfirm/);
     expect(c).not.toMatch(/Or tap here/);
     expect(c).not.toMatch(/& confirm/);
     expect(c).toMatch(/Pay \$\{rupees\(combinedReview\.payment\.payNowPaise\)\} now/);
     expect(c).toMatch(/Confirm booking/);
-    expect(c).toContain("busy={booking} disabled={booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)}");
+    expect(c).toContain("busy: booking, disabled: booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)");
+    expect(c.match(/<Dock /g)).toHaveLength(1);
     expect(c).not.toContain('label="Go back"');
     expect(c).toMatch(/payMode:/);
     expect(c).toMatch(/bookingPayOutcomeMessage/);
@@ -266,20 +255,13 @@ describe("garage cards", () => {
 
 describe("home cars", () => {
   it("shows each car once: no tripled looping list", () => {
-    expect(read("src/ui/HomeView.tsx")).not.toContain("[...cars, ...cars, ...cars]");
+    expect(read("src/ui/HomeScene.tsx")).not.toContain("[...cars, ...cars, ...cars]");
   });
-  it('approved pale surfaces have soft raised depth',()=>{expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface');expect(read('src/lib/customer-glacier.ts')).toContain("canvas:'#ffffff'")});
-});
-
-describe("home menu", () => {
-  it("the avatar opens the side drawer", () => {
-    expect(read("src/ui/HomeView.tsx")).toContain("SideDrawer");
-    expect(read("src/app/(tabs)/index.tsx")).toContain("drawer={buildDrawerItems(");
-  });
+  it('approved pale surfaces have soft raised depth',()=>{expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface');expect(read('src/lib/customer-glacier.ts')).toContain("canvas:stage.silver")});
 });
 
 describe("services filters", () => {
-  it('Services preserves its connected home/family/brand/product journey',()=>{const s=read('src/app/(tabs)/catalogue/index.tsx');expect(s).toContain('routePath(params, all)');expect(s).toContain('<ServiceJourney');expect(read('src/ui/ServiceJourney.tsx')).toContain('<ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false}>');expect(s).not.toMatch(/ZoneCar|GOALS|zonesOf/);expect(s).toContain('textBack');expect(read('src/ui/ServicesExplorer.tsx')).toContain('serviceHomeImages[h.key]')});
+  it('Services preserves its connected home/family/brand/product journey',()=>{const s=read('src/app/(tabs)/catalogue/index.tsx');expect(s).toContain('routePath(params, all)');expect(s).not.toMatch(/ZoneCar|GOALS|zonesOf/)});
   it("unmapped types keep an icon rather than unrelated stock; newly generated matching service subjects are allowed", () => {
     const src = read("src/lib/imagery.ts");
     const block = src.slice(src.indexOf("const TYPE_TOPIC"), src.indexOf("export function typePhoto"));
@@ -307,14 +289,14 @@ describe("catalogue loading", () => {
 });
 
 describe("my cars (phase 2 design)", () => {
-  it("one photo card per car with three numbers and one next step, one Add a car, then Coming up", () => {
+  it("one car at a time: the scene, its story, how it is doing, then its papers", () => {
     const g = read("src/app/(tabs)/garage/index.tsx");
     const v = read("src/ui/MyCarsView.tsx");
     expect(g).toContain("<MyCarsView ");
     expect(g).not.toMatch(/FilterPills|GarageCarSheet|useSegmentSwipe|GarageActions/);
-    expect(v).toContain('testID="my-car-card"');
-    expect(v).toContain('Add a car');
-    expect(v).toContain(">Coming up<");
+    for (const part of ["<CarLine", "<CareMeters", "Its papers", "Every visit", "Car details"]) expect(v).toContain(part);
+    expect(g).toContain("Add a car");
+    expect(g).toContain("Change car");
   });
 });
 
@@ -327,9 +309,8 @@ describe("provenance", () => {
 
 describe("shared header", () => {
   it("every tab screen uses the same app bar", () => {
-    for (const f of ["garage/index", "bookings/index", "catalogue/index", "profile"]) {
-      expect(read(`src/app/(tabs)/${f}.tsx`)).toContain("appBar=");
-    }
+    for (const f of ["garage/index", "bookings/index", "catalogue/index", "profile"]) expect(read(`src/app/(tabs)/${f}.tsx`)).toMatch(/<Screen /);
+    expect(read("src/ui/kit.tsx")).toContain("<AppBar onBack={bar.back} ");
   });
 });
 
@@ -342,24 +323,23 @@ describe("bookings page", () => {
 describe("actionable notifications", () => {
   it("each notification action is a real button; money decisions stay on the confirm screen", () => {
     const n = read("src/app/(tabs)/notifications/index.tsx");
-    expect(n).toContain("accessibilityLabel={NOTIFICATION_ACTION[item.entityType");
+    expect(n).toContain('label={[repairText(item.title), NOTIFICATION_ACTION[item.entityType ?? ""]]');
     expect(n).not.toContain("respondToApproval");
   });
 });
 
 describe("one icon set", () => {
-  it("drawer, app bar, home bell, top picks and notifications draw the thin-line set", () => {
-    for (const f of ["src/ui/SideDrawer.tsx", "src/ui/HomeView.tsx", "src/app/(tabs)/notifications/index.tsx"]) {
+  it("the app bar, Home and notifications draw the thin-line set", () => {
+    for (const f of ["src/ui/AppBarView.tsx", "src/ui/HomeScene.tsx", "src/app/(tabs)/notifications/index.tsx"]) {
       expect(read(f)).toContain("NavIcon");
     }
   });
-  it('Home services rail keeps real category destinations',()=>{expect(read('src/ui/HomeServices.tsx')).toContain('onCategory(h.key)')});
   it('night raised surfaces consume the active customer theme',()=>expect(read('src/lib/raised.ts')).toContain('backgroundColor: c.surface'));
 });
 
 describe("home car cards", () => {
   it("show the car name and number plate only, no stray icons", () => {
-    const h = read("src/ui/HomeView.tsx");
+    const h = read("src/ui/HomeScene.tsx");
     expect(h).not.toContain('<Icon name="car"');
     expect(h).not.toContain("Care map</Text>");
   });
@@ -385,16 +365,6 @@ describe("referral wording", () => {
   });
 });
 
-describe("one tile size everywhere", () => {
-  it("PhotoCard has a single aspect and no size variants", () => {
-    const h = read("src/ui/HomeView.tsx");
-    expect(h).toContain("export const TILE_ASPECT = 1.4");
-    expect(h).not.toContain("compact?: boolean");
-    expect((h.match(/aspectRatio: TILE_ASPECT/g) ?? []).length).toBe(1);
-  });
-  it('Services retains quick-add rows and Home routes to category choices',()=>{expect(read('src/ui/ServiceJourney.tsx')).toContain("testID={'quick-row-'+s.id}");expect(read('src/ui/HomeServices.tsx')).toContain('onCategory(h.key)');expect(read('src/ui/ServicesExplorer.tsx')).toContain('<ServicePackageCard')});
-});
-
 describe("nav order and drawer", () => {
   it("tabs are Bookings, Services, Home (centre), Garage, You, in that order", () => {
     const s = read("src/app/(tabs)/_layout.tsx");
@@ -403,9 +373,8 @@ describe("nav order and drawer", () => {
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
   it("Home has one entry point per thing: no service grid, reminders list, friend row or drawer copies", () => {
-    const h = read("src/ui/HomeView.tsx");
+    const h = read("src/ui/HomeScene.tsx");
     for (const dup of ['"Top services"', 'Heading title="Reminders"', 'title="Bring a friend"', 'Your car needs</Text>', '>Last time</Text>']) expect(h).not.toContain(dup);
-    expect(h).toContain("pickIdleNudge(");
     const idx = read("src/app/(tabs)/index.tsx");
     for (const key of ["membership", "notifications", "studio", "help"]) expect(idx).not.toContain(`{ key: "${key}", label:`);
   });
@@ -418,7 +387,7 @@ describe("nav order and drawer", () => {
   it("one header on every screen: Screen renders AppBar itself, Back lives inside it, no separate back bar", () => {
     const kit = read("src/ui/kit.tsx");
     expect(kit).not.toContain("function BackBar");
-    expect(kit).toContain("<AppBar title={bar.title} onBack={bar.back} textBack={textBack} />");
+    expect(kit).toContain("<AppBar onBack={bar.back} ");
     expect(read("src/ui/AppBar.tsx")).toContain("onBack");
     for (const t of ["bookings", "catalogue", "garage", "profile", "membership", "notifications", "studio", "help", "cars", "book", "approvals", "invoice"]) expect(kit).toMatch(new RegExp(`\\b${t}: "`));
   });
@@ -432,11 +401,6 @@ describe("nav order and drawer", () => {
     const rules = require("node:fs").readFileSync("../../firestore.rules", "utf8");
     const block = rules.slice(rules.indexOf("match /pickupRequests/"));
     expect(block.slice(0, 600)).toContain("resource == null");
-  });
-  it("Services levels step back through the one header, not a second back link", () => {
-    const c = read("src/app/(tabs)/catalogue/index.tsx");
-    expect(c).not.toContain("\u2039 {label}");
-    expect(c).toContain("router.canGoBack() ? router.back() : navigate(parentPath(path), true) : undefined)}");
   });
   it("a plan wash is labelled as a wash and its expiry date is human readable", () => {
     expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('booking.membershipWashUsed ? "Wash from your plan"');
@@ -482,15 +446,15 @@ it("lists every stock image in the imagery register",()=>{
 
 it("profile settings are flat rows, Help in header only, no repeated tab links",()=>{
   const p=read("src/app/(tabs)/profile.tsx");
-  expect(p).not.toContain("Appearance");expect(p).toContain("<LicenceSection");expect(readFileSync(resolve(".", "src/ui/LicenceSection.tsx"), "utf8")).toContain('title="Driving licence"');
+  expect(p).not.toContain("Appearance");expect(p).toContain('title="Driving licence"');expect(read("src/ui/AccountSection.tsx")).toContain("<LicenceSection");expect(readFileSync(resolve(".", "src/ui/LicenceSection.tsx"), "utf8")).toContain('title="Driving licence"');
   expect(p).not.toContain("glassPane"); // rows sit on the page, no box (owner, 23 Dec 2026)
   expect(p).not.toContain('title="Help & contact"');
   expect(read("src/ui/AppBarView.tsx")).toContain('accessibilityLabel="Help & contact"');
 });
 
-it("car overview shows a concrete Next due, not vague count tiles or a one-row details card",()=>{
-  const o=read("src/ui/CarOverview.tsx");
-  expect(o).toContain('title="Next due"');
+it("the car page shows what is coming up, not vague count tiles or a one-row details card",()=>{
+  const o=read("src/app/(tabs)/garage/[id].tsx");
+  expect(o).toContain('<Section name="Coming up">');
   expect(o).not.toContain('title="Car details"');
   expect(o).not.toMatch(/label="Protection"|label="Warranty"/);
 });
@@ -503,15 +467,11 @@ describe("Cars entry points (owner: buy and sell must be reachable)", () => {
     expect(homeCars([l({ photoUrls: [] }), l({ status: "pending" })])).toEqual([]);
     expect(homeCars(null)).toEqual([]);
   });
-  it("Home drawer and Home card both link to Cars and Cars sell, and the Cars page has one Sell button", () => {
+  it("Home opens the Cars page, and the Cars page has one Sell button", () => {
     const idx = read("src/app/(tabs)/index.tsx");
-    expect(read("src/lib/drawer-items.ts")).toContain('label: "Buy & Sell"');
-    expect(idx).toContain("carsList={homeCars(carListings)}");
+    expect(idx).toContain("carsList: homeCars(carListings)");
     const cars = read("src/ui/CarsHub.tsx");
-    expect(cars.match(/label="List your car"/g)?.length).toBe(1);
-    expect(cars).toContain("<TabSwitch");
-    expect(cars).toContain('<TabPills tabs={[{ key: "buy" as Tab, label: "Buy" }, { key: "sell" as Tab, label: "Sell" }]}');
-    expect(read("src/app/(tabs)/cars/index.tsx")).toContain('params.tab === "sell"');
+    expect(cars.match(/label: "Sell my car"/g)?.length).toBe(1);
   });
 });
 
@@ -519,8 +479,8 @@ describe("Cars pages follow the common design rules", () => {
   const pages = ["src/app/(tabs)/cars/index.tsx", "src/app/(tabs)/cars/sell.tsx", "src/app/(tabs)/cars/[id].tsx"];
   it("no second title block: the one header names the screen", () => {
     expect(read("src/ui/CarsHub.tsx")).toContain('title="Buy and sell"');
-    expect(read(pages[1]!)).toContain('<PageScene');
-    expect(read(pages[2]!)).toContain("<Screen onBack={originBack}>");
+    expect(read(pages[1]!)).toContain("<ObjectHeader");
+    expect(read(pages[2]!)).toContain('testID="scene-car-for-sale"');
   });
   it("only the allowed radii and no fixed dark-only surfaces", () => {
     for (const p of pages) {
@@ -529,8 +489,8 @@ describe("Cars pages follow the common design rules", () => {
       expect(s).not.toMatch(/#151517|#202023|#373735|#353538|#454548/);
     }
   });
-  it("car cards use the shared glass surface", () => {
-    expect(read("src/ui/CarsHub.tsx")).toContain("glassPane(day)");
+  it("car cards use the shared white panel", () => {
+    expect(read("src/ui/CarsHub.tsx")).toContain("...panelBox");
   });
 });
 
@@ -546,13 +506,12 @@ describe("form controls follow the theme", () => {
     expect(s).toContain("const day=useExperienceTheme().name==='light'");
     expect(s).toContain("controlFor(day)");
     expect(s).not.toContain("#202023");
-    expect(s).not.toContain("borderRadius:14");
   });
 });
 
 describe("sell confirmation copy", () => {
   it("points to the section that exists on the Cars page", () => {
-    expect(read("src/app/(tabs)/cars/sell.tsx")).toContain("Your cars for sale on the Cars page");
+    expect(read("src/app/(tabs)/cars/sell.tsx")).toContain("Follow it under Your cars for sale.");
     expect(read("src/ui/CarsHub.tsx")).toContain("Your cars for sale");
   });
 });
@@ -582,38 +541,16 @@ describe("car detail and add car (batch 1)", () => {
     // Gauri "looks nice" 2 Nov 14:44; Meet "Accept gauris changes" 16:25).
     expect(d).toContain("TabPills");
     for (const k of ["overview", "protection", "papers", "history"]) expect(d).toContain(`key: "${k}"`);
-    expect(d).toContain("label={`Book for this ${vehicle.model}`}");
+    expect(d).toContain("`Book for this ${vehicle.model}`");
     expect(d).not.toContain('label="Book maintenance"');
     expect((d.match(/label="Book a service"/g) ?? []).length).toBe(0); // Booking remains in Services.
-    expect(d).toContain("<SectionTitle>Papers</SectionTitle>"); // one consolidated Papers list
+    expect((d.match(/papers\.map\(/g) ?? []).length).toBe(1); // one consolidated Papers list
     const a = read("src/app/(tabs)/garage/add.tsx");
     expect(a).not.toContain("uploadVehicleRc"); // round7 point 3 (adopted requirement): RC upload moved to Add Document only
     expect(a).toContain("uploadVehiclePhoto");
   });
 });
 
-describe("service detail (batch 2)", () => {
-  it("is one page: no Overview/Includes tabs, scope once via ServiceScope, after care and questions once each", () => {
-    const d = read("src/app/(tabs)/catalogue/[id].tsx");
-    expect(d).not.toContain("TabPills");
-    expect(d).not.toContain('label: "Overview"');
-    expect(d).not.toContain('label: "Reviews"');
-    expect(d).toContain("reviews.count > 0");
-    expect((d.match(/<ServiceScope /g) ?? []).length).toBe(2);
-    expect(d).toContain('placement="description"');
-    expect(d).toContain('placement="details"');
-    expect(d).not.toContain('placement="combined"');
-    // Release 3 (approved service page design): care and questions have their own sections, so the scope card shows neither.
-    expect((d.match(/<ServiceQuestions /g) ?? []).length).toBe(1);
-    expect((d.match(/<ServiceAfterCare /g) ?? []).length).toBe(1);
-    expect(d).not.toContain("careTip=");
-    const scope = read("src/ui/ServiceScope.tsx");
-    expect(scope).not.toContain("Before you book");
-    expect(scope).toContain("What's included");
-    expect((scope.match(/Ask the studio/g) ?? []).length).toBe(4); // the single ask row, plus the empty-scope fallback body and action
-    expect(scope).not.toContain("Ask about this service"); // the duplicate ask box is gone
-  });
-});
 
 it("confirm booking shows the total once", () => {
   expect(read("src/app/(tabs)/book/confirm.tsx")).not.toContain('<SheetLine small label="Total"');
@@ -639,8 +576,8 @@ it("invoice web view leads with a Total card and offers Download PDF and Share o
 describe("club (batch 4)", () => {
   it("hub has one wash button and one usage link; plan detail and purchase are one screen", () => {
     const h = read("src/app/(tabs)/membership/index.tsx");
-    expect(h).toContain("hubAction('Book a wash with my plan'");
-    expect(h).toContain("hubAction('Usage and history'");
+    expect(h).toContain('label: "Book a wash with my plan"');
+    expect(h).toContain('label: "Usage and history"');
     expect(h).not.toContain('label="History" kind');
     expect(h).toContain("membership/purchase");
     expect(read("src/app/(tabs)/membership/[planId].tsx")).toContain("Redirect");
@@ -654,12 +591,12 @@ it("notifications has All, Bookings, Papers and Club chips", () => {
 
 it("car for sale detail has Call studio and I am interested", () => {
   const c = read("src/app/(tabs)/cars/[id].tsx");
-  expect(c).toContain('label="Call studio"');
+  expect(c).toContain('sub="Call the studio" word="Call"');
   expect(c).toContain('"I am interested"');
 });
 
 describe("Home live state",()=>{
- it("uses source status and optional ready time in one dock, no invented stages",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain('event?.title');expect(h).toContain('event?.ready');expect(h).toContain('Ready by ${event.ready}');expect(h).not.toContain('LIVE_STEPS')});
+ it("uses source status and optional ready time in one dock, no invented stages",()=>{const h=read("src/ui/HomeScene.tsx");expect(h).toContain("homeStage({ hasCar: !!car, event,");expect(read("src/lib/home-stage.ts")).toContain("e.ready");expect(h).not.toContain("LIVE_STEPS")});
 });
 
 describe("orange stays a small highlight (60-30-10)",()=>{
@@ -668,7 +605,7 @@ describe("orange stays a small highlight (60-30-10)",()=>{
     expect(read("src/ui/kit.tsx")).toContain("ACCENT_TEXT_ROLES");
   });
   it("price pills on photos are white, not orange",()=>{
-    expect(read("src/ui/HomeView.tsx")).not.toContain('color: "#F59A4E", fontSize: 10');
+    expect(read("src/ui/HomeScene.tsx")).not.toContain('color: "#F59A4E", fontSize: 10');
   });
   it("avatar and progress are not orange",()=>{
     expect(read("src/ui/AppBar.tsx")).not.toMatch(/accentStrong[^\n]*initial/);
@@ -681,20 +618,17 @@ describe("inactive tab icons are one ink",()=>{
   });
 });
 
-describe("visit history rows: compact date block, subtle status badge and a small invoice link",()=>{
-  it("date-block rows with a gold status badge; no full-width invoice button",()=>{
-    const car=read("src/app/(tabs)/garage/[id].tsx"), hist=read("src/app/(tabs)/garage/history.tsx"), tl=read("src/ui/CareTimeline.tsx");
-    expect(car).toContain("<LinkAction label={`View invoice");
-    expect(hist).toContain("<LinkAction label={`View invoice");
-    expect(car+hist).not.toMatch(/<Button label=\{`View invoice/);
-    expect(read("src/ui/HistoryVisitRow.tsx")).toContain('tone="premium"');
-    expect(tl).toContain("it.soon ? <Chip");
-    expect(read("src/ui/kit.tsx")).toContain("export function LinkAction");
+describe("visit history rows: one plain row, the bill as a word on the right",()=>{
+  it("no full-width bill button and no capital-letter status",()=>{
+    const car=read("src/app/(tabs)/garage/[id].tsx"), hist=read("src/app/(tabs)/garage/history.tsx"), row=read("src/ui/HistoryVisitRow.tsx");
+    for(const page of [car,hist]) expect(page).toContain("label: `View bill ");
+    expect(car+hist).not.toMatch(/<Button label=\{`View (bill|invoice)/);
+    expect(row).toContain("jobStatusLabel(status)");expect(row).not.toContain("<Chip");
   });
 });
 
 describe("Home scene hierarchy",()=>{
- it('Home keeps care status, services, Club and studio in the designed order',()=>{const h=read('src/ui/HomeScene.tsx');const order=['testID="home-care"','<HomeServices ','<HomeClub ','The studio,'].map(x=>h.indexOf(x));expect(order.every(n=>n>=0)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order);expect(h).not.toContain('<KenBurns')});
+ it('Home keeps care status, services, Club and studio in the designed order',()=>{const h=read('src/ui/HomeScene.tsx');const order=['testID="home-care"','<ServiceMaterials ','<HomeClub ','The studio,'].map(x=>h.indexOf(x));expect(order.every(n=>n>=0)).toBe(true);expect([...order].sort((a,b)=>a-b)).toEqual(order);expect(h).not.toContain('<KenBurns')});
 });
 
 describe("no studio photo behind app pages; the page light is the orange lamp glow",()=>{

@@ -3,7 +3,7 @@
 import { CarPicker } from "../../ui/CarPicker";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { customerErrorCopy } from "../../lib/server-error";
-import { Pressable, ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import {
   FIRST_STUDIO_ID,
@@ -17,7 +17,6 @@ import {
   type VisitRequestRead,
   type VisitWindow,
 } from "@autodeck/core";
-import { useExperienceTheme } from "@autodeck/ui/native";
 import { useAuth } from "../../hooks/useAuth";
 import { usePricingVehicle } from "../../lib/vehicle-size";
 import { getServiceCatalogue } from "../../lib/catalogue-service";
@@ -25,21 +24,18 @@ import { previewSelectionPrice } from "../../lib/selection-price-preview";
 import { cancelVisitRequest, getMyVisitRequests, getVisitWindows, requestVisit, sendVisitPhoto, visitOperationId, type VisitWindowDay } from "../../lib/visit-requests";
 import { FileUploader } from "../../ui/inputs";
 import { CheckInCode } from "../../ui/check-in-code";
-import { Button, Field, Kicker, Notice, Pane, Screen, Skeleton, T, rupees } from "../../ui/kit";
+import { Choice, Choices } from "../../ui/choices";
+import { DayStrip } from "../../ui/DayStrip";
+import { Dock, DOCK_ROOM } from "../../ui/Dock";
+import { Panel, PanelRow, Section } from "../../ui/floor";
+import { ObjectHeader } from "../../ui/ObjectHeader";
+import { kindOf, kindWords } from "../../lib/services-area";
+import { Button, Field, Notice, Screen, Skeleton, formatPlate, rupees } from "../../ui/kit";
 
 const ID = /^[A-Za-z0-9_-]{1,120}$/;
-const dayLabel = (day: string, today: string) => {
-  if (day === today) return { top: "Today", bottom: "" };
-  const d = new Date(`${day}T12:00:00Z`);
-  return {
-    top: d.toLocaleDateString("en-IN", { weekday: "short", timeZone: "UTC" }),
-    bottom: d.toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" }),
-  };
-};
 const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 
 export default function BookVisit() {
-  const { colors } = useExperienceTheme();
   const router = useRouter();
   const auth = useAuth();
   const car = usePricingVehicle();
@@ -49,7 +45,6 @@ export default function BookVisit() {
   const ids = raw.length <= 10 && new Set(raw).size === raw.length && raw.every((x) => ID.test(x)) ? raw : [];
   const [catalogue, setCatalogue] = useState<Service[] | null>(null);
   const [days, setDays] = useState<VisitWindowDay[]>([]);
-  const [today, setToday] = useState("");
   const [rows, setRows] = useState<VisitRequestRead[]>([]);
   const [day, setDay] = useState<string | null>(null);
   const [window, setWindow] = useState<VisitWindow | null>(null);
@@ -69,7 +64,6 @@ export default function BookVisit() {
       const [services, windows, mine] = await Promise.all([getServiceCatalogue(undefined, { fresh: true }), getVisitWindows(FIRST_STUDIO_ID), getMyVisitRequests()]);
       setCatalogue(services);
       setDays(windows.days);
-      setToday(windows.today);
       setRows(mine);
       setDay((old) => old ?? windows.days.find((x) => x.windows.some((w) => !w.issue))?.day ?? null);
     } catch {
@@ -153,116 +147,66 @@ export default function BookVisit() {
     }
   }
 
-  if (!signedIn) return <Screen appBar="Book a visit"><Skeleton height={64} /><Skeleton height={180} /></Screen>;
-  const tile = (on: boolean, off: boolean) => ({
-    minWidth: 64,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    alignItems: "center" as const,
-    gap: 2,
-    opacity: off ? 0.4 : 1,
-    borderColor: on ? colors.accent : colors.borderSubtle,
-    backgroundColor: on ? colors.accentHaze : colors.surface,
-  });
+  const title = inspection && !fixed.length ? "Free inspection" : "Book a visit";
+  const header = <ObjectHeader object={inspection && !fixed.length ? "tools" : "bookings"} title={title} sub={inspection ? "You see the price before any repair starts" : "Pick a day to bring your car"} />;
+  if (!signedIn) return <Screen header={header}><Skeleton height={64} /><Skeleton height={180} /></Screen>;
+
+  const clock = (w: VisitWindow) => VISIT_WINDOW_LABEL[w].split(", ")[1] ?? VISIT_WINDOW_LABEL[w];
+  const planning = !done && ids.length > 0 && !openForCar;
+  const dock = planning
+    ? <Dock price={priceNow} sub={priceNow ? (inspection ? "Plus the repair, once you say yes" : "Tax included") : inspection ? "The check is free" : windowOk && day ? `${longDay(day)}, ${clock(window!)}` : "Pick a day and a time"}
+        main={{ label: inspection && !fixed.length ? "Book free inspection" : "Book visit", busy, disabled: !ready, onPress: () => void submit() }} />
+    : null;
+  const pickCar = () => (car.vehicles.length ? setCarPicker(true) : router.push("/(tabs)/garage/add"));
 
   return (
-    <Screen appBar="Book a visit">
-      <T role="title">{inspection ? (fixed.length ? "One visit for everything" : "Bring your car for a free inspection") : "Book a visit"}</T>
-      <T tone="secondary">
-        {inspection
-          ? fixed.length ? "Pick a day and a time. We check the repair for free, then send you one total. Work starts only after you approve it." : "Pick a day and a time. We inspect the car for free, then send you one quote. Work starts only after you approve it."
-          : "Pick a day and a time to bring your car in. The team confirms the price and timing when you arrive."}
-      </T>
+    <Screen header={header} dock={dock} {...(dock ? { bottomClearance: DOCK_ROOM } : {})}>
       {error ? <Notice title="Needs a check" body={error} /> : null}
-      {photoFor ? <Notice title="Photo not sent" body="Your visit is booked. Only the photo did not go through." action={<Button kind="quiet" label="Send photo again" onPress={() => void addPhoto(photoFor.row, photoFor.photo)} />} /> : null}
-      {done ? (
-        <Notice
-          title="Visit booked"
-          body={`${longDay(done.day)}, ${VISIT_WINDOW_LABEL[done.window].split(", ")[1]}. Bring the car any time in that window. You can cancel below if plans change.`}
-        />
-      ) : ids.length ? (
+      {photoFor ? <Notice title="Photo not sent" body="Your visit is booked. Only the photo did not go through." action={<Button kind="quiet" label="Send again" onPress={() => void addPhoto(photoFor.row, photoFor.photo)} />} /> : null}
+      {done ? <Notice title="Visit booked" body={`${longDay(done.day)}, ${clock(done.window)}. Bring the car any time in between.`} /> : null}
+      {!done && !ids.length ? <Panel><PanelRow object="services" title="What does your car need?" sub="Pick the work first" word="Services" onPress={() => router.navigate("/(tabs)/catalogue")} /></Panel> : null}
+      {!done && ids.length ? (
         <>
-          <Pane pad="inset">
-            <View style={{ gap: 10 }}>
-              <Kicker>Your car</Kicker>
-              <T role="bodyStrong">{car.vehicle ? [car.vehicle.make, car.vehicle.model, car.vehicle.registrationNumber].filter(Boolean).join(" ") : "Add or choose a car first"}</T>
-              <Button kind="quiet" label={car.vehicle ? "Change car" : "Choose a car"} onPress={() => car.vehicles.length ? setCarPicker(true) : router.push("/(tabs)/garage/add")} />
-              <CarPicker visible={carPicker} cars={car.vehicles} selectedId={car.vehicle?.id ?? null} onPick={car.choose} onAdd={() => router.push("/(tabs)/garage/add")} onClose={() => setCarPicker(false)} />
-              <Kicker>Services</Kicker>
-              {catalogue === null ? <Skeleton height={40} /> : chosen.map((s) => <T key={s.id}>{s.name}{s.priceOnRequest ? " · free inspection, then quote" : ""}</T>)}
-              {priceNow ? <T role="bodyStrong">{inspection ? `${priceNow} today, plus the repair price after the check` : priceNow}</T> : null}
-              {clash ? <Notice title="Same work twice" body={clash} /> : null}
-              {catalogue !== null && chosen.length !== ids.length ? <T tone="secondary">A service you picked is no longer available. Go back to Services and choose again.</T> : null}
-            </View>
-          </Pane>
-          {openForCar ? (
-            <Notice title="This car already has a visit planned" body={`${longDay(openForCar.day)}, ${VISIT_WINDOW_LABEL[openForCar.window]}. Cancel it below to choose another time.`} />
-          ) : (
+          <Section name="Your visit">
+            <Panel>
+              <PanelRow object="garage" title={car.vehicle ? [car.vehicle.make, car.vehicle.model].filter(Boolean).join(" ") : "Which car?"} sub={car.vehicle?.registrationNumber ? formatPlate(car.vehicle.registrationNumber) : null} word={car.vehicle ? "Change" : "Choose"} label={car.vehicle ? "Change car" : "Choose a car"} onPress={pickCar} />
+              {catalogue === null ? <Skeleton height={40} /> : chosen.map((s) => <PanelRow key={s.id} object={kindWords(kindOf(s)).object} title={s.name} sub={s.priceOnRequest ? "Free check first, then a price" : null} />)}
+            </Panel>
+            <CarPicker visible={carPicker} cars={car.vehicles} selectedId={car.vehicle?.id ?? null} onPick={car.choose} onAdd={() => router.push("/(tabs)/garage/add")} onClose={() => setCarPicker(false)} />
+          </Section>
+          {clash ? <Notice title="Same work twice" body={clash} /> : null}
+          {catalogue !== null && chosen.length !== ids.length ? <Notice title="A service is no longer offered" body="Go back to Services and pick again." action={<Button kind="quiet" label="Services" onPress={() => router.navigate("/(tabs)/catalogue")} />} /> : null}
+          {openForCar ? <Notice title="This car already has a visit" body={`${longDay(openForCar.day)}, ${clock(openForCar.window)}. Cancel it below to pick another time.`} /> : (
             <>
-              <Kicker>Day</Kicker>
-              {days.length ? (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-                  {days.map((x) => {
-                    const off = x.windows.every((w) => !!w.issue);
-                    const l = dayLabel(x.day, today);
-                    return (
-                      <Pressable key={x.day} accessibilityRole="button" accessibilityState={{ selected: day === x.day, disabled: off }} disabled={off} onPress={() => { setDay(x.day); setWindow(null); }} style={tile(day === x.day, off)}>
-                        <T role="label">{l.top}</T>
-                        {l.bottom ? <T role="caption" tone="secondary">{l.bottom}</T> : null}
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
-              ) : (
-                <Skeleton height={56} />
-              )}
-              {selectedDay ? (
-                <>
-                  <Kicker>Time</Kicker>
-                  <View style={{ gap: 8 }}>
-                    {selectedDay.windows.map((w) => (
-                      <Pressable key={w.window} accessibilityRole="radio" accessibilityState={{ checked: window === w.window, disabled: !!w.issue }} disabled={!!w.issue} onPress={() => setWindow(w.window)} style={{ ...tile(window === w.window, !!w.issue), alignItems: "flex-start", paddingVertical: 14 }}>
-                        <T role="bodyStrong">{VISIT_WINDOW_LABEL[w.window]}</T>
-                        {w.issue ? <T role="caption" tone="secondary">{VISIT_WINDOW_ISSUE_TEXT[w.issue]}</T> : null}
-                      </Pressable>
-                    ))}
-                  </View>
-                </>
-              ) : null}
-              {inspection ? (
-                <Field label="What is the problem? (optional)" value={problem} onChangeText={setProblem} placeholder="For example: noise from the front when braking" multiline maxLength={VISIT_PROBLEM_MAX} />
-              ) : null}
-              {inspection ? (
-                <FileUploader label="Add a photo (optional)" files={photo ? [{ blob: photo, type: photo.type }] : []} onChange={(files) => setPhoto(files[0]?.blob ?? null)} />
-              ) : null}
-              <Button label={inspection && !fixed.length ? "Book free inspection" : "Book visit"} busy={busy} disabled={!ready} onPress={() => void submit()} />
+              <Section name="Which day?">
+                {days.length ? <DayStrip dates={days.map((x) => x.day)} full={days.filter((x) => x.windows.every((w) => !!w.issue)).map((x) => x.day)} picked={day} onPick={(d) => { setDay(d); setWindow(null); }} /> : <Skeleton height={62} />}
+              </Section>
+              {selectedDay ? <Section name="When will you bring it?">
+                <Choices label="Time">
+                  {selectedDay.windows.map((w) => <Choice key={w.window} title={VISIT_WINDOW_LABEL[w.window]} sub={w.issue ? VISIT_WINDOW_ISSUE_TEXT[w.issue] : null} on={window === w.window} disabled={!!w.issue} onPress={() => setWindow(w.window)} />)}
+                </Choices>
+              </Section> : null}
+              {inspection ? <Section name="What feels wrong?" gap={12}>
+                <Field label="Tell us (optional)" value={problem} onChangeText={setProblem} placeholder="A noise from the front when I brake" multiline maxLength={VISIT_PROBLEM_MAX} />
+                <FileUploader label="Add a photo" files={photo ? [{ blob: photo, type: photo.type }] : []} onChange={(files) => setPhoto(files[0]?.blob ?? null)} />
+              </Section> : null}
             </>
           )}
         </>
-      ) : (
-        <Button label="Choose services" onPress={() => router.navigate("/(tabs)/catalogue")} />
-      )}
-      <T role="heading">Your visits</T>
-      {rows.length ? (
-        rows.map((row) => (
-          <Pane key={row.id}>
-            <View style={{ gap: 6 }}>
-              <Kicker tone={row.status === "expected" ? "accent" : "tertiary"}>{VISIT_STATUS_LABEL[row.status]}</Kicker>
-              <T role="bodyStrong">{longDay(row.day)}</T>
-              <T tone="secondary">{VISIT_WINDOW_LABEL[row.window]}</T>
-              <T>{row.vehicleLabel}</T>
-              {row.lines.map((l) => <T key={l.serviceId} tone="secondary">{l.name}{l.inspection ? " · free inspection" : ""}</T>)}
-              {row.photo ? <T role="caption" tone="secondary">Photo sent to the studio</T> : null}
-              {row.status === "expected" ? <CheckInCode id={row.id} /> : null}
-              {row.status === "expected" ? <Button kind="quiet" hold label="Hold to cancel visit" disabled={busy} onPress={() => void cancel(row)} /> : null}
-            </View>
-          </Pane>
-        ))
-      ) : (
-        <T tone="secondary">No visits booked yet.</T>
-      )}
+      ) : null}
+      {rows.length ? <Section name="Your visits" gap={12}>
+        {rows.map((row) => { const open = row.status === "expected"; return (
+          <View key={row.id} style={{ gap: 10 }}>
+            <Panel>
+              <PanelRow object="bookings" title={longDay(row.day)} sub={`${row.vehicleLabel}, ${clock(row.window)}`} value={VISIT_STATUS_LABEL[row.status]} />
+              {row.lines.map((l) => <PanelRow key={l.serviceId} title={l.name} sub={l.inspection ? "Free check first" : null} />)}
+              {row.photo ? <PanelRow title="Your photo" value="Sent" /> : null}
+            </Panel>
+            {open ? <CheckInCode id={row.id} /> : null}
+            {open ? <Button kind="quiet" hold label="Hold to cancel visit" disabled={busy} onPress={() => void cancel(row)} /> : null}
+          </View>
+        ); })}
+      </Section> : null}
     </Screen>
   );
 }

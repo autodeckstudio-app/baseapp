@@ -7,11 +7,11 @@ import { space } from "@autodeck/ui/theme";
 import { SavedLicensePhotoView, useSavedLicensePhoto } from "./SavedLicensePhoto";
 import { FileUploader } from "./inputs";
 import { Button, T } from "./kit";
-import { ListRow } from "./ListRow";
+import { PanelRow } from "./floor";
 import type { VehiclePhotoBody } from "../lib/vehicle-service";
 import {customerErrorCopy} from '../lib/server-error';
 
-export function LicenceSection({ customerId, scope, upload, lock, epoch }: { customerId: string | null; scope: string; upload: (blob: VehiclePhotoBody, contentType: string) => Promise<unknown>; lock?: MutableRefObject<boolean>; epoch?: MutableRefObject<number> }) {
+export function LicenceSection({ customerId, scope, upload, lock, epoch, openAt }: { customerId: string | null; scope: string; upload: (blob: VehiclePhotoBody, contentType: string) => Promise<unknown>; lock?: MutableRefObject<boolean>; epoch?: MutableRefObject<number>; /** Changes when another page asks for this form to open. */ openAt?: string | null }) {
   const ownLock = useRef(false), ownEpoch = useRef(0);
   const saveLock = lock ?? ownLock, generation = epoch ?? ownEpoch;
   const [lic, setLic] = useState<{ blob: VehiclePhotoBody; contentType: string } | null>(null);
@@ -22,6 +22,7 @@ export function LicenceSection({ customerId, scope, upload, lock, epoch }: { cus
   const [licMsg, setLicMsg] = useState<string | null>(null);
   const licPhoto = useSavedLicensePhoto(customerId, scope, licRefresh);
   useEffect(() => { setLic(null); setLicBusy(false); setLicOpen(false); setLicReplace(false); setLicMsg(null); }, [scope]);
+  useEffect(() => { if (openAt) setLicOpen(true); }, [openAt, scope]);
   async function saveLicense() {
     if (!lic || licBusy || saveLock.current) return;
     const gen = generation.current; saveLock.current = true;
@@ -32,7 +33,7 @@ export function LicenceSection({ customerId, scope, upload, lock, epoch }: { cus
   }
   return (
     <>
-      <ListRow expanded={licOpen} icon="profile" title="Driving licence" detail="Private photo for the studio" action={licOpen ? "Close" : licPhoto.state === "ready" ? "View licence" : "Add"} last={!licOpen} onPress={() => setLicOpen(!licOpen)} />
+      <PanelRow title="Driving licence" sub="Private photo for the studio" word={licOpen ? "Close" : licPhoto.state === "ready" ? "View licence" : "Add"} label="Driving licence" onPress={() => setLicOpen(!licOpen)} />
       {licOpen ? (
         <View style={{ gap: space.breath, paddingBottom: 14 }}>
           {customerId ? <SavedLicensePhotoView r={licPhoto} /> : <T role="caption">Customer profile could not be verified. Your licence has not been changed.</T>}

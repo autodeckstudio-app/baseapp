@@ -30,7 +30,6 @@ const h = vi.hoisted(() => {
 // react-native-web's TextInput effect touches `document`, which the node
 // render environment does not have. A host-element stand-in keeps the
 // editable/disabled props assertable without pulling in a DOM dependency.
-vi.mock("../../../ui/CategoryCarImage", () => ({ CategoryCarImage: () => null }));
 vi.mock("react-native", async (importOriginal) => {
   const actual = await importOriginal<Record<string, unknown>>();
   return { ...actual, Platform:{...(actual.Platform as object),get OS(){return h.native?"android":"web";}}, TextInput: (props: Record<string, unknown>) => createElement("TextInput", props) };
@@ -128,7 +127,7 @@ describe("mounted protection editor orchestration", () => {
     // Current record + edit affordance: Papers tab.
     act(() => { switchTab(el, "Papers"); });
     let text = textOf(el);
-    expect(text).toContain("Reported by you");
+    expect(text).toContain("Your own records");
     const edits = el.root.findAll((n) => typeof n.props?.label === "string" && n.props.label.startsWith("Edit ") && typeof n.props?.onPress === "function").map((n) => n.props.label as string);
     expect(edits.filter((l) => l.includes("Paint Protection Film"))).toEqual(["Edit Paint Protection Film"]);
     // The self-report ADD UI is removed (2 Nov basket, item 11): no add
@@ -138,7 +137,7 @@ describe("mounted protection editor orchestration", () => {
     // Superseded record with end provenance: History tab.
     act(() => { switchTab(el, "History"); });
     text = textOf(el);
-    expect(text).toContain("Protection history");
+    expect(text).toContain("Earlier protection");
     expect(text).toContain("Replaced by newer work · 20 Oct 2026");
     expect(text).toContain("Past record");
     // The superseded record keeps no edit affordance even though it is own,
@@ -163,7 +162,7 @@ describe("mounted protection editor orchestration", () => {
     // History tab: it stays as history only.
     act(() => { switchTab(el, "History"); });
     text = textOf(el);
-    expect(text).toContain("Protection history");
+    expect(text).toContain("Earlier protection");
     expect(text).toContain("Removed · 21 Oct 2026");
     expect(text).not.toContain("Edit Paint Protection Film");
   });
@@ -185,7 +184,7 @@ describe("mounted protection editor orchestration", () => {
     act(() => { switchTab(el, "Papers"); });
     const text = textOf(el);
     const count = (needle: string) => text.split(needle).length - 1;
-    expect(count("Reported by you")).toBe(1);
+    expect(count("Your own records")).toBe(1);
     expect(count("Paint Protection Film")).toBe(1);
     expect(count("Added by you")).toBe(1);
   });
@@ -201,7 +200,7 @@ describe("mounted protection editor orchestration", () => {
     expect(text).not.toContain("certificate");
     expect(text).not.toContain("Warranties are issued automatically");
     // Reported records stay visible and editable.
-    expect(text).toContain("Reported by you");
+    expect(text).toContain("Your own records");
     const edits = el.root.findAll((n) => typeof n.props?.label === "string" && n.props.label.startsWith("Edit ") && typeof n.props?.onPress === "function").map((n) => n.props.label as string);
     expect(edits).toContain("Edit Paint Protection Film");
   });

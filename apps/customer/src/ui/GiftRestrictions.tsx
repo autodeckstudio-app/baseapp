@@ -1,19 +1,7 @@
-// Compact gift restrictions for the buy card and the code card: subtle red text,
-// no capsules. Informational only, not buttons. The full sentence stays in core
-// (GIFT_TERMS.nonRefundable) for the redeem screen and the share message.
-import { View } from "react-native";
-import { useExperienceTheme } from "@autodeck/ui/native";
-import { NavIcon } from "./NavIcon";
+// What to know before paying for a gift, in one line. The full sentence stays in core (GIFT_TERMS.nonRefundable)
+// for the redeem step and the share message.
 import { T } from "./kit";
 
-export function GiftRestrictions() {
-  const { colors, name } = useExperienceTheme();
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-      <NavIcon name="close" size={16} color={colors.danger} cut={name === "light" ? "#FFFFFF" : "#252C35"} />
-      <View style={{ flex: 1 }}>
-        <T role="caption" tone="danger">Non-refundable · No cash exchange · Non-transferable</T>
-      </View>
-    </View>
-  );
+export function GiftRestrictions({ days }: { days?: number | undefined }) {
+  return <T role="caption" tone="secondary">{`${days ? `Valid ${days} days, no extensions. ` : ""}No refund, no cash, cannot be passed on.`}</T>;
 }

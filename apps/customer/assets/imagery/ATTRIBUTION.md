@@ -15,10 +15,10 @@ metadata was stripped on re-encode, so this file carries the attribution.
 | service-other.jpg | Car cleaning | Bryn Pinzgauer | CC BY 2.0 | https://www.flickr.com/photos/12394349@N06/4849718464 | re-encoded |
 | hero-home.jpg | Get In | Floris M. Oosterveld | CC BY 2.0 | https://www.flickr.com/photos/florisoo/50543369443 | re-encoded |
 | hero-alt.jpg | Mini Cooper S | Floris M. Oosterveld | CC BY 2.0 | https://www.flickr.com/photos/florisoo/50544234267 | re-encoded |
-| membership.jpg | Running | Floris M. Oosterveld | CC BY 2.0 | https://www.flickr.com/photos/florisoo/50544093086 | re-encoded |
 | vehicle-sedan.jpg | Black Sedan | pasa47 | CC BY 2.0 | https://www.flickr.com/photos/53301297@N00/25121985847 | re-encoded |
 
 CC BY 2.0: https://creativecommons.org/licenses/by/2.0/
 CC BY-SA 2.0: https://creativecommons.org/licenses/by-sa/2.0/
 Replace this file's entries when placeholders are swapped for studio photography.
-| sign-in/*.webp (public/, also in the Team app) | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | Khronos contributors, from a model by Unity Fan | CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/ | repainted, own studio light, rendered |
+| sign-in/car.webp, sign-in/car-wide.webp (public/) | [Tata Punch](https://sketchfab.com/3d-models/tata-punch-1a85da7678ba4f708cfbee0d9303c5d7) | [RahulD](https://sketchfab.com/rahuld) | CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/ | badge removed, repainted, own studio light, rendered |
+| cars/*.webp (public/) and the Team app's sign-in pictures | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept) | Khronos contributors, from a model by Unity Fan | CC BY 4.0 | https://creativecommons.org/licenses/by/4.0/ | repainted, own studio light, rendered |

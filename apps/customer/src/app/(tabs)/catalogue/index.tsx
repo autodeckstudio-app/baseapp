@@ -1,207 +1,108 @@
-import { CarPicker } from "../../../ui/CarPicker";
-import ServiceExperience from '../../../ui/ServiceExperience';
-import {BRAND_ENQUIRIES} from '../../../lib/brand-enquiries';
-import {useServiceSelection} from '../../../hooks/useServiceSelection';
-import {serviceSelection} from '../../../lib/booking-selection';
-import{ServiceJourney}from'../../../ui/ServiceJourney';
-import{ServiceSelectionBar}from'../../../ui/ServiceSelectionBar';
-import {ServicePageHeader,ServiceHeaderHidden} from '../../../ui/ServicePageHeader';
-import ServiceDetailScreen from './[id]';
-import{ServiceDetailPopup}from'../../../ui/ServiceDetailPopup';
-import{GuestBar}from'../../../ui/GuestBar';
-import{useCataloguePublication}from'../../../hooks/useCataloguePublication';
-import {useAuth} from '../../../hooks/useAuth';
-import {useForegroundRefresh} from '../../../hooks/useForegroundRefresh';
-import {homeCatalogueBack,catalogueReturnParams} from "../../../lib/home-service-navigation";
+// Services. The address says where you are: an area, a full list (`family`) or the visit being put together (`review`).
+// This file only gathers: the live menu, the car, its prices and what is in the visit.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Text, Pressable, TextInput, View, useWindowDimensions, Platform } from "react-native";
-import { useFocusEffect, useLocalSearchParams, usePathname, useRouter } from "expo-router";
-import { bookingSuggestions, dueSoonFor, lastServiceFor } from "../../../lib/booking-ideas";
-import { rememberedVisits, visitOwner } from "../../../lib/visit-snapshot";
-import { openGarageHome } from "../../../lib/garage-page";
-import { toggleCartService } from "../../../lib/service-cart";
-import { Icon, useExperienceTheme } from "@autodeck/ui/native";
-import { SERVICE_HOMES, GST_ENABLED, type Service } from "@autodeck/core";
-import { Button, Notice, PageHeader, Screen, Skeleton, T } from "../../../ui/kit";
-import {
-  getServiceCatalogue,
-  peekCatalogue,
-} from "../../../lib/catalogue-service";
-import {
-  currentServices,
-  parentPath,
-  pathParams,
-  routePath,
-  type ServicesPath,
-} from "../../../lib/services-navigation";
-import {
-  usePricingVehicle,
-  useVehiclePrices,
-  servicePriceText,
-} from "../../../lib/vehicle-size";
-import { careEntryPrice } from "../../../lib/service-journey";
-import { SERVICE_QUOTE_JOURNEY_READY } from "../../../lib/service-quote";
-import { glassInner } from "../../../lib/glass";
+import { Pressable, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { PPF_CUSTOMER_OPTIONS, type CarPaint, type Service } from "@autodeck/core";
+import { stage } from "@autodeck/ui/tokens";
+import { useAuth } from "../../../hooks/useAuth";
+import { useCataloguePublication } from "../../../hooks/useCataloguePublication";
+import { useForegroundRefresh } from "../../../hooks/useForegroundRefresh";
+import { useVisitCart } from "../../../hooks/useVisitCart";
+import { paintOf } from "../../../lib/car-shots";
+import { cachedServiceTotal, getServiceCatalogue, peekCatalogue } from "../../../lib/catalogue-service";
+import { catalogueReferences } from "../../../lib/catalogue-references";
+import { checkupService } from "../../../lib/garage-page";
+import { catalogueReturnParams, homeCatalogueBack } from "../../../lib/home-service-navigation";
+import { requireSignIn } from "../../../lib/require-sign-in";
+import { needsFreeCheck } from "../../../lib/service-cart";
+import { areaPath, areaView, asksForPrice, type AreaKey, type Worry } from "../../../lib/services-area";
+import { currentServices, pathParams, referenceChoices, referencePlacement, routePath, type ServicesPath } from "../../../lib/services-navigation";
+import { usePricingVehicle, useVehiclePrices, servicePriceText } from "../../../lib/vehicle-size";
+import { CarPicker } from "../../../ui/CarPicker";
+import { NavIcon } from "../../../ui/NavIcon";
+import { Ghost, Panel, PanelRow } from "../../../ui/floor";
+import { formatPlate, Screen } from "../../../ui/kit";
+import { HeadRow } from "../../../ui/stage";
+import { ServicesArea, ServicesAreaScene, type ServicesPageProps } from "../../../ui/services/ServicesArea";
+import { ServicesList, type AskRow } from "../../../ui/services/ServicesList";
+import { ServicesVisit, useVisitDock, type VisitPageProps } from "../../../ui/services/ServicesVisit";
+import { DOCK_ROOM } from "../../../ui/Dock";
+import { VisitBar } from "../../../ui/services/service-pieces";
 
-export default function CatalogueScreen() {
-  const[innerBack,setInnerBack]=useState<(()=>void)|null>(null);const registerInnerBack=useCallback((back:(()=>void)|null)=>setInnerBack(()=>back),[]);
-  const[innerView,setInnerView]=useState('list');const scrollCheckpoint=useRef<(()=>void)|null>(null);
-  const[reviewing,setReviewing]=useState(false);const selection=useServiceSelection();const reviewSelection=(value:boolean)=>{if(value!==reviewing){scrollCheckpoint.current?.();setReviewing(value)}};
-  const router = useRouter(),
-    params = useLocalSearchParams<{home?:string;family?:string;brand?:string;work?:string;cat?:string;need?:string;p?:string;mock?:string;theme?:string;returnTo?:string;homeEntry?:string}>();
-  const { colors } = useExperienceTheme();
-  const auth=useAuth();
-  const ownerScope=auth.status==='ready'?`${auth.user.uid}:${auth.claims.tenantId}`:__DEV__&&params.mock==='1'?'preview':auth.status==='unauthenticated'?'guest':null;
-  const ownerRef=useRef(ownerScope);ownerRef.current=ownerScope;
-  const loadedScope=useRef(ownerScope);
-  const [services, setServices] = useState<Service[] | null>(() =>
-      peekCatalogue(),
-    ),
-    [error, setError] = useState(false),
-    [q, setQ] = useState("");
-  const { height: winH } = useWindowDimensions();
-  const loadGeneration=useRef(0);
+const NONE: Service[] = [];
+
+export default function ServicesScreen() {
+  const router = useRouter(), auth = useAuth();
+  const params = useLocalSearchParams<{ home?: string; family?: string; brand?: string; work?: string; cat?: string; need?: string; p?: string; returnTo?: string; homeEntry?: string; review?: string }>();
+  const owner = auth.status === "ready" ? `${auth.user.uid}:${auth.claims.tenantId}` : auth.status === "unauthenticated" ? "guest" : null;
+  const ownerNow = useRef(owner), turn = useRef(0);
+  ownerNow.current = owner;
+  // The last menu shows at once; a menu read for one account is never shown to the next.
+  const [menu, setMenu] = useState<{ owner: string | null; list: Service[] } | null>(() => { const list = peekCatalogue(); return list ? { owner, list } : null; });
+  const [failed, setFailed] = useState(false);
   const load = useCallback(async () => {
-    const scope=ownerRef.current;if(!scope)return;
-    const generation=++loadGeneration.current;
-    setError(false);
-    try {
-      const rows=await getServiceCatalogue(undefined,{fresh:true});
-      if(generation===loadGeneration.current&&scope===ownerRef.current){loadedScope.current=scope;setServices(rows);}
-    } catch {
-      if(generation===loadGeneration.current&&scope===ownerRef.current)setError(true);
-    }
+    const mine = ownerNow.current, n = ++turn.current;
+    if (!mine) return;
+    setFailed(false);
+    try { const list = await getServiceCatalogue(undefined, { fresh: true }); if (n === turn.current && mine === ownerNow.current) setMenu({ owner: mine, list }); }
+    catch { if (n === turn.current && mine === ownerNow.current) setFailed(true); }
   }, []);
-  useCataloguePublication(()=>{void load()});
-  useForegroundRefresh(()=>{void load()},ownerScope);
-  useEffect(()=>()=>{loadGeneration.current++},[]);
-  const all = useMemo(() => currentServices(loadedScope.current===ownerScope?services ?? []:[]), [services,ownerScope]);
-  const path = routePath(params, all);
-  const [carPicker, setCarPicker] = useState(false);
-  const pricingVehicle = usePricingVehicle(),
-    prices = useVehiclePrices(all, pricingVehicle.category);
-  // What this car had before or is due for, from the visits Home already loaded. No extra reads here.
-  const [visits,setVisits]=useState(()=>rememberedVisits(null));
-  const visitsOf=auth.status==='ready'?visitOwner(auth.claims.tenantId,auth.customerDocId):null;
-  useFocusEffect(useCallback(()=>{setVisits(rememberedVisits(visitsOf))},[visitsOf]));
-  const carId=pricingVehicle.vehicle?.id??null;
-  const ideas=useMemo(()=>{
-    const byId=Object.fromEntries(all.map(s=>[s.id,s]));const last=lastServiceFor(visits.bookings,carId);
-    return bookingSuggestions(last?byId[last]:undefined,dueSoonFor(visits.jobs,carId,byId));
-  },[all,visits,carId]);
-  const selfPath = usePathname();
-  const [detailId,setDetailId]=useState<string|null>(null);
-  useEffect(()=>setDetailId(null),[selfPath,ownerScope]);
-  // Add or remove from the open service page. The answer is a sentence only when something needs saying.
-  const detailCart={ids:selection.ids,onToggle:(s:Service)=>{
-    const done=toggleCartService(s,all,{ids:serviceSelection.read(selection.scope),toggle:id=>serviceSelection.toggle(selection.scope,id)});
-    if(!done.ok)return done.error??'This could not be added. Try again.';
-    return done.note?done.note:done.replacedIds.length?`Replaces ${done.replacedIds.map(id=>all.find(x=>x.id===id)?.name??'the earlier choice').join(', ')}.`:null;
-  }};
-  const navigate = (next: ServicesPath, replace = false) => {
-    setQ("");
-    // Stay on the current pathname, and keep dev-only params (mock/theme) across in-screen navigation.
-    const href = {
-      pathname: selfPath as "/(tabs)/catalogue",
-      params: { ...(params.returnTo==="home"?{returnTo:"home",homeEntry:params.homeEntry??""}:{}), ...pathParams(next), ...(params.mock ? { mock: params.mock } : {}), ...(params.theme ? { theme: params.theme } : {}) },
-    };
-    if (replace) router.replace(href);
-    else router.push(href);
+  useCataloguePublication(() => { void load(); });
+  useForegroundRefresh(() => { void load(); }, owner);
+  useEffect(() => () => { turn.current++; }, []);
+
+  const all = useMemo(() => (menu && menu.owner === owner ? currentServices(menu.list) : NONE), [menu, owner]);
+  const path = routePath(params, all), view = areaView(path);
+  const [worry, setWorry] = useState<Worry | null>(null), [tried, setTried] = useState<CarPaint | null>(null), [carPicker, setCarPicker] = useState(false);
+  const here = JSON.stringify([path.home, path.family]);
+  useEffect(() => setWorry(null), [here]);
+  const cars = usePricingVehicle(), car = cars.vehicle, paint = paintOf(car?.color);
+  const guest = auth.status === "unauthenticated", size = guest ? null : cars.category;
+  const prices = useVehiclePrices(all, size), cart = useVisitCart(all);
+  const price = (s: Service) => servicePriceText(s, size, prices);
+
+  const go = (next: ServicesPath) => router.push({ pathname: "/(tabs)/catalogue", params: pathParams(next) });
+  // Areas change in place: the address follows, the page does not reload, and Back still leaves Services.
+  const toArea = (area: AreaKey, w?: Worry) => { router.setParams({ ...pathParams(areaPath(area)), family: undefined, brand: undefined, work: undefined, cat: undefined, need: undefined, p: undefined, returnTo: undefined, homeEntry: undefined } as never); setWorry(w ?? null); };
+  const open = (s: Service) => router.push({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id, ...(params.returnTo === "home" ? catalogueReturnParams(path, params.homeEntry) : {}) } });
+  const help = (text: string) => router.push({ pathname: "/(tabs)/help", params: { service: text } });
+  const ask = (s: Service) => (guest ? requireSignIn(router, `/quote-request?serviceId=${s.id}`) : router.push({ pathname: "/(tabs)/quote-request", params: { serviceId: s.id } }));
+  const p: ServicesPageProps = { all, price, amount: (s) => (asksForPrice(s) || needsFreeCheck(s) ? null : size && s.customerMenu?.priceMode !== "fixed" ? cachedServiceTotal(s.id, size) ?? prices[s.id] ?? null : s.basePrice), onOpen: open, onAsk: ask, onPath: go };
+  const addCar = () => router.push("/(tabs)/garage/add");
+  const visit: VisitPageProps = {
+    cart, guest, price, onOpen: open, moreCars: cars.vehicles.length > 1, onCar: () => (cars.vehicles.length > 1 ? setCarPicker(true) : car ? router.push(`/(tabs)/garage/${car.id}`) : addCar()), onAddCar: addCar,
+    car: car ? { name: [car.make, car.model].filter(Boolean).join(" ") || "Your car", plate: formatPlate(car.registrationNumber), category: cars.category, colour: car.color } : null,
+    onBook: ([first, ...more]) => { if (first) router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId: first, ...(more.length ? { extras: more.join(",") } : {}) } }); },
+    onVisit: (ids) => router.push({ pathname: "/(tabs)/visit", params: { services: ids.join(",") } }),
+    onSignIn: () => requireSignIn(router), onAskStudio: help, onMore: () => router.navigate({ pathname: "/(tabs)/catalogue", params: {} }),
   };
-  const fromRoute=!!path.home;
-  const sharedRootHeader=!path.home&&!reviewing;
-  const currentHome=SERVICE_HOMES.find(h=>h.key===path.home);
-  const top = (
-    <View
-      style={{ gap: 12, paddingBottom: 4 }}
-      testID="services-filter-header"
-    >
-      <><View
-        style={{
-          height: 48,
-          borderRadius: 24,
-          ...glassInner,
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 10,
-          paddingHorizontal: 16,
-        }}
-      >
-        <Icon name="search" color={colors.textTertiary} size={20} />
-        <TextInput
-          accessibilityLabel="Search services"
-          value={q}
-          onChangeText={setQ}
-          placeholder="Search all services"
-          placeholderTextColor={colors.textTertiary}
-          style={
-            {
-              flex: 1,
-              minWidth: 0,
-              color: colors.textPrimary,
-              fontSize: 14,
-              outlineStyle: "none",
-            } as never
-          }
-        />
-        {q ? (
-          <Button
-            kind="quiet"
-            label="Clear"
-            onPress={() => setQ("")}
-            style={{ marginTop: 0, paddingHorizontal: 8, minHeight: 32 }}
-          />
-        ) : null}
-      </View>
-      </>
-    </View>
-  );
-  if(Platform.OS==='web')return <View style={{flex:1,minHeight:0}}>
-    <GuestBar/>
-    <CarPicker visible={carPicker} cars={pricingVehicle.vehicles} selectedId={pricingVehicle.vehicle?.id??null} onPick={pricingVehicle.choose} onAdd={()=>router.push('/(tabs)/garage/add')} onClose={()=>setCarPicker(false)}/>
-    {!services&&!error?<Screen><Skeleton height={64}/><Skeleton height={180}/></Screen>:<ServiceExperience ideas={ideas} key={selection.scope??ownerScope??'signed-out'} services={all} path={path} selection={selection} pricingVehicle={pricingVehicle} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} refreshError={error} onRefresh={()=>void load()} onPath={next=>{if(openGarageHome(path,next)){router.navigate('/(tabs)/repairs');return;}setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:'/(tabs)/help',params:{service:text}})} onQuote={s=>{const ref=BRAND_ENQUIRIES.find(x=>x.level==='brand'&&x.brand===s.brand);if(ref)router.push({pathname:'/(tabs)/catalogue/enquiry',params:{id:ref.key}});else router.push({pathname:'/(tabs)/quote-request'});}} onCoordinate={ids=>router.push({pathname:'/(tabs)/visit',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:'/(tabs)/book/[serviceId]',params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(',')}:{})}})}} onChooseCar={()=>pricingVehicle.vehicles.length?setCarPicker(true):router.push('/(tabs)/garage/add')} onVisitRequests={()=>router.navigate('/(tabs)/visit')} onBack={params.returnTo==='home'?()=>{const parent=homeCatalogueBack(path,params.homeEntry);if(parent)navigate(parent,true);else router.navigate('/(tabs)')}:path.home?()=>router.canGoBack()?router.back():navigate(parentPath(path),true):undefined}/>}
-    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId} cart={detailCart}/>:null}</ServiceDetailPopup>
-  </View>;
-  return (
-    <View style={{flex:1}}><Screen scrollCheckpointRef={scrollCheckpoint} textBack compactContent={!sharedRootHeader} viewportBottomInset={selection.ids.length&&!reviewing?152:88} bottomClearance={24}
-      scrollIdentity={JSON.stringify([path,reviewing?'cart':innerView])}
-      appBar="Services"
-      top={sharedRootHeader?undefined:top}
-      header={sharedRootHeader?<PageHeader title="Care for your car" sub="Choose a service area or search all services."/>:undefined}
-      onBack={reviewing?()=>reviewSelection(false):innerBack??(params.returnTo==="home" ? () => {const parent=homeCatalogueBack(path,params.homeEntry);if(parent)navigate(parent,true);else router.navigate("/(tabs)");} : fromRoute ? () => router.canGoBack() ? router.back() : navigate(parentPath(path), true) : undefined)}
-    >
-      <GuestBar/>
-      {sharedRootHeader?top:null}
-      <View
-                testID="services-swipe-area"
-        style={[
-          { gap: 20, minHeight: Math.max(winH - 300, 480) },
-        ]}
-      >
-        {error ? (
-          <Notice
-            title="Can't refresh services"
-            body="Check your connection and try again. Any saved menu below may be out of date."
-            action={
-              <Button
-                kind="quiet"
-                label="Try again"
-                onPress={() => void load()}
-              />
-            }
-          />
-        ) : null}
-        {!services && !error ? (
-          <>
-            <Skeleton height={64} />
-            <Skeleton height={180} />
-          </>
-        ) : null}
-        {services ? (
-          <ServiceJourney onViewIdentity={setInnerView} onInnerBack={registerInnerBack} showRootHeader={!sharedRootHeader} services={services} path={path} query={q} onPath={next=>{setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:"/(tabs)/help",params:{service:text}})} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} reviewing={reviewing} onReview={reviewSelection} onCoordinate={ids=>router.push({pathname:'/(tabs)/visit',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:"/(tabs)/book/[serviceId]",params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(",")}:{} )}})}}/>
-        ) : null}
-      </View>
-    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId} cart={detailCart}/>:null}</ServiceDetailPopup>
-    </Screen>{!reviewing?<ServiceSelectionBar services={services??[]} onReview={()=>reviewSelection(true)}/>:null}</View>
-  );
+  const review = params.review === "1", dock = useVisitDock(visit, review);
+  const picker = <CarPicker visible={carPicker} cars={cars.vehicles} selectedId={car?.id ?? null} onPick={cars.choose} onAdd={addCar} onClose={() => setCarPicker(false)} />;
+  const trouble = failed ? <Panel><PanelRow title="The menu did not refresh" sub={all.length ? "This is the last one we have" : "Check your connection"} word="Try again" onPress={() => void load()} /></Panel> : null;
+  const waiting = !all.length && !failed ? <View accessibilityLabel="Loading" style={{ gap: 12 }}><Ghost height={44} radius={22} /><Ghost height={124} /><Ghost height={150} /></View> : null;
+
+  if (review) return <>{picker}<Screen appBar="Services" onBack={() => (router.canGoBack() ? router.back() : visit.onMore())} scrollIdentity="visit" bottomClearance={dock ? DOCK_ROOM : 96} header={<HeadRow title="Your visit" sub="Nothing is booked or charged yet" object="bookings" />} dock={dock}>{trouble}{waiting ?? <ServicesVisit {...visit} />}</Screen></>;
+
+  const bar = cart.ids.length ? <VisitBar count={cart.ids.length} onPress={() => router.push({ pathname: "/(tabs)/catalogue", params: { review: "1" } })} /> : null;
+  if (view.list) {
+    const list = view.list;
+    const back = () => {
+      if (params.returnTo === "home") { const parent = homeCatalogueBack(path, params.homeEntry); return parent ? router.replace({ pathname: "/(tabs)/catalogue", params: { ...pathParams(parent), returnTo: "home", homeEntry: params.homeEntry ?? "" } }) : router.navigate("/(tabs)"); }
+      return router.canGoBack() ? router.back() : router.replace({ pathname: "/(tabs)/catalogue", params: pathParams(areaPath(view.area)) });
+    };
+    const film: AskRow[] = list.kinds.includes("film") ? PPF_CUSTOMER_OPTIONS.filter((o) => o.key !== "full_body").map((o) => ({ key: o.key, title: o.label, sub: null, onPress: () => help(`PPF: ${o.label}`) })) : [];
+    const refs: AskRow[] = referenceChoices([...all], catalogueReferences()).filter((r) => { const at = referencePlacement(r); return at.home === list.home && at.family === list.family; }).map((r) => ({ key: r.key, title: r.name, sub: r.brand || null, onPress: () => router.push({ pathname: "/(tabs)/catalogue/enquiry", params: { id: r.key } }) }));
+    return <Screen appBar="Services" onBack={back} scrollIdentity={here} header={<HeadRow title={list.title} sub="Lowest price first" object={list.object} />} bottomClearance={bar ? 150 : 96} dock={bar}>{trouble}{waiting ?? <ServicesList key={here} p={p} list={list} brand={path.brand} asks={[...film, ...refs]} />}</Screen>;
+  }
+  const now = { ...view, worry: worry ?? view.worry };
+  const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={22} color={stage.onNight} cut={stage.night} /></Pressable>;
+  return <Screen appBar="Services" tab scrollIdentity={now.area} barTrailing={search} bottomClearance={bar ? 150 : 96} dock={bar}
+    scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} paint={paint} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} />}>
+    {trouble}
+    {guest ? <Panel testID="guest-bar"><PanelRow object="club" title="Starting prices" sub="Sign in for your car’s price" word="Sign in" onPress={() => requireSignIn(router)} /></Panel> : null}
+    {waiting ?? <ServicesArea p={p} view={now} car={guest ? null : car?.model || null} paint={paint} colour={car?.color ?? null}
+      onWorry={setWorry} onArea={toArea} onClub={() => router.navigate("/(tabs)/membership")}
+      onTell={() => { const s = checkupService(all); if (s) router.push({ pathname: "/(tabs)/checkup", params: { serviceId: s.id } }); else { const check = all.find(needsFreeCheck); if (check) router.push({ pathname: "/(tabs)/visit", params: { services: check.id } }); else help("Garage check-up"); } }} />}
+  </Screen>;
 }

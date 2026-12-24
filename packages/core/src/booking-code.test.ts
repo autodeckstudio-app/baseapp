@@ -32,7 +32,7 @@ import { readFileSync } from "node:fs";
 describe("booking id is shown where people look", () => {
   const r = (p: string) => readFileSync(`${__dirname}/../../../${p}`, "utf8");
   it("customer and admin booking pages show it; admin list search uses matchBookingCode", () => {
-    expect(r("apps/customer/src/app/(tabs)/bookings/[id].tsx")).toContain("Booking ID {bookingCode(booking.id)}");
+    expect(r("apps/customer/src/app/(tabs)/bookings/[id].tsx")).toContain("Booking ${bookingCode(booking.id)}");
     expect(r("apps/admin/src/app/(admin)/bookings/[id]/page.tsx")).toContain("bookingCode(booking.id)");
     expect(r("apps/admin/src/app/(admin)/bookings/page.tsx")).toContain("matchBookingCode");
   });

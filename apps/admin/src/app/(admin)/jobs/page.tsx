@@ -2,7 +2,7 @@
 // Cars: today's board, any of the coming days, and every visit in one list. A tap opens the car in the side panel.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { FIRST_STUDIO_ID, membershipCoveredLabel, visitCars, visitNotStarted, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeOrphan, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
+import { FIRST_STUDIO_ID, goesHomeOn, membershipCoveredLabel, visitCars, visitNotStarted, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeOrphan, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
@@ -110,7 +110,7 @@ export default function CarsPage() {
   const mine = useMemo(() => all.filter((j) => {
     if (view === "board") return isOnBoard(j, day, today) && (!team || j.parts.some((p) => (team === "garage") === isGarageJob(p, garageBays, quoteOf(p))));
     if (status && j.status !== status) return false;
-    if (when === "today" && !(j.scheduledDate <= today && (j.estimatedEndDate >= today || (j.status !== "DELIVERED" && j.status !== "CANCELLED")))) return false;
+    if (when === "today" && !(j.scheduledDate <= today && (goesHomeOn(j) >= today || (j.status !== "DELIVERED" && j.status !== "CANCELLED")))) return false;
     if (when === "upcoming" && j.scheduledDate <= today) return false;
     return !source || (source === "walkin") === Boolean(j.isWalkIn);
   }), [all, view, day, today, team, garageBays, quoteOf, status, when, source]);

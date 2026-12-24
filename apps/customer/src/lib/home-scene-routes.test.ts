@@ -4,7 +4,7 @@ import { homeCatalogueBack, detailHomeBack, catalogueReturnParams } from './home
 import { backFallback } from './back-nav';
 const read=(path:string)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 it('Home maps invoice/approval/visit/car/Club to real routes with explicit fixed Home origin',()=>{
- const h=read('app/(tabs)/index.tsx');expect(h).toContain('case "payInvoice"');expect(h).toContain('m.dueInvoice');expect(h.indexOf(': m.dueInvoice')).toBeLessThan(h.indexOf(': m.liveJob'));
+ const h=read('app/(tabs)/index.tsx');expect(h).toContain('...invoiceHref(m.dueInvoice!.id)');expect(h.indexOf(': m.dueInvoice')).toBeLessThan(h.indexOf(': m.liveJob'));expect(h.indexOf('const live')).toBeLessThan(h.indexOf('m.pendingApproval'));
  for(const path of ['approvals/[id]','bookings/[id]','garage/[id]','membership'])expect(h).toContain(`pathname: "/(tabs)/${path}"`);expect(h.match(/returnTo: "home"/g)!.length).toBeGreaterThanOrEqual(7);
  for(const path of ['approvals/[id].tsx','bookings/[id].tsx','garage/[id].tsx','membership/index.tsx','bookings/invoice.tsx']){const s=read('app/(tabs)/'+path);expect(s).toContain('returnTo === "home" ? () => router.navigate("/(tabs)")');expect(s.match(/onBack=\{originBack\}/g)!.length).toBeGreaterThanOrEqual(2)}
 });

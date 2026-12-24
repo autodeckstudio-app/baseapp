@@ -1,15 +1,15 @@
 import { Image, Platform, View } from "react-native";
-import wash from '../../assets/floating/wash.png';
-import protect from '../../assets/floating/protect.png';
-import pad from '../../assets/floating/pad.png';
-import garage from '../../assets/floating/garage.png';
-import layers from '../../assets/floating/layers.png';
-import club from '../../assets/floating/club.png';
-import gift from '../../assets/floating/gift.png';
-import bell from '../../assets/floating/bell.png';
-import document from '../../assets/floating/document.png';
-import calendar from '../../assets/floating/calendar.png';
-import tools from '../../assets/floating/tools.png';
+import wash from '../../assets/floating/wash.webp';
+import protect from '../../assets/floating/protect.webp';
+import pad from '../../assets/floating/pad.webp';
+import garage from '../../assets/floating/garage.webp';
+import layers from '../../assets/floating/layers.webp';
+import club from '../../assets/floating/club.webp';
+import gift from '../../assets/floating/gift.webp';
+import bell from '../../assets/floating/bell.webp';
+import document from '../../assets/floating/document.webp';
+import calendar from '../../assets/floating/calendar.webp';
+import tools from '../../assets/floating/tools.webp';
 const art={wash,ceramic:protect,surface:pad,garage,layers,club,gift,bell,document,bookings:calendar,services:tools,tools};
 export type FloatingObjectName=keyof typeof art;
 /** Decorative entry illustration only. Meaning and hit target belong to the parent control. */

@@ -46,7 +46,7 @@ describe("Round 5 booking page", () => {
   });
 });
 
-import { expectedReady } from "./booking-rules";
+import { expectedReady, readyRowTitle } from "./booking-rules";
 import { DEV_SAMPLE_BOOKING } from "./booking-dev-sample";
 describe("expected ready never precedes the start", () => {
   const base = { scheduledAt: "2026-10-23T04:30:00.000Z", estimatedEndAt: "2026-10-23T06:00:00.000Z" } as const;
@@ -68,15 +68,25 @@ describe("booking status stays on the themed visit surface", () => {
   it("current status remains without a misleading Live badge", () => {
     const src = readFileSync(`${__dirname}/../app/(tabs)/bookings/[id].tsx`, "utf8");
     expect(src).not.toContain('<Chip label="Live"');
-    expect(src).toMatch(/BOOKING_CHIP_TONE\[booking\.status\] \?\? "neutral"\} \/>/);
+    expect(src).toContain("<VisitScene ");
+  });
+});
+
+describe("a car that stays to dry", () => {
+  const visit = { scheduledAt: "2026-12-21T03:30:00.000Z", estimatedEndAt: "2026-12-21T11:30:00.000Z", estimatedEndDate: "2026-12-21", estimatedEndTime: "17:00" };
+  it("goes home on its day, never at the hour the bay work ends", () => {
+    expect(expectedReady({ ...visit, stay: { days: 2, until: "2026-12-23" } })).toEqual({ date: "2026-12-23", time: null });
+    expect(readyRowTitle("running", true)).toBe("Goes home");
+    expect(expectedReady(visit)).toEqual({ date: "2026-12-21", time: "17:00" });
   });
 });
 
 describe("booking page text stays readable in Night", () => {
   const src = readFileSync(`${__dirname}/../app/(tabs)/bookings/[id].tsx`, "utf8");
   it("Time, Duration, Expected ready and Payment rows use the stronger detail tone", () => {
-    for (const t of ["Slot", "Duration", "Payment"]) expect(src).toContain(`<Row detailTone="secondary" title="${t}"`);
-    expect(src).toContain('"Original planned finish":readyRowTitle(vt?.phase)');
+    // The facts are one shared list, dark on white; only the money table keeps its own rows.
+    expect(src).toContain(`<Row detailTone="secondary" title="Payment"`);
+    for (const t of ['label: "Slot"', 'label: stay ? "Stays with us" : "Takes"', '"Planned finish" : readyRowTitle(vt?.phase, !!stay)']) expect(src).toContain(t);
     expect(src).not.toContain('title="Time"');
   });
   it("the reschedule explanation is not tertiary", () => {

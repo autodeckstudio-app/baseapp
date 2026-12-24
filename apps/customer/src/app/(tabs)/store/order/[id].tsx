@@ -1,19 +1,21 @@
-// Order (phase 5 design): where it is, the code to collect it, the fitting day, the items and the total.
+// One order: the code to collect it, where it is, the fitting day, the items and the total.
 import { useCallback, useState } from "react";
-import { View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import { useExperienceTheme } from "@autodeck/ui/native";
+import { stage } from "@autodeck/ui/tokens";
 import { customerCanCancelStoreOrder, storeOrderHeadline, storeOrderSteps } from "@autodeck/core";
 import { cancelStoreOrder, getStoreCatalogue, listMyStoreOrders, storeErrorText, type StoreOrderView } from "../../../../lib/store-service";
 import { addToBag, buyAgainLines, updateBag } from "../../../../lib/store-bag";
-import { Button, Kicker, LinkAction, Loading, Notice, PageHeader, Pane, Row, Screen, T, rupees } from "../../../../ui/kit";
+import { Facts } from "../../../../ui/choices";
+import { Panel, PanelRow, Section, Ticket, panelBox } from "../../../../ui/floor";
+import { ObjectHeader } from "../../../../ui/ObjectHeader";
+import { Button, Loading, Notice, Screen, T, rupees } from "../../../../ui/kit";
 
 const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const longDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 export default function StoreOrderScreen() {
   const router = useRouter();
-  const { colors } = useExperienceTheme();
   const { id, placed } = useLocalSearchParams<{ id: string; placed?: string }>();
   const [order, setOrder] = useState<StoreOrderView | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
@@ -27,9 +29,9 @@ export default function StoreOrderScreen() {
     return () => { alive = false; };
   }, [id]));
 
-  if (failed && order === undefined) return <Screen appBar="Order"><Notice title="This order could not load" body="Check your connection and open it again." /></Screen>;
+  if (failed && order === undefined) return <Screen header={<ObjectHeader object="gift" title="Your order" />}><Notice title="This order could not load" body="Check your connection and open it again." /></Screen>;
   if (order === undefined) return <Loading />;
-  if (order === null) return <Screen appBar="Order"><Notice title="Order not found" action={<Button kind="quiet" label="My orders" onPress={() => router.navigate("/(tabs)/store/orders")} />} /></Screen>;
+  if (order === null) return <Screen header={<ObjectHeader object="gift" title="Your order" />}><Notice title="Order not found" action={<Button kind="quiet" label="My orders" onPress={() => router.navigate("/(tabs)/store/orders")} />} /></Screen>;
 
   const steps = storeOrderSteps(order.fulfilment);
   const at = steps.findIndex((s) => s.status === order.status);
@@ -56,62 +58,48 @@ export default function StoreOrderScreen() {
     setBusy(false);
   };
 
+  const payLine = order.fulfilment === "deliver" ? "Pay when it arrives: UPI or cash." : fitted ? "Pay at the studio before fitting starts." : "Pay at the studio when you collect.";
   return (
-    <Screen appBar="Order" header={<PageHeader kicker={order.number} title={placed && order.status === "placed" ? "Order placed." : `${storeOrderHeadline(order)}.`} sub={order.fulfilment === "deliver" ? (order.address ?? null) : "At the studio"} />}>
-      {!cancelled ? (
-        <Pane pad="gap">
-          {steps.map((s, i) => (
-            <View key={s.status} style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 6 }}>
-              <View style={{ width: 12, height: 12, borderRadius: 6, borderWidth: 2, borderColor: i <= at ? colors.textPrimary : colors.borderSubtle, backgroundColor: i <= at ? colors.textPrimary : "transparent" }} />
-              <T role={i === at ? "bodyStrong" : "body"} tone={i <= at ? "primary" : "secondary"}>{s.label}</T>
-            </View>
-          ))}
-        </Pane>
-      ) : null}
-      {showCode ? (
-        <Pane pad="gap">
-          <T role="caption" tone="secondary">Show this at the counter</T>
-          <T role="title" style={{ letterSpacing: 8 }}>{order.collectionCode}</T>
-          <T role="caption" tone="secondary">Anyone you send can collect with this code.</T>
-        </Pane>
-      ) : null}
-      {fitted && !done ? (
-        <Pane pad="gap">
-          <Row title="Fitting" detail={order.fittingDay ? `${longDay(order.fittingDay)}, morning. The studio calls to confirm.` : "The studio calls you to fix a day."} last />
-        </Pane>
-      ) : null}
-      <View style={{ gap: 8 }}>
-        <Kicker>Items</Kicker>
-        <Pane pad="gap">
-          {order.lines.map((l) => (
-            <Row key={`${l.productId}:${l.variantId}`} title={`${l.name}${l.variantLabel ? `, ${l.variantLabel}` : ""}${l.quantity > 1 ? ` × ${l.quantity}` : ""}${l.fittedAtStudio ? ", fitted" : ""}`} detail={rupees(l.linePaise)} detailTone="secondary" />
-          ))}
-          {order.deliveryPaise ? <Row title="Delivery" detail={rupees(order.deliveryPaise)} detailTone="secondary" /> : null}
-          {order.discountPaise ? <Row title="Discount" detail={`-${rupees(order.discountPaise)}`} detailTone="secondary" /> : null}
-          {order.exchangeOf ? <Row title={`Exchanged from ${order.exchangeOf.number}`} detail={`-${rupees(order.exchangeOf.creditPaise)}`} detailTone="secondary" /> : null}
-          {order.refundedPaise ? <Row title="Refunded" detail={rupees(order.refundedPaise)} detailTone="secondary" /> : null}
-          {order.giftNote ? <Row title="Gift wrapped" detail={order.giftNote} detailTone="secondary" /> : null}
-          <Row title={order.paid ? "Paid" : "To pay"} detail={rupees(order.totalPaise)} last />
-        </Pane>
-        {!order.paid && !cancelled ? <T role="caption" tone="secondary">{order.fulfilment === "deliver" ? "Pay when it arrives: UPI or cash." : fitted ? "Pay at the studio before fitting starts." : "Pay at the studio when you collect."}</T> : null}
+    <Screen header={<ObjectHeader object="gift" title={placed && order.status === "placed" ? "Order placed" : storeOrderHeadline(order)} sub={`Order ${order.number}`} />}>
+      {showCode ? <Ticket line="Show this at the counter" code={order.collectionCode}><Text style={{ fontSize: 12, lineHeight: 16, color: stage.dimOnNight }}>Anyone you send can collect with it</Text></Ticket> : null}
+      {!cancelled ? <View testID="order-steps" style={{ ...panelBox, padding: 14, paddingBottom: 2 }}>
+        {steps.map((s, i) => <View key={s.status} accessible accessibilityLabel={`${s.label}${i < at ? ", done" : i === at ? ", now" : ""}`} style={{ flexDirection: "row", gap: 12 }}>
+          <View style={{ width: 16, alignItems: "center" }}>
+            <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 3, borderColor: i <= at ? stage.ember : stage.fieldEdge }} />
+            {i < steps.length - 1 ? <View style={{ flex: 1, width: 2, minHeight: 12, backgroundColor: i < at ? stage.ember : stage.fieldEdge }} /> : null}
+          </View>
+          <Text style={{ flex: 1, marginTop: -2, paddingBottom: 12, fontSize: 14, lineHeight: 19, fontWeight: i === at ? "600" : "400", color: i <= at ? stage.ink : stage.soft }}>{s.label}</Text>
+        </View>)}
+      </View> : null}
+      {error ? <Notice title={error.title} body={error.body} /> : null}
+      {fitted && !done ? <Panel><PanelRow object="tools" title="Fitting" sub={order.fittingDay ? `${longDay(order.fittingDay)}, morning. The studio calls to confirm.` : "The studio calls you to fix a day."} /></Panel> : null}
+      {order.fulfilment === "deliver" && order.address ? <Panel><PanelRow title="Delivered to" sub={order.address} /></Panel> : null}
+      <Section name="Items" gap={8}>
+        <Panel>
+          {order.lines.map((l) => <PanelRow key={`${l.productId}:${l.variantId}`} title={l.name} sub={[l.variantLabel, l.quantity > 1 ? `${l.quantity} pieces` : null, l.fittedAtStudio ? "Fitting included" : null].filter(Boolean).join(", ") || null} value={rupees(l.linePaise)} />)}
+        </Panel>
+        <Facts rows={[
+          order.deliveryPaise ? { label: "Delivery", value: rupees(order.deliveryPaise) } : null,
+          order.discountPaise ? { label: "Discount", value: `-${rupees(order.discountPaise)}` } : null,
+          order.exchangeOf ? { label: `Exchanged from ${order.exchangeOf.number}`, value: `-${rupees(order.exchangeOf.creditPaise)}` } : null,
+          order.refundedPaise ? { label: "Refunded", value: rupees(order.refundedPaise) } : null,
+          order.giftNote ? { label: "Gift note", value: order.giftNote } : null,
+          { label: order.paid ? "Paid" : cancelled ? "Total" : "To pay", value: rupees(order.totalPaise), strong: true },
+        ]} />
+        {!order.paid && !cancelled ? <T role="caption" tone="secondary">{payLine}</T> : null}
         {order.cancelsAt ? <T role="caption" tone="secondary">{`Collect it by ${shortDay(order.cancelsAt)}. After that the order is cancelled.`}</T> : null}
         {canExchange ? <T role="caption" tone="secondary">{`Unused items can be exchanged at the studio until ${shortDay(order.exchangeUntil!)}. Bring them in their packing, with the bill. Opened scents and car care can't come back.`}</T> : null}
-      </View>
-      {error ? <Notice title={error.title} body={error.body} /> : null}
-      {confirmCancel ? (
-        <View style={{ gap: 4 }}>
-          <T>Cancel this order? Nothing is charged.</T>
-          <Button label="Hold to cancel order" hold kind="danger" busy={busy} style={{ alignSelf: "stretch" }} onPress={() => void cancel()} />
-          <Button kind="quiet" label="Keep the order" onPress={() => setConfirmCancel(false)} />
-        </View>
-      ) : (
-        <View style={{ gap: 12 }}>
-          {done && order.lines.some((l) => !l.fittedAtStudio) ? <Button label="Buy again" kind="quiet" busy={busy} onPress={() => void buyAgain()} /> : null}
-          {order.invoiceId ? <LinkAction label={`See the bill ${order.invoiceNumber ?? ""}`.trim()} onPress={() => router.push({ pathname: "/(tabs)/bookings/invoice", params: { invoiceId: order.invoiceId! } })} /> : null}
-          <LinkAction label="Help with this order" onPress={() => router.navigate("/(tabs)/messages")} />
-          {customerCanCancelStoreOrder(order) ? <LinkAction label="Cancel order" onPress={() => setConfirmCancel(true)} /> : null}
-        </View>
-      )}
+      </Section>
+      {done && order.lines.some((l) => !l.fittedAtStudio) ? <Button label="Buy again" busy={busy} onPress={() => void buyAgain()} /> : null}
+      <Panel>
+        {order.invoiceId ? <PanelRow object="document" title="Bill" sub={order.invoiceNumber} word="Open" onPress={() => router.push({ pathname: "/(tabs)/bookings/invoice", params: { invoiceId: order.invoiceId! } })} /> : null}
+        <PanelRow object="surface" title="Help with this order" word="Message" onPress={() => router.navigate("/(tabs)/messages")} />
+      </Panel>
+      {customerCanCancelStoreOrder(order) ? confirmCancel ? <View style={{ gap: 4 }}>
+        <T tone="secondary">Cancel this order? Nothing is charged.</T>
+        <Button label="Hold to cancel order" hold kind="danger" busy={busy} style={{ alignSelf: "stretch" }} onPress={() => void cancel()} />
+        <Button kind="quiet" label="Keep the order" onPress={() => setConfirmCancel(false)} />
+      </View> : <Pressable accessibilityRole="button" accessibilityLabel="Cancel this order" onPress={() => setConfirmCancel(true)} style={{ minHeight: 44, alignItems: "center", justifyContent: "center" }}><T role="caption" tone="secondary">Cancel this order</T></Pressable> : null}
     </Screen>
   );
 }

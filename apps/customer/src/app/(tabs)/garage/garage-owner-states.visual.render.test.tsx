@@ -58,7 +58,7 @@ const STATES: Array<{ label: string; auth: any; expectText: string; params?: Rec
   // shows the real populated/empty layout (header, cards, nav) for a
   // legacy-self staff account - the states an effect-driven render cannot reach.
   { label: 'staff-empty', auth: { status: 'ready', customerDocId: null, customerDocResolution: 'absent', user: { uid: 'auth-1' }, claims: { tenantId: 't', role: 'admin' } }, expectText: 'No cars yet', params: { mock: '1', empty: '1' } },
-  { label: 'staff-populated', auth: { status: 'ready', customerDocId: null, customerDocResolution: 'absent', user: { uid: 'auth-1' }, claims: { tenantId: 't', role: 'admin' } }, expectText: 'Mahindra', params: { mock: '1' } },
+  { label: 'staff-populated', auth: { status: 'ready', customerDocId: null, customerDocResolution: 'absent', user: { uid: 'auth-1' }, claims: { tenantId: 't', role: 'admin' } }, expectText: 'BMW', params: { mock: '1' } },
 ];
 
 // SSR does not run effects, so the data-driven empty state cannot render

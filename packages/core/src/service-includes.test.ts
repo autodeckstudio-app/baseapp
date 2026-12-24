@@ -17,19 +17,20 @@ describe("the same work is never added twice (real menu)", () => {
     for (const b of big) for (const w of WASHES) {
       expect(includedWork([b, s(w)])).toMatchObject({ big: { id: b.id }, small: { id: s(w).id } });
       expect(includedWork([s(w), b])).toMatchObject({ big: { id: b.id } });
-      expect(visitClash([s(w), b])).toBe(`${b.name} already includes a wash. ${w} is not needed.`);
+      expect(visitClash([s(w), b])).toBe(w !== "Regular Wash" ? `${b.name} already includes a wash. For the inside, choose Vacuum & Polish instead of ${w}.` : `${b.name} already includes a wash. ${w} is not needed.`);
     }
   });
   it("other services that include work, from their own descriptions", () => {
     expect(pair("Oil & Filter Service", "Regular Wash")).toBe("Oil & Filter Service > Regular Wash");
     expect(pair("Interior Deep Clean", "Regular Wash")).toBe("Interior Deep Clean > Regular Wash");
     expect(pair("Interior Deep Clean", "Vacuum & Polish")).toBe("Interior Deep Clean > Vacuum & Polish");
+    for (const w of ["Wash & Wax", "Wash & Seal"]) expect(pair("Vacuum & Polish", w)).toBe(`${w} > Vacuum & Polish`); // owner, 24 Dec 2026
     for (const x of [...WASHES, "Interior Deep Clean", "Vacuum & Polish"]) expect(pair("Inside & Out Detail", x)).toBe(`Inside & Out Detail > ${x}`);
     for (const x of ["Paint Sealant", "Maintenance Coat"]) expect(pair("Fireball Nano Coat V3", x)).toBe(`Fireball Nano Coat V3 > ${x}`);
     expect(visitClash([s("NAR M1"), s("Inside & Out Detail")])).toContain("choose Interior Deep Clean instead");
   });
   it("real extra work still goes together", () => {
-    for (const [a, b] of [["Fireball Nano Coat V3", "NAR M1"], ["Fireball Nano Coat V3", "Interior Deep Clean"], ["NAR M1", "Vacuum & Polish"], ["Oil & Filter Service", "Wash & Wax"], ["Standard film", "Regular Wash"], ["Brake Pads, Shoes, Discs & Drums", "Regular Wash"], ["Brake Pads, Shoes, Discs & Drums", "Brake Fluid Change"], ["Leather", "Interior Deep Clean"], ["Wash & Seal", "Paint Sealant"]] as const) {
+    for (const [a, b] of [["Fireball Nano Coat V3", "NAR M1"], ["Fireball Nano Coat V3", "Interior Deep Clean"], ["NAR M1", "Vacuum & Polish"], ["Oil & Filter Service", "Wash & Wax"], ["Standard film", "Regular Wash"], ["Brake Pads, Shoes, Discs & Drums", "Regular Wash"], ["Brake Pads, Shoes, Discs & Drums", "Brake Fluid Change"], ["Leather", "Interior Deep Clean"], ["Regular Wash", "Paint Sealant"]] as const) {
       expect(visitClash([s(a), s(b)]), `${a} + ${b}`).toBeNull();
       expect(visitClash([s(b), s(a)]), `${b} + ${a}`).toBeNull();
     }

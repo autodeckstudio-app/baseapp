@@ -1,7 +1,7 @@
 import { useCarsEntry } from "../../../hooks/useCarsEntry";
-// Cars: one screen with a Buy | Sell switch. The layout lives in ui/CarsHub.
+// Buy and sell. The layout lives in ui/CarsHub.
 import { useCallback, useState } from "react";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import type { CarListingView } from "@autodeck/core";
 import { CarsHub } from "../../../ui/CarsHub";
 import { useAuth } from "../../../hooks/useAuth";
@@ -13,7 +13,6 @@ export default function CarsScreen() {
   const router = useRouter();
   const auth=useAuth();
   const scope=JSON.stringify([auth.status,listOwnerKey(auth)?.key,auth.status==='ready'?auth.claims.tenantId:null]);
-  const params = useLocalSearchParams<{ tab?: string }>();
   const [all, setAll] = useState<CarListingView[] | null>(null);
   const [mine, setMine] = useState<CarListingView[]>([]);
   const [mineError,setMineError]=useState(false);
@@ -24,5 +23,5 @@ export default function CarsScreen() {
     getCarListings(false).then(v=>{if(alive)setAll(v)}).catch(() => {if(alive)setError(true)});
     getCarListings(true).then(v=>{if(alive)setMine(v)}).catch(() => {if(alive)setMineError(true)});return()=>{alive=false};
   }, [attempt,scope]));
-  return <CarsHub all={all} mine={mine} error={error} mineError={mineError} initialTab={params.tab === "sell" ? "sell" : "buy"} onRetry={() => setAttempt((n) => n + 1)} onOpen={(id) => router.push(`/(tabs)/cars/${id}`)} onSell={() => router.push("/(tabs)/cars/sell")} />;
+  return <CarsHub all={all} mine={mine} error={error} mineError={mineError} onRetry={() => setAttempt((n) => n + 1)} onOpen={(id) => router.push(`/(tabs)/cars/${id}`)} onSell={() => router.push("/(tabs)/cars/sell")} />;
 }

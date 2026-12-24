@@ -1,57 +1,19 @@
-// Compact service-history row: date block, visit title, caption, gold status badge.
-// The status badge sits under the visit details, aligned with the name, so a long
-// status (READY FOR DELIVERY) never squeezes the name and vehicle into useless
-// truncation - on any phone width. Shared by the full Service history screen and
-// the car-room preview so both stay the same compact table (no timeline dots/rail).
-import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
-import { Chip, T } from "./kit";
+// One visit in a list of visits: what was done and when on the left; its bill, or the visit itself, on the right.
+// Shared by the car's page and the list of every visit.
+import { Pressable, Text, View } from "react-native";
+import { jobStatusLabel } from "@autodeck/core";
+import { stage } from "@autodeck/ui/tokens";
+import type { FloatingObjectName } from "./FloatingObject";
+import { PanelRow } from "./floor";
 
-const dayOf = (iso: string) => {
-  const t = Date.parse(iso);
-  return Number.isNaN(t) ? null : new Date(t);
-};
+const day = (iso: string) => { const t = Date.parse(iso); return Number.isNaN(t) ? null : new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }); };
+const pictureOf = (title: string): FloatingObjectName => (/wash|foam/i.test(title) ? "wash" : /ceramic|coat/i.test(title) ? "ceramic" : /ppf|film|wrap/i.test(title) ? "layers" : /detail|interior|clean/i.test(title) ? "surface" : "tools");
 
-export function HistoryVisitRow({ at, title, caption, status, first, onPress, extra, testID }: {
-  at: string;
-  title: string;
-  caption: string;
-  status: string;
-  first?: boolean;
-  onPress?: (() => void) | undefined;
-  extra?: ReactNode;
-  testID?: string;
-}) {
-  const d = dayOf(at);
-  return (
-    <View>
-      <Pressable
-        testID={testID}
-        accessibilityRole={onPress ? "button" : undefined}
-        onPress={onPress}
-        style={({ pressed }: { pressed: boolean }) => ({ gap: 3, paddingVertical: 9, borderTopWidth: first ? 0 : 1, borderTopColor: "rgba(128,128,128,0.16)", opacity: pressed ? 0.85 : 1 })}
-      >
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-          <View style={{ width: 34, alignItems: "center" }}>
-            {d ? (
-              <>
-                <T role="bodyStrong" style={{ fontWeight: "700" }}>{d.getDate()}</T>
-                <T role="caption" tone="secondary" style={{ textTransform: "uppercase", fontSize: 10, lineHeight: 13 }}>{d.toLocaleDateString("en-IN", { month: "short" })}</T>
-              </>
-            ) : (
-              <T role="caption" tone="secondary">--</T>
-            )}
-          </View>
-          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-            <T role="bodyStrong" numberOfLines={2}>{title}</T>
-            <T role="caption" tone="secondary" numberOfLines={1}>{caption}</T>
-          </View>
-        </View>
-        <View style={{ paddingLeft: 46 }}>
-          <Chip label={status.replace(/_/g, " ").toUpperCase()} tone="premium" small />
-        </View>
-      </Pressable>
-      {extra ? <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>{extra}</View> : null}
-    </View>
-  );
+export function HistoryVisitRow({ at, title, caption, status, onPress, bill, testID }: { at: string; title: string; caption?: string | null; status: string; onPress?: (() => void) | undefined; bill?: { label: string; onPress: () => void; testID?: string } | null; testID?: string }) {
+  // Handed over is what a past visit is; only another state is worth a word.
+  const state = status === "DELIVERED" ? null : jobStatusLabel(status) ?? null;
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+    <View style={{ flex: 1, minWidth: 0 }}><PanelRow object={pictureOf(title)} title={title} sub={[day(at), state, caption].filter(Boolean).join(", ")} word={onPress && !bill ? "Open" : null} onPress={onPress} {...(testID ? { testID } : {})} /></View>
+    {bill ? <Pressable testID={bill.testID} accessibilityRole="button" accessibilityLabel={bill.label} onPress={bill.onPress} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, alignItems: "flex-end", justifyContent: "center", opacity: pressed ? 0.65 : 1 })}><Text style={{ fontSize: 13, fontWeight: "500", color: stage.word }}>Bill</Text></Pressable> : null}
+  </View>;
 }

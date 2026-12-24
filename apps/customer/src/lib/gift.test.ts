@@ -10,28 +10,22 @@ describe("gift client", () => {
     expect(c).toContain("GIFT_LIVE ? takePendingGiftCode(params.serviceId)");
     expect(read("lib/gift-service.ts")).not.toMatch(/amount\s*:\s*\d/);
   });
-  it("one combined friends and gifts entry opens the shared page", () => expect(read("lib/drawer-items.ts")).toContain("friends-gifts"));
+  it("Home and You open the one gifts page", () => { for (const f of ["index", "profile"]) expect(read(`app/(tabs)/${f}.tsx`)).toMatch(/\(tabs\)\/gifts/); });
   it("holds a claimed code in memory only", () => {
     setPendingGiftCode("GWABCD2345");
     expect(takePendingGiftCode()).toBe("GWABCD2345");
     expect(read("app/(tabs)/gifts.tsx")).not.toMatch(/router\.push\([^)]*code/);
   });
   it("the buy panel states the 60 days, the expiry and non-refundable before the pay button, and the price is from the server offer", () => {
-    const g = read("ui/GiftBuy.tsx");
-    const pay = g.indexOf("Pay ${rupees(amountPaise)}");
-    expect(pay).toBeGreaterThan(-1);
-    expect(g.indexOf("days from purchase · No extensions")).toBeGreaterThan(-1);
-    expect(g.indexOf("<GiftRestrictions")).toBeGreaterThan(-1);
-    expect(g.indexOf("days from purchase")).toBeLessThan(pay);
-    expect(g.indexOf("<GiftRestrictions")).toBeLessThan(pay);
-    const r = read("ui/GiftRestrictions.tsx");
-    expect(r).not.toContain("After payment");
-    expect(r).not.toContain("Chip");
-    expect(r).toContain("Non-refundable");
-    expect(r).toContain("No cash exchange");
-    expect(r).toContain("Non-transferable");
     const screen = read("app/(tabs)/gifts.tsx");
-    expect(screen).toContain("amountPaise={offer.amountPaise}");
+    const dock = screen.slice(screen.indexOf('<Dock testID="gift-dock"'));
+    expect(dock).toContain("price={rupees(offer.amountPaise)}");
+    // The note is drawn above the button, inside the same bar.
+    expect(dock.indexOf("<GiftRestrictions days={GIFT_VALID_DAYS} />")).toBeGreaterThan(-1);
+    expect(dock.indexOf("<GiftRestrictions")).toBeLessThan(dock.indexOf('label: "Pay"'));
+    expect(read("ui/Dock.tsx").indexOf("{note}")).toBeLessThan(read("ui/Dock.tsx").indexOf("<DockButton {...main} />"));
+    const r = read("ui/GiftRestrictions.tsx");
+    for (const t of ["Valid ${days} days, no extensions.", "No refund", "no cash", "cannot be passed on"]) expect(r).toContain(t);
     expect(screen).not.toMatch(/cancelMyGift|Tap an unused gift to cancel/);
   });
   it("the card and redeem screen show the validity line", () => {

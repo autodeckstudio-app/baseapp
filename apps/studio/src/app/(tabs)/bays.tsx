@@ -22,7 +22,7 @@ import { bayOccupancy } from "../../lib/bay-holders";
 import { addDays, clock } from "../../lib/coming-in";
 import { jobTimeProgress } from "@autodeck/core";
 import { getStudioConfig, listenToJobsByDate, listenToStandby, updateStandby } from "../../lib/studio-service";
-import { STEP_NOW, carStep } from "@autodeck/core";
+import { STEP_NOW, carStep, hasReleasedBay, todayCar } from "@autodeck/core";
 
 const ZONE: Record<BayType, string> = { wash: "Wash", protection: "Protection", general: "Garage" };
 const ZONES: BayType[] = ["wash", "protection", "general"];
@@ -96,6 +96,8 @@ export default function FloorScreen() {
   const shownZones = ZONES.filter((z) => !scope.types || scope.types.includes(z));
   const baysOf = (z: BayType) => (config?.bays ?? []).filter((b) => b.bayType === z);
   const mine = waiting.filter((j) => { const t = labels.serviceBayType[j.serviceId]; return !scope.types || !t || scope.types.includes(t); });
+  // Cars that left their bay and are still with us: drying, or ready to go home.
+  const outside = tomorrow ? [] : jobs.filter((j) => { const t = labels.serviceBayType[j.serviceId]; return hasReleasedBay(j) && (!scope.types || !t || scope.types.includes(t)); });
   // A shared visit is moved from its own page, and a price the customer has not accepted keeps the car out of a bay.
   const canPark = (j: ServiceJob) => !j.visitId && !quoteBlocksWork(j.bookingId ? quotes[j.bookingId] : undefined) && !!labels.serviceBayType[j.serviceId];
   const pick = tomorrow ? undefined : mine.find((j) => j.id === picked);
@@ -223,6 +225,11 @@ export default function FloorScreen() {
             ) : <Quiet>Nobody is waiting.</Quiet>}
             {problem ? <Text accessibilityRole="alert" style={{ fontSize: 14, fontWeight: "600", color: tone.late }}>{problem}</Text> : null}
             {pick ? <Panel><ListRow title={`Tap a free ${ZONE[labels.serviceBayType[pick.serviceId] as BayType]?.toLowerCase() ?? ""} bay`} sub={people.face(pick).name} end="Open car" onPress={() => router.push(`/(tabs)/jobs/${pick.id}`)} /></Panel> : null}
+          </Section>
+        ) : null}
+        {ready && outside.length ? (
+          <Section title="Outside">
+            <Panel>{outside.map((j) => { const f = people.face(j), at = todayCar(j, undefined, now); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={at.note || STEP_NOW[at.step]} end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
           </Section>
         ) : null}
         {off.length ? <Quiet>Not in use: {off.map((b) => b.name).join(", ")}</Quiet> : null}

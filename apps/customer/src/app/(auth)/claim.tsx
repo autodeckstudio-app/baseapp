@@ -65,7 +65,7 @@ export default function ClaimScreen() {
       >
         <ScrollView style={{width:"100%"}} contentContainerStyle={{flexGrow:1,justifyContent:"center",gap:24,paddingVertical:24}} keyboardShouldPersistTaps="handled"><Pane pad="inset"><View style={{gap:24}}><View style={{ gap: space.line }}>
           <Kicker tone="accent">Welcome back</Kicker>
-          <T role="title" style={{fontSize:30,lineHeight:36}}>Enter your studio code</T>
+          <T role="title" style={{fontSize:22,lineHeight:28}}>Enter your studio code</T>
           <T tone="secondary">
             {renewal === "1"
               ? "Ask the AutoDeck studio team for a code, then enter it here."
@@ -75,7 +75,7 @@ export default function ClaimScreen() {
         <TextInput
           accessibilityLabel="Studio code"
           placeholderTextColor={colors.textTertiary}
-          style={{minHeight:52,paddingHorizontal:16,paddingVertical:14,borderRadius:18,borderWidth:1,borderColor:colors.borderSubtle,color:colors.textPrimary,fontSize:16,backgroundColor:appearance==="light"?"#F5F8FC":"#233246"}}
+          style={{minHeight:52,paddingHorizontal:16,paddingVertical:14,borderRadius:18,borderWidth:1,borderColor:colors.borderSubtle,color:colors.textPrimary,fontSize:14,backgroundColor:appearance==="light"?"#F5F8FC":"#233246"}}
           placeholder="XXXX-XXXX"
           autoCapitalize="characters"
           autoCorrect={false}

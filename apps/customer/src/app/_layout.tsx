@@ -7,6 +7,7 @@ import { View, Platform, Pressable } from "react-native";
 import { groundFor, groundImageFor } from "../lib/ground";
 import { setSurfaceMode, glassSurface } from "../lib/glass";
 import { Stack } from "expo-router";
+import { stage } from "@autodeck/ui/tokens";
 import { StatusBar } from "expo-status-bar";
 import { httpsCallable } from "firebase/functions";
 import type { CarAddition } from "@autodeck/core";
@@ -72,7 +73,7 @@ function PushBridge() {
 }
 
 function ThemedRoot() {
-  const { name, colors } = useExperienceTheme();
+  const { name } = useExperienceTheme();
   useEffect(() => {
     installWebVitals();
     if (!__DEV__) void registerOfflineShell();
@@ -93,11 +94,11 @@ function ThemedRoot() {
       bodyDoc.head.appendChild(st);
     }
     const meta = bodyDoc.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", name === "night" ? colors.canvas : "#FFFFFF");
-  }, [name, colors.canvas, GROUND_COLOR]);
+    if (meta) meta.setAttribute("content", stage.night);
+  }, [name, GROUND_COLOR]);
   return (
     <View style={{ flex: 1, backgroundColor: GROUND_COLOR, ...(Platform.OS === "web" ? ({ backgroundImage: COALMINE } as object) : null) }}>
-      <StatusBar style={name === "night" ? "light" : "dark"} />
+      <StatusBar style="light" />
       {LOCAL_TEST_NOTICE ? (
         <View style={{ backgroundColor: "#FFF3D6", borderBottomWidth: 1, borderColor: "rgba(151,99,18,0.4)", paddingVertical: 5, paddingHorizontal: 12, alignItems: "center" }}>
           <T role="label" tone="primary" style={{ color: "#6B4A08", fontWeight: "600" }}>{LOCAL_TEST_NOTICE}</T>

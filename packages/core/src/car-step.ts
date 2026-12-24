@@ -1,37 +1,39 @@
 // Today in one line: which car to do now, and what comes after it. Pure, so the order can be tested.
 import type { ServiceJob } from "./types/job.js";
-import { formatSpan, quoteBlocksWork, visitTiming, type VisitQuoteStatus } from "./visit-timing.js";
+import { formatSpan, GOES_TODAY, quoteBlocksWork, visitTiming, type VisitQuoteStatus } from "./visit-timing.js";
+import { isOutside } from "./car-stay.js";
 import { jobTimeProgress } from "./job-progress.js";
 
-export type CarStep = "come" | "price" | "ok" | "bay" | "start" | "work" | "final" | "give" | "done";
+export type CarStep = "come" | "price" | "ok" | "bay" | "start" | "work" | "dry" | "final" | "give" | "done";
 
 /** The step a car is on, in the floor's own order. A quote that is not approved comes before any bay or work. */
-export function carStep(job: Pick<ServiceJob, "status">, quote?: VisitQuoteStatus): CarStep {
+export function carStep(job: Pick<ServiceJob, "status" | "bayReleasedAt" | "bayReleasedBy">, quote?: VisitQuoteStatus): CarStep {
   if (job.status === "DELIVERED" || job.status === "CANCELLED") return "done";
   if (job.status === "PENDING_VEHICLE") return "come";
   if (job.status === "READY_FOR_DELIVERY") return "give";
   if (quoteBlocksWork(quote)) return quote === "requested" ? "price" : "ok";
+  if (job.status === "IN_PROGRESS" && isOutside(job)) return "dry";
   return job.status === "STANDBY" ? "bay" : job.status === "VEHICLE_RECEIVED" ? "start" : job.status === "QUALITY_CHECK" ? "final" : "work";
 }
 
 /** Where the car is now, as a full line above the bar. */
 export const STEP_NOW: Record<CarStep, string> = {
   come: "Not here yet", price: "Price needed", ok: "Waiting for customer\u2019s yes", bay: "Waiting for a bay", start: "Car is here",
-  work: "Working on it", final: "Final check", give: "Ready to give back", done: "Handed over",
+  work: "Working on it", dry: "Drying outside", final: "Final check", give: "Ready to give back", done: "Handed over",
 };
 /** What to do next, short enough for a list row. */
 export const STEP_TODO: Record<CarStep, string> = {
   come: "Coming in", price: "Write the price", ok: "Customer is deciding", bay: "Put in a bay", start: "Start work",
-  work: "Working", final: "Final check", give: "Give back", done: "Gone",
+  work: "Working", dry: "Drying outside", final: "Final check", give: "Give back", done: "Gone",
 };
 /** The one black button that opens the car. */
 export const STEP_BUTTON: Record<CarStep, string> = {
   come: "Car is here", price: "Write the price", ok: "See the price", bay: "Put in a bay", start: "Start work",
-  work: "Work done", final: "Car is ready", give: "Give car back", done: "Open",
+  work: "Work done", dry: "Final check", final: "Car is ready", give: "Give car back", done: "Open",
 };
 
-const ORDER: CarStep[] = ["give", "final", "work", "price", "start", "bay", "come", "ok", "done"];
-const TRACK: CarStep[] = ["come", "price", "ok", "bay", "start", "work", "final", "give", "done"];
+const ORDER: CarStep[] = ["give", "final", "work", "price", "start", "bay", "dry", "come", "ok", "done"];
+const TRACK: CarStep[] = ["come", "price", "ok", "bay", "start", "work", "dry", "final", "give", "done"];
 
 export interface TodayCar { job: ServiceJob; step: CarStep; late: boolean; /** Short time note: "40 min left", "20 min late". */ note: string; /** 0 to 1 along the visit. */ progress: number }
 
@@ -48,6 +50,8 @@ export function todayCar(job: ServiceJob, quote: VisitQuoteStatus, now: number):
   const late = over && timing.minutes >= 1;
   const since = clock(job.standbyArrivedAt ?? job.createdAt);
   const note = step === "done" ? ""
+    : late && isOutside(job) ? timing.label
+    : timing.phase === "drying" ? timing.label
     : late ? `${formatSpan(timing.minutes)} late`
     : over && step === "work" ? "Due now"
     : step === "come" ? clock(job.scheduledAt)
@@ -59,10 +63,13 @@ export function todayCar(job: ServiceJob, quote: VisitQuoteStatus, now: number):
   return { job, step, late, note, progress: step === "done" ? 1 : (at + inside) / (TRACK.length - 1) };
 }
 
+/** A car that dries needs nobody until the day it goes home; that day it needs its final check. */
+const rank = (c: TodayCar) => ORDER.indexOf(c.step === "dry" && c.note === GOES_TODAY ? "final" : c.step);
+
 /** Late cars first, then the car closest to going home. Cars still to come are left to "Coming in", unless nothing else is here. */
 export function todayOrder(cars: TodayCar[]): { now: TodayCar | null; next: TodayCar[] } {
   const open = cars.filter((c) => c.step !== "done").sort((a, b) =>
-    Number(b.late) - Number(a.late) || ORDER.indexOf(a.step) - ORDER.indexOf(b.step) || Date.parse(a.job.estimatedEndAt) - Date.parse(b.job.estimatedEndAt) || a.job.id.localeCompare(b.job.id));
+    Number(b.late) - Number(a.late) || rank(a) - rank(b) || Date.parse(a.job.estimatedEndAt) - Date.parse(b.job.estimatedEndAt) || a.job.id.localeCompare(b.job.id));
   const [now, ...rest] = open;
   return { now: now ?? null, next: rest.filter((c) => c.step !== "come") };
 }

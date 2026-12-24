@@ -56,13 +56,13 @@ export default function SetupScreen() {
       >
         <ScrollView style={{width:"100%"}} contentContainerStyle={{flexGrow:1,justifyContent:"center",gap:24,paddingVertical:24}} keyboardShouldPersistTaps="handled"><Pane pad="inset"><View style={{gap:24}}><View style={{ gap: space.line }}>
           <Kicker tone="accent">One step</Kicker>
-          <T role="title" style={{fontSize:30,lineHeight:36}}>What should we call you?</T>
+          <T role="title" style={{fontSize:22,lineHeight:28}}>What should we call you?</T>
           <T tone="secondary">The studio team sees this name on your bookings.</T>
         </View>
         <TextInput
           accessibilityLabel="Your name"
           placeholderTextColor={colors.textTertiary}
-          style={{minHeight:52,paddingHorizontal:16,paddingVertical:14,borderRadius:18,borderWidth:1,borderColor:colors.borderSubtle,color:colors.textPrimary,fontSize:16,backgroundColor:appearance==="light"?"#F5F8FC":"#233246"}}
+          style={{minHeight:52,paddingHorizontal:16,paddingVertical:14,borderRadius:18,borderWidth:1,borderColor:colors.borderSubtle,color:colors.textPrimary,fontSize:14,backgroundColor:appearance==="light"?"#F5F8FC":"#233246"}}
           placeholder="Your name"
           autoCapitalize="words"
           maxLength={100}

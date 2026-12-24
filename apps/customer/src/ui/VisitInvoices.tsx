@@ -1,3 +1,37 @@
-import{VisitInvoicePdf}from'./VisitInvoicePdf';
-import{useState}from'react';import{View,Pressable}from'react-native';import type{VisitInvoiceRead}from'@autodeck/core';import{T,rupees}from'./kit';
-export function VisitInvoices({invoices,initiallyOpen=false}:{invoices:VisitInvoiceRead[];initiallyOpen?:boolean}){const[open,setOpen]=useState<string|null>(initiallyOpen?invoices[0]?.id??null:null);return<>{invoices.length?<T role="caption" tone="secondary">Visit invoices · {invoices.length}</T>:null}{invoices.map(i=><View key={i.id} style={{gap:8}}><Pressable accessibilityRole="button" accessibilityState={{expanded:open===i.id}} onPress={()=>setOpen(open===i.id?null:i.id)}><T role="bodyStrong">Invoice · {i.invoiceNumber} · {open===i.id?'Hide details':'Show details'}</T></Pressable>{open===i.id?<><T role="caption" tone="secondary">Issued · {new Date(i.issuedAt).toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata'})}</T>{i.issuerSnapshot?<><T role="bodyStrong">{i.issuerSnapshot.tradeName}</T><T role="caption">{i.issuerSnapshot.address}</T><T role="caption">{i.issuerSnapshot.phone}</T>{i.issuerSnapshot.gstin?<T role="caption">GSTIN · {i.issuerSnapshot.gstin}</T>:null}</>:<T role="caption">Issuer not recorded</T>}<T role="body">{i.customerSnapshot.name} · {i.vehicleSnapshot.registrationNumber}</T>{i.components.flatMap(c=>c.lineItems.map((l,n)=><View key={c.jobId+'_'+n} style={{flexDirection:'row',gap:12,justifyContent:'space-between'}}><T role="body" style={{flex:1}}>{l.quantity} × {l.description}</T><T role="body">{rupees(l.total)}</T></View>))}{[['Subtotal',i.subtotalPaise],...(i.discountPaise?[['Discount',i.discountPaise]]:[]),['Tax',i.taxPaise],...(i.roundOffPaise?[['Round off',i.roundOffPaise]]:[]),['Bill total',i.totalPaise]].map(([label,amount])=><View key={label} style={{flexDirection:'row',gap:12,justifyContent:'space-between'}}><T role="bodyStrong" style={{flex:1}}>{label}</T><T role="bodyStrong">{rupees(amount as number)}</T></View>)}{i.originalCovered?<T role="caption" tone="secondary">Original included wash · No new charge</T>:<VisitInvoicePdf invoiceId={i.id}/>}</>:null}</View>)}</>}
+// The bills of one visit. Each opens in place: who it is from and for, every line, and the total.
+import { useState } from "react";
+import { View } from "react-native";
+import type { VisitInvoiceRead } from "@autodeck/core";
+import { Facts } from "./choices";
+import { Panel, PanelRow, Section } from "./floor";
+import { T, rupees } from "./kit";
+import { VisitInvoicePdf } from "./VisitInvoicePdf";
+
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+
+function Bill({ i }: { i: VisitInvoiceRead }) {
+  const from = i.issuerSnapshot;
+  return <View style={{ gap: 10 }}>
+    <Facts rows={[
+      ...i.components.flatMap((c) => c.lineItems.map((l) => ({ label: l.quantity === 1 ? l.description : `${l.quantity} x ${l.description}`, value: rupees(l.total) }))),
+      { label: "Subtotal", value: rupees(i.subtotalPaise) },
+      !!i.discountPaise && { label: "Discount", value: `-${rupees(i.discountPaise)}` },
+      i.taxPaise > 0 && { label: "Tax", value: rupees(i.taxPaise) },
+      !!i.roundOffPaise && { label: "Round off", value: rupees(i.roundOffPaise) },
+      { label: "Bill total", value: rupees(i.totalPaise), strong: true },
+    ]} />
+    <Facts rows={[{ label: "For", value: [i.customerSnapshot.name, i.vehicleSnapshot.registrationNumber] }, { label: "From", value: from ? [from.tradeName, from.address, from.phone, ...(from.gstin ? [`GSTIN ${from.gstin}`] : [])].filter(Boolean) : "Not recorded" }]} />
+    {i.originalCovered ? <T role="caption" tone="secondary">Included in your plan. No new charge.</T> : <VisitInvoicePdf invoiceId={i.id} />}
+  </View>;
+}
+
+export function VisitInvoices({ invoices, initiallyOpen = false }: { invoices: VisitInvoiceRead[]; initiallyOpen?: boolean }) {
+  const [open, setOpen] = useState<string | null>(initiallyOpen ? invoices[0]?.id ?? null : null);
+  if (!invoices.length) return null;
+  return <Section name={invoices.length === 1 ? "Your bill" : "Your bills"}>
+    {invoices.map((i) => <View key={i.id} style={{ gap: 10 }}>
+      <Panel><PanelRow object="document" title={`Bill ${i.invoiceNumber}`} sub={day(i.issuedAt)} value={open === i.id ? null : rupees(i.totalPaise)} word={open === i.id ? "Close" : "Open"} onPress={() => setOpen(open === i.id ? null : i.id)} /></Panel>
+      {open === i.id ? <Bill i={i} /> : null}
+    </View>)}
+  </Section>;
+}

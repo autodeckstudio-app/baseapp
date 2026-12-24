@@ -5,7 +5,7 @@
 //  1. Planned reservations: a booked job whose vehicle has not arrived occupies its bay for
 //     [scheduledAt, estimatedEndAt + TURNOVER_BUFFER_MINUTES) - the existing 15-minute turnover rule.
 //  2. Physical holds: a vehicle recorded in a bay holds that bay until staff record an explicit release
-//     receipt, honoured only in READY_FOR_DELIVERY or DELIVERED. estimatedEndAt is never consulted for a
+//     receipt: the car stands outside to dry (IN_PROGRESS, QUALITY_CHECK), is ready, or has gone. estimatedEndAt is never consulted for a
 //     hold, so a revised or overrun estimate can never free it.
 //
 // Known limitations (no new fields are read; pinned by the "known limitations" tests):
@@ -75,7 +75,7 @@ const PRESENT_STATUSES: ReadonlySet<string> = new Set([
 
 /** The only statuses in which a release receipt is honoured: production writes receipts only on
  *  READY_FOR_DELIVERY jobs, which can only advance to DELIVERED. */
-const RECEIPT_STATUSES: ReadonlySet<string> = new Set(["READY_FOR_DELIVERY", "DELIVERED"]);
+const RECEIPT_STATUSES: ReadonlySet<string> = new Set(["IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"]);
 
 /** Every JobStatus. Typed as a Record so a new status added to JobStatus fails to compile here until it is
  *  classified. */

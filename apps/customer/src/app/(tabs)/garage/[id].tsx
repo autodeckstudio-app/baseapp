@@ -1,39 +1,38 @@
 import { StatePanel } from "../../../ui/StatePanel";
+import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Panel, PanelRow, Section } from "../../../ui/floor";
+import { PickBox } from "../../../ui/choices";
 import {formatGarageDate as formatDate} from "../../../lib/garage-date";
-import{GarageBookingRow}from"../../../ui/GarageBookingRow";
-import { warrantyDisplay } from "@autodeck/core";
 import{useSegmentSwipe}from"../../../lib/segment-swipe";
 import { validAppliedDate, todayStudioDate } from "../../../lib/applied-date";
 import { listOwnerKey } from "../../../lib/owner-key";
-import { VISIT_FALLBACK, visitAlso, visitServices, visitTitle } from "../../../lib/visit-services";
+import { visitAlso, visitServices, visitTitle } from "../../../lib/visit-services";
+import { carWaits } from "../../../lib/after-visit";
 import { lastFinishedJob } from "../../../lib/care-due";
 import { buildCarStory } from "../../../lib/car-story";
 import { RecordDetails } from "../../../ui/RecordDetails";
-import { CarStoryAchievements } from "../../../ui/CarStoryAchievements";
 import { shareStoryHtml, shareStoryReady } from "../../../lib/share-story";
 import { buildCarePlan } from "../../../lib/care-plan";
-import { glassSurface, glassInner, glassOrange } from "../../../lib/glass";
 import { FileUploader, DateField, SelectField } from "../../../ui/inputs"; // DateField: calendar-valid date choice, no free-text dates // DateField: calendar-valid date choice, no free-text dates
 import { VEHICLE_SIZES } from "../../../lib/vehicle-size";
 import { validateDocument, documentReference } from "../../../lib/document-validation";
 import { useState, useEffect, useRef, createElement } from "react";
-import { Alert, Image, Linking, Platform, Pressable, View } from "react-native";
+import { Alert, Image, Linking, Platform, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { devGarageDetail } from "../../../lib/dev-garage-loader";
 import * as Crypto from "expo-crypto";
 import { doc, getDocFromServer, onSnapshot } from "firebase/firestore"; // getDocFromServer: protection save read-back
-import type { VehicleCategory, Invoice, Vehicle, ServiceJob, Protection, Warranty, Booking } from "@autodeck/core";
+import type { Service, VehicleCategory, Invoice, Vehicle, ServiceJob, Protection, Warranty, Booking } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import { FIRST_STUDIO_ID, carSizeLabel } from "@autodeck/core";
+import { FIRST_STUDIO_ID, carSizeLabel, recordedReadyAt } from "@autodeck/core";
 import { CarColourField, CarNameFields, CarSizeField } from "../../../ui/CarNameFields";
 import { space } from "@autodeck/ui/theme";
-import { useExperienceTheme } from "@autodeck/ui/native";
-import { Button, Chip, Field, Kicker, LinkAction, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
-import { TabPills } from "../../../ui/CarOverview";
+import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
+import { TabPills } from "../../../ui/TabPills";
 import { db } from "../../../lib/firebase";
 import { updateVehicle, archiveVehicle, uploadVehiclePhoto, uploadVehicleRc, removeVehicleImage, type VehiclePhotoBody } from "../../../lib/vehicle-service";
 import { metrics } from "../../../lib/metrics";
-import { CarHero } from "../../../ui/CarHero";
+import { HeadRow } from "../../../ui/stage";
 import { CarThumb } from "../../../ui/CarThumb";
 import { listenToJobsForVehicle } from "../../../lib/job-service";
 import { isCalendarDate, listenToVehicleProtections, updateMyProtection } from "../../../lib/protection-service";
@@ -53,11 +52,9 @@ import { listenToInvoicesForVehicle } from "../../../lib/invoice-service";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { getMyBookings } from "../../../lib/booking-service";
 import { useAuth } from "../../../hooks/useAuth";
-import { CarOverview } from "../../../ui/CarOverview";
 import { CAR_TABS, carTabFromParam, type CarTab } from "../../../lib/my-cars";
-import { CareTimeline } from "../../../ui/CareTimeline";
 import { HistoryVisitRow } from "../../../ui/HistoryVisitRow";
-import { buildUpcoming, buildHistory, countLabel } from "../../../lib/car-timeline";
+import { buildUpcoming, buildHistory, hasArrived, countLabel } from "../../../lib/car-timeline";
 import { eWarrantyCards, protectionMilestones, type DeclaredInput, type WarrantyInput } from "../../../lib/protection-plan";
 import { EWarrantyCard } from "../../../ui/EWarrantyCard";
 import { savePapersCopy, savedCopyOwner } from "../../../lib/saved-copy";
@@ -66,6 +63,9 @@ import {customerErrorCopy} from '../../../lib/server-error';
 
 
 
+
+const BOOKING_WORD: Partial<Record<Booking["status"], string>> = { PENDING: "waiting for payment", CONFIRMED: "booked", ACTIVE: "at the studio" };
+const DOC_WORD: Record<"RC" | "INSURANCE" | "PUC" | "OTHER", string> = { RC: "RC", INSURANCE: "Insurance", PUC: "PUC", OTHER: "Other" };
 
 export default function VehicleDetailScreen() {
   const { id, mock: mockQ, returnTo, tab: tabQ } = useLocalSearchParams<{ id: string; mock?: string; returnTo?: string; tab?: string }>();
@@ -106,6 +106,7 @@ export default function VehicleDetailScreen() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [serviceNames, setServiceNames] = useState<Record<string, string>>({});
   const [serviceCats, setServiceCats] = useState<Record<string, string>>({});
+  const [menu, setMenu] = useState<Service[]>([]);
   const [protections, setProtections] = useState<Protection[]>([]);
   const [warranties, setWarranties] = useState<Warranty[]>([]);
   const [papers, setPapers] = useState<MyPaper[]>([]);
@@ -374,6 +375,7 @@ export default function VehicleDetailScreen() {
         for (const s of services) { map[s.id] = s.name; cats[s.id] = s.category; }
         setServiceNames(map);
         setServiceCats(cats);
+        setMenu(services);
       })
       .catch(()=>setFeedError("Could not load some car records. Check your connection and retry."));
   }, [retryTick]);
@@ -561,7 +563,6 @@ export default function VehicleDetailScreen() {
     if (since >= 45) reminders.push(`Last service was ${since} days ago. Time for a wash or check-up.`);
   }
 
-  const due = null;
   const heroFacts = [
     { label: "Year", value: String(vehicle.year ?? "-") },
     { label: "Colour", value: vehicle.color ? vehicle.color.charAt(0).toUpperCase() + vehicle.color.slice(1) : "-" },
@@ -577,41 +578,16 @@ export default function VehicleDetailScreen() {
   const showBookBar = !editing && !docOpen && !docEditing && !protEdit && !confirmingArchive;
   return (
     <View style={{ flex: 1 }}>
-    <Screen onBack={originBack} viewportBottomInset={showBookBar ? 152 : 0}
-      header={
-        <View style={{ gap: space.breath }}>
-          {!editing && (newPhoto || vehicle.photoUrl) ? (
-          <CarHero
-            photo={newPhoto ? (Platform.OS === "web" ? createElement("img", { src: newPhoto.previewUrl, alt: "New car photo", style: { width: "100%", height: 250, objectFit: "cover", display: "block" } }) : <Image source={{uri:newPhoto.previewUrl}} accessibilityLabel="New car photo" style={{width:"100%",height:250}} resizeMode="cover" />) : <CarThumb car={vehicle} height={250} radius={0} />}
-            actions={carActions}
-            title={`${vehicle.make} ${vehicle.model}`}
-            plate={mockDetail ? null : vehicle.registrationNumber}
-            facts={heroFacts}
-            compact={false}
-            next={null}
-            onNext={undefined}
-            onBook={undefined}
-          />
-          ) : (
-          /* No recorded photo of THIS car: compact identity, never a stock
-             stand-in above the real name and records. */
-          <Pane pad="gap">
-            <View style={{ gap: space.line }}>
-              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-                <T role="title" style={{ flexShrink: 1 }}>{editing ? "Edit vehicle" : `${vehicle.make} ${vehicle.model}`}</T>
-                {carActions}
-              </View>
-              {editing ? <T role="bodyStrong">{`${vehicle.make} ${vehicle.model}`}</T> : null}
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                {mockDetail ? null : <Plate value={vehicle.registrationNumber} />}
-                <T role="caption" tone="secondary">{heroFacts.filter((f) => f.value && f.value !== "-").map((f) => f.value).join("  ·  ")}</T>
-              </View>
-            </View>
-          </Pane>
-          )}
-        </View>
-      }
+    <Screen onBack={originBack} bottomClearance={showBookBar ? DOCK_ROOM : 96}
+      header={<View style={{ gap: space.line }}>
+        <HeadRow title={editing ? `Edit ${vehicle.make} ${vehicle.model}` : `${vehicle.make} ${vehicle.model}`} sub={heroFacts.filter((f) => f.value && f.value !== "-").map((f) => f.value).join(", ")} trailing={carActions} />
+        {mockDetail ? null : <Plate value={vehicle.registrationNumber} />}
+      </View>      }
     >
+      {/* Only a photo of THIS car, never a stock stand-in above the real name and records. */}
+      {!editing && (newPhoto || vehicle.photoUrl) ? <View testID="car-photo" style={{ height: 190, borderRadius: metrics.cardRadius, overflow: "hidden" }}>
+        {newPhoto ? (Platform.OS === "web" ? createElement("img", { src: newPhoto.previewUrl, alt: "New car photo", style: { width: "100%", height: 190, objectFit: "cover", display: "block" } }) : <Image source={{uri:newPhoto.previewUrl}} accessibilityLabel="New car photo" style={{width:"100%",height:190}} resizeMode="cover" />) : <CarThumb car={vehicle} height={190} radius={0} />}
+      </View> : null}
       <View testID="garage-detail-swipe-area" {...(!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.handlers:{})} style={[{gap:20},!editing&&!docOpen&&!docEditing&&!protEdit?detailSwipe.style:null]}>
       {!editing&&confirmingArchive?<Notice title="Remove from your garage?" body="Service history stays on record." action={<View style={{gap:12}}><Button label="Hold to remove car" hold kind="danger" onPress={()=>void handleArchiveConfirmed()}/><Button label="Keep it" kind="quiet" onPress={()=>setConfirmingArchive(false)}/></View>}/>:null}
       {!editing ? <TabPills tabs={[{ key: "overview", label: "Overview" }, { key: "protection", label: "Protection" }, { key: "papers", label: "Papers" }, { key: "history", label: "History" }]} value={tab} onChange={setTab} /> : null}
@@ -621,25 +597,10 @@ export default function VehicleDetailScreen() {
         <Notice title={`${countLabel(expiredDocs.length, "paper", "papers")} expired`} body="Renew it and add the new paper so the car stays covered." action={<Button label="Review" kind="quiet" onPress={() => setTab("papers")} />} />
       ) : null}
       {!editing && upcomingBookings.length > 0 ? (
-        <View style={{ gap: space.breath }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-            <Kicker>Bookings</Kicker>
-            <T role="caption" tone="tertiary">{countLabel(upcomingBookings.length, "booking", "bookings")}</T>
-          </View>
-          <Pane pad="none" style={{paddingHorizontal:16,paddingVertical:2}}>
-            {upcomingBookings.map((b, i) => (
-              <GarageBookingRow
-                key={b.id}
-                title={`${formatDate(b.scheduledDate)} at ${b.scheduledTime}`}
-                detail={(b.lines ?? []).map((l) => l.name).filter(Boolean).join(" + ") || undefined}
-                onPress={() => router.push(`/(tabs)/bookings/${b.id}`)}
-                status={b.status}
-                last={i === upcomingBookings.length - 1}
-              />
-            ))}
-          </Pane>
-        </View>
-      ) : !editing ? bookingsReady===contextKey ? <StatePanel icon="bookings" title="No upcoming bookings" body="Choose your next visit from Services." /> : <T role="caption" tone="secondary">Loading upcoming bookings...</T> : null}
+        <Section name="Next visits"><Panel>
+          {upcomingBookings.map((b) => <PanelRow key={b.id} object="bookings" title={`${formatDate(b.scheduledDate)}, ${b.scheduledTime}`} sub={[(b.lines ?? []).map((l) => l.name).filter(Boolean).join(" + "), BOOKING_WORD[b.status]].filter(Boolean).join(", ")} word="Open" onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} />)}
+        </Panel></Section>
+      ) : !editing ? bookingsReady===contextKey ? <StatePanel icon="bookings" title="No visit booked" body="Pick a service when you are ready." /> : <T role="caption" tone="secondary">Checking your next visits…</T> : null}
       {!editing && !vehicle.category ? (
         <Pane pad="inset">
           <View style={{ gap: space.line }}>
@@ -651,11 +612,7 @@ export default function VehicleDetailScreen() {
         </Pane>
       ) : null}
         <>
-          {!editing && reminders.length>0 ? <CarOverview
-            due={due}
-            last={null}
-            reminders={reminders}
-          /> : null}
+          {!editing && reminders.length > 0 ? <Panel>{reminders.map((t) => <PanelRow key={t} object="wash" title={t} word="Book" onPress={() => router.navigate("/(tabs)/catalogue")} />)}</Panel> : null}
 
           {editing && newPhoto ? (Platform.OS === "web" ? createElement("img", { src: newPhoto.previewUrl, alt: "Selected image", style: { width: "100%", height: 160, objectFit: "cover", borderRadius: 12 } }) : <Image source={{uri:newPhoto.previewUrl}} accessibilityLabel="Selected image" style={{width:"100%",height:160,borderRadius:12}} resizeMode="cover" />) : null}
           {editing && !newPhoto && vehicle.photoUrl ? (
@@ -665,7 +622,7 @@ export default function VehicleDetailScreen() {
           ) : null}
 
           {editing ? (
-            <Pane pad="inset"><View style={{ gap: 22 }}><View style={{gap:7}}><Kicker>EDIT CAR</Kicker><T role="heading">Car details & photos</T></View>
+            <Pane pad="inset"><View style={{ gap: 22 }}>
               <>
                 <View style={{ gap: space.hair }}>
                   <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",gap:8}}>
@@ -708,8 +665,9 @@ export default function VehicleDetailScreen() {
         for (const j of jobs) if (serviceNames[j.serviceId]) svc[j.serviceId] = { id: j.serviceId, name: serviceNames[j.serviceId]!, category: serviceCats[j.serviceId] ?? "" };
         const plan = buildCarePlan({ jobs, services: svc, warranties: activeWarranties.map((w) => ({ label: w.warrantyLabel, endDate: w.endDate })) });
         const upcoming = [...buildUpcoming({ plan: { ...plan, warranties: [] }, papers: [] }), ...protectionMilestones({ warranties: warrantyInputs, declared: declaredInputs })].sort((a, b) => a.at - b.at);
-        if (upcoming.length === 0) return null;
-        return <CareTimeline title="Coming up" count={countLabel(upcoming.length, "item", "items")} items={upcoming} empty="Nothing due yet. The care plan starts once the studio finishes a service on this car." />;
+        const waits = carWaits(jobs.filter((j) => j.status === "DELIVERED" || j.status === "READY_FOR_DELIVERY").map((j) => ({ services: menu.filter((m) => m.id === j.serviceId || j.lines?.some((l) => l.serviceId === m.id)), doneAt: j.sealedAt ?? recordedReadyAt(j.statusHistory) })));
+        if (upcoming.length + waits.length === 0) return null;
+        return <Section name="Coming up"><Panel>{waits.map((w) => <PanelRow key={w.kind} object={w.kind === "wash" ? "wash" : "surface"} title={w.title} sub={w.sub} />)}{upcoming.map((it) => <PanelRow key={it.key} object={/wash/i.test(it.title) ? "wash" : /warranty|coat|ppf|film/i.test(it.title) ? "ceramic" : "tools"} title={it.title} value={it.when} />)}</Panel></Section>;
       })() : null}
       </>
       ) : null}
@@ -719,12 +677,8 @@ export default function VehicleDetailScreen() {
       {(() => {
         const story = buildCarStory(jobs, currentProtections.map((p) => ({ title: protectionRecordTitle(p), detail: protectionDetail(p, formatDate) })), formatDate);
         return story ? (
-        <Pane pad="gap">
-          <Kicker>Your car&apos;s story</Kicker>
-          <CarStoryAchievements story={story} />
-          {story.protections.map((sp, i) => (
-            <Row key={sp.title} title={sp.title} detail={sp.detail || undefined} last={i === story.protections.length - 1} />
-          ))}
+        <Panel>
+          {story.protections.map((sp) => <PanelRow key={sp.title} object="ceramic" title={sp.title} sub={sp.detail || null} />)}
           {(() => {
             // Shareable export, safe by construction (see lib/share-story):
             // verified protections and delivered visits only; no photo at all
@@ -734,9 +688,9 @@ export default function VehicleDetailScreen() {
             if (Platform.OS !== "web") return null;
             const shareProt = currentProtections.filter((pr) => pr.status === "verified").map((pr) => ({ title: protectionRecordTitle(pr), detail: protectionDetail(pr, formatDate) }));
             const shareVisits = jobs.filter((j) => j.status === "DELIVERED" && j.sealedAt).map((j) => ({ date: formatDate(j.sealedAt as string), service: visitTitle(visitServices(j, invoices.find((x) => x.jobId === j.id), serviceNames)) }));
-            const shareInput = { carTitle: `${vehicle.make} ${vehicle.model}`, subtitle: heroFacts.filter((f) => f.label !== "Odometer" && f.label !== "Protection" && f.value && f.value !== "-").map((f) => f.value).join(" · "), visits: shareVisits, protections: shareProt, generatedOn: formatDate(todayStudioDate()) };
+            const shareInput = { carTitle: `${vehicle.make} ${vehicle.model}`, subtitle: heroFacts.filter((f) => f.label !== "Odometer" && f.label !== "Protection" && f.value && f.value !== "-").map((f) => f.value).join(", "), visits: shareVisits, protections: shareProt, generatedOn: formatDate(todayStudioDate()) };
             if (!shareStoryReady(shareInput)) return null;
-            return <LinkAction label="Share your car's story" testID="share-car-story" onPress={() => {
+            return <PanelRow key="share" object="gift" title="Its story to keep" sub="Visits and protection, no number plate" word="Save" label="Share your car's story" testID="share-car-story" onPress={() => {
               const html = shareStoryHtml(shareInput);
               const doc2 = (globalThis as unknown as { document: { createElement(t: string): { href: string; download: string; click(): void } } }).document;
               const blob = new Blob([html], { type: "text/html", lastModified: Date.now() });
@@ -748,82 +702,45 @@ export default function VehicleDetailScreen() {
               setTimeout(() => URL.revokeObjectURL(url), 10_000);
             }} />;
           })()}
-        </Pane>
+        </Panel>
         ) : null;
       })()}
       {(() => {
-        const past = buildHistory(jobs.map((j) => ({ id: j.id, title: visitTitle(visitServices(j, invoices.find((x) => x.jobId === j.id), serviceNames)), also: [visitAlso(visitServices(j, invoices.find((x) => x.jobId === j.id), serviceNames))].filter(Boolean).join(" "), at: j.sealedAt ?? j.createdAt, status: j.status })));
+        const past = buildHistory(jobs.filter(hasArrived).map((j) => ({ id: j.id, title: visitTitle(visitServices(j, invoices.find((x) => x.jobId === j.id), serviceNames)), also: [visitAlso(visitServices(j, invoices.find((x) => x.jobId === j.id), serviceNames))].filter(Boolean).join(" "), at: j.sealedAt ?? j.createdAt, status: j.status })));
         const bookingOf = (jobId?: string) => jobs.find((j) => j.id === jobId)?.bookingId;
         return (
-          <View style={{ gap: space.gap }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-              <SectionTitle>Service history</SectionTitle>
-              <T role="caption" tone="tertiary">{countLabel(past.length, "visit", "visits")}</T>
-            </View>
-            {past.length === 0 ? <T role="caption" tone="secondary">Service visits and updates for this car will appear here.</T> : (
-                <View>
-                  {past.map((it, n) => {
-                    const bid = bookingOf(it.jobId);
-                    const invoice = invoices.find((x) => x.jobId === it.jobId);
-                    return (
-                      <HistoryVisitRow
-                        key={it.jobId ?? n}
-                        at={new Date(it.at).toISOString()}
-                        title={it.title}
-                        caption={it.sub}
-                        status={it.pill ?? ""}
-                        first={n === 0}
-                        onPress={bid ? () => router.push(`/(tabs)/bookings/${bid}`) : undefined}
-                        extra={invoice ? <LinkAction label={`View invoice ${invoice.invoiceNumber}`} testID={`history-invoice-${invoice.id}`} onPress={() => router.push(invoiceHref(invoice.id))} /> : null}
-                      />
-                    );
-                  })}
-                </View>
-              )}
-          </View>
+          <Section name="Every visit" side={<T role="caption" tone="secondary">{countLabel(past.length, "visit", "visits")}</T>}>
+            {past.length === 0 ? <T role="caption" tone="secondary">Visits show here once the car has been with us.</T> : <Panel>
+              {past.map((it, n) => {
+                const bid = bookingOf(it.jobId);
+                const invoice = invoices.find((x) => x.jobId === it.jobId);
+                return <HistoryVisitRow key={it.jobId ?? n} at={new Date(it.at).toISOString()} title={it.title} caption={it.sub} status={it.status} onPress={bid ? () => router.push(`/(tabs)/bookings/${bid}`) : undefined} bill={invoice ? { label: `View bill ${invoice.invoiceNumber}`, testID: `history-invoice-${invoice.id}`, onPress: () => router.push(invoiceHref(invoice.id)) } : null} />;
+              })}
+            </Panel>}
+          </Section>
         );
       })()}
       {historyProtections.length > 0 ? (
-        <View style={{ gap: space.breath }}>
-          <SectionTitle>Protection history</SectionTitle>
-          <Pane pad="gap">
-            {historyProtections.map((p, i) => (
-              <Row
-                key={p.id}
-                title={protectionRecordTitle(p)}
-                detail={[protectionDetail(p, formatDate), protectionLifecycleLabel(p, formatDate)].filter(Boolean).join(" · ") || undefined}
-                trailing={<Chip label="Past record" tone="neutral" />}
-                last={i === historyProtections.length - 1}
-              />
-            ))}
-          </Pane>
-        </View>
+        <Section name="Earlier protection"><Panel>
+          {historyProtections.map((p) => <PanelRow key={p.id} object="ceramic" title={protectionRecordTitle(p)} sub={[protectionDetail(p, formatDate), protectionLifecycleLabel(p, formatDate)].filter(Boolean).join(", ") || null} value="Past record" />)}
+        </Panel></Section>
       ) : null}
       </>
       ) : null}
 
       {tab === "protection" && !editing ? (
       <View style={{ gap: space.breath }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-          <SectionTitle>Protection</SectionTitle>
-          {warrantyCards.length > 0 ? <T role="caption" tone="tertiary">{countLabel(warrantyCards.length, "card", "cards")}</T> : null}
-        </View>
         {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} onOpen={async (warrantyId) => { const url = await warrantyCertificateUrl(warrantyId); await Linking.openURL(url); }} />)}
-        {warrantyCards.length === 0 ? <StatePanel compact icon="ceramic" title="No coating or paint film yet" body="Ceramic coating and PPF keep the paint safe. Their warranty cards show here." /> : null}
-        <Button label="See ceramic and PPF" kind="quiet" onPress={() => router.navigate("/(tabs)/catalogue")} />
+        {warrantyCards.length === 0 ? <StatePanel compact icon="ceramic" title="No film or coating yet" body="Warranty cards show here once the car has one." /> : null}
       </View>
       ) : null}
 
       {tab === "papers" ? (
       <>
 
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-        <SectionTitle>Papers</SectionTitle>
-        <T role="caption" tone="tertiary">{countLabel(papers.length + documentProtections.length, "paper", "papers")}</T>
-      </View>
         <>
           {papers.length === 0 && documentProtections.length === 0 ? (
-            <T role="caption" tone="secondary">No papers yet. Add your RC, insurance or PUC. We try to read the plate and expiry. Unclear details need studio review.</T>
+            <T role="caption" tone="secondary">No papers yet. Add your RC, insurance or PUC and we remind you before they end.</T>
           ) : (
             <Pane pad="gap">
               {papers.map((p, i) => {
@@ -833,7 +750,7 @@ export default function VehicleDetailScreen() {
                   <Row
                     key={p.id}
                     title={paperName(p)}
-                    detail={[p.status === "VERIFIED" ? (p.verificationMode === "automatic" ? "Document auto-checked" : "Document checked") : p.status === "REJECTED" ? "Document rejected" : "Document under studio review", p.reference, expiry, p.verificationReason || p.rejectionReason].filter(Boolean).join(" · ")}
+                    detail={[[expiry, p.status === "VERIFIED" ? (p.verificationMode === "automatic" ? "checked automatically" : "checked by the studio") : p.status === "REJECTED" ? "not accepted" : "the studio is checking it"].filter(Boolean).join(", ").replace(/^./, (c) => c.toUpperCase()), p.reference, p.verificationReason || p.rejectionReason].filter(Boolean).join("\n")}
                     onPress={p.evidenceUrl || p.evidencePath ? () => void openDocPhoto(p) : undefined}
                     trailing={PAPER_EDIT_ENABLED ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><IconAction kind="edit" label={`Edit ${paperName(p)}`} onPress={() => openDocEdit(p)} /><IconAction kind="delete" label={`Delete ${paperName(p)}`} onPress={() => setDeleteId(p.id)} /></View> : null}
                     last={i === papers.length - 1 && documentProtections.length === 0}
@@ -854,7 +771,7 @@ export default function VehicleDetailScreen() {
           {reportedProtections.length > 0 ? (
             <View style={{ gap: space.breath }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-                <Kicker>Reported by you</Kicker>
+                <SectionTitle>Your own records</SectionTitle>
                 <T role="caption" tone="tertiary">Not verified by AutoDeck</T>
               </View>
               {reportedProtections.length > 0 ? (
@@ -902,15 +819,13 @@ export default function VehicleDetailScreen() {
             </Pane>
           ) : null}
           {deleteId ? (
-            <Notice title="Delete this document?" body={`${(() => { const t = papers.find((x) => x.id === deleteId); return t ? `${paperName(t)}${t.reference ? ` · ${t.reference}` : ""}. ` : ""; })()}The document and its photo will no longer be available in the garage. Your car and bookings are not affected.`} action={<View style={{ gap: space.breath }}><Button label="Hold to delete document" hold kind="danger" busy={docBusy&&docAction==="delete"} disabled={docBusy} onPress={() => void handleDeleteDoc(deleteId)} /><Button label="Cancel" kind="quiet" onPress={() => setDeleteId(null)} /></View>} />
+            <Notice title="Delete this document?" body={`${(() => { const t = papers.find((x) => x.id === deleteId); return t ? `${paperName(t)}${t.reference ? `, ${t.reference}` : ""}. ` : ""; })()}The document and its photo will no longer be available in the garage. Your car and bookings are not affected.`} action={<View style={{ gap: space.breath }}><Button label="Hold to delete document" hold kind="danger" busy={docBusy&&docAction==="delete"} disabled={docBusy} onPress={() => void handleDeleteDoc(deleteId)} /><Button label="Cancel" kind="quiet" onPress={() => setDeleteId(null)} /></View>} />
           ) : null}
           {docOpen ? (
-            <Pane pad="inset"><View style={{ gap: 22 }}><View style={{gap:8}}><Kicker>YOUR DOCUMENT</Kicker><T role="heading">{docEditing?"Edit document":"Add a document"}</T></View>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.hair }}>
+            <Pane pad="inset"><View style={{ gap: 22 }}><T role="heading">{docEditing?"Edit this paper":"Add a paper"}</T>
+              <View style={{ flexDirection: "row", gap: 8 }}>
                 {(["RC", "INSURANCE", "PUC", "OTHER"] as const).map((k) => (
-                  <Pressable key={k} accessibilityRole="button" accessibilityState={{ selected: docForm.kind === k }} onPress={() => pickDocKind(k)} style={{minHeight:44,justifyContent:"center"}}>
-                    <Chip label={k === "OTHER" ? "Other" : k === "RC" ? "RC" : k === "PUC" ? "PUC" : "Insurance"} tone={docForm.kind === k ? "premium" : "neutral"} />
-                  </Pressable>
+                  <View key={k} style={{ flex: 1 }}><PickBox label={DOC_WORD[k]} on={docForm.kind === k} onPress={() => pickDocKind(k)}><T role="caption" style={{ fontWeight: "500" }}>{DOC_WORD[k]}</T></PickBox></View>
                 ))}
               </View>
               {docForm.kind === "OTHER" ? <Field label="Document name" placeholder="e.g. Warranty card" value={docForm.title} maxLength={80} onChangeText={(v: string) => setDocForm((f) => ({ ...f, title: v }))} /> : null}
@@ -935,13 +850,11 @@ export default function VehicleDetailScreen() {
                 {docPhoto ? <T role="caption" tone="tertiary">Photo selected - it uploads when you save.</T> : null}
               </View>
               {docError ? <Notice title={/^Saved, but automatic checks/.test(docError) ? "Document saved, checks unfinished" : /^Saved, but the photo did not upload/.test(docError) ? "Photo did not upload" : docEditing ? "Can't save this document" : "Can't add this document"} body={docError} /> : null}
-              <Button label={docEditing ? "Save changes" : "Submit for verification"} busy={docBusy&&docAction==="save"} disabled={docBusy} onPress={() => void handleSaveDoc()} />
+              <Button label={docEditing ? "Save changes" : "Save paper"} busy={docBusy&&docAction==="save"} disabled={docBusy} onPress={() => void handleSaveDoc()} />
               <Button label="Cancel" kind="quiet" onPress={resetDocForm} />
             </View></Pane>
-          ) : (
-            <Button label="Add a paper" kind="quiet" onPress={() => { setDocNotice(null); setDocOpen(true); }} />
-          )}
-          <T role="caption" tone="tertiary">Only you can see these.</T>
+          ) : null}
+          <T role="caption" tone="secondary">Only you and the studio can see these.</T>
           {docNotice ? <Notice title="Saved" body={docNotice} action={<Button label="OK" kind="quiet" onPress={() => setDocNotice(null)} />} /> : null}
         </>
 
@@ -950,11 +863,8 @@ export default function VehicleDetailScreen() {
 
       </View>
     </Screen>
-    {showBookBar ? (
-      <View style={{ position: "absolute", bottom: 92, left: 24, right: 24 }}>
-        <Button label={`Book for this ${vehicle.model}`} style={{ alignSelf: "stretch" }} onPress={() => router.navigate("/(tabs)/catalogue")} />
-      </View>
-    ) : null}
+    {showBookBar ? tab === "papers" ? <Dock price={null} sub={papers.length ? null : "RC, insurance, PUC"} main={{ label: "Add a paper", onPress: () => { setDocNotice(null); setDocOpen(true); } }} />
+      : <Dock price={null} main={{ label: tab === "protection" ? "See film and ceramic" : `Book for this ${vehicle.model}`, onPress: () => router.navigate("/(tabs)/catalogue") }} /> : null}
     </View>
   );
 }

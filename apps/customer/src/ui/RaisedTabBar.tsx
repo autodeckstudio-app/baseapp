@@ -2,12 +2,12 @@ import { useLang } from "../lib/i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 // Customer tab bar: icons only on dark glass, the AD mark in the centre, a small light over the open tab.
 // It shrinks while the page scrolls down and returns on scroll up.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Animated, Platform, Pressable, View } from "react-native";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { AdMonogram } from "./AdMonogram";
 import { NAV_BAR, NavLamp, emitTabPressed, navGlass } from "@autodeck/ui/native";
-import { onNavCompact } from "../lib/nav-scroll";
+import { navCovered, onNavCompact, onNavCovered } from "../lib/nav-scroll";
 import { useReduceMotion } from "../lib/reduce-motion";
 
 type Route = { key: string; name: string };
@@ -37,12 +37,14 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
     });
     return () => { unsubscribe(); t.stopAnimation(); };
   }, [t, reduce]);
+  const covered = useSyncExternalStore(onNavCovered, navCovered, navCovered);
+  if (covered) return null;
   const scale = t.interpolate({ inputRange: [0, 1], outputRange: [1, 1] });
   const lift = t.interpolate({ inputRange: [0, 1], outputRange: [0, 0] });
   return (
     <View
       pointerEvents="box-none"
-      style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8 + insets.bottom) as unknown as number, alignItems: "center", paddingHorizontal: 12 }}
+      style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8 + insets.bottom) as unknown as number, alignItems: "center", paddingHorizontal: 28 }}
     >
       <Animated.View style={{ width: "100%", maxWidth: 360, transform: [{ translateY: lift }, { scale }] }}>
       <View style={{ flexDirection: "row", alignItems: "center", width: "100%", paddingHorizontal: NAV_BAR.side, ...navGlass(true) }}>
@@ -66,12 +68,12 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
             >
               {route.name === "index" ? (
                 // AD monogram with no circle; a subtle orange glow appears only while Home is selected.
-                <View style={[{ width: 52, height: 32, alignItems: "center", justifyContent: "center" }, focused && Platform.OS === "web" ? ({ filter: "drop-shadow(0 0 10px rgba(236,134,56,0.6))" } as object) : null, focused && Platform.OS !== "web" ? { shadowColor: "#EC8638", shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } } : null]}>
-                  <AdMonogram theme="dark" width={30} />
+                <View style={[{ width: 48, height: 32, alignItems: "center", justifyContent: "center" }, focused && Platform.OS === "web" ? ({ filter: "drop-shadow(0 0 10px rgba(236,134,56,0.6))" } as object) : null, focused && Platform.OS !== "web" ? { shadowColor: "#EC8638", shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } } : null]}>
+                  <AdMonogram theme="dark" width={27} />
                 </View>
               ) : (
-              <View style={{ width: 52, height: 32, borderRadius: 9999, alignItems: "center", justifyContent: "center" }}>
-                <NavIcon name={icons[route.name] ?? "services"} color={focused ? "#FFFFFF" : "rgba(255,255,255,0.55)"} size={24} filled={focused} cut="#16181C" />
+              <View style={{ width: 48, height: 32, borderRadius: 9999, alignItems: "center", justifyContent: "center" }}>
+                <NavIcon name={icons[route.name] ?? "services"} color={focused ? "#FFFFFF" : "rgba(255,255,255,0.55)"} size={21} filled={focused} cut="#16181C" />
               </View>
               )}
             </Pressable>

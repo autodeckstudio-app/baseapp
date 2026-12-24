@@ -1,5 +1,6 @@
 // One car is one row. Services accepted together are separate jobs in one shared visit; on a board, a list or a
 // bay plan they are still a single car. Grouping is by the visit id only, never by plate, date or customer name.
+import { goesHomeOn } from "./car-stay.js";
 import type { JobStatus, ServiceJob } from "./types/job.js";
 
 /** The job that speaks for the car, with every service, the whole amount and all its jobs. */
@@ -36,3 +37,8 @@ export function visitCars(jobs: readonly ServiceJob[]): VisitCar[] {
 }
 /** When the whole car should be ready: the latest end among the services still going ahead. */
 export const visitReadyAt = (car: VisitCar): string => car.parts.filter((j) => j.status !== "CANCELLED").map((j) => j.estimatedEndAt).sort().at(-1) ?? car.estimatedEndAt;
+/** The day the whole car goes home, when any of its work keeps it for days. */
+export const visitHomeOn = (car: VisitCar): string | null => {
+  const going = car.parts.filter((j) => j.status !== "CANCELLED");
+  return going.some((j) => j.stay) ? going.map(goesHomeOn).sort().at(-1) ?? null : null;
+};

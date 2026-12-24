@@ -13,7 +13,7 @@ export function PlateInput({ label, value, onChangeText, onBlur, error, maxLengt
 }) {
   return (
     <View style={{ gap: 8 }}>
-      <T role="label" tone="tertiary">Number plate</T>
+      <T role="caption" style={{ fontSize: 14, lineHeight: 19, fontWeight: "600" }}>Number plate</T>
       <View style={{ flexDirection: "row", alignItems: "stretch", backgroundColor: plateColors.plate, borderWidth: 2, borderColor: plateColors.edge, borderRadius: 10, overflow: "hidden", minHeight: 64 }}>
         <View style={{ width: 34, backgroundColor: plateColors.strip, alignItems: "center", justifyContent: "flex-end", paddingBottom: 8 }}>
           <Text style={{ color: plateColors.stripInk, fontSize: 11, fontWeight: "700" }}>IND</Text>

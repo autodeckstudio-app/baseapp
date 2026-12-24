@@ -1,18 +1,17 @@
-import { SceneIntro } from "../../../ui/SceneIntro";
-import { listOwnerKey } from "../../../lib/owner-key";
 // Permanent service history. Keyed by vehicleId only and built from the
 // customer's own jobs and invoices, so it still works after the car document
 // is deleted (the garage room returns "Vehicle not found" in that case).
 // Contract assumed: jobs/invoices keep their vehicleId, tenantId and customerId.
+import { hasArrived } from "../../../lib/car-timeline";
 import { visitAlso, visitServices, visitTitle } from "../../../lib/visit-services";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import type { Invoice, ServiceJob, Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { space } from "@autodeck/ui/theme";
-import { Button, Kicker, LinkAction, Loading, Notice, Pane, Screen, T } from "../../../ui/kit";
+import { Button, Loading, Notice, PageHeader, Screen } from "../../../ui/kit";
+import { Panel, PanelRow, Section } from "../../../ui/floor";
+import { StatePanel } from "../../../ui/StatePanel";
 import { HistoryVisitRow } from "../../../ui/HistoryVisitRow";
 import { CAR_REPORT_RELEASE_ENABLED } from "../../../lib/release-gates";
 import { CarReportShare } from "../../../ui/CarReportShare";
@@ -22,8 +21,6 @@ import { listenToJobsForVehicle, listenToMyJobs } from "../../../lib/job-service
 import { listenToInvoicesForVehicle, listenToMyInvoices } from "../../../lib/invoice-service";
 import { invoiceHref } from "../../../lib/invoice-display";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
-
-const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
 export default function ServiceHistoryScreen() {
   const { vehicleId } = useLocalSearchParams<{ vehicleId: string }>();
@@ -74,13 +71,15 @@ export default function ServiceHistoryScreen() {
   if (error) return <Screen><Notice title="History unavailable" body={error} action={<Button icon="refresh" label="Retry" onPress={() => setTick((n) => n + 1)} />} /></Screen>;
   if (auth.status !== "ready" || jobs === null) return <Loading label="Opening service history" />;
 
+  const visits = jobs.filter(hasArrived);
+  const loose = invoices.filter((inv) => !jobs.some((j) => j.id === inv.jobId));
   return (
-    <Screen header={<View style={{ flexDirection: "row", alignItems: "flex-end", justifyContent: "space-between", gap: space.hair }}><View style={{ gap: space.hair, flex: 1, minWidth: 0 }}><SceneIntro compact eyebrow="Service history" title={!vehicleId?"All your visits":vehicle ? `${vehicle.make} ${vehicle.model}` : "Removed car"}/></View><T role="caption" tone="secondary">{jobs.length === 1 ? "1 visit" : `${jobs.length} visits`}</T></View>}>
-      {jobs.length === 0 ? (
-        <Notice title="No service history" body="No visits are on record for this car." />
+    <Screen header={<PageHeader title={!vehicleId ? "All your visits" : vehicle ? `${vehicle.make} ${vehicle.model}` : "Removed car"} sub={visits.length === 1 ? "1 visit" : `${visits.length} visits`} />}>
+      {visits.length === 0 ? (
+        <StatePanel compact icon="bookings" title="No visits yet" body="Every visit and its bill are kept here." />
       ) : (
-        <Pane pad="gap">
-          {jobs.map((job, i) => {
+        <Panel>
+          {visits.map((job) => {
             const invoice = invoices.find((x) => x.jobId === job.id);
             const svc = visitServices(job, invoice, names);
             const also = visitAlso(svc);
@@ -89,19 +88,17 @@ export default function ServiceHistoryScreen() {
                 key={job.id}
                 at={job.sealedAt ?? job.createdAt}
                 title={visitTitle(svc)}
-                caption={[fmt(job.sealedAt ?? job.createdAt),also,!vehicleId?((job as unknown as {vehicleSnapshot?:{make:string;model:string;registrationNumber:string}}).vehicleSnapshot?.registrationNumber??"Recorded visit"):null].filter(Boolean).join(" · ")}
+                caption={[also,!vehicleId?((job as unknown as {vehicleSnapshot?:{make:string;model:string;registrationNumber:string}}).vehicleSnapshot?.registrationNumber):null].filter(Boolean).join(", ")}
                 status={job.status}
-                first={i === 0}
                 onPress={job.bookingId ? () => router.push(`/(tabs)/bookings/${job.bookingId}`) : undefined}
-                extra={invoice ? <LinkAction label={`View invoice ${invoice.invoiceNumber}`} testID={`history-invoice-${invoice.id}`} onPress={() => router.push(invoiceHref(invoice.id))} /> : null}
+                bill={invoice ? { label: `View bill ${invoice.invoiceNumber}`, testID: `history-invoice-${invoice.id}`, onPress: () => router.push(invoiceHref(invoice.id)) } : null}
               />
             );
           })}
-        </Pane>
+        </Panel>
       )}
-      {invoices.filter(inv=>!jobs.some(j=>j.id===inv.jobId)).map(inv=><Pane key={inv.id} pad="inset"><T role="heading">Invoice {inv.invoiceNumber}</T><T role="caption" tone="secondary">{inv.vehicleSnapshot?.registrationNumber??"Recorded visit"}</T><LinkAction label="View bill" onPress={()=>router.push(invoiceHref(inv.id))}/></Pane>)}
+      {loose.length ? <Section name="Other bills"><Panel>{loose.map((inv) => <PanelRow key={inv.id} object="document" title={`Bill ${inv.invoiceNumber}`} sub={inv.vehicleSnapshot?.registrationNumber ?? "Recorded visit"} word="Open" onPress={() => router.push(invoiceHref(inv.id))} />)}</Panel></Section> : null}
       {CAR_REPORT_RELEASE_ENABLED && vehicleId && vehicle && jobs.length > 0 ? <CarReportShare vehicleId={vehicleId} carName={`${vehicle.make} ${vehicle.model}`.trim()} /> : null}
-      <Button label="Back to garage" kind="quiet" onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/garage"))} />
     </Screen>
   );
 }

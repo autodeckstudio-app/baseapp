@@ -6,35 +6,25 @@ import { useAuth } from "../hooks/useAuth";
 import { useOnline } from "../lib/online";
 import { readSavedCopy, type SavedBooking, type SavedCopy } from "../lib/saved-copy";
 import { STUDIO_INFO } from "../lib/studio-info";
-import { Kicker, Pane, Row, Screen, T } from "./kit";
+import { clockTime } from "../lib/clock";
+import { Panel, PanelRow, Section } from "./floor";
+import { Screen, T } from "./kit";
+import { ObjectHeader } from "./ObjectHeader";
 
 const STATUS: Record<SavedBooking["status"], string> = { PENDING: "Pending", CONFIRMED: "Confirmed", ACTIVE: "In the studio", COMPLETED: "Done", CANCELLED: "Cancelled", EXPIRED: "Expired" };
 const when = (ms: number): string => new Date(ms).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 function SavedLists({ copy, papers = true }: { copy: SavedCopy; papers?: boolean }) {
   const cars = papers ? Object.entries(copy.papers) : [];
-  return (
-    <View testID="saved-copy" style={{ gap: 20 }}>
-      {copy.bookings.length ? (
-        <View style={{ gap: 8 }}>
-          <Kicker>Bookings</Kicker>
-          {copy.bookingsAt ? <T role="caption" tone="tertiary">{`Saved copy from ${when(copy.bookingsAt)}`}</T> : null}
-          <Pane pad="gap">
-            {copy.bookings.map((b, i) => <Row key={b.id} title={b.service} detail={[`${formatDateShort(b.date)}, ${b.time}`, b.car, STATUS[b.status], `Code ${b.code}`].join(" \u00b7 ")} last={i === copy.bookings.length - 1} />)}
-          </Pane>
-        </View>
-      ) : null}
-      {cars.map(([id, car]) => (
-        <View key={id} style={{ gap: 8 }}>
-          <Kicker>{`Papers for ${car.car}`}</Kicker>
-          <T role="caption" tone="tertiary">{`Saved copy from ${when(car.at)}`}</T>
-          <Pane pad="gap">
-            {car.rows.map((p, i) => <Row key={p.id} title={p.name} detail={p.expiresOn ? `Valid until ${formatDateShort(p.expiresOn)}` : "No expiry date"} last={i === car.rows.length - 1} />)}
-          </Pane>
-        </View>
-      ))}
-    </View>
-  );
+  const saved = (ms: number) => <T role="caption" tone="secondary">{`Saved ${when(ms)}`}</T>;
+  return <View testID="saved-copy" style={{ gap: 22 }}>
+    {copy.bookings.length ? <Section name="Bookings" side={copy.bookingsAt ? saved(copy.bookingsAt) : null}>
+      <Panel>{copy.bookings.map((b) => <PanelRow key={b.id} object="bookings" title={b.service} sub={`${formatDateShort(b.date)}, ${clockTime(b.time)}. ${b.car}. Code ${b.code}`} value={STATUS[b.status]} />)}</Panel>
+    </Section> : null}
+    {cars.map(([id, car]) => <Section key={id} name={`Papers for ${car.car}`} side={saved(car.at)}>
+      <Panel>{car.rows.map((p) => <PanelRow key={p.id} object="document" title={p.name} sub={p.expiresOn ? `Valid until ${formatDateShort(p.expiresOn)}` : "No expiry date"} />)}</Panel>
+    </Section>)}
+  </View>;
 }
 
 /** Inside a screen that could not load: this customer's own saved bookings, or nothing. */
@@ -72,8 +62,8 @@ export function OfflineSavedCopy({ children }: { children: ReactNode }) {
   }, [online]);
   if (!blocked || !copy) return <>{children}</>;
   return (
-    <Screen appBar="Saved on this phone">
-      <T tone="secondary">{`No internet, so this is the last copy this phone kept. It updates by itself when you are back online. To reach us, call ${STUDIO_INFO.phone}.`}</T>
+    <Screen header={<ObjectHeader object="document" title="No internet" sub="This is what your phone kept" />}>
+      <T role="caption" tone="secondary">{`It updates by itself when you are back online. To reach us, call ${STUDIO_INFO.phone}.`}</T>
       <SavedLists copy={copy} />
     </Screen>
   );

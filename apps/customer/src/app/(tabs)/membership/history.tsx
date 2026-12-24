@@ -1,12 +1,13 @@
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { StatePanel } from "../../../ui/StatePanel";
 import { useState, useEffect } from "react";
-import { View } from "react-native";
 import type { Membership } from "@autodeck/core";
-import { space } from "@autodeck/ui/theme";
-import { Chip, Loading, Notice, Pane, Row, Screen } from "../../../ui/kit";
+import { Panel, PanelRow } from "../../../ui/floor";
+import { Loading, Notice, Screen } from "../../../ui/kit";
 import { listenToMyMemberships } from "../../../lib/home-service";
 import { useAuth } from "../../../hooks/useAuth";
+
+const STATUS_WORD: Partial<Record<Membership["status"], string>> = { active: "Now", pending: "Waiting for payment", expired: "Ended", cancelled: "Cancelled" };
 
 function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -42,31 +43,14 @@ export default function MembershipHistoryScreen() {
   if (loading) return <Loading label="Opening history" />;
   if (error) return <Screen><Notice title="Could not load history" body={error} /></Screen>;
 
+  const when = (m: Membership) => m.status === "cancelled"
+    ? `Asked for on ${formatDate(m.createdAt)}${m.cancellationReason === "pending_payment_expired" ? ", payment not completed in time" : ""}`
+    : m.startDate ? `${formatDate(m.startDate)}${m.endDate ? ` to ${formatDate(m.endDate)}` : ""}` : "Not started";
   return (
-    <Screen
-      header={
-        <ObjectHeader object="club" title="Your plans over time" sub={`${memberships.length} ${memberships.length === 1 ? "record" : "records"}`} />
-      }
-    >
-      {memberships.length === 0 ? (
-        <StatePanel icon="club" title="No memberships yet" body="Plans you join will appear here." />
-      ) : (
-        <Pane pad="gap">
-          {memberships.map((m, i) => (
-            <Row
-              key={m.id}
-              title={m.tier.charAt(0).toUpperCase()+m.tier.slice(1)}
-              detail={
-                m.status === "cancelled"
-                  ? `Cancelled${m.cancellationReason === "pending_payment_expired" ? " - payment not completed in time" : ""} - requested ${formatDate(m.createdAt)}`
-                  : `${m.startDate ? formatDate(m.startDate) : "Not started"}${m.endDate ? ` - ${formatDate(m.endDate)}` : ""}`
-              }
-              trailing={<Chip label={m.status} tone={m.status === "active" ? "premium" : "neutral"} />}
-              last={i === memberships.length - 1}
-            />
-          ))}
-        </Pane>
-      )}
+    <Screen header={<ObjectHeader object="club" title="Your plans over time" />}>
+      {memberships.length === 0 ? <StatePanel compact icon="club" title="No plans yet" body="Plans you join show here." /> : <Panel>
+        {memberships.map((m) => <PanelRow key={m.id} object="club" title={m.tier.charAt(0).toUpperCase() + m.tier.slice(1)} sub={when(m)} value={STATUS_WORD[m.status] ?? m.status} />)}
+      </Panel>}
     </Screen>
   );
 }

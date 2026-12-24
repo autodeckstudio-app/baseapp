@@ -80,6 +80,7 @@ vi.mock("../../../lib/push", () => ({
 }));
 vi.mock("../../../lib/firebase", () => ({ db: {}, functions: {} }));
 vi.mock("../../../lib/booking-service", () => ({
+  todayIST: () => "2026-11-04",
   getMyBookings: async (c: any, t: any) => {
     h.queries.push(["bookings", c, t]);
     return [];
@@ -258,8 +259,8 @@ it("real job-ID consult fallback uses linked booking ID and exact displayed revi
   });
   expect(h.queries.some((q) => q[0] === "bookings")).toBe(true);
   expect(h.queries.every((q) => q[1] === "c" && q[2] === "t")).toBe(true);
-  expect(text(list)).toContain('Track');
-  await act(async()=>list.root.findAllByType(Pressable).find((b:any)=>b.props.accessibilityLabel==='Track')!.props.onPress());
+  expect(text(list)).toContain('Watch it');
+  await act(async()=>list.root.findAllByType(Pressable).find((b:any)=>b.props.accessibilityLabel==='Watch it')!.props.onPress());
   expect(h.routes).toContain('/(tabs)/bookings/j');
   await act(async () => list.unmount());
   await act(async () => {
@@ -367,10 +368,10 @@ it.each(lifecycleCases)("actual detail separates booking=%s payment=%s physical 
  await act(async()=>h.bookingCb({...lifecycleBooking,status:bookingStatus,paymentStatus,holdExpiresAt:new Date(Date.now()+600000).toISOString()}));
  await act(async()=>h.jobCb({...job,id:"matrix-job",bookingId:"matrix-b",studioId:"s",status:jobStatus,paymentStatus}));
  const closed=["CANCELLED","EXPIRED","COMPLETED"].includes(bookingStatus);
- const expected:Record<string,string>={PENDING_VEHICLE:"Waiting for your car",STANDBY:"Arrived - standby",VEHICLE_RECEIVED:"Car is here",IN_PROGRESS:"Working on it",QUALITY_CHECK:"Final check",READY_FOR_DELIVERY:"Ready status recorded",DELIVERED:"Handed over"};
- if(!closed)expect(text(r)).toContain(bookingStatus==="PENDING"&&jobStatus==="PENDING_VEHICLE"?"Car not checked in":expected[jobStatus]);
- if(jobStatus==="PENDING_VEHICLE") {expect(text(r)).not.toContain('The team has your car and will start shortly.'); expect(text(r)).not.toContain('"Arrived - standby"');}
- if(closed)expect(text(r)).not.toContain('"Studio status"');
+ const expected:Record<string,string>={PENDING_VEHICLE:"See you ",STANDBY:"Arrived, waiting for a bay",VEHICLE_RECEIVED:"Car is here",IN_PROGRESS:"Working on it",QUALITY_CHECK:"Final check",READY_FOR_DELIVERY:"Ready since",DELIVERED:"Handed over"};
+ if(!closed)expect(text(r)).toContain(bookingStatus==="PENDING"&&jobStatus==="PENDING_VEHICLE"?"Please wait before you drive over":expected[jobStatus]);
+ if(jobStatus==="PENDING_VEHICLE") {expect(text(r)).not.toContain('The team has your car and will start shortly.'); expect(text(r)).not.toContain('Arrived, waiting for a bay');}
+ if(closed)expect(text(r)).not.toContain('Arrived, waiting for a bay');
  await act(async()=>r.unmount());
 });
 it("exact booking advance remains visible after expiry and read failures never expose a new pay action",async()=>{
@@ -389,9 +390,9 @@ it('captures actual detail review states without integration effects',async()=>{
  const b={...lifecycleBooking,combinedPayment:{version:2,choice:'advance20',totalPaise:250000,payNowPaise:50000,balancePaise:200000},advancePaymentId:'advance-matrix',holdExpiresAt:new Date(Date.now()+600000).toISOString()};
  await act(async()=>h.bookingCb(b));await act(async()=>h.jobCb({...job,id:'matrix-job',bookingId:b.id,studioId:'s',status:'PENDING_VEHICLE'}));save(r,'unknown');
  await act(async()=>h.paymentError(Error('offline')));expect(text(r)).not.toContain("Pay to confirm it");save(r,'error');
- await act(async()=>h.paymentCb({...payment,id:'advance-matrix',targetType:'booking',jobId:null,bookingId:b.id,studioId:'s',amount:50000}));expect(text(r)).not.toContain('Bring it in at your booked time.');expect(text(r)).not.toContain('Expected ready');save(r,'continue');
+ await act(async()=>h.paymentCb({...payment,id:'advance-matrix',targetType:'booking',jobId:null,bookingId:b.id,studioId:'s',amount:50000}));expect(text(r)).not.toContain('Bring it in at ');expect(text(r)).not.toContain('Expected ready');save(r,'continue');
  const go=r.root.findAllByType(Button).find((x:any)=>x.props.label==='Continue online payment');await act(async()=>go.props.onPress());save(r,'returned');
- await act(async()=>h.bookingCb({...b,status:'EXPIRED'}));expect(text(r)).not.toContain('Expected ready');expect(text(r)).not.toContain('Payment was not completed');expect(text(r)).toContain('before booking or paying again');save(r,'expired');await act(async()=>h.bookingCb({...b,status:'CONFIRMED',paymentStatus:'partial'}));expect((text(r).match(/Expected ready/g)||[]).length).toBe(1);expect(text(r)).toContain('Bring it in at your booked time.');save(r,'confirmed');await act(async()=>r.unmount());
+ await act(async()=>h.bookingCb({...b,status:'EXPIRED'}));expect(text(r)).not.toContain('Expected ready');expect(text(r)).not.toContain('Payment was not completed');expect(text(r)).toContain('before booking or paying again');save(r,'expired');await act(async()=>h.bookingCb({...b,status:'CONFIRMED',paymentStatus:'partial'}));expect((text(r).match(/Expected ready/g)||[]).length).toBe(1);expect(text(r)).toContain('Bring it in at ');save(r,'confirmed');await act(async()=>r.unmount());
 });
 
 it('grouped direct reservation directs to studio without promising a single-service move',async()=>{__params.current={id:'group-reservation'};let r:any;await act(async()=>{r=create(<Detail/>)});const future=new Date(Date.now()+72*3600000).toISOString();await act(async()=>h.bookingCb({...job,id:'group-reservation',visitId:'v',status:'CONFIRMED',serviceId:'svc',rescheduleCount:0,scheduledAt:future,scheduledDate:future.slice(0,10),scheduledTime:'10:00',estimatedEndDate:future.slice(0,10),estimatedEndTime:'11:00',durationMinutes:60,payMode:'studio',notes:null,priceBreakdown:{total:250000,basePrice:250000,tax:0,addOns:[]}}));expect(text(r)).toContain('Contact the studio to move this visit so its services stay together.');expect(r.root.findAllByType(Button).map((x:any)=>x.props.label)).not.toContain('Reschedule');await act(async()=>r.unmount())});

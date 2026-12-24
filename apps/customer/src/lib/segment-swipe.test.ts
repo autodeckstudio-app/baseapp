@@ -24,9 +24,9 @@ describe("swipeable booking tabs", () => {
     const src = readFileSync(join(__dirname, "../app/(tabs)/bookings/index.tsx"), "utf8");
     expect(src).not.toContain("<TabPills");
     expect(src).not.toContain("useSegmentSwipe(");
-    for (const t of ["Live now", "Upcoming", "Past visits"]) expect(src).toContain(`<SectionTitle>${t}</SectionTitle>`);
-    expect(src.indexOf("Live now")).toBeLessThan(src.indexOf("<SectionTitle>Upcoming"));
-    expect(src.indexOf("<SectionTitle>Upcoming")).toBeLessThan(src.indexOf("Past visits"));
+    const at = ['testID="bookings-live"', 'testID="bookings-upcoming"', "Past visits"].map((t) => src.indexOf(t));
+    expect(at.every((n) => n > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
   it("every tab can be swiped to its neighbours, whatever the list holds", () => {
     const next: Record<string, string | null> = { active: "upcoming", upcoming: "past", past: null };

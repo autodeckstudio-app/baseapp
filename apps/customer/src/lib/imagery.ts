@@ -9,7 +9,7 @@
 // Screens never hard-code image paths; they ask for a semantic key.
 // Provenance and licenses for the current placeholder set: assets/imagery/ATTRIBUTION.md.
 import { Platform, type ImageSourcePropType } from "react-native";
-import type { ServiceCategory, VehicleCategory } from "@autodeck/core";
+import type { ServiceCategory } from "@autodeck/core";
 
 import heroHome from "../../assets/imagery/stock/x-polish-red.jpg";
 import loginHero from "../../assets/imagery/studio-login.jpg";
@@ -42,15 +42,11 @@ import catModsWeb from "../../assets/imagery/category/modifications.webp";
 const catMods = Platform.OS === "web" ? catModsWeb : catModsOriginal;
 import genPickup from "../../assets/imagery/generated/pickup.jpg";
 import genCoating from "../../assets/imagery/generated/ai-coat-apply.jpg";
-import vehicleHatchback from "../../assets/imagery/stock/x-glossy-black.jpg";
-import vehicleSedan from "../../assets/imagery/curated/car.jpg";
-import vehicleSuv from "../../assets/imagery/stock/x-suv-garage.jpg";
-import vehicleLuxury from "../../assets/imagery/stock/x-black-reflect.jpg";
 import homeGiftWeb from "../../assets/imagery/home/gift-wash.webp";
 import homeGiftOriginal from "../../assets/imagery/generated/ai-wash-foam.jpg";
 import homeHandoverWeb from "../../assets/imagery/home/car-handover.webp";
 import homeGiftBoxWeb from "../../assets/imagery/home/gift-box.webp";
-import homeGiftBoxOriginal from "../../assets/floating/gift.png";
+import homeGiftBoxOriginal from "../../assets/floating/gift.webp";
 
 /** The two film-style cards that close Home. Light web copies of photos already in the studio set. */
 export const homeScenes = Platform.OS === "web"
@@ -72,22 +68,6 @@ export const serviceImagery: Record<ServiceCategory, ImageSourcePropType> = {
   garage: catGarage,
   modifications: catMods,
   pickup: genPickup,
-};
-
-/**
- * Category portraits shown in the car room when a car has no uploaded photo.
- * Owner decision (Nov 7, 2026, WhatsApp wamid.HBgMOTE5MDk5Nzk2ODExFQIAEhgUM0ExMDMzNDgzQUQ0MjU1NzYwQ0IA,
- * verbatim: "Instead of 3d model there should be car images"). Every entry is a
- * pixel-verified photograph of an actual car of that body style - never a
- * service or worker scene. Categories without a verified portrait (van,
- * commercial) stay unmapped on purpose: CategoryCarImage fails closed to the
- * neutral car icon instead of showing the wrong kind of vehicle.
- */
-export const vehicleImagery: Partial<Record<VehicleCategory, ImageSourcePropType>> = {
-  hatchback: vehicleHatchback,
-  sedan: vehicleSedan,
-  suv: vehicleSuv,
-  luxury: vehicleLuxury,
 };
 
 /** Scene photography: home hero, membership, and other full-bleed moments. */

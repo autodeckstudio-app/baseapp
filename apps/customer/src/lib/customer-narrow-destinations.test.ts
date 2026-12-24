@@ -7,6 +7,6 @@ describe('narrow destination layouts',()=>{
    const text=source(path);expect(text).not.toContain('<Button icon="history"');
   }
  });
- it('lets concept tiles become one column on phones',()=>{expect(source('../app/shop.tsx')).toContain('minWidth: 220');});
- it('wraps full budget filters with usable touch targets',()=>{const text=source('../ui/CarsHub.tsx');expect(text).toContain('flexBasis: 110, minHeight: 44');expect(text).toContain('flexWrap: "wrap", gap: 8');});
+ it('sends the old shop address to the store',()=>{expect(source('../app/shop.tsx')).toContain('<Redirect href={"/(tabs)/store"');});
+ it('slides the budget filters sideways with usable touch targets',()=>{const text=source('../ui/CarsHub.tsx');expect(text).toContain('<ScrollView horizontal');expect(text).toContain('hitSlop={4}');expect(text).toContain('minHeight: 38');});
 });

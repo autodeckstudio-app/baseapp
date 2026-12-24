@@ -1,16 +1,12 @@
-import { Text, View } from "react-native";
-import { useExperienceTheme } from "@autodeck/ui/native";
+import { Platform, Text, View } from "react-native";
+import { stage } from "@autodeck/ui/tokens";
 import { useOnline } from "../lib/online";
+import { L } from "../lib/i18n";
 
-/** A slim, themed bar shown while the device is offline. It disappears by itself when the connection returns. */
+/** One slim strip above the page while the phone has no internet. It pushes the page down, so it never covers the bar. */
 export function ConnectionBanner() {
-  const online = useOnline();
-  const { name } = useExperienceTheme();
-  if (online) return null;
-  const day = name === "light";
-  return (
-    <View accessibilityRole="alert" accessibilityLiveRegion="polite" pointerEvents="none" style={{ position: "absolute", top: 8, left: 16, right: 16, maxWidth: 460, alignSelf: "center", zIndex: 70, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 14, backgroundColor: day ? "#16181C" : "#B9A58C" }}>
-      <Text style={{ color: day ? "#F4F2EF" : "#16181C", fontSize: 13, fontWeight: "700", textAlign: "center" }}>You are offline. Some things may not load or save until you reconnect.</Text>
-    </View>
-  );
+  if (useOnline()) return null;
+  return <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ backgroundColor: stage.noticeBg, paddingHorizontal: 20, paddingBottom: 8, paddingTop: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-top))" : 8) as number }}>
+    <Text style={{ color: stage.noticeInk, fontSize: 13, lineHeight: 18, fontWeight: "600", textAlign: "center" }}><L>No internet. New changes will not save yet.</L></Text>
+  </View>;
 }

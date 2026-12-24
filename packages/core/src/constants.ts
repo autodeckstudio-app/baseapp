@@ -53,8 +53,10 @@ export function isBookingLateToday(b: { status: string; scheduledAt: string; sta
  * An "Awaiting vehicle" job holds it only until its slot end (start + duration) has passed; after that it is a no-show and the bay shows free.
  * One rule for the studio screens and the server bay checks.
  */
+/** Statuses in which staff can say the car has left its bay: ready to go home, or standing outside to dry. */
+const CAN_LEAVE_BAY = ['IN_PROGRESS', 'QUALITY_CHECK', 'READY_FOR_DELIVERY'];
 export function hasReleasedBay(j:{status:string;bayReleasedAt?:string;bayReleasedBy?:string}):boolean {
- return j.status==='READY_FOR_DELIVERY'&&typeof j.bayReleasedBy==='string'&&j.bayReleasedBy.length>0&&Number.isFinite(Date.parse(j.bayReleasedAt??''));
+ return CAN_LEAVE_BAY.includes(j.status)&&typeof j.bayReleasedBy==='string'&&j.bayReleasedBy.length>0&&Number.isFinite(Date.parse(j.bayReleasedAt??''));
 }
 
 export function jobHoldsBay(j: { bayId?:string;status: string; estimatedEndAt: string;bayReleasedAt?:string;bayReleasedBy?:string }, now: number = Date.now()): boolean {

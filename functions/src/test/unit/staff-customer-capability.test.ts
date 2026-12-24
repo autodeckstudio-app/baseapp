@@ -27,7 +27,7 @@ describe("additive customer capability", () => {
     expect(() => assertRole(extractUser(req({}, "customer")), "studio", "admin")).toThrow();
   });
   it("staff can book their own car but cannot book someone else's", async () => {
-    h.docs["services/svc"] = { tenantId: "tenant", active: true, basePrice: 0, requiredBayType: "wash", estimatedDurationMinutes: 30, vehicleCategoryPricing: [] };
+    h.docs["services/svc"] = { name: "Wash", tenantId: "tenant", active: true, basePrice: 0, requiredBayType: "wash", estimatedDurationMinutes: 30, vehicleCategoryPricing: [] };
     const hours = Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, open: "09:00", close: "21:00", closed: false }));
     h.docs["studioConfig/studio"] = { tenantId: "tenant", bays: [{ id: "bay", active: true, bayType: "wash" }], operatingHours: hours, holidays: [], timezone: "Asia/Kolkata", taxRatePercent: 0, taxDescription: "GST", currency: "INR" };
     h.docs["vehicles/car"] = { ownerId: "staff", tenantId: "tenant", registrationNumber: "MH40CQ3182", make: "Maruti", model: "Swift", year: 2022, color: "White" };
@@ -74,7 +74,7 @@ describe("missed booking reschedule limits", () => {
   it("moves a missed slot without spending a reschedule and clears the stamp", async () => {
     h.docs["customers/staff"]={id:"staff",authUid:"staff",tenantId:"tenant"};
     h.docs["bookings/b"] = { id: "b", tenantId: "tenant", customerId: "staff", studioId: "studio", status: "CONFIRMED", scheduledAt: "2026-01-01T04:30:00Z", serviceId: "svc", rescheduleCount: 3, missedAt: "2026-01-01T15:30:00Z" };
-    h.docs["services/svc"] = { tenantId: "tenant", active: true, requiredBayType: "wash", estimatedDurationMinutes: 30 };
+    h.docs["services/svc"] = { name: "Wash", tenantId: "tenant", active: true, requiredBayType: "wash", estimatedDurationMinutes: 30 };
     h.docs["studioConfig/studio"] = { tenantId: "tenant", bays: [{ id: "bay", active: true, bayType: "wash" }], operatingHours: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, open: "09:00", close: "21:00", closed: false })), holidays: [], timezone: "Asia/Kolkata" };
     const newDate = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
     const result: any = await rescheduleBooking.run(req({ bookingId: "b", newDate, newTime: "11:00", idempotencyKey: "missed", customerContext: true }));
@@ -88,7 +88,7 @@ describe("missed booking reschedule limits", () => {
 describe("staff re-slot guards", () => {
   function setup() {
     h.docs["bookings/b"] = { id: "b", tenantId: "tenant", customerId: "customer", studioId: "studio", status: "CONFIRMED", scheduledAt: "2026-01-01T04:30:00Z", serviceId: "svc", rescheduleCount: 0 };
-    h.docs["services/svc"] = { tenantId: "tenant", active: true, requiredBayType: "wash", estimatedDurationMinutes: 30 };
+    h.docs["services/svc"] = { name: "Wash", tenantId: "tenant", active: true, requiredBayType: "wash", estimatedDurationMinutes: 30 };
     h.docs["studioConfig/studio"] = { tenantId: "tenant", bays: [{ id: "bay", active: true, bayType: "wash" }], operatingHours: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, open: "09:00", close: "21:00", closed: false })), holidays: [], timezone: "Asia/Kolkata" };
     return { bookingId: "b", newDate: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10), newTime: "11:00", idempotencyKey: "staff-slot" };
   }

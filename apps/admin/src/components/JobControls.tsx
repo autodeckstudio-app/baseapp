@@ -4,7 +4,7 @@ import {VisitBayControl} from "./VisitBayControl";
 import {JoinVisit} from "./JoinVisit";
 import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
-import {jobStageCommand,mayGoHomeUnpaid} from "@autodeck/core";
+import {STEP_BUTTON,isOutside,jobStageCommand,mayGoHomeUnpaid} from "@autodeck/core";
 import type { ServiceJob, StudioConfig } from "@autodeck/core";
 import { doc, getDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
@@ -99,7 +99,7 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
     } catch (err) { setError(err instanceof Error ? err.message : "Could not reschedule. Reload the available times."); }
     finally { setBusy(false); }
   }
-  const next = NEXT[job.status];
+  const next = isOutside(job) && job.status === "IN_PROGRESS" ? STEP_BUTTON.dry : NEXT[job.status];
   const paidOrLater = job.paymentStatus === "paid" || mayGoHomeUnpaid(job);
   if (!next && job.status !== "STANDBY") return null;
   return <section className="of-card of-block">

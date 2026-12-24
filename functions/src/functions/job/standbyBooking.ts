@@ -1,5 +1,5 @@
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
-import {hasReleasedBay} from "@autodeck/core";
+import {carStay,hasReleasedBay} from "@autodeck/core";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { jobHoldsBay } from "@autodeck/core";
@@ -96,7 +96,7 @@ export const standbyBooking = onCall({ region: "asia-south1", enforceAppCheck: s
     if (jobs.some((j) => j.id !== job.id && j.bayId === bay.id && j.heldAfterCancel === true)) throw new HttpsError("resource-exhausted", "Bay is occupied or reserved during this service. Wait or choose another bay.");
     // Physically present cars occupy the bay until handover even past estimate.
     if (occupants.some(j => j.status !== "PENDING_VEHICLE" && Date.parse(j.scheduledAt) <= nowDate.getTime()) || hasConflict(nowDate, end, [...occupants.map(j => buildOccupiedInterval(j.scheduledAt, j.estimatedEndAt)), ...standbyReserved])) throw new HttpsError("resource-exhausted", "Bay is occupied or reserved during this service. Wait or choose another compatible bay.");
-    const schedule = { bayId: bay.id, scheduledAt: now, scheduledDate: date, estimatedEndAt: end.toISOString(), estimatedEndDate: utcToLocalDate(end, config.timezone), standbyAdmittedAt: now, updatedAt: now };
+    const schedule = { bayId: bay.id, scheduledAt: now, scheduledDate: date, estimatedEndAt: end.toISOString(), estimatedEndDate: utcToLocalDate(end, config.timezone), ...(job.stay ? { stay: carStay(job.stay.days, date, utcToLocalDate(end, config.timezone), config) } : {}), standbyAdmittedAt: now, updatedAt: now };
     tx.update(ref, { ...schedule, status: "VEHICLE_RECEIVED", statusHistory: [...job.statusHistory, { status: "VEHICLE_RECEIVED", changedAt: now, changedBy: user.uid, notes: "Admitted from standby into an available bay." }] });
     tx.update(bookingRef, { ...schedule, scheduledTime: time, estimatedEndTime: utcToLocalTime(end, config.timezone), missedAt: null, missedForScheduledAt: null });
     tx.set(lockRef, { lastAssignedAt: now }); tx.set(bayLock, { lastAssignedAt: now }); writeBayTypeLocks(tx, typeLocks, now);

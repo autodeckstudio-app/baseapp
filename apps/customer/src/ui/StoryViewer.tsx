@@ -90,10 +90,10 @@ export function StoryViewer({group,identityKey,onClose,onNextGroup,onPrevGroup}:
        <T role="bodyStrong" style={{color:'#fff',textShadowColor:'#000',textShadowRadius:5}}>{group.title}</T>
        {item?<T role="caption" style={{color:'#ddd',flex:1,textShadowColor:'#000',textShadowRadius:5}}>{storyAge(item.createdAt)}</T>:<View style={{flex:1}}/>}
        {isVideo?<Pressable accessibilityRole="button" accessibilityLabel={muted?'Unmute story':'Mute story'} onPress={()=>setMuted(m=>!m)} hitSlop={8} style={{minWidth:58,height:40,alignItems:'center',justifyContent:'center'}}><T style={{color:'#fff',fontSize:11,fontWeight:'700',textShadowColor:'#000',textShadowRadius:4}}>{muted?'Sound off':'Sound on'}</T></Pressable>:null}
-       <Pressable accessibilityRole="button" accessibilityLabel="Close story" onPress={onClose} hitSlop={10} style={{width:40,height:40,alignItems:'center',justifyContent:'center'}}><T style={{color:'#fff',fontSize:32,lineHeight:36}}>×</T></Pressable>
+       <Pressable accessibilityRole="button" accessibilityLabel="Close story" onPress={onClose} hitSlop={10} style={{width:40,height:40,alignItems:'center',justifyContent:'center'}}><T style={{color:'#fff',fontSize:24,lineHeight:30}}>×</T></Pressable>
       </View>
      </View>
-     {item?.caption?<View pointerEvents="none" style={{position:'absolute',bottom:Math.max(insets.bottom,24)+20,left:20,right:20}}><T style={{color:'#fff',textShadowColor:'#000',textShadowRadius:6,fontSize:16}}>{item.caption}</T></View>:null}
+     {item?.caption?<View pointerEvents="none" style={{position:'absolute',bottom:Math.max(insets.bottom,24)+20,left:20,right:20}}><T style={{color:'#fff',textShadowColor:'#000',textShadowRadius:6,fontSize:14}}>{item.caption}</T></View>:null}
     </View>
    </View>
   </Modal>;

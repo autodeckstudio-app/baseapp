@@ -1,23 +1,13 @@
-import { Platform, Pressable, View, type ViewStyle } from "react-native";
-import { useExperienceTheme, useReduceTransparency } from "@autodeck/ui/native";
-import { material } from "@autodeck/ui/theme";
-import { T } from "./kit";
+import { Choice, Choices } from "./choices";
+
 export type PickupOption = "pickup" | "drop" | "both";
-const OPTIONS: {value:PickupOption;label:string}[] = [
-  {value:"pickup",label:"Pickup"},
-  {value:"drop",label:"Drop-off"},
-  {value:"both",label:"Both"},
+const WAYS: ReadonlyArray<{ value: PickupOption | null; title: string; sub?: string }> = [
+  { value: null, title: "I bring it" },
+  { value: "both", title: "Pick it up and drop it back" },
+  { value: "pickup", title: "Only pick it up", sub: "You collect it at the studio" },
+  { value: "drop", title: "Only drop it back", sub: "You bring it to the studio" },
 ];
-/** One label style for every choice. Selection changes the rim, not baseline or weight. */
-export function PickupOptions({value,onChange}:{value:PickupOption|null;onChange:(value:PickupOption)=>void}) {
-  const {name}=useExperienceTheme();
-  const reduce=useReduceTransparency();
-  return <View style={{gap:12}}>
-    <View testID="pickup-choice-row" style={{flexDirection:"row",flexWrap:"nowrap",gap:8}}>
-      {OPTIONS.map(o=><Pressable key={o.value} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{selected:value===o.value}} onPress={()=>onChange(o.value)} style={({pressed})=>{
-        const m=material(name,"control",{reduce,pressed});
-        return {flex:1,minWidth:0,minHeight:48,paddingHorizontal:6,paddingVertical:12,borderRadius:24,borderWidth:1,borderColor:value===o.value?"rgba(194,84,10,.5)":m.edge,backgroundColor:m.fallback,...(Platform.OS==="web"?m.web as ViewStyle:{}),alignItems:"center",justifyContent:"center",...(value===o.value?{borderColor:"rgba(194,84,10,.5)"}:{})};
-      }}><T role="bodyStrong" numberOfLines={1} style={{fontSize:14,lineHeight:19,fontWeight:"600",letterSpacing:0,textAlign:"center",includeFontPadding:false,textAlignVertical:"center",flexShrink:1}}>{o.label}</T></Pressable>)}
-    </View>
-  </View>;
+/** How the car travels. `price` is the server's fee for the chosen way, once it is known. */
+export function PickupOptions({ value, price, onChange }: { value: PickupOption | null; price?: string | null; onChange: (value: PickupOption | null) => void }) {
+  return <Choices label="How does the car come?">{WAYS.map((w) => <Choice key={w.title} title={w.title} sub={w.sub ?? null} value={value === w.value && w.value ? price ?? null : null} on={value === w.value} onPress={() => onChange(w.value)} />)}</Choices>;
 }

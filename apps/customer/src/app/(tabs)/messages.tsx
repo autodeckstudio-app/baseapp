@@ -1,20 +1,24 @@
-import { metrics } from "../../lib/metrics";
-import { ObjectHeader } from "../../ui/PageScene";
+// Write to the studio office in the app. Replies come back here and as an alert.
 import { useCallback, useEffect, useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useExperienceTheme } from "@autodeck/ui/native";
+import { stage } from "@autodeck/ui/tokens";
 import { useAuth } from "../../hooks/useAuth";
 import { useForegroundRefresh } from "../../hooks/useForegroundRefresh";
-import { Button, Field, Loading, Notice, Pane, Screen, T } from "../../ui/kit";
 import { PROBLEM_KINDS, problemRoom, problemText, type ProblemKind } from "../../lib/problem-report";
 import { getMyMessages, messageReady, sendOfficeMessage, type ThreadMessage } from "../../lib/message-service";
+import { TickBox } from "../../ui/choices";
+import { DockBar, DockButton, DOCK_ROOM } from "../../ui/Dock";
+import { panelBox, Section } from "../../ui/floor";
+import { ObjectHeader } from "../../ui/ObjectHeader";
+import { Loading, Notice, Screen, T } from "../../ui/kit";
 
-// Write to the studio office in the app. Replies come back here and as an alert.
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });
+const time = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+
 export default function MessagesScreen() {
   const auth = useAuth();
   const router = useRouter();
-  const { colors } = useExperienceTheme();
   const owner = auth.status === "ready" ? auth.user.uid : null;
   const [thread, setThread] = useState<ThreadMessage[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -42,39 +46,40 @@ export default function MessagesScreen() {
     finally { setBusy(false); }
   }
 
-  const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  const label = about ? "What happened?" : "Your message";
+  const compose = <DockBar testID="message-box">
+    <T role="caption" tone="secondary">{note ?? "Please do not send card or bank details here."}</T>
+    <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
+      <TextInput accessibilityLabel={label} value={text} onChangeText={setText} multiline numberOfLines={1} maxLength={about ? problemRoom(about, kind) : 500} placeholder={about ? "There is a mark on the bonnet" : "Write a message"} placeholderTextColor={stage.soft}
+        style={{ flex: 1, minWidth: 0, minHeight: 44, maxHeight: 120, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 16, borderWidth: 1, borderColor: stage.fieldEdge, backgroundColor: stage.field, color: stage.ink, fontSize: 16, lineHeight: 21, ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : {}) }} />
+      <DockButton label="Send" busy={busy} disabled={!messageReady(text)} onPress={() => void send()} />
+    </View>
+  </DockBar>;
+
   return (
-    <Screen appBar="Messages" header={<ObjectHeader object="document" title={about ? "Report a problem" : "Messages"} sub={about ? "The office reads this and replies here." : "The office replies here."} />}>
-      {failed ? <Notice title="Messages could not load" body="Your messages are safe. Pull down or come back to try again." /> : null}
-      {thread === null ? <Loading label="Loading messages" /> : thread.length === 0 && !failed ? <T role="caption" tone="secondary">No messages yet. Ask anything about your car or visit.</T> : (
+    <Screen header={<ObjectHeader object="bell" title={about ? "Report a problem" : "Messages"} sub={about ? `About ${about}` : "The office replies here"} />} bottomClearance={DOCK_ROOM + 40} dock={compose}>
+      {about ? <Section name="What is wrong?">
+        <View accessibilityRole="radiogroup" accessibilityLabel="What is wrong" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+          {PROBLEM_KINDS.map((k) => <TickBox key={k} one label={k} on={kind === k} onPress={() => setKind(k)}><Text style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>{k}</Text></TickBox>)}
+        </View>
+      </Section> : null}
+      {failed ? <Notice title="Messages could not load" body="Your messages are safe. Come back to try again." /> : null}
+      {thread === null ? <Loading label="Loading messages" /> : thread.length === 0 && !failed && !about ? <T tone="secondary">No messages yet. Ask anything about your car or visit.</T> : (
         <View style={{ gap: 8 }}>
-          {thread.map((m) => (
-            <View key={m.id} style={{ alignSelf: m.from === "customer" ? "flex-end" : "flex-start", maxWidth: "85%", paddingVertical: 10, paddingHorizontal: 14, borderRadius: 18, backgroundColor: m.from === "customer" ? "rgba(236,134,56,0.18)" : colors.surface }}>
-              <T asWritten>{m.text}</T>
-              <T role="caption" tone="tertiary">{m.from === "office" ? "AutoDeck" : "You"} · {when(m.createdAt)}</T>
-            </View>
-          ))}
+          {thread.map((m, i) => {
+            const mine = m.from === "customer", d = day(m.createdAt), first = i === 0 || day(thread[i - 1]?.createdAt ?? "") !== d;
+            return <View key={m.id} style={{ gap: 8 }}>
+              {first ? <Text style={{ textAlign: "center", fontSize: 12, lineHeight: 16, color: stage.soft }}>{d}</Text> : null}
+              <View style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "82%", gap: 3 }}>
+                <View style={{ ...panelBox, paddingVertical: 9, paddingHorizontal: 13, borderRadius: 18, ...(mine ? { backgroundColor: stage.ink } : {}) }}>
+                  <Text selectable style={{ fontSize: 14, lineHeight: 20, color: mine ? stage.onNight : stage.ink }}>{m.text}</Text>
+                </View>
+                <Text style={{ fontSize: 11, lineHeight: 14, color: stage.soft, textAlign: mine ? "right" : "left", paddingHorizontal: 6 }}>{`${mine ? "You" : "AutoDeck"}, ${time(m.createdAt)}`}</Text>
+              </View>
+            </View>;
+          })}
         </View>
       )}
-      <Pane pad="gap"><View style={{ gap: metrics.innerGap }}>
-        {about ? (
-          <View style={{ gap: 10 }}>
-            <T role="caption" tone="secondary">About: {about}</T>
-            <View accessibilityRole="radiogroup" accessibilityLabel="What is wrong" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {PROBLEM_KINDS.map((k) => (
-                <Pressable key={k} accessibilityRole="radio" accessibilityState={{ checked: kind === k }} onPress={() => setKind(k)}
-                  style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: 14, borderRadius: 14, borderWidth: kind === k ? 2 : 1, borderColor: kind === k ? colors.textPrimary : colors.borderSubtle, backgroundColor: colors.surface }}>
-                  <T role="label">{k}</T>
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        ) : null}
-        <Field label={about ? "What happened?" : "Your message"} value={text} onChangeText={setText} multiline maxLength={about ? problemRoom(about, kind) : 500} placeholder={about ? "For example: There is a mark on the bonnet" : "For example: Can I collect the car at 6 pm?"} />
-        <T role="caption" tone="secondary">Please do not send card or bank details here.</T>
-        {note ? <T role="caption" tone="secondary">{note}</T> : null}
-        <Button label="Send" busy={busy} disabled={busy || !messageReady(text)} onPress={() => void send()} />
-      </View></Pane>
     </Screen>
   );
 }

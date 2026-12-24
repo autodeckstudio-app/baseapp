@@ -2,20 +2,24 @@
 // the "report" group through). Shows the car, finished visits and AutoDeck-recorded cover; prices only
 // when the owner chose to show them.
 import { useEffect, useState } from "react";
-import { Platform, View } from "react-native";
+import { Platform } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import type { CarReport } from "@autodeck/core";
-import { space } from "@autodeck/ui/theme";
-import { Button, Chip, Kicker, LinkAction, Loading, Notice, Pane, Plate, Screen, T, rupees } from "../../ui/kit";
+import { Button, Loading, Notice, Screen, T, formatPlate, rupees } from "../../ui/kit";
+import { Dock, DOCK_ROOM } from "../../ui/Dock";
+import { Panel, PanelRow, Section } from "../../ui/floor";
+import { ObjectHeader } from "../../ui/ObjectHeader";
 import { CAR_REPORT_RELEASE_ENABLED } from "../../lib/release-gates";
 import { carReportErrorText, getCarReport } from "../../lib/car-report-service";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 const month = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { month: "short", year: "numeric" });
 
+const plain = <ObjectHeader object="document" title="Car history" sub="Checked by AutoDeck" />;
+
 export default function CarReportScreen() {
   if (!CAR_REPORT_RELEASE_ENABLED) {
-    return <Screen><Notice title="Report not available" body="Car history sharing is not available." /></Screen>;
+    return <Screen header={plain}><Notice title="Report not available" body="Car history sharing is not available." /></Screen>;
   }
   return <EnabledCarReportScreen />;
 }
@@ -33,57 +37,21 @@ function EnabledCarReportScreen() {
     return () => { alive = false; };
   }, [token, tick]);
 
-  if (error) return <Screen><Notice title="Report not available" body={error} action={error.startsWith("Could not") ? <Button label="Try again" onPress={() => setTick((n) => n + 1)} /> : undefined} /></Screen>;
+  if (error) return <Screen header={plain}><Notice title="Report not available" body={error} action={error.startsWith("Could not") ? <Button kind="quiet" label="Try again" onPress={() => setTick((n) => n + 1)} /> : undefined} /></Screen>;
   if (!report) return <Loading label="Opening car history" />;
 
   const { car } = report;
-  const sub = [car.year ? String(car.year) : null, report.since ? `With AutoDeck since ${month(report.since)}` : null].filter(Boolean).join(" · ");
+  const name = [`${car.make} ${car.model}`, car.year].filter(Boolean).join(", ");
+  const save = Platform.OS === "web" ? { label: "Save as PDF", onPress: () => (globalThis as { print?: () => void }).print?.() } : null;
   return (
-    <Screen>
-      <View style={{ gap: space.hair }}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <Kicker>Car history</Kicker>
-          <Chip small tone="accent" label="Verified by AutoDeck" />
-        </View>
-        <T role="title">{`${car.make} ${car.model}`}</T>
-        {sub ? <T role="caption" tone="secondary">{sub}</T> : null}
-        {car.plate ? <View style={{ alignSelf: "flex-start", marginTop: 4 }}><Plate value={car.plate} /></View> : null}
-      </View>
-
-      <Pane pad="inset">
-        <View style={{ flexDirection: "row", gap: 16 }}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <T role="title">{String(report.visitCount)}</T>
-            <T role="caption" tone="secondary">{report.visitCount === 1 ? "Visit" : "Visits"}</T>
-          </View>
-          {report.cover.slice(0, 1).map((c) => (
-            <View key={c.label} style={{ flex: 2, gap: 2 }}>
-              <T role="bodyStrong">{day(c.until)}</T>
-              <T role="caption" tone="secondary">{`${c.label} covered until`}</T>
-            </View>
-          ))}
-        </View>
-      </Pane>
-      {report.cover.slice(1).map((c) => <T key={c.label} role="caption" tone="secondary">{`${c.label} covered until ${day(c.until)}`}</T>)}
-
-      <Kicker>Every visit</Kicker>
-      {report.visits.length === 0 ? (
-        <Notice title="No finished visits yet" body="Visits show here once the car is handed back." />
-      ) : (
-        <Pane pad="gap">
-          {report.visits.map((v, i) => (
-            <View key={`${v.date}-${i}`} style={{ flexDirection: "row", gap: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
-              <View style={{ flex: 1, gap: 2 }}>
-                <T role="bodyStrong">{v.services.join(", ")}</T>
-                <T role="caption" tone="secondary">{day(v.date)}</T>
-              </View>
-              {v.totalPaise !== null ? <T role="body">{rupees(v.totalPaise)}</T> : null}
-            </View>
-          ))}
-        </Pane>
-      )}
-      <T role="caption" tone="secondary">{`From AutoDeck's own records, ${day(report.generatedAt)}. Work done elsewhere is not shown.`}</T>
-      {Platform.OS === "web" ? <LinkAction label="Save as PDF" onPress={() => (globalThis as { print?: () => void }).print?.()} /> : null}
+    <Screen header={<ObjectHeader object="document" title={car.plate ? formatPlate(car.plate) : name} sub={car.plate ? name : "Car history, checked by AutoDeck"} />}
+      {...(save ? { bottomClearance: DOCK_ROOM, dock: <Dock price={null} sub={`${report.visitCount} ${report.visitCount === 1 ? "visit" : "visits"}${report.since ? ` since ${month(report.since)}` : ""}`} main={save} /> } : {})}>
+      {report.cover.length ? <Section name="Still covered"><Panel>{report.cover.map((c) => <PanelRow key={c.label} object="surface" title={c.label} value={`Until ${day(c.until)}`} />)}</Panel></Section> : null}
+      <Section name="Every visit">
+        {report.visits.length ? <Panel>{report.visits.map((v, i) => <PanelRow key={`${v.date}-${i}`} object="services" title={v.services.join(", ")} sub={day(v.date)} value={v.totalPaise === null ? null : rupees(v.totalPaise)} />)}</Panel>
+          : <Notice title="No finished visits yet" body="They show here once the car is handed back." />}
+      </Section>
+      <T role="caption" tone="secondary">{`Car history from AutoDeck's own records, ${day(report.generatedAt)}. Work done elsewhere is not shown.`}</T>
     </Screen>
   );
 }

@@ -1,6 +1,7 @@
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
 import type { PriceBreakdown } from "./booking.js";
 import type { VehicleSnapshot } from "./customer.js";
+import type { CarStay } from "../car-stay.js";
 import type { FinalCheckTicks } from "../final-checks.js";
 
 export type JobStatus =
@@ -71,6 +72,8 @@ export interface ServiceJob {
    *  until staff explicitly release it. Equality-queryable flag; heldAfterCancelAt records when. */
   heldAfterCancel?: boolean;
   heldAfterCancelAt?: string | null;
+  /** How long the car stays with us, and the day it goes home. Absent or null: it goes home when the work is done. */
+  stay?: CarStay | null;
   bayReleasedAt?: string;
   bayReleasedBy?: string;
   bayId: string; // empty while on standby

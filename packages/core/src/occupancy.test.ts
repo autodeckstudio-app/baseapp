@@ -97,10 +97,10 @@ describe("physical occupancy is independent of estimated completion", () => {
     expect(isPhysicallyPresent(job({ id: "j", status: "IN_PROGRESS", bayId: "" }))).toBe(false);
   });
 
-  it("a release receipt is honoured only in READY_FOR_DELIVERY or DELIVERED", () => {
-    for (const status of ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK"]) {
-      expect(isPhysicallyPresent(job({ id: "j", status, ...receipt }))).toBe(true);
-    }
+  // Owner, 24 Dec 2026: the bay is held for the work only; the car dries outside while the next one goes in.
+  it("a release receipt frees the bay once work has started, never for a car that only arrived", () => {
+    expect(isPhysicallyPresent(job({ id: "j", status: "VEHICLE_RECEIVED", ...receipt }))).toBe(true);
+    for (const status of ["IN_PROGRESS", "QUALITY_CHECK"]) expect(isPhysicallyPresent(job({ id: "j", status, ...receipt }))).toBe(false);
     expect(isPhysicallyPresent(job({ id: "j", status: "READY_FOR_DELIVERY", ...receipt }))).toBe(false);
     expect(isPhysicallyPresent(job({ id: "j", status: "DELIVERED", ...receipt }))).toBe(false);
   });
@@ -162,8 +162,9 @@ describe("planned reservations and physical holds stay separate", () => {
     expect(isBayFree("bay-1", t("11:00"), t("12:00"), occ)).toBe(true);
   });
 
-  it("a release receipt on an IN_PROGRESS job does not release the bay", () => {
-    const occ = bayOccupancy([job({ id: "present", status: "IN_PROGRESS", ...receipt })]);
+  it("a car drying outside leaves its bay free; the same car without a receipt holds it", () => {
+    expect(bayOccupancy([job({ id: "dry", status: "IN_PROGRESS", ...receipt })]).holds).toEqual([]);
+    const occ = bayOccupancy([job({ id: "present", status: "IN_PROGRESS" })]);
     expect(occ.holds).toEqual([{ bayId: "bay-1", jobId: "present", sinceMs: null }]);
     expect(isBayFree("bay-1", t("11:00"), t("12:00"), occ)).toBe(false);
   });

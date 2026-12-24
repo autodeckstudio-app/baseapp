@@ -31,7 +31,7 @@ function TextLink({ label, onPress, disabled }: { label: string; onPress: () => 
 export function GarageQuoteCard(p: GarageQuoteCardProps) {
   const [confirmDecline, setConfirmDecline] = useState(false);
   return (
-    <Pane pad="gap">
+    <Pane pad="inset"><View style={{ gap: 14 }}>
       <View style={{ gap: 4 }}>
         <T role="heading">{p.title}</T>
         {p.carLine ? <T role="caption" tone="secondary">{p.carLine}</T> : null}
@@ -72,10 +72,12 @@ export function GarageQuoteCard(p: GarageQuoteCardProps) {
       ) : (
         <View style={{ gap: 4 }}>
           <Button label={`Approve ${rupees(p.totalPaise)}`} busy={p.busy === "approve"} disabled={!p.canAnswer || p.busy !== null} style={{ alignSelf: "stretch" }} onPress={p.onApprove} />
-          <TextLink label="Ask for a change" onPress={p.onAskChange} />
-          <TextLink label="Not now, I'll collect my car" disabled={!p.canAnswer || p.busy !== null} onPress={() => setConfirmDecline(true)} />
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12, paddingHorizontal: 4 }}>
+            <TextLink label="Ask for a change" onPress={p.onAskChange} />
+            <TextLink label="Not now" disabled={!p.canAnswer || p.busy !== null} onPress={() => setConfirmDecline(true)} />
+          </View>
         </View>
       )}
-    </Pane>
+    </View></Pane>
   );
 }

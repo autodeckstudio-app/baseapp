@@ -29,7 +29,7 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { httpsCallable } from "firebase/functions";
 import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Warranty, Customer, Vehicle, Service, PaymentMethod, Inspection, InspectionArea } from "@autodeck/core";
-import { vehicleSnapshotLabel } from "@autodeck/core";
+import { STEP_NOW, dayWords, goesHomeOn, isOutside, vehicleSnapshotLabel } from "@autodeck/core";
 import { functions } from "../../../../lib/firebase";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import { listenToJob, getWarrantyForJob, listenToInspectionForJob } from "../../../../lib/jobs-service";
@@ -177,6 +177,7 @@ export default function JobDetailPage() {
   const review = (payment as (Payment & {invoiceReviewNeeded?:boolean})|null|undefined)?.invoiceReviewNeeded;
   const paid = groupedPaymentLabel ?? membershipCoveredLabel(job) ?? (review ? "Received - needs review" : (payment?.status==="completed"&&job.paymentStatus!=="paid")||(job.paymentStatus==="paid"&&payment?.status!=="completed") ? "Payment records syncing" : job.paymentStatus);
   const editing = serviceEdit.jobId === job.id && serviceEdit.open && !serviceChangeLocked(job);
+  const outside = isOutside(job);
   const names = job.lines?.length ? job.lines.map((l) => l.name) : [service?.name ?? "Service"];
 
   return (
@@ -185,7 +186,7 @@ export default function JobDetailPage() {
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
           <div className="of-facts-row">
-            <div className="of-card"><b>{statusLabel(job.visitId?visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error):job.status)}</b><small>{job.status === "STANDBY" ? "No bay yet" : bayName || "Bay not chosen"}</small></div>
+            <div className="of-card"><b>{outside ? STEP_NOW.dry : statusLabel(job.visitId?visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error):job.status)}</b><small>{job.status === "STANDBY" ? "No bay yet" : outside ? `Goes home ${dayWords(goesHomeOn(job))}` : bayName || "Bay not chosen"}</small></div>
             <div className="of-card"><b>{formatPaise(job.totalAmount)}</b><small>{statusLabel(paid)}</small></div>
           </div>
           {job.visitId&&sharedVisit.progress?<p className="of-soft">Visit · {sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
@@ -234,7 +235,8 @@ export default function JobDetailPage() {
           <Rows>
             <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub={job.isWalkIn ? "Came without booking" : "Booked"} end="Open" />
             <Row title="Started" end={job.status === "STANDBY" ? "Waiting" : formatDateTime(job.scheduledAt)} tone="plain" />
-            <Row title="Ready by" sub={job.scheduledDate !== job.estimatedEndDate ? `Bay kept ${formatDate(job.scheduledDate)} to ${formatDate(job.estimatedEndDate)}` : ""} end={formatDateTime(job.estimatedEndAt)} tone="plain" />
+            {job.stay ? <Row title="Goes home" sub={`Stays ${job.stay.days} days`} end={formatDate(job.stay.until)} tone="plain" /> : null}
+            <Row title={job.stay ? "Work ends" : "Ready by"} sub={job.scheduledDate !== job.estimatedEndDate ? `Bay kept ${formatDate(job.scheduledDate)} to ${formatDate(job.estimatedEndDate)}` : ""} end={formatDateTime(job.estimatedEndAt)} tone="plain" />
             {job.sealedAt ? <Row title="Work locked" end={formatDateTime(job.sealedAt)} tone="plain" /> : null}
           </Rows>
           {warranty ? (

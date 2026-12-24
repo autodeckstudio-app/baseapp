@@ -3,7 +3,7 @@
 // One price in the side panel: what the team found, the price, and what the customer said. Nothing here
 // works out a price: the server adds up the lines, and the customer's yes is for that exact price.
 import { useState, type ReactNode } from "react";
-import { QUOTE_CHANNEL_LABEL, QUOTE_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, quoteDraftSubtotal, referenceServiceFamily, type Booking, type QuoteCommand, type QuoteDraftLine, type QuoteTimelineEntry, type Service } from "@autodeck/core";
+import { QUOTE_CHANNEL_LABEL, QUOTE_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, askedWork, quoteDraftSubtotal, referenceServiceFamily, type Booking, type QuoteCommand, type QuoteDraftLine, type QuoteTimelineEntry, type Service } from "@autodeck/core";
 import { formatPaise } from "../lib/format";
 import type { GaragePriceRow } from "../lib/office-queues";
 import type { ServiceQuote } from "../lib/quotes-service";
@@ -95,7 +95,7 @@ export function PastQuotes({ quote, load }: { quote: Pick<ServiceQuote, "id" | "
     <Sec title="Past prices">
       <div className="of-seg of-seg--wide" role="group" aria-label="Past prices for">{([["car", "This car"], ["customer", "This customer"]] as const).map(([k, l]) => <button key={k} type="button" aria-pressed={open === k} onClick={() => void show(k)}>{l}</button>)}</div>
       {!open ? null : error ? <p role="alert" className="of-error">Past prices could not load. Try again.</p> : !rows ? <p role="status" className="of-soft">Loading</p>
-        : rows.length ? <Rows>{rows.map((r) => <Row key={r.id} title={r.scope.coverage} sub={QUOTE_PHASE_LABEL[r.phase]} {...(r.offer ? { end: formatPaise(r.offer.totalPaise) } : {})} tone="plain" />)}</Rows> : <Note title={open === "car" ? "No other price for this car" : "No other price for this customer"} />}
+        : rows.length ? <Rows>{rows.map((r) => <Row key={r.id} title={askedWork(r.scope.coverage).work} sub={QUOTE_PHASE_LABEL[r.phase]} {...(r.offer ? { end: formatPaise(r.offer.totalPaise) } : {})} tone="plain" />)}</Rows> : <Note title={open === "car" ? "No other price for this car" : "No other price for this customer"} />}
     </Sec>
   );
 }
@@ -136,7 +136,7 @@ function OfferForm({ quote: q, services, busy, onSend, label }: { quote: Service
 
 export const quoteCar = (q: ServiceQuote) => [q.vehicle?.make, q.vehicle?.model].filter(Boolean).join(" ") || "Car";
 /** What the customer asked the price for. */
-export const quoteWork = (q: ServiceQuote) => (q.requestedReference ? [q.requestedReference.brand, q.requestedReference.name].filter(Boolean).join(" ") : q.service?.name ?? q.scope.coverage);
+export const quoteWork = (q: ServiceQuote) => (q.requestedReference ? [q.requestedReference.brand, q.requestedReference.name].filter(Boolean).join(" ") : q.service?.name ?? askedWork(q.scope.coverage).work);
 
 /** A price a customer asked for. */
 export function ServiceQuotePanel({ quote: q, services, open, onClose, send, load, reach }: { quote: ServiceQuote | null; services: Service[]; open: boolean; onClose: () => void; send: (q: ServiceQuote, c: QuoteCommand) => Promise<unknown>; load: (key: HistoryKey) => Promise<PastQuote[]>; reach?: ReactNode }) {
@@ -144,7 +144,7 @@ export function ServiceQuotePanel({ quote: q, services, open, onClose, send, loa
   if (!q) return null;
   const act = (c: QuoteCommand, done: string) => void run(() => send(q, c), done);
   const draft = q.draft, waiting = draft?.state === "with_office", form = (label: string) => <OfferForm key={`${q.id}:${q.version}`} quote={q} services={services} busy={busy} onSend={(c) => act(c, "Sent. They answer in the app, or you call them.")} label={label} />;
-  const asked = q.requestedReference?.requestedWork ?? (q.scope.coverage !== quoteWork(q) ? q.scope.coverage : "");
+  const asked = q.requestedReference?.requestedWork ?? (askedWork(q.scope.coverage).answers || (q.scope.coverage !== quoteWork(q) ? q.scope.coverage : ""));
   return (
     <SidePanel open={open} title={quoteCar(q)} sub={[q.customer?.name ?? "Customer", QUOTE_PHASE_LABEL[q.phase]].join(", ")} onClose={onClose}>
       {reach}

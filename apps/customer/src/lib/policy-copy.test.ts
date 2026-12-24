@@ -12,7 +12,7 @@ describe("cancel bands come from one source", () => {
     expect(cancellationLine("ceramic")).toContain("24 hours");
   });
   it("app FAQs retain the core summary; the site FAQ stays contact-first while Terms publishes the bands", () => {
-    expect(r("./studio-info.ts")).toContain("cancellationPolicySummary(true)");expect(r("./showcase.ts")).toContain("cancellationPolicySummary()");
+    expect(r("./studio-info.ts")).toContain("cancellationPolicySummary(true)");
     const approved = "For cancellation, refund, pickup, warranty or membership terms, please contact AutoDeck before confirming your booking.";
     expect(r("../../../site/src/data/redesign/terms.html")).not.toContain(approved);
     for (const page of ["faq"]) {
@@ -25,4 +25,4 @@ describe("cancel bands come from one source", () => {
   });
 });
 
-it("app FAQs do not promise the same reschedule allowance for every service",()=>{for(const f of ["./studio-info.ts","./showcase.ts"]){const text=r(f);expect(text).not.toMatch(/reschedule (from Bookings )?up to two times/);expect(text).toContain("Open your booking to see the change options available for that service.");}});
+it("app FAQs do not promise the same reschedule allowance for every service",()=>{for(const f of ["./studio-info.ts"]){const text=r(f);expect(text).not.toMatch(/reschedule (from Bookings )?up to two times/);expect(text).toContain("Open your booking to see the change options available for that service.");}});

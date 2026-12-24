@@ -1,6 +1,5 @@
 import{RETAINED_TRANSPORT_PREVIEW,useRetainedTransportPreview}from'../lib/use-retained-transport-preview';
 import{retainedTransportLabel}from'@autodeck/core';
-import{FactHighlights}from "./FactHighlights";
 import{rupees}from "./kit";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
@@ -73,7 +72,7 @@ export function PickupCard({ bookingId, combinedPayment = false, transportScope 
             </>
           )}
           <Row title="Distance" detail={PICKUP_POLICY} />
-          {typeof req.feePaise === "number" ? <FactHighlights facts={[{value:req.feePaise===0?"Free":rupees(req.feePaise),label:retained?"Original transport quote":req.memberMembershipId?"Pickup and drop · membership":"Confirmed pickup and drop fee"}]}/> : null}
+          {typeof req.feePaise === "number" ? <Row title={retained?"Pickup price":req.memberMembershipId?"In your plan":"Pickup and drop fee"} detail={req.feePaise===0?"Free":rupees(req.feePaise)} /> : null}
           {req.staffNote ? <Row title="Studio note" detail={req.staffNote} /> : null}
           <Row title="Payment" detail={retained?"See booking bill":combinedPayment ? "Included in your booking total. Follow the booking payment status above." : "Pay at the studio along with your service. Nothing is charged online."} last />
         </Pane>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { buildUpcoming, buildHistory, countLabel, whenText } from "./car-timeline";
+import { buildUpcoming, buildHistory, hasArrived, countLabel, whenText } from "./car-timeline";
 import type { CarePlan } from "./care-plan";
 
 const day = 86_400_000;
@@ -20,7 +20,7 @@ describe("car timeline", () => {
   it("an expired paper is soon and says Expired", () => {
     const u = buildUpcoming({ plan: plan(), papers: [{ id: "p", label: "RC", expiresOn: iso(-3), days: -3 }] });
     expect(u[0]).toMatchObject({ soon: true, pill: "Expired" });
-    expect(u[0]!.when).toContain("OVERDUE");
+    expect(u[0]!.when).toBe("Overdue");
   });
   it("papers without a date are not invented into the timeline", () => {
     expect(buildUpcoming({ plan: plan(), papers: [{ id: "p", label: "RC", expiresOn: null, days: null }] })).toEqual([]);
@@ -28,19 +28,20 @@ describe("car timeline", () => {
   it("history is newest first and keeps the job id and status", () => {
     const h = buildHistory([{ id: "a", title: "Foam wash", also: "", at: "2026-10-01T10:00:00Z", status: "QUALITY_CHECK" }, { id: "b", title: "Detail", also: "Plus wax", at: "2026-10-09T10:00:00Z", status: "CANCELLED" }]);
     expect(h.map((x) => x.jobId)).toEqual(["b", "a"]);
-    expect(h[1]!.pill).toBe("QUALITY CHECK");
+    expect(h[1]!.status).toBe("QUALITY_CHECK");
     expect(h.every((x) => !x.soon)).toBe(true);
   });
+  it("a visit whose car has not arrived is not a past visit", () => expect(["PENDING_VEHICLE", "IN_PROGRESS", "DELIVERED", "CANCELLED"].filter((status) => hasArrived({ status }))).toEqual(["IN_PROGRESS", "DELIVERED", "CANCELLED"]));
   it("labels", () => {
     expect(countLabel(1, "visit", "visits")).toBe("1 visit"); expect(countLabel(6, "visit", "visits")).toBe("6 visits");
-    expect(whenText(0, 0)).toBe("TODAY"); expect(whenText(1, 0)).toBe("TOMORROW"); expect(whenText(21, 0)).toBe("IN 21 DAYS");
+    expect(whenText(0, 0)).toBe("Today"); expect(whenText(1, 0)).toBe("Tomorrow"); expect(whenText(21, 0)).toBe("In 21 days");
   });
 });
 
-describe("car detail lower sections use one timeline, not stacked blocks", () => {
+describe("car detail lower sections are plain panels", () => {
   const src = readFileSync(`${__dirname}/../app/(tabs)/garage/[id].tsx`, "utf8");
-  it("has the timeline, with counts, and no Care plan or Done block stack", () => {
-    expect(src).toContain("<CareTimeline");
+  it("has one Coming up panel, with counts on visits, and no Care plan or Done block stack", () => {
+    expect(src).toContain('<Section name="Coming up">');
     expect(src).toContain("countLabel(");
     expect(src).not.toContain("Next maintenance coat");
     expect(src).not.toContain('<Kicker>Care plan</Kicker>');
@@ -50,12 +51,7 @@ describe("car detail lower sections use one timeline, not stacked blocks", () =>
     expect(src).toContain("history-invoice-");
     expect(src).not.toContain("Download service history");
     expect(src).not.toContain("historyReportHtml");
-    expect(src).toContain("Submit for verification");
-  });
-  it("the orange dot is only for soon items", () => {
-    const c = readFileSync(`${__dirname}/../ui/CareTimeline.tsx`, "utf8");
-    expect(c).toContain("it.soon ? \"#EC8638\"");
-    expect(c).not.toMatch(/Rs\s?\d/);
+    expect(src).toContain("Save paper");
   });
 });
 

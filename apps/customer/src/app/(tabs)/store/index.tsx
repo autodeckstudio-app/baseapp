@@ -1,18 +1,18 @@
-// Store (phase 5 design): made by the studio. Customers order here and pay at the studio or on delivery.
+// The studio shelf: what the studio makes and sells. Customers order here and pay at the studio or on delivery.
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { STORE_DEPARTMENTS, type StoreDepartment } from "@autodeck/core";
 import { getStoreCatalogue, type StoreCatalogueView, type StoreItemView } from "../../../lib/store-service";
 import { clearViewed, useBag, useViewed } from "../../../lib/store-bag";
-import { ChoicePill } from "../../../ui/store-bits";
-import { Kicker, LinkAction, Loading, Notice, PageHeader, Pane, Row, Screen, T, Button, rupees, SectionTitle } from "../../../ui/kit";
+import { ChoicePill, SHELF_OBJECT } from "../../../ui/store-bits";
+import { Facts } from "../../../ui/choices";
+import { Panel, PanelRow, Section } from "../../../ui/floor";
+import { ObjectScene } from "../../../ui/ObjectScene";
+import { StageWords } from "../../../ui/stage";
+import { LinkAction, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
 
-export function storeItemDetail(p: StoreItemView): string {
-  const price = rupees(p.pricePaise);
-  if (p.variants.every((v) => v.soldOut)) return `${price} · sold out`;
-  return p.fittedAtStudio ? `${price} fitted` : price;
-}
+const gone = (p: StoreItemView) => p.variants.every((v) => v.soldOut);
 
 export default function StoreScreen() {
   const router = useRouter();
@@ -30,79 +30,46 @@ export default function StoreScreen() {
   }, []));
 
   const count = bag.reduce((s, l) => s + l.quantity, 0);
-  const header = <PageHeader title="Store" sub="Made by the studio. Collect it or we deliver." />;
-  const ordersRow = <Row title="My orders" detail="Track, collect and cancel" last onPress={() => router.push("/(tabs)/store/orders")} />;
+  const scene = (sub: string) => ({ bar, gutter }: { bar: React.ReactNode; gutter: number }) => <ObjectScene picture="store" bar={bar} gutter={gutter} testID="scene-store">
+    <StageWords title="The studio shelf" sub={sub} main={count && cat?.open ? { label: `See your bag, ${count} ${count === 1 ? "item" : "items"}`, onPress: () => router.push("/(tabs)/store/bag") } : null} />
+  </ObjectScene>;
+  const orders = <Panel><PanelRow testID="store-orders" object="document" title="Your orders" sub="Track, collect and cancel" word="Open" onPress={() => router.push("/(tabs)/store/orders")} /></Panel>;
 
-  if (failed && !cat) return <Screen appBar="Store" header={header}><Notice title="The store could not load" body="Check your connection and open this page again." /></Screen>;
+  if (failed && !cat) return <Screen scene={scene("Made by the studio")}><Notice title="The store could not load" body="Check your connection and open this page again." /></Screen>;
   if (!cat) return <Loading />;
-  if (!cat.open) {
-    return (
-      <Screen appBar="Store" header={header}>
-        <Notice title="The store opens soon" body="Scents, tees and mods made by the studio. We'll let you know when it opens." />
-        <Pane pad="gap">{ordersRow}</Pane>
-      </Screen>
-    );
-  }
+  if (!cat.open) return <Screen scene={scene("Opening soon")}>
+    <T tone="secondary">Scents, tees and car care made by the studio. We tell you when it opens.</T>
+    {orders}
+  </Screen>;
 
   const depts = STORE_DEPARTMENTS.filter((d) => cat.products.some((p) => p.department === d));
   const shown = cat.products.filter((p) => dept === "All" || p.department === dept);
   const groups = (dept === "All" ? depts : [dept]).map((d) => ({ d, items: shown.filter((p) => p.department === d) })).filter((g) => g.items.length);
-
-  const open = (id: string) => router.push({ pathname: "/(tabs)/store/[id]", params: { id } });
   const seen = viewed.flatMap((id) => cat.products.filter((p) => p.id === id));
   const drop = cat.products.find((p) => p.limitedCount && p.variants.some((v) => !v.soldOut));
+  const row = (p: StoreItemView) => <PanelRow key={p.id} object={SHELF_OBJECT[p.department]} title={p.name} sub={gone(p) ? "Sold out" : p.fittedAtStudio ? "Fitting included" : p.blurb || null} value={rupees(p.pricePaise)} label={[p.name, rupees(p.pricePaise), gone(p) ? "sold out" : null].filter(Boolean).join(", ")} onPress={() => router.push({ pathname: "/(tabs)/store/[id]", params: { id: p.id } })} />;
 
   return (
-    <Screen appBar="Store" header={header}>
-      {count ? <Button label={`View bag · ${count} ${count === 1 ? "item" : "items"}`} style={{ alignSelf: "stretch" }} onPress={() => router.push("/(tabs)/store/bag")} /> : null}
-      {seen.length && dept === "All" ? (
-        <View style={{ gap: 8 }}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <SectionTitle>Recently viewed</SectionTitle>
-            <LinkAction label="Clear" onPress={clearViewed} />
-          </View>
-          <Pane pad="gap">
-            {seen.slice(0, 3).map((p, i, l) => <Row key={p.id} title={p.name} detail={storeItemDetail(p)} detailTone="secondary" last={i === l.length - 1} onPress={() => open(p.id)} />)}
-          </Pane>
-        </View>
-      ) : null}
-      {drop && dept === "All" ? (
-        <Pane pad="inset">
-          <View style={{ gap: 8 }}>
-            <Kicker>{`Limited drop · ${drop.limitedCount} made`}</Kicker>
-            <T role="heading">{drop.name}</T>
-            <T tone="secondary">{[drop.blurb, rupees(drop.pricePaise)].filter(Boolean).join(" ")}</T>
-            <Button kind="quiet" label="Shop the drop" onPress={() => open(drop.id)} />
-          </View>
-        </Pane>
-      ) : null}
+    <Screen scene={scene("Collect it, or we bring it to you")}>
       {depts.length > 1 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {(["All", ...depts] as const).map((d) => <ChoicePill key={d} label={d} on={dept === d} onPress={() => setDept(d)} />)}
         </View>
       ) : null}
-      {groups.length ? groups.map(({ d, items }) => (
-        <View key={d} style={{ gap: 8 }}>
-          <SectionTitle>{d === "Mods" ? "Mods, fitted here" : d}</SectionTitle>
-          <Pane pad="gap">
-            {items.map((p, i) => (
-              <Row key={p.id} title={p.name} detail={storeItemDetail(p)} detailTone="secondary" last={i === items.length - 1} onPress={() => open(p.id)} />
-            ))}
-          </Pane>
-        </View>
-      )) : <T tone="secondary">Nothing here right now.</T>}
-      <View style={{ gap: 8 }}>
-        <SectionTitle>How it works</SectionTitle>
-        <Pane pad="gap">
-          <Row title="Collect free" detail="At the studio. Pay when you collect." />
-          <Row title="Delivery" detail={cat.deliveryPaise !== null ? `In Ahmedabad · ${rupees(cat.deliveryPaise)}. Pay when it arrives.` : "Not available right now"} />
-          <Row title="Fitting" detail="Mods are fitted at the studio. Pick a day at checkout. Pay before fitting starts." />
-          <Row title="Gift it" detail="Wrapped at the studio, with your note. Choose it at checkout." />
-          <Row title="Exchange" detail="Within 7 days, unused and in its packing. Fitted parts and opened scents or car care can't come back." />
-          <Row title="Faulty or wrong item" detail="Refunded in full." last />
-        </Pane>
-      </View>
-      <Pane pad="gap">{ordersRow}</Pane>
+      {drop && dept === "All" ? <Section name={`Only ${drop.limitedCount} made`}><Panel>{row(drop)}</Panel></Section> : null}
+      {groups.length ? groups.map(({ d, items }) => <Section key={d} name={d === "Mods" ? "Fitted at the studio" : d}><Panel>{items.map(row)}</Panel></Section>) : <T tone="secondary">Nothing here right now.</T>}
+      {seen.length && dept === "All" ? <Section name="Seen before" side={<LinkAction label="Clear" onPress={clearViewed} />}><Panel>{seen.slice(0, 3).map(row)}</Panel></Section> : null}
+      <Section name="How it works">
+        <Facts rows={[
+          { label: "Collect", value: "Free, pay at the studio" },
+          { label: "Delivery", value: cat.deliveryPaise !== null ? `${rupees(cat.deliveryPaise)} in Ahmedabad` : "Not right now" },
+          { label: "Gift", value: "Wrapped free, with your note" },
+          { label: "Exchange", value: "7 days, unused and packed" },
+          { label: "Faulty or wrong item", value: "Full refund" },
+        ]} />
+        <T role="caption" tone="secondary">Fitted parts, opened scents and car care cannot be exchanged.</T>
+      </Section>
+      {orders}
     </Screen>
   );
 }

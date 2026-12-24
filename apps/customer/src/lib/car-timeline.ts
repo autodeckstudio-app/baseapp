@@ -7,7 +7,7 @@ export const SOON_DAYS = 30;
 
 export type TimelineItem = {
   key: string;
-  /** Short date label above the title, upper case in the UI. */
+  /** Short date words: "In 12 days", "3 Jan". */
   when: string;
   title: string;
   sub: string;
@@ -22,11 +22,11 @@ export type TimelineItem = {
 const short = (ms: number) => new Date(ms).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
 export function whenText(days: number, at: number): string {
-  if (days < 0) return `OVERDUE, ${short(at)}`;
-  if (days === 0) return "TODAY";
-  if (days === 1) return "TOMORROW";
-  if (days <= 60) return `IN ${days} DAYS`;
-  return short(at).toUpperCase();
+  if (days < 0) return "Overdue";
+  if (days === 0) return "Today";
+  if (days === 1) return "Tomorrow";
+  if (days <= 60) return `In ${days} days`;
+  return short(at);
 }
 
 export function buildUpcoming(i: {
@@ -55,11 +55,14 @@ export function buildUpcoming(i: {
 }
 
 export type HistoryInput = { id: string; title: string; also: string; at: string; status: string };
-export function buildHistory(jobs: HistoryInput[]): Array<TimelineItem & { jobId: string }> {
+/** A booked visit whose car has not arrived is still ahead: it belongs under "Next visits", not among past ones. */
+export const hasArrived = (job: { status: string }): boolean => job.status !== "PENDING_VEHICLE";
+
+export function buildHistory(jobs: HistoryInput[]): Array<TimelineItem & { jobId: string; status: string }> {
   return jobs
     .map((j) => {
       const at = Date.parse(j.at);
-      return { jobId: j.id, key: `job-${j.id}`, when: Number.isNaN(at) ? "" : short(at).toUpperCase(), title: j.title, sub: j.also, soon: false, pill: j.status.replace(/_/g, " "), at: Number.isNaN(at) ? 0 : at };
+      return { jobId: j.id, key: `job-${j.id}`, when: Number.isNaN(at) ? "" : short(at), title: j.title, sub: j.also, soon: false, status: j.status, at: Number.isNaN(at) ? 0 : at };
     })
     .sort((a, b) => b.at - a.at);
 }

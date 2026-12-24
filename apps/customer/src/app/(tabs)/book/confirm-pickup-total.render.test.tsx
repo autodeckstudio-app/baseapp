@@ -29,8 +29,7 @@ vi.mock('../../../lib/pickup-service', () => ({ getDeviceLocation: async () => (
 vi.mock('../../../ui/ServicePhoto', () => ({ ServicePhoto: () => null }));
 vi.mock('expo/fetch', () => ({ fetch: vi.fn() }));
 vi.mock('@autodeck/core', async (importOriginal) => ({ ...await importOriginal<Record<string, unknown>>(), bookingPayment: () => ({ online: true, studioChoice: true }) }));
-vi.mock('../../../ui/kit', () => ({ Button: 'Button', Field: 'Field', Kicker: 'Kicker', Loading: 'Loading', Notice: ({ title, body, action }: any) => React.createElement('notice', { title, body }, action), Pane: 'Pane', Row: ({ title, detail, trailing }: any) => React.createElement('row', null, title, detail, trailing), Screen: ({ header, children }: any) => React.createElement('screen', null, header, children), T: 'T', rupees: String }));
-vi.mock('../../../ui/Sheet', () => ({ Sheet: 'Sheet', SheetTotal: 'SheetTotal', SheetLine: 'SheetLine', SheetDivider: 'SheetDivider' }));
+vi.mock('../../../ui/Dock',()=>({DOCK_ROOM:92,Dock:({main,note,price,sub}:any)=>React.createElement('dock',{price,sub},note,React.createElement('Button',main))}));vi.mock('../../../ui/kit', () => ({ Button: 'Button', Field: 'Field', Kicker: 'Kicker', Loading: 'Loading', Notice: ({ title, body, action }: any) => React.createElement('notice', { title, body }, action), Pane: 'Pane', Row: ({ title, detail, trailing }: any) => React.createElement('row', null, title, detail, trailing), Screen:({header,children,dock}:any)=>React.createElement('screen',null,header,children,dock), T: 'T', formatPlate: (x: string) => x, rupees: String }));
 vi.mock('../../../ui/inputs', () => ({ SelectField: 'SelectField' }));
 import{pickupDraftScope,updatePickupDraft}from'../../../lib/pickup-draft';
 import Page from './confirm';
@@ -43,37 +42,38 @@ beforeEach(() => {
 });
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+import{Facts}from'../../../ui/choices';
+const fact=(r:any,label:string)=>{const row=r.root.findAllByType(Facts).flatMap((f:any)=>f.props.rows).find((x:any)=>x&&x.label===label);return row?{props:row}:undefined as any};const payRadios=(r:any)=>r.root.findAll((n:any)=>n.props.accessibilityRole==='radio'&&['Reserve with 20%','Pay in full'].includes(n.props.accessibilityLabel));
 const button = (r: any, label: string) => r.root.findAll((x: { props: { label?: string; accessibilityLabel?: string; onPress?: unknown } }) => !!x.props.onPress && (x.props.label === label || x.props.accessibilityLabel === label))[0];
 
 it('a quoted pickup fee rides inside the shown Total while Pay online now excludes it and the fee is marked paid at the studio', async () => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let r: any;
   await act(async () => { r = create(<Page />); });
-  await act(async () => { button(r, 'Pickup').props.onPress(); });
+  await act(async () => { button(r, 'Only pick it up').props.onPress(); });
   await act(async () => { button(r, 'Use current location').props.onPress(); await Promise.resolve(); await Promise.resolve(); });
   expect(h.quote).toHaveBeenCalledWith({ kind: 'pickup', lat: 23.03, lng: 72.58 });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const total = r.root.findAllByType('SheetTotal').find((x: any) => x.props.label === 'Total');
+  const total = fact(r,'Total');
   expect(total.props.value).toBe('15500'); // 10000 booking total + 5500 quoted pickup fee, one shown Total
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const lines = r.root.findAllByType('SheetLine');
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const fee = lines.find((x: any) => x.props.label === 'Pickup/drop');
-  expect(fee.props.value).toBe('5500 · paid at the studio'); // the fee line names where it is paid
+  const fee = fact(r,'Pickup/drop');
+  expect(fee.props.value).toBe('5500, paid at the studio'); // the fee line names where it is paid
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const online = lines.find((x: any) => x.props.label === 'Pay online now');
+  const online = fact(r,'Pay online now');
   expect(online.props.value).toBe('10000'); // the online charge never includes the fee
   await act(async () => r.unmount());
 });
 
-it('booking-review transport draft survives remount without clearing its exact directed quote',async()=>{updatePickupDraft(draftScope,{kind:'both',address:'Reviewed sample address',where:{lat:23,lng:72},quote:{quoteId:'asymmetric',kind:'both',legs:[{leg:'pickup',km:4,feePaise:2500},{leg:'drop',km:5,feePaise:5000}],feePaise:7500,freeMeters:3000,expiresAt:new Date(Date.now()+1800000).toISOString()}});let r:any;await act(async()=>{r=create(<Page/>)});const total=r.root.findAllByType('SheetTotal').find((x:any)=>x.props.label==='Total');expect(total.props.value).toBe('17500');expect(button(r,'Both').props.accessibilityState.selected).toBe(true);await act(async()=>r.unmount());});
+it('booking-review transport draft survives remount without clearing its exact directed quote',async()=>{updatePickupDraft(draftScope,{kind:'both',address:'Reviewed sample address',where:{lat:23,lng:72},quote:{quoteId:'asymmetric',kind:'both',legs:[{leg:'pickup',km:4,feePaise:2500},{leg:'drop',km:5,feePaise:5000}],feePaise:7500,freeMeters:3000,expiresAt:new Date(Date.now()+1800000).toISOString()}});let r:any;await act(async()=>{r=create(<Page/>)});const total=fact(r,'Total');expect(total.props.value).toBe('17500');expect(button(r,'Pick it up and drop it back').props.accessibilityState.selected).toBe(true);await act(async()=>r.unmount());});
 
 it('a remotely selected pin quotes its exact point, not device coordinates or the typed address',async()=>{
- const{PickupLocation}=await import('../../../ui/PickupLocation');let r:any;await act(async()=>{r=create(<Page/>)});await act(async()=>button(r,'Pickup').props.onPress());const map=r.root.findByType(PickupLocation);
+ const{PickupLocation}=await import('../../../ui/PickupLocation');let r:any;await act(async()=>{r=create(<Page/>)});await act(async()=>button(r,'Only pick it up').props.onPress());const map=r.root.findByType(PickupLocation);
  await act(async()=>map.props.onSelect({lat:23.15,lng:72.71}));expect(h.quote).toHaveBeenLastCalledWith({kind:'pickup',lat:23.15,lng:72.71});
  const{readPickupDraft}=await import('../../../lib/pickup-draft');expect(readPickupDraft(draftScope).where).toEqual({lat:23.15,lng:72.71});expect(readPickupDraft(draftScope).quote?.quoteId).toBe('q1');
  const field=r.root.findAllByType('Field').find((n:any)=>n.props.label==='Address');await act(async()=>field.props.onChangeText('Different remote address'));expect(readPickupDraft(draftScope).quote).toBeNull();expect(readPickupDraft(draftScope).where).toBeNull();await act(async()=>r.unmount());
 });
 it('changing the selected leg during a remote quote discards its late response without a stale price',async()=>{
- const{PickupLocation}=await import('../../../ui/PickupLocation');const{readPickupDraft}=await import('../../../lib/pickup-draft');let resolve:any;h.quote.mockImplementationOnce(()=>new Promise(r=>resolve=r));let r:any;await act(async()=>{r=create(<Page/>)});await act(async()=>button(r,'Pickup').props.onPress());let pending:any;await act(async()=>{pending=r.root.findByType(PickupLocation).props.onSelect({lat:23.15,lng:72.71})});await act(async()=>button(r,'Drop-off').props.onPress());await act(async()=>{resolve({quoteId:'stale',kind:'pickup',legs:[],feePaise:0,expiresAt:'2099-01-01T00:00:00Z'});await pending});expect(readPickupDraft(draftScope).kind).toBe('drop');expect(readPickupDraft(draftScope).quote).toBeNull();expect(readPickupDraft(draftScope).where).toBeNull();await act(async()=>r.unmount());
+ const{PickupLocation}=await import('../../../ui/PickupLocation');const{readPickupDraft}=await import('../../../lib/pickup-draft');let resolve:any;h.quote.mockImplementationOnce(()=>new Promise(r=>resolve=r));let r:any;await act(async()=>{r=create(<Page/>)});await act(async()=>button(r,'Only pick it up').props.onPress());let pending:any;await act(async()=>{pending=r.root.findByType(PickupLocation).props.onSelect({lat:23.15,lng:72.71})});await act(async()=>button(r,'Only drop it back').props.onPress());await act(async()=>{resolve({quoteId:'stale',kind:'pickup',legs:[],feePaise:0,expiresAt:'2099-01-01T00:00:00Z'});await pending});expect(readPickupDraft(draftScope).kind).toBe('drop');expect(readPickupDraft(draftScope).quote).toBeNull();expect(readPickupDraft(draftScope).where).toBeNull();await act(async()=>r.unmount());
 });

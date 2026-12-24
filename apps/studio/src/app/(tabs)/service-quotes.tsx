@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { TextInput, View } from "react-native";
 import { httpsCallable } from "firebase/functions";
-import type { QuoteJourney } from "@autodeck/core";
+import { askedWork, type QuoteJourney } from "@autodeck/core";
 import { Button } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { functions } from "../../lib/firebase";
@@ -50,7 +50,8 @@ export default function PricesToWrite(){
    {shown.map(q=>(
     <Section key={q.id} title={carName(q)}>
      <Panel>
-      <ListRow title={q.scope.coverage} sub={asked(q)}/>
+      <ListRow title={askedWork(q.scope.coverage).work} sub={askedWork(q.scope.coverage).work===asked(q)?undefined:asked(q)}/>
+      {askedWork(q.scope.coverage).answers?<ListRow title="They asked for" sub={askedWork(q.scope.coverage).answers} long/>:null}
       <ListRow title={q.customer?.name??"Customer"} sub={q.vehicle?.registrationNumber??undefined}/>
       {q.requestedReference?.requestedWork?<ListRow title="They asked for" sub={q.requestedReference.requestedWork} long/>:null}
       {q.findings?<ListRow title="What we found" sub={q.findings} long/>:null}

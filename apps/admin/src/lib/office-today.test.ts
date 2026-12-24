@@ -22,6 +22,12 @@ describe("Office Today bays", () => {
     const f = floorBays([job("a", "IN_PROGRESS", { bayId: "w1", visitId: "v" }), job("b", "STANDBY", { visitId: "v" }), job("c", "STANDBY", { visitId: "v" })], bays, {}, now);
     expect([f.here, f.groups.map((g) => g.label), f.groups[0]?.spots[0]?.car?.id]).toEqual([1, ["Wash", "Protection", "Garage"], "a"]);
   });
+  it("a car that dries outside leaves its bay to the next one and is still on the page", () => {
+    const f = floorBays([job("dry", "IN_PROGRESS", { bayId: "p1", bayReleasedAt: "2026-12-24T05:00:00Z", bayReleasedBy: "u", stay: { days: 2, until: "2026-12-26" } }), job("next", "IN_PROGRESS", { bayId: "p1" })], bays, {}, now);
+    expect(f.groups.find((g) => g.key === "protection")?.spots.map((s) => s.car?.id)).toEqual(["next"]);
+    expect(f.groups.at(-1)).toMatchObject({ key: "outside", label: "Outside", spots: [{ car: { id: "dry", note: "Goes home Sat 26 Dec", late: false } }] });
+    expect([f.late, f.here]).toEqual([0, 2]);
+  });
   it("a price that is not agreed shows instead of a time", () => {
     const f = floorBays([job("a", "VEHICLE_RECEIVED", { bayId: "g1", bookingId: "k" })], bays, { k: "quoted" }, now);
     expect(f.groups.find((g) => g.key === "garage")?.spots[0]?.car?.note).toBe("Price sent");

@@ -93,7 +93,7 @@ describe("membership hub rules", () => {
   });
   it("membership card is used on the hub only; the current route just redirects; Home does not repeat it", () => {
     expect(readFileSync("src/app/(tabs)/membership/current.tsx", "utf8")).toContain("Redirect");
-    const users = ["src/app/(tabs)/index.tsx", "src/ui/HomeView.tsx", "src/app/(tabs)/profile/index.tsx"].filter((f) => { try { return readFileSync(f, "utf8").includes("MembershipCard"); } catch { return false; } });
+    const users = ["src/app/(tabs)/index.tsx", "src/ui/HomeScene.tsx", "src/app/(tabs)/profile.tsx"].filter((f) => readFileSync(f, "utf8").includes("MembershipCard"));
     expect(users).toEqual([]);
   });
   it("the book-with-membership button is gated on the dark flag", () => {
@@ -105,6 +105,6 @@ import { discountLine } from "./membership-view";
 describe("no awkward zero discount", () => {
   it("says nothing for 0%", () => { expect(discountLine(0)).toBeNull(); expect(discountLine(5)).toBe("5% off other services"); });
   it("screens never print the raw percent for a plan", () => {
-    for (const f of ["src/ui/PlanCompare.tsx", "src/ui/MembershipCard.tsx"]) expect(readFileSync(f, "utf8")).not.toMatch(/\}% off/);
+    for (const f of ["src/ui/ClubPlans.tsx", "src/ui/MembershipCard.tsx"]) expect(readFileSync(f, "utf8")).not.toMatch(/\}% off/);
   });
 });

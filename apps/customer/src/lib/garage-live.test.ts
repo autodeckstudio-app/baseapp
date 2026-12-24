@@ -26,29 +26,16 @@ describe("garage live steps", () => {
     for (const st of ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"]) {
       expect(jobStep(st)).toBe(jobStage(st)!.index);
     }
-    expect(read("../app/(tabs)/index.tsx")).toContain("LIVE_PROGRESS[m.liveJob.status]");
+    expect(read("../app/(tabs)/index.tsx")).toContain("JOB_STAGE[m.liveJob.status]");
   });
 });
 describe("car detail cover guards", () => {
-  const d = read("../app/(tabs)/garage/[id].tsx"); const h = read("../ui/CarHero.tsx"); const o = read("../ui/CarOverview.tsx");
+  const d = read("../app/(tabs)/garage/[id].tsx"); const o = read("../ui/TabPills.tsx");
   it("keeps booking in Services, not a duplicate action on the car page", () => {
-    // Approved 3-tab redesign (mockup 00-tabs-final; Gauri 2 Nov 14:44; Meet accept 16:25):
-    // the car page's single Book action sits in the Upcoming tab; the hero strip stays for other consumers only.
-    expect((h.match(/Book a service/g) ?? []).length).toBe(1);
     expect((d.match(/label="Book a service"/g) ?? []).length).toBe(0);
-    expect(d).toContain("onBook={undefined}");
     expect(o).not.toMatch(/Book a service|onBook|>Book</);
   });
-  it("car identity precedes recorded photo and labeled facts", () => { expect(h).toContain("compact ? 200 : 250"); expect(h.indexOf("{title}")).toBeLessThan(h.indexOf("{photo}")); expect(h).toContain("fontSize: 22"); });
   it("empty states are one quiet line, not a block with a button", () => { expect(d).not.toContain('<Notice title="No care plan yet"'); expect(o).not.toContain("No service history yet"); });
-});
-describe("garage services have one price for every car", () => {
-  it("the service page has no car-size chips at all (size comes from the saved car) and labels garage price plainly", () => {
-    const c = read("../app/(tabs)/catalogue/[id].tsx");
-    expect(c).not.toContain("setSelectedCategory");
-    expect(c).toContain('<ServicePrice inlineBreakdown');
-    expect(c).toContain("service.category==='garage'?'Price':'Price for your car'");
-  });
 });
 import { bookingPayment, PAY_AT_STUDIO_GROUPS } from "@autodeck/core";
 describe("pay in the app at booking", () => {

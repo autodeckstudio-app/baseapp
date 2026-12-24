@@ -1,7 +1,6 @@
-import { PageScene } from "../../ui/PageScene";
+import { ObjectHeader } from "../../ui/ObjectHeader";
 import { StatePanel } from "../../ui/StatePanel";
 import { AppState } from 'react-native';
-import { QuoteInboxIntro } from '../../ui/QuoteInboxIntro';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { useAuth } from '../../hooks/useAuth';
 import { getServiceCatalogue } from '../../lib/catalogue-service';
@@ -11,7 +10,7 @@ import { getMyBookings } from '../../lib/booking-service';
 import { waitingStudioQuotes } from '../../lib/waiting-studio-quotes';
 import { WaitingStudioQuotes } from '../../ui/WaitingStudioQuotes';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Loading, Notice, Screen } from '../../ui/kit';
+import { Button, Loading, Notice, Screen, formatPlate } from '../../ui/kit';
 import { CustomerQuotePanel } from '../../ui/CustomerQuotePanel';
 import { SERVICE_QUOTE_JOURNEY_READY, getServiceQuotes, type CustomerQuote, type QuoteCursor } from '../../lib/service-quote';
 
@@ -87,17 +86,17 @@ export default function Quotes() {
   const renderSession = session.current;
   const canApply = () => active.current && foreground.current && current.current === key && session.current === renderSession;
 
-  return <Screen appBar="Your quotes" header={<PageScene scene="quotes" title="Your quotes" sub="You say yes before any work starts." />}><QuoteInboxIntro/>
+  return <Screen header={<ObjectHeader object="document" title="Your quotes" sub="No work starts before you say yes" />}>
     <WaitingStudioQuotes bookings={waiting} serviceName={b => services.find(s => s.id === b.serviceId)?.name} onOpen={b => router.push({ pathname: '/(tabs)/bookings/[id]', params: { id: b.id } } as never)}/>
     {!SERVICE_QUOTE_JOURNEY_READY ? <Notice title="Quotes are not open yet" body="Call or message the studio and we will send you a price."/>
-      : auth.status === 'ready' && !auth.customerDocId ? <Notice title={auth.claims.role !== 'customer' ? 'Quotes use a customer account' : 'Customer profile could not be verified'} body={auth.claims.role !== 'customer' ? 'You are signed in with a staff or admin account. You can browse services here, but quote requests need a customer account. Your staff access has not changed.' : 'We could not verify the customer profile linked to this sign-in. Your quotes have not been changed. Return to your account and try signing in again, or contact the studio.'} action={<Button label="Go to your account" onPress={() => router.navigate('/(tabs)/profile')}/>}/>
+      : auth.status === 'ready' && !auth.customerDocId ? <Notice title={auth.claims.role !== 'customer' ? 'Quotes use a customer account' : 'Customer profile could not be verified'} body={auth.claims.role !== 'customer' ? 'This is a staff sign-in. Prices are asked for from a customer account.' : 'Your quotes are safe. Sign in again, or call the studio.'} action={<Button kind="quiet" label="Go to your account" onPress={() => router.navigate('/(tabs)/profile')}/>}/>
       : !owner ? <Notice title="Sign in to see your quotes" body="Your requests stay with your profile."/>
       : <>
         {error ? <Notice title="Quotes could not load" body="Your requests have not changed. Reconnect and try again." action={<Button kind="quiet" label="Retry" disabled={busy} onPress={()=>void load()}/>}/> : null}
         {visible === null && !error ? <Loading/> : null}
-        {visible?.length === 0 && waiting.length === 0 ? <StatePanel compact icon="chat" title="No custom quotes yet" body="Studio quotes appear here."/> : null}
+        {visible?.length === 0 && waiting.length === 0 ? <StatePanel compact icon="chat" title="No quotes yet" body="Ask a price on any service and it shows here."/> : null}
         {visible?.map(q => <CustomerQuotePanel compact serviceName={services.find(s => s.id === q.scope.serviceId)?.name}
-          vehicleLabel={(() => { const car = cars.find(c => c.id === q.scope.vehicleId); return car ? [car.make, car.model, car.registrationNumber].filter(Boolean).join(' · ') : undefined; })()}
+          vehicleLabel={(() => { const car = cars.find(c => c.id === q.scope.vehicleId); return car ? [[car.make, car.model].filter(Boolean).join(' '), formatPlate(car.registrationNumber)].filter(Boolean).join(', ') : undefined; })()}
           key={`${key}:${q.id}:${q.offer?.revision ?? 0}:${q.scope.serviceId ?? 'reference'}`} quote={q} carQuotes={visible}
           vehicleCategory={cars.find(c => c.id === q.scope.vehicleId)?.category} category={services.find(s => s.id === q.scope.serviceId && s.active)?.category}
           onBooked={b => { if (canApply()) router.push({ pathname: '/(tabs)/bookings/[id]', params: { id: b.id } } as never); }}

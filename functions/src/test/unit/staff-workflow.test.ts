@@ -40,7 +40,7 @@ beforeEach(() => {
   vi.useFakeTimers(); vi.setSystemTime(h.now); h.rows.clear(); h.writes=[]; h.role="studio";h.studio="s";h.tenant="t";
   h.rows.set("jobs/j",job()); h.rows.set("bookings/b",{id:"b",tenantId:"t",studioId:"s",customerId:"c",status:"CONFIRMED"});
   h.rows.set("studioConfig/s",{tenantId:"t",timezone:"Asia/Kolkata",operatingHours:Array.from({length:7},(_,dayOfWeek)=>({dayOfWeek,open:"09:00",close:"21:00",closed:false})),holidays:[],bays:[{id:"wash",name:"Wash",active:true,bayType:"wash"}]});
-  h.rows.set("services/svc",{tenantId:"t",active:true,requiredBayType:"wash"}); h.rows.set("vehicles/v",{make:"QA",model:"Car"});
+  h.rows.set("services/svc",{name:"Wash",tenantId:"t",active:true,requiredBayType:"wash"}); h.rows.set("vehicles/v",{make:"QA",model:"Car"});
 });
 const queue = () => standbyBooking.run(request({jobId:"j",action:"enqueue"}));
 const admit = () => standbyBooking.run(request({jobId:"j",action:"admit",bayId:"wash"}));
@@ -170,7 +170,7 @@ describe("bay occupancy admission (status-based holders)",()=>{
     h.rows.delete("jobs/j"); // isolate: default job also sits on bay "wash"
     h.rows.set("customers/c",{id:"c",tenantId:"t",name:"C"});
     h.rows.set("vehicles/v",{id:"v",tenantId:"t",ownerId:"c",make:"QA",model:"Car"});
-    h.rows.set("services/svc",{tenantId:"t",active:true,requiredBayType:"wash",basePrice:40000,category:"washing",estimatedDurationMinutes:30,vehicleCategoryPricing:[]});
+    h.rows.set("services/svc",{name:"Wash",tenantId:"t",active:true,requiredBayType:"wash",basePrice:40000,category:"washing",estimatedDurationMinutes:30,vehicleCategoryPricing:[]});
   };
   const overdueHolder = () => h.rows.set("jobs/old",job("old",{bookingId:null,status:"IN_PROGRESS",scheduledDate:"2026-09-01",scheduledAt:"2026-09-01T04:30:00Z",estimatedEndAt:"2026-09-01T06:00:00Z"}));
   it("walk-in is refused over a >14d overdue active holder, naming the job",async()=>{

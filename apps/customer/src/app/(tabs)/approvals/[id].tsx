@@ -1,35 +1,29 @@
 import { useState, useEffect, useRef } from "react";
 import { customerErrorCopy } from "../../../lib/server-error";
 import { listenToSafeJobs } from "../../../lib/customer-job-read";
-import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import type { ApprovalRequest, Vehicle, Booking, ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { space } from "@autodeck/ui/theme";
-import { Button, Chip, Loading, Notice, Pane, Row, Screen, T, rupees , ButtonRow } from "../../../ui/kit";
+import { Button, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
+import { Facts } from "../../../ui/choices";
+import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Section } from "../../../ui/floor";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { listenToApproval, respondToApproval } from "../../../lib/approval-service";
 import { db } from "../../../lib/firebase";
 
 const STATUS_LABELS: Record<string, string> = {
-  pending: "Waiting for your decision",
-  approved: "Approved - authorized to proceed",
-  rejected: "Declined",
+  pending: "Nothing extra is done until you say yes",
+  approved: "You said yes",
+  rejected: "You said no",
   expired: "This request expired",
   cancelled: "Cancelled by the studio",
 };
 
-const STATUS_TONE: Record<string, "neutral" | "accent" | "premium" | "danger"> = {
-  pending: "accent",
-  approved: "premium",
-  rejected: "danger",
-  expired: "neutral",
-  cancelled: "neutral",
-};
-
 function formatWhen(iso: string): string {
   const d = new Date(iso);
-  return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}`;
+  return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}`;
 }
 
 export default function ApprovalDetailScreen() {
@@ -94,7 +88,7 @@ export default function ApprovalDetailScreen() {
   if (error) {
     return (
       <Screen onBack={originBack}>
-        <Notice title="Can't load this request" body={error} action={<Button icon="refresh" label="Retry" onPress={() => setRetryTick(n=>n+1)} />} />
+        <Notice title="Can't load this request" body={error} action={<Button kind="quiet" label="Retry" onPress={() => setRetryTick(n=>n+1)} />} />
       </Screen>
     );
   }
@@ -107,67 +101,35 @@ export default function ApprovalDetailScreen() {
   }
 
   const isPending = approval.status === "pending";
+  const goBack = originBack ?? (() => router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings"));
+  const booking = `/(tabs)/bookings/${approval.bookingId??approval.jobId}` as const;
+  const blocked = quoteScopeRead !== "ready"
+    ? { title: quoteScopeRead === "loading" ? "Checking the original quote" : "Original quote could not load", body: "Your request stays here. Open the booking to check the first quote.", open: booking }
+    : initialQuotePending ? { title: "Say yes to the first quote", body: "This extra work comes after it.", open: `/(tabs)/bookings/${linkedBooking!.id}` as const } : null;
+  const dock = !isPending ? null
+    : confirming ? <Dock price={confirming === "approved" ? rupees(approval.newTotal) : null} sub={confirming === "approved" ? "New total" : "The rest carries on"} other={{ label: "Back", onPress: () => setConfirming(null), disabled: deciding }}
+        main={{ label: confirming === "approved" ? "Yes, do it" : "Leave it out", busy: deciding, onPress: () => void handleDecision(confirming) }} />
+    : <Dock price={rupees(approval.priceImpact)} sub="Extra, tax included" other={{ label: "No", onPress: () => setConfirming("rejected") }} main={{ label: "Approve", disabled: !!blocked, onPress: () => setConfirming("approved") }} />;
 
   return (
-    <Screen onBack={originBack}
-      header={
-        <View style={{ gap: space.breath }}>
-          <Chip label={approval.status} tone={STATUS_TONE[approval.status] ?? "neutral"} />
-          <T role="title">Additional work requested</T>
-          <T tone="secondary">{STATUS_LABELS[approval.status] ?? approval.status}</T>
-        </View>
-      }
+    <Screen onBack={originBack} bottomClearance={dock ? DOCK_ROOM : 96} dock={dock}
+      header={<ObjectHeader object="tools" title={isPending ? "One more thing found" : "Extra work"} sub={STATUS_LABELS[approval.status] ?? approval.status} />}
     >
-      <Pane pad="inset"><View style={{gap:16}}>
-        <T role="label" tone="tertiary">WORK TO REVIEW</T>
-        <T role="heading" style={{fontSize:17,lineHeight:23}}>{approval.serviceName}</T>
-        <T tone="secondary">{approval.reason}</T>
-        {approval.lines?.map((l, i) => <Row key={i} title={l.label} detail={l.kind === "part" ? "Part" : "Labour"} trailing={<T role="data">{rupees(l.amountPaise)}</T>} />)}
-        {approval.lines ? <T role="caption" tone="tertiary">Prices before GST. The additional cost below includes GST.</T> : null}
-        <Row title="Car" detail={vehicle ? `${vehicle.make} ${vehicle.model}` : "-"} />
-        <Row title="Requested" detail={formatWhen(approval.createdAt)} last />
-      </View></Pane>
-
-      <Pane pad="inset"><View style={{gap:12}}><T role="label" tone="tertiary">PRICE CHANGE</T>
-        <Row title="Current total" trailing={<T role="data">{rupees(approval.originalAmount)}</T>} />
-        <Row title="Additional cost" trailing={<T role="data" tone="accent">+{rupees(approval.priceImpact)}</T>} />
-        <Row title={<T role="heading">New total</T>} trailing={<T role="heading">{rupees(approval.newTotal)}</T>} last />
-      </View></Pane>
-
-      {actionError ? <Notice title="Could not complete that" body={actionError} /> : null}
-
-      {isPending ? (
-        confirming ? (
-          <Notice
-            title={confirming === "approved" ? "Approve additional work?" : "Decline additional work?"}
-            facts={confirming === "approved" ? [
-              { label: "You authorize", text: `${approval.serviceName} for ${rupees(approval.priceImpact)}.` },
-              { label: "New total", text: rupees(approval.newTotal) },
-            ] : [
-              { label: "Additional work", text: `The studio will not proceed with ${approval.serviceName}.` },
-              { label: "Original service", text: "Continues as planned." },
-            ]}
-            action={
-              <ButtonRow>
-                <Button
-                  label={confirming === "approved" ? "Approve" : "Decline"}
-                  kind={confirming === "approved" ? "primary" : "danger"}
-                  busy={deciding}
-                  onPress={() => void handleDecision(confirming)}
-                />
-                <Button label="Back" kind="quiet" onPress={() => setConfirming(null)} />
-              </ButtonRow>
-            }
-          />
-        ) : (
-          <ButtonRow>
-            {quoteScopeRead!=="ready" ? <View style={{width:"100%"}}><Notice title={quoteScopeRead==="loading"?"Checking the original quote":"Original quote could not load"} facts={[{"label": "Request", "text": "Your request stays here."}, {"label": "Before approval", "text": "Open the booking to check its original quote before approving additional work."}]} action={<Button label="Open booking" onPress={()=>router.push(`/(tabs)/bookings/${approval.bookingId??approval.jobId}`)} />} /></View> : initialQuotePending ? <View style={{width:"100%"}}><Notice title="Original quote approval needed" facts={[{"label": "Additional work", "text": "Your additional-work request stays here."}, {"label": "Before approval", "text": "Review the original quote on your booking first, then return to this request."}]} action={<Button label="Open booking quote" onPress={()=>router.push(`/(tabs)/bookings/${linkedBooking?.id}`)} />} /></View> : <Button label="Approve" onPress={() => setConfirming("approved")} />}
-            <Button label="Decline" kind="danger" onPress={() => setConfirming("rejected")} />
-          </ButtonRow>
-        )
-      ) : (
-        <Button label="Back to booking" kind="quiet" onPress={originBack ?? (() => router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings"))} />
-      )}
+      {actionError ? <Notice title="Not done" body={actionError} /> : null}
+      {isPending && confirming ? <Notice title={confirming === "approved" ? "Approve this extra work?" : "Leave this out?"} body={confirming === "approved" ? `${approval.serviceName}, ${rupees(approval.priceImpact)} more.` : `We will not do ${approval.serviceName}. Your booked work carries on.`} /> : null}
+      {isPending && blocked && !confirming ? <Notice title={blocked.title} body={blocked.body} action={quoteScopeRead === "loading" ? undefined : <Button kind="quiet" label="Open" onPress={() => router.push(blocked.open as never)} />} /> : null}
+      <Section name={approval.serviceName}>
+        <T>{approval.reason}</T>
+        <T role="caption" tone="secondary">{vehicle ? `${vehicle.make} ${vehicle.model}, asked ${formatWhen(approval.createdAt)}` : `Asked ${formatWhen(approval.createdAt)}`}</T>
+      </Section>
+      {approval.lines?.length ? <Section name="What it covers">
+        <Facts rows={approval.lines.map((l) => ({ label: l.label, value: rupees(l.amountPaise) }))} />
+        <T role="caption" tone="secondary">Before GST. The price below includes it.</T>
+      </Section> : null}
+      <Section name="Price">
+        <Facts rows={[{ label: "Before", value: rupees(approval.originalAmount) }, { label: "Extra", value: `+${rupees(approval.priceImpact)}` }, { label: "New total", value: rupees(approval.newTotal), strong: true }]} />
+      </Section>
+      {isPending ? null : <Button label="Back to booking" kind="quiet" onPress={goBack} />}
     </Screen>
   );
 }

@@ -4,6 +4,7 @@
 // matches. Use raised(name) with the name from useExperienceTheme().
 import {glacierGround} from "./customer-glacier";
 import { Platform, type ViewStyle } from "react-native";
+import { stageArt } from "@autodeck/ui/tokens";
 import { lightColors, nightColors, material as baseMaterial, DAY_ATMOSPHERE, materialNightGround as nightGround, reduceWebTransparency } from "@autodeck/ui/theme";
 
 const web = Platform.OS === "web";
@@ -29,8 +30,8 @@ export function raised(mode: Mode): Raised {
   const c = night ? nightColors : lightColors;
   const native = (elev: number): ViewStyle => ({ shadowColor: "#000", shadowOpacity: night ? 0.5 : 0.18, shadowRadius: elev * 1.6, shadowOffset: { width: 0, height: elev }, elevation: elev });
   return {
-    card: { backgroundColor: c.surface, borderRadius: 27, borderWidth:1, borderColor:c.borderSubtle, ...(web ? {boxShadow:night?"9px 9px 25px #00000032, -5px -5px 18px #ffffff03":"10px 10px 25px #b4c2d347, -9px -9px 24px #ffffffd9"} as ViewStyle : native(3)) },
-    well: { backgroundColor: c.surfaceElevated, borderRadius: 20, borderWidth:1, borderColor:c.borderSubtle, ...(web ? {boxShadow:"inset 3px 3px 9px #6c7e9314, inset -3px -3px 9px #ffffff14"} as ViewStyle : native(3)) },
+    card: { backgroundColor: c.surface, borderRadius: 18, ...(web ? {boxShadow: night ? "none" : stageArt.panelEdge} as ViewStyle : native(3)) },
+    well: { backgroundColor: c.surfaceElevated, borderRadius: 16, borderWidth:1, borderColor:c.borderSubtle },
     round: { backgroundColor: material(mode,"control").fallback, borderRadius: 999, borderWidth:1, borderColor:material(mode,"control").edge, ...(web ? material(mode,"control").web as ViewStyle : native(3)) },
     roundOn: { backgroundColor:material(mode,"control").fallback,borderRadius:999,borderWidth:1,borderColor:"rgba(194,84,10,.55)",...(web?material(mode,"control",{selected:true}).web as ViewStyle:native(3)) },
     primary: { backgroundColor: material(mode,"control").fallback, borderRadius: 999, borderWidth:1, borderColor:material(mode,"control").edge, ...(web ? material(mode,"control").web as ViewStyle : native(3)) },

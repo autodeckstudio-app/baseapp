@@ -1,7 +1,7 @@
 import{serviceOnlineBookingIssue}from'@autodeck/core';
 import {acceptedServiceQuote} from "../../lib/accepted-service-quote.js";
 import type {QuoteJourney} from "@autodeck/core";
-import {hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
+import {carStay, hasReleasedBay, stayDays, isReservationBackedPending} from "@autodeck/core";
 import { customerHasPriority } from "../../lib/priority-access.js";
 import { heldStartTimes, isPriorityHeld } from "../../lib/priority-hold.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -20,7 +20,7 @@ import {
   type OccupiedInterval,
 } from "../../lib/availability.js";
 import { physicallyHeldBayIds, addPhysicalHolds } from "../../lib/bay-type-lock.js";
-import { planStages, visitStages, SLOT_INTERVAL_MINUTES, TURNOVER_BUFFER_MINUTES } from "@autodeck/core";
+import { inWorkOrder, planStages, visitStages, SLOT_INTERVAL_MINUTES, TURNOVER_BUFFER_MINUTES } from "@autodeck/core";
 import type { AvailableSlot } from "../../lib/availability.js";
 import { computeScheduleEnd, getDayOfWeek, localToUTC, minutesToTime, timeToMinutes, utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
 import { activeReservationsForBays } from "../../lib/bay-reservations.js";
@@ -28,7 +28,8 @@ import { addDays } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 
-const MAX_RETURNED_SLOTS = 60;
+// A full week of half-hour starts, so a short wash shows every day and not only the first three.
+const MAX_RETURNED_SLOTS = 340;
 
 export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -141,14 +142,16 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   });
 
   // Held start times are hidden from customers without a priority slot until the hold ends (18:00 the evening before).
-  let visible = slots;
+  // Times already gone today are dropped first, so they never use up the list.
+  const upcoming = slots.filter((s) => Date.parse(s.startAt) > Date.now());
+  let visible = upcoming;
   if (user.claims.role === "customer") {
     const now = new Date();
     const customerDocId = await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
     const mine = await customerHasPriority(db, customerDocId, now, config.timezone);
     if (!mine) {
       const heldByDate = new Map<string, string[]>();
-      visible = slots.filter((s) => {
+      visible = upcoming.filter((s) => {
         let held = heldByDate.get(s.date);
         if (!held) {
           held = heldStartTimes({ date: s.date, serviceDurationMinutes: visitMinutes, operatingHours: config.operatingHours, holidays: config.holidays, timezone: config.timezone });
@@ -158,14 +161,16 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
       });
     }
   }
-  return { slots: visible.slice(0, MAX_RETURNED_SLOTS) };
+  // The day the customer gets the car back, which for film and ceramic is not the day the work ends.
+  const days = stayDays([service, ...cartExtras]);
+  return { slots: visible.slice(0, MAX_RETURNED_SLOTS).map((s) => (days ? { ...s, stay: carStay(days, s.date, s.estimatedEndDate, config) } : s)) };
 });
 
-/** Start times for a mixed-bay visit: every stage planned in cart order with 0 transfer minutes (approved), each in a
+/** Start times for a mixed-bay visit: every stage planned in the order the work is done (service-map.ts) with 0 transfer minutes, each in a
  *  free bay of its own type. Same candidate rule as generateDaySlots: the visit (plus turnover) must fit the day, or it
  *  rolls over into the next open days when it cannot fit any single day. Past start times are never offered. */
 function mixedVisitSlots(p: { startDate: string; lookAheadDays: number; ordered: Service[]; bays: StudioConfig["bays"]; occupied: Map<string, OccupiedInterval[]>; config: StudioConfig }): AvailableSlot[] {
-  const stages = visitStages(p.ordered).flat();
+  const stages = visitStages(inWorkOrder(p.ordered)).flat();
   const total = stages.reduce((m, st) => m + st.minutes, 0);
   const tz = p.config.timezone, now = Date.now(), out: AvailableSlot[] = [];
   const workEnd = (start: Date, minutes: number) => computeScheduleEnd(start, minutes, p.config.operatingHours, p.config.holidays, tz);

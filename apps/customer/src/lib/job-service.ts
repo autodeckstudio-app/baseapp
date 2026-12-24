@@ -101,6 +101,7 @@ export function bookingFromJob(job: ServiceJob): Booking {
     scheduledTime: hhmm(job.scheduledAt),
     estimatedEndAt: job.estimatedEndAt,
     estimatedEndDate: job.estimatedEndDate,
+    ...(job.stay ? { stay: job.stay } : {}),
     estimatedEndTime: hhmm(job.estimatedEndAt),
     durationMinutes: job.estimatedDurationMinutes,
     bayId: job.bayId,

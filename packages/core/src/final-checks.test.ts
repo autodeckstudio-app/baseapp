@@ -21,6 +21,11 @@ describe("final checks per service", () => {
     expect(labels("Battery check", "garage").join()).toMatch(/voltage/);
     expect(labels("AC Service", "garage").join()).toMatch(/Cooling/);
   });
+  it("the washes that include the dashboard polish ask for it, and a vacuum never asks for a wash", () => {
+    for (const n of ["Wash & Wax", "Wash & Seal", "Vacuum & Polish"]) expect(labels(n, "washing"), n).toContain("Dashboard and doors polished");
+    expect(labels("Regular Wash", "washing")).not.toContain("Dashboard and doors polished");
+    expect(labels("Vacuum & Polish", "washing")).not.toContain("Car is washed and dried");
+  });
   it("pickup has no checks and ids are unique", () => {
     expect(finalChecksFor({ name: "Pickup and drop", category: "pickup" })).toEqual([]);
     const ids = finalChecksFor({ name: "Full body PPF", category: "ppf" }).map((x) => x.id);

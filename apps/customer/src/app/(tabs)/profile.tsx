@@ -1,168 +1,75 @@
+// You: the Club first, then who you are and one list of everything that is yours. The account itself is in Settings.
+import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useRouter } from "expo-router";
+import type { Membership } from "@autodeck/core";
 import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
-import { LicenceSection } from "../../ui/LicenceSection";
-import { YouGroups, type YouGroup } from "../../ui/YouGroups";
-import { YouCounts } from "../../ui/YouCounts";
-import { youCounts, type YouCounts as Counts } from "../../lib/you-counts";
+import { youCounts, youLine, type YouCounts } from "../../lib/you-counts";
 import { getMyBookings } from "../../lib/booking-service";
+import { listenToMyMemberships } from "../../lib/home-service";
+import { cardState } from "../../lib/membership-view";
+import { todayInIndia } from "../../lib/membership-wash";
 import { listOwnerKey } from "../../lib/owner-key";
-// You (phase 3 design): who you are, then three groups (your details; bills, orders and gifts; app), then sign out.
-import { LegalLinks } from "../../ui/LegalLinks";
-import { useState, useEffect, useRef } from "react";
-import { Platform, Pressable, Text, View } from "react-native";
-import { useExperienceTheme } from "@autodeck/ui/native";
-import { useRouter } from "expo-router";
-import { space } from "@autodeck/ui/theme";
-import { updateProfile } from "firebase/auth";
-import { doc, updateDoc } from "firebase/firestore";
-import { COLLECTIONS } from "@autodeck/database";
-import { db } from "../../lib/firebase";
-import { useLang } from "../../lib/i18n";
-import { cancelAccountDeletion, requestAccountDeletion } from "../../lib/pickup-service";
-import { uploadLicensePhoto } from "../../lib/vehicle-service";
-import { signOut } from "../../lib/auth-service";
 import { useAuth } from "../../hooks/useAuth";
 import { ProfileHero } from "../../ui/ProfileHero";
-import { NavIcon } from "../../ui/NavIcon";
-import { metrics, listBox } from "../../lib/metrics";
 import { InstallPrompt } from "../../ui/InstallPrompt";
-import { Button, Field, Loading, Notice, Pane, Screen, SectionTitle, T } from "../../ui/kit";
-
-const THEME_FONT = "Inter, system-ui, sans-serif";
+import { LegalLinks } from "../../ui/LegalLinks";
+import { ObjectScene } from "../../ui/ObjectScene";
+import { Panel, PanelRow, Section } from "../../ui/floor";
+import { StageWords } from "../../ui/stage";
+import { Loading, Screen } from "../../ui/kit";
 
 export default function YouScreen() {
-  const { colors, name: themeName } = useExperienceTheme();
   const auth = useAuth();
-  const { lang, t } = useLang();
   const router = useRouter();
-  const [actionMessage,setActionMessage] = useState<string|null>(null);
-  function showActionMessage(title:string,body:string){setActionMessage(`${title}: ${body}`);}
-  const [confirm, setConfirm] = useState(false);
-  const [delStep, setDelStep] = useState<"idle" | "ask" | "sent">("idle");
-  const [delBusy, setDelBusy] = useState(false);
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const scopeKey=JSON.stringify([auth.status,auth.status==='ready'?auth.user.uid:null,auth.status==='ready'?auth.customerDocId:null,auth.status==='ready'?auth.claims.tenantId:null]);const scopeRef=useRef(scopeKey);scopeRef.current=scopeKey;const generation=useRef(0),saveLock=useRef(false);
-  useEffect(()=>{generation.current++;saveLock.current=false;setEditing(false);setDraft('');setSaving(false);setSaveError(null);setSavedName(null);setConfirm(false);setDelStep('idle');setDelBusy(false);setActionMessage(null);return()=>{generation.current++}},[scopeKey]);
-  const [savedName, setSavedName] = useState<string | null>(null);
-  // Counts strip: hidden until it loads, and stays hidden if it cannot (offline).
   const owner = listOwnerKey(auth);
   const ownerId = auth.status === "ready" && owner ? owner.key : null;
   const tenantId = auth.status === "ready" ? auth.claims.tenantId : null;
-  const [counts, setCounts] = useState<{ key: string; counts: Counts } | null>(null);
+  const key = `${tenantId}:${ownerId}`;
+  // Both are extras: hidden until they load, and they stay hidden if they cannot (offline).
+  const [counts, setCounts] = useState<{ key: string; counts: YouCounts } | null>(null);
+  const [plan, setPlan] = useState<{ key: string; plan: Membership | null } | null>(null);
+  const [, seen] = useState(0);
+  // The name may have been changed in Settings.
+  useFocusEffect(useCallback(() => seen((n) => n + 1), []));
   useEffect(() => {
     if (!ownerId || !tenantId) return;
-    const key = `${tenantId}:${ownerId}`;
     let active = true;
     getMyBookings(ownerId, tenantId).then((b) => { if (active) setCounts({ key, counts: youCounts(b) }); }).catch(() => {});
-    return () => { active = false; };
-  }, [ownerId, tenantId]);
+    const stop = listenToMyMemberships(tenantId, ownerId, (rows) => { if (active) setPlan({ key, plan: rows.find((m) => m.status === "active") ?? null }); }, () => undefined);
+    return () => { active = false; stop(); };
+  }, [ownerId, tenantId, key]);
 
-  async function saveName() {
-    if (auth.status !== "ready" || saving||saveLock.current) return;
-    if (!auth.customerDocId) { setSaveError("Your profile is still linking. Try again once it is ready."); return; }
-    const next = draft.trim();
-    if (next.length < 2 || next.length > 100) {
-      setSaveError("Enter your name, 2 to 100 characters.");
-      return;
-    }
-    const scope=scopeKey,gen=generation.current;const current=()=>scopeRef.current===scope&&generation.current===gen;saveLock.current=true;
-    setSaving(true);
-    setSaveError(null);
-    try {
-      await updateDoc(doc(db, COLLECTIONS.customers(), auth.customerDocId), { name: next, updatedAt: new Date().toISOString() });
-      if(!current())return;await updateProfile(auth.user, { displayName: next });
-      if(!current())return;
-      setSavedName(next);
-      setEditing(false);
-    } catch {
-      if(current())setSaveError("We could not save your name. Try again.");
-    } finally {
-      if(current()){saveLock.current=false;setSaving(false);}
-    }
-  }
-  async function changeDeletion(cancel:boolean){if(saveLock.current)return;const scope=scopeKey,gen=generation.current;const current=()=>scopeRef.current===scope&&generation.current===gen;saveLock.current=true;setDelBusy(true);try{if(cancel)await cancelAccountDeletion();else await requestAccountDeletion();if(current())setDelStep(cancel?'idle':'sent')}catch(e){const owed=(e as{details?:{reason?:string};message?:string}|null);if(current())owed?.details?.reason==='MONEY_OWED'?showActionMessage('Please pay first',owed.message??''):showActionMessage(cancel?'Could not cancel':'Request not confirmed',cancel?'The 7 day window may have passed. Contact the studio.':'Check your account status before trying again.')}finally{if(current()){saveLock.current=false;setDelBusy(false)}}}
   if (auth.status !== "ready") return <Loading />;
-  const name = savedName ?? auth.user.displayName ?? "AutoDeck member";
-
-  const go = (path: string) => router.navigate(path as never);
-  const groups: YouGroup[] = [
-    { title: "Bills, gifts and more", rows: [
-      { key: "bills", title: "Bills and visits", icon: "bookings", onPress: () => go("/(tabs)/bookings") },
-      { key: "quotes", title: "Your quotes", icon: "chat", onPress: () => go("/(tabs)/quotes") },
-      { key: "club", title: "Club", icon: "club", onPress: () => go("/(tabs)/membership") },
-      { key: "gifts", title: "Gifts and offers", icon: "gift", onPress: () => go("/(tabs)/gifts") },
-      ...(STORE_RELEASE_ENABLED ? ([{ key: "store", title: "Store", value: "Scents, tees, mods", icon: "grid", onPress: () => go("/(tabs)/store") },
-      { key: "store-orders", title: "Store orders", icon: "history", onPress: () => go("/(tabs)/store/orders") }] satisfies YouGroup["rows"]) : []),
-      { key: "cars", title: "Buy and sell cars", icon: "garage", onPress: () => go("/(tabs)/cars") },
-    ] },
-    { title: "App", rows: [
-      { key: "settings", title: "Settings", value: "Alerts", icon: "edit", onPress: () => go("/(tabs)/settings") },
-      { key: "help", title: "Help and the studio", icon: "call", onPress: () => go("/(tabs)/help") },
-    ] },
-  ];
+  const mine = plan?.key === key ? plan.plan : null;
+  const washes = mine ? cardState(mine, todayInIndia()) : null;
+  const go = (path: string) => () => router.navigate(path as never);
+  // Straight to the right form in Settings; the time makes a second visit open it again.
+  const edit = (what: "name" | "licence") => () => router.navigate({ pathname: "/(tabs)/settings", params: { open: `${what}-${Date.now()}` } });
   return (
-    <Screen tab appBar="You">
+    <Screen tab appBar="You" scene={({ bar, gutter }) => <ObjectScene picture="club" bar={bar} gutter={gutter} testID="you-scene">
+      <StageWords title="AutoDeck Club" sub={washes ? `${washes.left} of ${washes.total} washes left` : "Washes, looked after for you"} main={{ label: mine ? "See your plan" : "See the Club", onPress: go("/(tabs)/membership") }} />
+    </ObjectScene>}>
       <ProfileHero
-        photoScope={scopeKey}
-        name={name}
-        photoUrl={auth.user.photoURL ?? auth.user.providerData?.find(p=>p.providerId==='google.com')?.photoURL ?? null}
+        photoScope={JSON.stringify([auth.user.uid, auth.customerDocId, tenantId])}
+        name={auth.user.displayName ?? "AutoDeck member"}
+        photoUrl={auth.user.photoURL ?? auth.user.providerData?.find((p) => p.providerId === "google.com")?.photoURL ?? null}
         email={auth.user.email}
-        onEdit={() => { setDraft(name === "AutoDeck member" ? "" : name); setSaveError(null); setEditing(true); }}
+        onEdit={edit("name")}
       />
-      {editing ? (
-        <View style={{ gap: space.breath }}>
-          <Field label="Your name" value={draft} onChangeText={setDraft} autoCapitalize="words" maxLength={100} />
-          {saveError ? <T tone="danger">{saveError}</T> : null}
-          <View style={{ flexDirection: "row", gap: space.breath }}>
-            <Button label={t("Save")} busy={saving} onPress={() => void saveName()} style={{ flex: 1 }} />
-            <Button kind="quiet" label={t("Cancel")} onPress={() => setEditing(false)} style={{ flex: 1 }} />
-          </View>
-        </View>
-      ) : null}
-      {counts && counts.key === `${tenantId}:${ownerId}` ? <YouCounts counts={counts.counts} onPress={() => go("/(tabs)/bookings")} /> : null}
-      {actionMessage ? <Notice title="Account update" body={actionMessage} /> : null}
+      <Section name="Yours">
+        <Panel>
+          <PanelRow testID="you-bills" object="bookings" title="Bills and visits" sub={counts?.key === key ? youLine(counts.counts) : null} word="Open" onPress={go("/(tabs)/bookings")} />
+          <PanelRow testID="you-quotes" object="document" title="Prices you asked for" word="Open" onPress={go("/(tabs)/quotes")} />
+          <PanelRow testID="you-licence" object="club" title="Driving licence" sub="Private photo for the studio" word="Open" onPress={edit("licence")} />
+          <PanelRow testID="you-gifts" object="gift" title="Gifts and offers" sub="Give a clean car" word="Open" onPress={go("/(tabs)/gifts")} />
+          {STORE_RELEASE_ENABLED ? <PanelRow testID="you-store" object="wash" title="Store" sub="The studio shelf and your orders" word="Open" onPress={go("/(tabs)/store")} /> : null}
+          <PanelRow testID="you-cars" object="garage" title="Buy and sell cars" sub="Checked by the studio" word="Open" onPress={go("/(tabs)/cars")} />
+          <PanelRow testID="you-help" object="surface" title="Help" sub="A person replies" word="Open" onPress={go("/(tabs)/help")} />
+          <PanelRow testID="you-settings" object="tools" title="Settings" sub="Name, alerts, sign out" word="Open" onPress={go("/(tabs)/settings")} />
+        </Panel>
+      </Section>
       <InstallPrompt />
-      <View style={{ gap: 8 }}>
-        <SectionTitle>Your details</SectionTitle>
-        <View style={listBox(colors)}>
-          <LicenceSection customerId={auth.status==="ready"?auth.customerDocId:null} scope={scopeKey} upload={uploadLicensePhoto} lock={saveLock} epoch={generation} />
-        </View>
-      </View>
-      <YouGroups groups={groups} />
-
-      <View style={{ gap: space.breath }}>
-        {confirm ? (
-          <View style={{ gap: space.breath }}>
-            <T tone="secondary">Sign out of AutoDeck on this device?</T>
-            <View style={{ flexDirection: "row", gap: space.breath }}>
-              <Button kind="danger" label={t("Sign out")} onPress={() => void signOut()} style={{ flex: 1 }} />
-              <Button kind="quiet" label={t("Cancel")} onPress={() => setConfirm(false)} style={{ flex: 1 }} />
-            </View>
-          </View>
-        ) : delStep === "sent" ? (
-          <View style={{ gap: space.breath }}>
-            <T role="heading">Deletion requested</T><View style={{gap:space.line}}>{[["Personal data","Removed after 30 days."],["Bills and warranties","Kept for 8 years."],["Retained records","Your name and phone removed."],["Cancel this request","Within 7 days."]].map(([label,detail])=><View key={label} style={{gap:4}}><T role="caption" tone="tertiary">{label}</T><T tone="secondary">{detail}</T></View>)}</View>
-            <Button kind="quiet" label="Cancel deletion" busy={delBusy} onPress={() => void changeDeletion(true)} />
-          </View>
-        ) : delStep === "ask" ? (
-          <View style={{ gap: space.breath }}>
-            <T role="heading">Delete your account?</T><View style={{gap:space.line}}>{[["Personal data","Removed after 30 days."],["Bills and warranties","Kept for 8 years."],["Retained records","Your name and phone removed."],["Cancel this request","Within 7 days."],["Money still to pay","Pay it first, then you can delete."]].map(([label,detail])=><View key={label} style={{gap:4}}><T role="caption" tone="tertiary">{label}</T><T tone="secondary">{detail}</T></View>)}</View>
-            <View style={{ gap: space.breath }}>
-              <Button hold kind="danger" label="Hold to delete account" busy={delBusy} onPress={() => void changeDeletion(false)} />
-              <Button kind="quiet" label="Keep my account" onPress={() => setDelStep("idle")} style={{ alignSelf: "stretch" }} />
-            </View>
-          </View>
-        ) : (
-          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 6 }}>
-            <Pressable accessibilityRole="button" onPress={() => setConfirm(true)} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: THEME_FONT, color: colors.textPrimary, fontSize: 14, lineHeight: 19, fontWeight: "500" }}>{t("Sign out")}</Text></Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setDelStep("ask")} style={{ minHeight: 44, justifyContent: "center" }}><Text style={{ fontFamily: THEME_FONT, color: colors.textSecondary, fontSize: 12, lineHeight: 16 }}>Delete my account</Text></Pressable>
-          </View>
-        )}
-      </View>
       <LegalLinks />
     </Screen>
   );
 }
-

@@ -11,7 +11,7 @@ import {acceptedServiceQuote,acceptedQuoteBreakdown} from "../../lib/accepted-se
 import { advanceAllowed } from "@autodeck/core";
 import type {QuoteJourney} from "@autodeck/core";
 import {QUOTE_HISTORY_LIMIT} from "@autodeck/core";
-import {hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
+import {carStay, hasReleasedBay, stayDays, isReservationBackedPending} from "@autodeck/core";
 import { customerServiceName, normalizeSegment, segmentLabel } from "@autodeck/core";
 import { bookingStartState } from "../../lib/booking-hold.js";
 import { advancePaymentEnabled } from "../../lib/advance-payment.js";
@@ -46,7 +46,7 @@ import {
 } from "../../lib/availability.js";
 import { readBayTypeLocks, writeBayTypeLocks, physicallyHeldBayIds, runCapacityTransaction, addPhysicalHolds } from "../../lib/bay-type-lock.js";
 import { activeReservationsForBays, createBayReservations } from "../../lib/bay-reservations.js";
-import { planStages, reservationsFromPlan, visitStages, type BayReservation } from "@autodeck/core";
+import { inWorkOrder, planStages, reservationsFromPlan, visitStages, type BayReservation } from "@autodeck/core";
 import { hashGiftCode } from "../../lib/gift-code.js";
 import { findGiftByHash, giftBlockReason } from "../../lib/gift-store.js";
 import { REFERRAL_FRIEND_SERVICE_CATEGORY, type ReferralCodeRecord, type ReferralRedemption } from "@autodeck/core";
@@ -62,7 +62,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   await enforceRateLimit(subjectFrom(user), "booking.create");
   if(data.combinedReview&&!combinedCheckoutEnabled())throw new HttpsError('failed-precondition','Combined checkout is not active. No booking or payment was started.');
   // Benefit/cancel/decline allocation acceptance remains a release gate, never guessed from the UI.
-  if(data.combinedReview&&(data.giftCode&&!combinedGiftCheckoutEnabled()||data.membershipId&&!combinedWashCheckoutEnabled()||data.quoteJourneyId&&!combinedQuoteCheckoutEnabled()))throw new HttpsError('failed-precondition','This benefit or custom quote still needs combined-checkout qualification. No booking or payment was started.');
+  if(data.combinedReview&&(data.giftCode&&!combinedGiftCheckoutEnabled()||data.membershipId&&!combinedWashCheckoutEnabled(!!data.extraServiceIds?.length)||data.quoteJourneyId&&!combinedQuoteCheckoutEnabled()))throw new HttpsError('failed-precondition','This benefit or custom quote still needs combined-checkout qualification. No booking or payment was started.');
 
   const db = getFirestore();
   // Self-service booking is role-agnostic: studio/admin book their OWN cars here too.
@@ -379,7 +379,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
 
     let stageReservations: BayReservation[] = [];
     if (mixedVisit) {
-      const ordered = [{ ...service, id: serviceSnap.id }, ...cartExtras];
+      const ordered = inWorkOrder([{ ...service, id: serviceSnap.id }, ...cartExtras]);
       const stages = visitStages(ordered).flat();
       const allocations = planStages({
         startAt: requestedStart, stages, occupied: bayOccupancy, transferMinutes: 0,
@@ -575,6 +575,9 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       throw new HttpsError("failed-precondition", "Online advance payments are now available. Refresh or update AutoDeck before booking so you can pay the 20% advance.");
     }
     const start = bookingStartState({ payMode: combined?"online":data.payMode, totalPaise: finalBreakdown.total, priceOnRequest: acceptedOffer===null&&service.priceOnRequest === true, nowMs: now.getTime(), advanceEnabled: advancePaymentEnabled() && user.claims.role === "customer" && acceptedOffer === null });
+    // The bay is held for the work; the car itself stays until it has dried.
+    const workEnds = utcToLocalDate(estimatedEndAt, config.timezone);
+    const stay = carStay(stayDays([service, ...cartExtras]), data.scheduledDate, workEnds, config);
     const booking: Booking = {
       id: bookingRef.id,
       tenantId: user.claims.tenantId,
@@ -597,7 +600,8 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       scheduledDate: data.scheduledDate,
       scheduledTime: data.scheduledTime,
       estimatedEndAt: estimatedEndAt.toISOString(),
-      estimatedEndDate: utcToLocalDate(estimatedEndAt, config.timezone),
+      estimatedEndDate: workEnds,
+      ...(stay ? { stay } : {}),
       estimatedEndTime: utcToLocalTime(estimatedEndAt, config.timezone),
       durationMinutes: visitMinutes,
       bayId: assignedBayId,
@@ -655,7 +659,8 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       // source of truth). The turnover buffer is applied only when building
       // occupancy intervals (buildOccupiedInterval), never stored here.
       estimatedEndAt: estimatedEndAt.toISOString(),
-      estimatedEndDate: utcToLocalDate(estimatedEndAt, config.timezone),
+      estimatedEndDate: workEnds,
+      ...(stay ? { stay } : {}),
       estimatedDurationMinutes: visitMinutes,
       studioNotes: data.notes ?? null,
       additionalWorkDelta: 0,

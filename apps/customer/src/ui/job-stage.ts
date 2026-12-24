@@ -1,4 +1,4 @@
-import { JOB_STATUS_LABEL } from "@autodeck/core";
+import { dayWords, isOutside, JOB_STATUS_LABEL, type CarStay } from "@autodeck/core";
 /** Customer-facing stages of a studio job. Four steps, plain words, one sentence each. */
 export const STAGES = [JOB_STATUS_LABEL.VEHICLE_RECEIVED, JOB_STATUS_LABEL.IN_PROGRESS, JOB_STATUS_LABEL.QUALITY_CHECK, JOB_STATUS_LABEL.READY_FOR_DELIVERY] as const;
 
@@ -20,15 +20,17 @@ export function jobStage(status: string, slotStarted = false, quoteStatus?: stri
   return s && status === "PENDING_VEHICLE" && slotStarted ? { ...s, line: "Your car has not arrived yet." } : s;
 }
 
+/** The same stage while the car stands outside: the bay work is done, so "working on it now" would not be true. */
+export function dryingStage<S extends { headline: string; line: string } | null>(stage: S, job: { status: string; bayReleasedAt?: string; bayReleasedBy?: string; stay?: CarStay | null } | null | undefined): S {
+  return stage && job && isOutside(job) ? { ...stage, headline: "Drying", line: job.stay ? `It rests before the last look. Goes home ${dayWords(job.stay.until)}.` : "It rests before the last look." } : stage;
+}
+
 /** QA-11: while a studio quote is open, the card says who it waits on instead of "will start shortly". */
 export function quoteLine(quoteStatus?: string | null): string | null {
   return quoteStatus === "quoted" ? "A quote is waiting for your approval" : quoteStatus === "requested" ? "The studio is preparing your quote" : null;
 }
 
 /** The card's button: open the booking's quote when it waits for the customer, otherwise track the visit. */
-export function liveCardAction(quoteStatus?: string | null): "View quote" | "Track" {
-  return quoteStatus === "quoted" ? "View quote" : "Track";
-}
 
 /** An "expected ready" time is only worth showing while it is still ahead of us (a multi-day walk-in can carry a stale one). */
 export function readyIsAhead(date: string, time: string, now = Date.now()): boolean {

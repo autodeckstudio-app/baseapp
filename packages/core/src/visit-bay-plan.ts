@@ -1,3 +1,4 @@
+import {isOutside} from './car-stay';
 import {hasReleasedBay} from './constants';
 import type {ServiceJob} from './types/job';
 import type {SharedVisit} from './shared-visit';
@@ -18,7 +19,7 @@ export function planVisitBayMove(visit:SharedVisit,members:readonly VisitBayMemb
  if(attached.some(m=>!m.bayId)||members.some(m=>m.paused&&m.bayId))return'location_conflict';
  const source=[...new Set(attached.map(m=>m.bayId))];if(source.length>1){const expected=source.filter(id=>id!==review.targetBayId),confirmed=review.vacatedBayIds??[];if(new Set(confirmed).size!==confirmed.length||confirmed.length!==expected.length||expected.some(id=>!confirmed.includes(id)))return'location_conflict';}else if(review.vacatedBayIds?.length)return'location_conflict';
  const admit=review.admitJobId?members.find(m=>m.id===review.admitJobId):null;
- if(review.admitJobId&&(!admit||admit.status!=='STANDBY'&&!admit.paused||['DELIVERED','CANCELLED','READY_FOR_DELIVERY'].includes(admit.status)))return'not_arrived';
+ if(review.admitJobId&&(!admit||admit.status!=='STANDBY'&&!admit.paused&&!isOutside(admit)||['DELIVERED','CANCELLED','READY_FOR_DELIVERY'].includes(admit.status)))return'not_arrived';
  if(admit&&admit.requiredBayType!==review.targetBayType)return'invalid_target';
  if(!attached.length&&!admit)return'not_arrived';
  const paused=attached.filter(m=>review.pauseJobIds.includes(m.id));

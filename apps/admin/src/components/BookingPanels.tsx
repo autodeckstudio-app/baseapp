@@ -134,7 +134,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         <div className="of-kv"><span>Total</span><span>{formatPaise(pb.total)}</span></div>
         </>)}
         {booking.membershipDiscountApplied && (
-          <p className="of-soft">{booking.membershipWashUsed ? "Paid with a Club wash." : "Club discount taken off."}</p>
+          <p className="of-soft">{booking.membershipWashUsed ? booking.totalAmount > 0 ? "The wash is paid with the Club. The rest is paid as usual." : "Paid with a Club wash." : "Club discount taken off."}</p>
         )}
       </BookingReference>
 

@@ -1,9 +1,7 @@
-import { Linking, View } from "react-native";
+import { Linking } from "react-native";
 import { GIFT_TERMS } from "@autodeck/core";
-import { useExperienceTheme } from "@autodeck/ui/native";
-import { Pane, Row, T } from "./kit";
-import { NavIcon } from "./NavIcon";
 import { STUDIO_INFO } from "../lib/studio-info";
+import { Panel, PanelRow } from "./floor";
 
 /** WhatsApp text for a gift problem. Only the code tail is shared, never the full code. */
 export function giftHelpMessage(tail?: string): string {
@@ -15,16 +13,8 @@ export function giftHelpMessage(tail?: string): string {
  * policy), so a buyer with a problem gets a clear way to reach the studio.
  */
 export function GiftHelp({ tail }: { tail?: string }) {
-  const { colors, name } = useExperienceTheme();
-  const cut = name === "light" ? "#FFFFFF" : "#18181C";
-  return (
-    <Pane pad="inset" testID="gift-help">
-      <View style={{ gap: 8, marginBottom: 8 }}>
-        <T role="heading">Problem with a gift?</T>
-        <T role="body" tone="secondary">{GIFT_TERMS.nonRefundable} If something went wrong, call or message the studio and we will sort it out.</T>
-      </View>
-      <Row title="Call the studio" detail="Gift help by phone" trailing={<NavIcon name="call" color={colors.textPrimary} size={22} cut={cut} />} onPress={() => void Linking.openURL(`tel:${STUDIO_INFO.phone}`)} />
-      <Row title="WhatsApp" detail="Message the studio about a gift" trailing={<NavIcon name="whatsapp" color={colors.textPrimary} size={22} cut={cut} />} onPress={() => void Linking.openURL(`https://wa.me/${STUDIO_INFO.whatsapp}?text=${encodeURIComponent(giftHelpMessage(tail))}`)} last />
-    </Pane>
-  );
+  return <Panel testID="gift-help">
+    <PanelRow object="bell" title="Problem with a gift?" sub={GIFT_TERMS.nonRefundable} word="WhatsApp" label="WhatsApp the studio about a gift" onPress={() => void Linking.openURL(`https://wa.me/${STUDIO_INFO.whatsapp}?text=${encodeURIComponent(giftHelpMessage(tail))}`)} />
+    <PanelRow object="bookings" title="Call the studio" sub="Gift help by phone" word="Call" onPress={() => void Linking.openURL(`tel:${STUDIO_INFO.phone}`)} />
+  </Panel>;
 }

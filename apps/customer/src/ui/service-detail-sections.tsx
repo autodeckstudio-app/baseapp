@@ -15,7 +15,7 @@ export function SectionTitle({ title, extra }: { title: string; extra?: ReactNod
   const { colors } = useExperienceTheme();
   return (
     <View style={{ flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 12 }}>
-      <Text accessibilityRole="header" style={{ color: colors.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: "700", letterSpacing: -0.4, flex: 1 }}>{title}</Text>
+      <Text accessibilityRole="header" style={{ color: colors.textPrimary, fontSize: 15, lineHeight: 20, fontWeight: "700", letterSpacing: -0.4, flex: 1 }}>{title}</Text>
       {extra}
     </View>
   );
@@ -26,7 +26,7 @@ export function ServiceHero({ service, kicker, title, line, note }: { service: S
   const moving = !useReduceMotion(), art = serviceArt(service);
   const words = <View style={{ gap: 2 }}>
     {kicker ? <FilmKicker>{kicker}</FilmKicker> : null}
-    <Text accessibilityRole="header" style={{ color: floor.onInk, fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.6 }}>{title}</Text>
+    <Text accessibilityRole="header" style={{ color: floor.onInk, fontSize: 16, lineHeight: 21, fontWeight: "700", letterSpacing: -0.6 }}>{title}</Text>
     {line ? <Text numberOfLines={2} style={{ color: SOFT_WHITE, fontSize: 14, lineHeight: 19 }}>{line}</Text> : null}
     {note ? <Text style={{ color: SOFT_WHITE, fontSize: 12, lineHeight: 17 }}>{note}</Text> : null}
   </View>;
@@ -60,7 +60,7 @@ export function ServiceBar({ price, sub, note, children, floating }: { price: st
     {note ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 18, color: colors.textSecondary }}>{note}</Text> : null}
     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: price ? "space-between" : "flex-end", gap: 12 }}>
     {price ? <View style={{ flexShrink: 1, minWidth: 0 }}>
-      <Text numberOfLines={1} style={{ fontSize: 17, lineHeight: 22, fontWeight: "700", letterSpacing: -0.4, color: colors.textPrimary }}>{price}</Text>
+      <Text numberOfLines={1} style={{ fontSize: 15, lineHeight: 20, fontWeight: "700", letterSpacing: -0.4, color: colors.textPrimary }}>{price}</Text>
       {sub ? <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: colors.textSecondary }}>{sub}</Text> : null}
     </View> : null}
     <View style={{ flexDirection: "row", gap: 8, flexGrow: price ? 0 : 1 }}>{children}</View>
@@ -125,20 +125,6 @@ export function ServiceReviewsRail({ reviews }: { reviews: ServiceReviews }) {
           ))}
         </ScrollView>
       ) : null}
-    </View>
-  );
-}
-
-/** How to look after the work once the car is home. */
-export function ServiceAfterCare({ tips }: { tips: readonly string[] }) {
-  const { colors } = useExperienceTheme();
-  if (!tips.length) return null;
-  return (
-    <View testID="service-after-care" style={{ gap: 8 }}>
-      <SectionTitle title="After care" />
-      <View style={listBox(colors)}>
-        {tips.map((tip, i) => <Text key={tip} style={{ color: colors.textPrimary, fontSize: 14, lineHeight: 19, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderSubtle }}>{tip}</Text>)}
-      </View>
     </View>
   );
 }

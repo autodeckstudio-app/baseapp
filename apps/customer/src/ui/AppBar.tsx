@@ -1,14 +1,14 @@
 // Screen identity and notifications. Profile lives in bottom navigation; Help lives on the You page.
-// One header for every tab (Home, Services, Bookings, Garage, You) and every inner screen:
-// wordmark, Back on the left, the bell on the right. Signed-out visitors have no You page, so they get Help instead.
+// One bar for every tab and every inner screen.
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "expo-router";
 import { AppBarView } from "./AppBarView";
 import { useAuth } from "../hooks/useAuth";
+import { STORE_RELEASE_ENABLED } from "../lib/release-gates";
 import { listenToMyNotifications } from "../lib/notification-service";
 
-/** The shared header with live unread notifications. Guests (no session) see Help instead of the bell. */
-export function AppBar({ title, onBack, trailing, inlineBack = false }: { inlineBack?: boolean; title: string; textBack?: boolean; onBack?: (() => void) | undefined; trailing?: ReactNode }) {
+/** The shared bar with live unread notifications. Guests (no session) see Help instead of the bell. */
+export function AppBar({ onBack, trailing }: { onBack?: (() => void) | undefined; trailing?: ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
   const [unread, setUnread] = useState(0);
@@ -19,5 +19,5 @@ export function AppBar({ title, onBack, trailing, inlineBack = false }: { inline
     const stop=listenToMyNotifications(auth.claims.tenantId, auth.user.uid, (n) => {if(alive)setUnread(n.filter((x) => x.readAt === null).length)}, () => undefined);return()=>{alive=false;stop()};
   }, [owner]);
   const go = (p: string) => () => router.push(p as never);
-  return <AppBarView title={title} onBack={onBack} onHelp={ready ? undefined : go("/(tabs)/help")} onBell={ready ? go("/(tabs)/notifications") : undefined} unread={unread} trailing={trailing} inlineBack={inlineBack} />;
+  return <AppBarView onBack={onBack} onHelp={ready ? undefined : go("/(tabs)/help")} onBell={ready ? go("/(tabs)/notifications") : undefined} onBag={STORE_RELEASE_ENABLED ? go("/(tabs)/store") : undefined} unread={unread} trailing={trailing} />;
 }

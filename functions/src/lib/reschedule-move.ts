@@ -1,4 +1,4 @@
-import {hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
+import {carStay, hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
 // Shared transactional reschedule move (basket item 6, stage 2).
 // Extracted from rescheduleBooking so the premium approve path moves the
 // booking with the SAME capacity, freshness and money semantics - not a
@@ -140,6 +140,8 @@ export async function runRescheduleMove(
       );
     }
 
+    const newEndDate = utcToLocalDate(params.newEstimatedEndAt, config.timezone);
+    const stay = booking.stay ? { stay: carStay(booking.stay.days, params.newDate, newEndDate, config) } : {};
     // Schedule-only update set: payment, advance, quote and money fields are
     // never touched, so the move cannot duplicate or alter a payment.
     const bookingUpdates: Partial<Booking> = {
@@ -147,7 +149,8 @@ export async function runRescheduleMove(
       scheduledDate: params.newDate,
       scheduledTime: params.newTime,
       estimatedEndAt: params.newEstimatedEndAt.toISOString(),
-      estimatedEndDate: utcToLocalDate(params.newEstimatedEndAt, config.timezone),
+      estimatedEndDate: newEndDate,
+      ...stay,
       estimatedEndTime: utcToLocalTime(params.newEstimatedEndAt, config.timezone),
       bayId: assignedBayId,
       rescheduleCount: booking.rescheduleCount + (params.missed ? 0 : 1),
@@ -167,7 +170,8 @@ export async function runRescheduleMove(
         scheduledDate: params.newDate,
         // Buffer-free — same instant as the booking update above.
         estimatedEndAt: params.newEstimatedEndAt.toISOString(),
-        estimatedEndDate: utcToLocalDate(params.newEstimatedEndAt, config.timezone),
+        estimatedEndDate: newEndDate,
+        ...stay,
         bayId: assignedBayId,
         statusHistory: [
           ...job.statusHistory,

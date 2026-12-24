@@ -1,7 +1,7 @@
 "use client";
 import { addMissed, todayMissedNote } from "../../../lib/today-missed";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
-import { visitNotStarted, membershipDay } from "@autodeck/core";
+import { goesHomeOn, visitNotStarted, membershipDay } from "@autodeck/core";
 
 import { owedFromBookings, refundsOwedTotalText } from "../../../lib/refund-owed-copy";
 import { BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
@@ -120,7 +120,7 @@ export default function DashboardPage() {
       // for days while genuinely in progress - only flag it once it's run
       // past its own estimated completion date, not merely because 48h
       // passed without a status change.
-      if (j.scheduledDate !== j.estimatedEndDate) return j.estimatedEndDate < today;
+      if (j.scheduledDate !== goesHomeOn(j)) return goesHomeOn(j) < today;
       return true;
     });
     const owed = owedFromBookings(bookings, bookings.length >= BOOKINGS_LIST_LIMIT);

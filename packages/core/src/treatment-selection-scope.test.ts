@@ -15,7 +15,7 @@ describe('reviewed treatment choices',()=>{
   const choices=Object.values(groups).map(ids=>required(rows.find(s=>s.id===ids[0])));
   expect(selectionScopeIssue(choices)).toBeNull();
  });
- it('does not infer new restrictions from a similar family or name',()=>expect(selectionScopeIssue([{...required(rows[0]),id:'unreviewed'},{...required(rows[0]),id:'another'}])).toBeNull());
+ it('a product added later in the same family follows the same rule (owner, 24 Dec)',()=>expect(selectionScopeIssue([{...required(rows[0]),id:'new-one'},{...required(rows[0]),id:'another'}])).toContain('Choose one option'));
 });
 
 describe('separate ceramic and PPF choices',()=>{
@@ -23,4 +23,13 @@ describe('separate ceramic and PPF choices',()=>{
  it('blocks two ceramic alternatives',()=>expect(selectionScopeIssue([option('Ceramic A','ceramic'),option('Ceramic B','ceramic')])).toContain('alternative ceramic coatings'));
  it('blocks two PPF alternatives',()=>expect(selectionScopeIssue([option('Film A','ppf'),option('Film B','ppf')])).toContain('alternative paint protection films'));
  it('allows ceramic together with PPF',()=>expect(selectionScopeIssue([option('Ceramic A','ceramic'),option('Film A','ppf')])).toBeNull());
+});
+
+describe('Vacuum & Polish and a wash',()=>{
+ const wash=(name:string,description:string)=>({name,category:'washing' as const,description});
+ const vacuum=wash('Vacuum & Polish','Dry interior vacuum\nDashboard + door polish\nBoot included');
+ it.each([wash('Regular Wash','Exterior foam wash\nInterior vacuum\nNo wax or sealant'),wash('Wash & Wax','Koch-Chemie shampoo wash\nSeparate wax application\nInterior vacuum\nNo machine polishing')])('is a choice, because $name already vacuums (owner, 24 Dec)',w=>{
+  expect(selectionScopeIssue([w,vacuum])).toBe(`${w.name} and Vacuum & Polish both include vacuuming. Choose one, so you never pay for it twice.`);
+ });
+ it('stays open on its own',()=>expect(selectionScopeIssue([vacuum])).toBeNull());
 });

@@ -57,7 +57,7 @@ it('a declined quote offers the customer a reopen, which sends only the reopen s
   const onChange = vi.fn();
   let r: any;
   await act(async () => { r = create(<CustomerQuotePanel quote={declined} onChange={onChange} />); });
-  expect(textOf(r)).toContain('Either side can reopen it.');
+  expect(textOf(r)).toContain('No work or booking was started.');
   await act(async () => r.root.findAllByType(Button).find((b: any) => b.props.label === 'Ask the studio to reopen this quote').props.onPress());
   expect(updateServiceQuote).toHaveBeenCalledWith(declined, 'operation', { kind: 'reopen' });
   expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ phase: 'offered' }));

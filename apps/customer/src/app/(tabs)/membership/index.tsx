@@ -1,42 +1,24 @@
-import { PageScene, ObjectHeader } from "../../../ui/PageScene";
-import { ExploreNext } from "../../../ui/ExploreNext";
-import { useExperienceTheme } from "@autodeck/ui/native";
-import { serviceActionSurface } from "../../../lib/service-action-surface";
-import { metrics } from "../../../lib/metrics";
+// The Club: without a plan, slide through the plates and join; with one, what is left and the way to use it.
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Pressable, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { Membership, MembershipPlan } from "@autodeck/core";
-import { space } from "@autodeck/ui/theme";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
+import { ObjectScene } from "../../../ui/ObjectScene";
+import { StageWords } from "../../../ui/stage";
 import { StatePanel } from "../../../ui/StatePanel";
-import { Button, Chip, Loading, Notice, Pane, Row, Screen, T, rupees, SectionTitle } from "../../../ui/kit";
-import { getMembershipPlans, getMembershipUsage } from "../../../lib/membership-service";
-import { PlanCompare } from "../../../ui/PlanCompare";
+import { Panel, PanelRow, Section } from "../../../ui/floor";
+import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { ClubPlans, PlanHolds, monthLine } from "../../../ui/ClubPlans";
 import { MembershipCard } from "../../../ui/MembershipCard";
-import { compareCols, reconcileRedeemed, valueRedeemed } from "../../../lib/membership-view";
+import { Button, Loading, Notice, Screen, rupees } from "../../../ui/kit";
+import { getMembershipPlans, getMembershipUsage } from "../../../lib/membership-service";
+import { cardState, compareCols, daysLabel, reconcileRedeemed, valueRedeemed } from "../../../lib/membership-view";
 import { MEMBERSHIP_WASH_LIVE, todayInIndia } from "../../../lib/membership-wash";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { listenToMyMemberships } from "../../../lib/home-service";
 import { useAuth } from "../../../hooks/useAuth";
 
 export default function MembershipScreen() {
-  const { name, colors } = useExperienceTheme();
-  const hubAction = (label: string, onPress: () => void, primary = false) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}
-      style={{ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center" }}>
-      {({ pressed }) => (
-        <View pointerEvents="none" style={{
-          ...serviceActionSurface(name, false, pressed),
-          minHeight: 36, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 10,
-          borderColor: primary ? colors.borderStrong : colors.borderSubtle,
-          backgroundColor: primary ? colors.surface : "transparent",
-          alignItems: "center", justifyContent: "center",
-        }}>
-          <Text style={{ fontSize: 11, lineHeight: 15, fontWeight: primary ? "600" : "500", color: colors.textPrimary, textAlign: "center" }}>{label}</Text>
-        </View>
-      )}
-    </Pressable>
-  );
   const router = useRouter();
   const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
   const originBack = returnTo === "home" ? () => router.navigate("/(tabs)") : undefined;
@@ -50,6 +32,7 @@ export default function MembershipScreen() {
   const [redeemed, setRedeemed] = useState<ReturnType<typeof valueRedeemed> | null>(null);
   const [ended, setEnded] = useState<Membership | null>(null);
   const [washIds, setWashIds] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string | null>(null);
 
   const uid = auth.status === "ready" ? auth.customerDocId : null;
   const tenantId = auth.status === "ready" ? auth.claims.tenantId : null;
@@ -112,8 +95,7 @@ export default function MembershipScreen() {
   if (loading) return <Loading label="Opening membership" />;
   if (error) {
     return (
-      <Screen onBack={originBack}>
-        <ObjectHeader object="club" title="AutoDeck Club" />
+      <Screen onBack={originBack} header={<ObjectHeader object="club" title="AutoDeck Club" />}>
         <Notice
           title="Could not load membership"
           body={error}
@@ -126,50 +108,33 @@ export default function MembershipScreen() {
   const cols = compareCols(plans, current?.planId ?? null);
   const today = todayInIndia();
   const active = current?.status === "active";
-  const rupeesOf = (paise: number) => rupees(paise);
+  const state = current ? cardState(current, today) : null;
+  const buy = (planId: string) => router.push({ pathname: "/(tabs)/membership/purchase", params: { planId } });
+  const washReady = active && MEMBERSHIP_WASH_LIVE && washIds.length > 0;
+  const chosen = current ? null : cols.find((c) => c.id === picked) ?? cols[0] ?? null;
+  const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
+  const words = current ? {
+    title: `${current.tier.charAt(0).toUpperCase()}${current.tier.slice(1)} plan`,
+    sub: active ? [current.endDate ? `Until ${day(current.endDate)}` : null, state && state.endingSoon ? daysLabel(state) : null].filter(Boolean).join(", ") || null : "Waiting for payment",
+    main: washReady ? { label: "Book a wash with my plan", onPress: () => router.push(washIds.length === 1 ? `/(tabs)/catalogue/${washIds[0]}` : "/(tabs)/catalogue") }
+      : current.status === "pending" && current.planId ? { label: "Pay online", onPress: () => buy(current.planId!) } : null,
+    other: { label: "Usage and history", onPress: () => router.push("/(tabs)/membership/usage") },
+  } : ended ? {
+    title: `Your ${ended.tier} plan ended`, sub: ended.endDate ? `On ${day(ended.endDate)}` : null,
+    main: ended.planId ? { label: `Renew ${ended.tier}`, onPress: () => buy(ended.planId!) } : null, other: null,
+  } : { title: "AutoDeck Club", sub: "Washes, looked after for you", main: null, other: null };
 
   return (
-    <Screen onBack={originBack}
-      header={
-        <PageScene scene="club" title="AutoDeck Club" sub={current ? "Your plan, uses and history." : "Washes on a plan, paid online."} />
-      }
+    <Screen onBack={originBack} bottomClearance={chosen ? DOCK_ROOM : 96}
+      scene={({ bar, gutter }) => <ObjectScene picture="club" bar={bar} gutter={gutter} testID="scene-club"><StageWords {...words} /></ObjectScene>}
+      dock={chosen ? <Dock price={rupees(chosen.price)} sub={monthLine(chosen)} main={{ label: "Join", onPress: () => buy(chosen.id) }} /> : null}
     >
-      {current ? (
-        <>
-          <MembershipCard membership={current} today={today} />
-          {active && redeemed && redeemed.total > 0 ? (
-            <Pane pad="gap">
-              <Row title="Value used so far" detail={`${rupeesOf(redeemed.total)} · ${redeemed.washes} wash${redeemed.washes === 1 ? "" : "es"}${redeemed.discountValue > 0 ? ` and ${rupeesOf(redeemed.discountValue)} off other services` : ""}`} last />
-            </Pane>
-          ) : null}
-          <View style={{ flexDirection:'row',alignItems:'stretch',gap:10 }}>
-            {active && MEMBERSHIP_WASH_LIVE && washIds.length > 0 ? (
-              hubAction('Book a wash with my plan',() => router.push(washIds.length === 1 ? `/(tabs)/catalogue/${washIds[0]}` : '/(tabs)/catalogue'),true)
-            ) : null}
-            {current.status === "pending" && current.planId ? hubAction('Pay online',() => router.push({ pathname: '/(tabs)/membership/purchase', params: { planId: current.planId! } }),true) : null}
-            {hubAction('Usage and history',() => router.push('/(tabs)/membership/usage'))}
-          </View>
-        </>
-      ) : (
-        <>
-          {ended ? (
-            <Pane pad="gap" tone="premium" fill="cool">
-              <Row title={`Your ${ended.tier} membership ended`} detail={ended.endDate ? `Ended ${new Date(ended.endDate).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : "Ended"} last />
-              {ended.planId ? <View style={{ padding: metrics.cardPad }}><Button label={`Renew ${ended.tier}`} onPress={() => router.push({ pathname: "/(tabs)/membership/purchase", params: { planId: ended.planId } })} /></View> : null}
-            </Pane>
-          ) : null}
-        </>
-      )}
-
+      {current ? <MembershipCard membership={current} today={today} /> : null}
+      {active && redeemed && redeemed.total > 0 ? <Panel><PanelRow object="document" title="Value used so far" sub={[`${redeemed.washes} ${redeemed.washes === 1 ? "wash" : "washes"}`, redeemed.discountValue > 0 ? `${rupees(redeemed.discountValue)} off other services` : null].filter(Boolean).join(", ")} value={rupees(redeemed.total)} /></Panel> : null}
       {cols.length === 0 ? (
-        <StatePanel compact icon="wash" title="No plans available" body="Plans show here when the studio offers them." />
-      ) : (
-        <View style={{ gap: space.line }}>
-          <SectionTitle>{current ? "Plans" : "Compare plans"}</SectionTitle>
-          <PlanCompare cols={cols} onOpen={(id) => router.push({ pathname: "/(tabs)/membership/purchase", params: { planId: id } })} />
-        </View>
-      )}
-      <ExploreNext to={["services", "gifts"]} />
+        <StatePanel compact icon="wash" title="No plans right now" body="Plans show here when the studio offers them." />
+      ) : <Section name={current ? "All plans" : "Pick a plan"}><ClubPlans cols={cols} picked={chosen?.id ?? null} onPick={current ? buy : setPicked} /></Section>}
+      {chosen ? <Section name={`${chosen.name}, every month`}><PlanHolds plan={chosen} /></Section> : null}
     </Screen>
   );
 }
