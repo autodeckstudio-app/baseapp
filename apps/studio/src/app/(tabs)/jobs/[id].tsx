@@ -18,7 +18,7 @@ import { JobWorkSession } from "../../../components/JobWorkSession";
 import { Dock, FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section as Block, TopBar, TopIcon, Tube, WIDE, heading, panel } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { carFace } from "../../../lib/job-people";
-import { goesHomeOn, isOutside, STEP_BUTTON, STEP_NOW, todayCar } from "@autodeck/core";
+import { goesHomeOn, hasPlannedEnd, isOutside, STEP_BUTTON, STEP_NOW, todayCar } from "@autodeck/core";
 import { clock } from "../../../lib/coming-in";
 import { JobMaterials } from "../../../components/JobMaterials";
 import { JobStoreParts } from "../../../components/JobStoreParts";
@@ -940,7 +940,7 @@ export default function JobDetailScreen() {
             {job.visitId ? <ListRow title={sharedVisit.progress?.headline ?? (sharedVisit.error ? "This visit did not load" : "Checking visit")} sub="One visit, more than one job" /> : null}
             {(job.visitId && sharedVisit.progress ? sharedVisit.progress.services.map((s) => ({ id: s.id, name: s.name, status: s.status as string | undefined })) : work.map((name) => ({ id: name, name, status: undefined }))).map((s) => <ListRow key={s.id} title={s.name} end={s.status} tone="ink" />)}
             {job.status === "STANDBY" ? <ListRow title="No bay yet" sub={`Waiting since ${clock(job.standbyArrivedAt ?? job.createdAt)}`} /> : <ListRow title={bayName} sub={isMultiDay && !outside ? `Day ${dayCount.at} of ${dayCount.of}, kept until ${dayWord(job.estimatedEndDate)}` : undefined} {...(canMoveBay ? { end: outside ? "Bring back" : "Move", onPress: () => openSheet("bay") } : {})} />}
-            {closed ? null : <ListRow title={job.status === "STANDBY" ? "Time not set yet" : job.status === "PENDING_VEHICLE" ? "Comes at" : job.visitId ? "Service estimate" : job.stay ? "Work ends" : "Ready by"} sub={durationLabel} end={job.status === "STANDBY" ? undefined : when(job.status === "PENDING_VEHICLE" ? job.scheduledAt : job.estimatedEndAt)} tone="ink" />}
+            {closed ? null : <ListRow title={job.status === "STANDBY" || (job.status !== "PENDING_VEHICLE" && !hasPlannedEnd(job)) ? "Time not set yet" : job.status === "PENDING_VEHICLE" ? "Comes at" : job.visitId ? "Service estimate" : job.stay ? "Work ends" : "Ready by"} sub={durationLabel} end={job.status === "STANDBY" || (job.status !== "PENDING_VEHICLE" && !hasPlannedEnd(job)) ? undefined : when(job.status === "PENDING_VEHICLE" ? job.scheduledAt : job.estimatedEndAt)} tone="ink" />}
             {closed || !job.stay ? null : <ListRow title="Goes home" sub={`Stays ${job.stay.days} days`} end={dayWord(goesHomeOn(job))} tone="ink" />}
           </Panel>
           {(requiredBayType === "protection" || severalJobs) && ["IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"].includes(job.status) ? <Box>{severalJobs && !closed ? <Text style={{ fontSize: 13, lineHeight: 20, color: board.soft }}>More than one job on this car. Write down and check each one before it is ready. The office then locks the list.</Text> : null}<JobWorkSession key={job.id} job={job} /></Box> : null}

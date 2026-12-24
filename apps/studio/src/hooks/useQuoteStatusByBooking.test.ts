@@ -16,7 +16,10 @@ describe("Studio Today and quotes (QA-10)", () => {
     expect(t.needsAttention).toBe(false);
   });
   it("an approved quote or a job with no quote is timed as before", () => {
-    expect(visitTiming({ ...job("b2"), quoteStatus: map["b2"] }, now).phase).toBe("overrun");
-    expect(visitTiming({ ...job("b3"), quoteStatus: map["b3"] }, now).phase).toBe("overrun");
+    const planned = { scheduledAt: "2026-12-10T08:00:00.000Z" };
+    expect(visitTiming({ ...job("b2"), ...planned, quoteStatus: map["b2"] }, now).phase).toBe("overrun");
+    expect(visitTiming({ ...job("b3"), ...planned, quoteStatus: map["b3"] }, now).phase).toBe("overrun");
+    // No length planned: nothing to be late against.
+    expect(visitTiming({ ...job("b2"), quoteStatus: map["b2"] }, now).phase).toBe("unknown");
   });
 });
