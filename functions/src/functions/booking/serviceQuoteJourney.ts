@@ -4,7 +4,7 @@ import{createHash}from'node:crypto';
 import{onCall,HttpsError}from'firebase-functions/v2/https';
 import{getFirestore}from'firebase-admin/firestore';
 import{z}from'zod';
-import{customerOfferingVisible,referenceServiceFamily,REFERENCE_RANGES,customerCatalogueEligible,createQuoteJourney,transitionQuote,QuoteJourneyError,type QuoteActor,type QuoteJourney,type QuoteCommand,type StudioConfig}from'@autodeck/core';
+import{pricedByRequest,customerOfferingVisible,referenceServiceFamily,REFERENCE_RANGES,customerCatalogueEligible,createQuoteJourney,transitionQuote,QuoteJourneyError,type QuoteActor,type QuoteJourney,type QuoteCommand,type StudioConfig}from'@autodeck/core';
 import{COLLECTIONS}from'@autodeck/database';
 import{extractUser,extractCustomerUser,assertRole,assertStudio}from'../../middleware/auth.js';
 import{requireCustomerDocId}from'../../lib/customer-identity.js';
@@ -63,7 +63,8 @@ export const requestServiceQuote=onCall(options,async req=>{
   // Product keys are not accepted as price authority. Exact product eligibility must be checked before any offer or booking.
   // The published service mode activates inspection-only behavior, not endpoint rollout.
   if(s.data()?.['customerMenu']?.bookingMode)throw new HttpsError('failed-precondition','This service is handled offline. Open its service information instead.');
-  if(s.data()?.['customerMenu']?.priceMode==='inspection')throw new HttpsError('failed-precondition','Bring your car to the studio for inspection. Agree work and price before service.');
+  // Garage work starts with a free look at the car. Protection, detailing and modifications can be priced from the customer's answers.
+  if(s.data()?.['customerMenu']?.priceMode==='inspection'&&!pricedByRequest({id:d.scope.serviceId,...s.data()}as never))throw new HttpsError('failed-precondition','Bring your car to the studio for inspection. Agree work and price before service.');
   // Duplicate quote guard: the same car and service already has an open request, so return it instead of creating another.
   {const open=await t.get(db.collection(collection).where('tenantId','==',user.claims.tenantId).where('customerId','==',customerId).limit(100));
    const dup=open.docs.map(x=>x.data()as QuoteJourney).find(x=>x.id!==d.requestId&&x.scope.vehicleId===d.scope.vehicleId&&x.scope.serviceId===d.scope.serviceId&&isOpenQuoteJourney(x));

@@ -2,7 +2,7 @@ import { cardBox } from "../../../lib/metrics";
 import { ObjectHeader } from "../../../ui/PageScene";
 import { JourneySteps } from "../../../ui/JourneySteps";
 import{bookingExtras}from'../../../lib/booking-selection';
-import{serviceOnlineBookingIssue,stayDays}from'@autodeck/core';
+import{pricedByRequest,serviceOnlineBookingIssue,stayDays}from'@autodeck/core';
 import{useCataloguePublication}from'../../../hooks/useCataloguePublication';
 import {ServiceTimePicker} from '../../../ui/ServiceTimePicker';
 import { customerOfferingVisible } from '../../../lib/customer-offering-visibility';
@@ -173,6 +173,7 @@ export default function BookServiceScreen() {
   // Film and ceramic: the days the car stays, never the hours it spends in the bay.
   const stays = stayDays([service, ...catalogue.filter((s) => extraIds.includes(s.id))]);
   if(serviceOnlineBookingIssue(service))return <Screen appBar="Service information"><T role="title">{service.customerMenu?.bookingMode==='walk_in'?'Walk in for a first look':'Confirm timing with the studio'}</T><T>{service.customerMenu?.bookingMode==='walk_in'?'This initial check is free and walk-in only. Further diagnosis is separate.':'This service needs specialist coordination. No online slot is reserved here.'}</T><Button label="View service details" onPress={()=>router.replace({pathname:"/(tabs)/catalogue/[id]",params:{id:service.id}})}/></Screen>;
+  if(pricedByRequest(service))return <Screen><Notice title="This one needs a price first" body="Answer two quick questions and we send your price." action={<Button label="Ask for a price" onPress={()=>router.replace({pathname:"/(tabs)/quote-request",params:{serviceId:service.id}})}/>}/></Screen>;
   if(service.priceOnRequest===true||service.customerMenu?.priceMode==="inspection")return <Screen appBar="Studio inspection"><T role="title">Bring your car for inspection</T><T>Agree the work and final price at the studio before service.</T><Button label="Studio details" onPress={()=>router.navigate("/(tabs)/help")}/></Screen>;
   return (
     <Screen header={<ObjectHeader object="bookings" title="Book your visit" />}>

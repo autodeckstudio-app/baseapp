@@ -22,6 +22,7 @@ export * from "./intent-key.js";
 export * from "./service-bundles.js";
 export * from "./service-includes.js";
 export * from "./service-map.js";
+export * from "./price-request.js";
 export * from "./service-choice.js";
 export * from "./service-stages.js";
 export * from "./occupancy.js";

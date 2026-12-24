@@ -34,7 +34,7 @@ it('quote services discuss requirements and never invent a price',async()=>{
  await act(async()=>{r=create(<ServiceDetailRich service={quote} siblings={[quote]} priceLabel={()=>'₹99,999'} eligible={false} added={false} onOpen={()=>{}} onInspect={inspect} onSelect={()=>{}}/>)});
  const text=JSON.stringify(r.toJSON());
  expect(text).toContain('Quote on request');expect(text).not.toContain('99,999');expect(text).not.toContain('Add to cart');
- const discuss=r.root.findAllByType(Pressable).find((x:any)=>x.props.accessibilityLabel==='Discuss requirements for Headlight restoration');
+ const discuss=r.root.findAllByType(Pressable).find((x:any)=>x.props.accessibilityLabel==='Ask the studio about Headlight restoration');
  await act(async()=>discuss.props.onPress());expect(inspect).toHaveBeenCalledWith(quote);
  await act(async()=>r.unmount());
 });

@@ -592,3 +592,22 @@ it('published inspection mode blocks new requests, prices, slots and bookings bu
  await expect(getAvailability.run({data:{serviceId:service.id,studioId:studio.id,startDate:nextMonday()},auth}as never)).rejects.toMatchObject({code:'failed-precondition'});
  await expect(createBooking.run({data:{serviceId:service.id,vehicleId:car.id,vehicleCategory:'suv',studioId:studio.id,scheduledDate:nextMonday(),scheduledTime:'11:00',idempotencyKey:uid('blocked-book')},auth}as never)).rejects.toMatchObject({code:'failed-precondition'});
 });
+
+it("window film priced from the customer's answers goes from request to booking", async () => {
+  const { requestServiceQuote, updateServiceQuote } = await import("../../functions/booking/serviceQuoteJourney.js");
+  const studio = await seedStudio(uid("film-studio"), TENANT_A, 2), service = await seedService("svc_27492a910747236a1fbfeeffa84f4017", TENANT_A, 60), customer = uid("film-customer"), qid = uid("film-request");
+  await seedCustomer(customer, TENANT_A);
+  const car = await seedVehicle(uid("film-car"), customer, TENANT_A), auth = customerAuth(customer);
+  const menu = (home: string) => ({ home, family: "Window tint", priceMode: "inspection", priceNote: "", priceCondition: "" });
+  await db.collection("services").doc(service.id).update({ name: "3M film", priceOnRequest: true, basePrice: 0, estimatedDurationMinutes: 0, customerMenu: menu("modifications") });
+  const scope = { serviceId: service.id, productKey: null, vehicleId: car.id, coverage: "3M film\nWindows: All windows\nLook: Light tint" };
+  await expect(requestServiceQuote.run({ data: { requestId: qid, studioId: studio.id, scope }, auth } as never)).resolves.toMatchObject({ phase: "requested", scope });
+  const offer = { revision: 1, totalPaise: 1180000, workingMinutes: 180, included: "All windows, light tint", excluded: "", termsVersion: "terms1" };
+  await updateServiceQuote.run({ data: { id: qid, expectedVersion: 1, operationId: "offer", command: { kind: "offer", offer } }, auth: adminAuth(uid("admin")) } as never);
+  await updateServiceQuote.run({ data: { id: qid, expectedVersion: 2, operationId: "accept", command: { kind: "answer", decision: "accept", offerRevision: 1 } }, auth } as never);
+  const booked = await createBooking.run({ data: { serviceId: service.id, vehicleId: car.id, vehicleCategory: "suv", studioId: studio.id, scheduledDate: nextMonday(), scheduledTime: "11:00", idempotencyKey: uid("book"), quoteJourneyId: qid, quoteRevision: 1, quoteTermsVersion: "terms1" }, auth } as never);
+  expect((booked.booking as Booking).serviceId).toBe(service.id);
+  // The same service filed under the garage goes back to a free look at the car.
+  await db.collection("services").doc(service.id).update({ customerMenu: menu("garage") });
+  await expect(requestServiceQuote.run({ data: { requestId: uid("garage"), studioId: studio.id, scope }, auth } as never)).rejects.toMatchObject({ code: "failed-precondition" });
+});

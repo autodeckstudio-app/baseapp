@@ -230,7 +230,7 @@ it("connected home -> ceramic -> nested product selection -> exact service, expl
   const ppsText = JSON.stringify(r.toJSON());
   expect(ppsText).toContain("PPS - spray-on paint protection");
   expect(ppsText).toContain("Ask the studio about product and coverage");
-  expect(ppsText).toContain("Discuss your requirements");
+  expect(ppsText).toContain("Ask for a price");
   expect(ppsText).not.toContain("No confirmed current product");
   expect(ppsText).not.toContain("\u20b9");
   await press(r, "View PPS - spray-on paint protection");

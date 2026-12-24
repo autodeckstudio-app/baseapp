@@ -29,7 +29,7 @@ export function ServiceDetailRich({service,siblings,priceLabel,eligible,added,on
  const care=(s.careTips??[]).filter(t=>t&&t.trim());
  const quote=s.priceOnRequest===true;
  const price=(item:Service)=>item.priceOnRequest?'Quote on request':priceLabel(item)??'Quote on request';
- const actionLabel=eligible?(added?'Added':'Add to cart'):quote?'Discuss your requirements':'Review & book';
+ const actionLabel=eligible?(added?'Added':'Add to cart'):quote?'Ask the studio':'Review & book';
  const actionPress=()=>{if(eligible&&onToggle)onToggle(s);else if(quote)onInspect(s);else onOpen(s)};
  return <View testID="service-detail-rich" style={{gap:16,minWidth:0}}>
   <ServiceIdentityMedia service={s} compact={!!serviceTitle}/>
@@ -68,7 +68,7 @@ export function ServiceDetailRich({service,siblings,priceLabel,eligible,added,on
   <View style={{gap:12}}>
    {quote?<Text style={[font,{flex:1,fontSize:11,lineHeight:16,color:muted}]}>Scope and price are agreed after inspection.</Text>:null}
    <View style={{flexDirection:'row',alignItems:'stretch',justifyContent:'flex-end',gap:10}}>
-   <Pressable accessibilityRole="button" accessibilityLabel={eligible?(added?'Remove ':'Add ')+s.name:quote?`Discuss requirements for ${s.name}`:`Review booking for ${s.name}`} accessibilityState={eligible?{selected:added}:undefined} onPress={actionPress} style={quote?{flex:1,minWidth:0,minHeight:44,justifyContent:'center'}:undefined}>{({pressed})=><View pointerEvents="none" style={{...serviceActionSurface(name,false,pressed),minHeight:quote?36:40,paddingHorizontal:quote?8:18,paddingVertical:quote?3:0,borderRadius:quote?10:12,alignItems:'center',justifyContent:'center',...(quote?{borderColor:colors.borderStrong,backgroundColor:colors.surface}:{})}}><Text style={[font,{fontSize:quote?11:12,fontWeight:'600',color:ink,...(quote?{lineHeight:15,textAlign:'center' as const}:{})}]}>{eligible&&added?'Remove':actionLabel}</Text></View>}</Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel={eligible?(added?'Remove ':'Add ')+s.name:quote?`Ask the studio about ${s.name}`:`Review booking for ${s.name}`} accessibilityState={eligible?{selected:added}:undefined} onPress={actionPress} style={quote?{flex:1,minWidth:0,minHeight:44,justifyContent:'center'}:undefined}>{({pressed})=><View pointerEvents="none" style={{...serviceActionSurface(name,false,pressed),minHeight:quote?36:40,paddingHorizontal:quote?8:18,paddingVertical:quote?3:0,borderRadius:quote?10:12,alignItems:'center',justifyContent:'center',...(quote?{borderColor:colors.borderStrong,backgroundColor:colors.surface}:{})}}><Text style={[font,{fontSize:quote?11:12,fontWeight:'600',color:ink,...(quote?{lineHeight:15,textAlign:'center' as const}:{})}]}>{eligible&&added?'Remove':actionLabel}</Text></View>}</Pressable>
    {quote?<Pressable accessibilityRole="button" accessibilityLabel={`Full details for ${s.name}`} onPress={()=>onOpen(s)} style={{flex:1,minWidth:0,minHeight:44,justifyContent:'center'}}>{({pressed})=><View pointerEvents="none" style={{...serviceActionSurface(name,false,pressed),minHeight:36,paddingHorizontal:8,paddingVertical:3,borderRadius:10,justifyContent:'center',alignItems:'center'}}><Text style={[font,{fontSize:11,lineHeight:15,color:ink,textAlign:'center'}]}>Full service details</Text></View>}</Pressable>:null}
    </View>
   </View>

@@ -154,7 +154,7 @@ export function ReferencePackageCard({
             {item.note}
           </T>
           <T role="bodyStrong" tone="accent">
-            Discuss your requirements
+            Ask for a price
           </T>
           <T role="caption">{item.level === "brand" ? "View details" : item.brand ? "View range" : "View details"}</T>
         </View>
@@ -181,7 +181,7 @@ function BrandQuoteOption({
       <Row title={service.brand ?? "Brand product"} detail={service.name} last />
       <Button
         kind="quiet"
-        label="Discuss your requirements"
+        label="Ask for a price"
         onPress={() => (onQuote ?? onOpen)(service)}
       />
     </Pane>

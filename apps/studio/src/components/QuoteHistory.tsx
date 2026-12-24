@@ -2,7 +2,7 @@
 // customer, whatever its stage, so the studio sees the whole story before writing a new one.
 import { useState } from "react";
 import { ListRow, Panel } from "./floor-kit";
-import { QUOTE_PHASE_LABEL, type QuoteJourney } from "@autodeck/core";
+import { QUOTE_PHASE_LABEL, askedWork, type QuoteJourney } from "@autodeck/core";
 
 export type HistoryQuote = Pick<QuoteJourney, "id" | "phase" | "scope" | "offer">;
 export type HistoryKey = { vehicleId: string } | { customerId: string };
@@ -34,7 +34,7 @@ export function QuoteHistory({
   const list = (kind: "car" | "customer", title: string, none: string) => (
     <>
       <ListRow title={title} end={open === kind ? "Hide" : "See"} label={title} onPress={busy || loading ? undefined : () => void show(kind)} />
-      {open !== kind ? null : loading ? <ListRow title="Loading" /> : error ? <ListRow title={error} /> : rows.length ? rows.map((r) => <ListRow key={r.id} title={r.scope.coverage} sub={[QUOTE_PHASE_LABEL[r.phase], r.id === quote.id ? "this one" : ""].filter(Boolean).join(", ")} end={r.offer ? rupees(r.offer.totalPaise) : undefined} tone="ink" />) : <ListRow title={none} />}
+      {open !== kind ? null : loading ? <ListRow title="Loading" /> : error ? <ListRow title={error} /> : rows.length ? rows.map((r) => <ListRow key={r.id} title={askedWork(r.scope.coverage).work} sub={[QUOTE_PHASE_LABEL[r.phase], r.id === quote.id ? "this one" : ""].filter(Boolean).join(", ")} end={r.offer ? rupees(r.offer.totalPaise) : undefined} tone="ink" />) : <ListRow title={none} />}
     </>
   );
   return (

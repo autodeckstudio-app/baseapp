@@ -15,7 +15,7 @@ import { LiveExtras } from "./LiveExtras";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import { APP_PAGES, searchItems } from "../../lib/app-search";
-import { correctedQuery } from "@autodeck/core";
+import { correctedQuery, pricedByRequest } from "@autodeck/core";
 import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
 import { checkupService } from "../../lib/garage-page";
 
@@ -207,10 +207,11 @@ export function ExperienceView() {
       main.current?.focus();
     });
   }
+  const asksPrice = (s: MenuService) => { const original = runtime.original.find((x) => x.id === s.id); return !!original && pricedByRequest(original); };
   function cartAction(s: MenuService) {
     setCartProblem(false);
     if (!eligibleForCart(s)) {
-      if (s.customerMenu.home === "modifications" && s.customerMenu.bookingMode !== "walk_in" && s.customerMenu.bookingMode !== "coordination" && runtime.onQuote) {
+      if (asksPrice(s) && runtime.onQuote) {
         runtime.onQuote(s.id);
         return;
       }
@@ -236,9 +237,9 @@ export function ExperienceView() {
         ? "Walk-in info"
         : s.customerMenu.bookingMode === "coordination"
           ? "Arrange timing"
-          : s.customerMenu.home === "modifications"
-            ? "Get a quote"
-            : "Discuss";
+          : asksPrice(s)
+            ? "Ask for a price"
+            : "See details";
   }
   function shortAction(s: MenuService) {
     return eligibleForCart(s) ? (cart.ids.includes(s.id) ? "Remove" : "Add") : actionLabel(s);

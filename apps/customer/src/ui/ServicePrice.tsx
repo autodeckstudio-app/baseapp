@@ -32,7 +32,7 @@ export function ServicePrice(p: ServicePriceProps) {
   return (
     <>
           {p.priceOnRequest ? (p.compactQuote?null:
-            <Pane pad="gap"><Row title="Discuss your requirements" detail={<T role="caption" tone="secondary">Tell us what you have in mind. Confirm the scope and quote before deciding on any work.</T>} last /></Pane>
+            <Pane pad="gap"><Row title="Price on request" detail={<T role="caption" tone="secondary">You see the price and say yes before any work starts.</T>} last /></Pane>
           ) : p.needsCarType ? (
             <Pane pad="gap">
               <Row title={p.hasCar ? "Car type needed" : "Add your car"} detail={<T role="caption" tone="secondary">{p.hasCar ? "This price depends on your car's type. Add the type once in Garage, edit car." : "This price depends on your car's type. Add your car in Garage to see it."}</T>} />
