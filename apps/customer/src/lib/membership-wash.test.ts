@@ -93,7 +93,7 @@ describe("membership hub rules", () => {
   });
   it("membership card is used on the hub only; the current route just redirects; Home does not repeat it", () => {
     expect(readFileSync("src/app/(tabs)/membership/current.tsx", "utf8")).toContain("Redirect");
-    const users = ["src/app/(tabs)/index.tsx", "src/ui/HomeView.tsx", "src/app/(tabs)/profile/index.tsx"].filter((f) => { try { return readFileSync(f, "utf8").includes("MembershipCard"); } catch { return false; } });
+    const users = ["src/app/(tabs)/index.tsx", "src/ui/HomeScene.tsx", "src/app/(tabs)/profile.tsx"].filter((f) => readFileSync(f, "utf8").includes("MembershipCard"));
     expect(users).toEqual([]);
   });
   it("the book-with-membership button is gated on the dark flag", () => {

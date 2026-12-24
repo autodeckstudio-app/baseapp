@@ -1,4 +1,5 @@
-import { dayWords, membershipDay, type CarStay } from "@autodeck/core";
+import { membershipDay, type CarStay } from "@autodeck/core";
+import { dayWords } from "./home-stage";
 // Garage helpers: the live job on one car and the care-plan ring. Pure, no hidden numbers.
 import { jobStage } from "../ui/job-stage";
 
@@ -19,7 +20,7 @@ export function jobStep(status: string): number { return Math.max(0, jobStage(st
 
 /** Ready-by time only when the studio set one and it is still ahead. Never invented. */
 export function readyBy(job: { estimatedEndAt?: string | null; stay?: CarStay | null }, now = Date.now()): string | null {
-  if (job.stay) return job.stay.until >= membershipDay(now) ? dayWords(job.stay.until) : null;
+  if (job.stay) return job.stay.until >= membershipDay(now) ? dayWords(job.stay.until, membershipDay(now)) : null;
   if (!job.estimatedEndAt) return null;
   const t = new Date(job.estimatedEndAt).getTime();
   return Number.isFinite(t) && t > now ? new Date(t).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" }) : null;

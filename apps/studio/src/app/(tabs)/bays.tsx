@@ -229,7 +229,7 @@ export default function FloorScreen() {
         ) : null}
         {ready && outside.length ? (
           <Section title="Outside">
-            <Panel>{outside.map((j) => { const f = people.face(j), at = todayCar(j, undefined, now); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={[STEP_NOW[at.step], at.note].filter(Boolean).join(", ")} end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
+            <Panel>{outside.map((j) => { const f = people.face(j), at = todayCar(j, undefined, now); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={at.note || STEP_NOW[at.step]} end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
           </Section>
         ) : null}
         {off.length ? <Quiet>Not in use: {off.map((b) => b.name).join(", ")}</Quiet> : null}

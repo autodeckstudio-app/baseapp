@@ -67,8 +67,8 @@ describe("Ceramic coating + Full detail wash under current rules", () => {
     await cfg.update({ bays: [{ ...c.bays[0], id: `${x.studio}-w`, bayType: "wash" }, { ...c.bays[1], id: `${x.studio}-p`, bayType: "protection" }] });
     return x;
   }
-  it("catalogue: Ceramic is 480 min on a protection bay, Full detail is 300 min on a wash bay", () => {
-    expect(MENU_SEED.find((e) => e.id === CER)).toMatchObject({ minutes: 480, bay: "protection" });
+  it("catalogue: Ceramic is 360 min on a protection bay, Full detail is 300 min on a wash bay", () => {
+    expect(MENU_SEED.find((e) => e.id === CER)).toMatchObject({ minutes: 360, bay: "protection" });
     expect(MENU_SEED.find((e) => e.id === FULL)).toMatchObject({ minutes: 300, bay: "wash" });
   });
   // Approved: services needing different bay types share ONE booking; each stage holds its own bay through a reservation,

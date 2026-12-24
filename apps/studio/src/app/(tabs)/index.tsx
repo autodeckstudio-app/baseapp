@@ -21,7 +21,7 @@ import { useTodayExtras } from "../../hooks/useTodayExtras";
 import { isGarageType } from "../../lib/next-step";
 import { listenToJobsByDate, listenToStandby } from "../../lib/studio-service";
 import { jobInScope } from "../../lib/team-scope";
-import { STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, todayOrder, visitCars, type TodayCar } from "@autodeck/core";
+import { hasReleasedBay, STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, todayOrder, visitCars, type TodayCar } from "@autodeck/core";
 
 /** Rows shown before "Show all". */
 const SHORT = 6;
@@ -99,7 +99,7 @@ export default function TodaysJobsScreen() {
     <Hall>
       <TopBar right={scope} />
       <HallCar paint={face.paint} name={face.name} onPress={() => open(first)} />
-      <HallWords title={face.name} onPress={() => open(first)} sub={[work(first.job), face.plate, labels.bays[first.job.bayId]].filter(Boolean).join(", ")} now={STEP_NOW[first.step]} note={first.note} late={first.late}>
+      <HallWords title={face.name} onPress={() => open(first)} sub={[work(first.job), face.plate, hasReleasedBay(first.job) ? "" : labels.bays[first.job.bayId]].filter(Boolean).join(", ")} now={STEP_NOW[first.step]} note={first.note} late={first.late}>
         <Tube progress={first.progress} garage={garage(first.job)} label={STEP_NOW[first.step]} />
         <Button label={STEP_BUTTON[first.step]} onPress={() => open(first)} style={{ marginTop: 16 }} />
       </HallWords>

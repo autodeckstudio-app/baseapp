@@ -105,7 +105,7 @@ describe("one design system and one place for everything",()=>{
     expect(profile).not.toContain('label: "My cars"');
     expect(profile).not.toContain('t("Notifications")');
     expect(profile).not.toContain('t("Membership")');
-    const home=read("src/ui/HomeView.tsx");
+    const home=read("src/ui/HomeScene.tsx");
     expect(home).not.toContain("MenuDrawer");
     expect(home).not.toContain("ContactSheet");
     const studio=read("src/app/(tabs)/studio.tsx");
@@ -349,7 +349,7 @@ describe("one icon set", () => {
 
 describe("home car cards", () => {
   it("show the car name and number plate only, no stray icons", () => {
-    const h = read("src/ui/HomeView.tsx");
+    const h = read("src/ui/HomeScene.tsx");
     expect(h).not.toContain('<Icon name="car"');
     expect(h).not.toContain("Care map</Text>");
   });
@@ -650,7 +650,7 @@ describe("orange stays a small highlight (60-30-10)",()=>{
     expect(read("src/ui/kit.tsx")).toContain("ACCENT_TEXT_ROLES");
   });
   it("price pills on photos are white, not orange",()=>{
-    expect(read("src/ui/HomeView.tsx")).not.toContain('color: "#F59A4E", fontSize: 10');
+    expect(read("src/ui/HomeScene.tsx")).not.toContain('color: "#F59A4E", fontSize: 10');
   });
   it("avatar and progress are not orange",()=>{
     expect(read("src/ui/AppBar.tsx")).not.toMatch(/accentStrong[^\n]*initial/);

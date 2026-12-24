@@ -474,10 +474,10 @@ export default function BookingConfirmScreen() {
         <SheetLine small label={stays ? "Goes home" : "Expected ready"} value={displayEndDate ? `${displayEndDate}${!stays && params.endTime ? `, ${params.endTime}` : ""}` : "-"} last />
       </Sheet>
 
-      {isMultiDay ? (
+      {isMultiDay && !stays ? (
         <Notice
-          title={stays ? `Your car stays ${stays} days` : "Multi-day service"}
-          body={stays ? `It dries with us and goes home on ${displayEndDate}.` : `Your car stays at the studio from ${displayDate} through ${displayEndDate}.`}
+          title="Multi-day service"
+          body={`Your car stays at the studio from ${displayDate} through ${displayEndDate}.`}
         />
       ) : null}
 

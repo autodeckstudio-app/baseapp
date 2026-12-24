@@ -6,7 +6,7 @@ export type HomeAct = "event" | "book" | "services" | "message" | "directions" |
 export type HomeStage = { picture: "car" | "covered" | "dark"; title: string; sub: string | null; main: { label: string; act: HomeAct } | null; other: { label: string; act: HomeAct } | null; /** Tags on the car lead to the care for that part. */ tags: boolean };
 export type HomeStageInput = {
   hasCar: boolean;
-  event: { kicker: string; title: string; detail: string; ready?: string | null | undefined; /** Minutes until the time the studio set. */ minutes?: number | null | undefined; done?: boolean | undefined; day?: string | null | undefined } | null;
+  event: { kicker: string; title: string; detail: string; stays?: boolean | undefined; ready?: string | null | undefined; /** Minutes until the time the studio set. */ minutes?: number | null | undefined; done?: boolean | undefined; day?: string | null | undefined } | null;
   headline: string;
   need: boolean;
   book: string | null;
@@ -20,7 +20,7 @@ export function homeStage(p: HomeStageInput): HomeStage {
   if (e?.kicker === "Live now" && e.done) return { picture: "covered", title: "It is ready", sub: null, main: { label: "Unveil it", act: "event" }, other: p.directions ? { label: "Directions", act: "directions" } : null, tags: false };
   if (e?.kicker === "Live now") {
     const soon = typeof e.minutes === "number" && e.minutes > 0 && e.minutes <= 120;
-    return { picture: "car", title: soon ? `${e.minutes} min to go` : e.title, sub: soon ? e.title : e.ready ? `Ready by ${e.ready}` : e.detail || null, main: { label: "Watch it", act: "event" }, other: { label: "Message us", act: "message" }, tags: false };
+    return { picture: "car", title: soon ? `${e.minutes} min to go` : e.title, sub: soon ? e.title : e.ready ? `${e.stays ? "Goes home" : "Ready by"} ${e.ready}` : e.detail || null, main: { label: "Watch it", act: "event" }, other: { label: "Message us", act: "message" }, tags: false };
   }
   if (e?.kicker === "Next visit") return { picture: "car", title: e.detail !== "Confirmed" ? "Not confirmed yet" : e.day ? `See you ${e.day}` : "See you soon", sub: e.title, main: { label: "See the visit", act: "event" }, other: p.directions ? { label: "Directions", act: "directions" } : null, tags: false };
   if (e?.kicker === "Needs your OK") return { picture: "car", title: "We need your yes", sub: e.title, main: { label: "See it", act: "event" }, other: { label: "Message us", act: "message" }, tags: false };

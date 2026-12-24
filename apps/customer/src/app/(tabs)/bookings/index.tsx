@@ -160,9 +160,9 @@ export default function BookingsScreen() {
   const liveQuote = liveBooking?.priceOnRequest ? liveBooking.quoteStatus : undefined;
   const stage = liveJob ? liveJob.visitId?sharedProgress?{...jobStage(sharedProgress.status)!,headline:sharedProgress.headline,line:quoteLine(liveQuote)??sharedProgress.line}:null:dryingStage(jobStage(liveJob.status, false, liveQuote), liveJob) : null;
   const stay = liveJob?.visitId ? null : liveJob?.stay ?? liveBooking?.stay ?? null;
-  const readyText = stay && stage && stage.index < 3 ? `Goes home ${formatDateShort(stay.until)}` : !liveJob?.visitId && liveBooking && stage && stage.index < 3 && readyIsAhead(liveBooking.estimatedEndDate, liveBooking.estimatedEndTime) ? `Ready ${formatDateShort(liveBooking.estimatedEndDate)}, ${liveBooking.estimatedEndTime}` : null;
-  const pending = approvals.filter((a) => a.status === "pending");
   const todayIst = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const readyText = stay && stage && stage.index < 3 ? `Goes home ${dayWords(stay.until, todayIst)}` : !liveJob?.visitId && liveBooking && stage && stage.index < 3 && readyIsAhead(liveBooking.estimatedEndDate, liveBooking.estimatedEndTime) ? `Ready ${formatDateShort(liveBooking.estimatedEndDate)}, ${liveBooking.estimatedEndTime}` : null;
+  const pending = approvals.filter((a) => a.status === "pending");
   const next = upcoming[0];
   const nextCar = next ? cars[next.vehicleId] ?? (next.vehicleSnapshot ? { ...next.vehicleSnapshot, photoUrl: null, category: next.vehicleCategory } : undefined) : undefined;
   const nextElig = next ? getRescheduleEligibility(next, svcs[next.serviceId]?.category) : null;

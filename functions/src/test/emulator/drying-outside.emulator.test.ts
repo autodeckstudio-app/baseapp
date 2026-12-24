@@ -54,6 +54,12 @@ async function book(day: string, who: { id: string; car: string }) {
 }
 
 describe("booking", () => {
+  it("offers a full week of start times, not only the first days", async () => {
+    await seed(3, true); const who = await owner();
+    const { slots } = (await getAvailability.run({ data: { serviceId: film, studioId: studio, startDate: new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10), lookAheadDays: 7 }, auth: customer(who.id) } as never)) as { slots: { date: string; startAt: string }[] };
+    expect(new Set(slots.map((s) => s.date)).size).toBeGreaterThanOrEqual(6);
+    expect(slots.every((s) => Date.parse(s.startAt) > Date.now() - 6e4)).toBe(true);
+  });
   it("holds the bay for the 8 hours only, and tells the customer the day the car goes home", async () => {
     await seed(1);
     const monday = nextWeekday(1);

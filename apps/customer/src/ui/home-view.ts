@@ -8,7 +8,7 @@ import type { NavIconName } from "./NavIcon";
 export type HomeCar = { id: string; title: string; plate: string; /** The colour as written on the car's record; picks the studio picture. */ colour?: string | null };
 export type HomeService = { id: string; category: string; name: string; price: string };
 export type HomeReminder = { title: string; detail: string; chip: string; danger: boolean };
-export type HomeLive = { kicker: string; title: string; detail: string; onPress: () => void; idle?: boolean; /** Expected ready time, shown only when set and still ahead. */ ready?: string | null; /** Minutes until then. */ minutes?: number | null; /** The studio marked it ready. */ done?: boolean; /** "on Friday", for the next visit. */ day?: string | null };
+export type HomeLive = { kicker: string; title: string; detail: string; onPress: () => void; idle?: boolean; /** Expected ready time, shown only when set and still ahead. */ stays?: boolean; ready?: string | null; /** Minutes until then. */ minutes?: number | null; /** The studio marked it ready. */ done?: boolean; /** "on Friday", for the next visit. */ day?: string | null };
 export type HomeViewProps = {
   /** The one big line when nothing is live. */
   headline?: string;

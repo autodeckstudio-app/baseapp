@@ -28,7 +28,8 @@ import { addDays } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 
-const MAX_RETURNED_SLOTS = 60;
+// A full week of half-hour starts, so a short wash shows every day and not only the first three.
+const MAX_RETURNED_SLOTS = 340;
 
 export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -141,14 +142,16 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   });
 
   // Held start times are hidden from customers without a priority slot until the hold ends (18:00 the evening before).
-  let visible = slots;
+  // Times already gone today are dropped first, so they never use up the list.
+  const upcoming = slots.filter((s) => Date.parse(s.startAt) > Date.now());
+  let visible = upcoming;
   if (user.claims.role === "customer") {
     const now = new Date();
     const customerDocId = await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
     const mine = await customerHasPriority(db, customerDocId, now, config.timezone);
     if (!mine) {
       const heldByDate = new Map<string, string[]>();
-      visible = slots.filter((s) => {
+      visible = upcoming.filter((s) => {
         let held = heldByDate.get(s.date);
         if (!held) {
           held = heldStartTimes({ date: s.date, serviceDurationMinutes: visitMinutes, operatingHours: config.operatingHours, holidays: config.holidays, timezone: config.timezone });

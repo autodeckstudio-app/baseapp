@@ -411,12 +411,13 @@ export default function BookingDetailScreen() {
   const scheduledAt = new Date(booking.scheduledAt);
   // Plain, factual timing against the planned slot. No ETA beyond the planned end.
   const vt = job && booking.status !== "CANCELLED" && booking.status !== "EXPIRED" ? visitTiming({ ...job, quoteStatus: booking.quoteStatus }, minuteNow) : null;
-  const timingLine = vt ? customerTimingLine(vt) : "";
   const displayDate = scheduledAt.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", ...(scheduledAt.getFullYear() === new Date(minuteNow).getFullYear() ? {} : { year: "numeric" }) });
   const displayTime = scheduledAt.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
 
   const readyAt=job?.status==='READY_FOR_DELIVERY'?recordedReadyAt(job.statusHistory,minuteNow):null;
   const stay = job?.stay ?? booking.stay ?? null;
+  // For a car that stays, the scene names the day it goes home. The hours left in the bay are ours.
+  const timingLine = vt && !(stay && ["running", "drying", "overrun"].includes(vt.phase)) ? customerTimingLine(vt) : "";
   const ready = expectedReady({ ...booking, stay });
   // The calendar entry is the drop-off for a car that stays, never two days of blocked time.
   const calendarVisit = stay ? { ...booking, estimatedEndDate: booking.scheduledDate, estimatedEndTime: booking.scheduledTime } : booking;
@@ -450,7 +451,7 @@ export default function BookingDetailScreen() {
       ...(justNow ? { title: "There it is", sub: ready_.line, main: showOff } : { title: "Pull the cover", sub: ready_.title, main: { label: "Pull it for me", onPress: () => cover.current?.pull() } }) }
     : ready_ ? { picture: "lit", title: "There it is", sub: ready_.line, main: showOff }
     : liveStage && reachedNow !== "PENDING_VEHICLE" && booking.quoteStatus === "quoted" && !job?.visitId ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
-    : liveStage && reachedNow !== "PENDING_VEHICLE" ? { picture: "live", title: liveMinutes ? `${liveMinutes} min` : liveStage.headline, big: !!liveMinutes, sub: liveMinutes ? "until it is ready" : svc?.name ?? null, step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
+    : liveStage && reachedNow !== "PENDING_VEHICLE" ? { picture: "live", title: liveMinutes ? `${liveMinutes} min` : liveStage.headline, big: !!liveMinutes, sub: liveMinutes ? "until it is ready" : stay && (jobStage(reachedNow)?.index ?? 0) < 3 ? `Goes home ${dayWords(stay.until, todayIST())}` : svc?.name ?? null, step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
     : booking.status === "COMPLETED" ? { picture: "lit", title: "All done", sub: displayDate, main: showOff, other: again }
     : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: `${displayDate}, ${displayTime}`, main: again }
     : booking.status === "PENDING" ? { picture: "booked", title: "Not confirmed yet", sub: `${displayDate}, ${displayTime}` }
@@ -551,8 +552,8 @@ export default function BookingDetailScreen() {
         {booking.notes !== null && booking.notes.trim() !== "" ? <Row detailTone="secondary" title="Notes" detail={booking.notes} last /> : null}
       </Pane> : null}
 
-      {isMultiDay&&!bookingClosed&&!unconfirmedPreArrival ? (
-        <Notice title={stay ? `Your car stays ${stay.days} days` : "Multi-day service"} body={stay ? `It dries with us and goes home on ${displayEndDate}.` : `Your car stays at the studio from ${displayDate} through ${displayEndDate}.`} />
+      {isMultiDay&&!stay&&!bookingClosed&&!unconfirmedPreArrival ? (
+        <Notice title="Multi-day service" body={`Your car stays at the studio from ${displayDate} through ${displayEndDate}.`} />
       ) : null}
 
       {unconfirmedPreArrival ? <Pane pad="inset"><View style={{gap:metrics.innerGap}}><Kicker tone="accent">Studio status</Kicker><T role="heading">Car not checked in</T><T role="body" tone="secondary">Booking confirmation is pending. Check its status before travelling to the studio.</T></View></Pane> : job && showLiveVisit && jobStage(job.status) ? (
