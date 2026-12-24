@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { CAR_MAKES } from "@autodeck/core";
 
 const r = (p: string) => readFileSync(`${__dirname}/../../${p}`, "utf8");
 
@@ -19,6 +20,12 @@ describe("dev samples stay out of production", () => {
   });
   it("the production build runs the bundle guard", () => {
     expect(JSON.parse(r("vercel.json")).buildCommand).toContain("scripts/prod-bundle-guard.mjs");
-    expect(r("scripts/prod-bundle-guard.mjs")).toContain("Grand i10");
+    const guard = r("scripts/prod-bundle-guard.mjs"), sample = r("src/lib/garage-dev-sample.ts");
+    for (const marker of ["MH 40 AB 1234", "MH 31 XY 5678", "SAMPLE 01"]) { expect(guard).toContain(marker); expect(sample).toContain(marker); }
+  });
+  it("the guard never blocks a car the list ships", () => {
+    const markers = /const MARKERS = (\[.*?\]);/.exec(r("scripts/prod-bundle-guard.mjs"))?.[1] ?? "[]";
+    const listed = CAR_MAKES.flatMap((m) => [m.make, ...Object.values(m.models).flat()]);
+    for (const marker of JSON.parse(markers) as string[]) expect(listed).not.toContain(marker);
   });
 });
