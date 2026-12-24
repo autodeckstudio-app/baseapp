@@ -115,9 +115,8 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
     </div> : null}
     {!job.visitId&&job.status === "STANDBY" ? <><p>Waiting since {new Date(job.standbyArrivedAt ?? job.createdAt).toLocaleString("en-IN", {timeZone: "Asia/Kolkata"})}. No bay kept yet.</p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void prepareStandby()}>Give it a bay</button></> : null}
     {job.status === "PENDING_VEHICLE" && job.bookingId ? <button className="of-btn" disabled={busy || Date.parse(job.scheduledAt) > Date.now()} onClick={() => setOperation("enqueue")}>Here, waiting for a bay</button> : null}
-    {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <button type="button" className="of-link" disabled={busy} onClick={() => setOperation("rework")}>Not good enough? Send it back</button> : null}
     {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">{job.totalAmount === 0 ? "Close the Club visit before handing over." : "Take the payment before handing over."}</p> : null}
-    {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (job.status === "READY_FOR_DELIVERY" ? <DeliveryDeclaration key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={() => setAdvanceConfirm(null)} onCancel={() => setAdvanceConfirm(null)} /> : <div className="of-in"><p>{next}? The customer sees it too.</p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void advance()}>Yes</button><button className="of-btn" disabled={busy} onClick={() => setAdvanceConfirm(null)}>Cancel</button></div>) : <button className={job.status === "READY_FOR_DELIVERY" ? "of-btn" : "of-btn of-btn--main"} disabled={busy || (job.status === "READY_FOR_DELIVERY" && !paidOrLater)} onClick={() => job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: routeId, jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void advance()}>{next}</button>}</> : null}
+    {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (job.status === "READY_FOR_DELIVERY" ? <DeliveryDeclaration key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={() => setAdvanceConfirm(null)} onCancel={() => setAdvanceConfirm(null)} /> : <div className="of-in"><p>{next}? The customer sees it too.</p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void advance()}>Yes</button><button className="of-btn" disabled={busy} onClick={() => setAdvanceConfirm(null)}>Cancel</button></div>) : <button className="of-btn of-btn--main" disabled={busy || (job.status === "READY_FOR_DELIVERY" && !paidOrLater)} onClick={() => job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: routeId, jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void advance()}>{next}</button>}</> : null}
     {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? <>
       <p>Coming later? Move it to another time.</p>
       {!open ? <button className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Change the time</button> : <>
@@ -129,6 +128,7 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
         <button className="of-btn" disabled={busy} onClick={() => { setOpen(false); setPick(null); }}>Cancel</button>
       </>}
     </> : null}
-    <JoinVisit job={job}/>
+    {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <button type="button" className="of-link" disabled={busy} onClick={() => setOperation("rework")}>Not good enough? Send it back</button> : null}
+    {advanceConfirm ? null : <JoinVisit job={job}/>}
   </section>;
 }

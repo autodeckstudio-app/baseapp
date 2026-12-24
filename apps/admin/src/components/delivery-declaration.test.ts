@@ -22,7 +22,7 @@ describe("DeliveryDeclaration initial render", () => {
     const html = mk(job());
     expect(html).toContain("Loading the car&#x27;s protection records");
     expect(html).not.toContain("No protection work");
-    expect(html).toMatch(/Confirm mark delivered/);
+    expect(html).toMatch(/Yes, hand it over/);
   });
   it("a job already past READY_FOR_DELIVERY gets the honest terminal copy, not a form", () => {
     const html = mk(job({ status: "DELIVERED" }));

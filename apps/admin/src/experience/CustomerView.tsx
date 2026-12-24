@@ -8,6 +8,7 @@ import { customerServiceBalance } from "../lib/customer-money-summary";
 import { formatDate, formatDateTime, formatPaise, formatPlate, studioToday } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
 import { CarPanel, ClubPanel, DetailsPanel, FetchPanel, GiftPanel, MovePanel, PrivatePhotoRow, type CarActions, type ContactPatch, type PaidBy, type PickupAsk, type Plan, type Slot } from "./customer-panels";
+import { billState } from "./InvoicesView";
 import { CarPic, Fold, Head, Note, Reach, Row, Rows, Sec, Way } from "./office-kit";
 import { Said, useSaving } from "./use-saving";
 
@@ -110,7 +111,7 @@ export function CustomerView(p: Props) {
             {visits.length > SOME && !all ? <div className="of-day"><button type="button" className="of-more" onClick={() => setAll(true)}>{`Show all ${visits.length}`}</button></div> : null}
           </Sec>
           <Sec title="Bills">
-            {d.invoices.length ? <Rows>{d.invoices.map((i) => <Row key={i.id} href={`/invoices/${i.id}`} title={i.invoiceNumber || "Draft bill"} sub={statusLabel(i.status)} end={formatPaise(i.total)} tone="plain" />)}</Rows> : <Note title="No bills yet" />}
+            {d.invoices.length ? <Rows>{d.invoices.map((i) => <Row key={i.id} href={`/invoices/${i.id}`} title={i.invoiceNumber || "Draft bill"} sub={statusLabel(billState(i))} end={formatPaise(i.total)} tone="plain" />)}</Rows> : <Note title="No bills yet" />}
           </Sec>
           {money.length ? <Fold title={`Payments, ${money.length}`}><Rows>{money.map((x) => <Row key={x.id} title={x.title} sub={formatDateTime(x.at) + (x.ok ? "" : `, ${x.word}`)} end={x.end} tone={x.ok ? "ok" : "plain"} />)}</Rows></Fold> : null}
         </div>

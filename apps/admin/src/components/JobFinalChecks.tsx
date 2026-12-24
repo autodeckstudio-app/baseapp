@@ -56,7 +56,7 @@ export function JobFinalChecks({ job }: { job: ServiceJob }) {
               <input type="checkbox" checked={on(c.id)} disabled={!canTick} onChange={() => void toggle(c.id)} aria-label={c.label} />
               <span>
                 <span>{c.label}</span>
-                {on(c.id) && t ? <span className="of-soft">{t.byName}, {when(t.at)}</span> : null}
+                {on(c.id) && t ? <small className="of-soft">{t.byName}, {when(t.at)}</small> : null}
               </span>
             </li>
           );

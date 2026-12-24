@@ -60,7 +60,7 @@ describe("delivery declaration narrow-width containment", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const radios = el.root.findAll((n: any) => n.type === "input" && n.props.type === "radio");
     act(() => { radios[1]!.props.onChange(); }); // Record work
-    click(el, "Add replace");
+    click(el, "Add replaced");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const select = el.root.findAll((n: any) => n.type === "select" && n.props["aria-label"] === "Replace target 1")[0]!;
     const inside: string[] = [];
@@ -68,7 +68,7 @@ describe("delivery declaration narrow-width containment", () => {
     expect(inside).toEqual(["of-named", "of-in", "of-in"]);
     // The Add install/replace/removal row wraps instead of forcing the chain wide.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const addInstall = el.root.findAll((n: any) => n.type === "button" && n.children && n.children.join("") === "Add install")[0]!;
+    const addInstall = el.root.findAll((n: any) => n.type === "button" && n.children && n.children.join("") === "Add new")[0]!;
     expect(addInstall.parent.props.className).toBe("of-acts");
   });
 });

@@ -66,6 +66,7 @@ export function OfflineReceiptPanel({ jobId }: { jobId: string }) {
   finally { if (liveScope.current === expected && generation.current === n) { lock.current = false; setBusy(false); } }
  }
  if (!allowed) return null;
+ if (current && !error && current.balanceDuePaise <= 0 && !current.receipts.length && current.officeReturnDuePaise <= 0) return null; // nothing was or can be paid in parts
  const toSort = !!error || !!current && (current.receipts.length > 0 || current.officeReturnDuePaise > 0);
  return <details className="of-card of-block" open={toSort || undefined}>
   <summary>Paid in parts</summary>
