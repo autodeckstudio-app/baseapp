@@ -18,6 +18,10 @@ describe("Office Today bays", () => {
     expect(f.groups[0]?.spots.map((s) => s.car?.id)).toEqual(["a", "c"]);
     expect(f.groups[1]?.spots.map((s) => s.car?.id)).toEqual(["b", "d"]);
   });
+  it("a car in for three services is one car, in the bay where it stands", () => {
+    const f = floorBays([job("a", "IN_PROGRESS", { bayId: "w1", visitId: "v" }), job("b", "STANDBY", { visitId: "v" }), job("c", "STANDBY", { visitId: "v" })], bays, {}, now);
+    expect([f.here, f.groups.map((g) => g.label), f.groups[0]?.spots[0]?.car?.id]).toEqual([1, ["Wash", "Protection", "Garage"], "a"]);
+  });
   it("a price that is not agreed shows instead of a time", () => {
     const f = floorBays([job("a", "VEHICLE_RECEIVED", { bayId: "g1", bookingId: "k" })], bays, { k: "quoted" }, now);
     expect(f.groups.find((g) => g.key === "garage")?.spots[0]?.car?.note).toBe("Price sent");

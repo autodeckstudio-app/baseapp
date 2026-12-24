@@ -1,6 +1,6 @@
 // What the Office sees on Today: every bay with the car in it, cars waiting without a bay, and cars still to come.
 // Pure, and built on the same steps and times as the Team app, so both apps say the same thing about a car.
-import { jobKind, KIND_LABEL, todayCar, type JobKind, type ServiceJob, type TodayCar, type Vehicle, type VehicleSnapshot, type VisitQuoteStatus } from "@autodeck/core";
+import { jobKind, KIND_LABEL, todayCar, visitCars, type JobKind, type ServiceJob, type TodayCar, type Vehicle, type VehicleSnapshot, type VisitQuoteStatus } from "@autodeck/core";
 import { carName, workName } from "./office-board";
 
 export type BayCar = { id: string; name: string; color: string | null; note: string; late: boolean; progress: number };
@@ -9,7 +9,7 @@ export type BayGroup = { key: JobKind | "waiting"; label: string; spots: BaySpot
 export type StudioBay = { id: string; name: string; bayType?: string; active?: boolean };
 
 /** A job points at its car; the car itself is saved on the job only after the customer removes it. */
-export function withCars(jobs: ServiceJob[], cars: Record<string, VehicleSnapshot | null>): ServiceJob[] {
+export function withCars<J extends ServiceJob>(jobs: J[], cars: Record<string, VehicleSnapshot | null>): J[] {
   return jobs.map((j) => { const car = j.vehicleSnapshot ?? cars[j.vehicleId]; return car ? { ...j, vehicleSnapshot: car } : j; });
 }
 /** What the office needs from a car record. */
@@ -33,7 +33,7 @@ const bayCar = (t: TodayCar): BayCar => ({
 });
 
 export function floorBays(jobs: ServiceJob[], bays: StudioBay[], quotes: Record<string, VisitQuoteStatus>, now: number): { groups: BayGroup[]; late: number; here: number } {
-  const here = jobs.filter((j) => HERE.includes(j.status))
+  const here = visitCars(jobs).filter((j) => HERE.includes(j.status))
     .map((j) => todayCar(j, j.bookingId ? quotes[j.bookingId] : undefined, now))
     .sort((a, b) => Number(b.late) - Number(a.late) || a.job.id.localeCompare(b.job.id));
   const open = bays.filter((b) => b.active !== false || here.some((t) => t.job.bayId === b.id));
@@ -61,7 +61,7 @@ export function floorHeadline(late: number, here: number): string {
 export type Arrival = { key: string; car: string; color: string | null; work: string; when: string; href: string };
 /** Booked cars that have not arrived, in time order. */
 export function arrivalsToday(jobs: ServiceJob[], today: string): Arrival[] {
-  return jobs.filter((j) => j.status === "PENDING_VEHICLE" && j.scheduledDate === today)
+  return visitCars(jobs).filter((j) => j.status === "PENDING_VEHICLE" && j.scheduledDate === today)
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
     .map((j) => ({
       key: j.id, car: carName(j), color: j.vehicleSnapshot?.color ?? null, work: workName(j), href: `/jobs/${j.id}`,

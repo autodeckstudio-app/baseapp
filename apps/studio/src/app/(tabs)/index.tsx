@@ -20,7 +20,7 @@ import { useTodayExtras } from "../../hooks/useTodayExtras";
 import { isGarageType } from "../../lib/next-step";
 import { listenToJobsByDate, listenToStandby } from "../../lib/studio-service";
 import { jobInScope } from "../../lib/team-scope";
-import { STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, todayOrder, type TodayCar } from "@autodeck/core";
+import { STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, todayOrder, visitCars, type TodayCar } from "@autodeck/core";
 
 /** Rows shown before "Show all". */
 const SHORT = 6;
@@ -84,12 +84,13 @@ export default function TodaysJobsScreen() {
   const inScope = (j: Pick<ServiceJob, "bayId" | "serviceId">) => jobInScope(j, floor.types, bayType, labels.serviceBayType);
   // A waiting car can be in both feeds; the waiting list wins because it is the newer truth.
   const waitingIds = new Set(standby.map((j) => j.id));
-  const cars = [...standby, ...jobs.filter((j) => j.status !== "STANDBY" && !waitingIds.has(j.id))].filter(inScope)
+  // One car is one row, however many services it is in for.
+  const cars = visitCars([...standby, ...jobs.filter((j) => j.status !== "STANDBY" && !waitingIds.has(j.id))].filter(inScope))
     .map((j) => todayCar(j, j.bookingId ? quotes[j.bookingId] : undefined, now));
   const { now: first, next } = todayOrder(cars);
   const open = (c: TodayCar) => router.push(`/(tabs)/jobs/${c.job.id}`);
   const garage = (j: ServiceJob) => isGarageType((j.bayId ? bayType[j.bayId] : undefined) ?? labels.serviceBayType[j.serviceId]);
-  const work = (j: ServiceJob) => labels.services[j.serviceId] ?? j.lines?.[0]?.name ?? "";
+  const work = (j: ServiceJob) => (j.lines && j.lines.length > 1 ? j.lines.map((l) => labels.services[l.serviceId] ?? l.name).join(", ") : labels.services[j.serviceId] ?? j.lines?.[0]?.name ?? "");
 
   const face = first ? people.face(first.job) : null;
   const scope = floor.team && floor.team !== "both" ? <ScopeSwitch showAll={floor.showAll} onChange={floor.setShowAll} /> : null;

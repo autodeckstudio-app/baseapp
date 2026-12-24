@@ -3,8 +3,8 @@
 // One car in the side panel: a visit in the studio, or a visit booked in the customer app that has not arrived.
 import { useState } from "react";
 import Link from "next/link";
-import { STEP_NOW, todayCar, VISIT_WINDOW_LABEL, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
-import { carName, visitCarName } from "../lib/office-board";
+import { STEP_NOW, todayCar, visitReadyAt, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
+import { carName, visitCarName, workName } from "../lib/office-board";
 import { cancelVisitForCustomer, getVisitPhotoUrl, markVisitNoShow } from "../lib/office-queues";
 import { formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
 import { CarPic, Note, Row, Rows, Sec } from "./office-kit";
@@ -16,12 +16,13 @@ function Reach({ phone, name }: { phone: string | null | undefined; name: string
   return <div className="of-reach" role="group" aria-label={`Reach ${name}`}><a href={`tel:${phone}`}>Call</a><a href={`https://wa.me/${digits(phone)}`} target="_blank" rel="noreferrer">WhatsApp</a></div>;
 }
 
-export type PanelJob = { job: ServiceJob; quote: VisitQuoteStatus; customer: { name: string; phone: string } | null; bay: string | undefined; /** Said in place of paid or not paid, e.g. covered by a plan. */ covered?: string | null };
+export type PanelJob = { job: VisitCar; quote: VisitQuoteStatus; customer: { name: string; phone: string } | null; bay: string | undefined; /** Said in place of paid or not paid, e.g. covered by a plan. */ covered?: string | null };
 export function JobPanel({ at, open, now, onClose }: { at: PanelJob | null; open: boolean; now: number; onClose: () => void }) {
   if (!at) return null;
   const { job, quote, customer, bay, covered } = at;
   const t = todayCar(job, quote, now);
   const plate = job.vehicleSnapshot?.registrationNumber;
+  const many = job.parts.length > 1;
   const cancelled = job.status === "CANCELLED";
   // Until the price is agreed there is no bill and no ready time yet.
   const agreed = t.step !== "price" && t.step !== "ok";
@@ -35,14 +36,16 @@ export function JobPanel({ at, open, now, onClose }: { at: PanelJob | null; open
       </div>
       <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
       <div className="of-card of-sum">
-        {(job.lines ?? []).map((l) => <div key={l.serviceId}><span>{l.name}</span></div>)}
+        {many
+          ? job.parts.map((p) => <div key={p.id}><span>{workName(p)}</span><span>{visitServiceLabel(p.status)}</span></div>)
+          : (job.lines ?? []).map((l) => <div key={l.serviceId}><span>{l.name}</span></div>)}
         <div className="of-sum-all"><span>{agreed ? "Bill, tax included" : "Price not agreed yet"}</span><b>{formatPaise(job.totalAmount)}</b></div>
         {agreed ? <div><span>{covered ?? (paid ? "Paid" : job.paymentStatus === "partial" ? "Part paid" : "Not paid yet")}</span></div> : null}
       </div>
       <Rows>
         <Row title={job.isWalkIn ? "Walked in" : "Booked for"} sub={formatDateTime(job.scheduledAt)} />
         {bay ? <Row title="Bay" end={bay} tone="plain" /> : null}
-        {t.step === "done" || t.step === "give" || !agreed || cancelled ? null : <Row title="Should be ready" sub={formatDateTime(job.estimatedEndAt)} />}
+        {t.step === "done" || t.step === "give" || !agreed || cancelled ? null : <Row title="Should be ready" sub={formatDateTime(visitReadyAt(job))} />}
         <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub="Calls, messages, bills" end="Open" />
         <Row href={`/vehicles?vehicle=${encodeURIComponent(job.vehicleId)}`} title="Car record" sub="Past work and papers" end="Open" />
       </Rows>

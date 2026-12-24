@@ -2,7 +2,7 @@
 // Cars: today's board, any of the coming days, and every visit in one list. A tap opens the car in the side panel.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { FIRST_STUDIO_ID, membershipCoveredLabel, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
+import { FIRST_STUDIO_ID, membershipCoveredLabel, visitCars, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
@@ -90,13 +90,15 @@ export default function CarsPage() {
 
   const garageBays = useMemo(() => new Set(bays.filter((b) => b.bayType === "general").map((b) => b.id)), [bays]);
   const quoteOf = useCallback((j: ServiceJob) => (j.bookingId ? quotes[j.bookingId] : undefined), [quotes]);
-  const mine = useMemo(() => (jobs ?? []).filter((j) => {
-    if (view === "board") return isOnBoard(j, day, today) && (!team || (team === "garage") === isGarageJob(j, garageBays, quoteOf(j)));
+  // One car is one card, however many services it is in for.
+  const all = useMemo(() => visitCars(jobs ?? []), [jobs]);
+  const mine = useMemo(() => all.filter((j) => {
+    if (view === "board") return isOnBoard(j, day, today) && (!team || j.parts.some((p) => (team === "garage") === isGarageJob(p, garageBays, quoteOf(p))));
     if (status && j.status !== status) return false;
     if (when === "today" && !(j.scheduledDate <= today && (j.estimatedEndDate >= today || (j.status !== "DELIVERED" && j.status !== "CANCELLED")))) return false;
     if (when === "upcoming" && j.scheduledDate <= today) return false;
     return !source || (source === "walkin") === Boolean(j.isWalkIn);
-  }), [jobs, view, day, today, team, garageBays, quoteOf, status, when, source]);
+  }), [all, view, day, today, team, garageBays, quoteOf, status, when, source]);
 
   const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => [...mine.map((j) => j.vehicleId), ...(visits.rows ?? []).map((v) => v.vehicleId)], [mine, visits.rows]), carFromRecord, noCar);
   const people = useRecords(COLLECTIONS.customers(), useMemo(() => mine.map((j) => j.customerId), [mine]), personOf, nobody);
@@ -123,8 +125,8 @@ export default function CarsPage() {
   const [at, setAt] = useState<{ kind: "job" | "visit"; id: string } | null>(null);
   const [open, setOpen] = useState(false);
   const show = (kind: "job" | "visit", id: string) => { setAt({ kind, id }); setOpen(true); };
-  const jobAt = at?.kind === "job" ? withCars((jobs ?? []).filter((j) => j.id === at.id), cars)[0] : undefined;
-  const panelJob: PanelJob | null = jobAt ? { job: jobAt, quote: quoteOf(jobAt), customer: people[jobAt.customerId] ?? null, bay: bayLabel(jobAt.bayId, bays), covered: membershipCoveredLabel(jobAt) } : null;
+  const jobAt = at?.kind === "job" ? withCars(all.filter((j) => j.parts.some((p) => p.id === at.id)), cars)[0] : undefined;
+  const panelJob: PanelJob | null = jobAt ? { job: jobAt, quote: quoteOf(jobAt), customer: people[jobAt.customerId] ?? null, bay: bayLabel(jobAt.bayId, bays), covered: jobAt.parts.length === 1 ? membershipCoveredLabel(jobAt) : null } : null;
   const visitAt = at?.kind === "visit" ? visits.rows?.find((v) => v.id === at.id) ?? null : null;
 
   if (error) return <div role="alert" className="of-pad"><Note title="Cars could not load">{readableErrorMessage(error)} Refresh to try again.</Note></div>;
