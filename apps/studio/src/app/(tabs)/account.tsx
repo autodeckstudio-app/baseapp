@@ -6,7 +6,7 @@ import { signOut } from "firebase/auth";
 import { STAFF_TEAM_LABEL } from "@autodeck/core";
 import { Button, LoadingState } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
-import { SIGN_IN_CAR_CREDIT } from "@autodeck/ui/web";
+import { CAR_CREDIT } from "@autodeck/ui/web";
 import { FloorPage, Hall, HallWords, ListRow, Panel, Section, TopBar, panel } from "../../components/floor-kit";
 import { Sheet } from "../../components/Sheet";
 import { StaffProblem } from "../../components/staff-problem";
@@ -93,7 +93,7 @@ export default function MeScreen() {
           </Panel>
         </Section>
         <Panel><ListRow title="Sign out" sub={day.person?.phone ?? state.user.email ?? undefined} end="Sign out" onPress={leave} /></Panel>
-        <Text style={{ fontSize: 12, lineHeight: 18, color: floor.soft, textAlign: "center" }}>{SIGN_IN_CAR_CREDIT}</Text>
+        <Text style={{ fontSize: 12, lineHeight: 18, color: floor.soft, textAlign: "center" }}>{CAR_CREDIT}</Text>
       </FloorPage>
       <Sheet open={ask !== null} title={ask === "pin" ? "Ask for a new PIN" : "Something is broken"} onClose={() => setAsk(null)}>
         {ask ? <StaffProblem key={ask} uid={state.user.uid} tenantId={state.claims.tenantId} studioId={state.claims.studioId ?? null} {...(ask === "pin" ? { start: "I need a new PIN." } : {})} /> : null}

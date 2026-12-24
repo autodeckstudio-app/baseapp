@@ -95,7 +95,7 @@ export default function CarArrivalScreen() {
       <FloorPage label={face.name} docked hall={(
         <Hall>
           <TopBar onBack={() => (router.canGoBack() ? router.back() : open())} />
-          <HallCar paint={face.paint} name={face.name} />
+          <HallCar look={face.look} name={face.name} />
           <HallWords title={face.name} sub={face.plate || undefined}>{wide ? <View style={{ marginTop: 16 }}>{buttons}</View> : null}</HallWords>
         </Hall>
       )}>

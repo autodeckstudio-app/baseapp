@@ -1,4 +1,5 @@
 // What Home shows, read by its two parts: the scene on top (HomeStageScene) and the floor (HomeScene).
+import type { CarLook } from "@autodeck/core";
 import type { AreaKey } from "../lib/services-area";
 import type { ReactNode } from "react";
 import type { CarListingView } from "@autodeck/core";
@@ -6,7 +7,7 @@ import type { Campaign } from "../lib/campaign";
 import type { CareRing } from "../lib/home-care";
 import type { NavIconName } from "./NavIcon";
 
-export type HomeCar = { id: string; title: string; plate: string; /** The colour as written on the car's record; picks the studio picture. */ colour?: string | null };
+export type HomeCar = { id: string; title: string; plate: string; /** Its studio picture, see carLook. */ look: CarLook; /** The colour as written on the car's record. */ colour?: string | null };
 export type HomeService = { id: string; area: AreaKey; name: string; price: string };
 export type HomeReminder = { title: string; detail: string; chip: string; danger: boolean };
 export type HomeLive = { kicker: string; title: string; detail: string; onPress: () => void; idle?: boolean; /** Expected ready time, shown only when set and still ahead. */ stays?: boolean; ready?: string | null; /** Minutes until then. */ minutes?: number | null; /** The studio marked it ready. */ done?: boolean; /** "on Friday", for the next visit. */ day?: string | null };

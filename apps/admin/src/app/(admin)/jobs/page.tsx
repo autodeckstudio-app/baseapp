@@ -2,7 +2,7 @@
 // Cars: today's board, any of the coming days, and every visit in one list. A tap opens the car in the side panel.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { FIRST_STUDIO_ID, goesHomeOn, membershipCoveredLabel, visitCars, visitNotStarted, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeOrphan, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
+import { carLook, FIRST_STUDIO_ID, goesHomeOn, membershipCoveredLabel, visitCars, visitNotStarted, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeOrphan, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
@@ -132,7 +132,7 @@ export default function CarsPage() {
     return shown.filter((j) => !q || [j.id, carName(j), j.vehicleSnapshot?.registrationNumber, people[j.customerId]?.name, people[j.customerId]?.phone, workName(j)].filter(Boolean).join(" ").toLowerCase().replace(/\s/g, "").includes(q));
   }, [view, shown, search, people]);
   const rows: VisitRow[] = found.slice(0, limit).map((j) => ({
-    id: j.id, car: carName(j), color: j.vehicleSnapshot?.color ?? null, end: j.status === "CANCELLED" ? "Cancelled" : formatPaise(j.totalAmount),
+    id: j.id, car: carName(j), look: carLook(j.vehicleSnapshot), end: j.status === "CANCELLED" ? "Cancelled" : formatPaise(j.totalAmount),
     tone: j.status === "DELIVERED" && j.paymentStatus !== "paid" && j.totalAmount > 0 ? "late" : j.paymentStatus === "paid" ? "ok" : "plain",
     sub: [formatDate(j.scheduledAt).replace(` ${today.slice(0, 4)}`, ""), j.vehicleSnapshot?.registrationNumber ? formatPlate(j.vehicleSnapshot.registrationNumber) : "", people[j.customerId]?.name ?? "", j.status === "CANCELLED" ? "" : statusLabel(j.status)].filter(Boolean).join(", "),
   }));

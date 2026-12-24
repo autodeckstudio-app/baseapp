@@ -1,6 +1,6 @@
 // The Cars board: every car of one day in four columns, from coming in to ready. Pure, and on the same steps
 // and times as Today and the Team app.
-import { todayCar, vehicleSnapshotLabel, visitNotStarted, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead, type VisitIntakeRead, type VisitWindow } from "@autodeck/core";
+import { carLook, type CarLook, todayCar, vehicleSnapshotLabel, visitNotStarted, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead, type VisitIntakeRead, type VisitWindow } from "@autodeck/core";
 import { shiftDay, studioToday } from "./format";
 
 export type BoardKey = "coming" | "waiting" | "working" | "ready";
@@ -12,7 +12,7 @@ export const BOARD: { key: BoardKey; label: string; empty: string }[] = [
 ];
 export type Team = "" | "studio" | "garage";
 export type BoardCard = {
-  key: string; column: BoardKey; car: string; color: string | null; work: string; note: string; tone: "plain" | "act" | "late" | "ok";
+  key: string; column: BoardKey; car: string; look: CarLook; work: string; note: string; tone: "plain" | "act" | "late" | "ok";
   progress: number; order: string; job?: ServiceJob; visit?: VisitRequestRead; intake?: VisitIntakeRead;
 };
 
@@ -40,7 +40,7 @@ const COLUMN: Record<string, BoardKey> = { come: "coming", price: "waiting", ok:
 
 export function jobCard(j: ServiceJob, quote: VisitQuoteStatus, today: string, now: number): BoardCard {
   const t = todayCar(j, quote, now);
-  const base = { key: j.id, car: carName(j), color: j.vehicleSnapshot?.color ?? null, work: workName(j), progress: t.progress, job: j, column: COLUMN[t.step] ?? "working", order: j.scheduledAt } satisfies Partial<BoardCard>;
+  const base = { key: j.id, car: carName(j), look: carLook(j.vehicleSnapshot), work: workName(j), progress: t.progress, job: j, column: COLUMN[t.step] ?? "working", order: j.scheduledAt } satisfies Partial<BoardCard>;
   const paid = j.paymentStatus === "paid" || j.totalAmount === 0;
   if (t.step === "done") return { ...base, note: paid ? "Handed over, paid" : "Handed over, to pay", tone: paid ? "ok" : "late", order: `z${j.updatedAt}` };
   if (t.step === "come") return { ...base, note: j.scheduledDate < today ? `Was due ${shortDay(j.scheduledDate)}` : t.note, tone: j.scheduledDate < today ? "late" : "plain", order: j.scheduledDate < today ? `0${j.scheduledDate}` : `1${time24(j.scheduledAt)}` };
@@ -53,10 +53,10 @@ export function jobCard(j: ServiceJob, quote: VisitQuoteStatus, today: string, n
 export const visitCarName = (v: VisitRequestRead, car: VehicleSnapshot | null | undefined): string => vehicleSnapshotLabel(car) || v.vehicleLabel;
 
 export function visitCard(v: VisitRequestRead, car?: VehicleSnapshot | null): BoardCard {
-  if (visitNotStarted(v)) return { key: v.id, column: "waiting", car: visitCarName(v, car), color: car?.color ?? null, work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0, note: "Here, not started", tone: "act", order: "0" };
+  if (visitNotStarted(v)) return { key: v.id, column: "waiting", car: visitCarName(v, car), look: carLook(car), work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0, note: "Here, not started", tone: "act", order: "0" };
   const gone = v.status === "no_show" ? "Did not come" : v.status === "withdrawn" ? "Cancelled" : null;
   return {
-    key: v.id, column: "coming", car: visitCarName(v, car), color: car?.color ?? null, work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0,
+    key: v.id, column: "coming", car: visitCarName(v, car), look: carLook(car), work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0,
     note: gone ?? WINDOW_SHORT[v.window], tone: gone ? "late" : "plain", order: `${gone ? "2" : "1"}${WINDOW_AT[v.window]}`,
   };
 }
@@ -65,7 +65,7 @@ export function visitCard(v: VisitRequestRead, car?: VehicleSnapshot | null): Bo
 export function intakeCard(i: VisitIntakeRead, car: VehicleSnapshot | null | undefined, now: number): BoardCard {
   const over = i.status === "offered" && i.expiresAt !== null && Date.parse(i.expiresAt) <= now;
   return {
-    key: i.id, column: "waiting", car: vehicleSnapshotLabel(car) || i.vehicleLabel || "Car", color: car?.color ?? null, work: i.lines.map((l) => l.name).join(", "), progress: 0, intake: i,
+    key: i.id, column: "waiting", car: vehicleSnapshotLabel(car) || i.vehicleLabel || "Car", look: carLook(car), work: i.lines.map((l) => l.name).join(", "), progress: 0, intake: i,
     note: i.status === "draft" ? "Price needed" : over ? "Price ran out" : "Customer is deciding", tone: i.status === "draft" || over ? "act" : "plain", order: i.status === "draft" || over ? "0" : "1",
   };
 }

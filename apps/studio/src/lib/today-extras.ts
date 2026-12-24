@@ -1,10 +1,10 @@
 // Words for the "After this" rows that are not a car on the floor.
-import type { CarPaint } from "@autodeck/core";
+import type { CarLook } from "@autodeck/core";
 import type { CarFace } from "./job-people";
 import { clock } from "./coming-in";
 import type { CounterOrder } from "./store-counter";
 
-export interface ExtraRow { key: string; paint?: CarPaint; title: string; sub: string; end: string; to: string }
+export interface ExtraRow { key: string; look?: CarLook; title: string; sub: string; end: string; to: string }
 
 type PickupLike = { id: string; kind: string; status: string; pickupCompletedAt?: string | null; agreedPickupAt?: string | null; agreedDropAt?: string | null };
 
@@ -13,7 +13,7 @@ export function pickupRow(r: PickupLike, car: CarFace): ExtraRow {
   const at = dropping ? r.agreedDropAt : r.agreedPickupAt;
   const time = at ? clock(at) : "";
   return {
-    key: `pickup:${r.id}`, paint: car.paint, title: car.name,
+    key: `pickup:${r.id}`, look: car.look, title: car.name,
     sub: time ? `${dropping ? "Drop back" : "Pick up"} at ${time}` : `${dropping ? "Drop back" : "Pick up"}, no time yet`, end: r.status === "REQUESTED" ? "Answer" : "Open", to: "/(tabs)/pickups",
   };
 }

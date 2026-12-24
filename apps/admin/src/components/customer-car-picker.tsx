@@ -2,7 +2,7 @@
 // Pick a customer by mobile number and one of their cars, or add either on the spot. The customer is not messaged.
 import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
-import type { Customer, Vehicle } from "@autodeck/core";
+import { carLook, type Customer, type Vehicle } from "@autodeck/core";
 import { functions } from "../lib/firebase";
 import { CarFields, carFieldsSize } from "./car-fields";
 import { CarPic, Named, Note, Row, Rows, Sec } from "../experience/office-kit";
@@ -79,7 +79,7 @@ export function CustomerCarPicker({ tenantId, customer, vehicle, onCustomer, onV
       </Sec>
       <Sec title="Car" end={customer && !addCar ? <button type="button" className="of-link" onClick={() => setAddCar({ reg: "", make: "", model: "", year: "", color: "", category: "" })}>Add a car</button> : null}>
         {!customer ? <Note title="Choose the customer first" /> : vehicles.length ? (
-          <Rows>{vehicles.map((v) => <Row key={v.id} onPress={() => onVehicle(v)} pic={<CarPic color={v.color} />} title={`${v.make} ${v.model}`} sub={formatPlate(v.registrationNumber)} end={v.id === vehicle?.id ? "Chosen" : "Choose"} tone={v.id === vehicle?.id ? "ok" : "act"} />)}</Rows>
+          <Rows>{vehicles.map((v) => <Row key={v.id} onPress={() => onVehicle(v)} pic={<CarPic look={carLook(v)} />} title={`${v.make} ${v.model}`} sub={formatPlate(v.registrationNumber)} end={v.id === vehicle?.id ? "Chosen" : "Choose"} tone={v.id === vehicle?.id ? "ok" : "act"} />)}</Rows>
         ) : addCar ? null : <Note title="No car yet" />}
         {vehicle && !vehicle.category ? <p className="of-error">This car has no size. Set it on the customer&apos;s page first.</p> : null}
         {customer && addCar ? (

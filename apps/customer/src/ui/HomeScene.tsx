@@ -30,14 +30,14 @@ export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number
   const s = homeStage({ hasCar: !!car, event, headline: p.headline ?? "", need: !!p.need, book: p.book?.label ?? null, shine: p.care?.find((c) => c.key === "shine") ?? null, directions: !!contact("map") });
   const acts: Record<HomeAct, () => void> = { event: event?.onPress ?? p.onBook, book: p.book?.onPress ?? p.onBook, services: p.onAllServices, message: p.onMessage, directions: contact("map") ?? p.onStudio, addCar: p.onAddCar };
   const action = (a: { label: string; act: HomeAct } | null, testID: string) => (a ? { label: a.label, onPress: acts[a.act], testID } : null);
-  const paint = paintOf(car?.colour);
+  const look = car?.look ?? "punch-blue";
   const next = () => { const n = p.cars[(at + 1) % p.cars.length]; if (n) p.onSelectCar?.(n.id); };
   return <Scene testID="home-scene" kind={s.picture === "dark" ? "low" : "show"} gutter={gutter}
     bar={<AppBarView onBell={p.onBell} onBag={p.onStore} unread={p.unread} />}
-    back={s.picture === "dark" ? <ScenePhoto src={carShot("blue", "side-dark")} /> : <CarStage key={`${paint}:${s.picture}`} paint={paint} covered={s.picture === "covered"} onLit={() => setLit(true)} />}
+    back={s.picture === "dark" ? <ScenePhoto src={carShot(look, "side-dark")} /> : <CarStage key={`${look}:${s.picture}`} look={look} covered={s.picture === "covered"} onLit={() => setLit(true)} />}
     over={car && s.picture !== "dark" ? <>
       <Pressable testID="home-car-hero" accessibilityRole="button" accessibilityLabel={`Open ${car.title}`} onPress={() => p.onCar(car)} style={{ position: "absolute", left: 0, right: 0, top: "26%", height: "34%" }} />
-      {s.tags ? <CarTags on={lit} onPart={p.onCategory} /> : null}
+      {s.tags ? <CarTags look={look} on={lit} onPart={p.onCategory} /> : null}
     </> : null}>
     {car && p.cars.length > 1 && p.onSelectCar ? <Pressable testID="home-next-car" accessibilityRole="button" accessibilityLabel={`${car.title}, car ${at + 1} of ${p.cars.length}. Show the next car`} onPress={next} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>

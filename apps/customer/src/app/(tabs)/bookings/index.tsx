@@ -12,7 +12,7 @@ import { View } from "react-native";
 import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {useVehiclePreference} from "../../../lib/active-vehicle";
 import { bookingSuggestions, dueSoonFor, lastServiceFor } from "../../../lib/booking-ideas";
-import { bookingCode, isBookingMissed, vehicleSnapshotLabel, type Booking } from "@autodeck/core";
+import { carLook, bookingCode, isBookingMissed, vehicleSnapshotLabel, type Booking } from "@autodeck/core";
 import { formatDateShort } from "@autodeck/ui";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { space } from "@autodeck/ui/theme";
@@ -43,7 +43,6 @@ import type { Invoice } from "@autodeck/core";
 import { Button, Loading, Notice, PageHeader, Screen, T, rupees } from "../../../ui/kit";
 import { MoreLine, Panel, PanelRow, Section, Ticket } from "../../../ui/floor";
 import { VisitScene } from "../../../ui/VisitScene";
-import { paintOf } from "../../../lib/car-shots";
 import { dayWords } from "../../../lib/home-stage";
 import { lightReached, minutesLeft } from "../../../lib/visit-stage";
 
@@ -196,7 +195,7 @@ export default function BookingsScreen() {
   const done = sharedProgress ? sharedProgress.status === "READY_FOR_DELIVERY" : !liveJob?.visitId && liveJob?.status === "READY_FOR_DELIVERY";
   const liveId = liveJob ? liveJob.bookingId ?? liveJob.id : null;
   const minutes = liveJob && !liveJob.visitId && !done && !stay ? minutesLeft(liveJob.estimatedEndAt) : null;
-  const stageCar = liveJob ? cars[liveJob.vehicleId]?.color ?? liveBooking?.vehicleSnapshot?.color : next ? cars[next.vehicleId]?.color ?? next.vehicleSnapshot?.color : selCar?.color;
+  const stageCar = liveJob ? cars[liveJob.vehicleId] ?? liveBooking?.vehicleSnapshot : next ? cars[next.vehicleId] ?? next.vehicleSnapshot : selCar;
   const nextMissed = !!next && isBookingMissed(next);
   // One scene for the page: the car in the studio wins, then the next visit, then nothing booked.
   const words: Pick<Parameters<typeof VisitScene>[0], "picture" | "title" | "sub" | "main" | "other" | "big" | "step" | "reached"> =
@@ -208,7 +207,7 @@ export default function BookingsScreen() {
     : nothing ? { picture: "none", title: "Nothing booked", main: { label: "Book now", onPress: () => router.navigate("/(tabs)/catalogue") } }
     : { picture: "none", title: failed ? "This did not load" : "Your visits" };
   return (
-    <Screen tab scene={({ bar, gutter }) => <VisitScene testID="bookings-scene" gutter={gutter} bar={bar} paint={paintOf(stageCar)} {...words} />}>
+    <Screen tab scene={({ bar, gutter }) => <VisitScene testID="bookings-scene" gutter={gutter} bar={bar} look={carLook(stageCar)} {...words} />}>
       {error ? <Notice title="Can't load bookings" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => void load()} />} /> : null}
       {error && bookings === null && owner ? <SavedCopyPanel owner={owner} /> : null}
       {jobsError ? <Notice title="Can't load your visits" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => jobsRetry.current?.()} />} /> : null}

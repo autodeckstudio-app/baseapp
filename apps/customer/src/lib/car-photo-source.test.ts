@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 const read = (p: string) => readFileSync(`${__dirname}/../${p}`, "utf8");
 
 describe("one car photo source", () => {
-  it("Home shows the studio car in the customer's own colour, for every car", () => {
-    expect(read("ui/HomeScene.tsx")).toContain("paintOf(car?.colour)");
-    expect(read("app/(tabs)/index.tsx")).toMatch(/cars: vehicles\.map\(.*colour: v\.color/);
+  it("Home shows the customer's own car in its own colour, for every car", () => {
+    expect(read("ui/HomeScene.tsx")).toContain("car?.look");
+    expect(read("app/(tabs)/index.tsx")).toMatch(/cars: vehicles\.map\(.*look: carLook\(v\)/);
   });
   it("Edit vehicle uploaders have distinct labels", () => {
     const g = read("app/(tabs)/garage/[id].tsx");

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pickupRow, storeRow } from "./today-extras";
 import type { CounterOrder } from "./store-counter";
 
-const car = { name: "Hyundai i20", model: "i20", plate: "GJ 01 AB 1234", paint: "red" as const };
+const car = { name: "Hyundai i20", model: "i20", plate: "GJ 01 AB 1234", look: "swift-red" as const };
 const order = (over: object) => ({ id: "o", customerName: "Aarav Patel", lines: [{ name: "Shine spray" }], status: "placed", ...over }) as unknown as CounterOrder;
 
 describe("the other rows on Today", () => {

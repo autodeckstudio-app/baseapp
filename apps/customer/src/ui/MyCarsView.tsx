@@ -1,7 +1,7 @@
 // My cars (Customer design, Dec 2026): one car at a time, in the studio, then its story, how it is doing and its papers.
 // Presentational only: the screen passes every value from its live reads.
 import type { Vehicle } from "@autodeck/core";
-import type { CarPaint } from "@autodeck/core";
+import type { CarLook } from "@autodeck/core";
 import type { ReactNode } from "react";
 import { CarLine } from "./CarLine";
 import { CareMeters } from "./CareMeters";
@@ -18,8 +18,8 @@ export function carSub(v: Pick<Vehicle, "color" | "category" | "year">): string 
   return [v.color, cat, v.year ? String(v.year) : null].filter(Boolean).join(", ") || null;
 }
 
-export function MyCarsScene({ paint, name, plate, main, other, gutter, bar }: { paint: CarPaint; name: string; plate: string; main: StageAction; other: StageAction; gutter: number; bar: ReactNode }) {
-  return <Scene testID="my-car" kind="show" gutter={gutter} bar={bar} back={<CarStage key={paint} paint={paint} />}>
+export function MyCarsScene({ look, name, plate, main, other, gutter, bar }: { look: CarLook; name: string; plate: string; main: StageAction; other: StageAction; gutter: number; bar: ReactNode }) {
+  return <Scene testID="my-car" kind="show" gutter={gutter} bar={bar} back={<CarStage key={look} look={look} />}>
     <StageWords title={name} sub={plate} main={main} other={other} />
   </Scene>;
 }

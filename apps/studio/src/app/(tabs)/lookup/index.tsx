@@ -110,12 +110,12 @@ export default function LookupScreen() {
           <>
             {error ? <Panel><ListRow title="Search did not work" sub="Check your internet" end="Try again" onPress={() => setQuery((q) => `${q} `)} /></Panel> : null}
             {searching && !customers.length && !vehicles.length ? <Quiet>Looking</Quiet> : null}
-            {vehicles.length ? <Section title="Cars"><Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} paint={f.paint} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel></Section> : null}
+            {vehicles.length ? <Section title="Cars"><Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} look={f.look} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel></Section> : null}
             {customers.length ? <Section title="People"><Panel>{customers.map(person)}</Panel></Section> : null}
           </>
         ) : seen.length ? (
           <Section title="Seen today">
-            <Panel>{seen.slice(0, SHORT).map((j) => { const f = people.face(j); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={[f.plate, people.customer(j)].filter(Boolean).join(", ") || undefined} long end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
+            <Panel>{seen.slice(0, SHORT).map((j) => { const f = people.face(j); return <ListRow key={j.id} look={f.look} title={f.name} sub={[f.plate, people.customer(j)].filter(Boolean).join(", ") || undefined} long end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
           </Section>
         ) : null}
 

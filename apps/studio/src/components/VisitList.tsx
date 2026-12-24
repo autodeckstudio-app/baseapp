@@ -16,7 +16,7 @@ export function VisitList({ jobs, car, work, past }: { jobs: ServiceJob[]; car: 
   return (
     <Panel>
       {(all ? jobs : jobs.slice(0, SHORT)).map((j) => (
-        <ListRow key={j.id} paint={past ? undefined : car(j.vehicleId).paint} title={past ? work(j) : car(j.vehicleId).name} sub={past ? `${day(j.scheduledAt)}${j.status === "CANCELLED" ? ", cancelled" : ""}` : work(j)}
+        <ListRow key={j.id} look={past ? undefined : car(j.vehicleId).look} title={past ? work(j) : car(j.vehicleId).name} sub={past ? `${day(j.scheduledAt)}${j.status === "CANCELLED" ? ", cancelled" : ""}` : work(j)}
           end={past ? formatPaise(j.totalAmount) : STEP_NOW[carStep(j)]} tone="ink" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />
       ))}
       {jobs.length > SHORT ? <ListRow title={all ? "Show fewer" : `Show all ${jobs.length}`} onPress={() => setAll((v) => !v)} /> : null}

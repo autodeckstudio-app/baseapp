@@ -3,7 +3,7 @@
 // What can be changed on a customer's page: their details, a car, a visit's time, a pickup, a Club plan, a gift.
 // Each opens in the side panel and saves one thing.
 import { useEffect, useState } from "react";
-import { upgradePaysFullPrice, upgradePricePaise, type Booking, type Customer, type Membership, type Vehicle } from "@autodeck/core";
+import { carLook, upgradePaysFullPrice, upgradePricePaise, type Booking, type Customer, type Membership, type Vehicle } from "@autodeck/core";
 import { CarFields, carFieldsSize, type CarWords } from "../components/car-fields";
 import { formatDateTime, formatPaise, formatPlate, formatTime } from "../lib/format";
 import { CarPic, Named, Note, Row, Rows } from "./office-kit";
@@ -87,7 +87,7 @@ export function CarPanel({ car: v, d, today, open, onClose, onAddCar, onSaveVehi
   return (
     <SidePanel open={open} title={v ? [v.make, v.model].filter(Boolean).join(" ") || "Car" : "Add a car"} sub={v ? formatPlate(v.registrationNumber ?? "") : ""} onClose={onClose}
       foot={canWrite ? <button type="button" className="of-go" disabled={busy} onClick={save}>{busy ? "Saving" : v ? "Save car" : "Add car"}</button> : null}>
-      <div className="of-stand"><CarPic color={f.color || null} view="three" /></div>
+      <div className="of-stand"><CarPic look={carLook({ make: f.make, model: f.model, year: Number(f.year) || null, category: f.category, color: f.color })} view="three" /></div>
       <Said said={said} />
       {canWrite ? (
         <div className="of-write">

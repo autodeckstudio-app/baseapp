@@ -21,7 +21,7 @@ import { Button, Loading, Notice, Plate, Screen, T, formatPlate } from "../../..
 import { liveJobForCar } from "../../../lib/garage-live";
 import { liveTrackTarget } from "../../../lib/bookings-view";
 import { listenToMyMemberships } from "../../../lib/home-service";
-import { isOutside, type Membership, type Warranty } from "@autodeck/core";
+import { carLook, isOutside, type Membership, type Warranty } from "@autodeck/core";
 import { devGarage } from "../../../lib/dev-garage-loader";
 import { listenToVehiclePapers, type MyPaper } from "../../../lib/paper-service";
 import {customerErrorCopy} from '../../../lib/server-error';
@@ -36,7 +36,6 @@ import { buildUpcoming } from "../../../lib/car-timeline";
 import { protectionMilestones } from "../../../lib/protection-plan";
 import { listenToVehicleWarranties } from "../../../lib/warranty-service";
 import { finishedAt } from "../../../lib/care-due";
-import { paintOf } from "../../../lib/car-shots";
 import { homeCategoryTarget } from "../../../lib/home-service-navigation";
 import { useVehiclePreference } from "../../../lib/active-vehicle";
 
@@ -167,7 +166,7 @@ export default function GarageScreen() {
   const carPapers = carId ? papers[carId] ?? [] : [];
   const dates = car ? comingUp({ cars: [{ id: car.id, name }], papers: carPapers, club: plan ? { name: plan.tier ?? "Club", endDate: plan.endDate } : null }) : [];
   return (
-    <Screen tab appBar="My cars" {...(car ? { scene: (frame: { bar: ReactNode; gutter: number }) => <MyCarsScene paint={paintOf(car.color)} name={name} plate={formatPlate(car.registrationNumber)} gutter={frame.gutter} bar={frame.bar}
+    <Screen tab appBar="My cars" {...(car ? { scene: (frame: { bar: ReactNode; gutter: number }) => <MyCarsScene look={carLook(car)} name={name} plate={formatPlate(car.registrationNumber)} gutter={frame.gutter} bar={frame.bar}
       main={live ? { label: "Follow the visit", onPress: follow, testID: "car-follow" } : { label: "Show it off", onPress: () => setShowing(true), testID: "car-show-off" }}
       other={list.length > 1 ? { label: "Change car", onPress: () => setPicking(true), testID: "car-change" } : { label: "Add a car", onPress: addCar, testID: "garage-add" }} /> } : { header: <ObjectHeader object="garage" title="My cars" /> })}>
       <View style={{ gap: metrics.tabGap }}>
@@ -219,7 +218,7 @@ export default function GarageScreen() {
       {archiveActionError?<Notice title="Archived cars" body={archiveActionError} action={<View style={{gap:space.line}}>{archiveActionError.includes("booking")?<Button label="Open bookings to cancel" kind="quiet" onPress={()=>router.navigate("/(tabs)/bookings")}/>:null}<Button icon="refresh" label="Retry" onPress={()=>{setArchiveActionError(null);setRetryTick(n=>n+1);}}/></View>}/>:null}
       </View>
       <CarPicker visible={picking} cars={list} selectedId={carId} onPick={(id) => void setActiveVehicle(id, uid, tenantId)} onAdd={addCar} onClose={() => setPicking(false)} />
-      {car ? <ShowOff visible={showing} paint={paintOf(car.color)} name={name} onClose={() => setShowing(false)} /> : null}
+      {car ? <ShowOff visible={showing} look={carLook(car)} name={name} onClose={() => setShowing(false)} /> : null}
     </Screen>
   );
 }

@@ -11,7 +11,7 @@ import{verifyMyCustomerDocId}from'../../../lib/auth-service';
 import { bookingPayOutcomeMessage } from "../../../lib/native-pay-core";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { isToCollect, jobDuePaise, membershipCoveredLabel, visitTiming, customerTimingLine } from "@autodeck/core";
+import { carLook, isToCollect, jobDuePaise, membershipCoveredLabel, visitTiming, customerTimingLine } from "@autodeck/core";
 import { manualRefundNotice } from "../../../lib/manual-refund-notice";
 import { formatServiceTime } from "../../../lib/duration";
 import { invoiceHref } from "../../../lib/invoice-display";
@@ -67,7 +67,6 @@ import { peekVisit, rememberVisits, visitOwner } from "../../../lib/visit-snapsh
 import { QuickTrack } from "../../../ui/QuickTrack";
 import { CoverPull, VisitScene, type CoverHandle } from "../../../ui/VisitScene";
 import { Panel, PanelRow } from "../../../ui/floor";
-import { paintOf } from "../../../lib/car-shots";
 import { dayWords } from "../../../lib/home-stage";
 import { showItOff } from "../../../lib/show-off";
 import { lightReached, minutesLeft, rememberUnveiled, wasUnveiled } from "../../../lib/visit-stage";
@@ -430,7 +429,7 @@ export default function BookingDetailScreen() {
   // Car ready: the visit's own stage cards stay below; the top becomes the design's dark "is ready" card.
   const ready_ = job?.status === "READY_FOR_DELIVERY" && !job.visitId && !bookingClosed ? readyHero({ model: car?.model ?? booking.vehicleSnapshot?.model, readyAt, now: minuteNow }) : null;
   const carLine = [car ? `${car.make} ${car.model}` : (vehicleSnapshotLabel(booking.vehicleSnapshot) || "Your car"), car?.registrationNumber].filter(Boolean).join(", ");
-  const paint = paintOf(car?.color ?? booking.vehicleSnapshot?.color);
+  const look = carLook(car ?? booking.vehicleSnapshot);
   const showCode = !bookingClosed && !missed && (!job || job.status === "PENDING_VEHICLE");
   const hasFacts = booking.durationMinutes > 0 || job?.status === "STANDBY" || (job?.status === "READY_FOR_DELIVERY" && !job.visitId) || !!booking.notes?.trim()
     || (!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase) && !!ready);
@@ -438,13 +437,13 @@ export default function BookingDetailScreen() {
   // While the price waits for an answer its own card shows the lines and the total; the bill comes after the yes.
   const quoteOpen = booking.quoteStatus === "quoted" && !bookingClosed && booking.paymentStatus === "unpaid" && !payment && paymentRead !== "error";
   const justNow = unveiled === booking.id;
-  const showOff = { label: shareNote ?? "Show it off", onPress: () => void showItOff(paint, car ? `${car.make} ${car.model}` : "My car").then((r) => setShareNote(r === "saved" ? "Picture saved" : r === "failed" ? "Try again" : null)) };
+  const showOff = { label: shareNote ?? "Show it off", onPress: () => void showItOff(look, car ? `${car.make} ${car.model}` : "My car").then((r) => setShareNote(r === "saved" ? "Picture saved" : r === "failed" ? "Try again" : null)) };
   const reachedNow = sharedProgress?.status ?? job?.status ?? "";
   const liveMinutes = job && !job.visitId && !stay ? minutesLeft(job.estimatedEndAt, minuteNow) : null;
   const again = { label: "Book again", onPress: () => { if (mockWriteBlocked()) return; router.push(`/(tabs)/book/${booking.serviceId}`); } };
   const words: Pick<Parameters<typeof VisitScene>[0], "picture" | "title" | "sub" | "main" | "other" | "big" | "step" | "reached" | "cover"> =
     // The cover stays the same picture after it came off here, so the car is never drawn twice.
-    ready_ && (justNow || !wasUnveiled(booking.id)) ? { picture: "covered", cover: <CoverPull paint={paint} handle={cover} onOff={() => { rememberUnveiled(booking.id); setUnveiled(booking.id); }} />,
+    ready_ && (justNow || !wasUnveiled(booking.id)) ? { picture: "covered", cover: <CoverPull look={look} handle={cover} onOff={() => { rememberUnveiled(booking.id); setUnveiled(booking.id); }} />,
       ...(justNow ? { title: "There it is", sub: ready_.line, main: showOff } : { title: "Pull the cover", sub: ready_.title, main: { label: "Pull it for me", onPress: () => cover.current?.pull() } }) }
     : ready_ ? { picture: "lit", title: "There it is", sub: ready_.line, main: showOff }
     : liveStage && reachedNow !== "PENDING_VEHICLE" && booking.quoteStatus === "quoted" && !job?.visitId ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
@@ -457,7 +456,7 @@ export default function BookingDetailScreen() {
   return (
     <Screen
       onBack={originBack}
-      scene={({ bar, gutter }) => <VisitScene testID="booking-identity-header" gutter={gutter} bar={bar} paint={paint} {...words} />}
+      scene={({ bar, gutter }) => <VisitScene testID="booking-identity-header" gutter={gutter} bar={bar} look={look} {...words} />}
     >
       {/* A price waiting for a yes comes before everything else on the page. */}
       {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "quoted" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (

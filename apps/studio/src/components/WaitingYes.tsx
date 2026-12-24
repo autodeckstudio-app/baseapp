@@ -1,7 +1,7 @@
 // Cars at the studio for several services, waiting for one yes on one price. They have no job yet, so Today shows them here.
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "expo-router";
-import type { VisitIntakeOfficeRow } from "@autodeck/core";
+import { carLook, type VisitIntakeOfficeRow } from "@autodeck/core";
 import { useCars } from "../hooks/useCars";
 import { readVisitIntakePage } from "../lib/visit-intake-service";
 import { ListRow, Panel, Section } from "./floor-kit";
@@ -34,7 +34,7 @@ export function WaitingYes({ tenantId, studioId }: { tenantId: string | null; st
     <Section title="Waiting for a yes">
       <Panel>
         {rows.map((r) => { const car = cars[r.vehicleId]; return (
-          <ListRow key={r.id} paint={car?.paint ?? "white"} title={car?.name ?? (r.vehicleLabel || "Car")} sub={`${waitingFor(r, now)}\n${r.lines.map((l) => l.name).join(", ")}`} long end="Open" onPress={() => router.push("/(tabs)/estimates")} />
+          <ListRow key={r.id} look={car?.look ?? carLook(null)} title={car?.name ?? (r.vehicleLabel || "Car")} sub={`${waitingFor(r, now)}\n${r.lines.map((l) => l.name).join(", ")}`} long end="Open" onPress={() => router.push("/(tabs)/estimates")} />
         ); })}
       </Panel>
     </Section>

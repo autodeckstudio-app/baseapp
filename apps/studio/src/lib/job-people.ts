@@ -1,8 +1,8 @@
-import { carPaint, type CarPaint, type ServiceJob } from "@autodeck/core";
+import { carLook, type CarLook, type ServiceJob } from "@autodeck/core";
 
 // Fields are nullable because a snapshot of an incomplete car record carries
 // explicit nulls (see VehicleSnapshot); carLabel already skips empty parts.
-export interface VehicleLite { make: string | null; model: string | null; registrationNumber: string | null; color?: string | null }
+export interface VehicleLite { make: string | null; model: string | null; registrationNumber: string | null; color?: string | null; year?: number | null; category?: unknown }
 
 /** "Toyota Land Cruiser · GJ 01 AB 1234", or whatever part is known. */
 export function carLabel(v: Partial<VehicleLite> | null | undefined): string | undefined {
@@ -17,12 +17,12 @@ export function jobCar(job: ServiceJob, vehicles: Record<string, VehicleLite | u
   return carLabel(vehicles[job.vehicleId] ?? job.vehicleSnapshot);
 }
 
-export interface CarFace { name: string; model: string; plate: string; paint: CarPaint }
+export interface CarFace { name: string; model: string; plate: string; look: CarLook }
 
-/** What a list or bay shows for a car: short names and the closest paint. An unknown colour shows the white car. */
+/** What a list or bay shows for a car: short names and its picture. */
 export function carFace(v: Partial<VehicleLite> | null | undefined): CarFace {
   const model = v?.model?.trim() || v?.make?.trim() || "Car";
-  return { name: [v?.make, v?.model].filter(Boolean).join(" ") || "Car", model, plate: v?.registrationNumber ?? "", paint: carPaint(v?.color) ?? "white" };
+  return { name: [v?.make, v?.model].filter(Boolean).join(" ") || "Car", model, plate: v?.registrationNumber ?? "", look: carLook(v) };
 }
 
 export function jobFace(job: ServiceJob, vehicles: Record<string, VehicleLite | undefined>): CarFace {

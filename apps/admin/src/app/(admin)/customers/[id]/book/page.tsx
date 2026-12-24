@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { httpsCallable } from "firebase/functions";
-import type { Customer, Membership, Service, Vehicle, PriceBreakdown } from "@autodeck/core";
+import { carLook, type Customer, type Membership, type Service, type Vehicle, type PriceBreakdown } from "@autodeck/core";
 import { useAdminAuth } from "../../../../../lib/auth-context";
 import { functions } from "../../../../../lib/firebase";
 import { listenToCustomer, listenToCustomerVehicles, listenToCustomerMemberships } from "../../../../../lib/customers-service";
@@ -110,7 +110,7 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
           <Sec title="Car">
-            {vehicles.length ? <Rows>{vehicles.map((v) => <Row key={v.id} onPress={() => setVehicleId(v.id)} pic={<CarPic color={v.color} />} title={`${v.make} ${v.model}`} sub={formatPlate(v.registrationNumber)} end={v.id === vehicleId ? "Chosen" : "Choose"} tone={v.id === vehicleId ? "ok" : "act"} />)}</Rows> : <Note title="No car yet">Add one on the customer&apos;s page first.</Note>}
+            {vehicles.length ? <Rows>{vehicles.map((v) => <Row key={v.id} onPress={() => setVehicleId(v.id)} pic={<CarPic look={carLook(v)} />} title={`${v.make} ${v.model}`} sub={formatPlate(v.registrationNumber)} end={v.id === vehicleId ? "Chosen" : "Choose"} tone={v.id === vehicleId ? "ok" : "act"} />)}</Rows> : <Note title="No car yet">Add one on the customer&apos;s page first.</Note>}
             {vehicle && !vehicle.category ? <p className="of-error">This car has no size. Set it on the customer&apos;s page first.</p> : null}
           </Sec>
           <Sec title="Service">

@@ -12,7 +12,7 @@ import type { HomeViewProps } from "./home-view";
 const noop = () => {};
 const base = (): HomeViewProps => ({
   unread: 2, need: false, headline: "Sample is looking good", book: { label: "Book a wash, ₹900", onPress: noop },
-  cars: [{ id: "car-a", title: "Sample car", plate: "SAMPLE", colour: "White" }],
+  cars: [{ id: "car-a", title: "Sample car", plate: "SAMPLE", look: "creta-white", colour: "White" }],
   services: [{ id: "a", area: "wash", name: "A", price: "₹900" }, { id: "b", area: "wash", name: "B", price: "From ₹600" }, { id: "c", area: "protect", name: "C", price: "Quote on request" }],
   reminders: [], live: null, studio: { address: "HIDDEN", hours: "HOURS", openText: "OPEN" },
   onBell: noop, onAllServices: noop, onCategory: noop, onCar: noop, onAddCar: noop, onReminders: noop, onBook: noop, onStudio: noop, onMembership: noop, onMessage: noop,
@@ -43,7 +43,7 @@ it.each([["Needs your OK", "See it"], ["Payment due", "See the bill"], ["Live no
 });
 
 it("with two cars, the name line changes the chosen car, not only the picture", async () => {
-  const p = base(), pick = vi.fn(); p.onSelectCar = pick; p.cars = [...p.cars, { id: "car-b", title: "Other car", plate: "OTHER", colour: null }];
+  const p = base(), pick = vi.fn(); p.onSelectCar = pick; p.cars = [...p.cars, { id: "car-b", title: "Other car", plate: "OTHER", look: "punch-white", colour: null }];
   const r = await draw(p);
   await tap(r, "Sample car, car 1 of 2. Show the next car"); expect(pick).toHaveBeenCalledWith("car-b");
   await act(async () => r.unmount());

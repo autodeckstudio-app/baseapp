@@ -1,13 +1,13 @@
 // "Show it off": a picture of the finished car to send to friends. Drawn on the phone; nothing is uploaded and no plate is on it.
 import { Platform, Share } from "react-native";
-import type { CarPaint } from "@autodeck/core";
+import type { CarLook } from "@autodeck/core";
 import { stage } from "@autodeck/ui/tokens";
 import { carShot } from "./car-shots";
 
 const picture = (src: string) => new Promise<HTMLImageElement>((done, fail) => { const i = new Image(); i.onload = () => done(i); i.onerror = fail; i.src = src; });
 
-async function poster(paint: CarPaint, car: string): Promise<File | null> {
-  const img = await picture(carShot(paint, "hero"));
+async function poster(look: CarLook, car: string): Promise<File | null> {
+  const img = await picture(carShot(look, "hero"));
   const c = document.createElement("canvas"); c.width = 1080; c.height = 1440;
   const x = c.getContext("2d");
   if (!x) return null;
@@ -23,10 +23,10 @@ async function poster(paint: CarPaint, car: string): Promise<File | null> {
 
 export type ShowOffResult = "shared" | "saved" | "failed";
 /** Opens the phone's own share sheet with the picture; a browser without one saves it instead. */
-export async function showItOff(paint: CarPaint, car: string): Promise<ShowOffResult> {
+export async function showItOff(look: CarLook, car: string): Promise<ShowOffResult> {
   if (Platform.OS !== "web") { try { await Share.share({ message: `${car}, fresh from AutoDeck.` }); return "shared"; } catch { return "failed"; } }
   try {
-    const file = await poster(paint, car);
+    const file = await poster(look, car);
     if (!file) return "failed";
     if (navigator.canShare?.({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return "shared"; } catch (e) { if ((e as Error).name === "AbortError") return "shared"; }

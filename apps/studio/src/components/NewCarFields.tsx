@@ -1,7 +1,7 @@
 // A car we have not seen before: brand, model, colour, year, and the size only when our list does not know it.
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { STAFF_SEGMENTS, carPaint, coloursFor, findCarMake, findCarModel, segmentKey, suggestCarMakes, suggestCarModels, type VehicleCategory } from "@autodeck/core";
+import { carLook, STAFF_SEGMENTS, carPaint, coloursFor, findCarMake, findCarModel, segmentKey, suggestCarMakes, suggestCarModels, type VehicleCategory } from "@autodeck/core";
 import { TextInput } from "@autodeck/ui";
 import { PickRow } from "@autodeck/ui/native";
 import { floor } from "@autodeck/ui/tokens";
@@ -58,7 +58,7 @@ export function NewCarFields({ car, chipKey, onChange, onSize }: { car: CarDraft
               return (
                 <Pressable key={c.name} accessibilityRole="button" accessibilityLabel={c.name} accessibilityState={{ selected: on }} onPress={() => { onChange({ color: c.name }); setOwn(null); }}
                   style={{ width: 104, paddingHorizontal: 8, paddingTop: 12, paddingBottom: 8, gap: 6, borderRadius: 16, alignItems: "center", backgroundColor: floor.card, borderWidth: 1, borderColor: on ? floor.ink : floor.choiceEdge, ...(on ? ({ boxShadow: `inset 0 0 0 1px ${floor.ink}` } as object) : {}) }}>
-                  <CarPicture paint={carPaint(c.name) ?? "white"} view="side" width={86} />
+                  <CarPicture look={carLook({ make: car.make, model: car.model, year: Number(car.year) || null, category: car.size, color: c.name })} view="side" width={86} />
                   <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: on ? "700" : "500", color: on ? floor.ink : floor.soft }}>{c.name}</Text>
                 </Pressable>
               );
