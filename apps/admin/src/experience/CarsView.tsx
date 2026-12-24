@@ -33,11 +33,11 @@ export function CarsView(p: { listings: AdminListing[] | null; leads: CarLead[] 
   return (
     <div className="of-page">
       <h1 className="of-only-read">Cars for sale</h1>
-      <div className="of-tools-row of-tools-row--ends"><Chips label="Show" value={show} options={[["sale", "On sale"], ["past", "Hidden and sold"]]} onPick={setShow} /><button type="button" className="of-go of-go--small" onClick={() => p.onOpen({ kind: "new" })}>Add a car</button></div>
+      <div className="of-tools-row"><Chips label="Show" value={show} options={[["sale", "On sale"], ["past", "Hidden and sold"]]} onPick={setShow} /></div>
       {p.error ? <p className="of-error" role="alert">{p.error}</p> : null}
       {waiting.length ? <Sec title="Waiting for your yes"><Rows>{waiting.map((l) => <Row key={l.id} onPress={() => p.onOpen({ kind: "car", id: l.id })} {...(l.photoUrls[0] ? { pic: <img className="of-thumb" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> } : {})} title={saleName(l)} sub={`${formatPaise(l.askingPrice)}, from ${l.sellerName ?? "a customer"}`} end="Check" tone="go" />)}</Rows></Sec> : null}
       <div className="of-pages of-pages--two">
-        <Sec title={show === "sale" ? "On sale now" : "Hidden and sold"}>
+        <Sec title={show === "sale" ? "On sale now" : "Hidden and sold"} end={<button type="button" className="of-link" aria-label="Add a car" onClick={() => p.onOpen({ kind: "new" })}>Add</button>}>
           {!p.listings ? (p.error ? null : wait) : cars.length ? <div className="of-tiles of-tiles--wide">{cars.map((l) => {
             const n = asked(leads, l.id);
             return (

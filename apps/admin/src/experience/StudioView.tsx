@@ -13,6 +13,7 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 const BAY_NAME: Record<BayType, string> = { wash: "Wash", protection: "Protection", general: "Garage" };
 /** Monday first, like a shop week. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
+const allDay = (h: OperatingHours) => h.open === "00:00" && h.close >= "23:59";
 const clock = (hm: string) => { const [h = 0, m = 0] = hm.split(":").map(Number); return `${h % 12 || 12}${m ? `:${String(m).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`; };
 
 export function hoursProblem(hours: OperatingHours[]): string | null {
@@ -36,7 +37,7 @@ export function StudioView(p: { config: StudioConfig | null; error: string | nul
       {!c ? (p.error ? null : <p className="of-soft" role="status">Loading</p>) : (
         <div className="of-pages">
           <Sec title="Open hours" end={<button type="button" className="of-link" onClick={() => p.onOpen("hours")}>Change</button>}>
-            <Rows>{WEEK.map((d) => { const h = c.operatingHours.find((x) => x.dayOfWeek === d); return h ? <Row key={d} title={DAYS[d] ?? ""} end={h.closed ? "Closed" : `${clock(h.open)} to ${clock(h.close)}`} tone={h.closed ? "late" : "plain"} /> : null; })}</Rows>
+            <Rows>{WEEK.map((d) => { const h = c.operatingHours.find((x) => x.dayOfWeek === d); return h ? <Row key={d} title={DAYS[d] ?? ""} end={h.closed ? "Closed" : allDay(h) ? "All day" : `${clock(h.open)} to ${clock(h.close)}`} tone={h.closed ? "late" : "plain"} /> : null; })}</Rows>
           </Sec>
           <div className="of-stack">
             <Sec title="Days off" end={<button type="button" className="of-link" aria-label="Add a day off" onClick={() => p.onOpen("off")}>Add</button>}>
