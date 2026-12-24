@@ -28,6 +28,6 @@ describe("offerToCampaign", () => {
     expect(offerToCampaign([], vi.fn(), now)).toBeNull();
   });
   it("Home feeds the banner slot from live offers", () => {
-    expect(readFileSync(`${__dirname}/../app/(tabs)/index.tsx`, "utf8")).toContain("campaign={offerToCampaign(");
+    expect(readFileSync(`${__dirname}/../app/(tabs)/index.tsx`, "utf8")).toContain("campaign: offerToCampaign(");
   });
 });

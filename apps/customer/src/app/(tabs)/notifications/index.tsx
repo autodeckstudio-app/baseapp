@@ -1,10 +1,10 @@
-import { listBox } from "../../../lib/metrics";
+import type { FloatingObjectName } from "../../../ui/FloatingObject";
+import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { ObjectHeader } from "../../../ui/PageScene";
 import { StatePanel } from "../../../ui/StatePanel";
 import {useSegmentSwipe} from "../../../lib/segment-swipe";
 import { inChip, type NotificationChip } from "../../../lib/notification-groups";
 import { TabPills } from "../../../ui/CarOverview";
-import { glassInner } from "../../../lib/glass";
 import { repairText } from "../../../lib/text-repair";
 import { invoiceHref } from "../../../lib/invoice-display";
 import { useState, useEffect, useCallback } from "react";
@@ -12,8 +12,7 @@ import { Pressable, View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Notification } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { space } from "@autodeck/ui/theme";
-import { Icon, useExperienceTheme } from "@autodeck/ui/native";
+import { useExperienceTheme } from "@autodeck/ui/native";
 import { NavIcon } from "../../../ui/NavIcon";
 import { Button, Loading, Notice, Screen, T, LinkAction } from "../../../ui/kit";
 import { db } from "../../../lib/firebase";
@@ -24,11 +23,12 @@ import { clearable, isProtected, loadHidden, saveHidden, visibleNotifications } 
 
 
 export const NOTIFICATIONS_LOAD_TIMEOUT_MS = 12_000;
+const OBJECT: Record<string, FloatingObjectName> = { Booking: "bookings", VisitIntake: "bookings", Message: "document", Invoice: "document", Membership: "club", Quote: "tools", Approval: "tools", Vehicle: "garage", Listing: "garage", StoreOrder: "layers", Gift: "gift" };
 export const NOTIFICATION_ACTION: Record<string, string> = { VisitIntake: "Review visit", Approval: "Review request", Booking: "View booking", Membership: "View membership", Invoice: "View bill", Message: "Reply" };
 
 function formatWhen(iso: string): string {
   const d = new Date(iso);
-  return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} · ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}`;
+  return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })}, ${d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: true })}`;
 }
 
 export default function NotificationsScreen() {
@@ -140,17 +140,20 @@ export default function NotificationsScreen() {
   const shown = inChip(visibleNotifications(notifications, hidden), chip);
   const canClear = chip === "all" && clearable(shown).length > 0;
 
+  // What had not been seen when the page opened stays on top while it is open, even though it is marked read at once.
+  const fresh = shown.filter((n) => n.readAt === null || asked.has(n.id)), earlier = shown.filter((n) => !fresh.includes(n));
+
   if (loading) return <Loading label="Checking for updates" />;
   if (error) {
     return (
-      <Screen>
+      <Screen header={<ObjectHeader object="bell" title="Updates" />}>
         <Notice title="Can't load notifications" body={error} action={<Button icon="refresh" label="Retry" onPress={() => setRetryTick((n) => n + 1)} />} />
       </Screen>
     );
   }
 
   return (
-    <Screen header={<ObjectHeader object="bell" title="Notifications" trailing={canClear ? <LinkAction label="Clear all" onPress={() => hide(clearable(shown))} /> : null} />}>
+    <Screen header={<ObjectHeader object="bell" title="Updates" trailing={canClear ? <LinkAction label="Clear all" onPress={() => hide(clearable(shown))} /> : null} />}>
       <View testID="notification-tab-swipe" {...notificationSwipe.handlers} style={[{gap:20,minHeight:320},notificationSwipe.style]}>
       <TabPills tabs={[{ key: "all", label: "All" }, { key: "bookings", label: "Bookings" }, { key: "papers", label: "Papers" }, { key: "club", label: "Club" }]} value={chip} onChange={setChip} />
       {pushState === "prompt" && pushPermission() === "prompt" ? (
@@ -163,45 +166,16 @@ export default function NotificationsScreen() {
       {shown.length === 0 ? (
         <StatePanel icon="bell" title="You are all caught up" body="Booking and service updates show here. Older read updates hide from this list." />
       ) : (
-        <View style={listBox(colors)}>
-          {shown.map((item, i) => {
-            const unread = item.readAt === null && !asked.has(item.id);
-            return (
-              <View key={item.id} style={{ paddingVertical: 10, borderBottomWidth: i === shown.length - 1 ? 0 : 1, borderBottomColor: colors.borderSubtle }}>
-                <View>
-                  {/* One tap area for the card text; its two small buttons sit beside it, never inside it (a button inside a button is invalid on web). */}
-                  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: space.line }}>
-                    <Pressable accessibilityRole="button" accessibilityLabel={repairText(item.title)} onPress={() => void handlePress(item)} style={({ pressed }) => ({ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "flex-start", gap: space.line, opacity: pressed ? 0.85 : 1 })}>
-                      <View style={{ width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: unread ? "rgba(236,134,56,0.22)" : glassInner.backgroundColor }}>
-                        <NavIcon name="bell" color={unread ? colors.accent : colors.textSecondary} size={16} cut="#18181C" />
-                      </View>
-                      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
-                        <T role="bodyStrong">{repairText(item.title)}</T>
-                        <T role="caption" tone="secondary">{repairText(item.body)}</T>
-                        <T role="caption" tone="tertiary">{formatWhen(item.createdAt)}</T>
-                      </View>
-                    </Pressable>
-                    {unread ? <View style={{ width: 8, height: 8, borderRadius: 4, marginTop: 6, backgroundColor: colors.accent }} /> : null}
-                  </View>
-                  {NOTIFICATION_ACTION[item.entityType ?? ""] || !isProtected(item) ? (
-                    <View style={{ marginLeft: 36 + space.line, flexDirection: "row", alignItems: "center", gap: 20 }}>
-                      {NOTIFICATION_ACTION[item.entityType ?? ""] ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel={NOTIFICATION_ACTION[item.entityType ?? ""]} onPress={() => void handlePress(item)} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed ? 0.8 : 1 })}>
-                          <T role="caption" tone="accent" style={{ fontWeight: "700" }}>{NOTIFICATION_ACTION[item.entityType ?? ""]}</T>
-                        </Pressable>
-                      ) : null}
-                      {!isProtected(item) ? (
-                        <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" onPress={() => hide([item.id])} style={{ minHeight: 44, justifyContent: "center" }}>
-                          <T role="caption" tone="tertiary">Dismiss</T>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-            );
-          })}
-        </View>
+        <>{([["New", fresh], ["Earlier", earlier]] as const).map(([name, items]) => items.length ? <Section key={name} name={fresh.length ? name : undefined}>
+          <Panel>{items.map((item) => <View key={item.id} style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <PanelRow object={OBJECT[item.entityType ?? ""] ?? "bell"} title={repairText(item.title)} sub={repairText(item.body)} onPress={() => void handlePress(item)} label={[repairText(item.title), NOTIFICATION_ACTION[item.entityType ?? ""]].filter(Boolean).join(". ")}>
+                <T role="caption" tone="tertiary">{formatWhen(item.createdAt)}</T>
+              </PanelRow>
+            </View>
+            {!isProtected(item) ? <Pressable accessibilityRole="button" accessibilityLabel="Dismiss notification" onPress={() => hide([item.id])} style={{ width: 44, height: 44, marginRight: -12, alignItems: "center", justifyContent: "center" }}><NavIcon name="close" color={colors.textTertiary} size={16} cut="transparent" /></Pressable> : null}
+          </View>)}</Panel>
+        </Section> : null)}</>
       )}
       </View>
     </Screen>

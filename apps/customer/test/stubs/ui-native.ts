@@ -6,6 +6,7 @@ export const useExperienceTheme = () => ({
     accent: "#EC8638", accentStrong: "#F5A25A", accentHaze: "#333", borderSubtle: "#444", premium: "#fff", danger: "#f00", onAccent: "#000",
   },
 });
+export const ExperienceThemeProvider = ({ children }: { children?: ReactNode }) => children ?? null;
 export const LiquidAmbient = ({ children }: { children?: ReactNode }) => children ?? null;
 export const onTabPressed = () => () => {};
 export type GlassProps = any;

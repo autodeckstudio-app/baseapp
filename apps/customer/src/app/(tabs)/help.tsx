@@ -1,5 +1,5 @@
 import { cardBox, listBox } from "../../lib/metrics";
-import { IconMark, TabHead } from "../../ui/TabHead";
+import { TabHead } from "../../ui/TabHead";
 import {useAuth} from '../../hooks/useAuth';
 import {useForegroundRefresh,useForegroundNow} from '../../hooks/useForegroundRefresh';
 // Help: reach the studio in one tap, go straight to the task, a few quick answers, then where the studio is.
@@ -66,7 +66,7 @@ export default function HelpScreen() {
   ];
   const line = (last: boolean) => ({ minHeight: 48, flexDirection: "row" as const, alignItems: "center" as const, gap: 12, borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.borderSubtle });
   return (
-    <Screen appBar="Help & contact" header={<TabHead mark={<IconMark icon="call" />} title="Help & contact" sub={openNow === null ? "Call, message or find an answer" : openNow ? "The studio is open now" : "Closed now. Message us any time."} live={openNow ? "open" : false} />}>
+    <Screen appBar="Help & contact" header={<TabHead title="Help & contact" sub={openNow === null ? "Call, message or find an answer" : openNow ? "The studio is open now" : "Closed now. Message us any time."} live={openNow ? "open" : false} />}>
       {asked ? <T tone="secondary">{`Ask us about ${asked}. Call or message below.`}</T> : null}
       <View testID="help-contacts" style={{ ...cardBox(colors), paddingVertical: 12, flexDirection: "row", justifyContent: "space-between" }}>
         {contacts.map((c) => <Pressable key={c.label} accessibilityRole="button" accessibilityLabel={c.say} onPress={c.press} style={({ pressed }) => ({ flex: 1, minHeight: 44, alignItems: "center", gap: 4, opacity: pressed ? 0.7 : 1 })}>

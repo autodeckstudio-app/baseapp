@@ -25,7 +25,7 @@ describe("Bookings screen holds only booking content", () => {
     expect(s.match(/<PhotoCard /g)?.length ?? 0).toBe(0);
   });
   it("sections come in the agreed order", () => {
-    const at = ["Live now", "Waiting for your OK", "<SectionTitle>Upcoming", "Book again", "Past visits"].map((k) => s.indexOf(k));
+    const at = ['testID="bookings-pending"', 'testID="bookings-live"', 'testID="bookings-upcoming"', "Book again", "Past visits"].map((k) => s.indexOf(k));
     expect(at.every((i) => i > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
@@ -103,10 +103,10 @@ describe("a failed visits read never reads as nothing booked", () => {
     expect(s).toContain("onPress={() => jobsRetry.current?.()}");
   });
   it("hides every empty or suggestion block until the read has succeeded", () => {
-    for (const k of ['title="Nothing booked"', "<BookingSuggestions", "<CombosSection"]) {
-      const line = s.split("\n").find((l) => l.includes(k)) ?? "";
-      const block = line.trimStart().startsWith("<StatePanel") ? s.split("\n")[s.split("\n").indexOf(line) - 1] ?? "" : line;
-      expect(block, k).toContain("jobsReady && !jobsError");
+    expect(s).toContain("const failed = error || jobsError;");
+    expect(s).toContain("const nothing = !failed && jobsReady && bookings !== null && !liveJob && !next;");
+    for (const k of ['title: "Nothing booked"', "<BookingSuggestions", "<CombosSection"]) {
+      expect(s.split("\n").find((l) => l.includes(k)) ?? "", k).toMatch(/nothing (\?|&&)/);
     }
   });
 });

@@ -7,6 +7,6 @@ export function readyHero({ model, readyAt, now = Date.now() }: { model?: string
   return {
     pill: readyAt && !Number.isNaN(Date.parse(readyAt)) ? `Ready since ${time(readyAt)}` : null,
     title: name ? `Your ${name} is ready` : "Your car is ready",
-    line: `Collect by ${sunday ? "7 pm" : "9 pm"} · AutoDeck Studio`,
+    line: `Collect by ${sunday ? "7 pm" : "9 pm"}, AutoDeck Studio`,
   };
 }

@@ -182,8 +182,8 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
   const freeInspection = !!service && needsFreeCheck(service);
   const showBar = !!service && !service.customerMenu?.bookingMode && !guest && sheetBarVisible({ priceOnRequest: (service.priceOnRequest === true || reviewedQuoteRequired(service)), loading: priceLoading, hasTotal: priceBreakdown !== null, needsCarType, error: priceError !== null });
   if (loading) return <Loading label="Opening the menu" />;
-  if (loadError) return <Screen textBack onBack={homeBack?()=>router.replace(homeBack as never):undefined}><Notice title="Can't load this service" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={onRetry}/>} /></Screen>;
-  if (!service) return <Screen textBack onBack={homeBack?()=>router.replace(homeBack as never):undefined}><Notice title="Service not found" body="It may have been taken off the menu." action={<Button kind="quiet" label="Browse services" onPress={()=>router.navigate("/(tabs)/catalogue")}/>} /></Screen>;
+  if (loadError) return <Screen onBack={homeBack?()=>router.replace(homeBack as never):undefined}><Notice title="Can't load this service" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={onRetry}/>} /></Screen>;
+  if (!service) return <Screen onBack={homeBack?()=>router.replace(homeBack as never):undefined}><Notice title="Service not found" body="It may have been taken off the menu." action={<Button kind="quiet" label="Browse services" onPress={()=>router.navigate("/(tabs)/catalogue")}/>} /></Screen>;
 
   const sc = showcaseFor(service);
   const area = SERVICE_HOMES.find(h=>h.key===servicePlacement(service)?.home)?.label ?? "";
@@ -214,7 +214,7 @@ export function ServiceDetailView(props: ServiceDetailViewProps) {
   const DetailLayout=embedded?PopupDetailLayout:Screen;
   return (
     <View style={{ flex: 1 }}>
-      <DetailLayout textBack onBack={homeBack?()=>router.replace(homeBack as never):undefined} tab bottomClearance={bar?184:96}>
+      <DetailLayout onBack={homeBack?()=>router.replace(homeBack as never):undefined} tab bottomClearance={bar?184:96}>
         <ServiceHero service={service} kicker={[area,servicePlacement(service)?.family].filter(Boolean).join(" · ")} title={optionName(service)} line={reviewedPresentation(service)?.short_description} note={service.brand === "Add-ons" ? "Optional extra, added along with a main service" : undefined}/>
 
         <ServiceFacts facts={serviceFacts(service)}/>

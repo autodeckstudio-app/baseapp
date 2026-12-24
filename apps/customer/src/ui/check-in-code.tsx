@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { Image, View } from "react-native";
 import qrcode from "qrcode-generator";
 import { bookingCode } from "@autodeck/core";
-import { Kicker, Pane, T } from "./kit";
+import { Ticket } from "./floor";
 
 export function checkInSquare(code: string): string {
   const qr = qrcode(0, "M");
@@ -17,13 +17,10 @@ export function CheckInCode({ id }: { id: string }) {
   const code = bookingCode(id);
   const square = useMemo(() => checkInSquare(code), [code]);
   return (
-    <Pane pad="inset">
-      <View testID="check-in-code" style={{ alignItems: "center", gap: 10 }}>
-        <Kicker>Check-in code</Kicker>
-        <Image source={{ uri: square }} accessibilityLabel={`Check-in code ${code}`} style={{ width: 176, height: 176, borderRadius: 12 }} />
-        <T role="heading">{code}</T>
-        <T role="caption" tone="secondary" style={{ textAlign: "center" }}>Show this at the desk when you arrive.</T>
-      </View>
-    </Pane>
+    <View testID="check-in-code">
+      <Ticket line="Show this at the studio" code={code}>
+        <Image source={{ uri: square }} accessibilityLabel={`Check-in code ${code}`} style={{ width: 132, height: 132, borderRadius: 12, marginTop: 8 }} />
+      </Ticket>
+    </View>
   );
 }

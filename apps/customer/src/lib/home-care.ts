@@ -62,9 +62,9 @@ export function homeHeadline(p: { model: string | null; eventKicker: string | nu
   return t("In good hands");
 }
 
-/** "Book a wash · ₹900". Drops a "From" price to lower case so the line reads as one. */
+/** "Book a wash, ₹900". Drops a "From" price to lower case so the line reads as one. */
 export function bookLabel(name: string, category: string, price: string | null): string {
   const what = category === "washing" ? "a wash" : name;
   const p = price && price !== "Quote on request" ? price.replace(/^From /, "from ") : null;
-  return p ? `Book ${what} · ${p}` : `Book ${what}`;
+  return p ? `Book ${what}, ${p}` : `Book ${what}`;
 }

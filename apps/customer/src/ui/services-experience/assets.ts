@@ -11,7 +11,7 @@ import completeSource from '../../../assets/imagery/generated/ai-interior.jpg';
 import tintSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-tint-detail.jpg';
 import wrapsSource from '../../../assets/imagery/optimized/catalogue/gen-menu-mods-wrap-detail.jpg';
 import colourSource from '../../../assets/imagery/service-types/colour-ppf.jpg';
-import toolsObjectSource from '../../../assets/floating/small/tools.webp';
+import toolsObjectSource from '../../../assets/floating/tools.webp';
 import adDaySource from '../../../assets/brand/ad-logo-day.png';
 import adNightSource from '../../../assets/brand/ad-logo-night.png';
 import logoDaySource from '../../../assets/brand/wordmark-light.png';

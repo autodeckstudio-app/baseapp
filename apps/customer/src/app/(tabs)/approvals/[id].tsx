@@ -8,6 +8,7 @@ import type { ApprovalRequest, Vehicle, Booking, ServiceJob } from "@autodeck/co
 import { COLLECTIONS } from "@autodeck/database";
 import { space } from "@autodeck/ui/theme";
 import { Button, Chip, Loading, Notice, Pane, Row, Screen, T, rupees , ButtonRow } from "../../../ui/kit";
+import { ObjectHeader } from "../../../ui/PageScene";
 import { listenToApproval, respondToApproval } from "../../../lib/approval-service";
 import { db } from "../../../lib/firebase";
 
@@ -110,16 +111,9 @@ export default function ApprovalDetailScreen() {
 
   return (
     <Screen onBack={originBack}
-      header={
-        <View style={{ gap: space.breath }}>
-          <Chip label={approval.status} tone={STATUS_TONE[approval.status] ?? "neutral"} />
-          <T role="title">Additional work requested</T>
-          <T tone="secondary">{STATUS_LABELS[approval.status] ?? approval.status}</T>
-        </View>
-      }
+      header={<ObjectHeader object="tools" title={isPending ? "One more thing found" : "Extra work"} sub={STATUS_LABELS[approval.status] ?? approval.status} />}
     >
       <Pane pad="inset"><View style={{gap:16}}>
-        <T role="label" tone="tertiary">WORK TO REVIEW</T>
         <T role="heading" style={{fontSize:17,lineHeight:23}}>{approval.serviceName}</T>
         <T tone="secondary">{approval.reason}</T>
         {approval.lines?.map((l, i) => <Row key={i} title={l.label} detail={l.kind === "part" ? "Part" : "Labour"} trailing={<T role="data">{rupees(l.amountPaise)}</T>} />)}

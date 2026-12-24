@@ -34,11 +34,11 @@ it('with zero tax, no GST text appears', () => {
 
 it('declining asks first, and can go back to the quote', () => {
   const { props, link, button, text } = render();
-  act(() => link("Not now, I'll collect my car").props.onPress());
+  act(() => link("Not now").props.onPress());
   expect(text()).toContain("We won't do this work");
   expect(props.onDecline).not.toHaveBeenCalled();
   act(() => link('Keep the quote').props.onPress());
-  act(() => link("Not now, I'll collect my car").props.onPress());
+  act(() => link("Not now").props.onPress());
   act(() => button("Yes, I'll collect my car").props.onPress());
   expect(props.onDecline).toHaveBeenCalledOnce();
 });
@@ -46,7 +46,7 @@ it('declining asks first, and can go back to the quote', () => {
 it('ask for a change stays open even when the quote cannot be answered', () => {
   const { props, link, r } = render({ canAnswer: false, blockedReason: 'This quote expired.' });
   expect(r.root.findAllByType(Button)[0].props.disabled).toBe(true);
-  expect(link("Not now, I'll collect my car").props.disabled).toBe(true);
+  expect(link("Not now").props.disabled).toBe(true);
   act(() => link('Ask for a change').props.onPress());
   expect(props.onAskChange).toHaveBeenCalledOnce();
 });

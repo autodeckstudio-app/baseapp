@@ -53,10 +53,10 @@ describe('Cars entry navigation using installed production routers', () => {
 
 import {readFileSync} from 'node:fs';
 const source=(p:string)=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
-it('production Home direct listing/Sell callbacks identify their origin',()=>{
+it('Home opens the Cars page itself, never one listing or the sell form',()=>{
  const s=source('app/(tabs)/index.tsx');
- expect(s).toContain('params: {id, returnTo: "home"}');
- expect(s).toContain('pathname: "/(tabs)/cars/sell", params: {returnTo: "home"}');
+ expect(s).toContain('router.navigate("/(tabs)/cars")');
+ expect(s).not.toMatch(/\(tabs\)\/cars\/(sell|\[id\])/);
 });
 it('cold Inspection/Reschedule/Approval secondary actions have valid fallbacks',()=>{
  for(const p of ['bookings/inspection.tsx','bookings/reschedule.tsx','approvals/[id].tsx']){

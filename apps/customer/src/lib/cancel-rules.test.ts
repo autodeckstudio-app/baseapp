@@ -68,7 +68,7 @@ describe("booking status stays on the themed visit surface", () => {
   it("current status remains without a misleading Live badge", () => {
     const src = readFileSync(`${__dirname}/../app/(tabs)/bookings/[id].tsx`, "utf8");
     expect(src).not.toContain('<Chip label="Live"');
-    expect(src).toMatch(/BOOKING_CHIP_TONE\[booking\.status\] \?\? "neutral"\} \/>/);
+    expect(src).toContain("<VisitScene ");
   });
 });
 

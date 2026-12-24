@@ -8,8 +8,8 @@ vi.mock("./CarThumb", () => ({ CarThumb: () => null }));
 const words = (r: any) => JSON.stringify(r.toJSON());
 it("a tab's name, its object and one live line share a row no taller than its object", async () => {
   let r: any; await act(async () => { r = create(<TabHead mark={<DateLeaf date="2026-12-24" />} title="Bookings" sub="Next visit" live />); });
-  expect(words(r)).toContain("DEC"); expect(words(r)).toContain("24"); expect(words(r)).toContain("Next visit");
-  const row = r.root.findByProps({ testID: "tab-head" }); expect(row.props.style.flexDirection).toBe("row"); expect(row.props.style.minHeight).toBeLessThanOrEqual(56);
+  expect(words(r)).toContain("Dec"); expect(words(r)).toContain("24"); expect(words(r)).toContain("Next visit");
+  const row = r.root.findAllByProps({ testID: "tab-head" }).at(-1); expect(row.props.style.flexDirection).toBe("row"); expect(row.props.style.minHeight).toBeLessThanOrEqual(72);
   await act(async () => r.unmount());
 });
 it("the car pop-up marks the car in use, picks another and closes", async () => {

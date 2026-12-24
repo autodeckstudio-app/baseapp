@@ -1,197 +1,116 @@
-// Home, phase 1 design (Dec 2026): one big line about the car, the car itself,
-// one black button, then care status, services, Club, the studio and extras.
+// Home (Customer design, Dec 2026): the car in the studio with one headline and one action, then the silver floor:
+// stories, how the car is doing, services as materials, what protection does, the Club and the studio.
 // Every value comes from the screen's live reads; an empty source hides its section.
+import { useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import { stage } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
-import { Image, Platform, Pressable, ScrollView, Text, View, type ImageSourcePropType, type ViewStyle } from "react-native";
-import { useExperienceTheme } from "@autodeck/ui/native";
-import { layout } from "@autodeck/ui/theme";
-import { useWindowDimensions } from "react-native";
-import { SERVICE_HOMES } from "@autodeck/core";
-import { pickIdleNudge, type HomeCar, type HomeViewProps } from "./HomeView";
-import { CampaignSlot } from "./CampaignSlot";
-import { CarThumb } from "./CarThumb";
-import { CategoryCarImage } from "./CategoryCarImage";
-import { StudioFooterMockup } from "./StudioFooterMockup";
+import { homeStage, type HomeAct } from "../lib/home-stage";
+import { carShot, paintOf } from "../lib/car-shots";
+import type { HomeViewProps } from "./HomeView";
 import { AppBarView } from "./AppBarView";
-import { tabTitle } from "./TabHead";
-import { FloatingObject } from "./FloatingObject";
+import { CampaignSlot } from "./CampaignSlot";
+import { CarStage, CarTags } from "./CarStage";
 import { HomeClub } from "./HomeClub";
-import { HomeMore } from "./HomeMore";
-import { HomeServices } from "./HomeServices";
-import { HomeRing } from "./HomeRing";
+import { ServiceMaterials } from "./ServiceMaterials";
 import { NavIcon, type NavIconName } from "./NavIcon";
-import { cardBox } from "../lib/metrics";
-import { formatPlate } from "./kit";
+import { StudioFooterMockup } from "./StudioFooterMockup";
+import { MoreLine, Panel, PanelRow, Section, Tube, panelBox } from "./floor";
+import { Scene, ScenePhoto, StageWords } from "./stage";
 
-const ORANGE = "#E5640F";
-const LINK = "#C2560C";
-const GREEN = "#2FA84F";
-const web = Platform.OS === "web";
-const display = { fontWeight: "800" as const, letterSpacing: -0.5 };
-const grad = (css: string, fallback: string): ViewStyle => (web ? ({ backgroundImage: css } as ViewStyle) : { backgroundColor: fallback });
-
-/** Home rhythm: the same gap before every section, and the same gap from a title to what it names. */
-const SECTION_GAP = 24;
-const HEAD_GAP = 10;
-void SERVICE_HOMES;
-
-/** Same side gutter as Screen, so rails can run edge to edge. */
-function useGutter() { const { width } = useWindowDimensions(); return width < 360 ? layout.screenInsetCompact : layout.screenInset; }
-
-function SectionHead({ title, link, onPress }: { title: string; link?: string; onPress?: () => void }) {
-  const { colors } = useExperienceTheme();
-  const G = useGutter();
-  return <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: G }}>
-    <Text accessibilityRole="header" style={{ ...display, fontSize: 17, color: colors.textPrimary }}><L>{title}</L></Text>
-    {link && onPress ? <Pressable accessibilityRole="button" accessibilityLabel={link} onPress={onPress} style={{ minHeight: 44, marginVertical: -8, justifyContent: "center" }}><Text style={{ fontSize: 14, fontWeight: "600", color: LINK }}><L>{link}</L></Text></Pressable> : null}
-  </View>;
-}
-
-function CarHero({ p }: { p: HomeViewProps }) {
-  const { colors } = useExperienceTheme();
-  const i = Math.max(0, p.cars.findIndex((c) => c.id === (p.activeCarId ?? p.cars[0]?.id)));
-  const car: HomeCar | undefined = p.cars[i];
-  if (!car) {
-    return <Pressable testID="home-add-car" accessibilityRole="button" accessibilityLabel="Add a car" onPress={p.onAddCar} style={{ height: 168, borderRadius: 16, overflow: "hidden", backgroundColor: "#1C1C1E", alignItems: "center", justifyContent: "center", gap: 10 }}>
-      <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(255,255,255,.14)", alignItems: "center", justifyContent: "center" }}><NavIcon name="garage" cut="#1C1C1E" color="#FFFFFF" size={26} /></View>
-      <Text style={{ ...display, fontSize: 20, color: "#FFFFFF" }}><L>Add your car</L></Text>
-      <Text style={{ fontSize: 14, color: "rgba(255,255,255,.75)" }}><L>Book, track and keep its papers here</L></Text>
-    </Pressable>;
-  }
-  const go = (n: number) => { const next = p.cars[(n + p.cars.length) % p.cars.length]; if (next && p.onSelectCar) p.onSelectCar(next.id); };
-  return <View testID="home-car-hero" accessible={false} style={{ height: 200, borderRadius: 16, overflow: "hidden", backgroundColor: "#1C1C1E", ...(web ? ({ boxShadow: "0 8px 20px rgba(0,0,0,.10)" } as ViewStyle) : {}) }}>
-    <Pressable accessibilityRole="button" accessibilityLabel={`Open ${car.title}`} onPress={() => p.onCar(car)} style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
-      accessibilityActions={p.cars.length > 1 ? [{ name: "increment", label: "Next car" }, { name: "decrement", label: "Previous car" }] : undefined}
-      onAccessibilityAction={(e) => go(i + (e.nativeEvent.actionName === "increment" ? 1 : -1))}>
-      {car.hasPhoto ? <CarThumb car={car.vehicle as never} height={200} radius={0} /> : <CategoryCarImage category={car.category ?? null} height={200} captionTop={48} />}
-      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, ...grad("linear-gradient(180deg, rgba(0,0,0,.25) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,0) 55%, rgba(0,0,0,.72) 100%)", "rgba(0,0,0,.25)") }} />
-      <View pointerEvents="none" style={{ position: "absolute", left: 14, right: 14, bottom: 12 }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ ...display, fontSize: 22, color: "#FFFFFF" }}>{car.title}</Text>
-        {car.sub ? <Text style={{ fontSize: 14, color: "rgba(255,255,255,.85)" }}>{car.sub}</Text> : null}
-      </View>
-    </Pressable>
-    <View pointerEvents="box-none" style={{ position: "absolute", top: 12, left: 12, right: 12, flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-      <View pointerEvents="none" style={{ paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, backgroundColor: "rgba(255,255,255,.92)" }}><Text style={{ fontSize: 13, fontWeight: "600", letterSpacing: 1, color: "#111113" }}>{formatPlate(car.plate)}</Text></View>
-      {p.cars.length > 1 && p.onSelectCar ? <Pressable accessibilityRole="button" accessibilityLabel={`Car ${i + 1} of ${p.cars.length}. Show the next car`} onPress={() => go(i + 1)} style={{ minHeight: 44, justifyContent: "center" }}>
-        <View style={{ flexDirection: "row", gap: 6, paddingVertical: 9, paddingHorizontal: 12, borderRadius: 14, backgroundColor: "rgba(255,255,255,.2)", ...(web ? ({ backdropFilter: "blur(16px)" } as ViewStyle) : {}) }}>
-          {p.cars.map((c, n) => <View key={c.id} style={{ width: n === i ? 16 : 6, height: 6, borderRadius: 4, backgroundColor: n === i ? "#FFFFFF" : "rgba(255,255,255,.5)" }} />)}
-        </View>
-      </Pressable> : null}
-    </View>
-  </View>;
-}
-
-export function HomeScene({ p }: { p: HomeViewProps }) {
-  const { name, colors } = useExperienceTheme();
-  const G = useGutter();
-  const light = name === "light";
-  const card: ViewStyle = cardBox(colors);
-  const muted = colors.textSecondary;
+/** The scene on top. The page passes it to Screen, so it scrolls away under the floor. */
+export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
+  const [lit, setLit] = useState(false);
+  const at = Math.max(0, p.cars.findIndex((c) => c.id === (p.activeCarId ?? p.cars[0]?.id)));
+  const car = p.cars[at];
   const event = p.live && !p.live.idle ? p.live : null;
-  const nudge = event ? null : pickIdleNudge({ reminder: p.reminders[0] ?? null, need: null, rebook: null, onReminder: p.onReminders });
-  const action = event ? (event.kicker === "Needs your OK" ? "Review" : ["Next visit", "Payment due", "Still to pay"].includes(event.kicker) ? "View" : "Track") : nudge?.cta ?? null;
-  const actionPress = event?.onPress ?? nudge?.onPress ?? p.onBook;
-  const book = p.book ?? null;
+  const contact = (key: string) => p.quick?.find((q) => q.key === key)?.onPress;
+  const s = homeStage({ hasCar: !!car, event, headline: p.headline ?? "", need: !!p.need, book: p.book?.label ?? null, shine: p.care?.find((c) => c.key === "shine") ?? null, directions: !!contact("map") });
+  const acts: Record<HomeAct, () => void> = { event: event?.onPress ?? p.onBook, book: p.book?.onPress ?? p.onBook, services: p.onAllServices, message: p.onMessage, directions: contact("map") ?? p.onStudio, addCar: p.onAddCar };
+  const action = (a: { label: string; act: HomeAct } | null, testID: string) => (a ? { label: a.label, onPress: acts[a.act], testID } : null);
+  const paint = paintOf(car?.colour);
+  const next = () => { const n = p.cars[(at + 1) % p.cars.length]; if (n) p.onSelectCar?.(n.id); };
+  return <Scene testID="home-scene" kind={s.picture === "dark" ? "low" : "show"} gutter={gutter}
+    bar={<AppBarView onBell={p.onBell} onBag={p.onStore} unread={p.unread} />}
+    back={s.picture === "dark" ? <ScenePhoto src={carShot("blue", "side-dark")} /> : <CarStage key={`${paint}:${s.picture}`} paint={paint} covered={s.picture === "covered"} onLit={() => setLit(true)} />}
+    over={car && s.picture !== "dark" ? <>
+      <Pressable testID="home-car-hero" accessibilityRole="button" accessibilityLabel={`Open ${car.title}`} onPress={() => p.onCar(car)} style={{ position: "absolute", left: 0, right: 0, top: "26%", height: "34%" }} />
+      {s.tags ? <CarTags on={lit} onPart={p.onCategory} /> : null}
+    </> : null}>
+    {car && p.cars.length > 1 && p.onSelectCar ? <Pressable testID="home-next-car" accessibilityRole="button" accessibilityLabel={`${car.title}, car ${at + 1} of ${p.cars.length}. Show the next car`} onPress={next} style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: stage.softOnNight }}>{car.title}</Text>
+        <View style={{ flexDirection: "row", gap: 4 }}>{p.cars.map((c, n) => <View key={c.id} style={{ width: n === at ? 14 : 5, height: 5, borderRadius: 3, backgroundColor: n === at ? stage.onNight : stage.chipEdge }} />)}</View>
+      </View>
+    </Pressable> : null}
+    <StageWords testID="home-headline" title={s.title} sub={s.sub} main={action(s.main, "home-main")} other={action(s.other, "home-other")} />
+  </Scene>;
+}
+
+export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
+  const event = p.live && !p.live.idle ? p.live : null;
   const contacts: Array<{ key: string; label: string; icon: NavIconName; onPress: () => void }> = [...(p.quick ?? []), ...(p.social ?? []).map((s) => ({ key: s.key, label: s.icon === "channel" ? "Channel" : s.title, icon: s.icon, onPress: s.onPress }))];
-  const ringColor = (t: string) => (t === "good" ? GREEN : t === "accent" ? ORANGE : colors.borderSubtle);
+  const press: Record<string, () => void> = { shine: p.book?.onPress ?? p.onBook, protection: () => p.onCategory("paint"), health: () => p.onCategory("garage") };
+  const noHistory = !event && (!p.cars.length || (p.care?.every((c) => c.value === null) ?? true));
+  return <>
+    {p.banner ? <View style={{ gap: 12 }}>{p.banner}</View> : null}
+    {p.stories ? <View style={{ marginHorizontal: -gutter }}>{p.stories(gutter)}</View> : null}
 
-  return <View testID="home-scene" style={{ gap: SECTION_GAP, marginHorizontal: -G }}>
-    {/* The same top bar as every other page. Profile lives in the bottom bar. */}
-    <View style={{ paddingHorizontal: G }}><AppBarView title="Home" onBell={p.onBell} unread={p.unread} /></View>
+    {p.reminders.length ? <Panel testID="home-reminders">{p.reminders.slice(0, 2).map((r) => <PanelRow key={r.title} object="document" title={r.title} sub={r.detail} word="See" tone={r.danger ? "danger" : undefined} onPress={p.onReminders} />)}</Panel> : null}
 
-    {/* Greeting and the one line that matters. */}
-    <View style={{ paddingHorizontal: G, marginTop: -12 }}>
-      <Text testID="home-greeting" style={{ fontSize: 14, lineHeight: 19, color: muted }}>{p.greeting}</Text>
-      <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ ...tabTitle, color: colors.textPrimary }}>{p.headline ?? p.greeting}</Text>
-    </View>
-
-    {p.stories ? p.stories(G) : null}
-
-    {/* The car, then one action. */}
-    <View style={{ gap: 12, paddingHorizontal: G }}>
-      {event || nudge ? <Pressable testID="home-state-dock" accessibilityRole="button" accessibilityLabel={action ?? "Open"} onPress={actionPress} style={{ ...card, minHeight: 56, paddingHorizontal: 14, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 12 }}>
-        {event && p.progress !== null ? <HomeRing value={p.progress / 100} color={ORANGE} track={colors.borderSubtle} size={36} stroke={4} ink={colors.textPrimary} muted={colors.textTertiary} /> : <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: event ? ORANGE : colors.danger }} />}
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: colors.textPrimary }}><L>{event?.title ?? nudge?.title ?? ""}</L></Text>
-          {/* One line: when it is ready, else the detail. */}
-          {event?.ready || event?.detail || nudge?.detail ? <Text numberOfLines={1} style={{ fontSize: 13, color: muted }}>{event?.ready ? `Ready by ${event.ready}` : event?.detail ?? nudge?.detail}</Text> : null}
-        </View>
-        <Text style={{ fontSize: 14, fontWeight: "600", color: LINK }}><L>{action ?? ""}</L></Text>
-      </Pressable> : null}
-      <CarHero p={p} />
-      {book && p.cars.length > 0 ? <Pressable testID="home-book" accessibilityRole="button" accessibilityLabel={book.label} onPress={book.onPress} style={({ pressed }) => ({ minHeight: 46, borderRadius: 24, backgroundColor: "#111113", alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}>
-        <Text style={{ color: "#FFFFFF", fontSize: 15, fontWeight: "600" }}>{book.label}</Text>
-      </Pressable> : null}
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-        {p.studio.openText ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}><View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: p.studio.open === false ? colors.danger : GREEN }} /><Text numberOfLines={1} style={{ fontSize: 13, color: colors.textSecondary }}>Studio: {p.studio.openText.replace(/^Open now, /, "open ")}</Text></View> : <View />}
-        <Pressable accessibilityRole="button" accessibilityLabel="All services" onPress={p.onAllServices} style={{ minHeight: 44, marginVertical: -12, justifyContent: "center" }}><Text style={{ fontSize: 14, fontWeight: "600", color: LINK }}><L>All services</L></Text></Pressable>
-      </View>
-    </View>
-
-    {p.banner ? <View style={{ paddingHorizontal: G, gap: 12 }}>{p.banner}</View> : null}
-
-    {/* Care status: three rings from the car's own records. */}
-    {p.care?.length && p.cars.length ? <View testID="home-care" style={{ gap: HEAD_GAP }}>
-      <SectionHead title="Care status" link="Details" onPress={p.onReminders} />
-      <View style={{ ...card, marginHorizontal: G, flexDirection: "row", paddingVertical: 10 }}>
-        {p.care.map((c, i) => <View key={c.key} accessible accessibilityLabel={`${c.label}: ${c.detail}`} style={{ flex: 1, minWidth: 0, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4, borderLeftWidth: i ? 1 : 0, borderLeftColor: colors.borderSubtle }}>
-          <HomeRing size={20} stroke={3} value={c.value} color={ringColor(c.tone)} track={light ? "#F1F1F4" : colors.borderSubtle} shield={c.key === "protection" && c.value === null} ink={colors.textPrimary} muted={colors.textTertiary} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, fontWeight: "600", color: colors.textPrimary }}><L>{c.label}</L></Text>
-            <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: muted }}>{c.detail}</Text>
+    {noHistory ? <Section name="Start with what you notice" testID="home-start">
+      <Panel>
+        <PanelRow object="wash" title="It gets dirty quickly" word="Choose" onPress={() => p.onCategory("washing")} />
+        <PanelRow object="surface" title="The paint looks dull" word="Choose" onPress={() => p.onCategory("detailing")} />
+        <PanelRow object="tools" title="It feels or sounds wrong" word="Choose" onPress={() => p.onCategory("garage")} />
+      </Panel>
+    </Section> : p.care?.length && !event ? <Section name="How it is doing" testID="home-care">
+      <View style={{ ...panelBox, paddingHorizontal: 14, paddingVertical: 8 }}>
+        {p.care.map((c) => <Pressable key={c.key} accessibilityRole="button" accessibilityLabel={`${c.label}: ${c.detail}`} onPress={press[c.key]} style={({ pressed }) => ({ minHeight: 50, justifyContent: "center", gap: 7, opacity: pressed ? 0.7 : 1 })}>
+          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+            <Text style={{ fontSize: 15, fontWeight: "700", color: stage.ink }}><L>{c.label}</L></Text>
+            <Text numberOfLines={1} style={{ fontSize: 13, color: stage.soft }}>{c.detail}</Text>
           </View>
-        </View>)}
+          <Tube value={c.value} />
+        </Pressable>)}
       </View>
-    </View> : null}
+    </Section> : null}
 
-    {/* Services: five small tiles and the full list, two even rows. */}
-    <View style={{ gap: HEAD_GAP }}>
-      <SectionHead title="Services" />
-      <View style={{ paddingHorizontal: G }}><HomeServices services={p.services} onCategory={p.onCategory} onAll={p.onAllServices} /></View>
-    </View>
-
-    {/* Club. */}
-    <View style={{ paddingHorizontal: G }}>
-      <HomeClub club={p.club} onOpen={p.onMembership} onUseWash={p.onUseWash} />
-    </View>
+    <Section name="Services" testID="home-services">
+      <ServiceMaterials services={p.services} onCategory={p.onCategory} />
+      <MoreLine label="Explore every service" onPress={p.onAllServices} />
+    </Section>
 
     <CampaignSlot campaign={p.campaign} />
+    <HomeClub club={p.club} onOpen={p.onMembership} onUseWash={p.onUseWash} />
 
     {/* What owners say: real reviews only. */}
-    {p.reviews && p.reviews.recent.length ? <View testID="home-reviews" style={{ gap: HEAD_GAP }}>
-      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: G }}>
-        <Text accessibilityRole="header" style={{ ...display, fontSize: 17, color: colors.textPrimary }}><L>What owners say</L></Text>
-        {p.reviews.average !== null ? <Text style={{ fontSize: 14, color: muted }}>{`${p.reviews.average.toFixed(1)} of 5 \u00b7 ${p.reviews.count} review${p.reviews.count === 1 ? "" : "s"}`}</Text> : null}
-      </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingHorizontal: G }}>
-        {p.reviews.recent.slice(0, 6).map((r, n) => <View key={n} style={{ ...card, width: 240, padding: 14, gap: 8 }}>
-          <View accessible accessibilityLabel={`${r.rating} of 5`} style={{ flexDirection: "row", gap: 4 }}>{[0, 1, 2, 3, 4].map((s) => <View key={s} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: s < r.rating ? ORANGE : colors.borderSubtle }} />)}</View>
-          <Text numberOfLines={3} style={{ fontSize: 13, lineHeight: 18, color: colors.textPrimary }}>{r.comment}</Text>
+    {p.reviews && p.reviews.recent.length ? <Section name="What owners say" testID="home-reviews" side={p.reviews.average !== null ? <Text style={{ fontSize: 13, color: stage.soft }}>{`${p.reviews.average.toFixed(1)} of 5, ${p.reviews.count} review${p.reviews.count === 1 ? "" : "s"}`}</Text> : null}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -gutter }} contentContainerStyle={{ gap: 10, paddingHorizontal: gutter, paddingBottom: 14 }}>
+        {p.reviews.recent.slice(0, 6).map((r, n) => <View key={n} style={{ ...panelBox, width: 240, padding: 14, gap: 8 }}>
+          <View accessible accessibilityLabel={`${r.rating} of 5`} style={{ flexDirection: "row", gap: 4 }}>{[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i < r.rating ? stage.ember : stage.tube }} />)}</View>
+          <Text numberOfLines={3} style={{ fontSize: 14, lineHeight: 19, color: stage.ink }}>{r.comment}</Text>
         </View>)}
       </ScrollView>
-    </View> : null}
+    </Section> : null}
 
-    {/* The studio. */}
-    <View style={{ paddingHorizontal: G }}>
-      <View style={{ ...card, overflow: "hidden" }}>
-        <StudioFooterMockup />
-        <View style={{ paddingHorizontal: 14, paddingTop: 8, paddingBottom: 12, gap: 8 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ gap: 4, minHeight: 44 }}>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}><Text numberOfLines={1} style={{ ...display, flexShrink: 1, fontSize: 16, letterSpacing: -0.6, color: colors.textPrimary }}>AutoDeck Studio</Text>
-            {p.studio.openText ? <View style={{ flexShrink: 0, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 12, backgroundColor: p.studio.open === false ? "#FDECEC" : "#E8F6EC" }}><Text style={{ fontSize: 12, fontWeight: "600", color: p.studio.open === false ? "#B42318" : "#1E7A3A" }}>{p.studio.openText.replace("Open now, until", "Open till")}</Text></View> : null}</View>
-            <Text style={{ fontSize: 13, color: muted }}>{p.studio.hours}</Text>
-          </Pressable>
-          {/* All five on one line. Icons only; the name is read out by screen readers. */}
-          {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            {contacts.map((b) => <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={b.label} onPress={b.onPress} style={({ pressed }) => ({ width: 44, height: 44, minHeight: 44, borderRadius: 22, backgroundColor: light ? "#F1F1F4" : colors.canvas, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
-              <NavIcon cut={light ? "#F1F1F4" : colors.canvas} name={b.icon} size={18} color={colors.textPrimary} />
-            </Pressable>)}
-          </View> : null}
-        </View>
-      </View>
+    {p.onGift || p.onBuyCar ? <Panel testID="home-more">
+      {p.onGift ? <PanelRow key="gift" object="gift" title="Gift a wash" sub="They get it on WhatsApp" word="Send" onPress={p.onGift} /> : null}
+      {p.onBuyCar ? <PanelRow key="cars" object="garage" title="Buy or sell a car" sub={p.carsList?.length ? `${p.carsList.length} car${p.carsList.length === 1 ? "" : "s"} for sale now` : "Checked at the studio"} word="Open" onPress={p.onBuyCar} /> : null}
+    </Panel> : null}
+
+    <View testID="home-studio" style={{ ...panelBox, overflow: "hidden" }}>
+      <StudioFooterMockup rounded={false} />
+      <Pressable accessibilityRole="button" accessibilityLabel={`The studio, ${p.studio.hours}${p.studio.openText ? ", " + p.studio.openText : ""}. Open the studio page`} onPress={p.onStudio} style={{ minHeight: 48, paddingHorizontal: 14, paddingTop: 10, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 15, fontWeight: "700", color: stage.ink }}>AutoDeck Studio</Text>
+        <Text numberOfLines={1} style={{ flexShrink: 0, fontSize: 13, fontWeight: "600", color: p.studio.open === false ? stage.danger : p.studio.openText ? stage.done : stage.soft }}>{p.studio.openText ? p.studio.openText.replace("Open now, until", "Open till") : p.studio.hours}</Text>
+      </Pressable>
+      {/* All five on one line. Icons only; the name is read out by screen readers. */}
+      {contacts.length ? <View testID="home-studio-contacts" style={{ flexDirection: "row", justifyContent: "space-between", paddingHorizontal: 14, paddingVertical: 10 }}>
+        {contacts.map((b) => <Pressable key={b.key} accessibilityRole="button" accessibilityLabel={b.label} onPress={b.onPress} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, backgroundColor: stage.silver, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.7 : 1 })}>
+          <NavIcon cut={stage.silver} name={b.icon} size={20} color={stage.ink} />
+        </Pressable>)}
+      </View> : null}
     </View>
-
-    {/* Gift a wash, and buy or sell a car. */}
-    <HomeMore onGift={p.onGift} onBuyCar={p.onBuyCar} onSellCar={p.onSellCar} carsForSale={p.carsList?.length ?? 0} gutter={G} />
-  </View>;
+  </>;
 }

@@ -285,9 +285,7 @@ export function ExperienceView() {
       <div className={"app" + (cart.ids.length ? " has-bar" : "")}>
         <header className="shared-header">
           <div className="shared-header-bar">
-            <AppBar
-              title="Services"
-            />
+            <AppBar />
           </div>
         </header>
         {cartNotice && !modal ? (

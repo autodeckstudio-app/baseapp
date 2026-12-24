@@ -26,7 +26,7 @@ describe("garage live steps", () => {
     for (const st of ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"]) {
       expect(jobStep(st)).toBe(jobStage(st)!.index);
     }
-    expect(read("../app/(tabs)/index.tsx")).toContain("LIVE_PROGRESS[m.liveJob.status]");
+    expect(read("../app/(tabs)/index.tsx")).toContain("JOB_STAGE[m.liveJob.status]");
   });
 });
 describe("car detail cover guards", () => {

@@ -26,9 +26,6 @@ export function quoteLine(quoteStatus?: string | null): string | null {
 }
 
 /** The card's button: open the booking's quote when it waits for the customer, otherwise track the visit. */
-export function liveCardAction(quoteStatus?: string | null): "View quote" | "Track" {
-  return quoteStatus === "quoted" ? "View quote" : "Track";
-}
 
 /** An "expected ready" time is only worth showing while it is still ahead of us (a multi-day walk-in can carry a stale one). */
 export function readyIsAhead(date: string, time: string, now = Date.now()): boolean {

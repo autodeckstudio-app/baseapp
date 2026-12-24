@@ -1,46 +1,95 @@
-import React from 'react';
-import { it, expect, vi } from 'vitest';
-import { create, act } from 'react-test-renderer';
-import { Pressable, ScrollView, Text, View } from 'react-native';
-vi.mock('react-native',async()=>({...await vi.importActual<any>('react-native'),Image:'Image'}));
-vi.mock('../lib/imagery',()=>({homeScenes:{},detailingImage:4,serviceImagery:{washing:1,ceramic:2,ppf:5,garage:6,modifications:7},sceneImagery:{heroHome:3},vehicleImagery:{}}));
-vi.mock('./Drift',()=>({KenBurns:'KenBurns',Rise:({children}:any)=>children}));
-vi.mock('./CarThumb',()=>({CarThumb:'CarThumb'}));
-vi.mock('./CategoryCarImage',()=>({CategoryCarImage:'CategoryCarImage'}));
-vi.mock('./SideDrawer',()=>({SideDrawer:'SideDrawer'}));
-vi.mock('./CampaignSlot',()=>({CampaignSlot:'CampaignSlot'}));
-import { HomeView, type HomeViewProps } from './HomeView';
-import { homeServiceTarget } from '../lib/home-service-navigation';
-const noop=()=>{};
-const base=():HomeViewProps=>({greeting:'Good afternoon',unread:2,cars:[{id:'car-a',title:'Sample car',plate:'SAMPLE',category:'sedan'}],services:[{id:'w',category:'washing',name:'Regular wash',price:'500'},{id:'c',category:'ceramic',name:'Ceramic coating',price:'Quote on request'},{id:'g',category:'garage',name:'Battery check',price:'500'},{id:'i',category:'inspection',name:'Inspection',price:'500'}],reminders:[],live:null,progress:null,membership:null,studio:{address:'HIDDEN',hours:'HOURS',openText:'OPEN'},onSearch:noop,onBell:noop,onAllServices:noop,onCategory:noop,onService:noop,onCar:noop,onAddCar:noop,onGarage:noop,onReminders:noop,onBook:noop,onStudio:noop,onMembership:noop,onVisits:noop,onShare:noop});
-const button=(r:any,label:string)=>r.root.findAllByType(Pressable).find((x:any)=>x.props.accessibilityLabel===label);
-const tap=async(r:any,label:string)=>{const b=button(r,label);expect(b,label).toBeTruthy();await act(async()=>b.props.onPress())};
-it('all five approved service areas use matching connected category choices, never a fabricated service',async()=>{
- const category=vi.fn(),service=vi.fn();let r:any;const p=base();p.onCategory=category;p.onService=service;await act(async()=>{r=create(<HomeView {...p}/>)});
- for(const title of ['Wash & care','Protection','Detailing','Garage','Modifications'])await tap(r,title);
- expect(category.mock.calls.map(x=>x[0])).toEqual(['washing','paint','detailing','garage','modifications']);expect(service).not.toHaveBeenCalled();await act(async()=>r.unmount());
-});
-it.each(['Needs your OK','Payment due','Live now','Next visit'])('one priority event owns the dock over reminders and rebook: %s',async(kicker)=>{
- const go=vi.fn(),reminder=vi.fn(),need=vi.fn(),rebook=vi.fn();let r:any;const p=base();p.live={kicker,title:'EVENT TITLE',detail:'EVENT DETAIL',onPress:go,ready:kicker==='Live now'?'FUTURE READY':null};p.reminders=[{title:'Insurance',detail:'Expired paper',chip:'Expired',danger:true}];p.need={title:'Wash due',detail:'Due',onPress:need};p.rebook={serviceName:'Old wash',onPress:rebook};p.onReminders=reminder;
- await act(async()=>{r=create(<HomeView {...p}/>)});const text=JSON.stringify(r.toJSON());expect(text).toContain('EVENT TITLE');expect(text).not.toContain('Expired paper');expect(text).not.toContain('Old wash');await tap(r,kicker==='Needs your OK'?'Review':kicker==='Live now'?'Track':'View');expect(go).toHaveBeenCalledOnce();expect(reminder).not.toHaveBeenCalled();expect(need).not.toHaveBeenCalled();expect(rebook).not.toHaveBeenCalled();expect(r.root.findAllByType(View).filter((x:any)=>x.props.testID==='home-state-dock')).toHaveLength(1);await act(async()=>r.unmount());
+import React from "react";
+import { expect, it, vi } from "vitest";
+import { act, create } from "react-test-renderer";
+import { Pressable } from "react-native";
+vi.mock("react-native", async () => ({ ...await vi.importActual<any>("react-native"), Image: "Image" }));
+vi.mock("../lib/imagery", () => ({ homeScenes: {}, sceneImagery: {}, serviceImagery: {}, vehicleImagery: {} }));
+vi.mock("./CampaignSlot", () => ({ CampaignSlot: "CampaignSlot" }));
+vi.mock("./StudioFooterMockup", () => ({ StudioFooterMockup: "StudioFooterMockup" }));
+import { HomeScene, HomeStageScene } from "./HomeScene";
+import type { HomeViewProps } from "./HomeView";
+
+const noop = () => {};
+const base = (): HomeViewProps => ({
+  unread: 2, need: false, headline: "Sample is looking good", book: { label: "Book a wash, ₹900", onPress: noop },
+  cars: [{ id: "car-a", title: "Sample car", plate: "SAMPLE", colour: "White" }],
+  services: [{ id: "a", category: "washing", name: "A", price: "₹900" }, { id: "b", category: "washing", name: "B", price: "From ₹600" }, { id: "c", category: "ppf", name: "C", price: "Quote on request" }],
+  reminders: [], live: null, studio: { address: "HIDDEN", hours: "HOURS", openText: "OPEN" },
+  onBell: noop, onAllServices: noop, onCategory: noop, onCar: noop, onAddCar: noop, onReminders: noop, onBook: noop, onStudio: noop, onMembership: noop, onMessage: noop,
+} as unknown as HomeViewProps);
+const Home = ({ p }: { p: HomeViewProps }) => <><HomeStageScene p={p} gutter={20} /><HomeScene p={p} gutter={20} /></>;
+const draw = async (p: HomeViewProps) => { let r: any; await act(async () => { r = create(<Home p={p} />); }); return r; };
+const button = (r: any, label: string) => r.root.findAllByType(Pressable).find((x: any) => x.props.accessibilityLabel === label);
+const tap = async (r: any, label: string) => { const b = button(r, label); expect(b, label).toBeTruthy(); await act(async () => b.props.onPress()); };
+const text = (r: any) => JSON.stringify(r.toJSON());
+const materials = (r: any) => r.root.findByProps({ testID: "home-services" }).findAllByType(Pressable);
+
+it("the five materials open the five service areas, with the lowest real price and never a quote as a price", async () => {
+  const p = base(), category = vi.fn(); p.onCategory = category;
+  const r = await draw(p);
+  for (const b of materials(r).slice(0, 5)) await act(async () => b.props.onPress());
+  expect(category.mock.calls.map((x) => x[0]).sort()).toEqual(["detailing", "garage", "modifications", "paint", "washing"]);
+  expect(text(r)).toContain("from ₹600"); expect(text(r)).not.toContain("Quote on request");
+  await act(async () => r.unmount());
 });
 
-it('idle reminders lead the dock, and the car pager changes the canonical car',async()=>{
- let r:any;const p=base(),reminder=vi.fn();p.onReminders=reminder;p.onSelectCar=vi.fn();p.cars.push({id:'car-b',title:'Other car',plate:'OTHER'});p.reminders=[{title:'Insurance',detail:'Paper detail',chip:'Expired',danger:true}];
- await act(async()=>{r=create(<HomeView {...p}/>)});await tap(r,'Take a look');expect(reminder).toHaveBeenCalledOnce();
- await tap(r,'Car 1 of 2. Show the next car');expect(p.onSelectCar).toHaveBeenCalledWith('car-b');
- const hero=button(r,'Open Sample car');await act(async()=>hero.props.onAccessibilityAction({nativeEvent:{actionName:'decrement'}}));expect(p.onSelectCar).toHaveBeenLastCalledWith('car-b');await act(async()=>r.unmount());
+it.each([["Needs your OK", "See it"], ["Payment due", "See the bill"], ["Live now", "Watch it"], ["Next visit", "See the visit"]])("one event owns the scene: %s", async (kicker, label) => {
+  const go = vi.fn(), book = vi.fn(), p = base();
+  p.live = { kicker, title: "EVENT TITLE", detail: "Confirmed", onPress: go }; p.book = { label: "Book a wash, ₹900", onPress: book };
+  const r = await draw(p);
+  await tap(r, label);
+  expect(go).toHaveBeenCalledOnce(); expect(book).not.toHaveBeenCalled(); expect(button(r, "Book a wash, ₹900")).toBeUndefined();
+  await act(async () => r.unmount());
 });
-it('with no car, one add action and no book button',async()=>{let r:any;const p=base(),add=vi.fn();p.onAddCar=add;p.book={label:'Book a wash',onPress:noop};await act(async()=>{r=create(<HomeView {...p} cars={[]}/>)});expect(r.root.findAllByType(Pressable).filter((x:any)=>x.props.accessibilityLabel==='Add a car')).toHaveLength(1);expect(button(r,'Book a wash')).toBeUndefined();await tap(r,'Add a car');expect(add).toHaveBeenCalledOnce();await act(async()=>r.unmount())});
-it('header, car, book, Club, studio and extras each call their own action',async()=>{
- let r:any;const p=base(),calls:string[]=[];p.onBell=()=>calls.push('bell');p.onCar=c=>calls.push(c.id);p.book={label:'Book a wash \u00b7 \u20b9900',onPress:()=>calls.push('book')};p.onMembership=()=>calls.push('club');p.onStudio=()=>calls.push('studio');p.onAllServices=()=>calls.push('services');p.onGift=()=>calls.push('gift');p.onBuyCar=()=>calls.push('cars');
- await act(async()=>{r=create(<HomeView {...p}/>)});
- for(const t of ['Notifications, 2 unread','Open Sample car','Book a wash \u00b7 \u20b9900','Explore the Club','All services','Gift a wash','Buy or sell a car'])await tap(r,t);
- expect(calls).toEqual(['bell','car-a','book','club','services','gift','cars']);
- const studio=r.root.findAllByType(Pressable).find((x:any)=>x.props.accessibilityLabel?.startsWith('The studio,'));await act(async()=>studio.props.onPress());expect(calls.at(-1)).toBe('studio');await act(async()=>r.unmount());
+
+it("with two cars, the name line changes the chosen car, not only the picture", async () => {
+  const p = base(), pick = vi.fn(); p.onSelectCar = pick; p.cars = [...p.cars, { id: "car-b", title: "Other car", plate: "OTHER", colour: null }];
+  const r = await draw(p);
+  await tap(r, "Sample car, car 1 of 2. Show the next car"); expect(pick).toHaveBeenCalledWith("car-b");
+  await act(async () => r.unmount());
 });
-it('an active plan shows washes left and Use a wash; no plan shows the Club invitation',async()=>{let r:any;const p=base(),use=vi.fn();p.club={left:4,total:6,detail:'until 22 Dec',tier:'Gold'};p.onUseWash=use;await act(async()=>{r=create(<HomeView {...p}/>)});const text=JSON.stringify(r.toJSON());expect(text).toContain('Gold');expect(text).toContain('until 22 Dec');await tap(r,'Use a wash');expect(use).toHaveBeenCalledOnce();expect(button(r,'View plan')).toBeTruthy();await act(async()=>r.update(<HomeView {...p} club={null}/>));expect(button(r,'Use a wash')).toBeUndefined();expect(button(r,'Explore the Club')).toBeTruthy();await act(async()=>r.unmount())});
-it('care rings and reviews show only when their records exist',async()=>{let r:any;const p=base();await act(async()=>{r=create(<HomeView {...p}/>)});for(const id of ['home-care','home-reviews'])expect(r.root.findAllByProps({testID:id})).toHaveLength(0);
- await act(async()=>r.update(<HomeView {...p} care={[{key:'shine',label:'Shine',value:.2,detail:'24 days ago',tone:'accent'}]} reviews={{average:4.8,count:12,recent:[{rating:5,comment:'Came back better than new',date:'2026-12-01'}]}}/>));
- const text=JSON.stringify(r.toJSON());expect(text).toContain('24 days ago');expect(text).toContain('Came back better than new');expect(text).toContain('4.8 of 5');await act(async()=>r.unmount())});
-it('services rail shows the lowest real price per home and never a quote as a price',async()=>{let r:any;const p=base();p.services=[{id:'a',category:'washing',name:'A',price:'\u20b9900'},{id:'b',category:'washing',name:'B',price:'From \u20b9600'},{id:'c',category:'ppf',name:'C',price:'Quote on request'}];await act(async()=>{r=create(<HomeView {...p}/>)});const text=JSON.stringify(r.toJSON());expect(text).toContain('\u20b9600+');expect(text).not.toContain('Quote on request');await act(async()=>r.unmount())});
+
+it("with no car, one add action and no book button", async () => {
+  const p = base(), add = vi.fn(); p.onAddCar = add; p.cars = [];
+  const r = await draw(p);
+  expect(button(r, "Book a wash, ₹900")).toBeUndefined(); await tap(r, "Add your car"); expect(add).toHaveBeenCalledOnce();
+  await act(async () => r.unmount());
+});
+
+it("bell, car, book, Club, services, gift, cars, papers and studio each go to their own place", async () => {
+  const p = base(), calls: string[] = [], to = (n: string) => () => { calls.push(n); };
+  Object.assign(p, { onBell: to("bell"), onCar: (c: any) => calls.push(c.id), book: { label: "Book a wash, ₹900", onPress: to("book") }, onMembership: to("club"), onStudio: to("studio"), onAllServices: to("services"), onGift: to("gift"), onBuyCar: to("cars"), onReminders: to("papers") });
+  p.reminders = [{ title: "Insurance", detail: "Expired", chip: "Expired", danger: true }];
+  const r = await draw(p);
+  for (const t of ["Notifications, 2 unread", "Open Sample car", "Book a wash, ₹900", "Explore the Club", "Explore every service"]) await tap(r, t);
+  for (const t of ["Insurance", "Gift a wash", "Buy or sell a car", "The studio"]) await act(async () => r.root.findAllByType(Pressable).find((x: any) => x.props.accessibilityLabel?.startsWith(t)).props.onPress());
+  expect(calls).toEqual(["bell", "car-a", "book", "club", "services", "papers", "gift", "cars", "studio"]);
+  expect(text(r)).not.toContain("HIDDEN");
+  await act(async () => r.unmount());
+});
+
+it("a plan shows its washes and Use a wash; no plan shows the invitation", async () => {
+  const p = base(), use = vi.fn(); p.club = { left: 4, total: 6, detail: "until 22 Dec", tier: "Gold" }; p.onUseWash = use;
+  const r = await draw(p);
+  expect(text(r)).toContain("Gold"); expect(text(r)).toContain("until 22 Dec"); await tap(r, "Use a wash"); expect(use).toHaveBeenCalledOnce(); expect(button(r, "View plan")).toBeTruthy();
+  await act(async () => r.update(<Home p={{ ...p, club: null }} />));
+  expect(button(r, "Use a wash")).toBeUndefined(); expect(button(r, "Explore the Club")).toBeTruthy();
+  await act(async () => r.unmount());
+});
+
+it("care and reviews show only when their records exist", async () => {
+  const p = base(), r = await draw(p);
+  for (const id of ["home-care", "home-reviews"]) expect(r.root.findAllByProps({ testID: id })).toHaveLength(0);
+  await act(async () => r.update(<Home p={{ ...p, care: [{ key: "shine", label: "Shine", value: 0.2, detail: "24 days ago", tone: "accent" }], reviews: { average: 4.8, count: 12, recent: [{ rating: 5, comment: "Came back better than new", date: "2026-12-01" }] } } as HomeViewProps} />));
+  for (const t of ["24 days ago", "Came back better than new", "4.8 of 5"]) expect(text(r)).toContain(t);
+  await act(async () => r.unmount());
+});
+
+it("studio contacts keep every action, a spoken name and a 44px target", async () => {
+  const p = base(), icons = ["call", "whatsapp", "directions", "channel", "instagram"] as const, names = ["Call", "WhatsApp", "Directions", "Channel", "Instagram"], fns = names.map(() => vi.fn());
+  p.quick = [0, 1, 2].map((i) => ({ key: icons[i]!, label: names[i]!, icon: icons[i]!, onPress: fns[i]! })); p.social = [3, 4].map((i) => ({ key: icons[i]!, title: names[i]!, icon: icons[i]!, onPress: fns[i]! })) as never;
+  const r = await draw(p), row = r.root.findByProps({ testID: "home-studio-contacts" }).findAllByType(Pressable);
+  expect(row.map((b: any) => b.props.accessibilityLabel)).toEqual(names);
+  for (const [i, b] of row.entries()) { const s = b.props.style({ pressed: true }); expect(Math.min(s.width, s.height)).toBeGreaterThanOrEqual(44); expect(s.transform).toBeUndefined(); await act(async () => b.props.onPress()); expect(fns[i]).toHaveBeenCalledOnce(); }
+  await act(async () => r.unmount());
+});

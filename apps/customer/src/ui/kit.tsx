@@ -10,7 +10,7 @@ import { useReduceMotion } from "../lib/reduce-motion";
 import { backFallback } from "../lib/back-nav";
 import { AppBar } from "./AppBar";
 import { reportScroll, resetNavScroll } from "../lib/nav-scroll";
-import { createContext, useContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, isValidElement, useContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -30,8 +30,11 @@ import {
 import { useRouter, useSegments, useFocusEffect } from "expo-router";
 // Compact, labelled glass actions. Primary intent keeps a warm rim, never a large orange fill.
 const inkButton = (mode: "light"|"night"|"dark",reduce:boolean,pressed=false): ViewStyle => ({backgroundColor:material(mode,"control",{reduce,pressed}).fallback,...(Platform.OS === "web" ? material(mode,"control",{reduce,pressed}).web as ViewStyle : {})});
-import { LiquidAmbient as BaseAmbient, useReduceTransparency, type GlassProps, useExperienceTheme, onTabPressed } from "@autodeck/ui/native";
-import { material, floatHero, fontFamily, layout, motion, radius, space, type as typeScale, type TypeRole } from "@autodeck/ui/theme";
+import { LiquidAmbient as BaseAmbient, useReduceTransparency, type GlassProps, useExperienceTheme, ExperienceThemeProvider, onTabPressed } from "@autodeck/ui/native";
+import { stage, stageArt } from "@autodeck/ui/tokens";
+import { Floor, SectionName, panelBox } from "./floor";
+import { Ghost, HeadRow, StageHead } from "./stage";
+import { material, fontFamily, layout, motion, radius, space, type as typeScale, type TypeRole } from "@autodeck/ui/theme";
 
 const FALLBACK: Record<TypeRole["family"], string> = {
   display: Platform.select({ web: "Montserrat, Inter, 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, sans-serif", default: "System" }) ?? "System",
@@ -112,42 +115,17 @@ function useBar(appBar?: string, onBackOverride?: () => void) {
 }
 
 export function Ambient({ children }: { children?: ReactNode }) {
-  const {name}=useExperienceTheme();const r=raised(name);return <View style={{flex:1,backgroundColor:r.ground,...(Platform.OS==="web"?{backgroundImage:r.groundImage} as object:{})}}>{children}</View>;
+  return <View style={{ flex: 1, backgroundColor: stage.night }}>{children}</View>;
 }
 
-/** Studio photo behind the top of a screen (web), as on the canvas layout. */
-export function CanvasBackdrop() {
-  const { name, colors } = useExperienceTheme();
-  if (Platform.OS !== "web") return null;
-  return <View pointerEvents="none" style={floatHero(name === "night", colors.canvas) as never} />;
-}
-
-/** Eyebrow and a large heading that sits on the photo. */
-export function CanvasTitle({ eyebrow, title }: { eyebrow?: string; title: string }) {
-  const web = Platform.OS === "web";
-  const shadow = web ? { textShadow: "0 1px 12px rgba(0,0,0,.5)" } : {};
-  return (
-    <View style={{ minHeight: 150, justifyContent: "flex-end",gap:metrics.identityGap }}>
-      {eyebrow ? <T role="label" style={{ color: "rgba(255,255,255,.92)", ...shadow } as never}>{eyebrow}</T> : null}
-      <T role="display" numberOfLines={2} style={{ fontSize: 24, lineHeight: 33, fontWeight: "500", letterSpacing: -1, color: "rgba(255,255,255,.95)", ...(web ? { textShadow: "0 6px 40px rgba(0,0,0,.4)" } : {}) } as never}>{title}</T>
-    </View>
-  );
-}
-
-/** Every page opens the same way: a small orange kicker, one specific statement, and one line of real detail. */
-export function PageHeader({ kicker, title, sub }: { kicker?: string; title: string; sub?: string | null }) {
-  return (
-    <View style={{ gap: metrics.identityGap }}>
-      {kicker ? <Kicker tone="accent">{kicker}</Kicker> : null}
-      <T role="title" style={{ fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.6 } as never}>{title}</T>
-      {sub ? <T role="body" tone="secondary">{sub}</T> : null}
-    </View>
-  );
+/** Every quiet page opens the same way: its name and one line of real detail. */
+export function PageHeader({ title, sub }: { title: string; sub?: string | null }) {
+  return <HeadRow title={title} sub={sub} />;
 }
 
 /** One section heading size for every list on every page. */
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <T role="heading" style={{ fontSize: 17, lineHeight: 22, fontWeight: "700", letterSpacing: -0.4 } as never}>{children}</T>;
+  return typeof children === "string" ? <SectionName>{children}</SectionName> : <T role="heading">{children}</T>;
 }
 
 const ScreenScrollContext=createContext<()=>void>(()=>{});
@@ -159,21 +137,18 @@ export function Screen({
   children,
   scroll = true,
   header,
+  scene,
   top,
-  canvas = false,
   appBar,
   onBack,
   scrollIdentity = "screen",
   scrollCheckpointRef,
   bottomClearance = 96,
-  compactContent = false,
   tab = false,
   viewportBottomInset = 0,
-  textBack=false,
 }: {
   /** Shared tab header: avatar, screen name, bell. Pass the screen name. */
   appBar?: string;
-  textBack?:boolean;
   /** A level inside one screen (Services category) steps back here instead of using a second back link. */
   onBack?: (() => void) | undefined;
   /** In-screen route identity, e.g. a catalogue category, each retains its own offset. */
@@ -181,15 +156,15 @@ export function Screen({
   scrollCheckpointRef?:{current:(()=>void)|null};
   /** Clearance above the floating navigation, including its raised Home button. */
   bottomClearance?: number;
-  compactContent?: boolean;
   /** One of the five main tabs: the wider section gap Home and Services use. */
   tab?: boolean;
   viewportBottomInset?: number;
-  /** Show the photo backdrop behind the header (use with CanvasTitle). */
-  canvas?: boolean;
   children: ReactNode;
   scroll?: boolean;
+  /** The page's name on the dark band. */
   header?: ReactNode;
+  /** A picture scene instead of the plain band. It places the bar over its picture. */
+  scene?: ((frame: { bar: ReactNode; gutter: number }) => ReactNode) | undefined;
   /** Pinned above the scroll area (sticky chips, search). */
   top?: ReactNode;
 }) {
@@ -224,25 +199,25 @@ export function Screen({
   const segs = useSegments() as string[];
   const myTab = segs[0] === "(tabs)" ? (segs[1] ?? "index") : "";
   useEffect(() => onTabPressed((t) => { if (t === myTab) {restorePending.current=false;offsets.current.set(activeScrollIdentity.current,0);scrollRef.current?.scrollTo({ y: 0, animated: true });} }), [myTab]);
-  const body = (
-    <View style={{ width: "100%", maxWidth: layout.readingMeasure, alignSelf: "center", paddingHorizontal: gutter, paddingTop: compactContent ? 4 : top ? space.gap : space.inset, paddingBottom: (Platform.OS === "web" ? `calc(${bottomClearance}px + env(safe-area-inset-bottom))` : bottomClearance) as unknown as number, gap: tab ? metrics.tabGap : metrics.sectionGap }}>
-      {/* The page's name sits close to the top bar (or its Back row), so the page itself starts high on the screen. */}
-      {(bar && !top) || header ? <View style={{ gap: tab && !textBack ? 12 : 4, ...(header ? {} : { marginBottom: -12 }) }}>{bar && !top ? <AppBar title={bar.title} onBack={bar.back} textBack={textBack} /> : null}{header}</View> : null}
-      {children}
-    </View>
-  );
-  const scene = segs.some(s => s === "garage" || s === "catalogue" || s === "quote-request");
-  const content = scene ? <SceneMotion identity={segs.join("/")}>{body}</SceneMotion> : body;
+  const appBarRow = bar ? <AppBar onBack={bar.back} /> : null;
+  const quiet = segs.some(s => s === "garage" || s === "catalogue" || s === "quote-request");
+  const floor = <Floor gutter={gutter} bottom={bottomClearance} gap={tab ? metrics.tabGap : metrics.sectionGap} flat={!!top}>{quiet ? <SceneMotion identity={segs.join("/")}><View style={{ gap: tab ? metrics.tabGap : metrics.sectionGap }}>{children}</View></SceneMotion> : children}</Floor>;
+  // The dark studio scrolls away with the page; the silver floor slides over it.
+  const content = <>{top ? null : scene ? scene({ bar: appBarRow, gutter }) : <NightBand><StageHead gutter={gutter} bar={appBarRow}>{header}</StageHead></NightBand>}{floor}</>;
   if (!focused) return null;
   return (
     <Ambient>
-      {canvas ? <CanvasBackdrop /> : null}
       <View testID="screen-safe-area" style={{flex:1,paddingTop:safeTop}}>
-      {top ? <View style={{ width: "100%", maxWidth: layout.readingMeasure, alignSelf: "center", paddingHorizontal: gutter, paddingTop: space.inset, gap: space.line, zIndex: 2 }}>{bar ? <AppBar title={bar.title} onBack={bar.back} textBack={textBack} /> : null}{top}</View> : null}
-      {scroll ? <ScrollView style={viewportBottomInset?{marginBottom:viewportBottomInset}:undefined} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y);reportScroll(y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
+      {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.line }}>{header}{top}</View></StageHead></NightBand> : null}
+      {scroll ? <ScrollView style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y);reportScroll(y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
       </View>
     </Ambient>
   );
+}
+
+/** Anything placed on the dark studio takes the light-on-dark colours by itself. */
+export function NightBand({ children }: { children: ReactNode }) {
+  return <ExperienceThemeProvider name="night">{children}</ExperienceThemeProvider>;
 }
 
 /** A list or a few lines sit straight on the page: rows and hairlines, no box (owner, 23 Dec 2026).
@@ -251,12 +226,12 @@ export function Pane({ children, pad = "gap", tone, fill, style, testID }: Glass
   const { colors } = useExperienceTheme();
   const id = testID ? { testID } : {};
   const wash = fill === "warm" ? colors.accentHaze : fill === "cool" ? colors.premiumHaze : colors.surface;
-  return <View {...id} style={[{ borderRadius: metrics.cardRadius, borderWidth: 1, borderColor: tone ? colors[tone] : colors.borderSubtle, backgroundColor: wash, paddingHorizontal: pad === "none" ? 0 : metrics.cardPad, paddingVertical: pad === "none" ? 0 : pad === "gap" ? 8 : metrics.cardPad, overflow: "hidden" }, style]}>{children}</View>;
+  return <View {...id} style={[{ ...panelBox, ...(tone ? { borderWidth: 1, borderColor: colors[tone] } : {}), ...(fill ? { backgroundColor: wash } : {}), paddingHorizontal: pad === "none" ? 0 : metrics.cardPad, paddingVertical: pad === "none" ? 0 : pad === "gap" ? 8 : metrics.cardPad, overflow: "hidden" }, style]}>{children}</View>;
 }
 
 export function Kicker({ children, tone = "tertiary" }: { children: ReactNode; tone?: "tertiary" | "accent" | "premium" }) {
   return (
-    <T role="label" tone={tone}>
+    <T role="bodyStrong" tone={tone === "tertiary" ? "primary" : tone} style={{ fontSize: 15, lineHeight: 20 }}>
       {children}
     </T>
   );
@@ -546,18 +521,20 @@ export function Chip({ label, tone = "neutral", onDark, small }: { label: string
 }
 
 export function Loading({ label = "Loading" }: { label?: string }) {
-  const { colors, name } = useExperienceTheme();
-  return <Ambient><View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 24 }}><View style={{ width: "100%", maxWidth: 340, padding: 28, borderRadius: 28, borderWidth: 1, borderColor: colors.borderSubtle, backgroundColor: name === "light" ? "#F7F9FC" : "#233143", gap: 24 }}>
-    <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}><ActivityIndicator color={colors.textPrimary} /><T role="bodyStrong">{label}</T></View>
-    <View style={{ gap: 10 }}><View style={{ height: 8, borderRadius: 4, width: "82%", backgroundColor: colors.borderSubtle }} /><View style={{ height: 8, borderRadius: 4, width: "56%", backgroundColor: colors.borderSubtle }} /></View>
-  </View></View></Ambient>;
+  const { width } = useWindowDimensions(), gutter = width < 360 ? layout.screenInsetCompact : layout.screenInset;
+  const safeTop = (Platform.OS === "web" ? "env(safe-area-inset-top, 0px)" : 0) as unknown as number;
+  // The shape of the page it is about to become: the dark band with one line of words, then rows on the floor.
+  return <Ambient><View accessibilityLiveRegion="polite" style={{ flex: 1, paddingTop: safeTop }}>
+    <NightBand><StageHead gutter={gutter}><View style={{ height: 116, justifyContent: "flex-end" }}><T tone="secondary">{label}</T></View></StageHead></NightBand>
+    <Floor gutter={gutter} bottom={96} gap={metrics.sectionGap}><Ghost height={72} /><Ghost height={132} /><Ghost height={132} /></Floor>
+  </View></Ambient>;
 }
 
 /** Explicit facts only. The caller owns wording and grouping; never split unknown text. */
 export function InformationFacts({ items }: { items: { label?: string; text: string }[] }) {
   return <View style={{ gap: 12 }}>{items.map((item, i) => (
     <View key={i} style={{ minWidth: 0, gap: 3 }}>
-      {item.label ? <T role="caption" tone="tertiary" style={{ fontSize: 10, fontWeight: "600", letterSpacing: .6 }}>{item.label.toUpperCase()}</T> : null}
+      {item.label ? <T role="caption" tone="tertiary" style={{ fontSize: 12, lineHeight: 16 }}>{item.label}</T> : null}
       <T tone="secondary" style={{ fontSize: 13, lineHeight: 18 }}>{item.text}</T>
     </View>
   ))}</View>;
@@ -566,10 +543,14 @@ export function InformationFacts({ items }: { items: { label?: string; text: str
 /** Compact status or retry panel. The route owns every action and its meaning. */
 export function Notice({ title, body, facts, action }: { title: string; body?: string | undefined; facts?: { label?: string; text: string }[] | undefined; action?: ReactNode }) {
   const { colors } = useExperienceTheme();
-  return <View style={{ ...cardBox(colors), padding: 12, gap: 10 }}><View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+  // One short quiet button sits beside the words; anything longer goes below them.
+  const props = isValidElement(action) && action.type === Button ? action.props as { label: string; kind?: string; hold?: boolean } : null;
+  const beside = !!props && props.kind === "quiet" && !props.hold && props.label.length <= 12;
+  return <View style={{ ...cardBox(colors), padding: 14, gap: 12 }}><View style={{ flexDirection: "row", alignItems: beside ? "center" : "flex-start", gap: 12 }}>
     <View style={{ width: 3, alignSelf: "stretch", borderRadius: 2, backgroundColor: colors.accent }} />
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}><T role="bodyStrong">{title}</T>{facts?.length ? <InformationFacts items={facts} /> : body ? <T tone="secondary" style={{ fontSize: 13, lineHeight: 18 }}>{body}</T> : null}</View>
-  </View>{action ?? null}</View>;
+    {beside ? <View style={{ flexShrink: 0 }}>{action}</View> : null}
+  </View>{beside ? null : action ?? null}</View>;
 }
 
 /** Themed text input on the glass kit: label above, data-safe styling. */
@@ -607,7 +588,7 @@ export function Field({
   const reduce=useReduceTransparency();
   return (
     <View style={{ gap: space.breath }}>
-      <T role="label" tone="tertiary">{label}</T>
+      <T role="caption" style={{ fontSize: 14, lineHeight: 19, fontWeight: "600" }}>{label}</T>
       <TextInput
         editable={editable}
         autoFocus={autoFocus}

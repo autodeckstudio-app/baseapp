@@ -18,8 +18,7 @@ import { CarThumb } from "../../../ui/CarThumb";
 import { listenToMyJobs } from "../../../lib/job-service";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import type { ServiceJob } from "@autodeck/core";
-import { TabHead, TabObject } from "../../../ui/TabHead";
-import garageObject from "../../../../assets/floating/small/garage.webp";
+import { ObjectHeader } from "../../../ui/PageScene";
 import { metrics } from "../../../lib/metrics";
 import { Button, Loading, Notice, Plate, PageHeader, Screen, T } from "../../../ui/kit";
 import { liveJobForCar } from "../../../lib/garage-live";
@@ -151,7 +150,7 @@ export default function GarageScreen() {
   const atStudio = list.find((v) => liveJobForCar(jobs, v.id));
   const garageLine = !list.length ? null : atStudio ? `${atStudio.model ?? "Your car"} is at the studio` : `${list.length} car${list.length === 1 ? "" : "s"}, papers and dates`;
   return (
-    <Screen tab appBar="My cars" header={<TabHead mark={<TabObject image={garageObject} />} title="My cars" sub={garageLine} live={!!atStudio} />}>
+    <Screen tab appBar="My cars" header={<ObjectHeader object="garage" title="My cars" sub={garageLine} />}>
       <View style={{ gap: metrics.tabGap }}>
       {ownerUnknown ? <Notice title="Couldn't confirm your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {ownerLinking ? <Notice title="Your profile is waiting to be claimed" body="Claim it to see your cars, bookings and bills here." action={<Button label="Claim your profile" onPress={() => router.push("/(auth)/claim")} />} /> : null}

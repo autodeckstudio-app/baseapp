@@ -12,8 +12,10 @@ export function FinalChecksPane({ services, ticks }: { services: Array<{ name: s
   const done = checks.filter((c) => ticks?.[c.id]).length;
   return (
     <View accessibilityLabel="What we check before handover" style={{ borderRadius: metrics.cardRadius, padding: metrics.cardPad, gap: 12, ...raised(name).card }}>
-      <Text style={{ color: colors.textTertiary, fontSize: 12, fontWeight: '800', letterSpacing: 1.2, textTransform: 'uppercase' }}>What we check before handover</Text>
-      <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 18 }}>{done} of {checks.length} checked</Text>
+      <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+        <Text style={{ flexShrink: 1, color: colors.textPrimary, fontSize: 15, fontWeight: '700' }}>What we check before handover</Text>
+        <Text style={{ color: colors.textSecondary, fontSize: 13 }}>{done} of {checks.length}</Text>
+      </View>
       {checks.map((c) => {
         const t = ticks?.[c.id];
         return (

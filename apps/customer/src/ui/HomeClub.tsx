@@ -2,7 +2,7 @@
 // With a plan it shows the washes left; without one it invites.
 import { Image, Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { floor } from "@autodeck/ui/tokens";
-import memberCard from "../../assets/floating/small/club.webp";
+import memberCard from "../../assets/floating/club.webp";
 import wordmark from "../../assets/brand/wordmark-dark.png";
 import { L } from "../lib/i18n";
 import { useReduceMotion } from "../lib/reduce-motion";

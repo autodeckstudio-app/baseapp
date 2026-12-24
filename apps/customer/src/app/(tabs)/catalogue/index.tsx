@@ -163,7 +163,7 @@ export default function CatalogueScreen() {
     <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId} cart={detailCart}/>:null}</ServiceDetailPopup>
   </View>;
   return (
-    <View style={{flex:1}}><Screen scrollCheckpointRef={scrollCheckpoint} textBack compactContent={!sharedRootHeader} viewportBottomInset={selection.ids.length&&!reviewing?152:88} bottomClearance={24}
+    <View style={{flex:1}}><Screen scrollCheckpointRef={scrollCheckpoint} viewportBottomInset={selection.ids.length&&!reviewing?152:88} bottomClearance={24}
       scrollIdentity={JSON.stringify([path,reviewing?'cart':innerView])}
       appBar="Services"
       top={sharedRootHeader?undefined:top}

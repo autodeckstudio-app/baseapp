@@ -10,7 +10,7 @@ describe("gift client", () => {
     expect(c).toContain("GIFT_LIVE ? takePendingGiftCode(params.serviceId)");
     expect(read("lib/gift-service.ts")).not.toMatch(/amount\s*:\s*\d/);
   });
-  it("one combined friends and gifts entry opens the shared page", () => expect(read("lib/drawer-items.ts")).toContain("friends-gifts"));
+  it("Home and You open the one gifts page", () => { for (const f of ["index", "profile"]) expect(read(`app/(tabs)/${f}.tsx`)).toMatch(/\(tabs\)\/gifts/); });
   it("holds a claimed code in memory only", () => {
     setPendingGiftCode("GWABCD2345");
     expect(takePendingGiftCode()).toBe("GWABCD2345");

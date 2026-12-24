@@ -1,0 +1,116 @@
+// The dark studio on top of every customer page. Three sizes: `StageHead` for a quiet page (name and object),
+// `Scene` low (a wide picture) and `Scene` show (the whole car). The silver floor in ui/floor.tsx overlaps its lower edge.
+import { createElement, useState, type ReactNode } from "react";
+import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
+import { useExperienceTheme } from "@autodeck/ui/native";
+import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
+import { L } from "../lib/i18n";
+import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
+import { installStageMotion } from "./stage-motion";
+
+installStageMotion();
+const web = Platform.OS === "web";
+const fill: ViewStyle = { position: "absolute", top: 0, left: 0, right: 0, bottom: 0 };
+const art = (css: string, flat = "transparent"): ViewStyle => (web ? ({ backgroundImage: css } as ViewStyle) : { backgroundColor: flat });
+/** How far the floor slides over the scene. */
+export const FLOOR_LIP = 22;
+
+/** A layer the browser moves by itself. Plain element, because React Native Web drops class names. */
+export function Layer({ motion, style, children, ...rest }: { motion?: string | false | undefined; style?: object; children?: ReactNode; [k: string]: unknown }) {
+  if (!web) return <View pointerEvents="none" style={[fill, style as ViewStyle]}>{children}</View>;
+  return createElement("div", { "aria-hidden": true, className: motion || undefined, style: { position: "absolute", inset: 0, pointerEvents: "none", ...style }, ...rest }, children);
+}
+
+/** The ceiling lights. */
+export function StageTubes({ height = 150, dim = false }: { height?: number; dim?: boolean }) {
+  if (!web) return null;
+  return <Layer style={{ inset: "0 0 auto", height, opacity: dim ? 0.55 : 1, display: "flex", justifyContent: "space-around", padding: "0 18px", maskImage: "linear-gradient(#000 20%, transparent)", WebkitMaskImage: "linear-gradient(#000 20%, transparent)" }}>
+    {[0, 0.12, 0.22, 0.3, 0.36].map((d) => createElement("i", { key: d, className: "st-tube", style: { width: 3, height: "100%", borderRadius: 3, background: stage.onNight, opacity: 0.34, boxShadow: stageArt.tubeGlow, animationDelay: `${d}s` } }))}
+  </Layer>;
+}
+
+/** The one main action on the dark part: white, one line. */
+export function StagePill({ label, onPress, testID, disabled }: { label: string; onPress: () => void; testID?: string; disabled?: boolean }) {
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ minHeight: 46, paddingHorizontal: 20, borderRadius: 24, backgroundColor: stage.onNight, alignItems: "center", justifyContent: "center", flexShrink: 1, opacity: disabled ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "700", color: stage.ink }}><L>{label}</L></Text>
+  </Pressable>;
+}
+/** The second choice beside it: words only. */
+export function StageWord({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, justifyContent: "center", flexShrink: 0, opacity: pressed ? 0.7 : 1 })}>
+    <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: stage.onNight }}><L>{label}</L></Text>
+  </Pressable>;
+}
+
+export type StageAction = { label: string; onPress: () => void; testID?: string };
+
+/** Headline, one short line, then the actions. */
+export function StageWords({ title, sub, main, other, big = false, children, testID }: { title?: string | null | undefined; sub?: string | null | undefined; main?: StageAction | null | undefined; other?: StageAction | null | undefined; big?: boolean; children?: ReactNode; testID?: string }) {
+  return <View testID={testID} pointerEvents="box-none">
+    {title ? <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: big ? 40 : 27, lineHeight: big ? 42 : 31, letterSpacing: big ? -1.5 : -0.5, color: stage.onNight, ...(web ? ({ textWrap: "balance" } as object) : {}) } as never}>{title}</Text> : null}
+    {sub ? <Text numberOfLines={2} style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: stage.softOnNight }}>{sub}</Text> : null}
+    {children}
+    {main || other ? <View style={{ flexDirection: "row", alignItems: "center", gap: 16, marginTop: 14 }}>
+      {main ? <StagePill {...main} /> : null}
+      {other ? <StageWord {...other} /> : null}
+    </View> : null}
+  </View>;
+}
+
+/** A picture scene. `back` holds the picture, the words sit on its lower edge. The bar is laid over it by the page. */
+export function Scene({ kind, back, gutter, bar, children, over, testID }: { kind: "show" | "low"; back: ReactNode; gutter: number; bar?: ReactNode; children?: ReactNode; /** Things to press on the picture itself. */ over?: ReactNode; testID?: string }) {
+  return <View testID={testID} style={{ width: "100%", alignItems: "center", backgroundColor: stage.black, overflow: "hidden" }}>
+    <View style={{ width: "100%", maxWidth: 480, aspectRatio: kind === "show" ? 3 / 4 : 78 / 70, ...(web ? ({ minHeight: kind === "show" ? 420 : 320 } as ViewStyle) : {}) }}>
+      <Layer motion="st-far">{back}</Layer>
+      <View pointerEvents="none" style={{ ...fill, ...art(kind === "show" ? stageArt.showShade : stageArt.lowShade) }} />
+      {over}
+      <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: FLOOR_LIP + 20, paddingHorizontal: gutter }}>{children}</View>
+      {bar ? <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: gutter }}>{bar}</View> : null}
+    </View>
+  </View>;
+}
+
+/** A studio photo for a low scene; the light comes on once it has arrived. */
+export function ScenePhoto({ src, position = "50% 30%", fade = true }: { src: string; position?: string; fade?: boolean }) {
+  const [here, setHere] = useState(false);
+  if (!web) return null;
+  return <>
+    {createElement("img", { src, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setHere(true), className: here ? undefined : "st-off", style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: position } })}
+    {fade && here ? <Layer motion="st-lift" style={{ background: stage.night, opacity: 0 }} /> : null}
+  </>;
+}
+
+/** The name of a quieter page, with its own object on the right, or one short action. */
+export function HeadRow({ title, sub, object, mark, trailing, live, testID }: { title: string; sub?: string | null | undefined; object?: FloatingObjectName | undefined; /** Any small picture in place of the object. */ mark?: ReactNode; trailing?: ReactNode; live?: boolean; testID?: string }) {
+  // On the dark band it reads white; the same row placed on the floor reads dark.
+  const { name } = useExperienceTheme(), dark = name !== "light";
+  return <View testID={testID} style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: dark ? 72 : 44 }}>
+    <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+      <Text accessibilityRole="header" numberOfLines={2} style={{ ...stageHeading, fontSize: 24, lineHeight: 28, color: dark ? stage.onNight : stage.ink } as never}><L>{title}</L></Text>
+      {sub ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+        {live ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: stage.ember }} /> : null}
+        <Text numberOfLines={2} style={{ flexShrink: 1, fontSize: 14, lineHeight: 19, color: dark ? stage.softOnNight : stage.soft }}><L>{sub}</L></Text>
+      </View> : null}
+    </View>
+    {trailing ? <View style={{ flexShrink: 0 }}>{trailing}</View> : mark ? <View style={{ flexShrink: 0 }}>{mark}</View> : object ? <FloatingObject name={object} size={72} /> : null}
+  </View>;
+}
+
+/** Dark band for a page without a picture. */
+export function StageHead({ gutter, bar, pinned = false, children }: { gutter: number; bar?: ReactNode; /** Stays in place while the page scrolls under it: no lip to overlap. */ pinned?: boolean; children?: ReactNode }) {
+  return <View testID="stage-head" style={{ width: "100%", backgroundColor: stage.night, overflow: "hidden", alignItems: "center", zIndex: pinned ? 4 : 0 }}>
+    <StageTubes height={120} dim />
+    <View style={{ width: "100%", maxWidth: 600, paddingHorizontal: gutter, paddingBottom: pinned ? 14 : FLOOR_LIP + (children ? 18 : 8) }}>{bar}{children}</View>
+  </View>;
+}
+
+/** The scene while it loads: the shape of a headline and a button. */
+export function StageGhost() {
+  return <View accessibilityLabel="Loading" style={{ gap: 14 }}><Ghost onNight height={24} width="60%" /><Ghost onNight height={46} width={118} radius={24} /></View>;
+}
+
+/** Placeholder while something loads. */
+export function Ghost({ height, width = "100%", onNight = false, radius = 14 }: { height: number; width?: number | string; onNight?: boolean; radius?: number }) {
+  return web ? createElement("div", { "aria-hidden": true, className: "st-ghost", style: { height, width, borderRadius: radius, background: onNight ? stage.tubeOnNight : stage.plain } })
+    : <View style={{ height, width: width as number, borderRadius: radius, backgroundColor: onNight ? stage.tubeOnNight : stage.plain }} />;
+}

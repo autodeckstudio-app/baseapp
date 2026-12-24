@@ -57,7 +57,7 @@ export default function StoreOrderScreen() {
   };
 
   return (
-    <Screen appBar="Order" header={<PageHeader kicker={order.number} title={placed && order.status === "placed" ? "Order placed." : `${storeOrderHeadline(order)}.`} sub={order.fulfilment === "deliver" ? (order.address ?? null) : "At the studio"} />}>
+    <Screen appBar="Order" header={<PageHeader title={placed && order.status === "placed" ? "Order placed" : storeOrderHeadline(order)} sub={[order.number, order.fulfilment === "deliver" ? order.address : "At the studio"].filter(Boolean).join(", ")} />}>
       {!cancelled ? (
         <Pane pad="gap">
           {steps.map((s, i) => (

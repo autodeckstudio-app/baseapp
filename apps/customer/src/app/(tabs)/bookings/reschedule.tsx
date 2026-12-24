@@ -11,6 +11,7 @@ import { rescheduleRule, isBiggerService, isBookingMissed, intentKey, PREMIUM_RE
 import { space } from "@autodeck/ui/theme";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { Button, Kicker, Loading, Notice, Pane, Screen, T , ButtonRow } from "../../../ui/kit";
+import { ObjectHeader } from "../../../ui/PageScene";
 
 export default function RescheduleBookingScreen() {
   const { bookingId } = useLocalSearchParams<{ bookingId: string }>();
@@ -49,9 +50,9 @@ export default function RescheduleBookingScreen() {
   },[booking,svcCategory]);
   useEffect(()=>{loadSlots();return()=>{slotGeneration.current++}},[loadSlots]);
   if(loading)return <Loading label="Opening your booking"/>;
-  if(loadFailed||!booking)return <Screen><Notice title="Booking not found" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={loadBooking}/>}/></Screen>;
+  if(loadFailed||!booking)return <Screen header={<ObjectHeader object="bookings" title="Change the time" />}><Notice title="Booking not found" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={loadBooking}/>}/></Screen>;
   if(!svcLoaded)return <Loading label="Opening service terms"/>;
-  if(!svcCategory)return <Screen><Notice title="Service terms unavailable" body="This service's current reschedule terms could not be verified. Refresh before choosing a new time." action={<Button icon="refresh" label="Retry" onPress={loadBooking}/>}/></Screen>;
+  if(!svcCategory)return <Screen header={<ObjectHeader object="bookings" title="Change the time" />}><Notice title="Service terms unavailable" body="This service's current reschedule terms could not be verified. Refresh before choosing a new time." action={<Button icon="refresh" label="Retry" onPress={loadBooking}/>}/></Screen>;
 
   // Premium (pay-at-studio) bookings use the request-and-approve flow (item 6,
   // PREVIEW): the customer sends a request and the studio confirms. The callable
@@ -70,7 +71,7 @@ export default function RescheduleBookingScreen() {
 
   if (!eligible) {
     return (
-      <Screen>
+      <Screen header={<ObjectHeader object="bookings" title="Change the time" />}>
         <Notice
           title={entry.mode === "request-pending" ? "Change request pending" : entry.mode === "request-used" ? "Request already used" : unsupportedVisit ? "Move this visit with the studio" : "Contact the studio"}
           facts={entry.mode === "request-pending" ? [
@@ -126,7 +127,7 @@ export default function RescheduleBookingScreen() {
     const requested = doneLabel.startsWith("REQUESTED:");
     const when = requested ? doneLabel.slice("REQUESTED:".length) : doneLabel;
     return (
-      <Screen>
+      <Screen header={<ObjectHeader object="bookings" title="Change the time" />}>
         <Notice
           title={requested ? "Reschedule request sent" : "Booking rescheduled"}
           facts={requested
@@ -146,13 +147,7 @@ export default function RescheduleBookingScreen() {
 
   return (
     <Screen
-      header={
-        <View style={{ gap: space.hair }}>
-          <Kicker tone="accent">Reschedule</Kicker>
-          <T role="title">Pick a new time</T>
-          <T role="caption" tone="secondary">Currently: {currentDisplay}</T>
-        </View>
-      }
+      header={<ObjectHeader object="bookings" title="Pick a new time" sub={`Now ${currentDisplay}`} />}
     >
       <JourneySteps labels={["New time", "Confirm change"]} current={pendingSlot ? 1 : 0} />
       {slotsLoading ? (

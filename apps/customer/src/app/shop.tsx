@@ -63,7 +63,7 @@ export default function Shop() {
 
   return (
     <Screen appBar="Shop" scrollIdentity="shop:list">
-      <PageHeader kicker="GUEST STORE" title="Everything here is a concept" sub="The AutoDeck store is taking shape. Ordering is not open yet." />
+      <PageHeader title="Everything here is a concept" sub="The AutoDeck store is taking shape. Ordering is not open yet." />
       {chips}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.gap }}>
         {[...shown, ...limited].map(tile)}

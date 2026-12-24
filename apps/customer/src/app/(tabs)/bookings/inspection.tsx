@@ -5,6 +5,7 @@ import type { Inspection, InspectionArea } from "@autodeck/core";
 import { listenToInspection } from "../../../lib/inspection-service";
 import { space } from "@autodeck/ui/theme";
 import { Button, Chip, Kicker, Loading, Notice, Pane, Row, Screen, T } from "../../../ui/kit";
+import { ObjectHeader } from "../../../ui/PageScene";
 
 const AREA_LABELS: Record<InspectionArea, string> = {
   exterior: "Exterior",
@@ -65,13 +66,7 @@ export default function InspectionScreen() {
 
   return (
     <Screen
-      header={
-        <View style={{ gap: space.hair }}>
-          <Kicker tone="accent">Inspection</Kicker>
-          <T role="title">Inspection report</T>
-          <T role="caption" tone="secondary">{inspection.serviceName}</T>
-        </View>
-      }
+      header={<ObjectHeader object="document" title="Inspection report" sub={inspection.serviceName} />}
     >
       {areas.map((area) => {
         const items = inspection.checklist.filter((i) => i.area === area);

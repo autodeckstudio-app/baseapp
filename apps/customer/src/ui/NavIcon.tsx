@@ -2,7 +2,7 @@
 import { createElement } from "react";
 import { Image, Platform } from "react-native";
 
-export type NavIconName = "grid" | "layers" | "surface" | "home" | "services" | "bookings" | "garage" | "profile" | "club" | "gift" | "bell" | "pin" | "chat" | "wash" | "ceramic" | "tools" | "search" | "check" | "call" | "whatsapp" | "instagram" | "channel" | "directions" | "proceed" | "refresh" | "download" | "share" | "edit" | "delete" | "close" | "history" | "back";
+export type NavIconName = "grid" | "layers" | "surface" | "home" | "services" | "bookings" | "garage" | "profile" | "club" | "gift" | "bell" | "bag" | "pin" | "chat" | "wash" | "ceramic" | "tools" | "search" | "check" | "call" | "whatsapp" | "instagram" | "channel" | "directions" | "proceed" | "refresh" | "download" | "share" | "edit" | "delete" | "close" | "history" | "back";
 
 // body: the main silhouette (filled when active). detail: strokes drawn on top, in the cut-out colour when filled.
 const ART: Record<NavIconName, { body: string; detail: string }> = {
@@ -26,6 +26,7 @@ const ART: Record<NavIconName, { body: string; detail: string }> = {
   club: { body: '<path d="M4 18.5 3.5 8l5 4 3.5-6 3.5 6 5-4-.5 10.5z"/>', detail: "" },
   gift: { body: '<rect x="3.5" y="9" width="17" height="11.5" rx="2"/>', detail: '<path d="M12 9v11.5M3.5 13.5h17M12 9C10.5 5.5 7 6 7.5 8s3 1 4.5 1zM12 9c1.5-3.5 5-3 4.5-1s-3 1-4.5 1z"/>' },
   bell: { body: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/>', detail: '<path d="M10 21h4"/>' },
+  bag: { body: '<path d="M5 8h14l-1 12H6z"/>', detail: '<path d="M9 8a3 3 0 0 1 6 0"/>' },
   pin: { body: '<path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/>', detail: '<circle cx="12" cy="10" r="2.2"/>' },
   chat: { body: '<path d="M4 5.5h16a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6.5a1 1 0 0 1 1-1z"/>', detail: "" },
   wash: { body: '<path d="M12 3.5c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 2.5-6.3 6-10.5z"/>', detail: '<path d="M9 14.5a3 3 0 0 0 3 3"/>' },

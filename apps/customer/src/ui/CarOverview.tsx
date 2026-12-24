@@ -1,3 +1,4 @@
+import { stage } from "@autodeck/ui/tokens";
 // Car details screen pieces in the Raised theme: round tab pills and the Overview card.
 import { L } from "../lib/i18n";
 import type { ReactNode } from "react";
@@ -9,7 +10,7 @@ export function TabPills<K extends string>({ tabs, value, onChange }: { tabs: Ar
   const { colors } = useExperienceTheme();
   const { name } = useExperienceTheme();
   return (
-    <View style={{ flexDirection: "row", flexWrap: "nowrap", padding: 2, gap: 2, borderRadius: 24, backgroundColor: name === "light" ? "#E3E9F1" : "#202D3D", borderWidth: 1, borderColor: colors.borderSubtle }}>
+    <View style={{ flexDirection: "row", flexWrap: "nowrap", padding: 2, gap: 2, borderRadius: 24, backgroundColor: name === "light" ? stage.silver : stage.chip, borderWidth: 1, borderColor: colors.borderSubtle }}>
       {tabs.map((t) => {
         const on = t.key === value;
         return <Pressable key={t.key} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(t.key)} style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, justifyContent: "center", alignItems: "center", borderRadius: 22, paddingHorizontal: 4, opacity: pressed ? 0.8 : 1, backgroundColor: on ? (name === "light" ? "#FFFFFF" : "#3B4B60") : "transparent", ...(on ? { shadowColor: "#172436", shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } } : {}) })}>

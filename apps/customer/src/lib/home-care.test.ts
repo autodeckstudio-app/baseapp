@@ -58,8 +58,8 @@ describe("homeHeadline", () => {
 
 describe("bookLabel", () => {
   it("joins the service and price", () => {
-    expect(bookLabel("Regular wash", "washing", "₹900")).toBe("Book a wash · ₹900");
-    expect(bookLabel("Ceramic coating", "ceramic", "From ₹15,000")).toBe("Book Ceramic coating · from ₹15,000");
+    expect(bookLabel("Regular wash", "washing", "₹900")).toBe("Book a wash, ₹900");
+    expect(bookLabel("Ceramic coating", "ceramic", "From ₹15,000")).toBe("Book Ceramic coating, from ₹15,000");
     expect(bookLabel("PPF", "ppf", "Quote on request")).toBe("Book PPF");
   });
 });
