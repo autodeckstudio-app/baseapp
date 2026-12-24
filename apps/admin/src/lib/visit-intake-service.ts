@@ -1,8 +1,14 @@
 import {httpsCallable} from 'firebase/functions';
-import {parseStaffVisitIntakePage,parseVisitIntakeHistory,parseVisitIntakeRead,type VisitIntakeCursor,type VisitIntakeRead} from '@autodeck/core';
+import {parseStaffVisitIntakePage,parseVisitIntakeHistory,parseVisitIntakeRead,type VisitIntakeCursor,type VisitIntakeOrphan,type VisitIntakeRead} from '@autodeck/core';
 import {functions} from './firebase';
 export async function readVisitIntakePage(input:{studioId:string}|null,cursor?:VisitIntakeCursor){
  const{data}=await httpsCallable<unknown,unknown>(functions,input?'getStaffWalkinVisitIntakes':'getMyWalkinVisitIntakes',{timeout:15000})({...input,...(cursor?{cursor}:{})});return parseStaffVisitIntakePage(data);
+}
+/** Every price still open in the studio. Five pages is far more than one day holds. */
+export async function readAllVisitIntakes(studioId:string){
+ const intakes=new Map<string,VisitIntakeRead>(),orphaned=new Map<string,VisitIntakeOrphan>();let cursor:VisitIntakeCursor|null=null;
+ for(let n=0;n<5;n++){const page:Awaited<ReturnType<typeof readVisitIntakePage>>=await readVisitIntakePage({studioId},cursor??undefined);for(const i of page.intakes)intakes.set(i.id,i);for(const o of page.orphaned??[])orphaned.set(o.id,o);cursor=page.nextCursor;if(!cursor)break}
+ return{intakes:[...intakes.values()],orphaned:[...orphaned.values()]};
 }
 export async function prepareVisitIntake(input:{operationId:string;customerId:string;vehicleId:string;studioId:string;serviceIds:string[];notes?:string}){
  const{data}=await httpsCallable<typeof input,unknown>(functions,'prepareWalkinVisitIntake',{timeout:30000})(input);return parseVisitIntakeRead(data);

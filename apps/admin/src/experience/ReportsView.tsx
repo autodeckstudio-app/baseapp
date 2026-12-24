@@ -2,6 +2,7 @@
 
 // Money, month: what came in each day, what brought it in, how it was paid and what went out.
 // Same server figures as Close the day, so the numbers always agree.
+import { OfficeIcon } from "./OfficeIcon";
 import { useState, type ReactNode } from "react";
 import type { Expense } from "@autodeck/core";
 import { VisitReturnTotals } from "../components/VisitReturnTotals";
@@ -20,9 +21,6 @@ export function shiftMonth(m: string, delta: number): string {
   return new Date(Date.UTC(y, mo - 1 + delta, 1)).toISOString().slice(0, 7);
 }
 export const monthLabel = (m: string): string => new Date(`${m}-01T12:00:00Z`).toLocaleDateString("en-IN", { month: "long", year: "numeric", timeZone: "UTC" });
-const Chevron = ({ back }: { back?: boolean }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d={back ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg>
-);
 /** Every day of the month, so quiet days show as gaps, not missing columns. */
 export function monthDays(month: string, byDay: Record<string, number>): { day: string; n: number; paise: number }[] {
   const [y = 0, m = 1] = month.split("-").map(Number);
@@ -57,9 +55,9 @@ export function ReportsView(p: {
       <div className="of-tools-row of-tools-row--ends">
         <MoneySwitch at="month" />
         <div className="of-month" role="group" aria-label="Month">
-          <button type="button" className="of-round" aria-label="Month before" onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, -1)); }}><Chevron back /></button>
+          <button type="button" className="of-round" aria-label="Month before" onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, -1)); }}><OfficeIcon name="back" size={18} /></button>
           <b aria-live="polite">{monthLabel(p.month)}</b>
-          <button type="button" className="of-round" aria-label="Next month" disabled={p.month >= p.now} onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, 1)); }}><Chevron /></button>
+          <button type="button" className="of-round" aria-label="Next month" disabled={p.month >= p.now} onClick={() => { setPicked(null); p.onMonthChange(shiftMonth(p.month, 1)); }}><OfficeIcon name="next" size={18} /></button>
         </div>
       </div>
       {p.error ? <Note title="The month could not load">{p.error}</Note> : p.loading || !r ? <p role="status" className="of-soft">Loading</p> : (

@@ -136,6 +136,7 @@ button.of-row { cursor: pointer; }
 .of-more { justify-self: center; min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--of-card); box-shadow: inset 0 0 0 1px var(--of-choice); font: 600 14px/1 var(--ad-font-body), sans-serif; color: var(--of-ink); cursor: pointer; }
 .of-stand { height: 170px; margin: -8px 0 -6px; } .of-photo { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: 18px; background: var(--of-track); }
 .of-step .of-way { margin: 0; } .of-step .of-way b { font-weight: 600; } .of-step b[data-late] { color: var(--of-late); }
+.of-stars { color: var(--of-ink); font-size: 12px; letter-spacing: 1px; } .of-stars i { color: var(--of-choice); font-style: normal; }
 .of-reach { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; } .of-reach a { min-height: 44px; border-radius: 22px; display: grid; place-items: center; background: var(--of-card); box-shadow: inset 0 0 0 1px var(--of-choice); color: var(--of-ink); font-weight: 600; text-decoration: none; }
 .of-cols--flat { padding-top: 0; } .of-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .of-btn, button.of-btn[type] { min-height: 50px; padding: 0 18px; border: 0; border-radius: 25px; display: inline-grid; place-items: center; background: var(--of-card); box-shadow: inset 0 0 0 1px var(--of-choice); color: var(--of-ink); font: 600 15px/1 var(--ad-font-body), sans-serif; text-decoration: none; white-space: nowrap; cursor: pointer; } .of-btn:disabled { color: var(--of-soft); }
@@ -206,3 +207,9 @@ html:root:root:root:root:root:root:root:root:root:root:root .of-main .ax-shell-f
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .of-nav { background: var(--of-ground); } }
 @media (prefers-reduced-motion: reduce) { .of-lamp, .of-veil, .of-panel { transition: none; } }
 @media print { .of-app, .of-main { position: static; overflow: visible; padding: 0; background: none; } .of-bar, .of-nav, .of-layer { display: none; } }
+
+/* How full the week is: a day a line, three windows across. */
+.of-week { padding: 6px 16px; } .of-week table { width: 100%; border-collapse: collapse; table-layout: fixed; } .of-week th, .of-week td { padding: 0; border: 0; border-bottom: 1px solid var(--of-line); height: 46px; text-align: center; font: 600 14px/1.2 var(--ad-font-body), sans-serif; color: var(--of-ink); background: none; text-transform: none; letter-spacing: 0; }
+.of-week tr:last-child > * { border-bottom: 0; } .of-week th:first-child { text-align: left; } .of-week thead th { color: var(--of-soft); font-size: 13px; } .of-week small { display: block; font-size: 12px; font-weight: 500; }
+.of-week td > * { display: grid; place-items: center; height: 100%; color: var(--of-soft); text-decoration: none; } .of-week a[data-tone="busy"] { color: var(--of-ink); } .of-week a[data-tone="full"] { color: var(--of-late); } .of-week tr[data-today] th { color: var(--ad-accent-ink, var(--ad-accent)); }
+.of-week-nav { display: flex; gap: 6px; } .of-week-nav .of-round:disabled { color: var(--of-choice); cursor: default; } .of-field.of-field--date { flex: 0 1 150px; background-image: none; padding-right: 14px; }

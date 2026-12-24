@@ -2,7 +2,7 @@
 // Cars: today's board, any of the coming days, and every visit in one list. A tap opens the car in the side panel.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { FIRST_STUDIO_ID, membershipCoveredLabel, visitCars, visitNotStarted, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
+import { FIRST_STUDIO_ID, membershipCoveredLabel, visitCars, visitNotStarted, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeOrphan, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
@@ -15,7 +15,7 @@ import { bayLabel } from "../../../lib/bay-label";
 import { listenToBookings } from "../../../lib/bookings-service";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { getExpectedVisits } from "../../../lib/office-queues";
-import { readVisitIntakePage } from "../../../lib/visit-intake-service";
+import { readAllVisitIntakes } from "../../../lib/visit-intake-service";
 import { getStudioConfig } from "../../../lib/studio-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { formatDate, formatPaise, formatPlate, studioToday } from "../../../lib/format";
@@ -92,10 +92,11 @@ export default function CarsPage() {
   // Cars here for several services wait for one yes. They have no job yet, so they are read on their own.
   const [intakes, setIntakes] = useState<VisitIntakeRead[]>([]);
   const [intakesFailed, setIntakesFailed] = useState(false);
+  const [lost, setLost] = useState<VisitIntakeOrphan[]>([]);
   useEffect(() => {
     if (!claims) return undefined;
     let alive = true;
-    const load = () => { if (document.visibilityState === "visible") void readVisitIntakePage({ studioId }).then((p) => { if (alive) { setIntakes(p.intakes); setIntakesFailed(false); } }, () => { if (alive) setIntakesFailed(true); }); };
+    const load = () => { if (document.visibilityState === "visible") void readAllVisitIntakes(studioId).then((p) => { if (alive) { setIntakes(p.intakes); setLost(p.orphaned); setIntakesFailed(false); } }, () => { if (alive) setIntakesFailed(true); }); };
     load();
     const timer = window.setInterval(load, 60_000);
     document.addEventListener("visibilitychange", load);
@@ -161,6 +162,7 @@ export default function CarsPage() {
       {view === "board" ? (
         <>
           {intakesFailed ? <Note title="Prices for several services could not load">Refresh to try again.</Note> : null}
+          {lost.length ? <Note title={`${lost.length === 1 ? "One price has" : `${lost.length} prices have`} no car or customer any more`}>{lost.map((o) => `${o.customerName}, ${o.totalAmount === null ? "no price yet" : formatPaise(o.totalAmount)}`).join(". ")}</Note> : null}
           {visits.failed ? <Note title="Visits booked in the app could not load">Refresh to try again.</Note> : null}
           {jobs ? <Board columns={columns} only={day === today ? undefined : "coming"} onOpen={(c: BoardCard) => show(c.visit ? "visit" : c.intake ? "intake" : "job", c.key)} /> : <p role="status" className="of-soft">Loading cars</p>}
           {day === today ? <Seg label="Team" value={team} options={TEAMS} onPick={setTeam} /> : null}
@@ -181,7 +183,7 @@ export default function CarsPage() {
         </>
       )}
       <JobPanel at={panelJob} open={open && at?.kind === "job"} now={now} onClose={() => setOpen(false)} />
-      <IntakePanel intake={intakeAt} car={intakeAt ? cars[intakeAt.vehicleId] ?? null : null} phone={intakeAt ? people[intakeAt.customerId]?.phone : null} open={open && at?.kind === "intake"} now={now} onClose={() => setOpen(false)} onAnswered={(next) => { const waits = next.status === "offered"; if (!waits) setOpen(false); setIntakes((old) => old.flatMap((i) => (i.id !== next.id ? [i] : waits ? [{ ...i, ...next }] : []))); }} />
+      <IntakePanel key={intakeAt?.id ?? "none"} intake={intakeAt} car={intakeAt ? cars[intakeAt.vehicleId] ?? null : null} phone={intakeAt ? people[intakeAt.customerId]?.phone : null} open={open && at?.kind === "intake"} now={now} onClose={() => setOpen(false)} onAnswered={(next) => { const waits = next.status === "offered"; if (!waits) setOpen(false); setIntakes((old) => old.flatMap((i) => (i.id !== next.id ? [i] : waits ? [{ ...i, ...next }] : []))); }} />
       <VisitPanel visit={visitAt} car={visitAt ? cars[visitAt.vehicleId] ?? null : null} open={open && at?.kind === "visit"} onClose={() => setOpen(false)} onChanged={(v) => setVisits((old) => ({ ...old, rows: old.rows?.map((r) => (r.id === v.id ? v : r)) ?? null }))} />
     </div>
   );

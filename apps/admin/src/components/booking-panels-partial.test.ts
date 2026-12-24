@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
+vi.mock("../lib/firebase", () => ({ db: {}, functions: {} }));
 vi.mock("../lib/bookings-service", () => ({ setBookingQuote: async () => undefined, listenToQuoteDraft: () => () => undefined, decideQuoteDraft: async () => undefined }));
 import { renderToStaticMarkup } from "react-dom/server";
 import * as React from "react";

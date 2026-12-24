@@ -3,13 +3,15 @@
 // One car in the side panel: a visit in the studio, or a visit booked in the customer app that has not arrived.
 import { useState } from "react";
 import Link from "next/link";
-import { STEP_NOW, todayCar, visitReadyAt, vehicleSnapshotLabel, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitIntakeRead, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
+import { intakeOfferLine, intakeStateLabel, STEP_NOW, todayCar, visitReadyAt, vehicleSnapshotLabel, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitIntakeHistoryRow, type VisitIntakeOfficeRow, type VisitIntakeRead, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
 import { carName, visitCarName, workName } from "../lib/office-board";
 import { cancelVisitForCustomer, getVisitPhotoUrl, markVisitNoShow } from "../lib/office-queues";
-import { formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
+import { formatDate, formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
 import { CarPic, Note, Reach, Row, Rows, Sec } from "./office-kit";
 import { OfficeAnswer } from "./office-answer";
 import { WritePrice } from "./write-price";
+import { manageVisitIntake, readVisitIntakeHistory } from "../lib/visit-intake-service";
+import { Said, useSaving } from "./use-saving";
 import { SidePanel } from "./SidePanel";
 
 export type PanelJob = { job: VisitCar; quote: VisitQuoteStatus; customer: { name: string; phone: string } | null; bay: string | undefined; /** Said in place of paid or not paid, e.g. covered by a plan. */ covered?: string | null };
@@ -92,10 +94,15 @@ export function VisitPanel({ visit, car, open, onClose, onChanged }: { visit: Vi
 
 /** A car here for several services, before the customer has said yes to the one price. */
 export function IntakePanel({ intake, car, phone, open, now, onClose, onAnswered }: { intake: VisitIntakeRead | null; car: VehicleSnapshot | null; phone: string | null | undefined; open: boolean; now: number; onClose: () => void; onAnswered: (next: VisitIntakeRead) => void }) {
+  const { busy, said, run } = useSaving();
+  const [past, setPast] = useState<VisitIntakeHistoryRow[] | "failed" | null | undefined>(undefined);
   if (!intake) return null;
   const i = intake;
   const over = i.expiresAt !== null && Date.parse(i.expiresAt) <= now;
   const toPrice = i.status === "draft" || over;
+  const asked = (i as Partial<VisitIntakeOfficeRow>).newQuoteRequestedAt;
+  const showPast = () => { setPast(null); readVisitIntakeHistory({ studioId: i.studioId, customerId: i.customerId }).then((h) => setPast(h.estimates), () => setPast("failed")); };
+  const close = () => { if (!busy) void run(async () => onAnswered(await manageVisitIntake({ intakeId: i.id, expectedRevision: i.revision, action: "cancel" })), "Closed."); };
   return (
     <SidePanel open={open} title={vehicleSnapshotLabel(car) || i.vehicleLabel || "Car"} sub={[car?.registrationNumber ? formatPlate(car.registrationNumber) : "", i.customerName ?? ""].filter(Boolean).join(", ")} onClose={onClose}>
       <div className="of-stand"><CarPic color={car?.color ?? null} view="three" /></div>
@@ -104,8 +111,15 @@ export function IntakePanel({ intake, car, phone, open, now, onClose, onAnswered
         {i.lines.map((l) => <div key={l.id}><span>{l.name}</span><span>{l.totalAmount === null ? "To price" : formatPaise(l.totalAmount)}</span></div>)}
         <div className="of-sum-all"><span>{i.totalAmount === null ? "Price not written yet" : over ? "Price ran out" : "Waiting for a yes"}</span>{i.totalAmount === null ? null : <b>{formatPaise(i.totalAmount)}</b>}</div>
       </div>
-      <Rows><Row href={`/customers/${i.customerId}`} title={i.customerName ?? "Customer"} sub="Calls, messages, bills" end="Open" /></Rows>
+      {asked ? <Note title="They asked for a new price">{formatDateTime(asked)}</Note> : null}
       {toPrice ? <WritePrice key={`${i.id}:${i.revision}`} intake={i} over={over} onSent={onAnswered} /> : <OfficeAnswer key={`${i.id}:${i.revision}`} intake={i} onAnswered={onAnswered} />}
+      <Said said={said} />
+      <Rows>
+        <Row href={`/customers/${i.customerId}`} title={i.customerName ?? "Customer"} sub="Calls, messages, bills" end="Open" />
+        {past === undefined ? <Row onPress={showPast} title="Past prices" sub="Every price sent to them" end="Show" /> : null}
+        <Row onPress={close} title="Not needed any more?" sub="Nothing is booked or charged" end="Close it" />
+      </Rows>
+      {past === "failed" ? <p role="alert" className="of-error">Past prices could not load. Try again.</p> : past === null ? <p role="status" className="of-soft">Loading</p> : past ? (past.length ? <Rows>{past.map((e) => <Row key={e.id} title={`${formatDate(e.createdAt)}, ${intakeStateLabel(e.status, e.expiresAt, now).toLowerCase()}`} sub={intakeOfferLine(e, formatPaise)} />)}</Rows> : <Note title="No other prices" />) : null}
     </SidePanel>
   );
 }

@@ -4,10 +4,10 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { visitCars, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
 import { IntakePanel, JobPanel, VisitPanel, type PanelJob } from "./car-panels";
 
-const h = vi.hoisted(() => ({ noShow: vi.fn(), cancel: vi.fn(), photo: vi.fn(), answer: vi.fn() }));
+const h = vi.hoisted(() => ({ noShow: vi.fn(), cancel: vi.fn(), photo: vi.fn(), answer: vi.fn(), manage: vi.fn(), history: vi.fn() }));
 vi.mock("next/link", () => ({ default: ({ children, ...props }: { children?: unknown }) => React.createElement("a", props, children as never) }));
 vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, children }: { title: string; sub?: string; foot?: unknown; children: unknown }) => React.createElement("section", null, title, sub, children as never, foot as never) }));
-vi.mock("../lib/visit-intake-service", () => ({ answerVisitIntake: h.answer }));
+vi.mock("../lib/visit-intake-service", () => ({ answerVisitIntake: h.answer, manageVisitIntake: h.manage, readVisitIntakeHistory: h.history }));
 vi.mock("../lib/office-queues", () => ({ markVisitNoShow: h.noShow, cancelVisitForCustomer: h.cancel, getVisitPhotoUrl: h.photo }));
 
 const visit = { id: "v1", version: 1, day: "2026-12-24", window: "morning", status: "expected", vehicleLabel: "Kia Seltos GJ01CD5678", customerName: "Asha Rao", customerPhone: "+919800000101", problem: "Brakes squeak", photo: "x", lines: [{ serviceId: "s", name: "Brakes", inspection: true }] } as unknown as VisitRequestRead;
@@ -76,4 +76,18 @@ it("a price that is missing or ran out cannot be answered, only written again", 
     expect(text(r)).toContain(words);
     expect(text(r)).not.toContain("They said yes");
   }
+});
+
+it("a price nobody needs is closed at the exact version seen, and past prices show every send", async () => {
+  const intake = { id: "i1", revision: 3, status: "draft", customerId: "c1", customerName: "Asha Rao", vehicleId: "v", vehicleLabel: "Kia Seltos", studioId: "s", expiresAt: null, totalAmount: null, visitId: null, newQuoteRequestedAt: "2026-12-10T10:00:00Z", lines: [{ id: "l1", serviceId: "b", name: "Brakes", workingMinutes: null, priceKind: "quote", totalAmount: null }] } as never;
+  h.history.mockResolvedValue({ customerId: "c1", estimates: [{ id: "old", status: "cancelled", revision: 2, createdAt: "2026-12-03T10:00:00Z", expiresAt: null, totalAmount: 450000, offerCount: 2, lastOfferedAt: null, lastOfferedTotalPaise: 450000, revisions: [{ revision: 1, status: "offered", totalAmount: 490000, at: null }] }] });
+  h.manage.mockResolvedValue({ id: "i1", status: "cancelled" });
+  const answered = vi.fn();
+  const r = await show(<IntakePanel intake={intake} car={null} phone={null} open now={0} onClose={() => undefined} onAnswered={answered} />);
+  expect(text(r)).toContain("They asked for a new price");
+  await press(r, "Show"); expect(h.history).toHaveBeenCalledWith({ studioId: "s", customerId: "c1" });
+  for (const words of ["cancelled", "Sent 2 times", "earlier"]) expect(text(r)).toContain(words);
+  await press(r, "Close it");
+  expect(h.manage).toHaveBeenCalledWith({ intakeId: "i1", expectedRevision: 3, action: "cancel" });
+  expect(answered).toHaveBeenCalledWith(expect.objectContaining({ status: "cancelled" }));
 });
