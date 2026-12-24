@@ -88,12 +88,13 @@ vi.mock("../../../lib/payment-service", () => ({
   listenToInvoiceForJob: () => () => {},
 }));
 vi.mock("../../../lib/membership-service", () => ({ getCustomerMembership: membershipRead.getCustomerMembership }));
+const approvalRows = vi.hoisted(() => ({ now: [] as unknown[] }));
 vi.mock("../../../lib/approval-service", () => ({
   createApproval: vi.fn(),
   cancelApproval: vi.fn(),
   getActiveServices: async () => [],
   getPublishedServices:()=>new Promise(resolve=>publishedReads.push(resolve)),
-  listenToApprovalsForJob: () => () => {},
+  listenToApprovalsForJob: (_j: string, _t: string, cb: (a: unknown[]) => void) => { cb(approvalRows.now); return () => {}; },
 }));
 vi.mock("../../../lib/inspection-service", () => ({ listenToInspection: () => () => {}, startInspection: vi.fn() }));
 vi.mock("../../../lib/admin-approval", () => ({ requestAdminApproval: vi.fn(), listenToAdminRequests: () => () => undefined }));
@@ -633,6 +634,23 @@ it('opening record hides redundant outer action and cash retry is available only
 it('actual shared floor badge uses checked member state and service timing never promises whole-car readiness',async()=>{visit.get.mockResolvedValue({status:'grouped',jobId:'jA',visitId:'v',revision:1,state:'working',bill:{totalAmount:20000},members:[{jobId:'jA',status:'READY_FOR_DELIVERY',serviceStatus:'Check work',lines:[{name:'Wash'}],history:[]},{jobId:'jB',status:'IN_PROGRESS',serviceStatus:'In progress',lines:[{name:'Detail'}],history:[]}]});let r:any;await act(async()=>{r=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'one'}));await flush();expect(textOf(r)).toContain('Check work');expect(textOf(r)).not.toContain('Work complete');expect(textOf(r)).toContain('Service estimate');expect(textOf(r)).not.toContain('Expected ready');visit.get.mockRejectedValue(Error('offline'));emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'two'}));await flush();expect(textOf(r)).toContain('This visit did not load');expect(textOf(r)).not.toContain('Work complete');await act(async()=>r.unmount())});
 it('a new cash hold kills an armed counter confirmation and old callbacks cannot collect again',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{paymentStatus:'unpaid'}));await flush();deliverPayment(null);press(el,'Take payment');press(el,'I have ₹100 in cash');const stale=capturePress(el,'Save ₹100 cash');emitJob('jA',mkJob('jA',{paymentStatus:'unpaid',cashReconciliationId:'held'}));expect(textOf(el)).toContain('Cash is being checked. Do not take it again.');act(()=>stale());await flush();expect(svc.recordManualPayment).not.toHaveBeenCalled();expect(textOf(el)).not.toContain('Take payment');await act(async()=>el.unmount())});
 it('one Work done click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![6]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'stage-v2',operationId:'IN_PROGRESS:stage-v2:forward'});await act(async()=>el.unmount())});
+
+it("a car with several jobs, or extra work the customer agreed to, can be written down on any team's floor", async () => {
+  const words = "More than one job on this car";
+  let el: any; await act(async () => { el = create(createElement(JobDetailScreen)); });
+  emitJob("jA", mkJob("jA", { status: "IN_PROGRESS" })); await flush();
+  expect(textOf(el)).not.toContain(words);
+  emitJob("jA", mkJob("jA", { status: "IN_PROGRESS", lines: [{ serviceId: "sv1", name: "Wash", price: 1, durationMinutes: 30 }, { serviceId: "sv2", name: "Lights", price: 1, durationMinutes: 30 }] })); await flush();
+  expect(textOf(el)).toContain(words);
+  await act(async () => el.unmount());
+  approvalRows.now = [{ id: "x1", status: "approved", serviceName: "Brake pads", quantity: 1, reason: "Worn", priceImpact: 1, newTotal: 2 }];
+  try {
+    await act(async () => { el = create(createElement(JobDetailScreen)); });
+    emitJob("jA", mkJob("jA", { status: "QUALITY_CHECK" })); await flush();
+    expect(textOf(el)).toContain(words);
+    await act(async () => el.unmount());
+  } finally { approvalRows.now = []; }
+});
 
 it('bay source distinguishes loaded unassigned, exact reservation, missing bay and unavailable config',async()=>{getStudioConfig.mockResolvedValue({tenantId:'t',bays:[{id:'wash',name:'Wash Bay 1',active:true,bayType:'wash'}]});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{bayId:''}));await flush();expect(textOf(el)).toContain('No bay yet');expect(textOf(el)).not.toContain('Loading bay');emitJob('jA',mkJob('jA',{bayId:'wash'}));await flush();expect(textOf(el)).toContain('Wash Bay 1');emitJob('jA',mkJob('jA',{bayId:'removed'}));await flush();expect(textOf(el)).toContain('Ask the office about the bay');getStudioConfig.mockRejectedValue(Error('unavailable'));emitJob('jA',mkJob('jA',{studioId:'s2',bayId:'wash'}));await flush();expect(textOf(el)).toContain('Bay did not load');expect(textOf(el)).not.toContain('Wash Bay 1');await act(async()=>el.unmount())});
 

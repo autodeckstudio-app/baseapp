@@ -727,6 +727,8 @@ export default function JobDetailScreen() {
   const step = at.step;
   const face = carFace(vehicle ?? job.vehicleSnapshot);
   const garage = requiredBayType === "general";
+  // The server wants every job on the car written down and checked before it is ready, on any team's floor.
+  const severalJobs = (job.lines?.length ?? 0) > 1 || approvals.some((x) => x.status === "approved");
   const bayName = job.status === "STANDBY" ? "No bay yet" : outside ? "Outside, the bay is free" : currentConfigRead === "loading" ? "Checking bay" : currentConfigRead === "error" ? "Bay did not load" : !job.bayId ? "No bay yet" : config?.bays.find((b) => b.id === job.bayId)?.name ?? "Ask the office about the bay";
   const canMoveBay = !job.visitId && compatibleBays.length > 0 && !["STANDBY", "DELIVERED", "CANCELLED"].includes(job.status);
   // Film and coatings dry outside before the final check, so the next car can go in.
@@ -941,7 +943,7 @@ export default function JobDetailScreen() {
             {closed ? null : <ListRow title={job.status === "STANDBY" ? "Time not set yet" : job.status === "PENDING_VEHICLE" ? "Comes at" : job.visitId ? "Service estimate" : job.stay ? "Work ends" : "Ready by"} sub={durationLabel} end={job.status === "STANDBY" ? undefined : when(job.status === "PENDING_VEHICLE" ? job.scheduledAt : job.estimatedEndAt)} tone="ink" />}
             {closed || !job.stay ? null : <ListRow title="Goes home" sub={`Stays ${job.stay.days} days`} end={dayWord(goesHomeOn(job))} tone="ink" />}
           </Panel>
-          {requiredBayType === "protection" && ["IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"].includes(job.status) ? <Box><JobWorkSession key={job.id} job={job} /></Box> : null}
+          {(requiredBayType === "protection" || severalJobs) && ["IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"].includes(job.status) ? <Box>{severalJobs && !closed ? <Text style={{ fontSize: 13, lineHeight: 20, color: board.soft }}>More than one job on this car. Write down and check each one before it is ready. The office then locks the list.</Text> : null}<JobWorkSession key={job.id} job={job} /></Box> : null}
         </Block>
         {step === "give" ? null : billBlock}
         <JobStoreParts orderIds={job.storeOrderIds ?? []} />
