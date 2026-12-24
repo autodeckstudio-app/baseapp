@@ -951,7 +951,7 @@ export default function JobDetailScreen() {
 
         <Block title="This car">
           <Panel>
-            <ListRow title={customerName ?? "Customer"} sub={job.isWalkIn ? "Came without a booking" : "Booked in the app"} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${job.customerId}`)} />
+            <ListRow title={customerName ?? "Customer"} sub={job.isWalkIn ? "Added by the team" : "Booked in the app"} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${job.customerId}`)} />
             <ListRow title="Full check-up" sub={inspection ? (inspection.status === "finalized" ? "Done" : "Started") : closed ? "Not done" : undefined} {...(inspection ? { end: inspection.status === "finalized" ? "See" : "Go on", onPress: openInspection } : closed ? {} : { end: startingInspection ? "Opening" : "Start", onPress: () => void handleStartInspection() })} />
             <CarArrivalNote job={job} onEdit={() => router.push(`/(tabs)/jobs/arrive/${job.id}`)} />
           </Panel>
