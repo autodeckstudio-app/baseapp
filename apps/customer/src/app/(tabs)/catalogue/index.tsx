@@ -27,7 +27,8 @@ import { HeadRow } from "../../../ui/stage";
 import { ServicesArea, ServicesAreaScene, type ServicesPageProps } from "../../../ui/services/ServicesArea";
 import { ServicesList, type AskRow } from "../../../ui/services/ServicesList";
 import { ServicesVisit, useVisitDock, type VisitPageProps } from "../../../ui/services/ServicesVisit";
-import { DOCK_ROOM, VisitBar } from "../../../ui/services/service-pieces";
+import { DOCK_ROOM } from "../../../ui/Dock";
+import { VisitBar } from "../../../ui/services/service-pieces";
 
 const NONE: Service[] = [];
 

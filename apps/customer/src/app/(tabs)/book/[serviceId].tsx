@@ -1,6 +1,8 @@
-import { cardBox } from "../../../lib/metrics";
 import { ObjectHeader } from "../../../ui/PageScene";
-import { JourneySteps } from "../../../ui/JourneySteps";
+import { Choice, Choices } from "../../../ui/choices";
+import { kindOf, kindWords } from "../../../lib/services-area";
+import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Ghost, Panel, PanelRow, Section } from "../../../ui/floor";
 import{bookingExtras}from'../../../lib/booking-selection';
 import{pricedByRequest,serviceOnlineBookingIssue,stayDays}from'@autodeck/core';
 import{useCataloguePublication}from'../../../hooks/useCataloguePublication';
@@ -9,39 +11,26 @@ import { customerOfferingVisible } from '../../../lib/customer-offering-visibili
 import { CarThumb } from "../../../ui/CarThumb";
 import {useVehiclePreference} from "../../../lib/active-vehicle";
 import { useState, useEffect, useRef } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { collapseStaleBookEntries } from "../../../lib/back-nav";
-import { doc, getDoc} from "firebase/firestore";
-import { db } from "../../../lib/firebase";
 import { pickDay, comboFor } from "../../../lib/booking-ideas";
-import { formatDuration } from "../../../lib/duration";
 import { useAuth } from "../../../hooks/useAuth";
-import { listenToMyVehicles, updateVehicle } from "../../../lib/vehicle-service";
+import { listenToMyVehicles } from "../../../lib/vehicle-service";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { getAvailability, peekAvailability, todayIST, type AvailableSlot } from "../../../lib/booking-service";
 import type { Service, Vehicle, VehicleCategory } from "@autodeck/core";
-import { COLLECTIONS } from "@autodeck/database";
 // V1 is explicitly single-studio-per-tenant (seeded once) - FIRST_STUDIO_ID
 // is the correct, intentional value here, unlike tenantId which must always
 // come from the authenticated user's own claims (see Phase 3G HANDOFF).
-import { CAR_SEGMENTS, FIRST_STUDIO_ID, normalizeSegment, segmentLabel } from "@autodeck/core";
-import { space } from "@autodeck/ui/theme";
+import { FIRST_STUDIO_ID, normalizeSegment } from "@autodeck/core";
 import { calculateServicePrice, getServiceCatalogue } from "../../../lib/catalogue-service";
-import { ServicePhoto } from "../../../ui/ServicePhoto";
-import { SectionTitle } from "../../../ui/service-detail-sections";
-import { useExperienceTheme } from "@autodeck/ui/native";
-import { Button, Chip, Kicker, Loading, Notice, Pane, Plate, Row, Screen, Skeleton, T, rupees } from "../../../ui/kit";
-
-const VEHICLE_CATEGORIES = CAR_SEGMENTS;
-
-const durationText = formatDuration;
+import { Button, Loading, Notice, Screen, T, formatPlate, rupees } from "../../../ui/kit";
 
 export default function BookServiceScreen() {
   const { serviceId, day, vehicleId: requestedVehicleId,extras,notes } = useLocalSearchParams<{ serviceId: string; day?: string; vehicleId?: string;extras?:string;notes?:string }>();
   const visitNote = typeof notes === "string" ? notes.trim().slice(0, 500) : "";
   const extraIds=bookingExtras(extras),extrasKey=extraIds?.join(",")??"invalid";
-  const { colors } = useExperienceTheme();
   const [choosingVehicle,setChoosingVehicle]=useState(false);
   const [vehiclesLoaded,setVehiclesLoaded]=useState(false);
   const [dayMissed, setDayMissed] = useState(false);
@@ -66,8 +55,7 @@ export default function BookServiceScreen() {
   const [retryTick, setRetryTick] = useState(0);
   const [vehiclesError,setVehiclesError] = useState(false);
   const [loadError, setLoadError] = useState(false);
-  const[selectionMinutes,setSelectionMinutes]=useState<number|null>(null);
-  const [total, setTotal] = useState<number | null>(null);
+    const [total, setTotal] = useState<number | null>(null);
 
   // More services in the same visit: same bay type only, so one slot fits them all. The server checks again.
   const [catalogue, setCatalogue] = useState<Service[]>([]);
@@ -77,10 +65,10 @@ export default function BookServiceScreen() {
   useEffect(() => { let alive = true; void getServiceCatalogue().then((c) => { if (alive) setCatalogue(c); }).catch(() => undefined); return () => { alive = false; }; }, [publicationRevision]);
 
   useEffect(() => {
-    setTotal(null);setSelectionMinutes(null);
+    setTotal(null);
     if (!extraIds || !serviceId || !selectedCategory || !service || service.priceOnRequest===true || serviceOnlineBookingIssue(service) || !customerOfferingVisible(service)) return;
     let current=true;
-    void calculateServicePrice(serviceId, selectedCategory,extraIds).then(({ breakdown,durationMinutes }) => {if(current){setTotal(breakdown.total);setSelectionMinutes(durationMinutes??null);}}).catch(() => {if(current)setTotal(null);});
+    void calculateServicePrice(serviceId, selectedCategory,extraIds).then(({ breakdown }) => {if(current)setTotal(breakdown.total);}).catch(() => {if(current)setTotal(null);});
     return ()=>{current=false;};
   }, [serviceId, selectedCategory, service,extrasKey]);
 
@@ -165,88 +153,50 @@ export default function BookServiceScreen() {
   }
   if (!service || service.active === false) return <Screen><Notice title="Service not found" body="It may have been taken off the menu." /></Screen>;
 
-  const slotsByDate = slots.reduce<Record<string, AvailableSlot[]>>((acc, slot) => {
-    (acc[slot.date] ??= []).push(slot);
-    return acc;
-  }, {});
-
   // Film and ceramic: the days the car stays, never the hours it spends in the bay.
   const stays = stayDays([service, ...catalogue.filter((s) => extraIds.includes(s.id))]);
   if(serviceOnlineBookingIssue(service))return <Screen appBar="Service information"><T role="title">{service.customerMenu?.bookingMode==='walk_in'?'Walk in for a first look':'Confirm timing with the studio'}</T><T>{service.customerMenu?.bookingMode==='walk_in'?'This initial check is free and walk-in only. Further diagnosis is separate.':'This service needs specialist coordination. No online slot is reserved here.'}</T><Button label="View service details" onPress={()=>router.replace({pathname:"/(tabs)/catalogue/[id]",params:{id:service.id}})}/></Screen>;
   if(pricedByRequest(service))return <Screen><Notice title="This one needs a price first" body="Answer two quick questions and we send your price." action={<Button label="Ask for a price" onPress={()=>router.replace({pathname:"/(tabs)/quote-request",params:{serviceId:service.id}})}/>}/></Screen>;
   if(service.priceOnRequest===true||service.customerMenu?.priceMode==="inspection")return <Screen appBar="Studio inspection"><T role="title">Bring your car for inspection</T><T>Agree the work and final price at the studio before service.</T><Button label="Studio details" onPress={()=>router.navigate("/(tabs)/help")}/></Screen>;
+  const names = [service.name, ...extraIds.map((id) => catalogue.find((s) => s.id === id)?.name ?? "Service unavailable")];
+  const open = slots.filter((slot) => Date.parse(slot.startAt) > Date.now());
+  const sameDay = open.length > 0 && open.every((slot) => slot.estimatedEndDate === slot.date);
+  const ready = !!pickedSlot && !!selectedVehicle && !vehiclesError && !sizeSaving && total !== null;
   return (
-    <Screen header={<ObjectHeader object="bookings" title="Book your visit" />}>
-      <JourneySteps labels={["Car & time", "Review"]} current={0} />
-      <View testID="book-summary" style={{ flexDirection: "row", alignItems: "center", gap: 12, ...cardBox(colors), padding: 12 }}>
-        <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
-          <T role="bodyStrong">{extraIds.length?"Your service selection":service.name}</T>
-          <T role="caption" tone="secondary">{[extraIds.length?[serviceId,...extraIds].map(id=>catalogue.find(s=>s.id===id)?.name??"Service unavailable").join(" + "):null,stays?`Stays ${stays} days`:durationText(selectionMinutes??service.estimatedDurationMinutes),selectedVehicle?selectedVehicle.model:null].filter(Boolean).join(" · ")}</T>
-        </View>
-        {total !== null ? <T role="bodyStrong" tone="accent">{rupees(total)}</T> : null}
-      </View>
-      <View style={{ gap: 12 }}>
-        <SectionTitle title="Your car" />
-        {selectedVehicle ? <View style={{...cardBox(colors),paddingLeft:8,paddingRight:12,paddingVertical:8,flexDirection:"row",alignItems:"center",gap:12}}><View style={{flex:1,minWidth:0,flexDirection:"row",alignItems:"center",gap:12}}>{selectedVehicle.photoUrl?<CarThumb car={selectedVehicle} height={44} width={64} radius={12}/>:null}<View style={{flex:1,minWidth:0,gap:2}}><T role="bodyStrong" numberOfLines={1}>{selectedVehicle.make} {selectedVehicle.model}</T><Plate value={selectedVehicle.registrationNumber}/>{selectedVehicle.category?<T role="caption" tone="secondary">{segmentLabel(selectedVehicle.category)} pricing</T>:null}</View></View>{vehicles.length>1&&!choosingVehicle?<Pressable accessibilityRole="button" accessibilityLabel="Change car" onPress={()=>setChoosingVehicle(true)} style={{minHeight:44,justifyContent:"center"}}><T role="caption" tone="secondary" style={{textDecorationLine:"underline"}}>Change car</T></Pressable>:null}</View> : null}
-        {vehiclesError ? <Notice title="Can't load your cars" body="Try again before choosing a time." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>}/> : vehicles.length === 0 ? (
-          <Notice title="Add your car first" body="We price and plan the work around it." action={<Button label="Add a car" onPress={() => router.push("/(tabs)/garage/add")} />} />
-        ) : selectedVehicle && !choosingVehicle ? null : (
-          <Pane pad="gap">
-            {vehicles.map((v, i) => {
-              const selected = selectedVehicle?.id === v.id;
-              return (
-                <Row
-                  key={v.id}
-                  title={`${v.make} ${v.model}`}
-                  detail={<Plate value={v.registrationNumber} />}
-                  trailing={selected ? <Chip label="Selected" tone="accent" /> : null}
-                  onPress={() => {
-                    if(sizeSaving)return;
-                    setSelectedVehicle(v);
-                    setSelectedCategory(v.category??null);
-                    setChoosingVehicle(false);
-                  }}
-                  last={i === vehicles.length - 1}
-                />
-              );
-            })}
-          </Pane>
-        )}
-      </View>
+    <Screen bottomClearance={DOCK_ROOM} header={<ObjectHeader object="bookings" title="When suits you?" sub={stays ? `Your car stays ${stays} days` : sameDay ? "Ready the same day" : null} />}
+      dock={<Dock testID="book-total" price={total !== null ? rupees(total) : null} sub={names.length > 1 ? `${names.length} services, one visit` : total !== null ? "Everything included" : "Getting your price"}
+        main={{ label: pickedSlot ? "Continue" : "Pick a time", disabled: !ready, busy: sizeSaving, onPress: () => { if (pickedSlot) void handleSelectSlot(pickedSlot); } }} />}>
+      <Panel testID="book-summary">
+        <PanelRow key="work" object={kindWords(kindOf(service)).object} title={names[0] ?? service.name} sub={names.length > 1 ? `With ${names.slice(1).join(", ")}` : combo ? combo.parts.join(", ") : null} />
+        {selectedVehicle && !choosingVehicle ? <PanelRow key="car" {...(selectedVehicle.photoUrl ? { mark: <CarThumb car={selectedVehicle} height={34} width={44} radius={8} /> } : { object: "garage" as const })} title={`${selectedVehicle.make} ${selectedVehicle.model}`} sub={formatPlate(selectedVehicle.registrationNumber)}
+          {...(vehicles.length > 1 ? { word: "Change", label: "Change car", onPress: () => setChoosingVehicle(true) } : {})} /> : null}
+      </Panel>
 
+      {vehiclesError ? <Notice title="Can't load your cars" body="Try again before choosing a time." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>}/> : vehicles.length === 0 ? (
+        <Notice title="Add your car first" body="We price and plan the work around it." action={<Button label="Add a car" onPress={() => router.push("/(tabs)/garage/add")} />} />
+      ) : selectedVehicle && !choosingVehicle ? null : (
+        <Section name="Which car?">
+          <Choices label="Which car?">{vehicles.map((v) => <Choice key={v.id} title={`${v.make} ${v.model}`} sub={formatPlate(v.registrationNumber)} on={selectedVehicle?.id === v.id} onPress={() => {
+            if (sizeSaving) return;
+            setSelectedVehicle(v);
+            setSelectedCategory(v.category ?? null);
+            setChoosingVehicle(false);
+          }} />)}</Choices>
+        </Section>
+      )}
       {vehiclesLoaded&&!vehiclesError&&!selectedVehicle&&vehicles.length>0?<Notice title="Choose a car before choosing a time" body={requestedVehicleId?"The car from this suggestion is no longer available. Choose one of your current saved cars to continue.":"Select the car for this booking."}/>:null}
-      {selectedVehicle && !selectedVehicle.category ? <View style={{gap:space.line}}>
-        <Kicker>Car type needed</Kicker>
-        <T role="caption" tone="secondary">This car has no type saved yet. Add it once in your garage, then book.</T>
-        <Button label="Add car type" kind="quiet" onPress={() => router.push(`/(tabs)/garage/${selectedVehicle.id}`)} />
-      </View>:null}
+      {selectedVehicle && !selectedVehicle.category ? <Notice title="Your car's size is missing" body="Add it once and every price fits your car." action={<Button label="Add car type" kind="quiet" onPress={() => router.push(`/(tabs)/garage/${selectedVehicle.id}`)} />} /> : null}
 
-      {combo ? (
-        <View style={{ gap: space.hair }}>
-          <Kicker>Included</Kicker>
-          <T role="body" tone="secondary">{combo.parts.join(" + ")}</T>
-        </View>
-      ) : null}
-
-
-      <View style={{ gap: 18 }}>
-        {dayMissed ? <T role="caption" tone="secondary">No free time {day === "weekend" ? "this weekend" : day} for this service. Showing the earliest day instead.</T> : null}
-        {slotsError ? <Notice title="Can't load times" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} /> : null}
-        {slotsLoading ? (
-          <View style={{ gap: space.line }}><View style={{ flexDirection: "row", gap: 8 }}><Skeleton height={40} width={110} /><Skeleton height={40} width={110} /></View><Skeleton height={150} /></View>
-        ) : !slotsError && Object.keys(slotsByDate).length === 0 ? (
-          <Notice title="Fully booked this week" body="No free times in the next 7 days. Try again tomorrow or call the studio." />
-        ) : (
-          <ServiceTimePicker key={selectedDate??'available'} slots={slots.filter(slot=>Date.parse(slot.startAt)>Date.now())} picked={pickedSlot} titled initialDate={selectedDate} onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}} onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}/>
-        )}
-        {sizeError ? <T role="caption" tone="danger">{sizeError}</T> : null}
-        <View testID="book-total" style={{ borderTopWidth: 1, borderTopColor: colors.borderSubtle, paddingTop: 16, marginTop: 8, flexDirection: "row", alignItems: "baseline", justifyContent: "space-between" }}>
-          <T role="body" tone="secondary">Total</T>
-          <T role="title" style={{ fontWeight: "700", letterSpacing: -0.8 }}>{total !== null ? rupees(total) : "..."}</T>
-        </View>
-        <Button style={{alignSelf:"stretch",width:"100%",marginTop:4,marginBottom:4}} label={pickedSlot ? `Continue with ${pickedSlot.startTime}` : "Pick a time to continue"} disabled={!pickedSlot || !selectedVehicle || vehiclesError || sizeSaving || total===null} busy={sizeSaving} onPress={() => { if (pickedSlot) void handleSelectSlot(pickedSlot); }} />
-        <T role="caption" tone="secondary" style={{ textAlign: "center" }}>Next, you check everything and choose how your car gets here.</T>
-      </View>
+      {dayMissed ? <T role="caption" tone="secondary">No free time {day === "weekend" ? "this weekend" : day} for this service. Showing the earliest day instead.</T> : null}
+      {slotsError ? <Notice title="Can't load times" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} /> : null}
+      {slotsLoading ? (
+        <View style={{ gap: 12 }}><Ghost height={20} width={60} /><Ghost height={66} /><Ghost height={20} width={110} /><Ghost height={96} /></View>
+      ) : slotsError ? null : open.length === 0 ? (
+        <Notice title="Fully booked this week" body="No free times in the next 7 days. Try again tomorrow or call the studio." />
+      ) : (
+        <ServiceTimePicker key={selectedDate??'available'} slots={open} picked={pickedSlot} titled initialDate={selectedDate} onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}} onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}/>
+      )}
+      {sizeError ? <T role="caption" tone="danger">{sizeError}</T> : null}
     </Screen>
   );
 }

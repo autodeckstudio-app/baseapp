@@ -7,7 +7,7 @@ vi.mock("expo-router", () => ({ useRouter: () => h.router, useLocalSearchParams:
 vi.mock("../../../ui/services/ServicesArea", () => ({ ServicesArea: (p: any) => { h.area = p; return null; }, ServicesAreaScene: () => null }));
 vi.mock("../../../ui/services/ServicesList", () => ({ ServicesList: (p: any) => { h.list = p; return null; } }));
 vi.mock("../../../ui/services/ServicesVisit", () => ({ ServicesVisit: (p: any) => { h.visit = p; return null; }, useVisitDock: () => null }));
-vi.mock("../../../ui/services/service-pieces", () => ({ DOCK_ROOM: 92, VisitBar: ({ count, onPress }: any) => <button data-count={count} onClick={onPress} /> }));
+vi.mock("../../../ui/services/service-pieces", () => ({ VisitBar: ({ count, onPress }: any) => <button data-count={count} onClick={onPress} /> }));
 vi.mock("../../../ui/NavIcon", () => ({ NavIcon: () => null }));
 vi.mock("../../../ui/floor", () => ({ Ghost: () => <i />, Panel: ({ children }: any) => <div>{children}</div>, PanelRow: (p: any) => <a title={p.title} onClick={p.onPress} /> }));
 vi.mock("../../../ui/stage", () => ({ HeadRow: ({ title }: any) => <h1>{title}</h1> }));

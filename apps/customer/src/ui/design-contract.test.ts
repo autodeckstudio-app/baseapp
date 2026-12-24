@@ -15,7 +15,7 @@ describe("unified product design contract",()=>{
     const source=read("src/app/(tabs)/cars/sell.tsx");expect(source).toContain("step===2 ? <Button");expect(source).toContain("if (busy) return");expect(source).toContain("validateSellStep(f, step, photos.length)");expect(read("src/lib/sell-validation.ts")).toContain("if (!photoCount)");
   });
   it("makes critical booking load failures retryable without false rollback claims",()=>{
-    const booking=read("src/app/(tabs)/book/[serviceId].tsx");expect(booking).toContain('setSelectedCategory(normalizeSegment(selectedVehicle?.category))');expect(booking).toContain('label="Retry"');expect(booking).toContain('<ServiceTimePicker');expect(booking).toContain('initialDate={selectedDate}');expect(booking).toContain('onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}}');expect(booking).toContain('onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}');const picker=read('src/ui/ServiceTimePicker.tsx');expect(picker).toContain('s.date===active');expect(picker).toContain('onDayChange?.(date)');expect(picker).toContain('onPick(s)');
+    const booking=read("src/app/(tabs)/book/[serviceId].tsx");expect(booking).toContain('setSelectedCategory(normalizeSegment(selectedVehicle?.category))');expect(booking).toContain('label="Retry"');expect(booking).toContain('<ServiceTimePicker');expect(booking).toContain('initialDate={selectedDate}');expect(booking).toContain('onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}}');expect(booking).toContain('onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}');const picker=read('src/ui/ServiceTimePicker.tsx');expect(picker).toContain('s.date === active');expect(picker).toContain('onDayChange?.(date)');expect(picker).toContain('onPick(s)');
     const confirm=read("src/app/(tabs)/book/confirm.tsx");expect(confirm).not.toContain("Nothing was booked");expect(confirm).toContain("Check your bookings first - if it reached the studio");expect(confirm).toContain("if(booking || !extraIds || !service || !vehicle || !breakdown || serviceOnlineBookingIssue(service))");
   });
   it("recovers missing-link reports and membership screens without endless loaders",()=>{
@@ -201,7 +201,7 @@ describe("booking flow guardrails", () => {
     expect(rd("app/(tabs)/book/[serviceId].tsx")).not.toMatch(/Checking the studio/);
   });
   it("the booking car card has no photo placeholder when the car has no photo", () => {
-    expect(rd("app/(tabs)/book/[serviceId].tsx")).toMatch(/selectedVehicle\.photoUrl\?<CarThumb/);
+    expect(rd("app/(tabs)/book/[serviceId].tsx")).toMatch(/selectedVehicle\.photoUrl \? \{ mark: <CarThumb/);
   });
   it("GST is one switch and no screen prints GST or a tax row unless it is on", () => {
     expect(read("packages/core/src/constants.ts".replace(/^/, "../../"))).toMatch(/export const GST_ENABLED = false/);
@@ -222,7 +222,7 @@ describe("booking flow guardrails", () => {
 describe("Book shows the price and time picker early", () => {
   it("price in the header; the service picture stays on the service page so car and time come first", () => {
     const b = read("src/app/(tabs)/book/[serviceId].tsx");
-    expect(b).toMatch(/total !== null \? <T role="bodyStrong" tone="accent">\{rupees\(total\)/);
+    expect(b).toContain("price={total !== null ? rupees(total) : null}");
     expect(b).not.toContain("<ServiceIdentityMedia");
   });
 });
@@ -241,14 +241,15 @@ describe("Home hero stage", () => {
 });
 
 describe("one confirm button", () => {
-  it("the Review step has one full-width confirm button with a busy state, no slide and no tap-here link, and no duplicate bottom back button", () => {
+  it("the Review step has one confirm button in the bottom bar with a busy state, no slide and no tap-here link, and no duplicate bottom back button", () => {
     const c = read("src/app/(tabs)/book/confirm.tsx");
     expect(c).not.toMatch(/SlideToConfirm/);
     expect(c).not.toMatch(/Or tap here/);
     expect(c).not.toMatch(/& confirm/);
     expect(c).toMatch(/Pay \$\{rupees\(combinedReview\.payment\.payNowPaise\)\} now/);
     expect(c).toMatch(/Confirm booking/);
-    expect(c).toContain("busy={booking} disabled={booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)}");
+    expect(c).toContain("busy: booking, disabled: booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice)");
+    expect(c.match(/<Dock /g)).toHaveLength(1);
     expect(c).not.toContain('label="Go back"');
     expect(c).toMatch(/payMode:/);
     expect(c).toMatch(/bookingPayOutcomeMessage/);

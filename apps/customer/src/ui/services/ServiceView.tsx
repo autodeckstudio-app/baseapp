@@ -16,7 +16,8 @@ import { Panel, PanelRow, Section } from "../floor";
 import { ServiceReviewsRail } from "../service-detail-sections";
 import { keramikSpecRows, keramikSpecs } from "../../lib/keramik-specs";
 import { PaintDemo } from "./PaintDemo";
-import { Dock, DOCK_ROOM, ExtraRow, FitBoxes, Folds, SayLine, Ticks, VisitSteps, WorkScene, type DockAction } from "./service-pieces";
+import { Dock, DOCK_ROOM, type DockAction } from "../Dock";
+import { ExtraRow, FitBoxes, Folds, SayLine, Ticks, VisitSteps, WorkScene } from "./service-pieces";
 
 export interface ServiceViewProps {
   service: Service;

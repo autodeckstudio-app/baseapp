@@ -9,7 +9,8 @@ import { kindOf, kindWords, plainName, productName } from "../../lib/services-ar
 import { rupees } from "../kit";
 import { Panel, PanelRow, Section } from "../floor";
 import { stage } from "@autodeck/ui/tokens";
-import { Dock, ProductMark, SayLine } from "./service-pieces";
+import { Dock } from "../Dock";
+import { ProductMark, SayLine } from "./service-pieces";
 
 /** One service in the visit: tap the name to open it, or take it out. */
 function Line({ s, name, sub, value, onOpen, onRemove }: { s: Service | null; name: string; sub: string | null; value: string | null; onOpen?: (() => void) | undefined; onRemove: () => void }) {

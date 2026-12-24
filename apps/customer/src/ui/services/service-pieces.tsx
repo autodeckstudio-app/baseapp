@@ -1,16 +1,16 @@
 // The few pieces every Services page is made of: the scene with its area names, the pick card, a product row's small
-// picture, the switch for an extra, the three steps, and the bar with the price and one button.
+// picture, the switch for an extra and the three steps.
 import { createElement, useEffect, useState, type ReactNode } from "react";
 import { Image, Platform, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
 import type { CarPaint } from "@autodeck/core";
 import { PAINT_HEX } from "@autodeck/core";
-import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
+import { stage, stageArt } from "@autodeck/ui/tokens";
 import { workShot } from "../../lib/car-shots";
 import { choiceMedia } from "../../lib/choice-media";
-import { coverNav } from "../../lib/nav-scroll";
 import type { ScenePicture } from "../../lib/services-area";
 import { FloatingObject, type FloatingObjectName } from "../FloatingObject";
 import { NavIcon } from "../NavIcon";
+import type { DockAction } from "../Dock";
 import { panelBox, type Material } from "../floor";
 import { Scene, StagePill, StageWords } from "../stage";
 
@@ -142,26 +142,6 @@ export function Chips({ label, options, value, onChange }: { label: string; opti
       <View style={{ height: 36, justifyContent: "center", paddingHorizontal: 13, borderRadius: 18, backgroundColor: on ? stage.ink : stage.panel }}><Text style={{ fontSize: 13, fontWeight: "500", color: on ? stage.onNight : stage.ink }}>{o}</Text></View>
     </Pressable>; })}
   </ScrollView>;
-}
-
-export interface DockAction { label: string; onPress: () => void; disabled?: boolean }
-export const DOCK_ROOM = 92;
-/** The price and one black button. It takes the navigation's place while the page is open. */
-export function Dock({ price, sub, note, main, other, testID }: { price: string | null; sub?: string | null; note?: ReactNode; main: DockAction; other?: DockAction | null; testID?: string }) {
-  useEffect(coverNav, []);
-  return <View testID={testID ?? "dock"} style={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 5, alignItems: "center", backgroundColor: `${stage.panel}F7`, ...css({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }), borderTopWidth: 1, borderTopColor: stage.line, paddingBottom: (web ? "env(safe-area-inset-bottom)" : 0) as unknown as number }}>
-    <View style={{ width: "100%", maxWidth: 600, paddingHorizontal: 18, paddingVertical: 10, gap: 8 }}>
-      {note}
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          {price ? <Text accessibilityLiveRegion="polite" numberOfLines={1} style={{ ...stageHeading, fontSize: 18, lineHeight: 23, color: stage.ink } as never}>{price}</Text> : null}
-          {sub ? <Text numberOfLines={price ? 1 : 2} style={{ fontSize: 12, lineHeight: 16, color: stage.soft }}>{sub}</Text> : null}
-        </View>
-        {other ? <Pressable accessibilityRole="button" accessibilityLabel={other.label} disabled={other.disabled} onPress={other.onPress} style={({ pressed }) => ({ minHeight: 44, minWidth: 44, alignItems: "center", justifyContent: "center", paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}><Text style={{ fontSize: 14, fontWeight: "500", color: stage.ink }}>{other.label}</Text></Pressable> : null}
-        <Pressable accessibilityRole="button" accessibilityLabel={main.label} accessibilityState={{ disabled: !!main.disabled }} disabled={main.disabled} onPress={main.onPress} style={({ pressed }) => ({ height: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: 22, backgroundColor: stage.ink, opacity: main.disabled ? 0.5 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}><Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: stage.onNight }}>{main.label}</Text></Pressable>
-      </View>
-    </View>
-  </View>;
 }
 
 /** One sentence the visit has to say, with a way to take the better offer. */

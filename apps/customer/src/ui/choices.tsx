@@ -1,0 +1,37 @@
+// Picking and checking: one choice out of a few, and a panel of facts to read before booking.
+import type { ReactNode } from "react";
+import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
+import { stage } from "@autodeck/ui/tokens";
+import { panelBox } from "./floor";
+
+const edge = (on: boolean) => ({ borderWidth: 1.5, borderColor: on ? stage.ink : "transparent" });
+
+/** One way of doing it. The chosen one has a dark rim; nothing else moves. */
+export function Choice({ title, sub, value, on, disabled = false, onPress }: { title: string; sub?: string | null; value?: string | null; on: boolean; disabled?: boolean; onPress: () => void }) {
+  return <Pressable accessibilityRole="radio" accessibilityLabel={title} accessibilityState={{ checked: on, selected: on, disabled }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), minHeight: 50, paddingHorizontal: 12, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 10, opacity: disabled ? 0.55 : pressed ? 0.75 : 1 })}>
+    <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+      <Text style={{ fontSize: 14, lineHeight: 19, fontWeight: "500", color: stage.ink }}>{title}</Text>
+      {sub ? <Text style={{ fontSize: 12, lineHeight: 16, color: stage.soft }}>{sub}</Text> : null}
+    </View>
+    {value ? <Text style={{ fontSize: 13, fontWeight: "500", color: stage.ink, fontVariant: ["tabular-nums"] }}>{value}</Text> : null}
+  </Pressable>;
+}
+export const Choices = ({ label, children }: { label: string; children: ReactNode }) => <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ gap: 8 }}>{children}</View>;
+
+/** Exactly a third of the row, gaps included. */
+const third = (Platform.OS === "web" ? "calc((100% - 16px) / 3)" : "31%") as ViewStyle["width"];
+/** A small box to press: a day or a time. */
+export function PickBox({ label, on, night = false, third: wide = false, onPress, children }: { label: string; on: boolean; night?: boolean; third?: boolean; onPress: () => void; children: ReactNode }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), ...(on && night ? { backgroundColor: stage.ink, boxShadow: "none" } : {}), minHeight: 44, alignItems: "center", justifyContent: "center", ...(wide ? { width: third } : {}), opacity: pressed ? 0.75 : 1 })}>{children}</Pressable>;
+}
+
+export type Fact = { label: string; value: string | readonly string[]; strong?: boolean };
+/** Label on the left, the answer on the right. */
+export function Facts({ rows, testID }: { rows: ReadonlyArray<Fact | null | false | undefined>; testID?: string }) {
+  const real = rows.filter(Boolean) as Fact[];
+  if (!real.length) return null;
+  return <View testID={testID} style={{ ...panelBox, paddingHorizontal: 12, paddingVertical: 6 }}>{real.map((r) => <View key={r.label} style={{ flexDirection: "row", justifyContent: "space-between", gap: 16, paddingVertical: 6 }}>
+    <Text style={{ flexShrink: 0, maxWidth: "55%", fontSize: 13, lineHeight: 18, color: r.strong ? stage.ink : stage.soft, fontWeight: r.strong ? "600" : "400" }}>{r.label}</Text>
+    <View style={{ flex: 1, minWidth: 0 }}>{(typeof r.value === "string" ? [r.value] : r.value).map((v) => <Text key={v} style={{ textAlign: "right", fontSize: 13, lineHeight: 18, fontWeight: r.strong ? "600" : "500", color: stage.ink, fontVariant: ["tabular-nums"] }}>{v}</Text>)}</View>
+  </View>)}</View>;
+}

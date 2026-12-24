@@ -9,7 +9,7 @@ const props={visible:true,serviceName:'Sample service',summary:'Includes selecte
 it.each(['advance20','full']as const)('new sheet preserves supplied %s amounts and calls only chosen callbacks',async choice=>{
  let r:any;const pay=vi.fn(),back=vi.fn();
  await act(async()=>{r=create(<CombinedPaymentSheet {...props} choice={choice} payNowPaise={choice==='full'?2108955:421800} balancePaise={choice==='full'?0:1687155} onPay={pay} onGoBack={back}/>)});
- const text=JSON.stringify(r.toJSON());expect(text).toContain('21,089.55');expect(text).toContain(choice==='full'?'Pay now (full)':'Pay now (20%)');expect(text).not.toContain('Unused transport is excluded');expect(text).not.toContain('Refunds need approval');
+ const text=JSON.stringify(r.toJSON());expect(text).toContain('21,089.55');if(choice==='full')expect(text).not.toContain('Balance at studio');else expect(text).toContain('Pay now (20%)');expect(text).not.toContain('Unused transport is excluded');expect(text).not.toContain('Refunds need approval');
  await act(async()=>r.root.findByType(Button).props.onPress());expect(pay).toHaveBeenCalledTimes(1);expect(back).not.toHaveBeenCalled();
  await act(async()=>r.root.findAllByType(Pressable).filter((n:any)=>n.props.accessibilityLabel==='Go back').at(-1).props.onPress());expect(back).toHaveBeenCalledTimes(1);
  await act(async()=>r.unmount());
