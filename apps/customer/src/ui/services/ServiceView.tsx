@@ -10,7 +10,7 @@ import { needsFreeCheck } from "../../lib/service-cart";
 import { serviceManufacturerFacts } from "../../lib/service-manufacturer-facts";
 import { presentationCare, presentationScope } from "../../lib/service-presentation";
 import { servicePlacement, type ServicesPath } from "../../lib/services-navigation";
-import { AREAS, areaOf, asksForPrice, fitsOf, kindPath, kindWords, makerYears, monthlyLine, ofKinds, plainName, productName, protectsPaint, visitSteps } from "../../lib/services-area";
+import { AREAS, areaOf, asksForPrice, fitsOf, kindPath, headlineOf, kindWords, makerYears, monthlyLine, ofKinds, plainName, productName, protectsPaint, visitSteps } from "../../lib/services-area";
 import { rupees, Screen } from "../kit";
 import { Panel, PanelRow, Section } from "../floor";
 import { ServiceReviewsRail } from "../service-detail-sections";
@@ -48,10 +48,10 @@ export interface ServiceViewProps {
   onReview: () => void;
 }
 
-/** The three facts that matter, then the rest behind "Everything included". */
+/** The three facts that matter, then the rest behind "Everything included". One extra fact is shown, never hidden alone. */
 function included(s: Service): { top: string[]; rest: string[] } {
   const years = makerYears(s), all = presentationScope(s).included.map((x) => x.trim().replace(/\.$/, "")).filter(Boolean);
-  const facts = years ? all.filter((x) => !/warranty/i.test(x)) : all, room = years ? 2 : 3;
+  const facts = years ? all.filter((x) => !/warranty/i.test(x)) : all, room = years ? 2 : all.length === 4 ? 4 : 3;
   // Short lines first: they say it in one glance, the long ones wait behind "Everything included".
   const rank = (x: string) => (/legal/i.test(x) ? 0 : x.length > 40 ? 2 : 1);
   const lead = [...facts].sort((a, b) => rank(a) - rank(b));
@@ -100,8 +100,8 @@ export function ServiceView(p: ServiceViewProps) {
   const specs = keramikSpecs(s.id), sourced = serviceManufacturerFacts(s), demo = protectsPaint(kind);
   const extra = (x: Service) => { if (!cart.has(x.id) && !cart.has(s.id) && !cart.toggle(s)) return; cart.toggle(x); };
   const swap = cart.swap;
-  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} paint={p.paint} title={words.headline} sub={own ? `${name}, ${s.brand} ${product}` : name} gutter={gutter} bar={bar} />}
-    dock={<Dock testID="service-dock" price={dock.price} sub={dock.sub} main={dock.main} other={dock.other} note={cart.note ? <SayLine text={cart.note} onClose={cart.hush} action={swap ? { label: "Swap", onPress: cart.takeSwap } : null} /> : null} />}>
+  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} paint={p.paint} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : name} gutter={gutter} bar={bar} />}
+    dock={<Dock testID="service-dock" price={dock.price} sub={dock.sub} main={dock.main} other={dock.other} note={cart.note ? <SayLine text={swap ? `${cart.note} ${p.price(swap.better) ?? ""}`.trim() : cart.note} onClose={cart.hush} action={swap ? { label: "Swap", onPress: cart.takeSwap } : null} /> : null} />}>
     <Section name="What you get"><Ticks items={what.top} /></Section>
     <FitBoxes yes={fits.yes} no={fits.no} />
     {facts.length ? <Section name="Check this first"><Panel>{facts.map((q) => <PanelRow key={q.text} title={q.text} />)}</Panel></Section> : null}

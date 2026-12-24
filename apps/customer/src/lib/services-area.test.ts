@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import type { Service } from "@autodeck/core";
-import { AREAS, GUIDE, WORRIES, areaOf, areaPath, areaView, guideResult, kindOf, kindPath, ofKinds, pickFor, visitSteps } from "./services-area";
+import { AREAS, GUIDE, WORRIES, areaOf, areaPath, areaView, fitsOf, guideResult, headlineOf, kindOf, kindPath, ofKinds, pickFor, visitSteps } from "./services-area";
 import { currentServices } from "./services-navigation";
 
 const raw = JSON.parse(readFileSync(new URL("../../test/fixtures/service-menu-20261122.json", import.meta.url), "utf8")) as Service[] | { services: Service[] };
@@ -18,6 +18,9 @@ it("a quick vacuum sits with washes, a deep clean with detailing", () => {
   const vacuum = menu.find((s) => /vacuum/i.test(s.name)), deep = menu.find((s) => /interior deep clean/i.test(s.name));
   expect(vacuum && areaOf(vacuum)).toBe("wash");
   expect(deep && areaOf(deep)).toBe("detail");
+  // The ₹250 vacuum never makes the deep clean's promise.
+  expect(headlineOf(vacuum!)).not.toBe(headlineOf(deep!));
+  expect(fitsOf(vacuum!)).not.toEqual(fitsOf(deep!));
 });
 it("each worry has one pick, and the other choices are different services", () => {
   for (const w of WORRIES) {

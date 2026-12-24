@@ -476,7 +476,7 @@
     "family": "Exterior wash",
     "current_title": "Wash & Wax",
     "proposed_title": "Wash, Wax & Interior Vacuum",
-    "short_description": "Koch-Chemie shampoo wash, separate wax and interior vacuum.",
+    "short_description": "Koch-Chemie shampoo wash, separate wax, interior vacuum and dashboard polish.",
     "price": "₹1,200",
     "source_description": "Koch-Chemie shampoo wash\nSeparate wax application\nInterior vacuum\nNo machine polishing",
     "missing_scope": "Car-size basis and exact exclusions should remain accessible.",
@@ -487,10 +487,11 @@
     "offer_points": [
       "Koch-Chemie shampoo wash",
       "Separate wax application",
-      "Interior vacuum"
+      "Interior vacuum",
+      "Dashboard + door polish"
     ],
     "scope_notes": [
-      "Machine polishing is a separate service."
+      "Machine polishing of the paint is a separate service."
     ],
     "care_notes": [
       "Wax adds gloss and makes the next wash easier.",

@@ -17,13 +17,14 @@ describe("the same work is never added twice (real menu)", () => {
     for (const b of big) for (const w of WASHES) {
       expect(includedWork([b, s(w)])).toMatchObject({ big: { id: b.id }, small: { id: s(w).id } });
       expect(includedWork([s(w), b])).toMatchObject({ big: { id: b.id } });
-      expect(visitClash([s(w), b])).toBe(`${b.name} already includes a wash. ${w} is not needed.`);
+      expect(visitClash([s(w), b])).toBe(w === "Wash & Wax" ? `${b.name} already includes a wash. For the inside, choose Vacuum & Polish instead of Wash & Wax.` : `${b.name} already includes a wash. ${w} is not needed.`);
     }
   });
   it("other services that include work, from their own descriptions", () => {
     expect(pair("Oil & Filter Service", "Regular Wash")).toBe("Oil & Filter Service > Regular Wash");
     expect(pair("Interior Deep Clean", "Regular Wash")).toBe("Interior Deep Clean > Regular Wash");
     expect(pair("Interior Deep Clean", "Vacuum & Polish")).toBe("Interior Deep Clean > Vacuum & Polish");
+    expect(pair("Vacuum & Polish", "Wash & Wax")).toBe("Wash & Wax > Vacuum & Polish"); // owner, 24 Dec 2026
     for (const x of [...WASHES, "Interior Deep Clean", "Vacuum & Polish"]) expect(pair("Inside & Out Detail", x)).toBe(`Inside & Out Detail > ${x}`);
     for (const x of ["Paint Sealant", "Maintenance Coat"]) expect(pair("Fireball Nano Coat V3", x)).toBe(`Fireball Nano Coat V3 > ${x}`);
     expect(visitClash([s("NAR M1"), s("Inside & Out Detail")])).toContain("choose Interior Deep Clean instead");

@@ -69,7 +69,10 @@ export const kindWords = (kind: ServiceKind): KindWords => KIND[kind];
 /** A quick vacuum is asked for with a wash, not with a deep clean. */
 const isVacuum = (s: Service) => serviceKind(s) === "inside" && /vacuum/i.test(s.name);
 export const areaOf = (s: Service): AreaKey => (isVacuum(s) ? "wash" : KIND[serviceKind(s)].area);
-export const fitsOf = (s: Service): { yes: string; no: string } => FITS[KIND[serviceKind(s)].group];
+export const fitsOf = (s: Service): { yes: string; no: string } =>
+  isVacuum(s) ? { yes: "Dust, crumbs and a dull dashboard", no: "There are stains. Take the deep clean." } : FITS[KIND[serviceKind(s)].group];
+/** The line over the picture. A quick vacuum never borrows the deep clean's promise. */
+export const headlineOf = (s: Service): string => (isVacuum(s) ? "Dust and crumbs, gone" : KIND[serviceKind(s)].headline);
 export const protectsPaint = (kind: ServiceKind): "coating" | "film" | null => (kind === "ceramic" ? "coating" : kind === "film" ? "film" : null);
 
 const house = (brand: string | null | undefined) => !brand || brand === "Standard" || brand === "Add-ons" || brand === "AutoDeck Care";

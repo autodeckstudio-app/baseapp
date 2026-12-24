@@ -59,6 +59,16 @@ describe("adding a service", () => {
     expect(add(["Interior Deep Clean"], wash).kind).toBe("swap");
   });
   it("never offers the bigger detail next to a coating, which already has the outside", () => expect(add(["Kovalent Prolong"], "Interior Deep Clean").kind).toBe("added"));
+  it.each([["Regular Wash", "Vacuum & Polish"], ["Vacuum & Polish", "Regular Wash"]])("%s, then %s: the Wash & Wax is offered, which does both", (a, b) => {
+    expect(add([a], b)).toMatchObject({ kind: "swap", services: [s(a)], better: { name: "Wash & Wax" }, text: "Wash & Wax does all of this in one." });
+  });
+  it("Vacuum & Polish is already in the Wash & Wax", () => {
+    expect(add(["Wash & Wax"], "Vacuum & Polish")).toMatchObject({ kind: "inside", by: s("Wash & Wax") });
+    expect(add(["Vacuum & Polish"], "Wash & Wax")).toMatchObject({ kind: "added", services: [s("Wash & Wax")], removed: [s("Vacuum & Polish")] });
+  });
+  it("Vacuum & Polish never pushes a wash out, and a cheaper wash is never offered as doing more", () => {
+    expect(add(["Wash & Seal"], "Vacuum & Polish")).toMatchObject({ kind: "choose", services: [s("Wash & Seal")] });
+  });
   it("another outside wash replaces the first", () => expect(add(["Regular Wash"], "Wash & Wax")).toMatchObject({ kind: "added", services: [s("Wash & Wax")] }));
   it("what goes in is always bookable, for every pair on the menu", () => {
     for (const a of menu) for (const b of menu) {

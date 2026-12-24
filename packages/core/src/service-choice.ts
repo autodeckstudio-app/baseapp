@@ -2,7 +2,7 @@
 // it goes in, it takes the place of another, it is already inside something chosen, or one service does it all.
 import { visitClash } from "./service-bundles.js";
 import { includedWork, oneServiceForAll } from "./service-includes.js";
-import { samePlace } from "./service-map.js";
+import { samePlace, serviceKind } from "./service-map.js";
 import type { Service } from "./types/service.js";
 
 export type ChoiceService = Pick<Service, "id" | "name" | "category" | "customerMenu" | "description" | "basePrice"> &
@@ -12,7 +12,7 @@ export type VisitChoice<S> =
   | { kind: "added"; services: S[]; removed: S[]; text: string | null }
   /** Nothing changes: something already chosen does this work. */
   | { kind: "inside"; services: S[]; by: S; text: string }
-  /** `better` does all of `instead` for about the same or less. The customer decides. */
+  /** `better` does all of `instead` in one, for about the same, or as the next one up when they cannot be booked together. The customer decides. */
   | { kind: "swap"; services: S[]; better: S; instead: S[]; text: string }
   /** Two different kinds of work that cannot share a visit. The customer decides. */
   | { kind: "choose"; services: S[]; text: string };
@@ -36,12 +36,14 @@ export function addToVisit<S extends ChoiceService>(chosen: readonly S[], next: 
   const text = visitClash([...rest, next]);
   // Two washing services can be one bigger one, whether or not they are allowed side by side.
   const parts = [...rest, next].filter((s) => s.category === "washing");
-  const better = oneServiceForAll(parts, menu);
+  // Regular Wash with Vacuum & Polish is really the Wash & Wax: they cannot share a visit, so the next one up may cost more.
+  const kinds = parts.map(serviceKind), washAndInside = text !== null && kinds.includes("wash") && kinds.includes("inside");
+  const better = oneServiceForAll(parts, menu, washAndInside ? 2 : undefined);
   if (better && !visitClash([...rest.filter((s) => !parts.includes(s)), better]))
     return { kind: "swap", services, better, instead: parts, text: `${better.name} does all of this in one.` };
   if (!text) return { kind: "added", services: [...rest, next], removed, text: notes.join(" ") || null };
-  // Two outside washes: the later pick is the one wanted.
-  const wash = rest.find((s) => s.category === "washing" && next.category === "washing" && visitClash([s, next]) === text);
+  // Two outside washes: the later pick is the one wanted. An inside clean never pushes a wash out.
+  const wash = rest.find((s) => serviceKind(s) === "wash" && serviceKind(next) === "wash" && visitClash([s, next]) === text);
   if (wash) {
     const left = rest.filter((s) => s.id !== wash.id);
     if (!visitClash([...left, next])) return { kind: "added", services: [...left, next], removed: [...removed, wash], text: [...notes, `${next.name} takes the place of ${wash.name}.`].join(" ") };
