@@ -850,7 +850,7 @@ export default function JobDetailScreen() {
           )}
         {paymentRead === "ready" && payment && payment.jobId === job.id && payment.status === "pending" && payment.method === "razorpay_payment_link" && (
           <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}>
-            Payment link pending. No payment is confirmed in AutoDeck yet. Counter collection is on hold. A safe switch is not available here yet; do not collect a second payment.
+            The customer has a payment link open. It is not paid yet. Do not take money here, or they may pay twice.
           </Text>
         )}
       {cashConfirm && cashConfirmLive ? <View style={{marginTop:spacing.md,gap:spacing.sm}}>
