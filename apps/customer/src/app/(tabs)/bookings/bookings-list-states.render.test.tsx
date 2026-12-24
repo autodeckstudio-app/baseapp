@@ -24,3 +24,11 @@ it('a booking whose car snapshot has null plate, make and model shows "Car", nev
  expect(cars.some((c:string)=>c.endsWith(', Tata'))).toBe(true);
  await act(async()=>r.unmount());
 });
+
+it("a past visit shows what the car's bill came to, with the extra work agreed to",async()=>{
+ h.owner='canonical';h.status='ready';h.role='customer';h.get.mockResolvedValue([booking('done','COMPLETED')]);
+ let r:any;await act(async()=>{r=create(<Page/>)});
+ expect(past(r)[0].props.value).toBe('10000');
+ await act(async()=>h.jobs([{id:'j1',bookingId:'done',status:'DELIVERED',totalAmount:17000,vehicleId:'car'}]));
+ expect(past(r)[0].props.value).toBe('17000');await act(async()=>r.unmount());
+});
