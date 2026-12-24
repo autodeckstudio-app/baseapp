@@ -47,6 +47,11 @@ export async function createVehicleForCustomer(input: CreateVehicleForCustomerIn
   return result.data.vehicle;
 }
 
+/** A saved car with no size cannot be priced for several services: the size staff pick is saved on the car first. */
+export async function saveCarSize(vehicleId: string, category: VehicleCategory): Promise<void> {
+  await httpsCallable<{ vehicleId: string; category: VehicleCategory }, unknown>(functions, "updateVehicle")({ vehicleId, category });
+}
+
 type CalculateServicePriceInput = { serviceId: string; vehicleCategory: VehicleCategory };
 type CalculateServicePriceOutput = { breakdown: PriceBreakdown; snapshot: PriceSnapshot };
 

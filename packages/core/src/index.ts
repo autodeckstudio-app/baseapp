@@ -20,6 +20,7 @@ export * from "./visit-status.js";
 export * from "./api-version.js";
 export * from "./intent-key.js";
 export * from "./service-bundles.js";
+export * from "./service-includes.js";
 export * from "./service-stages.js";
 export * from "./occupancy.js";
 export * from "./visit-plan.js";

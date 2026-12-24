@@ -29,6 +29,12 @@ export function lowReviewWaiting(r: { rating?: unknown; officeReply?: unknown })
   return typeof r.rating === "number" && r.rating <= 3 && !(r.officeReply as { text?: unknown } | undefined)?.text;
 }
 
+/** A price for a whole visit that the customer has left for two hours, or that ran out. */
+export function visitPriceWaiting(i: { lastOfferedAt?: unknown; expiresAt?: unknown }, now: number): boolean {
+  const sent = Date.parse(String(i.lastOfferedAt)), ends = Date.parse(String(i.expiresAt));
+  return !(now - sent < 2 * 3600_000) || ends <= now;
+}
+
 // Admin-only read. One call that counts every customer or staff request that is waiting on
 // the office, so Today's "Needs you" can show each of them. Before this, a customer could
 // ask for something (a listing, a reschedule, a quote, a pickup) and nothing told the office.
@@ -45,7 +51,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
   const scan = async (q: Query, keep: (d: Record<string, unknown>) => boolean) =>
     (await q.limit(SCAN).get()).docs.filter((d) => keep(d.data())).length;
 
-  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protections] = await Promise.all([
+  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered] = await Promise.all([
     count(col(COLLECTIONS.carListings()).where("status", "==", "pending")),
     count(col(COLLECTIONS.carLeads()).where("status", "==", "new")),
     count(col(COLLECTIONS.bookings()).where("rescheduleRequest.status", "==", "pending")),
@@ -72,6 +78,8 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
       const ids = [...new Set(firstFew.docs.map((d) => d.ref.parent.parent?.id).filter((id): id is string => !!id))].slice(0, 5);
       return { n, ids };
     })(),
+    count(col(COLLECTIONS.visitIntakes()).where("status", "==", "draft")),
+    scan(col(COLLECTIONS.visitIntakes()).where("status", "==", "offered"), (i) => visitPriceWaiting(i, Date.now())),
   ]);
-  return { listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
+  return { listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
 });

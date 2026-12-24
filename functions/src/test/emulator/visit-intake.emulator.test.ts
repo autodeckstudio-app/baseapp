@@ -1,4 +1,4 @@
-import{it,expect,beforeAll,afterAll,beforeEach}from'vitest';import{initializeTestEnvironment,type RulesTestEnvironment}from'@firebase/rules-unit-testing';import{getFirestore}from'firebase-admin/firestore';import{readFileSync}from'node:fs';import{resolve}from'node:path';import{randomUUID}from'node:crypto';import{TEST_PROJECT_ID}from'../emulator-setup';import{prepareWalkinVisitIntake,offerWalkinVisitIntake,respondToWalkinVisitIntake,getMyWalkinVisitIntakes,getStaffWalkinVisitIntakes,manageWalkinVisitIntake}from'../../functions/visit/walkinVisitIntake';
+import{it,expect,beforeAll,afterAll,beforeEach}from'vitest';import{initializeTestEnvironment,type RulesTestEnvironment}from'@firebase/rules-unit-testing';import{getFirestore}from'firebase-admin/firestore';import{readFileSync}from'node:fs';import{resolve}from'node:path';import{randomUUID}from'node:crypto';import{TEST_PROJECT_ID}from'../emulator-setup';import{prepareWalkinVisitIntake,offerWalkinVisitIntake,answerVisitIntakeForCustomer,respondToWalkinVisitIntake,getMyWalkinVisitIntakes,getStaffWalkinVisitIntakes,manageWalkinVisitIntake}from'../../functions/visit/walkinVisitIntake';
 const db=getFirestore();let env:RulesTestEnvironment;const request=(data:any,role='studio',uid='staff')=>({data,auth:{uid,token:{role,tenantId:'t',studioId:'s'}}}as any);
 beforeAll(async()=>{env=await initializeTestEnvironment({projectId:TEST_PROJECT_ID,firestore:{host:'127.0.0.1',port:Number(process.env.FIRESTORE_EMULATOR_TEST_PORT),rules:readFileSync(resolve(__dirname,'../../../../firestore.rules'),'utf8')}})});afterAll(async()=>env.cleanup());
 // The studio is open all day so the bay tests never depend on the wall clock: moveVisitBay
@@ -89,4 +89,28 @@ it('permanently deleting a car closes its open estimate on both documents and le
  expect((await db.collection('auditLog').where('entityId','==',i.id).get()).docs.map(d=>d.data().action)).toContain('visit.intakeCancelled');
  expect(await getStaffWalkinVisitIntakes.run(request({studioId:'s'}))).toMatchObject({intakes:[],orphaned:[]});
  expect(await permanentlyDeleteVehicle(db,{uid:'customer',customerId:'c',role:'customer',tenantId:'t'},'v',()=>{})).toMatchObject({alreadyDeleted:true,closedIntakes:0});
+});
+
+it('the office records a phone yes for a customer without the app: same single decision, same exact price, and who said it is kept',async()=>{
+ const i:any=await prepareWalkinVisitIntake.run(request(prep(['wash','mod']))),offered:any=await offerWalkinVisitIntake.run(request({intakeId:i.id,expectedRevision:1,quoteBases:[{lineId:'line_1',basePricePaise:50000}]},'admin','boss'));
+ const said={...accept(offered),channel:'phone',note:'Rakesh said yes on a call'};
+ for(const[role,uid]of[['studio','staff'],['customer','customer']])await expect(answerVisitIntakeForCustomer.run(request(said,role,uid))).rejects.toMatchObject({code:'permission-denied'});
+ for(const bad of[{note:' '},{channel:'post'},{note:undefined}])await expect(answerVisitIntakeForCustomer.run(request({...said,...bad},'admin','boss'))).rejects.toMatchObject({code:'invalid-argument'});
+ await expect(answerVisitIntakeForCustomer.run(request({...said,expectedTotalPaise:1},'admin','boss'))).rejects.toMatchObject({code:'failed-precondition'});await noEffects();
+ await db.collection('customers').doc('c').update({authUid:null});
+ const done:any=await answerVisitIntakeForCustomer.run(request(said,'admin','boss'));expect(done).toMatchObject({status:'accepted'});expect(await answerVisitIntakeForCustomer.run(request(said,'admin','boss'))).toMatchObject({visitId:done.visitId});
+ const jobs=(await db.collection('jobs').get()).docs.map(d=>d.data());expect(jobs).toHaveLength(2);expect(jobs.every(j=>j.status==='STANDBY'&&j.visitId===done.visitId&&j.paymentStatus==='unpaid')).toBe(true);
+ expect((await db.collection('visitIntakes').doc(i.id).get()).data()).toMatchObject({officeAnswer:{channel:'phone',note:'Rakesh said yes on a call',by:'boss'}});
+ expect((await db.collection('auditLog').where('action','==','visit.intakeAccepted').get()).docs[0]!.data()['after']).toMatchObject({channel:'phone',note:'Rakesh said yes on a call'});
+ expect(JSON.stringify(done)).not.toContain('Rakesh');
+});
+it('a phone no creates no work, and the office cannot answer a price that ran out',async()=>{
+ const i:any=await prepareWalkinVisitIntake.run(request(prep())),said={channel:'in_person',note:'Said no at the counter'};
+ expect(await answerVisitIntakeForCustomer.run(request({...accept(i,'declined'),...said},'admin','boss'))).toMatchObject({status:'declined'});await noEffects();
+ const late:any=await prepareWalkinVisitIntake.run(request(prep()));for(const ref of[db.collection('visitIntakes').doc(late.id),db.collection('visitIntakes').doc(late.id).collection('revisions').doc('1')])await ref.update({expiresAt:'2020-01-01T00:00:00Z'});
+ await expect(answerVisitIntakeForCustomer.run(request({...accept(late),...said},'admin','boss'))).rejects.toMatchObject({code:'failed-precondition'});await noEffects();
+});
+it('services that clash are refused for staff too, and nothing is saved',async()=>{
+ const ceramic=(await db.collection('services').doc('ceramic').get()).data()!;await db.collection('services').doc('ceramic2').set({...ceramic,id:'ceramic2',name:'Ceramic two',category:'ceramic'});await db.collection('services').doc('ceramic').update({category:'ceramic'});
+ await expect(prepareWalkinVisitIntake.run(request(prep(['ceramic','ceramic2'])))).rejects.toMatchObject({code:'failed-precondition'});expect((await db.collection('visitIntakes').get()).empty).toBe(true);
 });

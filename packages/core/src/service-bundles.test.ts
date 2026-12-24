@@ -36,3 +36,18 @@ describe("services that cannot be booked together (owner relay, 18 Oct 6:26 PM)"
     expect(conflictingPair(["menu-wash-foam", "menu-wash-interior"])).toBeNull();
   });
 });
+
+import { visitClash } from "./service-bundles";
+describe("one rule for what can go in one visit", () => {
+  const svc = (id: string, category: string, description = "") => ({ id, name: id, category, description }) as never;
+  it("refuses the same work twice and two of a kind, in plain words", () => {
+    expect(visitClash([svc("menu-wash-full", "washing"), svc("menu-wash-exterior", "washing")])).toBe("menu-wash-full already includes menu-wash-exterior. Remove menu-wash-exterior.");
+    expect(visitClash([svc("menu-wash-foam", "washing"), svc("menu-wash-exterior", "washing")])).toMatch(/cannot be done together/);
+    expect(visitClash([svc("a", "ceramic"), svc("b", "ceramic")])).toMatch(/Choose one/);
+  });
+  it("allows a repair with a wash, and coating with film", () => {
+    expect(visitClash([svc("brakes", "garage"), svc("menu-wash-exterior", "washing")])).toBeNull();
+    expect(visitClash([svc("a", "ceramic"), svc("b", "ppf")])).toBeNull();
+    expect(visitClash([])).toBeNull();
+  });
+});

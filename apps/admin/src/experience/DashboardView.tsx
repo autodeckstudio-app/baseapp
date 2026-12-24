@@ -54,6 +54,8 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   const q = counts.queue ?? {};
   if (q.refundsSecondAdmin) add("danger", "Refund to confirm", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} your confirmation`, "/payments", "Confirm");
   if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/service-quotes", "Price");
+  if (q.visitPricesToWrite) add("danger", "Price a visit", `${n(q.visitPricesToWrite, "car is", "cars are")} here for several services`, "/bookings", "Price");
+  if (q.visitPricesUnanswered) add("warning", "Visit price not answered", `${n(q.visitPricesUnanswered, "customer has", "customers have")} not said yes or no`, "/jobs", "Call");
   if (q.rescheduleRequests) add("warning", "New time asked", `${n(q.rescheduleRequests, "customer wants", "customers want")} a different time`, "/bookings", "Answer");
   if (q.pickupRequests) add("warning", "Pickup asked", `${n(q.pickupRequests, "customer wants", "customers want")} the car picked up`, "/pickups", "Plan");
   if (q.noShowsToResolve) add("warning", "Missed visit", `${n(q.noShowsToResolve, "customer did", "customers did")} not come. Keep or refund the advance`, "/bookings", "Decide");

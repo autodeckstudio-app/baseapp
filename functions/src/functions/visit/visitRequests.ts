@@ -9,6 +9,7 @@ import { getFirestore, type Transaction, type Firestore } from "firebase-admin/f
 import {
   VISIT_PROBLEM_MAX,
   VISIT_SERVICES_MAX,
+  visitClash,
   VISIT_WINDOWS,
   VISIT_WINDOW_ISSUE_TEXT,
   canPlanVisit,
@@ -133,6 +134,8 @@ async function planVisit(user: ReturnType<typeof extractUser>, customerId: strin
     const services = snaps.map((s, i) => (s.exists ? ({ ...s.data(), id: d.serviceIds[i] } as Service) : null));
     if (services.some((s) => !s || s.tenantId !== tenantId || !canPlanVisit(s)))
       throw new HttpsError("failed-precondition", "A selected service is no longer available. Refresh and choose again.");
+    const clash = visitClash(services as Service[]);
+    if (clash) throw new HttpsError("failed-precondition", clash);
     const open = await tx.get(
       db.collection(VISIT_REQUESTS).where("tenantId", "==", tenantId).where("vehicleId", "==", d.vehicleId).where("status", "==", "expected").limit(1),
     );

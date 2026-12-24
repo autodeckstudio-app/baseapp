@@ -2,19 +2,20 @@
 // Cars: today's board, any of the coming days, and every visit in one list. A tap opens the car in the side panel.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { FIRST_STUDIO_ID, membershipCoveredLabel, visitCars, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
+import { FIRST_STUDIO_ID, membershipCoveredLabel, visitCars, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { CAR_WAIT, carFromRecord, noCar, withCars, type StudioBay } from "../../../lib/office-today";
-import { boardDays, boardOf, isGarageJob, isOnBoard, jobCard, visitCard, carName, workName, type BoardCard, type Team } from "../../../lib/office-board";
+import { boardDays, boardOf, isGarageJob, intakeCard, isOnBoard, jobCard, visitCard, carName, workName, type BoardCard, type Team } from "../../../lib/office-board";
 import { Board, Chips, Seg, VisitRows, type VisitRow } from "../../../experience/floor-view";
-import { JobPanel, VisitPanel, type PanelJob } from "../../../experience/car-panels";
+import { IntakePanel, JobPanel, VisitPanel, type PanelJob } from "../../../experience/car-panels";
 import { Note } from "../../../experience/office-kit";
 import { bayLabel } from "../../../lib/bay-label";
 import { listenToBookings } from "../../../lib/bookings-service";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { getExpectedVisits } from "../../../lib/office-queues";
+import { readVisitIntakePage } from "../../../lib/visit-intake-service";
 import { getStudioConfig } from "../../../lib/studio-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { formatDate, formatPaise, formatPlate, studioToday } from "../../../lib/format";
@@ -88,6 +89,19 @@ export default function CarsPage() {
     return () => { alive = false; };
   }, [claims, studioId, day, read]);
 
+  // Cars here for several services wait for one yes. They have no job yet, so they are read on their own.
+  const [intakes, setIntakes] = useState<VisitIntakeRead[]>([]);
+  const [intakesFailed, setIntakesFailed] = useState(false);
+  useEffect(() => {
+    if (!claims) return undefined;
+    let alive = true;
+    const load = () => { if (document.visibilityState === "visible") void readVisitIntakePage({ studioId }).then((p) => { if (alive) { setIntakes(p.intakes); setIntakesFailed(false); } }, () => { if (alive) setIntakesFailed(true); }); };
+    load();
+    const timer = window.setInterval(load, 60_000);
+    document.addEventListener("visibilitychange", load);
+    return () => { alive = false; window.clearInterval(timer); document.removeEventListener("visibilitychange", load); };
+  }, [claims, studioId]);
+
   const garageBays = useMemo(() => new Set(bays.filter((b) => b.bayType === "general").map((b) => b.id)), [bays]);
   const quoteOf = useCallback((j: ServiceJob) => (j.bookingId ? quotes[j.bookingId] : undefined), [quotes]);
   // One car is one card, however many services it is in for.
@@ -100,15 +114,16 @@ export default function CarsPage() {
     return !source || (source === "walkin") === Boolean(j.isWalkIn);
   }), [all, view, day, today, team, garageBays, quoteOf, status, when, source]);
 
-  const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => [...mine.map((j) => j.vehicleId), ...(visits.rows ?? []).map((v) => v.vehicleId)], [mine, visits.rows]), carFromRecord, noCar);
-  const people = useRecords(COLLECTIONS.customers(), useMemo(() => mine.map((j) => j.customerId), [mine]), personOf, nobody);
+  const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => [...mine.map((j) => j.vehicleId), ...(visits.rows ?? []).map((v) => v.vehicleId), ...intakes.map((i) => i.vehicleId)], [mine, visits.rows, intakes]), carFromRecord, noCar);
+  const people = useRecords(COLLECTIONS.customers(), useMemo(() => [...mine, ...intakes].map((x) => x.customerId), [mine, intakes]), personOf, nobody);
   const shown = useMemo(() => withCars(mine, cars), [mine, cars]);
 
   const columns = useMemo(() => boardOf([
     ...shown.map((j) => ({ ...jobCard(j, quoteOf(j), today, now), ...(j.vehicleId in cars || j.vehicleSnapshot ? {} : { car: CAR_WAIT }) })),
     // Which team a visit goes to is decided when the car arrives, so both see it.
     ...(visits.day === day ? visits.rows ?? [] : []).map((v) => visitCard(v, cars[v.vehicleId])),
-  ]), [shown, cars, quoteOf, today, now, visits, day]);
+    ...(day === today ? intakes : []).map((i) => intakeCard(i, cars[i.vehicleId], now)),
+  ]), [shown, cars, quoteOf, today, now, visits, day, intakes]);
 
   const found = useMemo(() => {
     if (view !== "list") return [];
@@ -122,12 +137,14 @@ export default function CarsPage() {
   }));
 
   // The panel keeps showing its car while it slides away; `open` alone decides whether it is in view.
-  const [at, setAt] = useState<{ kind: "job" | "visit"; id: string } | null>(null);
+  const [at, setAt] = useState<{ kind: "job" | "visit" | "intake"; id: string } | null>(null);
   const [open, setOpen] = useState(false);
-  const show = (kind: "job" | "visit", id: string) => { setAt({ kind, id }); setOpen(true); };
+  const show = (kind: "job" | "visit" | "intake", id: string) => { setAt({ kind, id }); setOpen(true); };
   const jobAt = at?.kind === "job" ? withCars(all.filter((j) => j.parts.some((p) => p.id === at.id)), cars)[0] : undefined;
   const panelJob: PanelJob | null = jobAt ? { job: jobAt, quote: quoteOf(jobAt), customer: people[jobAt.customerId] ?? null, bay: bayLabel(jobAt.bayId, bays), covered: jobAt.parts.length === 1 ? membershipCoveredLabel(jobAt) : null } : null;
   const visitAt = at?.kind === "visit" ? visits.rows?.find((v) => v.id === at.id) ?? null : null;
+
+  const intakeAt = at?.kind === "intake" ? intakes.find((i) => i.id === at.id) ?? null : null;
 
   if (error) return <div role="alert" className="of-pad"><Note title="Cars could not load">{readableErrorMessage(error)} Refresh to try again.</Note></div>;
   return (
@@ -143,8 +160,9 @@ export default function CarsPage() {
       {quotesFailed ? <Note title="Quotes could not load">A car waiting on a price may show as not started. Refresh to try again.</Note> : null}
       {view === "board" ? (
         <>
+          {intakesFailed ? <Note title="Prices for several services could not load">Refresh to try again.</Note> : null}
           {visits.failed ? <Note title="Visits booked in the app could not load">Refresh to try again.</Note> : null}
-          {jobs ? <Board columns={columns} only={day === today ? undefined : "coming"} onOpen={(c: BoardCard) => show(c.visit ? "visit" : "job", c.key)} /> : <p role="status" className="of-soft">Loading cars</p>}
+          {jobs ? <Board columns={columns} only={day === today ? undefined : "coming"} onOpen={(c: BoardCard) => show(c.visit ? "visit" : c.intake ? "intake" : "job", c.key)} /> : <p role="status" className="of-soft">Loading cars</p>}
           {day === today ? <Seg label="Team" value={team} options={TEAMS} onPick={setTeam} /> : null}
         </>
       ) : (
@@ -163,6 +181,7 @@ export default function CarsPage() {
         </>
       )}
       <JobPanel at={panelJob} open={open && at?.kind === "job"} now={now} onClose={() => setOpen(false)} />
+      <IntakePanel intake={intakeAt} car={intakeAt ? cars[intakeAt.vehicleId] ?? null : null} phone={intakeAt ? people[intakeAt.customerId]?.phone : null} open={open && at?.kind === "intake"} now={now} onClose={() => setOpen(false)} onAnswered={(next) => { setOpen(false); setIntakes((old) => old.filter((i) => i.id !== next.id)); }} />
       <VisitPanel visit={visitAt} car={visitAt ? cars[visitAt.vehicleId] ?? null : null} open={open && at?.kind === "visit"} onClose={() => setOpen(false)} onChanged={(v) => setVisits((old) => ({ ...old, rows: old.rows?.map((r) => (r.id === v.id ? v : r)) ?? null }))} />
     </div>
   );

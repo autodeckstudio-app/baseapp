@@ -2,7 +2,7 @@
 // Add a booking for a customer who called or messaged: the same day-and-window plan customers make in the app.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FIRST_STUDIO_ID, VISIT_PROBLEM_MAX, VISIT_SERVICES_MAX, VISIT_WINDOW_ISSUE_TEXT, VISIT_WINDOW_LABEL, canPlanVisit, isFreeInspection, type Service, type Vehicle, type VisitWindow } from "@autodeck/core";
+import { FIRST_STUDIO_ID, VISIT_PROBLEM_MAX, VISIT_SERVICES_MAX, VISIT_WINDOW_ISSUE_TEXT, VISIT_WINDOW_LABEL, canPlanVisit, visitClash, isFreeInspection, type Service, type Vehicle, type VisitWindow } from "@autodeck/core";
 import { CustomerCarPicker, type PickedCustomer } from "../../../../components/customer-car-picker";
 import { PageHead } from "../../../../experience/Office";
 import { useAdminAuth } from "../../../../lib/auth-context";
@@ -48,7 +48,8 @@ export default function AddBookingPage() {
     return (services ?? []).filter((s) => picked.includes(s.id) || (q && [s.name, s.brand].filter(Boolean).join(" ").toLowerCase().includes(q))).slice(0, 30);
   }, [services, find, picked]);
   const windows = days?.find((d) => d.day === day)?.windows ?? [];
-  const ready = !!customer && !!vehicle && picked.length > 0 && !!day && !!window && !busy;
+  const clash = useMemo(() => visitClash((services ?? []).filter((s) => picked.includes(s.id))), [services, picked]);
+  const ready = !!customer && !!vehicle && picked.length > 0 && !clash && !!day && !!window && !busy;
 
   async function book() {
     if (!ready || !customer || !vehicle || !window) return;
@@ -85,6 +86,7 @@ export default function AddBookingPage() {
                   <span>{[s.brand, s.name].filter(Boolean).join(" ")}{isFreeInspection(s) ? " (free check-up first)" : ""}</span>
                 </label>
               ))}
+              {clash ? <p role="alert" className="ax-note">{clash}</p> : null}
               {find.trim() && services && !shown.length ? <p className="ax-note">No service with that name.</p> : null}
             </div>
           </section>

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { TURNOVER_BUFFER_MINUTES } from "./constants.js";
 import { bayOccupancy, type BayOccupancy, type OccupancyJob, type PlannedReservation } from "./occupancy.js";
-import { duplicateWash, type PlanBay } from "./service-stages.js";
+import { type PlanBay } from "./service-stages.js";
 import type { Service } from "./types/service.js";
 import { occupiedFromOccupancy, planVisit, visitCollectionEstimate, type VisitService } from "./visit-plan.js";
 
@@ -214,15 +214,6 @@ describe("collection estimate of an existing plan", () => {
     expect(visitCollectionEstimate(p, ["ac", "ceramic", "ppf"])).toBeNull();
     expect(() => visitCollectionEstimate(p, ["tint"])).toThrow(/not in this plan/);
     expect(p).toEqual(before);
-  });
-});
-
-describe("duplicate wash", () => {
-  it("detects a standalone Wash next to a service whose staff-managed workflow includes a wash; plans both, adds no stage", () => {
-    expect(duplicateWash([wash, ppf])).toMatchObject({ standaloneWashIds: ["wash"], includingServiceIds: ["ppf"] });
-    const p = plan([wash, ppf])!;
-    expect(p.lines.map((l) => l.serviceId)).toEqual(["wash", "ppf"]); // nothing removed silently
-    expect(kinds(p)).toEqual(["main:wash", "main:protection"]);
   });
 });
 

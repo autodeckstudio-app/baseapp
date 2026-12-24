@@ -6,6 +6,7 @@ import type { ServiceJob } from "@autodeck/core";
 import { Button, ErrorState, LoadingState } from "@autodeck/ui";
 import { useMinuteNow } from "@autodeck/ui/clock";
 import { CheckUpsOnPhone } from "../../components/CheckUpsOnPhone";
+import { WaitingYes } from "../../components/WaitingYes";
 import { ComingIn } from "../../components/ComingIn";
 import { FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, ScopeSwitch, Section, TopBar, Tube } from "../../components/floor-kit";
 import { useAuth } from "../../hooks/useAuth";
@@ -132,6 +133,7 @@ export default function TodaysJobsScreen() {
         <CheckUpsOnPhone />
         {me ? <Panel>{me}</Panel> : null}
         <Section title="After this">{after.length ? <Panel>{after}</Panel> : <Quiet>Nothing else is waiting.</Quiet>}</Section>
+        <WaitingYes tenantId={tenantId} studioId={studioId} />
         <ComingIn tenantId={tenantId} studioId={studioId} owner={owner} today={dayKey} labels={labels} inScope={inScope} hide={first?.job.id} />
       </FloorPage>
     </View>

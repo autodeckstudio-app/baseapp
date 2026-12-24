@@ -40,6 +40,9 @@ export const officeQueueSchema = z.object({
   buyerInterest: z.number().int().nonnegative(),
   rescheduleRequests: z.number().int().nonnegative(),
   quoteRequests: z.number().int().nonnegative(),
+  /** Several services in one visit: prices the office still has to write, and prices the customer has not answered. */
+  visitPricesToWrite: z.number().int().nonnegative(),
+  visitPricesUnanswered: z.number().int().nonnegative(),
   pickupRequests: z.number().int().nonnegative(),
   storeOrdersToPack: z.number().int().nonnegative(),
   clubPaymentsWaiting: z.number().int().nonnegative(),

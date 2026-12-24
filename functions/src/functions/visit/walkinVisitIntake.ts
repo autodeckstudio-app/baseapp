@@ -3,7 +3,7 @@ import{createHash}from'node:crypto';
 import{z}from'zod';
 import{onCall,HttpsError}from'firebase-functions/v2/https';
 import{getFirestore,FieldPath,type Transaction,type Firestore}from'firebase-admin/firestore';
-import{checkIntakeReview,visitIntakeIssue,visitIntakeTotal,type VisitIntake,type VisitIntakeLine,type VisitIntakeOrphan,type Service,type StudioConfig,type Vehicle,type Booking,type ServiceJob,type SharedVisit}from'@autodeck/core';
+import{VISIT_SERVICES_MAX,visitClash,checkIntakeReview,visitIntakeIssue,visitIntakeTotal,type VisitIntake,type VisitIntakeLine,type VisitIntakeOrphan,type Service,type StudioConfig,type Vehicle,type Booking,type ServiceJob,type SharedVisit}from'@autodeck/core';
 import{extractUser,extractCustomerUser,assertRole}from'../../middleware/auth.js';
 import{shouldEnforceAppCheck}from'../../lib/environment.js';
 import{enforceRateLimit,subjectFrom}from'../../middleware/rateLimit.js';
@@ -14,9 +14,10 @@ import{QUOTE_VALID_MS}from'../../lib/quote-lifecycle.js';
 import{freezeConsultQuoteApproval}from'../../lib/consult-approval-binding.js';
 import{computeScheduleEnd,utcToLocalDate,utcToLocalTime}from'../../lib/schedule.js';
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/),money=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-const start=z.object({operationId:z.string().uuid(),customerId:id,vehicleId:id,studioId:id,serviceIds:z.array(id).min(2).max(20),notes:z.string().trim().max(2000).optional()}).strict();
+const start=z.object({operationId:z.string().uuid(),customerId:id,vehicleId:id,studioId:id,serviceIds:z.array(id).min(2).max(VISIT_SERVICES_MAX),notes:z.string().trim().max(2000).optional()}).strict();
 const offer=z.object({intakeId:id,expectedRevision:z.number().int().positive(),quoteBases:z.array(z.object({lineId:id,basePricePaise:money.positive()}).strict()).max(20)}).strict();
 const response=z.object({intakeId:id,expectedRevision:z.number().int().positive(),expectedTotalPaise:money,lineIds:z.array(id).min(2).max(20),decision:z.enum(['accepted','declined'])}).strict();
+const officeAnswer=response.extend({channel:z.enum(['phone','whatsapp','in_person']),note:z.string().trim().min(3).max(300)}).strict();
 const cursor=z.object({id,createdAt:z.string().datetime()}).strict();
 type StoredIntake=VisitIntake&{notes:string|null;createdAt:string;createdBy:string;updatedAt:string;acceptedAt:string|null;visitId:string|null;vehicleCategory:Vehicle['category'];sourceHash:string;offerCount?:number;lastOfferedAt?:string|null;lastOfferedTotalPaise?:number|null};
 type QueueEntry={intake:ReturnType<typeof publicView>&{customerName:string;vehicleLabel:string;offerCount:number;lastOfferedAt:string|null;lastOfferedTotalPaise:number|null;newQuoteRequestedAt:string|null}}|{orphan:VisitIntakeOrphan};
@@ -39,6 +40,7 @@ export const prepareWalkinVisitIntake=onCall({region:'asia-south1',enforceAppChe
   const cfg=(await tx.get(db.collection(COLLECTIONS.studioConfig()).doc(d.studioId))).data() as StudioConfig|undefined;
   if(!cfg||cfg.tenantId!==user.claims.tenantId)throw new HttpsError('not-found','Studio unavailable.');
   const services=await Promise.all(d.serviceIds.map(async serviceId=>{const s=(await tx.get(db.collection(COLLECTIONS.services()).doc(serviceId))).data() as Service|undefined;if(!s||s.id!==serviceId||s.tenantId!==user.claims.tenantId||!s.active||s.catalogueEntryKind==='enquiry'||!!s.customerMenu?.bookingMode)throw new HttpsError('failed-precondition','Selected service unavailable.');return s}));
+  const clash=visitClash(services);if(clash)throw new HttpsError('failed-precondition',clash);
   const lines:VisitIntakeLine[]=services.map((s,index)=>({id:`line_${index}`,serviceId:s.id,name:s.name,workingMinutes:s.estimatedDurationMinutes,priceKind:s.priceOnRequest?'quote':'fixed',price:s.priceOnRequest?null:calculatePrice({basePrice:s.basePrice,vehicleCategory:car.category!,serviceCategory:s.category,vehicleCategoryPricing:s.vehicleCategoryPricing,...taxFor(cfg),currency:cfg.currency}),offeredBy:null}));
   const now=new Date().toISOString(),intake:StoredIntake={id:intakeId,tenantId:user.claims.tenantId,studioId:d.studioId,customerId:d.customerId,vehicleId:d.vehicleId,revision:1,status:'draft',notes:d.notes??null,lines,expiresAt:null,createdAt:now,createdBy:user.uid,updatedAt:now,acceptedAt:null,visitId:null,vehicleCategory:car.category,sourceHash};
   const issue=visitIntakeIssue(intake);if(issue&&issue!=='quote_needed')throw new HttpsError('failed-precondition','Selected service estimate needs office review.');
@@ -63,15 +65,26 @@ export const offerWalkinVisitIntake=onCall({region:'asia-south1',enforceAppCheck
  * on standby with no bay held. Existing bay admission performs scheduling.
  * This is not payment, and later extras still use the existing approval path. */
 export const respondToWalkinVisitIntake=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()},async request=>{
- const user=extractCustomerUser(request);assertRole(user,'customer');const parsed=response.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Review every estimate item.');const d=parsed.data;await enforceRateLimit(subjectFrom(user),'booking.quoteRespond');const db=getFirestore(),customerId=await requireCustomerDocId(db,'customers',user.claims.tenantId,user.uid),ref=db.collection(COLLECTIONS.visitIntakes()).doc(d.intakeId),responseHash=hash(d);
+ const user=extractCustomerUser(request);assertRole(user,'customer');const parsed=response.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Review every estimate item.');const d=parsed.data;await enforceRateLimit(subjectFrom(user),'booking.quoteRespond');const db=getFirestore();
+ return decideIntake(db,user,d,hash(d),{customerId:await requireCustomerDocId(db,'customers',user.claims.tenantId,user.uid)});
+});
+/** A customer without the app answers by phone, on WhatsApp or at the counter. Only the office records it, for the exact
+ * revision and total on screen, with who said it. The same checks and the same single decision as the app. */
+export const answerVisitIntakeForCustomer=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()},async request=>{
+ const user=extractUser(request);assertRole(user,'admin');const parsed=officeAnswer.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Write who answered and how.');await enforceRateLimit(subjectFrom(user),'booking.quoteRespond');
+ const{channel,note,...d}=parsed.data;return decideIntake(getFirestore(),user,d,hash(parsed.data),{answer:{channel,note}});
+});
+type Answerer={customerId:string}|{answer:{channel:'phone'|'whatsapp'|'in_person';note:string}};
+async function decideIntake(db:Firestore,user:ReturnType<typeof extractUser>,d:z.infer<typeof response>,responseHash:string,by:Answerer){
+ const ref=db.collection(COLLECTIONS.visitIntakes()).doc(d.intakeId),office='answer'in by?by.answer:null;
  return db.runTransaction(async tx=>{
-  const i=(await tx.get(ref)).data() as StoredIntake|undefined;if(!i||i.tenantId!==user.claims.tenantId||i.customerId!==customerId)throw new HttpsError('not-found','Estimate unavailable.');
-  const car=await owner(tx,db,i,user.uid);if(car.category!==i.vehicleCategory)throw new HttpsError('failed-precondition','Car type changed. Ask for a fresh estimate.');
+  const i=(await tx.get(ref)).data() as StoredIntake|undefined;if(!i||i.tenantId!==user.claims.tenantId||'customerId'in by&&i.customerId!==by.customerId)throw new HttpsError('not-found','Estimate unavailable.');
+  const customerId=i.customerId,car=await owner(tx,db,i,office?undefined:user.uid);if(car.category!==i.vehicleCategory)throw new HttpsError('failed-precondition','Car type changed. Ask for a fresh estimate.');
   if(['accepted','declined'].includes(i.status)){if((i as StoredIntake&{responseHash?:string}).responseHash!==responseHash)throw new HttpsError('failed-precondition','This estimate already has a different decision.');return publicView(i)}
   const history=(await tx.get(ref.collection('revisions').doc(String(i.revision)))).data();if(!history||hash(history)!==hash(i))throw new HttpsError('failed-precondition','Estimate history needs review.');
   const issue=checkIntakeReview(i,{revision:d.expectedRevision,totalAmount:d.expectedTotalPaise,lineIds:d.lineIds},Date.now());if(issue)throw new HttpsError('failed-precondition',`Review the current complete estimate: ${issue.replace(/_/g,' ')}`);
   const now=new Date(),nowIso=now.toISOString();
-  if(d.decision==='declined'){tx.update(ref,{status:'declined',updatedAt:nowIso,responseHash});writeAuditLog(tx,{action:'visit.intakeDeclined',entityType:'visitIntake',entityId:i.id,user,studioId:i.studioId,after:{revision:i.revision}});return publicView({...i,status:'declined'})}
+  if(d.decision==='declined'){tx.update(ref,{status:'declined',updatedAt:nowIso,responseHash,...(office?{officeAnswer:{...office,by:user.uid,at:nowIso}}:{})});writeAuditLog(tx,{action:'visit.intakeDeclined',entityType:'visitIntake',entityId:i.id,user,studioId:i.studioId,after:{revision:i.revision,...(office??{})}});return publicView({...i,status:'declined'})}
   const cfg=(await tx.get(db.collection(COLLECTIONS.studioConfig()).doc(i.studioId))).data() as StudioConfig|undefined;if(!cfg||cfg.tenantId!==i.tenantId)throw new HttpsError('failed-precondition','Studio unavailable.');
   const carLock=db.collection(COLLECTIONS.visitIntakeLocks()).doc(hash([i.tenantId,i.vehicleId]));await tx.get(carLock);
   const existingJobs=await tx.get(db.collection(COLLECTIONS.jobs()).where('tenantId','==',i.tenantId).where('vehicleId','==',i.vehicleId).where('status','in',['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED','IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY']).limit(1));
@@ -87,16 +100,16 @@ export const respondToWalkinVisitIntake=onCall({region:'asia-south1',enforceAppC
    const shared={tenantId:i.tenantId,studioId:i.studioId,customerId:i.customerId,vehicleId:i.vehicleId,serviceId:line.serviceId,visitId,bayId:'',assignedEmployeeId:null,scheduledAt:nowIso,scheduledDate,estimatedEndAt:end.toISOString(),estimatedEndDate,priceBreakdown:price,totalAmount:price.total,paymentStatus:'unpaid' as const,createdAt:nowIso,updatedAt:nowIso,standbyArrivedAt:nowIso,standbyAdmittedAt:null};
    const lines=[{serviceId:line.serviceId,name:line.name,price:price.total,durationMinutes:line.workingMinutes}];
    const booking:Booking={...shared,id:bookingId,vehicleCategory:i.vehicleCategory!,scheduledTime:utcToLocalTime(now,cfg.timezone),estimatedEndTime:utcToLocalTime(end,cfg.timezone),durationMinutes:line.workingMinutes,status:'ACTIVE',lines,membershipId:null,membershipDiscountApplied:false,membershipWashUsed:false,payMode:'studio',holdExpiresAt:null,notes:i.notes,idempotencyKey:i.id+'_'+line.id,rescheduleCount:0,confirmedAt:nowIso,cancelledAt:null,cancellationReason:null,...(line.priceKind==='quote'?{priceOnRequest:true,quoteStatus:'approved' as const,quoteRespondedAt:nowIso}:{})};
-   const job:ServiceJob={...shared,id:jobId,bookingId,status:'STANDBY',lines,statusHistory:[{status:'STANDBY',changedAt:nowIso,changedBy:user.uid,notes:'Itemized intake accepted. Waiting for bay.'}],estimatedDurationMinutes:line.workingMinutes,studioNotes:i.notes,additionalWorkDelta:0,isWalkIn:true,sealedAt:null};
+   const job:ServiceJob={...shared,id:jobId,bookingId,status:'STANDBY',lines,statusHistory:[{status:'STANDBY',changedAt:nowIso,changedBy:user.uid,notes:office?'Customer said yes, recorded by the office. Waiting for bay.':'Itemized intake accepted. Waiting for bay.'}],estimatedDurationMinutes:line.workingMinutes,studioNotes:i.notes,additionalWorkDelta:0,isWalkIn:true,sealedAt:null};
    const consent=line.priceKind==='quote'?freezeConsultQuoteApproval({version:1,bookingId,jobId,tenantId:i.tenantId,customerId:i.customerId,quotedTotalPaise:price.total,pickupFeePaise:0,dropFeePaise:0,quotedAt:i.updatedAt},customerId,nowIso):null;
    return{booking,job,consent};
   });
   const visit:SharedVisit={id:visitId,tenantId:i.tenantId,studioId:i.studioId,customerId:i.customerId,vehicleId:i.vehicleId,jobIds:ids.map(item=>item.jobId),transportJobId:null,revision:1,createdAt:nowIso,createdBy:i.createdBy,updatedAt:nowIso,updatedBy:user.uid};
   tx.set(carLock,{intakeId:i.id,visitId,updatedAt:nowIso});tx.create(visitRef,visit);
   for(const{booking,job,consent}of prepared){if(consent){tx.create(db.collection(COLLECTIONS.consultQuoteApprovals()).doc(consent.quoteHash),consent);(booking as Booking&{consultQuoteApproval?:{quoteHash:string}}).consultQuoteApproval={quoteHash:consent.quoteHash}}tx.create(db.collection(COLLECTIONS.bookings()).doc(booking.id),{...booking,intakeId:i.id});tx.create(db.collection(COLLECTIONS.jobs()).doc(job.id),{...job,intakeId:i.id})}
-  tx.update(ref,{status:'accepted',acceptedAt:nowIso,updatedAt:nowIso,visitId,responseHash});writeAuditLog(tx,{action:'visit.intakeAccepted',entityType:'visitIntake',entityId:i.id,user,studioId:i.studioId,after:{revision:i.revision,total:d.expectedTotalPaise,visitId,jobIds:visit.jobIds}});return publicView({...i,status:'accepted',acceptedAt:nowIso,visitId});
+  tx.update(ref,{status:'accepted',acceptedAt:nowIso,updatedAt:nowIso,visitId,responseHash,...(office?{officeAnswer:{...office,by:user.uid,at:nowIso}}:{})});writeAuditLog(tx,{action:'visit.intakeAccepted',entityType:'visitIntake',entityId:i.id,user,studioId:i.studioId,after:{revision:i.revision,total:d.expectedTotalPaise,visitId,jobIds:visit.jobIds,...(office??{})}});return publicView({...i,status:'accepted',acceptedAt:nowIso,visitId});
  });
-});
+}
 export const getMyWalkinVisitIntakes=onCall({region:'asia-south1',enforceAppCheck: shouldEnforceAppCheck()},async request=>{
  const user=extractCustomerUser(request);assertRole(user,'customer');const parsed=z.object({cursor:cursor.optional(),intakeId:id.optional()}).strict().refine(d=>!d.cursor||!d.intakeId).safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Check estimates.');await enforceRateLimit(subjectFrom(user),'read.jobs');const db=getFirestore(),customerId=await requireCustomerDocId(db,'customers',user.claims.tenantId,user.uid);
  return db.runTransaction(async tx=>{const c=(await tx.get(db.collection(COLLECTIONS.customers()).doc(customerId))).data();if(!c||c['authUid']!==user.uid||c['deletedAt']||c['tenantId']!==user.claims.tenantId)throw new HttpsError('not-found','Customer unavailable.');if(parsed.data.intakeId){const i=(await tx.get(db.collection(COLLECTIONS.visitIntakes()).doc(parsed.data.intakeId))).data() as StoredIntake|undefined;if(!i||i.id!==parsed.data.intakeId||i.tenantId!==user.claims.tenantId||i.customerId!==customerId)throw new HttpsError('not-found','Estimate unavailable.');return{intakes:[publicView(i)],nextCursor:null}}let query=db.collection(COLLECTIONS.visitIntakes()).where('tenantId','==',user.claims.tenantId).where('customerId','==',customerId).where('status','in',['draft','offered']).orderBy('createdAt','desc').orderBy(FieldPath.documentId(),'desc');if(parsed.data.cursor)query=query.startAfter(parsed.data.cursor.createdAt,parsed.data.cursor.id);const rows=await tx.get(query.limit(21)),page=rows.docs.slice(0,20);return{intakes:page.map(d=>publicView(d.data() as StoredIntake)),nextCursor:rows.size>20?{id:page[19]!.id,createdAt:page[19]!.data()['createdAt']}:null}});

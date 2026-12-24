@@ -1,6 +1,6 @@
 // The Cars board: every car of one day in four columns, from coming in to ready. Pure, and on the same steps
 // and times as Today and the Team app.
-import { todayCar, vehicleSnapshotLabel, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead, type VisitWindow } from "@autodeck/core";
+import { todayCar, vehicleSnapshotLabel, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead, type VisitIntakeRead, type VisitWindow } from "@autodeck/core";
 import { shiftDay, studioToday } from "./format";
 
 export type BoardKey = "coming" | "waiting" | "working" | "ready";
@@ -13,7 +13,7 @@ export const BOARD: { key: BoardKey; label: string; empty: string }[] = [
 export type Team = "" | "studio" | "garage";
 export type BoardCard = {
   key: string; column: BoardKey; car: string; color: string | null; work: string; note: string; tone: "plain" | "act" | "late" | "ok";
-  progress: number; order: string; job?: ServiceJob; visit?: VisitRequestRead;
+  progress: number; order: string; job?: ServiceJob; visit?: VisitRequestRead; intake?: VisitIntakeRead;
 };
 
 export const WINDOW_SHORT: Record<VisitWindow, string> = { morning: "10 to 1", afternoon: "1 to 5", evening: "5 to 8" };
@@ -57,6 +57,15 @@ export function visitCard(v: VisitRequestRead, car?: VehicleSnapshot | null): Bo
   return {
     key: v.id, column: "coming", car: visitCarName(v, car), color: car?.color ?? null, work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0,
     note: gone ?? WINDOW_SHORT[v.window], tone: gone ? "late" : "plain", order: `${gone ? "2" : "1"}${WINDOW_AT[v.window]}`,
+  };
+}
+
+/** Several services, one price, no yes yet: the car waits, though no work exists until the customer agrees. */
+export function intakeCard(i: VisitIntakeRead, car: VehicleSnapshot | null | undefined, now: number): BoardCard {
+  const over = i.status === "offered" && i.expiresAt !== null && Date.parse(i.expiresAt) <= now;
+  return {
+    key: i.id, column: "waiting", car: vehicleSnapshotLabel(car) || i.vehicleLabel || "Car", color: car?.color ?? null, work: i.lines.map((l) => l.name).join(", "), progress: 0, intake: i,
+    note: i.status === "draft" ? "Price needed" : over ? "Price ran out" : "Customer is deciding", tone: i.status === "draft" || over ? "act" : "plain", order: i.status === "draft" || over ? "0" : "1",
   };
 }
 

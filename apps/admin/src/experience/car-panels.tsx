@@ -3,11 +3,12 @@
 // One car in the side panel: a visit in the studio, or a visit booked in the customer app that has not arrived.
 import { useState } from "react";
 import Link from "next/link";
-import { STEP_NOW, todayCar, visitReadyAt, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
+import { STEP_NOW, todayCar, visitReadyAt, vehicleSnapshotLabel, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitIntakeRead, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
 import { carName, visitCarName, workName } from "../lib/office-board";
 import { cancelVisitForCustomer, getVisitPhotoUrl, markVisitNoShow } from "../lib/office-queues";
 import { formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
 import { CarPic, Note, Row, Rows, Sec } from "./office-kit";
+import { OfficeAnswer } from "./office-answer";
 import { SidePanel } from "./SidePanel";
 
 const digits = (phone: string) => phone.replace(/\D/g, "");
@@ -90,6 +91,27 @@ export function VisitPanel({ visit, car, open, onClose, onChanged }: { visit: Vi
           </Rows>
         </Sec>
       ) : null}
+    </SidePanel>
+  );
+}
+
+/** A car here for several services, before the customer has said yes to the one price. */
+export function IntakePanel({ intake, car, phone, open, now, onClose, onAnswered }: { intake: VisitIntakeRead | null; car: VehicleSnapshot | null; phone: string | null | undefined; open: boolean; now: number; onClose: () => void; onAnswered: (next: VisitIntakeRead) => void }) {
+  if (!intake) return null;
+  const i = intake;
+  const over = i.expiresAt !== null && Date.parse(i.expiresAt) <= now;
+  const toPrice = i.status === "draft" || over;
+  return (
+    <SidePanel open={open} title={vehicleSnapshotLabel(car) || i.vehicleLabel || "Car"} sub={[car?.registrationNumber ? formatPlate(car.registrationNumber) : "", i.customerName ?? ""].filter(Boolean).join(", ")} onClose={onClose}
+      foot={toPrice ? <Link className="of-go" href="/bookings">{over ? "Send the price again" : "Write the price"}</Link> : undefined}>
+      <div className="of-stand"><CarPic color={car?.color ?? null} view="three" /></div>
+      <Reach phone={phone} name={i.customerName ?? "the customer"} />
+      <div className="of-card of-sum">
+        {i.lines.map((l) => <div key={l.id}><span>{l.name}</span><span>{l.totalAmount === null ? "To price" : formatPaise(l.totalAmount)}</span></div>)}
+        <div className="of-sum-all"><span>{i.totalAmount === null ? "Price not written yet" : over ? "Price ran out" : "Waiting for a yes"}</span>{i.totalAmount === null ? null : <b>{formatPaise(i.totalAmount)}</b>}</div>
+      </div>
+      <Rows><Row href={`/customers/${i.customerId}`} title={i.customerName ?? "Customer"} sub="Calls, messages, bills" end="Open" /></Rows>
+      {toPrice ? null : <OfficeAnswer key={`${i.id}:${i.revision}`} intake={i} onAnswered={onAnswered} />}
     </SidePanel>
   );
 }

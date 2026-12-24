@@ -5,7 +5,7 @@ import { Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import type { Customer, PriceBreakdown, Service, ServiceJob, StudioConfig, Vehicle, VehicleCategory, VisitIntakeRead } from "@autodeck/core";
-import { alignedCustomerPriceLabel, jobHoldsBay, normalizeSegment, segmentLabel, servicePlacement } from "@autodeck/core";
+import { VISIT_SERVICES_MAX, visitClash, alignedCustomerPriceLabel, jobHoldsBay, normalizeSegment, segmentLabel, servicePlacement } from "@autodeck/core";
 import { Button, LoadingState, TextInput, formatPaise } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { Choice, NewCarFields, SizeChoices, THIRD } from "../../components/NewCarFields";
@@ -19,7 +19,7 @@ import { filterDirectory, loadCustomerDirectory, type CustomerDirectory } from "
 import { NO_CAR, NO_PERSON, WORK_AREAS, carInput, carProblem, draftSize, personInput, personProblem, plateOk, platesLike, samePlate, type CarDraft, type PersonDraft, type WorkArea } from "../../lib/new-car";
 import { createWalkinJob, getStudioConfig, listenToJobsByDate } from "../../lib/studio-service";
 import { prepareVisitIntake } from "../../lib/visit-intake-service";
-import { createVehicleForCustomer, getVehiclesForCustomer, issueClaimCode, previewServicePrice, registerWalkinCustomer } from "../../lib/walkin-service";
+import { createVehicleForCustomer, getVehiclesForCustomer, issueClaimCode, previewServicePrice, registerWalkinCustomer, saveCarSize } from "../../lib/walkin-service";
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const said = (err: unknown) => (err instanceof Error && err.message ? err.message : "Please try again.");
@@ -91,6 +91,7 @@ export default function NewCarScreen() {
   const chosen = picked.map((id) => services.find((s) => s.id === id)).filter((s) => s !== undefined);
   const first = chosen[0] ?? null;
   const multi = picked.length > 1;
+  const clash = visitClash(chosen);
   // Work priced after a look: the car waits in the free area, and gets a bay once the customer says yes.
   const lookFirst = !multi && first?.priceOnRequest === true;
   const savedSize = normalizeSegment(vehicle?.category ?? null);
@@ -164,7 +165,7 @@ export default function NewCarScreen() {
   }
 
   const problem = catalogue.error ?? (catalogue.loading ? null : feedError);
-  const missing = (!vehicle ? carProblem(draft) : null) ?? (!customer ? personProblem(person) : null) ?? (!first ? "Choose what it is here for." : null)
+  const missing = (!vehicle ? carProblem(draft) : null) ?? (!customer ? personProblem(person) : null) ?? (!first ? "Choose what it is here for." : null) ?? clash
     ?? (!carSize ? "Choose the size of the car." : null) ?? (needsBay && !bayId ? "No bay is free for this work right now." : null);
 
   async function carIsHere() {
@@ -191,6 +192,11 @@ export default function NewCarScreen() {
       }
       if (live.current !== began) return;
       if (multi) {
+        if (!normalizeSegment(car.category ?? null)) {
+          await saveCarSize(car.id, carSize);
+          const sized = { ...car, category: carSize };
+          setVehicles((old) => old.map((v) => (v.id === sized.id ? sized : v)));
+        }
         operation.current ??= randomUUID();
         const saved = await prepareVisitIntake({ operationId: operation.current, studioId, customerId: owner.id, vehicleId: car.id, serviceIds: picked, ...(notes.trim() ? { notes: notes.trim() } : {}) });
         if (live.current === began) setEstimate(saved);
@@ -287,10 +293,11 @@ export default function NewCarScreen() {
             <Panel>
               {chosen.map((s) => <ListRow key={s.id} title={s.name} sub={multi ? undefined : lookFirst ? "We look first, then write the price" : price ? "GST included" : pricing ? "Checking the price" : carSize ? "Price did not load" : "Price after the size"} end={multi ? "Remove" : lookFirst ? "Free look" : price ? formatPaise(price.total) : "Change"} tone={multi || (!lookFirst && !price) ? "link" : "ink"}
                 onPress={busy ? undefined : () => { operation.current = null; setPicked((old) => (multi ? old.filter((id) => id !== s.id) : [])); }} />)}
-              <ListRow title="Something else too?" end="Add" onPress={busy ? undefined : () => { setAdding(true); setArea(null); }} />
+              <ListRow title="Something else too?" end="Add" onPress={busy || picked.length >= VISIT_SERVICES_MAX ? undefined : () => { setAdding(true); setArea(null); }} />
               {needsBay ? bay ? <ListRow title={bay.name} sub="Free now" end="Change" onPress={() => setBayOpen(true)} /> : <ListRow title="No bay is free" sub="For this work, right now" end="Look again" onPress={() => setRetry((n) => n + 1)} /> : lookFirst ? <ListRow title="Waits in the free area" sub="A bay comes after the customer's yes" /> : null}
               {noteOpen ? null : <ListRow title="Add a note" sub={notes || undefined} end="Write" onPress={() => setNoteOpen(true)} />}
             </Panel>
+            {clash ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.late }}>{clash}</Text> : null}
             {multi ? <Quiet>The customer sees one price for all of it and says yes first.</Quiet> : null}
             {noteOpen ? <TextInput label="Note" multiline value={notes} onChangeText={setNotes} /> : null}
           </Section>
@@ -305,7 +312,7 @@ export default function NewCarScreen() {
           </Section>
         )}
 
-        {vehicle && !savedSize && first && !multi ? <Section title="How big is it?"><SizeChoices value={size} chipKey={chipKey} onPick={(value, key) => { setSize(value); setChipKey(key); }} /></Section> : null}
+        {vehicle && !savedSize && first ? <Section title="How big is it?"><SizeChoices value={size} chipKey={chipKey} onPick={(value, key) => { setSize(value); setChipKey(key); }} /></Section> : null}
         {vehicle && savedSize && first && price ? <Quiet>{`Price for ${segmentLabel(savedSize)}`}</Quiet> : null}
       </FloorPage>
       {wide ? null : <Dock>{alert ? <View style={{ paddingBottom: 10 }}>{alert}</View> : null}{button}</Dock>}
