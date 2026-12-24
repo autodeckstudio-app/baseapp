@@ -30,8 +30,8 @@ export function Sheet({ open, title, onClose, children }: { open: boolean; title
           <View accessibilityViewIsModal accessibilityLabel={kept.current.title} style={{ flexShrink: 1, borderTopLeftRadius: 26, borderTopRightRadius: 26, backgroundColor: floor.sheet, overflow: "hidden" }}>
             <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: 28, gap: 14 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
-                <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(21), flex: 1 }}>{kept.current.title}</Text>
-                <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "flex-end" }}><Text style={{ fontSize: 14, fontWeight: "600", color: floor.soft }}>Close</Text></Pressable>
+                <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(18), flex: 1 }}>{kept.current.title}</Text>
+                <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", alignItems: "flex-end" }}><Text style={{ fontSize: 13, fontWeight: "600", color: floor.soft }}>Close</Text></Pressable>
               </View>
               {kept.current.children}
             </ScrollView>

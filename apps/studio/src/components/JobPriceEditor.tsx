@@ -62,7 +62,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
             <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.xs }}>
               <Text style={{ ...typography.body, color: colors.textPrimary }}>₹{rupees(r.current)}</Text>
               <Pressable onPress={() => setOpen(r.key)} accessibilityLabel={`Edit ${r.label} price`} hitSlop={8}>
-                <Text style={{ fontSize: 14, color: colors.textMuted }}>✎</Text>
+                <Text style={{ fontSize: 13, color: colors.textMuted }}>✎</Text>
               </Pressable>
             </View>
           </View>

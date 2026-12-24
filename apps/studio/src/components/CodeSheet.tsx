@@ -68,7 +68,7 @@ export function CodeSheet({ open, onClose }: { open: boolean; onClose: () => voi
       {open ? <CodeScanner onCode={(t) => void find(t)} /> : null}
       <TextInput label={canScan() ? "Or type it" : "Type the code"} autoCapitalize="characters" autoCorrect={false} value={text} maxLength={20} placeholder="AD-7K2M-9XQP" onChangeText={(v) => { reset(); setText(v); }} onSubmitEditing={() => void find(text)} />
       {found ? null : <Button label="Find" variant={canScan() ? "secondary" : "primary"} loading={busy} disabled={busy || !text.trim()} onPress={() => void find(text)} />}
-      {error ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null}
       {found?.kind === "booking" && found.rows.length ? (
         <Panel>
           {found.rows.map((m) => {

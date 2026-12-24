@@ -77,9 +77,9 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
               <ListRow title={VISIT_WINDOW_LABEL[arrival.visit.window]} sub={cars[arrival.visit.vehicleId]?.plate || undefined} />
               {arrival.visit.lines.map((l) => <ListRow key={l.serviceId} title={l.name} sub={l.inspection ? "Free inspection first" : undefined} />)}
             </Panel>
-            {arrival.visit.problem ? <Text style={{ fontSize: 15, lineHeight: 22, color: floor.ink }}>{"\u201C"}{arrival.visit.problem}{"\u201D"}</Text> : null}
+            {arrival.visit.problem ? <Text style={{ fontSize: 14, lineHeight: 22, color: floor.ink }}>{"\u201C"}{arrival.visit.problem}{"\u201D"}</Text> : null}
             {arrival.visit.photo ? <VisitProblemPhoto visitId={arrival.visit.id} /> : null}
-            {problem ? <Text accessibilityRole="alert" style={{ fontSize: 14, fontWeight: "600", color: floor.late }}>{problem}</Text> : null}
+            {problem ? <Text accessibilityRole="alert" style={{ fontSize: 13, fontWeight: "600", color: floor.late }}>{problem}</Text> : null}
             <Button label="Car is here" loading={busy} onPress={() => void mark(arrival.visit, "arrived")} />
             <Button label="Did not come" variant="ghost" disabled={busy} onPress={() => void mark(arrival.visit, "no_show")} />
           </>

@@ -35,7 +35,7 @@ export function CheckUpsOnPhone() {
         const id = c.saved!.jobId;
         const state = c.saved?.refused ? "Needs you: these changes were not accepted" : c.sending ? "Sending" : c.waiting ? "Waiting to send" : "Open without internet";
         return (
-          <Pressable key={id} accessibilityRole="button" onPress={() => router.push(`/(tabs)/jobs/inspection/${id}`)} style={{ minHeight: 56, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, justifyContent: "center" }}>
+          <Pressable key={id} accessibilityRole="button" onPress={() => router.push(`/(tabs)/jobs/inspection/${id}`)} style={{ minHeight: 48, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, justifyContent: "center" }}>
             <Text numberOfLines={1} style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{c.saved?.label || c.saved?.seen?.serviceName || "Check-up"}</Text>
             <Text style={{ ...typography.caption, color: c.saved?.refused ? colors.error : colors.textMuted }}>{state}</Text>
           </Pressable>
