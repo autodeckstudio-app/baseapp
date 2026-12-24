@@ -14,6 +14,7 @@ import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { listenToPayments } from "../../../lib/payments-service";
 import { listenToPendingApprovals, listenToExpiringMemberships, listenToTodayAttendance, listenToLowStock, listenToPendingPapers } from "../../../lib/dashboard-service";
+import { WINDOW_SHORT } from "../../../lib/office-board";
 import { formatPaise, studioToday } from "../../../lib/format";
 import { DashboardView } from "../../../experience/DashboardView";
 import { FIRST_STUDIO_ID } from "@autodeck/core";
@@ -24,14 +25,10 @@ import { loadInbox } from "../../../lib/messages-service";
 import { listenToOfficeRequests } from "../../../lib/office-request-service";
 import { getOfficeQueue, type OfficeQueue } from "../../../lib/office-queue-service";
 import { getStudioConfig } from "../../../lib/studio-service";
-import { arrivalsToday, floorBays, isOnTodaysFloor, withCars, type Arrival, type StudioBay } from "../../../lib/office-today";
+import { arrivalsToday, carFromRecord, floorBays, isOnTodaysFloor, noCar, withCars, type Arrival, type StudioBay } from "../../../lib/office-today";
 import { Note } from "../../../experience/office-kit";
-import type { Booking, Vehicle, VehicleSnapshot, ServiceJob, Payment, ApprovalRequest, Membership } from "@autodeck/core";
+import type { Booking, ServiceJob, Payment, ApprovalRequest, Membership } from "@autodeck/core";
 
-const WINDOW_SHORT: Record<string, string> = { morning: "10 to 1", afternoon: "1 to 5", evening: "5 to 8" };
-
-const carOf = (d: unknown): VehicleSnapshot | null => { const v = d as Vehicle; return { registrationNumber: v.registrationNumber ?? null, make: v.make ?? null, model: v.model ?? null, year: v.year ?? null, color: v.color ?? null, photoUrl: null }; };
-const noCar = (): VehicleSnapshot | null => null;
 
 export default function DashboardPage() {
   const { claims } = useAdminAuth();
@@ -94,7 +91,7 @@ export default function DashboardPage() {
       listenToTodayAttendance(claims.tenantId, studioId, studioToday(), setStaffPresent, miss("Staff present")),
     );
     void getExpectedVisits(studioId).then((r) => {
-      setVisits(r.requests.filter((x) => x.status === "expected").map((x) => ({ key: x.id, car: x.vehicleLabel, color: null, work: x.lines.map((l) => l.name).join(", ") || "Check-up", when: WINDOW_SHORT[x.window] ?? x.window, href: "/coming-in" })));
+      setVisits(r.requests.filter((x) => x.status === "expected").map((x) => ({ key: x.id, car: x.vehicleLabel, color: null, work: x.lines.map((l) => l.name).join(", ") || "Check-up", when: WINDOW_SHORT[x.window], href: "/jobs" })));
     }, miss("Coming in"));
     void getStudioConfig(studioId).then((c) => setBays(c?.bays ?? []), miss("Bays"));
     return () => unsubs.forEach((u) => u());
@@ -153,7 +150,7 @@ export default function DashboardPage() {
   }, [bookings, jobs, payments, expiringMemberships, today]);
   const floorJobs = useMemo(() => jobs.filter((j) => isOnTodaysFloor(j, today)), [jobs, today]);
   const carIds = useMemo(() => floorJobs.map((j) => j.vehicleId), [floorJobs]);
-  const cars = useRecords(COLLECTIONS.vehicles(), carIds, carOf, noCar);
+  const cars = useRecords(COLLECTIONS.vehicles(), carIds, carFromRecord, noCar);
   const seen = useMemo(() => withCars(floorJobs, cars), [floorJobs, cars]);
   const floor = useMemo(() => floorBays(seen, bays, Object.fromEntries(bookings.map((b) => [b.id, b.quoteStatus])), now), [seen, bays, bookings, now]);
   const arrivals = useMemo(() => [...arrivalsToday(seen, today), ...visits], [seen, visits, today]);

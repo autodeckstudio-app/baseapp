@@ -1,6 +1,6 @@
 "use client";
 // Bookings week grid: days across, time windows down, cars planned against the window limit.
-// A cell opens Coming in on that day, where the cars are listed.
+// A cell opens the Cars board on that day, where the cars are listed.
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { VISIT_WINDOW_CAP, VISIT_WINDOWS, type StudioConfig, type VisitWindow } from "@autodeck/core";
@@ -79,7 +79,7 @@ export function WeekWindows({ studioId, today }: { studioId: string; today: stri
                         {cell.tone === "closed" ? (
                           <span className="ax-week-cell is-closed">{cell.text}</span>
                         ) : (
-                          <Link className={`ax-week-cell is-${cell.tone}`} href={`/coming-in?day=${d}`} aria-label={`${head(d).name} ${head(d).num}, ${WINDOW_ROW_LABEL[w]}: ${cell.text}`}>{cell.text}</Link>
+                          <Link className={`ax-week-cell is-${cell.tone}`} href={`/jobs?day=${d}`} aria-label={`${head(d).name} ${head(d).num}, ${WINDOW_ROW_LABEL[w]}: ${cell.text}`}>{cell.text}</Link>
                         )}
                       </td>
                     );

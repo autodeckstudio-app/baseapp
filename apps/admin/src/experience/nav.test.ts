@@ -9,7 +9,9 @@ const appDir = join(__dirname, "../app/(admin)");
 const RETIRED = ["/gallery"];
 /** Role-only page: reached through homeFor("accountant"), deliberately on no staff menu. */
 const ROLE_ONLY = ["/accountant", "/menu"]; // /menu lists every page; it is the Menu tab itself.
-const routes = readdirSync(appDir).filter((n) => statSync(join(appDir, n)).isDirectory()).map((n) => `/${n}`).filter((r) => !RETIRED.includes(r) && !ROLE_ONLY.includes(r));
+/** Old addresses that only forward to where the page moved. */
+const FORWARDS = ["/coming-in"];
+const routes = readdirSync(appDir).filter((n) => statSync(join(appDir, n)).isDirectory()).map((n) => `/${n}`).filter((r) => !RETIRED.includes(r) && !ROLE_ONLY.includes(r) && !FORWARDS.includes(r));
 
 import { ADMIN_APPROVAL_REVIEW_ENABLED } from "../lib/backend-features";
 describe("admin navigation", () => {

@@ -1,6 +1,7 @@
 // What the Office sees on Today: every bay with the car in it, cars waiting without a bay, and cars still to come.
 // Pure, and built on the same steps and times as the Team app, so both apps say the same thing about a car.
-import { jobKind, KIND_LABEL, todayCar, vehicleSnapshotLabel, type JobKind, type ServiceJob, type TodayCar, type VehicleSnapshot, type VisitQuoteStatus } from "@autodeck/core";
+import { jobKind, KIND_LABEL, todayCar, type JobKind, type ServiceJob, type TodayCar, type Vehicle, type VehicleSnapshot, type VisitQuoteStatus } from "@autodeck/core";
+import { carName, workName } from "./office-board";
 
 export type BayCar = { id: string; name: string; color: string | null; note: string; late: boolean; progress: number };
 export type BaySpot = { key: string; name: string; car: BayCar | null };
@@ -11,12 +12,19 @@ export type StudioBay = { id: string; name: string; bayType?: string; active?: b
 export function withCars(jobs: ServiceJob[], cars: Record<string, VehicleSnapshot | null>): ServiceJob[] {
   return jobs.map((j) => { const car = j.vehicleSnapshot ?? cars[j.vehicleId]; return car ? { ...j, vehicleSnapshot: car } : j; });
 }
+/** What the office needs from a car record. */
+export const carFromRecord = (d: unknown): VehicleSnapshot | null => {
+  const v = d as Vehicle;
+  return { registrationNumber: v.registrationNumber ?? null, make: v.make ?? null, model: v.model ?? null, year: v.year ?? null, color: v.color ?? null, photoUrl: null };
+};
+export const noCar = (): VehicleSnapshot | null => null;
+/** Shown for the moment before a car's own name arrives. */
+export const CAR_WAIT = "Car";
 export const isOnTodaysFloor = (j: ServiceJob, today: string): boolean => HERE.includes(j.status) || (j.status === "PENDING_VEHICLE" && j.scheduledDate === today);
 
 const HERE: readonly string[] = ["STANDBY", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"];
-const nameOf = (j: ServiceJob) => vehicleSnapshotLabel(j.vehicleSnapshot) || j.vehicleSnapshot?.registrationNumber || (j.lines?.[0]?.name ?? "Car");
 /** A bay is narrow: the model alone, or the full name when no model is saved. */
-const shortName = (j: ServiceJob) => j.vehicleSnapshot?.model?.trim() || nameOf(j);
+const shortName = (j: ServiceJob) => j.vehicleSnapshot?.model?.trim() || carName(j);
 
 const NOTE: Partial<Record<TodayCar["step"], string>> = { price: "Price needed", ok: "Price sent", bay: "Needs a bay", start: "Not started", final: "Final check", give: "Ready", work: "Working" };
 const bayCar = (t: TodayCar): BayCar => ({
@@ -56,7 +64,7 @@ export function arrivalsToday(jobs: ServiceJob[], today: string): Arrival[] {
   return jobs.filter((j) => j.status === "PENDING_VEHICLE" && j.scheduledDate === today)
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
     .map((j) => ({
-      key: j.id, car: nameOf(j), color: j.vehicleSnapshot?.color ?? null, work: (j.lines ?? []).map((l) => l.name).join(", "), href: `/jobs/${j.id}`,
+      key: j.id, car: carName(j), color: j.vehicleSnapshot?.color ?? null, work: workName(j), href: `/jobs/${j.id}`,
       when: new Date(j.scheduledAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).replace(/\s?(am|pm)$/i, ""),
     }));
 }

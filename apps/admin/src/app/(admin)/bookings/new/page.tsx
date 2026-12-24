@@ -58,7 +58,7 @@ export default function AddBookingPage() {
     if (sent.current?.key !== key) sent.current = { key, operationId: crypto.randomUUID() };
     try {
       await planVisitForCustomer({ ...plan, operationId: sent.current.operationId });
-      router.push(`/coming-in?day=${day}`);
+      router.push(`/jobs?day=${day}`);
     } catch (e) {
       setError(e instanceof Error && e.message && !/^internal$/i.test(e.message) ? e.message : "The booking was not saved. Check your internet and try again.");
       setBusy(false);
