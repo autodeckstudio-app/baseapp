@@ -44,7 +44,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   if (counts.notStarted) add("danger", "Car at the door", `${n(counts.notStarted, "car is", "cars are")} here with no work saved`, "/jobs", "See");
   if (counts.unreadMessages) add("warning", "Customer messages", `${n(counts.unreadMessages, "customer message is", "customer messages are")} unread`, "/customers?show=wrote", "Read");
   if (counts.toCollect) add("warning", "Car to give back", `${n(counts.toCollect, "customer", "customers")} said no to the price`, "/bookings", "View");
-  if (counts.awaitingAnswer) add("warning", "Price not answered", `${n(counts.awaitingAnswer, "customer has", "customers have")} not answered a price for 2 hours`, "/bookings", "Call");
+  if (counts.awaitingAnswer) add("warning", "Price not answered", `${n(counts.awaitingAnswer, "customer has", "customers have")} not answered a price for 2 hours`, "/garage-prices?show=answer", "Call");
   if (refundsOwedText) add("warning", "Refunds owed", refundsOwedText, "/bookings", "View");
   if (counts.paymentsToReview) add("danger", "Payment to check", `${n(counts.paymentsToReview, "payment needs", "payments need")} a manual check`, "/payments?show=refunds", "Review");
   if (counts.failedPayments) add("danger", "Payment failed", `${n(counts.failedPayments, "payment", "payments")} failed`, "/payments?show=check", "Review");
@@ -58,7 +58,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   // Customer and staff requests counted on the server (getOfficeQueue).
   const q = counts.queue ?? {};
   if (q.refundsSecondAdmin) add("danger", "Refund to confirm", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} your confirmation`, "/payments?show=refunds", "Confirm");
-  if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/service-quotes", "Price");
+  if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/garage-prices", "Price");
   if (q.visitPricesToWrite) add("danger", "Price a visit", `${n(q.visitPricesToWrite, "car is", "cars are")} here for several services`, "/jobs", "Price");
   if (q.visitPricesUnanswered) add("warning", "Visit price not answered", `${n(q.visitPricesUnanswered, "customer has", "customers have")} not said yes or no`, "/jobs", "Call");
   if (q.rescheduleRequests) add("warning", "New time asked", `${n(q.rescheduleRequests, "customer wants", "customers want")} a different time`, "/bookings", "Answer");

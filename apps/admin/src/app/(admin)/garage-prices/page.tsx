@@ -1,96 +1,92 @@
 "use client";
-// Prices staff wrote after checking a garage car. Pick one, check the lines, then send it to the customer or send it back.
-// Nothing here computes the price: decideQuoteDraft adds GST on the server when the quote is sent.
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { QUOTE_LINE_KIND_LABEL } from "@autodeck/core";
-import { readableErrorMessage } from "@autodeck/ui/readable-error";
-import { PageHead } from "../../../experience/Office";
+
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { FIRST_STUDIO_ID, type Booking, type Customer, type QuoteCommand, type QuotePhase, type Service, vehicleSnapshotLabel } from "@autodeck/core";
+import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { formatPaise } from "../../../lib/format";
-import { decideQuoteDraft } from "../../../lib/bookings-service";
+import { decideQuoteDraft, officeAnswerQuote } from "../../../lib/bookings-service";
+import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { listenToGaragePrices, type GaragePriceRow } from "../../../lib/office-queues";
-import { sentAt } from "../../../experience/garage-quotes";
+import { getQuoteHistory, getQuotes, listenToSentPrices, sendQuoteCommand, type QuoteCursor, type ServiceQuote } from "../../../lib/quotes-service";
+import { useRecords } from "../../../lib/use-labels";
+import { Reach } from "../../../experience/office-kit";
+import { QUOTE_PHASES, QuotesView, type QuoteOpen, type QuoteShow } from "../../../experience/QuotesView";
+import { GaragePricePanel, SentPricePanel, ServiceQuotePanel } from "../../../experience/quote-panels";
+import { carFromRecord, noCar } from "../../../lib/office-today";
 
-export default function GaragePricesPage() {
+const phoneFrom = (d: unknown) => ({ name: (d as Customer).name ?? "", phone: (d as Customer).phone ?? "" });
+const nobody = () => ({ name: "", phone: "" });
+
+function QuotesContent() {
   const { claims } = useAdminAuth();
-  const [rows, setRows] = useState<GaragePriceRow[] | null>(null);
-  const [error, setError] = useState("");
-  const [pick, setPick] = useState<string | null>(null);
-  const [note, setNote] = useState("");
-  const [backOpen, setBackOpen] = useState(false);
-  const [busy, setBusy] = useState<"send" | "return" | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+  const params = useSearchParams();
+  const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
+  const [show, setShow] = useState<QuoteShow>("price");
+  const [garage, setGarage] = useState<GaragePriceRow[] | null>(null);
+  const [sent, setSent] = useState<Booking[] | null>(null);
+  const [quotes, setQuotes] = useState<ServiceQuote[] | null>(null);
+  const [next, setNext] = useState<Partial<Record<QuotePhase, QuoteCursor>>>({});
+  const [services, setServices] = useState<Service[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  // What was opened is kept as it was, so its panel still reads right after it moves to another list.
+  const [open, setOpen] = useState<QuoteOpen | null>(null);
+  const [shown, setShown] = useState(false);
+  const [at, setAt] = useState<{ garage: GaragePriceRow | null; sent: Booking | null; service: ServiceQuote | null }>({ garage: null, sent: null, service: null });
+  const turn = useRef(0);
+
+  useEffect(() => { if (params.get("show") === "answer") setShow("answer"); }, [params]);
   useEffect(() => {
-    if (!claims) return;
-    setError("");
-    return listenToGaragePrices(claims.tenantId, setRows, () => { setError("Garage quotes could not load. Refresh to try again."); setRows([]); });
+    if (!claims) return undefined;
+    const failed = () => setError("Garage prices could not load. Refresh to try again.");
+    const stops = [listenToGaragePrices(claims.tenantId, setGarage, failed), listenToSentPrices(claims.tenantId, setSent, failed)];
+    void getServiceCatalogue().then((all) => setServices(all.filter((s) => s.active))).catch(() => undefined);
+    return () => stops.forEach((stop) => stop());
   }, [claims]);
-  const list = rows ?? [];
-  const cur = list.find((r) => r.draft.id === pick) ?? list[0] ?? null;
 
-  function choose(id: string) { setPick(id); setNote(""); setBackOpen(false); setMsg(null); }
-  async function decide(decision: "send" | "return") {
-    if (!cur || busy) return;
-    if (decision === "return" && !note.trim()) { setMsg("Say what staff should change."); return; }
-    setBusy(decision); setMsg(null);
+  const load = useCallback(async (from?: Partial<Record<QuotePhase, QuoteCursor>>) => {
+    const mine = ++turn.current;
+    if (!from) setQuotes(null);
     try {
-      await decideQuoteDraft({ bookingId: cur.draft.bookingId, revision: cur.draft.revision, decision, ...(decision === "return" ? { note: note.trim() } : {}) });
-      setMsg(decision === "send" ? "Sent to the customer. They answer in the app." : "Sent back to staff.");
-      setNote(""); setBackOpen(false); setPick(null);
-    } catch (e) {
-      setMsg(readableErrorMessage(e instanceof Error ? e.message : undefined, "That did not save. Try again.") ?? "That did not save. Try again.");
-    } finally { setBusy(null); }
-  }
+      const wanted = QUOTE_PHASES[show].filter((phase) => !from || from[phase]);
+      const pages = [];
+      // One after the other: each is counted against the same limit on the server.
+      for (const phase of wanted) pages.push({ phase, page: await getQuotes(studioId, phase, from?.[phase] ?? null) });
+      if (mine !== turn.current) return;
+      const rows = pages.flatMap((x) => x.page.quotes);
+      setQuotes((old) => [...new Map([...(from ? old ?? [] : []), ...rows].map((q) => [q.id, q])).values()]);
+      setNext(Object.fromEntries(pages.map((x) => [x.phase, x.page.nextCursor]))); setError(null);
+    } catch { if (mine === turn.current) setError("Quotes could not load. Refresh to try again."); }
+  }, [show, studioId]);
+  useEffect(() => { if (claims) void load(); }, [claims, load]);
 
+  const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => (sent ?? []).map((b) => b.vehicleId), [sent]), carFromRecord, noCar);
+  const people = useRecords(COLLECTIONS.customers(), useMemo(() => [at.sent?.customerId ?? "", at.service?.customerId ?? ""], [at]), phoneFrom, nobody);
+  const carOf = (b: Booking) => vehicleSnapshotLabel(b.vehicleSnapshot ?? cars[b.vehicleId]) || "Car";
+  const reach = (id: string | undefined) => { const c = id ? people[id] : undefined; return c?.phone ? <Reach phone={c.phone} name={c.name || "the customer"} /> : null; };
+  const pick = (o: QuoteOpen) => {
+    setOpen(o); setShown(true);
+    setAt({ garage: o.kind === "garage" ? garage?.find((r) => r.draft.id === o.id) ?? null : null, sent: o.kind === "sent" ? sent?.find((b) => b.id === o.id) ?? null : null, service: o.kind === "service" ? quotes?.find((q) => q.id === o.id) ?? null : null });
+  };
+  const shut = () => setShown(false);
+  const send = async (q: ServiceQuote, command: QuoteCommand) => {
+    const now = await sendQuoteCommand(q, command);
+    setAt((a) => ({ ...a, service: a.service?.id === now.id ? now : a.service }));
+    setQuotes((old) => old?.flatMap((x) => (x.id !== now.id ? [x] : QUOTE_PHASES[show].includes(now.phase) ? [now] : [])) ?? old);
+  };
+  const key = `${open?.kind ?? ""}:${open?.id ?? ""}`;
   return (
-    <main className="ax-page">
-      <PageHead eyebrow="Garage" title="Garage quotes" />
-      {error ? <p role="alert" className="ax-note">{error}</p> : null}
-      {rows === null && !error ? <p className="ax-note">Loading</p> : null}
-      {msg && !cur ? <p className="ax-note" role="status">{msg}</p> : null}
-      {rows && !list.length && !error ? <section className="ax-empty"><p className="ax-title">Nothing to check</p><p>New prices from staff show here.</p></section> : null}
-      {cur ? (
-        <div className="ax-gq">
-          <nav className="ax-gq-list" aria-label="Quotes to check">
-            <p className="ax-gq-head">To check · {list.length}</p>
-            {list.map((r) => (
-              <button key={r.draft.id} type="button" className={`ax-gq-item${r.draft.id === cur.draft.id ? " is-on" : ""}`} aria-current={r.draft.id === cur.draft.id ? "true" : undefined} onClick={() => choose(r.draft.id)}>
-                <span className="ax-gq-car">{r.car}</span>
-                <span className="ax-gq-sub">{r.draft.lines.length} {r.draft.lines.length === 1 ? "line" : "lines"} · {sentAt(r.draft.submittedAt)}</span>
-              </button>
-            ))}
-          </nav>
-          <section className="ax-panel ax-gq-detail">
-            <h2 className="ax-close-h">{cur.car}</h2>
-            <p className="ax-gq-sub">Price {cur.draft.revision} · from staff {sentAt(cur.draft.submittedAt)}</p>
-            {cur.draft.findings ? <p className="ax-gq-note">Found: {cur.draft.findings}</p> : null}
-            <ul className="ax-gq-lines">
-              {cur.draft.lines.map((l, i) => (
-                <li key={i}><span><strong>{l.label}</strong><small>{QUOTE_LINE_KIND_LABEL[l.kind]}</small></span><span>{formatPaise(l.amountPaise)}</span></li>
-              ))}
-              <li className="ax-gq-total"><span>Total before GST</span><span>{formatPaise(cur.subtotalPaise)}</span></li>
-            </ul>
-            <p className="ax-note">GST is added when it goes to the customer.</p>
-            <button type="button" className="ax-close-btn" disabled={!!busy} onClick={() => void decide("send")}>{busy === "send" ? "Sending" : "Looks right, send to customer"}</button>
-            {backOpen ? (
-              <div className="ax-gq-back">
-                <textarea className="ax-rev-box" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What should staff change?" aria-label="What should staff change?" />
-                <div className="ax-rev-actions">
-                  <button type="button" className="ax-rev-link" disabled={!!busy} onClick={() => void decide("return")}>{busy === "return" ? "Sending back" : "Send back to staff"}</button>
-                  <button type="button" className="ax-rev-link" onClick={() => setBackOpen(false)}>Cancel</button>
-                </div>
-              </div>
-            ) : (
-              <div className="ax-rev-actions">
-                <button type="button" className="ax-rev-link" onClick={() => setBackOpen(true)}>Send back to staff</button>
-                <Link className="ax-rev-link" href={`/bookings/${cur.draft.bookingId}`}>Open booking</Link>
-              </div>
-            )}
-            {msg ? <p className="ax-note" role="status">{msg}</p> : null}
-          </section>
-        </div>
-      ) : null}
-    </main>
+    <>
+      <QuotesView show={show} onShow={setShow} garage={garage} sent={sent} carOf={carOf} quotes={quotes} more={Object.values(next).some(Boolean)} onMore={() => void load(next)} error={error} onOpen={pick} />
+      <GaragePricePanel key={`g${key}`} row={at.garage} open={shown && open?.kind === "garage"} onClose={shut} decide={(r, decision, note) => decideQuoteDraft({ bookingId: r.draft.bookingId, revision: r.draft.revision, decision, ...(note ? { note } : {}) })} />
+      <SentPricePanel key={`b${key}`} booking={at.sent} car={at.sent ? carOf(at.sent) : ""} reach={reach(at.sent?.customerId)} open={shown && open?.kind === "sent"} onClose={shut}
+        save={(b, yes, channel, note) => officeAnswerQuote({ bookingId: b.id, expectedTotalPaise: b.totalAmount, expectedUpdatedAt: b.updatedAt, decision: yes ? "approved" : "declined", channel, note })} />
+      <ServiceQuotePanel key={`s${key}`} quote={at.service} services={services} reach={reach(at.service?.customerId)} open={shown && open?.kind === "service"} onClose={shut} send={send} load={(k) => getQuoteHistory(studioId, k)} />
+    </>
   );
+}
+
+/** useSearchParams requires a Suspense boundary or the whole page de-opts. */
+export default function QuotesPage() {
+  return <Suspense fallback={<p className="of-soft">Loading</p>}><QuotesContent /></Suspense>;
 }
