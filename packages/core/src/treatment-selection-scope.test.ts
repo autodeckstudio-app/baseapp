@@ -15,7 +15,7 @@ describe('reviewed treatment choices',()=>{
   const choices=Object.values(groups).map(ids=>required(rows.find(s=>s.id===ids[0])));
   expect(selectionScopeIssue(choices)).toBeNull();
  });
- it('does not infer new restrictions from a similar family or name',()=>expect(selectionScopeIssue([{...required(rows[0]),id:'unreviewed'},{...required(rows[0]),id:'another'}])).toBeNull());
+ it('a product added later in the same family follows the same rule (owner, 24 Dec)',()=>expect(selectionScopeIssue([{...required(rows[0]),id:'new-one'},{...required(rows[0]),id:'another'}])).toContain('Choose one option'));
 });
 
 describe('separate ceramic and PPF choices',()=>{

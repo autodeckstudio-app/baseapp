@@ -20,7 +20,7 @@ import {
   type OccupiedInterval,
 } from "../../lib/availability.js";
 import { physicallyHeldBayIds, addPhysicalHolds } from "../../lib/bay-type-lock.js";
-import { planStages, visitStages, SLOT_INTERVAL_MINUTES, TURNOVER_BUFFER_MINUTES } from "@autodeck/core";
+import { inWorkOrder, planStages, visitStages, SLOT_INTERVAL_MINUTES, TURNOVER_BUFFER_MINUTES } from "@autodeck/core";
 import type { AvailableSlot } from "../../lib/availability.js";
 import { computeScheduleEnd, getDayOfWeek, localToUTC, minutesToTime, timeToMinutes, utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
 import { activeReservationsForBays } from "../../lib/bay-reservations.js";
@@ -161,11 +161,11 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   return { slots: visible.slice(0, MAX_RETURNED_SLOTS) };
 });
 
-/** Start times for a mixed-bay visit: every stage planned in cart order with 0 transfer minutes (approved), each in a
+/** Start times for a mixed-bay visit: every stage planned in the order the work is done (service-map.ts) with 0 transfer minutes, each in a
  *  free bay of its own type. Same candidate rule as generateDaySlots: the visit (plus turnover) must fit the day, or it
  *  rolls over into the next open days when it cannot fit any single day. Past start times are never offered. */
 function mixedVisitSlots(p: { startDate: string; lookAheadDays: number; ordered: Service[]; bays: StudioConfig["bays"]; occupied: Map<string, OccupiedInterval[]>; config: StudioConfig }): AvailableSlot[] {
-  const stages = visitStages(p.ordered).flat();
+  const stages = visitStages(inWorkOrder(p.ordered)).flat();
   const total = stages.reduce((m, st) => m + st.minutes, 0);
   const tz = p.config.timezone, now = Date.now(), out: AvailableSlot[] = [];
   const workEnd = (start: Date, minutes: number) => computeScheduleEnd(start, minutes, p.config.operatingHours, p.config.holidays, tz);

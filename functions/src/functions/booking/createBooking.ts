@@ -46,7 +46,7 @@ import {
 } from "../../lib/availability.js";
 import { readBayTypeLocks, writeBayTypeLocks, physicallyHeldBayIds, runCapacityTransaction, addPhysicalHolds } from "../../lib/bay-type-lock.js";
 import { activeReservationsForBays, createBayReservations } from "../../lib/bay-reservations.js";
-import { planStages, reservationsFromPlan, visitStages, type BayReservation } from "@autodeck/core";
+import { inWorkOrder, planStages, reservationsFromPlan, visitStages, type BayReservation } from "@autodeck/core";
 import { hashGiftCode } from "../../lib/gift-code.js";
 import { findGiftByHash, giftBlockReason } from "../../lib/gift-store.js";
 import { REFERRAL_FRIEND_SERVICE_CATEGORY, type ReferralCodeRecord, type ReferralRedemption } from "@autodeck/core";
@@ -379,7 +379,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
 
     let stageReservations: BayReservation[] = [];
     if (mixedVisit) {
-      const ordered = [{ ...service, id: serviceSnap.id }, ...cartExtras];
+      const ordered = inWorkOrder([{ ...service, id: serviceSnap.id }, ...cartExtras]);
       const stages = visitStages(ordered).flat();
       const allocations = planStages({
         startAt: requestedStart, stages, occupied: bayOccupancy, transferMinutes: 0,

@@ -29,7 +29,7 @@ describe("the same work is never added twice (real menu)", () => {
     expect(visitClash([s("NAR M1"), s("Inside & Out Detail")])).toContain("choose Interior Deep Clean instead");
   });
   it("real extra work still goes together", () => {
-    for (const [a, b] of [["Fireball Nano Coat V3", "NAR M1"], ["Fireball Nano Coat V3", "Interior Deep Clean"], ["NAR M1", "Vacuum & Polish"], ["Oil & Filter Service", "Wash & Wax"], ["Standard film", "Regular Wash"], ["Brake Pads, Shoes, Discs & Drums", "Regular Wash"], ["Brake Pads, Shoes, Discs & Drums", "Brake Fluid Change"], ["Leather", "Interior Deep Clean"], ["Wash & Seal", "Paint Sealant"]] as const) {
+    for (const [a, b] of [["Fireball Nano Coat V3", "NAR M1"], ["Fireball Nano Coat V3", "Interior Deep Clean"], ["NAR M1", "Vacuum & Polish"], ["Oil & Filter Service", "Wash & Wax"], ["Standard film", "Regular Wash"], ["Brake Pads, Shoes, Discs & Drums", "Regular Wash"], ["Brake Pads, Shoes, Discs & Drums", "Brake Fluid Change"], ["Leather", "Interior Deep Clean"], ["Regular Wash", "Paint Sealant"]] as const) {
       expect(visitClash([s(a), s(b)]), `${a} + ${b}`).toBeNull();
       expect(visitClash([s(b), s(a)]), `${b} + ${a}`).toBeNull();
     }

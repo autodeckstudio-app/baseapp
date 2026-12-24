@@ -3,7 +3,7 @@
 // Coatings, films and wraps go on a washed, bare surface: that wash is part of the work, and a wax or sealant put on
 // the same day is taken off again. The other lines are what each service's own description says it includes.
 // Admin can mark more services with "Already includes Exterior Wash" and "Standalone Exterior Wash service".
-import { servicePlacement } from "./catalogue-display.js";
+import { serviceKind, servicePlace } from "./service-map.js";
 import type { Service } from "./types/service.js";
 
 type Work = "wash" | "finish" | "gloss" | "interior" | "dash" | "sealant" | "maintenance" | "oil";
@@ -23,9 +23,8 @@ const DOES: Readonly<Record<string, readonly Work[]>> = {
 };
 const FULL_DETAIL = "svc-wash-detail-spa";
 
-const isCoating = (s: IncludingService) => s.category === "ceramic";
-const isFilm = (s: IncludingService) =>
-  s.category === "ppf" || ["Wraps", "Colour PPF"].includes(servicePlacement({ ...s, id: s.id ?? "" })?.family ?? "");
+const isCoating = (s: IncludingService) => serviceKind(s) === "ceramic";
+const isFilm = (s: IncludingService) => servicePlace(s) === "skin";
 const overPaint = (s: IncludingService) => isCoating(s) || isFilm(s);
 
 const own = (s: IncludingService): readonly Work[] =>
@@ -37,6 +36,18 @@ const covers = (s: IncludingService): ReadonlySet<Work> =>
     ...(isCoating(s) ? (["maintenance"] as const) : []),
     ...(s.includesExteriorWash === true ? (["wash"] as const) : []),
   ]);
+
+/** One service whose own list covers all the work of these, when it costs about the same or less than they do together
+ *  (Interior Deep Clean with Wash & Seal is the Inside & Out Detail). Null when there is none. */
+export function oneServiceForAll<S extends IncludingService & Pick<Service, "basePrice">>(services: readonly S[], menu: readonly S[]): S | null {
+  const parts = services.filter((s) => own(s).length > 0);
+  if (parts.length < 2) return null;
+  const work = new Set(parts.flatMap(own));
+  const sum = parts.reduce((t, s) => t + s.basePrice, 0);
+  return menu
+    .filter((m) => m.basePrice > 0 && m.basePrice <= sum * 1.1 && !parts.some((p) => p.id === m.id) && [...work].every((w) => own(m).includes(w)))
+    .sort((a, b) => a.basePrice - b.basePrice)[0] ?? null;
+}
 
 export interface IncludedWork<S extends IncludingService> {
   /** The service that already does the work. */

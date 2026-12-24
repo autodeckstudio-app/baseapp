@@ -72,16 +72,16 @@ describe("Ceramic coating + Full detail wash under current rules", () => {
     expect(MENU_SEED.find((e) => e.id === FULL)).toMatchObject({ minutes: 300, bay: "wash" });
   });
   // Approved: services needing different bay types share ONE booking; each stage holds its own bay through a reservation,
-  // in cart order with 0 transfer minutes. (Previously refused with "These services use different bays".)
+  // in the order the work is done (wash before coating) whichever was chosen first, with 0 transfer minutes. (Previously refused with "These services use different bays".)
   for (const [main, extra] of [[CER, FULL], [FULL, CER]] as const) {
-    it(`${main} + ${extra} (different bays) is offered and books as ONE booking and ONE job with one reservation per stage, in cart order`, async () => {
+    it(`${main} + ${extra} (different bays) is offered and books as ONE booking and ONE job with one reservation per stage, wash first`, async () => {
       const x = await realSeed();
       const avail = (await getAvailability.run({ data: { serviceId: main, extraServiceIds: [extra], studioId: x.studio, startDate: monday }, auth: { uid: x.cust, token: { role: "customer", tenantId: T, studioId: null } } } as never)) as { slots: Array<{ date: string; startTime: string }> };
       expect(avail.slots.some((s) => s.date === monday)).toBe(true);
       const { booking } = (await book(x, main, [extra])) as { booking: { id: string; bayReservationIds?: string[] } };
       expect(await count(x.cust)).toEqual({ bookings: 1, jobs: 1 });
       const reservations = (await db.collection("bayReservations").where("bookingId", "==", booking.id).get()).docs.map((d) => d.data()).sort((a, b) => String(a["startAt"]).localeCompare(String(b["startAt"])));
-      expect(reservations.map((r) => r["serviceId"])).toEqual([main, extra]);
+      expect(reservations.map((r) => r["serviceId"])).toEqual([FULL, CER]);
       expect(reservations.map((r) => r["bayId"]).sort()).toEqual([`${x.studio}-p`, `${x.studio}-w`].sort());
       expect(reservations.every((r) => r["status"] === "active")).toBe(true);
       expect([...(booking.bayReservationIds ?? [])].sort()).toEqual(reservations.map((r) => r["id"]).sort());
