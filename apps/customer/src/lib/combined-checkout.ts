@@ -4,6 +4,7 @@ import{combinedBreakdown,roundedCombinedCheckoutAmounts,roundedCombinedBreakdown
 export const COMBINED_CHECKOUT_ENABLED=Platform.OS==='web';
 /** Independent qualification gate, not a live capability. */
 export const COMBINED_GIFT_CHECKOUT_ENABLED=false;
+/** For a Club wash booked alone. With other services in the visit the rest is always paid here. */
 export const COMBINED_WASH_CHECKOUT_ENABLED=false;
 export const COMBINED_PICKUP_BENEFIT_ENABLED=false;
 export const COMBINED_QUOTE_CHECKOUT_ENABLED=false;
@@ -12,5 +13,5 @@ export function combinedCheckoutReview(pb:PriceBreakdown,choice:CombinedPaymentC
 /** Preview matches server gift subtotal0, never gifts selected transport. Server alone validates the code/owner/state. */
 export function giftCombinedServicePreview(pb:PriceBreakdown):PriceBreakdown{return{...pb,basePrice:0,scopeAdjustment:0,subtotal:0,tax:0,total:0,pickupFee:0,dropFee:0,membershipDiscount:null,membershipDiscountPercent:null}}
 
-/** Main service only. Server verifies/consumes the exact selected wash atomically. */
-export function washCombinedServicePreview(pb:PriceBreakdown):PriceBreakdown{return{...pb,membershipDiscount:pb.subtotal,membershipDiscountPercent:null,tax:0,total:0}}
+/** The wash alone is free, whatever else is in the visit. The server checks the plan, uses the wash and prices it again. */
+export function washCombinedServicePreview(pb:PriceBreakdown,washPaise=pb.subtotal):PriceBreakdown{const taxable=pb.subtotal-washPaise,tax=Math.round(taxable*pb.taxRatePercent/100);return{...pb,membershipDiscount:washPaise,membershipDiscountPercent:null,tax,total:taxable+tax}}

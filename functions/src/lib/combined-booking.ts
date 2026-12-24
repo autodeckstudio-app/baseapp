@@ -3,8 +3,8 @@ import{combinedCheckoutAmounts,roundedCombinedCheckoutAmounts,roundedCombinedBre
 export function combinedCheckoutEnabled():boolean{return true}
 /** Separate qualification gate. Gift service is covered, transport is not gifted. */
 export function combinedGiftCheckoutEnabled():boolean{return false}
-/** Service-wash qualification is separate from free transport reservation. */
-export function combinedWashCheckoutEnabled():boolean{return false}
+/** A Club wash booked with other services: the wash is free and the rest is paid here (owner, 24 Dec 2026). A wash booked alone has nothing to pay and keeps its own path. */
+export function combinedWashCheckoutEnabled(withOthers=false):boolean{return withOthers}
 /** Private reservation qualification. Never enabled by the service-wash gate. */
 export function combinedPickupBenefitEnabled():boolean{return false}
 /** Exact accepted service-quote qualification, separately inactive. */

@@ -9,7 +9,7 @@ it('payload identity includes choice, expected money, directed quote, address an
 it.each([-1,NaN,Infinity,1.5,Number.MAX_SAFE_INTEGER+1])('invalid total %s rejects',n=>expect(()=>combinedPaymentAmounts(n,'full')).toThrow());
 it('no selected transport leaves service snapshot intact; free is not a missing quote',()=>{const r=reviewCombinedBooking(pb,{version:2,paymentChoice:'full',expectedTotalPaise:118000,expectedPayNowPaise:118000},null,scope);expect(r.transport).toBe(null);expect(r.breakdown).toBe(pb);expect(()=>reviewCombinedBooking(pb,review,null,scope)).toThrow()});
 
-it("benefit sub-gates cannot activate with the main candidate",()=>{expect(combinedGiftCheckoutEnabled()).toBe(false);expect(combinedWashCheckoutEnabled()).toBe(false);expect(combinedPickupBenefitEnabled()).toBe(false);expect(combinedQuoteCheckoutEnabled()).toBe(false)});
+it("benefit sub-gates cannot activate with the main candidate",()=>{expect(combinedGiftCheckoutEnabled()).toBe(false);expect(combinedWashCheckoutEnabled()).toBe(false);expect(combinedWashCheckoutEnabled(true)).toBe(true);expect(combinedPickupBenefitEnabled()).toBe(false);expect(combinedQuoteCheckoutEnabled()).toBe(false)});
 
 it('version3 nearest total and20percent preserve exact tax with explicit round off; v2 remains immutable',()=>{
  const r=reviewCombinedBooking(pb,{...review,version:3,expectedTotalPaise:126900,expectedPayNowPaise:25400},quote,scope);expect(r.breakdown).toMatchObject({subtotal:107500,tax:19350,roundOffPaise:50,total:126900});expect(r.payment).toEqual({version:3,choice:'advance20',totalPaise:126900,payNowPaise:25400,balancePaise:101500});expect(reviewCombinedBooking(pb,review,quote,scope).breakdown.total).toBe(126850);

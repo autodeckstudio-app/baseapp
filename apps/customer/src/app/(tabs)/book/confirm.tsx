@@ -69,6 +69,7 @@ export default function BookingConfirmScreen() {
 
   const [service, setService] = useState<Service | null>(null);
   const [extraNames, setExtraNames] = useState<string[]>([]);
+  const [extraServices, setExtraServices] = useState<Service[]>([]);
   // Washes, detailing and garage are paid in full; the server enforces the same rule.
   const [advanceOk, setAdvanceOk] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
@@ -78,6 +79,7 @@ export default function BookingConfirmScreen() {
   const [loadError, setLoadError] = useState(false);
   const [booking, setBooking] = useState(false);
   const [bookError, setBookError] = useState<string | null>(null);
+  const [washId, setWashId] = useState<string | null>(null);
   const [wash, setWash] = useState<WashDecision | null>(null);
   const [useWash, setUseWash] = useState(false);
   const [payAtStudio, setPayAtStudio] = useState(false);
@@ -138,6 +140,7 @@ export default function BookingConfirmScreen() {
         if(!canReserve)setCombinedChoice(c=>c??"full");
         setService(currentService);
         setExtraNames(extraIds.map((id) => byId.get(id)?.name ?? "Service unavailable"));
+        setExtraServices(extraSnaps.filter((x):x is Service=>!!x));
         setVehicle(vehicleSnap.data() as Vehicle);
         setBreakdown(priceResult.breakdown);
       } catch {
@@ -150,11 +153,17 @@ export default function BookingConfirmScreen() {
 
   // One included wash per booking, offered only when every rule passes (see lib/membership-wash.ts). Dark until the server can record it.
   useEffect(() => {
-    if (!MEMBERSHIP_WASH_LIVE || !service || extraIds?.length) return;
+    // With other services the rest is paid on this page, so the wash is offered only where that payment works.
+    if (!MEMBERSHIP_WASH_LIVE || !service || extraServices.length && (!COMBINED_CHECKOUT_ENABLED || service.priceOnRequest)) return;
     let alive = true;
-    void getMyMemberships().then((list) => { if (alive) setWash(pickWash(list, service, COMBINED_CHECKOUT_ENABLED?params.scheduledDate??todayInIndia():todayInIndia())); }).catch(() => { if (alive) setWash(null); });
+    const day = COMBINED_CHECKOUT_ENABLED ? params.scheduledDate ?? todayInIndia() : todayInIndia();
+    void getMyMemberships().then((list) => {
+      if (!alive) return;
+      const found = [service, ...extraServices].map((s) => ({ id: s.id, wash: pickWash(list, s, day) })), use = found.find((x) => x.wash.ok) ?? found[0]!;
+      setWashId(use.id); setWash(use.wash);
+    }).catch(() => { if (alive) setWash(null); });
     return () => { alive = false; };
-  }, [service,params.scheduledDate]);
+  }, [service,extraServices,params.scheduledDate]);
   // "Members save" line: only for people with no plan yet, from real plan data, hidden when it is not above zero.
   const [plans, setPlans] = useState<Awaited<ReturnType<typeof getMembershipPlans>> | null>(null);
   useEffect(() => {
@@ -165,6 +174,9 @@ export default function BookingConfirmScreen() {
   const washOffer = MEMBERSHIP_WASH_LIVE && !giftCode && wash && wash.ok ? wash : null;
   const saving = !giftCode && wash && !wash.ok && wash.reason === "no_membership" ? memberSaving({ service, total: breakdown?.total, plans }) : null;
   const washOn = useWash && washOffer !== null;
+  // The plan pays for the wash alone. Everything else in the visit keeps its price.
+  const washMixed = washOn && extraServices.length > 0;
+  const washPaise = !breakdown ? 0 : washId === service?.id || !extraServices.length ? breakdown.basePrice + breakdown.scopeAdjustment : (breakdown.addOns ?? []).find((x) => x.id === washId)?.price ?? 0;
 
   const sendCode = !giftCode && auth.status === "ready" ? referralCodeToSend(friendCode, auth.user.uid) : null;
 
@@ -200,7 +212,7 @@ export default function BookingConfirmScreen() {
   useEffect(() => { setPickupSlot(current => validPickupSlot(current, pickupSlots)); }, [pickupOptionsKey]);
   const pickupQuoteInfo = currentPickupQuote(transportDraft,now);
 
-  const combinedMode=COMBINED_CHECKOUT_ENABLED&&(!giftCode||COMBINED_GIFT_CHECKOUT_ENABLED)&&(!washOn||COMBINED_WASH_CHECKOUT_ENABLED)&&service?.priceOnRequest!==true;
+  const combinedMode=COMBINED_CHECKOUT_ENABLED&&(!giftCode||COMBINED_GIFT_CHECKOUT_ENABLED)&&(!washOn||washMixed||COMBINED_WASH_CHECKOUT_ENABLED)&&service?.priceOnRequest!==true;
   let freePickupMembership:string|null=null,pickupBenefitError:string|null=null;
   if(combinedMode&&COMBINED_PICKUP_BENEFIT_ENABLED&&pickupKind&&pickupQuoteInfo&&pickupQuoteInfo.feePaise>0){
     if(!pickupPlans||pickupPlans.scope!==scopeKey||pickupPlans.status!=="ready")pickupBenefitError="Check your transport benefits before confirming. Reload this review if needed.";
@@ -211,7 +223,7 @@ export default function BookingConfirmScreen() {
     if(pickupBenefitError)throw Error(pickupBenefitError);
     if(!breakdown)throw Error("Price unavailable. Reload this review.");
     if(pickupKind&&(!pickupQuoteInfo||!pickupWhere))throw Error(locating?"Checking pickup/drop distance...":pickupQuote&&!pickupQuoteInfo?"Your pickup/drop quote expired. Check distance again.":"Check pickup/drop distance to calculate your total.");
-    return combinedCheckoutReview(giftCode?giftCombinedServicePreview(breakdown):washOn?washCombinedServicePreview(breakdown):breakdown,choice,pickupKind&&pickupQuoteInfo&&pickupWhere?{quoteId:pickupQuoteInfo.quoteId,kind:pickupKind,lat:pickupWhere.lat,lng:pickupWhere.lng,address:pickupAddress,legs:pickupQuoteInfo.legs,...(pickupKind!=="drop"&&chosenSlot?{requestedPickupTime:chosenSlot}:{})}:undefined,freePickupMembership!==null);
+    return combinedCheckoutReview(giftCode?giftCombinedServicePreview(breakdown):washOn?washMixed?washCombinedServicePreview(breakdown,washPaise):washCombinedServicePreview(breakdown):breakdown,choice,pickupKind&&pickupQuoteInfo&&pickupWhere?{quoteId:pickupQuoteInfo.quoteId,kind:pickupKind,lat:pickupWhere.lat,lng:pickupWhere.lng,address:pickupAddress,legs:pickupQuoteInfo.legs,...(pickupKind!=="drop"&&chosenSlot?{requestedPickupTime:chosenSlot}:{})}:undefined,freePickupMembership!==null);
   }
   let combinedReview:ReturnType<typeof reviewedCombined>|null=null,combinedReviewError:string|null=null;
   if(combinedMode&&breakdown){try{combinedReview=reviewedCombined(combinedChoice??(advanceOk?"advance20":"full"))}catch(e){combinedReviewError=e instanceof Error?e.message:"Review the price again."}}
@@ -368,8 +380,9 @@ export default function BookingConfirmScreen() {
     let created = false;
     try {
       const result = await createBooking({
-        serviceId: params.serviceId,
-        ...(extraIds.length?{extraServiceIds:extraIds}:{}),
+        // The covered wash leads the booking: the server gives the plan's wash to the main service only.
+        serviceId: washMixed?washId!:params.serviceId,
+        ...(extraIds.length?{extraServiceIds:washMixed?[params.serviceId,...extraIds].filter(id=>id!==washId):extraIds}:{}),
         vehicleId: params.vehicleId,
         vehicleCategory: params.vehicleCategory,
         studioId: FIRST_STUDIO_ID,
@@ -459,9 +472,10 @@ export default function BookingConfirmScreen() {
   // The money, line by line. With one plain price there is nothing to break down: the bar below already says it.
   const priced = service?.priceOnRequest !== true && !!breakdown && !(covered && !combinedMode);
   const lines: (Fact | null)[] = priced ? [
-    combinedMode && giftCode ? { label: "Gifted service", value: "Included" } : combinedMode && washOn ? { label: "Membership wash", value: "Included" } : { label: extraNames.length ? service?.name ?? "Service" : "Service", value: rupees(breakdown.basePrice) },
-    !(combinedMode && covered) && breakdown.scopeAdjustment > 0 ? { label: "For your car's size", value: `+${rupees(breakdown.scopeAdjustment)}` } : null,
+    combinedMode && giftCode ? { label: "Gifted service", value: "Included" } : combinedMode && washOn && !washMixed ? { label: "Membership wash", value: "Included" } : { label: extraNames.length ? service?.name ?? "Service" : "Service", value: rupees(breakdown.basePrice) },
+    !(combinedMode && covered && !washMixed) && breakdown.scopeAdjustment > 0 ? { label: "For your car's size", value: `+${rupees(breakdown.scopeAdjustment)}` } : null,
     ...(breakdown.addOns ?? []).map((line) => ({ label: line.name, value: rupees(line.price) })),
+    washMixed ? { label: "Wash from your plan", value: `-${rupees(washPaise)}` } : null,
     breakdown.membershipDiscount !== null && breakdown.membershipDiscount > 0 ? { label: "Club discount", value: `-${rupees(breakdown.membershipDiscount)}` } : null,
     (shownBreakdown?.tax??0) > 0 ? { label: shownBreakdown?.taxDescription ?? breakdown.taxDescription, value: rupees(shownBreakdown?.tax ?? 0) } : null,
     pickupKind ? { label: "Pickup/drop", value: freePickupMembership ? "Included with your plan" : pickupFeePaise === null ? "After location check" : pickupFeePaise === 0 ? "Free" : combinedMode ? rupees(pickupFeePaise) : `${rupees(pickupFeePaise)}, paid at the studio` } : null,
@@ -541,7 +555,7 @@ export default function BookingConfirmScreen() {
 
       {combinedMode && (combinedReviewError || combinedAdvance) ? <Section name={combinedNoPayment ? undefined : "Pay"}>
         {combinedReviewError ? <T role="caption" tone="secondary">{combinedReviewError}</T> : null}
-        <CombinedPaymentOptions advanceAllowed={advanceOk} transportIncluded={freePickupMembership!==null} coveredService={giftCode?"gift":washOn?"membership":undefined} choice={combinedChoice} total={combinedReviewError ? null : combinedAdvance?.payment ?? null} disabled={!!combinedReviewError||booking||held!==null} onChange={setCombinedChoice}/>
+        <CombinedPaymentOptions advanceAllowed={advanceOk} transportIncluded={freePickupMembership!==null} coveredService={giftCode?"gift":washOn&&!washMixed?"membership":undefined} choice={combinedChoice} total={combinedReviewError ? null : combinedAdvance?.payment ?? null} disabled={!!combinedReviewError||booking||held!==null} onChange={setCombinedChoice}/>
       </Section> : null}
 
       {combinedMode||service?.priceOnRequest === true || washOn || giftCode ? null : <Section name="Pay">
@@ -556,7 +570,7 @@ export default function BookingConfirmScreen() {
       {saving !== null ? <Panel testID="club-saving"><PanelRow object="club" title={`Members save ${rupees(saving)} on this wash`} word="See Club" label="Join Club" onPress={() => router.navigate("/(tabs)/membership")} /></Panel> : null}
 
       <BookingTerms key={scopeKey} combinedMode={combinedMode} paymentTerms={ADVANCE_SPLIT_ENABLED && !combinedMode && service?.priceOnRequest!==true && !washOn && !giftCode && (advanceDue || payNow) ? advanceDue ? [advanceDisclosureLines().split,advanceDisclosureLines().noShow] : [advanceDisclosureLines().noShowFullOnline] : []} onHelp={()=>router.navigate("/(tabs)/help")}/>
-      {combinedMode&&combinedChoice&&combinedReview&&!combinedNoPayment?<CombinedPaymentSheet visible={combinedSheetVisible} serviceName={service?.name??"Service"} summary={giftCode||washOn?"Your service is included. Any selected payable pickup/drop is in this total.":freePickupMembership?"Your pickup/drop benefit is included. This total is for your service.":"Includes your service and selected pickup/drop."} choice={combinedChoice} totalPaise={combinedReview.payment.totalPaise} payNowPaise={combinedReview.payment.payNowPaise} balancePaise={combinedReview.payment.balancePaise} busy={booking} onPay={payCombinedReview} onGoBack={()=>setCombinedSheetKey(null)}/>:null}
+      {combinedMode&&combinedChoice&&combinedReview&&!combinedNoPayment?<CombinedPaymentSheet visible={combinedSheetVisible} serviceName={service?.name??"Service"} summary={washMixed?"Your wash is included. This total is for the rest of your visit.":giftCode||washOn?"Your service is included. Any selected payable pickup/drop is in this total.":freePickupMembership?"Your pickup/drop benefit is included. This total is for your service.":"Includes your service and selected pickup/drop."} choice={combinedChoice} totalPaise={combinedReview.payment.totalPaise} payNowPaise={combinedReview.payment.payNowPaise} balancePaise={combinedReview.payment.balancePaise} busy={booking} onPay={payCombinedReview} onGoBack={()=>setCombinedSheetKey(null)}/>:null}
       {!combinedMode&&ADVANCE_SPLIT_ENABLED && advancePreview ? (
         <AdvancePaymentSheet
           visible={advanceSheet}

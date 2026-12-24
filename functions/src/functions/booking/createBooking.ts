@@ -62,7 +62,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   await enforceRateLimit(subjectFrom(user), "booking.create");
   if(data.combinedReview&&!combinedCheckoutEnabled())throw new HttpsError('failed-precondition','Combined checkout is not active. No booking or payment was started.');
   // Benefit/cancel/decline allocation acceptance remains a release gate, never guessed from the UI.
-  if(data.combinedReview&&(data.giftCode&&!combinedGiftCheckoutEnabled()||data.membershipId&&!combinedWashCheckoutEnabled()||data.quoteJourneyId&&!combinedQuoteCheckoutEnabled()))throw new HttpsError('failed-precondition','This benefit or custom quote still needs combined-checkout qualification. No booking or payment was started.');
+  if(data.combinedReview&&(data.giftCode&&!combinedGiftCheckoutEnabled()||data.membershipId&&!combinedWashCheckoutEnabled(!!data.extraServiceIds?.length)||data.quoteJourneyId&&!combinedQuoteCheckoutEnabled()))throw new HttpsError('failed-precondition','This benefit or custom quote still needs combined-checkout qualification. No booking or payment was started.');
 
   const db = getFirestore();
   // Self-service booking is role-agnostic: studio/admin book their OWN cars here too.
