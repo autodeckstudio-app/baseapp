@@ -97,7 +97,7 @@ export default function TodaysJobsScreen() {
     <Hall>
       <TopBar right={scope} />
       <HallCar paint={face.paint} name={face.name} onPress={() => open(first)} />
-      <HallWords title={face.name} sub={[work(first.job), face.plate, labels.bays[first.job.bayId]].filter(Boolean).join(", ")} now={STEP_NOW[first.step]} note={first.note} late={first.late}>
+      <HallWords title={face.name} onPress={() => open(first)} sub={[work(first.job), face.plate, labels.bays[first.job.bayId]].filter(Boolean).join(", ")} now={STEP_NOW[first.step]} note={first.note} late={first.late}>
         <Tube progress={first.progress} garage={garage(first.job)} label={STEP_NOW[first.step]} />
         <Button label={STEP_BUTTON[first.step]} onPress={() => open(first)} style={{ marginTop: 16 }} />
       </HallWords>

@@ -106,10 +106,11 @@ export function HallCar({ paint, name, onPress }: { paint: CarPaint; name: strin
 
 /** How far the visit is, as a tube of light. */
 export function Tube({ progress, garage, label }: { progress: number; garage?: boolean; label: string }) {
-  const slide = web({ transform: `translateX(${-(100 - Math.round(Math.min(1, Math.max(0, progress)) * 100))}%)`, transitionProperty: "transform", transitionDuration: ".5s", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" });
+  const percent = Math.round(Math.min(1, Math.max(0, progress)) * 100);
+  const slide = web({ transform: `translateX(${percent - 100}%)`, transitionProperty: "transform", transitionDuration: ".5s", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" });
   const full = { position: "absolute", top: 0, bottom: 0, left: 0, width: "100%" } as const;
   return (
-    <View accessibilityRole="progressbar" accessibilityLabel={label} style={{ height: 8, marginTop: 8, marginRight: 5 }}>
+    <View accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} style={{ height: 8, marginTop: 8, marginRight: 5 }}>
       <View style={{ height: 8, borderRadius: 8, overflow: "hidden", backgroundColor: floor.tubeOff, ...web({ boxShadow: "inset 0 1px 2px rgba(0,0,0,.2)" }) }}>
         <View style={{ ...full, borderRadius: 8, ...web({ backgroundImage: garage ? floorArt.garageFill : floorArt.studioFill }), ...slide }} />
       </View>
@@ -121,11 +122,17 @@ export function Tube({ progress, garage, label }: { progress: number; garage?: b
 }
 
 /** The words under the car: name, one line, where it is now, how long. */
-export function HallWords({ title, sub, now, note, late, children }: { title: string; sub?: string | undefined; now?: string | undefined; note?: string | undefined; late?: boolean | undefined; children?: ReactNode }) {
-  return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+export function HallWords({ title, sub, now, note, late, onPress, children }: { title: string; onPress?: (() => void) | undefined; sub?: string | undefined; now?: string | undefined; note?: string | undefined; late?: boolean | undefined; children?: ReactNode }) {
+  const words = (
+    <>
       <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(25), lineHeight: 28 }}>{title}</Text>
       {sub ? <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 20, color: floor.soft, marginTop: 3 }}>{sub}</Text> : null}
+    </>
+  );
+  return (
+    <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+      {/* The picture above is the button for keyboards and screen readers; a tap on the words does the same. */}
+      {onPress ? <Pressable focusable={false} onPress={onPress}>{words}</Pressable> : words}
       {now ? (
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginTop: 14 }}>
           <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: floor.ink, flexShrink: 1 }}>{now}</Text>

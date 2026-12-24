@@ -7,8 +7,8 @@ export function membershipCoveredLabel(v: {
   totalAmount?: number;
 }): string | null {
   return v.settlementKind === "membership_covered" && !(typeof v.totalAmount === "number" && v.totalAmount > 0)
-    ? "Membership-covered"
+    ? "Covered by Club"
     : v.membershipWashUsed && v.totalAmount === 0
-      ? "Membership-covered, not yet settled"
+      ? "Covered by Club, not closed yet"
       : null;
 }

@@ -99,7 +99,7 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
           <TextInput accessibilityLabel="What the inspection found" multiline value={findings} onChangeText={setFindings} placeholder="What did the inspection find? The customer reads this." placeholderTextColor={colors.textMuted} style={{ ...input, minHeight: 88, paddingVertical: spacing.sm, textAlignVertical: "top" }} />
           <QuoteLines rows={rows} setRows={setRows} input={input} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border }}>
-            <Text style={{ ...typography.caption, color: colors.textSecondary }}>Subtotal · GST added by the office</Text>
+            <Text style={{ ...typography.caption, color: colors.textSecondary }}>Before GST</Text>
             <Text style={{ ...typography.priceSmall, color: colors.textPrimary }}>{rupees(subtotal)}</Text>
           </View>
           {error ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>{error}</Text> : null}
@@ -111,7 +111,7 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
         <View style={{ gap: 6 }}>
           {current.lines.map((l, i) => (
             <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.md }}>
-              <Text style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}><Text style={{ color: colors.textMuted }}>{QUOTE_LINE_KIND_LABEL[l.kind]} · </Text>{l.label}</Text>
+              <Text style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}><Text style={{ color: colors.textMuted }}>{QUOTE_LINE_KIND_LABEL[l.kind]}: </Text>{l.label}</Text>
               <Text style={{ ...typography.body, color: colors.textPrimary }}>{rupees(l.amountPaise)}</Text>
             </View>
           ))}

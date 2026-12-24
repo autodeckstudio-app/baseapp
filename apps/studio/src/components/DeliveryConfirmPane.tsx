@@ -209,7 +209,7 @@ export function DeliveryConfirmPane({ job, onDelivered, onCancel, noProtectionWo
     try {
       let visitHandoverId:string|undefined;
       if(ctx.visitId){
-       if(visit?.status!=='grouped'||visit.visitId!==ctx.visitId||!visitReviewed)throw new Error('Review every visit service.');
+       if(visit?.status!=='grouped'||visit.visitId!==ctx.visitId||!visitReviewed)throw new Error('Look at every job first.');
        const api=await import('../lib/visit-service');
        handoverAttempt.current??={visitId:visit.visitId,expectedRevision:visit.revision,operationId:crypto.randomUUID(),confirmed:true,members:visit.members.map(m=>({jobId:m.jobId,expectedUpdatedAt:m.updatedAt!,recordedWork:m.recordedWork??null})),...(visit.handover?{review:{priorManifestId:visit.handover.manifestId,members:visit.members.map(m=>({jobId:m.jobId,expectedUpdatedAt:m.updatedAt!,recordedWork:m.recordedWork??null}))}}:{})};
        const result=await api.startVisitHandover(handoverAttempt.current);
@@ -217,7 +217,7 @@ export function DeliveryConfirmPane({ job, onDelivered, onCancel, noProtectionWo
        visitHandoverId=result.manifestId;
        const completion=await api.completeVisitHandover(visitHandoverId);
        if(!stillCurrent()){inFlight.current=false;return;}
-       if(completion.status!=='complete')throw new Error(completion.error??'Handover incomplete. Reload remaining services.');
+       if(completion.status!=='complete')throw new Error(completion.error??'Not finished. Load the jobs again.');
        onDelivered();return;
       }
       await advanceJobStatus(ctx.jobId, undefined, undefined, frozenRecordedRevision!==null?undefined:frozenPayload??undefined, frozenRecordedRevision??undefined,visitHandoverId,jobStageCommand({status:"READY_FOR_DELIVERY",updatedAt:ctx.updatedAt!}));
@@ -225,7 +225,7 @@ export function DeliveryConfirmPane({ job, onDelivered, onCancel, noProtectionWo
       onDelivered(); // the pane closes; the lock intentionally stays held
     } catch (err) {
       if (!stillCurrent()) { inFlight.current = false; return; }
-      setSubmitError(err instanceof Error ? err.message : "Could not mark delivered. Reload the declaration and try again.");
+      setSubmitError(err instanceof Error ? err.message : "The car is not given back yet. Load again and try once more.");
       inFlight.current = false;
       setPending(false);
     }
@@ -233,39 +233,39 @@ export function DeliveryConfirmPane({ job, onDelivered, onCancel, noProtectionWo
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <Text style={{ color: colors.textPrimary }}>Mark delivered? This updates the studio floor and customer tracker.</Text>
+      <Text style={{ color: colors.textPrimary }}>Give the car back? The customer sees it at once.</Text>
       {invalid === "verifying" ? (
-        <Text style={{ ...typography.caption, color: colors.textMuted }}>Verifying the signed-in account...</Text>
+        <Text style={{ ...typography.caption, color: colors.textMuted }}>Checking your sign-in</Text>
       ) : invalid === "job" ? (
         <View style={{ gap: spacing.sm }}>
-          <Text style={{ ...typography.caption, color: colors.error }}>This job changed since the declaration was opened. Reload the declaration for the job now on screen before delivering.</Text>
-          <Button label="Reload declaration" variant="secondary" fullWidth={false} disabled={pending} onPress={reload} />
+          <Text style={{ ...typography.caption, color: colors.error }}>This job changed. Load again before giving the car back.</Text>
+          <Button label="Load again" variant="secondary" fullWidth={false} disabled={pending} onPress={reload} />
         </View>
       ) : invalid === "account" ? (
         <View style={{ gap: spacing.sm }}>
-          <ReviewNotice warning title="Review under the current account" lines={["The account or its permissions changed, or it cannot deliver for this studio.","The earlier declaration cannot be used. Reload and review it again."]}/>
-          <Button label="Reload declaration" variant="secondary" fullWidth={false} disabled={pending} onPress={reload} />
+          <ReviewNotice warning title="Check again" lines={["Your sign-in changed, or it cannot give back cars here.","Load again and check once more."]}/>
+          <Button label="Load again" variant="secondary" fullWidth={false} disabled={pending} onPress={reload} />
         </View>
       ) : invalid === "stage" ? (
-        <Text style={{ ...typography.caption, color: colors.error }}>This job is no longer awaiting delivery - it may already have been delivered. Go back and refresh the job.</Text>
+        <Text style={{ ...typography.caption, color: colors.error }}>This car may already be given back. Go back and open it again.</Text>
       ) : loading ? (
-        <Text style={{ ...typography.caption, color: colors.textMuted }}>Loading the car's protection records...</Text>
+        <Text style={{ ...typography.caption, color: colors.textMuted }}>Checking what was fitted</Text>
       ) : loadError ? (
         <View style={{ gap: spacing.sm }}>
-          <Text style={{ ...typography.caption, color: colors.error }}>Could not load the car's protection records. Reload and try again before delivering.</Text>
-          <Button label="Reload records" variant="secondary" fullWidth={false} disabled={pending} onPress={reload} />
+          <Text style={{ ...typography.caption, color: colors.error }}>What was fitted did not load. Load again before giving the car back.</Text>
+          <Button label="Load again" variant="secondary" fullWidth={false} disabled={pending} onPress={reload} />
         </View>
       ) : integrityError ? (
         <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>The car's protection records failed an integrity check (a record does not belong to this car). Go back and reopen the job before delivering.</Text>
       ) : (
         <View style={{ gap: spacing.sm }}>
-          {work?.status==='recorded'||work?.status==='needs_review'?<View style={{gap:spacing.sm}}><Text style={{...typography.bodyMedium,color:colors.textPrimary}}>Recorded work</Text><ReviewNotice title={recordedRevision!==null?'Work record loaded':'Work record incomplete'} lines={recordedRevision!==null?["This visit's checked work record is used automatically.",'No re-entry or new warranty confirmation.']:['Finish recording, QC and locking this visit before handover.','Missing details are not a no-work declaration.']}/></View>:(noProtectionWork ? <NoProtectionWork onReady={setPayload} /> : <DeliveryDeclarationPanel key={`${f?.jobId ?? "job"}-${panelReset}`} protections={protections} disabled={pending} onValidChange={setPayload} />)}
-          <Button label="Reload records" variant="ghost" fullWidth={false} disabled={pending} onPress={reload} />
+          {work?.status==='recorded'||work?.status==='needs_review'?<View style={{gap:spacing.sm}}><Text style={{...typography.bodyMedium,color:colors.textPrimary}}>Recorded work</Text><ReviewNotice title={recordedRevision!==null?'Work is written down':'Work is not written down fully'} lines={recordedRevision!==null?["We use what was checked on this visit.",'Nothing to type again.']:['Write down the work, check it and close it before giving the car back.','Leaving it empty does not mean no work was done.']}/></View>:(noProtectionWork ? <NoProtectionWork onReady={setPayload} /> : <DeliveryDeclarationPanel key={`${f?.jobId ?? "job"}-${panelReset}`} protections={protections} disabled={pending} onValidChange={setPayload} />)}
+          <Button label="Load again" variant="ghost" fullWidth={false} disabled={pending} onPress={reload} />
         </View>
       )}
-      {visit?.status==='grouped'?<View style={{gap:spacing.sm}}>{visit.members.map(m=><Text key={m.jobId} style={{color:colors.textPrimary}}>{m.lines.map(l=>l.name).join(' + ')} · {m.serviceStatus} · {m.paymentStatus}</Text>)}<Button label={visitReviewed?'All services reviewed':'Review all visit services'} variant="secondary" disabled={pending} onPress={()=>setVisitReviewed(v=>!v)}/></View>:null}
+      {visit?.status==='grouped'?<View style={{gap:spacing.sm}}>{visit.members.map(m=><Text key={m.jobId} style={{color:colors.textPrimary}}>{m.lines.map(l=>l.name).join(' + ')} · {m.serviceStatus} · {m.paymentStatus}</Text>)}<Button label={visitReviewed?'All jobs looked at':'Look at all jobs'} variant="secondary" disabled={pending} onPress={()=>setVisitReviewed(v=>!v)}/></View>:null}
       {submitError ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>{submitError}</Text> : null}
-      <Button label={f?.visitId?"Confirm visit handover":"Confirm mark delivered"} variant="secondary" disabled={!contextValid || loading || loadError || integrityError || !declarationReady || pending} loading={pending} onPress={() => void confirm()} />
+      <Button label={f?.visitId?"Give the car back":"Give the car back"} variant="secondary" disabled={!contextValid || loading || loadError || integrityError || !declarationReady || pending} loading={pending} onPress={() => void confirm()} />
       <Button label="Cancel" variant="ghost" disabled={pending} onPress={onCancel} />
     </View>
   );

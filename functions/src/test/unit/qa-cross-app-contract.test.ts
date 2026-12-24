@@ -125,7 +125,9 @@ describe("QA contract: one set of car sizes everywhere (rule A)", () => {
     const walkin = readFileSync(join(ROOT, "apps/studio/src/app/(tabs)/walkin.tsx"), "utf8");
     const adminCustomer = readFileSync(join(ROOT, "apps/admin/src/experience/CustomerView.tsx"), "utf8");
     const customerSizes = readFileSync(join(ROOT, "apps/customer/src/lib/vehicle-size.ts"), "utf8");
-    expect(walkin).toMatch(/STAFF_SEGMENTS/);
+    const newCar = readFileSync(join(ROOT, "apps/studio/src/components/NewCarFields.tsx"), "utf8");
+    expect(walkin).toMatch(/from "[^"]*components\/NewCarFields"/);
+    expect(newCar).toMatch(/STAFF_SEGMENTS\.map/);
     expect(adminCustomer).toMatch(/STAFF_SEGMENTS/);
     expect(customerSizes).toMatch(/CAR_SEGMENTS/);
   });

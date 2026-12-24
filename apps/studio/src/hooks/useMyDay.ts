@@ -66,7 +66,6 @@ export function useMyDay() {
   const currentToday=attendanceSource===attendanceScope?today:null;
   const attendanceReady=!!currentMe&&attendanceSource===attendanceScope;
   const onBreak = !!currentToday?.breaks?.some((b) => !b.endedAt);
-  const state = !currentToday?.checkInAt ? "Not checked in yet" : currentToday.checkOutAt ? `Checked out ${hhmm(currentToday.checkOutAt)} · ${Math.floor(currentToday.workedMinutes / 60)}h ${currentToday.workedMinutes % 60}m worked` : onBreak ? `On break · in since ${hhmm(currentToday.checkInAt)}` : `Working · in since ${hhmm(currentToday.checkInAt)}`;
   async function run(a: DayAction) {
     if (!attendanceReady||!owner||busy||runLock.current) return;
     const actionScope=attendanceScope;
@@ -76,5 +75,5 @@ export function useMyDay() {
     catch (e) { if(scopeRef.current===actionScope)setNote(dayErrorNote(e)); }
     finally { if(scopeRef.current===actionScope){runLock.current=false;setBusy(null);} }
   }
-  return { person: currentMe, record: currentToday, readError:employeeError||attendanceError,retry:()=>setReadAttempt(n=>n+1),confirmDialog:checkoutConfirmation.dialog,ready: attendanceReady, noProfile: employeeSource===owner && meLoaded && !currentMe, state, onBreak, actions: attendanceReady?dayActions(currentToday):{in:false,bs:false,be:false,out:false}, busy, note:employeeError?"Staff details could not load. Tap Retry your day to check again.":attendanceError?"Today's attendance could not load. Tap Retry your day to check again.":note, run };
+  return { person: currentMe, record: currentToday, readError:employeeError||attendanceError,retry:()=>setReadAttempt(n=>n+1),confirmDialog:checkoutConfirmation.dialog,ready: attendanceReady, noProfile: employeeSource===owner && meLoaded && !currentMe, onBreak, actions: attendanceReady?dayActions(currentToday):{in:false,bs:false,be:false,out:false}, busy, note:employeeError?"Your details did not load. Tap Try again.":attendanceError?"Today did not load. Tap Try again.":note, run };
 }

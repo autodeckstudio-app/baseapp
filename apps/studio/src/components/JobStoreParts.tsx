@@ -19,11 +19,11 @@ export function JobStoreParts({ orderIds }: { orderIds: string[] }) {
   return (
     <View style={{ gap: spacing.sm, marginBottom: spacing.lg }}>
       <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>Parts to fit</Text>
-      {failed ? <Text style={{ ...typography.caption, color: colors.textMuted }}>The parts could not load. See them in Counter.</Text> : null}
+      {failed ? <Text style={{ ...typography.caption, color: colors.textMuted }}>The parts could not load. Ask the office.</Text> : null}
       {orders.map((o) => (
         <View key={o.id} style={{ gap: 2 }}>
           <Text style={{ ...typography.body, color: colors.textPrimary }}>{o.lines.map((l) => `${l.quantity} × ${l.name}, ${l.variantLabel}`).join("\n")}</Text>
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>{o.number} · {o.status === "completed" || o.status === "cancelled" ? storeOrderHeadline(o) : o.paid ? "paid" : `take ${formatPaise(o.totalPaise)} in Counter before fitting`}</Text>
+          <Text style={{ ...typography.caption, color: colors.textMuted }}>{o.number}, {o.status === "completed" || o.status === "cancelled" ? storeOrderHeadline(o) : o.paid ? "paid" : `take ${formatPaise(o.totalPaise)} before fitting`}</Text>
         </View>
       ))}
     </View>

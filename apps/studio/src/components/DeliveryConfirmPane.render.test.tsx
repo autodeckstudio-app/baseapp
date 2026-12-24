@@ -88,9 +88,9 @@ describe("DeliveryConfirmPane mounted", () => {
     getCurrentProtections.mockReturnValue(new Promise((res) => { resolveA = res; }));
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered: () => {}, onCancel: () => {} })); });
-    expect(textOf(el)).toContain("Verifying the signed-in account"); // auth gate precedes any load
+    expect(textOf(el)).toContain("Checking your sign-in"); // auth gate precedes any load
     await flush(); // auth verified; the records fetch starts (still pending)
-    expect(textOf(el)).toContain("Loading the car's protection records");
+    expect(textOf(el)).toContain("Checking what was fitted");
     expect(textOf(el)).not.toContain("No protection work");
     resolveA([prot("p1")]);
     await flush();
@@ -104,7 +104,7 @@ describe("DeliveryConfirmPane mounted", () => {
     await flush(); // auth verified; job A's fetch is in flight
     // Route moves to job B (another car) BEFORE job A's fetch resolves.
     act(() => { el.update(createElement(DeliveryConfirmPane, { job: job({ id: "jB", vehicleId: "vB" }), onDelivered: () => {}, onCancel: () => {} })); });
-    expect(textOf(el)).toContain("This job changed since the declaration was opened");
+    expect(textOf(el)).toContain("This job changed");
     resolveA([prot("pA")]); // A's late answer arrives now
     await flush();
     // A's records were dropped: no target chip from car A is offered under B.
@@ -118,8 +118,8 @@ describe("DeliveryConfirmPane mounted", () => {
     await flush();
     press(el, "No protection work");
     act(() => { el.update(createElement(DeliveryConfirmPane, { job: job({ status: "DELIVERED" }), onDelivered: () => {}, onCancel: () => {} })); });
-    expect(textOf(el)).toContain("no longer awaiting delivery");
-    pressRaw(el, "Confirm mark delivered");
+    expect(textOf(el)).toContain("already be given back");
+    pressRaw(el, "Give the car back");
     await flush();
     expect(advanceJobStatus).not.toHaveBeenCalled();
   });
@@ -134,17 +134,17 @@ describe("DeliveryConfirmPane mounted", () => {
     press(el, "PPF - Full body (Garware) - 2026-06-12 - customer entry - ref p1");
     // The record changes on the backend; staff reload to re-review.
     getCurrentProtections.mockResolvedValue([prot("p1", { revision: 3 })]);
-    press(el, "Reload records");
+    press(el, "Load again");
     await flush();
     // The remounted panel has no selection: confirm stays invalid.
-    pressRaw(el, "Confirm mark delivered");
+    pressRaw(el, "Give the car back");
     expect(advanceJobStatus).not.toHaveBeenCalled();
     // Re-selecting the fresh record freezes revision 3 and submits that.
     press(el, "Record work");
     press(el, "Add removal");
     press(el, "PPF - Full body (Garware) - 2026-06-12 - customer entry - ref p1");
     advanceJobStatus.mockResolvedValue({ jobId: "jA" });
-    press(el, "Confirm mark delivered");
+    press(el, "Give the car back");
     await flush();
     expect(advanceJobStatus).toHaveBeenCalledTimes(1);
     expect(advanceJobStatus.mock.calls[0]?.[3]).toEqual([{ action: "remove", targetProtectionId: "p1", expectedRevision: 3 }]);
@@ -158,8 +158,8 @@ describe("DeliveryConfirmPane mounted", () => {
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered: () => {}, onCancel: () => {} })); });
     await flush();
     press(el, "No protection work");
-    pressRaw(el, "Confirm mark delivered");
-    pressRaw(el, "Confirm mark delivered"); // same tick: must be ignored
+    pressRaw(el, "Give the car back");
+    pressRaw(el, "Give the car back"); // same tick: must be ignored
     await flush();
     expect(advanceJobStatus).toHaveBeenCalledTimes(1);
     expect(advanceJobStatus.mock.calls[0]?.[3]).toEqual([]); // explicit none, frozen
@@ -174,7 +174,7 @@ describe("DeliveryConfirmPane mounted", () => {
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered: () => {}, onCancel: () => {} })); });
     await flush();
     expect(textOf(el)).toContain("integrity check");
-    pressRaw(el, "Confirm mark delivered");
+    pressRaw(el, "Give the car back");
     expect(advanceJobStatus).not.toHaveBeenCalled();
   });
 
@@ -185,13 +185,13 @@ describe("DeliveryConfirmPane mounted", () => {
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered: () => {}, onCancel: () => {} })); });
     await flush();
     press(el, "No protection work");
-    press(el, "Confirm mark delivered");
+    press(el, "Give the car back");
     await flush();
     expect(textOf(el)).toContain("Confirm the protection work declaration before delivering.");
     advanceJobStatus.mockResolvedValue({ jobId: "jA" });
     const onDelivered = vi.fn();
     act(() => { el.update(createElement(DeliveryConfirmPane, { job: job(), onDelivered, onCancel: () => {} })); });
-    press(el, "Confirm mark delivered");
+    press(el, "Give the car back");
     await flush();
     expect(advanceJobStatus).toHaveBeenCalledTimes(2);
   });
@@ -203,16 +203,16 @@ describe("DeliveryConfirmPane mounted", () => {
     await flush();
     press(el, "No protection work");
     act(() => { authListener?.({ uid: "u2", role: "studio", tenantId: "t", studioId: "s1" }); }); // signed-in account changes mid-pane
-    expect(textOf(el)).toContain("The account or its permissions changed, or it cannot deliver for this studio.");
-    expect(textOf(el)).toContain("The earlier declaration cannot be used. Reload and review it again.");
-    pressRaw(el, "Confirm mark delivered");
+    expect(textOf(el)).toContain("Your sign-in changed, or it cannot give back cars here.");
+    expect(textOf(el)).toContain("Load again and check once more.");
+    pressRaw(el, "Give the car back");
     expect(advanceJobStatus).not.toHaveBeenCalled();
     // Explicit reload under the new account re-aims and can then deliver.
     advanceJobStatus.mockResolvedValue({ jobId: "jA" });
-    press(el, "Reload declaration");
+    press(el, "Load again");
     await flush();
     press(el, "No protection work");
-    press(el, "Confirm mark delivered");
+    press(el, "Give the car back");
     await flush();
     expect(advanceJobStatus).toHaveBeenCalledTimes(1);
   });
@@ -225,16 +225,16 @@ describe("DeliveryConfirmPane mounted", () => {
     press(el, "No protection work");
     // Token refresh: same uid, new role claim - a different operator context.
     act(() => { authListener?.({ uid: "u1", role: "admin", tenantId: "t", studioId: "s1" }); });
-    expect(textOf(el)).toContain("The account or its permissions changed, or it cannot deliver for this studio.");
-    expect(textOf(el)).toContain("The earlier declaration cannot be used. Reload and review it again.");
-    pressRaw(el, "Confirm mark delivered");
+    expect(textOf(el)).toContain("Your sign-in changed, or it cannot give back cars here.");
+    expect(textOf(el)).toContain("Load again and check once more.");
+    pressRaw(el, "Give the car back");
     expect(advanceJobStatus).not.toHaveBeenCalled();
     // Same for a studio re-scope under the same uid.
     act(() => { el.update(createElement(DeliveryConfirmPane, { job: job(), onDelivered: () => {}, onCancel: () => {} })); });
     await flush();
     act(() => { authListener?.({ uid: "u1", role: "studio", tenantId: "t", studioId: "s2" }); });
-    expect(textOf(el)).toContain("The account or its permissions changed, or it cannot deliver for this studio.");
-    expect(textOf(el)).toContain("The earlier declaration cannot be used. Reload and review it again.");
+    expect(textOf(el)).toContain("Your sign-in changed, or it cannot give back cars here.");
+    expect(textOf(el)).toContain("Load again and check once more.");
   });
 
   it("signed-out is INVALID, never a valid anonymous context; auth unverified shows a verifying state", async () => {
@@ -243,21 +243,21 @@ describe("DeliveryConfirmPane mounted", () => {
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered: () => {}, onCancel: () => {} })); });
     await flush();
     act(() => { authListener?.(null); }); // sign-out mid-pane
-    expect(textOf(el)).toContain("The account or its permissions changed, or it cannot deliver for this studio.");
-    expect(textOf(el)).toContain("The earlier declaration cannot be used. Reload and review it again.");
-    pressRaw(el, "Confirm mark delivered");
+    expect(textOf(el)).toContain("Your sign-in changed, or it cannot give back cars here.");
+    expect(textOf(el)).toContain("Load again and check once more.");
+    pressRaw(el, "Give the car back");
     expect(advanceJobStatus).not.toHaveBeenCalled();
     // Fresh mount with auth slow to verify: nothing affirmable until the
     // listener's first event arrives.
     autoFire = false;
     el.unmount();
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered: () => {}, onCancel: () => {} })); });
-    expect(textOf(el)).toContain("Verifying the signed-in account");
-    pressRaw(el, "Confirm mark delivered");
+    expect(textOf(el)).toContain("Checking your sign-in");
+    pressRaw(el, "Give the car back");
     expect(advanceJobStatus).not.toHaveBeenCalled();
     act(() => { authListener?.(STAFF); });
     await flush();
-    expect(textOf(el)).not.toContain("Verifying the signed-in account");
+    expect(textOf(el)).not.toContain("Checking your sign-in");
   });
 
   it("signed-out at open is NEVER a valid context, and reload cannot aim one", async () => {
@@ -266,11 +266,11 @@ describe("DeliveryConfirmPane mounted", () => {
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered: () => {}, onCancel: () => {} })); });
     await flush();
-    expect(textOf(el)).toContain("The account or its permissions changed, or it cannot deliver for this studio.");
-    expect(textOf(el)).toContain("The earlier declaration cannot be used. Reload and review it again.");
-    pressRaw(el, "Confirm mark delivered");
+    expect(textOf(el)).toContain("Your sign-in changed, or it cannot give back cars here.");
+    expect(textOf(el)).toContain("Load again and check once more.");
+    pressRaw(el, "Give the car back");
     expect(advanceJobStatus).not.toHaveBeenCalled();
-    pressRaw(el, "Reload declaration");
+    pressRaw(el, "Load again");
     await flush();
     expect(getCurrentProtections).not.toHaveBeenCalled(); // reload under signed-out is a no-op
   });
@@ -285,25 +285,25 @@ describe("DeliveryConfirmPane mounted", () => {
     // event arrives, BEFORE its claims resolve: the prior affirmed identity
     // must not be serviceable in that window.
     act(() => { authListener?.(undefined); });
-    expect(textOf(el)).toContain("Verifying the signed-in account");
-    pressRaw(el, "Confirm mark delivered");
+    expect(textOf(el)).toContain("Checking your sign-in");
+    pressRaw(el, "Give the car back");
     await flush();
     expect(advanceJobStatus).not.toHaveBeenCalled();
     // Resolving to the SAME verified identity does NOT restore the
     // affirmation: every token epoch requires an explicit reaffirm.
     act(() => { authListener?.(STAFF); });
     await flush();
-    expect(textOf(el)).toContain("The account or its permissions changed, or it cannot deliver for this studio.");
-    expect(textOf(el)).toContain("The earlier declaration cannot be used. Reload and review it again.");
-    pressRaw(el, "Confirm mark delivered");
+    expect(textOf(el)).toContain("Your sign-in changed, or it cannot give back cars here.");
+    expect(textOf(el)).toContain("Load again and check once more.");
+    pressRaw(el, "Give the car back");
     expect(advanceJobStatus).not.toHaveBeenCalled();
     // Explicit reload re-aims under the new token epoch; the dropped draft
     // does not survive - re-select, then confirm ships.
     advanceJobStatus.mockResolvedValue({ jobId: "jA" });
-    press(el, "Reload declaration");
+    press(el, "Load again");
     await flush();
     press(el, "No protection work");
-    press(el, "Confirm mark delivered");
+    press(el, "Give the car back");
     await flush();
     expect(advanceJobStatus).toHaveBeenCalledTimes(1);
   });
@@ -317,7 +317,7 @@ describe("DeliveryConfirmPane mounted", () => {
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered, onCancel: () => {} })); });
     await flush();
     press(el, "No protection work");
-    pressRaw(el, "Confirm mark delivered"); // submit in flight
+    pressRaw(el, "Give the car back"); // submit in flight
     // Token event mid-commit: verifying, then the SAME identity resolves.
     act(() => { authListener?.(undefined); });
     act(() => { authListener?.(STAFF); });
@@ -325,13 +325,13 @@ describe("DeliveryConfirmPane mounted", () => {
     await flush();
     expect(onDelivered).not.toHaveBeenCalled(); // dropped completion publishes nothing
     // No stuck pending: the explicit reaffirm path is available and enabled.
-    expect(textOf(el)).toContain("The account or its permissions changed, or it cannot deliver for this studio.");
-    expect(textOf(el)).toContain("The earlier declaration cannot be used. Reload and review it again.");
+    expect(textOf(el)).toContain("Your sign-in changed, or it cannot give back cars here.");
+    expect(textOf(el)).toContain("Load again and check once more.");
     advanceJobStatus.mockResolvedValue({ jobId: "jA" });
-    press(el, "Reload declaration"); // throws if still disabled by a stuck pending
+    press(el, "Load again"); // throws if still disabled by a stuck pending
     await flush();
     press(el, "No protection work");
-    press(el, "Confirm mark delivered");
+    press(el, "Give the car back");
     await flush();
     expect(onDelivered).toHaveBeenCalledTimes(1);
   });
@@ -345,13 +345,13 @@ describe("DeliveryConfirmPane mounted", () => {
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered, onCancel: () => {} })); });
     await flush();
     press(el, "No protection work");
-    press(el, "Confirm mark delivered");
+    press(el, "Give the car back");
     act(() => { el.update(createElement(DeliveryConfirmPane, { job: job({ id: "jB", vehicleId: "vB" }), onDelivered, onCancel: () => {} })); });
     act(() => { el.update(createElement(DeliveryConfirmPane, { job: job(), onDelivered, onCancel: () => {} })); }); // back to A
     act(() => { finish({ jobId: "jA" }); });
     await flush();
     expect(onDelivered).not.toHaveBeenCalled(); // the round-trip killed the attempt
-    expect(textOf(el)).not.toContain("Could not mark delivered");
+    expect(textOf(el)).not.toContain("The car is not given back yet");
   });
 
   it("a submit resolving after the route moved is dropped - A's completion never closes B's pane", async () => {
@@ -363,20 +363,20 @@ describe("DeliveryConfirmPane mounted", () => {
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered, onCancel: () => {} })); });
     await flush();
     press(el, "No protection work");
-    press(el, "Confirm mark delivered");
+    press(el, "Give the car back");
     // Route moves to job B while A's commit is in flight. Reload is handler-
     // guarded while the commit is pending: pressing it starts NO new load.
     act(() => { el.update(createElement(DeliveryConfirmPane, { job: job({ id: "jB", vehicleId: "vB" }), onDelivered, onCancel: () => {} })); });
     const loadsBefore = getCurrentProtections.mock.calls.length;
-    press(el, "Reload declaration");
+    press(el, "Load again");
     expect(getCurrentProtections.mock.calls.length).toBe(loadsBefore);
     act(() => { finish({ jobId: "jA" }); }); // A's late completion arrives now
     await flush();
     expect(onDelivered).not.toHaveBeenCalled(); // B's pane was not closed by A
-    expect(textOf(el)).not.toContain("Could not mark delivered");
+    expect(textOf(el)).not.toContain("The car is not given back yet");
     // The lock released with the dropped publication: an explicit reload for
     // B is now possible.
-    press(el, "Reload declaration");
+    press(el, "Load again");
     await flush();
     expect(textOf(el)).toContain("No protection work");
   });
@@ -384,14 +384,14 @@ describe("DeliveryConfirmPane mounted", () => {
 
   it("recorded sealed QC work replaces re-entry with automatic exact-revision handover, never a manual none",async()=>{
     workState.value={status:'recorded',jobId:'jA',revision:5,workLock:'locked',handoverReady:true,items:[]};getCurrentProtections.mockResolvedValue([]);let el:any;await act(async()=>{el=create(createElement(DeliveryConfirmPane,{job:job(),onDelivered:vi.fn(),onCancel:vi.fn()}))});
-    expect(textOf(el)).toContain("checked work record is used automatically");expect(textOf(el)).not.toContain('No protection work');
-    const b=(label:string)=>el.root.findAll((n:any)=>n.props.label===label&&n.props.onPress)[0];expect(el.root.findAll((n:any)=>n.props.label==='Use recorded work')).toHaveLength(0);expect(b('Confirm mark delivered').props.disabled).toBe(false);advanceJobStatus.mockResolvedValue({});await act(async()=>b('Confirm mark delivered').props.onPress());expect(advanceJobStatus).toHaveBeenCalledWith('jA',undefined,undefined,undefined,5,undefined,expect.objectContaining({expectedStatus:'READY_FOR_DELIVERY',expectedUpdatedAt:expect.any(String),operationId:expect.any(String)}));await act(async()=>el.unmount());
+    expect(textOf(el)).toContain("We use what was checked on this visit");expect(textOf(el)).not.toContain('No protection work');
+    const b=(label:string)=>el.root.findAll((n:any)=>n.props.label===label&&n.props.onPress)[0];expect(el.root.findAll((n:any)=>n.props.label==='Use recorded work')).toHaveLength(0);expect(b('Give the car back').props.disabled).toBe(false);advanceJobStatus.mockResolvedValue({});await act(async()=>b('Give the car back').props.onPress());expect(advanceJobStatus).toHaveBeenCalledWith('jA',undefined,undefined,undefined,5,undefined,expect.objectContaining({expectedStatus:'READY_FOR_DELIVERY',expectedUpdatedAt:expect.any(String),operationId:expect.any(String)}));await act(async()=>el.unmount());
   });
   it("partial or unsealed recorded work cannot fall back to manual none or guessed handover",async()=>{
-    for(const state of[{status:'recorded',workLock:'open',handoverReady:false},{status:'needs_review',workLock:'unknown',handoverReady:false}]){workState.value={...state,jobId:'jA',revision:3,items:[]};getCurrentProtections.mockResolvedValue([]);let el:any;await act(async()=>{el=create(createElement(DeliveryConfirmPane,{job:job(),onDelivered:vi.fn(),onCancel:vi.fn()}))});expect(textOf(el)).not.toContain('No protection work');expect(textOf(el)).toContain('Finish recording, QC');expect(el.root.findAll((n:any)=>n.props.label==='Confirm mark delivered'&&n.props.onPress)[0].props.disabled).toBe(true);await act(async()=>el.unmount())}
+    for(const state of[{status:'recorded',workLock:'open',handoverReady:false},{status:'needs_review',workLock:'unknown',handoverReady:false}]){workState.value={...state,jobId:'jA',revision:3,items:[]};getCurrentProtections.mockResolvedValue([]);let el:any;await act(async()=>{el=create(createElement(DeliveryConfirmPane,{job:job(),onDelivered:vi.fn(),onCancel:vi.fn()}))});expect(textOf(el)).not.toContain('No protection work');expect(textOf(el)).toContain('Write down the work, check it');expect(el.root.findAll((n:any)=>n.props.label==='Give the car back'&&n.props.onPress)[0].props.disabled).toBe(true);await act(async()=>el.unmount())}
   });
   it('automatic record reuse fails closed for a different visit or invalid revision',async()=>{
-    for(const record of[{jobId:'other',revision:5},{jobId:'jA',revision:null},{jobId:'jA',revision:0}]){workState.value={status:'recorded',workLock:'locked',handoverReady:true,items:[],...record};getCurrentProtections.mockResolvedValue([]);let el:any;await act(async()=>{el=create(createElement(DeliveryConfirmPane,{job:job(),onDelivered:vi.fn(),onCancel:vi.fn()}))});expect(el.root.findAll((n:any)=>n.props.label==='Confirm mark delivered'&&n.props.onPress)[0].props.disabled).toBe(true);expect(textOf(el)).not.toContain('No protection work');await act(async()=>el.unmount())}
+    for(const record of[{jobId:'other',revision:5},{jobId:'jA',revision:null},{jobId:'jA',revision:0}]){workState.value={status:'recorded',workLock:'locked',handoverReady:true,items:[],...record};getCurrentProtections.mockResolvedValue([]);let el:any;await act(async()=>{el=create(createElement(DeliveryConfirmPane,{job:job(),onDelivered:vi.fn(),onCancel:vi.fn()}))});expect(el.root.findAll((n:any)=>n.props.label==='Give the car back'&&n.props.onPress)[0].props.disabled).toBe(true);expect(textOf(el)).not.toContain('No protection work');await act(async()=>el.unmount())}
   });
 
 it('grouped delivery requires an exact whole-visit review and one confirmation runs the durable handover',async()=>{
@@ -400,12 +400,12 @@ it('grouped delivery requires an exact whole-visit review and one confirmation r
  visitApi.get.mockResolvedValue(shared);visitApi.start.mockResolvedValue({manifestId:'handover_one'});visitApi.complete.mockResolvedValue({status:'complete'});const done=vi.fn();let el:any;
  await act(async()=>{el=create(createElement(DeliveryConfirmPane,{job:job({visitId:'visit',updatedAt:'one'}),onDelivered:done,onCancel:()=>{}}));});
  const button=(label:string)=>el.root.findAll((n:any)=>n.props.label===label&&n.props.onPress)[0];
- expect(button('Confirm visit handover').props.disabled).toBe(true);
- await act(async()=>button('Review all visit services').props.onPress());
- await act(async()=>button('Confirm visit handover').props.onPress());
+ expect(button('Give the car back').props.disabled).toBe(true);
+ await act(async()=>button('Look at all jobs').props.onPress());
+ await act(async()=>button('Give the car back').props.onPress());
  expect(visitApi.start).toHaveBeenCalledWith(expect.objectContaining({visitId:'visit',expectedRevision:1,confirmed:true}));expect(visitApi.complete).toHaveBeenCalledWith('handover_one');expect(advanceJobStatus).not.toHaveBeenCalled();expect(done).toHaveBeenCalledOnce();await act(async()=>el.unmount());
 });
 it('incomplete shared handover stays open and repeats the same exact operation, not a new release',async()=>{
  workState.value={jobId:'jA',status:'recorded',revision:5,workLock:'locked',handoverReady:true,items:[]};getCurrentProtections.mockResolvedValue([]);visitApi.start.mockClear();visitApi.complete.mockClear();
- visitApi.get.mockResolvedValue({status:'grouped',jobId:'jA',visitId:'visit',revision:1,state:'handover_incomplete',handover:{manifestId:'prior'},members:[{jobId:'jA',updatedAt:'one',serviceStatus:'Work complete',paymentStatus:'paid',lines:[{name:'Wash'}]},{jobId:'other',updatedAt:'two',serviceStatus:'Work complete',paymentStatus:'paid',lines:[{name:'Ceramic'}]}]});visitApi.start.mockResolvedValue({manifestId:'handover_next'});visitApi.complete.mockResolvedValue({status:'incomplete',error:'Remaining work changed'});const done=vi.fn();let el:any;await act(async()=>{el=create(createElement(DeliveryConfirmPane,{job:job({visitId:'visit',updatedAt:'one'}),onDelivered:done,onCancel:()=>{}}));});const button=(label:string)=>el.root.findAll((n:any)=>n.props.label===label&&n.props.onPress)[0];await act(async()=>button('Review all visit services').props.onPress());await act(async()=>button('Confirm visit handover').props.onPress());expect(textOf(el)).toContain('Remaining work changed');expect(done).not.toHaveBeenCalled();const original=visitApi.start.mock.calls[0]![0];await act(async()=>button('Confirm visit handover').props.onPress());expect(visitApi.start.mock.calls[1]![0]).toEqual(original);expect(original.review).toEqual({priorManifestId:'prior',members:[{jobId:'jA',expectedUpdatedAt:'one',recordedWork:null},{jobId:'other',expectedUpdatedAt:'two',recordedWork:null}]});await act(async()=>el.unmount());
+ visitApi.get.mockResolvedValue({status:'grouped',jobId:'jA',visitId:'visit',revision:1,state:'handover_incomplete',handover:{manifestId:'prior'},members:[{jobId:'jA',updatedAt:'one',serviceStatus:'Work complete',paymentStatus:'paid',lines:[{name:'Wash'}]},{jobId:'other',updatedAt:'two',serviceStatus:'Work complete',paymentStatus:'paid',lines:[{name:'Ceramic'}]}]});visitApi.start.mockResolvedValue({manifestId:'handover_next'});visitApi.complete.mockResolvedValue({status:'incomplete',error:'Remaining work changed'});const done=vi.fn();let el:any;await act(async()=>{el=create(createElement(DeliveryConfirmPane,{job:job({visitId:'visit',updatedAt:'one'}),onDelivered:done,onCancel:()=>{}}));});const button=(label:string)=>el.root.findAll((n:any)=>n.props.label===label&&n.props.onPress)[0];await act(async()=>button('Look at all jobs').props.onPress());await act(async()=>button('Give the car back').props.onPress());expect(textOf(el)).toContain('Remaining work changed');expect(done).not.toHaveBeenCalled();const original=visitApi.start.mock.calls[0]![0];await act(async()=>button('Give the car back').props.onPress());expect(visitApi.start.mock.calls[1]![0]).toEqual(original);expect(original.review).toEqual({priorManifestId:'prior',members:[{jobId:'jA',expectedUpdatedAt:'one',recordedWork:null},{jobId:'other',expectedUpdatedAt:'two',recordedWork:null}]});await act(async()=>el.unmount());
 });
