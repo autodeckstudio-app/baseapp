@@ -27,7 +27,7 @@ export interface ButtonProps {
 
 const SIZE_STYLES: Record<ButtonSize, { paddingVertical: number; paddingHorizontal: number; fontSize: number }> = {
   md: { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.lg, fontSize: typography.body.fontSize },
-  lg: { paddingVertical: spacing.md + 2, paddingHorizontal: spacing.xl, fontSize: typography.title.fontSize },
+  lg: { paddingVertical: spacing.sm + 2, paddingHorizontal: spacing.xl, fontSize: typography.body.fontSize },
 };
 
 /** Primary action control. Use `variant="primary"` sparingly - one per screen. */
@@ -75,7 +75,7 @@ export function Button({
           transform: pressed && !isDisabled ? [{ translateY: 2 }] : [],
         },
         web ? look(pressed).web as ViewStyle : {},
-        web && isStaffLight() && variant !== "destructive" ? (variant === "primary" ? ({ backgroundColor: floor.ink, backgroundImage: "none", backdropFilter: "none", WebkitBackdropFilter: "none", borderWidth: 0, boxShadow: "none", minHeight: 52 } as unknown as ViewStyle) : ({ backgroundColor: "#FFFFFF", backgroundImage: "none", backdropFilter: "none", WebkitBackdropFilter: "none", borderColor: "#E3E5EB", boxShadow: "0 2px 6px rgba(30,34,50,.06)" } as unknown as ViewStyle)) : {},
+        web && isStaffLight() && variant !== "destructive" ? (variant === "primary" ? ({ backgroundColor: floor.ink, backgroundImage: "none", backdropFilter: "none", WebkitBackdropFilter: "none", borderWidth: 0, boxShadow: "none", minHeight: 46 } as unknown as ViewStyle) : ({ backgroundColor: "#FFFFFF", backgroundImage: "none", backdropFilter: "none", WebkitBackdropFilter: "none", borderColor: "#E3E5EB", boxShadow: "0 2px 6px rgba(30,34,50,.06)" } as unknown as ViewStyle)) : {},
         variant === "primary" ? {borderColor:mode==="light"?"rgba(194,84,10,.45)":"rgba(236,134,56,.55)"}:variant==="destructive"?{borderColor:colors.error}:{},
         style,
       ]}

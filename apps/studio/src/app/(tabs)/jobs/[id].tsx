@@ -771,7 +771,7 @@ export default function JobDetailScreen() {
   const action = main ? (
     <View style={{ gap: 8 }}>
       {main}
-      {holdLine ? <Text accessibilityRole={warnedMissing ? "alert" : undefined} style={{ textAlign: "center", fontSize: 13, lineHeight: 18, color: board.soft }}>{holdLine}</Text> : null}
+      {holdLine ? <Text accessibilityRole={warnedMissing ? "alert" : undefined} style={{ textAlign: "center", fontSize: 12, lineHeight: 18, color: board.soft }}>{holdLine}</Text> : null}
       {quoteWorkHold && bookingRead !== "loading" && !booking ? <Button label="Try again" size="md" variant="secondary" onPress={() => setBookingRetry((n) => n + 1)} /> : null}
     </View>
   ) : null;
@@ -870,7 +870,7 @@ export default function JobDetailScreen() {
       {cashConfirm && cashConfirmLive ? <View style={{marginTop:spacing.md,gap:spacing.sm}}>
         {UPI_RECORD_ENABLED && cashConfirm.mode === "record" && job ? <RecordPaymentFields totalPaise={job.totalAmount} method={payMethod} onMethod={setPayMethod} verified={payVerified} onVerified={setPayVerified} /> : null}
 
-        {cashConfirm.mode === "confirm" ? <Text style={{ fontSize: 15, lineHeight: 20, color: board.ink }}>Do you have the cash? This closes the payment and makes the bill.</Text> : UPI_RECORD_ENABLED && payMethod === "upi_manual" ? <Text style={{ fontSize: 13, lineHeight: 18, color: board.soft }}>The office checks the account. The bill stays unpaid until then.</Text> : UPI_RECORD_ENABLED ? null : <Text style={{ fontSize: 15, lineHeight: 20, color: board.ink }}>Did the customer pay the full amount in cash?</Text>}
+        {cashConfirm.mode === "confirm" ? <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Do you have the cash? This closes the payment and makes the bill.</Text> : UPI_RECORD_ENABLED && payMethod === "upi_manual" ? <Text style={{ fontSize: 12, lineHeight: 18, color: board.soft }}>The office checks the account. The bill stays unpaid until then.</Text> : UPI_RECORD_ENABLED ? null : <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Did the customer pay the full amount in cash?</Text>}
         {cashError ? <Text accessibilityRole="alert" style={{color: colors.textPrimary}}>{cashError}</Text> : null}
         <Button label={cashConfirm.mode === "record" && UPI_RECORD_ENABLED && payMethod === "upi_manual" ? "They paid, tell the office" : cashConfirm.mode === "record" ? `Save ${formatPaise(job.totalAmount)} cash` : "Yes, I have it"} onPress={() => void performCashAction(cashConfirm.armId)} loading={paymentActionLoading} />
         <Button label="Cancel" variant="secondary" disabled={paymentActionLoading} onPress={() => { setCashConfirm(null); setCashError(null); }} />
@@ -878,7 +878,7 @@ export default function JobDetailScreen() {
       </Box>
       {job.status !== "READY_FOR_DELIVERY" || job.paymentStatus === "paid" ? null : job.totalAmount > 0 && ADMIN_APPROVAL_ENABLED
         ? <View style={{ display: cashConfirmLive ? "none" : "flex" }}><Box><PayLaterAsk key={`later:${job.id}`} job={job} /></Box></View>
-        : <Text style={{ fontSize: 14, color: board.soft }}>{MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && job.totalAmount === 0 ? "Close the Club visit before giving the car back." : "Take the full payment before giving the car back."}</Text>}
+        : <Text style={{ fontSize: 13, color: board.soft }}>{MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && job.totalAmount === 0 ? "Close the Club visit before giving the car back." : "Take the full payment before giving the car back."}</Text>}
           </View>
         </Block></View>
   );
@@ -920,7 +920,7 @@ export default function JobDetailScreen() {
         {advanceConfirm ? <Box>{job.status === "READY_FOR_DELIVERY" ? <DeliveryConfirmPane key={`${job.id}:${job.vehicleId}`} job={job} noProtectionWork={requiredBayType!==null&&requiredBayType!=="protection"} onDelivered={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)}/> : null}</Box> : null}
         <View style={{ gap: 24, display: advanceConfirm ? "none" : "flex" }}>
         {actionError && !open ? <Text accessibilityRole="alert" style={alertText}>{actionError}</Text> : null}
-        {job.studioNotes?.trim() ? <Block title="Note"><Box><Text testID="job-visit-note" style={{ fontSize: 15, lineHeight: 22, color: board.ink }}>{job.studioNotes.trim()}</Text></Box></Block> : null}
+        {job.studioNotes?.trim() ? <Block title="Note"><Box><Text testID="job-visit-note" style={{ fontSize: 14, lineHeight: 22, color: board.ink }}>{job.studioNotes.trim()}</Text></Box></Block> : null}
 
         {step === "price" || step === "ok" ? quoteBlock : null}
 
@@ -951,7 +951,7 @@ export default function JobDetailScreen() {
 
         <Block title="This car">
           <Panel>
-            <ListRow title={customerName ?? "Customer"} sub={job.isWalkIn ? "Came without a booking" : "Booked in the app"} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${job.customerId}`)} />
+            <ListRow title={customerName ?? "Customer"} sub={job.isWalkIn ? "Added by the team" : "Booked in the app"} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${job.customerId}`)} />
             <ListRow title="Full check-up" sub={inspection ? (inspection.status === "finalized" ? "Done" : "Started") : closed ? "Not done" : undefined} {...(inspection ? { end: inspection.status === "finalized" ? "See" : "Go on", onPress: openInspection } : closed ? {} : { end: startingInspection ? "Opening" : "Start", onPress: () => void handleStartInspection() })} />
             <CarArrivalNote job={job} onEdit={() => router.push(`/(tabs)/jobs/arrive/${job.id}`)} />
           </Panel>
@@ -1117,7 +1117,7 @@ const SHEET_TITLE: Partial<Record<CarSheet, string>> = {
   extra: "Found something more", late: "Running late", bay: "Which bay?", time: "Change the time", wait: "No bay is free", work: "Change the work or price", join: "Same car, one more job",
   history: "What happened so far", office: "Ask the office", again: "Something is not right", cancel: "Take this car off?",
 };
-const alertText = { fontSize: 14, lineHeight: 20, fontWeight: "600", color: board.late } as const;
+const alertText = { fontSize: 13, lineHeight: 20, fontWeight: "600", color: board.late } as const;
 /** "11:40" for today, "Fri 26 Dec, 11:40" for another day. */
 const when = (iso: string) => {
   const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -1133,8 +1133,8 @@ function Box({ children }: { children: React.ReactNode }) {
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 12 }}>
-      <Text style={{ fontSize: 14, lineHeight: 20, color: board.soft, flexShrink: 0 }}>{label}</Text>
-      <Text style={strong ? { ...heading(20), textAlign: "right" } : { fontSize: 14, lineHeight: 20, fontWeight: "600", color: board.ink, flexShrink: 1, textAlign: "right" }}>{value}</Text>
+      <Text style={{ fontSize: 13, lineHeight: 20, color: board.soft, flexShrink: 0 }}>{label}</Text>
+      <Text style={strong ? { ...heading(17), textAlign: "right" } : { fontSize: 13, lineHeight: 20, fontWeight: "600", color: board.ink, flexShrink: 1, textAlign: "right" }}>{value}</Text>
     </View>
   );
 }

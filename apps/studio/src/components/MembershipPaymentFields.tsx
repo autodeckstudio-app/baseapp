@@ -19,7 +19,7 @@ export function MembershipPaymentFields({ amountPaise, method, onMethod, verifie
       <View style={{ flexDirection: "row", gap: 8 }}>
         {METHODS.map((m) => <Choice key={m.value} label={m.label} width={THIRD} on={method === m.value} onPress={() => { onMethod(m.value); onVerified(false); }} />)}
       </View>
-      {amountPaise !== null ? <Text style={{ fontSize: 15, fontWeight: "700", color: floor.ink }}>{`The full amount is ${formatPaise(amountPaise)}`}</Text> : null}
+      {amountPaise !== null ? <Text style={{ fontSize: 14, fontWeight: "700", color: floor.ink }}>{`The full amount is ${formatPaise(amountPaise)}`}</Text> : null}
       <Quiet>{WRONG_AMOUNT_NOTE}</Quiet>
       {method === "upi_manual" ? <UpiQr /> : null}
       {method === "upi_manual" ? <Quiet>This code does not mean the money came. Only the office can check the account.</Quiet> : null}

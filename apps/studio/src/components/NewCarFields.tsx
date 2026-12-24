@@ -14,8 +14,8 @@ import { Section } from "./floor-kit";
 export function Choice({ label, spoken, on, onPress, width }: { label: string; spoken?: string; on: boolean; onPress: () => void; width?: string }) {
   return (
     <Pressable accessibilityRole="button" {...(spoken ? { accessibilityLabel: spoken } : {})} accessibilityState={{ selected: on }} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: 52, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, borderColor: on ? floor.ink : floor.choiceEdge, backgroundColor: on ? floor.ink : floor.card, opacity: pressed ? 0.7 : 1, ...(width ? ({ width } as object) : {}) })}>
-      <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 17, textAlign: "center", fontWeight: "600", color: on ? floor.onInk : floor.ink }}>{label}</Text>
+      style={({ pressed }) => ({ minHeight: 46, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 8, borderColor: on ? floor.ink : floor.choiceEdge, backgroundColor: on ? floor.ink : floor.card, opacity: pressed ? 0.7 : 1, ...(width ? ({ width } as object) : {}) })}>
+      <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 17, textAlign: "center", fontWeight: "600", color: on ? floor.onInk : floor.ink }}>{label}</Text>
     </Pressable>
   );
 }
@@ -65,7 +65,7 @@ export function NewCarFields({ car, chipKey, onChange, onSize }: { car: CarDraft
             })}
             <Pressable accessibilityRole="button" accessibilityLabel="Other colour" accessibilityState={{ selected: ownColour }} onPress={() => { onChange({ color: "" }); setOwn("colour"); }}
               style={{ width: 104, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: floor.card, borderWidth: 1, borderColor: ownColour ? floor.ink : floor.choiceEdge }}>
-              <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: floor.ink }}>Other</Text>
+              <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: floor.ink }}>Other</Text>
             </Pressable>
           </ScrollView>
           {ownColour ? <TextInput autoFocus={own === "colour"} label="Colour" placeholder="Type the colour" maxLength={50} value={car.color} onChangeText={(color) => { setOwn("colour"); onChange({ color }); }} /> : null}

@@ -85,7 +85,7 @@ export default function CarArrivalScreen() {
   const face = carFace(car ?? job.vehicleSnapshot);
   const buttons = (
     <View style={{ gap: 8 }}>
-      {error ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null}
       <Button label={moves ? "Car is here" : "Save"} fullWidth loading={busy} disabled={busy} onPress={() => void save()} />
       {moves || job.arrival ? null : <Button label="Skip" variant="ghost" disabled={busy} onPress={open} />}
     </View>

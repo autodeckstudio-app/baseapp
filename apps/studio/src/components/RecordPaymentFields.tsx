@@ -14,7 +14,7 @@ export function RecordPaymentFields({ totalPaise, method, onMethod, verified, on
       <Segment label="How did they pay?" value={method} options={[{ id: "cash", label: "Cash" }, { id: "upi_manual", label: "UPI" }]} onChange={(m) => { onMethod(m); onVerified(false); }} />
       {method === "upi_manual" ? (
         <>
-          <Text style={{ fontSize: 15, lineHeight: 20, color: floor.ink, textAlign: "center" }}>{`The customer scans this and pays ${amount}`}</Text>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: floor.ink, textAlign: "center" }}>{`The customer scans this and pays ${amount}`}</Text>
           <UpiQr />
         </>
       ) : (
@@ -22,7 +22,7 @@ export function RecordPaymentFields({ totalPaise, method, onMethod, verified, on
           <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: verified ? 0 : 2, borderColor: floor.fieldEdge, backgroundColor: verified ? floor.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
             {verified ? <Icon name="check" size={16} color={floor.onInk} /> : null}
           </View>
-          <Text style={{ flex: 1, fontSize: 15, lineHeight: 20, color: floor.ink }}>{`I have ${amount} in cash`}</Text>
+          <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: floor.ink }}>{`I have ${amount} in cash`}</Text>
         </Pressable>
       )}
       <Quiet>{WRONG_AMOUNT_NOTE}</Quiet>

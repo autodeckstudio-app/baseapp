@@ -53,7 +53,7 @@ export function TextInput({ label, error, helperText, onFocus, onBlur, ...rest }
           fontSize: Platform.OS === "web" ? Math.max(16, typography.body.fontSize) : typography.body.fontSize,
           color: colors.textPrimary,
           backgroundColor: white ? "#FFFFFF" : colors.surfaceSunken,
-          minHeight: white ? 52 : 44,
+          minHeight: white ? 46 : 44,
           ...(Platform.OS === "web" ? ({ boxShadow: white ? "none" : "inset 2px 3px 6px rgba(40,30,60,0.10), inset -1px -1px 3px rgba(255,255,255,0.9)", outlineStyle: "none" } as object) : {}),
         }}
         accessibilityLabel={label ? t(label) : undefined}

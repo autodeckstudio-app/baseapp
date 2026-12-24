@@ -20,7 +20,7 @@ export function FloorPage({ hall, children, label, docked }: { hall: ReactNode; 
       ? { flexDirection: "row", alignItems: "flex-start", gap: 28, padding: 28, paddingBottom: 48, width: "100%", maxWidth: 1180, alignSelf: "center" }
       : { paddingBottom: BAR_SPACE, width: "100%", ...(docked ? { paddingBottom: 132 } : {}), maxWidth: 640, alignSelf: "center" }}>
       <View style={wide ? { width: "44%", borderRadius: 28, overflow: "hidden" } : {}}>{hall}</View>
-      <View style={wide ? { flex: 1, minWidth: 0, gap: 24 } : { paddingHorizontal: 16, paddingTop: 20, gap: 24 }}>{children}</View>
+      <View style={wide ? { flex: 1, minWidth: 0, gap: 24 } : { paddingHorizontal: 16, paddingTop: 18, gap: 20 }}>{children}</View>
     </ScrollView>
   );
 }
@@ -39,17 +39,17 @@ export function Hall({ children, low }: { children: ReactNode; low?: boolean }) 
 
 /** The AUTODECK word, the same drawing as on the sign-in screen. */
 export function Wordmark() {
-  return Platform.OS === "web" ? createElement("img", { src: "/sign-in/wordmark.svg", alt: "AutoDeck", width: 124, style: { display: "block", height: "auto", marginLeft: 4 } }) : <Logo height={24} />;
+  return Platform.OS === "web" ? createElement("img", { src: "/sign-in/wordmark.svg", alt: "AutoDeck", width: 112, style: { display: "block", height: "auto", marginLeft: 4 } }) : <Logo height={24} />;
 }
 
 /** Logo on a main page, Back on a page opened from another. */
 export function TopBar({ onBack, right }: { onBack?: (() => void) | undefined; right?: ReactNode }) {
   return (
-    <View style={{ height: 60, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+    <View style={{ height: 52, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
       {onBack ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ minHeight: 44, minWidth: 44, marginLeft: -4, flexDirection: "row", alignItems: "center", gap: 6 }}>
           <Icon name="back" color={floor.ink} size={22} />
-          <Text style={{ fontSize: 14, fontWeight: "600", color: floor.ink }}>Back</Text>
+          <Text style={{ fontSize: 13, fontWeight: "600", color: floor.ink }}>Back</Text>
         </Pressable>
       ) : <Wordmark />}
       <View style={{ flexDirection: "row", alignItems: "center" }}>{right}</View>
@@ -66,7 +66,7 @@ export function TopIcon({ icon, label, onPress }: { icon: "message" | "more"; la
 export function Dock({ children }: { children: ReactNode }) {
   return (
     <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", backgroundColor: "rgba(244,246,248,.9)", ...web({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", boxShadow: floorArt.dockEdge, paddingBottom: "env(safe-area-inset-bottom)" }) }}>
-      <View style={{ width: "100%", maxWidth: 640, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 }}>{children}</View>
+      <View style={{ width: "100%", maxWidth: 640, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 14 }}>{children}</View>
     </View>
   );
 }
@@ -83,8 +83,8 @@ export function Segment<T extends string>({ value, options, onChange, label, wid
         const on = o.id === value;
         return (
           <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: on }} disabled={disabled} onPress={() => onChange(o.id)}
-            style={{ flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: on ? floor.onInk : "transparent", ...web(on ? { boxShadow: "0 1px 3px rgba(0,0,0,.2)" } : {}) }}>
-            <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: on ? floor.ink : floor.soft }}>{o.label}</Text>
+            hitSlop={{ top: 5, bottom: 5 }} style={{ flex: 1, minHeight: 34, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: on ? floor.onInk : "transparent", ...web(on ? { boxShadow: "0 1px 3px rgba(0,0,0,.2)" } : {}) }}>
+            <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: on ? floor.ink : floor.soft }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -125,8 +125,8 @@ export function Tube({ progress, garage, label }: { progress: number; garage?: b
 export function HallWords({ title, sub, now, note, late, onPress, children }: { title: string; onPress?: (() => void) | undefined; sub?: string | undefined; now?: string | undefined; note?: string | undefined; late?: boolean | undefined; children?: ReactNode }) {
   const words = (
     <>
-      <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(25), lineHeight: 28 }}>{title}</Text>
-      {sub ? <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 20, color: floor.soft, marginTop: 3 }}>{sub}</Text> : null}
+      <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(21), lineHeight: 25 }}>{title}</Text>
+      {sub ? <Text numberOfLines={2} style={{ fontSize: 13, lineHeight: 20, color: floor.soft, marginTop: 3 }}>{sub}</Text> : null}
     </>
   );
   return (
@@ -135,8 +135,8 @@ export function HallWords({ title, sub, now, note, late, onPress, children }: { 
       {onPress ? <Pressable focusable={false} onPress={onPress}>{words}</Pressable> : words}
       {now ? (
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginTop: 14 }}>
-          <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: floor.ink, flexShrink: 1 }}>{now}</Text>
-          {note ? <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: late ? "600" : "400", color: late ? floor.late : floor.soft }}>{note}</Text> : null}
+          <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: floor.ink, flexShrink: 1 }}>{now}</Text>
+          {note ? <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: late ? "600" : "400", color: late ? floor.late : floor.soft }}>{note}</Text> : null}
         </View>
       ) : null}
       {children}
@@ -149,8 +149,8 @@ export function Section({ title, note, children }: { title?: string; note?: stri
     <View style={{ gap: 10 }}>
       {title ? (
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-          <Text accessibilityRole="header" style={heading(18)}>{title}</Text>
-          {note ? <Text style={{ fontSize: 13, fontWeight: "600", color: floor.soft }}>{note}</Text> : null}
+          <Text accessibilityRole="header" style={heading(15)}>{title}</Text>
+          {note ? <Text style={{ fontSize: 12, fontWeight: "600", color: floor.soft }}>{note}</Text> : null}
         </View>
       ) : null}
       {children}
@@ -158,7 +158,7 @@ export function Section({ title, note, children }: { title?: string; note?: stri
   );
 }
 
-export const panel = { backgroundColor: floor.card, borderRadius: 18, borderWidth: 1, borderColor: floor.panelEdge, ...web({ boxShadow: "0 12px 20px -16px rgba(43,51,66,.25)" }) } as const;
+export const panel = { backgroundColor: floor.card, borderRadius: 16, borderWidth: 1, borderColor: floor.panelEdge, ...web({ boxShadow: "0 12px 20px -16px rgba(43,51,66,.25)" }) } as const;
 
 /** A white panel; a hairline goes between its rows. Empty rows are skipped. */
 export function Panel({ children, label }: { children: ReactNode; label?: string }) {
@@ -175,20 +175,20 @@ export function Panel({ children, label }: { children: ReactNode; label?: string
 export function ListRow({ paint, title, sub, end, endSub, tone = "link", onPress, label, long, wrap }: { /** The second line may run on, up to four lines. */ long?: boolean; /** The first line may take as many as it needs. */ wrap?: boolean; paint?: CarPaint | undefined; title: string; sub?: string | undefined; end?: string | undefined; endSub?: string | undefined; tone?: "link" | "ink" | "late"; onPress?: (() => void) | undefined; label?: string | undefined }) {
   const inside = (
     <>
-      {paint ? <CarPicture paint={paint} view="side" width={74} /> : null}
+      {paint ? <CarPicture paint={paint} view="side" width={64} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text {...(wrap ? {} : { numberOfLines: 1 })} style={{ fontSize: 15, lineHeight: 20, fontWeight: "700", color: floor.ink }}>{title}</Text>
-        {sub ? <Text numberOfLines={long ? 4 : 1} style={{ fontSize: 13, lineHeight: 18, color: floor.soft }}>{sub}</Text> : null}
+        <Text {...(wrap ? {} : { numberOfLines: 1 })} style={{ fontSize: 14, lineHeight: 20, fontWeight: "500", color: floor.ink }}>{title}</Text>
+        {sub ? <Text numberOfLines={long ? 4 : 1} style={{ fontSize: 12, lineHeight: 18, color: floor.soft }}>{sub}</Text> : null}
       </View>
       {end ? (
         <View style={{ alignItems: "flex-end", flexShrink: 0, maxWidth: "46%" }}>
-          <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: tone === "late" && !endSub ? floor.late : tone === "link" ? floor.link : floor.ink }}>{end}</Text>
-          {endSub ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, fontWeight: tone === "late" ? "600" : "400", color: tone === "late" ? floor.late : floor.soft }}>{endSub}</Text> : null}
+          <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: tone === "late" && !endSub ? floor.late : tone === "link" ? floor.link : floor.ink }}>{end}</Text>
+          {endSub ? <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 18, fontWeight: tone === "late" ? "600" : "400", color: tone === "late" ? floor.late : floor.soft }}>{endSub}</Text> : null}
         </View>
       ) : null}
     </>
   );
-  const box = { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingVertical: 9 } as const;
+  const box = { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 52, paddingVertical: 7 } as const;
   if (!onPress) return <View style={box}>{inside}</View>;
   return <Pressable accessibilityRole="button" {...(label ? { accessibilityLabel: label } : {})} onPress={onPress} style={({ pressed }) => ({ ...box, opacity: pressed ? 0.6 : 1 })}>{inside}</Pressable>;
 }
@@ -196,13 +196,13 @@ export function ListRow({ paint, title, sub, end, endSub, tone = "link", onPress
 /** A row of choices that slides sideways; the picked one is black. */
 export function Chips<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} style={{ marginHorizontal: -16, marginVertical: -4, flexGrow: 0 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingVertical: 4 }}>
       {options.map((o) => {
         const on = o.id === value;
         return (
           <Pressable key={o.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.id)}
-            style={{ minHeight: 44, paddingHorizontal: 15, borderRadius: 22, justifyContent: "center", borderWidth: 1, borderColor: on ? floor.ink : floor.choiceEdge, backgroundColor: on ? floor.ink : floor.card }}>
-            <Text style={{ fontSize: 14, fontWeight: "600", color: on ? floor.onInk : floor.ink }}>{o.label}</Text>
+            hitSlop={{ top: 4, bottom: 4 }} style={{ minHeight: 36, paddingHorizontal: 14, borderRadius: 18, justifyContent: "center", borderWidth: 1, borderColor: on ? floor.ink : floor.choiceEdge, backgroundColor: on ? floor.ink : floor.card }}>
+            <Text style={{ fontSize: 13, fontWeight: "600", color: on ? floor.onInk : floor.ink }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -211,18 +211,18 @@ export function Chips<T extends string>({ value, options, onChange, label }: { v
 }
 
 /** White typing field with a clear edge, for the places that need their own layout. */
-export const field = { minHeight: 52, paddingHorizontal: 14, paddingVertical: 14, borderRadius: 16, borderWidth: 1.5, borderColor: floor.fieldEdge, backgroundColor: floor.onInk, fontSize: 16, lineHeight: 21, color: floor.ink } as const;
+export const field = { minHeight: 46, paddingHorizontal: 14, paddingVertical: 11, borderRadius: 14, borderWidth: 1.5, borderColor: floor.fieldEdge, backgroundColor: floor.onInk, fontSize: 16, lineHeight: 21, color: floor.ink } as const;
 
 /** What just happened, or what went wrong, in one line. */
 export function Note({ children, bad }: { children: ReactNode; bad?: boolean }) {
-  return <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: bad ? floor.late : floor.ink }}>{children}</Text>;
+  return <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: bad ? floor.late : floor.ink }}>{children}</Text>;
 }
 
 /** A quiet second action written as text. */
 export function TextLink({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", opacity: disabled ? 0.5 : 1 }}><Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: danger ? floor.late : floor.link }}>{label}</Text></Pressable>;
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", opacity: disabled ? 0.5 : 1 }}><Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "600", color: danger ? floor.late : floor.link }}>{label}</Text></Pressable>;
 }
 
 export function Quiet({ children }: { children: ReactNode }) {
-  return <Text style={{ fontSize: 14, lineHeight: 20, color: floor.soft }}>{children}</Text>;
+  return <Text style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>{children}</Text>;
 }

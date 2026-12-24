@@ -231,7 +231,7 @@ export default function NewCarScreen() {
   const bay = free.find((b) => b.id === bayId);
   const go = multi ? "Ask the customer" : "Car is here";
   const button = <Button label={go} fullWidth loading={busy} disabled={busy || Boolean(problem) || catalogue.loading} onPress={() => void carIsHere()} />;
-  const alert = error ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null;
+  const alert = error ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null;
 
   const hall = (
     <Hall low={!face}>
@@ -297,7 +297,7 @@ export default function NewCarScreen() {
               {needsBay ? bay ? <ListRow title={bay.name} sub="Free now" end="Change" onPress={() => setBayOpen(true)} /> : <ListRow title="No bay is free" sub="For this work, right now" end="Look again" onPress={() => setRetry((n) => n + 1)} /> : lookFirst ? <ListRow title="Waits in the free area" sub="A bay comes after the customer's yes" /> : null}
               {noteOpen ? null : <ListRow title="Add a note" sub={notes || undefined} end="Write" onPress={() => setNoteOpen(true)} />}
             </Panel>
-            {clash ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: floor.late }}>{clash}</Text> : null}
+            {clash ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.late }}>{clash}</Text> : null}
             {multi ? <Quiet>The customer sees one price for all of it and says yes first.</Quiet> : null}
             {noteOpen ? <TextInput label="Note" multiline value={notes} onChangeText={setNotes} /> : null}
           </Section>

@@ -30,7 +30,7 @@ export function CarPhotoField({ label, hint, photo, stored, busy = false, onPick
   const has = Boolean(url || stored);
   return (
     <View style={{ gap: spacing.sm }}>
-      <Text accessibilityRole="header" style={heading(18)}>{label}</Text>
+      <Text accessibilityRole="header" style={heading(15)}>{label}</Text>
       {url ? <Image source={{ uri: url }} accessibilityLabel={label} resizeMode="cover" style={{ width: "100%", height: 180, borderRadius: radius.lg, backgroundColor: colors.border }} /> : stored ? <PhotoThumb path={stored} size={120} /> : null}
       {hint ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{hint}</Text> : null}
       {createElement("input", { ref: (el: { click: () => void } | null) => { input.current = el; }, type: "file", accept: PHOTO_TYPES.join(","), capture: "environment", disabled: busy || reading, "aria-label": label, onChange: (e: { target: { files: ArrayLike<Blob> | null; value: string } }) => { void pick(e.target.files); }, style: { display: "none" } })}

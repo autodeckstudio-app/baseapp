@@ -49,12 +49,12 @@ export function FinalChecklist({ jobId, checks, saved, onMissing }: { jobId: str
         const on = isTicked(c.id);
         const tick = ticks[c.id];
         return (
-          <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => void toggle(c.id)} style={{ minHeight: 56, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 14, borderTopWidth: i ? 1 : 0, borderTopColor: floor.line }}>
+          <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => void toggle(c.id)} style={{ minHeight: 48, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 14, borderTopWidth: i ? 1 : 0, borderTopColor: floor.line }}>
             <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 2, borderColor: colors.borderStrong, backgroundColor: on ? floor.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
-              {on ? <Text style={{ color: floor.onInk, fontSize: 14, fontWeight: "700" }}>✓</Text> : null}
+              {on ? <Text style={{ color: floor.onInk, fontSize: 13, fontWeight: "700" }}>✓</Text> : null}
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 15, lineHeight: 20, color: floor.ink }}>{c.label}</Text>
+              <Text style={{ fontSize: 14, lineHeight: 20, color: floor.ink }}>{c.label}</Text>
               {on && tick ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{tick.byName}, {whenLabel(tick.at)}</Text> : null}
             </View>
           </Pressable>

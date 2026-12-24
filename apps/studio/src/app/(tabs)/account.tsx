@@ -59,8 +59,8 @@ export default function MeScreen() {
             <View style={{ marginTop: 14, gap: 8 }}>
               {acts.in ? <Button label="Check in" fullWidth loading={day.busy === "in"} disabled={day.busy !== null} onPress={() => void day.run("in")} /> : null}
               {acts.out ? <Button label={day.onBreak ? "End break and check out" : "Check out"} fullWidth loading={day.busy === "out"} disabled={day.busy !== null} onPress={() => void day.run("out")} /> : null}
-              {day.noProfile ? <Text style={{ fontSize: 14, lineHeight: 20, color: floor.soft }}>The office has not added you to the team list yet, so check in is off.</Text> : null}
-              {day.note ? <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, color: floor.soft }}>{day.note}</Text> : null}
+              {day.noProfile ? <Text style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>The office has not added you to the team list yet, so check in is off.</Text> : null}
+              {day.note ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>{day.note}</Text> : null}
               {day.readError ? <Button label="Try again" variant="secondary" onPress={day.retry} /> : null}
             </View>
           </HallWords>
@@ -74,7 +74,7 @@ export default function MeScreen() {
                   <View style={{ height: 84, width: "100%", maxWidth: 34, justifyContent: "flex-end" }}>
                     <View style={{ height: Math.max(4, Math.round(84 * b.share)), borderRadius: 8, backgroundColor: b.today && b.share ? floor.studio : b.share ? floor.pastBar : floor.track }} />
                   </View>
-                  <Text style={{ fontSize: 13, fontWeight: b.today ? "700" : "500", color: b.today ? floor.ink : floor.soft }}>{b.label}</Text>
+                  <Text style={{ fontSize: 12, fontWeight: b.today ? "700" : "500", color: b.today ? floor.ink : floor.soft }}>{b.label}</Text>
                 </View>
               ))}
             </View>

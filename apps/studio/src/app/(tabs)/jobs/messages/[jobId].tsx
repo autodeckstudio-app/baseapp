@@ -52,7 +52,7 @@ export default function JobMessagesScreen() {
   const name = thread?.customerFirstName ?? "";
   const writer = thread?.onApp ? (
     <View style={{ gap: 8 }}>
-      {error ? <Text accessibilityRole="alert" style={{ fontSize: 14, fontWeight: "600", color: floor.late }}>{error}</Text> : null}
+      {error ? <Text accessibilityRole="alert" style={{ fontSize: 13, fontWeight: "600", color: floor.late }}>{error}</Text> : null}
       <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
         <TextInput accessibilityLabel="Message" value={text} onChangeText={setText} maxLength={500} multiline numberOfLines={text.length > 34 ? 3 : 1} placeholder={`Write to ${name}`} placeholderTextColor={floor.soft}
           style={{ ...field, flex: 1, minWidth: 0, ...({ outlineStyle: "none", resize: "none" } as object) }} />
@@ -78,7 +78,7 @@ export default function JobMessagesScreen() {
               return (
                 <View key={m.id} style={{ alignSelf: mine ? "flex-end" : "flex-start", maxWidth: "84%", gap: 3 }}>
                   <View style={{ backgroundColor: mine ? floor.ink : floor.card, borderRadius: 18, ...(mine ? { borderBottomRightRadius: 6 } : { borderBottomLeftRadius: 6 }), paddingVertical: 10, paddingHorizontal: 14, borderWidth: mine ? 0 : 1, borderColor: floor.panelEdge }}>
-                    <Text style={{ fontSize: 15, lineHeight: 21, color: mine ? floor.onInk : floor.ink }}>{m.text}</Text>
+                    <Text style={{ fontSize: 14, lineHeight: 21, color: mine ? floor.onInk : floor.ink }}>{m.text}</Text>
                   </View>
                   <Text style={{ fontSize: 12, color: floor.soft, textAlign: mine ? "right" : "left" }}>{chatTime(m.createdAt)}</Text>
                 </View>
