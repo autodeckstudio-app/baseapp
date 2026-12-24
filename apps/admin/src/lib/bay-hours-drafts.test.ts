@@ -15,7 +15,9 @@ it("prepares drafts that change only the bay and the hours, never a price", () =
     const s = menu.find((x) => x.id === d.serviceId)!;
     expect(d.payload.basePrice).toBe(s.basePrice);
     expect(d.payload.vehicleCategoryPricing).toEqual(s.vehicleCategoryPricing);
-    expect(d.payload.requiredBayType).toBe("protection");
+    const detail = s.id === "svc-wash-detail-spa";
+    expect(d.payload.requiredBayType).toBe(detail ? "wash" : "protection");
+    if (detail) expect(d.payload.estimatedDurationMinutes).toBe(240);
   }
 });
 it("has nothing to do once published, and leaves services taken off the menu alone", () => {

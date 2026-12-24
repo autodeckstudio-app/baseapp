@@ -51,7 +51,9 @@ export const servicePlace = (s: MapService): ServicePlace => PLACE[serviceKind(s
  *  coating, wrap and film belongs to the studio team, repairs to the garage). Null when the menu already says so. */
 export function bayAndHours(s: MapService & Pick<Service, "requiredBayType" | "estimatedDurationMinutes">): Pick<Service, "requiredBayType" | "estimatedDurationMinutes"> | null {
   const kind = serviceKind(s);
-  if (["wash", "inside", "full-detail", "repair", "other"].includes(kind)) return null;
+  // Inside & Out Detail is 4 hours of work in a wash bay (owner, 24 Dec 2026).
+  if (kind === "full-detail") return s.estimatedDurationMinutes > 0 && s.estimatedDurationMinutes !== 240 ? { requiredBayType: s.requiredBayType, estimatedDurationMinutes: 240 } : null;
+  if (["wash", "inside", "repair", "other"].includes(kind)) return null;
   const hours = kind === "film" || kind === "sprayed-film" ? 480 : kind === "ceramic" ? 360 : null;
   // No time yet means the price and time come after a look. That stays.
   const next = { requiredBayType: "protection" as const, estimatedDurationMinutes: hours && s.estimatedDurationMinutes > 0 ? hours : s.estimatedDurationMinutes };

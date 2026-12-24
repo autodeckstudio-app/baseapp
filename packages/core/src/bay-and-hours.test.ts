@@ -15,7 +15,9 @@ describe("bays and hours (owner, 24 Dec 2026)", () => {
   });
   it("only repairs stay in the garage; wash work keeps its own bay and time", () => {
     for (const s of after) if (s.requiredBayType === "general") expect([s.name, serviceKind(s)]).toEqual([s.name, "repair"]);
-    for (const s of menu) if (["wash", "inside", "full-detail", "repair"].includes(serviceKind(s))) expect(bayAndHours(s)).toBeNull();
+    for (const s of menu) if (["wash", "inside", "repair"].includes(serviceKind(s))) expect(bayAndHours(s)).toBeNull();
+    const detail = after.find((s) => serviceKind(s) === "full-detail");
+    expect([detail?.requiredBayType, detail?.estimatedDurationMinutes]).toEqual(["wash", 240]);
   });
   it("a service priced after a look keeps no time, and a second pass changes nothing", () => {
     menu.forEach((s, i) => { if (!s.estimatedDurationMinutes) expect(after[i]?.estimatedDurationMinutes).toBe(0); });
