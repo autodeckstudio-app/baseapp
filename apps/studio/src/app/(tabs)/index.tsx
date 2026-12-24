@@ -20,7 +20,7 @@ import { useTodayExtras } from "../../hooks/useTodayExtras";
 import { isGarageType } from "../../lib/next-step";
 import { listenToJobsByDate, listenToStandby } from "../../lib/studio-service";
 import { jobInScope } from "../../lib/team-scope";
-import { STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, todayOrder, type TodayCar } from "../../lib/today-list";
+import { STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, todayOrder, type TodayCar } from "@autodeck/core";
 
 /** Rows shown before "Show all". */
 const SHORT = 6;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobKind, jobStageIndex, jobTimeProgress } from "../lib/job-hero";
+import { jobKind, jobStageIndex, jobTimeProgress } from "./job-progress.js";
 
 const at = (h: number, m = 0) => Date.parse(`2026-12-02T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00.000Z`);
 const iso = (h: number, m = 0) => new Date(at(h, m)).toISOString();

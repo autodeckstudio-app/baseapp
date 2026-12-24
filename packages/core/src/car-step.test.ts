@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ServiceJob } from "@autodeck/core";
-import { carStep, todayCar, todayOrder } from "./today-list";
+import type { ServiceJob } from "./types/job.js";
+import { carStep, todayCar, todayOrder } from "./car-step.js";
 
 const now = Date.parse("2026-12-24T06:00:00Z");
 const job = (id: string, status: string, over: object = {}) => ({ id, status, scheduledAt: "2026-12-24T04:30:00Z", estimatedEndAt: "2026-12-24T06:40:00Z", createdAt: "2026-12-24T04:00:00Z", statusHistory: [], ...over }) as unknown as ServiceJob;

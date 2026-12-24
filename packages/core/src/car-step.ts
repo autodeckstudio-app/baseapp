@@ -1,6 +1,7 @@
 // Today in one line: which car to do now, and what comes after it. Pure, so the order can be tested.
-import { formatSpan, quoteBlocksWork, visitTiming, type ServiceJob, type VisitQuoteStatus } from "@autodeck/core";
-import { jobTimeProgress } from "./job-hero";
+import type { ServiceJob } from "./types/job.js";
+import { formatSpan, quoteBlocksWork, visitTiming, type VisitQuoteStatus } from "./visit-timing.js";
+import { jobTimeProgress } from "./job-progress.js";
 
 export type CarStep = "come" | "price" | "ok" | "bay" | "start" | "work" | "final" | "give" | "done";
 

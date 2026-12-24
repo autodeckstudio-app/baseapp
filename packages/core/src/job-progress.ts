@@ -1,5 +1,5 @@
-// Pure helpers for the job card header (JobHero).
-import type { ServiceJob } from "@autodeck/core";
+// How far along a job is: its stage and the time used against the estimate.
+import type { ServiceJob } from "./types/job.js";
 
 export const JOB_STAGES = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"] as const;
 export const STAGE_SHORT: Record<(typeof JOB_STAGES)[number], string> = { VEHICLE_RECEIVED: "Arrived", IN_PROGRESS: "Work", QUALITY_CHECK: "QC", READY_FOR_DELIVERY: "Ready", DELIVERED: "Done" };

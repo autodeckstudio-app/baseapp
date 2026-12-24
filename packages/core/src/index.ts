@@ -128,3 +128,5 @@ export * from "./visit-request.js";
 export * from "./invoice-link";
 export * from "./car-models.js";
 export * from "./car-colours.js";
+export * from "./job-progress.js";
+export * from "./car-step.js";

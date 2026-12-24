@@ -14,11 +14,11 @@ export function Sec({ title, end, children }: { title: string; end?: ReactNode; 
 
 export function Rows({ children }: { children: ReactNode }) { return <div className="of-card of-rows">{children}</div>; }
 
-type RowProps = { title: string; sub?: string; pic?: ReactNode; end?: ReactNode; tone?: "act" | "plain" | "late" | "ok" };
+type RowProps = { title: string; sub?: string; pic?: ReactNode; end?: ReactNode; tone?: "act" | "plain" | "late" | "ok" | "go" };
 const inside = ({ title, sub, pic, end, tone = "act" }: RowProps) => (
   <>{pic ? <span className="of-row-pic">{pic}</span> : null}<span className="of-row-in"><b>{title}</b>{sub ? <small>{sub}</small> : null}</span>{end ? <em data-tone={tone}>{end}</em> : null}</>
 );
-/** One line of a card: picture, name, small line, and the last word says what a tap does. */
+/** One line of a card: picture, name, small line, and the last word says what a tap does ("go" draws it as a button). */
 export function Row({ href, onPress, ...p }: RowProps & { href?: string; onPress?: () => void }) {
   if (href) return <Link className="of-row" href={href} {...(onPress ? { onClick: onPress } : {})}>{inside(p)}</Link>;
   if (onPress) return <button type="button" className="of-row" onClick={onPress}>{inside(p)}</button>;

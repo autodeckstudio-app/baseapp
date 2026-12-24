@@ -14,7 +14,7 @@ import { arrivalTime } from "../lib/coming-in";
 import { markExpectedVisit, walkinFromVisit } from "../lib/expected-visits";
 import { GIFT_STATE_LABEL, checkGiftCode, type GiftCheck } from "../lib/gift-check";
 import { counterQueue, listCounterOrders, type CounterOrder } from "../lib/store-counter";
-import { STEP_NOW, carStep } from "../lib/today-list";
+import { STEP_NOW, carStep } from "@autodeck/core";
 import { CodeScanner, canScan } from "./CodeScanner";
 import { ListRow, Panel, Quiet } from "./floor-kit";
 import { Sheet } from "./Sheet";

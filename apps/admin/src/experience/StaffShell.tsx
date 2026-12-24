@@ -58,6 +58,9 @@ export interface StaffShellProps {
   children?: ReactNode;
 }
 
+/** Pages already in the new look; the rest still need the older styles around them. */
+const REBUILT = new Set(["/dashboard"]);
+
 type Open = "find" | "add" | "you" | null;
 
 export function StaffShell({ pathname, office, role, who, home, onSignOut, children }: StaffShellProps) {
@@ -88,7 +91,7 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
   }, [item?.href]);
 
   return (
-    <div className="of-app">
+    <div className="of-app" data-band={pathname === "/dashboard" || undefined}>
       <main className="of-main" id="office-page">
         <header className="of-bar">
           <Link href={home} className="of-logo" aria-label="AutoDeck, first page"><img src={logoDataUri(LOGO_MARK_SVG)} alt="" /></Link>
@@ -103,7 +106,8 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
             <button type="button" className="of-round of-round--main" aria-label="Add something new" title="Add" onClick={() => setOpen("add")}><OfficeIcon name="plus" size={21} /></button>
           </div>
         </header>
-        <div className="ax-shell"><div className="ax-shell-frame" data-hero={pathname === "/dashboard" ? "on" : undefined}><div className="ax-main">
+        {REBUILT.has(pathname) ? children : (
+        <div className="ax-shell"><div className="ax-shell-frame"><div className="ax-main">
           {item?.views && viewNow ? (
             <nav className="ax-views" aria-label={`${item.label} views`}>
               {item.views.map((v) => <Link key={v.href} href={v.href} className="ax-view" aria-current={viewNow === v.href ? "page" : undefined}>{v.label}</Link>)}
@@ -111,6 +115,7 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
           ) : null}
           {children}
         </div></div></div>
+        )}
       </main>
       <nav className="of-nav" aria-label="Main">
         {at >= 0 ? <span className="of-lamp" data-at={at} aria-hidden="true" /> : null}
