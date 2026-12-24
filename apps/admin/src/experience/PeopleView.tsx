@@ -21,16 +21,6 @@ const EMPTY: Record<PeopleFilter, [string, string]> = {
   wrote: ["No new messages", "When a customer writes from the app, they show up here."],
 };
 
-/** Customers and Team are one page with a switch. */
-export function PeopleSwitch({ at }: { at: "customers" | "team" }) {
-  return (
-    <nav className="of-seg" aria-label="People">
-      <Link href="/customers" aria-current={at === "customers" ? "page" : undefined}>Customers</Link>
-      <Link href="/staff" aria-current={at === "team" ? "page" : undefined}>Team</Link>
-    </nav>
-  );
-}
-
 export function PeopleView(p: { people: Person[] | null; notice?: ReactNode; plateMessage: string | null; onPlate: (plate: string) => void; onOpen: (id: string) => void }) {
   const [filter, setFilter] = useState<PeopleFilter>("all");
   // The bell and old links open one filter with ?show=.
@@ -43,7 +33,6 @@ export function PeopleView(p: { people: Person[] | null; notice?: ReactNode; pla
   return (
     <div className="of-page">
       <h1 className="of-only-read">Customers</h1>
-      <div className="of-tools-row"><PeopleSwitch at="customers" /></div>
       <div className="of-tools-row">
         <Chips label="Show" value={filter} options={FILTERS} onPick={(f) => { setFilter(f); setLimit(PAGE); }} />
         <form className="of-find" role="search" onSubmit={(e) => { e.preventDefault(); if (q && !rows.length) p.onPlate(q); }}>

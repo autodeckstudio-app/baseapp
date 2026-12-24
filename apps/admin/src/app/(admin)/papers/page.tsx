@@ -106,22 +106,22 @@ export default function PapersPage() {
               ...(input.expiresOn ? { expiresOn: input.expiresOn } : {}),
               ...(input.notes ? { notes: input.notes } : {}),
             }),
-          "Document registered for verification.",
-          "Couldn't register the document.",
+          "Added. Look at the original, then accept it.",
+          "Couldn't add the paper.",
         )
       }
       onReview={(paper, decision, reason, inspectedPlate) =>
         run(
           () => reviewPaper({ paperId: paper.id, decision, ...(decision === "VERIFIED" ? { ...(inspectedPlate ? { inspectedPlate } : {}), originalInspected: true } : {}), ...(reason ? { rejectionReason: reason } : {}) }),
-          decision === "VERIFIED" ? "Marked verified." : "Marked rejected.",
-          "Couldn't save the review.",
+          decision === "VERIFIED" ? "Accepted. The customer is told." : "The customer is told why.",
+          "Couldn't save that.",
         )
       }
       onUpdate={(paper, patch) =>
         run(
           () => updatePaper({ paperId: paper.id, ...patch }),
-          paper.status === "PENDING" ? "Document details updated." : "Document details updated. It's back in Needs review.",
-          "Couldn't update the document.",
+          paper.status === "PENDING" ? "Saved." : "Saved. It is back in To check.",
+          "Couldn't save that.",
         )
       }
     />

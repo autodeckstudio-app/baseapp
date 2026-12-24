@@ -24,11 +24,12 @@ import { functions } from "../../../../lib/firebase";
 import { getServicesIncludingHidden } from "../../../../lib/catalogue-service";
 import { CustomerMessage } from "../../../../components/CustomerMessage";
 import { getMembershipPlans, createWalkinMembership, adminUpgradeMembership, adminSellGift } from "../../../../lib/membership-service";
+import { Note } from "../../../../experience/office-kit";
 import { CustomerView, type ContactPatch, type VehiclePatch, type NewCar } from "../../../../experience/CustomerView";
 
 export default function CustomerDetailPage(){
  const {id}=useParams<{id:string}>();const {user,claims,loading}=useAdminAuth();
- if(loading||!user||!claims)return <div className="ax-page" role="status">Checking customer access…</div>;
+ if(loading||!user||!claims)return <p className="of-soft" role="status">Loading</p>;
  return <CustomerDetailBody key={[id,user.uid,claims.tenantId,claims.role,claims.studioId??''].join('|')}/>;
 }
 function CustomerDetailBody() {
@@ -86,14 +87,12 @@ function CustomerDetailBody() {
     return () => unsubs.forEach((u) => u());
   }, [id, claims, vehicleKey]);
 
-  if (error) return <div className="ax-panel ax-empty" role="alert"><p className="ax-title">Couldn&apos;t load this customer</p><p>{error}</p></div>;
-  if(customer&&(customer.id!==id||customer.tenantId!==claims?.tenantId))return <div role="alert">Customer scope could not be verified.</div>;
-  if(loaded.size<9)return <div className="ax-page" role="status">Loading customer records…</div>;
-  if (customer === undefined) return <div className="ax-page"><div className="ax-skel" style={{ height: 140, marginBottom: 16 }} /><div className="ax-skel" style={{ height: 320 }} /></div>;
-  if (customer === null) return <div className="ax-panel ax-empty"><p className="ax-title">Customer not found</p><p>They may have been merged or removed.</p></div>;
+  if (error) return <div role="alert"><Note title="This customer could not load">{error}</Note></div>;
+  if(customer&&(customer.id!==id||customer.tenantId!==claims?.tenantId))return <div role="alert"><Note title="Customer scope could not be verified" /></div>;
+  if(loaded.size<9)return <p className="of-soft" role="status">Loading customer records</p>;
+  if (!customer) return <Note title="Customer not found">They may have been removed or joined with another record.</Note>;
 
   return (
-    <>
     <CustomerView
       d={{ customer, vehicles, bookings, jobs, memberships, payments, invoices, notifications, audit, warranties, protections }}
       services={services}
@@ -118,7 +117,7 @@ function CustomerDetailBody() {
           await httpsCallable(functions, "createVehicle")({ ...car, ownerId: id });
         } catch (e) {
           const err = e as { message?: string; details?: { vehicleId?: string } };
-          if (err.message === "archived-match" && err.details?.vehicleId) throw new Error("This customer already has this car archived. Restore it from Archived cars below.");
+          if (err.message === "archived-match" && err.details?.vehicleId) throw new Error("They already have this car, hidden. Bring it back under Hidden cars.");
           throw e;
         }
       }}
@@ -141,9 +140,7 @@ function CustomerDetailBody() {
         return (await httpsCallable<{ customerId: string; path: string }, { url: string }>(functions, "publishLicensePhoto")({ customerId: id, path: doc.path })).data.url;
       }}
       onBack={() => goBackOrTo(router, "/customers")}
-      onOpen={(href) => router.push(href)}
+      messages={<CustomerMessage customerId={id} onApp={Boolean((customer as { authUid?: string | null }).authUid)} />}
     />
-    <div className="ax-page" style={{ paddingTop: 0 }}><CustomerMessage customerId={id} onApp={Boolean((customer as { authUid?: string | null }).authUid)} /></div>
-    </>
   );
 }

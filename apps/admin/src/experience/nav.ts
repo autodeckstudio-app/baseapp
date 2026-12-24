@@ -3,7 +3,7 @@ import type { OfficeIconName } from "./OfficeIcon";
 // Office navigation: five icons, the same on a computer and on a phone (owner, 24 Dec 2026).
 // Every page sits under one of them, and Find lists them all.
 export type NavView = { href: string; label: string };
-/** One menu item. `views` are pages merged into it (owner, 23 Dec 2026): they show as a small switch at the top of the page, and every old address still opens. */
+/** One menu item. `views` are pages merged into it (owner, 23 Dec 2026): the page shows its own switch, and every old address still opens. */
 export type NavLink = { href: string; label: string; office: boolean; views?: NavView[] };
 const L = (href: string, label: string, office = true, views?: NavView[]): NavLink => ({ href, label, office, ...(views ? { views } : {}) });
 const V = (href: string, label: string): NavView => ({ href, label });
@@ -22,6 +22,3 @@ export const hrefsOf = (l: NavLink): string[] => [l.href, ...(l.views ?? []).map
 const covers = (pathname: string, href: string): boolean => pathname === href || pathname.startsWith(`${href}/`);
 /** A menu item is open on its own page and on any page merged into it. */
 export const itemActive = (pathname: string, l: NavLink): boolean => hrefsOf(l).some((h) => covers(pathname, h));
-/** The merged view showing now: the longest matching address wins (/invoices/past over /invoices). */
-export const activeView = (pathname: string, l: NavLink): string | undefined =>
-  (l.views ?? []).filter((v) => covers(pathname, v.href)).sort((a, b) => b.href.length - a.href.length)[0]?.href;

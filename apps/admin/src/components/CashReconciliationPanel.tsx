@@ -31,22 +31,22 @@ export function CashReconciliationPanel({jobId,paymentId}:{jobId:string;paymentI
   finally{if(live.current===s&&generation.current===g){lock.current=false;setBusy(false)}}
  }
  if(!allowed)return null;
- return<section className="ax-panel ax-cash-reconciliation">
- <div className="ax-cash-heading"><div><span className="ax-label">Cash received</span><h3>{current?.fact?'Receipt review':'Record a receipt'}</h3></div><button className="ax-cash-refresh" aria-label="Refresh cash review" disabled={busy} onClick={()=>void load()}>Refresh</button></div>
+ return<section className="of-card of-block">
+ <div className="of-kv"><span className="of-label">{current?.fact?'Cash to check':'Already paid in cash?'}</span><button className="of-link" aria-label="Refresh cash review" disabled={busy} onClick={()=>void load()}>Refresh</button></div>
  {error?<p role="alert">{error}</p>:null}
  {current?current.fact?<>
- <div className="ax-cash-amount">{formatPaise(current.fact.receivedPaise)}</div>
- <div role="status" className={'ax-cash-status '+(current.fact.state==='settled'?'is-settled':'')}>{current.fact.state==='settled'?'Cash allocated':current.fact.state==='review'?'Cash held - office review needed':'Cash held - not allocated'}</div>
- <details className="ax-cash-details"><summary>Receipt details</summary><dl><dt>Received</dt><dd>{current.fact.receivedAt}</dd><dt>Collector</dt><dd>{current.fact.collectedBy}</dd><dt>Evidence</dt><dd>{current.fact.reason}</dd></dl></details>
- {current.fact.state==='settled'?<><div className="kv"><span>Balance due</span><strong>{formatPaise(current.balanceDuePaise??0)}</strong></div>{(current.officeReturnDuePaise??0)>0?<div className="kv"><span>Return due</span><strong>{formatPaise(current.officeReturnDuePaise??0)}</strong></div>:null}<p className="ax-note">No automatic refund or credit.</p></>:<>
- <p className="ax-cash-warning">Do not collect again.</p>
- <label className="ax-cash-confirm"><input type="checkbox" checked={closeConfirmed} disabled={busy} onChange={e=>setCloseConfirmed(e.target.checked)}/> Check and close the unpaid online link, then allocate this cash.</label>
- <button className="ax-button" disabled={busy||!closeConfirmed} onClick={()=>void act('reconcile')}>Check online attempt</button>
- <details className="ax-cash-details"><summary>How the check works</summary><ul><li>Paid, partial or uncertain payments stay in review.</li><li>A later online capture stays recorded for office review.</li><li>Cash allocation does not release delivery or cancel service.</li></ul></details>
+ <div className="of-h3">{formatPaise(current.fact.receivedPaise)}</div>
+ <div role="status" className={current.fact.state==='settled'?'of-ok':'of-soft'}>{current.fact.state==='settled'?'Cash allocated':current.fact.state==='review'?'Cash held - office review needed':'Cash held - not allocated'}</div>
+ <details className="of-quiet"><summary>Receipt details</summary><dl><dt>Received</dt><dd>{current.fact.receivedAt}</dd><dt>Collector</dt><dd>{current.fact.collectedBy}</dd><dt>Evidence</dt><dd>{current.fact.reason}</dd></dl></details>
+ {current.fact.state==='settled'?<><div className="of-kv"><span>Balance due</span><strong>{formatPaise(current.balanceDuePaise??0)}</strong></div>{(current.officeReturnDuePaise??0)>0?<div className="of-kv"><span>Return due</span><strong>{formatPaise(current.officeReturnDuePaise??0)}</strong></div>:null}<p className="of-soft">No automatic refund or credit.</p></>:<>
+ <p className="of-error">Do not collect again.</p>
+ <label className="of-tick"><input type="checkbox" checked={closeConfirmed} disabled={busy} onChange={e=>setCloseConfirmed(e.target.checked)}/> Check and close the unpaid online link, then allocate this cash.</label>
+ <button className="of-btn" disabled={busy||!closeConfirmed} onClick={()=>void act('reconcile')}>Check online attempt</button>
+ <details className="of-quiet"><summary>How the check works</summary><ul><li>Paid, partial or uncertain payments stay in review.</li><li>A later online capture stays recorded for office review.</li><li>Cash allocation does not release delivery or cancel service.</li></ul></details>
  </>}
  </>:<>
- <p className="ax-cash-warning">Already collected? Do not collect again.</p>
- <div className="ax-form-section"><label className="ax-form-row">Amount received (Rs)<input aria-label="Actual cash amount" value={amount} inputMode="decimal" disabled={busy} onChange={e=>setAmount(e.target.value)}/></label><label className="ax-form-row">Received at · local time<input aria-label="Cash received at" type="datetime-local" value={receivedAt} disabled={busy} onChange={e=>setReceivedAt(e.target.value)}/></label><label className="ax-form-row">Collector<input aria-label="Cash collector" maxLength={128} value={collector} disabled={busy} onChange={e=>setCollector(e.target.value)}/></label><label className="ax-form-row">Evidence note<input aria-label="Cash reason" maxLength={200} value={reason} disabled={busy} onChange={e=>setReason(e.target.value)}/></label><label className="ax-cash-confirm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> I verified the actual cash received.</label><button className="ax-button" disabled={busy||!confirmed} onClick={()=>void act('hold')}>Record cash fact</button></div><p className="ax-note">Saved for review, not marked paid.</p>
+ <p className="of-error">Already collected? Do not collect again.</p>
+ <div className="of-in"><label className="of-named">Amount received (Rs)<input aria-label="Actual cash amount" value={amount} inputMode="decimal" disabled={busy} onChange={e=>setAmount(e.target.value)}/></label><label className="of-named">Received at · local time<input aria-label="Cash received at" type="datetime-local" value={receivedAt} disabled={busy} onChange={e=>setReceivedAt(e.target.value)}/></label><label className="of-named">Collector<input aria-label="Cash collector" maxLength={128} value={collector} disabled={busy} onChange={e=>setCollector(e.target.value)}/></label><label className="of-named">Evidence note<input aria-label="Cash reason" maxLength={200} value={reason} disabled={busy} onChange={e=>setReason(e.target.value)}/></label><label className="of-tick"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> I verified the actual cash received.</label><button className="of-btn" disabled={busy||!confirmed} onClick={()=>void act('hold')}>Record cash fact</button></div><p className="of-soft">Saved for review, not marked paid.</p>
  </>:<p>Cash review unavailable until loaded.</p>}
  </section>;
 }

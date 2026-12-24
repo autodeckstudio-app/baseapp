@@ -18,16 +18,16 @@ export function JobStoreParts({ job, onOpen }: { job: ServiceJob; onOpen: () => 
   }, [linked]);
   if (!linked) return null;
   return (
-    <section className="ax-panel">
-      <span className="ax-label">Parts to fit</span>
-      {failed ? <p className="ax-note">Couldn&apos;t load the parts. Open Orders to see them.</p> : null}
+    <section className="of-card of-block">
+      <span className="of-label">Parts to fit</span>
+      {failed ? <p className="of-soft">Couldn&apos;t load the parts. Open Orders to see them.</p> : null}
       {orders.map((o) => (
-        <div key={o.id} className="kv">
+        <div key={o.id} className="of-kv">
           <span>{o.lines.map((l) => `${l.quantity} × ${l.name} (${l.variantLabel})`).join(", ")}</span>
           <span>{o.status === "cancelled" || o.status === "completed" ? storeOrderHeadline(o) : o.paid ? "Paid" : `Take ${formatPaise(o.totalPaise)} first`}</span>
         </div>
       ))}
-      <div className="ax-panel-actions"><button type="button" className="ax-button" onClick={onOpen}>Open store orders</button></div>
+      <div className="of-acts"><button type="button" className="of-btn" onClick={onOpen}>Open store orders</button></div>
     </section>
   );
 }

@@ -13,6 +13,7 @@ import { StaffQuoteDraftPanel } from "./StaffQuoteDraftPanel";
 import { OfficeQuoteAnswer } from "./OfficeQuoteAnswer";
 import { NoShowPanel } from "./NoShowPanel";
 import { NO_SHOW_REVIEW_ENABLED } from "../lib/backend-features";
+import { Fold, Sec } from "../experience/office-kit";
 import { formatPaise, formatDayLong, formatTime } from "../lib/format";
 
 export function BookingPanels({ booking, job, service, bayName, onError, compact = false }: { booking: Booking; job: ServiceJob | null; service: Service | null; bayName: string; onError: (m: string | null) => void; compact?: boolean }) {
@@ -63,26 +64,26 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
   return (
     <>
       <BookingReference compact={compact} title={compact?"Original booking slot":"Slot"}>
-        <div className="kv"><span>Date</span><span>{formatDayLong(booking.scheduledDate)}</span></div>
-        <div className="kv"><span>Time</span><span>{formatTime(booking.scheduledAt)} to {formatTime(booking.estimatedEndAt)}</span></div>
-        <div className="kv"><span>Length</span><span>{formatDuration(booking.durationMinutes)}</span></div>
-        <div className="kv"><span>Bay</span><span>{bayName || "Assigned bay"}</span></div>
-        {booking.rescheduleCount > 0 && <div className="kv"><span>Rescheduled</span><span>{booking.rescheduleCount} {booking.rescheduleCount === 1 ? "time" : "times"}</span></div>}
+        <div className="of-kv"><span>Date</span><span>{formatDayLong(booking.scheduledDate)}</span></div>
+        <div className="of-kv"><span>Time</span><span>{formatTime(booking.scheduledAt)} to {formatTime(booking.estimatedEndAt)}</span></div>
+        <div className="of-kv"><span>Length</span><span>{formatDuration(booking.durationMinutes)}</span></div>
+        <div className="of-kv"><span>Bay</span><span>{bayName || "Assigned bay"}</span></div>
+        {booking.rescheduleCount > 0 && <div className="of-kv"><span>Moved</span><span>{booking.rescheduleCount} {booking.rescheduleCount === 1 ? "time" : "times"}</span></div>}
       </BookingReference>
 
       {booking.rescheduleRequest ? (
-        <section className="ax-panel">
-          <span className="ax-label">Reschedule request</span>
-          <div className="kv"><span>Requested</span><span>{formatDayLong(booking.rescheduleRequest.requestedDate)} at {booking.rescheduleRequest.requestedTime}</span></div>
-          <div className="kv"><span>Status</span><span>{booking.rescheduleRequest.status === "pending" ? "Waiting for a decision" : booking.rescheduleRequest.status}{booking.rescheduleRequest.decidedAt ? ` · ${formatDayLong(booking.rescheduleRequest.decidedAt.slice(0, 10))}` : ""}</span></div>
-          {booking.rescheduleRequest.note ? <div className="kv"><span>Customer note</span><span>{booking.rescheduleRequest.note}</span></div> : null}
+        <section className="of-card of-block">
+          <span className="of-label">They want another time</span>
+          <div className="of-kv"><span>Requested</span><span>{formatDayLong(booking.rescheduleRequest.requestedDate)} at {booking.rescheduleRequest.requestedTime}</span></div>
+          <div className="of-kv"><span>Status</span><span>{booking.rescheduleRequest.status === "pending" ? "Waiting for a decision" : booking.rescheduleRequest.status}{booking.rescheduleRequest.decidedAt ? ` · ${formatDayLong(booking.rescheduleRequest.decidedAt.slice(0, 10))}` : ""}</span></div>
+          {booking.rescheduleRequest.note ? <div className="of-kv"><span>Customer note</span><span>{booking.rescheduleRequest.note}</span></div> : null}
           {booking.rescheduleRequest.status === "pending" ? (
             <>
-              {job?.visitId?<span className="ax-note">Approve with all visit times checked</span>:<p className="ax-note">Approving moves the booking to the requested time if a bay is free; the price and advance do not change. One request per booking.</p>}
-              <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center", flexWrap: "wrap" }}>
-                <input className="ax-input" placeholder="Note (optional)" value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} />
-                {job?.visitId?<a className="ax-button ax-button--primary" href={`/jobs/${encodeURIComponent(job.id)}#visit-schedule`}>Review visit times</a>:<button type="button" className="ax-button ax-button--primary" disabled={decisionBusy} onClick={() => void decide(true)}>Approve move</button>}
-                <button type="button" className="ax-button" disabled={decisionBusy} onClick={() => void decide(false)}>Decline</button>
+              {job?.visitId?<span className="of-soft">Approve with all visit times checked</span>:<p className="of-soft">The price does not change.</p>}
+              <div className="of-acts">
+                <input className="of-field" aria-label="Note for the customer" placeholder="Add a note" value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} />
+                {job?.visitId?<a className="of-btn of-btn--main" href={`/jobs/${encodeURIComponent(job.id)}#visit-schedule`}>Review visit times</a>:<button type="button" className="of-btn of-btn--main" disabled={decisionBusy} onClick={() => void decide(true)}>Approve move</button>}
+                <button type="button" className="of-btn" disabled={decisionBusy} onClick={() => void decide(false)}>Decline</button>
               </div>
             </>
           ) : null}
@@ -94,19 +95,19 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
       {NO_SHOW_REVIEW_ENABLED && booking.status === "CANCELLED" && (booking as { missedAt?: string }).missedAt ? <NoShowPanel booking={booking} onError={onError} /> : null}
 
       {booking.priceOnRequest === true && (
-        <section className="ax-panel">
-          <span className="ax-label">Quote</span>
-          <div className="kv"><span>{service?.brand ? `${service.brand} · ` : ""}{service?.name ?? "Product"}</span><span>{booking.quoteStatus === "approved" ? "Customer approved" : booking.quoteStatus === "quoted" ? "Waiting for customer" : booking.quoteStatus === "declined" ? "Customer declined" : "Needs a price"}</span></div>
+        <section className="of-card of-block">
+          <span className="of-label">Quote</span>
+          <div className="of-kv"><span>{service?.brand ? `${service.brand} · ` : ""}{service?.name ?? "Product"}</span><span>{booking.quoteStatus === "approved" ? "Customer approved" : booking.quoteStatus === "quoted" ? "Waiting for customer" : booking.quoteStatus === "declined" ? "Customer declined" : "Needs a price"}</span></div>
           {booking.quoteStatus !== "approved" && (
-            <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center" }}>
-              <input className="ax-input" inputMode="decimal" placeholder="Price in rupees, before tax" value={quoteRupees} onChange={(e) => setQuoteRupees(e.target.value)} />
-              <button type="button" className="ax-button ax-button--primary" disabled={quoteBusy} onClick={() => void submitQuote()}>{booking.quoteStatus === "quoted" ? "Update quote" : "Send quote"}</button>
+            <div className="of-acts">
+              <input className="of-field" inputMode="decimal" aria-label="Price in rupees, before tax" placeholder="Price in rupees, before tax" value={quoteRupees} onChange={(e) => setQuoteRupees(e.target.value)} />
+              <button type="button" className="of-btn of-btn--main" disabled={quoteBusy} onClick={() => void submitQuote()}>{booking.quoteStatus === "quoted" ? "Update quote" : "Send quote"}</button>
             </div>
           )}
           <StaffQuoteDraftPanel bookingId={booking.id} quoteStatus={booking.quoteStatus} />
           <OfficeQuoteAnswer booking={booking} />
-          <p className="ax-note">Quotes are valid for 7 days. Work waits for customer approval. Changed scope or price needs fresh approval.</p>
-          {booking.quoteStatus === "quoted" && <><p className="ax-note">{booking.quoteExpiresAt ? `Valid until ${new Date(booking.quoteExpiresAt).toLocaleString("en-IN")}` : "Reissue this quote to add its validity date."}</p><p><a className="ax-button" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Open customer approval link</a></p><p className="ax-note">For the customer to open in their browser and sign in. No installation needed. This link does not approve or send anything.</p></>}
+          <p className="of-soft">A price stays open for 7 days. Work waits for their yes.</p>
+          {booking.quoteStatus === "quoted" && <><p className="of-soft">{booking.quoteExpiresAt ? `Valid until ${new Date(booking.quoteExpiresAt).toLocaleString("en-IN")}` : "Reissue this quote to add its validity date."}</p><p><a className="of-btn" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Their approval page</a></p><p className="of-soft">Share this link. They sign in and answer there.</p></>}
 
         </section>
       )}
@@ -114,22 +115,22 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
       <BookingReference compact={compact} title={compact?"Original booking price":"Price"}>
         {!pb ? (
           <>
-            <div className="kv"><span>Price breakdown</span><span className="ax-data">Not available</span></div>
-            <div className="kv"><span>Total</span><span className="ax-data">{typeof booking.totalAmount === "number" && Number.isFinite(booking.totalAmount) ? formatPaise(booking.totalAmount) : "Not available"}</span></div>
+            <div className="of-kv"><span>Price breakdown</span><span>Not available</span></div>
+            <div className="of-kv"><span>Total</span><span>{typeof booking.totalAmount === "number" && Number.isFinite(booking.totalAmount) ? formatPaise(booking.totalAmount) : "Not available"}</span></div>
           </>
         ) : (<>
-        <div className="kv"><span>{service?.name ?? "Service"}</span><span className="ax-data">{formatPaise(pb.basePrice)}</span></div>
-        {pb.scopeAdjustment !== 0 && <div className="kv"><span>Size and scope</span><span className="ax-data">{formatPaise(pb.scopeAdjustment)}</span></div>}
+        <div className="of-kv"><span>{service?.name ?? "Service"}</span><span>{formatPaise(pb.basePrice)}</span></div>
+        {pb.scopeAdjustment !== 0 && <div className="of-kv"><span>Size and scope</span><span>{formatPaise(pb.scopeAdjustment)}</span></div>}
         {typeof pb.membershipDiscount === "number" && Number.isFinite(pb.membershipDiscount) && (
-          <div className="kv"><span>Membership</span><span className="ax-data" style={{ color: "var(--ad-premium)" }}>-{formatPaise(pb.membershipDiscount)}</span></div>
+          <div className="of-kv"><span>Club</span><span>-{formatPaise(pb.membershipDiscount)}</span></div>
         )}
-        <div className="kv"><span>Subtotal</span><span className="ax-data">{formatPaise(pb.subtotal)}</span></div>
-        {pb.roundOffPaise ? <div className="kv"><span>Round off</span><span className="ax-data">{formatPaise(pb.roundOffPaise)}</span></div> : null}
-        {pb.tax > 0 ? <div className="kv"><span>{pb.taxDescription}</span><span className="ax-data">{formatPaise(pb.tax)}</span></div> : null}
-        <div className="kv"><span>Total</span><span className="ax-data" style={{ color: "var(--ad-text-primary)" }}>{formatPaise(pb.total)}</span></div>
+        <div className="of-kv"><span>Subtotal</span><span>{formatPaise(pb.subtotal)}</span></div>
+        {pb.roundOffPaise ? <div className="of-kv"><span>Round off</span><span>{formatPaise(pb.roundOffPaise)}</span></div> : null}
+        {pb.tax > 0 ? <div className="of-kv"><span>{pb.taxDescription}</span><span>{formatPaise(pb.tax)}</span></div> : null}
+        <div className="of-kv"><span>Total</span><span>{formatPaise(pb.total)}</span></div>
         </>)}
         {booking.membershipDiscountApplied && (
-          <p className="ax-note">{booking.membershipWashUsed ? "Paid with a membership wash credit." : "Membership discount applied."}</p>
+          <p className="of-soft">{booking.membershipWashUsed ? "Paid with a Club wash." : "Club discount taken off."}</p>
         )}
       </BookingReference>
 
@@ -137,4 +138,4 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
   );
 }
 
-function BookingReference({compact,title,children}:{compact:boolean;title:string;children:React.ReactNode}){return compact?<details className="ax-panel ax-job-disclosure"><summary>{title}</summary>{children}</details>:<section className="ax-panel"><span className="ax-label">{title}</span>{children}</section>;}
+function BookingReference({compact,title,children}:{compact:boolean;title:string;children:React.ReactNode}){return compact?<Fold title={title}>{children}</Fold>:<Sec title={title}><div className="of-card of-block">{children}</div></Sec>;}

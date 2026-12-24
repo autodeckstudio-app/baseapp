@@ -42,6 +42,8 @@ vi.mock("../../../lib/protection-service", () => ({
 }));
 vi.mock("../../../lib/papers-service", () => ({ getVehiclePapers: (...a: unknown[]) => getPapers(...a) }));
 
+vi.mock("../../../experience/SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }: { title: string; sub?: string; foot?: unknown; open: boolean; children: unknown }) => open ? <section><h2>{title}</h2>{sub}{children as never}{foot as never}</section> : null }));
+vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: unknown }) => <a href={href}>{children as never}</a> }));
 import VehicleLookupPage from "./page";
 
 const car = (id: string, plate: string) => ({ id, tenantId: "t", ownerId: `o-${id}`, registrationNumber: plate, createdAt: "2026-01-01" }) as Vehicle;
@@ -376,9 +378,9 @@ describe("VehicleLookupPage correction identity + ordering", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const liveCb = listenFleet.mock.calls[1]![1] as (v: any[]) => void;
     await act(async () => { oldCb([A]); });
-    expect(allText(r)).not.toContain("GJ01AB1234");
+    expect(allText(r)).not.toContain("GJ 01 AB 1234");
     await act(async () => { liveCb([A]); });
-    expect(allText(r)).toContain("GJ01AB1234");
+    expect(allText(r)).toContain("GJ 01 AB 1234");
   });
 
   it("StrictMode effect replay re-arms mounted: search still publishes", async () => {
@@ -406,7 +408,7 @@ describe("VehicleLookupPage correction identity + ordering", () => {
       r.update(createElement(VehicleLookupPage));
     });
     await act(async () => { resolveA(A); }); // old-tenant result lands late
-    expect(allText(r)).not.toContain("GJ01AB1234");
+    expect(allText(r)).not.toMatch(/GJ ?01 ?AB ?1234/);
     expect(allText(r)).toContain("Type a number plate to start");
   });
 });

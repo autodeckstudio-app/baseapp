@@ -18,7 +18,7 @@ async function show(el: React.ReactElement) { let r!: ReactTestRenderer; await a
 
 it("the admin lets a car go home first, with a note", async () => {
   const r = await show(<PayLaterControl job={job({ status: "READY_FOR_DELIVERY" })} />);
-  await act(async () => { button(r, "Customer pays later")?.props.onClick(); });
+  await act(async () => { button(r, "Allow")?.props.onClick(); });
   await act(async () => { r.root.findByType("input").props.onChange({ target: { value: "Friday" } }); });
   await act(async () => { r.root.findByType("form").props.onSubmit({ preventDefault: () => undefined }); });
   expect(h.call).toHaveBeenCalledWith({ jobId: "j1", allow: true, note: "Friday" });

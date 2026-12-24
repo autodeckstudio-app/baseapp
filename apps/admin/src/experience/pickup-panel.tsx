@@ -2,7 +2,7 @@
 
 // One pickup or drop: agree the time and fee on a call, write it here, close it when the car is moved.
 import { useState, type ReactNode } from "react";
-import { PICKUP_FREE_ROAD_METERS, PICKUP_ROAD_RATE_PER_KM_PAISE, retainedTransportLabel } from "@autodeck/core";
+import { PICKUP_FREE_ROAD_METERS, PICKUP_ROAD_RATE_PER_KM_PAISE, type retainedTransportLabel } from "@autodeck/core";
 import { RetainedTransportActions } from "../components/RetainedTransportActions";
 import { formatPaise } from "../lib/format";
 import { doneLegLines, outstandingLegNote } from "../lib/pickup-leg-display";

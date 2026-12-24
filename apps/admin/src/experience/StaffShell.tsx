@@ -10,21 +10,8 @@ import { OfficeIcon } from "./OfficeIcon";
 import { SidePanel } from "./SidePanel";
 import { FindPanel } from "./FindPanel";
 import { Row, Rows, Sec } from "./office-kit";
-import { SECTIONS, activeView, itemActive } from "./nav";
+import { SECTIONS, itemActive } from "./nav";
 import { pushState, syncPushRegistration } from "../lib/push";
-import "./shell.css";
-import "./float.css";
-import "./orizon.css";
-import "./canvas.css";
-import "./shell-v2.css";
-import "./polish.css";
-import "./actions.css";
-import "./brief.css";
-import "./redesign.css";
-import "./audit.css";
-import "./dashboard.css";
-import "./views.css";
-import "./frame.css";
 
 /** Everything the owner can start from any page. */
 const ADD = [
@@ -58,9 +45,6 @@ export interface StaffShellProps {
   children?: ReactNode;
 }
 
-/** Pages already in the new look; the rest still need the older styles around them. */
-const REBUILT = new Set(["/dashboard", "/jobs", "/coming-in", "/customers", "/staff", "/payments", "/reports", "/invoices", "/services", "/store", "/offers", "/cars", "/studio", "/audit", "/garage-prices", "/pickups", "/reviews", "/office-requests", "/bookings"]);
-
 type Open = "find" | "add" | "you" | null;
 
 export function StaffShell({ pathname, office, role, who, home, onSignOut, children }: StaffShellProps) {
@@ -81,7 +65,6 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
   const at = sections.findIndex((s) => s.links.some((l) => itemActive(pathname, l)));
   const section = sections[at];
   const item = section?.links.find((l) => itemActive(pathname, l));
-  const viewNow = item ? activeView(pathname, item) : undefined;
 
   // On a phone the open page's name can sit past the edge of the row; bring it in without moving the page.
   const chips = useRef<HTMLElement>(null);
@@ -106,16 +89,7 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
             <button type="button" className="of-round of-round--main" aria-label="Add something new" title="Add" onClick={() => setOpen("add")}><OfficeIcon name="plus" size={21} /></button>
           </div>
         </header>
-        {REBUILT.has(pathname) ? children : (
-        <div className="ax-shell"><div className="ax-shell-frame"><div className="ax-main">
-          {item?.views && viewNow ? (
-            <nav className="ax-views" aria-label={`${item.label} views`}>
-              {item.views.map((v) => <Link key={v.href} href={v.href} className="ax-view" aria-current={viewNow === v.href ? "page" : undefined}>{v.label}</Link>)}
-            </nav>
-          ) : null}
-          {children}
-        </div></div></div>
-        )}
+        {children}
       </main>
       <nav className="of-nav" aria-label="Main">
         {at >= 0 ? <span className="of-lamp" data-at={at} aria-hidden="true" /> : null}

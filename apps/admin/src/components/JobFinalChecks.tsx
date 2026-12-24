@@ -45,24 +45,24 @@ export function JobFinalChecks({ job }: { job: ServiceJob }) {
     }
   }
   return (
-    <section className="ax-panel" aria-label="Final checks">
-      <p className="ax-label">Final checks</p>
-      <p className="ax-note">{done} of {checks.length} done. The customer sees these ticks as they happen.</p>
-      <ul style={{ listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gap: 10 }}>
+    <section className="of-card of-block" aria-label="Final checks">
+      <p className="of-label">Final checks</p>
+      <p className="of-soft">{done} of {checks.length} done. The customer sees them.</p>
+      <ul className="of-in">
         {checks.map((c) => {
           const t = ticks[c.id];
           return (
-            <li key={c.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
-              <input type="checkbox" checked={on(c.id)} disabled={!canTick} onChange={() => void toggle(c.id)} aria-label={c.label} style={{ width: 20, height: 20, marginTop: 2, accentColor: '#EC8638' }} />
+            <li key={c.id}>
+              <input type="checkbox" checked={on(c.id)} disabled={!canTick} onChange={() => void toggle(c.id)} aria-label={c.label} />
               <span>
                 <span>{c.label}</span>
-                {on(c.id) && t ? <span className="ax-note" style={{ display: 'block' }}>{t.byName}, {when(t.at)}</span> : null}
+                {on(c.id) && t ? <span className="of-soft">{t.byName}, {when(t.at)}</span> : null}
               </span>
             </li>
           );
         })}
       </ul>
-      {error ? <p role="alert" className="ax-note">{error}</p> : null}
+      {error ? <p role="alert" className="of-soft">{error}</p> : null}
     </section>
   );
 }

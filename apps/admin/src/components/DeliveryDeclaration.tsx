@@ -215,19 +215,19 @@ export function DeliveryDeclaration({ job, onDelivered, onCancel }: { job: Servi
   const dis = pending;
 
   return (
-    <div className="ax-delivery" style={{ display: "grid", gap: 8, minWidth: 0 }} key={reset}>
-      <p>{job.visitId?"Review whole-visit handover":"Mark delivered? This updates the studio, admin and customer tracker."}</p>
+    <div className="of-hand of-in" key={reset}>
+      <p>{job.visitId?"Review whole-visit handover":"Hand the car over? The customer sees it too."}</p>
       {invalid === "verifying" ? (
         <p role="status">Verifying the signed-in account...</p>
       ) : invalid === "job" ? (
         <>
           <p role="alert">This job changed since the declaration was opened. Reload the declaration for the job now on screen before delivering.</p>
-          <button className="ax-button" disabled={dis} onClick={reload}>Reload declaration</button>
+          <button className="of-btn" disabled={dis} onClick={reload}>Reload declaration</button>
         </>
       ) : invalid === "account" ? (
         <>
           <p role="alert">The signed-in account or its permissions changed since this declaration was opened - the earlier affirmation belongs to another operator context. Reload the declaration under the current account.</p>
-          <button className="ax-button" disabled={dis} onClick={reload}>Reload declaration</button>
+          <button className="of-btn" disabled={dis} onClick={reload}>Reload declaration</button>
         </>
       ) : invalid === "stage" ? (
         <p role="alert">This job is no longer awaiting delivery - it may already have been delivered. Go back and refresh the job.</p>
@@ -236,23 +236,23 @@ export function DeliveryDeclaration({ job, onDelivered, onCancel }: { job: Servi
       ) : loadError ? (
         <>
           <p role="alert">Could not load the car's protection records. Reload and try again before delivering.</p>
-          <button className="ax-button" style={{justifySelf:"start"}} disabled={dis} onClick={reload}>Reload records</button>
+          <button className="of-btn" disabled={dis} onClick={reload}>Reload records</button>
         </>
       ) : integrityError ? (
         <p role="alert">The car's protection records failed an integrity check (a record does not belong to this car). Go back and reopen the job before delivering.</p>
       ) : (
         <>
-          {work?.status==='recorded'||work?.status==='needs_review'?<div style={{display:'grid',gap:10}}><strong>Recorded work</strong><p>{work.handoverReady&&work.workLock==='locked'?(job.visitId?'Checked work · QC · Locked. No new warranty confirmation.':'Use the checked work record for this visit. No re-entry or new warranty confirmation.'):'Finish recording, QC and locking this visit before handover. Missing details are not a no-work declaration.'}</p>{work.handoverReady&&work.workLock==='locked'?<div><button type="button" className="ax-button" disabled={dis||useRecorded} onClick={()=>setUseRecorded(true)}>{useRecorded?'Recorded work selected':'Use recorded work'}</button></div>:null}</div>:<fieldset disabled={dis} style={{ display: "grid", gap: 8, border: "none", padding: 0, margin: 0, minWidth: 0 }}>
-            <legend className="ax-label">Protection work on this visit</legend>
+          {work?.status==='recorded'||work?.status==='needs_review'?<div className="of-in"><strong>Recorded work</strong><p>{work.handoverReady&&work.workLock==='locked'?(job.visitId?'Checked work · QC · Locked. No new warranty confirmation.':'Use the checked work record for this visit. No re-entry or new warranty confirmation.'):'Finish recording, QC and locking this visit before handover. Missing details are not a no-work declaration.'}</p>{work.handoverReady&&work.workLock==='locked'?<div><button type="button" className="of-btn" disabled={dis||useRecorded} onClick={()=>setUseRecorded(true)}>{useRecorded?'Recorded work selected':'Use recorded work'}</button></div>:null}</div>:<fieldset className="of-in" disabled={dis}>
+            <legend className="of-label">Protection work on this visit</legend>
             <p>Record exactly the protection work performed on this visit - this becomes the car's protection history. Choose "none" only if no protection work was done.</p>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div className="of-acts">
               <label><input type="radio" name="decl-choice" checked={draft.choice === "none"} onChange={() => setDraft({ choice: "none" })} /> No protection work</label>
               <label><input type="radio" name="decl-choice" checked={draft.choice === "work"} onChange={() => setDraft({ choice: "work", events: [] })} /> Record work</label>
             </div>
             {draft.choice === "work" ? (
-              <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
+              <div className="of-in">
                 {draft.events.map((ev, i) => (
-                  <div key={i} style={{ display: "grid", gap: 4, border: "1px solid var(--ax-border, #444)", padding: 8, minWidth: 0 }}>
+                  <div className="of-in" key={i}>
                     <p>{ev.action === "install" ? "New install" : ev.action === "replace" ? "Replace (like-for-like)" : "Remove"}</p>
                     {ev.action === "install" ? (
                       <>
@@ -268,7 +268,7 @@ export function DeliveryDeclaration({ job, onDelivered, onCancel }: { job: Servi
                     ) : (
                       <>
                         {targets.length === 0 ? <p role="alert">No current PPF/ceramic records on this car to {ev.action}.</p> : null}
-                        <label style={{ minWidth: 0 }}>Record <select style={{ width: "100%", minWidth: 0, maxWidth: "100%" }} aria-label={`${ev.action === "replace" ? "Replace" : "Remove"} target ${i + 1}`} value={ev.targetProtectionId ?? ""} onChange={(e) => {
+                        <label className="of-named">Record <select aria-label={`${ev.action === "replace" ? "Replace" : "Remove"} target ${i + 1}`} value={ev.targetProtectionId ?? ""} onChange={(e) => {
                           const t = targets.find((p) => p.id === e.target.value);
                           updateEvent(i, t ? selectTarget(ev, t) : { ...ev, targetProtectionId: null, expectedRevision: null });
                         }}>
@@ -284,25 +284,25 @@ export function DeliveryDeclaration({ job, onDelivered, onCancel }: { job: Servi
                         <label>Warranty years <input inputMode="numeric" value={ev.warrantyYears} onChange={(e) => updateEvent(i, { ...ev, warrantyYears: e.target.value })} /></label>
                       </>
                     ) : null}
-                    <button className="ax-button" onClick={() => setEvents(draft.choice === "work" ? draft.events.filter((_, j) => j !== i) : [])}>Remove this entry</button>
+                    <button className="of-btn" onClick={() => setEvents(draft.choice === "work" ? draft.events.filter((_, j) => j !== i) : [])}>Remove this entry</button>
                   </div>
                 ))}
-                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", minWidth: 0 }}>
-                  <button className="ax-button" onClick={() => setEvents([...draft.events, newInstallDraft()])}>Add install</button>
-                  <button className="ax-button" onClick={() => setEvents([...draft.events, newReplaceDraft()])}>Add replace</button>
-                  <button className="ax-button" onClick={() => setEvents([...draft.events, newRemoveDraft()])}>Add removal</button>
+                <div className="of-acts">
+                  <button className="of-btn" onClick={() => setEvents([...draft.events, newInstallDraft()])}>Add install</button>
+                  <button className="of-btn" onClick={() => setEvents([...draft.events, newReplaceDraft()])}>Add replace</button>
+                  <button className="of-btn" onClick={() => setEvents([...draft.events, newRemoveDraft()])}>Add removal</button>
                 </div>
                 {payload === null ? <p>Finish each entry to continue - every install needs a type and scope, every replace/removal needs a current record.</p> : null}
               </div>
             ) : null}
           </fieldset>}
-          <button className="ax-button" style={{justifySelf:"start"}} disabled={dis} onClick={reload}>Reload records</button>
+          <button className="of-btn" disabled={dis} onClick={reload}>Reload records</button>
         </>
       )}
-      {visit?.status==='grouped'?<div style={{display:'grid',gap:8}}>{visit.members.map(m=><div key={m.jobId}>{m.lines.map(l=>l.name).join(' + ')} · {m.serviceStatus} · {m.paymentStatus}</div>)}<label><input type="checkbox" checked={visitReviewed} disabled={pending} onChange={e=>setVisitReviewed(e.target.checked)}/> Reviewed all visit services</label></div>:null}
+      {visit?.status==='grouped'?<div className="of-in">{visit.members.map(m=><div key={m.jobId}>{m.lines.map(l=>l.name).join(' + ')} · {m.serviceStatus} · {m.paymentStatus}</div>)}<label><input type="checkbox" checked={visitReviewed} disabled={pending} onChange={e=>setVisitReviewed(e.target.checked)}/> Reviewed all visit services</label></div>:null}
       {submitError ? <p role="alert">{submitError}</p> : null}
-      <button className="ax-button" style={{justifySelf:"start"}} disabled={dis || !contextValid || loading || loadError || integrityError || !declarationReady} onClick={() => void confirm()}>{f?.visitId?"Confirm visit handover":"Confirm mark delivered"}</button>
-      <button className="ax-button" style={{justifySelf:"start"}} disabled={dis} onClick={onCancel}>Cancel</button>
+      <button className="of-btn" disabled={dis || !contextValid || loading || loadError || integrityError || !declarationReady} onClick={() => void confirm()}>{f?.visitId?"Confirm visit handover":"Confirm mark delivered"}</button>
+      <button className="of-btn" disabled={dis} onClick={onCancel}>Cancel</button>
     </div>
   );
 }

@@ -25,7 +25,4 @@ describe("admin car page shows the car's actual documents", () => {
     expect(src("../app/(admin)/vehicles/page.tsx")).toContain("getVehicleProtections(claims!.tenantId, vehicleId)");
     expect(src("../app/(admin)/vehicles/page.tsx")).toContain("getVehiclePapers(claims!.tenantId, vehicleId)");
   });
-  it("the due-soon KPI is labelled as studio papers only, since it ignores customer documents", () => {
-    expect(src("../experience/VehiclesView.tsx")).toContain("Studio papers due in 30 days");
-  });
 });

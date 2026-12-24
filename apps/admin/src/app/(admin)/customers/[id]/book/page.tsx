@@ -8,9 +8,10 @@ import { useAdminAuth } from "../../../../../lib/auth-context";
 import { functions } from "../../../../../lib/firebase";
 import { listenToCustomer, listenToCustomerVehicles, listenToCustomerMemberships } from "../../../../../lib/customers-service";
 import { getServiceCatalogue, calculateServicePrice } from "../../../../../lib/catalogue-service";
-import { formatPaise } from "../../../../../lib/format";
+import { formatDayLong, formatPaise, formatPlate, formatTime } from "../../../../../lib/format";
+import { statusLabel } from "../../../../../lib/status-label";
+import { CarPic, Head, Named, Note, Row, Rows, Sec } from "../../../../../experience/office-kit";
 import { BOOK_ON_BEHALF_NOTE_LABEL } from "../../../../../lib/book-on-behalf";
-import "../../../../../experience/shell.css";
 
 interface Slot { date: string; startTime: string; startAt: string }
 const ymd = (d: Date) => new Date(d.getTime() + 5.5 * 3600_000).toISOString().slice(0, 10);
@@ -18,8 +19,8 @@ const ymd = (d: Date) => new Date(d.getTime() + 5.5 * 3600_000).toISOString().sl
 export default function BookForCustomerPage() {
   const { id } = useParams<{ id: string }>();
   const { claims, loading } = useAdminAuth();
-  if (loading || !claims) return <div className="ax-page" role="status">Checking access…</div>;
-  if (!["admin"].includes(claims.role)) return <div className="ax-panel ax-empty"><p className="ax-title">Admin only</p></div>;
+  if (loading || !claims) return <p className="of-soft" role="status">Loading</p>;
+  if (!["admin"].includes(claims.role)) return <Note title="Admin only" />;
   return <Body key={id} id={id} tenantId={claims.tenantId} studioId={(claims as { studioId?: string }).studioId ?? ""} />;
 }
 
@@ -99,75 +100,52 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
     } finally { setBusy(false); }
   }
 
-  if (customer === undefined) return <div className="ax-page" role="status">Loading…</div>;
-  if (customer === null || customer.tenantId !== tenantId) return <div className="ax-panel ax-empty"><p className="ax-title">Customer not found</p></div>;
+  if (customer === undefined) return <p className="of-soft" role="status">Loading</p>;
+  if (customer === null || customer.tenantId !== tenantId) return <Note title="Customer not found" />;
   const first = customer.name.split(" ")[0];
   return (
-    <div className="ax-page">
-      <header className="ax-page-head">
-        <div>
-          <p className="ax-label">Book a visit for</p>
-          <h1 className="ax-title" style={{ fontSize: 44, margin: 0 }}>{customer.name}</h1>
-          <p className="ax-sub">{customer.phone ?? ""}{activeMemberships.length ? ` · ${activeMemberships.length} active membership` : ""}</p>
-        </div>
-        <button type="button" className="ax-button" onClick={() => router.push(`/customers/${id}`)}>Back</button>
-      </header>
-      {!studioId ? <p className="ax-note" role="alert" style={{ color: "var(--ad-warning)" }}>This admin account has no studio linked, so times cannot load.</p> : null}
-      <div className="ax-detail" style={{ marginTop: 16 }}>
-        <div className="ax-detail-main">
-          <section className="ax-panel">
-            <span className="ax-label">Car</span>
-            {vehicles.length === 0 ? <p className="ax-note">No cars yet. Add one on the customer page first.</p> : null}
-            <div className="ax-panel-actions" style={{ marginTop: 8 }}>
-              {vehicles.map((v) => <button key={v.id} type="button" className={`ax-button${v.id === vehicleId ? " ax-button--primary" : ""}`} onClick={() => setVehicleId(v.id)}>{v.registrationNumber} · {v.model}</button>)}
+    <div className="of-page">
+      <Head title={`Book for ${customer.name}`} sub={customer.phone ?? ""} onBack={() => router.push(`/customers/${id}`)} />
+      {!studioId ? <p className="of-error" role="alert">This account has no studio, so times cannot load.</p> : null}
+      <div className="of-cols of-cols--flat">
+        <div className="of-stack">
+          <Sec title="Car">
+            {vehicles.length ? <Rows>{vehicles.map((v) => <Row key={v.id} onPress={() => setVehicleId(v.id)} pic={<CarPic color={v.color} />} title={`${v.make} ${v.model}`} sub={formatPlate(v.registrationNumber)} end={v.id === vehicleId ? "Chosen" : "Choose"} tone={v.id === vehicleId ? "ok" : "act"} />)}</Rows> : <Note title="No car yet">Add one on the customer&apos;s page first.</Note>}
+            {vehicle && !vehicle.category ? <p className="of-error">This car has no size. Set it on the customer&apos;s page first.</p> : null}
+          </Sec>
+          <Sec title="Service">
+            <div className="of-card of-write">
+              <Named name="Main service"><select className="of-field" value={serviceId} onChange={(e) => setServiceId(e.target.value)}><option value="">Choose</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Named>
+              <Named name="Add another"><select className="of-field" value={extraId} onChange={(e) => setExtraId(e.target.value)}><option value="">None</option>{services.filter((s) => s.id !== serviceId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Named>
+              {activeMemberships.length ? <Named name="Use a Club wash"><select className="of-field" value={membershipId} onChange={(e) => setMembershipId(e.target.value)}><option value="">No</option>{activeMemberships.map((m) => <option key={m.id} value={m.id}>{statusLabel(m.tier)}</option>)}</select></Named> : null}
+              <Named name="Gift code" hint={`Only one ${first} has already added in the app.`}><input className="of-field" value={giftCode} onChange={(e) => setGiftCode(e.target.value)} /></Named>
             </div>
-            {vehicle && !vehicle.category ? <p className="ax-note" style={{ color: "var(--ad-warning)" }}>This car has no size set. Set it on the customer page (Edit car) to price the visit.</p> : null}
-          </section>
-          <section className="ax-panel">
-            <span className="ax-label">Service</span>
-            <label className="ax-form-row" style={{ marginTop: 8 }}><span>Main service</span>
-              <select value={serviceId} onChange={(e) => setServiceId(e.target.value)}><option value="">Choose</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-            </label>
-            <label className="ax-form-row"><span>Add another</span>
-              <select value={extraId} onChange={(e) => setExtraId(e.target.value)}><option value="">None</option>{services.filter((s) => s.id !== serviceId).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-            </label>
-            {activeMemberships.length ? (
-              <label className="ax-form-row"><span>Use a membership wash</span>
-                <select value={membershipId} onChange={(e) => setMembershipId(e.target.value)}><option value="">No</option>{activeMemberships.map((m) => <option key={m.id} value={m.id}>{m.tier} membership</option>)}</select>
-              </label>
-            ) : null}
-            <label className="ax-form-row"><span>Gift code (already claimed by {first})</span><input value={giftCode} onChange={(e) => setGiftCode(e.target.value)} /></label>
-          </section>
-          <section className="ax-panel">
-            <span className="ax-label">When</span>
-            <label className="ax-form-row" style={{ marginTop: 8 }}><span>Date</span><input type="date" value={date} min={ymd(new Date())} onChange={(e) => setDate(e.target.value)} /></label>
-            {serviceId ? (slots === null ? <p className="ax-note">Loading times…</p> : slots.length === 0 ? <p className="ax-note">{slotMsg ?? "No free times that day."}</p> : (
-              <div className="ax-panel-actions" style={{ marginTop: 8 }}>{slots.map((s) => <button key={s.startAt} type="button" className={`ax-button${s.startAt === picked ? " ax-button--primary" : ""}`} onClick={() => setPicked(s.startAt)}>{s.startTime}</button>)}</div>
-            )) : <p className="ax-note">Choose a service to see times.</p>}
-            <p className="ax-note">Only times with a free bay are shown, same as the customer app.</p>
-            <label className="ax-form-row"><span>{BOOK_ON_BEHALF_NOTE_LABEL}</span><input value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} /></label>
-          </section>
-        </div>
-        <aside className="ax-detail-side">
-          <section className="ax-panel">
-            <span className="ax-label">How they pay</span>
-            <div style={{ display: "grid", gap: 8, marginTop: 8 }}>
-              <button type="button" className="ax-button ax-button--primary">Pay at the studio</button>
-              <button type="button" className="ax-button" disabled>Send an advance payment link</button>
+          </Sec>
+          <Sec title="Day and time">
+            <div className="of-card of-write">
+              <Named name="Day"><input className="of-field" type="date" value={date} min={ymd(new Date())} onChange={(e) => setDate(e.target.value)} /></Named>
+              {!serviceId ? <p className="of-soft">Choose a service to see times.</p> : slots === null ? <p className="of-soft" role="status">Loading</p> : slots.length === 0 ? <p className="of-soft">{slotMsg ?? "No free time that day."}</p> : (
+                <div className="of-picks of-picks--wrap" role="group" aria-label="Time">{slots.map((s) => <button key={s.startAt} type="button" className="of-chip" aria-pressed={s.startAt === picked} onClick={() => setPicked(s.startAt)}>{formatTime(s.startAt)}</button>)}</div>
+              )}
+              <label className="of-named"><span>{BOOK_ON_BEHALF_NOTE_LABEL}</span><input className="of-field" value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} /></label>
             </div>
-            <p className="ax-note">The payment link turns on when advance payments are switched on. It is off today.</p>
-          </section>
-          <section className="ax-panel">
-            <span className="ax-label">Summary</span>
-            {lines.map((l) => <div key={l.sid} className="kv"><span>{l.name}</span><span className="ax-data">{l.price ? formatPaise(l.price.total) : "…"}</span></div>)}
-            {estimated !== null ? <div className="kv"><span><strong>Estimated total</strong></span><span className="ax-data"><strong>{formatPaise(estimated)}</strong></span></div> : null}
-            <p className="ax-note">Includes GST. A membership wash or gift is applied when you book, so the final total can be lower.</p>
-            {slot ? <p className="ax-note">{slot.date} {slot.startTime} · {vehicle?.model} · pay at studio</p> : null}
-            {msg ? <p className="ax-note" role="alert" style={{ color: "var(--ad-warning)" }}>{msg}</p> : null}
-            <div className="ax-panel-actions"><button type="button" className="ax-button ax-button--primary" disabled={!ready || busy} onClick={() => void book()}>{busy ? "Booking" : `Book for ${first}`}</button></div>
-            <p className="ax-note">Logged as booked by admin for the customer. {first} gets the normal confirmation.</p>
-          </section>
-        </aside>
+          </Sec>
+        </div>
+        <div className="of-stack of-stick">
+          <Sec title="Check and book">
+            <div className="of-write">
+              <Rows>
+                {lines.map((l) => <Row key={l.sid} title={l.name} end={l.price ? formatPaise(l.price.total) : "Choose a car"} tone="plain" />)}
+                {estimated !== null ? <Row title="Total" sub="A Club wash or gift is taken off when you book" end={formatPaise(estimated)} tone="plain" /> : null}
+                <Row title="Time" end={slot ? `${formatDayLong(slot.date)}, ${formatTime(slot.startAt)}` : "Not chosen"} tone="plain" />
+                <Row title="Payment" end="At the studio" tone="plain" />
+              </Rows>
+              {msg ? <p className="of-error" role="alert">{msg}</p> : null}
+              <button type="button" className="of-go" disabled={!ready || busy} onClick={() => void book()}>{busy ? "Booking" : `Book for ${first}`}</button>
+              <p className="of-soft">{first} gets the normal confirmation.</p>
+            </div>
+          </Sec>
+        </div>
       </div>
     </div>
   );

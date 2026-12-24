@@ -18,9 +18,11 @@ import {
   getService,
 } from "../../../../lib/bookings-service";
 import { getStudioConfig } from "../../../../lib/studio-service";
-import { StatusBadge } from "../../../../components/StatusBadge";
+import Link from "next/link";
+import { ExtraWork } from "../../../../components/ExtraWork";
+import { CarPic, Head, Note, Reach, Row, Rows } from "../../../../experience/office-kit";
 import { BookingPanels } from "../../../../components/BookingPanels";
-import { formatPaise, formatDateTime, formatDayLong, formatTime } from "../../../../lib/format";
+import { formatPaise, formatPlate, formatDayLong, formatTime } from "../../../../lib/format";
 import { statusLabel } from "../../../../lib/status-label";
 
 export default function BookingDetailPage() {
@@ -85,108 +87,47 @@ export default function BookingDetailPage() {
     if (job && LIVE_STATUSES.includes(job.status) && !redirected.current) { redirected.current = true; replaceWithoutCounting(router, `/jobs/${job.id}`); }
   }, [job, router]);
 
-  if (error) return <div className="ax-panel"><p className="ax-status-msg ax-status-msg--warn" role="alert">{error}</p><button className="ax-button" onClick={()=>setAttempt(n=>n+1)}>Retry</button></div>;
-  if (booking === undefined) return <p className="ax-label" role="status">Loading…</p>;
-  if (booking === null) {
-    return (
-      <div className="ax-empty">
-        <p className="ax-title">Booking not found</p>
-        <p>It may have been removed, or the link is wrong.</p>
-      </div>
-    );
-  }
+  if (error) return <div className="of-page" role="alert"><Note title="This booking could not load">{error}</Note><button type="button" className="of-more" onClick={()=>setAttempt(n=>n+1)}>Try again</button></div>;
+  if (booking === undefined) return <p className="of-soft" role="status">Loading</p>;
+  if (booking === null) return <Note title="Booking not found">It may have been removed, or the link is wrong.</Note>;
 
-  const car = vehicle ? `${vehicle.make} ${vehicle.model}` : "";
-  const pb = booking.priceBreakdown;
+  const car = vehicle ? `${vehicle.make} ${vehicle.model}` : "Car";
+  const pay = membershipCoveredLabel(booking) ?? statusLabel(booking.paymentStatus);
+  const fees = booking as { noShowResolution?: string; noShowChargePaise?: number | null };
+  const by = booking.cancelledBy === "admin" ? " by the studio" : booking.cancelledBy === "system" ? ". They did not arrive" : " by the customer";
+  const feeWord = booking.cancellationFeeStatus === "due" || !booking.cancellationFeeStatus ? "to collect or waive" : booking.cancellationFeeStatus === "withheld" ? "kept from the refund" : booking.cancellationFeeStatus === "collected" ? "collected" : "waived";
 
   return (
-    <div className="ax-page ax-bkd">
-      <button type="button" className="ax-back" onClick={() => goBackOrTo(router, "/bookings")}>‹ Back</button>
-
-      <header className="ax-hero">
-        <div>
-          <p className="ax-label">Booking · {formatDayLong(booking.scheduledDate)} at {formatTime(booking.scheduledAt)}</p>
-          <h1>{vehicle?.registrationNumber ?? "Vehicle"}</h1>
-          <p className="ax-hero-sub">{[service?.name, car, customer?.name].filter(Boolean).join(" · ")}</p>
-          {booking.status === "CANCELLED" ? <p className="ax-hero-sub">{(booking as { noShowResolution?: string }).noShowResolution ? `Cancelled (visitor did not arrive). ${(booking as { noShowResolution?: string }).noShowResolution === "waive" ? "No-show charge waived." : `No-show charge ${formatPaise((booking as { noShowChargePaise?: number | null }).noShowChargePaise ?? 0)} kept.`}` : booking.cancellationFeePaise ? `Cancelled${booking.cancelledBy === "admin" ? " by the studio" : booking.cancelledBy === "system" ? " (visitor did not arrive)" : " by the customer"}. Cancellation fee ${formatPaise(booking.cancellationFeePaise)}${booking.cancellationFeeStatus === "due" || !booking.cancellationFeeStatus ? ", collect or waive at the studio." : booking.cancellationFeeStatus === "withheld" ? ", kept from the refund." : booking.cancellationFeeStatus === "collected" ? ", collected." : ", waived."}` : "Cancelled. No cancellation fee."}</p> : null}
-        </div>
-        <div className="ax-hero-side">
-          <StatusBadge label={isBookingMissed(booking) ? "MISSED" : booking.status} />
-          <span className="ax-hero-total">{formatPaise(booking.totalAmount)}</span>
-          <StatusBadge label={membershipCoveredLabel(booking) ?? booking.paymentStatus} />
-        </div>
-      </header>
-
-      <div className="ax-detail">
-        <div className="ax-detail-main">
+    <div className="of-page">
+      <Head title={car} sub={[vehicle?.registrationNumber ? formatPlate(vehicle.registrationNumber) : "", bookingCode(booking.id)].filter(Boolean).join(", ")} onBack={() => goBackOrTo(router, "/bookings")}>
+        {job ? <Link className="of-go of-go--small" href={`/jobs/${job.id}`}>Open the visit</Link> : null}
+      </Head>
+      {booking.status === "CANCELLED" ? (
+        <Note title={fees.noShowResolution ? "Cancelled. They did not arrive" : `Cancelled${by}`}>
+          {fees.noShowResolution ? fees.noShowResolution === "waive" ? "No-show charge waived." : `No-show charge ${formatPaise(fees.noShowChargePaise ?? 0)} kept.` : booking.cancellationFeePaise ? `Cancellation fee ${formatPaise(booking.cancellationFeePaise)}, ${feeWord}.` : "No cancellation fee."}
+        </Note>
+      ) : null}
+      <div className="of-cols of-cols--flat">
+        <div className="of-stack">
+          <div className="of-facts-row">
+            <div className="of-card"><b>{isBookingMissed(booking) ? "Missed" : statusLabel(booking.status)}</b><small>{formatDayLong(booking.scheduledDate)}, {formatTime(booking.scheduledAt)}</small></div>
+            <div className="of-card"><b>{formatPaise(booking.totalAmount)}</b><small>{pay}</small></div>
+          </div>
           {booking.id===id&&booking.tenantId===claims?.tenantId&&booking.status==='COMPLETED'?<VisitFeedback target={{bookingId:booking.id}}/>:null}
-      <BookingPanels booking={booking} job={job} service={service} bayName={bayName} onError={setError} />
-
-          {approvals.length > 0 && (
-            <section className="ax-panel">
-              <span className="ax-label">Extra work approvals</span>
-              <table>
-                <thead><tr><th>Work</th><th>Status</th><th style={{ textAlign: "right" }}>Price</th><th>Asked</th></tr></thead>
-                <tbody>
-                  {approvals.map((a) => (
-                    <tr key={a.id}>
-                      <td>{a.serviceName}</td>
-                      <td><StatusBadge label={a.status} /></td>
-                      <td className="ax-data" style={{ textAlign: "right" }}>{formatPaise(a.priceImpact)}</td>
-                      <td>{formatDateTime(a.createdAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
-          )}
+          <BookingPanels booking={booking} job={job} service={service} bayName={bayName} onError={setError} />
+          {approvals.length > 0 ? <ExtraWork approvals={approvals} /> : null}
         </div>
-
-        <aside className="ax-detail-side">
-          <section className="ax-panel">
-            <span className="ax-label">Car and owner</span>
-            <div className="kv"><span>Booking ID</span><span className="ax-data">{bookingCode(booking.id)}</span></div>
-            <div className="kv"><span>Customer</span><span>{customer?.name ?? "-"}</span></div>
-            <div className="kv"><span>Phone</span><span>{customer?.phone ? <a href={`tel:${customer.phone}`}>{customer.phone}</a> : "-"}</span></div>
-            <div className="kv"><span>Vehicle</span><span>{car || "-"}</span></div>
-            <div className="kv"><span>Plate</span><span className="ax-data">{vehicle?.registrationNumber ?? "-"}</span></div>
-            <div className="kv"><span>Category</span><span>{statusLabel(booking.vehicleCategory)}</span></div>
-          </section>
-
-          <section className="ax-panel">
-            <span className="ax-label">In the studio</span>
-            {job ? (
-              <>
-                <div className="kv"><span>Job</span><span><StatusBadge label={job.status} /></span></div>
-                {job.additionalWorkDelta !== 0 && <div className="kv"><span>Extra work</span><span className="ax-data">{formatPaise(job.additionalWorkDelta)}</span></div>}
-                <div className="ax-panel-actions">
-                  <button type="button" className="ax-button ax-button--primary" onClick={() => router.push(`/jobs/${job.id}`)}>Open job</button>
-                </div>
-              </>
-            ) : (
-              <p className="ax-note" style={{ marginTop: 0 }}>The job opens when the car is checked in.</p>
-            )}
-          </section>
-
-          <section className="ax-panel">
-            <span className="ax-label">Payment</span>
-            {payment === undefined ? (
-              <p className="ax-note" style={{ marginTop: 0 }}>Loading payment…</p>
-            ) : payment ? (
-              <div className="kv"><span>{statusLabel(payment.method)}</span><span><StatusBadge label={payment.status} /></span></div>
-            ) : (
-              <p className="ax-note" style={{ marginTop: 0 }}>{membershipCoveredLabel(booking) ?? "No payment started yet."}</p>
-            )}
-            {invoice && (
-              <>
-                <div className="kv"><span>Invoice {invoice.invoiceNumber}</span><span><StatusBadge label={invoice.status} /></span></div>
-                <div className="ax-panel-actions">
-                  <button type="button" className="ax-button" onClick={() => router.push(`/invoices/${invoice.id}`)}>Open invoice</button>
-                </div>
-              </>
-            )}
-          </section>
-        </aside>
+        <div className="of-stack">
+          <div className="of-stand"><CarPic color={vehicle?.color ?? null} view="three" /></div>
+          <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
+          <Rows>
+            <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub="Calls, visits, bills" end="Open" />
+            <Row title="Car size" end={statusLabel(booking.vehicleCategory)} tone="plain" />
+            {payment === undefined && job ? <Row title="Payment" end="Loading payment" tone="plain" /> : payment ? <Row title="Payment" sub={statusLabel(payment.method)} end={statusLabel(payment.status)} tone="plain" /> : <Row title="Payment" end={membershipCoveredLabel(booking) ?? "No payment started yet"} tone="plain" />}
+            {invoice ? <Row href={`/invoices/${invoice.id}`} title="Bill" sub={invoice.invoiceNumber ?? statusLabel(invoice.status)} end="Open" /> : null}
+          </Rows>
+          {job ? null : <p className="of-soft">The visit opens when the car is checked in.</p>}
+        </div>
       </div>
     </div>
   );

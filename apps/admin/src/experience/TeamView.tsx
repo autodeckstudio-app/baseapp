@@ -7,7 +7,6 @@ import { STAFF_TEAM_LABEL, type AttendanceRecord, type AttendanceStatus, type Em
 import { mobileKey, pinOk, showMobile } from "../lib/staff-pin-input";
 import { formatDayLong, formatTime } from "../lib/format";
 import { Note, Reach, Row, Rows, Sec } from "./office-kit";
-import { PeopleSwitch } from "./PeopleView";
 import { SidePanel } from "./SidePanel";
 import { Said, useSaving } from "./use-saving";
 import { hoursText, minutesWorked, shiftNow, SHIFT_NOW_LABEL } from "./shifts-today";
@@ -26,7 +25,7 @@ export function TeamView({ staff, records, carsToday, failed, onOpen, onAdd }: {
   return (
     <div className="of-page">
       <h1 className="of-only-read">Team</h1>
-      <div className="of-tools-row of-tools-row--ends"><PeopleSwitch at="team" /><button type="button" className="of-go of-go--small" onClick={onAdd}>Add someone</button></div>
+      <div className="of-tools-row"><button type="button" className="of-go of-go--small" onClick={onAdd}>Add someone</button></div>
       {records === null ? <Note title="Who is here could not load">Refresh to try again.</Note> : null}
       {failed ? <Note title="The team could not load">Check your internet and refresh.</Note>
         : !staff ? <p role="status" className="of-soft">Loading the team</p>

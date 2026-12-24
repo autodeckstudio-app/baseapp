@@ -23,25 +23,26 @@ export function PayLaterControl({ job }: { job: ServiceJob }) {
     finally { setBusy(false); }
   }
   const what = job.visitId ? "Everything still to pay on this visit" : formatPaise(due);
+  if (!open && !msg && !mayGoHomeUnpaid(job)) return <section className="of-card of-strip"><b>Take the car before paying</b><button type="button" className="of-btn of-btn--small" onClick={() => setOpen(true)}>Allow</button></section>;
   return (
-    <section className="ax-panel">
-      <p className="ax-label">Pay later</p>
-      {msg ? <p role="alert" className="ax-note">{msg}</p> : null}
+    <section className="of-card of-block">
+      <p className="of-label">Pay later</p>
+      {msg ? <p role="alert" className="of-soft">{msg}</p> : null}
       {mayGoHomeUnpaid(job) ? (
         <>
-          <p className="ax-note">{`This car can go home before paying. ${what} will wait in Payments until it is paid.`}{job.payLater?.note ? ` Note: ${job.payLater.note}` : ""}</p>
-          <button type="button" className="ax-button" disabled={busy} onClick={() => void save(false)}>{busy ? "Saving" : "Ask for payment first"}</button>
+          <p className="of-soft">{`This car can go home before paying. ${what} will wait in Payments until it is paid.`}{job.payLater?.note ? ` Note: ${job.payLater.note}` : ""}</p>
+          <button type="button" className="of-btn" disabled={busy} onClick={() => void save(false)}>{busy ? "Saving" : "Ask for payment first"}</button>
         </>
       ) : open ? (
         <form onSubmit={(e) => { e.preventDefault(); void save(true); }}>
-          <p className="ax-note">{`The car can go home now. ${what} will wait in Payments, and you get a reminder every morning until it is paid.`}</p>
-          <label className="ax-form-row"><span>Note (optional)</span><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Will pay on Friday" /></label>
-          <div className="ax-panel-actions">
-            <button type="submit" className="ax-button ax-button--primary" disabled={busy}>{busy ? "Saving" : "Allow pay later"}</button>
-            <button type="button" className="ax-button" disabled={busy} onClick={() => setOpen(false)}>Go back</button>
+          <p className="of-soft">{`The car can go home now. ${what} will wait in Payments, and you get a reminder every morning until it is paid.`}</p>
+          <label className="of-named"><span>Note</span><input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} placeholder="Will pay on Friday" /></label>
+          <div className="of-acts">
+            <button type="submit" className="of-btn of-btn--main" disabled={busy}>{busy ? "Saving" : "Allow pay later"}</button>
+            <button type="button" className="of-btn" disabled={busy} onClick={() => setOpen(false)}>Go back</button>
           </div>
         </form>
-      ) : <button type="button" className="ax-button" onClick={() => setOpen(true)}>Customer pays later</button>}
+      ) : null}
     </section>
   );
 }

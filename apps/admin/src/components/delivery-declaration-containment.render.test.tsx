@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 vi.mock('../lib/work-coverage-service',()=>({getStaffJobWorkCoverage:async(jobId:string)=>({status:'not_recorded',jobId,revision:null,workLock:'open',items:[]})}));
 // Phone-width containment guard for the delivery declaration. The record
 // select's distinguishing labels (kind - scope - date - source - ref) are
@@ -42,14 +43,19 @@ const click = (el: any, label: string) => {
 
 beforeEach(() => { getDocs.mockReset(); getDocs.mockResolvedValue({ docs: [{ id: "p1", data: () => prot }] }); });
 
+const css = readFileSync("src/experience/frame.css", "utf8");
+
 describe("delivery declaration narrow-width containment", () => {
   it("keeps every grid link shrinkable and pins the record select to its container", async () => {
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(DeliveryDeclaration, { job, onDelivered: () => {}, onCancel: () => {} })); });
     await flush();
-    const root = el.root.findByProps({ className: "ax-delivery" });
-    expect(root.props.style.minWidth).toBe(0);
-    expect(el.root.findByType("fieldset").props.style.minWidth).toBe(0);
+    // `.of-in` may shrink below its content and the fields inside a card fill it (frame.css).
+    expect(css).toMatch(/\.of-in \{[^}]*min-width: 0/);
+    expect(css).toMatch(/\.of-block :is\(input, select, textarea\)[^{]*\{ width: 100%; min-width: 0/);
+    expect(css).toMatch(/\.of-acts \{[^}]*flex-wrap: wrap/);
+    expect(el.root.findByProps({ className: "of-hand of-in" })).toBeTruthy();
+    expect(el.root.findByType("fieldset").props.className).toBe("of-in");
     // Drive to the filled state so the record select exists.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const radios = el.root.findAll((n: any) => n.type === "input" && n.props.type === "radio");
@@ -57,14 +63,12 @@ describe("delivery declaration narrow-width containment", () => {
     click(el, "Add replace");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const select = el.root.findAll((n: any) => n.type === "select" && n.props["aria-label"] === "Replace target 1")[0]!;
-    expect(select.props.style).toMatchObject({ width: "100%", minWidth: 0, maxWidth: "100%" });
-    // The label wrapping the select and every grid container in the chain shrink.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const shrinkable = el.root.findAll((n: any) => n.props && n.props.style && n.props.style.minWidth === 0);
-    expect(shrinkable.length).toBeGreaterThanOrEqual(5); // root, fieldset, events box, event card, label
+    const inside: string[] = [];
+    for (let n = select.parent; n && n.type !== "fieldset"; n = n.parent) if (typeof n.type === "string") inside.push(n.props.className);
+    expect(inside).toEqual(["of-named", "of-in", "of-in"]);
     // The Add install/replace/removal row wraps instead of forcing the chain wide.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const addInstall = el.root.findAll((n: any) => n.type === "button" && n.children && n.children.join("") === "Add install")[0]!;
-    expect(addInstall.parent.props.style).toMatchObject({ flexWrap: "wrap", minWidth: 0 });
+    expect(addInstall.parent.props.className).toBe("of-acts");
   });
 });

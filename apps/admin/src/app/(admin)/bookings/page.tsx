@@ -5,14 +5,12 @@ import { useRouter } from "next/navigation";
 import { FIRST_STUDIO_ID, isBookingMissed, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { bayLabel } from "../../../lib/bay-label";
 import { listenToBookings, BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
-import { formatDate, formatPaise, formatPlate, formatTime, studioToday } from "../../../lib/format";
+import { formatDate, formatPaise, formatTime, studioToday } from "../../../lib/format";
 import { clearReturning } from "../../../lib/go-back";
 import { BOOKINGS_VIEW_KEY, dropListView, loadReturnedListView, saveListView } from "../../../lib/list-view-state";
 import { carFromRecord, noCar } from "../../../lib/office-today";
 import { statusLabel } from "../../../lib/status-label";
-import { getStudioConfig } from "../../../lib/studio-service";
 import { useLabels, useRecords } from "../../../lib/use-labels";
 import { bookingNeed } from "../../../experience/booking-needs";
 import { BOOKING_STATUSES, BookingsView, type BookingFilters } from "../../../experience/BookingsView";
@@ -49,15 +47,6 @@ export default function BookingsPage() {
   const serviceIds = useMemo(() => [...new Set(bookings.map((b) => b.serviceId))].sort(), [bookings]);
   // A service that no longer has bookings cannot stay chosen: the list would be empty with no way to see why.
   useEffect(() => { if (!loading && serviceId && !serviceIds.includes(serviceId)) onFilter({ serviceId: "" }); }, [loading, serviceId, serviceIds]);
-  const [bays, setBays] = useState<{ id: string; name: string }[]>([]);
-  const studioKey = [...new Set(bookings.map((b) => b.studioId))].sort().join(",");
-  useEffect(() => {
-    if (!studioKey) return undefined;
-    let live = true;
-    void Promise.all(studioKey.split(",").map((id) => getStudioConfig(id).catch(() => null))).then((all) => { if (live) setBays(all.flatMap((c) => c?.bays ?? [])); });
-    return () => { live = false; };
-  }, [studioKey]);
-
   const names = useLabels(COLLECTIONS.customers(), bookings.map((b) => b.customerId), (d) => (d as Customer).name);
   const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => bookings.map((b) => b.vehicleId), [bookings]), carFromRecord, noCar);
   const works = useLabels(COLLECTIONS.services(), bookings.map((b) => b.serviceId), (d) => (d as Service).name);
@@ -78,11 +67,11 @@ export default function BookingsPage() {
   const row = (b: Booking): VisitRow => {
     const owed = b.status === "CANCELLED" && typeof b.manualRefundDuePaise === "number" && b.manualRefundDuePaise > 0 ? `Refund owed ${formatPaise(b.manualRefundDuePaise)}` : null;
     const money = b.cancelIntent?.state === "waiting" || b.cancelIntent?.state === "needs_review" ? "Cancellation requested" : membershipCoveredLabel(b) ?? b.paymentStatus;
-    const missed = isBookingMissed(b), extra = (b.lines?.length ?? 1) - 1, bay = bayLabel(b.bayId, bays);
+    const missed = isBookingMissed(b), extra = (b.lines?.length ?? 1) - 1;
     return {
       id: b.id, car: vehicleSnapshotLabel(carOf(b)) || "Car", color: carOf(b)?.color ?? null,
-      sub: [date ? formatTime(b.scheduledAt) : `${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, `${works[b.serviceId] ?? "Service"}${extra > 0 ? ` and ${extra} more` : ""}`, nameOf(b), carOf(b)?.registrationNumber ? formatPlate(carOf(b)?.registrationNumber ?? "") : "", bay, missed ? "Missed" : statusLabel(b.status)].filter(Boolean).join(", "),
-      end: owed ?? (money === "Cancellation requested" || membershipCoveredLabel(b) ? money : `${formatPaise(b.totalAmount)}${money === "paid" || !b.totalAmount ? "" : ", not paid"}`),
+      sub: [date ? formatTime(b.scheduledAt) : `${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, `${works[b.serviceId] ?? "Service"}${extra > 0 ? ` and ${extra} more` : ""}`, nameOf(b), missed ? "Missed" : b.status === "CONFIRMED" ? "" : statusLabel(b.status)].filter(Boolean).join(", "),
+      end: owed ?? (money === "Cancellation requested" || membershipCoveredLabel(b) ? money : formatPaise(b.totalAmount)),
       tone: owed || missed || money === "Cancellation requested" ? "late" : money === "paid" || membershipCoveredLabel(b) ? "ok" : "plain",
     };
   };

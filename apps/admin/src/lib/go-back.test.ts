@@ -31,10 +31,10 @@ describe("admin back", () => {
     const s = mem(); const r = { replace: vi.fn() };
     replaceWithoutCounting(r, "/x", s); expect(s.getItem("ax-page-views")).toBe("0");
   });
-  it("detail pages say Back, matching what the button does", () => {
+  it("detail pages have the shared Back button", () => {
     const rd = (p: string) => readFileSync(`${__dirname}/../${p}`, "utf8");
     for (const f of ["app/(admin)/bookings/[id]/page.tsx", "app/(admin)/jobs/[id]/page.tsx", "experience/CustomerView.tsx", "experience/InvoiceView.tsx"]) {
-      expect(rd(f)).toContain("‹ Back</button>");
+      expect(rd(f)).toMatch(/<Head [^\n]*onBack=/);
     }
     expect(rd("app/(admin)/bookings/[id]/page.tsx")).toContain("replaceWithoutCounting(router");
     expect(rd("app/(admin)/layout.tsx")).toContain("replaceWithoutCounting(router");

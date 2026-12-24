@@ -66,33 +66,33 @@ export function JobServiceEditor({ job, onClose, onDone }: { job: ServiceJob; on
   }
 
   return (
-    <section className="ax-panel" aria-label="Change service">
-      <span className="ax-label">Change service</span>
-      <p className="ax-label">Only this job changes. The catalogue and price sheet are not touched. Job total now {formatPaise(job.totalAmount)}.</p>
-      {loadError ? <p className="ax-status-msg ax-status-msg--warn" role="alert">{loadError}</p> : null}
-      <label style={{ display: "block", marginTop: 8 }}>
-        <span className="ax-label">New service</span>
+    <section className="of-card of-block" aria-label="Change service">
+      <span className="of-label">Change the service</span>
+      <p className="of-label">Only this visit changes. Now {formatPaise(job.totalAmount)}.</p>
+      {loadError ? <p className="of-error" role="alert">{loadError}</p> : null}
+      <label className="of-named">
+        <span className="of-label">New service</span>
         <select value={pickedId} onChange={(e) => pick(e.target.value)} aria-label="New service" disabled={services === null}>
           <option value="">{services === null && !loadError ? "Loading services…" : "Choose a service"}</option>
           {choices.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
         </select>
       </label>
       {pickedId ? (
-        <label style={{ display: "block", marginTop: 8 }}>
-          <span className="ax-label">New price{catalogPaise !== null ? ` (catalogue ₹${rupees(catalogPaise)} for this car)` : " (leave empty for the catalogue price)"}</span>
+        <label className="of-named">
+          <span className="of-label">New price{catalogPaise !== null ? ` (catalogue ₹${rupees(catalogPaise)} for this car)` : " (leave empty for the catalogue price)"}</span>
           <input inputMode="decimal" value={price} placeholder={catalogPaise !== null ? rupees(catalogPaise) : "Catalogue price"} onChange={(e) => setPrice(e.target.value)} aria-label="New price in rupees" />
-          {badPrice ? <span className="ax-status-msg ax-status-msg--warn" role="alert">Enter an amount in rupees.</span> : null}
+          {badPrice ? <span className="of-error" role="alert">Enter an amount in rupees.</span> : null}
         </label>
       ) : null}
-      <label style={{ display: "block", marginTop: 8 }}>
-        <span className="ax-label">Reason (kept in the audit log)</span>
+      <label className="of-named">
+        <span className="of-label">Why?</span>
         <input value={why} onChange={(e) => setWhy(e.target.value)} aria-label="Reason for the service change" />
       </label>
-      <div style={{ marginTop: 12, display: "flex", gap: 8 }}>
-        <button className="ax-button" disabled={!ok} onClick={() => void save()}>{busy ? "Saving…" : "Change service"}</button>
-        <button className="ax-button" onClick={onClose}>Cancel</button>
+      <div className="of-acts">
+        <button className="of-btn" disabled={!ok} onClick={() => void save()}>{busy ? "Saving…" : "Change service"}</button>
+        <button className="of-btn" onClick={onClose}>Cancel</button>
       </div>
-      {msg ? <p className="ax-status-msg ax-status-msg--warn" role="alert">{msg}</p> : null}
+      {msg ? <p className="of-error" role="alert">{msg}</p> : null}
     </section>
   );
 }

@@ -95,40 +95,40 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
     setBusy(true); setError(null);
     try {
       await httpsCallable(functions, "rescheduleBooking")({ bookingId: job.bookingId, newDate: pick.date, newTime: pick.startTime, idempotencyKey: `admin-${job.id}-${Date.now()}` });
-      setOpen(false); setPick(null); setDone("Booking rescheduled. The booking and job now use the new slot.");
+      setOpen(false); setPick(null); setDone("Moved to the new time.");
     } catch (err) { setError(err instanceof Error ? err.message : "Could not reschedule. Reload the available times."); }
     finally { setBusy(false); }
   }
   const next = NEXT[job.status];
   const paidOrLater = job.paymentStatus === "paid" || mayGoHomeUnpaid(job);
   if (!next && job.status !== "STANDBY") return null;
-  return <section className="ax-card" style={{ display: "grid", gap: 12, padding: 20 }}>
-    <h2 className="ax-label">Job controls</h2>
-    <JoinVisit job={job}/>
+  return <section className="of-card of-block">
+    <h2 className="of-label">Next step</h2>
     {job.visitId?<><VisitBayControl job={job}/><VisitScheduleControl job={job}/></>:null}
     {error ? <p role="alert">{error}</p> : null}
     {done ? <p role="status">{done}</p> : null}
-    {operation ? <div style={{display: "grid", gap: 8}}>
-      <p>{operation === "enqueue" ? "Mark arrived - standby? This releases the old bay reservation. No slot or service start is promised." : operation === "rework" ? "Send this car back to Work in progress so it can be redone?" : "Admit the next standby car at the actual time? The server checks queue order, bay occupancy and upcoming reservations."}</p>
-      {operation === "admit" ? <select aria-label="Standby bay" value={bay} onChange={e => setBay(e.target.value)}><option value="">Choose a compatible bay</option>{bays.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select> : null}
-      <button className="ax-button ax-button--primary" disabled={busy || (operation === "admit" && !bay)} onClick={() => void perform()}>Confirm {operation === "enqueue" ? "standby arrival" : operation === "rework" ? "send back" : "admission"}</button>
-      <button className="ax-button" disabled={busy} onClick={() => setOperation(null)}>Cancel</button>
+    {operation ? <div className="of-in">
+      <p>{operation === "enqueue" ? "The car is here but has no bay yet? Its old booked bay is given back, and no start time is promised." : operation === "rework" ? "Send this car back to be worked on again?" : "Move this car into a free bay now?"}</p>
+      {operation === "admit" ? <select aria-label="Standby bay" value={bay} onChange={e => setBay(e.target.value)}><option value="">Choose a bay</option>{bays.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select> : null}
+      <button className="of-btn of-btn--main" disabled={busy || (operation === "admit" && !bay)} onClick={() => void perform()}>{operation === "enqueue" ? "Yes, it is waiting" : operation === "rework" ? "Send back" : "Move in"}</button>
+      <button className="of-btn" disabled={busy} onClick={() => setOperation(null)}>Cancel</button>
     </div> : null}
-    {!job.visitId&&job.status === "STANDBY" ? <><p>Waiting since {new Date(job.standbyArrivedAt ?? job.createdAt).toLocaleString("en-IN", {timeZone: "Asia/Kolkata"})}. No bay or time reserved.</p><button className="ax-button ax-button--primary" disabled={busy} onClick={() => void prepareStandby()}>Admit from standby</button></> : null}
-    {job.status === "PENDING_VEHICLE" && job.bookingId ? <button className="ax-button" disabled={busy || Date.parse(job.scheduledAt) > Date.now()} onClick={() => setOperation("enqueue")}>Arrived - standby</button> : null}
-    {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <button type="button" className="ax-inline-add" style={{ justifySelf: "start" }} disabled={busy} onClick={() => setOperation("rework")}>Not up to standard? Send back for rework</button> : null}
-    {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">{job.totalAmount === 0 ? "Settle the membership-covered visit before marking delivered." : "Collect and confirm full payment before marking delivered."}</p> : null}
-    {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (job.status === "READY_FOR_DELIVERY" ? <DeliveryDeclaration key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={() => setAdvanceConfirm(null)} onCancel={() => setAdvanceConfirm(null)} /> : <div style={{ display: "grid", gap: 8 }}><p>{next}? This updates the studio, admin and customer tracker.</p><button className="ax-button ax-button--primary" disabled={busy} onClick={() => void advance()}>Confirm {next.toLowerCase()}</button><button className="ax-button" disabled={busy} onClick={() => setAdvanceConfirm(null)}>Cancel</button></div>) : <button className={job.status === "READY_FOR_DELIVERY" ? "ax-button" : "ax-button ax-button--primary"} disabled={busy || (job.status === "READY_FOR_DELIVERY" && !paidOrLater)} onClick={() => job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: routeId, jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void advance()}>{next}</button>}</> : null}
+    {!job.visitId&&job.status === "STANDBY" ? <><p>Waiting since {new Date(job.standbyArrivedAt ?? job.createdAt).toLocaleString("en-IN", {timeZone: "Asia/Kolkata"})}. No bay kept yet.</p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void prepareStandby()}>Give it a bay</button></> : null}
+    {job.status === "PENDING_VEHICLE" && job.bookingId ? <button className="of-btn" disabled={busy || Date.parse(job.scheduledAt) > Date.now()} onClick={() => setOperation("enqueue")}>Here, waiting for a bay</button> : null}
+    {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <button type="button" className="of-link" disabled={busy} onClick={() => setOperation("rework")}>Not good enough? Send it back</button> : null}
+    {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">{job.totalAmount === 0 ? "Close the Club visit before handing over." : "Take the payment before handing over."}</p> : null}
+    {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (job.status === "READY_FOR_DELIVERY" ? <DeliveryDeclaration key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={() => setAdvanceConfirm(null)} onCancel={() => setAdvanceConfirm(null)} /> : <div className="of-in"><p>{next}? The customer sees it too.</p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void advance()}>Yes</button><button className="of-btn" disabled={busy} onClick={() => setAdvanceConfirm(null)}>Cancel</button></div>) : <button className={job.status === "READY_FOR_DELIVERY" ? "of-btn" : "of-btn of-btn--main"} disabled={busy || (job.status === "READY_FOR_DELIVERY" && !paidOrLater)} onClick={() => job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: routeId, jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void advance()}>{next}</button>}</> : null}
     {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? <>
-      <p>Late arrival? Move this booking to an upcoming slot before check-in. Same booking and job kept.</p>
-      {!open ? <button className="ax-button" disabled={busy} onClick={() => void loadSlots()}>Reschedule</button> : <>
-        {busy ? <p role="status">Loading or saving...</p> : null}
-        {!busy && !error && slots.length === 0 ? <p>No upcoming slots in the next 14 days.</p> : null}
-        <div style={{ display: "grid", gap: 8, maxHeight: 280, overflowY: "auto" }}>{slots.map(slot => <button key={slot.startAt} className={pick?.startAt === slot.startAt ? "ax-button ax-button--primary" : "ax-button"} aria-pressed={pick?.startAt === slot.startAt} disabled={busy} onClick={() => setPick(slot)}>{label(slot)}</button>)}</div>
-        {pick ? <><p>Move this booking to {label(pick)}? Bay capacity will be checked again before saving.</p><button className="ax-button ax-button--primary" disabled={busy} onClick={() => void move()}>Confirm reschedule</button></> : null}
-        <button className="ax-button" disabled={busy} onClick={() => void loadSlots()}>Reload available times</button>
-        <button className="ax-button" disabled={busy} onClick={() => { setOpen(false); setPick(null); }}>Cancel</button>
+      <p>Coming later? Move it to another time.</p>
+      {!open ? <button className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Change the time</button> : <>
+        {busy ? <p role="status">Loading</p> : null}
+        {!busy && !error && slots.length === 0 ? <p>No free time in the next 14 days.</p> : null}
+        <div className="of-in of-in--tall">{slots.map(slot => <button key={slot.startAt} className={pick?.startAt === slot.startAt ? "of-btn of-btn--main" : "of-btn"} aria-pressed={pick?.startAt === slot.startAt} disabled={busy} onClick={() => setPick(slot)}>{label(slot)}</button>)}</div>
+        {pick ? <><p>Move this booking to {label(pick)}? </p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void move()}>Move it</button></> : null}
+        <button className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Check times again</button>
+        <button className="of-btn" disabled={busy} onClick={() => { setOpen(false); setPick(null); }}>Cancel</button>
       </>}
     </> : null}
+    <JoinVisit job={job}/>
   </section>;
 }
