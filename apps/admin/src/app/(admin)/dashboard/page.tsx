@@ -14,7 +14,7 @@ import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { listenToPayments } from "../../../lib/payments-service";
 import { listenToPendingApprovals, listenToExpiringMemberships, listenToTodayAttendance, listenToLowStock, listenToPendingPapers } from "../../../lib/dashboard-service";
-import { WINDOW_SHORT } from "../../../lib/office-board";
+import { visitCard } from "../../../lib/office-board";
 import { formatPaise, studioToday } from "../../../lib/format";
 import { DashboardView } from "../../../experience/DashboardView";
 import { FIRST_STUDIO_ID } from "@autodeck/core";
@@ -25,9 +25,9 @@ import { loadInbox } from "../../../lib/messages-service";
 import { listenToOfficeRequests } from "../../../lib/office-request-service";
 import { getOfficeQueue, type OfficeQueue } from "../../../lib/office-queue-service";
 import { getStudioConfig } from "../../../lib/studio-service";
-import { arrivalsToday, carFromRecord, floorBays, isOnTodaysFloor, noCar, withCars, type Arrival, type StudioBay } from "../../../lib/office-today";
+import { arrivalsToday, carFromRecord, floorBays, isOnTodaysFloor, noCar, withCars, type StudioBay } from "../../../lib/office-today";
 import { Note } from "../../../experience/office-kit";
-import type { Booking, ServiceJob, Payment, ApprovalRequest, Membership } from "@autodeck/core";
+import type { Booking, ServiceJob, Payment, ApprovalRequest, Membership, VisitRequestRead } from "@autodeck/core";
 
 
 export default function DashboardPage() {
@@ -66,7 +66,7 @@ export default function DashboardPage() {
   }, [claims]);
   useEffect(() => { if (!claims) return; void loadInbox().then((i) => setUnreadMessages(i.filter((m) => !m.officeReadAt).length)).catch(() => { setUnreadMessages(0); miss("Messages")(); }); }, [claims]);
   const [bays, setBays] = useState<StudioBay[]>([]);
-  const [visits, setVisits] = useState<Arrival[]>([]);
+  const [visits, setVisits] = useState<VisitRequestRead[]>([]);
   // The time left on each car moves on by itself.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(t); }, []);
@@ -91,7 +91,7 @@ export default function DashboardPage() {
       listenToTodayAttendance(claims.tenantId, studioId, studioToday(), setStaffPresent, miss("Staff present")),
     );
     void getExpectedVisits(studioId).then((r) => {
-      setVisits(r.requests.filter((x) => x.status === "expected").map((x) => ({ key: x.id, car: x.vehicleLabel, color: null, work: x.lines.map((l) => l.name).join(", ") || "Check-up", when: WINDOW_SHORT[x.window], href: "/jobs" })));
+      setVisits(r.requests.filter((x) => x.status === "expected"));
     }, miss("Coming in"));
     void getStudioConfig(studioId).then((c) => setBays(c?.bays ?? []), miss("Bays"));
     return () => unsubs.forEach((u) => u());
@@ -149,11 +149,11 @@ export default function DashboardPage() {
     };
   }, [bookings, jobs, payments, expiringMemberships, today]);
   const floorJobs = useMemo(() => jobs.filter((j) => isOnTodaysFloor(j, today)), [jobs, today]);
-  const carIds = useMemo(() => floorJobs.map((j) => j.vehicleId), [floorJobs]);
+  const carIds = useMemo(() => [...floorJobs, ...visits].map((x) => x.vehicleId), [floorJobs, visits]);
   const cars = useRecords(COLLECTIONS.vehicles(), carIds, carFromRecord, noCar);
   const seen = useMemo(() => withCars(floorJobs, cars), [floorJobs, cars]);
   const floor = useMemo(() => floorBays(seen, bays, Object.fromEntries(bookings.map((b) => [b.id, b.quoteStatus])), now), [seen, bays, bookings, now]);
-  const arrivals = useMemo(() => [...arrivalsToday(seen, today), ...visits], [seen, visits, today]);
+  const arrivals = useMemo(() => [...arrivalsToday(seen, today), ...visits.map((v) => visitCard(v, cars[v.vehicleId])).map((c) => ({ key: c.key, car: c.car, color: c.color, work: c.work, when: c.note, href: "/jobs" }))], [seen, visits, cars, today]);
 
   if (loadError) return <div role="alert"><Note title="Could not load today">{readableErrorMessage(loadError)} Refresh to try again.</Note></div>;
   if (!Object.values(loaded).every(Boolean)) return <div className="of-today" role="status" aria-label="Loading today"><section className="of-band of-band--wait"><header><h1>Today</h1></header></section></div>;

@@ -98,14 +98,14 @@ export default function CarsPage() {
     return !source || (source === "walkin") === Boolean(j.isWalkIn);
   }), [jobs, view, day, today, team, garageBays, quoteOf, status, when, source]);
 
-  const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => mine.map((j) => j.vehicleId), [mine]), carFromRecord, noCar);
+  const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => [...mine.map((j) => j.vehicleId), ...(visits.rows ?? []).map((v) => v.vehicleId)], [mine, visits.rows]), carFromRecord, noCar);
   const people = useRecords(COLLECTIONS.customers(), useMemo(() => mine.map((j) => j.customerId), [mine]), personOf, nobody);
   const shown = useMemo(() => withCars(mine, cars), [mine, cars]);
 
   const columns = useMemo(() => boardOf([
     ...shown.map((j) => ({ ...jobCard(j, quoteOf(j), today, now), ...(j.vehicleId in cars || j.vehicleSnapshot ? {} : { car: CAR_WAIT }) })),
     // Which team a visit goes to is decided when the car arrives, so both see it.
-    ...(visits.day === day ? visits.rows ?? [] : []).map(visitCard),
+    ...(visits.day === day ? visits.rows ?? [] : []).map((v) => visitCard(v, cars[v.vehicleId])),
   ]), [shown, cars, quoteOf, today, now, visits, day]);
 
   const found = useMemo(() => {
@@ -161,7 +161,7 @@ export default function CarsPage() {
         </>
       )}
       <JobPanel at={panelJob} open={open && at?.kind === "job"} now={now} onClose={() => setOpen(false)} />
-      <VisitPanel visit={visitAt} open={open && at?.kind === "visit"} onClose={() => setOpen(false)} onChanged={(v) => setVisits((old) => ({ ...old, rows: old.rows?.map((r) => (r.id === v.id ? v : r)) ?? null }))} />
+      <VisitPanel visit={visitAt} car={visitAt ? cars[visitAt.vehicleId] ?? null : null} open={open && at?.kind === "visit"} onClose={() => setOpen(false)} onChanged={(v) => setVisits((old) => ({ ...old, rows: old.rows?.map((r) => (r.id === v.id ? v : r)) ?? null }))} />
     </div>
   );
 }

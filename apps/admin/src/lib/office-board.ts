@@ -1,6 +1,6 @@
 // The Cars board: every car of one day in four columns, from coming in to ready. Pure, and on the same steps
 // and times as Today and the Team app.
-import { todayCar, vehicleSnapshotLabel, type ServiceJob, type VisitQuoteStatus, type VisitRequestRead, type VisitWindow } from "@autodeck/core";
+import { todayCar, vehicleSnapshotLabel, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead, type VisitWindow } from "@autodeck/core";
 import { shiftDay, studioToday } from "./format";
 
 export type BoardKey = "coming" | "waiting" | "working" | "ready";
@@ -49,10 +49,13 @@ export function jobCard(j: ServiceJob, quote: VisitQuoteStatus, today: string, n
   return { ...base, note: words, tone: t.step === "price" ? "act" : t.step === "give" && paid ? "ok" : "plain", order: `1${j.estimatedEndAt}` };
 }
 
-export function visitCard(v: VisitRequestRead): BoardCard {
+/** The car record gives the name and colour; the saved label (which carries the plate) stands in until it loads. */
+export const visitCarName = (v: VisitRequestRead, car: VehicleSnapshot | null | undefined): string => vehicleSnapshotLabel(car) || v.vehicleLabel;
+
+export function visitCard(v: VisitRequestRead, car?: VehicleSnapshot | null): BoardCard {
   const gone = v.status === "no_show" ? "Did not come" : v.status === "withdrawn" ? "Cancelled" : null;
   return {
-    key: v.id, column: "coming", car: v.vehicleLabel, color: null, work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0,
+    key: v.id, column: "coming", car: visitCarName(v, car), color: car?.color ?? null, work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0,
     note: gone ?? WINDOW_SHORT[v.window], tone: gone ? "late" : "plain", order: `${gone ? "2" : "1"}${WINDOW_AT[v.window]}`,
   };
 }

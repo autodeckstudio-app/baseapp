@@ -25,6 +25,12 @@ describe("Today, one car at a time", () => {
     expect(todayOrder([come, todayCar(job("w", "IN_PROGRESS"), undefined, now)]).next).toEqual([]);
     expect(come.note).toBe("10:00");
   });
+  it("a car is due at its end time, and late only from the first full minute", () => {
+    const at = (iso: string) => { const t = todayCar(job("w", "IN_PROGRESS", { estimatedEndAt: iso }), undefined, now); return [t.note, t.late]; };
+    expect(at("2026-12-24T06:00:20Z")).toEqual(["Due now", false]);
+    expect(at("2026-12-24T05:59:40Z")).toEqual(["Due now", false]);
+    expect(at("2026-12-24T05:59:00Z")).toEqual(["1 min late", true]);
+  });
   it("a car waiting on its price is never called late", () => {
     expect(todayCar(job("q", "VEHICLE_RECEIVED", { estimatedEndAt: "2026-12-24T05:00:00Z" }), "quoted", now).late).toBe(false);
   });

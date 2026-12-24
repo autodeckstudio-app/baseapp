@@ -43,14 +43,17 @@ const clock = (iso: string | null | undefined) => {
 export function todayCar(job: ServiceJob, quote: VisitQuoteStatus, now: number): TodayCar {
   const step = carStep(job, quote);
   const timing = visitTiming({ ...job, quoteStatus: quote }, now);
-  const late = timing.phase === "overrun" && step !== "give";
+  // Late from the first full minute; until then the car is simply due.
+  const over = timing.phase === "overrun" && step !== "give";
+  const late = over && timing.minutes >= 1;
   const since = clock(job.standbyArrivedAt ?? job.createdAt);
   const note = step === "done" ? ""
     : late ? `${formatSpan(timing.minutes)} late`
+    : over && step === "work" ? "Due now"
     : step === "come" ? clock(job.scheduledAt)
     : step === "give" ? (timing.minutes > 0 ? `Ready ${formatSpan(timing.minutes)}` : "Ready now")
     : step === "price" || step === "ok" || step === "bay" ? (since ? `Since ${since}` : "Waiting")
-    : timing.phase === "running" ? `${formatSpan(timing.minutes)} left` : "";
+    : timing.phase === "running" ? (timing.minutes >= 1 ? `${formatSpan(timing.minutes)} left` : "Due now") : "";
   const at = TRACK.indexOf(step);
   const inside = step === "work" ? (jobTimeProgress(job, now)?.fraction ?? 0.5) * 0.9 : 0.4;
   return { job, step, late, note, progress: step === "done" ? 1 : (at + inside) / (TRACK.length - 1) };

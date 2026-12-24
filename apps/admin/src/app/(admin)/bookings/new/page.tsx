@@ -110,7 +110,7 @@ export default function AddBookingPage() {
             <div className="kv"><span>Car</span><span>{vehicle?.registrationNumber ?? "Not chosen"}</span></div>
             <div className="kv"><span>Services</span><span>{picked.length || "Not chosen"}</span></div>
             <div className="kv"><span>Day</span><span>{day ? formatDayLong(day) : "Not chosen"}</span></div>
-            <p className="ax-note">It shows on Coming in, and in the customer&apos;s app if they use it. Tell them the time yourself.</p>
+            <p className="ax-note">It shows on the Cars board, and in the customer&apos;s app if they use it. Tell them the time yourself.</p>
             {error ? <p className="ax-note" role="alert" style={{ color: "var(--ad-warning)" }}>{error}</p> : null}
             <div className="ax-panel-actions">
               {error && !services ? <button type="button" className="ax-button" onClick={() => setAttempt((n) => n + 1)}>Try again</button> : null}

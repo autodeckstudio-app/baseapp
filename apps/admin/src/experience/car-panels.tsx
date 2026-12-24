@@ -3,8 +3,8 @@
 // One car in the side panel: a visit in the studio, or a visit booked in the customer app that has not arrived.
 import { useState } from "react";
 import Link from "next/link";
-import { STEP_NOW, todayCar, VISIT_WINDOW_LABEL, type ServiceJob, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
-import { carName } from "../lib/office-board";
+import { STEP_NOW, todayCar, VISIT_WINDOW_LABEL, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
+import { carName, visitCarName } from "../lib/office-board";
 import { cancelVisitForCustomer, getVisitPhotoUrl, markVisitNoShow } from "../lib/office-queues";
 import { formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
 import { CarPic, Note, Row, Rows, Sec } from "./office-kit";
@@ -50,7 +50,7 @@ export function JobPanel({ at, open, now, onClose }: { at: PanelJob | null; open
   );
 }
 
-export function VisitPanel({ visit, open, onClose, onChanged }: { visit: VisitRequestRead | null; open: boolean; onClose: () => void; onChanged: (v: VisitRequestRead) => void }) {
+export function VisitPanel({ visit, car, open, onClose, onChanged }: { visit: VisitRequestRead | null; car: VehicleSnapshot | null; open: boolean; onClose: () => void; onChanged: (v: VisitRequestRead) => void }) {
   const [photo, setPhoto] = useState<{ id: string; url: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [sure, setSure] = useState<string | null>(null);
@@ -67,8 +67,8 @@ export function VisitPanel({ visit, open, onClose, onChanged }: { visit: VisitRe
     try { onChanged(await save(v)); setSure(null); } catch { setError("That was not saved. Refresh and try again."); } finally { setBusy(false); }
   }
   return (
-    <SidePanel open={open} title={v.vehicleLabel} sub={v.customerName ?? ""} onClose={shut}>
-      <div className="of-stand"><CarPic view="three" /></div>
+    <SidePanel open={open} title={visitCarName(v, car)} sub={[car?.registrationNumber ? formatPlate(car.registrationNumber) : "", v.customerName ?? ""].filter(Boolean).join(", ")} onClose={shut}>
+      <div className="of-stand"><CarPic color={car?.color ?? null} view="three" /></div>
       <Rows>
         <Row title={formatDayLong(v.day)} sub={VISIT_WINDOW_LABEL[v.window]} end={v.status === "no_show" ? "Did not come" : v.status === "withdrawn" ? "Cancelled" : v.status === "arrived" ? "Here" : ""} tone="late" />
         {v.lines.map((l) => <Row key={l.serviceId} title={l.name} {...(l.inspection ? { sub: "Free check-up first" } : {})} />)}
