@@ -10,7 +10,7 @@ export default function MenuPage() {
   const pathname = usePathname() ?? "/menu";
   return (
     <div className="ax-page ax-menu-page">
-      <PageHead eyebrow="AutoDeck" title="Menu" />
+      <PageHead eyebrow="AutoDeck" title="All pages" />
       <MenuGrid sections={SECTIONS} pathname={pathname} />
     </div>
   );

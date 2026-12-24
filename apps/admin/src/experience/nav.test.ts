@@ -1,7 +1,7 @@
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { SECTIONS, MORE_LINKS, GROUPS, hrefsOf } from "./nav";
+import { SECTIONS, hrefsOf } from "./nav";
 import { existsSync } from "node:fs";
 
 const appDir = join(__dirname, "../app/(admin)");
@@ -13,7 +13,7 @@ const routes = readdirSync(appDir).filter((n) => statSync(join(appDir, n)).isDir
 
 import { ADMIN_APPROVAL_REVIEW_ENABLED } from "../lib/backend-features";
 describe("admin navigation", () => {
-  const reachable = new Set([...SECTIONS.flatMap((s) => s.links.flatMap(hrefsOf)), ...MORE_LINKS.map((l) => l.href), ...GROUPS.flatMap((g) => g.links.map((l) => l.href))]);
+  const reachable = new Set([...SECTIONS.flatMap((s) => s.links.flatMap(hrefsOf))]);
   it("every page in the app is reachable from the menu (no URL-only pages)", () => {
     // /office-requests stays off every menu while its backend flag is false (same rule as the accountant page).
     expect(routes.filter((r) => !reachable.has(r) && !(r === "/office-requests" && !ADMIN_APPROVAL_REVIEW_ENABLED))).toEqual([]);
@@ -23,16 +23,19 @@ describe("admin navigation", () => {
   });
 });
 
-describe("retired pages", () => { it("Gallery is on no menu", () => { expect([...SECTIONS.flatMap((s) => s.links.map((l) => l.href)), ...MORE_LINKS.map((l) => l.href)]).not.toContain("/gallery"); }); });
+describe("retired pages", () => { it("Gallery is on no menu", () => { expect([...SECTIONS.flatMap((s) => s.links.map((l) => l.href))]).not.toContain("/gallery"); }); });
 
 import { readFileSync } from "node:fs";
-describe("menu sheet", () => {
-  it("closes when the route changes", () => {
-    expect(readFileSync(join(__dirname, "StaffShell.tsx"), "utf8")).toContain("setMoreOpen(false); }, [pathname])");
+describe("five icons (owner, 24 Dec 2026)", () => {
+  it("are the same five on a computer and on a phone, in this order", () => {
+    expect(SECTIONS.map((x) => x.label)).toEqual(["Today", "Cars", "People", "Money", "Shop"]);
+  });
+  it("a side panel closes when the route changes", () => {
+    expect(readFileSync(join(__dirname, "StaffShell.tsx"), "utf8")).toContain("setOpen(null); }, [pathname])");
   });
 });
 
-describe("accountant page", () => { it("is on no staff menu", () => { expect([...SECTIONS.flatMap((s) => s.links.map((l) => l.href)), ...MORE_LINKS.map((l) => l.href), ...GROUPS.flatMap((g) => g.links.map((l) => l.href))]).not.toContain("/accountant"); }); });
+describe("accountant page", () => { it("is on no staff menu", () => { expect([...SECTIONS.flatMap((s) => s.links.map((l) => l.href))]).not.toContain("/accountant"); }); });
 
 describe("compact menu (owner, 23 Dec 2026)", () => {
   it("has 22 items, and each merged page lights up its item", () => {

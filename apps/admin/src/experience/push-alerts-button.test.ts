@@ -1,16 +1,15 @@
-// Guard: the alerts corner button stays recognizable on phones, where the
-// "Alerts" text is hidden by canvas.css (<=860px). It must carry a visible
-// bell icon and an accessible label, never an empty circle.
+// Guard: the alerts button says in words what it does, and says so when the browser blocks alerts.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const src = readFileSync(new URL("./PushAlertsButton.tsx", import.meta.url), "utf8");
 
-describe("push alerts corner button", () => {
-  it("renders a visible bell icon, not text only", () => {
+describe("push alerts button", () => {
+  it("has a bell and visible words", () => {
     expect(src).toContain('<Icon name="bell"');
+    expect(src).toContain('"Turn on alerts"');
   });
-  it("keeps an accessible label", () => {
-    expect(src).toMatch(/aria-label="Turn on message alerts"/);
+  it("tells the owner when the browser blocks alerts", () => {
+    expect(src).toContain('"Alerts are blocked in this browser"');
   });
 });

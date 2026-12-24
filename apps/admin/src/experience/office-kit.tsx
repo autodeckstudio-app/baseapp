@@ -1,0 +1,27 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { carPaint } from "@autodeck/core";
+
+export type CarView = "side" | "three" | "top";
+/** The car picture in the paint closest to the car's own colour; silver while the colour is not known. */
+export function CarPic({ color, view = "side" }: { color?: string | null; view?: CarView }) {
+  return <img className={`of-car of-car--${view}`} src={`/cars/${carPaint(color) ?? "silver"}-${view}.webp`} alt="" loading="lazy" decoding="async" />;
+}
+
+export function Sec({ title, end, children }: { title: string; end?: ReactNode; children: ReactNode }) {
+  return <section className="of-sec"><h2><span>{title}</span>{end}</h2>{children}</section>;
+}
+
+export function Rows({ children }: { children: ReactNode }) { return <div className="of-card of-rows">{children}</div>; }
+
+type RowProps = { title: string; sub?: string; pic?: ReactNode; end?: ReactNode; tone?: "act" | "plain" | "late" | "ok" };
+const inside = ({ title, sub, pic, end, tone = "act" }: RowProps) => (
+  <>{pic ? <span className="of-row-pic">{pic}</span> : null}<span className="of-row-in"><b>{title}</b>{sub ? <small>{sub}</small> : null}</span>{end ? <em data-tone={tone}>{end}</em> : null}</>
+);
+/** One line of a card: picture, name, small line, and the last word says what a tap does. */
+export function Row({ href, onPress, ...p }: RowProps & { href?: string; onPress?: () => void }) {
+  if (href) return <Link className="of-row" href={href} {...(onPress ? { onClick: onPress } : {})}>{inside(p)}</Link>;
+  if (onPress) return <button type="button" className="of-row" onClick={onPress}>{inside(p)}</button>;
+  return <div className="of-row">{inside(p)}</div>;
+}
+export function Note({ title, children }: { title: string; children?: ReactNode }) { return <div className="of-card of-note"><b>{title}</b>{children ? <p>{children}</p> : null}</div>; }

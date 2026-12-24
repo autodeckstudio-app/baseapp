@@ -1,5 +1,5 @@
 import React from 'react';import{renderToStaticMarkup}from'react-dom/server';import{it,expect,vi}from'vitest';import{writeFileSync,readFileSync,mkdirSync}from'node:fs';import{tmpdir}from'node:os';import{join}from'node:path';
-vi.mock('./PushAlertsButton',()=>({PushAlertsButton:()=>null}));
+vi.mock('./PushAlertsButton',()=>({PushAlertsButton:()=>null}));vi.mock('./FindPanel',()=>({FindPanel:()=>null}));vi.mock('../lib/push',()=>({pushState:()=>'unavailable',syncPushRegistration:async()=>undefined}));
 vi.mock('next/link',()=>({default:({children,href,...p}:any)=><a href={href} {...p}>{children}</a>}));
 import{StaffShell}from'./StaffShell';import{DashboardView}from'./DashboardView';import{ThemeStyle}from'./ThemeStyle';
 it('captures actual Today shell with fictional fixtures and limits width change to Today',()=>{
