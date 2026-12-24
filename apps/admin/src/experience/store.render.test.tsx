@@ -41,6 +41,10 @@ describe("Store page", () => {
     const r = await draw(page({ closed: "Not live", products: null, orders: null }));
     expect(text(r)).toContain("Not live"); expect(text(r)).toContain("Wash foam"); expect(text(r)).not.toContain("On the shelf");
   });
+  it("a failed read says so once and never keeps on loading", async () => {
+    const r = await draw(page({ error: "The store could not load.", products: null, orders: null }));
+    expect(text(r)).toContain("The store could not load."); expect(text(r)).toContain("Wash foam"); expect(text(r)).not.toContain("Loading");
+  });
 });
 
 describe("Stock", () => {
@@ -87,5 +91,9 @@ describe("Sell", () => {
     await press(r, "Take"); expect(sell.mock.calls[0]![0].clientKey).toBe(sell.mock.calls[1]![0].clientKey);
     await press(r, "New sale"); await add(); await press(r, "Take");
     expect(sell.mock.calls[2]![0].clientKey).not.toBe(sell.mock.calls[0]![0].clientKey);
+  });
+  it("says why when the shelf cannot be read, instead of loading for ever", async () => {
+    const r = await draw(<SellPanel open products={null} problem="The Store is not open yet." isAdmin onClose={() => undefined} findCustomer={async () => null} sell={vi.fn() as never} />);
+    expect(text(r)).toContain("The Store is not open yet."); expect(text(r)).not.toContain("Loading"); expect(text(r)).not.toContain("Payment");
   });
 });

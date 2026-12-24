@@ -37,13 +37,14 @@ export function saleToInput(d: SaleDraft, subtotalPaise: number) {
 
 type SaleInput = NonNullable<ReturnType<typeof saleToInput>["input"]>;
 /** The draft stays when the panel is closed by mistake. The same key is sent until a sale goes through, so a retry never sells twice. */
-export function SellPanel(p: { open: boolean; products: StoreProduct[] | null; isAdmin: boolean; onClose: () => void; findCustomer: (phone: string) => Promise<{ id: string; name: string } | null>; sell: (input: SaleInput & { clientKey: string }) => Promise<AdminStoreOrder> }) {
+export function SellPanel(p: { open: boolean; products: StoreProduct[] | null; /** Why the shelf cannot be read: nothing can be sold, so no form is drawn. */ problem?: string | null; isAdmin: boolean; onClose: () => void; findCustomer: (phone: string) => Promise<{ id: string; name: string } | null>; sell: (input: SaleInput & { clientKey: string }) => Promise<AdminStoreOrder> }) {
   const [d, setD] = useState<SaleDraft>(emptySale);
   const [lower, setLower] = useState(false);
   const [sold, setSold] = useState<AdminStoreOrder | null>(null);
   const key = useRef("");
   const { busy, said, run } = useSaving();
   const products = p.products ?? [];
+  const stuck = p.products === null && !sold ? p.problem ?? null : null;
   const set = (patch: Partial<SaleDraft>) => setD((x) => ({ ...x, ...patch }));
   const subtotal = linesTotal(products, d.lines);
   const checked = saleToInput(d, subtotal);
@@ -62,9 +63,9 @@ export function SellPanel(p: { open: boolean; products: StoreProduct[] | null; i
 
   return (
     <SidePanel open={p.open} title={sold ? "Sold" : "Sell"} sub={sold ? sold.number : "At the counter"} onClose={p.onClose}
-      foot={!p.isAdmin ? null : sold ? <button type="button" className="of-go" onClick={again}>New sale</button>
+      foot={!p.isAdmin || stuck ? null : sold ? <button type="button" className="of-go" onClick={again}>New sale</button>
         : <button type="button" className="of-go" disabled={busy || !checked.input} onClick={sell}>{busy ? "Saving" : `Take ${formatPaise(checked.totalPaise ?? subtotal)}`}</button>}>
-      {!p.isAdmin ? <Note title="Only the owner sells at the counter" /> : sold ? (
+      {!p.isAdmin ? <Note title="Only the owner sells at the counter" /> : stuck ? <Note title={stuck} /> : sold ? (
         <>
           <Note title={`${formatPaise(sold.totalPaise)} ${sold.totalPaise ? "taken" : "to pay"}`}>{sold.status !== "completed" ? "Kept for fitting. Open the order to choose the visit." : "The bill is made."}</Note>
           {sold.invoiceId ? <Rows><Row href={`/invoices/${sold.invoiceId}`} title={sold.invoiceNumber ? `Bill ${sold.invoiceNumber}` : "Bill"} sub="See, send or print" end="Open" /></Rows> : null}
