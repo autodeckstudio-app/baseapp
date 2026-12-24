@@ -284,12 +284,12 @@ export default function BookingDetailScreen() {
   }, [authB, booking?.vehicleId,ownerVerified,booking?.customerId]);
   const [svc, setSvc] = useState<Service | null>(null);
   const [svcLoaded, setSvcLoaded] = useState(false);
-  const [checkSvcs, setCheckSvcs] = useState<Array<{ name: string; category: string }>>([]);
+  const [checkSvcs, setCheckSvcs] = useState<Service[]>([]);
   useEffect(() => {
     if (!booking) return;
     let alive = true;
     if (__DEV__ && mock === "1") return;
-    void getServiceCatalogue().then((all) => { if (alive) { setSvc(all.find((x) => x.id === booking.serviceId) ?? null); setSvcLoaded(true); const ids = [booking.serviceId, ...(job?.lines ?? []).map((l) => l.serviceId)]; setCheckSvcs(all.filter((x) => ids.includes(x.id)).map((x) => ({ name: x.name, category: x.category }))); } }).catch(() => { if (alive) setSvcLoaded(true); });
+    void getServiceCatalogue().then((all) => { if (alive) { setSvc(all.find((x) => x.id === booking.serviceId) ?? null); setSvcLoaded(true); const ids = [booking.serviceId, ...(job?.lines ?? []).map((l) => l.serviceId)]; setCheckSvcs(all.filter((x) => ids.includes(x.id))); } }).catch(() => { if (alive) setSvcLoaded(true); });
     return () => { alive = false; };
   }, [booking?.serviceId, (job?.lines ?? []).map((l) => l.serviceId).join("|")]);
 
@@ -562,7 +562,7 @@ export default function BookingDetailScreen() {
       ) : null}
 
       {job && !["CANCELLED","EXPIRED"].includes(booking.status) ? <VisitPhotos job={job} /> : null}
-      {ready_ || booking.status === "COMPLETED" ? <AfterVisit service={svc} doneAt={readyAt ?? job?.sealedAt ?? null} /> : null}
+      {job?.status === "READY_FOR_DELIVERY" || booking.status === "COMPLETED" ? <AfterVisit services={checkSvcs} doneAt={readyAt ?? job?.sealedAt ?? null} now={minuteNow} /> : null}
       {liveStage || booking.status === "COMPLETED" ? <NeedAnything onWrite={()=>router.navigate("/(tabs)/messages")} onHelp={()=>router.navigate("/(tabs)/help")} onProblem={()=>router.push(problemHref(`${svc?.name ?? "Service visit"}, ${displayDate}, ${bookingCode(booking.id)}`))} /> : null}
 
       {job?.status==='READY_FOR_DELIVERY'&&!job.visitId&&!bookingClosed?<Button label="Confirm collection with studio" kind="quiet" onPress={()=>router.navigate('/(tabs)/studio')}/>:null}

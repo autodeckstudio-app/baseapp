@@ -66,8 +66,8 @@ describe("adding a service", () => {
     expect(add(["Wash & Wax"], "Vacuum & Polish")).toMatchObject({ kind: "inside", by: s("Wash & Wax") });
     expect(add(["Vacuum & Polish"], "Wash & Wax")).toMatchObject({ kind: "added", services: [s("Wash & Wax")], removed: [s("Vacuum & Polish")] });
   });
-  it("Vacuum & Polish never pushes a wash out, and a cheaper wash is never offered as doing more", () => {
-    expect(add(["Wash & Seal"], "Vacuum & Polish")).toMatchObject({ kind: "choose", services: [s("Wash & Seal")] });
+  it("Vacuum & Polish never pushes a wash out", () => {
+    expect(add(["Wash & Seal"], "Vacuum & Polish")).toMatchObject({ kind: "inside", by: s("Wash & Seal") });
   });
   it("another outside wash replaces the first", () => expect(add(["Regular Wash"], "Wash & Wax")).toMatchObject({ kind: "added", services: [s("Wash & Wax")] }));
   it("what goes in is always bookable, for every pair on the menu", () => {

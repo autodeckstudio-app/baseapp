@@ -505,7 +505,7 @@
     "family": "Exterior wash",
     "current_title": "Wash & Seal",
     "proposed_title": "Wash & Spray Sealant",
-    "short_description": "Foam wash, vacuum and Koch S0.02 spray sealant.",
+    "short_description": "Foam wash, vacuum, dashboard polish and Koch S0.02 spray sealant.",
     "price": "₹2,100",
     "source_description": "Foam wash + interior vacuum\nKoch S0.02 spray sealant\nGloss + water beading\nNot a full ceramic coating",
     "missing_scope": "Car-size basis and exact exclusions should remain accessible.",
@@ -516,7 +516,8 @@
     "offer_points": [
       "Foam wash + interior vacuum",
       "Koch S0.02 spray sealant",
-      "Gloss + water beading"
+      "Gloss + water beading",
+      "Dashboard + door polish"
     ],
     "scope_notes": [
       "This package uses spray sealant. A full ceramic coating is a separate service."

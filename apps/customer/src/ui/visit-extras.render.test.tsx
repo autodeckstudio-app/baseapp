@@ -25,11 +25,15 @@ it("shows the before and after photos with what was noted, and says so when one 
 it("shows nothing at all when staff noted nothing", async () => {
   expect((await show(<VisitPhotos job={{ id: "j" } as never} />)).toJSON()).toBeNull();
 });
-it("gives care tips and the next step once the work is done", async () => {
-  const service = { id: "s", name: "Ceramic coating", category: "ceramic", active: true, careTips: ["No wash for 7 days"] } as unknown as Service;
-  const r = await show(<AfterVisit service={service} doneAt="2026-12-20T10:00:00Z" />);
-  expect(text(r)).toContain("No wash for 7 days");
+it("covers every service of the visit: the wait with its last day, tips and the next step", async () => {
+  const service = (x: object) => ({ active: true, description: "", ...x }) as unknown as Service;
+  const services = [service({ id: "o", name: "Oil & Filter Service", category: "garage" }), service({ id: "s", name: "Ceramic coating", category: "ceramic" })];
+  const at = (iso: string) => <AfterVisit services={services} doneAt="2026-12-20T10:00:00Z" now={Date.parse(iso)} />;
+  const r = await show(at("2026-12-21T10:00:00Z"));
+  expect(text(r)).toContain("No wash until Sun 27 Dec");
   expect(text(r)).toContain("Maintenance coat around June 2027");
+  expect(text(r)).not.toContain("when the first wash is safe");
+  expect(text(await show(at("2026-12-27T10:00:00Z")))).not.toContain("No wash until");
 });
 it("the check-in square is a picture made on the phone, with the letters to read out", async () => {
   const r = await show(<CheckInCode id="booking-1" />);

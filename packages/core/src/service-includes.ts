@@ -14,7 +14,7 @@ export type IncludingService = Pick<Service, "name" | "category" | "customerMenu
 const DOES: Readonly<Record<string, readonly Work[]>> = {
   "svc-wash-regular": ["wash"],
   "svc-wash-premium": ["wash", "finish", "dash"], // Wash & Wax: wax, vacuum and dashboard polish (owner, 24 Dec 2026)
-  "menu-wash-exterior": ["wash", "seal"], // Wash & Seal
+  "menu-wash-exterior": ["wash", "seal", "dash"], // Wash & Seal: sealant, vacuum and dashboard polish (owner, 24 Dec 2026)
   "menu-wash-interior": ["wash", "interior", "dash"], // Interior Deep Clean: "Exterior wash" is on its list
   "svc-wash-detail-spa": ["wash", "finish", "seal", "gloss", "interior", "dash"], // Inside & Out Detail
   svc_a68025c3e10bfbe17ef6560ded766f18: ["dash"], // Vacuum & Polish
@@ -68,7 +68,7 @@ export function includedWork<S extends IncludingService>(services: readonly S[])
       return { big, small, text: `${big.name} already includes the outside wash and finish. For the inside, choose Interior Deep Clean instead of ${small.name}.` };
     const work = own(small);
     const has = covers(big);
-    // Under film or a coating the wash and wax are wasted; only the dashboard polish is left, and that has its own service.
+    // Under film or a coating the wash, wax or sealant is wasted; only the dashboard polish is left, and that has its own service.
     if (overPaint(big) && work.includes("wash") && work.includes("dash") && work.every((w) => w === "dash" || has.has(w)))
       return { big, small, text: `${big.name} already includes a wash. For the inside, choose Vacuum & Polish instead of ${small.name}.` };
     if (!work.length || !work.every((w) => has.has(w))) continue;

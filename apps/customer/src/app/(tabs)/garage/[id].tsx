@@ -7,6 +7,7 @@ import{useSegmentSwipe}from"../../../lib/segment-swipe";
 import { validAppliedDate, todayStudioDate } from "../../../lib/applied-date";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { visitAlso, visitServices, visitTitle } from "../../../lib/visit-services";
+import { carWaits } from "../../../lib/after-visit";
 import { lastFinishedJob } from "../../../lib/care-due";
 import { buildCarStory } from "../../../lib/car-story";
 import { RecordDetails } from "../../../ui/RecordDetails";
@@ -21,9 +22,9 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { devGarageDetail } from "../../../lib/dev-garage-loader";
 import * as Crypto from "expo-crypto";
 import { doc, getDocFromServer, onSnapshot } from "firebase/firestore"; // getDocFromServer: protection save read-back
-import type { VehicleCategory, Invoice, Vehicle, ServiceJob, Protection, Warranty, Booking } from "@autodeck/core";
+import type { Service, VehicleCategory, Invoice, Vehicle, ServiceJob, Protection, Warranty, Booking } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import { FIRST_STUDIO_ID, carSizeLabel } from "@autodeck/core";
+import { FIRST_STUDIO_ID, carSizeLabel, recordedReadyAt } from "@autodeck/core";
 import { CarColourField, CarNameFields, CarSizeField } from "../../../ui/CarNameFields";
 import { space } from "@autodeck/ui/theme";
 import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
@@ -105,6 +106,7 @@ export default function VehicleDetailScreen() {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [serviceNames, setServiceNames] = useState<Record<string, string>>({});
   const [serviceCats, setServiceCats] = useState<Record<string, string>>({});
+  const [menu, setMenu] = useState<Service[]>([]);
   const [protections, setProtections] = useState<Protection[]>([]);
   const [warranties, setWarranties] = useState<Warranty[]>([]);
   const [papers, setPapers] = useState<MyPaper[]>([]);
@@ -373,6 +375,7 @@ export default function VehicleDetailScreen() {
         for (const s of services) { map[s.id] = s.name; cats[s.id] = s.category; }
         setServiceNames(map);
         setServiceCats(cats);
+        setMenu(services);
       })
       .catch(()=>setFeedError("Could not load some car records. Check your connection and retry."));
   }, [retryTick]);
@@ -662,8 +665,9 @@ export default function VehicleDetailScreen() {
         for (const j of jobs) if (serviceNames[j.serviceId]) svc[j.serviceId] = { id: j.serviceId, name: serviceNames[j.serviceId]!, category: serviceCats[j.serviceId] ?? "" };
         const plan = buildCarePlan({ jobs, services: svc, warranties: activeWarranties.map((w) => ({ label: w.warrantyLabel, endDate: w.endDate })) });
         const upcoming = [...buildUpcoming({ plan: { ...plan, warranties: [] }, papers: [] }), ...protectionMilestones({ warranties: warrantyInputs, declared: declaredInputs })].sort((a, b) => a.at - b.at);
-        if (upcoming.length === 0) return null;
-        return <Section name="Coming up"><Panel>{upcoming.map((it) => <PanelRow key={it.key} object={/wash/i.test(it.title) ? "wash" : /warranty|coat|ppf|film/i.test(it.title) ? "ceramic" : "tools"} title={it.title} value={it.when} />)}</Panel></Section>;
+        const waits = carWaits(jobs.filter((j) => j.status === "DELIVERED" || j.status === "READY_FOR_DELIVERY").map((j) => ({ services: menu.filter((m) => m.id === j.serviceId || j.lines?.some((l) => l.serviceId === m.id)), doneAt: j.sealedAt ?? recordedReadyAt(j.statusHistory) })));
+        if (upcoming.length + waits.length === 0) return null;
+        return <Section name="Coming up"><Panel>{waits.map((w) => <PanelRow key={w.kind} object={w.kind === "wash" ? "wash" : "surface"} title={w.title} sub={w.sub} />)}{upcoming.map((it) => <PanelRow key={it.key} object={/wash/i.test(it.title) ? "wash" : /warranty|coat|ppf|film/i.test(it.title) ? "ceramic" : "tools"} title={it.title} value={it.when} />)}</Panel></Section>;
       })() : null}
       </>
       ) : null}

@@ -30,7 +30,8 @@ export const ALWAYS_FINAL_CHECKS: readonly FinalCheck[] = [
 const c = (id: string, label: string): FinalCheck => ({ id, label });
 
 const REGULAR_WASH = [c("wash_exterior", "Exterior washed and foam rinsed"), c("wash_dried", "Dried with microfibre"), c("wash_mats_glass", "Mats and interior glass cleaned")];
-const PREMIUM_EXTRA = [c("prem_air_dried", "Air dried (no water in gaps)"), c("prem_tyre_dressing", "Tyre dressing applied"), c("prem_wheels_jambs", "Wheels, tyres and door jambs cleaned"), c("prem_dash_doors", "Dashboard and doors polished")];
+const DASH_DOORS = c("prem_dash_doors", "Dashboard and doors polished");
+const PREMIUM_EXTRA = [c("prem_air_dried", "Air dried (no water in gaps)"), c("prem_tyre_dressing", "Tyre dressing applied"), c("prem_wheels_jambs", "Wheels, tyres and door jambs cleaned"), DASH_DOORS];
 const INTERIOR = [c("int_vacuum", "Seats, mats and carpets vacuumed"), c("int_steam", "Steam cleaned where included"), c("int_conditioned", "Seats and trim conditioned"), c("int_no_wet_odour", "No wet patches, no odour"), c("int_no_tools", "No tools left inside")];
 const DETAIL = [c("det_interior", "Interior deep clean checks done"), c("det_exterior", "Exterior detail wash checks done"), c("det_engine_under", "Engine bay and underbody cleaned where included"), c("det_no_wet_residue", "No wet patches, no product left on trim")];
 const WAX_SEAL = [c("wax_wash", "Wash checks done"), c("wax_even", "Wax or sealant even, no streaks or residue"), c("wax_glass_trim", "Glass and trim wiped clean of product")];
@@ -67,7 +68,9 @@ function serviceChecks(service: FinalCheckServiceRef): FinalCheck[] {
       if (has(name, "headlight")) return HEADLIGHT;
       if (has(name, "inside and out", "inside & out", "detail spa", "detail")) return DETAIL;
       if (has(name, "interior")) return INTERIOR;
-      if (has(name, "wax", "seal")) return WAX_SEAL;
+      // Wash & Wax and Wash & Seal include the dashboard polish (owner, 24 Dec 2026).
+      if (has(name, "wax", "seal")) return has(name, "wash") ? [...WAX_SEAL, DASH_DOORS] : WAX_SEAL;
+      if (has(name, "vacuum")) return [c("gen_inside", "Inside is clean, no tools left"), DASH_DOORS];
       if (has(name, "premium")) return [...REGULAR_WASH, ...PREMIUM_EXTRA];
       if (has(name, "wash")) return REGULAR_WASH;
       return GENERIC_WASH;

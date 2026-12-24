@@ -129,20 +129,6 @@ export function ServiceReviewsRail({ reviews }: { reviews: ServiceReviews }) {
   );
 }
 
-/** How to look after the work once the car is home. */
-export function ServiceAfterCare({ tips }: { tips: readonly string[] }) {
-  const { colors } = useExperienceTheme();
-  if (!tips.length) return null;
-  return (
-    <View testID="service-after-care" style={{ gap: 8 }}>
-      <SectionTitle title="After care" />
-      <View style={listBox(colors)}>
-        {tips.map((tip, i) => <Text key={tip} style={{ color: colors.textPrimary, fontSize: 14, lineHeight: 19, paddingVertical: 8, borderTopWidth: i ? 1 : 0, borderTopColor: colors.borderSubtle }}>{tip}</Text>)}
-      </View>
-    </View>
-  );
-}
-
 /** Common questions, closed until tapped. One open at a time. */
 export function ServiceQuestions({ items }: { items: readonly { ask: string; answer: string }[] }) {
   const { colors } = useExperienceTheme();

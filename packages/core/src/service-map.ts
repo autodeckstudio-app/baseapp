@@ -159,9 +159,10 @@ export const SETTLE_DAYS: Partial<Record<ServiceKind, { days: number; text: stri
   "film-coating": { days: 7, text: "No wash for 7 days" },
   tint: { days: 5, text: "Windows stay up for 5 days" },
 };
-/** After-care for the whole visit: the longest wait of each sort, once. */
-export function visitAfterCare(services: readonly MapService[]): string[] {
-  const rows = services.flatMap((s) => { const x = SETTLE_DAYS[serviceKind(s)]; return x ? [x] : []; }).sort((a, b) => b.days - a.days);
-  const wash = rows.find((x) => x.text.startsWith("No wash")), windows = rows.find((x) => x.text.startsWith("Windows"));
-  return [wash, windows].flatMap((x) => (x ? [x.text] : []));
+export interface VisitWait { kind: "wash" | "windows"; days: number; text: string }
+/** What must wait after the whole visit: the longest wait of each sort, once. */
+export function visitWaits(services: readonly MapService[]): VisitWait[] {
+  const rows = services.flatMap((s) => { const x = SETTLE_DAYS[serviceKind(s)]; return x ? [{ ...x, kind: x.text.startsWith("Windows") ? "windows" as const : "wash" as const }] : []; }).sort((a, b) => b.days - a.days);
+  return (["wash", "windows"] as const).flatMap((kind) => rows.find((x) => x.kind === kind) ?? []);
 }
+export const visitAfterCare = (services: readonly MapService[]): string[] => visitWaits(services).map((x) => x.text);

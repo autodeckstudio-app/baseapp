@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { SERVICE_GUIDES, goesWith, pricedByRequest, serviceKind, visitAfterCare, visitClash, visitQuestions, type CarPaint, type Service } from "@autodeck/core";
 import type { VisitCart } from "../../hooks/useVisitCart";
 import type { VisitPrice } from "../../hooks/useVisitPrice";
-import { careTipsFor } from "../../lib/after-visit";
+import { visitTips } from "../../lib/after-visit";
 import type { ServiceReviews } from "../../lib/review-service";
 import { needsFreeCheck } from "../../lib/service-cart";
 import { serviceManufacturerFacts } from "../../lib/service-manufacturer-facts";
@@ -96,7 +96,7 @@ export function ServiceView(p: ServiceViewProps) {
   const guide = SERVICE_GUIDES[servicePlacement(s)?.home as keyof typeof SERVICE_GUIDES];
   // The area's general advice talks about window film; wraps and accessories only take what is about them.
   const tint = (x: string) => /window/i.test(x), about = (x: string) => (areaOf(s) === "modifications" ? tint(x) === (kind === "tint") || !tint(x) && kind !== "tint" : true);
-  const care = [...visitAfterCare([s]), ...careTipsFor(s)].filter(about);
+  const care = [...visitAfterCare([s]), ...visitTips([s])];
   const specs = keramikSpecs(s.id), sourced = serviceManufacturerFacts(s), demo = protectsPaint(kind);
   const extra = (x: Service) => { if (!cart.has(x.id) && !cart.has(s.id) && !cart.toggle(s)) return; cart.toggle(x); };
   const swap = cart.swap;
