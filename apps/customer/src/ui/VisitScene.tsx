@@ -102,7 +102,7 @@ export function VisitScene({ picture, paint, gutter, bar, title, sub, main, othe
       : <ScenePhoto src={carShot(paint, picture === "lit" ? "hero" : "side-dark")} position={picture === "lit" ? "50% 50%" : "50% 30%"} />;
   return <Scene testID={testID ?? "visit-scene"} kind={tall ? "show" : "low"} gutter={gutter} bar={bar} back={back}>
     <StageWords title={title} sub={sub} main={main} other={other} big={!!big}>
-      {picture === "live" && step !== undefined ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(step + 1, 0)} of ${VISIT_STEPS.length}`} style={{ marginTop: 14 }}>
+      {picture === "live" && step !== undefined ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(step + 1, 0)} of ${VISIT_STEPS.length}, ${VISIT_STEPS[step] ?? "Not here yet"}`} style={{ marginTop: 14 }}>
         <Tube value={reached} onNight />
         <VisitSteps step={step} />
       </View> : null}
