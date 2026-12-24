@@ -6,6 +6,7 @@ import { useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
 import { useAdminAuth } from "../lib/auth-context";
+import { Sec } from "../experience/office-kit";
 
 type Kind = "bookings" | "payments" | "approvals" | "papers";
 const backfill = httpsCallable<{ kind: Kind; startAfter?: string }, { written: number; next: string | null }>(functions, "backfillCustomerCopies");
@@ -44,11 +45,10 @@ export function CustomerCopiesPanel() {
     }
   }
   return (
-    <section className="ax-panel" aria-labelledby="customer-copies-title">
-      <h2 id="customer-copies-title" className="ax-title">Customer copies</h2>
-      <p>Run once after deploying the new functions. Customers then see their older bookings, payments, extra-work approvals and car papers without any staff details.</p>
-      <button type="button" className="ax-button" disabled={busy} onClick={() => void run()}>{busy ? "Working…" : "Fill customer copies"}</button>
-      {note ? <p role="status">{note}</p> : null}
-    </section>
+    <Sec title="Customer copies"><div className="of-answer">
+      <p className="of-soft">Run once after deploying the new functions. Customers then see their older bookings, payments, extra-work approvals and car papers without any staff details.</p>
+      <button type="button" className="of-btn" disabled={busy} onClick={() => void run()}>{busy ? "Working…" : "Fill customer copies"}</button>
+      {note ? <p className="of-soft" role="status">{note}</p> : null}
+    </div></Sec>
   );
 }

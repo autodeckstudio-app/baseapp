@@ -1,84 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { FIRST_STUDIO_ID } from "@autodeck/core";
-import type { StudioConfig } from "@autodeck/core";
-import { StudioView } from "../../../experience/StudioView";
-import {
-  getStudioConfig,
-  updateStudioSettings,
-  addHoliday,
-  removeHoliday,
-  upsertBay,
-} from "../../../lib/studio-service";
+import { useCallback, useEffect, useState } from "react";
+import { FIRST_STUDIO_ID, type StudioConfig } from "@autodeck/core";
+import { BayPanel, DaysOffPanel, HoursPanel, StudioNamePanel, StudioView, type StudioOpen } from "../../../experience/StudioView";
+import { SidePanel } from "../../../experience/SidePanel";
+import { addHoliday, getStudioConfig, removeHoliday, updateStudioSettings, upsertBay } from "../../../lib/studio-service";
+import { useAudit } from "../../../lib/use-audit";
+import { ComplaintLogPanel } from "../../../components/ComplaintLogPanel";
+import { CustomerCopiesPanel } from "../../../components/CustomerCopiesPanel";
+import { OldMessagesPanel } from "../../../components/OldMessagesPanel";
+import { InvoiceIdentityPanel } from "../../../components/InvoiceIdentityPanel";
 
-
-import {ComplaintLogPanel} from "../../../components/ComplaintLogPanel";
-import {CustomerCopiesPanel} from "../../../components/CustomerCopiesPanel";
-import {OldMessagesPanel} from "../../../components/OldMessagesPanel";
-import {InvoiceIdentityPanel} from "../../../components/InvoiceIdentityPanel";
-import {INVOICE_ISSUER_ENABLED} from "../../../lib/backend-features";
-
-export default function StudioSettingsPage() {
+export default function StudioPage() {
   const studioId = FIRST_STUDIO_ID;
   const [config, setConfig] = useState<StudioConfig | null>(null);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
+  const [open, setOpen] = useState<StudioOpen | null>(null);
+  const [bayId, setBayId] = useState<string | null>(null);
+  const { entries, who, labels } = useAudit(false);
 
-  const [busy, setBusy] = useState(false);
-
-  async function refresh() {
-    setLoading(true);setError(null);
-    try {
-      const cfg = await getStudioConfig(studioId);
-      setConfig(cfg ?? null);
-    } catch {
-      setError("Couldn't load studio settings.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void refresh();
-  }, []);
-
-  // Each write is a server callable that re-checks the admin role.
-  async function run(action: () => Promise<unknown>, ok: string, fail: string) {
-    if(busy) return;
-    setBusy(true);
-    setError(null);
-    setStatus(null);
-    try {
-      await action();
-      setStatus(ok);
-      await refresh();
-    } catch {
-      setError(fail);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+  const load = useCallback(async () => {
+    try { const c = await getStudioConfig(studioId); setConfig(c); setError(c ? null : "The studio is not set up yet."); }
+    catch { setError("The studio could not load. Check your internet and refresh."); }
+  }, [studioId]);
+  useEffect(() => { void load(); }, [load]);
+  const then = async (work: Promise<unknown>) => { await work; await load(); };
+  const shut = () => setOpen(null);
+  const bay = config?.bays.find((b) => b.id === bayId) ?? null;
   return (
-    <><StudioView
-      config={config}
-      loading={loading}
-      error={error}
-      message={status}
-      busy={busy}
-      onSaveProfile={(prof) =>
-        void run(
-          () => updateStudioSettings({ studioId, name: prof.name.trim(), timezone: prof.timezone, taxRatePercent: Number(prof.taxRatePercent), operatingHours: prof.hours }),
-          "Studio saved. New bookings follow these hours.",
-          "Couldn't save the studio settings.",
-        )
-      }
-      onAddHoliday={(d) => void run(() => addHoliday(studioId, d), "Holiday added. No bookings can be made that day.", "Couldn't add that holiday. It may already be set.")}
-      onRemoveHoliday={(d) => void run(() => removeHoliday(studioId, d), "Holiday removed.", "Couldn't remove that holiday.")}
-      onAddBay={(n, t) => void run(() => upsertBay({ studioId, name: n, bayType: t, active: true }), `${n} added.`, "Couldn't add the bay.")}
-      onToggleBay={(id, active, n, t) => void run(() => upsertBay({ studioId, bayId: id, name: n, bayType: t, active: !active }), active ? `${n} taken out of use.` : `${n} is back in use.`, "Couldn't update the bay.")}
-    />{INVOICE_ISSUER_ENABLED&&config?<InvoiceIdentityPanel config={config} onSaved={()=>void refresh()}/>:null}<ComplaintLogPanel/><CustomerCopiesPanel/><OldMessagesPanel/><OldMessagesPanel/></>
+    <>
+      <StudioView config={config} error={error} changes={entries} who={who} labels={labels} onOpen={(o) => { setBayId(null); setOpen(o); }} onBay={(id) => { setBayId(id); setOpen("bay"); }} />
+      {config ? (
+        <>
+          <HoursPanel config={config} open={open === "hours"} onClose={shut} save={(operatingHours) => then(updateStudioSettings({ studioId, operatingHours }))} />
+          <DaysOffPanel days={config.holidays} open={open === "off"} onClose={shut} add={(d) => then(addHoliday(studioId, d))} remove={(d) => then(removeHoliday(studioId, d))} />
+          <BayPanel key={bay?.id ?? `new:${config.bays.length}`} bay={bay} open={open === "bay"} onClose={shut} save={(b) => then(upsertBay({ studioId, ...b }))} />
+          <StudioNamePanel name={config.name} open={open === "name"} onClose={shut} save={(name) => then(updateStudioSettings({ studioId, name }))} />
+          <SidePanel open={open === "bill"} title="On your bills" sub="New bills only" onClose={shut}><InvoiceIdentityPanel config={config} onSaved={() => void load()} /></SidePanel>
+        </>
+      ) : null}
+      <SidePanel open={open === "office"} title="Office tools" onClose={shut}><ComplaintLogPanel /><OldMessagesPanel /><CustomerCopiesPanel /></SidePanel>
+    </>
   );
 }

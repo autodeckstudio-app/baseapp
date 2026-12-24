@@ -25,3 +25,9 @@ export function listenToAuditLog(
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => normalizeAuditEntry(d.id, d.data()))), onError);
 }
 
+
+/** Every edited price and swapped service on a visit, newest first, from the same record. */
+export function listenToPriceChanges(tenantId: string, onData: (entries: AuditLog[]) => void, onError: (err: Error) => void): Unsubscribe {
+  const q = query(collection(db, COLLECTIONS.auditLog()), where("tenantId", "==", tenantId), where("action", "in", ["job.price_overridden", "job.service_changed"]), orderBy("createdAt", "desc"), limit(100));
+  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => normalizeAuditEntry(d.id, d.data()))), onError);
+}

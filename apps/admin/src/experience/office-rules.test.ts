@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planProblem } from "./MembershipsView";
+import { planProblem } from "./club-panels";
 import { daysLeft } from "./VehiclesView";
 
 const ok = { planId: null, tier: "gold" as const, name: "Gold", priceInRupees: "1499", includedWashes: "4", discountPercent: "10", freePickups: "0", prioritySlot: false, includedInteriorRefreshes: "0" };
@@ -30,11 +30,8 @@ describe("hoursProblem", () => {
 
 import { readFileSync } from "node:fs";
 describe("no GST in the admin", () => {
-  it("the Invoices page has no GST column or KPI and Studio settings has no GST input; old invoices keep their stored tax", () => {
-    const o = readFileSync(new URL("./OfficeViews.tsx", import.meta.url), "utf8");
+  it("Studio settings has no GST input; old invoices keep their stored tax", () => {
     const v = readFileSync(new URL("./StudioView.tsx", import.meta.url), "utf8");
-    expect(o).not.toContain("GST billed");
-    expect(o).not.toContain('head: "GST"');
-    expect(v).not.toContain("GST (%)");
+    expect(v).not.toMatch(/GST|taxRate/);
   });
 });

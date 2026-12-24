@@ -32,7 +32,7 @@ const ADD = [
   { href: "/store?sell=1", title: "Sale at the counter", sub: "Shelf items" },
   { href: "/payments?add=out", title: "Money out", sub: "What you spent" },
   { href: "/invoices/past", title: "Past bill", sub: "From before the app" },
-  { href: "/stories", title: "Story", sub: "On the customer Home" },
+  { href: "/offers?add=story", title: "Story", sub: "On the customer Home" },
 ] as const;
 
 /** Every page, by icon. Find opens it for a page whose name is not remembered. */
@@ -59,7 +59,7 @@ export interface StaffShellProps {
 }
 
 /** Pages already in the new look; the rest still need the older styles around them. */
-const REBUILT = new Set(["/dashboard", "/jobs", "/coming-in", "/customers", "/staff", "/payments", "/reports", "/invoices", "/services", "/store"]);
+const REBUILT = new Set(["/dashboard", "/jobs", "/coming-in", "/customers", "/staff", "/payments", "/reports", "/invoices", "/services", "/store", "/offers", "/cars", "/studio", "/audit"]);
 
 type Open = "find" | "add" | "you" | null;
 

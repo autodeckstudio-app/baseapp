@@ -39,7 +39,7 @@ export function FindPanel({ open, onClose }: { open: boolean; onClose: () => voi
       {found.cars.length ? <Sec title="Cars"><Rows>{found.cars.map(({ car, owner }) => <Row key={car.id} href={`/customers/${car.ownerId}`} onPress={onClose} pic={<CarPic color={car.color} />} title={[car.make, car.model].filter(Boolean).join(" ") || "Car"} sub={[car.registrationNumber, owner].filter(Boolean).join(", ")} end="Open" />)}</Rows></Sec> : null}
       {found.people.length ? <Sec title="People"><Rows>{found.people.map((c) => <Row key={c.id} href={`/customers/${c.id}`} onPress={onClose} title={c.name || "Customer"} {...(c.phone ? { sub: c.phone } : {})} end="Open" />)}</Rows></Sec> : null}
       {found.bills.length ? <Sec title="Bills"><Rows>{found.bills.map((i) => <Row key={i.id} href={`/invoices/${i.id}`} onPress={onClose} title={i.invoiceNumber} sub={formatPaise(i.total)} end="Open" />)}</Rows></Sec> : null}
-      {found.pages.length ? <Sec title="Pages"><Rows>{found.pages.map((p) => <Row key={p.href} href={p.href} onPress={onClose} title={p.label} sub={p.section} end="Open" />)}</Rows></Sec> : null}
+      {found.pages.length ? <Sec title="Pages"><Rows>{found.pages.map((p) => <Row key={p.label} href={p.href} onPress={onClose} title={p.label} sub={p.section} end="Open" />)}</Rows></Sec> : null}
       {none ? <Note title="Nothing found">Try fewer letters.</Note> : null}
       <Rows><Row href="/menu" onPress={onClose} title="All pages" end="See" /></Rows>
     </SidePanel>

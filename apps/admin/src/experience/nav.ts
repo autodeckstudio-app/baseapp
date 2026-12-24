@@ -11,9 +11,9 @@ const V = (href: string, label: string): NavView => ({ href, label });
 export const SECTIONS: { key: string; label: string; icon: OfficeIconName; links: NavLink[] }[] = [
   { key: "today", label: "Today", icon: "today", links: [L("/dashboard", "Dashboard", true, ADMIN_APPROVAL_REVIEW_ENABLED ? [V("/dashboard", "Today"), V("/office-requests", "Staff requests")] : undefined)] },
   { key: "floor", label: "Cars", icon: "cars", links: [L("/jobs", "Cars", false), L("/bookings", "Bookings"), L("/garage-prices", "Quotes", true, [V("/garage-prices", "Garage"), V("/service-quotes", "Service")]), L("/pickups", "Pickup and drop"), L("/vehicles", "Car records", true, [V("/vehicles", "Cars"), V("/papers", "Documents")])] },
-  { key: "people", label: "People", icon: "people", links: [L("/customers", "Customers"), L("/staff", "Team"), L("/memberships", "Memberships"), L("/reviews", "Reviews")] },
+  { key: "people", label: "People", icon: "people", links: [L("/customers", "Customers"), L("/staff", "Team"), L("/reviews", "Reviews")] },
   { key: "money", label: "Money", icon: "money", links: [L("/payments", "Money", true, [V("/payments", "Today"), V("/reports", "Month"), V("/invoices", "Bills"), V("/invoices/past", "Past bills")])] },
-  { key: "shop", label: "Shop", icon: "shop", links: [L("/services", "Services"), L("/store", "Store"), L("/studio", "Studio setup"), L("/offers", "Promotions", true, [V("/offers", "Offers"), V("/stories", "Stories")]), L("/cars", "Cars for sale"), L("/audit", "Audit log", true, [V("/audit", "All changes"), V("/price-changes", "Price changes")])] },
+  { key: "shop", label: "Shop", icon: "shop", links: [L("/services", "Services"), L("/store", "Store"), L("/offers", "Home and Club"), L("/cars", "Cars for sale"), L("/studio", "Studio", true, [V("/studio", "Studio"), V("/audit", "Who changed what")])] },
 ];
 
 /** Every address a menu item covers: its own and its merged views. */

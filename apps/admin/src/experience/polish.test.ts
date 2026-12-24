@@ -10,7 +10,6 @@ const read = (p: string) => readFileSync(`${__dirname}/${p}`, "utf8");
 describe("admin layout polish", () => {
   const css = read("polish.css");
   const shell = read("StaffShell.tsx");
-  const views = read("OfficeViews.tsx");
 
   it("loads last so it settles the older layers", () => {
     const order = [...shell.matchAll(/import "\.\/([a-z0-9-]+)\.css";/g)].map((m) => m[1]);

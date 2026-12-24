@@ -8,6 +8,7 @@ import { httpsCallable } from "firebase/functions";
 import { functions } from "../lib/firebase";
 import { useAdminAuth } from "../lib/auth-context";
 import { csvText, saveCsv } from "../lib/csv";
+import { Sec } from "../experience/office-kit";
 
 export type OldMessage = { id: string; createdAt: string; studioId: string; jobId: string; customerId: string; sender: string; senderName: string; text: string };
 type ExportPage = { rows: OldMessage[]; next: string | null; total: number };
@@ -91,22 +92,21 @@ export function OldMessagesPanel({
   }
 
   return (
-    <section className="ax-panel" aria-labelledby="old-messages-title">
-      <h2 id="old-messages-title" className="ax-title">Old job messages</h2>
-      <p>The chat on jobs was switched off. First download the old messages as a spreadsheet file, then delete them.</p>
-      <button type="button" className="ax-button" disabled={busy} onClick={() => void download()}>
+    <Sec title="Old job messages"><div className="of-answer">
+      <p className="of-soft">The chat on jobs was switched off. First download the old messages as a spreadsheet file, then delete them.</p>
+      <button type="button" className="of-btn" disabled={busy} onClick={() => void download()}>
         {busy && downloaded === null ? "Working…" : "1. Download old messages"}
       </button>
       {downloaded !== null ? (
-        <div>
+        <div className="of-write">
           <label htmlFor="old-messages-confirm">To delete all {downloaded} messages, type {CONFIRM_WORDS}</label>
-          <input id="old-messages-confirm" className="ax-input" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
-          <button type="button" className="ax-button" disabled={busy || typed.trim() !== CONFIRM_WORDS} onClick={() => void remove()}>
+          <input id="old-messages-confirm" className="of-field" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          <button type="button" className="of-btn" disabled={busy || typed.trim() !== CONFIRM_WORDS} onClick={() => void remove()}>
             2. Delete old messages
           </button>
         </div>
       ) : null}
-      {note ? <p role="status">{note}</p> : null}
-    </section>
+      {note ? <p className="of-soft" role="status">{note}</p> : null}
+    </div></Sec>
   );
 }

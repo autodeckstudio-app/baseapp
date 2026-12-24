@@ -28,7 +28,8 @@ describe("find anything", () => {
   });
   it("finds pages by name, including pages merged into another", () => {
     expect(find("past bills").pages.map((p) => p.href)).toEqual(["/invoices/past"]);
-    expect(find("stories").pages.map((p) => p.href)).toEqual(["/stories"]);
+    expect(find("stories").pages.map((p) => p.href)).toEqual(["/offers"]);
+    expect(find("stock").pages.map((p) => p.href)).toEqual(["/store?show=workshop"]);
   });
   it("shows cars before anything is typed and nothing for words that match nothing", () => {
     expect(find("").cars).toHaveLength(2);

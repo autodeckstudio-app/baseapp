@@ -53,7 +53,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   if (ready) add("warning", "Hand over", `${n(ready, "car is", "cars are")} ready for pickup`, "/jobs", "Open");
   if (counts.staleJobs) add("warning", "Job not moving", `${n(counts.staleJobs, "job hasn't", "jobs haven't")} moved in over 48 hours`, "/jobs", "Check");
   if (counts.pendingPayments) add("warning", "Payment to confirm", `${n(counts.pendingPayments, "payment is", "payments are")} waiting for confirmation`, "/payments?show=check", "Confirm");
-  if (counts.expiringMemberships) add("warning", "Club ending", `${n(counts.expiringMemberships, "membership ends", "memberships end")} within 7 days`, "/memberships", "View");
+  if (counts.expiringMemberships) add("warning", "Club ending", `${n(counts.expiringMemberships, "membership ends", "memberships end")} within 7 days`, "/offers?show=club", "View");
   if (counts.lowStock) add("warning", "Low stock", `${n(counts.lowStock, "item is", "items are")} running low`, "/store?show=workshop", "Restock");
   // Customer and staff requests counted on the server (getOfficeQueue).
   const q = counts.queue ?? {};
@@ -65,7 +65,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   if (q.pickupRequests) add("warning", "Pickup asked", `${n(q.pickupRequests, "customer wants", "customers want")} the car picked up`, "/pickups", "Plan");
   if (q.noShowsToResolve) add("warning", "Missed visit", `${n(q.noShowsToResolve, "customer did", "customers did")} not come. Keep or refund the advance`, "/bookings", "Decide");
   if (q.storeOrdersToPack) add("warning", "Order to pack", `${n(q.storeOrdersToPack, "store order is", "store orders are")} new`, "/store?show=orders", "Pack");
-  if (q.clubPaymentsWaiting) add("warning", "Club payment", `${n(q.clubPaymentsWaiting, "club plan is", "club plans are")} waiting for payment`, "/memberships", "Open");
+  if (q.clubPaymentsWaiting) add("warning", "Club payment", `${n(q.clubPaymentsWaiting, "club plan is", "club plans are")} waiting for payment`, "/offers?show=club", "Open");
   if (q.listingsToApprove) add("warning", "Car to approve", `${n(q.listingsToApprove, "customer car is", "customer cars are")} waiting to go on sale`, "/cars", "Check");
   if (q.buyerInterest) add("warning", "Buyer interested", `${n(q.buyerInterest, "buyer asked", "buyers asked")} about a car for sale`, "/cars", "Call");
   if (q.lowReviewsUnanswered) add("warning", "Low rating", `${n(q.lowReviewsUnanswered, "review of 3 or less has", "reviews of 3 or less have")} no reply`, "/reviews", "Reply");

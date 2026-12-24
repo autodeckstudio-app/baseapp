@@ -1,188 +1,203 @@
 "use client";
 
-// Cars for sale. Three tabs: Listings (studio stock and approved cars), To review (customer submissions),
-// Leads (people who tapped "I'm interested" or reported a listing). Seller phone numbers stay here, never in the customer app.
-import { useState } from "react";
+// Cars for sale: what is on sale, what waits for a yes, and who asked. Every car opens in the side panel.
+// A seller's number and the lowest price stay here and never reach buyers.
+import { useEffect, useMemo, useState } from "react";
 import type { CarLead } from "@autodeck/core";
 import { CarFields } from "../components/car-fields";
 import type { AdminListing, ListingInput } from "../lib/carsale-service";
-import { PageHead } from "./Office";
+import { formatDate, formatDateTime, formatPaise, formatPlate } from "../lib/format";
+import { Chips } from "./floor-view";
+import { Fold, Named, Note, Reach, Row, Rows, Sec, Tick } from "./office-kit";
+import { SidePanel } from "./SidePanel";
+import { Said, useSaving } from "./use-saving";
 
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
-const STATUS: Record<string, string> = { draft: "Draft", pending: "Waiting for review", live: "Live", reserved: "Reserved", sold: "Sold", rejected: "Rejected", expired: "Expired" };
-
-type Form = { id?: string; make: string; model: string; variant: string; year: string; km: string; fuel: ListingInput["fuel"]; gearbox: ListingInput["gearbox"]; body: string; owners: string; colour: string; area: string; price: string; description: string; insurance: string; status: ListingInput["status"]; sellerName: string; sellerPhone: string; reg: string; reserve: string; notes: string; paths: string[] };
-const blank = (): Form => ({ make: "", model: "", variant: "", year: String(new Date().getFullYear() - 3), km: "", fuel: "petrol", gearbox: "manual", body: "", owners: "1", colour: "", area: "", price: "", description: "", insurance: "", status: "live", sellerName: "", sellerPhone: "", reg: "", reserve: "", notes: "", paths: [] });
+const STATUS: Record<AdminListing["status"], string> = { draft: "Hidden", pending: "Waiting for your yes", live: "On sale", reserved: "Kept for a buyer", sold: "Sold", rejected: "Not taken", expired: "Time over" };
+const MAX_PHOTOS = 12;
 const thumb = (u: string): string => (/^https:\/\/(firebasestorage|storage)\.googleapis\.com\//.test(u) ? `/_next/image?url=${encodeURIComponent(u)}&w=640&q=70` : u);
-const fromListing = (l: AdminListing): Form => ({ id: l.id, make: l.make, model: l.model, variant: l.variant ?? "", year: String(l.year), km: String(l.kmDriven), fuel: l.fuel, gearbox: l.gearbox, body: l.bodyType ?? "", owners: String(l.owners), colour: l.colour, area: l.area, price: String(l.askingPrice / 100), description: l.description ?? "", insurance: l.insuranceValidTill ?? "", status: (["draft", "live", "reserved", "sold"].includes(l.status) ? l.status : "draft") as Form["status"], sellerName: l.sellerName ?? "", sellerPhone: l.sellerPhone ?? "", reg: l.registrationNumber ?? "", reserve: l.reservePrice ? String(l.reservePrice / 100) : "", notes: l.adminNotes ?? "", paths: l.photoPaths });
+export const saleName = (l: Pick<AdminListing, "year" | "make" | "model">) => `${l.year} ${l.make} ${l.model}`;
+const asked = (leads: CarLead[], id: string) => leads.filter((x) => x.listingId === id && x.kind === "interest" && x.status !== "closed").length;
 
-export function CarsView(p: {
-  listings: AdminListing[]; leads: CarLead[]; loading: boolean; busy: boolean; error: string | null; message: string | null;
-  onSave: (input: ListingInput, newFiles: File[]) => void;
-  onReview: (l: AdminListing, decision: "approve" | "reject", reason?: string) => void;
-  /** Approve one photo for the public website (one per listing). */
-  onApprovePhoto?: (l: AdminListing, photoPath: string) => void;
-  /** Photos approved in this session, by listing id. */
-  approvedPhotos?: Record<string, string>;
-  onLead: (l: CarLead, status: CarLead["status"]) => void;
-}) {
-  const [tab, setTab] = useState<"listings" | "review" | "leads">("listings");
-  const [form, setForm] = useState<Form | null>(null);
-  const [files, setFiles] = useState<File[]>([]);
-  const [rejectId, setRejectId] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
-  const [photoPickId, setPhotoPickId] = useState<string | null>(null);
-  const pending = p.listings.filter((l) => l.status === "pending");
-  const others = p.listings.filter((l) => l.status !== "pending");
-  const newLeads = p.leads.filter((l) => l.status === "new").length;
-  const byId = new Map(p.listings.map((l) => [l.id, l]));
-  const set = (k: keyof Form, v: string) => setForm((f) => (f ? { ...f, [k]: v } : f));
-  const num = (s: string) => Number(s.replace(/,/g, ""));
-  const ok = form && form.make.trim() && form.model.trim() && form.colour.trim() && form.area.trim() && num(form.price) >= 1000 && num(form.km) >= 0 && (form.paths.length + files.length) > 0;
+type Show = "sale" | "past";
+export type CarSaleOpen = { kind: "car" | "lead"; id: string } | { kind: "new" };
 
-  function save() {
-    if (!form) return;
-    p.onSave({
-      ...(form.id ? { listingId: form.id } : {}), status: form.status, make: form.make.trim(), model: form.model.trim(), variant: form.variant.trim() || null,
-      year: num(form.year), kmDriven: num(form.km), fuel: form.fuel, gearbox: form.gearbox, bodyType: (form.body || null) as NonNullable<ListingInput["bodyType"]> | null, owners: num(form.owners), colour: form.colour.trim(), area: form.area.trim(),
-      askingPrice: Math.round(num(form.price) * 100), description: form.description.trim() || null, insuranceValidTill: form.insurance || null, photoPaths: form.paths,
-      sellerName: form.sellerName.trim() || null, sellerPhone: form.sellerPhone.trim() || null, registrationNumber: form.reg.trim() || null,
-      reservePrice: form.reserve ? Math.round(num(form.reserve) * 100) : null, adminNotes: form.notes.trim() || null,
-    }, files);
-    setForm(null); setFiles([]);
-  }
-
-  const row = (l: AdminListing, review: boolean) => (
-    <li key={l.id} className="ax-car">
-      <div className={`ax-car-img${l.photoUrls[0] ? "" : " is-empty"}`}>
-        {l.photoUrls[0] ? <img src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> : <span className="ax-car-nophoto">No photo yet</span>}
-        <span className={`ax-car-status ax-car-status--${l.status}`}>{STATUS[l.status]}</span>
-      </div>
-      <div className="ax-car-body">
-        <span className="ax-car-title">{l.year} {l.make} {l.model}{l.variant ? ` ${l.variant}` : ""}</span>
-        <span className="ax-car-price">{rupees(l.askingPrice)}</span>
-        <span className="ax-car-meta">{l.kmDriven.toLocaleString("en-IN")} km{l.source === "customer" ? ` · from ${l.sellerName ?? "a customer"}` : ""}</span>
-        {review && <span className="ax-sub ax-car-note">Seller phone {l.sellerPhone ?? "none"}{l.registrationNumber ? ` · ${l.registrationNumber}` : ""}. Check the RC and any open loan before approving.</span>}
-        {l.status === "rejected" && l.rejectionReason && <span className="ax-sub ax-car-note">Reason: {l.rejectionReason}</span>}
-      </div>
-      <div className="ax-car-actions">
-        {review ? (
-          rejectId === l.id ? (
-            <>
-              <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason for the seller" aria-label="Reason" maxLength={300} />
-              <button type="button" className="ax-button ax-button--danger" disabled={p.busy || !reason.trim()} onClick={() => { p.onReview(l, "reject", reason.trim()); setRejectId(null); setReason(""); }}>Reject</button>
-              <button type="button" className="ax-button" onClick={() => setRejectId(null)}>Cancel</button>
-            </>
-          ) : (
-            <>
-              <button type="button" className="ax-button ax-button--primary" disabled={p.busy} onClick={() => p.onReview(l, "approve")}>Approve</button>
-              <button type="button" className="ax-button" onClick={() => setRejectId(l.id)}>Reject</button>
-            </>
-          )
-        ) : null}
-        {p.onApprovePhoto && l.photoPaths.length > 0 ? (
-          <button type="button" className="ax-button" aria-expanded={photoPickId === l.id} onClick={() => setPhotoPickId(photoPickId === l.id ? null : l.id)}>Website photo</button>
-        ) : null}
-        <button type="button" className="ax-button" onClick={() => { setForm(fromListing(l)); setFiles([]); }}>Edit</button>
-      </div>
-      {photoPickId === l.id && p.onApprovePhoto ? (
-        <div className="ax-car-photos" role="group" aria-label={`Website photo for ${l.year} ${l.make} ${l.model}`}>
-          <span className="ax-sub">Pick the one photo the public website shows for this car. No plate, people or paperwork in shot. The site never shows the price.</span>
-          <ul className="ax-car-photo-grid">
-            {l.photoPaths.map((path, i) => {
-              const url = l.photoUrls[i];
-              const approved = p.approvedPhotos?.[l.id] === path;
-              return (
-                <li key={path} className={`ax-car-photo${approved ? " is-approved" : ""}`}>
-                  {url ? <img src={thumb(url)} alt={`Photo ${i + 1}`} loading="lazy" decoding="async" /> : <span className="ax-car-nophoto">Photo {i + 1}</span>}
-                  {approved ? (
-                    <span className="ax-car-photo-tag" role="status">On the website</span>
-                  ) : (
-                    <button type="button" className="ax-button" disabled={p.busy} onClick={() => p.onApprovePhoto?.(l, path)}>Use on website</button>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ) : null}
-    </li>
-  );
-
+export function CarsView(p: { listings: AdminListing[] | null; leads: CarLead[] | null; error: string | null; onOpen: (o: CarSaleOpen) => void }) {
+  const [show, setShow] = useState<Show>("sale");
+  const [oldLeads, setOldLeads] = useState(false);
+  const all = p.listings ?? [], leads = p.leads ?? [];
+  const waiting = all.filter((l) => l.status === "pending");
+  const on = (l: AdminListing) => l.status === "live" || l.status === "reserved";
+  const cars = all.filter((l) => l.status !== "pending" && on(l) === (show === "sale"));
+  const people = leads.filter((l) => oldLeads || l.status !== "closed").sort((a, b) => Number(b.status === "new") - Number(a.status === "new") || b.createdAt.localeCompare(a.createdAt));
+  const wait = <p className="of-soft" role="status">Loading</p>;
   return (
-    <div className="ax-page">
-      <PageHead eyebrow="Office" title="Cars for sale" kpis={[{ value: p.listings.filter((l) => l.status === "live").length, label: "Live" }, { value: pending.length, label: "To review", tone: pending.length ? "accent" : undefined }, { value: newLeads, label: "New leads", tone: newLeads ? "accent" : undefined }]} />
-      {p.error && <p className="ax-status-msg ax-status-msg--warn" role="alert">{p.error}</p>}
-      {p.message && <p className="ax-status-msg">{p.message}</p>}
-      <div className="ax-row-actions" role="tablist" style={{ marginBottom: 12 }}>
-        {([["listings", "Listings"], ["review", `To review (${pending.length})`], ["leads", `Leads (${p.leads.length})`]] as const).map(([k, label]) => (
-          <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "ax-button ax-button--primary" : "ax-button"} onClick={() => setTab(k)}>{label}</button>
-        ))}
-        <button type="button" className="ax-button" onClick={() => { setForm(blank()); setFiles([]); setTab("listings"); }}>Add a car</button>
-      </div>
-
-      <div className={form ? "ax-detail" : "ax-detail ax-detail--solo"}>
-        <div className="ax-detail-main">
-          <section className="ax-panel">
-            {p.loading ? [0, 1, 2].map((i) => <div key={i} className="ax-skel ax-skel--row" />) : tab === "listings" ? (
-              others.length === 0 ? <p className="ax-note">No cars yet. Use Add a car to list the first one.</p> : <ul className="ax-cars">{others.map((l) => row(l, false))}</ul>
-            ) : tab === "review" ? (
-              pending.length === 0 ? <p className="ax-note">Nothing waiting. Customer cars show here before anyone else can see them.</p> : <ul className="ax-cars">{pending.map((l) => row(l, true))}</ul>
-            ) : p.leads.length === 0 ? <p className="ax-note">No enquiries yet.</p> : (
-              <ul className="ax-list">
-                {p.leads.map((ld) => {
-                  const l = byId.get(ld.listingId);
-                  return (
-                    <li key={ld.id} className="ax-list-row">
-                      <span className="ax-slot-main">
-                        <span className="ax-person-name">{ld.kind === "report" ? "Report" : "Interested"}: {l ? `${l.year} ${l.make} ${l.model}` : "a car"}</span>
-                        <span className="ax-sub">{ld.buyerName}{ld.buyerPhone ? ` · ${ld.buyerPhone}` : ""} · {new Date(ld.createdAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })} · {ld.status}</span>
-                        {ld.note && <span className="ax-sub">{ld.note}</span>}
-                      </span>
-                      <span className="ax-row-actions">
-                        {ld.status !== "contacted" && <button type="button" className="ax-button" disabled={p.busy} onClick={() => p.onLead(ld, "contacted")}>Mark contacted</button>}
-                        {ld.status !== "closed" && <button type="button" className="ax-button" disabled={p.busy} onClick={() => p.onLead(ld, "closed")}>Close</button>}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
-        </div>
-        {form && (
-          <div className="ax-detail-side">
-            <section className="ax-panel">
-              <span className="ax-label">{form.id ? "Edit car" : "Add a car"}</span>
-              <div className="ax-form-section">
-                <CarFields sizes={false} car={{ make: form.make, model: form.model, color: form.colour, category: "" }} onChange={({ make, model, color }) => { if (make !== undefined) set("make", make); if (model !== undefined) set("model", model); if (color !== undefined) set("colour", color.slice(0, 40)); }} />
-                <input value={form.variant} onChange={(e) => set("variant", e.target.value)} placeholder="Variant (optional)" aria-label="Variant" />
-                <div className="ax-form-pair"><input value={form.year} onChange={(e) => set("year", e.target.value)} inputMode="numeric" placeholder="Year" aria-label="Year" /><input value={form.km} onChange={(e) => set("km", e.target.value)} inputMode="numeric" placeholder="Km driven" aria-label="Km driven" /></div>
-                <div className="ax-form-pair">
-                  <select value={form.fuel} onChange={(e) => set("fuel", e.target.value)} aria-label="Fuel">{["petrol", "diesel", "cng", "electric", "hybrid"].map((x) => <option key={x}>{x}</option>)}</select>
-                  <select value={form.gearbox} onChange={(e) => set("gearbox", e.target.value)} aria-label="Gearbox"><option>manual</option><option>automatic</option></select>
-                </div>
-                <select value={form.body} onChange={(e) => set("body", e.target.value)} aria-label="Body type"><option value="">Body type (optional)</option>{["hatchback", "sedan", "suv", "muv", "coupe", "other"].map((x) => <option key={x}>{x}</option>)}</select>
-                <input value={form.owners} onChange={(e) => set("owners", e.target.value)} inputMode="numeric" placeholder="Owners" aria-label="Owners" />
-                <input value={form.area} onChange={(e) => set("area", e.target.value)} placeholder="Area or city (not a full address)" aria-label="Area" />
-                <input value={form.price} onChange={(e) => set("price", e.target.value)} inputMode="numeric" placeholder="Asking price in rupees" aria-label="Asking price" />
-                <textarea value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Short description. No phone numbers or links." aria-label="Description" maxLength={1000} rows={3} />
-                <label className="ax-sub">Insurance valid till<input type="date" value={form.insurance} onChange={(e) => set("insurance", e.target.value)} aria-label="Insurance valid till" /></label>
-                <label className="ax-sub">Photos ({form.paths.length} saved{files.length ? `, ${files.length} to upload` : ""}). First one is the cover.
-                  <input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Photos" onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 12 - form.paths.length))} />
-                </label>
-                <select value={form.status} onChange={(e) => set("status", e.target.value)} aria-label="Status"><option value="live">Live</option><option value="draft">Draft (hidden)</option><option value="reserved">Reserved</option><option value="sold">Sold</option></select>
-                <span className="ax-label">Private, never shown to customers</span>
-                <div className="ax-form-pair"><input value={form.sellerName} onChange={(e) => set("sellerName", e.target.value)} placeholder="Seller name" aria-label="Seller name" /><input value={form.sellerPhone} onChange={(e) => set("sellerPhone", e.target.value)} placeholder="Seller phone" aria-label="Seller phone" /></div>
-                <div className="ax-form-pair"><input value={form.reg} onChange={(e) => set("reg", e.target.value)} placeholder="Registration number" aria-label="Registration number" /><input value={form.reserve} onChange={(e) => set("reserve", e.target.value)} inputMode="numeric" placeholder="Lowest price" aria-label="Lowest price" /></div>
-                <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} placeholder="Notes" aria-label="Notes" maxLength={500} rows={2} />
-                <button type="button" className="ax-button ax-button--primary" disabled={p.busy || !ok} onClick={save}>Save car</button>
-                <button type="button" className="ax-button" onClick={() => setForm(null)}>Cancel</button>
-              </div>
-            </section>
-          </div>
-        )}
+    <div className="of-page">
+      <h1 className="of-only-read">Cars for sale</h1>
+      <div className="of-tools-row of-tools-row--ends"><Chips label="Show" value={show} options={[["sale", "On sale"], ["past", "Hidden and sold"]]} onPick={setShow} /><button type="button" className="of-go of-go--small" onClick={() => p.onOpen({ kind: "new" })}>Add a car</button></div>
+      {p.error ? <p className="of-error" role="alert">{p.error}</p> : null}
+      {waiting.length ? <Sec title="Waiting for your yes"><Rows>{waiting.map((l) => <Row key={l.id} onPress={() => p.onOpen({ kind: "car", id: l.id })} {...(l.photoUrls[0] ? { pic: <img className="of-thumb" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> } : {})} title={saleName(l)} sub={`${formatPaise(l.askingPrice)}, from ${l.sellerName ?? "a customer"}`} end="Check" tone="go" />)}</Rows></Sec> : null}
+      <div className="of-pages of-pages--two">
+        <Sec title={show === "sale" ? "On sale now" : "Hidden and sold"}>
+          {!p.listings ? (p.error ? null : wait) : cars.length ? <div className="of-tiles of-tiles--wide">{cars.map((l) => {
+            const n = asked(leads, l.id);
+            return (
+              <button key={l.id} type="button" className="of-tile" onClick={() => p.onOpen({ kind: "car", id: l.id })}>
+                {l.photoUrls[0] ? <img className="of-photo" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> : <span className="of-photo of-photo--none">No photo yet</span>}
+                <b>{saleName(l)}</b><small>{formatPaise(l.askingPrice)}{show === "past" || l.status === "reserved" ? `, ${STATUS[l.status].toLowerCase()}` : n ? `, ${n} asked` : ""}</small>
+              </button>
+            );
+          })}</div> : <Note title={show === "sale" ? "No cars on sale" : "Nothing here"}>{show === "sale" ? "Add the first one." : ""}</Note>}
+        </Sec>
+        <Sec title="People who asked" end={<button type="button" className="of-link" aria-pressed={oldLeads} onClick={() => setOldLeads(!oldLeads)}>{oldLeads ? "Only open" : "Show closed"}</button>}>
+          {!p.leads ? (p.error ? null : wait) : people.length ? <Rows>{people.map((d) => { const l = all.find((x) => x.id === d.listingId); return <Row key={d.id} onPress={() => p.onOpen({ kind: "lead", id: d.id })} title={d.buyerName} sub={`${d.kind === "report" ? "Reported " : ""}${l ? saleName(l) : "a car no longer listed"}`} end={d.status === "new" ? "Call" : d.status === "contacted" ? "Called" : "Closed"} tone={d.status === "new" ? "go" : "plain"} />; })}</Rows> : <Note title="Nobody waiting" />}
+        </Sec>
       </div>
     </div>
+  );
+}
+
+export function LeadPanel(p: { lead: CarLead | null; car: AdminListing | null; open: boolean; onClose: () => void; onCar: (id: string) => void; mark: (l: CarLead, s: CarLead["status"]) => Promise<unknown> }) {
+  const { busy, said, run } = useSaving();
+  const d = p.lead, car = p.car;
+  if (!d) return null;
+  return (
+    <SidePanel open={p.open} title={d.buyerName} sub={d.kind === "report" ? "Reported a car" : "Wants to buy"} onClose={p.onClose}
+      foot={d.status === "new" ? <button type="button" className="of-go" disabled={busy} onClick={() => void run(() => p.mark(d, "contacted"), "Marked as called.")}>{busy ? "Saving" : "I called them"}</button> : null}>
+      <Reach phone={d.buyerPhone} name={d.buyerName} />
+      {d.note ? <Note title="They wrote">{d.note}</Note> : null}
+      <Said said={said} />
+      <Rows>
+        {car ? <Row onPress={() => p.onCar(car.id)} title={saleName(car)} sub={formatPaise(car.askingPrice)} end="Open" /> : null}
+        <Row title="Asked" end={formatDateTime(d.createdAt)} tone="plain" />
+        {d.status === "closed" ? <Row title="Closed" tone="plain" end="Done" /> : <Row onPress={() => { if (!busy) void run(() => p.mark(d, "closed"), "Closed."); }} title="Nothing more to do" end="Close it" />}
+      </Rows>
+    </SidePanel>
+  );
+}
+
+type Form = { make: string; model: string; variant: string; year: string; km: string; fuel: ListingInput["fuel"]; gearbox: ListingInput["gearbox"]; body: string; owners: string; colour: string; area: string; price: string; description: string; insurance: string; sellerName: string; sellerPhone: string; reg: string; reserve: string; notes: string };
+const blank = (): Form => ({ make: "", model: "", variant: "", year: String(new Date().getFullYear() - 3), km: "", fuel: "petrol", gearbox: "manual", body: "", owners: "1", colour: "", area: "", price: "", description: "", insurance: "", sellerName: "", sellerPhone: "", reg: "", reserve: "", notes: "" });
+const formOf = (l: AdminListing): Form => ({ make: l.make, model: l.model, variant: l.variant ?? "", year: String(l.year), km: String(l.kmDriven), fuel: l.fuel, gearbox: l.gearbox, body: l.bodyType ?? "", owners: String(l.owners), colour: l.colour, area: l.area, price: String(l.askingPrice / 100), description: l.description ?? "", insurance: l.insuranceValidTill ?? "", sellerName: l.sellerName ?? "", sellerPhone: l.sellerPhone ?? "", reg: l.registrationNumber ?? "", reserve: l.reservePrice ? String(l.reservePrice / 100) : "", notes: l.adminNotes ?? "" });
+const num = (s: string) => Number(s.replace(/,/g, "") || NaN);
+
+/** The car as the server expects it, or the first thing to fix. */
+export function saleInput(f: Form, status: ListingInput["status"], photoPaths: string[], newPhotos = 0, listingId?: string): { input: ListingInput } | { error: string } {
+  if (!f.make.trim() || !f.model.trim()) return { error: "Choose the brand and model." };
+  if (!f.colour.trim()) return { error: "Choose the colour." };
+  if (!(num(f.price) >= 1000)) return { error: "Type the asking price." };
+  if (!Number.isInteger(num(f.year)) || !(num(f.km) >= 0) || !(num(f.owners) >= 1)) return { error: "Check the year, kilometres and owners." };
+  if (!f.area.trim()) return { error: "Say which area it is in." };
+  if (f.reserve.trim() && !(num(f.reserve) > 0)) return { error: "Check the lowest price." };
+  if (photoPaths.length + newPhotos === 0) return { error: "Add a photo." };
+  return { input: {
+    ...(listingId ? { listingId } : {}), status, make: f.make.trim(), model: f.model.trim(), variant: f.variant.trim() || null, year: num(f.year), kmDriven: num(f.km), fuel: f.fuel, gearbox: f.gearbox,
+    bodyType: (f.body || null) as NonNullable<ListingInput["bodyType"]> | null, owners: num(f.owners), colour: f.colour.trim(), area: f.area.trim(), askingPrice: Math.round(num(f.price) * 100), description: f.description.trim() || null,
+    insuranceValidTill: f.insurance || null, photoPaths, sellerName: f.sellerName.trim() || null, sellerPhone: f.sellerPhone.trim() || null, registrationNumber: f.reg.trim() || null,
+    reservePrice: f.reserve.trim() ? Math.round(num(f.reserve) * 100) : null, adminNotes: f.notes.trim() || null,
+  } };
+}
+
+/** Pictures of files just chosen. */
+function useShots(files: File[]): string[] {
+  const urls = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => urls.forEach((u) => URL.revokeObjectURL(u)), [urls]);
+  return urls;
+}
+
+export interface CarSaleActions {
+  save: (input: ListingInput, files: File[]) => Promise<unknown>;
+  review: (l: AdminListing, yes: boolean, reason?: string) => Promise<unknown>;
+  website: (l: AdminListing, photoPath: string) => Promise<unknown>;
+}
+
+/** One car: add it, check it, change it or mark it sold. Mount with a new key for each. */
+export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; open: boolean; onClose: () => void; onLead: (id: string) => void; act: CarSaleActions; /** The photo approved for the website on this visit. */ onSite: string | undefined }) {
+  const car = p.car;
+  const [editing, setEditing] = useState(!car);
+  const [form, setForm] = useState<Form>(() => (car ? formOf(car) : blank()));
+  const [files, setFiles] = useState<File[]>([]);
+  const [visible, setVisible] = useState(!car || car.status === "live" || car.status === "reserved");
+  const [no, setNo] = useState(false);
+  const [reason, setReason] = useState("");
+  const [sure, setSure] = useState(false);
+  const [site, setSite] = useState(false);
+  const { busy, said, run } = useSaving();
+  const shots = useShots(files);
+  const saved = car?.photoPaths ?? [];
+  const status: ListingInput["status"] = visible ? (car?.status === "reserved" ? "reserved" : "live") : "draft";
+  const checked = saleInput(form, status, saved, files.length, car?.id);
+  const field = (key: Exclude<keyof Form, "fuel" | "gearbox">, name: string, more: React.InputHTMLAttributes<HTMLInputElement> = {}) => <Named name={name}><input className="of-field" disabled={busy} {...more} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></Named>;
+
+  if (editing) {
+    return (
+      <SidePanel open={p.open} title={car ? saleName(car) : "Add a car"} sub={car ? "Change its details" : "For sale"} onClose={p.onClose}
+        foot={<button type="submit" form="car-sale" className="of-go" disabled={busy || "error" in checked}>{busy ? "Saving" : visible ? (car ? "Save changes" : "Put it on sale") : "Save, hidden"}</button>}>
+        <form id="car-sale" className="of-write of-write--wide" onSubmit={(e) => { e.preventDefault(); if (!busy && "input" in checked) void run(() => p.act.save(checked.input, files), "Saved.").then((ok) => { if (ok) { setFiles([]); if (car) setEditing(false); else p.onClose(); } }); }}>
+          <div className="of-photo-pick">
+            {shots.length || car?.photoUrls.length ? <div className="of-shots">{[...(car?.photoUrls ?? []).map(thumb), ...shots].map((u, i) => <img key={u} src={u} alt={i === 0 ? "Cover photo" : `Photo ${i + 1}`} />)}</div> : null}
+            {saved.length < MAX_PHOTOS ? <label className="of-btn of-file">{files.length ? `${files.length} new, choose again` : saved.length ? "Add photos" : "Choose photos"}<input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Photos" disabled={busy} onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, MAX_PHOTOS - saved.length))} /></label> : null}
+          </div>
+          <CarFields sizes={false} car={{ make: form.make, model: form.model, color: form.colour, category: "" }} onChange={({ make, model, color }) => setForm((f) => ({ ...f, ...(make !== undefined ? { make } : {}), ...(model !== undefined ? { model } : {}), ...(color !== undefined ? { colour: color.slice(0, 40) } : {}) }))} />
+          <div className="of-pair">{field("price", "Asking price, ₹", { inputMode: "numeric" })}{field("reserve", "Lowest you take, ₹", { inputMode: "numeric" })}</div>
+          <div className="of-pair">{field("year", "Year", { inputMode: "numeric" })}{field("km", "Kilometres", { inputMode: "numeric" })}</div>
+          <div className="of-pair">
+            <Named name="Fuel"><select className="of-field" disabled={busy} value={form.fuel} onChange={(e) => setForm({ ...form, fuel: e.target.value as Form["fuel"] })}>{([["petrol", "Petrol"], ["diesel", "Diesel"], ["cng", "CNG"], ["electric", "Electric"], ["hybrid", "Hybrid"]] as const).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Named>
+            <Named name="Gears"><select className="of-field" disabled={busy} value={form.gearbox} onChange={(e) => setForm({ ...form, gearbox: e.target.value as Form["gearbox"] })}><option value="manual">Manual</option><option value="automatic">Automatic</option></select></Named>
+          </div>
+          <div className="of-pair">{field("owners", "Owners so far", { inputMode: "numeric" })}{field("area", "Area", { placeholder: "Bopal" })}</div>
+          <Named name="About it"><textarea className="of-field" rows={3} maxLength={1000} disabled={busy} value={form.description} placeholder="No phone numbers or links" onChange={(e) => setForm({ ...form, description: e.target.value })} /></Named>
+          <Fold title="More about the car">
+            {field("variant", "Variant")}
+            <Named name="Shape"><select className="of-field" disabled={busy} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })}><option value="">Not said</option>{([["hatchback", "Hatchback"], ["sedan", "Sedan"], ["suv", "SUV"], ["muv", "Family van"], ["coupe", "Coupe"], ["other", "Other"]] as const).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Named>
+            {field("insurance", "Insurance until", { type: "date" })}
+          </Fold>
+          <Fold title="Only you see this">
+            {field("sellerName", "Seller")}{field("sellerPhone", "Seller's number", { inputMode: "tel" })}{field("reg", "Number plate")}
+            <Named name="Notes"><textarea className="of-field" rows={2} maxLength={500} disabled={busy} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Named>
+          </Fold>
+          <Tick on={visible} label="Buyers can see it" disabled={busy} onChange={setVisible} />
+          {"error" in checked && (form.make || files.length) ? <p className="of-soft" role="status">{checked.error}</p> : null}
+          <Said said={said} />
+        </form>
+      </SidePanel>
+    );
+  }
+  if (!car) return null;
+  const review = car.status === "pending", selling = car.status === "live" || car.status === "reserved";
+  const people = p.leads.filter((d) => d.listingId === car.id && d.status !== "closed");
+  const move = (to: ListingInput["status"], done: string) => { const c = saleInput(formOf(car), to, saved, 0, car.id); if (!busy) void run(() => ("input" in c ? p.act.save(c.input, []) : Promise.reject(new Error(`${c.error} Then try again.`))), done).then((ok) => { if (ok) setSure(false); }); };
+  const facts = [car.variant, `${car.kmDriven.toLocaleString("en-IN")} km`, car.fuel === "cng" ? "CNG" : car.fuel, car.gearbox, `${car.owners} ${car.owners === 1 ? "owner" : "owners"}`, car.colour, car.area].filter(Boolean).join(", ");
+  return (
+    <SidePanel open={p.open} title={saleName(car)} sub={STATUS[car.status]} onClose={p.onClose}
+      foot={review && !no ? <button type="button" className="of-go" disabled={busy} onClick={() => void run(() => p.act.review(car, true), "It is on sale for 60 days.")}>{busy ? "Saving" : "Put it on sale"}</button> : review || selling ? null : <button type="button" className="of-go" disabled={busy} onClick={() => move("live", "It is on sale.")}>{busy ? "Saving" : "Put it on sale again"}</button>}>
+      {car.photoUrls.length ? <div className="of-shots">{car.photoUrls.map((u, i) => <img key={u} src={thumb(u)} alt={`Photo ${i + 1}`} loading="lazy" decoding="async" />)}</div> : <Note title="No photo yet" />}
+      <Said said={said} />
+      {review ? <Note title="Before you say yes">Check the RC and any open loan.</Note> : null}
+      {car.status === "rejected" && car.rejectionReason ? <Note title="Why it was not taken">{car.rejectionReason}</Note> : null}
+      <div className="of-card of-sum"><div><span>{facts}</span></div><div className="of-sum-all"><span>Asking price</span><b>{formatPaise(car.askingPrice)}</b></div>{car.reservePrice ? <div><span>Lowest you take</span><span>{formatPaise(car.reservePrice)}</span></div> : null}</div>
+      {people.length ? <Sec title="People who asked"><Rows>{people.map((d) => <Row key={d.id} onPress={() => p.onLead(d.id)} title={d.buyerName} sub={d.kind === "report" ? "Reported it" : formatDate(d.createdAt)} end={d.status === "new" ? "Call" : "Called"} tone={d.status === "new" ? "go" : "plain"} />)}</Rows></Sec> : null}
+      {car.sellerName || car.sellerPhone || car.registrationNumber || car.adminNotes ? <Sec title="Only you see this"><Rows>{car.sellerName || car.sellerPhone ? <Row title={car.sellerName ?? "Seller"} sub={car.sellerPhone ?? "No number"} /> : null}{car.registrationNumber ? <Row title="Number plate" end={formatPlate(car.registrationNumber)} tone="plain" /> : null}{car.adminNotes ? <Row title="Notes" sub={car.adminNotes} /> : null}</Rows>{car.sellerPhone ? <div className="of-under"><Reach phone={car.sellerPhone} name={car.sellerName ?? "the seller"} /></div> : null}</Sec> : null}
+      {review ? (no ? (
+        <Sec title="Not this one">
+          <div className="of-write">
+            <input className="of-field" aria-label="Why, for the seller" placeholder="Why? The seller reads this" maxLength={300} disabled={busy} value={reason} onChange={(e) => setReason(e.target.value)} />
+            <div className="of-pair"><button type="button" className="of-btn" disabled={busy} onClick={() => setNo(false)}>Go back</button><button type="button" className="of-go" disabled={busy || !reason.trim()} onClick={() => void run(() => p.act.review(car, false, reason.trim()), "The seller can see why.").then((ok) => { if (ok) setNo(false); })}>Tell the seller</button></div>
+          </div>
+        </Sec>
+      ) : <Rows><Row onPress={() => setNo(true)} title="Not this one" sub="The seller is told why" end="Say no" /></Rows>) : (
+        <Rows>
+          <Row onPress={() => { setForm(formOf(car)); setVisible(selling); setEditing(true); }} title="Change the details" end="Edit" />
+          {saved.length ? <Row onPress={() => setSite(!site)} title="Photo on the website" sub={p.onSite ? "Chosen" : "One photo, never the price"} end={site ? "Close" : "Choose"} /> : null}
+          {selling ? <Row onPress={() => move(car.status === "reserved" ? "live" : "reserved", car.status === "reserved" ? "Open to buyers again." : "Kept for a buyer.")} title={car.status === "reserved" ? "Kept for a buyer" : "Keep it for a buyer"} end={car.status === "reserved" ? "Open again" : "Keep"} /> : null}
+          {selling ? (sure ? <Row onPress={() => move("sold", "Sold.")} title="Mark it sold?" sub="Buyers stop seeing it" end="Yes, sold" tone="late" /> : <Row onPress={() => setSure(true)} title="It is sold" end="Mark sold" />) : null}
+        </Rows>
+      )}
+      {site && !review ? (
+        <Sec title="Which photo?">
+          <p className="of-soft">No plate, people or papers in it.</p>
+          <div className="of-tiles">{saved.map((path, i) => <button key={path} type="button" className="of-tile" disabled={busy || p.onSite === path} aria-label={`Use photo ${i + 1} on the website`} onClick={() => void run(() => p.act.website(car, path), "On the website.")}><img className="of-photo" src={thumb(car.photoUrls[i] ?? "")} alt="" loading="lazy" decoding="async" /><small>{p.onSite === path ? "On the website" : "Use this"}</small></button>)}</div>
+        </Sec>
+      ) : null}
+    </SidePanel>
   );
 }
