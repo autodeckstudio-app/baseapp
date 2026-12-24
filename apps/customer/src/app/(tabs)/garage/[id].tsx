@@ -24,10 +24,11 @@ import * as Crypto from "expo-crypto";
 import { doc, getDocFromServer, onSnapshot } from "firebase/firestore"; // getDocFromServer: protection save read-back
 import type { VehicleCategory, Invoice, Vehicle, ServiceJob, Protection, Warranty, Booking } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import { FIRST_STUDIO_ID, segmentLabel } from "@autodeck/core";
+import { FIRST_STUDIO_ID, carSizeLabel } from "@autodeck/core";
+import { CarColourField, CarNameFields, CarSizeField } from "../../../ui/CarNameFields";
 import { space } from "@autodeck/ui/theme";
 import { useExperienceTheme } from "@autodeck/ui/native";
-import { Button, Chip, Field, Kicker, LinkAction, Loading, Notice, Pane, Plate, Row, Screen, T } from "../../../ui/kit";
+import { Button, Chip, Field, Kicker, LinkAction, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
 import { TabPills } from "../../../ui/CarOverview";
 import { db } from "../../../lib/firebase";
 import { updateVehicle, archiveVehicle, uploadVehiclePhoto, uploadVehicleRc, removeVehicleImage, type VehiclePhotoBody } from "../../../lib/vehicle-service";
@@ -564,7 +565,7 @@ export default function VehicleDetailScreen() {
   const heroFacts = [
     { label: "Year", value: String(vehicle.year ?? "-") },
     { label: "Colour", value: vehicle.color ? vehicle.color.charAt(0).toUpperCase() + vehicle.color.slice(1) : "-" },
-    ...(vehicle.category ? [{ label: "Type", value: segmentLabel(vehicle.category) ?? "" }] : []),
+    ...(vehicle.category ? [{ label: "Type", value: carSizeLabel(vehicle) ?? "" }] : []),
     ...(vehicle.odometer !== null && vehicle.odometer !== undefined ? [{ label: "Odometer", value: `${vehicle.odometer.toLocaleString("en-IN")} km` }] : []),
     ...(verifiedProtections.length > 0 ? [{ label: "Protection", value: `${verifiedProtections.length} ${verifiedProtections.length === 1 ? "protection" : "protections"} verified on file` }] : []),
   ];
@@ -684,10 +685,9 @@ export default function VehicleDetailScreen() {
                   <T role="caption" tone="tertiary">{newRc ? "RC photo ready. It uploads when you save." : vehicle.rcPhotoUrl ? "An RC photo is on file. Choose a JPEG, PNG or WebP to replace it." : "Add a clear photo of the registration certificate (JPEG, PNG or WebP)."}</T>
                 </View>
               </>
-              <Field label="Make" value={form.make} onChangeText={(v) => setForm((p) => ({ ...p, make: v }))} autoCapitalize="words" />
-              <Field label="Model" value={form.model} onChangeText={(v) => setForm((p) => ({ ...p, model: v }))} autoCapitalize="words" />
-              <Field label="Colour" value={form.color} onChangeText={(v) => setForm((p) => ({ ...p, color: v }))} autoCapitalize="words" />
-              <SelectField label="Car type" value={form.category} placeholder="Choose type" options={VEHICLE_SIZES} onChange={(v) => setForm((p) => ({ ...p, category: v as VehicleCategory }))} />
+              <CarNameFields make={form.make} model={form.model} onMake={(v) => setForm((p) => ({ ...p, make: v }))} onModel={(v) => setForm((p) => ({ ...p, model: v }))} />
+              <CarSizeField label="Car type" make={form.make} model={form.model} value={form.category} onChange={(v) => setForm((p) => ({ ...p, category: v }))} />
+              <CarColourField make={form.make} model={form.model} value={form.color} onChange={(v) => setForm((p) => ({ ...p, color: v }))} />
               <Field label="Odometer (km)" value={form.odometer} onChangeText={(v) => setForm((p) => ({ ...p, odometer: v }))} keyboardType="numeric" />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.breath }}>
                 <Button label="Save changes" style={{ minHeight: 44, marginTop: 0, paddingHorizontal: 18 }} busy={saving} onPress={() => void handleSave()} />
@@ -757,7 +757,7 @@ export default function VehicleDetailScreen() {
         return (
           <View style={{ gap: space.gap }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-              <T role="label" tone="tertiary">Service history</T>
+              <SectionTitle>Service history</SectionTitle>
               <T role="caption" tone="tertiary">{countLabel(past.length, "visit", "visits")}</T>
             </View>
             {past.length === 0 ? <T role="caption" tone="secondary">Service visits and updates for this car will appear here.</T> : (
@@ -785,7 +785,7 @@ export default function VehicleDetailScreen() {
       })()}
       {historyProtections.length > 0 ? (
         <View style={{ gap: space.breath }}>
-          <Kicker>Protection history</Kicker>
+          <SectionTitle>Protection history</SectionTitle>
           <Pane pad="gap">
             {historyProtections.map((p, i) => (
               <Row
@@ -805,7 +805,7 @@ export default function VehicleDetailScreen() {
       {tab === "protection" && !editing ? (
       <View style={{ gap: space.breath }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-          <Kicker>Protection</Kicker>
+          <SectionTitle>Protection</SectionTitle>
           {warrantyCards.length > 0 ? <T role="caption" tone="tertiary">{countLabel(warrantyCards.length, "card", "cards")}</T> : null}
         </View>
         {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} onOpen={async (warrantyId) => { const url = await warrantyCertificateUrl(warrantyId); await Linking.openURL(url); }} />)}
@@ -818,7 +818,7 @@ export default function VehicleDetailScreen() {
       <>
 
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-        <Kicker>Papers</Kicker>
+        <SectionTitle>Papers</SectionTitle>
         <T role="caption" tone="tertiary">{countLabel(papers.length + documentProtections.length, "paper", "papers")}</T>
       </View>
         <>

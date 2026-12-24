@@ -6,7 +6,7 @@ import { STORE_DEPARTMENTS, type StoreDepartment } from "@autodeck/core";
 import { getStoreCatalogue, type StoreCatalogueView, type StoreItemView } from "../../../lib/store-service";
 import { clearViewed, useBag, useViewed } from "../../../lib/store-bag";
 import { ChoicePill } from "../../../ui/store-bits";
-import { Kicker, LinkAction, Loading, Notice, PageHeader, Pane, Row, Screen, T, Button, rupees } from "../../../ui/kit";
+import { Kicker, LinkAction, Loading, Notice, PageHeader, Pane, Row, Screen, T, Button, rupees, SectionTitle } from "../../../ui/kit";
 
 export function storeItemDetail(p: StoreItemView): string {
   const price = rupees(p.pricePaise);
@@ -58,7 +58,7 @@ export default function StoreScreen() {
       {seen.length && dept === "All" ? (
         <View style={{ gap: 8 }}>
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-            <Kicker>Recently viewed</Kicker>
+            <SectionTitle>Recently viewed</SectionTitle>
             <LinkAction label="Clear" onPress={clearViewed} />
           </View>
           <Pane pad="gap">
@@ -83,7 +83,7 @@ export default function StoreScreen() {
       ) : null}
       {groups.length ? groups.map(({ d, items }) => (
         <View key={d} style={{ gap: 8 }}>
-          <Kicker>{d === "Mods" ? "Mods · fitted at the studio" : d}</Kicker>
+          <SectionTitle>{d === "Mods" ? "Mods, fitted here" : d}</SectionTitle>
           <Pane pad="gap">
             {items.map((p, i) => (
               <Row key={p.id} title={p.name} detail={storeItemDetail(p)} detailTone="secondary" last={i === items.length - 1} onPress={() => open(p.id)} />
@@ -92,7 +92,7 @@ export default function StoreScreen() {
         </View>
       )) : <T tone="secondary">Nothing here right now.</T>}
       <View style={{ gap: 8 }}>
-        <Kicker>How it works</Kicker>
+        <SectionTitle>How it works</SectionTitle>
         <Pane pad="gap">
           <Row title="Collect free" detail="At the studio. Pay when you collect." />
           <Row title="Delivery" detail={cat.deliveryPaise !== null ? `In Ahmedabad · ${rupees(cat.deliveryPaise)}. Pay when it arrives.` : "Not available right now"} />

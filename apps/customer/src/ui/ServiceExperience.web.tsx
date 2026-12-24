@@ -30,5 +30,5 @@ export default function ServiceExperience(props:ServiceExperienceProps){
    clear:()=>serviceSelection.clear(props.selection.scope)
   }
  };
- return <View style={{flex:1,minHeight:0,paddingBottom:88,backgroundColor:colors.canvas}} testID="live-service-experience"><ExperienceContext.Provider value={runtime}><ExperienceView/></ExperienceContext.Provider></View>;
+ return <View style={{flex:1,minHeight:0,backgroundColor:colors.canvas}} testID="live-service-experience"><ExperienceContext.Provider value={runtime}><ExperienceView/></ExperienceContext.Provider></View>;
 }

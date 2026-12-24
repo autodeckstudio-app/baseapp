@@ -105,7 +105,7 @@ describe("a failed visits read never reads as nothing booked", () => {
   it("hides every empty or suggestion block until the read has succeeded", () => {
     for (const k of ['title="Nothing booked"', "<BookingSuggestions", "<CombosSection"]) {
       const line = s.split("\n").find((l) => l.includes(k)) ?? "";
-      const block = line.includes("Nothing booked") ? s.split("\n")[s.split("\n").indexOf(line) - 1] ?? "" : line;
+      const block = line.trimStart().startsWith("<StatePanel") ? s.split("\n")[s.split("\n").indexOf(line) - 1] ?? "" : line;
       expect(block, k).toContain("jobsReady && !jobsError");
     }
   });

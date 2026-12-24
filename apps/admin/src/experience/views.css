@@ -2,7 +2,7 @@
 /* Merged pages (23 Dec 2026): a small two-way switch under the page tabs,
    e.g. Bills | Past bills. Plain segmented control, 44px tall touch targets. */
 html:root .ax-shell .ax-main > .ax-views {
-  display: inline-flex; gap: 4px; padding: 4px; margin: 4px 0 12px; border-radius: 14px;
+  display: inline-flex; gap: 4px; padding: 4px; margin: 0 0 var(--ax-gap, 16px); border-radius: 14px;
   background: rgba(20,22,26,0.06); max-width: 100%; overflow-x: auto; scrollbar-width: none;
 }
 html:root .ax-shell .ax-main > .ax-views::-webkit-scrollbar { display: none; }

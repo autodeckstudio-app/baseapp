@@ -28,9 +28,9 @@ export function StoryCircles({ groups, seen, onOpen, gutter = 0 }: { groups: Sto
             accessibilityHint={g.items.length ? "Opens full-screen stories. Tap the sides to move, hold to pause, swipe down to close." : "No stories yet. Category thumbnail only."}
             accessibilityLabel={`${name}, ${g.items.length} ${g.items.length === 1 ? "story" : "stories"}`}
             onPress={() => { if (g.items.length) onOpen(g); }}
-            style={{ minWidth: 72, minHeight: 44, alignItems: "center", gap: 6 }}
+            style={{ minWidth: 60, minHeight: 44, alignItems: "center", gap: 4 }}
           >
-            <View style={{ width: 68, height: 68, borderRadius: 9999, borderWidth: 2, borderColor: ring, padding: 3 }}>
+            <View style={{ width: 56, height: 56, borderRadius: 9999, borderWidth: 2, borderColor: ring, padding: 2 }}>
               <View style={{ flex: 1, borderRadius: 9999, overflow: "hidden", backgroundColor: colors.accentHaze, alignItems: "center", justifyContent: "center" }}>
                 <StoryCover key={`${g.key}:${g.cover ?? g.items[g.items.length - 1]?.id}`} group={g} />
               </View>

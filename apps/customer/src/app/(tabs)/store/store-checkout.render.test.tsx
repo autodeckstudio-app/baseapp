@@ -13,7 +13,7 @@ vi.mock('../../../lib/store-service', () => ({
   storeErrorText: (e: any) => e.message,
 }));
 vi.mock('../../../ui/kit', () => ({
-  ...Object.fromEntries(['Button', 'Field', 'Kicker', 'Loading', 'Notice', 'PageHeader', 'Pane', 'Row', 'Screen', 'T', 'LinkAction'].map((n) => [n, (p: any) => React.createElement(n, p, p.children)])),
+  ...Object.fromEntries(['Button', 'Field', 'Kicker', 'Loading', 'Notice', 'PageHeader', 'Pane', 'Row', 'Screen', 'SectionTitle', 'T', 'LinkAction'].map((n) => [n, (p: any) => React.createElement(n, p, p.children)])),
   rupees: (p: number) => `₹${(p / 100).toLocaleString('en-IN')}`,
 }));
 import Checkout from './checkout';

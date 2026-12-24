@@ -129,7 +129,7 @@ export default function BayBoardScreen() {
     <View style={{ flex: 1 }} accessibilityLabel="Loading bays and current work" accessibilityRole="progressbar">
       <CanvasBackdrop />
       <View style={{ padding: spacing.lg, paddingTop: spacing.xl, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.sm }}>
-        <CanvasTitle eyebrow="Studio floor" title="Bays" />
+        <View style={{ marginBottom: spacing.lg }}><CanvasTitle eyebrow="Studio floor" title="Bays" /></View>
         {[0.35, 1, 1, 0.35, 1, 1, 1].map((w, i) => <View key={i} style={{ ...glassCard(), borderRadius: w < 1 ? 8 : radius.lg, height: w < 1 ? 22 : 76, width: `${w * 100}%`, opacity: 0.6, marginTop: w < 1 && i ? spacing.lg : 0 }} />)}
       </View>
     </View>
@@ -148,8 +148,8 @@ export default function BayBoardScreen() {
     <View style={{ flex: 1 }}>
       <CanvasBackdrop />
       <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center" }}>
-        <CanvasTitle eyebrow="Studio floor" title="Bays" />
-        <View style={{ marginBottom: spacing.md }}><FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} /></View>
+        <View style={{ marginBottom: spacing.lg }}><CanvasTitle eyebrow="Studio floor" title="Bays" /></View>
+        {floor.team && floor.team !== "both" ? <View style={{ marginBottom: spacing.lg }}><FloorScopeSwitch team={floor.team} showAll={floor.showAll} onChange={floor.setShowAll} /></View> : null}
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: spacing.lg, gap: spacing.sm }}>
           <Segmented label="Day" value={tomorrow ? "tomorrow" : "today"} options={[{ id: "today", label: "Today" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => setTomorrow(v === "tomorrow")} />
           <Button label="New car" size="md" onPress={() => router.push("/(tabs)/walkin")} />

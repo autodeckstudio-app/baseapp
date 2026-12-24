@@ -4,8 +4,8 @@ import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 const dist = new URL("../dist/", import.meta.url).pathname;
 if (!existsSync(dist)) { console.error("FAIL dist/ missing: run expo export first"); process.exit(1); }
-// Strings that exist only in dev sample data.
-const MARKERS = ["Dev preview only. Sample data", "DEV_SAMPLE_BOOKING", "Grand i10", "Seltos", "MH40CQ3182", "BMW M340i", "MH 40 AB 1234", "MH 31 XY 5678", "FIXTURE product (not for sale)", "fixture-tee", "dev-customer", "POL-882134", "PUC-551200", "POL-SAMPLE-2", "PUC-SAMPLE-3", "SAMPLE 01", "RC-SAMPLE-1", "DEV_SAMPLE_CATALOGUE"];
+// Strings that exist only in dev sample data. Never a car model name: the car list ships real ones.
+const MARKERS = ["Dev preview only. Sample data", "DEV_SAMPLE_BOOKING", "MH40CQ3182", "BMW M340i", "MH 40 AB 1234", "MH 31 XY 5678", "FIXTURE product (not for sale)", "fixture-tee", "dev-customer", "POL-882134", "PUC-551200", "POL-SAMPLE-2", "PUC-SAMPLE-3", "SAMPLE 01", "RC-SAMPLE-1", "DEV_SAMPLE_CATALOGUE"];
 const walk = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? walk(p) : [p]; });
 let bad = 0;
 for (const f of walk(dist).filter((f) => /\.(js|html|map)$/.test(f) && !/\.map$/.test(f) || /\.js$/.test(f))) {

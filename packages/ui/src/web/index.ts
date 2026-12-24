@@ -1,6 +1,3 @@
-export { LoginIntro, AnimatedWordmark } from "./LoginIntro.js";
-export { LoginCar, LOGIN_CAR_CREDIT } from "./LoginCar.js";
-export { LoginShowcase } from "./LoginShowcase.js";
+export { StudioSignIn, PlateScene, KeyPad, ShutterSignIn, ShutterOpening, SignInButton, SignInAlert, SIGN_IN_CAR_CREDIT, reducedMotion } from "./sign-in-scenes.js";
 export { createWebPush, registerOfflineShell, type PushPermission, type WebPushDeps } from "./push.js";
-export { LoginLive, SlideToSignIn } from "./LoginLive.js";
 export { shrinkPhoto } from "./shrink-photo.js";

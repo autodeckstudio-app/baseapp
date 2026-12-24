@@ -167,7 +167,7 @@ export function TeamView(p: {
             <button type="submit" className="ax-button ax-button--primary" style={{ width: "100%" }} disabled={p.busy || !addOk}>
               Add staff
             </button>
-            <div className="ax-note" style={{ display: "grid", gap: 6 }}>
+            <div className="ax-note" style={{ display: "grid", gap: 6, marginTop: 12 }}>
               <span>They sign in on the studio app with this mobile number and PIN.</span>
               <span>Tell them the PIN in person. Nothing is sent.</span>
               <span>5 wrong PINs lock it for 15 minutes. Reset PIN unlocks it.</span>

@@ -1,7 +1,7 @@
 import { matchingVehicles } from "../../domain/vehicleIdentity.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Vehicle } from "@autodeck/core";
+import { listedCarSize, type Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -48,6 +48,11 @@ export const updateVehicle = onCall({ region: "asia-south1" , enforceAppCheck: s
     if (data.color !== undefined) updates["color"] = data.color;
     if (data.odometer !== undefined) updates["odometer"] = data.odometer;
     if (data.category !== undefined) updates["category"] = data.category;
+    // Same size rule as createVehicle: the car list decides for customers, and fills a gap for staff.
+    if (data.make !== undefined || data.model !== undefined || data.category !== undefined) {
+      const listed = listedCarSize(data.make ?? existing.make, data.model ?? existing.model);
+      if (listed && (user.claims.role === "customer" || (data.category ?? existing.category ?? null) === null)) updates["category"] = listed;
+    }
 
     // Changing the plate to one this owner already has live is a duplicate.
     if (data.registrationNumber !== undefined && data.registrationNumber !== existing.registrationNumber) {

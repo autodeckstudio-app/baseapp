@@ -1,6 +1,6 @@
 import {raised} from "../lib/raised";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
-import {metrics} from "../lib/metrics";
+import { metrics, cardBox } from "../lib/metrics";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { SceneMotion } from "./SceneMotion";
 import { useReduceMotion } from "../lib/reduce-motion";
@@ -30,7 +30,7 @@ import {
 import { useRouter, useSegments, useFocusEffect } from "expo-router";
 // Compact, labelled glass actions. Primary intent keeps a warm rim, never a large orange fill.
 const inkButton = (mode: "light"|"night"|"dark",reduce:boolean,pressed=false): ViewStyle => ({backgroundColor:material(mode,"control",{reduce,pressed}).fallback,...(Platform.OS === "web" ? material(mode,"control",{reduce,pressed}).web as ViewStyle : {})});
-import { LiquidAmbient as BaseAmbient, LiquidGlass as BaseGlass, useReduceTransparency, type GlassProps, useExperienceTheme, onTabPressed } from "@autodeck/ui/native";
+import { LiquidAmbient as BaseAmbient, useReduceTransparency, type GlassProps, useExperienceTheme, onTabPressed } from "@autodeck/ui/native";
 import { material, floatHero, fontFamily, layout, motion, radius, space, type as typeScale, type TypeRole } from "@autodeck/ui/theme";
 
 const FALLBACK: Record<TypeRole["family"], string> = {
@@ -39,8 +39,13 @@ const FALLBACK: Record<TypeRole["family"], string> = {
   data: Platform.select({ web: "Inter, 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, sans-serif", default: "Menlo" }) ?? "Menlo",
 };
 
+/** Customer phone sizes (owner, 23 Dec 2026): one step under the shared scale, like other everyday apps. 12px stays the smallest. */
+const PHONE: Record<keyof typeof typeScale, readonly [size: number, lineHeight: number]> = {
+  display: [24, 30], title: [20, 26], heading: [16, 22], body: [14, 20], bodyStrong: [14, 20], data: [13, 18], label: [12, 16], caption: [12, 16],
+};
+
 export function textStyle(role: keyof typeof typeScale): TextStyle {
-  const r: TypeRole = typeScale[role];
+  const r: TypeRole = { ...typeScale[role], size: PHONE[role][0], lineHeight: PHONE[role][1] };
   return {
     fontFamily: Platform.OS === "web" ? FALLBACK[r.family] : fontFamily[r.family],
     fontSize: r.size,
@@ -124,7 +129,7 @@ export function CanvasTitle({ eyebrow, title }: { eyebrow?: string; title: strin
   return (
     <View style={{ minHeight: 150, justifyContent: "flex-end",gap:metrics.identityGap }}>
       {eyebrow ? <T role="label" style={{ color: "rgba(255,255,255,.92)", ...shadow } as never}>{eyebrow}</T> : null}
-      <T role="display" numberOfLines={2} style={{ fontSize: 32, lineHeight: 38, fontWeight: "500", letterSpacing: -1, color: "rgba(255,255,255,.95)", ...(web ? { textShadow: "0 6px 40px rgba(0,0,0,.4)" } : {}) } as never}>{title}</T>
+      <T role="display" numberOfLines={2} style={{ fontSize: 24, lineHeight: 33, fontWeight: "500", letterSpacing: -1, color: "rgba(255,255,255,.95)", ...(web ? { textShadow: "0 6px 40px rgba(0,0,0,.4)" } : {}) } as never}>{title}</T>
     </View>
   );
 }
@@ -134,7 +139,7 @@ export function PageHeader({ kicker, title, sub }: { kicker?: string; title: str
   return (
     <View style={{ gap: metrics.identityGap }}>
       {kicker ? <Kicker tone="accent">{kicker}</Kicker> : null}
-      <T role="title" style={{ fontSize: 22, lineHeight: 28, fontWeight: "700" } as never}>{title}</T>
+      <T role="title" style={{ fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.6 } as never}>{title}</T>
       {sub ? <T role="body" tone="secondary">{sub}</T> : null}
     </View>
   );
@@ -142,7 +147,7 @@ export function PageHeader({ kicker, title, sub }: { kicker?: string; title: str
 
 /** One section heading size for every list on every page. */
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <T role="heading" style={{ fontSize: 18, fontWeight: "700" } as never}>{children}</T>;
+  return <T role="heading" style={{ fontSize: 17, lineHeight: 22, fontWeight: "700", letterSpacing: -0.4 } as never}>{children}</T>;
 }
 
 const ScreenScrollContext=createContext<()=>void>(()=>{});
@@ -162,6 +167,7 @@ export function Screen({
   scrollCheckpointRef,
   bottomClearance = 96,
   compactContent = false,
+  tab = false,
   viewportBottomInset = 0,
   textBack=false,
 }: {
@@ -176,6 +182,8 @@ export function Screen({
   /** Clearance above the floating navigation, including its raised Home button. */
   bottomClearance?: number;
   compactContent?: boolean;
+  /** One of the five main tabs: the wider section gap Home and Services use. */
+  tab?: boolean;
   viewportBottomInset?: number;
   /** Show the photo backdrop behind the header (use with CanvasTitle). */
   canvas?: boolean;
@@ -217,9 +225,9 @@ export function Screen({
   const myTab = segs[0] === "(tabs)" ? (segs[1] ?? "index") : "";
   useEffect(() => onTabPressed((t) => { if (t === myTab) {restorePending.current=false;offsets.current.set(activeScrollIdentity.current,0);scrollRef.current?.scrollTo({ y: 0, animated: true });} }), [myTab]);
   const body = (
-    <View style={{ width: "100%", maxWidth: layout.readingMeasure, alignSelf: "center", paddingHorizontal: gutter, paddingTop: compactContent ? 4 : top ? space.gap : space.inset, paddingBottom: (Platform.OS === "web" ? `calc(${bottomClearance}px + env(safe-area-inset-bottom))` : bottomClearance) as unknown as number, gap: 20 }}>
-      {bar && !top ? <AppBar title={bar.title} onBack={bar.back} textBack={textBack} /> : null}
-      {header}
+    <View style={{ width: "100%", maxWidth: layout.readingMeasure, alignSelf: "center", paddingHorizontal: gutter, paddingTop: compactContent ? 4 : top ? space.gap : space.inset, paddingBottom: (Platform.OS === "web" ? `calc(${bottomClearance}px + env(safe-area-inset-bottom))` : bottomClearance) as unknown as number, gap: tab ? metrics.tabGap : metrics.sectionGap }}>
+      {/* The page's name sits close to the top bar (or its Back row), so the page itself starts high on the screen. */}
+      {(bar && !top) || header ? <View style={{ gap: tab && !textBack ? 12 : 4, ...(header ? {} : { marginBottom: -12 }) }}>{bar && !top ? <AppBar title={bar.title} onBack={bar.back} textBack={textBack} /> : null}{header}</View> : null}
       {children}
     </View>
   );
@@ -237,9 +245,13 @@ export function Screen({
   );
 }
 
-/** Shared one-layer glass pane, with native blur and accessible fallback. */
+/** A list or a few lines sit straight on the page: rows and hairlines, no box (owner, 23 Dec 2026).
+ *  `inset` is the one light card, for a form or something that needs setting apart. */
 export function Pane({ children, pad = "gap", tone, fill, style, testID }: GlassProps) {
- const {name}=useExperienceTheme();const r=raised(name);return <BaseGlass pad={pad} {...(tone?{tone}:{})} {...(fill?{fill}:{})} style={[r.card,style]} {...(testID?{testID}:{})}>{children}</BaseGlass>;
+  const { colors } = useExperienceTheme();
+  const id = testID ? { testID } : {};
+  const wash = fill === "warm" ? colors.accentHaze : fill === "cool" ? colors.premiumHaze : colors.surface;
+  return <View {...id} style={[{ borderRadius: metrics.cardRadius, borderWidth: 1, borderColor: tone ? colors[tone] : colors.borderSubtle, backgroundColor: wash, paddingHorizontal: pad === "none" ? 0 : metrics.cardPad, paddingVertical: pad === "none" ? 0 : pad === "gap" ? 8 : metrics.cardPad, overflow: "hidden" }, style]}>{children}</View>;
 }
 
 export function Kicker({ children, tone = "tertiary" }: { children: ReactNode; tone?: "tertiary" | "accent" | "premium" }) {
@@ -363,10 +375,11 @@ export function Button({
         {
           minHeight: 44,
           alignSelf: "flex-start",
-          marginTop: inButtonRow ? 0 : primary ? 8 : 0,
-          marginBottom: inButtonRow || icon ? 0 : 8,
-          borderRadius: 12,
-          paddingHorizontal: 14,
+          // The space around a button comes from the page or card it sits in, so gaps stay equal.
+          marginTop: 0,
+          marginBottom: 0,
+          borderRadius: 22,
+          paddingHorizontal: 16,
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "row",
@@ -384,7 +397,7 @@ export function Button({
     >
       {busy ? <ActivityIndicator color={primary?(name==="light"?"#ffffff":"#202831"):colors.textPrimary} /> : null}
       {icon && !iconOnly && !busy ? <NavIcon name={icon} size={18} color={kind === "danger" ? colors.danger : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null}
-      {iconOnly ? (!busy ? <NavIcon name={icon} size={24} color={kind === "danger" ? colors.danger : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null) : <T numberOfLines={1} role="bodyStrong" tone={kind === "danger" ? "danger" : "primary"} style={[{textAlign:"center",flexShrink:1},{fontWeight:"600",fontSize:13,color:kind === "danger" ? undefined : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary}]}>
+      {iconOnly ? (!busy ? <NavIcon name={icon} size={24} color={kind === "danger" ? colors.danger : colors.textPrimary} cut={name === "light" ? "#FFFFFF" : "#252C35"}/> : null) : <T numberOfLines={1} role="bodyStrong" tone={kind === "danger" ? "danger" : "primary"} style={[{textAlign:"center",flexShrink:1},{fontWeight:"600",fontSize:14,color:kind === "danger" ? undefined : primary ? (name==="light"?"#ffffff":"#202831") : colors.textPrimary}]}>
         {label}
       </T>}
     </Pressable>
@@ -420,7 +433,7 @@ export function Row({
         flexDirection: "row",
         alignItems: "center",
         gap: space.line,
-        paddingVertical: onPress ? space.line : 10,
+        paddingVertical: onPress ? 4 : 8,
         borderBottomWidth: last ? 0 : 1,
         borderBottomColor: colors.borderSubtle,
       }}
@@ -430,7 +443,7 @@ export function Row({
         onPress={onPress}
         accessibilityRole={onPress ? "button" : undefined}
         accessibilityState={expanded===undefined?undefined:{expanded}}
-        style={({ pressed }) => ({ flex: 1, minHeight: onPress ? 48 : 24, flexDirection: "row", alignItems: "center", gap: space.line, opacity: pressed ? 0.7 : 1 })}
+        style={({ pressed }) => ({ flex: 1, minHeight: onPress ? 44 : 24, flexDirection: "row", alignItems: "center", gap: space.line, opacity: pressed ? 0.7 : 1 })}
       >
         <View style={inline ? { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 } : { flex: 1, gap: 2 }}>
           {typeof title === "string" ? <T role={inline ? "body" : "bodyStrong"} tone={inline ? "secondary" : "primary"}>{title}</T> : title}
@@ -545,18 +558,18 @@ export function InformationFacts({ items }: { items: { label?: string; text: str
   return <View style={{ gap: 12 }}>{items.map((item, i) => (
     <View key={i} style={{ minWidth: 0, gap: 3 }}>
       {item.label ? <T role="caption" tone="tertiary" style={{ fontSize: 10, fontWeight: "600", letterSpacing: .6 }}>{item.label.toUpperCase()}</T> : null}
-      <T tone="secondary" style={{ fontSize: 13, lineHeight: 20 }}>{item.text}</T>
+      <T tone="secondary" style={{ fontSize: 13, lineHeight: 18 }}>{item.text}</T>
     </View>
   ))}</View>;
 }
 
 /** Compact status or retry panel. The route owns every action and its meaning. */
 export function Notice({ title, body, facts, action }: { title: string; body?: string | undefined; facts?: { label?: string; text: string }[] | undefined; action?: ReactNode }) {
-  const { colors, name } = useExperienceTheme();
-  return <Pane pad="inset"><View style={{ gap: 18 }}><View style={{ flexDirection: "row", alignItems: "flex-start", gap: 14 }}>
-    <View style={{ width: 4, minHeight: 42, alignSelf: "stretch", borderRadius: 4, backgroundColor: name === "light" ? "#A9B9CD" : "#758CA9" }} />
-    <View style={{ flex: 1, minWidth: 0, gap: 8 }}><T role="heading">{title}</T>{facts?.length ? <InformationFacts items={facts} /> : body ? <T tone="secondary" style={{ lineHeight: 22 }}>{body}</T> : null}</View>
-  </View>{action ? <View style={{ paddingTop: 16, borderTopWidth: 1, borderTopColor: colors.borderSubtle }}>{action}</View> : null}</View></Pane>;
+  const { colors } = useExperienceTheme();
+  return <View style={{ ...cardBox(colors), padding: 12, gap: 10 }}><View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+    <View style={{ width: 3, alignSelf: "stretch", borderRadius: 2, backgroundColor: colors.accent }} />
+    <View style={{ flex: 1, minWidth: 0, gap: 2 }}><T role="bodyStrong">{title}</T>{facts?.length ? <InformationFacts items={facts} /> : body ? <T tone="secondary" style={{ fontSize: 13, lineHeight: 18 }}>{body}</T> : null}</View>
+  </View>{action ?? null}</View>;
 }
 
 /** Themed text input on the glass kit: label above, data-safe styling. */

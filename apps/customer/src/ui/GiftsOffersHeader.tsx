@@ -7,7 +7,7 @@ import { PageScene } from "./PageScene";
 export function GiftsOffersHeader({ value }: { value: "gifts" | "offers" }) {
   const router = useRouter();
   return <View style={{ gap: 16 }}>
-    {value === "gifts" ? <PageScene scene="gifts" kicker="Gifts and offers" title="Gift a wash" sub="Sent on WhatsApp to someone you like." /> : <PageScene scene="offers" kicker="Gifts and offers" title="Offers" sub="What the studio has on right now." />}
+    {value === "gifts" ? <PageScene scene="gifts" title="Gift a wash" sub="Sent on WhatsApp to a friend." /> : <PageScene scene="offers" title="Offers" sub="What the studio has on right now." />}
     <TabPills tabs={[{ key: "gifts", label: "Gifts" }, { key: "offers", label: "Offers" }]} value={value} onChange={(k) => { if (k !== value) router.navigate(k === "gifts" ? "/(tabs)/gifts" : "/(tabs)/offers"); }} />
   </View>;
 }

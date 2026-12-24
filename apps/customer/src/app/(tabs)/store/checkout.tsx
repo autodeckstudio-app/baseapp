@@ -7,7 +7,7 @@ import type { StoreFulfilment } from "@autodeck/core";
 import { getStoreCatalogue, placeStoreOrder, storeErrorText, type StoreCatalogueView } from "../../../lib/store-service";
 import { bagRows, bagTotals, fittingDayOptions, newClientKey, updateBag, useBag } from "../../../lib/store-bag";
 import { ChoicePill } from "../../../ui/store-bits";
-import { Button, Field, Kicker, Loading, Notice, PageHeader, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
+import { Button, Field, Loading, Notice, PageHeader, Pane, Row, Screen, T, rupees, SectionTitle } from "../../../ui/kit";
 
 export default function CheckoutScreen() {
   const router = useRouter();
@@ -73,7 +73,7 @@ export default function CheckoutScreen() {
   return (
     <Screen appBar="Checkout" header={header}>
       <View style={{ gap: 8 }}>
-        <Kicker>How you get it</Kicker>
+        <SectionTitle>How you get it</SectionTitle>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <ChoicePill label="Collect at studio · Free" on={how === "collect"} onPress={() => setHow("collect")} />
           <ChoicePill label={canDeliver ? `Deliver to me · ${rupees(cat.deliveryPaise ?? 0)}` : "Delivery not available"} on={how === "deliver"} disabled={!canDeliver} onPress={() => setHow("deliver")} />
@@ -86,7 +86,7 @@ export default function CheckoutScreen() {
       </View>
       {t.needsFitting ? (
         <View style={{ gap: 8 }}>
-          <Kicker>Fitting day for your mod</Kicker>
+          <SectionTitle>Fitting day for your mod</SectionTitle>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {days.map((d) => <ChoicePill key={d.value} label={d.label} on={day === d.value} onPress={() => setDay(day === d.value ? null : d.value)} />)}
           </View>
@@ -95,14 +95,14 @@ export default function CheckoutScreen() {
       ) : null}
       {canWrap ? (
         <View style={{ gap: 8 }}>
-          <Kicker>Is it a gift?</Kicker>
+          <SectionTitle>Is it a gift?</SectionTitle>
           <View style={{ flexDirection: "row" }}><ChoicePill role="checkbox" label="Wrap it · Free" on={gift} onPress={() => setGift(!gift)} /></View>
           {gift ? <Field label="Note to write on it" value={giftNote} onChangeText={setGiftNote} maxLength={200} multiline placeholder="Happy birthday, Papa." /> : null}
         </View>
       ) : null}
       <Field label="Note for the studio (optional)" value={note} onChangeText={setNote} maxLength={300} />
       <View style={{ gap: 8 }}>
-        <Kicker>Summary</Kicker>
+        <SectionTitle>Summary</SectionTitle>
         <Pane pad="gap">
           <Row title={`Items (${t.count})`} detail={rupees(t.itemsPaise)} />
           {how === "deliver" ? <Row title="Delivery" detail={rupees(t.deliveryPaise)} /> : null}

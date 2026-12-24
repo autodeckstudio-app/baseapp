@@ -23,13 +23,13 @@ export const SOFT_WHITE = "rgba(255,255,255,.85)";
 
 /** White or glass pill for use on a film card. */
 export function FilmPill({ label, solid }: { label: string; solid?: boolean }) {
-  return <View style={{ height: 44, paddingHorizontal: 20, borderRadius: 24, justifyContent: "center", backgroundColor: solid ? floor.onInk : "rgba(255,255,255,.18)", ...(web && !solid ? ({ backdropFilter: "blur(16px)" } as ViewStyle) : {}) }}>
-    <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: solid ? floor.ink : floor.onInk }}><L>{label}</L></Text>
+  return <View style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: "center", backgroundColor: solid ? floor.onInk : "rgba(255,255,255,.18)", ...(web && !solid ? ({ backdropFilter: "blur(16px)" } as ViewStyle) : {}) }}>
+    <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: solid ? floor.ink : floor.onInk }}><L>{label}</L></Text>
   </View>;
 }
 
 export function FilmKicker({ children }: { children: string }) {
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}><View style={{ width: 18, height: 3, borderRadius: 2, backgroundColor: floor.studio }} /><Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, fontWeight: "600", letterSpacing: 1.2, textTransform: "uppercase", color: SOFT_WHITE }}><L>{children}</L></Text></View>;
+  return <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexShrink: 1 }}><View style={{ width: 12, height: 2, borderRadius: 2, backgroundColor: floor.studio }} /><Text numberOfLines={1} style={{ flexShrink: 1, fontSize: 12, fontWeight: "600", letterSpacing: 1.2, textTransform: "uppercase", color: SOFT_WHITE }}><L>{children}</L></Text></View>;
 }
 
 /** Children sit over the lower edge. With onPress the whole photo is one button and children keep their own. */
@@ -37,11 +37,11 @@ export function FilmCard({ image, object, height, moving, enter = false, onPress
   const scene = <>
     <View {...part("photo", moving)} style={fill}><Image source={image} resizeMode="cover" accessibilityIgnoresInvertColors style={{ width: "100%", height: "100%" }} /></View>
     <View pointerEvents="none" style={{ ...fill, ...(web ? ({ backgroundImage: "linear-gradient(180deg, rgba(10,10,12,.15) 0%, rgba(10,10,12,0) 30%, rgba(10,10,12,.55) 62%, rgba(10,10,12,.94) 100%)" } as ViewStyle) : { backgroundColor: "rgba(10,10,12,.4)" }) }} />
-    {object ? <View pointerEvents="none" {...part("object", moving)} style={{ position: "absolute", top: 18, right: 18 }}>{object}</View> : null}
+    {object ? <View pointerEvents="none" {...part("object", moving)} style={{ position: "absolute", top: 12, right: 12 }}>{object}</View> : null}
   </>;
-  return <View testID={testID} {...part("card", moving, enter)} style={{ minHeight: height, borderRadius: 30, overflow: "hidden", backgroundColor: floor.ink, justifyContent: "flex-end" }}>
+  return <View testID={testID} {...part("card", moving, enter)} style={{ minHeight: height, borderRadius: 16, overflow: "hidden", backgroundColor: floor.ink, justifyContent: "flex-end" }}>
     {web && moving ? createElement("style", null, CSS) : null}
     {onPress ? <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={fill}>{scene}</Pressable> : <View pointerEvents="none" style={fill}>{scene}</View>}
-    <View pointerEvents="box-none" style={{ padding: 20 }}>{children}</View>
+    <View pointerEvents="box-none" style={{ padding: 14 }}>{children}</View>
   </View>;
 }

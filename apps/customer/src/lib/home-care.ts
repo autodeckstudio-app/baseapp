@@ -15,7 +15,6 @@ function lastOf(jobs: FinishedJob[], services: Record<string, DueService>, match
   }
   return best;
 }
-const ago = (days: number) => (days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`);
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 
 export function careRings(jobs: FinishedJob[], services: Record<string, DueService>, warranties: CareWarranty[], now = Date.now()): CareRing[] {
@@ -23,20 +22,20 @@ export function careRings(jobs: FinishedJob[], services: Record<string, DueServi
   const washDays = wash ? Math.floor((now - wash.getTime()) / DAY) : null;
   const shine: CareRing = washDays === null
     ? { key: "shine", label: "Shine", value: null, detail: "No wash yet", tone: "muted" }
-    : { key: "shine", label: "Shine", value: clamp(1 - washDays / 30), detail: `Washed ${ago(washDays)}`, tone: "accent" };
+    : { key: "shine", label: "Shine", value: clamp(1 - washDays / 30), detail: washDays <= 0 ? "Today" : washDays === 1 ? "Yesterday" : `${washDays} days ago`, tone: "accent" };
 
   const covered = warranties.some((w) => !w.revokedAt && (!w.endDate || new Date(w.endDate).getTime() >= now))
     || lastOf(jobs, services, (s) => s.category === "ppf" || s.category === "ceramic") !== null;
   const protection: CareRing = covered
-    ? { key: "protection", label: "Protection", value: 1, detail: "Paint protected", tone: "good" }
-    : { key: "protection", label: "Protection", value: null, detail: "Paint not protected", tone: "muted" };
+    ? { key: "protection", label: "Protection", value: 1, detail: "Protected", tone: "good" }
+    : { key: "protection", label: "Protection", value: null, detail: "Not yet", tone: "muted" };
 
   const check = lastOf(jobs, services, (s) => s.category === "inspection" || s.category === "garage");
-  let health: CareRing = { key: "health", label: "Health", value: null, detail: "No check-up yet", tone: "muted" };
+  let health: CareRing = { key: "health", label: "Health", value: null, detail: "Not checked", tone: "muted" };
   if (check) {
     const left = Math.ceil((check.getTime() + 180 * DAY - now) / DAY);
     const months = Math.round(left / 30);
-    health = { key: "health", label: "Health", value: clamp(left / 180), detail: left <= 0 ? "Check-up due" : months >= 1 ? `Check-up in ${months} month${months === 1 ? "" : "s"}` : `Check-up in ${left} day${left === 1 ? "" : "s"}`, tone: left <= 0 ? "accent" : "good" };
+    health = { key: "health", label: "Health", value: clamp(left / 180), detail: left <= 0 ? "Due now" : months >= 1 ? `In ${months} month${months === 1 ? "" : "s"}` : `In ${left} day${left === 1 ? "" : "s"}`, tone: left <= 0 ? "accent" : "good" };
   }
   return [shine, protection, health];
 }

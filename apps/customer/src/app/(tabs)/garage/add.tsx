@@ -1,11 +1,11 @@
 import {GarageDisclosure} from '../../../ui/GarageDisclosure';
-import {currentVehicleYear} from '@autodeck/core';
+import { carSizeLabel, currentVehicleYear, listedCarSize } from '@autodeck/core';
+import { CarColourField, CarNameFields, CarSizeField } from '../../../ui/CarNameFields';
 import { useReduceMotion } from "../../../lib/reduce-motion";
 import { SceneIntro } from "../../../ui/SceneIntro";
 import { PlateInput } from "../../../ui/PlateInput";
 import { validAppliedDate, todayStudioDate } from "../../../lib/applied-date";
 import { DateField, FileUploader, SelectField } from "../../../ui/inputs";
-import { VEHICLE_SIZES } from "../../../lib/vehicle-size";
 import { createElement, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -41,10 +41,6 @@ type FieldDef = {
 
 const FIELDS: FieldDef[] = [
   { key: "registrationNumber", label: "Registration number", placeholder: "e.g. MH12AB1234", autoCapitalize: "characters" },
-  { key: "make", label: "Make", placeholder: "e.g. Maruti Suzuki", autoCapitalize: "words" },
-  { key: "model", label: "Model", placeholder: "e.g. Swift", autoCapitalize: "words" },
-  { key: "year", label: "Year", placeholder: "e.g. 2022", keyboardType: "numeric" },
-  { key: "color", label: "Colour", placeholder: "e.g. White", autoCapitalize: "words" },
 ];
 
 const GARAGE_ROUTE = "/(tabs)/garage";
@@ -52,7 +48,7 @@ const GARAGE_ROUTE = "/(tabs)/garage";
 // Add a car runs in three short steps (phase 2 design): plate, then the car, then colour and year.
 const STEPS = [
   { title: "What's the number plate?", sub: "So the studio knows your car when it arrives.", fields: ["registrationNumber"] },
-  { title: "Which car is it?", sub: "Prices change with the car's size.", fields: ["make", "model"] },
+  { title: "Which car is it?", sub: "Tap the brand, then the model.", fields: ["make", "model"] },
   { title: "Colour and year", sub: "Add a photo and any paint protection too, if you like.", fields: ["color", "year"] },
 ] as const;
 
@@ -94,7 +90,9 @@ export default function AddVehicleScreen() {
     year: "",
     color: "",
   });
-  const [size, setSize] = useState<VehicleCategory | null>(null);
+  const [pickedSize, setPickedSize] = useState<VehicleCategory | null>(null);
+  // The car list knows the size of a listed car; it is asked only for the rest.
+  const size = listedCarSize(form.make, form.model) ?? pickedSize;
   const [step, setStep] = useState(0);
   const [sizeError, setSizeError] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -236,6 +234,9 @@ export default function AddVehicleScreen() {
     return fe;
   }
 
+  function clearError(key: keyof FormState) {
+    if (fieldErrors[key]) setFieldErrors((f) => { const n = { ...f }; delete n[key]; return n; });
+  }
   function checkField(key: keyof FormState) {
     const msg = validate(form)[key];
     setFieldErrors((f) => ({ ...f, [key]: msg }));
@@ -514,7 +515,7 @@ export default function AddVehicleScreen() {
     void handleAdd();
   }
   const done = !!savedId && !photoFailed && !protectionFailed && !(journal && journalPending(journal));
-  const doneSub = [form.color.trim(), size ? VEHICLE_SIZES.find((o) => o.value === size)?.label : null, form.year.trim()].filter(Boolean).join(" · ");
+  const doneSub = [form.color.trim(), carSizeLabel({ make: form.make, model: form.model, category: size }), form.year.trim()].filter(Boolean).join(" · ");
 
   if (done && savedId) {
     return (
@@ -538,38 +539,25 @@ export default function AddVehicleScreen() {
             date, photo) and the handlers no-op too, so no path can bypass
             the freeze and strand pending work. */}
         <Pane pad="inset"><View style={{gap:18}}><View style={{ gap: 18, opacity: editsFrozen() ? 0.6 : 1 }} pointerEvents={editsFrozen() ? "none" : "auto"}>
-          {FIELDS.filter((f) => (STEPS[step]!.fields as readonly string[]).includes(f.key)).map(({ key, label, placeholder, autoCapitalize = "sentences", keyboardType = "default" }) => key === "registrationNumber" ? (
-            <PlateInput
-              key={key}
-              label={label}
-              value={form[key]}
-              onChangeText={(v: string) => { update(key, v); if (fieldErrors[key]) setFieldErrors((f) => { const n = { ...f }; delete n.registrationNumber; return n; }); }}
-              error={fieldErrors[key]}
-              onBlur={() => { if (form[key] !== "") checkField(key); }}
-              maxLength={REG_RAW_MAX}
-            />
-          ) : (
-            <Field
-              key={key}
-              label={label}
-              placeholder={placeholder}
-              value={form[key]}
-              onChangeText={(v: string) => { update(key, v); if (fieldErrors[key]) setFieldErrors((f) => ({ ...f, [key]: undefined })); }}
-              error={fieldErrors[key]}
-              onBlur={() => { if (form[key] !== "") checkField(key); }}
-              autoCapitalize={autoCapitalize}
-              keyboardType={keyboardType}
-              maxLength={key === "year" ? 4 : 50}
-            />
-          ))}
+          {step === 0 ? <PlateInput
+            label={FIELDS[0]!.label}
+            value={form.registrationNumber}
+            onChangeText={(v: string) => { update("registrationNumber", v); clearError("registrationNumber"); }}
+            error={fieldErrors.registrationNumber}
+            onBlur={() => { if (form.registrationNumber !== "") checkField("registrationNumber"); }}
+            maxLength={REG_RAW_MAX}
+          /> : null}
+          {step === 1 ? <>
+            <CarNameFields make={form.make} model={form.model} makeError={fieldErrors.make} modelError={fieldErrors.model} onLeave={(k) => { if (form[k] !== "") checkField(k); }}
+              onMake={(v) => { update("make", v); clearError("make"); }}
+              onModel={(v) => { update("model", v); clearError("model"); }} />
+            {form.make.trim() && form.model.trim() ? <CarSizeField make={form.make} model={form.model} value={pickedSize} error={sizeError} onChange={(v) => { setPickedSize(v); setSizeError(false); }} /> : null}
+          </> : null}
+          {step === 2 ? <>
+            <CarColourField make={form.make} model={form.model} value={form.color} error={fieldErrors.color} onBlur={() => { if (form.color !== "") checkField("color"); }} onChange={(v) => { update("color", v); clearError("color"); }} />
+            <Field label="Year" placeholder="e.g. 2022" value={form.year} error={fieldErrors.year} onChangeText={(v: string) => { update("year", v); clearError("year"); }} onBlur={() => { if (form.year !== "") checkField("year"); }} keyboardType="numeric" maxLength={4} />
+          </> : null}
         </View></View></Pane>
-
-        {step === 1 ? <Pane pad="inset"><View style={{ gap: 16 }}>
-          <Kicker>Size</Kicker>
-          <T role="caption" tone="secondary">Saved with your car. Only PPF prices change with car size.</T>
-          <SelectField label="Car size" value={size ?? ""} placeholder="Choose size" options={VEHICLE_SIZES} onChange={v=>{setSize(v as VehicleCategory);setSizeError(false);}}/>
-          {sizeError?<T role="caption" tone="danger">Choose your car's size.</T>:null}
-        </View></Pane> : null}
 
         {step === 2 ? <>
         <Pane pad="inset"><View style={{ gap: 18 }}>

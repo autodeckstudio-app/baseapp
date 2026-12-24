@@ -1,5 +1,6 @@
 // Book a visit: one or more services, a day and a time window. Garage work priced by quote is a free inspection.
 // No slot, bay or payment is made here. The studio sees the car on its Expected list.
+import { CarPicker } from "../../ui/CarPicker";
 import { useCallback, useRef, useState } from "react";
 import { customerErrorCopy } from "../../lib/server-error";
 import { Pressable, ScrollView, View } from "react-native";
@@ -40,6 +41,7 @@ export default function BookVisit() {
   const router = useRouter();
   const auth = useAuth();
   const car = usePricingVehicle();
+  const [carPicker, setCarPicker] = useState(false);
   const params = useLocalSearchParams<{ services?: string }>();
   const raw = typeof params.services === "string" && params.services ? params.services.split(",") : [];
   const ids = raw.length <= 10 && new Set(raw).size === raw.length && raw.every((x) => ID.test(x)) ? raw : [];
@@ -171,7 +173,8 @@ export default function BookVisit() {
             <View style={{ gap: 10 }}>
               <Kicker>Your car</Kicker>
               <T role="bodyStrong">{car.vehicle ? [car.vehicle.make, car.vehicle.model, car.vehicle.registrationNumber].filter(Boolean).join(" ") : "Add or choose a car first"}</T>
-              <Button kind="quiet" label={car.vehicle ? "Change car" : "Choose a car"} onPress={() => router.navigate("/(tabs)/garage")} />
+              <Button kind="quiet" label={car.vehicle ? "Change car" : "Choose a car"} onPress={() => car.vehicles.length ? setCarPicker(true) : router.push("/(tabs)/garage/add")} />
+              <CarPicker visible={carPicker} cars={car.vehicles} selectedId={car.vehicle?.id ?? null} onPick={car.choose} onAdd={() => router.push("/(tabs)/garage/add")} onClose={() => setCarPicker(false)} />
               <Kicker>Services</Kicker>
               {catalogue === null ? <Skeleton height={40} /> : chosen.map((s) => <T key={s.id}>{s.name}{s.priceOnRequest ? " · free inspection, then quote" : ""}</T>)}
               {catalogue !== null && chosen.length !== ids.length ? <T tone="secondary">A service you picked is no longer available. Go back to Services and choose again.</T> : null}

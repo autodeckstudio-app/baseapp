@@ -51,7 +51,7 @@ vi.mock("@autodeck/ui", () => ({
   ErrorState: ({ title, message }: { title: string; message: string }) =>
     createElement("Text", null, `${title}: ${message}`),
 }));
-vi.mock("@autodeck/ui/theme", () => ({ nightGroundStyle: () => ({}), nightSurfaceStyle: () => ({}) }));
+vi.mock('@autodeck/ui/native',()=>({PickRow:()=>null}));vi.mock("@autodeck/ui/theme", () => ({ nightGroundStyle: () => ({}), nightSurfaceStyle: () => ({}) }));
 
 import WalkinScreen from "./walkin";
 

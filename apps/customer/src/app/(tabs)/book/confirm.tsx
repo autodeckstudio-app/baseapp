@@ -1,3 +1,4 @@
+import { ObjectHeader } from "../../../ui/PageScene";
 import { JourneySteps } from "../../../ui/JourneySteps";
 import { SectionTitle } from "../../../ui/service-detail-sections";
 import{serviceSelection,selectionOwnerKey}from'../../../lib/booking-selection';
@@ -39,7 +40,7 @@ import { MEMBERSHIP_WASH_LIVE, pickWash, todayInIndia, type WashDecision } from 
 import { getMyMemberships, getMembershipPlans } from "../../../lib/membership-service";
 import { memberSaving } from "../../../lib/member-save";
 import { Sheet, SheetTotal, SheetLine, SheetDivider } from "../../../ui/Sheet";
-import { Button, Field, Kicker, Loading, Notice, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
+import { Button, Field, Loading, Notice, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
 import { REFERRAL_LIVE, normaliseReferralCode, referralCodeToSend } from "../../../lib/referral";
 import { describePickupQuote, getDeviceLocation, getPickupQuote, requestPickupDrop } from "../../../lib/pickup-service";
 import {PickupTimeField} from "../../../ui/PickupTimeField";
@@ -457,7 +458,7 @@ export default function BookingConfirmScreen() {
   const shownBreakdown=combinedMode&&combinedReview?combinedReview.breakdown:breakdown;
 
   return (
-    <Screen header={<View style={{ gap: space.hair }}><T role="title" style={{ fontSize: 30, lineHeight: 34, fontWeight: "800", letterSpacing: -1 }}>Review your visit</T>{service?.priceOnRequest === true ? <T role="caption" tone="accent">Quote on request</T> : null}</View>}>
+    <Screen header={<View style={{ gap: space.hair }}><ObjectHeader object="bookings" title="Review your visit" />{service?.priceOnRequest === true ? <T role="caption" tone="accent">Quote on request</T> : null}</View>}>
       <JourneySteps labels={["Car & time", "Review"]} current={1} />
       <Sheet>
         <SheetLine small label={extraIds?.length?"Primary service":"Service"} value={service?.name ?? "-"} />

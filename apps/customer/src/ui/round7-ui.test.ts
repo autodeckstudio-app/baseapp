@@ -28,10 +28,10 @@ describe("round7 points 5-12 (car page)", () => {
   const car = read("src/app/(tabs)/garage/[id].tsx");
   it("p11: booking and service sections come first, all document sections last", () => {
     const at = (t: string) => { const i = car.indexOf(t); expect(i, t).toBeGreaterThan(0); return i; };
-    expect(at('title="Coming up"')).toBeLessThan(at("<Kicker>Papers</Kicker>"));
-    expect(at("buildHistory(")).toBeLessThan(at("<Kicker>Papers</Kicker>"));
+    expect(at('title="Coming up"')).toBeLessThan(at("<SectionTitle>Papers</SectionTitle>"));
+    expect(at("buildHistory(")).toBeLessThan(at("<SectionTitle>Papers</SectionTitle>"));
     // Phase 2 design: warranty cards have their own Protection tab, ahead of Papers.
-    expect(at("<Kicker>Protection</Kicker>")).toBeLessThan(at("<Kicker>Papers</Kicker>"));
+    expect(at("<SectionTitle>Protection</SectionTitle>")).toBeLessThan(at("<SectionTitle>Papers</SectionTitle>"));
   });
   it("p10: no separate Next due card or document-expiry reminders", () => {
     expect(car).toContain("const due = null;");

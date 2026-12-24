@@ -1,13 +1,12 @@
 import { useLang } from "../lib/i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-// Customer tab bar: short labels, official AD centre mark, and theme-aware raised material.
+// Customer tab bar: icons only on dark glass, the AD mark in the centre, a small light over the open tab.
 // It shrinks while the page scrolls down and returns on scroll up.
 import { useEffect, useRef } from "react";
 import { Animated, Platform, Pressable, View } from "react-native";
 import { NavIcon, type NavIconName } from "./NavIcon";
-import {raised} from "../lib/raised";
 import { AdMonogram } from "./AdMonogram";
-import { emitTabPressed, useExperienceTheme } from "@autodeck/ui/native";
+import { NAV_BAR, NavLamp, emitTabPressed, navGlass } from "@autodeck/ui/native";
 import { onNavCompact } from "../lib/nav-scroll";
 import { useReduceMotion } from "../lib/reduce-motion";
 
@@ -21,9 +20,7 @@ type Props = {
 
 export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
   const { t: word } = useLang();
-  const { name } = useExperienceTheme();
   const insets = useSafeAreaInsets();
-  const light = name === "light";
   const visible = state.routes.filter((r2) => descriptors[r2.key]?.options.href !== null && icons[r2.name]);
   const activeKey = state.routes[state.index]?.key;
   const t = useRef(new Animated.Value(0)).current;
@@ -42,16 +39,14 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
   }, [t, reduce]);
   const scale = t.interpolate({ inputRange: [0, 1], outputRange: [1, 1] });
   const lift = t.interpolate({ inputRange: [0, 1], outputRange: [0, 0] });
-  const surfaces=raised(name);
-  // Dark island bar in both themes (user's 19 Nov nav choice): monogram + line icons on ink.
-  const island = { backgroundColor: "#16181C", borderColor: light ? "rgba(20,22,26,0.10)" : "rgba(255,255,255,0.10)" };
   return (
     <View
       pointerEvents="box-none"
       style={{ position: "absolute", left: 0, right: 0, bottom: (Platform.OS === "web" ? "calc(8px + env(safe-area-inset-bottom))" : 8 + insets.bottom) as unknown as number, alignItems: "center", paddingHorizontal: 12 }}
     >
       <Animated.View style={{ width: "100%", maxWidth: 360, transform: [{ translateY: lift }, { scale }] }}>
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-around", width: "100%", paddingHorizontal: 6, paddingVertical: 2, borderRadius: 22, borderWidth: 1, ...surfaces.card,...island, ...(Platform.OS === "web" ? ({ backdropFilter: "blur(16px) saturate(140%)", WebkitBackdropFilter: "blur(16px) saturate(140%)" } as object) : null) }}>
+      <View style={{ flexDirection: "row", alignItems: "center", width: "100%", paddingHorizontal: NAV_BAR.side, ...navGlass(true) }}>
+        <NavLamp index={visible.findIndex((r) => r.key === activeKey)} count={visible.length} dark />
         {visible.map((route) => {
           const focused = activeKey === route.key;
           const label = word(descriptors[route.key]?.options.title ?? route.name);
@@ -79,7 +74,6 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
                 <NavIcon name={icons[route.name] ?? "services"} color={focused ? "#FFFFFF" : "rgba(255,255,255,0.55)"} size={24} filled={focused} cut="#16181C" />
               </View>
               )}
-              {focused && route.name !== "index" ? <View style={{position:"absolute",bottom:1,width:3,height:3,borderRadius:2,backgroundColor:"#EC8638"}} /> : null}
             </Pressable>
           );
         })}

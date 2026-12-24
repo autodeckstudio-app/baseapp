@@ -33,7 +33,7 @@ export default function AlertsScreen() {
   const when = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); };
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 720, alignSelf: "center", gap: spacing.md }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 720, alignSelf: "center", gap: spacing.lg }}>
       <CanvasTitle eyebrow="Bookings, answers, pickups" title="Alerts" />
       {push === "prompt" ? (
         <View style={{ ...glass, borderRadius: 24, padding: spacing.lg, gap: spacing.sm }}>

@@ -4,7 +4,7 @@ import type { ExpoConfig } from "expo/config";
 (process.env as Record<string,string|undefined>)["EXPO_PUBLIC_THEME_LOCK"] = "light";
 
 const config: ExpoConfig = {
-  name: "AutoDeck Studio",
+  name: "AutoDeck Team",
   slug: "autodeck-studio",
   version: "1.0.0",
   orientation: "portrait",

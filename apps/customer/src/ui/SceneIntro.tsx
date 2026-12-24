@@ -6,6 +6,6 @@ export function SceneIntro({eyebrow,title,detail,media,compact=false}:{eyebrow:s
  return <View style={{width:'100%',minWidth:0,gap:12}}>
   {media?<View style={{height:compact?180:230,borderRadius:28,overflow:'hidden',borderWidth:1,borderColor:colors.borderSubtle,backgroundColor:name==='light'?'#E5E4E0':'#191A20'}}>{media}<View pointerEvents="none" style={{position:'absolute',inset:0,...(Platform.OS==='web'?{backgroundImage:'linear-gradient(180deg,transparent 35%,rgba(0,0,0,.6) 100%)'}:{backgroundColor:'rgba(0,0,0,.12)'})} as never}/>{brow?<View style={{position:'absolute',left:20,bottom:18,right:20}}>{brow}</View>:null}</View>:brow}
   <Text accessibilityRole="header" style={{color:colors.textPrimary,fontSize:compact?24:28,lineHeight:compact?28:33,fontWeight:'600',letterSpacing:-0.6}}>{title}</Text>
-  {detail?<Text style={{color:colors.textSecondary,fontSize:14,lineHeight:21,maxWidth:440}}>{detail}</Text>:null}
+  {detail?<Text style={{color:colors.textSecondary,fontSize:14,lineHeight:19,maxWidth:440}}>{detail}</Text>:null}
  </View>;
 }

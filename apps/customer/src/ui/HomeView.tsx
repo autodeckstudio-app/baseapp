@@ -27,7 +27,6 @@ export type HomeViewProps = {
   onGift?: () => void;
   rebook?: { serviceName: string; onPress: () => void } | null;
   greeting: string;
-  initial: string;
   unread: number;
   cars: HomeCar[];
   activeCarId?: string | undefined;
@@ -55,7 +54,6 @@ export type HomeViewProps = {
   onOpenCar?: (id: string) => void;
   onBuyCar?: () => void;
   onSellCar?: () => void;
-  onAvatar: () => void;
   /** Shortcuts shown in the side drawer opened from the avatar. */
   drawer?: DrawerItem[];
   displayName?: string;
@@ -102,7 +100,7 @@ export function PhotoCard({ media, title, pill, onPress, hearted = true, mediaTr
       </View>
       {hearted ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Save" onPress={() => setLiked(!liked)} hitSlop={8} style={{ position: "absolute", top: 10, right: 10, width: 30, height: 30, borderRadius: 16, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
-          <Text style={{ color: liked ? "#E5484D" : "#9A9AA0", fontSize: 16, marginTop: -1 }}>{liked ? "\u2665" : "\u2661"}</Text>
+          <Text style={{ color: liked ? "#E5484D" : "#9A9AA0", fontSize: 15, marginTop: -1 }}>{liked ? "\u2665" : "\u2661"}</Text>
         </Pressable>
       ) : null}
       {pill ? <View style={{ position: "absolute", right: 10, bottom: 10, borderRadius: 12, backgroundColor: "rgba(0,0,0,0.55)", paddingHorizontal: 8, paddingVertical: 3 }}><Text style={{ color: "#FFFFFF", fontSize:12, fontWeight: "700" }}>{pill}</Text></View> : null}
@@ -118,7 +116,7 @@ export function GroupChips({ value, onChange }: { value: string | null; onChange
         const on = value === c.key;
         return (
           <Pressable key={c.label} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(c.key)} style={{ paddingVertical: 6 }}>
-            <Text style={{ color: on ? colors.accentStrong : colors.textSecondary, fontSize: 15, fontWeight: on ? "700" : "500" }}>{c.label}</Text>
+            <Text style={{ color: on ? colors.accentStrong : colors.textSecondary, fontSize: 14, fontWeight: on ? "700" : "500" }}>{c.label}</Text>
             {on ? <View style={{ height: 2, borderRadius: 1, backgroundColor: ACCENT, marginTop: 4 }} /> : <View style={{ height: 2, marginTop: 4 }} />}
           </Pressable>
         );

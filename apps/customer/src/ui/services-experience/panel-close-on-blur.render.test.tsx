@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({ runtime: null as any, focus: null as null | (() =>
 vi.mock('expo-router', async (orig) => ({ ...(await orig<object>()), useFocusEffect: (cb: () => void | (() => void)) => { h.focus = cb; } }));
 vi.mock('./runtime', () => ({ useExperienceRuntime: () => h.runtime }));
 vi.mock('./LiveExtras', () => ({ LiveExtras: () => null }));
-vi.mock('./LiveCartReview', () => ({ LiveCartReview: () => React.createElement('cart-review') }));
+vi.mock('./LiveCartReview', () => ({ liveCartCSS: "", LiveCartReview: () => React.createElement('cart-review') }));
 vi.mock('expo-asset', () => ({ Asset: { fromModule: (x: any) => ({ uri: x }) } }));
 import { ExperienceView } from './ExperienceView';
 
@@ -29,7 +29,7 @@ async function mountFocused() {
   await act(async () => { blur = h.focus?.(); });
   return { view, blur: () => act(async () => { (blur as unknown as () => void)?.(); }) };
 }
-const openCart = (view: any) => act(async () => view.root.findAll((n: any) => n.props && n.props.trailing && n.props.trailing.props?.className === 'cart-counter')[0].props.trailing.props.onClick());
+const openCart = (view: any) => act(async () => view.root.findByProps({ className: 'cart-open' }).props.onClick());
 const dialogs = (view: any) => view.root.findAll((n: any) => n.type === 'dialog').length;
 
 it('registers a focus effect whose blur cleanup exists', async () => {

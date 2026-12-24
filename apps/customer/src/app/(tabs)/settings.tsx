@@ -10,7 +10,7 @@ import { enablePush, pushPermission } from "../../lib/push";
 import { loadNotificationPrefs, saveNotificationPrefs, TOPIC_ROWS, type NotificationPrefs } from "../../lib/notification-prefs";
 import { LANGS, useLang, setLang } from "../../lib/i18n";
 import { ChoicePill } from "../../ui/store-bits";
-import { Kicker, Loading, Notice, Pane, Row, Screen, T } from "../../ui/kit";
+import { Loading, Notice, Pane, Row, Screen, T, SectionTitle } from "../../ui/kit";
 
 export default function SettingsScreen() {
   const { colors } = useExperienceTheme();
@@ -70,8 +70,8 @@ export default function SettingsScreen() {
   return (
     <Screen appBar="Settings" header={header}>
       {failed === "save" ? <Notice title="Not saved" body="Your change did not save. Check your connection and try again." /> : null}
-      <View style={{ gap: 8 }}>
-        <Kicker>Tell me about</Kicker>
+      <View style={{ gap: 12 }}>
+        <SectionTitle>Tell me about</SectionTitle>
         <Pane pad="gap">
           {TOPIC_ROWS.map((row, i) => (
             <Row
@@ -84,8 +84,8 @@ export default function SettingsScreen() {
           ))}
         </Pane>
       </View>
-      <View style={{ gap: 8 }}>
-        <Kicker>Where</Kicker>
+      <View style={{ gap: 12 }}>
+        <SectionTitle>Where</SectionTitle>
         <Pane pad="gap">
           <Row
             title="App notifications"
@@ -96,8 +96,8 @@ export default function SettingsScreen() {
         </Pane>
         <T role="caption" tone="tertiary">Every message also stays under Notifications in the app.</T>
       </View>
-      {LANGS.length > 1 ? <View style={{ gap: 8 }}>
-        <Kicker>Language</Kicker>
+      {LANGS.length > 1 ? <View style={{ gap: 12 }}>
+        <SectionTitle>Language</SectionTitle>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           {LANGS.map((l) => <ChoicePill key={l.code} label={l.label} on={lang === l.code} onPress={() => setLang(l.code)} />)}
         </View>

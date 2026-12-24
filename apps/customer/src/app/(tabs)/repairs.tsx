@@ -13,7 +13,7 @@ import { listOwnerKey } from "../../lib/owner-key";
 import { waitingStudioQuotes } from "../../lib/waiting-studio-quotes";
 import { servicePriceText } from "../../lib/vehicle-size";
 import { checkupService, fixedGarageServices } from "../../lib/garage-page";
-import { Button, Kicker, Loading, Notice, Pane, Row, Screen, T } from "../../ui/kit";
+import { Button, Loading, Notice, Pane, Row, Screen, T, SectionTitle } from "../../ui/kit";
 
 export default function GarageScreen() {
   const router = useRouter();
@@ -37,7 +37,7 @@ export default function GarageScreen() {
     return () => { alive = false; };
   }, [ownerId, tenantId]));
 
-  const header = <PageScene scene="garage" kicker="Repairs and check-ups" title="Bring it in" sub="We check it and quote before any work." />;
+  const header = <PageScene scene="garage" title="Repairs" sub="We check it and quote before any work." />;
   if (failed) return <Screen appBar="Garage" header={header}><Notice title="Garage prices could not load" body="Check your connection and open this page again." /></Screen>;
   if (!services) return <Loading />;
   const checkup = checkupService(services);
@@ -55,8 +55,8 @@ export default function GarageScreen() {
         )}
       </View>
       {fixed.length ? (
-        <View style={{ gap: 8 }}>
-          <Kicker>Fixed price</Kicker>
+        <View style={{ gap: 12 }}>
+          <SectionTitle>Fixed price</SectionTitle>
           <Pane pad="gap">
             {fixed.map((s, i) => (
               <Row key={s.id} title={s.name} trailing={<T role="bodyStrong">{price(s)}</T>} last={i === fixed.length - 1} onPress={() => router.push({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id } })} />
@@ -64,8 +64,8 @@ export default function GarageScreen() {
           </Pane>
         </View>
       ) : null}
-      <View style={{ gap: 8 }}>
-        <Kicker>Your quotes</Kicker>
+      <View style={{ gap: 12 }}>
+        <SectionTitle>Quotes and history</SectionTitle>
         <Pane pad="gap">
           <Row
             title={quotes ? `${quotes} ${quotes === 1 ? "quote needs" : "quotes need"} you` : "Your quotes"}

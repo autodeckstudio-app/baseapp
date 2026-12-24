@@ -96,7 +96,7 @@ export function ServiceChoiceCard({
           </View>
         ) : null}
         <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-          <T role="heading" style={{ fontSize: 20, lineHeight: 25 }}>
+          <T role="heading" style={{ fontSize: 16, lineHeight: 22 }}>
             {title}
           </T>
           {detail?<T role="caption" tone="secondary">{detail}</T>:null}
@@ -297,7 +297,7 @@ export function ServicesExplorer({
             </View>
             <View style={{ padding: 18, gap: 8 }}>
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <T role="heading" style={{ flex: 1, fontSize: 20, lineHeight: 25 }}>{h.label}</T>
+                <T role="heading" style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{h.label}</T>
                 
               </View>
               <T role="caption" tone="secondary">

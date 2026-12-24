@@ -11,7 +11,7 @@ export function PickupTimeField({label,value,onChange,options,context}:{label:st
  useEffect(()=>{if(!open||Platform.OS!=='web')return;const outside=(e:{target:unknown})=>{if(!root.current?.contains(e.target))setOpen(false)};const doc=(globalThis as unknown as {document:{addEventListener:(event:string,fn:(e:{target:unknown})=>void)=>void;removeEventListener:(event:string,fn:(e:{target:unknown})=>void)=>void}}).document;doc.addEventListener('pointerdown',outside);return()=>doc.removeEventListener('pointerdown',outside)},[open]);
  if(Platform.OS!=='web')return <SelectField label={label} value={value} onChange={onChange} options={options}/>;
  const ink=day?'#1D1B26':'#F6F4F1',surface=day?'#FFFFFF':'#1D1B26',line=day?'#d1ced4':'#68646e';
- const button={fontFamily:'Archivo,system-ui,sans-serif',fontSize:15,minHeight:48,width:'100%',textAlign:'left' as const,color:ink,cursor:'pointer'};
+ const button={fontFamily:'Archivo,system-ui,sans-serif',fontSize:14,minHeight:48,width:'100%',textAlign:'left' as const,color:ink,cursor:'pointer'};
  const focusItem=(n:number)=>root.current?.querySelectorAll('[role="radio"]')[n]?.focus();
  const choose=(v:string)=>{onChange(v);setOpen(false);root.current?.querySelector('[aria-expanded]')?.focus()};
  return createElement('div',{ref:root,style:{position:'relative',width:'100%',minWidth:0},onKeyDown:(e:React.KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();setOpen(false);root.current?.querySelector('[aria-expanded]')?.focus()}}},

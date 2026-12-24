@@ -10,7 +10,7 @@ import { NavIcon } from "./NavIcon";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import type { CarListingView } from "@autodeck/core";
 import { space } from "@autodeck/ui/theme";
-import { Button, Chip, Field, Kicker, Notice, Screen, Skeleton, T } from "./kit";
+import { Button, Chip, Field, Kicker, Notice, Screen, Skeleton, T, SectionTitle } from "./kit";
 import { carPriceText } from "../lib/cars-home";
 import { useAuth } from "../hooks/useAuth";
 import { glassPane } from "../lib/glass-pane";
@@ -143,7 +143,7 @@ function SellHub({ mine, onSell, onOpen }: { mine: CarListingView[]; onSell: () 
       </View>
       {mine.length > 0 ? (
         <View style={{ gap: space.breath }}>
-          <Kicker>Your cars for sale</Kicker>
+          <SectionTitle>Your cars for sale</SectionTitle>
           {mine.map((l) => (
             <Pressable key={l.id} accessibilityRole="button" onPress={() => onOpen(l.id)} style={{ flexDirection: "row", gap: space.line, alignItems: "center" }}>
               <Photo l={l} style={{ width: 72, height: 72, borderRadius: 12 }} />
@@ -177,7 +177,7 @@ export function CarsHub({ all, mine, error, mineError = false, initialTab = "buy
   const clear = () => { setQuery(""); setFuel(null); setBody(null); setBudget("any"); };
   const chipBorder = themeNight ? "rgba(255,255,255,0.28)" : "rgba(29,27,38,0.16)";
   return (
-    <Screen {...(header ? { header } : { appBar: "Cars", header: <PageScene scene="cars" kicker="Through the studio" title="Buy and sell" sub={all?.length ? `${all.length} car${all.length === 1 ? "" : "s"} for sale now` : "Find your next car, or list yours."} /> })}>
+    <Screen {...(header ? { header } : { appBar: "Cars", header: <PageScene scene="cars" title="Buy and sell" sub={all?.length ? `${all.length} car${all.length === 1 ? "" : "s"} for sale now` : "Find your next car, or list yours."} /> })}>
     <View style={{ gap: 14 }}>
       <TabSwitch tab={tab} onChange={setTab} />
       {tab === "sell" && mineError ? <Notice title="Can't load your listings" body="Check your connection and retry before submitting again." action={<Button label="Retry" onPress={onRetry}/>} /> : null}

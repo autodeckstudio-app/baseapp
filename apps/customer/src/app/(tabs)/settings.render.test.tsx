@@ -6,7 +6,7 @@ vi.mock('@autodeck/ui/native',()=>({useExperienceTheme:()=>({colors:{}})}));
 vi.mock('../../hooks/useAuth',()=>({useAuth:()=>h.auth}));
 vi.mock('../../lib/push',()=>({pushPermission:()=>h.perm,enablePush:()=>h.enable()}));
 vi.mock('../../lib/notification-prefs',async()=>({TOPIC_ROWS:[{key:'visits',title:'Visit updates',detail:'d'},{key:'reminders',title:'Reminders',detail:'d'},{key:'quotes',title:'Quotes and bills',detail:'d'},{key:'offers',title:'Offers',detail:'d'}],loadNotificationPrefs:(...a:any[])=>h.load(...a),saveNotificationPrefs:(...a:any[])=>h.save(...a)}));
-vi.mock('../../ui/kit',()=>Object.fromEntries(['Kicker','Loading','Notice','PageHeader','Pane','Row','Screen','T'].map(n=>[n,(p:any)=>React.createElement(n,p,p.children,p.trailing)])));
+vi.mock('../../ui/kit',()=>Object.fromEntries(['Kicker','Loading','Notice','PageHeader','Pane','Row','Screen','SectionTitle','T'].map(n=>[n,(p:any)=>React.createElement(n,p,p.children,p.trailing)])));
 import Settings from './settings';
 const all={push:true,quietMode:false,topics:{visits:true,reminders:true,quotes:true,offers:true}};
 const sw=(r:ReactTestRenderer,label:string)=>r.root.findAll(n=>(n.type as any)==='Switch'&&n.props.accessibilityLabel===label)[0]!;

@@ -13,15 +13,15 @@ import { useExperienceTheme } from "@autodeck/ui/native";
 export function AppBarView({ title, onBack, onHelp, onBell, unread = 0, trailing, inlineBack = false }: { inlineBack?: boolean; title: string; onBack?: (() => void) | undefined; onHelp?: (() => void) | undefined; onBell?: (() => void) | undefined; unread?: number; trailing?: ReactNode }) {
   const { colors, name } = useExperienceTheme();
   return (
-    <View style={{ gap: 4 }}>
-      <View testID="app-bar" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 46 }}>
+    <View style={{ gap: 0 }}>
+      <View testID="app-bar" style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 10, minHeight: 44 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
         {onBack && inlineBack ? (
           <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} style={{ minWidth: 44, height: 44, alignItems: "flex-start", justifyContent: "center" }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Text style={{ color: colors.textPrimary, fontSize: 28, lineHeight: 28, marginTop: -3 }}>{"\u2039"}</Text><Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "600" }}><L>Back</L></Text></View>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Text style={{ color: colors.textPrimary, fontSize: 24, lineHeight: 24, marginTop: -3 }}>{"\u2039"}</Text><Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "600" }}><L>Back</L></Text></View>
           </Pressable>
         ) : null}
-        <Image testID="app-bar-wordmark" accessibilityRole="header" accessibilityLabel="AutoDeck" source={name === "light" ? logoDay : logoNight} resizeMode="contain" style={{ width: 130, height: 19 }} />
+        <Image testID="app-bar-wordmark" accessibilityRole="header" accessibilityLabel="AutoDeck" source={name === "light" ? logoDay : logoNight} resizeMode="contain" style={{ width: 112, height: 16 }} />
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           {onHelp ? (
@@ -40,7 +40,7 @@ export function AppBarView({ title, onBack, onHelp, onBell, unread = 0, trailing
       </View>
       {onBack && !inlineBack ? (
         <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ alignSelf: "flex-start", minHeight: 44, paddingRight: 12, alignItems: "flex-start", justifyContent: "center", backgroundColor:"transparent" }}>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Text style={{ color: colors.textPrimary, fontSize: 28, lineHeight: 28, marginTop: -3 }}>{"\u2039"}</Text><Text style={{ color: colors.textPrimary, fontSize: 16, fontWeight: "600" }}><L>Back</L></Text></View>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}><Text style={{ color: colors.textPrimary, fontSize: 24, lineHeight: 24, marginTop: -3 }}>{"\u2039"}</Text><Text style={{ color: colors.textPrimary, fontSize: 14, fontWeight: "600" }}><L>Back</L></Text></View>
         </Pressable>
       ) : null}
     </View>

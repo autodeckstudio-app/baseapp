@@ -153,7 +153,7 @@ export default function PickupsScreen() {
   return (
     <FlatList
       style={{ flex: 1, backgroundColor: "transparent" }}
-      ListHeaderComponent={<View><CanvasTitle eyebrow="Pickup and drop" title={history?RETAINED_TRANSPORT_PREVIEW?"History":"Completed pickups":"Pickups"}/>{PICKUP_HANDOVER_ENABLED||RETAINED_TRANSPORT_PREVIEW?<Pressable accessibilityRole="button" accessibilityLabel={history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"} onPress={()=>setHistory(v=>!v)} style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start"}}><Text style={{...typography.bodyMedium,color:colors.textPrimary,textDecorationLine:"underline"}}>{history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"}</Text></Pressable>:null}</View>}
+      ListHeaderComponent={<View style={{ marginBottom: spacing.sm }}><CanvasTitle eyebrow="Pickup and drop" title={history?RETAINED_TRANSPORT_PREVIEW?"History":"Completed pickups":"Pickups"}/>{PICKUP_HANDOVER_ENABLED||RETAINED_TRANSPORT_PREVIEW?<Pressable accessibilityRole="button" accessibilityLabel={history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"} onPress={()=>setHistory(v=>!v)} style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start"}}><Text style={{...typography.bodyMedium,color:colors.textPrimary,textDecorationLine:"underline"}}>{history?"Open requests":RETAINED_TRANSPORT_PREVIEW?"History":"Completed history"}</Text></Pressable>:null}</View>}
       contentContainerStyle={{ padding: spacing.lg, paddingTop: spacing.xl, paddingBottom: 130, width: "100%", maxWidth: 1040, alignSelf: "center", gap: spacing.sm }}
       data={shownRows}
       keyExtractor={(r) => r.id}

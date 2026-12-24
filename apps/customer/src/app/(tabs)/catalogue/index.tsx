@@ -1,6 +1,8 @@
+import { CarPicker } from "../../../ui/CarPicker";
 import ServiceExperience from '../../../ui/ServiceExperience';
 import {BRAND_ENQUIRIES} from '../../../lib/brand-enquiries';
 import {useServiceSelection} from '../../../hooks/useServiceSelection';
+import {serviceSelection} from '../../../lib/booking-selection';
 import{ServiceJourney}from'../../../ui/ServiceJourney';
 import{ServiceSelectionBar}from'../../../ui/ServiceSelectionBar';
 import {ServicePageHeader,ServiceHeaderHidden} from '../../../ui/ServicePageHeader';
@@ -17,6 +19,7 @@ import { useFocusEffect, useLocalSearchParams, usePathname, useRouter } from "ex
 import { bookingSuggestions, dueSoonFor, lastServiceFor } from "../../../lib/booking-ideas";
 import { rememberedVisits, visitOwner } from "../../../lib/visit-snapshot";
 import { openGarageHome } from "../../../lib/garage-page";
+import { toggleCartService } from "../../../lib/service-cart";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
 import { SERVICE_HOMES, GST_ENABLED, type Service } from "@autodeck/core";
 import { Button, Notice, PageHeader, Screen, Skeleton, T } from "../../../ui/kit";
@@ -74,6 +77,7 @@ export default function CatalogueScreen() {
   useEffect(()=>()=>{loadGeneration.current++},[]);
   const all = useMemo(() => currentServices(loadedScope.current===ownerScope?services ?? []:[]), [services,ownerScope]);
   const path = routePath(params, all);
+  const [carPicker, setCarPicker] = useState(false);
   const pricingVehicle = usePricingVehicle(),
     prices = useVehiclePrices(all, pricingVehicle.category);
   // What this car had before or is due for, from the visits Home already loaded. No extra reads here.
@@ -88,6 +92,12 @@ export default function CatalogueScreen() {
   const selfPath = usePathname();
   const [detailId,setDetailId]=useState<string|null>(null);
   useEffect(()=>setDetailId(null),[selfPath,ownerScope]);
+  // Add or remove from the open service page. The answer is a sentence only when something needs saying.
+  const detailCart={ids:selection.ids,onToggle:(s:Service)=>{
+    const done=toggleCartService(s,all,{ids:serviceSelection.read(selection.scope),toggle:id=>serviceSelection.toggle(selection.scope,id)});
+    if(!done.ok)return done.error??'This could not be added. Try again.';
+    return done.replacedIds.length?`Replaces ${done.replacedIds.map(id=>all.find(x=>x.id===id)?.name??'the earlier choice').join(', ')}.`:null;
+  }};
   const navigate = (next: ServicesPath, replace = false) => {
     setQ("");
     // Stay on the current pathname, and keep dev-only params (mock/theme) across in-screen navigation.
@@ -129,7 +139,7 @@ export default function CatalogueScreen() {
               flex: 1,
               minWidth: 0,
               color: colors.textPrimary,
-              fontSize: 15,
+              fontSize: 14,
               outlineStyle: "none",
             } as never
           }
@@ -148,8 +158,9 @@ export default function CatalogueScreen() {
   );
   if(Platform.OS==='web')return <View style={{flex:1,minHeight:0}}>
     <GuestBar/>
-    {!services&&!error?<Screen><Skeleton height={64}/><Skeleton height={180}/></Screen>:<ServiceExperience ideas={ideas} key={selection.scope??ownerScope??'signed-out'} services={all} path={path} selection={selection} pricingVehicle={pricingVehicle} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} refreshError={error} onRefresh={()=>void load()} onPath={next=>{if(openGarageHome(path,next)){router.navigate('/(tabs)/repairs');return;}setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:'/(tabs)/help',params:{service:text}})} onQuote={s=>{const ref=BRAND_ENQUIRIES.find(x=>x.level==='brand'&&x.brand===s.brand);if(ref)router.push({pathname:'/(tabs)/catalogue/enquiry',params:{id:ref.key}});else router.push({pathname:'/(tabs)/quote-request'});}} onCoordinate={ids=>router.push({pathname:'/(tabs)/visit',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:'/(tabs)/book/[serviceId]',params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(',')}:{})}})}} onChooseCar={()=>router.navigate('/(tabs)/garage')} onVisitRequests={()=>router.navigate('/(tabs)/visit')} onBack={params.returnTo==='home'?()=>{const parent=homeCatalogueBack(path,params.homeEntry);if(parent)navigate(parent,true);else router.navigate('/(tabs)')}:path.home?()=>router.canGoBack()?router.back():navigate(parentPath(path),true):undefined}/>}
-    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId}/>:null}</ServiceDetailPopup>
+    <CarPicker visible={carPicker} cars={pricingVehicle.vehicles} selectedId={pricingVehicle.vehicle?.id??null} onPick={pricingVehicle.choose} onAdd={()=>router.push('/(tabs)/garage/add')} onClose={()=>setCarPicker(false)}/>
+    {!services&&!error?<Screen><Skeleton height={64}/><Skeleton height={180}/></Screen>:<ServiceExperience ideas={ideas} key={selection.scope??ownerScope??'signed-out'} services={all} path={path} selection={selection} pricingVehicle={pricingVehicle} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} refreshError={error} onRefresh={()=>void load()} onPath={next=>{if(openGarageHome(path,next)){router.navigate('/(tabs)/repairs');return;}setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:'/(tabs)/help',params:{service:text}})} onQuote={s=>{const ref=BRAND_ENQUIRIES.find(x=>x.level==='brand'&&x.brand===s.brand);if(ref)router.push({pathname:'/(tabs)/catalogue/enquiry',params:{id:ref.key}});else router.push({pathname:'/(tabs)/quote-request'});}} onCoordinate={ids=>router.push({pathname:'/(tabs)/visit',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:'/(tabs)/book/[serviceId]',params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(',')}:{})}})}} onChooseCar={()=>pricingVehicle.vehicles.length?setCarPicker(true):router.push('/(tabs)/garage/add')} onVisitRequests={()=>router.navigate('/(tabs)/visit')} onBack={params.returnTo==='home'?()=>{const parent=homeCatalogueBack(path,params.homeEntry);if(parent)navigate(parent,true);else router.navigate('/(tabs)')}:path.home?()=>router.canGoBack()?router.back():navigate(parentPath(path),true):undefined}/>}
+    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId} cart={detailCart}/>:null}</ServiceDetailPopup>
   </View>;
   return (
     <View style={{flex:1}}><Screen scrollCheckpointRef={scrollCheckpoint} textBack compactContent={!sharedRootHeader} viewportBottomInset={selection.ids.length&&!reviewing?152:88} bottomClearance={24}
@@ -190,7 +201,7 @@ export default function CatalogueScreen() {
           <ServiceJourney onViewIdentity={setInnerView} onInnerBack={registerInnerBack} showRootHeader={!sharedRootHeader} services={services} path={path} query={q} onPath={next=>{setReviewing(false);navigate(next,next.home===path.home)}} onOpen={s=>setDetailId(s.id)} onHelp={text=>router.push({pathname:"/(tabs)/help",params:{service:text}})} priceLabel={s=>servicePriceText(s,pricingVehicle.category,prices)} reviewing={reviewing} onReview={reviewSelection} onCoordinate={ids=>router.push({pathname:'/(tabs)/visit',params:{services:ids.join(',')}})} onBookSelection={ids=>{if(ids.length)router.push({pathname:"/(tabs)/book/[serviceId]",params:{serviceId:ids[0],...(ids.length>1?{extras:ids.slice(1).join(",")}:{} )}})}}/>
         ) : null}
       </View>
-    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId}/>:null}</ServiceDetailPopup>
+    <ServiceDetailPopup visible={detailId!==null} onClose={()=>setDetailId(null)}>{detailId?<ServiceDetailScreen key={detailId} serviceId={detailId} embedded onOpenService={setDetailId} cart={detailCart}/>:null}</ServiceDetailPopup>
     </Screen>{!reviewing?<ServiceSelectionBar services={services??[]} onReview={()=>reviewSelection(true)}/>:null}</View>
   );
 }

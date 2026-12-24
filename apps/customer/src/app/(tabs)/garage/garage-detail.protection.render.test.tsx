@@ -48,7 +48,7 @@ vi.mock("../../../lib/vehicle-service", () => ({
   updateVehicle: vi.fn(), archiveVehicle: vi.fn(), uploadVehiclePhoto: vi.fn(), uploadVehicleRc: vi.fn(), removeVehicleImage: vi.fn(),
   resolveVehiclePhotoUrl: vi.fn(async () => { throw new Error("no photo"); }),
 }));
-vi.mock("../../../lib/metrics", () => ({ metrics: { heroTall: 200, heroCompact: 120 } }));
+vi.mock("../../../lib/metrics", async (original) => ({ ...(await original<any>()) }));
 vi.mock("../../../lib/job-service", () => ({ listenToJobsForVehicle: () => () => {} }));
 vi.mock("../../../lib/protection-service", async (importOriginal) => {
   const actual = await importOriginal<typeof ProtectionService>();

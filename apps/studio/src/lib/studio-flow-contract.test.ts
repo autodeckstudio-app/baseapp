@@ -14,7 +14,7 @@ describe("studio walk-in and lookup flow", () => {
     expect(i).toBeGreaterThan(0);
   });
   it("a car type is never assumed: no default size, add-vehicle needs a type, review asks when none is saved", () => {
-    expect(w).toContain("useState<VehicleCategory | null>(null)"); expect(w).toContain("!newVehicleType"); expect(w).toContain("no type saved");
+    expect(w).toContain("useState<VehicleCategory | null>(null)"); expect(w).toContain("listedCar?.size ?? newVehicleType"); expect(w).toContain("|| !category)"); expect(w).toContain("no type saved");
     expect(w).not.toContain('?? "hatchback"');
   });
   it("Lookup shows everyone when the box is empty", () => {

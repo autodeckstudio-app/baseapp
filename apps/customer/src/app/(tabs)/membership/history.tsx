@@ -1,9 +1,10 @@
+import { ObjectHeader } from "../../../ui/PageScene";
 import { StatePanel } from "../../../ui/StatePanel";
 import { useState, useEffect } from "react";
 import { View } from "react-native";
 import type { Membership } from "@autodeck/core";
 import { space } from "@autodeck/ui/theme";
-import { Chip, Button, Kicker, PageHeader, Loading, Notice, Pane, Row, Screen } from "../../../ui/kit";
+import { Chip, Loading, Notice, Pane, Row, Screen } from "../../../ui/kit";
 import { listenToMyMemberships } from "../../../lib/home-service";
 import { useAuth } from "../../../hooks/useAuth";
 
@@ -44,7 +45,7 @@ export default function MembershipHistoryScreen() {
   return (
     <Screen
       header={
-        <PageHeader kicker="Membership" title="Your plans over time" sub={`${memberships.length} ${memberships.length === 1 ? "record" : "records"}`} />
+        <ObjectHeader object="club" title="Your plans over time" sub={`${memberships.length} ${memberships.length === 1 ? "record" : "records"}`} />
       }
     >
       {memberships.length === 0 ? (

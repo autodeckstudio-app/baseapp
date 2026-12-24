@@ -17,7 +17,7 @@ export function PickupOptions({value,onChange}:{value:PickupOption|null;onChange
       {OPTIONS.map(o=><Pressable key={o.value} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{selected:value===o.value}} onPress={()=>onChange(o.value)} style={({pressed})=>{
         const m=material(name,"control",{reduce,pressed});
         return {flex:1,minWidth:0,minHeight:48,paddingHorizontal:6,paddingVertical:12,borderRadius:24,borderWidth:1,borderColor:value===o.value?"rgba(194,84,10,.5)":m.edge,backgroundColor:m.fallback,...(Platform.OS==="web"?m.web as ViewStyle:{}),alignItems:"center",justifyContent:"center",...(value===o.value?{borderColor:"rgba(194,84,10,.5)"}:{})};
-      }}><T role="bodyStrong" numberOfLines={1} style={{fontSize:14,lineHeight:20,fontWeight:"600",letterSpacing:0,textAlign:"center",includeFontPadding:false,textAlignVertical:"center",flexShrink:1}}>{o.label}</T></Pressable>)}
+      }}><T role="bodyStrong" numberOfLines={1} style={{fontSize:14,lineHeight:19,fontWeight:"600",letterSpacing:0,textAlign:"center",includeFontPadding:false,textAlignVertical:"center",flexShrink:1}}>{o.label}</T></Pressable>)}
     </View>
   </View>;
 }

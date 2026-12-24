@@ -32,7 +32,7 @@ function Step({ n, icon, text }: { n: number; icon: "share" | "plus" | "check"; 
       <View style={{ width: 38, height: 38, borderRadius: 16, alignItems: "center", justifyContent: "center", backgroundColor: colors.accentHaze }}>
         {icon === "share" ? <ShareGlyph color={colors.accentStrong} /> : icon === "plus" ? <PlusGlyph color={colors.accentStrong} /> : <Icon name="check" color={colors.accentStrong} size={20} />}
       </View>
-      <Text style={{ flex: 1, color: colors.textPrimary, fontSize: 15, lineHeight: 21 }}><Text style={{ color: colors.accentStrong, fontWeight: "700" }}>{n}.  </Text>{text}</Text>
+      <Text style={{ flex: 1, color: colors.textPrimary, fontSize: 14, lineHeight: 19 }}><Text style={{ color: colors.accentStrong, fontWeight: "700" }}>{n}.  </Text>{text}</Text>
     </View>
   );
 }
@@ -88,8 +88,8 @@ export function InstallPrompt() {
   return (
     <View style={{ width: "100%", padding: 18, gap: 14, borderRadius: 24, backgroundColor: colors.surfaceElevated, borderWidth: 1, borderColor: colors.borderSubtle }}>
       <Text style={{ color: colors.accentStrong, fontSize: 12, fontWeight: "700", letterSpacing: 2, textTransform: "uppercase" }}>Get the app</Text>
-      <Text style={{ color: colors.textPrimary, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 20, lineHeight: 26, fontWeight: "700" }}>Add AutoDeck to your home screen</Text>
-      <Text style={{ color: colors.textSecondary, fontSize: 15, lineHeight: 22 }}>Opens full screen like an app, with one tap from your phone.</Text>
+      <Text style={{ color: colors.textPrimary, fontFamily: "Montserrat, Inter, sans-serif", fontSize: 16, lineHeight: 22, fontWeight: "700" }}>Add AutoDeck to your home screen</Text>
+      <Text style={{ color: colors.textSecondary, fontSize: 14, lineHeight: 19 }}>Opens full screen like an app, with one tap from your phone.</Text>
       {mode === "ios" ? (
         <View style={{ gap: 10 }}>
           <Step n={1} icon="share" text="Tap the Share button in Safari's toolbar" />

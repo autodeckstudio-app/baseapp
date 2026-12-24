@@ -1,3 +1,5 @@
+import { cardBox } from "../../../lib/metrics";
+import { ObjectHeader } from "../../../ui/PageScene";
 import { JourneySteps } from "../../../ui/JourneySteps";
 import{bookingExtras}from'../../../lib/booking-selection';
 import{serviceOnlineBookingIssue}from'@autodeck/core';
@@ -171,9 +173,9 @@ export default function BookServiceScreen() {
   if(service.priceOnRequest===true||service.customerMenu?.priceMode==="inspection")return <Screen appBar="Studio inspection"><T role="title">Bring your car for inspection</T><T>Agree the work and final price at the studio before service.</T><Button label="Studio details" onPress={()=>router.navigate("/(tabs)/help")}/></Screen>;
   return (
     <Screen header={<View style={{ gap: 16 }}>
-        <T role="title" style={{ fontSize: 30, lineHeight: 34, fontWeight: "800", letterSpacing: -1 }}>Book your visit</T>
-        <View testID="book-summary" style={{ flexDirection: "row", alignItems: "center", gap: 12, borderRadius: 22, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.borderSubtle, padding: 16 }}>
-          <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+        <ObjectHeader object="bookings" title="Book your visit" />
+        <View testID="book-summary" style={{ flexDirection: "row", alignItems: "center", gap: 12, ...cardBox(colors), padding: 12 }}>
+          <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
             <T role="bodyStrong">{extraIds.length?"Your service selection":service.name}</T>
             <T role="caption" tone="secondary">{[extraIds.length?[serviceId,...extraIds].map(id=>catalogue.find(s=>s.id===id)?.name??"Service unavailable").join(" + "):null,durationText(selectionMinutes??service.estimatedDurationMinutes),selectedVehicle?selectedVehicle.model:null].filter(Boolean).join(" · ")}</T>
           </View>
@@ -183,7 +185,7 @@ export default function BookServiceScreen() {
       <JourneySteps labels={["Car & time", "Review"]} current={0} />
       <View style={{ gap: 12 }}>
         <SectionTitle title="Your car" />
-        {selectedVehicle ? <View style={{gap:12,borderRadius:22,borderWidth:1,borderColor:colors.borderSubtle,backgroundColor:colors.surface,padding:16}}><View style={{flexDirection:"row",alignItems:"center",gap:14}}>{selectedVehicle.photoUrl?<CarThumb car={selectedVehicle} height={60} width={84} radius={12}/>:null}<View style={{flex:1,minWidth:0,gap:6}}><T role="heading">{selectedVehicle.make} {selectedVehicle.model}</T><Plate value={selectedVehicle.registrationNumber}/>{selectedVehicle.category?<T role="caption" tone="secondary">{segmentLabel(selectedVehicle.category)} pricing</T>:null}</View></View>{vehicles.length>1&&!choosingVehicle?<Pressable accessibilityRole="button" accessibilityLabel="Change car" onPress={()=>setChoosingVehicle(true)} style={{alignSelf:"flex-start",minHeight:44,justifyContent:"center",paddingHorizontal:2,marginTop:4}}><T role="caption" tone="secondary" style={{textDecorationLine:"underline"}}>Change car</T></Pressable>:null}</View> : null}
+        {selectedVehicle ? <View style={{...cardBox(colors),paddingLeft:8,paddingRight:12,paddingVertical:8,flexDirection:"row",alignItems:"center",gap:12}}><View style={{flex:1,minWidth:0,flexDirection:"row",alignItems:"center",gap:12}}>{selectedVehicle.photoUrl?<CarThumb car={selectedVehicle} height={44} width={64} radius={12}/>:null}<View style={{flex:1,minWidth:0,gap:2}}><T role="bodyStrong" numberOfLines={1}>{selectedVehicle.make} {selectedVehicle.model}</T><Plate value={selectedVehicle.registrationNumber}/>{selectedVehicle.category?<T role="caption" tone="secondary">{segmentLabel(selectedVehicle.category)} pricing</T>:null}</View></View>{vehicles.length>1&&!choosingVehicle?<Pressable accessibilityRole="button" accessibilityLabel="Change car" onPress={()=>setChoosingVehicle(true)} style={{minHeight:44,justifyContent:"center"}}><T role="caption" tone="secondary" style={{textDecorationLine:"underline"}}>Change car</T></Pressable>:null}</View> : null}
         {vehiclesError ? <Notice title="Can't load your cars" body="Try again before choosing a time." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>}/> : vehicles.length === 0 ? (
           <Notice title="Add your car first" body="We price and plan the work around it." action={<Button label="Add a car" onPress={() => router.push("/(tabs)/garage/add")} />} />
         ) : selectedVehicle && !choosingVehicle ? null : (

@@ -22,7 +22,7 @@ export function FinalChecksPane({ services, ticks }: { services: Array<{ name: s
               {t ? <Text style={{ color: colors.textPrimary, fontSize: 12, fontWeight: '800' }}>✓</Text> : null}
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ color: t ? colors.textPrimary : colors.textSecondary, fontSize: 14, lineHeight: 20 }}>{c.label}</Text>
+              <Text style={{ color: t ? colors.textPrimary : colors.textSecondary, fontSize: 14, lineHeight: 19 }}>{c.label}</Text>
               {t ? <Text style={{ color: colors.textTertiary, fontSize: 11, lineHeight: 15 }}>{clock(t.at)}</Text> : null}
             </View>
           </View>

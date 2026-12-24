@@ -8,7 +8,7 @@ vi.mock('../../lib/catalogue-service',()=>({getServiceCatalogue:()=>h.catalogue(
 vi.mock('../../lib/vehicle-size',()=>({servicePriceText:(s:any)=>'₹'+s.price/100}));
 vi.mock('../../lib/firebase',()=>({db:{},functions:{},auth:{}}));
 vi.mock('../../lib/booking-service',()=>({getMyBookings:()=>h.bookings()}));
-vi.mock('../../ui/kit',()=>Object.fromEntries(['Button','Field','Kicker','Loading','Notice','PageHeader','Pane','Row','Screen','T'].map(n=>[n,(p:any)=>React.createElement(n,p,p.children)])));
+vi.mock('../../ui/kit',()=>Object.fromEntries(['Button','Field','Kicker','Loading','Notice','PageHeader','Pane','Row','Screen','SectionTitle','T'].map(n=>[n,(p:any)=>React.createElement(n,p,p.children)])));
 import Garage from './repairs';
 import Checkup from './checkup';
 const svc=(id:string,name:string,extra:any={})=>({id,name,category:'garage',active:true,priceOnRequest:false,price:100000,...extra});

@@ -1,7 +1,7 @@
 import { matchingVehicles } from "../../domain/vehicleIdentity.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Vehicle, Customer } from "@autodeck/core";
+import { listedCarSize, type Vehicle, type Customer } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -54,7 +54,11 @@ export const createVehicle = onCall({ region: "asia-south1" , enforceAppCheck: s
     model: data.model,
     year: data.year,
     color: data.color,
-    category: data.category ?? null,
+    // The car list sets the size, because PPF is priced by it: a customer cannot save a
+    // Creta as a hatchback. Staff see the car, so the size they pick stands.
+    category: user.claims.role === "customer"
+      ? listedCarSize(data.make, data.model) ?? data.category ?? null
+      : data.category ?? listedCarSize(data.make, data.model),
     photoUrl: null,
     odometer: null,
     createdAt: now,

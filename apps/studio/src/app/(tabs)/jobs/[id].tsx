@@ -734,7 +734,7 @@ export default function JobDetailScreen() {
     <ScrollView style={{ flex: 1, backgroundColor: isNightPalette ? "transparent" : board.ground }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, width:"100%",maxWidth: 1040,alignSelf:"center" }}>
       <JobHero job={shownStatus === job.status ? job : { ...job, status: shownStatus as ServiceJob["status"] }} bayType={requiredBayType} registration={vehicle?.registrationNumber??"Vehicle details"} vehicleLine={`${vehicle?`${vehicle.make} ${vehicle.model}`:"Loading vehicle..."}${customerName?` · ${customerName}`:""}`} serviceName={serviceName} bayName={job.status === "STANDBY" ? "No bay reserved" : currentConfigRead==='loading'?"Checking bay…":currentConfigRead==='error'?"Bay unavailable":!job.bayId?"No bay assigned":config?.bays.find(b=>b.id===job.bayId)?.name??"Bay needs review"} paymentLabel={job.visitId?"On the visit bill":membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null) ?? payOptimistic ?? unifiedPaymentLabel} paid={job.paymentStatus==="paid"} isWalkIn={Boolean(job.isWalkIn)} now={now} />
       {job.studioNotes?.trim()?<Section><Text style={{...typography.caption,color:colors.textSecondary}}>Note on this visit</Text><Text testID="job-visit-note" style={{...typography.body,color:colors.textPrimary}}>{job.studioNotes.trim()}</Text></Section>:null}
-      {job.customerId&&job.status!=="CANCELLED"?<TouchableOpacity accessibilityRole="button" accessibilityLabel={`Message ${customerName?.split(/\s+/)[0]??"the customer"}`} onPress={()=>router.push(`/(tabs)/jobs/messages/${job.id}`)} style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start",marginBottom:spacing.sm}}><Text numberOfLines={1} style={{...typography.bodyMedium,color:colors.textPrimary,textDecorationLine:"underline"} as never}>Message {customerName?.split(/\s+/)[0]??"the customer"}</Text></TouchableOpacity>:null}
+      {job.customerId&&job.status!=="CANCELLED"?<TouchableOpacity accessibilityRole="button" accessibilityLabel={`Message ${customerName?.split(/\s+/)[0]??"the customer"}`} onPress={()=>router.push(`/(tabs)/jobs/messages/${job.id}`)} style={{minHeight:44,justifyContent:"center",alignSelf:"flex-start",marginTop:-spacing.xs,marginBottom:spacing.xs}}><Text numberOfLines={1} style={{...typography.bodyMedium,color:colors.textPrimary,textDecorationLine:"underline"} as never}>Message {customerName?.split(/\s+/)[0]??"the customer"}</Text></TouchableOpacity>:null}
       {job.visitId?<View style={{marginBottom:spacing.md}}><StatusBadge label={'Service · '+visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error)} tone={statusTone(job.status)} /></View>:null}
 
       {advanceConfirm && job ? <Section>{job.status === "READY_FOR_DELIVERY" ? <DeliveryConfirmPane key={`${job.id}:${job.vehicleId}`} job={job} noProtectionWork={requiredBayType!==null&&requiredBayType!=="protection"} onDelivered={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)}/> : <><Text style={{color:colors.textPrimary}}>{advanceLabel}? This updates the studio floor and customer tracker.</Text><Button label={`Confirm ${advanceLabel.toLowerCase()}`} onPress={()=>void handleAdvance()} loading={advancing}/><Button label="Cancel" variant="secondary" disabled={advancing} onPress={()=>setAdvanceConfirm(null)}/></>}</Section> : null}
@@ -746,7 +746,7 @@ export default function JobDetailScreen() {
           hidden: only the confirmation's Confirm/Cancel may act - no second
           arm/reset path competing with it. */}
       {canAdvance && !advanceConfirm ? (
-        <><CarReadyPhoto key={`ready:${job.id}`} job={job} />{showFinalChecks ? <Fold title="Final check" hint={`${finalChecks.length - finalMissing} of ${finalChecks.length} done`} defaultOpen={missingWarning}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Fold> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={told ?? advanceLabel} variant={told ? "primary" : job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" && !mayGoHomeUnpaid(job))} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : arrivesHere(job) ? router.push(`/(tabs)/jobs/arrive/${job.id}`) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.lg, ...(told ? { backgroundColor: board.done } : {}) }} /></View></>
+        <><CarReadyPhoto key={`ready:${job.id}`} job={job} />{showFinalChecks ? <Fold title="Final check" hint={`${finalChecks.length - finalMissing} of ${finalChecks.length} done`} defaultOpen={missingWarning}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Fold> : null}{missingWarning && warnedMissing ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.textPrimary, marginBottom: spacing.sm }}>{finalMissing} final {finalMissing === 1 ? "check is" : "checks are"} not ticked. Tap Mark ready again to hand over anyway.</Text> : null}{quoteWorkHold?<View style={{marginBottom:spacing.sm}}><Text style={{color:colors.textSecondary}}>{bookingRead==='loading'?'Checking linked booking before work and payment.':!booking?'Linked booking unavailable. Retry before work or payment.':'Waiting for customer price approval before work and payment.'}</Text>{bookingRead!=='loading'&&!booking?<Button label="Retry linked booking" size="md" variant="secondary" onPress={()=>setBookingRetry(n=>n+1)}/>:null}</View>:null}<View style={stickyAction}><Button label={told ?? advanceLabel} variant={told ? "primary" : job.status === "READY_FOR_DELIVERY" ? "secondary" : "primary"} disabled={quoteWorkHold||checkHold||(job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" && !mayGoHomeUnpaid(job))} onPress={() => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : arrivesHere(job) ? router.push(`/(tabs)/jobs/arrive/${job.id}`) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()))} loading={advancing} style={{ marginBottom: spacing.md, ...(told ? { backgroundColor: board.done } : {}) }} /></View></>
       ) : null}
 
       {actionError?<ErrorState title="Action not completed" message={actionError} fill={false}/>:null}
@@ -774,8 +774,8 @@ export default function JobDetailScreen() {
         </Section>
       )}
       {job.visitId&&!["DELIVERED","CANCELLED"].includes(job.status)?<Section><VisitBayControl job={job}/><VisitScheduleControl job={job}/></Section>:null}
-      {job.status === "PENDING_VEHICLE" && job.bookingId ? <Button label="Arrived - standby" variant="secondary" disabled={Date.parse(job.scheduledAt) > Date.now()} onPress={() => setStaffAction("enqueue")} style={{marginBottom: spacing.lg}} /> : null}
-      {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <Button label="Send back for rework" variant="ghost" onPress={() => setStaffAction("rework")} style={{marginBottom: spacing.lg}} /> : null}
+      {job.status === "PENDING_VEHICLE" && job.bookingId ? <Button label="Arrived - standby" variant="secondary" disabled={Date.parse(job.scheduledAt) > Date.now()} onPress={() => setStaffAction("enqueue")} style={{marginBottom: spacing.md}} /> : null}
+      {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <Button label="Send back for rework" variant="ghost" onPress={() => setStaffAction("rework")} style={{marginBottom: spacing.md}} /> : null}
       {!["DELIVERED","CANCELLED"].includes(job.status) ? <Fold title="Report a delay"><JobDelayControl key={JSON.stringify([job.id,job.updatedAt])} job={job}/></Fold> : null}
       {requiredBayType==='protection'&&['IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED'].includes(job.status) ? <Section><JobWorkSession key={job.id} job={job}/></Section> : null}
       {booking?.inspectionQuoteId&&job.status!=="CANCELLED"?<Fold title="Quote" hint="free inspection" defaultOpen><Section><InspectionQuote quoteId={booking.inspectionQuoteId} jobId={job.id}/></Section></Fold>:null}
@@ -840,13 +840,13 @@ export default function JobDetailScreen() {
       {job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid" ? (
         cancelConfirm
           ? <Section><Text style={{color:colors.textPrimary}}>Cancel this walk-in? It was started by mistake. The bay is freed and nothing is charged.</Text><Button label="Confirm cancel" onPress={()=>void handleCancelWalkin()} loading={advancing}/><Button label="Keep walk-in" variant="secondary" disabled={advancing} onPress={()=>setCancelConfirm(false)}/></Section>
-          : <Button label="Cancel walk-in" variant="secondary" onPress={()=>setCancelConfirm(true)} style={{marginBottom: spacing.lg}} />
+          : <Button label="Cancel walk-in" variant="secondary" onPress={()=>setCancelConfirm(true)} style={{marginBottom: spacing.md}} />
       ) : null}
 
       {job.isWalkIn && job.status === "STANDBY" && job.paymentStatus === "unpaid" && booking?.priceOnRequest === true && !booking.inspectionQuoteId && booking.quoteStatus !== "approved" ? (
         leaveConfirm
           ? <Section><Text style={{color:colors.textPrimary}}>Take this car off the waiting list? Use this when the car has left or the row is a duplicate. Nothing is charged.</Text><Button label="Yes, take it off" onPress={()=>void handleLeaveWaiting()} loading={advancing}/><Button label="Keep it" variant="secondary" disabled={advancing} onPress={()=>setLeaveConfirm(false)}/></Section>
-          : <Button label="Car left the waiting area" variant="secondary" onPress={()=>setLeaveConfirm(true)} style={{marginBottom: spacing.lg}} />
+          : <Button label="Car left the waiting area" variant="secondary" onPress={()=>setLeaveConfirm(true)} style={{marginBottom: spacing.md}} />
       ) : null}
 
       {!(job.isWalkIn && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid") && !(job.isWalkIn && job.status === "STANDBY" && booking?.priceOnRequest === true) && !["DELIVERED","CANCELLED"].includes(job.status) ? <Text style={{...typography.caption, color: colors.textMuted, marginBottom: spacing.md}}>To cancel this job once work has started, ask the office. They cancel it with a reason and handle any refund.</Text> : null}
@@ -854,7 +854,7 @@ export default function JobDetailScreen() {
         <>
           <Text style={sectionTitle}>Reassign Bay</Text>
           {reassignPick?<Section><Text style={{color:colors.textPrimary}}>Move this job to {reassignPick.name}?</Text><Button label="Confirm bay change" loading={reassigning} onPress={()=>void handleReassignBay(reassignPick.id)}/><Button label="Keep current bay" variant="secondary" disabled={reassigning} onPress={()=>setReassignPick(null)}/></Section>:null}
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.lg }}>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.md }}>
             {compatibleBays.map((bay) => (
               <TouchableOpacity
                 key={bay.id}
@@ -892,7 +892,7 @@ export default function JobDetailScreen() {
             backgroundColor: colors.accentMuted,
             borderRadius: radius.lg,
             padding: spacing.md,
-            marginBottom: spacing.lg,
+            marginBottom: spacing.md,
           }}
         >
           <StatusBadge label={`${bookingMembership.membership.tier} member`} tone="accent" />
@@ -1049,7 +1049,7 @@ export default function JobDetailScreen() {
               label="Request Approval"
               variant="secondary"
               onPress={openApprovalForm}
-              style={{ marginBottom: spacing.lg }}
+              style={{ marginBottom: spacing.md }}
             />
           ) : (
             <Section>
@@ -1127,7 +1127,7 @@ const sectionTitle = { ...typography.title, color: colors.textPrimary, marginBot
 function Fold({ title, hint, defaultOpen, children }: { title: string; hint?: string | undefined; defaultOpen?: boolean | undefined; children: React.ReactNode }) {
   const [open, setOpen] = useState(Boolean(defaultOpen));
   return (
-    <View style={{ marginBottom: spacing.sm }}>
+    <View style={{ marginBottom: spacing.md }}>
       <TouchableOpacity accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${title}${hint ? `, ${hint}` : ""}`} onPress={() => setOpen((o) => !o)}
         style={{ minHeight: 56, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12, paddingHorizontal: 18, borderRadius: 18, backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : board.card }}>
         <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{title}</Text>
@@ -1140,7 +1140,7 @@ function Fold({ title, hint, defaultOpen, children }: { title: string; hint?: st
 
 function Section({ children }: { children: React.ReactNode }) {
   return (
-    <View style={{ backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : board.card, borderRadius: 22, padding: 20, marginBottom: spacing.lg, gap: spacing.sm }}>
+    <View style={{ backgroundColor: isNightPalette ? "rgba(55,55,53,0.92)" : board.card, borderRadius: 22, padding: 20, marginBottom: spacing.md, gap: spacing.sm }}>
       {children}
     </View>
   );

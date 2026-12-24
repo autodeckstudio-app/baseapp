@@ -13,22 +13,22 @@ const job = (serviceId: string, daysAgo: number, status = "DELIVERED") => ({ ser
 describe("careRings", () => {
   it("shows empty rings when the car has no history", () => {
     const r = careRings([], services, [], now);
-    expect(r.map((x) => x.detail)).toEqual(["No wash yet", "Paint not protected", "No check-up yet"]);
+    expect(r.map((x) => x.detail)).toEqual(["No wash yet", "Not yet", "Not checked"]);
     expect(r.every((x) => x.value === null)).toBe(true);
   });
   it("uses delivered visits only, and the latest of each", () => {
     const r = careRings([job("w", 40), job("w", 24), job("w", 1, "IN_PROGRESS"), job("i", 150)], services, [], now);
-    expect(r[0]!.detail).toBe("Washed 24 days ago");
+    expect(r[0]!.detail).toBe("24 days ago");
     expect(r[0]!.value).toBeCloseTo(0.2);
-    expect(r[2]!.detail).toBe("Check-up in 1 month");
+    expect(r[2]!.detail).toBe("In 1 month");
   });
   it("counts a live warranty or a coating as protected, not a revoked or ended one", () => {
-    expect(careRings([], services, [{ endDate: null, revokedAt: "x" }, { endDate: "2026-01-01", revokedAt: null }], now)[1]!.detail).toBe("Paint not protected");
-    expect(careRings([], services, [{ endDate: "2027-12-01", revokedAt: null }], now)[1]!.detail).toBe("Paint protected");
+    expect(careRings([], services, [{ endDate: null, revokedAt: "x" }, { endDate: "2026-01-01", revokedAt: null }], now)[1]!.detail).toBe("Not yet");
+    expect(careRings([], services, [{ endDate: "2027-12-01", revokedAt: null }], now)[1]!.detail).toBe("Protected");
     expect(careRings([job("c", 300)], services, [], now)[1]!.value).toBe(1);
   });
   it("says a check-up is due once six months pass", () => {
-    expect(careRings([job("i", 200)], services, [], now)[2]!).toMatchObject({ detail: "Check-up due", value: 0 });
+    expect(careRings([job("i", 200)], services, [], now)[2]!).toMatchObject({ detail: "Due now", value: 0 });
   });
 });
 

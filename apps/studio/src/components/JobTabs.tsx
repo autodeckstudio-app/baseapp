@@ -15,7 +15,7 @@ const TABS: { id: JobTab; label: string }[] = [
 export function JobTabs({ value, onChange, flags }: { value: JobTab; onChange: (t: JobTab) => void; flags: Partial<Record<JobTab, boolean>> }) {
   const { t: word } = useLang();
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: "row", padding: 4, gap: 4, borderRadius: radius.full, backgroundColor: "#F3F4F7", marginBottom: spacing.lg }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: "row", padding: 4, gap: 4, borderRadius: radius.full, backgroundColor: "#F3F4F7", marginBottom: spacing.md }}>
       {TABS.map((t) => {
         const on = t.id === value;
         return (
