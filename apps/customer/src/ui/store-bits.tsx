@@ -1,7 +1,13 @@
-// Small pieces shared by the store screens: a choice pill and a quantity stepper.
+// Small pieces shared by the store screens: a choice pill, a quantity stepper and the picture for each shelf.
 import { Pressable, View } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
+import type { StoreDepartment } from "@autodeck/core";
+import { stage } from "@autodeck/ui/tokens";
+import type { FloatingObjectName } from "./FloatingObject";
 import { T } from "./kit";
+
+/** Items have no photos of their own yet, so each shelf shows its own object. */
+export const SHELF_OBJECT: Record<StoreDepartment, FloatingObjectName> = { Scent: "gift", Clothing: "layers", Accessories: "garage", "Car care": "wash", Mods: "tools" };
 
 export function ChoicePill({ label, on, disabled, onPress, role = "radio" }: { label: string; on: boolean; disabled?: boolean; onPress: () => void; role?: "radio" | "checkbox" }) {
   const { colors } = useExperienceTheme();
@@ -20,17 +26,15 @@ export function ChoicePill({ label, on, disabled, onPress, role = "radio" }: { l
 }
 
 export function Stepper({ value, min = 1, max = 10, onChange, label }: { value: number; min?: number; max?: number; onChange: (n: number) => void; label: string }) {
-  const { colors } = useExperienceTheme();
   const btn = (text: string, a11y: string, next: number, off: boolean) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${a11y} ${label}`} disabled={off} onPress={() => onChange(next)} hitSlop={6}
-      style={{ width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: colors.borderSubtle, opacity: off ? 0.4 : 1 }}>
-      <T role="bodyStrong">{text}</T>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${a11y} ${label}`} disabled={off} onPress={() => onChange(next)} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", opacity: off ? 0.35 : 1 }}>
+      <View style={{ width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: stage.fieldEdge }}><T>{text}</T></View>
     </Pressable>
   );
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-      {btn("−", "Less", value - 1, value <= min)}
-      <T role="bodyStrong" style={{ minWidth: 20, textAlign: "center" }}>{String(value)}</T>
+    <View style={{ flexDirection: "row", alignItems: "center", marginHorizontal: -7 }}>
+      {btn("\u2212", "Less", value - 1, value <= min)}
+      <T style={{ minWidth: 18, textAlign: "center", fontWeight: "500" }}>{String(value)}</T>
       {btn("+", "More", value + 1, value >= max)}
     </View>
   );

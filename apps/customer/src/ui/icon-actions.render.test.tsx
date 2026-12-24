@@ -5,7 +5,6 @@ import { act, create } from "react-test-renderer";
 import { Pressable } from "react-native";
 import { Button, Row } from "./kit";
 import { IconAction } from "./IconAction";
-import { ListRow } from "./ListRow";
 
 it("familiar contextual action is icon-only, named and has a 48px clear target", () => {
  const h=renderToStaticMarkup(<Button icon="call" label="Call the studio" onPress={()=>{}}/>);
@@ -22,7 +21,6 @@ it("icon actions retain event, disabled and busy semantics", async () => {
 it("edit uses a line icon without an outer badge; row titles remain readable", () => {
  const h=renderToStaticMarkup(<IconAction kind="edit" label="Edit name" onPress={()=>{}}/>);expect(h).toContain('aria-label="Edit name"');expect(h).toContain('<svg');expect(h).toContain('background-color:rgba(0,0,0,0.00)');expect(h).not.toContain('✎');
  const row=renderToStaticMarkup(<Row title="Help & contact" onPress={()=>{}}/>);expect(row).toContain('Help &amp; contact');expect(row).not.toContain('<svg');
- const list=renderToStaticMarkup(<ListRow icon="chat" title="Your quotes" detail="Review work and prices" action="Open" onPress={()=>{}}/>);expect(list).toContain('aria-label="Your quotes"');expect(list).not.toContain('>Open<');expect(list).toContain('Review work and prices');
 });
 
 it("plain customer rows retain callbacks and expanded state without decorative forward arrows", async () => {

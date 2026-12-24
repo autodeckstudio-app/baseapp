@@ -55,6 +55,10 @@ export const stageArt = {
   foam: "radial-gradient(rgba(255,255,255,.12) 1px, transparent 1.6px) 0 0/7px 7px, linear-gradient(140deg, #F08336, #B34703)",
   steel: "repeating-linear-gradient(96deg, rgba(255,255,255,.07) 0 1px, transparent 1px 4px), linear-gradient(130deg, #8F98A4, #4A515B 60%, #6A727E)",
   film: "linear-gradient(108deg, #4C0918 10%, #B22A4C 42%, #6D1026 52%, #3B0512)",
+  /** Club plans as metal plates, from the first plan to the biggest. */
+  planSilver: "linear-gradient(125deg, #5B626C, #969DA7 45%, #5A616B)",
+  planGold: "linear-gradient(125deg, #6E420F, #B57A2C 45%, #6D410E)",
+  planNight: "linear-gradient(125deg, #17191D, #3F444C 45%, #131519)",
   shelf: "linear-gradient(transparent 118px, #9AA1AB 118px, #C5CAD1 121px, #AAB0BA 128px, transparent 129px)",
 } as const;
 

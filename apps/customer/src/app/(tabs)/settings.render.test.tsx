@@ -1,6 +1,6 @@
 import React from 'react';import{act,create,type ReactTestRenderer}from'react-test-renderer';import{describe,it,expect,vi,beforeEach}from'vitest';
 const h=vi.hoisted(()=>({auth:{status:'ready',user:{uid:'u'},customerDocId:'c1',claims:{role:'customer',tenantId:'t'}} as any,load:vi.fn(),save:vi.fn(),perm:'on' as string,enable:vi.fn()}));
-vi.mock('../../ui/PageScene',()=>({PageScene:'PageScene',ObjectHeader:'ObjectHeader'}));vi.mock('react-native',()=>({View:(p:any)=>React.createElement('View',p),Switch:(p:any)=>React.createElement('Switch',p),Pressable:(p:any)=>React.createElement('Pressable',p)}));
+vi.mock('../../ui/PageScene',()=>({PageScene:'PageScene',ObjectHeader:'ObjectHeader'}));vi.mock('../../ui/AccountSection',()=>({AccountSection:({children}:any)=>children}));vi.mock('../../ui/floor',()=>({panelBox:{},...Object.fromEntries(['Panel','PanelRow','Section'].map(n=>[n,(p:any)=>React.createElement(n,p,n==='Section'?p.name:null,p.children,p.trailing)]))}));vi.mock('react-native',()=>({Platform:{OS:'android'},Text:(p:any)=>React.createElement('Text',p),View:(p:any)=>React.createElement('View',p),Switch:(p:any)=>React.createElement('Switch',p),Pressable:(p:any)=>React.createElement('Pressable',p)}));
 vi.mock('@react-native-async-storage/async-storage',()=>({default:{getItem:async()=>null,setItem:async()=>undefined}}));
 vi.mock('@autodeck/ui/native',()=>({useExperienceTheme:()=>({colors:{}})}));
 vi.mock('../../hooks/useAuth',()=>({useAuth:()=>h.auth}));
@@ -15,7 +15,7 @@ describe('Settings',()=>{
  it('shows a switch for each kind of alert and saves a change',async()=>{
   let r!:ReactTestRenderer;await act(async()=>{r=create(<Settings/>);});
   expect(h.load).toHaveBeenCalledWith('c1');
-  for(const l of['Visit updates','Reminders','Quotes and bills','Offers','App notifications'])expect(sw(r,l).props.value).toBe(true);
+  for(const l of['Visit updates','Reminders','Quotes and bills','Offers','Alerts on this phone'])expect(sw(r,l).props.value).toBe(true);
   await act(async()=>{sw(r,'Offers').props.onValueChange(false);});
   expect(h.save).toHaveBeenCalledWith('c1',{...all,topics:{...all.topics,offers:false}});
   expect(sw(r,'Offers').props.value).toBe(false);
@@ -30,20 +30,20 @@ describe('Settings',()=>{
  it('asks the browser before turning app notifications back on',async()=>{
   h.load.mockResolvedValue({...all,push:false});h.perm='prompt';h.enable.mockResolvedValue('on');
   let r!:ReactTestRenderer;await act(async()=>{r=create(<Settings/>);});
-  await act(async()=>{sw(r,'App notifications').props.onValueChange(true);});
+  await act(async()=>{sw(r,'Alerts on this phone').props.onValueChange(true);});
   expect(h.enable).toHaveBeenCalled();
   expect(h.save).toHaveBeenCalledWith('c1',{...all,push:true});
  });
  it('locks the app switch when the browser blocks alerts',async()=>{
   h.perm='denied';
   let r!:ReactTestRenderer;await act(async()=>{r=create(<Settings/>);});
-  expect(sw(r,'App notifications').props.disabled).toBe(true);
-  expect(sw(r,'App notifications').props.value).toBe(false);
+  expect(sw(r,'Alerts on this phone').props.disabled).toBe(true);
+  expect(sw(r,'Alerts on this phone').props.value).toBe(false);
  });
 });
 it('no language choice shows while English is the only language',async()=>{
   let r:any;await act(async()=>{r=create(<Settings/>);});
-  const seen=r.root.findAll((n:any)=>typeof n.props.children==='string').map((n:any)=>n.props.children).join(' ');
+  const words=(x:any):string=>Array.isArray(x)?x.map(words).join(' '):x&&typeof x==='object'?words(x.children):String(x??'');const seen=words(r.toJSON());
   expect(seen).toContain('Tell me about');
   expect(seen).not.toMatch(/Language|English|Preview: some words/);
   expect(r.root.findAll((n:any)=>n.props.accessibilityLabel==='English')).toHaveLength(0);

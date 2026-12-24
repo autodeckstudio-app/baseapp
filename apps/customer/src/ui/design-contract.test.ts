@@ -83,8 +83,9 @@ describe("one design system and one place for everything",()=>{
   });
   // Owner, 24 Dec 2026: main pages open with their own photo scene; quiet pages with their object and title on one line.
   it("opens every main page with its own shared scene, and no two pages share a picture",()=>{
-    const scenes:[string,string][]=[["app/(tabs)/membership/index","club"],["app/(tabs)/repairs","garage"],["app/(tabs)/quotes","quotes"],["app/(tabs)/cars/sell","sell"],["ui/CarsHub","cars"],["ui/GiftsOffersHeader","gifts"],["ui/GiftsOffersHeader","offers"]];
+    const scenes:[string,string][]=[["app/(tabs)/repairs","garage"],["app/(tabs)/quotes","quotes"],["app/(tabs)/cars/sell","sell"],["ui/CarsHub","cars"],["ui/GiftsOffersHeader","gifts"],["ui/GiftsOffersHeader","offers"]];
     for(const[f,scene]of scenes)expect(read(`src/${f}.tsx`),f).toContain(`<PageScene scene="${scene}"`);
+    for(const[f,picture]of [["profile","club"],["membership/index","club"],["store/index","store"]])expect(read(`src/app/(tabs)/${f}.tsx`),f).toContain(`<ObjectScene picture="${picture}"`);
     for(const f of ["notifications/index","settings","messages"])expect(read(`src/app/(tabs)/${f}.tsx`),f).toContain("<ObjectHeader");
     const pictures=[...read("src/lib/page-scenes.ts").matchAll(/from "(\.\.\/\.\.\/assets[^"]+)"/g)].map(m=>m[1]);expect(new Set(pictures).size).toBe(pictures.length);
     expect(read("src/app/(tabs)/bookings/index.tsx")).not.toContain("fontSize: 19");
@@ -162,7 +163,7 @@ it("every journey element has a reason: no None status rows, a call route when o
 });
 it("audit batch: no spinner price labels, no icon placeholders over titles, labelled remove, headline on You, action on every notification",()=>{
   expect(read("src/app/(tabs)/catalogue/index.tsx")).not.toContain("Checking price");
-  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen tab appBar="You" header={<ProfileHero'); // the customer, photo and name together, is the only headline
+  expect(read("src/app/(tabs)/profile.tsx")).toContain('<Screen tab appBar="You" scene='); // the Club opens the page, the customer's photo and name come next (design, 24 Dec 2026)
   expect(read("src/app/(tabs)/notifications/index.tsx")).toContain("NOTIFICATION_ACTION");
   expect(read("src/ui/floor.tsx")).toContain("env(safe-area-inset-bottom)");
 });
@@ -446,7 +447,7 @@ it("lists every stock image in the imagery register",()=>{
 
 it("profile settings are flat rows, Help in header only, no repeated tab links",()=>{
   const p=read("src/app/(tabs)/profile.tsx");
-  expect(p).not.toContain("Appearance");expect(p).toContain("<LicenceSection");expect(readFileSync(resolve(".", "src/ui/LicenceSection.tsx"), "utf8")).toContain('title="Driving licence"');
+  expect(p).not.toContain("Appearance");expect(p).toContain('title="Driving licence"');expect(read("src/ui/AccountSection.tsx")).toContain("<LicenceSection");expect(readFileSync(resolve(".", "src/ui/LicenceSection.tsx"), "utf8")).toContain('title="Driving licence"');
   expect(p).not.toContain("glassPane"); // rows sit on the page, no box (owner, 23 Dec 2026)
   expect(p).not.toContain('title="Help & contact"');
   expect(read("src/ui/AppBarView.tsx")).toContain('accessibilityLabel="Help & contact"');
@@ -580,8 +581,8 @@ it("invoice web view leads with a Total card and offers Download PDF and Share o
 describe("club (batch 4)", () => {
   it("hub has one wash button and one usage link; plan detail and purchase are one screen", () => {
     const h = read("src/app/(tabs)/membership/index.tsx");
-    expect(h).toContain("hubAction('Book a wash with my plan'");
-    expect(h).toContain("hubAction('Usage and history'");
+    expect(h).toContain('label: "Book a wash with my plan"');
+    expect(h).toContain('label: "Usage and history"');
     expect(h).not.toContain('label="History" kind');
     expect(h).toContain("membership/purchase");
     expect(read("src/app/(tabs)/membership/[planId].tsx")).toContain("Redirect");

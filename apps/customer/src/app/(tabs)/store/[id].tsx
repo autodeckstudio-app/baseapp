@@ -1,11 +1,14 @@
-// Store item (phase 5 design): what it is, choose a size or colour, add to bag.
+// One item on the shelf: choose a size or colour, how many, and put it in the bag.
 import { useCallback, useState } from "react";
-import { View } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { getStoreCatalogue, type StoreItemView } from "../../../lib/store-service";
 import { addToBag, addViewed, updateBag, useBag } from "../../../lib/store-bag";
-import { ChoicePill, Stepper } from "../../../ui/store-bits";
-import { Button, Kicker, Loading, Notice, Pane, Row, Screen, T, rupees } from "../../../ui/kit";
+import { SHELF_OBJECT, Stepper } from "../../../ui/store-bits";
+import { Choice, Choices, Facts } from "../../../ui/choices";
+import { Panel, PanelRow, Section } from "../../../ui/floor";
+import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { ObjectHeader } from "../../../ui/PageScene";
+import { Button, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
 
 export default function StoreItemScreen() {
   const router = useRouter();
@@ -19,74 +22,50 @@ export default function StoreItemScreen() {
 
   useFocusEffect(useCallback(() => {
     let alive = true;
+    setItem((cur) => (cur && cur.id !== id ? undefined : cur));
+    setAdded(false);
     getStoreCatalogue().then((c) => {
       if (!alive) return;
       const p = c.open ? c.products.find((x) => x.id === id) ?? null : null;
       setItem(p);
       if (p) void addViewed(p.id);
-      const first = p?.variants.find((v) => !v.soldOut);
-      setVariant((cur) => cur ?? first?.id ?? null);
+      const free = p?.variants.filter((v) => !v.soldOut) ?? [];
+      setVariant((cur) => (free.some((v) => v.id === cur) ? cur : free[0]?.id ?? null));
     }, () => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, [id]));
 
-  if (failed && item === undefined) return <Screen appBar="Store"><Notice title="This item could not load" body="Check your connection and open it again." /></Screen>;
+  const plain = <ObjectHeader object="gift" title="The studio shelf" />;
+  if (failed && item === undefined) return <Screen header={plain}><Notice title="This item could not load" body="Check your connection and open it again." /></Screen>;
   if (item === undefined) return <Loading />;
-  if (item === null) return <Screen appBar="Store"><Notice title="This item is not in the store now" action={<Button kind="quiet" label="Back to the store" onPress={() => router.navigate("/(tabs)/store")} />} /></Screen>;
+  if (item === null) return <Screen header={plain}><Notice title="This item is not in the store now" action={<Button kind="quiet" label="Back to the store" onPress={() => router.navigate("/(tabs)/store")} />} /></Screen>;
 
   const allSold = item.variants.every((v) => v.soldOut);
   const inBag = bag.reduce((s, l) => s + l.quantity, 0);
+  const seeBag = () => router.push("/(tabs)/store/bag");
   const add = () => {
     if (!variant) return;
     updateBag((b) => addToBag(b, { productId: item.id, variantId: variant, quantity: qty }));
     setAdded(true);
   };
+  const choices = item.variants.length > 1 || !!item.variants[0]?.label;
 
   return (
-    <Screen appBar="Store">
-      <View style={{ gap: 6 }}>
-        <Kicker>{[item.fittedAtStudio ? "Mods · fitted at the studio" : item.department, item.limitedCount ? `limited drop, ${item.limitedCount} made` : null].filter(Boolean).join(" · ")}</Kicker>
-        <T role="title">{item.name}</T>
-        {item.blurb ? <T tone="secondary">{item.blurb}</T> : null}
-        <T role="heading">{item.fittedAtStudio ? `${rupees(item.pricePaise)} fitted` : rupees(item.pricePaise)}</T>
-      </View>
-      {item.variants.length > 1 || item.variants[0]?.label ? (
-        <View style={{ gap: 8 }}>
-          <Kicker>Choose</Kicker>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {item.variants.map((v) => (
-              <ChoicePill key={v.id} label={v.soldOut ? `${v.label} · sold out` : v.label} on={variant === v.id} disabled={v.soldOut} onPress={() => { setVariant(v.id); setAdded(false); }} />
-            ))}
-          </View>
-        </View>
-      ) : null}
-      {!allSold ? (
-        <View style={{ gap: 8 }}>
-          <Kicker>How many</Kicker>
-          <Stepper value={qty} onChange={(n) => { setQty(n); setAdded(false); }} label={item.name} />
-        </View>
-      ) : null}
-      {item.fittedAtStudio ? (
-        <Pane pad="gap">
-          <Row title="Fitted at the studio" detail="Pick a day at checkout. The studio confirms it. Pay before fitting starts." last />
-        </Pane>
-      ) : null}
-      {item.facts.length ? (
-        <View style={{ gap: 8 }}>
-          <Kicker>Good to know</Kicker>
-          <Pane pad="gap">
-            {item.facts.map((f, i) => <Row key={f.label} title={f.label} detail={f.value} detailTone="secondary" last={i === item.facts.length - 1} />)}
-          </Pane>
-        </View>
-      ) : null}
-      {allSold ? (
-        <Notice title="Sold out" body="This item is sold out for now." />
-      ) : (
-        <View style={{ gap: 4 }}>
-          <Button label={`Add to bag · ${rupees(item.pricePaise * qty)}`} disabled={!variant} style={{ alignSelf: "stretch" }} onPress={add} />
-          {added || inBag ? <Button kind="quiet" label={added ? "Added. View bag" : "View bag"} onPress={() => router.push("/(tabs)/store/bag")} /> : null}
-        </View>
-      )}
+    <Screen bottomClearance={allSold ? 96 : DOCK_ROOM}
+      header={<ObjectHeader object={SHELF_OBJECT[item.department]} title={item.name} sub={item.limitedCount ? `Only ${item.limitedCount} made` : item.blurb || null} />}
+      dock={allSold ? null : <Dock price={rupees(item.pricePaise * qty)} sub={item.fittedAtStudio ? "Fitting and tax included" : "Tax included"} main={added ? { label: "See your bag", onPress: seeBag } : { label: "Add to bag", onPress: add, disabled: !variant }} />}
+    >
+      {item.limitedCount && item.blurb ? <T tone="secondary">{item.blurb}</T> : null}
+      {allSold ? <Notice title="Sold out" body="This item is sold out for now." /> : null}
+      {choices ? <Section name="Choose">
+        <Choices label="Choose">{item.variants.map((v) => <Choice key={v.id} title={v.label} sub={v.soldOut ? "Sold out" : "In stock"} on={variant === v.id} disabled={v.soldOut} onPress={() => { setVariant(v.id); setAdded(false); }} />)}</Choices>
+      </Section> : null}
+      {!allSold ? <Panel>
+        <PanelRow title="How many" trailing={<Stepper value={qty} onChange={(n) => { setQty(n); setAdded(false); }} label={item.name} />} />
+        {inBag ? <PanelRow title={added ? "Added to your bag" : "In your bag"} sub={`${inBag} ${inBag === 1 ? "item" : "items"}`} word="Open" onPress={seeBag} /> : null}
+      </Panel> : null}
+      {item.fittedAtStudio ? <Panel><PanelRow object="tools" title="Fitted at the studio" sub="Pick a day when you order. Pay before fitting starts." /></Panel> : null}
+      {item.facts.length ? <Section name="Good to know"><Facts rows={item.facts} /></Section> : null}
     </Screen>
   );
 }

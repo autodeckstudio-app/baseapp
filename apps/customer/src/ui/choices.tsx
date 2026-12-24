@@ -1,6 +1,6 @@
 // Picking and checking: one choice out of a few, and a panel of facts to read before booking.
 import type { ReactNode } from "react";
-import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
+import { Platform, Pressable, Switch, Text, View, type ViewStyle } from "react-native";
 import { stage } from "@autodeck/ui/tokens";
 import { panelBox } from "./floor";
 
@@ -34,4 +34,9 @@ export function Facts({ rows, testID }: { rows: ReadonlyArray<Fact | null | fals
     <Text style={{ flexShrink: 0, maxWidth: "55%", fontSize: 13, lineHeight: 18, color: r.strong ? stage.ink : stage.soft, fontWeight: r.strong ? "600" : "400" }}>{r.label}</Text>
     <View style={{ flex: 1, minWidth: 0 }}>{(typeof r.value === "string" ? [r.value] : r.value).map((v) => <Text key={v} style={{ textAlign: "right", fontSize: 13, lineHeight: 18, fontWeight: r.strong ? "600" : "500", color: stage.ink, fontVariant: ["tabular-nums"] }}>{v}</Text>)}</View>
   </View>)}</View>;
+}
+
+/** On or off, dark when on. The row beside it says what it is for. */
+export function OnOff({ value, label, onChange, disabled = false }: { value: boolean; label: string; onChange: (on: boolean) => void; disabled?: boolean }) {
+  return <Switch value={value} disabled={disabled} onValueChange={onChange} accessibilityLabel={label} trackColor={{ false: stage.fieldEdge, true: stage.ink }} thumbColor={stage.field} {...({ activeThumbColor: stage.field } as object)} />;
 }

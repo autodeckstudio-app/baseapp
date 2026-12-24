@@ -39,9 +39,9 @@ export function Panel({ children, testID }: { children: ReactNode; testID?: stri
   return <View testID={testID} style={{ ...panelBox, paddingHorizontal: 12 }}>{rows.map((r, i) => <View key={(r as { key?: string }).key ?? i} style={i ? { borderTopWidth: 1, borderTopColor: stage.line } : null}>{r}</View>)}</View>;
 }
 
-export type PanelRowProps = { object?: FloatingObjectName | undefined; mark?: ReactNode; title: string; sub?: string | null | undefined; /** The orange word on the right: what a press does. */ word?: string | null | undefined; value?: string | null | undefined; onPress?: (() => void) | undefined; label?: string | undefined; testID?: string | undefined; tone?: "danger" | undefined; children?: ReactNode };
+export type PanelRowProps = { object?: FloatingObjectName | undefined; mark?: ReactNode; title: string; sub?: string | null | undefined; /** The orange word on the right: what a press does. */ word?: string | null | undefined; value?: string | null | undefined; onPress?: (() => void) | undefined; label?: string | undefined; testID?: string | undefined; tone?: "danger" | undefined; /** A switch or another small control in place of the word. */ trailing?: ReactNode; children?: ReactNode };
 /** What it is on the left, what you can do on the right. */
-export function PanelRow({ object, mark, title, sub, word, value, onPress, label, testID, tone, children }: PanelRowProps) {
+export function PanelRow({ object, mark, title, sub, word, value, onPress, label, testID, tone, trailing, children }: PanelRowProps) {
   const inside = <>
     {mark ?? (object ? <FloatingObject name={object} size={30} /> : null)}
     <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
@@ -51,6 +51,7 @@ export function PanelRow({ object, mark, title, sub, word, value, onPress, label
     </View>
     {value ? <Text style={{ fontSize: 13, fontWeight: "500", color: stage.ink, flexShrink: 0 }}>{value}</Text> : null}
     {word ? <Text style={{ fontSize: 13, fontWeight: "500", color: stage.word, flexShrink: 0 }}><L>{word}</L></Text> : null}
+    {trailing}
   </>;
   const box: ViewStyle = { flexDirection: "row", alignItems: "center", gap: 11, minHeight: 50, paddingVertical: 7 };
   if (!onPress) return <View testID={testID} style={box}>{inside}</View>;

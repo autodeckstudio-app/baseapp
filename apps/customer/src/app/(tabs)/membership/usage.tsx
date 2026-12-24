@@ -2,11 +2,10 @@ import { ObjectHeader } from "../../../ui/PageScene";
 import { StatePanel } from "../../../ui/StatePanel";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { listOwnerKey } from "../../../lib/owner-key";
-import { View } from "react-native";
 import { useRouter } from "expo-router";
 import type { MembershipUsage } from "@autodeck/core";
-import { space } from "@autodeck/ui/theme";
-import { Button, Loading, Notice, Pane, Row, Screen, rupees } from "../../../ui/kit";
+import { Panel, PanelRow } from "../../../ui/floor";
+import { Button, Loading, Notice, Screen, rupees } from "../../../ui/kit";
 import { useAuth } from "../../../hooks/useAuth";
 import { listenToMyJobs } from "../../../lib/job-service";
 import { listenToMyInvoices } from "../../../lib/invoice-service";
@@ -65,31 +64,16 @@ export default function MembershipUsageScreen() {
   if (error) return <Screen><Notice title="Could not load usage" body={error} action={<Button icon="refresh" label="Retry" onPress={()=>void load()}/>} /></Screen>;
 
   return (
-    <Screen
-      header={
-        <ObjectHeader object="club" title={usage.length ? `${usage.length} ${usage.length === 1 ? "use" : "uses"} this cycle` : "No usage recorded"} />
-      }
-    >
-      {usage.length === 0 ? (
-        <StatePanel icon="history" title="No usage yet" body="Recorded use of an active plan appears here. A pending plan does not provide benefits yet." />
-      ) : (
-        <Pane pad="gap">
-          {usage.map((u, i) => {
-            const job = jobs.find((j) => j.id === u.jobId);
-            const svc = job ? visitServices(job, invoices.find((x) => x.jobId === job.id), names) : [];
-            return (
-            <Row
-              key={u.id}
-              title={svc.length ? visitTitle(svc) : u.usageType === "wash" ? "Wash credit used" : "Discount applied"}
-              detail={[u.usageType === "wash" ? "Wash credit" : "Discount", formatDate(u.usedAt), svc.length ? visitAlso(svc) : null].filter(Boolean).join(" · ")}
-              trailing={rupees(u.valueRedeemed)}
-              last={i === usage.length - 1}
-            />
-            );
-          })}
-        </Pane>
-      )}
-      <Button label="Plan history" kind="quiet" onPress={() => router.push("/(tabs)/membership/history")} />
+    <Screen header={<ObjectHeader object="club" title="What you used" sub={usage.length ? `${usage.length} ${usage.length === 1 ? "use" : "uses"} on this plan` : null} />}>
+      {usage.length === 0 ? <StatePanel compact icon="wash" title="Nothing used yet" body="Every wash and saving on your plan shows here." /> : <Panel>
+        {usage.map((u) => {
+          const job = jobs.find((j) => j.id === u.jobId);
+          const svc = job ? visitServices(job, invoices.find((x) => x.jobId === job.id), names) : [];
+          const wash = u.usageType === "wash";
+          return <PanelRow key={u.id} object={wash ? "wash" : "gift"} title={svc.length ? visitTitle(svc) : wash ? "Wash used" : "Money off"} sub={[wash ? "Wash from your plan" : "Member discount", formatDate(u.usedAt), svc.length ? visitAlso(svc) : null].filter(Boolean).join(", ")} value={rupees(u.valueRedeemed)} />;
+        })}
+      </Panel>}
+      <Panel><PanelRow object="club" title="Your plans over time" word="Open" label="Plan history" onPress={() => router.push("/(tabs)/membership/history")} /></Panel>
     </Screen>
   );
 }

@@ -14,8 +14,9 @@ describe("profile licence state", () => {
     expect(p).toContain("setLicOpen(false); setLicReplace(false);");
     expect(p).toContain("[scope]");
   });
-  it("the You tab renders the real section with the shared save lock", () => {
-    const profile = read("../app/(tabs)/profile.tsx");
+  it("Settings renders the real section with the shared save lock", () => {
+    const profile = read("ui/AccountSection.tsx");
+    expect(read("app/(tabs)/settings.tsx")).toContain("<AccountSection");
     expect(profile).toContain("<LicenceSection");
     expect(profile).toContain("lock={saveLock}");
     expect(profile).toContain("epoch={generation}");
