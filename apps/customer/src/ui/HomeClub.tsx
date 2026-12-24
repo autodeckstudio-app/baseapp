@@ -8,7 +8,7 @@ import { L } from "../lib/i18n";
 import { useReduceMotion } from "../lib/reduce-motion";
 import { AdMonogram } from "./AdMonogram";
 import { HomeMotionStyle, moves, rises } from "./HomeMotionStyle";
-import type { HomeViewProps } from "./HomeView";
+import type { HomeViewProps } from "./home-view";
 
 const web = Platform.OS === "web";
 const SOFT = "rgba(255,255,255,.72)";

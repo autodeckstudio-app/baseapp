@@ -50,7 +50,7 @@ import { shouldAskPush, PUSH_ASKED_KEY } from "../../../lib/push-ask";
 import { LiveJobCard } from "../../../ui/LiveJobCard";
 import { JobTimeline } from "../../../ui/JobTimeline";
 import { FinalChecksPane } from "../../../ui/FinalChecksPane";
-import { jobStage, readyIsAhead } from "../../../ui/job-stage";
+import { dryingStage, jobStage, readyIsAhead } from "../../../ui/job-stage";
 import { ServicePhoto } from "../../../ui/ServicePhoto";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { metrics } from "../../../lib/metrics";
@@ -63,7 +63,7 @@ import { problemHref } from "../../../lib/problem-report";
 import { readyHero } from "../../../lib/ready-hero";
 import { peekVisit, rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
 import { QuickTrack } from "../../../ui/QuickTrack";
-import { CoverPull, VisitScene, type CoverHandle } from "../../../ui/VisitStage";
+import { CoverPull, VisitScene, type CoverHandle } from "../../../ui/VisitScene";
 import { Panel, PanelRow } from "../../../ui/floor";
 import { paintOf } from "../../../lib/car-shots";
 import { dayWords } from "../../../lib/home-stage";
@@ -416,7 +416,10 @@ export default function BookingDetailScreen() {
   const displayTime = scheduledAt.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true });
 
   const readyAt=job?.status==='READY_FOR_DELIVERY'?recordedReadyAt(job.statusHistory,minuteNow):null;
-  const ready = expectedReady(booking);
+  const stay = job?.stay ?? booking.stay ?? null;
+  const ready = expectedReady({ ...booking, stay });
+  // The calendar entry is the drop-off for a car that stays, never two days of blocked time.
+  const calendarVisit = stay ? { ...booking, estimatedEndDate: booking.scheduledDate, estimatedEndTime: booking.scheduledTime } : booking;
   const isMultiDay = ready ? ready.date !== booking.scheduledDate : false;
   const displayEndDate = new Date(`${ready?.date ?? booking.scheduledDate}T12:00:00Z`).toLocaleDateString("en-IN", {
     weekday: "long",
@@ -425,7 +428,7 @@ export default function BookingDetailScreen() {
   });
 
   // While the car is at the studio the page opens like the design's Live visit: car, where it is now, and when it should be ready.
-  const liveStage = job && showLiveVisit && !unconfirmedPreArrival && !bookingClosed ? (sharedProgress ? { headline: sharedProgress.headline } : jobStage(job.status, vt?.phase === "due" || vt?.phase === "not_arrived", booking.quoteStatus)) : null;
+  const liveStage = job && showLiveVisit && !unconfirmedPreArrival && !bookingClosed ? (sharedProgress ? { headline: sharedProgress.headline } : dryingStage(jobStage(job.status, vt?.phase === "due" || vt?.phase === "not_arrived", booking.quoteStatus), job)) : null;
   // Car ready: the visit's own stage cards stay below; the top becomes the design's dark "is ready" card.
   const ready_ = job?.status === "READY_FOR_DELIVERY" && !job.visitId && !bookingClosed ? readyHero({ model: car?.model ?? booking.vehicleSnapshot?.model, readyAt, now: minuteNow }) : null;
   const carLine = [car ? `${car.make} ${car.model}` : (vehicleSnapshotLabel(booking.vehicleSnapshot) || "Your car"), car?.registrationNumber].filter(Boolean).join(", ");
@@ -439,7 +442,7 @@ export default function BookingDetailScreen() {
   const justNow = unveiled === booking.id;
   const showOff = { label: shareNote ?? "Show it off", onPress: () => void showItOff(paint, car ? `${car.make} ${car.model}` : "My car").then((r) => setShareNote(r === "saved" ? "Picture saved" : r === "failed" ? "Try again" : null)) };
   const reachedNow = sharedProgress?.status ?? job?.status ?? "";
-  const liveMinutes = job && !job.visitId ? minutesLeft(job.estimatedEndAt, minuteNow) : null;
+  const liveMinutes = job && !job.visitId && !stay ? minutesLeft(job.estimatedEndAt, minuteNow) : null;
   const again = { label: "Book again", onPress: () => { if (mockWriteBlocked()) return; router.push(`/(tabs)/book/${booking.serviceId}`); } };
   const words: Pick<Parameters<typeof VisitScene>[0], "picture" | "title" | "sub" | "main" | "other" | "big" | "step" | "reached" | "cover"> =
     // The cover stays the same picture after it came off here, so the car is never drawn twice.
@@ -516,7 +519,7 @@ export default function BookingDetailScreen() {
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             const doc = (globalThis as any).document;
             if (Platform.OS === "web" && doc && /iPhone|iPad|Macintosh/.test((globalThis as any).navigator?.userAgent ?? "")) {
-              const url = (globalThis as any).URL.createObjectURL(new (globalThis as any).Blob([icsFor(booking, name)], { type: "text/calendar" }));
+              const url = (globalThis as any).URL.createObjectURL(new (globalThis as any).Blob([icsFor(calendarVisit, name)], { type: "text/calendar" }));
               const a = doc.createElement("a");
               a.href = url;
               a.download = "autodeck-booking.ics";
@@ -525,7 +528,7 @@ export default function BookingDetailScreen() {
               a.remove();
               return;
             }
-            void Linking.openURL(googleCalendarUrl(booking, name));
+            void Linking.openURL(googleCalendarUrl(calendarVisit, name));
           }}
         />
       ) : null}
@@ -542,14 +545,14 @@ export default function BookingDetailScreen() {
 
       {hasFacts ? <Pane pad="gap">
         {job?.status === "STANDBY"?<Row detailTone="secondary" title="Slot" detail="Waiting - no slot reserved"/>:null}
-        {booking.durationMinutes > 0 ? <Row detailTone="secondary" title="Duration" detail={formatServiceTime(booking.durationMinutes)} /> : null}
-        {!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase)&&(job?.status === "STANDBY" || ready) ? <Row detailTone="secondary" title={job?.status==="READY_FOR_DELIVERY"?"Original planned finish":readyRowTitle(vt?.phase)} detail={job?.status === "STANDBY" ? "Set when a bay becomes available" : `${displayEndDate}, ${ready!.time}`} last={job?.status!=="READY_FOR_DELIVERY"&&!(booking.notes !== null && booking.notes.trim() !== "")} /> : null}
+        {stay || booking.durationMinutes > 0 ? <Row detailTone="secondary" title={stay ? "Stays with us" : "Duration"} detail={stay ? `${stay.days} days` : formatServiceTime(booking.durationMinutes)} /> : null}
+        {!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase)&&(job?.status === "STANDBY" || ready) ? <Row detailTone="secondary" title={job?.status==="READY_FOR_DELIVERY"?"Original planned finish":readyRowTitle(vt?.phase, !!stay)} detail={job?.status === "STANDBY" ? "Set when a bay becomes available" : [displayEndDate, ready!.time].filter(Boolean).join(", ")} last={job?.status!=="READY_FOR_DELIVERY"&&!(booking.notes !== null && booking.notes.trim() !== "")} /> : null}
         {job?.status==='READY_FOR_DELIVERY'&&!job.visitId?<Row title="Ready status recorded" detail={readyAt?new Date(readyAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'Date needs studio review'} last={!(booking.notes!==null&&booking.notes.trim()!=='')}/>:null}
         {booking.notes !== null && booking.notes.trim() !== "" ? <Row detailTone="secondary" title="Notes" detail={booking.notes} last /> : null}
       </Pane> : null}
 
       {isMultiDay&&!bookingClosed&&!unconfirmedPreArrival ? (
-        <Notice title="Multi-day service" body={`Your car stays at the studio from ${displayDate} through ${displayEndDate}.`} />
+        <Notice title={stay ? `Your car stays ${stay.days} days` : "Multi-day service"} body={stay ? `It dries with us and goes home on ${displayEndDate}.` : `Your car stays at the studio from ${displayDate} through ${displayEndDate}.`} />
       ) : null}
 
       {unconfirmedPreArrival ? <Pane pad="inset"><View style={{gap:metrics.innerGap}}><Kicker tone="accent">Studio status</Kicker><T role="heading">Car not checked in</T><T role="body" tone="secondary">Booking confirmation is pending. Check its status before travelling to the studio.</T></View></Pane> : job && showLiveVisit && jobStage(job.status) ? (

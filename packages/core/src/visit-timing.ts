@@ -1,3 +1,4 @@
+import { goesHomeOn, isOutside, type CarStay } from "./car-stay.js";
 import type { JobStatus } from "./types/job.js";
 // One shared answer to "where is this visit against its planned time?", so Customer, Admin and Studio agree.
 // Pure and display only: it never closes, cancels, moves or messages anything. Existing missed-booking handling
@@ -10,6 +11,7 @@ export type VisitPhase =
   | "not_arrived" // booked, planned end passed, car never arrived (still open)
   | "running" // car arrived, within planned time
   | "overrun" // car arrived, past planned end
+  | "drying" // bay work is done, the car stands outside until the day it goes home
   | "ready" // ready status recorded; handover still open, work truth checked separately
   | "standby" // arrived, waiting for a bay: no reserved window to time against
   | "quote_pending" // arrived, but no work can start until the quote is approved: never late, no planned end
@@ -61,6 +63,11 @@ export function formatSpan(minutes: number): string {
   return r > 0 ? `${h}h ${r}m` : `${h}h`;
 }
 
+const studioDay = (ms: number): string => Number.isFinite(ms) ? new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }) : "";
+export const GOES_TODAY = "Goes home today";
+/** "Sat 26 Dec" */
+export const dayWords = (day: string): string => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).replace(",", "");
+
 /** A recorded status timestamp, never the planned end or an invented collection deadline. */
 export function recordedReadyAt(history: readonly {status:string; changedAt:string}[] | undefined, now=Date.now()): string | null {
   const relevant = (history ?? []).filter(h => ['PENDING_VEHICLE','STANDBY','READY_FOR_DELIVERY','IN_PROGRESS','QUALITY_CHECK','VEHICLE_RECEIVED','DELIVERED','CANCELLED'].includes(h.status));
@@ -70,7 +77,7 @@ export function recordedReadyAt(history: readonly {status:string; changedAt:stri
 }
 
 export function visitTiming(
-  v: { status: JobStatus; scheduledAt: string; estimatedEndAt: string; statusHistory?:readonly {status:string;changedAt:string}[]; quoteStatus?: VisitQuoteStatus },
+  v: { status: JobStatus; scheduledAt: string; estimatedEndAt: string; statusHistory?:readonly {status:string;changedAt:string}[]; quoteStatus?: VisitQuoteStatus; stay?: CarStay | null; estimatedEndDate?: string; bayReleasedAt?: string; bayReleasedBy?: string },
   now: number = Date.now(),
   opts: VisitTimingOptions = {},
 ): VisitTiming {
@@ -85,6 +92,13 @@ export function visitTiming(
   if (v.status === "READY_FOR_DELIVERY") {
     const at=recordedReadyAt(v.statusHistory,now),minutes=at?Math.floor((now-Date.parse(at))/60000):null;
     return {...base,phase:"ready",label:minutes===null?"Collection pending · ready date needs review":`Collection pending · ready recorded ${formatSpan(minutes)} ago`,tone:"warning",needsAttention:true,minutes:minutes??0};
+  }
+  // Drying outside: the promised day counts, not the end of the work in the bay.
+  if (isOutside(v)) {
+    const home = goesHomeOn({ stay: v.stay ?? null, estimatedEndDate: v.estimatedEndDate ?? studioDay(Date.parse(v.estimatedEndAt)) }), today = studioDay(now);
+    const over = Math.round((Date.parse(home) - Date.parse(today)) / 864e5);
+    if (over < 0) return { ...base, phase: "overrun", label: `Should have gone home ${dayWords(home)}`, tone: "error", needsAttention: true, minutes: -over * 1440 };
+    return { ...base, phase: "drying", label: over === 0 ? GOES_TODAY : `Goes home ${dayWords(home)}`, tone: over === 0 ? "warning" : "neutral", needsAttention: over === 0, minutes: over * 1440 };
   }
   const start = Date.parse(v.scheduledAt);
   const end = Date.parse(v.estimatedEndAt);
@@ -132,6 +146,7 @@ export function customerTimingLine(t: Pick<VisitTiming, "phase" | "minutes" | "l
     case "not_arrived": return "Your slot has ended and your car has not been checked in";
     case "running": return `Planned end in ${formatSpan(t.minutes)}`;
     case "overrun": return `Taking longer than planned: the planned end passed ${formatSpan(t.minutes)} ago`;
+    case "drying": return `Drying. ${t.label}`;
     case "ready": return "Collection pending · Confirm with the studio";
     case "standby": return "Your car has arrived and is waiting for a bay";
     case "quote_pending": return t.quote === "requested" ? "Waiting for the studio's quote" : "Waiting for your quote approval";

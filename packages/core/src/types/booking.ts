@@ -1,5 +1,6 @@
 import type { SentQuote } from "../quote-draft.js";
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
+import type { CarStay } from "../car-stay.js";
 import type { VehicleCategory } from "./service.js";
 import type { VehicleSnapshot } from "./customer.js";
 
@@ -73,6 +74,8 @@ export interface Booking {
   estimatedEndDate: string; // "YYYY-MM-DD" in studio TZ
   estimatedEndTime: string; // "HH:mm" in studio TZ
   durationMinutes: number; // snapshotted at booking creation (service duration, excl. buffer)
+  /** Same as ServiceJob.stay. */
+  stay?: CarStay | null;
   bayReleasedAt?: string;
   bayReleasedBy?: string;
   bayId: string; // assigned at booking creation

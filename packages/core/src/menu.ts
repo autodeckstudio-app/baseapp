@@ -139,7 +139,7 @@ export interface MenuSeed {
 
 const wash = (id: string, name: string, rupees: number, minutes: number, description: string, order: number): MenuSeed => ({ id: `menu-wash-${id}`, name, group: "wash", category: "washing", brand: null, description, rupees, minutes, bay: "wash", order });
 const coat = (id: string, name: string, brand: string, rupees: number, years: number | null, description: string, order: number, placeholder = false): MenuSeed => ({
-  id: `menu-coat-${id}`, name, group: "coatings", category: "ceramic", brand, description, rupees, minutes: 480, bay: "protection", order, placeholder,
+  id: `menu-coat-${id}`, name, group: "coatings", category: "ceramic", brand, description, rupees, minutes: 360, bay: "protection", order, placeholder,
   ...(years ? { warrantyLabel: `${years}-year coating warranty`, warrantyYears: years } : {}),
 });
 const addon = (id: string, name: string, rupees: number, description: string, order: number): MenuSeed => ({ id: `menu-coat-${id}`, name, group: "coatings", category: "coating", brand: "Add-ons", description, rupees, minutes: 120, bay: "protection", order, placeholder: true });
@@ -186,8 +186,8 @@ export const MENU_SEED: MenuSeed[] = [
   { id: "menu-garage-battery", name: "Battery check", group: "garage", category: "garage", brand: null, description: "Battery health, terminals and charging system test.", rupees: 500, minutes: 30, bay: "general", placeholder: true, order: 530 },
   { id: "menu-garage-repairs", name: "Repairs and other work (book an inspection)", group: "garage", category: "garage", brand: null, description: "Tell us what is wrong. We inspect the car and quote the work.", rupees: 0, consult: true, minutes: 60, bay: "general", order: 540 },
   // Modifications and wraps: consult only
-  { id: "menu-mods-tint", name: "Window tint", group: "mods", category: "modifications", brand: null, description: "Heat-rejecting window films. Quoted by car and film.", rupees: 0, consult: true, minutes: 180, bay: "general", order: 600 },
-  { id: "menu-mods-wrap", name: "Vinyl wraps and colour change", group: "mods", category: "modifications", brand: null, description: "Full and partial wraps. Quoted after seeing the car.", rupees: 0, consult: true, minutes: 2880, bay: "general", order: 610 },
+  { id: "menu-mods-tint", name: "Window tint", group: "mods", category: "modifications", brand: null, description: "Heat-rejecting window films. Quoted by car and film.", rupees: 0, consult: true, minutes: 180, bay: "protection", order: 600 },
+  { id: "menu-mods-wrap", name: "Vinyl wraps and colour change", group: "mods", category: "modifications", brand: null, description: "Full and partial wraps. Quoted after seeing the car.", rupees: 0, consult: true, minutes: 2880, bay: "protection", order: 610 },
   { id: "menu-mods-styling", name: "Accessories and styling", group: "mods", category: "modifications", brand: null, description: "Accessories and styling work, quoted per job.", rupees: 0, consult: true, minutes: 120, bay: "general", order: 620 },
   // Pickup and drop
   { id: "menu-pickup", name: "Pickup and drop", group: "pickup", category: "pickup", brand: null, description: "We collect your car and bring it back. Flat rate within the city.", rupees: 500, minutes: 60, bay: "general", placeholder: true, order: 700 },

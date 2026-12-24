@@ -11,7 +11,7 @@ import {acceptedServiceQuote,acceptedQuoteBreakdown} from "../../lib/accepted-se
 import { advanceAllowed } from "@autodeck/core";
 import type {QuoteJourney} from "@autodeck/core";
 import {QUOTE_HISTORY_LIMIT} from "@autodeck/core";
-import {hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
+import {carStay, hasReleasedBay, stayDays, isReservationBackedPending} from "@autodeck/core";
 import { customerServiceName, normalizeSegment, segmentLabel } from "@autodeck/core";
 import { bookingStartState } from "../../lib/booking-hold.js";
 import { advancePaymentEnabled } from "../../lib/advance-payment.js";
@@ -575,6 +575,9 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       throw new HttpsError("failed-precondition", "Online advance payments are now available. Refresh or update AutoDeck before booking so you can pay the 20% advance.");
     }
     const start = bookingStartState({ payMode: combined?"online":data.payMode, totalPaise: finalBreakdown.total, priceOnRequest: acceptedOffer===null&&service.priceOnRequest === true, nowMs: now.getTime(), advanceEnabled: advancePaymentEnabled() && user.claims.role === "customer" && acceptedOffer === null });
+    // The bay is held for the work; the car itself stays until it has dried.
+    const workEnds = utcToLocalDate(estimatedEndAt, config.timezone);
+    const stay = carStay(stayDays([service, ...cartExtras]), data.scheduledDate, workEnds, config);
     const booking: Booking = {
       id: bookingRef.id,
       tenantId: user.claims.tenantId,
@@ -597,7 +600,8 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       scheduledDate: data.scheduledDate,
       scheduledTime: data.scheduledTime,
       estimatedEndAt: estimatedEndAt.toISOString(),
-      estimatedEndDate: utcToLocalDate(estimatedEndAt, config.timezone),
+      estimatedEndDate: workEnds,
+      ...(stay ? { stay } : {}),
       estimatedEndTime: utcToLocalTime(estimatedEndAt, config.timezone),
       durationMinutes: visitMinutes,
       bayId: assignedBayId,
@@ -655,7 +659,8 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       // source of truth). The turnover buffer is applied only when building
       // occupancy intervals (buildOccupiedInterval), never stored here.
       estimatedEndAt: estimatedEndAt.toISOString(),
-      estimatedEndDate: utcToLocalDate(estimatedEndAt, config.timezone),
+      estimatedEndDate: workEnds,
+      ...(stay ? { stay } : {}),
       estimatedDurationMinutes: visitMinutes,
       studioNotes: data.notes ?? null,
       additionalWorkDelta: 0,

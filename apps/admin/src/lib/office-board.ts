@@ -36,7 +36,7 @@ export function isOnBoard(j: ServiceJob, day: string, today: string): boolean {
   return j.status !== "CANCELLED" && (j.status !== "PENDING_VEHICLE" || j.scheduledDate <= today);
 }
 
-const COLUMN: Record<string, BoardKey> = { come: "coming", price: "waiting", ok: "waiting", bay: "waiting", start: "waiting", work: "working", final: "working", give: "ready", done: "ready" };
+const COLUMN: Record<string, BoardKey> = { come: "coming", price: "waiting", ok: "waiting", bay: "waiting", start: "waiting", work: "working", dry: "working", final: "working", give: "ready", done: "ready" };
 
 export function jobCard(j: ServiceJob, quote: VisitQuoteStatus, today: string, now: number): BoardCard {
   const t = todayCar(j, quote, now);
@@ -45,7 +45,7 @@ export function jobCard(j: ServiceJob, quote: VisitQuoteStatus, today: string, n
   if (t.step === "done") return { ...base, note: paid ? "Handed over, paid" : "Handed over, to pay", tone: paid ? "ok" : "late", order: `z${j.updatedAt}` };
   if (t.step === "come") return { ...base, note: j.scheduledDate < today ? `Was due ${shortDay(j.scheduledDate)}` : t.note, tone: j.scheduledDate < today ? "late" : "plain", order: j.scheduledDate < today ? `0${j.scheduledDate}` : `1${time24(j.scheduledAt)}` };
   if (t.late) return { ...base, note: t.note, tone: "late", order: `0${j.estimatedEndAt}` };
-  const words = { price: "Price needed", ok: "Customer is deciding", bay: "Waiting for a bay", start: "Not started", final: "Final check", give: paid ? "Ready, paid" : "Ready, to pay", work: t.note || "Working" }[t.step];
+  const words = { price: "Price needed", ok: "Customer is deciding", bay: "Waiting for a bay", start: "Not started", dry: t.note, final: "Final check", give: paid ? "Ready, paid" : "Ready, to pay", work: t.note || "Working" }[t.step];
   return { ...base, note: words, tone: t.step === "price" ? "act" : t.step === "give" && paid ? "ok" : "plain", order: `1${j.estimatedEndAt}` };
 }
 

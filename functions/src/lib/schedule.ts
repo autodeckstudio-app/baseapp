@@ -148,3 +148,17 @@ export function computeScheduleEnd(
   // exactly the pre-multi-day behavior — rather than throwing.
   return new Date(startAt.getTime() + durationMinutes * 60000);
 }
+
+/** Open studio minutes between two instants: closed hours, closed days and holidays do not count. */
+export function openMinutesBetween(from: Date, to: Date, operatingHours: OperatingHours[], holidays: string[], timezone: string): number {
+  let total = 0;
+  const last = utcToLocalDate(to, timezone);
+  for (let day = utcToLocalDate(from, timezone), guard = 0; day <= last && guard < 60; day = addDays(day, 1), guard++) {
+    const hours = operatingHours.find((h) => h.dayOfWeek === getDayOfWeek(day));
+    if (!hours || hours.closed || isHoliday(day, holidays)) continue;
+    const start = Math.max(from.getTime(), localToUTC(day, hours.open, timezone).getTime());
+    const end = Math.min(to.getTime(), localToUTC(day, hours.close, timezone).getTime());
+    total += Math.max(0, Math.round((end - start) / 60000));
+  }
+  return total;
+}

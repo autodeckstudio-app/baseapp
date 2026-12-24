@@ -1,11 +1,11 @@
 // What the Office sees on Today: every bay with the car in it, cars waiting without a bay, and cars still to come.
 // Pure, and built on the same steps and times as the Team app, so both apps say the same thing about a car.
-import { jobKind, KIND_LABEL, todayCar, visitCars, type JobKind, type ServiceJob, type TodayCar, type Vehicle, type VehicleSnapshot, type VisitQuoteStatus } from "@autodeck/core";
+import { hasReleasedBay, jobKind, KIND_LABEL, todayCar, visitCars, type JobKind, type ServiceJob, type TodayCar, type Vehicle, type VehicleSnapshot, type VisitQuoteStatus } from "@autodeck/core";
 import { carName, workName } from "./office-board";
 
 export type BayCar = { id: string; name: string; color: string | null; note: string; late: boolean; progress: number };
 export type BaySpot = { key: string; name: string; car: BayCar | null };
-export type BayGroup = { key: JobKind | "waiting"; label: string; spots: BaySpot[] };
+export type BayGroup = { key: JobKind | "waiting" | "outside"; label: string; spots: BaySpot[] };
 export type StudioBay = { id: string; name: string; bayType?: string; active?: boolean };
 
 /** A job points at its car; the car itself is saved on the job only after the customer removes it. */
@@ -26,28 +26,31 @@ const HERE: readonly string[] = ["STANDBY", "VEHICLE_RECEIVED", "IN_PROGRESS", "
 /** A bay is narrow: the model alone, or the full name when no model is saved. */
 const shortName = (j: ServiceJob) => j.vehicleSnapshot?.model?.trim() || carName(j);
 
-const NOTE: Partial<Record<TodayCar["step"], string>> = { price: "Price needed", ok: "Price sent", bay: "Needs a bay", start: "Not started", final: "Final check", give: "Ready", work: "Working" };
+const NOTE: Partial<Record<TodayCar["step"], string>> = { price: "Price needed", ok: "Price sent", bay: "Needs a bay", start: "Not started", final: "Final check", give: "Ready", work: "Working", dry: "Drying" };
 const bayCar = (t: TodayCar): BayCar => ({
   id: t.job.id, name: shortName(t.job), color: t.job.vehicleSnapshot?.color ?? null, late: t.late, progress: t.progress,
-  note: t.late || (t.step === "work" && t.note) ? t.note : NOTE[t.step] ?? "",
+  note: t.late || ((t.step === "work" || t.step === "dry") && t.note) ? t.note : NOTE[t.step] ?? "",
 });
 
 export function floorBays(jobs: ServiceJob[], bays: StudioBay[], quotes: Record<string, VisitQuoteStatus>, now: number): { groups: BayGroup[]; late: number; here: number } {
   const here = visitCars(jobs).filter((j) => HERE.includes(j.status))
     .map((j) => todayCar(j, j.bookingId ? quotes[j.bookingId] : undefined, now))
     .sort((a, b) => Number(b.late) - Number(a.late) || a.job.id.localeCompare(b.job.id));
-  const open = bays.filter((b) => b.active !== false || here.some((t) => t.job.bayId === b.id));
+  const open = bays.filter((b) => b.active !== false || here.some((t) => t.job.bayId === b.id && !hasReleasedBay(t.job)));
   const placed = new Set<string>();
   const groups: BayGroup[] = (["wash", "protection", "garage"] as const).map((kind) => ({
     key: kind, label: KIND_LABEL[kind],
     spots: open.filter((b) => (jobKind(b.bayType) ?? "garage") === kind).map((b) => {
-      const t = here.find((x) => x.job.bayId === b.id);
+      const t = here.find((x) => x.job.bayId === b.id && !hasReleasedBay(x.job));
       if (t) placed.add(t.job.id);
       return { key: b.id, name: b.name, car: t ? bayCar(t) : null };
     }),
   }));
+  // Out of its bay and still with us: drying, or ready to go home.
+  const outside = here.filter((t) => hasReleasedBay(t.job));
+  if (outside.length) groups.push({ key: "outside", label: "Outside", spots: outside.map((t) => ({ key: t.job.id, name: "", car: bayCar(t) })) });
   // A car with no bay, or a second car recorded in the same bay, is never hidden.
-  const rest = here.filter((t) => !placed.has(t.job.id));
+  const rest = here.filter((t) => !placed.has(t.job.id) && !hasReleasedBay(t.job));
   if (rest.length) groups.unshift({ key: "waiting", label: "Not in a bay", spots: rest.map((t) => ({ key: t.job.id, name: "", car: bayCar(t) })) });
   return { groups: groups.filter((g) => g.spots.length), late: here.filter((t) => t.late).length, here: here.length };
 }

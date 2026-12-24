@@ -11,8 +11,8 @@ test("a bracketed aside does not turn an inclusion into a limit", () => {
 });
 
 test("coatings and film show cure days, never bay hours", () => {
-  expect(visitTime(menu("paint", "PPF", 480))).toBe("Ready in 2-3 days");
-  expect(visitTime(menu("paint", "Ceramic", 300))).toBe("Ready in 1-2 days");
+  expect(visitTime(menu("paint", "PPF", 480))).toBe("Stays 2 days");
+  expect(visitTime(menu("paint", "Ceramic", 360))).toBe("Stays 2 days");
   expect(visitTime(menu("washing", "Exterior wash", 60))).toBe("About 60 min");
   expect(visitTime(menu("washing", "Complete wash", 1440))).toBe("Full day");
 });

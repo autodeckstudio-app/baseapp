@@ -234,7 +234,8 @@ export default function JobDetailPage() {
           <Rows>
             <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub={job.isWalkIn ? "Came without booking" : "Booked"} end="Open" />
             <Row title="Started" end={job.status === "STANDBY" ? "Waiting" : formatDateTime(job.scheduledAt)} tone="plain" />
-            <Row title="Ready by" sub={job.scheduledDate !== job.estimatedEndDate ? `Bay kept ${formatDate(job.scheduledDate)} to ${formatDate(job.estimatedEndDate)}` : ""} end={formatDateTime(job.estimatedEndAt)} tone="plain" />
+            {job.stay ? <Row title="Goes home" sub={`Stays ${job.stay.days} days`} end={formatDate(job.stay.until)} tone="plain" /> : null}
+            <Row title={job.stay ? "Work ends" : "Ready by"} sub={job.scheduledDate !== job.estimatedEndDate ? `Bay kept ${formatDate(job.scheduledDate)} to ${formatDate(job.estimatedEndDate)}` : ""} end={formatDateTime(job.estimatedEndAt)} tone="plain" />
             {job.sealedAt ? <Row title="Work locked" end={formatDateTime(job.sealedAt)} tone="plain" /> : null}
           </Rows>
           {warranty ? (

@@ -34,14 +34,14 @@ import { listenToApprovalsForJob } from "../../../lib/approval-service";
 import { cancelBooking } from "../../../lib/booking-service";
 import { getRescheduleEligibility, cancelState, cancelConfirmBody } from "../../../lib/booking-rules";
 import { liveJobOf, recentDistinctServices, groupByMonth } from "../../../lib/bookings-view";
-import { jobStage, readyIsAhead, quoteLine } from "../../../ui/job-stage";
+import { dryingStage, jobStage, readyIsAhead, quoteLine } from "../../../ui/job-stage";
 import { loadServiceNames, missingNameIds } from "../../../lib/service-names";
 import { listenToMyInvoices } from "../../../lib/invoice-service";
 import { visitServices, visitTitle, visitAlso } from "../../../lib/visit-services";
 import type { Invoice } from "@autodeck/core";
 import { Button, Loading, Notice, PageHeader, Screen, T, rupees } from "../../../ui/kit";
 import { MoreLine, Panel, PanelRow, Section, Ticket } from "../../../ui/floor";
-import { VisitScene } from "../../../ui/VisitStage";
+import { VisitScene } from "../../../ui/VisitScene";
 import { paintOf } from "../../../lib/car-shots";
 import { dayWords } from "../../../lib/home-stage";
 import { lightReached, minutesLeft } from "../../../lib/visit-stage";
@@ -158,8 +158,9 @@ export default function BookingsScreen() {
 
   const liveBooking = liveJob ? all.find((b) => b.id === (liveJob.bookingId ?? liveJob.id)) : undefined;
   const liveQuote = liveBooking?.priceOnRequest ? liveBooking.quoteStatus : undefined;
-  const stage = liveJob ? liveJob.visitId?sharedProgress?{...jobStage(sharedProgress.status)!,headline:sharedProgress.headline,line:quoteLine(liveQuote)??sharedProgress.line}:null:jobStage(liveJob.status, false, liveQuote) : null;
-  const readyText = !liveJob?.visitId && liveBooking && stage && stage.index < 3 && readyIsAhead(liveBooking.estimatedEndDate, liveBooking.estimatedEndTime) ? `${formatDateShort(liveBooking.estimatedEndDate)}, ${liveBooking.estimatedEndTime}` : null;
+  const stage = liveJob ? liveJob.visitId?sharedProgress?{...jobStage(sharedProgress.status)!,headline:sharedProgress.headline,line:quoteLine(liveQuote)??sharedProgress.line}:null:dryingStage(jobStage(liveJob.status, false, liveQuote), liveJob) : null;
+  const stay = liveJob?.visitId ? null : liveJob?.stay ?? liveBooking?.stay ?? null;
+  const readyText = stay && stage && stage.index < 3 ? `Goes home ${formatDateShort(stay.until)}` : !liveJob?.visitId && liveBooking && stage && stage.index < 3 && readyIsAhead(liveBooking.estimatedEndDate, liveBooking.estimatedEndTime) ? `Ready ${formatDateShort(liveBooking.estimatedEndDate)}, ${liveBooking.estimatedEndTime}` : null;
   const pending = approvals.filter((a) => a.status === "pending");
   const todayIst = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
   const next = upcoming[0];
@@ -193,7 +194,7 @@ export default function BookingsScreen() {
   const nothing = !failed && jobsReady && bookings !== null && !liveJob && !next;
   const done = sharedProgress ? sharedProgress.status === "READY_FOR_DELIVERY" : !liveJob?.visitId && liveJob?.status === "READY_FOR_DELIVERY";
   const liveId = liveJob ? liveJob.bookingId ?? liveJob.id : null;
-  const minutes = liveJob && !liveJob.visitId && !done ? minutesLeft(liveJob.estimatedEndAt) : null;
+  const minutes = liveJob && !liveJob.visitId && !done && !stay ? minutesLeft(liveJob.estimatedEndAt) : null;
   const stageCar = liveJob ? cars[liveJob.vehicleId]?.color ?? liveBooking?.vehicleSnapshot?.color : next ? cars[next.vehicleId]?.color ?? next.vehicleSnapshot?.color : selCar?.color;
   const nextMissed = !!next && isBookingMissed(next);
   // One scene for the page: the car in the studio wins, then the next visit, then nothing booked.
@@ -201,7 +202,7 @@ export default function BookingsScreen() {
     liveJob && !stage ? { picture: "live", title: sharedVisit?.error ? "Visit unavailable" : "Checking visit…", main: { label: "Open it", onPress: () => openVisit(liveId!) } }
     : liveJob && stage && done ? { picture: "covered", title: "It is ready", main: { label: "Unveil it", onPress: () => openVisit(liveId!) } }
     : liveJob && stage && liveQuote === "quoted" ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: "See it", onPress: () => openVisit(liveId!) } }
-    : liveJob && stage ? { picture: "live", title: minutes ? `${minutes} min` : stage.headline, big: !!minutes, sub: minutes ? "until it is ready" : liveQuote === "requested" || liveQuote === "quoted" ? stage.line : readyText ? `Ready ${readyText}` : stage.line, step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: liveQuote === "quoted" ? "See the price" : "Watch it", onPress: () => openVisit(liveId!) } }
+    : liveJob && stage ? { picture: "live", title: minutes ? `${minutes} min` : stage.headline, big: !!minutes, sub: minutes ? "until it is ready" : liveQuote === "requested" || liveQuote === "quoted" ? stage.line : readyText ?? stage.line, step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: liveQuote === "quoted" ? "See the price" : "Watch it", onPress: () => openVisit(liveId!) } }
     : next ? { picture: "booked", title: nextMissed ? "You missed this one" : next.status === "PENDING" ? "Not confirmed yet" : `See you ${dayWords(next.scheduledDate, todayIst)}`, sub: [next.scheduledTime, visitTitle(nameOf(next))].join(", "), main: { label: "See the visit", onPress: () => openVisit(next.id) }, other: nextElig?.eligible ? { label: "Change the time", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : null }
     : nothing ? { picture: "none", title: "Nothing booked", main: { label: "Book now", onPress: () => router.navigate("/(tabs)/catalogue") } }
     : { picture: "none", title: failed ? "This did not load" : "Your visits" };

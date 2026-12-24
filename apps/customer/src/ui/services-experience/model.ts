@@ -21,7 +21,7 @@ export function focusedComparison(all:MenuService[],service:MenuService){const o
 /** Customer-facing time with us. Coatings and film need cure time, so show days, never bay hours. */
 export function visitTime(s:Pick<MenuService,'estimatedDurationMinutes'|'customerMenu'>):string|null{
  const f=s.customerMenu.family,m=s.estimatedDurationMinutes;
- if(s.customerMenu.home==='paint')return f==='Ceramic'?'Ready in 1-2 days':'Ready in 2-3 days';
+ if(s.customerMenu.home==='paint')return 'Stays 2 days';
  if(!m)return null;
  if(m<90)return `About ${m} min`;
  if(m>=480)return 'Full day';

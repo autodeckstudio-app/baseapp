@@ -9,7 +9,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { ServiceJob, ApprovalRequest, Service, StudioConfig } from "@autodeck/core";
-import { hasReleasedBay, isReservationBackedPending, jobHoldsBay } from "@autodeck/core";
+import { carStay, hasReleasedBay, isReservationBackedPending, jobHoldsBay, stayDays } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -65,6 +65,7 @@ export const changeJobService = onCall({ region: "asia-south1", invoker: "public
       tx.get(db.collection(COLLECTIONS.jobPerformedWork()).doc(job.id)),
       tx.get(db.collection(COLLECTIONS.studioConfig()).doc(job.studioId)),
     ]);
+    const alongside = await Promise.all((job.lines ?? []).slice(1).map((l) => tx.get(db.collection(COLLECTIONS.services()).doc(l.serviceId))));
     const booking = bookingSnap?.data() as Record<string, unknown> | undefined;
 
     // Guards, in this order, with these words.
@@ -160,12 +161,15 @@ export const changeJobService = onCall({ region: "asia-south1", invoker: "public
 
     const nowIso = new Date().toISOString();
     const endDate = utcToLocalDate(newEnd, config!.timezone);
+    // The new work decides how long the car stays; what was booked alongside still counts.
+    const stay = carStay(stayDays([service!, ...alongside.flatMap((s) => (s.exists ? [s.data() as Service] : []))]), job.scheduledDate, endDate, config!);
     tx.update(jobRef, {
       serviceId: plan.serviceId,
       lines: plan.lines,
       estimatedDurationMinutes: plan.estimatedDurationMinutes,
       estimatedEndAt: newEndIso,
       estimatedEndDate: endDate,
+      stay,
       priceBreakdown: plan.priceBreakdown,
       totalAmount: plan.totalAmount,
       updatedAt: nowIso,
@@ -179,6 +183,7 @@ export const changeJobService = onCall({ region: "asia-south1", invoker: "public
         durationMinutes: plan.estimatedDurationMinutes,
         estimatedEndAt: newEndIso,
         estimatedEndDate: endDate,
+        stay,
         estimatedEndTime: utcToLocalTime(newEnd, config!.timezone),
         updatedAt: nowIso,
       });

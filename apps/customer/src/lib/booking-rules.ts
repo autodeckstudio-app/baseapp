@@ -68,7 +68,9 @@ const IST_MS = 5.5 * 3600_000;
 
 /** "Expected ready" for the booking page. Never shows a time before the booking starts: if the stored end
  *  (studio date and time) is earlier than the start, use estimatedEndAt when that is sane, otherwise show nothing. */
-export function expectedReady(b: Pick<Booking, "scheduledAt" | "estimatedEndAt" | "estimatedEndDate" | "estimatedEndTime">): { date: string; time: string } | null {
+export function expectedReady(b: Pick<Booking, "scheduledAt" | "estimatedEndAt" | "estimatedEndDate" | "estimatedEndTime" | "stay">): { date: string; time: string | null } | null {
+  // A car that stays to dry goes home on a day, not at the hour the bay work ends.
+  if (b.stay) return { date: b.stay.until, time: null };
   const start = new Date(b.scheduledAt).getTime();
   if (Number.isNaN(start)) return null;
   const fromFields = new Date(`${b.estimatedEndDate}T${b.estimatedEndTime || "00:00"}:00Z`).getTime() - IST_MS;
@@ -90,7 +92,8 @@ export function nextStepLine(o: { giftCovered: boolean; jobStatus?: string | nul
 
 /** Title of the time row under the booking details. The time is the plan, not a current estimate, once the planned end has
  *  passed without arrival or the job runs past it. Same time value either way; no new estimate is made. */
-export function readyRowTitle(phase: string | undefined | null): "Planned end" | "Expected ready" {
+export function readyRowTitle(phase: string | undefined | null, stays = false): "Planned end" | "Expected ready" | "Goes home" {
+  if (stays) return "Goes home";
   return phase === "not_arrived" || phase === "overrun" ? "Planned end" : "Expected ready";
 }
 

@@ -1,4 +1,4 @@
-import { membershipDay } from "@autodeck/core";
+import { dayWords, membershipDay, type CarStay } from "@autodeck/core";
 // Garage helpers: the live job on one car and the care-plan ring. Pure, no hidden numbers.
 import { jobStage } from "../ui/job-stage";
 
@@ -7,7 +7,7 @@ export const LIVE_STEP_NAMES = ["Car is here", "Working on it", "Final check", "
 /** Progress values chosen so liveStep(LIVE_PROGRESS[status]) lands on the same step the booking screen shows (job-stage.ts is the source). */
 const LIVE = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"];
 
-type JobLite = { id: string; status: string; vehicleId?: string; bookingId?: string | null; estimatedEndAt?: string | null };
+type JobLite = { id: string; status: string; vehicleId?: string; bookingId?: string | null; estimatedEndAt?: string | null; stay?: CarStay | null };
 
 /** The job in the studio right now for this car, or null. */
 export function liveJobForCar<J extends JobLite>(jobs: J[], vehicleId: string): J | null {
@@ -18,7 +18,8 @@ export function liveJobForCar<J extends JobLite>(jobs: J[], vehicleId: string): 
 export function jobStep(status: string): number { return Math.max(0, jobStage(status)?.index ?? 0); }
 
 /** Ready-by time only when the studio set one and it is still ahead. Never invented. */
-export function readyBy(job: { estimatedEndAt?: string | null }, now = Date.now()): string | null {
+export function readyBy(job: { estimatedEndAt?: string | null; stay?: CarStay | null }, now = Date.now()): string | null {
+  if (job.stay) return job.stay.until >= membershipDay(now) ? dayWords(job.stay.until) : null;
   if (!job.estimatedEndAt) return null;
   const t = new Date(job.estimatedEndAt).getTime();
   return Number.isFinite(t) && t > now ? new Date(t).toLocaleString("en-IN", { weekday: "short", hour: "numeric", minute: "2-digit" }) : null;

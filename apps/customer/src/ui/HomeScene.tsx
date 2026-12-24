@@ -7,7 +7,7 @@ import { stage } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
 import { homeStage, type HomeAct } from "../lib/home-stage";
 import { carShot, paintOf } from "../lib/car-shots";
-import type { HomeViewProps } from "./HomeView";
+import type { HomeViewProps } from "./home-view";
 import { AppBarView } from "./AppBarView";
 import { CampaignSlot } from "./CampaignSlot";
 import { CarStage, CarTags } from "./CarStage";

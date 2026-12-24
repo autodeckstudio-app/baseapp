@@ -7,7 +7,7 @@ vi.mock("../lib/imagery", () => ({ homeScenes: {}, sceneImagery: {}, serviceImag
 vi.mock("./CampaignSlot", () => ({ CampaignSlot: "CampaignSlot" }));
 vi.mock("./StudioFooterMockup", () => ({ StudioFooterMockup: "StudioFooterMockup" }));
 import { HomeScene, HomeStageScene } from "./HomeScene";
-import type { HomeViewProps } from "./HomeView";
+import type { HomeViewProps } from "./home-view";
 
 const noop = () => {};
 const base = (): HomeViewProps => ({

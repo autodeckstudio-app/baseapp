@@ -139,6 +139,7 @@ export default function BookServiceScreen() {
         estimatedEndAt: slot.estimatedEndAt,
         estimatedEndDate: slot.estimatedEndDate,
         endTime: slot.endTime,
+        ...(slot.stay ? { stayDays: String(slot.stay.days), goesHome: slot.stay.until } : {}),
         ...(visitNote ? { notes: visitNote } : {}),
       },
     });

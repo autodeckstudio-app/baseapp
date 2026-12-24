@@ -13,7 +13,7 @@ import {
 } from "firebase/firestore";
 import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import { isBookingMissed, bookingMissedAt, type Booking } from "@autodeck/core";
+import { isBookingMissed, bookingMissedAt, type Booking, type CarStay } from "@autodeck/core";
 
 export function customerBookingState(booking: Booking): Booking {
   if (booking.cancelIntent?.state === "waiting" || booking.cancelIntent?.state === "needs_review") return booking;
@@ -27,6 +27,8 @@ export interface AvailableSlot {
   estimatedEndDate: string; // "YYYY-MM-DD" - == date unless the service spans multiple days
   startAt: string;
   estimatedEndAt: string;
+  /** Set when the car stays to dry: the days to tell the customer and the day it goes home. */
+  stay?: CarStay | null;
 }
 
 type GetAvailabilityInput = {

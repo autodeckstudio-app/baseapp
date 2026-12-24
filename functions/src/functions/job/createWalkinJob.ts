@@ -1,5 +1,5 @@
 import { findOpenQuoteBooking, quoteStatusWords } from "../../lib/quote-duplicate.js";
-import {customerServiceName,hasReleasedBay,normalizeSegment,segmentLabel} from "@autodeck/core";
+import {carStay,customerServiceName,hasReleasedBay,normalizeSegment,segmentLabel,stayDays} from "@autodeck/core";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { Service, StudioConfig, ServiceJob, Vehicle, Customer, Booking } from "@autodeck/core";
@@ -121,6 +121,7 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
     config.timezone,
   );
   const estimatedEndDate = utcToLocalDate(estimatedEndAt, config.timezone);
+  const stay = carStay(stayDays([service]), scheduledDate, estimatedEndDate, config);
   const jobRef = db.collection(COLLECTIONS.jobs()).doc();
   const quoteBookingRef=service.priceOnRequest?db.collection(COLLECTIONS.bookings()).doc():null;
 
@@ -227,6 +228,7 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       scheduledDate,
       estimatedEndAt: estimatedEndAt.toISOString(),
       estimatedEndDate,
+      ...(stay ? { stay } : {}),
       estimatedDurationMinutes: service.estimatedDurationMinutes,
       studioNotes: data.notes ?? null,
       additionalWorkDelta: 0,
@@ -239,7 +241,7 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       sealedAt: null,
     };
 
-    if(quoteBookingRef){const b:Booking={id:quoteBookingRef.id,tenantId:user.claims.tenantId,studioId:data.studioId,customerId:data.customerId,vehicleId:data.vehicleId,serviceId:data.serviceId,lines,vehicleCategory:data.vehicleCategory,scheduledAt:nowIso,scheduledDate,scheduledTime:utcToLocalTime(now,config.timezone),estimatedEndAt:estimatedEndAt.toISOString(),estimatedEndDate,estimatedEndTime:utcToLocalTime(estimatedEndAt,config.timezone),durationMinutes:service.estimatedDurationMinutes,bayId:waiting?"":bayId,...(waiting?{standbyArrivedAt:nowIso,standbyAdmittedAt:null}:{}),assignedEmployeeId:user.uid,status:'ACTIVE',priceOnRequest:true,quoteStatus:'requested',priceBreakdown,totalAmount:priceBreakdown.total,membershipId:null,membershipDiscountApplied:false,membershipWashUsed:false,paymentStatus:'unpaid',payMode:'studio',holdExpiresAt:null,notes:data.notes??null,idempotencyKey:'walkin-'+jobRef.id,rescheduleCount:0,confirmedAt:nowIso,cancelledAt:null,cancellationReason:null,createdAt:nowIso,updatedAt:nowIso};
+    if(quoteBookingRef){const b:Booking={id:quoteBookingRef.id,tenantId:user.claims.tenantId,studioId:data.studioId,customerId:data.customerId,vehicleId:data.vehicleId,serviceId:data.serviceId,lines,vehicleCategory:data.vehicleCategory,scheduledAt:nowIso,scheduledDate,scheduledTime:utcToLocalTime(now,config.timezone),estimatedEndAt:estimatedEndAt.toISOString(),estimatedEndDate,...(stay?{stay}:{}),estimatedEndTime:utcToLocalTime(estimatedEndAt,config.timezone),durationMinutes:service.estimatedDurationMinutes,bayId:waiting?"":bayId,...(waiting?{standbyArrivedAt:nowIso,standbyAdmittedAt:null}:{}),assignedEmployeeId:user.uid,status:'ACTIVE',priceOnRequest:true,quoteStatus:'requested',priceBreakdown,totalAmount:priceBreakdown.total,membershipId:null,membershipDiscountApplied:false,membershipWashUsed:false,paymentStatus:'unpaid',payMode:'studio',holdExpiresAt:null,notes:data.notes??null,idempotencyKey:'walkin-'+jobRef.id,rescheduleCount:0,confirmedAt:nowIso,cancelledAt:null,cancellationReason:null,createdAt:nowIso,updatedAt:nowIso};
       // Garage inspection (plan step 5, 11 Dec 2026): a car waiting for a quote gets one quote record, with the
       // car already here. Staff write the quote there, the office sends it, the customer says yes and books a slot.
       if(waiting){

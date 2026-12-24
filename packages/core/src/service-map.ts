@@ -47,6 +47,17 @@ export function serviceKind(s: MapService): ServiceKind {
 }
 export const servicePlace = (s: MapService): ServicePlace => PLACE[serviceKind(s)];
 
+/** Where the studio does this work and how long it holds the bay (owner, 24 Dec 2026: film 8 hours, ceramic 6; every
+ *  coating, wrap and film belongs to the studio team, repairs to the garage). Null when the menu already says so. */
+export function bayAndHours(s: MapService & Pick<Service, "requiredBayType" | "estimatedDurationMinutes">): Pick<Service, "requiredBayType" | "estimatedDurationMinutes"> | null {
+  const kind = serviceKind(s);
+  if (["wash", "inside", "full-detail", "repair", "other"].includes(kind)) return null;
+  const hours = kind === "film" || kind === "sprayed-film" ? 480 : kind === "ceramic" ? 360 : null;
+  // No time yet means the price and time come after a look. That stays.
+  const next = { requiredBayType: "protection" as const, estimatedDurationMinutes: hours && s.estimatedDurationMinutes > 0 ? hours : s.estimatedDurationMinutes };
+  return next.requiredBayType === s.requiredBayType && next.estimatedDurationMinutes === s.estimatedDurationMinutes ? null : next;
+}
+
 /** The same services in the order the work is done. Services on the same step keep the order they were chosen in. */
 export function inWorkOrder<S extends MapService>(services: readonly S[]): S[] {
   return services.map((s, i) => ({ s, i, step: STEP[servicePlace(s)] })).sort((a, b) => a.step - b.step || a.i - b.i).map((x) => x.s);

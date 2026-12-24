@@ -1,11 +1,11 @@
 import { paintOf } from "../lib/car-shots";
 import { lightReached } from "../lib/visit-stage";
-import { VisitScene } from "./VisitStage";
+import { VisitScene } from "./VisitScene";
 import { ActivityIndicator, View } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { vehicleSnapshotLabel, type Booking, type ServiceJob } from "@autodeck/core";
 import { Pane, Screen, T } from "./kit";
-import { jobStage } from "./job-stage";
+import { dryingStage, jobStage } from "./job-stage";
 
 const CLOSED = ["CANCELLED", "EXPIRED", "COMPLETED"];
 
@@ -13,7 +13,7 @@ const CLOSED = ["CANCELLED", "EXPIRED", "COMPLETED"];
 export function quickTrackView(booking: Booking, job: ServiceJob | null): { headline: string; line: string | null; live: boolean } {
   const closed = CLOSED.includes(booking.status);
   // A shared (grouped) visit has its own progress words, read live; do not guess them here.
-  const stage = job && !job.visitId && !closed && job.status !== "CANCELLED" ? jobStage(job.status, false, booking.quoteStatus) : null;
+  const stage = job && !job.visitId && !closed && job.status !== "CANCELLED" ? dryingStage(jobStage(job.status, false, booking.quoteStatus), job) : null;
   if (stage) return { headline: stage.headline, line: stage.line, live: true };
   return { headline: "Your visit", line: null, live: false };
 }

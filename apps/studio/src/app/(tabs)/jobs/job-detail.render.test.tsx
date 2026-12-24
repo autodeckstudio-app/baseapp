@@ -52,6 +52,7 @@ const STAFF: JobAuthT = { uid: "u1", role: "studio", tenantId: "t", studioId: "s
 const jobAuthListeners = new Set<(a: JobAuthT | null | undefined) => void>();
 const fireAuth = (a: JobAuthT | null | undefined) => act(() => { jobAuthListeners.forEach((l) => l(a)); });
 const advanceJobStatus = vi.fn();
+const moveOutsideToDry = vi.fn(async () => {});
 const getStudioConfig=vi.fn(async(..._args:any[])=>null as any);
 const getCurrentProtections = vi.fn(async () => []);
 vi.mock("../../../lib/studio-service", () => ({
@@ -59,6 +60,7 @@ vi.mock("../../../lib/studio-service", () => ({
   advanceJobStatus: (...a: unknown[]) => (advanceJobStatus as (...b: unknown[]) => unknown)(...a),
   cancelWalkinJob: vi.fn(),
   assignBay: vi.fn(),
+  moveOutsideToDry: (...a: unknown[]) => (moveOutsideToDry as (...b: unknown[]) => unknown)(...a),
   getStudioConfig:(...a:any[])=>getStudioConfig(...a),
   getCurrentProtections: (...a: unknown[]) => (getCurrentProtections as (...b: unknown[]) => unknown)(...a),
   getReslotOptions: async () => [],
@@ -800,4 +802,33 @@ it('operator auth roundtrip invalidates an old refresh record callback', async (
   fireAuth({ ...STAFF, uid: 'u2' }); await flush(); fireAuth(STAFF); await flush();
   await act(async () => old()); expect(send).not.toHaveBeenCalled();
   await act(async () => el.unmount()); callableHandlers.map.clear(); bookingDocs.map.clear(); membershipRead.getCustomerMembership.mockReset();
+});
+
+describe('film and coatings dry outside', () => {
+  const film = (o: Partial<ServiceJob> = {}) => mkJob('jA', { status: 'IN_PROGRESS', bayId: 'p1', scheduledDate: '2026-12-21', estimatedEndDate: '2026-12-21', estimatedEndAt: '2026-12-21T11:30:00.000Z', stay: { days: 2, until: '2026-12-23' }, ...o });
+  const open = async (job: ServiceJob) => { let el: any; await act(async () => { el = create(createElement(JobDetailScreen)); }); emitJob('jA', job); await flush(); return el; };
+
+  it('one button frees the bay; the check comes after', async () => {
+    moveOutsideToDry.mockClear();
+    const el = await open(film());
+    expect(textOf(el)).toContain('Wed, 23 Dec');
+    press(el, 'Work done, dry outside'); await flush();
+    expect(moveOutsideToDry).toHaveBeenCalledWith("jA");
+    expect(advanceJobStatus).not.toHaveBeenCalled();
+    await act(async () => el.unmount());
+  });
+  it('outside, the next step is the final check and the car can come back into a bay', async () => {
+    const el = await open(film({ bayReleasedAt: '2026-12-21T11:00:00.000Z', bayReleasedBy: 'u' }));
+    expect(textOf(el)).toContain('Drying outside');
+    expect(textOf(el)).toContain('Outside, the bay is free');
+    expect(textOf(el)).not.toContain('Work done, dry outside');
+    press(el, 'Final check'); await flush();
+    expect(advanceJobStatus).toHaveBeenCalledOnce();
+    await act(async () => el.unmount());
+  });
+  it('a wash never asks to dry', async () => {
+    const el = await open(film({ stay: null }));
+    expect(textOf(el)).not.toContain('dry outside');
+    await act(async () => el.unmount());
+  });
 });

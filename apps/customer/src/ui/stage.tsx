@@ -24,7 +24,7 @@ export function Layer({ motion, style, children, ...rest }: { motion?: string | 
 /** The ceiling lights. */
 export function StageTubes({ height = 150, dim = false }: { height?: number; dim?: boolean }) {
   if (!web) return null;
-  return <Layer style={{ inset: "0 0 auto", height, opacity: dim ? 0.55 : 1, display: "flex", justifyContent: "space-around", padding: "0 18px", maskImage: "linear-gradient(#000 20%, transparent)", WebkitMaskImage: "linear-gradient(#000 20%, transparent)" }}>
+  return <Layer style={{ inset: "0 0 auto", height, opacity: dim ? 0.55 : 1, display: "flex", justifyContent: "space-around", padding: "0 18px", maskImage: "linear-gradient(black 20%, transparent)", WebkitMaskImage: "linear-gradient(black 20%, transparent)" }}>
     {[0, 0.12, 0.22, 0.3, 0.36].map((d) => createElement("i", { key: d, className: "st-tube", style: { width: 3, height: "100%", borderRadius: 3, background: stage.onNight, opacity: 0.34, boxShadow: stageArt.tubeGlow, animationDelay: `${d}s` } }))}
   </Layer>;
 }

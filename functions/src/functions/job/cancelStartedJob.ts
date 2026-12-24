@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
+import { hasReleasedBay } from "@autodeck/core";
 import type { Booking, Invoice, Payment, ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
@@ -49,7 +50,7 @@ export const cancelStartedJob = onCall({ region: "asia-south1", enforceAppCheck:
     const booking = bookingRef ? ((await tx.get(bookingRef)).data() as Booking | undefined) : undefined;
 
     const now = new Date().toISOString();
-    const hold = job.bayId && CAR_ON_SITE.includes(job.status) ? { heldAfterCancel: true, heldAfterCancelAt: now } : {};
+    const hold = job.bayId && !hasReleasedBay(job) && CAR_ON_SITE.includes(job.status) ? { heldAfterCancel: true, heldAfterCancelAt: now } : {};
     tx.update(ref, {
       status: "CANCELLED",
       statusHistory: [...job.statusHistory, { status: "CANCELLED", changedAt: now, changedBy: user.uid, notes: data.reason }],

@@ -23,7 +23,7 @@ import { getOffers, offerToCampaign } from "../../lib/offer-service";
 import type { OfferView } from "@autodeck/core";
 import { getStudioInfo, todayIST } from "../../lib/booking-service";
 import { listenToJobsForVehicle } from "../../lib/job-service";
-import { normalizeSegment, FIRST_STUDIO_ID, JOB_STATUS_LABEL, IN_STUDIO_LABEL } from "@autodeck/core";
+import { isOutside, normalizeSegment, FIRST_STUDIO_ID, JOB_STATUS_LABEL, IN_STUDIO_LABEL } from "@autodeck/core";
 import { useRouter } from "expo-router";
 import { layout } from "@autodeck/ui/theme";
 import { formatDateShort } from "@autodeck/ui";
@@ -36,7 +36,7 @@ import type { Service, Booking } from "@autodeck/core";
 import { getServiceCatalogue} from "../../lib/catalogue-service";
 import { getStories, type StoryGroup } from "../../lib/story-service";
 import { homeStoryGroups, seenKeyOf } from "../../lib/story-groups";
-import type { HomeLive, HomeViewProps } from "../../ui/HomeView";
+import type { HomeLive, HomeViewProps } from "../../ui/home-view";
 import { HomeScene, HomeStageScene } from "../../ui/HomeScene";
 import { Ghost } from "../../ui/floor";
 import { Scene, StageGhost } from "../../ui/stage";
@@ -204,7 +204,7 @@ export default function HomeScreen() {
     : m.dueInvoice
       ? { kicker: "Payment due", title: "View your bill", detail: "Review the issued bill", onPress: () => router.push({ ...invoiceHref(m.dueInvoice!.id), params: { invoiceId: m.dueInvoice!.id, returnTo: "home" } }) }
     : m.liveJob
-      ? { kicker: "Live now", title: m.liveJob.visitId?(sharedProgress?.headline??(sharedVisit?.error?"Visit unavailable":"Checking visit…")):JOB_STAGE[m.liveJob.status] ?? "In the studio", detail: sharedProgress?.line??sinceLabel(m.liveJob.scheduledAt), ready: m.liveJob.visitId ? null : readyBy(m.liveJob), minutes: m.liveJob.visitId || !m.liveJob.estimatedEndAt ? null : Math.ceil((Date.parse(m.liveJob.estimatedEndAt) - Date.now()) / 60_000), done: (sharedProgress?.status ?? (m.liveJob.visitId ? null : m.liveJob.status)) === "READY_FOR_DELIVERY", onPress: () => router.push(liveId ? { pathname: "/(tabs)/bookings/[id]", params: { id: liveId, returnTo: "home" } } : "/(tabs)/bookings") }
+      ? { kicker: "Live now", title: m.liveJob.visitId?(sharedProgress?.headline??(sharedVisit?.error?"Visit unavailable":"Checking visit…")):(isOutside(m.liveJob) ? "Drying" : JOB_STAGE[m.liveJob.status]) ?? "In the studio", detail: sharedProgress?.line??sinceLabel(m.liveJob.scheduledAt), ready: m.liveJob.visitId ? null : readyBy(m.liveJob), minutes: m.liveJob.visitId || m.liveJob.stay || !m.liveJob.estimatedEndAt ? null : Math.ceil((Date.parse(m.liveJob.estimatedEndAt) - Date.now()) / 60_000), done: (sharedProgress?.status ?? (m.liveJob.visitId ? null : m.liveJob.status)) === "READY_FOR_DELIVERY", onPress: () => router.push(liveId ? { pathname: "/(tabs)/bookings/[id]", params: { id: liveId, returnTo: "home" } } : "/(tabs)/bookings") }
       : m.toPay
         ? { kicker: "Still to pay", title: `${rupees(m.toPay.duePaise)} to pay`, detail: "Pay at the studio", onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.toPay!.targetId, returnTo: "home" } }) }
       : m.upcomingBooking

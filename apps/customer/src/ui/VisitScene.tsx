@@ -18,7 +18,7 @@ const wide = { position: "absolute", inset: 0, width: "100%", height: "100%", ob
 function LitSide({ paint, reached }: { paint: CarPaint; reached: number }) {
   const [here, setHere] = useState(0);
   if (!web) return null;
-  const at = Math.round(reached * 100), edge = `linear-gradient(90deg,#000 ${at - 8}%,transparent ${at + 8}%)`;
+  const at = Math.round(reached * 100), edge = `linear-gradient(90deg,black ${at - 8}%,transparent ${at + 8}%)`;
   const img = (src: string, more: object) => createElement("img", { key: src, src, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setHere((n) => n + 1), style: { ...tallest, ...more } });
   return <>
     {img(carShot(paint, "side-dark"), {})}

@@ -134,4 +134,5 @@ export * from "./car-models.js";
 export * from "./car-colours.js";
 export * from "./job-progress.js";
 export * from "./car-step.js";
+export * from "./car-stay.js";
 export * from "./visit-car.js";

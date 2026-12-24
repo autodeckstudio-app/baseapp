@@ -67,6 +67,8 @@ export default function BookingConfirmScreen() {
     estimatedEndAt: string;
     estimatedEndDate: string;
     endTime: string;
+    stayDays?: string;
+    goesHome?: string;
     notes?: string;
   }>();
   const extraIds=bookingExtras(params.extras),extrasKey=extraIds?.join(",")??"invalid";
@@ -445,12 +447,15 @@ export default function BookingConfirmScreen() {
     params.scheduledDate &&
     new Date(`${params.scheduledDate}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
-  const isMultiDay = !!params.estimatedEndDate && params.estimatedEndDate !== params.scheduledDate;
+  // A car that stays to dry goes home on a day. The hours of work in the bay are ours, not a pick-up time.
+  const stays = Number(params.stayDays) > 0 && params.goesHome ? Number(params.stayDays) : 0;
+  const endDate = stays ? params.goesHome : params.estimatedEndDate;
+  const isMultiDay = !!endDate && endDate !== params.scheduledDate;
   const displayEndDate =
-    params.estimatedEndDate &&
-    new Date(`${params.estimatedEndDate}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
+    endDate &&
+    new Date(`${endDate}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" });
 
-  const durationLabel = service ? formatServiceTime(selectionMinutes??service.estimatedDurationMinutes) : "-";
+  const durationLabel = stays ? `${stays} days` : service ? formatServiceTime(selectionMinutes??service.estimatedDurationMinutes) : "-";
   // Pickup/drop fee rides inside the shown total once the server quote exists; the fee
   // itself is still paid at the studio (PICKUP_POLICY), never added to the online charge.
   const pickupFeePaise = pickupQuoteInfo ? pickupQuoteInfo.feePaise : null;
@@ -465,14 +470,14 @@ export default function BookingConfirmScreen() {
         <SheetLine small label="Car" value={vehicle ? `${vehicle.make} ${vehicle.model} · ${vehicle.registrationNumber}` : "-"} />
         <SheetLine small label="Date" value={displayDate ?? "-"} />
         <SheetLine small label="Time" value={params.scheduledTime ? `${params.scheduledTime}` : "-"} />
-        <SheetLine small label="Duration" value={durationLabel} />
-        <SheetLine small label="Expected ready" value={displayEndDate ? `${displayEndDate}${params.endTime ? `, ${params.endTime}` : ""}` : "-"} last />
+        <SheetLine small label={stays ? "Stays with us" : "Duration"} value={durationLabel} />
+        <SheetLine small label={stays ? "Goes home" : "Expected ready"} value={displayEndDate ? `${displayEndDate}${!stays && params.endTime ? `, ${params.endTime}` : ""}` : "-"} last />
       </Sheet>
 
       {isMultiDay ? (
         <Notice
-          title="Multi-day service"
-          body={`Your car stays at the studio from ${displayDate} through ${displayEndDate}.`}
+          title={stays ? `Your car stays ${stays} days` : "Multi-day service"}
+          body={stays ? `It dries with us and goes home on ${displayEndDate}.` : `Your car stays at the studio from ${displayDate} through ${displayEndDate}.`}
         />
       ) : null}
 

@@ -1,7 +1,7 @@
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
-import {hasReleasedBay} from "@autodeck/core";
+import {carStay,hasReleasedBay,isOutside} from "@autodeck/core";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import type { ServiceJob, StudioConfig, Service } from "@autodeck/core";
 import { MAX_SERVICE_SPAN_DAYS } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
@@ -15,7 +15,7 @@ import {
   hasConflict,
   type OccupiedInterval,
 } from "../../lib/availability.js";
-import { computeScheduleEnd } from "../../lib/schedule.js";
+import { computeScheduleEnd, openMinutesBetween, utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
 import { readBayTypeLocks, writeBayTypeLocks, cancelledHeldJobIds } from "../../lib/bay-type-lock.js";
 import { isReservationBackedPending } from "@autodeck/core";
 import { activeReservationsForBays } from "../../lib/bay-reservations.js";
@@ -71,14 +71,16 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
     );
   }
 
-  if(hasReleasedBay(job))throw new HttpsError("failed-precondition","This bay was released as empty. Do not move the car back into a working bay without a new capacity-checked visit.");
+  // A car drying outside can come back into a bay (its next service, or a touch-up). A car that is ready cannot.
+  const back=isOutside(job);
+  if(hasReleasedBay(job)&&!back)throw new HttpsError("failed-precondition","This bay was released as empty. Do not move the car back into a working bay without a new capacity-checked visit.");
   const previousBayId = job.bayId;
   const now = new Date().toISOString();
 
   await db.runTransaction(async (tx) => {
     const freshSnap = await tx.get(db.collection(COLLECTIONS.jobs()).doc(data.jobId));
     const fresh = freshSnap.data() as ServiceJob | undefined;
-    if (!fresh || fresh.visitId!==job.visitId || hasReleasedBay(fresh) || fresh.status === "STANDBY" || fresh.status === "DELIVERED" || fresh.status === "CANCELLED" || fresh.status !== job.status || fresh.bayId !== job.bayId || fresh.scheduledAt !== job.scheduledAt) {
+    if (!fresh || fresh.visitId!==job.visitId || hasReleasedBay(fresh) !== back || fresh.status === "STANDBY" || fresh.status === "DELIVERED" || fresh.status === "CANCELLED" || fresh.status !== job.status || fresh.bayId !== job.bayId || fresh.scheduledAt !== job.scheduledAt) {
       throw new HttpsError("failed-precondition", "Job changed. Reload it before assigning a bay.");
     }
 
@@ -121,7 +123,9 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
     }
 
     const actualStart=targetPresent?new Date(Math.max(nowMs,Date.parse(job.scheduledAt))):new Date(job.scheduledAt);
-    const actualEnd=targetPresent?computeScheduleEnd(actualStart,job.estimatedDurationMinutes,config.operatingHours,config.holidays,config.timezone):new Date(job.estimatedEndAt);
+    // Back from drying: only the work that was still planned when it went out, one hour at the least.
+    const minutes=back?Math.max(60,openMinutesBetween(new Date(fresh.bayReleasedAt!),new Date(job.estimatedEndAt),config.operatingHours,config.holidays,config.timezone)):job.estimatedDurationMinutes;
+    const actualEnd=targetPresent?computeScheduleEnd(actualStart,minutes,config.operatingHours,config.holidays,config.timezone):new Date(job.estimatedEndAt);
     const occupied: OccupiedInterval[] = [];
     for (const doc of activeJobsSnap.docs) {
       if (doc.id === data.jobId) continue; // the job being reassigned never conflicts with itself
@@ -142,8 +146,13 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
       );
     }
 
+    // Back in a bay: the bay is held again until the new end, and the car never goes home sooner than was promised.
+    const endDate = utcToLocalDate(actualEnd, config.timezone);
+    const again = back && fresh.stay ? carStay(fresh.stay.days, fresh.scheduledDate, endDate, config) : null;
+    const returned = back ? { bayReleasedAt: FieldValue.delete(), bayReleasedBy: FieldValue.delete(), estimatedEndAt: actualEnd.toISOString(), estimatedEndDate: endDate, ...(again ? { stay: again } : {}) } : {};
     tx.update(db.collection(COLLECTIONS.jobs()).doc(data.jobId), {
       bayId: data.bayId,
+      ...returned,
       updatedAt: now,
     });
 
@@ -151,6 +160,8 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
     if (job.bookingId) {
       tx.update(db.collection(COLLECTIONS.bookings()).doc(job.bookingId), {
         bayId: data.bayId,
+        ...returned,
+        ...(back ? { estimatedEndTime: utcToLocalTime(actualEnd, config.timezone) } : {}),
         updatedAt: now,
       });
     }
@@ -167,7 +178,7 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
       user,
       studioId: job.studioId,
       before: { bayId: previousBayId },
-      after: { bayId: data.bayId, reason: data.reason ?? null },
+      after: { bayId: data.bayId, reason: data.reason ?? null, ...(back ? { backFromDrying: true } : {}) },
     });
   }, { maxAttempts: 10 });
 

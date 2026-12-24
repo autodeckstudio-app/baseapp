@@ -1,7 +1,7 @@
 import{serviceOnlineBookingIssue}from'@autodeck/core';
 import {acceptedServiceQuote} from "../../lib/accepted-service-quote.js";
 import type {QuoteJourney} from "@autodeck/core";
-import {hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
+import {carStay, hasReleasedBay, stayDays, isReservationBackedPending} from "@autodeck/core";
 import { customerHasPriority } from "../../lib/priority-access.js";
 import { heldStartTimes, isPriorityHeld } from "../../lib/priority-hold.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -158,7 +158,9 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
       });
     }
   }
-  return { slots: visible.slice(0, MAX_RETURNED_SLOTS) };
+  // The day the customer gets the car back, which for film and ceramic is not the day the work ends.
+  const days = stayDays([service, ...cartExtras]);
+  return { slots: visible.slice(0, MAX_RETURNED_SLOTS).map((s) => (days ? { ...s, stay: carStay(days, s.date, s.estimatedEndDate, config) } : s)) };
 });
 
 /** Start times for a mixed-bay visit: every stage planned in the order the work is done (service-map.ts) with 0 transfer minutes, each in a
