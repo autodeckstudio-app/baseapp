@@ -1,16 +1,16 @@
-import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle, floatCard } from "@autodeck/ui/theme";
-import { CanvasBackdrop, CanvasTitle } from "../../components/CanvasTitle";
+// Club at the counter: take the payment for a plan asked for in the app, or sell one to a customer who is here.
 import { useCallback, useEffect, useState } from "react";
-import { View, Text, TextInput, ScrollView } from "react-native";
+import { View } from "react-native";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import type { Customer, Membership, MembershipPlan, Payment } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import { Button, TextInput } from "@autodeck/ui";
 import { db, functions } from "../../lib/firebase";
 import { useAuth } from "../../hooks/useAuth";
-import { colors, spacing, radius, typography, Button, ErrorState, LoadingState } from "@autodeck/ui";
+import { DeskPage, NotReady } from "../../components/DeskPage";
+import { ListRow, Note, Panel, Quiet, Section } from "../../components/floor-kit";
+import { Choice, THIRD } from "../../components/NewCarFields";
 import { MembershipPaymentFields } from "../../components/MembershipPaymentFields";
 import { canCollectPayment, receiptMatches, type ReceiptBinding } from "../../lib/record-payment-rules";
 
@@ -18,7 +18,7 @@ type PaidMethod = "cash" | "upi_manual" | "bank_transfer";
 const PAID_METHODS: { value: PaidMethod; label: string }[] = [
   { value: "cash", label: "Cash" },
   { value: "upi_manual", label: "UPI" },
-  { value: "bank_transfer", label: "Bank transfer" },
+  { value: "bank_transfer", label: "Bank" },
 ];
 
 type PendingRow = {
@@ -39,27 +39,7 @@ function fmtDate(iso: string): string {
   return `${d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" })} ${d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase()}`;
 }
 
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <Text
-      onPress={onPress}
-      style={{
-        paddingVertical: 6,
-        paddingHorizontal: spacing.md,
-        borderRadius: radius.full,
-        borderWidth: 1,
-        borderColor: active ? colors.accent : colors.border,
-        backgroundColor: active ? "rgba(240,125,40,0.14)" : "transparent",
-        color: active ? colors.accent : colors.textMuted,
-        fontSize: 13,
-        fontWeight: "600",
-        overflow: "hidden",
-      }}
-    >
-      {label}
-    </Text>
-  );
-}
+const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
 
 export default function MembershipsScreen() {
   const auth = useAuth();
@@ -128,10 +108,10 @@ export default function MembershipsScreen() {
         method: methodById[row.membership.id] ?? ((row.payment?.method as PaidMethod) || "cash"),
         manualReference: refById[row.membership.id]?.trim() || undefined,
       });
-      setMessage(`${row.planName} membership is now ACTIVE for ${row.customerName}. The customer has been notified.`);
+      setMessage(`${row.planName} is on for ${row.customerName}. They have been told.`);
       await load();
     } catch {
-      setMessage("Could not confirm the payment.");
+      setMessage("The payment was not saved. Try again.");
     } finally {
       setBusy(false);
     }
@@ -152,7 +132,7 @@ export default function MembershipsScreen() {
       setSearched(true);
       if (c && !planId) setPlanId(activePlans()[0]?.id ?? "");
     } catch {
-      setMessage("Could not look up the customer.");
+      setMessage("Search did not work. Try again.");
     } finally {
       setBusy(false);
     }
@@ -179,7 +159,7 @@ export default function MembershipsScreen() {
       let customerId = found?.id;
       if (!customerId) {
         if (!newName.trim() || !newEmail.trim()) {
-          setMessage("Enter the new customer's name and email to register them first.");
+          setMessage("Add their name and email first.");
           return;
         }
         const reg = httpsCallable<{ name: string; email: string; phone?: string }, { customer: Customer }>(functions, "createWalkinCustomer");
@@ -191,10 +171,10 @@ export default function MembershipsScreen() {
         return;
       }
       const fn = httpsCallable<{ customerId: string; planId: string; method: PaidMethod; manualReference?: string | undefined }, { membershipId: string }>(functions, "createWalkinMembership");
-      const result = await fn(isUpiClaim ? { customerId, planId, method: saleMethod } : { customerId, planId, method: saleMethod, manualReference: saleRef.trim() || undefined });
+      await fn(isUpiClaim ? { customerId, planId, method: saleMethod } : { customerId, planId, method: saleMethod, manualReference: saleRef.trim() || undefined });
       setMessage(isUpiClaim
-        ? "UPI payment claimed. The office confirms it after checking the account - the membership stays pending until then."
-        : `Walk-in sale complete - membership ${result.data.membershipId} is ACTIVE.`);
+        ? "Sent to the office. The plan starts once they see the money in the account."
+        : "Done. The plan is on.");
       setFound(null);
       setPhone("");
       setSearched(false);
@@ -204,117 +184,57 @@ export default function MembershipsScreen() {
       setSaleReceipt(null);
       await load();
     } catch {
-      setMessage("Could not complete the walk-in sale.");
+      setMessage("That did not go through. Try again.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (error) return <ErrorState title="Memberships unavailable" message={error} onRetry={() => void load()} />;
-  if (!pending) return <LoadingState label="Loading memberships" />;
-
-  const inputStyle = {
-    backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}),
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    paddingVertical: 10,
-    paddingHorizontal: spacing.md,
-    color: colors.textPrimary,
-    fontSize: 14,
-  } as const;
-
+  const plan = activePlans().find((p) => p.id === planId);
+  const chosen = (r: PendingRow): PaidMethod => methodById[r.membership.id] ?? ((r.payment?.method as PaidMethod) || "cash");
   return (
-    <View style={{ flex: 1 }}>
-    <CanvasBackdrop />
-    <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130, gap: spacing.lg, width: "100%", maxWidth: 1040, alignSelf: "center" }}>
-      <View style={{ gap: spacing.xs }}>
-        <CanvasTitle eyebrow="Front desk" title="Memberships" />
-        <Text style={{ ...typography.caption, color: colors.textMuted }}>Approve pending purchases and sell plans at the front desk.</Text>
-      </View>
-
-      <View style={{ gap: spacing.sm }}>
-        <Text style={{ ...typography.title, color: colors.textPrimary }}>Pending payment approvals ({pending.length})</Text>
-        {pending.length === 0 ? (
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>No pending requests.</Text>
-        ) : (
-          pending.map((r) => (
-            <View key={r.membership.id} style={{ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, padding: spacing.md, gap: spacing.sm }}>
-              <Text style={{ ...typography.title, color: colors.textPrimary }}>{r.planName} - {r.customerName}</Text>
-              <Text style={{ ...typography.caption, color: colors.textMuted }}>
-                {r.customerPhone} - Requested {fmtDate(r.membership.createdAt)}
-                {r.payment ? ` - ₹${(r.payment.amount / 100).toLocaleString("en-IN")} (${r.payment.method.replace("_", " ")})` : " - no payment record found"}
-              </Text>
-              {r.payment?.method === "upi_manual" ? (
-                <Text style={{ ...typography.caption, color: colors.textMuted }}>
-                  UPI claim waiting for the office. Staff cannot confirm UPI - only the office can, after checking the account.
-                </Text>
-              ) : (
-                <>
-                  <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-                    {PAID_METHODS.map((m) => (
-                      <Chip
-                        key={m.value}
-                        label={`Paid via ${m.label}`}
-                        active={(methodById[r.membership.id] ?? ((r.payment?.method as PaidMethod) || "cash")) === m.value}
-                        onPress={() => { setMethodById((prev) => ({ ...prev, [r.membership.id]: m.value })); setRefById((prev) => ({ ...prev, [r.membership.id]: "" })); }}
-                      />
-                    ))}
-                  </View>
-                  <TextInput
-                    style={inputStyle}
-                    placeholder={(methodById[r.membership.id] ?? ((r.payment?.method as PaidMethod) || "cash")) === "cash" ? "Reference / note (optional)" : "Payment reference (required)"}
-                    placeholderTextColor={colors.textMuted}
-                    value={refById[r.membership.id] ?? ""}
-                    onChangeText={(t) => setRefById((prev) => ({ ...prev, [r.membership.id]: t }))}
-                  />
-                  <Button label={busy ? "Working..." : "Approve - payment received"} onPress={() => void approve(r)} disabled={busy} />
-                </>
-              )}
-            </View>
-          ))
-        )}
-      </View>
-
-      <View style={{ gap: spacing.sm }}>
-        <Text style={{ ...typography.title, color: colors.textPrimary }}>Walk-in sale</Text>
-        <Text style={{ ...typography.caption, color: colors.textMuted }}>Sell a membership at the front desk. It activates immediately once payment is taken.</Text>
-        <View style={{ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" ? floatCard(nightMaterial) : {}), borderRadius: 28, padding: spacing.md, gap: spacing.sm }}>
-          <TextInput
-            style={inputStyle}
-            placeholder="Customer mobile number"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="phone-pad"
-            value={phone}
-            onChangeText={(t) => { setPhone(t); setSearched(false); setFound(null); setSaleReceipt(null); setSaleRef(""); }}
-          />
-          <Button label="Find customer" onPress={() => void lookup()} disabled={busy || phone.replace(/[^0-9]/g, "").length < 10} variant="secondary" />
-          {searched && !found && (
+    <DeskPage title="Club" sub="Sell a plan or take a payment">
+      {message ? <Note>{message}</Note> : null}
+      {error || !pending ? <NotReady error={error} onRetry={() => void load().catch((e) => setError(e instanceof Error ? e.message : "Try again."))} /> : null}
+      {pending?.length ? <Section title="Waiting to pay">{pending.map((r) => (
+        <View key={r.membership.id} style={{ gap: 10 }}>
+          <Panel>
+            <ListRow title={r.customerName} sub={r.customerPhone || undefined} end={r.payment ? rupees(r.payment.amount) : "No payment yet"} endSub={fmtDate(r.membership.createdAt)} tone="ink" />
+            <ListRow title={r.planName} sub={r.payment?.method === "upi_manual" ? "Paid by UPI. The office checks the account and confirms it." : undefined} long />
+          </Panel>
+          {r.payment?.method === "upi_manual" ? null : (
             <>
-              <Text style={{ ...typography.caption, color: colors.textMuted }}>No customer with this number. Register them:</Text>
-              <TextInput style={inputStyle} placeholder="Name" placeholderTextColor={colors.textMuted} value={newName} onChangeText={setNewName} />
-              <TextInput style={inputStyle} placeholder="Email" placeholderTextColor={colors.textMuted} autoCapitalize="none" keyboardType="email-address" value={newEmail} onChangeText={setNewEmail} />
-            </>
-          )}
-          {found && <Text style={{ ...typography.body, color: colors.success }}>Found: {found.name} ({found.phone})</Text>}
-          {(found || (searched && !found)) && (
-            <>
-              <Text style={{ ...typography.caption, color: colors.textMuted, textTransform: "uppercase", letterSpacing: 1 }}>Plan</Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs }}>
-                {activePlans().map((p) => (
-                  <Chip key={p.id} label={`${p.name} - ${(p.priceInPaise / 100).toFixed(0)} INR`} active={planId === p.id} onPress={() => { setPlanId(p.id); setSaleReceipt(null); setSaleRef(""); }} />
-                ))}
+              <View accessibilityLabel="How they paid" style={{ flexDirection: "row", gap: 8 }}>
+                {PAID_METHODS.map((m) => <Choice key={m.value} label={m.label} width={THIRD} on={chosen(r) === m.value} onPress={() => { setMethodById((prev) => ({ ...prev, [r.membership.id]: m.value })); setRefById((prev) => ({ ...prev, [r.membership.id]: "" })); }} />)}
               </View>
-              {activePlans().length === 0 && <Text style={{ ...typography.caption, color: colors.textMuted }}>No active plans. Ask an admin to activate one.</Text>}
-              <MembershipPaymentFields amountPaise={planId ? activePlans().find((p) => p.id === planId)?.priceInPaise ?? null : null} method={saleMethod} onMethod={(m) => { setSaleMethod(m); setSaleReceipt(null); setSaleRef(""); }} verified={receiptMatches(saleReceipt, saleBinding())} onVerified={(v) => setSaleReceipt(v ? saleBinding() : null)} reference={saleRef} onReference={setSaleRef} />
-              <Button label={busy ? "Processing..." : saleMethod === "upi_manual" ? "Send UPI claim to the office" : "Sell and activate"} onPress={() => void sell()} disabled={busy || !planId} />
+              <TextInput label={chosen(r) === "cash" ? "Note (optional)" : "Payment reference (required)"} value={refById[r.membership.id] ?? ""} onChangeText={(t) => setRefById((prev) => ({ ...prev, [r.membership.id]: t }))} />
+              <Button label="Payment received" variant="secondary" loading={busy} disabled={busy} onPress={() => void approve(r)} />
             </>
           )}
         </View>
-      </View>
+      ))}</Section> : null}
 
-      {message && <Text style={{ ...typography.caption, color: colors.textSecondary }}>{message}</Text>}
-    </ScrollView>
-    </View>
+      {pending ? (
+        <Section title="Sell a plan">
+          <TextInput label="Mobile" keyboardType="phone-pad" placeholder="98250 11223" value={phone} onChangeText={(t) => { setPhone(t); setSearched(false); setFound(null); setSaleReceipt(null); setSaleRef(""); }} />
+          {!searched ? <Button label="Find customer" onPress={() => void lookup()} loading={busy} disabled={busy || phone.replace(/[^0-9]/g, "").length < 10} /> : null}
+          {found ? <Panel><ListRow title={found.name} sub={found.phone} end="Found" tone="ink" /></Panel> : null}
+          {searched && !found ? (
+            <>
+              <Quiet>New here. Add their name and email.</Quiet>
+              <TextInput label="Name" value={newName} onChangeText={setNewName} />
+              <TextInput label="Email" autoCapitalize="none" keyboardType="email-address" value={newEmail} onChangeText={setNewEmail} />
+            </>
+          ) : null}
+        </Section>
+      ) : null}
+      {pending && searched ? (
+        <Section title="Which plan?">
+          {activePlans().length ? <View style={{ gap: 8 }}>{activePlans().map((p) => <Choice key={p.id} label={`${p.name}, ${rupees(p.priceInPaise)}`} on={planId === p.id} onPress={() => { setPlanId(p.id); setSaleReceipt(null); setSaleRef(""); }} />)}</View> : <Quiet>No plan is on sale. Ask the office.</Quiet>}
+          <MembershipPaymentFields amountPaise={plan?.priceInPaise ?? null} method={saleMethod} onMethod={(m) => { setSaleMethod(m); setSaleReceipt(null); setSaleRef(""); }} verified={receiptMatches(saleReceipt, saleBinding())} onVerified={(v) => setSaleReceipt(v ? saleBinding() : null)} reference={saleRef} onReference={setSaleRef} />
+          <Button label={saleMethod === "upi_manual" ? "Send to the office" : "Start the plan"} onPress={() => void sell()} loading={busy} disabled={busy || !planId} />
+        </Section>
+      ) : null}
+    </DeskPage>
   );
 }

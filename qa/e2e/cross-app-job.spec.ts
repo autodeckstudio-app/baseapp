@@ -40,7 +40,6 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await page.getByText(seed.scenarioA.reg).first().click();
     await expectSettled(page);
     await expect(page.getByText(/Working on it/i).first()).toBeVisible();
-    await page.getByText("Money", { exact: true }).first().click();
     await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).filter({ visible: true }).first()).toBeVisible();
   });
 

@@ -76,5 +76,5 @@ export function useMyDay() {
     catch (e) { if(scopeRef.current===actionScope)setNote(dayErrorNote(e)); }
     finally { if(scopeRef.current===actionScope){runLock.current=false;setBusy(null);} }
   }
-  return { readError:employeeError||attendanceError,retry:()=>setReadAttempt(n=>n+1),confirmDialog:checkoutConfirmation.dialog,ready: attendanceReady, noProfile: employeeSource===owner && meLoaded && !currentMe, state, onBreak, actions: attendanceReady?dayActions(currentToday):{in:false,bs:false,be:false,out:false}, busy, note:employeeError?"Staff details could not load. Tap Retry your day to check again.":attendanceError?"Today's attendance could not load. Tap Retry your day to check again.":note, run };
+  return { person: currentMe, record: currentToday, readError:employeeError||attendanceError,retry:()=>setReadAttempt(n=>n+1),confirmDialog:checkoutConfirmation.dialog,ready: attendanceReady, noProfile: employeeSource===owner && meLoaded && !currentMe, state, onBreak, actions: attendanceReady?dayActions(currentToday):{in:false,bs:false,be:false,out:false}, busy, note:employeeError?"Staff details could not load. Tap Retry your day to check again.":attendanceError?"Today's attendance could not load. Tap Retry your day to check again.":note, run };
 }

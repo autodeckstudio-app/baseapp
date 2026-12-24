@@ -40,7 +40,7 @@ describe("backend features enabled with their backend release", () => {
   });
   it("the screens are gated on those flags", () => {
     expect(src("../app/(tabs)/jobs/inspection/[jobId].tsx")).toContain("INSPECTION_PHOTOS_ENABLED && jobId");
-    expect(src("../app/(tabs)/jobs/[id].tsx")).toContain("ADMIN_APPROVAL_ENABLED && job");
+    expect(src("../app/(tabs)/jobs/[id].tsx")).toContain('open === "office" && ADMIN_APPROVAL_ENABLED');
     expect(src("../app/(tabs)/jobs/[id].tsx")).toContain("UPI_RECORD_ENABLED && cashConfirm.mode === \"record\"");
     expect(src("../app/(tabs)/pickups.tsx")).toContain("PICKUP_LEG_PROGRESS_ENABLED && confirmed");
   });

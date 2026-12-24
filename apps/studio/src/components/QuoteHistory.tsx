@@ -1,8 +1,7 @@
 // History for a car and for a customer (plan steps 2 and 3): every quote on the same car or by the same
 // customer, whatever its stage, so the studio sees the whole story before writing a new one.
 import { useState } from "react";
-import { Text, View } from "react-native";
-import { Button, colors, radius, spacing, typography } from "@autodeck/ui";
+import { ListRow, Panel } from "./floor-kit";
 import { QUOTE_PHASE_LABEL, type QuoteJourney } from "@autodeck/core";
 
 export type HistoryQuote = Pick<QuoteJourney, "id" | "phase" | "scope" | "offer">;
@@ -29,29 +28,19 @@ export function QuoteHistory({
     setOpen(kind); setLoading(true); setError("");
     try {
       setRows(await load(kind === "car" ? { vehicleId: quote.scope.vehicleId } : { customerId: quote.customerId }));
-    } catch { setError("History could not load. Try again."); }
+    } catch { setError("Did not load. Try again."); }
     finally { setLoading(false); }
   }
+  const list = (kind: "car" | "customer", title: string, none: string) => (
+    <>
+      <ListRow title={title} end={open === kind ? "Hide" : "See"} label={title} onPress={busy || loading ? undefined : () => void show(kind)} />
+      {open !== kind ? null : loading ? <ListRow title="Loading" /> : error ? <ListRow title={error} /> : rows.length ? rows.map((r) => <ListRow key={r.id} title={r.scope.coverage} sub={[QUOTE_PHASE_LABEL[r.phase], r.id === quote.id ? "this one" : ""].filter(Boolean).join(", ")} end={r.offer ? rupees(r.offer.totalPaise) : undefined} tone="ink" />) : <ListRow title={none} />}
+    </>
+  );
   return (
-    <View style={{ gap: spacing.sm }}>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
-        <Button label="History for this car" variant="ghost" size="md" fullWidth={false} disabled={busy || loading} onPress={() => void show("car")} />
-        <Button label="History for this customer" variant="ghost" size="md" fullWidth={false} disabled={busy || loading} onPress={() => void show("customer")} />
-      </View>
-      {error ? <Text accessibilityRole="alert" style={{ ...typography.body, color: colors.error }}>{error}</Text> : null}
-      {open && !loading && !error ? (rows.length ? (
-        <View style={{ gap: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, padding: spacing.md, backgroundColor: colors.surfaceSunken }}>
-          <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{open === "car" ? "Every quote on this car" : "Every quote for this customer"}</Text>
-          {rows.map((r) => (
-            <View key={r.id} style={{ flexDirection: "row", justifyContent: "space-between", gap: spacing.sm }}>
-              <Text style={{ ...typography.body, color: colors.textPrimary, flex: 1 }}>{r.scope.coverage}{r.id === quote.id ? " · this quote" : ""}</Text>
-              <Text style={{ ...typography.caption, color: colors.textMuted }}>{QUOTE_PHASE_LABEL[r.phase]}{r.offer ? ` · ${rupees(r.offer.totalPaise)}` : ""}</Text>
-            </View>
-          ))}
-        </View>
-      ) : (
-        <Text style={{ ...typography.caption, color: colors.textMuted }}>{open === "car" ? "No other quote on this car yet." : "No other quote for this customer yet."}</Text>
-      )) : null}
-    </View>
+    <Panel>
+      {list("car", "Earlier prices for this car", "None for this car yet")}
+      {list("customer", "Earlier prices for this customer", "None for this customer yet")}
+    </Panel>
   );
 }

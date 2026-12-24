@@ -2,9 +2,9 @@
 export const NEXT_STEP_LABEL: Record<string, string> = {
   PENDING_VEHICLE: "Car is here",
   VEHICLE_RECEIVED: "Start work",
-  IN_PROGRESS: "Work done, check it",
+  IN_PROGRESS: "Work done",
   QUALITY_CHECK: "Car is ready",
-  READY_FOR_DELIVERY: "Hand over car",
+  READY_FOR_DELIVERY: "Give car back",
 };
 
 /** Where the car stands now, in the words staff use on the floor. */

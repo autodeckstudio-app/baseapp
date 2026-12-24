@@ -29,8 +29,8 @@ export const CUSTOMER_SCREENS = [
   "/quote-request", "/store", "/store/bag", "/store/orders", "/services", "/shop", "/sell",
 ];
 export const STUDIO_SCREENS = [
-  "/", "/bays", "/walkin", "/lookup", "/account", "/alerts", "/calendar", "/estimates", "/expected",
-  "/gift-check", "/memberships", "/pickups", "/service-quotes", "/store-orders",
+  "/", "/bays", "/walkin", "/lookup", "/account", "/alerts", "/estimates",
+  "/memberships", "/pickups", "/service-quotes", "/store-orders",
 ];
 export const ADMIN_SCREENS = [
   "/dashboard", "/menu", "/bookings", "/jobs", "/coming-in", "/customers", "/cars", "/vehicles", "/payments",

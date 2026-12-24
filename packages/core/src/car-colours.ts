@@ -149,3 +149,40 @@ export function coloursFor(car: { make: string; model: string } | null): CarColo
   return [...own.map((name) => { const hex = HEX.get(name); return hex ? { name, hex } : { name }; }), ...CAR_COLOURS.filter((c) => !own.includes(c.name))];
 }
 export const FACTORY_CARS: Array<{ make: string; model: string }> = Object.entries(FACTORY).flatMap(([make, models]) => Object.keys(models).map((model) => ({ make, model })));
+
+/** The paints we have car pictures for. Every colour name lands on the closest one. */
+export const CAR_PAINTS = ["white", "silver", "grey", "black", "red", "blue", "green", "brown", "orange", "gold"] as const;
+export type CarPaint = (typeof CAR_PAINTS)[number];
+
+const PLAIN = new Map(CAR_COLOURS.map((c) => [c.name.toLowerCase(), c.hex] as const));
+const ANY_CASE = new Map([...HEX].map(([name, hex]) => [name.toLowerCase(), hex] as const));
+/** Words people type when the colour is not on a list; the last word in a name says the most ("Pearl White"). */
+const WORDS: Array<[RegExp, CarPaint]> = [
+  [/white|ivory|pearl/, "white"], [/silver|platinum/, "silver"], [/gr[ea]y|graphite|gun ?metal|titanium/, "grey"], [/black|ebony/, "black"],
+  [/red|maroon|wine|crimson/, "red"], [/blue|navy/, "blue"], [/green|olive|teal/, "green"], [/brown|copper/, "brown"],
+  [/orange/, "orange"], [/gold|beige|yellow|bronze|champagne/, "gold"],
+];
+
+function paintOfHex(hex: string): CarPaint {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), light = (max + min) / 2, spread = max - min;
+  const strong = spread === 0 ? 0 : spread / (1 - Math.abs(2 * light - 1));
+  if (strong < 0.12) return light < 0.2 ? "black" : light < 0.66 ? "grey" : light < 0.86 ? "silver" : "white";
+  const turn = max === r ? ((g - b) / spread + 6) % 6 : max === g ? (b - r) / spread + 2 : (r - g) / spread + 4;
+  const hue = turn * 60;
+  if (hue >= 335 || hue < 12) return "red";
+  if (hue < 30) return strong > 0.6 ? "orange" : "brown";
+  if (hue < 56) return "gold";
+  if (hue < 188) return "green";
+  return "blue";
+}
+
+/** The car picture to show for a colour name; null when nothing is known about the colour. */
+export function carPaint(name: string | null | undefined): CarPaint | null {
+  const n = (name ?? "").trim().toLowerCase();
+  if (!n) return null;
+  const hex = ANY_CASE.get(n) ?? PLAIN.get(n);
+  if (hex) return paintOfHex(hex);
+  const found = WORDS.map(([word, paint]) => ({ paint, at: n.search(word) })).filter((x) => x.at >= 0).sort((a, b) => b.at - a.at)[0];
+  return found?.paint ?? null;
+}

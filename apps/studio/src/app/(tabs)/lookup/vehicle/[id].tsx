@@ -1,19 +1,21 @@
-import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
+// One car: whose it is, whether it is here, and its past visits.
 import { useEffect, useState } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../../../lib/firebase";
 import { useAuth } from "../../../../hooks/useAuth";
 import { useJobLabels } from "../../../../hooks/useBayNames";
 import { listenToJobsForVehicleAtStudio } from "../../../../lib/lookup-service";
+import { carFace } from "../../../../lib/job-people";
+import { visitRows } from "../../../../lib/visit-rows";
 import { COLLECTIONS } from "@autodeck/database";
 import { segmentLabel } from "@autodeck/core";
 import type { Vehicle, Customer, ServiceJob } from "@autodeck/core";
 import { DocPhoto } from "../../../../components/DocPhoto";
-import { colors, spacing, radius, typography, ListRow, JobCard, LoadingState, ErrorState } from "@autodeck/ui";
+import { VisitList } from "../../../../components/VisitList";
+import { FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section, TopBar } from "../../../../components/floor-kit";
+import { ErrorState, LoadingState } from "@autodeck/ui";
 
 export default function LookupVehicleScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -49,39 +51,20 @@ export default function LookupVehicleScreen() {
 
   if (error) return <ErrorState message={error} />;
   if (auth.status !== "ready" || vehicle === undefined) return <LoadingState />;
-  if (vehicle === null) return <ErrorState title="Vehicle not found" />;
+  if (vehicle === null) return <ErrorState title="Car not found" />;
 
+  const face = carFace(vehicle);
+  const { here, past } = visitRows(jobs);
+  const work = (j: ServiceJob) => labels.services[j.serviceId] ?? j.lines?.[0]?.name ?? "Visit";
+  const back = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/lookup"));
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: "transparent" }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 130 }}>
-      <Text style={{ ...typography.heading, color: colors.textPrimary }}>
-        {vehicle.year} {vehicle.make} {vehicle.model}
-      </Text>
-      <Text style={{ ...typography.body, color: colors.textMuted, marginBottom: spacing.lg }}>{vehicle.registrationNumber}</Text>
-
-      <View style={{ backgroundColor: colors.surface, ...(NightPlatform.OS === "web" && nightMaterial ? nightSurfaceStyle : {}), borderRadius: radius.lg, paddingHorizontal: spacing.lg, marginBottom: spacing.lg }}>
-        <ListRow label="Category" value={segmentLabel(vehicle.category) ?? "-"} />
-        <View style={{ height: 1, backgroundColor: colors.divider }} />
-        {owner ? (
-          <ListRow label="Owner" value={owner.name} showChevron onPress={() => router.push(`/(tabs)/lookup/customer/${owner.id}`)} />
-        ) : (
-          <ListRow label="Owner" value="-" />
-        )}
-      </View>
-
-      <DocPhoto label="RC photo" doc={{ kind: "rc", vehicleId: id as string, path: vehicle.rcPhotoUrl }} />
-
-      <Text style={sectionTitle}>Jobs at this studio ({jobs.length})</Text>
-      {jobs.length === 0 ? (
-        <Text style={{ ...typography.caption, color: colors.textMuted }}>No jobs at this studio yet.</Text>
-      ) : (
-        jobs.map((j) => (
-          <View key={j.id} style={{ marginBottom: spacing.sm }}>
-            <JobCard job={j} carName={vehicle ? `${vehicle.make} ${vehicle.model}` : undefined} bayName={j.bayId ? labels.bays[j.bayId] : undefined} serviceName={labels.services[j.serviceId] ?? j.lines?.[0]?.name} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />
-          </View>
-        ))
-      )}
-    </ScrollView>
+    <View style={{ flex: 1 }}>
+      <FloorPage label={face.name} hall={<Hall><TopBar onBack={back} /><HallCar paint={face.paint} name={face.name} /><HallWords title={face.name} sub={[face.plate, vehicle.year, segmentLabel(vehicle.category)].filter(Boolean).join(", ")} /></Hall>}>
+        {here.length ? <Section title="Here now"><VisitList jobs={here} car={() => face} work={work} /></Section> : null}
+        <Panel>{owner ? <ListRow title={owner.name} sub={owner.phone || undefined} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${owner.id}`)} /> : <ListRow title="Owner not found" />}</Panel>
+        <Section title="Past visits">{past.length ? <VisitList jobs={past} car={() => face} work={work} past /> : <Quiet>No visits yet.</Quiet>}</Section>
+        <DocPhoto label="RC photo" doc={{ kind: "rc", vehicleId: id as string, path: vehicle.rcPhotoUrl }} />
+      </FloorPage>
+    </View>
   );
 }
-
-const sectionTitle = { ...typography.title, color: colors.textPrimary, marginBottom: spacing.sm } as const;

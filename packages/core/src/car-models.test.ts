@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CAR_MAKES, carSizeLabel, findCarMake, findCarModel, listedCarSize, suggestCarMakes, suggestCarModels } from "./car-models";
-import { CAR_COLOURS, FACTORY_CARS, coloursFor } from "./car-colours";
+import { CAR_COLOURS, CAR_PAINTS, FACTORY_CARS, carPaint, coloursFor } from "./car-colours";
 
 describe("car models", () => {
   it("lists every model once per brand", () => {
@@ -67,4 +67,16 @@ describe("car colours", () => {
     for (const c of FACTORY_CARS) for (const { name, hex } of coloursFor(c)) { expect(name).not.toMatch(/roof|\(|dual/i); expect(name.length).toBeLessThanOrEqual(24); if (hex) expect(hex).toMatch(/^#[0-9A-F]{6}$/); }
   });
   it("falls back to plain colours", () => { expect(coloursFor(null)).toEqual(CAR_COLOURS); expect(coloursFor({ make: "Honda", model: "City" })).toEqual(CAR_COLOURS); });
+});
+
+describe("car picture for a colour", () => {
+  it("lands every listed colour on a paint we have a picture for", () => {
+    for (const c of FACTORY_CARS) for (const { name, hex } of coloursFor(c)) if (hex) expect(CAR_PAINTS).toContain(carPaint(name));
+  });
+  it("reads plain, factory and typed names", () => {
+    const want: Record<string, string> = { White: "white", "atlas white": "white", "Abyss Black": "black", "Starry Night": "blue", "Fiery Red": "red", "Titan Grey": "grey", "Typhoon Silver": "silver", "Robust Emerald": "green", "Caffeine Brown": "brown", "Lucent Orange": "orange", "Cosmic Gold": "gold", "dark maroon": "red", "pearl white": "white", "olive green": "green" };
+    for (const [name, paint] of Object.entries(want)) expect(`${name}: ${carPaint(name)}`).toBe(`${name}: ${paint}`);
+    expect(carPaint("")).toBeNull();
+    expect(carPaint("zebra")).toBeNull();
+  });
 });

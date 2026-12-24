@@ -35,7 +35,7 @@ export function alertRoute(a: StaffAlert): string | null {
   if (a.entityType === "Quote") return "/(tabs)/service-quotes";
   if (a.entityType === "StoreOrder") return "/(tabs)/store-orders";
   if (a.title.endsWith(" to do")) return "/(tabs)/pickups";
-  if (a.entityType === "Booking") return "/(tabs)/expected";
+  if (a.entityType === "Booking") return "/(tabs)";
   return null;
 }
 

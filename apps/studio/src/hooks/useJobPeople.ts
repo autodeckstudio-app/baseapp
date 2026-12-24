@@ -3,7 +3,7 @@ import { doc, onSnapshot } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import type { ServiceJob } from "@autodeck/core";
 import { db } from "../lib/firebase";
-import { jobCar, type VehicleLite } from "../lib/job-people";
+import { carFace, jobCar, jobFace, type VehicleLite } from "../lib/job-people";
 
 /** Only the mounted feed's records are watched. No process-wide cache crosses accounts. */
 export function useJobPeople(jobs: ServiceJob[], owner: string | null, tenantId: string | null) {
@@ -35,6 +35,7 @@ export function useJobPeople(jobs: ServiceJob[], owner: string | null, tenantId:
   const known=source?.scope===scope?source:null;
   return {
     car:(job:ServiceJob)=>owner&&job.tenantId===tenantId?jobCar(job,known?.vehicles??{}):undefined,
+    face:(job:ServiceJob)=>owner&&job.tenantId===tenantId?jobFace(job,known?.vehicles??{}):carFace(null),
     customer:(job:ServiceJob)=>owner&&job.tenantId===tenantId?known?.customers[job.customerId]:undefined,
   };
 }

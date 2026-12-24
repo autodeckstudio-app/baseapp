@@ -1,8 +1,23 @@
-import{useCallback,useRef,useState}from'react';import{useFocusEffect}from'expo-router';import{Pressable,ScrollView,Text,TextInput,View}from'react-native';import{floor as board}from'@autodeck/ui/tokens';import{httpsCallable}from'firebase/functions';import{functions}from'../../lib/firebase';import{useAuth}from'../../hooks/useAuth';import{CanvasBackdrop,CanvasTitle}from'../../components/CanvasTitle';import{Button,EmptyState,colors,spacing,radius,typography}from'@autodeck/ui';import type{QuoteJourney}from'@autodeck/core';
+// Prices to write: cars that came for a free check before a price. Staff check the car, write the price, and the office sends it.
+import { useCallback, useRef, useState } from "react";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { TextInput, View } from "react-native";
+import { httpsCallable } from "firebase/functions";
+import type { QuoteJourney } from "@autodeck/core";
+import { Button } from "@autodeck/ui";
+import { floor } from "@autodeck/ui/tokens";
+import { functions } from "../../lib/firebase";
+import { useAuth } from "../../hooks/useAuth";
+import { DeskPage } from "../../components/DeskPage";
+import { PricesSwitch } from "../../components/PricesSwitch";
+import { ListRow, Note, Panel, Quiet, Section, Segment, TextLink, field } from "../../components/floor-kit";
+
+const STAGES = [{ id: "inspection_confirmed", label: "Coming" }, { id: "inspection_arrived", label: "Here" }, { id: "inspection_completed", label: "Checked" }];
 type Row=Pick<QuoteJourney,'requestedReference'|'id'|'customerId'|'scope'|'phase'|'version'|'findings'|'inspection'|'offer'|'draft'|'history'|'officeAnswer'>&{customer?:{name:string|null}|null;vehicle?:{make:string|null;model:string|null;registrationNumber:string|null}|null;service?:{name:string|null}|null};
 import{SERVICE_QUOTES_READY as READY}from'../../lib/service-quote-release';import{QuoteJourneyPanel}from'../../components/QuoteJourneyPanel';import{QuoteHistory,type HistoryKey,type HistoryQuote}from'../../components/QuoteHistory';
-export default function QuoteInspections(){
- const auth=useAuth(),[rows,setRows]=useState<Row[]>([]),[notes,setNotes]=useState<Record<string,string>>({}),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[phase,setPhase]=useState('inspection_confirmed'),[cursor,setCursor]=useState<{createdAt:string;id:string}|null>(null);
+export default function PricesToWrite(){
+ const{stage}=useLocalSearchParams<{stage?:string}>();
+ const auth=useAuth(),[rows,setRows]=useState<Row[]>([]),[notes,setNotes]=useState<Record<string,string>>({}),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[phase,setPhase]=useState(STAGES.some(x=>x.id===stage)?stage!:'inspection_confirmed'),[cursor,setCursor]=useState<{createdAt:string;id:string}|null>(null);
  const studioId=auth.status==='ready'?auth.claims.studioId:null;
  const identity=auth.status==='ready'?JSON.stringify([auth.user.uid,auth.claims.tenantId,auth.claims.role,studioId]):null;
  const rawKey=JSON.stringify([identity,phase]),scope=useRef({rawKey,epoch:0});if(scope.current.rawKey!==rawKey)scope.current={rawKey,epoch:scope.current.epoch+1};
@@ -19,8 +34,42 @@ export default function QuoteInspections(){
  async function update(q:Row,command:unknown){
   if(!READY||!identity||!active.current||writeLock.current||busy||loadedKey!==key)return;
   const requestKey=key,epoch=++generation.current;writeLock.current=true;setBusy(true);setError('');setMessage('');
-  try{const r=await httpsCallable<unknown,Row>(functions,'updateServiceQuote')({id:q.id,operationId:`q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,10)}`,expectedVersion:q.version,command});if(current.current===requestKey&&generation.current===epoch){setRows(old=>r.data.phase===phase?old.map(x=>x.id===q.id?{...x,...r.data}:x):old.filter(x=>x.id!==q.id));if(r.data.phase!==phase)setMessage(r.data.phase==='inspection_arrived'?'Arrival recorded. Find this car under With us.':r.data.phase==='inspection_completed'?'Findings shared. Find this request under Done.':'Request updated. Refresh to see its current stage.');}}catch{if(current.current===requestKey&&generation.current===epoch)setError('Update was not confirmed. Refresh before trying again.')}finally{writeLock.current=false;if(active.current&&current.current===requestKey){if(generation.current===epoch)setBusy(false);else void load()}}
+  try{const r=await httpsCallable<unknown,Row>(functions,'updateServiceQuote')({id:q.id,operationId:`q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,10)}`,expectedVersion:q.version,command});if(current.current===requestKey&&generation.current===epoch){setRows(old=>r.data.phase===phase?old.map(x=>x.id===q.id?{...x,...r.data}:x):old.filter(x=>x.id!==q.id));if(r.data.phase!==phase)setMessage(r.data.phase==='inspection_arrived'?'Saved. The car is now under Here.':r.data.phase==='inspection_completed'?'The customer has it. The car is now under Checked.':'Saved.');}}catch{if(current.current===requestKey&&generation.current===epoch)setError('That was not saved. Tap Refresh, then try again.')}finally{writeLock.current=false;if(active.current&&current.current===requestKey){if(generation.current===epoch)setBusy(false);else void load()}}
  }
  async function loadHistory(filter:HistoryKey):Promise<HistoryQuote[]>{const r=await httpsCallable<unknown,{quotes:HistoryQuote[]}>(functions,'getServiceQuotes')({studioId,...filter});return r.data.quotes}
- return <View style={{flex:1}}><CanvasBackdrop/><ScrollView contentContainerStyle={{padding:spacing.lg,paddingTop:spacing.xl,paddingBottom:130,gap:spacing.lg,maxWidth:1040,width:"100%",alignSelf:"center"}}><CanvasTitle eyebrow="Garage" title="Quotes" views={{group:"quotes",current:"/(tabs)/service-quotes"}}/><Text style={{...typography.body,color:colors.textSecondary}}>Free check-ups before a price. No bay is held.</Text>{!READY?<Text style={{...typography.body,color:colors.textSecondary}}>Not active. Release acceptance is still required.</Text>:<Button label="Refresh inspections" disabled={busy} variant="ghost" size="md" fullWidth={false} loading={busy} onPress={()=>void load()}/>}<View accessibilityRole="tablist" style={{flexDirection:"row",backgroundColor:board.track,borderRadius:14,padding:3}}>{["inspection_confirmed","inspection_arrived","inspection_completed"].map(p=>{const on=p===phase;const label=p==="inspection_confirmed"?"Coming in":p==="inspection_arrived"?"With us":"Done";return <Pressable key={p} accessibilityRole="tab" accessibilityState={{selected:on,disabled:busy}} accessibilityLabel={label} disabled={busy} onPress={()=>{setPhase(p);setRows([]);setCursor(null);}} style={{flex:1,minHeight:44,alignItems:"center",justifyContent:"center",borderRadius:11,backgroundColor:on?board.card:"transparent"}}><Text numberOfLines={1} style={{...typography.bodyMedium,color:on?board.ink:colors.textSecondary}}>{label}</Text></Pressable>})}</View>{cursor?<Button variant="ghost" size="md" fullWidth={false} label="Load earlier requests" disabled={busy} onPress={()=>void load(true)}/>:null}{error?<Text accessibilityRole="alert" style={{...typography.body,color:colors.error}}>{error}</Text>:null}{message?<Text accessibilityLiveRegion="polite" style={{...typography.body,color:colors.textSecondary}}>{message}</Text>:null}{!busy&&!error&&loadedKey===key&&rows.length===0?<EmptyState title="No inspections in this stage" message="Cars booked for a free inspection show here." fill={false}/>:null}{(loadedKey===key?rows:[]).map(q=><View key={q.id} style={{padding:spacing.lg,gap:spacing.sm,borderRadius:20,backgroundColor:board.card}}><Text style={{...typography.bodyMedium,color:colors.textPrimary}}>{q.scope.coverage}</Text><Text style={{...typography.body,color:colors.textPrimary}}>{q.customer?.name??"Customer unavailable"} · {[q.vehicle?.make,q.vehicle?.model,q.vehicle?.registrationNumber].filter(Boolean).join(" ")||"Car unavailable"}</Text><Text style={{...typography.caption,color:colors.textMuted}}>{q.scope.serviceId?q.service?.name??"Published offering unavailable":`Reference enquiry: ${q.requestedReference?.name??q.scope.coverage}. Not a booked service.`}</Text><Text style={{...typography.caption,color:colors.textMuted}}>{q.requestedReference?`Requested: ${q.requestedReference.brand??""} ${q.requestedReference.name}. ${q.requestedReference.requestedWork??""}`:""}</Text><Text style={{...typography.caption,color:colors.textSecondary}}>{q.phase==="inspection_confirmed"?"Expected arrival":q.phase==="inspection_arrived"?"Car with the team":"Inspection complete"}</Text>{q.phase==='inspection_confirmed'?<Button label="Car has arrived" loading={busy} onPress={()=>void update(q,{kind:'arrive'})}/>:null}{q.phase==='inspection_arrived'?<><Text style={{...typography.caption,color:colors.textSecondary}}>These findings are visible to the customer. Keep internal notes out.</Text><TextInput multiline accessibilityLabel="Customer-visible inspection findings" value={notes[q.id]??''} onChangeText={s=>setNotes(old=>({...old,[q.id]:s}))} placeholder="What should the customer know?" placeholderTextColor={colors.textMuted} style={{...typography.body,color:colors.textPrimary,backgroundColor:colors.surfaceSunken,borderWidth:1,borderColor:colors.border,borderRadius:radius.md,padding:spacing.md,minHeight:120}}/><Button label="Share inspection findings" disabled={!notes[q.id]?.trim()} loading={busy} onPress={()=>void update(q,{kind:'findings',text:notes[q.id]})}/></>:null}{q.findings?<Text style={{...typography.body,color:colors.textPrimary}}>{q.findings}</Text>:null}<QuoteJourneyPanel quote={q} busy={busy} onCommand={c=>void update(q,c)}/><QuoteHistory quote={q} busy={busy} load={loadHistory}/></View>)}</ScrollView></View>
+ const carName=(q:Row)=>[q.vehicle?.make,q.vehicle?.model].filter(Boolean).join(" ")||"Car";
+ const asked=(q:Row)=>q.requestedReference?[q.requestedReference.brand,q.requestedReference.name].filter(Boolean).join(" "):q.service?.name??"Service not listed now";
+ const shown=loadedKey===key?rows:[];
+ return (
+  <DeskPage title="Prices" sub="Cars here for a free check first" top={<PricesSwitch page="/(tabs)/service-quotes"/>}>
+   <Segment label="Which cars to show" disabled={busy} value={phase} options={STAGES} onChange={p=>{setPhase(p);setRows([]);setCursor(null);}}/>
+   {!READY?<Quiet>Not switched on yet.</Quiet>:null}
+   {error?<Note bad>{error}</Note>:null}
+   {message?<Note>{message}</Note>:null}
+   {!shown.length&&!error?<Quiet>{busy||loadedKey!==key?"Loading":"No cars here."}</Quiet>:null}
+   {shown.map(q=>(
+    <Section key={q.id} title={carName(q)}>
+     <Panel>
+      <ListRow title={q.scope.coverage} sub={asked(q)}/>
+      <ListRow title={q.customer?.name??"Customer"} sub={q.vehicle?.registrationNumber??undefined}/>
+      {q.requestedReference?.requestedWork?<ListRow title="They asked for" sub={q.requestedReference.requestedWork} long/>:null}
+      {q.findings?<ListRow title="What we found" sub={q.findings} long/>:null}
+     </Panel>
+     {q.phase==='inspection_confirmed'?<Button label="Car is here" loading={busy} onPress={()=>void update(q,{kind:'arrive'})}/>:null}
+     {q.phase==='inspection_arrived'?(
+      <View style={{gap:10}}>
+       <TextInput multiline accessibilityLabel="What we found, the customer reads this" value={notes[q.id]??''} onChangeText={s=>setNotes(old=>({...old,[q.id]:s}))} placeholder="What did you find? The customer reads this." placeholderTextColor={floor.soft} style={{...field,minHeight:104,textAlignVertical:"top"}}/>
+       <Button label="Tell the customer" variant="secondary" disabled={!notes[q.id]?.trim()} loading={busy} onPress={()=>void update(q,{kind:'findings',text:notes[q.id]})}/>
+      </View>
+     ):null}
+     <QuoteJourneyPanel quote={q} busy={busy} onCommand={c=>void update(q,c)}/>
+     <QuoteHistory quote={q} busy={busy} load={loadHistory}/>
+    </Section>
+   ))}
+   {READY?<View style={{flexDirection:"row",gap:20}}>
+    {cursor?<TextLink label="Show older" disabled={busy} onPress={()=>void load(true)}/>:null}
+    <TextLink label="Refresh" disabled={busy} onPress={()=>void load()}/>
+   </View>:null}
+  </DeskPage>
+ );
 }

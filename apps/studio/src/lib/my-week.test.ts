@@ -1,0 +1,23 @@
+import { describe, expect, it } from "vitest";
+import type { AttendanceRecord } from "@autodeck/core";
+import { minutesOn, weekBars, weekDays } from "./my-week";
+
+const rec = (o: Partial<AttendanceRecord>) => ({ checkInAt: null, checkOutAt: null, workedMinutes: 0, breaks: [], ...o }) as AttendanceRecord;
+
+describe("my week", () => {
+  it("runs Monday to Sunday, also when today is a Sunday", () => {
+    expect(weekDays("2026-12-24")).toEqual(["2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]);
+    expect(weekDays("2026-12-27")[0]).toBe("2026-12-21");
+  });
+  it("counts today from check in, and past days from the saved hours", () => {
+    const now = Date.parse("2026-12-24T09:30:00Z");
+    expect(minutesOn(rec({ checkInAt: "2026-12-24T03:30:00Z" }), now)).toBe(360);
+    expect(minutesOn(rec({ checkInAt: "x", checkOutAt: "y", workedMinutes: 480 }), now)).toBe(480);
+    expect(minutesOn(null, now)).toBe(0);
+    const w = weekBars({ "2026-12-21": rec({ checkInAt: "x", checkOutAt: "y", workedMinutes: 700 }) }, rec({ checkInAt: "2026-12-24T03:30:00Z" }), "2026-12-24", now);
+    expect(w.bars).toHaveLength(6);
+    expect(w.bars[0]).toMatchObject({ label: "Mon", share: 1 });
+    expect(w.bars[3]).toMatchObject({ today: true, spoken: "Thursday, 6 h 0 min" });
+    expect(w.total).toBe("17 h 40 min");
+  });
+});

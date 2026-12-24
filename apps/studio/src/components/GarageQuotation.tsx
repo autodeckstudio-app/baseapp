@@ -7,6 +7,8 @@ import { colors, spacing, radius, typography, Button } from "@autodeck/ui";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { quoteDraftProblem, quoteDraftSubtotal, rupeesToPaise, QUOTE_LINE_KIND_LABEL, type Booking, type QuoteDraft, type QuoteLineKind } from "@autodeck/core";
 import { listenToQuoteDraft, submitQuoteDraft } from "../lib/garage-quote";
+import { Segment, TextLink, field, panel } from "./floor-kit";
+import { floor } from "@autodeck/ui/tokens";
 
 type Row = { key: number; kind: QuoteLineKind; label: string; amount: string };
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
@@ -77,7 +79,7 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
     } finally { setBusy(false); }
   }
 
-  const input = { ...typography.body, color: colors.textPrimary, backgroundColor: colors.surfaceSunken, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, minHeight: 44 } as const;
+  const input = field;
 
   return (
     <View style={{ gap: spacing.md }}>
@@ -135,20 +137,18 @@ export function QuoteLines({ rows, setRows, input }: { rows: Row[]; setRows: (f:
   return (
     <>
       {rows.map((r, i) => (
-        <View key={r.key} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Pressable accessibilityRole="button" accessibilityLabel={`Line ${i + 1}: ${QUOTE_LINE_KIND_LABEL[r.kind]}. Tap to switch.`} onPress={() => patch(r.key, { kind: r.kind === "part" ? "labour" : "part" })} style={{ minHeight: 44, minWidth: 68, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, alignItems: "center", justifyContent: "center", backgroundColor: r.kind === "part" ? colors.surface : colors.accentMuted }}>
-            <Text style={{ ...typography.captionMedium, color: colors.textPrimary }}>{QUOTE_LINE_KIND_LABEL[r.kind]}</Text>
-          </Pressable>
-          <TextInput accessibilityLabel={`Line ${i + 1} description`} value={r.label} onChangeText={(t) => patch(r.key, { label: t })} placeholder={r.kind === "part" ? "Part" : "Work"} placeholderTextColor={colors.textMuted} style={{ ...input, flex: 1, minWidth: 0 }} />
-          <TextInput accessibilityLabel={`Line ${i + 1} amount in rupees`} value={r.amount} onChangeText={(t) => patch(r.key, { amount: t })} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={colors.textMuted} style={{ ...input, width: 92, textAlign: "right" }} />
-          <Pressable accessibilityRole="button" accessibilityLabel={`Remove line ${i + 1}`} disabled={rows.length === 1} onPress={() => setRows((old) => old.filter((x) => x.key !== r.key))} style={{ minHeight: 44, minWidth: 36, alignItems: "center", justifyContent: "center", opacity: rows.length === 1 ? 0.3 : 1 }}>
-            <Text style={{ ...typography.title, color: colors.textSecondary }}>×</Text>
-          </Pressable>
+        <View key={r.key} style={{ ...panel, padding: 12, gap: 8 }}>
+          <TextInput accessibilityLabel={`Line ${i + 1} description`} value={r.label} onChangeText={(t) => patch(r.key, { label: t })} placeholder={r.kind === "part" ? "Which part?" : "Which work?"} placeholderTextColor={floor.soft} style={{ ...input, width: "100%" }} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Segment label={`Line ${i + 1}, part or labour`} width={148} value={r.kind} options={[{ id: "part", label: QUOTE_LINE_KIND_LABEL.part }, { id: "labour", label: QUOTE_LINE_KIND_LABEL.labour }]} onChange={(kind) => patch(r.key, { kind })} />
+            <TextInput accessibilityLabel={`Line ${i + 1} amount in rupees`} value={r.amount} onChangeText={(t) => patch(r.key, { amount: t })} keyboardType="decimal-pad" placeholder="₹" placeholderTextColor={floor.soft} style={{ ...input, flex: 1, minWidth: 0, textAlign: "right" }} />
+          </View>
+          {rows.length > 1 ? <View style={{ alignSelf: "flex-start" }}><TextLink label="Remove" onPress={() => setRows((old) => old.filter((x) => x.key !== r.key))} /></View> : null}
         </View>
       ))}
       <View style={{ flexDirection: "row", gap: spacing.sm }}>
-        <Button label="+ Part" variant="ghost" size="md" fullWidth={false} onPress={() => add("part")} />
-        <Button label="+ Labour" variant="ghost" size="md" fullWidth={false} onPress={() => add("labour")} />
+        <Button label="Add part" variant="secondary" fullWidth={false} onPress={() => add("part")} />
+        <Button label="Add labour" variant="secondary" fullWidth={false} onPress={() => add("labour")} />
       </View>
     </>
   );

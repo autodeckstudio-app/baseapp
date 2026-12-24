@@ -117,6 +117,9 @@ vi.mock("../../../components/DeliveryConfirmPane", async (importOriginal) => {
   };
 });
 
+// The real sheet draws in a layer that needs a browser page; here its open content is drawn in place.
+vi.mock("../../../components/Sheet", () => ({ Sheet: (p: { open: boolean; children?: unknown }) => (p.open ? p.children : null) }));
+
 import JobDetailScreen from "./[id]";
 
 const mkJob = (id: string, o: Partial<ServiceJob> = {}): ServiceJob => ({
@@ -152,6 +155,14 @@ function press(el: any, label: string) {
   if (hit.length === 0) throw new Error(`no enabled pressable labelled ${JSON.stringify(label)}`);
   act(() => { hit[hit.length - 1].props.onPress(); });
 }
+// Extra work is asked for from the car's More menu.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const openExtraWork = (el: any) => {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  act(() => { el.root.findAll((n: any) => n.props.accessibilityLabel === "More" && typeof n.props.onPress === "function")[0].props.onPress(); });
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  act(() => { el.root.findAll((n: any) => n.props.title === "Found something more" && typeof n.props.onPress === "function")[0].props.onPress(); });
+};
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
 // Capture the onPress of the LAST enabled pressable with an exact label, for
 // retained-callback tests: invoking it after the binding died must be a no-op.
@@ -180,8 +191,8 @@ describe("JobDetailScreen route integration", () => {
     act(() => { el = create(createElement(JobDetailScreen)); });
     emitJob("jA", mkJob("jA"));
     await flush();
-    expect(textOf(el)).toContain("Hand over car");
-    press(el, "Hand over car");
+    expect(textOf(el)).toContain("Give car back");
+    press(el, "Give car back");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit"); // A's declaration open
     // The route moves to job B BEFORE B's listener has delivered anything.
@@ -189,11 +200,11 @@ describe("JobDetailScreen route integration", () => {
     act(() => { el.update(createElement(JobDetailScreen)); });
     await flush();
     expect(textOf(el)).not.toContain("Protection work on this visit");
-    expect(textOf(el)).not.toContain("Hand over car");
+    expect(textOf(el)).not.toContain("Give car back");
     // B's listener then delivers: B's own controls appear.
     emitJob("jB", mkJob("jB"));
     await flush();
-    expect(textOf(el)).toContain("Hand over car");
+    expect(textOf(el)).toContain("Give car back");
   });
 
   it("hides the parent advance button while the delivery confirmation is open (single arm path), restores it on Cancel", async () => {
@@ -201,15 +212,15 @@ describe("JobDetailScreen route integration", () => {
     act(() => { el = create(createElement(JobDetailScreen)); });
     emitJob("jA", mkJob("jA"));
     await flush();
-    press(el, "Hand over car");
+    press(el, "Give car back");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit"); // declaration open
     // The original advance control must not compete with Confirm/Cancel.
-    expect(textOf(el)).not.toContain("Hand over car");
+    expect(textOf(el)).not.toContain("Give car back");
     press(el, "Cancel");
     await flush();
     expect(textOf(el)).not.toContain("Protection work on this visit");
-    expect(textOf(el)).toContain("Hand over car"); // exactly one advance control again
+    expect(textOf(el)).toContain("Give car back"); // exactly one advance control again
   });
 
   it("a live stage change under an open delivery confirm RESETS it instead of transforming it", async () => {
@@ -217,7 +228,7 @@ describe("JobDetailScreen route integration", () => {
     act(() => { el = create(createElement(JobDetailScreen)); });
     emitJob("jA", mkJob("jA"));
     await flush();
-    press(el, "Hand over car");
+    press(el, "Give car back");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     // Someone else delivers the job: the listener pushes the stage change.
@@ -232,7 +243,7 @@ describe("JobDetailScreen route integration", () => {
     act(() => { el = create(createElement(JobDetailScreen)); });
     emitJob("jA", mkJob("jA"));
     await flush();
-    press(el, "Hand over car");
+    press(el, "Give car back");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     expect(paneRenders).toEqual(["jA:READY_FOR_DELIVERY"]);
@@ -250,7 +261,7 @@ describe("JobDetailScreen route integration", () => {
     act(() => { el = create(createElement(JobDetailScreen)); });
     emitJob("jA", mkJob("jA"));
     await flush();
-    press(el, "Hand over car");
+    press(el, "Give car back");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     emitJob("jA", mkJob("jA", { status: "QUALITY_CHECK" })); // killed here
@@ -267,7 +278,7 @@ describe("JobDetailScreen route integration", () => {
     act(() => { el = create(createElement(JobDetailScreen)); });
     emitJob("jA", mkJob("jA"));
     await flush();
-    press(el, "Hand over car");
+    press(el, "Give car back");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     // A different operator signs in: the armed token was bound to u1's scope
@@ -281,7 +292,7 @@ describe("JobDetailScreen route integration", () => {
     act(() => { el = create(createElement(JobDetailScreen)); });
     emitJob("jA", mkJob("jA"));
     await flush();
-    press(el, "Hand over car");
+    press(el, "Give car back");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     // Token refresh: SAME uid, re-scoped to another studio - the operator-scope
@@ -301,7 +312,7 @@ describe("JobDetailScreen route integration", () => {
     act(() => { el = create(createElement(JobDetailScreen)); });
     emitJob("jA", mkJob("jA"));
     await flush();
-    press(el, "Hand over car");
+    press(el, "Give car back");
     await flush();
     expect(textOf(el)).toContain("Protection work on this visit");
     // The service emits undefined the instant a newer token event arrives:
@@ -317,12 +328,12 @@ describe("JobDetailScreen route integration", () => {
 describe("payment read-state guard (no real payments, read-state only)", () => {
   const mk = (id: string, o: Partial<ServiceJob> = {}) => { let el!: any; act(() => { el = create(createElement(JobDetailScreen)); }); emitJob(id, mkJob(id, o)); return el; };
 
-  it("listener not yet delivered: shows checking state, never Not yet initiated, no Record payment", async () => {
+  it("listener not yet delivered: shows checking state, never Not paid yet, no Record payment", async () => {
     const el = mk("jA", { paymentStatus: "unpaid" });
     await flush();
     const t = textOf(el);
     expect(t).toContain("Checking payment status...");
-    expect(t).not.toContain("Not yet initiated");
+    expect(t).not.toContain("Not paid yet");
     expect(t).not.toContain("Record payment");
     expect(t).not.toContain("reconcile");
   });
@@ -332,7 +343,7 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     deliverPayment(null);
     const t = textOf(el);
-    expect(t).not.toContain("Not yet initiated");
+    expect(t).not.toContain("Not paid yet");
     expect(t).toContain("No payment record found");
     expect(t).toContain("marked paid");
     expect(t).toContain("reconcile the payment record");
@@ -577,7 +588,7 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     deliverPayment(null);
     const t = textOf(el);
-    expect(t).toContain("Not yet initiated");
+    expect(t).toContain("Not paid yet");
     expect(t).toContain("Record payment");
   });
 
@@ -590,7 +601,7 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     expect(t).toContain("may already be paid");
     expect(t).toContain("Retry payment status");
     expect(t).not.toContain("Record payment");
-    expect(t).not.toContain("Not yet initiated");
+    expect(t).not.toContain("Not paid yet");
     // retry re-subscribes the listener
     const before = paymentListeners.length;
     press(el, "Retry payment status");
@@ -610,8 +621,8 @@ it('opening record hides redundant outer action and cash retry is available only
  expect(disabled('Start work')).toBe(true);expect(disabled('Record payment')).toBe(true);
  expect(textOf(el)).toContain('Checking linked booking');act(()=>bookingErrors.get('b')!());expect(textOf(el)).toContain('Linked booking unavailable');expect(textOf(el)).toContain('Retry linked booking');
  const quote=(patch:any)=>act(()=>bookingListeners.get('b')!({exists:()=>true,data:()=>({id:'b',tenantId:'t',customerId:'c',priceOnRequest:true,quoteStatus:'quoted',...patch})}));
- quote({});expect(textOf(el)).toContain("original booking quote");expect(textOf(el)).not.toContain("Request Approval");expect(textOf(el)).toContain('Waiting for customer price approval');expect(disabled('Record payment')).toBe(true);
- quote({quoteStatus:'approved'});expect(textOf(el)).toContain('Request Approval');expect(disabled('Start work')).toBe(false);expect(disabled('Record payment')).toBe(false);
+ quote({});openExtraWork(el);expect(textOf(el)).toContain("original booking quote");expect(textOf(el)).not.toContain("Ask the customer");expect(textOf(el)).toContain('Waiting for customer price approval');expect(disabled('Record payment')).toBe(true);
+ quote({quoteStatus:'approved'});expect(textOf(el)).toContain('Ask the customer');expect(disabled('Start work')).toBe(false);expect(disabled('Record payment')).toBe(false);
  quote({priceOnRequest:false,quoteStatus:undefined});expect(disabled('Start work')).toBe(false);expect(disabled('Record payment')).toBe(false);
  });
 
@@ -619,11 +630,11 @@ it('opening record hides redundant outer action and cash retry is available only
 
 it('actual shared floor badge uses checked member state and service timing never promises whole-car readiness',async()=>{visit.get.mockResolvedValue({status:'grouped',jobId:'jA',visitId:'v',revision:1,state:'working',bill:{totalAmount:20000},members:[{jobId:'jA',status:'READY_FOR_DELIVERY',serviceStatus:'Check work',lines:[{name:'Wash'}],history:[]},{jobId:'jB',status:'IN_PROGRESS',serviceStatus:'In progress',lines:[{name:'Detail'}],history:[]}]});let r:any;await act(async()=>{r=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'one'}));await flush();expect(textOf(r)).toContain('Check work');expect(textOf(r)).not.toContain('Work complete');expect(textOf(r)).toContain('Service estimate');expect(textOf(r)).not.toContain('Expected ready');visit.get.mockRejectedValue(Error('offline'));emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'two'}));await flush();expect(textOf(r)).toContain('Visit unavailable');expect(textOf(r)).not.toContain('Work complete');await act(async()=>r.unmount())});
 it('a new cash hold kills an armed counter confirmation and old callbacks cannot collect again',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{paymentStatus:'unpaid'}));await flush();deliverPayment(null);press(el,'Record payment');press(el,'I have the cash');const stale=capturePress(el,'Confirm');emitJob('jA',mkJob('jA',{paymentStatus:'unpaid',cashReconciliationId:'held'}));expect(textOf(el)).toContain('Cash receipt under review - do not collect again');act(()=>stale());await flush();expect(svc.recordManualPayment).not.toHaveBeenCalled();expect(textOf(el)).not.toContain('Record payment');await act(async()=>el.unmount())});
-it('one Work done, check it click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done, check it');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![6]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'stage-v2',operationId:'IN_PROGRESS:stage-v2:forward'});await act(async()=>el.unmount())});
+it('one Work done click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![6]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'stage-v2',operationId:'IN_PROGRESS:stage-v2:forward'});await act(async()=>el.unmount())});
 
 it('bay source distinguishes loaded unassigned, exact reservation, missing bay and unavailable config',async()=>{getStudioConfig.mockResolvedValue({tenantId:'t',bays:[{id:'wash',name:'Wash Bay 1',active:true,bayType:'wash'}]});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{bayId:''}));await flush();expect(textOf(el)).toContain('No bay assigned');expect(textOf(el)).not.toContain('Loading bay');emitJob('jA',mkJob('jA',{bayId:'wash'}));await flush();expect(textOf(el)).toContain('Wash Bay 1');emitJob('jA',mkJob('jA',{bayId:'removed'}));await flush();expect(textOf(el)).toContain('Bay needs review');getStudioConfig.mockRejectedValue(Error('unavailable'));emitJob('jA',mkJob('jA',{studioId:'s2',bayId:'wash'}));await flush();expect(textOf(el)).toContain('Bay unavailable');expect(textOf(el)).not.toContain('Wash Bay 1');await act(async()=>el.unmount())});
 
-it('an already-open additional-service picker refreshes in place and clears its old selection after publication',async()=>{let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS'}));await flush();press(el,'Request Approval');await flush();expect(publishedReads).toHaveLength(1);await act(async()=>publishedReads[0]({services:[{id:'wash',name:'Old listed wash',tenantId:'t'}],publishId:'p1'}));expect(textOf(el)).toContain('Old listed wash');press(el,'Old listed wash');await act(async()=>catalogueEvents[0]({exists:()=>true,data:()=>({publishId:'p2'}),metadata:{fromCache:false}}));expect(textOf(el)).not.toContain('Old listed wash');expect(textOf(el)).toContain('Checking the accepted service list');await act(async()=>publishedReads[1]({services:[{id:'wash',name:'Updated listed wash',tenantId:'t'}],publishId:'p2'}));expect(textOf(el)).toContain('Updated listed wash');const disabled=el.root.findAll((n:any)=>typeof n.props.onPress==='function'&&n.props.disabled===true&&textOfNode(n).includes('approval'));expect(disabled.length).toBeGreaterThan(0);await act(async()=>el.unmount())});
+it('an already-open additional-service picker refreshes in place and clears its old selection after publication',async()=>{let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS'}));await flush();openExtraWork(el);press(el,'Ask the customer');await flush();expect(publishedReads).toHaveLength(1);await act(async()=>publishedReads[0]({services:[{id:'wash',name:'Old listed wash',tenantId:'t'}],publishId:'p1'}));expect(textOf(el)).toContain('Old listed wash');press(el,'Old listed wash');await act(async()=>catalogueEvents[0]({exists:()=>true,data:()=>({publishId:'p2'}),metadata:{fromCache:false}}));expect(textOf(el)).not.toContain('Old listed wash');expect(textOf(el)).toContain('Checking the accepted service list');await act(async()=>publishedReads[1]({services:[{id:'wash',name:'Updated listed wash',tenantId:'t'}],publishId:'p2'}));expect(textOf(el)).toContain('Updated listed wash');const disabled=el.root.findAll((n:any)=>typeof n.props.onPress==='function'&&n.props.disabled===true&&textOfNode(n).includes('approval'));expect(disabled.length).toBeGreaterThan(0);await act(async()=>el.unmount())});
 it('membership badge and refresh panel follow the current job and clear when it has no membership', async () => {
   membershipRead.getCustomerMembership.mockResolvedValue({ id: 'm1', tier: 'platinum', status: 'active', endDate: '2099-01-01', refreshesTotal: 1, refreshesUsed: 0 });
   bookingDocs.map.set('bA', { exists: () => true, data: () => ({ membershipId: 'm1', membershipWashUsed: false, membershipDiscountApplied: false }) });

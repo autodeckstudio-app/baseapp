@@ -15,7 +15,7 @@ describe("staff alerts", () => {
     expect(alertRoute(a({ entityType: "Quote" }))).toBe("/(tabs)/service-quotes");
     expect(alertRoute(a({ title: "Pickup to do" }))).toBe("/(tabs)/pickups");
     expect(alertRoute(a({ entityType: "StoreOrder", entityId: "o1", title: "New store order" }))).toBe("/(tabs)/store-orders");
-    expect(alertRoute(a({}))).toBe("/(tabs)/expected");
+    expect(alertRoute(a({}))).toBe("/(tabs)");
     expect(alertRoute(a({ entityType: null }))).toBeNull();
   });
 });

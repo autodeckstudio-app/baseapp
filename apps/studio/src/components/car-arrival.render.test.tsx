@@ -3,7 +3,7 @@ import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { beforeEach, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({ job: {} as Record<string, unknown>, replace: vi.fn(), save: vi.fn(), advance: vi.fn(), upload: vi.fn() }));
-vi.mock("expo-router", () => ({ useRouter: () => ({ replace: h.replace }), useLocalSearchParams: () => ({ jobId: "j" }) }));
+vi.mock("expo-router", () => ({ useRouter: () => ({ replace: h.replace, back: () => {}, canGoBack: () => false }), useLocalSearchParams: () => ({ jobId: "j" }) }));
 vi.mock("../lib/firebase", () => ({ db: {}, functions: {}, storage: {} }));
 vi.mock("firebase/firestore", () => ({
   doc: () => ({}),
@@ -30,7 +30,7 @@ it("saves the photo, km and marks, then marks the car as here with the fresh ver
   expect(text(r)).toContain("Tata Nexon");
   await act(async () => { by(r, "Photo of the car").props.onPick(new Blob(["x"])); });
   await act(async () => { by(r, "Km on the meter").props.onChangeText("41230"); });
-  await act(async () => { r.root.findAll((n) => n.props.accessibilityRole === "radio" && typeof n.props.onPress === "function")[0]!.props.onPress(); });
+  await act(async () => { r.root.findAll((n) => n.props.accessibilityRole === "button" && n.findAll((c) => c.children.includes("No marks")).length > 0 && typeof n.props.onPress === "function")[0]!.props.onPress(); });
   await act(async () => { by(r, "Car is here").props.onPress(); });
   expect(h.save).toHaveBeenCalledWith("j", expect.objectContaining({ photo: "t/jobs/j/a.jpg", odometer: 41230, damage: null }));
   expect(h.advance.mock.calls[0]!.at(-1)).toMatchObject({ expectedUpdatedAt: "2" });
@@ -42,7 +42,7 @@ it("a failed save keeps everything typed and does not upload the photo twice", a
   const r = await open();
   await act(async () => { by(r, "Photo of the car").props.onPick(new Blob(["x"])); });
   await act(async () => { by(r, "Km on the meter").props.onChangeText("41230"); });
-  await act(async () => { r.root.findAll((n) => n.props.accessibilityRole === "radio" && typeof n.props.onPress === "function")[0]!.props.onPress(); });
+  await act(async () => { r.root.findAll((n) => n.props.accessibilityRole === "button" && n.findAll((c) => c.children.includes("No marks")).length > 0 && typeof n.props.onPress === "function")[0]!.props.onPress(); });
   await act(async () => { by(r, "Car is here").props.onPress(); });
   expect(text(r)).toContain("Not saved. Check your internet");
   expect(h.advance).not.toHaveBeenCalled();

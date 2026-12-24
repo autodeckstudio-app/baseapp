@@ -1,5 +1,5 @@
 import { useLang } from "../lib/language";
-import { Pressable, View, Text } from "react-native";
+import { Pressable, View } from "react-native";
 import { colors, isNightPalette } from "@autodeck/ui";
 import { Icon } from "@autodeck/ui/native";
 import { railActive } from "../lib/rail-active";
@@ -13,27 +13,18 @@ type Props = {
 // Active item is light orange glass with dark orange text (no solid orange block).
 const ACTIVE_INK = "#D95A0A";
 
-// Desktop and tablet navigation: the same idea as the admin sidebar. Daily pages big,
-// the rest quieter, one glass active pill. Phones keep the bottom bar.
-const MAIN: { name: string; label: string; icon: "home" | "bay" | "plus" | "search" | "profile" }[] = [
-  { name: "index", label: "Today", icon: "home" },
-  { name: "bays", label: "Bays", icon: "bay" },
-  { name: "walkin", label: "New car", icon: "plus" },
-  { name: "lookup", label: "Find", icon: "search" },
-  { name: "account", label: "Me", icon: "profile" },
-];
-const MORE: { name: string; label: string }[] = [
-  { name: "expected", label: "Cars coming in" },
-  { name: "estimates", label: "Estimates" },
-  { name: "service-quotes", label: "Cars waiting for a price" },
-  { name: "pickups", label: "Pickup and drop" },
-  { name: "store-orders", label: "Store orders" },
+// Desktop and tablet navigation: the same four places as the bottom bar on a phone, icons only.
+const MAIN: { name: string; label: string; icon: "today" | "floor" | "find" | "me" }[] = [
+  { name: "index", label: "Today", icon: "today" },
+  { name: "bays", label: "Floor", icon: "floor" },
+  { name: "lookup", label: "Find", icon: "find" },
+  { name: "account", label: "Me", icon: "me" },
 ];
 
 export function SideRail({ state, navigation }: Props) {
   const { t } = useLang();
   const active = railActive(state.routes[state.index]?.name);
-  const item = (name: string, label: string, big: boolean, icon?: (typeof MAIN)[number]["icon"]) => {
+  const item = (name: string, label: string, icon: (typeof MAIN)[number]["icon"]) => {
     const on = active === name;
     return (
       <Pressable
@@ -41,22 +32,22 @@ export function SideRail({ state, navigation }: Props) {
         accessibilityRole="button"
         accessibilityLabel={t(label)}
         onPress={() => navigation.navigate(name)}
-        style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: big ? 48 : 38, paddingHorizontal: 14, borderRadius: 999, ...(on ? ({ backgroundColor: "#FFF1E6" } as object) : {}) }}
+        accessibilityState={{ selected: on }}
+        {...({ title: t(label) } as object)}
+        style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 24, ...(on ? ({ backgroundColor: "#FFF1E6" } as object) : {}) }}
       >
-        {icon ? <Icon name={icon} size={20} mono={!on} color={on ? ACTIVE_INK : colors.textPrimary} /> : null}
-        <Text style={{ fontSize: big ? 16 : 13, fontWeight: big ? "600" : "500", color: on ? ACTIVE_INK : colors.textPrimary, opacity: big || on ? 1 : 0.82 }}>{t(label)}</Text>
+        <Icon name={icon} size={22} color={on ? ACTIVE_INK : colors.textPrimary} />
       </Pressable>
     );
   };
   return (
     <View
-      style={{ position: "absolute", top: 14, left: 14, bottom: 14, width: 224, borderRadius: 28, paddingVertical: 20, paddingHorizontal: 12, justifyContent: "space-between", zIndex: 20, ...({ backgroundColor: "#FFFFFF", border: "1px solid #E9EBF0", boxShadow: "0 10px 28px rgba(30,34,50,.06)" } as object) }}
+      style={{ position: "absolute", top: 0, left: 20, bottom: 0, justifyContent: "center", zIndex: 20 }}
+      pointerEvents="box-none"
     >
-      <View style={{ gap: 6 }}>
-        <Text style={{ fontSize: 15, fontWeight: "700", letterSpacing: 2, color: colors.textPrimary, paddingHorizontal: 14, marginBottom: 18 }}>AUTODECK</Text>
-        {MAIN.map((m) => item(m.name, m.label, true, m.icon))}
+      <View style={{ gap: 8, padding: 8, borderRadius: 32, ...({ backgroundColor: "rgba(252,253,254,.78)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid #E1E5EB", boxShadow: "0 14px 30px -14px rgba(43,51,66,.28)" } as object) }}>
+        {MAIN.map((m) => item(m.name, m.label, m.icon))}
       </View>
-      <View style={{ gap: 2 }}>{MORE.map((m) => item(m.name, m.label, false))}</View>
     </View>
   );
 }

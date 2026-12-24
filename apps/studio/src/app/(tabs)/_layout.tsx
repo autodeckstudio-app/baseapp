@@ -7,8 +7,10 @@ import { PillTabBar } from "@autodeck/ui/native";
 import { useWindowDimensions } from "react-native";
 import { SideRail } from "../../components/SideRail";
 
-// Five tabs in plain words: Today, Bays, New car, Find, Me. Everything else opens from these.
-const TAB_ICON: Record<string, "home" | "bay" | "plus" | "search" | "profile"> = { index: "home", bays: "bay", walkin: "plus", lookup: "search", account: "profile" };
+// A page about one car has its own Back and main button at the bottom, so the bar steps aside there.
+const NO_BAR: ReadonlySet<string> = new Set(["jobs", "walkin"]);
+// Four icons: Today, Floor, Find, Me. Everything else opens from these.
+const TAB_ICON: Record<string, "today" | "floor" | "find" | "me"> = { index: "today", bays: "floor", lookup: "find", account: "me" };
 
 
 export default function StudioTabsLayout() {
@@ -17,7 +19,7 @@ export default function StudioTabsLayout() {
   return (
     <Tabs
       backBehavior="history"
-      tabBar={(props) => wide ? <SideRail state={props.state as never} navigation={props.navigation as never} /> : <PillTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} activeColor={isNightPalette ? "rgba(255,255,255,1)" : colors.textPrimary} inactiveColor={isNightPalette ? "rgba(255,255,255,0.55)" : "rgba(20,22,26,0.45)"} dark={isNightPalette} floating slim />}
+      tabBar={(props) => wide ? <SideRail state={props.state as never} navigation={props.navigation as never} /> : NO_BAR.has(props.state.routes[props.state.index]?.name ?? "") ? null : <PillTabBar state={props.state as never} descriptors={props.descriptors as never} navigation={props.navigation as never} icons={TAB_ICON} activeColor={isNightPalette ? "rgba(255,255,255,1)" : colors.textPrimary} inactiveColor={isNightPalette ? "rgba(255,255,255,0.55)" : "rgba(20,22,26,0.45)"} dark={isNightPalette} floating slim />}
       screenOptions={() => ({
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.textMuted,
@@ -27,7 +29,7 @@ export default function StudioTabsLayout() {
         // Same screen motion as the customer app: tabs cross-fade over 250ms.
         animation: "fade",
         transitionSpec: { animation: "timing", config: { duration: 250 } },
-        sceneStyle: nightMaterial ? { backgroundColor: colors.background, ...(NightPlatform.OS === "web" ? floatScene(nightMaterial) : {}), ...(wide ? { paddingLeft: 252 } : {}) } : { backgroundColor: floor.ground, ...(wide ? { paddingLeft: 252 } : {}) },
+        sceneStyle: nightMaterial ? { backgroundColor: colors.background, ...(NightPlatform.OS === "web" ? floatScene(nightMaterial) : {}), ...(wide ? { paddingLeft: 96 } : {}) } : { backgroundColor: floor.ground, ...(wide ? { paddingLeft: 96 } : {}) },
       })}
     >
       <Tabs.Screen
@@ -36,12 +38,12 @@ export default function StudioTabsLayout() {
       />
       <Tabs.Screen
         name="bays"
-        options={{ title: "Bay Board", tabBarLabel: "Bays", headerShown: false }}
+        options={{ title: "Floor", tabBarLabel: "Floor", headerShown: false }}
       />
       <Tabs.Screen
         name="walkin"
-        // The New car screen draws its own single Back (steps back, then leaves), so no header here.
-        options={{ title: "New car", tabBarLabel: "New car", headerShown: false }}
+        // Opens from Floor, Find and a quiet Today. It draws its own single Back (steps back, then leaves), so no header here.
+        options={{ title: "New car", href: null, headerShown: false }}
       />
       <Tabs.Screen
         name="lookup"
@@ -52,8 +54,6 @@ export default function StudioTabsLayout() {
         options={{ title: "Me", tabBarLabel: "Me", headerShown: false }}
       />
       <Tabs.Screen name="pickups" options={{ title: "Pickup and drop", href: null, headerShown: false }} />
-      <Tabs.Screen name="calendar" options={{ title: "Later days", href: null, headerShown: false }} />
-      <Tabs.Screen name="expected" options={{ title: "Coming in", href: null, headerShown: false }} />
       <Tabs.Screen name="estimates" options={{ title: "Estimates", href: null, headerShown: false }} />
       <Tabs.Screen name="service-quotes" options={{ title: "Inspections", href: null, headerShown: false }} />
       <Tabs.Screen
@@ -62,8 +62,6 @@ export default function StudioTabsLayout() {
       />
       <Tabs.Screen name="alerts" options={{ title: "Alerts", href: null, headerShown: false }} />
       <Tabs.Screen name="store-orders" options={{ title: "Store orders", href: null, headerShown: false }} />
-      <Tabs.Screen name="check-in" options={{ title: "Check in", href: null, headerShown: false }} />
-      <Tabs.Screen name="gift-check" options={{ title: "Check a gift", href: null, headerShown: false }} />
       <Tabs.Screen
         name="memberships"
         options={{ title: "Memberships", href: null, headerShown: false }}

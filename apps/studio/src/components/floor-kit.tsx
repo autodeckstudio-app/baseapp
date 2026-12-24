@@ -1,0 +1,221 @@
+// The pieces every floor screen is made of: the bright studio header, the light tube, white panels with rows, chips.
+import { Children, Fragment, createElement, type ReactNode } from "react";
+import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions, type TextStyle } from "react-native";
+import { floor, floorArt, floorHeading } from "@autodeck/ui/tokens";
+import { Icon, Logo } from "@autodeck/ui/native";
+import type { CarPaint } from "@autodeck/core";
+import { CarPicture } from "./CarPicture";
+
+/** Space kept free at the bottom of a page for the tab bar. */
+export const BAR_SPACE = 104;
+export const WIDE = 900;
+export const heading = (size: number): TextStyle => ({ ...floorHeading, fontSize: size, lineHeight: Math.round(size * 1.15), color: floor.ink });
+const web = (style: object) => style as object;
+
+/** A page: the header first, the rest below it. On a wide screen the header stands on the left and the lists on the right. */
+export function FloorPage({ hall, children, label, docked }: { hall: ReactNode; children?: ReactNode; label?: string; docked?: boolean }) {
+  const wide = useWindowDimensions().width >= WIDE;
+  return (
+    <ScrollView accessibilityLabel={label} style={{ flex: 1, backgroundColor: floor.ground }} contentContainerStyle={wide
+      ? { flexDirection: "row", alignItems: "flex-start", gap: 28, padding: 28, paddingBottom: 48, width: "100%", maxWidth: 1180, alignSelf: "center" }
+      : { paddingBottom: BAR_SPACE, width: "100%", ...(docked ? { paddingBottom: 132 } : {}), maxWidth: 640, alignSelf: "center" }}>
+      <View style={wide ? { width: "44%", borderRadius: 28, overflow: "hidden" } : {}}>{hall}</View>
+      <View style={wide ? { flex: 1, minWidth: 0, gap: 24 } : { paddingHorizontal: 16, paddingTop: 20, gap: 24 }}>{children}</View>
+    </ScrollView>
+  );
+}
+
+/** The bright studio: white light falling on a pale floor. `low` is the short version for pages without a car. */
+export function Hall({ children, low }: { children: ReactNode; low?: boolean }) {
+  return (
+    <View style={{ paddingBottom: 20, overflow: "hidden", ...web({ backgroundImage: low ? floorArt.hallLow : floorArt.hall }) }}>
+      <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: 210, flexDirection: "row", justifyContent: "space-around", paddingHorizontal: 26, opacity: low ? 0.7 : 1, ...web({ maskImage: "linear-gradient(black 40%, transparent)", WebkitMaskImage: "linear-gradient(black 40%, transparent)" }) }}>
+        {[0, 1, 2, 3, 4].map((i) => <View key={i} style={{ width: 4, borderRadius: 4, backgroundColor: floor.onInk, ...web({ boxShadow: low ? floorArt.tubeGlowLow : floorArt.tubeGlow }) }} />)}
+      </View>
+      {children}
+    </View>
+  );
+}
+
+/** The AUTODECK word, the same drawing as on the sign-in screen. */
+export function Wordmark() {
+  return Platform.OS === "web" ? createElement("img", { src: "/sign-in/wordmark.svg", alt: "AutoDeck", width: 124, style: { display: "block", height: "auto", marginLeft: 4 } }) : <Logo height={24} />;
+}
+
+/** Logo on a main page, Back on a page opened from another. */
+export function TopBar({ onBack, right }: { onBack?: (() => void) | undefined; right?: ReactNode }) {
+  return (
+    <View style={{ height: 60, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+      {onBack ? (
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={{ minHeight: 44, minWidth: 44, marginLeft: -4, flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <Icon name="back" color={floor.ink} size={22} />
+          <Text style={{ fontSize: 14, fontWeight: "600", color: floor.ink }}>Back</Text>
+        </Pressable>
+      ) : <Wordmark />}
+      <View style={{ flexDirection: "row", alignItems: "center" }}>{right}</View>
+    </View>
+  );
+}
+
+/** A plain icon at the top right of a page. */
+export function TopIcon({ icon, label, onPress }: { icon: "message" | "more"; label: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={22} color={floor.ink} /></Pressable>;
+}
+
+/** The main button on a phone, always in reach at the bottom. It takes the place of the tab bar. */
+export function Dock({ children }: { children: ReactNode }) {
+  return (
+    <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, alignItems: "center", backgroundColor: "rgba(244,246,248,.9)", ...web({ backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", boxShadow: floorArt.dockEdge, paddingBottom: "env(safe-area-inset-bottom)" }) }}>
+      <View style={{ width: "100%", maxWidth: 640, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 16 }}>{children}</View>
+    </View>
+  );
+}
+
+/** Mine or All, kept on this phone. */
+export function ScopeSwitch({ showAll, onChange }: { showAll: boolean; onChange: (all: boolean) => void }) {
+  return <Segment label="Which cars to show" width={128} value={showAll ? "all" : "mine"} options={[{ id: "mine", label: "Mine" }, { id: "all", label: "All" }]} onChange={(v) => onChange(v === "all")} />;
+}
+
+export function Segment<T extends string>({ value, options, onChange, label, width, disabled }: { disabled?: boolean; value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string; width?: number }) {
+  return (
+    <View accessibilityLabel={label} style={{ flexDirection: "row", gap: 3, padding: 3, borderRadius: 24, backgroundColor: floor.track, ...(width ? { width } : {}) }}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <Pressable key={o.id} accessibilityRole="button" accessibilityLabel={o.label} accessibilityState={{ selected: on }} disabled={disabled} onPress={() => onChange(o.id)}
+            style={{ flex: 1, minHeight: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: on ? floor.onInk : "transparent", ...web(on ? { boxShadow: "0 1px 3px rgba(0,0,0,.2)" } : {}) }}>
+            <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: on ? floor.ink : floor.soft }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The car at the top of a page, standing on its own shadow. */
+export function HallCar({ paint, name, onPress }: { paint: CarPaint; name: string; onPress?: () => void }) {
+  const inside = (
+    <>
+      <View style={{ position: "absolute", left: "4%", right: "4%", bottom: 0, height: "20%", ...web({ backgroundImage: "radial-gradient(closest-side, rgba(26,32,43,.58), rgba(26,32,43,0))" }) }} />
+      <CarPicture key={paint} paint={paint} view="three" width="100%" move="roll" style={{ position: "relative" }} />
+    </>
+  );
+  const box = { width: "88%", maxWidth: 440, alignSelf: "center", marginTop: -6 } as const;
+  return onPress ? <Pressable accessibilityRole="button" accessibilityLabel={`Open ${name}`} onPress={onPress} style={box}>{inside}</Pressable> : <View style={box}>{inside}</View>;
+}
+
+/** How far the visit is, as a tube of light. */
+export function Tube({ progress, garage, label }: { progress: number; garage?: boolean; label: string }) {
+  const slide = web({ transform: `translateX(${-(100 - Math.round(Math.min(1, Math.max(0, progress)) * 100))}%)`, transitionProperty: "transform", transitionDuration: ".5s", transitionTimingFunction: "cubic-bezier(.2,.8,.2,1)" });
+  const full = { position: "absolute", top: 0, bottom: 0, left: 0, width: "100%" } as const;
+  return (
+    <View accessibilityRole="progressbar" accessibilityLabel={label} style={{ height: 8, marginTop: 8, marginRight: 5 }}>
+      <View style={{ height: 8, borderRadius: 8, overflow: "hidden", backgroundColor: floor.tubeOff, ...web({ boxShadow: "inset 0 1px 2px rgba(0,0,0,.2)" }) }}>
+        <View style={{ ...full, borderRadius: 8, ...web({ backgroundImage: garage ? floorArt.garageFill : floorArt.studioFill }), ...slide }} />
+      </View>
+      <View pointerEvents="none" style={{ ...full, ...slide }}>
+        <View style={{ position: "absolute", right: -6, top: -4, width: 16, height: 16, ...web({ backgroundImage: garage ? floorArt.garageDot : floorArt.studioDot }) }} />
+      </View>
+    </View>
+  );
+}
+
+/** The words under the car: name, one line, where it is now, how long. */
+export function HallWords({ title, sub, now, note, late, children }: { title: string; sub?: string | undefined; now?: string | undefined; note?: string | undefined; late?: boolean | undefined; children?: ReactNode }) {
+  return (
+    <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
+      <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(25), lineHeight: 28 }}>{title}</Text>
+      {sub ? <Text numberOfLines={2} style={{ fontSize: 14, lineHeight: 20, color: floor.soft, marginTop: 3 }}>{sub}</Text> : null}
+      {now ? (
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginTop: 14 }}>
+          <Text numberOfLines={1} style={{ fontSize: 15, fontWeight: "600", color: floor.ink, flexShrink: 1 }}>{now}</Text>
+          {note ? <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: late ? "600" : "400", color: late ? floor.late : floor.soft }}>{note}</Text> : null}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+export function Section({ title, note, children }: { title?: string; note?: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 10 }}>
+      {title ? (
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+          <Text accessibilityRole="header" style={heading(18)}>{title}</Text>
+          {note ? <Text style={{ fontSize: 13, fontWeight: "600", color: floor.soft }}>{note}</Text> : null}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
+export const panel = { backgroundColor: floor.card, borderRadius: 18, borderWidth: 1, borderColor: floor.panelEdge, ...web({ boxShadow: "0 12px 20px -16px rgba(43,51,66,.25)" }) } as const;
+
+/** A white panel; a hairline goes between its rows. Empty rows are skipped. */
+export function Panel({ children, label }: { children: ReactNode; label?: string }) {
+  const rows = Children.toArray(children);
+  if (!rows.length) return null;
+  return (
+    <View accessibilityLabel={label} style={{ ...panel, paddingHorizontal: 14 }}>
+      {rows.map((r, i) => <Fragment key={i}>{i ? <View style={{ height: 1, backgroundColor: floor.line }} /> : null}{r}</Fragment>)}
+    </View>
+  );
+}
+
+/** One line of a panel. `end` says what tapping does or how long is left; `endSub` sits under it. */
+export function ListRow({ paint, title, sub, end, endSub, tone = "link", onPress, label, long, wrap }: { /** The second line may run on, up to four lines. */ long?: boolean; /** The first line may take as many as it needs. */ wrap?: boolean; paint?: CarPaint | undefined; title: string; sub?: string | undefined; end?: string | undefined; endSub?: string | undefined; tone?: "link" | "ink" | "late"; onPress?: (() => void) | undefined; label?: string | undefined }) {
+  const inside = (
+    <>
+      {paint ? <CarPicture paint={paint} view="side" width={74} /> : null}
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text {...(wrap ? {} : { numberOfLines: 1 })} style={{ fontSize: 15, lineHeight: 20, fontWeight: "700", color: floor.ink }}>{title}</Text>
+        {sub ? <Text numberOfLines={long ? 4 : 1} style={{ fontSize: 13, lineHeight: 18, color: floor.soft }}>{sub}</Text> : null}
+      </View>
+      {end ? (
+        <View style={{ alignItems: "flex-end", flexShrink: 0, maxWidth: "46%" }}>
+          <Text numberOfLines={1} style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: tone === "late" && !endSub ? floor.late : tone === "link" ? floor.link : floor.ink }}>{end}</Text>
+          {endSub ? <Text numberOfLines={1} style={{ fontSize: 13, lineHeight: 18, fontWeight: tone === "late" ? "600" : "400", color: tone === "late" ? floor.late : floor.soft }}>{endSub}</Text> : null}
+        </View>
+      ) : null}
+    </>
+  );
+  const box = { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60, paddingVertical: 9 } as const;
+  if (!onPress) return <View style={box}>{inside}</View>;
+  return <Pressable accessibilityRole="button" {...(label ? { accessibilityLabel: label } : {})} onPress={onPress} style={({ pressed }) => ({ ...box, opacity: pressed ? 0.6 : 1 })}>{inside}</Pressable>;
+}
+
+/** A row of choices that slides sideways; the picked one is black. */
+export function Chips<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityLabel={label} style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ gap: 6, paddingHorizontal: 16 }}>
+      {options.map((o) => {
+        const on = o.id === value;
+        return (
+          <Pressable key={o.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => onChange(o.id)}
+            style={{ minHeight: 44, paddingHorizontal: 15, borderRadius: 22, justifyContent: "center", borderWidth: 1, borderColor: on ? floor.ink : floor.choiceEdge, backgroundColor: on ? floor.ink : floor.card }}>
+            <Text style={{ fontSize: 14, fontWeight: "600", color: on ? floor.onInk : floor.ink }}>{o.label}</Text>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
+/** White typing field with a clear edge, for the places that need their own layout. */
+export const field = { minHeight: 52, paddingHorizontal: 14, paddingVertical: 14, borderRadius: 16, borderWidth: 1.5, borderColor: floor.fieldEdge, backgroundColor: floor.onInk, fontSize: 16, lineHeight: 21, color: floor.ink } as const;
+
+/** What just happened, or what went wrong, in one line. */
+export function Note({ children, bad }: { children: ReactNode; bad?: boolean }) {
+  return <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, fontWeight: "600", color: bad ? floor.late : floor.ink }}>{children}</Text>;
+}
+
+/** A quiet second action written as text. */
+export function TextLink({ label, onPress, disabled, danger }: { label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={disabled} style={{ minHeight: 44, minWidth: 44, justifyContent: "center", opacity: disabled ? 0.5 : 1 }}><Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: danger ? floor.late : floor.link }}>{label}</Text></Pressable>;
+}
+
+export function Quiet({ children }: { children: ReactNode }) {
+  return <Text style={{ fontSize: 14, lineHeight: 20, color: floor.soft }}>{children}</Text>;
+}

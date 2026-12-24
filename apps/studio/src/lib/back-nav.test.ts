@@ -9,15 +9,15 @@ const screens = readdirSync(TABS)
   .map((f) => f.replace(/\.tsx$/, ""));
 
 describe("every Studio screen has a way back", () => {
-  it("finds the screens", () => expect(screens.length).toBeGreaterThan(10));
+  it("finds the screens", () => expect(screens.length).toBeGreaterThan(8));
 
   it("tab roots draw no Back (the bottom bar reaches them)", () => {
-    for (const r of ["index", "bays", "walkin", "account"]) expect(studioBackFallback(["(tabs)", r])).toBeNull();
+    for (const r of ["index", "bays", "account"]) expect(studioBackFallback(["(tabs)", r])).toBeNull();
     expect(studioBackFallback(["(tabs)", "lookup"])).toBeNull();
   });
 
   it("every other screen shows Back with a real parent", () => {
-    const roots = new Set(["index", "bays", "walkin", "account"]);
+    const roots = new Set(["index", "bays", "account"]);
     for (const s of screens.filter((x) => !roots.has(x))) {
       const to = studioBackFallback(["(tabs)", s]);
       expect(to, s).not.toBeNull();

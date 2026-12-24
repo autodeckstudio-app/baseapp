@@ -1,33 +1,25 @@
 // The two photos of a visit and what was noted when the car came in. The ready photo saves as soon as it is taken.
-import { L } from "../lib/language";
 import { useState } from "react";
 import { Text, View } from "react-native";
+import { ListRow, panel } from "./floor-kit";
 import type { ServiceJob } from "@autodeck/core";
-import { Button, colors, radius, spacing, typography } from "@autodeck/ui";
+import { colors, typography } from "@autodeck/ui";
 import { saveCarReadyPhoto } from "../lib/car-arrival";
 import { uploadJobPhoto } from "../lib/job-photo-upload";
 import { CarPhotoField } from "./CarPhotoField";
 import { PhotoThumb } from "./PhotoThumb";
 
-const card = { backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md, marginBottom: spacing.md };
+const card = { ...panel, padding: 14, gap: 10 };
 const isOpen = (job: ServiceJob) => job.status !== "DELIVERED" && job.status !== "CANCELLED";
 
 export function CarArrivalNote({ job, onEdit }: { job: ServiceJob; onEdit: () => void }) {
   const a = job.arrival;
   if (!a && (!isOpen(job) || job.status === "PENDING_VEHICLE")) return null;
+  const note = a ? [a.odometer === null ? "Km not noted" : `${a.odometer.toLocaleString("en-IN")} km`, a.damage ?? "no marks"].join(", ") : "No photo, km or marks yet";
   return (
-    <View style={card}>
-      <Text style={{ ...typography.title, color: colors.textPrimary }}><L>When it came in</L></Text>
-      {a ? (
-        <View style={{ flexDirection: "row", gap: spacing.md, alignItems: "center" }}>
-          {a.photo ? <PhotoThumb path={a.photo} /> : null}
-          <View style={{ flex: 1, gap: 4 }}>
-            <Text style={{ ...typography.body, color: colors.textPrimary }}>{a.odometer === null ? "Km not noted" : `${a.odometer.toLocaleString("en-IN")} km`}</Text>
-            <Text style={{ ...typography.body, color: colors.textPrimary }}>{a.damage ?? "No marks noted"}</Text>
-          </View>
-        </View>
-      ) : <Text style={{ ...typography.body, color: colors.textMuted }}>No photo, km or marks noted.</Text>}
-      {isOpen(job) ? <Button label={a ? "Change" : "Add photo and km"} size="md" variant="secondary" onPress={onEdit} /> : null}
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      {a?.photo ? <PhotoThumb path={a.photo} size={52} /> : null}
+      <View style={{ flex: 1, minWidth: 0 }}><ListRow title="When it came in" sub={note} {...(isOpen(job) ? { end: a ? "Change" : "Add", onPress: onEdit } : {})} /></View>
     </View>
   );
 }

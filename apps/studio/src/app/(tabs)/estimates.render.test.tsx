@@ -13,7 +13,7 @@ it("shows an expired estimate with its send count and the customer's new-quote a
   let t: any;
   await act(async () => { t = create(<Estimates />); });
   const s = text(t);
-  expect(s).toContain("EXPIRED");
-  expect(s).toContain("Customer asked for a new estimate");
+  expect(s).toContain("Expired");
+  expect(s).toContain("Wants a new price");
   expect(s).toContain("Asha");
 });
