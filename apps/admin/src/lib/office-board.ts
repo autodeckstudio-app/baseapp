@@ -1,6 +1,6 @@
 // The Cars board: every car of one day in four columns, from coming in to ready. Pure, and on the same steps
 // and times as Today and the Team app.
-import { todayCar, vehicleSnapshotLabel, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead, type VisitIntakeRead, type VisitWindow } from "@autodeck/core";
+import { todayCar, vehicleSnapshotLabel, visitNotStarted, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead, type VisitIntakeRead, type VisitWindow } from "@autodeck/core";
 import { shiftDay, studioToday } from "./format";
 
 export type BoardKey = "coming" | "waiting" | "working" | "ready";
@@ -53,6 +53,7 @@ export function jobCard(j: ServiceJob, quote: VisitQuoteStatus, today: string, n
 export const visitCarName = (v: VisitRequestRead, car: VehicleSnapshot | null | undefined): string => vehicleSnapshotLabel(car) || v.vehicleLabel;
 
 export function visitCard(v: VisitRequestRead, car?: VehicleSnapshot | null): BoardCard {
+  if (visitNotStarted(v)) return { key: v.id, column: "waiting", car: visitCarName(v, car), color: car?.color ?? null, work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0, note: "Here, not started", tone: "act", order: "0" };
   const gone = v.status === "no_show" ? "Did not come" : v.status === "withdrawn" ? "Cancelled" : null;
   return {
     key: v.id, column: "coming", car: visitCarName(v, car), color: car?.color ?? null, work: v.lines.map((l) => l.name).join(", ") || "Check-up", visit: v, progress: 0,

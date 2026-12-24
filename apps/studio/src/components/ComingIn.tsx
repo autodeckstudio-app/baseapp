@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { VISIT_STATUS_LABEL, VISIT_WINDOW_LABEL, vehicleSnapshotLabel, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
+import { VISIT_STATUS_LABEL, VISIT_WINDOW_LABEL, visitNotStarted, vehicleSnapshotLabel, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
 import { Button } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { useCars } from "../hooks/useCars";
@@ -33,6 +33,7 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
   const list = arrivals(day, jobs.filter(inScope), visits, bookings.filter(inScope)).filter((a) => a.id !== hide);
   const rest = dayRest(jobs.filter(inScope), visits);
   const more = restLine(rest);
+  const waits = (a: Arrival) => a.kind === "visit" && visitNotStarted(a.visit);
   const show = (o: Open) => { setProblem(""); setOpen(o); };
 
   function words(a: Arrival) {
@@ -63,7 +64,7 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
         : loading ? <Panel label="Loading"><ListRow title="Loading" sub="One moment" /></Panel>
         : list.length || more ? (
           <Panel>
-            {list.map((a) => { const w = words(a); return <ListRow key={a.id} paint={w.face.paint} title={w.face.name} sub={w.sub || undefined} end={arrivalTime(a)} tone="ink" onPress={() => (a.kind === "job" ? router.push(`/(tabs)/jobs/${a.job.id}`) : show({ kind: "arrival", arrival: a }))} />; })}
+            {list.map((a) => { const w = words(a); return <ListRow key={a.id} paint={w.face.paint} title={w.face.name} sub={w.sub || undefined} end={arrivalTime(a)} tone={waits(a) ? "link" : "ink"} onPress={() => (a.kind === "job" ? router.push(`/(tabs)/jobs/${a.job.id}`) : a.kind === "visit" && waits(a) ? router.push(walkinFromVisit(a.visit)) : show({ kind: "arrival", arrival: a }))} />; })}
             {more ? <ListRow title={list.length ? "Other cars this day" : "No more cars to come"} sub={more} end="See" onPress={() => show({ kind: "rest" })} /> : null}
           </Panel>
         ) : <Quiet>No cars booked for this day.</Quiet>}

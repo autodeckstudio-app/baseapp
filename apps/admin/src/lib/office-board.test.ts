@@ -48,3 +48,8 @@ it("offers a week of days, and keeps one opened from the bookings grid beyond it
   expect(boardDays(today, today).map((d) => d.label)).toEqual(["Today", "Tomorrow", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"]);
   expect(boardDays(today, "2027-01-03").at(-1)).toEqual({ day: "2027-01-03", label: "Sun, 3 Jan" });
 });
+
+it("a car that came with nothing saved yet waits in plain sight", () => {
+  const v = { id: "v", window: "evening", status: "arrived", started: false, vehicleLabel: "Tesla Model Y", lines: [{ name: "Premium Wash" }] } as never;
+  expect(visitCard(v)).toMatchObject({ column: "waiting", note: "Here, not started", tone: "act" });
+});

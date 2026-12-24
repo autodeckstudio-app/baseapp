@@ -2,7 +2,7 @@
 // Cars: today's board, any of the coming days, and every visit in one list. A tap opens the car in the side panel.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { FIRST_STUDIO_ID, membershipCoveredLabel, visitCars, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
+import { FIRST_STUDIO_ID, membershipCoveredLabel, visitCars, visitNotStarted, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
@@ -121,7 +121,7 @@ export default function CarsPage() {
   const columns = useMemo(() => boardOf([
     ...shown.map((j) => ({ ...jobCard(j, quoteOf(j), today, now), ...(j.vehicleId in cars || j.vehicleSnapshot ? {} : { car: CAR_WAIT }) })),
     // Which team a visit goes to is decided when the car arrives, so both see it.
-    ...(visits.day === day ? visits.rows ?? [] : []).map((v) => visitCard(v, cars[v.vehicleId])),
+    ...(visits.day === day ? (visits.rows ?? []).filter((v) => v.status !== "arrived" || visitNotStarted(v)) : []).map((v) => visitCard(v, cars[v.vehicleId])),
     ...(day === today ? intakes : []).map((i) => intakeCard(i, cars[i.vehicleId], now)),
   ]), [shown, cars, quoteOf, today, now, visits, day, intakes]);
 
@@ -181,7 +181,7 @@ export default function CarsPage() {
         </>
       )}
       <JobPanel at={panelJob} open={open && at?.kind === "job"} now={now} onClose={() => setOpen(false)} />
-      <IntakePanel intake={intakeAt} car={intakeAt ? cars[intakeAt.vehicleId] ?? null : null} phone={intakeAt ? people[intakeAt.customerId]?.phone : null} open={open && at?.kind === "intake"} now={now} onClose={() => setOpen(false)} onAnswered={(next) => { setOpen(false); setIntakes((old) => old.filter((i) => i.id !== next.id)); }} />
+      <IntakePanel intake={intakeAt} car={intakeAt ? cars[intakeAt.vehicleId] ?? null : null} phone={intakeAt ? people[intakeAt.customerId]?.phone : null} open={open && at?.kind === "intake"} now={now} onClose={() => setOpen(false)} onAnswered={(next) => { const waits = next.status === "offered"; if (!waits) setOpen(false); setIntakes((old) => old.flatMap((i) => (i.id !== next.id ? [i] : waits ? [{ ...i, ...next }] : []))); }} />
       <VisitPanel visit={visitAt} car={visitAt ? cars[visitAt.vehicleId] ?? null : null} open={open && at?.kind === "visit"} onClose={() => setOpen(false)} onChanged={(v) => setVisits((old) => ({ ...old, rows: old.rows?.map((r) => (r.id === v.id ? v : r)) ?? null }))} />
     </div>
   );

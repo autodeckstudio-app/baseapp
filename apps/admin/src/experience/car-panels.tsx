@@ -9,6 +9,7 @@ import { cancelVisitForCustomer, getVisitPhotoUrl, markVisitNoShow } from "../li
 import { formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
 import { CarPic, Note, Row, Rows, Sec } from "./office-kit";
 import { OfficeAnswer } from "./office-answer";
+import { WritePrice } from "./write-price";
 import { SidePanel } from "./SidePanel";
 
 const digits = (phone: string) => phone.replace(/\D/g, "");
@@ -102,8 +103,7 @@ export function IntakePanel({ intake, car, phone, open, now, onClose, onAnswered
   const over = i.expiresAt !== null && Date.parse(i.expiresAt) <= now;
   const toPrice = i.status === "draft" || over;
   return (
-    <SidePanel open={open} title={vehicleSnapshotLabel(car) || i.vehicleLabel || "Car"} sub={[car?.registrationNumber ? formatPlate(car.registrationNumber) : "", i.customerName ?? ""].filter(Boolean).join(", ")} onClose={onClose}
-      foot={toPrice ? <Link className="of-go" href="/bookings">{over ? "Send the price again" : "Write the price"}</Link> : undefined}>
+    <SidePanel open={open} title={vehicleSnapshotLabel(car) || i.vehicleLabel || "Car"} sub={[car?.registrationNumber ? formatPlate(car.registrationNumber) : "", i.customerName ?? ""].filter(Boolean).join(", ")} onClose={onClose}>
       <div className="of-stand"><CarPic color={car?.color ?? null} view="three" /></div>
       <Reach phone={phone} name={i.customerName ?? "the customer"} />
       <div className="of-card of-sum">
@@ -111,7 +111,7 @@ export function IntakePanel({ intake, car, phone, open, now, onClose, onAnswered
         <div className="of-sum-all"><span>{i.totalAmount === null ? "Price not written yet" : over ? "Price ran out" : "Waiting for a yes"}</span>{i.totalAmount === null ? null : <b>{formatPaise(i.totalAmount)}</b>}</div>
       </div>
       <Rows><Row href={`/customers/${i.customerId}`} title={i.customerName ?? "Customer"} sub="Calls, messages, bills" end="Open" /></Rows>
-      {toPrice ? null : <OfficeAnswer key={`${i.id}:${i.revision}`} intake={i} onAnswered={onAnswered} />}
+      {toPrice ? <WritePrice key={`${i.id}:${i.revision}`} intake={i} over={over} onSent={onAnswered} /> : <OfficeAnswer key={`${i.id}:${i.revision}`} intake={i} onAnswered={onAnswered} />}
     </SidePanel>
   );
 }

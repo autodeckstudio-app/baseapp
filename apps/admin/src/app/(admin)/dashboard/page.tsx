@@ -1,7 +1,7 @@
 "use client";
 import { addMissed, todayMissedNote } from "../../../lib/today-missed";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
-import { membershipDay } from "@autodeck/core";
+import { visitNotStarted, membershipDay } from "@autodeck/core";
 
 import { owedFromBookings, refundsOwedTotalText } from "../../../lib/refund-owed-copy";
 import { BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
@@ -67,6 +67,7 @@ export default function DashboardPage() {
   useEffect(() => { if (!claims) return; void loadInbox().then((i) => setUnreadMessages(i.filter((m) => !m.officeReadAt).length)).catch(() => { setUnreadMessages(0); miss("Messages")(); }); }, [claims]);
   const [bays, setBays] = useState<StudioBay[]>([]);
   const [visits, setVisits] = useState<VisitRequestRead[]>([]);
+  const [notStarted, setNotStarted] = useState(0);
   // The time left on each car moves on by itself.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = window.setInterval(() => setNow(Date.now()), 60_000); return () => window.clearInterval(t); }, []);
@@ -92,6 +93,7 @@ export default function DashboardPage() {
     );
     void getExpectedVisits(studioId).then((r) => {
       setVisits(r.requests.filter((x) => x.status === "expected"));
+      setNotStarted(r.requests.filter(visitNotStarted).length);
     }, miss("Coming in"));
     void getStudioConfig(studioId).then((c) => setBays(c?.bays ?? []), miss("Bays"));
     return () => unsubs.forEach((u) => u());
@@ -173,6 +175,7 @@ export default function DashboardPage() {
       garageQuote={garageQuote}
       counts={{
         ...queues,
+        notStarted,
         awaitingAnswer: stats.awaitingAnswer,
         toCollect: stats.toCollect,
         failedPayments: stats.failedPayments.length,

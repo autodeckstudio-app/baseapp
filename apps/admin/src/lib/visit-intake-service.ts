@@ -7,7 +7,7 @@ export async function readVisitIntakePage(input:{studioId:string}|null,cursor?:V
 export async function prepareVisitIntake(input:{operationId:string;customerId:string;vehicleId:string;studioId:string;serviceIds:string[];notes?:string}){
  const{data}=await httpsCallable<typeof input,unknown>(functions,'prepareWalkinVisitIntake',{timeout:30000})(input);return parseVisitIntakeRead(data);
 }
-export async function offerVisitIntake(input:{intakeId:string;expectedRevision:number;quoteBases:{lineId:string;basePricePaise:number}[]}){
+export async function offerVisitIntake(input:{intakeId:string;expectedRevision:number;quoteBases:{lineId:string;basePricePaise:number;workingMinutes:number}[]}){
  const{data}=await httpsCallable<typeof input,unknown>(functions,'offerWalkinVisitIntake',{timeout:30000})(input);return parseVisitIntakeRead(data);
 }
 export async function respondVisitIntake(i:VisitIntakeRead,decision:'accepted'|'declined'){

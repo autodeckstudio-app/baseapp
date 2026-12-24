@@ -238,7 +238,14 @@ export const getExpectedVisits = onCall(options, async (request) => {
   ).docs.map((x) => x.data() as Row);
   const order = Object.fromEntries(VISIT_WINDOWS.map((w, i) => [w, i]));
   rows.sort((a, b) => order[a.window]! - order[b.window]! || (a.createdAt < b.createdAt ? -1 : 1));
-  return { day: target, requests: rows.map(view) };
+  // A car that came leaves the list only once a job or a visit price exists for it.
+  const here = rows.filter((r) => r.status === "arrived");
+  const began = await Promise.all(here.map(async (r) => {
+    const since = async (name: string) => (await db.collection(name).where("tenantId", "==", r.tenantId).where("vehicleId", "==", r.vehicleId).limit(200).get()).docs.some((x) => String(x.data()["createdAt"]) >= r.updatedAt);
+    return (await since(COLLECTIONS.jobs())) || (await since(COLLECTIONS.visitIntakes()));
+  }));
+  const started = new Map(here.map((r, i) => [r.id, began[i] === true]));
+  return { day: target, requests: rows.map((r) => ({ ...view(r), ...(started.has(r.id) ? { started: started.get(r.id) === true } : {}) })) };
 });
 
 const change = z

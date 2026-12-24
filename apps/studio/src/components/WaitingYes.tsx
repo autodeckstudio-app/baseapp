@@ -34,7 +34,7 @@ export function WaitingYes({ tenantId, studioId }: { tenantId: string | null; st
     <Section title="Waiting for a yes">
       <Panel>
         {rows.map((r) => { const car = cars[r.vehicleId]; return (
-          <ListRow key={r.id} paint={car?.paint ?? "white"} title={car?.name ?? (r.vehicleLabel || "Car")} sub={r.lines.map((l) => l.name).join(", ")} long end={waitingFor(r, now)} tone="ink" onPress={() => router.push("/(tabs)/estimates")} />
+          <ListRow key={r.id} paint={car?.paint ?? "white"} title={car?.name ?? (r.vehicleLabel || "Car")} sub={`${waitingFor(r, now)}\n${r.lines.map((l) => l.name).join(", ")}`} long end="Open" onPress={() => router.push("/(tabs)/estimates")} />
         ); })}
       </Panel>
     </Section>

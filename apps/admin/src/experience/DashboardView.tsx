@@ -27,7 +27,7 @@ export interface DashboardViewProps {
   arrivals?: Arrival[];
   /** What the one garage quote is for, when only one waits. */
   garageQuote?: string | undefined;
-  counts: { garagePrices?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; failedPayments: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
+  counts: { garagePrices?: number; notStarted?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; failedPayments: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
 }
 
 /** No href: it opens in the side panel here. */
@@ -41,6 +41,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   // Refunds owed is computed upstream (loaded bookings) and listed here, so "All clear" is never claimed while money is owed.
   if (counts.garagePrices) add("danger", "Check a garage quote", counts.garagePrices === 1 && garageQuote ? garageQuote : `${n(counts.garagePrices, "garage quote is", "garage quotes are")} waiting for your OK`, "/garage-prices", "Check");
   if (counts.staffRequests) add("danger", "Staff request", `${n(counts.staffRequests, "staff request is", "staff requests are")} waiting`, "/office-requests", "Answer");
+  if (counts.notStarted) add("danger", "Car at the door", `${n(counts.notStarted, "car is", "cars are")} here with no work saved`, "/jobs", "See");
   if (counts.unreadMessages) add("warning", "Customer messages", `${n(counts.unreadMessages, "customer message is", "customer messages are")} unread`, "/messages", "Read");
   if (counts.toCollect) add("warning", "Car to give back", `${n(counts.toCollect, "customer", "customers")} said no to the price`, "/bookings", "View");
   if (counts.awaitingAnswer) add("warning", "Price not answered", `${n(counts.awaitingAnswer, "customer has", "customers have")} not answered a price for 2 hours`, "/bookings", "Call");
@@ -58,7 +59,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   const q = counts.queue ?? {};
   if (q.refundsSecondAdmin) add("danger", "Refund to confirm", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} your confirmation`, "/payments", "Confirm");
   if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/service-quotes", "Price");
-  if (q.visitPricesToWrite) add("danger", "Price a visit", `${n(q.visitPricesToWrite, "car is", "cars are")} here for several services`, "/bookings", "Price");
+  if (q.visitPricesToWrite) add("danger", "Price a visit", `${n(q.visitPricesToWrite, "car is", "cars are")} here for several services`, "/jobs", "Price");
   if (q.visitPricesUnanswered) add("warning", "Visit price not answered", `${n(q.visitPricesUnanswered, "customer has", "customers have")} not said yes or no`, "/jobs", "Call");
   if (q.rescheduleRequests) add("warning", "New time asked", `${n(q.rescheduleRequests, "customer wants", "customers want")} a different time`, "/bookings", "Answer");
   if (q.pickupRequests) add("warning", "Pickup asked", `${n(q.pickupRequests, "customer wants", "customers want")} the car picked up`, "/pickups", "Plan");

@@ -71,7 +71,7 @@ it("a phone yes for several services needs who said it, then is saved for the ex
 
 it("a price that is missing or ran out cannot be answered, only written again", async () => {
   const base = { id: "i1", revision: 1, customerId: "c1", customerName: "Asha Rao", vehicleId: "v", vehicleLabel: "Kia Seltos", studioId: "s", visitId: null, lines: [{ id: "l0", serviceId: "b", name: "Brakes", workingMinutes: 60, priceKind: "quote", totalAmount: null }] };
-  for (const [state, words] of [[{ status: "draft", expiresAt: null, totalAmount: null }, "Write the price"], [{ status: "offered", expiresAt: "2020-01-01T00:00:00Z", totalAmount: 100 }, "Send the price again"]] as const) {
+  for (const [state, words] of [[{ status: "draft", expiresAt: null, totalAmount: null }, "Send the price"], [{ status: "offered", expiresAt: "2020-01-01T00:00:00Z", totalAmount: 100 }, "Send the price again"]] as const) {
     const r = await show(<IntakePanel intake={{ ...base, ...state } as never} car={null} phone={null} open now={Date.now()} onClose={() => undefined} onAnswered={() => undefined} />);
     expect(text(r)).toContain(words);
     expect(text(r)).not.toContain("They said yes");
