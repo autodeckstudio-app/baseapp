@@ -29,7 +29,7 @@ export const CAR_MAKES: CarMake[] = [
     sedan: ["Tigor", "Tigor EV", "Zest", "Indigo", "Manza", "Indigo CS", "Indigo eCS", "Indigo XL", "Indigo Marina"],
     "compact-suv": ["Nexon", "Nexon EV", "Punch", "Punch EV"],
     suv: ["Harrier", "Harrier EV", "Safari", "Curvv", "Curvv EV", "Sierra", "Safari Storme", "Sumo", "Sierra EV", "Safari EV", "Sumo Gold", "Sumo Grande", "Sumo Victa", "Xenon"],
-    van: ["Hexa", "Aria", "Winger", "Venture"],
+    van: ["Hexa", "Aria", "Venture"],
   } },
   { make: "Mahindra", also: ["mahindra and mahindra", "m&m"], top: ["Scorpio N", "Thar", "XUV700", "XUV 3XO", "Thar Roxx", "Bolero", "Scorpio", "XUV300"], models: {
     hatchback: ["KUV100", "e2o", "e2o Plus", "Reva"],
@@ -107,7 +107,7 @@ export const CAR_MAKES: CarMake[] = [
   { make: "Mini", also: ["mini cooper"], models: { hatchback: ["Cooper", "Cooper S", "Clubman", "Cooper SE"], suv: ["Countryman"] } },
   { make: "Lexus", models: { sedan: ["ES", "LS", "LC"], suv: ["NX", "RX", "LX"], van: ["LM"] } },
   { make: "Porsche", models: { sedan: ["Panamera", "Taycan", "911", "Boxster", "Cayman"], suv: ["Macan", "Cayenne"] } },
-  { make: "Force", also: ["force motors"], models: { suv: ["Gurkha"], van: ["Force One", "Trax", "Traveller"] } },
+  { make: "Force", also: ["force motors"], models: { suv: ["Gurkha"], van: ["Force One"] } },
   { make: "Datsun", models: { hatchback: ["Go", "Redi-Go"], van: ["Go Plus"] } },
   { make: "Mitsubishi", models: { sedan: ["Lancer", "Cedia"], suv: ["Pajero", "Pajero Sport", "Outlander", "Montero"] } },
   { make: "Ssangyong", models: { suv: ["Rexton"] } },
