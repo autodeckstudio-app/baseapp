@@ -49,7 +49,7 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
     await expectSettled(page);
     await page.goto(`${URLS.admin}/price-changes`);
-    await expect(page).toHaveURL(/price-changes/);
+    await expect(page).toHaveURL(/audit\?show=prices/);
     await expectSettled(page);
     await expectWhiteTheme(page);
     await expectCleanCopy(page);

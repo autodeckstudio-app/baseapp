@@ -41,7 +41,7 @@ export function CarsView(p: { listings: AdminListing[] | null; leads: CarLead[] 
           {!p.listings ? (p.error ? null : wait) : cars.length ? <div className="of-tiles of-tiles--wide">{cars.map((l) => {
             const n = asked(leads, l.id);
             return (
-              <button key={l.id} type="button" className="of-tile" onClick={() => p.onOpen({ kind: "car", id: l.id })}>
+              <button key={l.id} type="button" className="of-shot" onClick={() => p.onOpen({ kind: "car", id: l.id })}>
                 {l.photoUrls[0] ? <img className="of-photo" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> : <span className="of-photo of-photo--none">No photo yet</span>}
                 <b>{saleName(l)}</b><small>{formatPaise(l.askingPrice)}{show === "past" || l.status === "reserved" ? `, ${STATUS[l.status].toLowerCase()}` : n ? `, ${n} asked` : ""}</small>
               </button>
@@ -195,7 +195,7 @@ export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; op
       {site && !review ? (
         <Sec title="Which photo?">
           <p className="of-soft">No plate, people or papers in it.</p>
-          <div className="of-tiles">{saved.map((path, i) => <button key={path} type="button" className="of-tile" disabled={busy || p.onSite === path} aria-label={`Use photo ${i + 1} on the website`} onClick={() => void run(() => p.act.website(car, path), "On the website.")}><img className="of-photo" src={thumb(car.photoUrls[i] ?? "")} alt="" loading="lazy" decoding="async" /><small>{p.onSite === path ? "On the website" : "Use this"}</small></button>)}</div>
+          <div className="of-tiles">{saved.map((path, i) => <button key={path} type="button" className="of-shot" disabled={busy || p.onSite === path} aria-label={`Use photo ${i + 1} on the website`} onClick={() => void run(() => p.act.website(car, path), "On the website.")}><img className="of-photo" src={thumb(car.photoUrls[i] ?? "")} alt="" loading="lazy" decoding="async" /><small>{p.onSite === path ? "On the website" : "Use this"}</small></button>)}</div>
         </Sec>
       ) : null}
     </SidePanel>

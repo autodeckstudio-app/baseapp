@@ -49,7 +49,7 @@ export function HomeClubView(p: {
             <div className="of-picks" role="group" aria-label="Which stories">{(["Today", ...STORY_HIGHLIGHTS] as StoryShelf[]).map((s) => <button key={s} type="button" className="of-chip" aria-pressed={shelf === s} onClick={() => setShelf(s)}>{s}</button>)}</div>
             <div className="of-under">
               {!p.stories ? wait : tiles.length ? <div className="of-tiles">{tiles.map((s) => (
-                <button key={s.id} type="button" className="of-tile" data-off={s.hidden || undefined} aria-label={`${s.caption || (s.mediaType === "video" ? "Video" : "Photo")}, ${s.hidden ? "hidden" : storyLeft(s)}`} onClick={() => p.onOpen({ kind: "story", id: s.id })}>
+                <button key={s.id} type="button" className="of-shot" data-off={s.hidden || undefined} aria-label={`${s.caption || (s.mediaType === "video" ? "Video" : "Photo")}, ${s.hidden ? "hidden" : storyLeft(s)}`} onClick={() => p.onOpen({ kind: "story", id: s.id })}>
                   <StoryMedia s={s} /><b>{s.caption || (s.mediaType === "video" ? "Video" : "Photo")}</b><small>{s.hidden ? "Hidden" : shelf === "Today" ? storyLeft(s) : "Kept"}</small>
                 </button>
               ))}</div> : <Note title={shelf === "Today" ? "Nothing up today" : `Nothing kept under ${shelf}`}>{shelf === "Today" ? "Post a photo of today's work." : "Open a story and keep it here."}</Note>}

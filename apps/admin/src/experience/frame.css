@@ -155,7 +155,7 @@ button.of-row { cursor: pointer; }
 .of-photo-pick { display: grid; gap: 10px; } .of-photo-pick .of-photo { height: 180px; object-fit: cover; } .of-file { position: relative; } .of-file input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; } .of-file:focus-within { outline: 3px solid var(--of-ember); outline-offset: 2px; }
 .of-size { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; align-items: center; } .of-size .of-link { justify-self: end; margin: 0; }
 .of-ends { display: flex; gap: 16px; } .of-pages--two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
-.of-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; } .of-tile { min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; } .of-tile > * { display: block; } .of-tile .of-photo { height: 168px; object-fit: cover; } .of-tile b { margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; } .of-tile small { color: var(--of-soft); font-size: 13px; } .of-tile[data-off] .of-photo { opacity: .45; }
+.of-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 12px; } .of-shot { min-width: 0; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; } .of-shot > * { display: block; } .of-shot .of-photo { height: 168px; object-fit: cover; } .of-shot b { margin-top: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; } .of-shot small { color: var(--of-soft); font-size: 13px; } .of-shot[data-off] .of-photo { opacity: .45; }
 .of-tiles--wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 18px; } .of-photo--none { display: grid !important; place-items: center; color: var(--of-soft); font-size: 14px; }
 .of-shots { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .of-shots::-webkit-scrollbar { display: none; } .of-shots img { flex: 0 0 88%; height: 210px; object-fit: cover; border-radius: 18px; background: var(--of-track); scroll-snap-align: start; } .of-shots img:only-child { flex-basis: 100%; }
 .of-story-whole .of-photo { max-height: 52vh; }
@@ -197,6 +197,7 @@ button.of-go[type]:hover:not(:disabled) { background: var(--of-ink); }
   .of-app[data-band] .of-logo { position: static; }
   .of-tools-row { flex-wrap: wrap; } .of-tools-row .of-field { flex-basis: 140px; } .of-filters .of-field { flex: 1 1 130px; } .of-tools-row .of-picks, .of-filters .of-picks { flex: 0 0 calc(100% + 2 * var(--of-side)); margin: 0 calc(-1 * var(--of-side)); padding: 0 var(--of-side); }
   .of-board { grid-template-columns: minmax(0, 1fr); gap: 22px; } .of-board section > div, .of-board[data-only] section > div { grid-template-columns: repeat(2, minmax(0, 1fr)); } .of-none { grid-column: 1 / -1; } .of-board:has(.of-tile) section:has(.of-none) { display: none; }
+  .of-head:has(> div + *) h1 { font-size: 20px; }
   .of-cols { grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 20px; } .of-stack { gap: 20px; } .of-stack--first { order: -1; }  .of-facts-row .of-card { padding: 12px; } .of-facts-row b { font-size: 16px; } .of-tools-row--ends > .of-month { width: 100%; justify-content: space-between; }
   .of-nav { left: var(--of-side); right: var(--of-side); top: auto; bottom: calc(10px + env(safe-area-inset-bottom)); width: auto; height: 48px; max-width: 398px; margin: 0 auto; padding: 0 8px; border-radius: 24px; transform: none; grid-auto-rows: auto; grid-template-columns: repeat(5, 1fr); background: rgba(248,250,252,.88); }
   .of-tab[aria-current="page"] { color: var(--of-ink); }
@@ -238,4 +239,5 @@ details.of-block > summary, .of-quiet > summary { min-height: 50px; display: fle
 .of-stick { position: sticky; top: 18px; } @media (max-width: 860px) { .of-stick { position: static; } }
 .of-bill iframe { display: block; width: 100%; height: 860px; border: 0; border-radius: 18px; background: var(--of-on-ink); box-shadow: 0 0 0 1px var(--of-edge), 0 12px 20px -16px rgba(43,51,66,.25); }
 @media print { .of-nav, .of-bar, .of-noprint { display: none !important; } .of-app { position: static; } .of-main { position: static; padding: 0; overflow: visible; } }
+.of-head + .of-cols { padding-top: 0; }
 .of-wait { margin: 0; padding: 32px; color: var(--of-soft); }

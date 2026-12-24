@@ -61,6 +61,10 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
     } finally { setQuoteBusy(false); }
   }
 
+  // A cancellation that needs a decision comes first; the plain cancel option stays last.
+  const cancelWaits = booking.status === "CANCELLED" || Boolean(booking.cancelIntent);
+  const cancel = <CancelBookingPanel booking={booking} job={job} compact={compact} />;
+
   return (
     <>
       <BookingReference compact={compact} title={compact?"Original booking slot":"Slot"}>
@@ -90,7 +94,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         </section>
       ) : null}
 
-      <CancelBookingPanel booking={booking} job={job} compact={compact} />
+      {cancelWaits ? cancel : null}
 
       {NO_SHOW_REVIEW_ENABLED && booking.status === "CANCELLED" && (booking as { missedAt?: string }).missedAt ? <NoShowPanel booking={booking} onError={onError} /> : null}
 
@@ -134,6 +138,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         )}
       </BookingReference>
 
+      {cancelWaits ? null : cancel}
     </>
   );
 }
