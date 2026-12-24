@@ -16,20 +16,33 @@ export function navGlass(dark: boolean): object {
 export function NavLamp({ index, count, dark }: { index: number; count: number; dark: boolean }) {
   const [width, setWidth] = useState(0);
   const at = useRef(new Animated.Value(index)).current;
-  const still = useRef(false);
-  useEffect(() => { void AccessibilityInfo.isReduceMotionEnabled().then((v) => { still.current = v; }).catch(() => undefined); }, []);
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => { void AccessibilityInfo.isReduceMotionEnabled().then((v) => { setReduced(v); }).catch(() => undefined); }, []);
   useEffect(() => {
-    if (index < 0) return;
-    if (still.current) { at.setValue(index); return; }
-    Animated.timing(at, { toValue: index, duration: 240, useNativeDriver: Platform.OS !== "web" }).start();
-  }, [index, at]);
+    if (Platform.OS === "web" || index < 0) return;
+    if (reduced) { at.setValue(index); return; }
+    Animated.timing(at, { toValue: index, duration: 240, useNativeDriver: true }).start();
+  }, [index, at, reduced]);
   const slot = count ? width / count : 0;
+  const lamp = <View style={{ width: 24, height: 3, borderRadius: 2, backgroundColor: "#EC8638" }} />;
+  // On the web the browser moves the light by itself, so it stays smooth while the new page is still being built.
+  if (Platform.OS === "web") {
+    return (
+      <View pointerEvents="none" style={{ position: "absolute", top: 0, bottom: 0, left: NAV_BAR.side, right: NAV_BAR.side }}>
+        {index >= 0 && count ? (
+          <View testID="nav-lamp" style={{ width: `${100 / count}%`, height: "100%", alignItems: "center", ...({ transform: `translateX(${index * 100}%)`, willChange: "transform", transitionProperty: "transform", transitionDuration: reduced ? "0s" : ".24s", transitionTimingFunction: "cubic-bezier(.3,.7,.2,1)" } as object) }}>
+            {lamp}
+            <View style={{ width: "100%", maxWidth: 56, flex: 1, ...({ backgroundImage: `linear-gradient(rgba(255,154,74,${dark ? 0.34 : 0.26}), rgba(255,154,74,0) 78%)`, clipPath: "polygon(28% 0, 72% 0, 100% 100%, 0 100%)" } as object) }} />
+          </View>
+        ) : null}
+      </View>
+    );
+  }
   return (
     <View pointerEvents="none" onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ position: "absolute", top: 0, bottom: 0, left: NAV_BAR.side, right: NAV_BAR.side }}>
       {index >= 0 && slot ? (
         <Animated.View style={{ width: slot, height: "100%", alignItems: "center", transform: [{ translateX: Animated.multiply(at, slot) }] }}>
-          <View style={{ width: 24, height: 3, borderRadius: 2, backgroundColor: "#EC8638" }} />
-          {Platform.OS === "web" ? <View style={{ width: Math.min(slot, 56), flex: 1, ...({ backgroundImage: `linear-gradient(rgba(255,154,74,${dark ? 0.34 : 0.26}), rgba(255,154,74,0) 78%)`, clipPath: "polygon(28% 0, 72% 0, 100% 100%, 0 100%)" } as object) }} /> : null}
+          {lamp}
         </Animated.View>
       ) : null}
     </View>

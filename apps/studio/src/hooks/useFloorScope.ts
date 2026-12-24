@@ -3,6 +3,7 @@ import { collection, onSnapshot, query, where } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import type { Employee, StaffTeam } from "@autodeck/core";
 import { db } from "../lib/firebase";
+import { rememberName } from "../lib/last-person";
 import { useAuth } from "./useAuth";
 import { scopeBayTypes } from "../lib/team-scope";
 
@@ -21,7 +22,9 @@ export function useFloorScope(): { team: StaffTeam | null; showAll: boolean; set
     if (!uid || !tenantId) return undefined;
     // Read errors leave the whole floor showing: the team only narrows the view, it never blocks work.
     return onSnapshot(query(collection(db, COLLECTIONS.employees()), where("tenantId", "==", tenantId), where("authUid", "==", uid)), (snap) => {
-      setTeam((snap.docs[0]?.data() as Employee | undefined)?.team ?? null);
+      const me = snap.docs[0]?.data() as Employee | undefined;
+      setTeam(me?.team ?? null);
+      if (me?.name) rememberName(me.name);
     }, () => setTeam(null));
   }, [uid, tenantId]);
   const setShowAll = (v: boolean) => { setAll(v); try { globalThis.localStorage?.setItem(KEY, v ? "1" : "0"); } catch { /* per-device convenience only */ } };

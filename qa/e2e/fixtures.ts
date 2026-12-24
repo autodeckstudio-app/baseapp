@@ -112,10 +112,9 @@ export async function signInEmulatorGoogle(page: Page, trigger: () => Promise<vo
  */
 export async function signInStudioPin(page: Page, phone: string, pin: string) {
   await page.getByLabel("Mobile number").fill(phone);
-  await page.getByLabel("4-digit PIN").fill(pin);
-  const slide = page.getByTestId("studio-pin-sign-in");
-  await slide.focus();
-  await page.keyboard.press("Enter");
+  // A full mobile number moves on by itself; the fourth digit signs in.
+  await page.getByTestId("studio-pin").waitFor();
+  for (const digit of pin) await page.getByRole("button", { name: digit, exact: true }).click();
   await page.waitForURL((u) => !/\/login/.test(u.pathname), { timeout: 30_000 });
 }
 

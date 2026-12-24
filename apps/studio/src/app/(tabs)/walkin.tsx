@@ -25,7 +25,7 @@ import {
 import { loadCustomerDirectory, filterDirectory, type CustomerDirectory } from "../../lib/lookup-service";
 
 import { PickRow } from "@autodeck/ui/native";
-import { CAR_COLOURS, STAFF_SEGMENTS, findCarMake, findCarModel, suggestCarMakes, suggestCarModels, segmentKey, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
+import { coloursFor, STAFF_SEGMENTS, findCarMake, findCarModel, suggestCarMakes, suggestCarModels, segmentKey, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
 import type { Customer, Vehicle, Service, ServiceJob, StudioConfig, VehicleCategory, PriceBreakdown } from "@autodeck/core";
 import { colors, spacing, radius, typography, Button, TextInput, StatusBadge, LoadingState, ErrorState } from "@autodeck/ui";
 import { useAuth } from "../../hooks/useAuth";
@@ -494,7 +494,7 @@ export default function WalkinScreen() {
               </> : null}
               <TextInput label="Year" keyboardType="numeric" value={newVehicle.year} onChangeText={(v) => setNewVehicle((p) => ({ ...p, year: v }))} />
               <TextInput label="Colour (optional)" value={newVehicle.color} onChangeText={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
-              <PickRow label="Car colours" options={CAR_COLOURS.map((x) => ({ value: x.name, dot: x.hex }))} value={newVehicle.color} onPick={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
+              <PickRow label="Car colours" options={coloursFor(listedCar).map((x) => ({ value: x.name, ...(x.hex ? { dot: x.hex } : {}) }))} value={newVehicle.color} onPick={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
               <Button label="Save car and continue" onPress={() => void handleAddVehicle()} loading={addingVehicle} />
             </View>
           )}

@@ -2,7 +2,7 @@
 // Pick a customer by mobile number and one of their cars, or add either on the spot. The customer is not messaged.
 import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
-import { CAR_COLOURS, STAFF_SEGMENTS, listedCarSize, suggestCarMakes, suggestCarModels, type Customer, type Vehicle } from "@autodeck/core";
+import { coloursFor, findCarModel, STAFF_SEGMENTS, listedCarSize, suggestCarMakes, suggestCarModels, type Customer, type Vehicle } from "@autodeck/core";
 import { functions } from "../lib/firebase";
 import { listenToCustomerVehicles } from "../lib/customers-service";
 import { findCustomerByPhone, normalizePhone } from "../lib/membership-service";
@@ -102,7 +102,7 @@ export function CustomerCarPicker({ tenantId, customer, vehicle, onCustomer, onV
                     <label className="ax-form-row"><span>Size</span><select value={addCar.category || (listedCarSize(addCar.make, addCar.model) ?? "")} onChange={(e) => setAddCar({ ...addCar, category: e.target.value })}><option value="">Choose</option>{STAFF_SEGMENTS.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}</select></label>
                     <datalist id="car-makes">{suggestCarMakes("", 60).map((m) => <option key={m} value={m} />)}</datalist>
                     <datalist id="car-models">{suggestCarModels(addCar.make, "", 80).map((m) => <option key={m} value={m} />)}</datalist>
-                    <datalist id="car-colours">{CAR_COLOURS.map((c) => <option key={c.name} value={c.name} />)}</datalist>
+                    <datalist id="car-colours">{coloursFor(findCarModel(addCar.make, addCar.model)).map((c) => <option key={c.name} value={c.name} />)}</datalist>
                     <div className="ax-panel-actions"><button type="button" className="ax-button ax-button--primary" disabled={busy} onClick={() => void saveCar()}>Save car</button><button type="button" className="ax-button" onClick={() => setAddCar(null)}>Cancel</button></div>
                   </div>
                 ) : null}

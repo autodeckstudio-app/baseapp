@@ -17,4 +17,3 @@ export const AUTH = {
   danger: "#B42318",
 } as const;
 
-export const AUTH_FOOTNOTE = "Google sign-in only. We never ask for a password.";

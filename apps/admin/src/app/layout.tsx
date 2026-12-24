@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { AdminAuthProvider } from "../lib/auth-context";
 import { ThemeStyle } from "../experience/ThemeStyle";
+import { ShutterLayer } from "../experience/ShutterLayer";
 import { AutoThemeScript } from "../experience/AutoTheme";
 import "./globals.css";
 import "../experience/experience.css";
@@ -16,11 +17,11 @@ const gu = localFont({ src: "../fonts/noto-sans-gujarati-gujarati-wght-normal.wo
 const hi = localFont({ src: "../fonts/noto-sans-devanagari-devanagari-wght-normal.woff2", weight: "100 900", variable: "--ad-font-hi", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "AutoDeck Admin",
+  title: "AutoDeck Office",
   description: "AutoDeck studio operations and administration",
   manifest: "/manifest.webmanifest",
   icons: { icon: "/icon-192.png", apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "Admin", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "AD Office", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <AdminAuthProvider>{children}</AdminAuthProvider>
+        <ShutterLayer />
       </body>
     </html>
   );

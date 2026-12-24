@@ -554,7 +554,7 @@ export default function AddVehicleScreen() {
             {form.make.trim() && form.model.trim() ? <CarSizeField make={form.make} model={form.model} value={pickedSize} error={sizeError} onChange={(v) => { setPickedSize(v); setSizeError(false); }} /> : null}
           </> : null}
           {step === 2 ? <>
-            <CarColourField value={form.color} error={fieldErrors.color} onBlur={() => { if (form.color !== "") checkField("color"); }} onChange={(v) => { update("color", v); clearError("color"); }} />
+            <CarColourField make={form.make} model={form.model} value={form.color} error={fieldErrors.color} onBlur={() => { if (form.color !== "") checkField("color"); }} onChange={(v) => { update("color", v); clearError("color"); }} />
             <Field label="Year" placeholder="e.g. 2022" value={form.year} error={fieldErrors.year} onChangeText={(v: string) => { update("year", v); clearError("year"); }} onBlur={() => { if (form.year !== "") checkField("year"); }} keyboardType="numeric" maxLength={4} />
           </> : null}
         </View></View></Pane>

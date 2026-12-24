@@ -2,7 +2,6 @@
   "branch-name": [],
   "brand-tokens": [
     "font name in apps/admin/src/app/globals.css",
-    "font name in apps/admin/src/app/login/page.tsx",
     "font name in apps/admin/src/experience/DescriptionReviewPanel.tsx",
     "font name in apps/admin/src/experience/shell.css",
     "font name in apps/customer/src/app/(tabs)/profile.tsx",
@@ -23,7 +22,6 @@
     "hex colour in apps/admin/src/app/(admin)/price-changes/page.tsx",
     "hex colour in apps/admin/src/app/globals.css",
     "hex colour in apps/admin/src/app/layout.tsx",
-    "hex colour in apps/admin/src/app/login/page.tsx",
     "hex colour in apps/admin/src/components/CancelBookingPanel.tsx",
     "hex colour in apps/admin/src/components/CombinedReturnPanel.tsx",
     "hex colour in apps/admin/src/components/DeliveryDeclaration.tsx",
@@ -123,7 +121,6 @@
     "hex colour in apps/site/src/styles/site.css",
     "hex colour in apps/site/src/styles/store.css",
     "hex colour in apps/site/src/styles/studio.css",
-    "hex colour in apps/studio/src/app/(auth)/login.tsx",
     "hex colour in apps/studio/src/app/(tabs)/calendar.tsx",
     "hex colour in apps/studio/src/app/(tabs)/lookup/index.tsx",
     "hex colour in apps/studio/src/app/(tabs)/pickups.tsx",

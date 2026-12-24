@@ -17,6 +17,10 @@ Agreed with the owner on 16 Dec 2026.
    next screen. Prices still come from the server, in paise.
 3. **Motion is quick and on the thing you touched.** 0.12 to 0.32 seconds,
    never over 0.4. The button you tapped changes; nothing pops up elsewhere.
+   Movement is smooth and seamless (owner, 24 Dec 2026): the browser runs it,
+   with `transform` and `opacity` in CSS, never a script timer or a size change,
+   and it starts only when the next page is there. Check it with the phone slowed
+   down 4 times. The Office shutter after sign-in is the one longer movement, 0.8 s.
    Every screen also works with motion off (`prefers-reduced-motion`).
 4. **Forms never lose your work.** Label above the box. Checked when you leave
    it. The message says how to fix it. Back returns to the same place with the

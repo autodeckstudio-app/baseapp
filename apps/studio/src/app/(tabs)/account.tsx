@@ -17,7 +17,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { colors, floor, isNightPalette, spacing, typography, Button, LoadingState } from "@autodeck/ui";
 import { STAFF_TEAM_LABEL } from "@autodeck/core";
 import { Icon } from "@autodeck/ui/native";
-import { LOGIN_CAR_CREDIT } from "@autodeck/ui/web";
+import { SIGN_IN_CAR_CREDIT } from "@autodeck/ui/web";
 import { dayActions } from "../../lib/my-day";
 import { ADMIN_APPROVAL_ENABLED } from "../../lib/backend-features";
 import { StaffProblem } from "../../components/staff-problem";
@@ -175,7 +175,7 @@ export default function AccountScreen() {
       <Pressable accessibilityRole="button" accessibilityLabel="Sign out" onPress={handleSignOut} style={{ minHeight: 44, alignSelf: "center", justifyContent: "center", paddingHorizontal: 16 }}>
         <Text style={{ fontSize: 15, color: colors.textMuted, textDecorationLine: "underline" } as never}>{t("Sign out")}</Text>
       </Pressable>
-      <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", paddingVertical: spacing.md }}>{LOGIN_CAR_CREDIT}</Text>
+      <Text style={{ ...typography.caption, color: colors.textMuted, textAlign: "center", paddingVertical: spacing.md }}>{SIGN_IN_CAR_CREDIT}</Text>
     </ScrollView>
     </View>
   );

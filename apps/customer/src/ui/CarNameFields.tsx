@@ -2,7 +2,7 @@
 // list knows the size (server uses the same list). Typing still works for a car
 // that is not listed, and only then is the size asked.
 import { View } from "react-native";
-import { findCarModel, suggestCarMakes, suggestCarModels, findCarMake, CAR_COLOURS, type VehicleCategory } from "@autodeck/core";
+import { findCarModel, suggestCarMakes, suggestCarModels, findCarMake, coloursFor, type VehicleCategory } from "@autodeck/core";
 import { PickRow } from "@autodeck/ui/native";
 import { Field, T } from "./kit";
 import { SelectField } from "./inputs";
@@ -40,11 +40,11 @@ export function CarSizeField({ make, model, value, onChange, error, label = "Car
   );
 }
 
-export function CarColourField({ value, onChange, error, onBlur }: { value: string; onChange: (v: string) => void; error?: string | undefined; onBlur?: () => void }) {
+export function CarColourField({ make, model, value, onChange, error, onBlur }: { make: string; model: string; value: string; onChange: (v: string) => void; error?: string | undefined; onBlur?: () => void }) {
   return (
     <View style={{ gap: 10 }}>
       <Field label="Colour" placeholder="e.g. White" value={value} onChangeText={onChange} error={error} {...(onBlur ? { onBlur } : {})} autoCapitalize="words" maxLength={50} />
-      <PickRow label="Car colours" options={CAR_COLOURS.map((c) => ({ value: c.name, dot: c.hex }))} value={value} onPick={onChange} />
+      <PickRow label="Car colours" options={coloursFor(findCarModel(make, model)).map((c) => ({ value: c.name, ...(c.hex ? { dot: c.hex } : {}) }))} value={value} onPick={onChange} />
     </View>
   );
 }

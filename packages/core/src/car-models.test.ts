@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CAR_MAKES, carSizeLabel, findCarMake, findCarModel, listedCarSize, suggestCarMakes, suggestCarModels } from "./car-models";
+import { CAR_COLOURS, FACTORY_CARS, coloursFor } from "./car-colours";
 
 describe("car models", () => {
   it("lists every model once per brand", () => {
@@ -53,4 +54,17 @@ describe("car models", () => {
     expect(suggestCarModels("Hyundai", "cr")).toContain("Creta");
     expect(suggestCarModels("Unknown", "")).toEqual([]);
   });
+});
+
+describe("car colours", () => {
+  it("every car with factory colours is in the car list under the same name", () => {
+    expect(FACTORY_CARS.length).toBeGreaterThan(60);
+    for (const c of FACTORY_CARS) expect(findCarModel(c.make, c.model), `${c.make} ${c.model}`).toMatchObject(c);
+  });
+  it("offers the car's own colours first, then the plain ones, each once", () => {
+    const seltos = coloursFor(findCarModel("Kia", "Seltos HTX")).map((c) => c.name);
+    expect(seltos[0]).toBe("Aurora Black"); expect(seltos).toContain("White"); expect(new Set(seltos).size).toBe(seltos.length);
+    for (const c of FACTORY_CARS) for (const { name, hex } of coloursFor(c)) { expect(name).not.toMatch(/roof|\(|dual/i); expect(name.length).toBeLessThanOrEqual(24); if (hex) expect(hex).toMatch(/^#[0-9A-F]{6}$/); }
+  });
+  it("falls back to plain colours", () => { expect(coloursFor(null)).toEqual(CAR_COLOURS); expect(coloursFor({ make: "Honda", model: "City" })).toEqual(CAR_COLOURS); });
 });

@@ -687,7 +687,7 @@ export default function VehicleDetailScreen() {
               </>
               <CarNameFields make={form.make} model={form.model} onMake={(v) => setForm((p) => ({ ...p, make: v }))} onModel={(v) => setForm((p) => ({ ...p, model: v }))} />
               <CarSizeField label="Car type" make={form.make} model={form.model} value={form.category} onChange={(v) => setForm((p) => ({ ...p, category: v }))} />
-              <CarColourField value={form.color} onChange={(v) => setForm((p) => ({ ...p, color: v }))} />
+              <CarColourField make={form.make} model={form.model} value={form.color} onChange={(v) => setForm((p) => ({ ...p, color: v }))} />
               <Field label="Odometer (km)" value={form.odometer} onChangeText={(v) => setForm((p) => ({ ...p, odometer: v }))} keyboardType="numeric" />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.breath }}>
                 <Button label="Save changes" style={{ minHeight: 44, marginTop: 0, paddingHorizontal: 18 }} busy={saving} onPress={() => void handleSave()} />
