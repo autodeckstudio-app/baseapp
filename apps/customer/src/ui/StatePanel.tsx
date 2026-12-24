@@ -17,9 +17,9 @@ export function StatePanel({ icon, title, body, action, compact = false }: { ico
     <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 110, minWidth: 0 }}><T role="bodyStrong">{title}</T><T tone="secondary" style={{ fontSize: 13, lineHeight: 18 }}>{body}</T></View>
     {action ?? null}
   </View>;
-  return <Pane pad="gap"><View style={{ alignItems: "center", paddingVertical: 16, paddingHorizontal: 10, gap: 18 }}>
+  return <Pane pad="gap"><View style={{ alignItems: "center", paddingVertical: 12, paddingHorizontal: 10, gap: 14 }}>
     {mark(64, 16, 28)}
-    <View style={{ alignItems: "center", gap: 10, maxWidth: 320 }}><T role="heading" style={{ textAlign: "center", fontSize: 15, lineHeight: 20 }}>{title}</T><T tone="secondary" style={{ textAlign: "center", lineHeight: 22 }}>{body}</T></View>
-    {action ? <View style={{ alignSelf: "stretch", marginTop: 6 }}>{action}</View> : null}
+    <View style={{ alignItems: "center", gap: 4, maxWidth: 300 }}><T role="heading" style={{ textAlign: "center", fontSize: 15, lineHeight: 20 }}>{title}</T><T tone="secondary" style={{ textAlign: "center", fontSize: 13, lineHeight: 18 }}>{body}</T></View>
+    {action ? <View style={{ maxWidth: "100%", alignItems: "center" }}>{action}</View> : null}
   </View></Pane>;
 }

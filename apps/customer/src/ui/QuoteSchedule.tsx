@@ -12,7 +12,7 @@ export function QuoteSchedule({quote,vehicleCategory,category,onBooked}:{quote:C
  const terms = cancellationLine(category);
  const day = (date: string) => new Date(`${date}T12:00:00Z`).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short" });
  return <View style={{ gap: 14 }}>
-  <Panel><PanelRow object="bookings" title="Pick a time" sub="For the work in the quote you accepted" word={slots ? "Refresh" : "See times"} onPress={busy ? undefined : () => void load()} /></Panel>
+  <Panel><PanelRow object="bookings" title="Pick a time" sub="For the work below" word={slots ? "Refresh" : "See times"} onPress={busy ? undefined : () => void load()} /></Panel>
   {slots?.length === 0 ? <T role="caption" tone="secondary">Nothing free in the next 14 days. Call the studio and we will find a time.</T> : null}
   {slots?.length ? <ServiceTimePicker titled slots={slots} picked={picked} onDayChange={() => { setPicked(null); setAgreed(false); }} onPick={(slot) => { setPicked(slot); setAgreed(false); }} /> : null}
   {picked ? <>

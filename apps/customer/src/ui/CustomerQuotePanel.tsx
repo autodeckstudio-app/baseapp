@@ -46,6 +46,9 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
    </View>
    {offer ? <View accessible accessibilityLabel={`Quote version ${offer.revision}`} style={{ flexShrink: 0, paddingTop: 2 }}><T role="caption" tone="secondary">{`Version ${offer.revision}`}</T></View> : null}
   </View>
+  {quote.phase === "accepted" ? (quote.scope.serviceId && SERVICE_QUOTE_JOURNEY_READY && vehicleCategory && category && onBooked
+   ? <QuoteSchedule quote={quote} vehicleCategory={vehicleCategory} category={category} onBooked={onBooked} />
+   : <Notice title="Now pick a time" body="Nothing is booked yet. Call or message the studio to choose when." />) : null}
   {compact && expanded ? <Button kind="quiet" label="Hide details" onPress={() => setExpanded(false)} /> : null}
   {reference && (!compact || wanted) ? <Panel><PanelRow object="services" title={compact ? "You asked for" : [reference.brand, reference.name].filter(Boolean).join(" ")} sub={wanted} /></Panel> : null}
   {reference && quote.scope.serviceId ? <T role="caption" tone="secondary">The proposed product may differ. Review the product and work below.</T> : null}
@@ -79,9 +82,6 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
   </> : null}
   {quote.phase === "inspection_arrived" ? <T>Your car is with the team. What they find, and the price, show here.</T> : null}
   {quote.phase === "inspection_completed" ? <T>Inspection complete. Your new price is on its way.</T> : null}
-  {quote.phase === "accepted" ? (quote.scope.serviceId && SERVICE_QUOTE_JOURNEY_READY && vehicleCategory && category && onBooked
-   ? <QuoteSchedule quote={quote} vehicleCategory={vehicleCategory} category={category} onBooked={onBooked} />
-   : <Notice title="Now pick a time" body="Nothing is booked yet. Call or message the studio to choose when." />) : null}
   {quote.phase === "declined" ? <><T>You said no. No work or booking was started.</T><Button kind="quiet" label="Ask the studio to reopen this quote" disabled={busy} onPress={() => void answer({ kind: "reopen" })} /></> : null}
   {quote.phase === "visit_booked" ? <T>{`Your visit is booked. Reference: ${quote.bookingId}`}</T> : null}
   {customerTimeline.length ? <Section name="History"><Panel>{customerTimeline.map((h, i) => <PanelRow key={i} title={QUOTE_CUSTOMER_EVENT_LABEL[h.event] ?? "Quote updated"} value={new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} />)}</Panel></Section> : null}
