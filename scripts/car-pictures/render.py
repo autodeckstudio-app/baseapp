@@ -1,0 +1,86 @@
+# python fleet.py <car> <prefix> <spp> <view,view..> : each view twice (white, black paint) as linear EXR; any colour is mixed afterwards
+import sys,os; S='/tmp/claude-0/s/562818171296/scratchpad'
+car,pre,spp,views=sys.argv[1:5]; sys.argv=['real.py',car,'#ffffff','x','480','300',spp]
+os.environ.setdefault('SOFT','.5,.13,.18,1')
+src=open(S+'/real.py').read(); src=src[:src.index('y=math.radians(yaw)')]
+src=src.replace("'kia_seltos_2021':[]","'kia_seltos_2021':os.environ.get('PN','').split(',') if os.environ.get('PN') else []")
+exec(src)
+extra=os.environ.get('PN'); 
+if extra: names=extra.split(',')
+s=bpy.context.scene; s.render.film_transparent=True; s.render.image_settings.file_format='OPEN_EXR'; s.render.image_settings.color_depth='16'; s.render.image_settings.color_mode='RGBA'
+room=bpy.data.objects['ROOM']; room.visible_camera=False
+for i in range(10): bpy.data.objects['TUBE%d'%i].visible_camera=False
+bpy.context.view_layer.update(); lo,hi=bb(); H=hi[2]-lo[2]; L=hi[1]-lo[1]; W=hi[0]-lo[0]; print('DIM',car,round(L,2),round(W,2),round(H,2))
+paints=[m for m in nm if any(m.name.startswith(n) for n in names)]; 
+import numpy as np
+swaps=[]
+def lin(a): return np.where(a<=.04045,a/12.92,((a+.055)/1.055)**2.4)
+def closing(g,n):
+    from numpy.lib.stride_tricks import sliding_window_view as W
+    f=lambda x,op:op(op(W(np.pad(x,((n,n),(0,0)),'edge'),2*n+1,0),-1) if 0 else op(W(np.pad(op(W(np.pad(x,((n,n),(0,0)),'edge'),2*n+1,0),axis=-1),((0,0),(n,n)),'edge'),2*n+1,1),axis=-1),axis=None) if 0 else None
+    mx=lambda x,op:op(W(np.pad(op(W(np.pad(x,((n,n),(0,0)),'edge'),2*n+1,0),axis=-1),((0,0),(n,n)),'edge'),2*n+1,1),axis=-1)
+    return mx(mx(g,np.max),np.min)
+TH=.04 if car=='maruti_swift_2022' else .12
+if car in('maruti_swift_2024','honda_city_rs','maruti_swift_2022'):
+    done={}
+    for m in nm:
+        q=m.node_tree and m.node_tree.nodes.get('Principled BSDF')
+        if not q or not q.inputs['Base Color'].links: continue
+        st=[q.inputs['Base Color'].links[0].from_node]; tx=None
+        while st:
+            k_=st.pop()
+            if k_.type=='TEX_IMAGE': tx=k_; break
+            st+=[l.from_node for i in k_.inputs for l in i.links]
+        if not tx: continue
+        im=tx.image; W0,H0=im.size
+        if im.name not in done:
+            a=np.empty(W0*H0*4,dtype=np.float32); im.pixels.foreach_get(a); a=lin(a.reshape(H0,W0,4)[:,:,:3]); g=np.maximum(a[...,1],a[...,2]); rho=np.clip(a[...,0]-g,0,None); red=(rho>TH).mean(); print('RED',m.name,round(float(red),2))
+            if red<(.05 if car.startswith('maruti') else .3): done[im.name]=None; continue
+            if car=='maruti_swift_2024':
+                gy=a.min(-1)
+                for x,y,r in((95,183,17),(152,88,18),(503,312,13),(510,390,13),(583,440,15)):
+                    yy=H0-1-y; sl=(slice(yy-r,yy+r),slice(x-r,x+r)); c_=closing(gy[sl],5); hit=(c_>.55)&(gy[sl]<.5)&(rho[sl]<.12); t_=a[sl]; t_[hit]=.75; a[sl]=t_
+                g=np.maximum(a[...,1],a[...,2]); rho=np.clip(a[...,0]-g,0,None)
+            ref=np.percentile(rho[rho>TH],70); sh=np.clip(rho/ref,0,1.15); base=np.where(rho[...,None]>.02,np.minimum(a[...,1],a[...,2])[...,None]*np.clip(1-sh,0,1)[...,None],a); ims=[]
+            for tag,v in(('w',base+sh[...,None]),('b',base)):
+                n_=bpy.data.images.new(im.name+tag,W0,H0,float_buffer=True); n_.colorspace_settings.name='Non-Color'; z=np.ones((H0,W0,4),dtype=np.float32); z[...,:3]=np.clip(v,0,1); n_.pixels.foreach_set(z.ravel()); n_.pack(); ims.append(n_)
+            done[im.name]=ims
+        if done[im.name]:
+            swaps.append((tx,done[im.name]))
+            for k_,v_ in(('Metallic',.2),('Roughness',.42),('Coat Weight',.5),('Coat Roughness',.13)):
+                for l in list(q.inputs[k_].links): m.node_tree.links.remove(l)
+                q.inputs[k_].default_value=v_
+print('SWAPS',len(swaps))
+if car in('tata_punch','mahindra_scorpio'):
+    for o in ms:
+        if any(m and m.name.startswith('BodyPaint') for m in o.data.materials):
+            bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0006/max(o.matrix_world.to_scale())); bm.to_mesh(o.data); bm.free()
+            if o.data.has_custom_normals: bpy.context.view_layer.objects.active=o; bpy.ops.mesh.customdata_custom_splitnormals_clear()
+            [setattr(p,'use_smooth',True) for p in o.data.polygons]; o.data.set_sharp_from_angle(angle=math.radians(28)); w_=o.modifiers.new('wn','WEIGHTED_NORMAL'); w_.keep_sharp=True; w_.weight=80
+
+BY={'honda_city':{'paint':['BodyPaint'],'glass':['Glass'],'tyre':['Tyre'],'dark':['Black','Carbon'],'chrome':['Chrome','Brakes']},
+'mahindra_thar_roxx':{'paint':['BodyPaint'],'glass':['Black_Tinted_Glass','Glass'],'dark':['Color_M07','Color_M08','Color_M06','Color_M05'],'chrome':['Silver','Color_M04']},
+'maruti_fronx':{'paint':['BodyPaint']},'tata_harrier':{'paint':['BodyPaint']},'maruti_alto':{'paint':['BodyPaint']},'toyota_innova_crysta':{'paint':['Attitude_Black_pbr_shader53'],'tyre':['Attitude_Black_pbr_shader70','Attitude_Black_pbr_shader71','Attitude_Black_pbr_shader72']},'mahindra_xuv7xo':{'paint':['BodyPaint']}}
+for kind,ns in BY.get(car,{}).items():
+    for m in nm:
+        if any(m.name.startswith(n) for n in ns):
+            if kind=='paint': mat(m,(1,1,1,1),.42,.3,CW); m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value=CR; m in paints or paints.append(m)
+            elif kind=='glass': mat(m,(.012,.013,.015,1),.08,0,1)
+            elif kind=='tyre': mat(m,(.014,.014,.015,1),.6)
+            elif kind=='dark': mat(m,(.016,.016,.017,1),.38)
+            else: mat(m,(.6,.6,.61,1),.22,1)
+if car=='kia_seltos_2021':
+    for m in paints: mat(m,(1,1,1,1),.42,.3,CW); m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value=CR
+print('PAINTS',[m.name for m in paints],'ALL',[m.name for m in nm])
+V={'three':((-4.7,-8.4,1.15),(0,-.1,H*.47),62,760,440,(0,0)),'side':((-14,0,.95),(0,0,H*.5),86,840,330,(0,0)),'top':((0,0,14),(0,0,0),84,330,660,(0,0))}
+import numpy as np
+for v in views.split(','):
+    cam,to,lens,w_,h_,sh=V[v]
+    for tag,c in(('w',(1,1,1,1)),('b',(0,0,0,1))):
+        for m in paints:
+            p=m.node_tree.nodes.get('Principled BSDF'); p.inputs['Base Color'].default_value=c
+        for tx,ims in swaps: tx.image=ims[0 if tag=='w' else 1]
+        s.camera.data.sensor_fit='AUTO'
+        k=float(os.environ.get('K','1')); studio.OUT=S+'/fleet/'
+        shoot(f'{pre}_{v}_{tag}',cam,to,lens,int(w_*k),int(h_*k),sh,None,int(spp))
+print('OK',car)
