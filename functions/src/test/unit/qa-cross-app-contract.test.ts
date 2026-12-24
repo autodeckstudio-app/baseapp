@@ -128,7 +128,8 @@ describe("QA contract: one set of car sizes everywhere (rule A)", () => {
     const newCar = readFileSync(join(ROOT, "apps/studio/src/components/NewCarFields.tsx"), "utf8");
     expect(walkin).toMatch(/from "[^"]*components\/NewCarFields"/);
     expect(newCar).toMatch(/STAFF_SEGMENTS\.map/);
-    expect(adminCustomer).toMatch(/STAFF_SEGMENTS/);
+    expect(adminCustomer).toMatch(/from "[^"]*components\/car-fields"/);
+    expect(readFileSync(join(ROOT, "apps/admin/src/components/car-fields.tsx"), "utf8")).toMatch(/STAFF_SEGMENTS\.map/);
     expect(customerSizes).toMatch(/CAR_SEGMENTS/);
   });
 });

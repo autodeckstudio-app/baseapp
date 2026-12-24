@@ -16,6 +16,7 @@ import { sellCarLabel, sellPrefillFromVehicle } from "../../../lib/sell-prefill"
 import { useRouter } from "expo-router";
 import { space } from "@autodeck/ui/theme";
 import { Button, Field, Kicker, Notice, Pane, Screen, T } from "../../../ui/kit";
+import { CarColourField, CarNameFields } from "../../../ui/CarNameFields";
 import { getCarListings, getMyListingSubmission, submitMyListing, uploadListingPhoto, type SellInput } from "../../../lib/carsale-service";
 
 import { validateSellStep, sellNumber, type SellForm as F, type SellErrors } from "../../../lib/sell-validation";
@@ -170,8 +171,7 @@ export default function SellScreen() {
       </View>}
       {step===0 && <Pane pad="inset"><View style={{ gap: 18 }}>
         <Kicker>Your vehicle</Kicker>
-        <Field editable={!busy && !uncertain && !restoring} label="Make" value={f.make} error={fieldErrors.make} onBlur={() => setFieldErrors((p) => ({ ...p, make: validateSellStep(f, step, photos.length).make }))} onChangeText={(v) => up("make", v)} placeholder="Tata" autoCapitalize="words" maxLength={50} />
-        <Field editable={!busy && !uncertain && !restoring} label="Model" value={f.model} error={fieldErrors.model} onBlur={() => setFieldErrors((p) => ({ ...p, model: validateSellStep(f, step, photos.length).model }))} onChangeText={(v) => up("model", v)} placeholder="Nexon" autoCapitalize="words" maxLength={80} />
+        <CarNameFields editable={!busy && !uncertain && !restoring} make={f.make} model={f.model} makeError={fieldErrors.make} modelError={fieldErrors.model} onLeave={(k) => setFieldErrors((p) => ({ ...p, [k]: validateSellStep(f, step, photos.length)[k] }))} onMake={(v) => up("make", v)} onModel={(v) => up("model", v)} />
         <Field editable={!busy && !uncertain && !restoring} label="Variant (optional)" value={f.variant} error={fieldErrors.variant} onBlur={() => setFieldErrors((p) => ({ ...p, variant: validateSellStep(f, step, photos.length).variant }))} onChangeText={(v) => up("variant", v)} maxLength={80} />
         <Field editable={!busy && !uncertain && !restoring} label="Year" value={f.year} error={fieldErrors.year} onBlur={() => setFieldErrors((p) => ({ ...p, year: validateSellStep(f, step, photos.length).year }))} onChangeText={(v) => up("year", v)} keyboardType="numeric" placeholder="2021" maxLength={4} />
         <Field editable={!busy && !uncertain && !restoring} label="Kilometres driven" value={f.km} error={fieldErrors.km} onBlur={() => setFieldErrors((p) => ({ ...p, km: validateSellStep(f, step, photos.length).km }))} onChangeText={(v) => up("km", v)} keyboardType="numeric" maxLength={7} />
@@ -188,7 +188,7 @@ export default function SellScreen() {
           <SelectField label="Body type" value={f.body} onChange={v=>up("body",v)} options={[{value:"",label:"Not sure"},...["hatchback","sedan","suv","muv","coupe","other"].map(x=>({value:x,label:x}))]}/>
         </View>
         <Field editable={!busy && !uncertain && !restoring} label="Owners so far" value={f.owners} error={fieldErrors.owners} onBlur={() => setFieldErrors((p) => ({ ...p, owners: validateSellStep(f, step, photos.length).owners }))} onChangeText={(v) => up("owners", v)} keyboardType="numeric" maxLength={2} />
-        <Field editable={!busy && !uncertain && !restoring} label="Colour" value={f.colour} error={fieldErrors.colour} onBlur={() => setFieldErrors((p) => ({ ...p, colour: validateSellStep(f, step, photos.length).colour }))} onChangeText={(v) => up("colour", v)} autoCapitalize="words" maxLength={40} />
+        <CarColourField editable={!busy && !uncertain && !restoring} make={f.make} model={f.model} value={f.colour} error={fieldErrors.colour} onBlur={() => setFieldErrors((p) => ({ ...p, colour: validateSellStep(f, step, photos.length).colour }))} onChange={(v) => up("colour", v.slice(0, 40))} />
         <Field editable={!busy && !uncertain && !restoring} label="Area or city" value={f.area} error={fieldErrors.area} onBlur={() => setFieldErrors((p) => ({ ...p, area: validateSellStep(f, step, photos.length).area }))} onChangeText={(v) => up("area", v)} placeholder="Satellite, Ahmedabad" autoCapitalize="words" maxLength={60} />
       </View></Pane>}
       {step===1 && <Pane pad="inset"><View style={{gap:18}}><Kicker>Price and story</Kicker>

@@ -2,17 +2,20 @@
 
 // Office Today: the bays as they are now, one list of what needs the owner, today's money and the cars still
 // to come. Presentational only; the page feeds it.
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { OfficeQueue } from "../lib/office-queue-service";
 import { floorHeadline, type Arrival, type BayGroup } from "../lib/office-today";
 import { formatDayLong, formatPaise } from "../lib/format";
+import { CarListPanel } from "./CarListPanel";
 import { CarPic, Note, Row, Rows, Sec } from "./office-kit";
 
 export interface DashboardViewProps {
   today: string;
   /** Anything that could not load, said before the lists so an empty list is never misread. */
   notice?: ReactNode;
+  /** Something was settled here: count what waits again. */
+  onChanged?: () => void;
   revenueToday: number;
   /** How today's takings split by method, in paise. */
   takenSplit?: { upi: number; cash: number; other: number };
@@ -27,6 +30,7 @@ export interface DashboardViewProps {
   counts: { garagePrices?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; failedPayments: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
 }
 
+/** No href: it opens in the side panel here. */
 type Need = { tone: "danger" | "warning"; title: string; detail: string; href: string; action: string };
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
@@ -65,11 +69,13 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   if (q.buyerInterest) add("warning", "Buyer interested", `${n(q.buyerInterest, "buyer asked", "buyers asked")} about a car for sale`, "/cars", "Call");
   if (q.lowReviewsUnanswered) add("warning", "Low rating", `${n(q.lowReviewsUnanswered, "review of 3 or less has", "reviews of 3 or less have")} no reply`, "/reviews", "Reply");
   if (q.protectionsToCheck) add("warning", "Protection to check", `${n(q.protectionsToCheck, "customer added a protection", "customers added protections")} like PPF or ceramic`, q.protectionVehicleIds?.[0] ? `/vehicles?vehicle=${encodeURIComponent(q.protectionVehicleIds[0])}` : "/vehicles", "Check");
+  if (q.carsToList) add("warning", "New cars to add", `${n(q.carsToList, "car or colour was", "cars or colours were")} typed by hand`, "", "Check");
   if (counts.pendingPapers) add("warning", "Papers to check", `${n(counts.pendingPapers, "document is", "documents are")} waiting`, "/papers", "Review");
   return [...needs.filter((x) => x.tone === "danger"), ...needs.filter((x) => x.tone === "warning")];
 }
 
-export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, arrivals = [], notice, ...waiting }: DashboardViewProps) {
+export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, arrivals = [], notice, onChanged, ...waiting }: DashboardViewProps) {
+  const [carList, setCarList] = useState(false);
   const needs = needsYou(waiting);
   const ways = takenSplit ? ([["UPI", takenSplit.upi], ["Cash", takenSplit.cash], ["Bank", takenSplit.other]] as const).filter(([, paise]) => paise > 0) : [];
   const facts = [n(tiles.bookings, "booking", "bookings"), tiles.walkins ? n(tiles.walkins, "walk-in", "walk-ins") : "", tiles.delivered ? `${tiles.delivered} handed over` : "", tiles.staffPresent ? `${tiles.staffPresent} staff in` : ""].filter(Boolean);
@@ -99,10 +105,11 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
       </section>
 
       {notice}
+      <CarListPanel open={carList} onClose={() => { setCarList(false); onChanged?.(); }} />
       <div className="of-cols">
         <Sec title="Needs you">
           {needs.length ? (
-            <Rows>{needs.map((x) => <Row key={x.title} href={x.href} title={x.title} sub={x.detail} end={x.action} tone="go" />)}</Rows>
+            <Rows>{needs.map((x) => <Row key={x.title} {...(x.href ? { href: x.href } : { onPress: () => setCarList(true) })} title={x.title} sub={x.detail} end={x.action} tone="go" />)}</Rows>
           ) : <Note title="Nothing needs you">New questions show up here.</Note>}
         </Sec>
         <div className="of-stack">

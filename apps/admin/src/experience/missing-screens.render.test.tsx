@@ -6,6 +6,7 @@ import {ExpensesView,expensePatch} from './ExpensesView';
 import {PapersView,paperPatch} from './PapersView';
 import {CarsView} from './CarsView';
 import {GiftVoid} from './GiftVoid';
+vi.mock("../lib/car-list", () => ({ useCarList: () => undefined, loadCarList: async () => undefined }));
 
 const text=(r:any)=>JSON.stringify(r.toJSON());
 const btn=(r:any,label:string)=>r.root.findAllByType('button').find((b:any)=>JSON.stringify(b.props.children).includes(label));

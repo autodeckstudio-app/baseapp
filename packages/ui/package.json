@@ -10,6 +10,7 @@
     "./theme": "./src/theme/index.ts",
     "./native": "./src/native/index.ts",
     "./invoice": "./src/invoice/index.ts",
+    "./car-list": "./src/car-list/index.ts",
     "./clock": "./src/clock/useMinuteNow.ts",
     "./readable-error": "./src/components/readable-error.ts",
     "./web": "./src/web/index.ts",

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAdminAuth } from "../../lib/auth-context";
 import { clearReturning, notePageView, replaceWithoutCounting } from "../../lib/go-back";
 import { BOOKINGS_VIEW_KEY, dropListView, viewStillRelevant } from "../../lib/list-view-state";
+import { loadCarList } from "../../lib/car-list";
 import { canSeeOffice, canVisit, homeFor } from "../../lib/staff-access";
 import { Ambient } from "../../experience/Ambient";
 import { StaffShell } from "../../experience/StaffShell";
@@ -21,6 +22,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname() ?? "/";
 
   useEffect(() => { notePageView(); if (!viewStillRelevant(pathname)) { dropListView(BOOKINGS_VIEW_KEY); clearReturning(); } }, [pathname]);
+
+  const known = Boolean(claims);
+  useEffect(() => { if (known) void loadCarList(); }, [known]);
 
   useEffect(() => {
     if (loading) return;

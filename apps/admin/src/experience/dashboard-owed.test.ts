@@ -1,9 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import * as React from "react";
 const { createElement } = React;
 (globalThis as unknown as { React: typeof React }).React = React;
 import { DashboardView, needsYou } from "./DashboardView";
+vi.mock("../lib/car-list", () => ({ useCarList: () => undefined, loadCarList: async () => undefined }));
 
 // TEST. The dashboard must not say "Nothing needs you" while refunds are owed: the owed line is an attention row.
 const base = {

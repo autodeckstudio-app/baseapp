@@ -11,6 +11,8 @@ export const COLLECTIONS = {
   webVitals: () => "webVitals",
   customers: () => "customers",
   vehicles: () => "vehicles",
+  // Cars and colours typed by hand because they were not on the list, for the office to add. Server only (default-deny rules).
+  carRequests: () => "carRequests",
   // Tombstones for permanently deleted cars (doc id == old vehicleId); Cloud Functions write only.
   deletedVehicles: () => "deletedVehicles",
   bookings: () => "bookings",

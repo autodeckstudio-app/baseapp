@@ -8,6 +8,7 @@ export { resolveClaims } from "./functions/auth/resolveClaims.js";
 
 // âââ Vehicle âââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ
 export { createVehicle } from "./functions/vehicle/createVehicle.js";
+export { getCarList, getCarRequests, decideCarRequest } from "./functions/vehicle/car-list.js";
 export { updateVehicle } from "./functions/vehicle/updateVehicle.js";
 export { archiveVehicle } from "./functions/vehicle/archiveVehicle.js";
 export { restoreVehicle } from "./functions/vehicle/restoreVehicle.js";

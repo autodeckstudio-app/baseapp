@@ -160,6 +160,7 @@ export default function DashboardPage() {
 
   return (
     <DashboardView
+      onChanged={() => void getOfficeQueue().then(setOfficeQueue, miss("Customer requests"))}
       notice={<><BoundedJobsNotice note={boundedNote} />{todayMissedNote(missed) ? <div className="of-missed" role="status" data-testid="today-missed"><Note title="Some of this could not load">{todayMissedNote(missed)}</Note><button type="button" className="of-text" onClick={() => window.location.reload()}>Refresh</button></div> : null}</>}
       today={today}
       revenueToday={stats.revenueToday}

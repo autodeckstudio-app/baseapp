@@ -127,6 +127,7 @@ export { JOB_STATUS_LABEL, IN_STUDIO_STATUSES, IN_STUDIO_LABEL, isInStudio, jobS
 export * from "./quote-draft.js";
 export * from "./visit-request.js";
 export * from "./invoice-link";
+export * from "./car-additions.js";
 export * from "./car-models.js";
 export * from "./car-colours.js";
 export * from "./job-progress.js";

@@ -4,7 +4,8 @@
 // money, and one log of changes and messages sent, on one glass page with tabs.
 import {customerServiceBalance,nextCustomerBooking} from "../lib/customer-money-summary";
 import { useState } from "react";
-import { STAFF_SEGMENTS, upgradePricePaise } from "@autodeck/core";
+import { upgradePricePaise } from "@autodeck/core";
+import { CarFields, carFieldsSize } from "../components/car-fields";
 import type { AuditLog, Booking, Customer, Invoice, Membership, Notification, Payment, Protection, Service, ServiceJob, Vehicle, Warranty } from "@autodeck/core";
 import { Segmented } from "./Office";
 import { StatusBadge } from "../components/StatusBadge";
@@ -122,8 +123,8 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
     if (!newCar || !onAddCar) return;
     const year = Number(newCar.year);
     const reg = newCar.reg.trim().toUpperCase().replace(/[\s-]+/g, "");
-    if (!reg || !newCar.make.trim() || !newCar.model.trim() || !newCar.color.trim() || !Number.isInteger(year) || year < 1980) { setActMsg("Fill in plate, make, model, year and colour."); return; }
-    await runCarAction("new", () => onAddCar({ registrationNumber: reg, make: newCar.make.trim(), model: newCar.model.trim(), year, color: newCar.color.trim(), ...(newCar.category ? { category: newCar.category as NonNullable<NewCar["category"]> } : {}) }), () => setNewCar(null));
+    if (!reg || !newCar.make.trim() || !newCar.model.trim() || !newCar.color.trim() || !Number.isInteger(year) || year < 1980) { setActMsg("Fill in plate, brand, model, year and colour."); return; }
+    await runCarAction("new", () => onAddCar({ registrationNumber: reg, make: newCar.make.trim(), model: newCar.model.trim(), year, color: newCar.color.trim(), ...(carFieldsSize(newCar) ? { category: carFieldsSize(newCar) as NonNullable<NewCar["category"]> } : {}) }), () => setNewCar(null));
   }
   const [carMsg, setCarMsg] = useState<string | null>(null);
   const [carBusy, setCarBusy] = useState(false);
@@ -139,7 +140,7 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
         ...(carEdit.model.trim() ? { model: carEdit.model.trim() } : {}),
         ...(year !== undefined ? { year } : {}),
         ...(carEdit.color.trim() ? { color: carEdit.color.trim() } : {}),
-        ...(carEdit.category ? { category: carEdit.category as NonNullable<VehiclePatch["category"]> } : {}),
+        ...(carFieldsSize(carEdit) ? { category: carFieldsSize(carEdit) as NonNullable<VehiclePatch["category"]> } : {}),
       });
       setCarEdit(null);
     } catch (e) { setCarMsg(e instanceof Error ? e.message : "Could not save the car."); }
@@ -334,20 +335,9 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
                       <form onSubmit={(e) => { e.preventDefault(); void saveCar(); }} style={{ marginTop: 10, display: "grid", gap: 8 }}>
                         <div className="ax-form-pair">
                           <label className="ax-form-row"><span>Plate</span><input value={carEdit.reg} onChange={(e) => setCarEdit({ ...carEdit, reg: e.target.value })} /></label>
-                          <label className="ax-form-row"><span>Size</span>
-                            <select value={carEdit.category} onChange={(e) => setCarEdit({ ...carEdit, category: e.target.value })}>
-                              <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}
-                            </select>
-                          </label>
-                        </div>
-                        <div className="ax-form-pair">
-                          <label className="ax-form-row"><span>Make</span><input value={carEdit.make} onChange={(e) => setCarEdit({ ...carEdit, make: e.target.value })} /></label>
-                          <label className="ax-form-row"><span>Model</span><input value={carEdit.model} onChange={(e) => setCarEdit({ ...carEdit, model: e.target.value })} /></label>
-                        </div>
-                        <div className="ax-form-pair">
                           <label className="ax-form-row"><span>Year</span><input inputMode="numeric" value={carEdit.year} onChange={(e) => setCarEdit({ ...carEdit, year: e.target.value })} /></label>
-                          <label className="ax-form-row"><span>Colour</span><input value={carEdit.color} onChange={(e) => setCarEdit({ ...carEdit, color: e.target.value })} /></label>
                         </div>
+                        <CarFields car={carEdit} onChange={(part) => setCarEdit((c) => (c ? { ...c, ...part } : c))} />
                         {carMsg ? <p className="ax-note" style={{ color: "var(--ad-warning)" }}>{carMsg}</p> : null}
                         <div className="ax-panel-actions">
                           <button type="submit" className="ax-button ax-button--primary" disabled={carBusy}>{carBusy ? "Saving" : "Save car"}</button>
@@ -381,20 +371,9 @@ export function CustomerView({ d, plans, onSellMembership, onUpgradeMembership, 
                 <form onSubmit={(e) => { e.preventDefault(); void addCar(); }} style={{ marginTop: 12, display: "grid", gap: 8 }}>
                   <div className="ax-form-pair">
                     <label className="ax-form-row"><span>Plate</span><input value={newCar.reg} onChange={(e) => setNewCar({ ...newCar, reg: e.target.value })} placeholder="GJ01AB1234" /></label>
-                    <label className="ax-form-row"><span>Size</span>
-                      <select value={newCar.category} onChange={(e) => setNewCar({ ...newCar, category: e.target.value })}>
-                        <option value="">Not set</option>{STAFF_SEGMENTS.map((c) => <option key={c.key} value={c.value}>{c.label}</option>)}
-                      </select>
-                    </label>
-                  </div>
-                  <div className="ax-form-pair">
-                    <label className="ax-form-row"><span>Make</span><input value={newCar.make} onChange={(e) => setNewCar({ ...newCar, make: e.target.value })} /></label>
-                    <label className="ax-form-row"><span>Model</span><input value={newCar.model} onChange={(e) => setNewCar({ ...newCar, model: e.target.value })} /></label>
-                  </div>
-                  <div className="ax-form-pair">
                     <label className="ax-form-row"><span>Year</span><input inputMode="numeric" value={newCar.year} onChange={(e) => setNewCar({ ...newCar, year: e.target.value })} /></label>
-                    <label className="ax-form-row"><span>Colour</span><input value={newCar.color} onChange={(e) => setNewCar({ ...newCar, color: e.target.value })} /></label>
                   </div>
+                  <CarFields car={newCar} onChange={(part) => setNewCar((c) => (c ? { ...c, ...part } : c))} />
                   <div className="ax-panel-actions">
                     <button type="submit" className="ax-button ax-button--primary" disabled={busyCar !== null}>{busyCar === "new" ? "Adding" : "Add car"}</button>
                     <button type="button" className="ax-button" onClick={() => { setNewCar(null); setActMsg(null); }}>Cancel</button>

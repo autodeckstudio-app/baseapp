@@ -4,6 +4,7 @@
 // Leads (people who tapped "I'm interested" or reported a listing). Seller phone numbers stay here, never in the customer app.
 import { useState } from "react";
 import type { CarLead } from "@autodeck/core";
+import { CarFields } from "../components/car-fields";
 import type { AdminListing, ListingInput } from "../lib/carsale-service";
 import { PageHead } from "./Office";
 
@@ -154,7 +155,7 @@ export function CarsView(p: {
             <section className="ax-panel">
               <span className="ax-label">{form.id ? "Edit car" : "Add a car"}</span>
               <div className="ax-form-section">
-                <div className="ax-form-pair"><input value={form.make} onChange={(e) => set("make", e.target.value)} placeholder="Make" aria-label="Make" /><input value={form.model} onChange={(e) => set("model", e.target.value)} placeholder="Model" aria-label="Model" /></div>
+                <CarFields sizes={false} car={{ make: form.make, model: form.model, color: form.colour, category: "" }} onChange={({ make, model, color }) => { if (make !== undefined) set("make", make); if (model !== undefined) set("model", model); if (color !== undefined) set("colour", color.slice(0, 40)); }} />
                 <input value={form.variant} onChange={(e) => set("variant", e.target.value)} placeholder="Variant (optional)" aria-label="Variant" />
                 <div className="ax-form-pair"><input value={form.year} onChange={(e) => set("year", e.target.value)} inputMode="numeric" placeholder="Year" aria-label="Year" /><input value={form.km} onChange={(e) => set("km", e.target.value)} inputMode="numeric" placeholder="Km driven" aria-label="Km driven" /></div>
                 <div className="ax-form-pair">
@@ -162,7 +163,7 @@ export function CarsView(p: {
                   <select value={form.gearbox} onChange={(e) => set("gearbox", e.target.value)} aria-label="Gearbox"><option>manual</option><option>automatic</option></select>
                 </div>
                 <select value={form.body} onChange={(e) => set("body", e.target.value)} aria-label="Body type"><option value="">Body type (optional)</option>{["hatchback", "sedan", "suv", "muv", "coupe", "other"].map((x) => <option key={x}>{x}</option>)}</select>
-                <div className="ax-form-pair"><input value={form.owners} onChange={(e) => set("owners", e.target.value)} inputMode="numeric" placeholder="Owners" aria-label="Owners" /><input value={form.colour} onChange={(e) => set("colour", e.target.value)} placeholder="Colour" aria-label="Colour" /></div>
+                <input value={form.owners} onChange={(e) => set("owners", e.target.value)} inputMode="numeric" placeholder="Owners" aria-label="Owners" />
                 <input value={form.area} onChange={(e) => set("area", e.target.value)} placeholder="Area or city (not a full address)" aria-label="Area" />
                 <input value={form.price} onChange={(e) => set("price", e.target.value)} inputMode="numeric" placeholder="Asking price in rupees" aria-label="Asking price" />
                 <textarea value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Short description. No phone numbers or links." aria-label="Description" maxLength={1000} rows={3} />

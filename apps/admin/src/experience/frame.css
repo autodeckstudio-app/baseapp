@@ -132,6 +132,7 @@ button.of-row { cursor: pointer; }
 .of-reach button { min-height: 44px; border: 0; border-radius: 22px; background: var(--of-card); box-shadow: inset 0 0 0 1px var(--of-choice); color: var(--of-ink); font: 600 14px/1 var(--ad-font-body), sans-serif; cursor: pointer; } .of-reach button[data-main] { background: var(--of-ink); color: var(--of-on-ink); box-shadow: none; } .of-answer { display: grid; gap: 10px; }
 .of-sum { display: grid; gap: 8px; } .of-sum > div { display: flex; justify-content: space-between; gap: 14px; } .of-sum-all { border-top: 1px solid var(--of-line); padding-top: 10px; } .of-sum-all b { font: 800 20px/1.2 var(--ad-font-display), sans-serif; font-variant-numeric: tabular-nums; }
 .of-go { flex: 1; min-height: 50px; border: 0; border-radius: 25px; display: grid; place-items: center; background: var(--of-ink); color: var(--of-on-ink); font: 600 16px/1 var(--ad-font-body), sans-serif; text-decoration: none; cursor: pointer; }
+.of-paint { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; } .of-paint:not(:has(.of-car)) { grid-template-columns: minmax(0, 1fr); } .of-paint .of-car { width: 92px; }
 .of-error { margin: 0; color: var(--of-late); font-weight: 600; }
 
 /* pages not rebuilt yet: the older frame round them is gone, their own content is untouched */

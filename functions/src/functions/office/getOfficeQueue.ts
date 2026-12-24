@@ -51,7 +51,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
   const scan = async (q: Query, keep: (d: Record<string, unknown>) => boolean) =>
     (await q.limit(SCAN).get()).docs.filter((d) => keep(d.data())).length;
 
-  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered] = await Promise.all([
+  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered, carsToList] = await Promise.all([
     count(col(COLLECTIONS.carListings()).where("status", "==", "pending")),
     count(col(COLLECTIONS.carLeads()).where("status", "==", "new")),
     count(col(COLLECTIONS.bookings()).where("rescheduleRequest.status", "==", "pending")),
@@ -80,6 +80,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     })(),
     count(col(COLLECTIONS.visitIntakes()).where("status", "==", "draft")),
     scan(col(COLLECTIONS.visitIntakes()).where("status", "==", "offered"), (i) => visitPriceWaiting(i, Date.now())),
+    count(col(COLLECTIONS.carRequests()).where("status", "==", "new")),
   ]);
-  return { listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
+  return { carsToList, listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
 });
