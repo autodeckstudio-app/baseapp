@@ -5,7 +5,7 @@ import type { CarLook } from "@autodeck/core";
 import { installFloorMotion } from "./floor-motion";
 
 installFloorMotion();
-const SIZE = { three: [760, 303], side: [420, 113], top: [190, 353] } as const;
+const SIZE = { three: [760, 404], side: [420, 150], top: [190, 380] } as const;
 export type CarView = keyof typeof SIZE;
 
 /** `width` or `height` sets the size; the other follows the artwork. Always decorative: the car's name sits beside it. */

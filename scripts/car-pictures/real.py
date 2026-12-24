@@ -1,5 +1,5 @@
 # real cars in the AutoDeck studio: python real.py <car> <paint hex> <out> [w h spp lens dist height yaw]
-import sys; sys.path.insert(0,'/tmp/claude-0/s/562818171296/scratchpad'); import studio; from studio import *
+import sys; sys.path.insert(0,'/work/cars'); import studio; from studio import *
 from mathutils import Matrix
 car,hexc,out=sys.argv[1:4]; a=[float(x) for x in sys.argv[4:]]; w,hh,spp,lens,dist,hgt,yaw,sy,turn=(a+[600,420,24,55,8.5,1.35,32,-.02,0][len(a):])
 HIDE={'hyundai_creta_2016':['Vert_cromado_0','Plane.045_Plate A_0','Plane.045_Plate']}
@@ -9,7 +9,7 @@ CW,CR,GL,SO=[float(x) for x in os.environ.get('SOFT','.35,.22,.25,1').split(',')
 scene(int(spp)); 
 for o in [o for o in bpy.data.objects if o.type=='MESH' and o.name!='ROOM' and not o.name.startswith('TUBE')]: bpy.data.objects.remove(o)
 cc=bpy.data.collections['CARS']; had=set(bpy.data.objects); mats=set(bpy.data.materials)
-bpy.ops.import_scene.gltf(filepath=f'{S_}/glb/{car}.glb' if (S_:='/tmp/claude-0/s/562818171296/scratchpad') else '')
+bpy.ops.import_scene.gltf(filepath=f'{S_}/glb/{car}.glb' if (S_:='/work/cars') else '')
 nw=[o for o in bpy.data.objects if o not in had]; nm=[m for m in bpy.data.materials if m not in mats]
 for o in list(nw):
     if o.type=='MESH' and any(m and m.name.startswith('AD_GroundMat') for m in o.data.materials): nw.remove(o); bpy.data.objects.remove(o)

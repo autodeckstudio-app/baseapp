@@ -1,5 +1,5 @@
-# python fleet.py <car> <prefix> <spp> <view,view..> : each view twice (white, black paint) as linear EXR; any colour is mixed afterwards
-import sys,os; S='/tmp/claude-0/s/562818171296/scratchpad'
+# python render.py <car> <prefix> <spp> <view,view..> : each view twice (white, black paint) as linear EXR; any colour is mixed afterwards
+import sys,os; S='/work/cars'
 car,pre,spp,views=sys.argv[1:5]; sys.argv=['real.py',car,'#ffffff','x','480','300',spp]
 os.environ.setdefault('SOFT','.5,.13,.18,1')
 src=open(S+'/real.py').read(); src=src[:src.index('y=math.radians(yaw)')]
@@ -74,6 +74,17 @@ if car=='kia_seltos_2021':
 if car=='mahindra_thar_roxx':  # the maker's name is modelled on the plate: cover it with a blank one
     bpy.ops.mesh.primitive_cube_add(size=1,location=(0,-2.2,.595)); o=bpy.context.object; o.name='PLATE'; o.scale=(.46,.05,.115); m=bpy.data.materials.new('PLATE'); m.use_nodes=True; mat(m,(.78,.78,.78,1),.45); o.data.materials.append(m)
 print('PAINTS',[m.name for m in paints],'ALL',[m.name for m in nm])
+# Cars whose tyres are many-sided: a round tyre of the same size around the same wheel. (front axle, rear axle, radius, outer side, width)
+RND={'toyota_innova_crysta':(-1.4625,1.385,.337,.872,.222),'maruti_swift_2022':(-1.118,1.317,.346,.846,.19),'kia_seltos_2021':(-1.33,1.267,.334,.872,.226)}
+if car in RND:
+    yf,yr,R_,xo,wd=RND[car]; pr=[(.72,0),(.9,0),(.965,.012),(.99,.03),(1,.055),(1,wd-.055),(.99,wd-.03),(.965,wd-.012),(.9,wd),(.72,wd)]; N_=96
+    tm=bpy.data.materials.new('ROUND'); tm.use_nodes=True; mat(tm,(.014,.014,.015,1),.62)
+    for sx_ in(-1,1):
+        for y0 in(yf,yr):
+            vs=[(sx_*(xo-dx),y0+R_*r*math.cos(2*math.pi*i/N_),R_+R_*r*math.sin(2*math.pi*i/N_)) for i in range(N_) for r,dx in pr]; n_=len(pr)
+            fs=[(i*n_+j,((i+1)%N_)*n_+j,((i+1)%N_)*n_+(j+1)%n_,i*n_+(j+1)%n_) for i in range(N_) for j in range(n_)]
+            me_=bpy.data.meshes.new('ROUND'); me_.from_pydata(vs,[],fs); me_.validate(); bm=bmesh.new(); bm.from_mesh(me_); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(me_); bm.free()
+            [setattr(q_,'use_smooth',True) for q_ in me_.polygons]; me_.materials.append(tm); o=bpy.data.objects.new('ROUND',me_); cc.objects.link(o); s.collection.objects.link(o); ms.append(o)
 V={'three':((-4.7,-8.4,1.15),(0,-.1,H*.47),62,760,440,(0,0)),'side':((-14,0,.95),(0,0,H*.5),86,840,330,(0,0)),'top':((0,0,14),(0,0,0),84,330,660,(0,0))}
 
 if os.environ.get('RAY'):

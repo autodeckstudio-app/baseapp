@@ -1,5 +1,5 @@
 import bpy,sys,os,numpy as np
-S='/tmp/claude-0/s/562818171296/scratchpad/fleet/'
+S='/work/cars/fleet/'
 s=bpy.context.scene; s.view_settings.view_transform='AgX'; s.view_settings.look='AgX - Medium High Contrast'; s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'
 def lin(hx): c=[int(hx[i:i+2],16)/255 for i in(1,3,5)]; return np.array([x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in c],dtype=np.float32)
 def load(p):
