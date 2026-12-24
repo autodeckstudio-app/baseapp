@@ -2,7 +2,6 @@ import React from 'react';
 import {act,create} from 'react-test-renderer';
 import {it,expect,vi} from 'vitest';
 import {readFileSync} from 'node:fs';
-import {ExpensesView,expensePatch} from './ExpensesView';
 import {PapersView,paperPatch} from './PapersView';
 import {CarsView} from './CarsView';
 import {GiftVoid} from './GiftVoid';
@@ -10,20 +9,6 @@ vi.mock("../lib/car-list", () => ({ useCarList: () => undefined, loadCarList: as
 
 const text=(r:any)=>JSON.stringify(r.toJSON());
 const btn=(r:any,label:string)=>r.root.findAllByType('button').find((b:any)=>JSON.stringify(b.props.children).includes(label));
-
-it('expense edit sends only the changed fields and clears vendor with null',async()=>{
- const e:any={id:'e1',amount:125000,category:'SUPPLIES',paidVia:'CASH',vendor:'Koch',date:'2026-11-03',notes:null,createdAt:'2026-11-03T10:00:00Z'};
- expect(expensePatch(e,{amountPaise:125000,category:'SUPPLIES',paidVia:'CASH',vendor:'Koch',date:'2026-11-03',notes:''})).toEqual({});
- expect(expensePatch(e,{amountPaise:150000,category:'SUPPLIES',paidVia:'UPI',vendor:'',date:'2026-11-03',notes:'Pads'})).toEqual({amount:150000,paidVia:'UPI',vendor:null,notes:'Pads'});
- const onUpdate=vi.fn();let r:any;
- await act(async()=>{r=create(<ExpensesView month="2026-11" expenses={[e]} loading={false} busy={false} error={null} message={null} onMonthChange={()=>{}} onAdd={()=>{}} onDelete={()=>{}} onUpdate={onUpdate}/>)});
- await act(async()=>btn(r,'Edit').props.onClick());
- expect(text(r)).toContain('Edit expense');
- await act(async()=>r.root.findByProps({'aria-label':'Amount in rupees'}).props.onChange({target:{value:'1500'}}));
- await act(async()=>btn(r,'Save changes').props.onClick());
- expect(onUpdate).toHaveBeenCalledWith(e,{amount:150000});
- expect(text(r)).toContain('Add an expense');
-});
 
 it('document correction warns that a reviewed paper goes back to review',async()=>{
  const paper:any={id:'p1',kind:'INSURANCE',reference:'POL1',issuedOn:null,expiresOn:'2026-12-01',notes:null,status:'VERIFIED',vehicleId:'v',verificationMode:'manual'};

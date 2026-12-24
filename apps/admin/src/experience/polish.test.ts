@@ -35,14 +35,4 @@ describe("admin layout polish", () => {
   it("scopes heading and tile sizing away from the hero (Today) page", () => {
     expect(css).toContain(':not([data-hero="on"]) .ax-page-head h1');
   });
-  it("renders refund work as a collapsible bar and leaves its disabled-control copy intact", () => {
-    expect(views).toContain('<section className="ax-panel ax-rw ax-rw-simple"');
-    expect(views).toContain("Refund actions unavailable");
-    expect(views).toContain("!p.actionsEnabled");
-  });
-  it("gives the payments columns fixed widths that fit a 1180px tablet", () => {
-    const widths = [...views.slice(views.indexOf("const cols: Column<Payment>[]"), views.indexOf("if (p.error)", views.indexOf("const cols: Column<Payment>[]"))).matchAll(/width: "(\d+)px"/g)].map((m) => Number(m[1]));
-    const fixed = widths.reduce((a, b) => a + b, 0);
-    expect(fixed + 96 + 84 + 7 * 12 + 32).toBeLessThanOrEqual(840);
-  });
 });

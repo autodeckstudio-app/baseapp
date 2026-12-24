@@ -1,12 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { monthDays, shortRupees } from "./ReportsView";
+import { monthDays, monthLabel, shiftMonth } from "./ReportsView";
 
 describe("reports helpers", () => {
-  it("writes short money", () => {
-    expect(shortRupees(85000)).toBe("₹850");
-    expect(shortRupees(4200000)).toBe("₹42k");
-    expect(shortRupees(36200000)).toBe("₹3.62 lakh");
-    expect(shortRupees(10000000)).toBe("₹1 lakh");
+  it("steps from month to month across a year", () => {
+    expect(shiftMonth("2026-12", 1)).toBe("2027-01");
+    expect(shiftMonth("2026-01", -1)).toBe("2025-12");
+    expect(monthLabel("2026-12")).toBe("December 2026");
   });
   it("lists every day of the month, quiet days at zero", () => {
     const d = monthDays("2026-02", { "2026-02-03": 500 });

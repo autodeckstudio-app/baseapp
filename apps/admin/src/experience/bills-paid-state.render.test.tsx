@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { InvoicesView, billState } from "./OfficeViews";
+vi.mock("next/link", () => ({ default: ({ children, ...p }: { children?: unknown }) => <a {...(p as object)}>{children as never}</a> }));
+import { InvoicesView, billState } from "./InvoicesView";
 
 type Row = Parameters<typeof InvoicesView>[0]["invoices"][number];
 const bill = (id: string, more: Partial<Row>): Row => ({ id, invoiceNumber: `INV-${id}`, customerId: null, status: "issued", total: 60000, issuedAt: "2026-12-20T06:00:00.000Z", ...more });

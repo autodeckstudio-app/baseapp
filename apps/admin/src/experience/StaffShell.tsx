@@ -30,7 +30,7 @@ import "./frame.css";
 const ADD = [
   { href: "/bookings/new", title: "Booking", sub: "For someone who called" },
   { href: "/counter-sale", title: "Sale at the counter", sub: "Shelf items" },
-  { href: "/expenses", title: "Money out", sub: "What you spent" },
+  { href: "/payments?add=out", title: "Money out", sub: "What you spent" },
   { href: "/invoices/past", title: "Past bill", sub: "From before the app" },
   { href: "/stories", title: "Story", sub: "On the customer Home" },
 ] as const;
@@ -59,7 +59,7 @@ export interface StaffShellProps {
 }
 
 /** Pages already in the new look; the rest still need the older styles around them. */
-const REBUILT = new Set(["/dashboard", "/jobs", "/coming-in", "/customers", "/staff"]);
+const REBUILT = new Set(["/dashboard", "/jobs", "/coming-in", "/customers", "/staff", "/payments", "/reports", "/invoices"]);
 
 type Open = "find" | "add" | "you" | null;
 

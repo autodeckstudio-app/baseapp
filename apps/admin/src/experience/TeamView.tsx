@@ -9,6 +9,7 @@ import { formatDayLong, formatTime } from "../lib/format";
 import { Note, Reach, Row, Rows, Sec } from "./office-kit";
 import { PeopleSwitch } from "./PeopleView";
 import { SidePanel } from "./SidePanel";
+import { Said, useSaving } from "./use-saving";
 import { hoursText, minutesWorked, shiftNow, SHIFT_NOW_LABEL } from "./shifts-today";
 
 const TEAMS: readonly (readonly [StaffTeam, string])[] = [["studio", "Studio"], ["garage", "Garage"], ["both", "Both"]];
@@ -43,20 +44,6 @@ export function TeamView({ staff, records, carsToday, failed, onOpen, onAdd }: {
   );
 }
 
-type Save = (work: () => Promise<unknown>, done: string) => Promise<boolean>;
-/** One save at a time, with what went wrong in plain words. */
-function useSaving(): { busy: boolean; said: { ok: boolean; text: string } | null; run: Save } {
-  const [busy, setBusy] = useState(false);
-  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
-  const run: Save = async (work, done) => {
-    setBusy(true); setSaid(null);
-    try { await work(); setSaid({ ok: true, text: done }); return true; }
-    catch (e) { setSaid({ ok: false, text: e instanceof Error && e.message ? e.message : "That was not saved. Try again." }); return false; }
-    finally { setBusy(false); }
-  };
-  return { busy, said, run };
-}
-const Said = ({ said }: { said: { ok: boolean; text: string } | null }) => (said ? <p role={said.ok ? "status" : "alert"} className={said.ok ? "of-soft" : "of-error"}>{said.text}</p> : null);
 const Pin = ({ value, label, disabled, onChange }: { value: string; label: string; disabled: boolean; onChange: (v: string) => void }) => <input className="of-field" type="password" inputMode="numeric" maxLength={4} autoComplete="new-password" aria-label={label} placeholder="4 numbers" disabled={disabled} value={value} onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} />;
 const TeamPick = ({ value, disabled, onPick }: { value: StaffTeam; disabled: boolean; onPick: (t: StaffTeam) => void }) => <div className="of-seg of-seg--wide" role="group" aria-label="Team">{TEAMS.map(([v, l]) => <button key={v} type="button" disabled={disabled} aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div>;
 

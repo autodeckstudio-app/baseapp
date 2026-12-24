@@ -8,8 +8,7 @@ import { useAdminAuth } from "../../../lib/auth-context";
 import { listVisitInvoices,type VisitInvoiceRow } from "../../../lib/visit-invoice-service";
 import { listenToInvoices } from "../../../lib/invoices-service";
 import { useLabels } from "../../../lib/use-labels";
-import { MonthBillsDownload } from "../../../components/month-bills-download";
-import { InvoicesView } from "../../../experience/OfficeViews";
+import { InvoicesView } from "../../../experience/InvoicesView";
 
 export default function InvoicesPage() {
   const { user,claims } = useAdminAuth();
@@ -52,7 +51,6 @@ export default function InvoicesPage() {
 
   return (
     <InvoicesView
-      onAddPast={claims && ["admin"].includes(claims.role) ? () => router.push("/invoices/past") : undefined}
       invoices={resolved!==scope||visitResolved!==scope?[]:[...invoices,...visitInvoices.map(i=>({...i,shared:true}))].sort((a,b)=>(b.issuedAt??"").localeCompare(a.issuedAt??""))}
       names={names}
       methods={methods}
@@ -63,8 +61,6 @@ export default function InvoicesPage() {
       search={search}
       onSearch={setSearch}
       onOpen={(id,shared) => router.push(shared?`/invoices/shared/${id}`:`/invoices/${id}`)}
-    >
-      <MonthBillsDownload />
-    </InvoicesView>
+    />
   );
 }

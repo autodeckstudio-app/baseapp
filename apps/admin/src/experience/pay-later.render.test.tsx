@@ -1,8 +1,7 @@
 import React from "react";
 import { expect, it, vi } from "vitest";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
-import { toCollect, type ServiceJob } from "@autodeck/core";
-import { ToCollectPanel } from "./ToCollectPanel";
+import type { ServiceJob } from "@autodeck/core";
 import { PayLaterControl } from "../components/PayLaterControl";
 
 const h = vi.hoisted(() => ({ role: "admin", call: vi.fn(async () => ({ data: { duePaise: 80000 } })) }));
@@ -14,22 +13,9 @@ vi.mock("../lib/auth-context", () => ({ useAdminAuth: () => ({ user: { uid: "u" 
 
 const job = (over: Partial<ServiceJob> = {}): ServiceJob =>
   ({ id: "j1", tenantId: "t", customerId: "c", status: "DELIVERED", paymentStatus: "unpaid", totalAmount: 80000, sealedAt: "2026-12-20T10:00:00.000Z", statusHistory: [], vehicleId: "v", ...over }) as unknown as ServiceJob;
-const text = (r: ReactTestRenderer) => JSON.stringify(r.toJSON());
 const button = (r: ReactTestRenderer, label: string) => r.root.findAll((n) => n.type === "button" && n.children.join("") === label)[0];
 async function show(el: React.ReactElement) { let r!: ReactTestRenderer; await act(async () => { r = create(el); }); return r; }
 
-it("lists who owes what, for how long, with a call and a WhatsApp reminder", async () => {
-  const r = await show(<ToCollectPanel list={toCollect([job()])} failed={false} people={{ c: { name: "Ravi Shah", phone: "+919812345678" } }} cars={{ v: "Honda City" }} nowMs={Date.parse("2026-12-23T10:00:00.000Z")} />);
-  for (const words of ["₹800 to collect", "Ravi Shah", "Honda City", "Waiting 3 days"]) expect(text(r)).toContain(words);
-  const links = r.root.findAllByType("a").map((a) => decodeURIComponent(String(a.props.href)));
-  expect(links).toContain("tel:+919812345678");
-  expect(links.find((l) => l.startsWith("https://wa.me/919812345678"))).toContain("Hi Ravi, ₹800 is still to be paid for your Honda City");
-  expect(links).toContain("/jobs/j1");
-});
-it("shows nothing when all is paid, and never says so when the list could not load", async () => {
-  expect((await show(<ToCollectPanel list={toCollect([])} failed={false} people={{}} cars={{}} nowMs={0} />)).toJSON()).toBeNull();
-  expect(text(await show(<ToCollectPanel list={null} failed people={{}} cars={{}} nowMs={0} />))).toContain("Can't load money to collect");
-});
 it("the admin lets a car go home first, with a note", async () => {
   const r = await show(<PayLaterControl job={job({ status: "READY_FOR_DELIVERY" })} />);
   await act(async () => { button(r, "Customer pays later")?.props.onClick(); });

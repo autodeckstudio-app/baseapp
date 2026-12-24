@@ -27,12 +27,15 @@ export function Row({ href, onPress, ...p }: RowProps & { href?: string; onPress
 export function Note({ title, children }: { title: string; children?: ReactNode }) { return <div className="of-card of-note"><b>{title}</b>{children ? <p>{children}</p> : null}</div>; }
 
 /** Ways to reach a customer. `messages` opens the thread in our own app, for people who have it. */
-export function Reach({ phone, name, messages }: { phone: string | null | undefined; name: string; messages?: string | undefined }) {
+export function Reach({ phone, name, messages, text }: { phone: string | null | undefined; name: string; messages?: string | undefined; /** Already written in WhatsApp. */ text?: string | undefined }) {
   if (!phone && !messages) return null;
   return (
     <div className="of-reach" role="group" aria-label={`Reach ${name}`}>
-      {phone ? <><a href={`tel:${phone}`}>Call</a><a href={`https://wa.me/${phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp</a></> : null}
+      {phone ? <><a href={`tel:${phone}`}>Call</a><a href={`https://wa.me/${phone.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`} target="_blank" rel="noreferrer">WhatsApp</a></> : null}
       {messages ? <Link href={messages}>Message</Link> : null}
     </div>
   );
 }
+
+/** A name and an amount over a thin bar, `part` of the longest one. */
+export function Way({ name, end, part }: { name: string; end: string; part: number }) { return <span className="of-way"><b>{name}</b><b>{end}</b><u aria-hidden="true"><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, part || 0))})` }} /></u></span>; }

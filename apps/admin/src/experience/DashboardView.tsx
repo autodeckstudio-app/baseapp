@@ -46,18 +46,18 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   if (counts.toCollect) add("warning", "Car to give back", `${n(counts.toCollect, "customer", "customers")} said no to the price`, "/bookings", "View");
   if (counts.awaitingAnswer) add("warning", "Price not answered", `${n(counts.awaitingAnswer, "customer has", "customers have")} not answered a price for 2 hours`, "/bookings", "Call");
   if (refundsOwedText) add("warning", "Refunds owed", refundsOwedText, "/bookings", "View");
-  if (counts.paymentsToReview) add("danger", "Payment to check", `${n(counts.paymentsToReview, "payment needs", "payments need")} a manual check`, "/payments", "Review");
-  if (counts.failedPayments) add("danger", "Payment failed", `${n(counts.failedPayments, "payment", "payments")} failed`, "/payments", "Review");
-  if (counts.unpaidDelivered) add("danger", counts.toCollectPaise ? `${formatPaise(counts.toCollectPaise)} to collect` : "Money to collect", `${n(counts.unpaidDelivered, "car", "cars")} went home without paying`, "/payments", "Collect");
+  if (counts.paymentsToReview) add("danger", "Payment to check", `${n(counts.paymentsToReview, "payment needs", "payments need")} a manual check`, "/payments?show=refunds", "Review");
+  if (counts.failedPayments) add("danger", "Payment failed", `${n(counts.failedPayments, "payment", "payments")} failed`, "/payments?show=check", "Review");
+  if (counts.unpaidDelivered) add("danger", counts.toCollectPaise ? `${formatPaise(counts.toCollectPaise)} to collect` : "Money to collect", `${n(counts.unpaidDelivered, "car", "cars")} went home without paying`, "/payments?show=collect", "Collect");
   if (counts.pendingApprovals) add("warning", "Extra work waiting", `${n(counts.pendingApprovals, "extra-work request is", "extra-work requests are")} waiting on the customer`, "/jobs", "View");
   if (ready) add("warning", "Hand over", `${n(ready, "car is", "cars are")} ready for pickup`, "/jobs", "Open");
   if (counts.staleJobs) add("warning", "Job not moving", `${n(counts.staleJobs, "job hasn't", "jobs haven't")} moved in over 48 hours`, "/jobs", "Check");
-  if (counts.pendingPayments) add("warning", "Payment to confirm", `${n(counts.pendingPayments, "payment is", "payments are")} waiting for confirmation`, "/payments", "Confirm");
+  if (counts.pendingPayments) add("warning", "Payment to confirm", `${n(counts.pendingPayments, "payment is", "payments are")} waiting for confirmation`, "/payments?show=check", "Confirm");
   if (counts.expiringMemberships) add("warning", "Club ending", `${n(counts.expiringMemberships, "membership ends", "memberships end")} within 7 days`, "/memberships", "View");
   if (counts.lowStock) add("warning", "Low stock", `${n(counts.lowStock, "item is", "items are")} running low`, "/inventory", "Restock");
   // Customer and staff requests counted on the server (getOfficeQueue).
   const q = counts.queue ?? {};
-  if (q.refundsSecondAdmin) add("danger", "Refund to confirm", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} your confirmation`, "/payments", "Confirm");
+  if (q.refundsSecondAdmin) add("danger", "Refund to confirm", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} your confirmation`, "/payments?show=refunds", "Confirm");
   if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/service-quotes", "Price");
   if (q.visitPricesToWrite) add("danger", "Price a visit", `${n(q.visitPricesToWrite, "car is", "cars are")} here for several services`, "/jobs", "Price");
   if (q.visitPricesUnanswered) add("warning", "Visit price not answered", `${n(q.visitPricesUnanswered, "customer has", "customers have")} not said yes or no`, "/jobs", "Call");
@@ -114,7 +114,7 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
           ) : <Note title="Nothing needs you">New questions show up here.</Note>}
         </Sec>
         <div className="of-stack">
-          <Sec title="Money today" end={<Link href="/daily-close">Close the day</Link>}>
+          <Sec title="Money today" end={<Link href="/payments?close=1">Close the day</Link>}>
             <Link href="/payments" className="of-card of-taken" aria-label={`${formatPaise(revenueToday)} taken today. Open payments`}>
               <strong>{formatPaise(revenueToday)}</strong><small>{revenueToday ? "taken so far" : "Nothing taken yet"}</small>
               {ways.map(([label, paise]) => <span key={label} className="of-way"><b>{label}</b><b>{formatPaise(paise)}</b><u aria-hidden="true"><i style={{ transform: `scaleX(${revenueToday ? paise / revenueToday : 0})` }} /></u></span>)}
