@@ -21,7 +21,7 @@ def closing(g,n):
     mx=lambda x,op:op(W(np.pad(op(W(np.pad(x,((n,n),(0,0)),'edge'),2*n+1,0),axis=-1),((0,0),(n,n)),'edge'),2*n+1,1),axis=-1)
     return mx(mx(g,np.max),np.min)
 TH=.04 if car=='maruti_swift_2022' else .12
-if car in('maruti_swift_2024','honda_city_rs','maruti_swift_2022'):
+if car in('maruti_swift_2024','honda_city_rs'):
     done={}
     for m in nm:
         q=m.node_tree and m.node_tree.nodes.get('Principled BSDF')
@@ -51,16 +51,16 @@ if car in('maruti_swift_2024','honda_city_rs','maruti_swift_2022'):
                 for l in list(q.inputs[k_].links): m.node_tree.links.remove(l)
                 q.inputs[k_].default_value=v_
 print('SWAPS',len(swaps))
-if car in('tata_punch','mahindra_scorpio'):
+if car in('tata_punch','mahindra_scorpio','toyota_innova_crysta'):
     for o in ms:
-        if any(m and m.name.startswith('BodyPaint') for m in o.data.materials):
+        if any(m and m.name.startswith(('BodyPaint','Attitude_Black_pbr_shader53')) for m in o.data.materials):
             bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0006/max(o.matrix_world.to_scale())); bm.to_mesh(o.data); bm.free()
             if o.data.has_custom_normals: bpy.context.view_layer.objects.active=o; bpy.ops.mesh.customdata_custom_splitnormals_clear()
             [setattr(p,'use_smooth',True) for p in o.data.polygons]; o.data.set_sharp_from_angle(angle=math.radians(28)); w_=o.modifiers.new('wn','WEIGHTED_NORMAL'); w_.keep_sharp=True; w_.weight=80
 
 BY={'honda_city':{'paint':['BodyPaint'],'glass':['Glass'],'tyre':['Tyre'],'dark':['Black','Carbon'],'chrome':['Chrome','Brakes']},
 'mahindra_thar_roxx':{'paint':['BodyPaint'],'glass':['Black_Tinted_Glass','Glass'],'dark':['Color_M07','Color_M08','Color_M06','Color_M05'],'chrome':['Silver','Color_M04']},
-'maruti_fronx':{'paint':['BodyPaint']},'tata_harrier':{'paint':['BodyPaint']},'maruti_alto':{'paint':['BodyPaint']},'toyota_innova_crysta':{'paint':['Attitude_Black_pbr_shader53'],'tyre':['Attitude_Black_pbr_shader70','Attitude_Black_pbr_shader71','Attitude_Black_pbr_shader72']},'mahindra_xuv7xo':{'paint':['BodyPaint']}}
+'maruti_fronx':{'paint':['BodyPaint']},'tata_harrier':{'paint':['BodyPaint']},'maruti_alto':{'paint':['BodyPaint']},'toyota_innova_crysta':{'paint':['Attitude_Black_pbr_shader53'],'tyre':['Attitude_Black_pbr_shader70','Attitude_Black_pbr_shader71','Attitude_Black_pbr_shader72']},'mahindra_xuv7xo':{'paint':['BodyPaint']},'maruti_swift_2022':{'paint':['material_16']}}
 for kind,ns in BY.get(car,{}).items():
     for m in nm:
         if any(m.name.startswith(n) for n in ns):
@@ -71,8 +71,19 @@ for kind,ns in BY.get(car,{}).items():
             else: mat(m,(.6,.6,.61,1),.22,1)
 if car=='kia_seltos_2021':
     for m in paints: mat(m,(1,1,1,1),.42,.3,CW); m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value=CR
+if car=='mahindra_thar_roxx':  # the maker's name is modelled on the plate: cover it with a blank one
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(0,-2.2,.595)); o=bpy.context.object; o.name='PLATE'; o.scale=(.46,.05,.115); m=bpy.data.materials.new('PLATE'); m.use_nodes=True; mat(m,(.78,.78,.78,1),.45); o.data.materials.append(m)
 print('PAINTS',[m.name for m in paints],'ALL',[m.name for m in nm])
 V={'three':((-4.7,-8.4,1.15),(0,-.1,H*.47),62,760,440,(0,0)),'side':((-14,0,.95),(0,0,H*.5),86,840,330,(0,0)),'top':((0,0,14),(0,0,0),84,330,660,(0,0))}
+
+if os.environ.get('RAY'):
+    dg=bpy.context.evaluated_depsgraph_get(); hit={}
+    for zz in np.arange(.4,.95,.03):
+        for xx in np.arange(-.36,.37,.03):
+            ok,loc,n,i,o,_=s.ray_cast(dg,Vector((xx,-6,zz)),Vector((0,1,0)))
+            if ok: k_=(o.name,o.data.materials[o.data.polygons[i].material_index].name); hit.setdefault(k_,[]).append((round(xx,2),round(loc.y,3),round(zz,2)))
+    for k_,v_ in hit.items(): a_=np.array(v_); print('RAY',k_,len(v_),a_.min(0),a_.max(0))
+    sys.exit()
 import numpy as np
 for v in views.split(','):
     cam,to,lens,w_,h_,sh=V[v]
