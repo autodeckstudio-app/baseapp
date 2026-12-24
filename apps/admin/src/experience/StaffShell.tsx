@@ -59,7 +59,7 @@ export interface StaffShellProps {
 }
 
 /** Pages already in the new look; the rest still need the older styles around them. */
-const REBUILT = new Set(["/dashboard", "/jobs", "/coming-in", "/customers", "/staff", "/payments", "/reports", "/invoices"]);
+const REBUILT = new Set(["/dashboard", "/jobs", "/coming-in", "/customers", "/staff", "/payments", "/reports", "/invoices", "/services"]);
 
 type Open = "find" | "add" | "you" | null;
 
