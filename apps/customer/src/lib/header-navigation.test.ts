@@ -16,23 +16,22 @@ describe("header navigation and the Cars screen", () => {
       expect(source).toContain('Notifications');
     }
   });
-  it("the Cars screen holds Buy and Sell behind one shared tab switch and is built in CarsHub", () => {
+  it("buying and selling are one page: your own cars first, every car next, one way to sell", () => {
     const hub = read("ui/CarsHub.tsx");
-    expect(hub).toContain('label: "Buy"');
-    expect(hub).toContain('label: "Sell"');
-    expect(hub).toContain("<TabPills");
-    expect(hub).toContain("FeatureCard");
-    expect(hub).toContain("RowCard");
+    expect(hub.indexOf('name="Your cars for sale"')).toBeGreaterThan(0);
+    expect(hub.indexOf('name="Your cars for sale"')).toBeLessThan(hub.indexOf("<CarCard key"));
+    expect(hub.match(/label: "Sell my car"/g)).toHaveLength(1);
+    expect(hub).not.toContain("TabPills");
     expect(read("app/(tabs)/cars/index.tsx")).toContain("<CarsHub");
   });
   it("the result count uses the right verb for one car", () => {
     const hub = read("ui/CarsHub.tsx");
-    expect(hub).toContain('shown.length === 1 ? " matches your search" : " match your search"');
+    expect(hub).toContain('shown.length === 1 ? "car" : "cars"');
   });
   it("car photos come only from the listing: no stock, generated or fallback image, and a missing photo says so", () => {
     const hub = read("ui/CarsHub.tsx");
     expect(hub).not.toMatch(/imagery|stock\/|generated|CarThumb|require\(/);
-    expect(hub).toContain('No photo');
+    expect(hub).toContain('accessibilityLabel="No photo"');
     expect(hub.match(/photoUrls\[0\]/g)?.length).toBe(2);
   });
 });

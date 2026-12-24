@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { Membership, MembershipPlan } from "@autodeck/core";
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { ObjectScene } from "../../../ui/ObjectScene";
 import { StageWords } from "../../../ui/stage";
 import { StatePanel } from "../../../ui/StatePanel";

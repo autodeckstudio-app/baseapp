@@ -4,7 +4,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { storeOrderHeadline } from "@autodeck/core";
 import { listMyStoreOrders, type StoreOrderView } from "../../../lib/store-service";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { Button, Loading, Notice, Screen, rupees } from "../../../ui/kit";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "Asia/Kolkata" });

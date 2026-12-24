@@ -8,7 +8,7 @@ import { cancelStoreOrder, getStoreCatalogue, listMyStoreOrders, storeErrorText,
 import { addToBag, buyAgainLines, updateBag } from "../../../../lib/store-bag";
 import { Facts } from "../../../../ui/choices";
 import { Panel, PanelRow, Section, Ticket, panelBox } from "../../../../ui/floor";
-import { ObjectHeader } from "../../../../ui/PageScene";
+import { ObjectHeader } from "../../../../ui/ObjectHeader";
 import { Button, Loading, Notice, Screen, T, rupees } from "../../../../ui/kit";
 
 const shortDay = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });

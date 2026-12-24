@@ -3,7 +3,7 @@ import { create, act } from 'react-test-renderer';
 import { it, expect, vi } from 'vitest';
 import { WaitingStudioQuotes } from './WaitingStudioQuotes';
 import { waitingStudioQuotes } from '../lib/waiting-studio-quotes';
-import { Button } from './kit';
+import { control } from '../../test/stubs/find';
 
 const flatten = (node: any): string => (typeof node === 'string' ? node : Array.isArray(node) ? node.map(flatten).join('') : node && node.children ? flatten(node.children) : '');
 const textOf = (r: any) => flatten(r.toJSON());
@@ -16,11 +16,11 @@ it('Your quotes lists a studio quote waiting for approval and opens its booking'
   let r: any;
   await act(async () => { r = create(<WaitingStudioQuotes bookings={rows} serviceName={() => 'Repairs and other work'} onOpen={onOpen} />); });
   const text = textOf(r);
-  expect(text).toContain('Studio quotes waiting for you');
+  expect(text).toContain('Waiting for your yes');
   expect(text).toContain('Repairs and other work');
   expect(text).toContain('Tata Nexon');
   expect(text).toContain('₹3,000');
-  await act(async () => r.root.findAllByType(Button).find((b: any) => b.props.label === 'Review quote').props.onPress());
+  await act(async () => control(r, 'Review')!.props.onPress());
   expect(onOpen).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }));
   await act(async () => r.unmount());
 });

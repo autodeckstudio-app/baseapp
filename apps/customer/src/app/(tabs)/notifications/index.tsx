@@ -1,6 +1,6 @@
 import type { FloatingObjectName } from "../../../ui/FloatingObject";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { StatePanel } from "../../../ui/StatePanel";
 import {useSegmentSwipe} from "../../../lib/segment-swipe";
 import { inChip, type NotificationChip } from "../../../lib/notification-groups";
@@ -117,7 +117,7 @@ export default function NotificationsScreen() {
       return;
     }
     if (n.entityType === "Listing") {
-      router.navigate("/(tabs)/cars?tab=sell");
+      router.navigate("/(tabs)/cars");
       return;
     }
     if (n.entityType === "Gift") {

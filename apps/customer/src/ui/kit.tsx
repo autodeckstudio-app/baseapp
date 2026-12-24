@@ -109,7 +109,8 @@ function useBar(appBar?: string, onBackOverride?: () => void) {
   const fallback = backFallback(segs);
   const goBack = fallback ? () => (router.canGoBack() ? router.back() : router.replace(fallback as never)) : undefined;
   if (segs[0] !== "(tabs)") return appBar ? { title: appBar, back: onBackOverride ?? goBack } : null;
-  const title = appBar ?? BAR_TITLES[root];
+  // A page that is not a tab always shows Back, even when nobody gave it a name here.
+  const title = appBar ?? BAR_TITLES[root] ?? (fallback ? "AutoDeck" : undefined);
   if (!title) return null;
   return { title, back: onBackOverride ?? goBack };
 }
@@ -613,11 +614,10 @@ export function Field({
           textStyle("body"),
           {
             color: colors.textPrimary,
-            backgroundColor: material(name,"field",{reduce}).fallback,
-            ...(Platform.OS === "web" ? material(name,"field",{reduce}).web as object : {}),
+            ...(name === "light" ? { backgroundColor: stage.field } : { backgroundColor: material(name,"field",{reduce}).fallback, ...(Platform.OS === "web" ? material(name,"field",{reduce}).web as object : {}) }),
             borderWidth: 1,
-            borderColor: error ? colors.danger : colors.borderSubtle,
-            borderRadius: 16,
+            borderColor: error ? colors.danger : name === "light" ? stage.fieldEdge : colors.borderSubtle,
+            borderRadius: 14,
             paddingHorizontal: 16,
             paddingVertical: 12,
             minHeight: multiline ? 104 : 48,

@@ -1,4 +1,4 @@
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { StatePanel } from "../../../ui/StatePanel";
 import { useState, useEffect } from "react";
 import type { Membership } from "@autodeck/core";

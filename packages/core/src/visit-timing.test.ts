@@ -49,7 +49,7 @@ describe("visitTiming", () => {
   });
   it("customer lines come from phase and minutes", () => {
     const old = { scheduledAt: "2026-10-26T14:00:00+05:30", estimatedEndAt: "2026-10-26T14:45:00+05:30" };
-    expect(customerTimingLine(visitTiming({ status: "IN_PROGRESS", ...old }, T("04:50")))).toBe("Taking longer than planned: the planned end passed 2d 14h ago");
+    expect(customerTimingLine(visitTiming({ status: "IN_PROGRESS", ...old }, T("04:50")))).toBe("Taking longer than planned");
     expect(customerTimingLine(visitTiming({ status: "PENDING_VEHICLE", ...slot }, T("18:00")))).toBe("Your slot has ended and your car has not been checked in");
     expect(customerTimingLine(visitTiming({ status: "PENDING_VEHICLE", ...slot }, T("15:20")))).toBe("Your slot has started");
     expect(customerTimingLine(visitTiming({ status: "DELIVERED", ...slot }, T("15:20")))).toBe("");

@@ -15,7 +15,7 @@ import { CarThumb } from "../../../ui/CarThumb";
 import { listenToMyJobs } from "../../../lib/job-service";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import type { ServiceJob } from "@autodeck/core";
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { metrics } from "../../../lib/metrics";
 import { Button, Loading, Notice, Plate, Screen, T, formatPlate } from "../../../ui/kit";
 import { liveJobForCar } from "../../../lib/garage-live";

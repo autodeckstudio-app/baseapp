@@ -15,7 +15,7 @@ import { usePricingVehicle } from "../../lib/vehicle-size";
 import { CarPicker } from "../../ui/CarPicker";
 import { CarThumb } from "../../ui/CarThumb";
 import type { FloatingObjectName } from "../../ui/FloatingObject";
-import { ObjectHeader } from "../../ui/PageScene";
+import { ObjectHeader } from "../../ui/ObjectHeader";
 import { Button, Field, Loading, Notice, Screen, T, formatPlate } from "../../ui/kit";
 
 type Asked = { title: string; questions: PriceQuestions; object: FloatingObjectName; send: (id: string, vehicleId: string, text: string) => Promise<CustomerQuote & { alreadyRequested?: boolean }> };

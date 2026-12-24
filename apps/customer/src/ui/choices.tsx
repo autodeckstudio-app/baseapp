@@ -21,18 +21,24 @@ export const Choices = ({ label, children }: { label: string; children: ReactNod
 /** Exactly a third of the row, gaps included. */
 const third = (Platform.OS === "web" ? "calc((100% - 16px) / 3)" : "31%") as ViewStyle["width"];
 /** A small box to press: a day or a time. */
-export function PickBox({ label, on, night = false, third: wide = false, onPress, children }: { label: string; on: boolean; night?: boolean; third?: boolean; onPress: () => void; children: ReactNode }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), ...(on && night ? { backgroundColor: stage.ink, boxShadow: "none" } : {}), minHeight: 44, alignItems: "center", justifyContent: "center", ...(wide ? { width: third } : {}), opacity: pressed ? 0.75 : 1 })}>{children}</Pressable>;
+export function PickBox({ label, on, night = false, third: wide = false, disabled = false, onPress, children }: { label: string; on: boolean; night?: boolean; third?: boolean; disabled?: boolean; onPress: () => void; children: ReactNode }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on, ...(disabled ? { disabled } : {}) }} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), ...(on && night ? { backgroundColor: stage.ink, boxShadow: "none" } : {}), minHeight: 44, alignItems: "center", justifyContent: "center", ...(wide ? { width: third } : {}), opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}>{children}</Pressable>;
+}
+
+const half = (Platform.OS === "web" ? "calc((100% - 8px) / 2)" : "48%") as ViewStyle["width"];
+/** One of several things that can all be true: two boxes to a row, the picked ones with a dark rim. */
+export function TickBox({ label, on, onPress, one = false, children }: { label: string; on: boolean; onPress: () => void; /** Only one may be picked. */ one?: boolean; children: ReactNode }) {
+  return <Pressable accessibilityRole={one ? "radio" : "checkbox"} accessibilityLabel={label} accessibilityState={{ checked: on }} onPress={onPress} style={({ pressed }) => ({ ...panelBox, borderRadius: 14, ...edge(on), width: half, minHeight: 46, paddingHorizontal: 12, justifyContent: "center", opacity: pressed ? 0.75 : 1 })}>{children}</Pressable>;
 }
 
 export type Fact = { label: string; value: string | readonly string[]; strong?: boolean };
 /** Label on the left, the answer on the right. */
-export function Facts({ rows, testID }: { rows: ReadonlyArray<Fact | null | false | undefined>; testID?: string }) {
+export function Facts({ rows, title, testID }: { rows: ReadonlyArray<Fact | null | false | undefined>; title?: string | null; testID?: string }) {
   const real = rows.filter(Boolean) as Fact[];
-  if (!real.length) return null;
-  return <View testID={testID} style={{ ...panelBox, paddingHorizontal: 12, paddingVertical: 6 }}>{real.map((r) => <View key={r.label} style={{ flexDirection: "row", justifyContent: "space-between", gap: 16, paddingVertical: 6 }}>
+  if (!real.length && !title) return null;
+  return <View testID={testID} style={{ ...panelBox, paddingHorizontal: 12, paddingVertical: 6 }}>{title ? <Text style={{ fontSize: 14, lineHeight: 19, fontWeight: "600", color: stage.ink, paddingVertical: 6 }}>{title}</Text> : null}{real.map((r, i) => <View key={i} style={{ flexDirection: "row", justifyContent: "space-between", gap: 16, paddingVertical: 6 }}>
     <Text style={{ flexShrink: 0, maxWidth: "55%", fontSize: 13, lineHeight: 18, color: r.strong ? stage.ink : stage.soft, fontWeight: r.strong ? "600" : "400" }}>{r.label}</Text>
-    <View style={{ flex: 1, minWidth: 0 }}>{(typeof r.value === "string" ? [r.value] : r.value).map((v) => <Text key={v} style={{ textAlign: "right", fontSize: 13, lineHeight: 18, fontWeight: r.strong ? "600" : "500", color: stage.ink, fontVariant: ["tabular-nums"] }}>{v}</Text>)}</View>
+    <View style={{ flex: 1, minWidth: 0 }}>{(typeof r.value === "string" ? [r.value] : r.value).map((v, n) => <Text key={n} style={{ textAlign: "right", fontSize: 13, lineHeight: 18, fontWeight: r.strong ? "600" : "500", color: stage.ink, fontVariant: ["tabular-nums"] }}>{v}</Text>)}</View>
   </View>)}</View>;
 }
 

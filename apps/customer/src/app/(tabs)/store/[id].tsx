@@ -7,7 +7,7 @@ import { SHELF_OBJECT, Stepper } from "../../../ui/store-bits";
 import { Choice, Choices, Facts } from "../../../ui/choices";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { Button, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
 
 export default function StoreItemScreen() {

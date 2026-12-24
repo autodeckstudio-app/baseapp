@@ -1,11 +1,25 @@
-import {useExperienceTheme} from '@autodeck/ui/native';import {NavIcon} from './NavIcon';
-function QuoteIconAction({name,label,disabled,onPress,primary=false}:{name:'check'|'garage'|'close';label:string;disabled:boolean;onPress:()=>void;primary?:boolean}){const {colors}=useExperienceTheme();return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={label==='Accept this quote'?'Accept this exact quote revision':label==='Inspect my car first'?'Ask for an inspection before deciding':'Decline this exact quote revision'} disabled={disabled} style={({pressed})=>({flex:1,minWidth:0,minHeight:44,flexDirection:"row",gap:4,paddingHorizontal:8,paddingVertical:12,borderRadius:16,borderWidth:1,borderColor:primary?colors.textPrimary:colors.borderSubtle,backgroundColor:primary?'rgba(128,148,172,0.18)':'rgba(128,128,128,0.06)',alignItems:'center',justifyContent:'center',opacity:disabled?0.4:pressed?0.7:1})} onPress={onPress}><NavIcon name={name} color={colors.textPrimary} size={16} cut="#18181C"/><T style={{fontSize:12,lineHeight:16}}>{label==='Accept this quote'?'Accept':label==='Inspect my car first'?'Inspect':'Decline'}</T></Pressable>}
-import {QuoteRequestCard} from "./QuoteRequestCard";
-import{QuoteHighlight,QuoteInspectionHours}from'./QuoteHighlights';
-import{QuoteSchedule}from "./QuoteSchedule";
-import{SERVICE_QUOTE_JOURNEY_READY}from "../lib/service-quote";
-import type{VehicleCategory,Booking}from "@autodeck/core";
-import{useEffect,useRef,useState}from'react';import{View,Pressable}from'react-native';import{Button,Loading,Notice,Pane,T,rupees}from'./kit';import{FactHighlights}from'./FactHighlights';import{getQuoteInspectionTerms,updateServiceQuote,quoteOperationId,type CustomerQuote}from'../lib/service-quote';import type{InspectionAgreement}from'@autodeck/core';import{askedWork,QUOTE_CUSTOMER_EVENT_LABEL,QUOTE_LINE_KIND_LABEL,QUOTE_PHASE_LABEL}from'@autodeck/core';
+// One quote: what it covers, what it costs, and the customer's answer.
+import { useEffect, useRef, useState } from "react";
+import { Pressable, Text, View } from "react-native";
+import { askedWork, QUOTE_CUSTOMER_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, type Booking, type InspectionAgreement, type VehicleCategory } from "@autodeck/core";
+import { stage } from "@autodeck/ui/tokens";
+import { getQuoteInspectionTerms, quoteOperationId, SERVICE_QUOTE_JOURNEY_READY, updateServiceQuote, type CustomerQuote } from "../lib/service-quote";
+import { Facts } from "./choices";
+import { Panel, PanelRow, Section } from "./floor";
+import { Button, Loading, Notice, T, rupees } from "./kit";
+import { QuoteHighlight, QuoteInspectionHours } from "./QuoteHighlights";
+import { QuoteRequestCard } from "./QuoteRequestCard";
+import { QuoteSchedule } from "./QuoteSchedule";
+
+const HINT = { "Accept this quote": "Accept this exact quote revision", "Inspect my car first": "Ask for an inspection before deciding", "Decline quote": "Decline this exact quote revision" } as const;
+/** One of the three answers. Yes is the black one. */
+function Answer({ word, label, disabled, onPress, main = false }: { word: string; label: keyof typeof HINT; disabled: boolean; onPress: () => void; main?: boolean }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={HINT[label]} disabled={disabled} onPress={onPress} style={({ pressed }) => ({ flexGrow: 1, minHeight: 44, paddingHorizontal: 12, borderRadius: 22, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: main ? stage.ink : stage.line, backgroundColor: main ? stage.ink : stage.panel, opacity: disabled ? 0.45 : pressed ? 0.75 : 1 })}><Text style={{ fontSize: 13, fontWeight: main ? "600" : "500", color: main ? stage.onNight : stage.ink }}>{word}</Text></Pressable>;
+}
+const workTime = (minutes: number) => (minutes % 60 ? `${minutes} minutes` : `${minutes / 60} ${minutes === 60 ? "hour" : "hours"}`);
+const HEAD: Partial<Record<CustomerQuote["phase"], string>> = { offered: "Review your quote", inspection_confirmed: "Bring your car in", accepted: "Quote accepted" };
+const ASK_STUDIO = "Ask the studio to confirm product availability and work.";
+
 export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBooked,compact=false,serviceName,vehicleLabel,carQuotes}:{quote:CustomerQuote;onChange:(q:CustomerQuote)=>void;vehicleCategory?:VehicleCategory|null|undefined;category?:string|undefined;onBooked?:(b:Booking)=>void;compact?:boolean;serviceName?:string|undefined;vehicleLabel?:string|undefined;carQuotes?:CustomerQuote[]|undefined}){
  const [expanded,setExpanded]=useState(false);useEffect(()=>setExpanded(false),[quote.id,quote.phase,quote.offer?.revision,quote.scope.vehicleId]);
  const[referenceConsent,setReferenceConsent]=useState(false);const[busy,setBusy]=useState(false),[error,setError]=useState(false),[termsErr,setTermsErr]=useState(false),[terms,setTerms]=useState<InspectionAgreement|null>(null);useEffect(()=>setReferenceConsent(false),[quote.id,quote.offer?.revision,quote.scope.serviceId,quote.requestedReference?.key]);const scopeKey=JSON.stringify([quote.id,quote.phase,quote.offer?.revision,quote.scope.serviceId,quote.scope.vehicleId]);const scopeRef=useRef(scopeKey);scopeRef.current=scopeKey;useEffect(()=>{setTerms(null);setTermsErr(false);setError(false);setBusy(false);pending.current=null},[scopeKey]);const guard=useRef(false),pending=useRef<{key:string;id:string}|null>(null);
@@ -18,21 +32,60 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
  const otherCarQuotes=(carQuotes??[]).filter(o=>o.id!==quote.id&&o.scope.vehicleId===quote.scope.vehicleId);
  const customerTimeline=(quote.history??[]).filter(h=>h.event!=='draft'&&h.event!=='return_draft');
  const title=quote.requestedReference?[quote.requestedReference.brand,quote.requestedReference.name].filter(Boolean).join(' '):serviceName||askedWork(quote.scope.coverage).work||'Service request';
- if(compact&&!expanded&&['requested','inspection_confirmed','inspection_arrived','inspection_completed','declined','visit_booked'].includes(quote.phase))return <View style={{gap:10}}><QuoteRequestCard quote={quote} title={title} vehicleLabel={vehicleLabel} busy={busy} onInspect={()=>void answer({kind:'request_inspection'})} onReopen={()=>void answer({kind:'reopen'})} onDetails={()=>setExpanded(true)}/>{error?<Notice title="Could not update your request" body="Refresh before trying again. Your confirmed state is shown above."/>:null}</View>;
- return <Pane pad="inset"><View style={{gap:22}}><View style={{flexDirection:"row",alignItems:"flex-start",gap:12}}><View style={{flex:1,minWidth:0,gap:4}}><T role="heading">{compact?title:(quote.phase==='offered'?'Review your quote':quote.phase==='inspection_confirmed'?'Bring your car in':quote.phase==='accepted'?'Quote accepted':'Your quote request')}</T>{compact&&vehicleLabel?<T role="caption" tone="secondary">{vehicleLabel}</T>:null}</View>{quote.offer?<View accessible accessibilityLabel={`Quote version ${quote.offer.revision}`} style={{flexShrink:0,paddingTop:3}}><T role="caption" tone="secondary">{quote.offer.revision}</T></View>:null}</View>{compact?<>{expanded?<Button kind="quiet" label="Hide details" onPress={()=>setExpanded(false)}/>:null}<T role="heading">{quote.phase==='offered'?'Review your quote':quote.phase==='inspection_confirmed'?'Bring your car in':quote.phase==='accepted'?'Quote accepted':'Your quote request'}</T></>:null}
- {quote.requestedReference?<>{!compact||quote.requestedReference.requestedWork&&quote.requestedReference.requestedWork.trim()!=='Ask the studio to confirm product availability and work.'?<QuoteHighlight icon="services" title={compact?'Your requested work':[quote.requestedReference.brand,quote.requestedReference.name].filter(Boolean).join(' ')} detail={quote.requestedReference.requestedWork?.trim()==='Ask the studio to confirm product availability and work.'?undefined:quote.requestedReference.requestedWork||undefined}/>:null}{quote.scope.serviceId?<T role="caption" tone="secondary">The proposed product may differ. Review the product and work below.</T>:null}</>:null}{askedWork(quote.scope.coverage).answers?<T role="caption" tone="secondary">{askedWork(quote.scope.coverage).answers}</T>:quote.scope.coverage&&quote.scope.coverage!==title&&quote.scope.coverage!==quote.requestedReference?.name&&quote.scope.coverage!==quote.requestedReference?.requestedWork?<T role="caption" tone="secondary">{quote.scope.coverage}</T>:null}
- {quote.offer?<><FactHighlights facts={[{value:rupees(quote.offer.totalPaise),label:'Quoted total'},{value:String(quote.offer.workingMinutes%60===0?quote.offer.workingMinutes/60:quote.offer.workingMinutes),label:quote.offer.workingMinutes%60===0?'Working hours':'Working minutes'}]}/><View style={{gap:12,paddingVertical:4}}><T role="bodyStrong">Included work</T>{quote.offer.included.split(/\r?\n/).filter(line=>line.trim()).map((line,i)=><View key={i} style={{flexDirection:"row",gap:10,alignItems:"flex-start"}}><View style={{width:24,height:24,borderRadius:12,borderWidth:1,borderColor:"rgba(128,128,128,.3)",alignItems:"center",justifyContent:"center"}}><T role="caption">✓</T></View><View style={{flex:1,paddingTop:1}}><T>{line}</T></View></View>)}</View>{quote.offer.lines?.length?<View style={{gap:6}}><T role="bodyStrong">What the price covers</T>{quote.offer.lines.map((l,i)=><View key={i} style={{flexDirection:'row',justifyContent:'space-between',gap:12}}><T role="body" style={{flex:1}}>{l.label} <T role="caption" tone="secondary">· {QUOTE_LINE_KIND_LABEL[l.kind]}</T></T><T role="body">{rupees(l.amountPaise)}</T></View>)}</View>:null}{quote.offer.excluded?<T tone="secondary">Separate work: {quote.offer.excluded}</T>:null}</>:null}
- {quote.findings?<><T role="bodyStrong">What we found</T><T>{quote.findings}</T></>:null}
- {quote.phase==='requested'?<><QuoteHighlight icon="chat" title="Work and price to be confirmed" detail="Product availability is confirmed by the studio"/><QuoteHighlight icon="bookings" title="No slot or bay is reserved."/><Button label="Inspect my car first" disabled={busy} onPress={()=>void answer({kind:'request_inspection'})}/></>:null}
- {quote.phase==='offered'?<View style={{gap:10}}>{quote.requestedReference?<Button kind="quiet" label={referenceConsent?"Product difference reviewed":"Review product difference"} onPress={()=>setReferenceConsent(!referenceConsent)}/>:null}<View style={{flexDirection:"row",gap:6,alignItems:"center"}}><QuoteIconAction primary name="check" label="Accept this quote" disabled={busy||!!quote.requestedReference&&!referenceConsent} onPress={()=>void answer({kind:'answer',decision:'accept',offerRevision:quote.offer!.revision,...(quote.requestedReference?{acknowledgeReferenceMismatch:referenceConsent}:{})})}/><QuoteIconAction name="garage" label="Inspect my car first" disabled={busy} onPress={()=>void answer({kind:'answer',decision:'inspect',offerRevision:quote.offer!.revision})}/><QuoteIconAction name="close" label="Decline quote" disabled={busy} onPress={()=>void answer({kind:'answer',decision:'decline',offerRevision:quote.offer!.revision})}/></View></View>:null}
- {quote.phase==='inspection_requested'?<><QuoteHighlight icon="garage" title="Free walk-in inspection"/>{terms?<><QuoteInspectionHours hours={terms.hoursText}/><Button label="Confirm free walk-in" disabled={busy} onPress={()=>void answer({kind:'confirm_inspection',agreedVersion:terms.version})}/></>:termsErr?<><T tone="secondary">Opening hours could not be loaded.</T><Button kind="quiet" icon="refresh" label="Try again" disabled={busy} onPress={()=>setTermsErr(false)}/></>:<Loading label="Opening hours"/>}</>:null}
- {quote.phase==='inspection_confirmed'?<><QuoteHighlight icon="garage" title="Free inspection" detail="The team checks your car and shares findings"/><QuoteInspectionHours hours={quote.inspection?.hoursText}/><QuoteHighlight icon="ceramic" title="You approve before service starts" detail="Review the findings and updated quote here"/></>:null}
- {quote.phase==='inspection_arrived'?<T>Your car is with the team for inspection. Your findings and revised quote will appear here.</T>:null}
- {quote.phase==='inspection_completed'?<T>Inspection complete. The studio is preparing your revised quote.</T>:null}
- {quote.phase==='accepted'&&quote.scope.serviceId&&SERVICE_QUOTE_JOURNEY_READY&&vehicleCategory&&category&&onBooked?<QuoteSchedule quote={quote} vehicleCategory={vehicleCategory} category={category} onBooked={onBooked}/>:quote.phase==='accepted'?<Notice title="Service time is still to be booked" facts={[{"label": "Quote accepted", "text": "Accepting a quote does not reserve a bay or start work."}, {"label": "Service time", "text": "Contact the studio to arrange a service time."}]}/>:null}
- {quote.phase==='declined'?<><T>Quote declined. No work or booking was started. Either side can reopen it.</T><Button kind="quiet" label="Ask the studio to reopen this quote" disabled={busy} onPress={()=>void answer({kind:'reopen'})}/></>:null}
- {quote.phase==='visit_booked'?<T>Your service booking is confirmed. Reference: {quote.bookingId}</T>:null}
- {customerTimeline.length?<View style={{gap:6}}><T role="bodyStrong">History</T>{customerTimeline.map((h,i)=><View key={i} style={{flexDirection:'row',gap:10}}><T role="caption" tone="tertiary" style={{minWidth:96}}>{new Date(h.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</T><T role="caption" tone="secondary" style={{flex:1}}>{QUOTE_CUSTOMER_EVENT_LABEL[h.event]??'Quote updated'}</T></View>)}</View>:null}{otherCarQuotes.length?<View style={{gap:6}}><T role="bodyStrong">Earlier quotes on this car</T>{otherCarQuotes.map(o=><View key={o.id} style={{flexDirection:'row',gap:10}}><T role="caption" tone="tertiary" style={{minWidth:96}}>{o.offer?`\u20b9${(o.offer.totalPaise/100).toLocaleString('en-IN')}`:'No price yet'}</T><T role="caption" tone="secondary" style={{flex:1}}>{askedWork(o.scope.coverage).work}, {QUOTE_PHASE_LABEL[o.phase].toLowerCase()}</T></View>)}</View>:null}
- {error?<Notice title="Could not update your request" body="Refresh before trying again. Your confirmed state is shown above."/>:null}
- </View></Pane>
+ if(compact&&!expanded&&['requested','inspection_confirmed','inspection_arrived','inspection_completed','declined','visit_booked'].includes(quote.phase))return <View style={{gap:10}}><QuoteRequestCard quote={quote} title={title} vehicleLabel={vehicleLabel} busy={busy} onInspect={()=>void answer({kind:'request_inspection'})} onReopen={()=>void answer({kind:'reopen'})} onDetails={()=>setExpanded(true)}/>{error?<Notice title="Could not update your request" body="Refresh and try again. What you see above is still true."/>:null}</View>;
+ const offer = quote.offer, reference = quote.requestedReference, asked = askedWork(quote.scope.coverage).answers;
+ const head = HEAD[quote.phase] ?? "Your quote request";
+ const wanted = reference?.requestedWork?.trim() === ASK_STUDIO ? undefined : reference?.requestedWork || undefined;
+ const scopeLine = asked || (quote.scope.coverage && ![title, reference?.name, reference?.requestedWork].includes(quote.scope.coverage) ? quote.scope.coverage : "");
+ const included = offer ? offer.included.split(/\r?\n/).filter((line) => line.trim()) : [];
+ return <View style={{ gap: 14 }}>
+  <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+   <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+    <Text accessibilityRole="header" style={{ fontSize: 15, lineHeight: 20, fontWeight: "600", color: stage.ink }}>{compact ? title : head}</Text>
+    {compact ? <T role="caption" tone="secondary">{[head, vehicleLabel].filter(Boolean).join(", ")}</T> : null}
+   </View>
+   {offer ? <View accessible accessibilityLabel={`Quote version ${offer.revision}`} style={{ flexShrink: 0, paddingTop: 2 }}><T role="caption" tone="secondary">{`Version ${offer.revision}`}</T></View> : null}
+  </View>
+  {compact && expanded ? <Button kind="quiet" label="Hide details" onPress={() => setExpanded(false)} /> : null}
+  {reference && (!compact || wanted) ? <Panel><PanelRow object="services" title={compact ? "You asked for" : [reference.brand, reference.name].filter(Boolean).join(" ")} sub={wanted} /></Panel> : null}
+  {reference && quote.scope.serviceId ? <T role="caption" tone="secondary">The proposed product may differ. Review the product and work below.</T> : null}
+  {scopeLine ? <T role="caption" tone="secondary">{scopeLine}</T> : null}
+  {offer ? <Facts rows={[{ label: "Quoted total", value: rupees(offer.totalPaise), strong: true }, { label: "Time to do the work", value: workTime(offer.workingMinutes) }]} /> : null}
+  {included.length ? <Section name="Included work"><Panel>{included.map((line, i) => <PanelRow key={i} title={line} />)}</Panel></Section> : null}
+  {offer?.lines?.length ? <Section name="What the price covers"><Panel>{offer.lines.map((l, i) => <PanelRow key={i} title={l.label} sub={QUOTE_LINE_KIND_LABEL[l.kind]} value={rupees(l.amountPaise)} />)}</Panel></Section> : null}
+  {offer?.excluded ? <T role="caption" tone="secondary">{`Not included: ${offer.excluded}`}</T> : null}
+  {quote.findings ? <Section name="What we found"><T>{quote.findings}</T></Section> : null}
+  {quote.phase === "requested" ? <>
+   <Panel><PanelRow object="document" title="Work and price to be confirmed" sub="The studio checks what is in stock" /><PanelRow object="bookings" title="No slot or bay is reserved." /></Panel>
+   <Button kind="quiet" label="Inspect my car first" disabled={busy} onPress={() => void answer({ kind: "request_inspection" })} />
+  </> : null}
+  {quote.phase === "offered" && offer ? <View style={{ gap: 10 }}>
+   {reference ? <Button kind="quiet" label={referenceConsent ? "Product difference reviewed" : "Review product difference"} onPress={() => setReferenceConsent(!referenceConsent)} /> : null}
+   <View style={{ flexDirection: "row", gap: 8 }}>
+    <Answer main word="Accept" label="Accept this quote" disabled={busy || (!!reference && !referenceConsent)} onPress={() => void answer({ kind: "answer", decision: "accept", offerRevision: offer.revision, ...(reference ? { acknowledgeReferenceMismatch: referenceConsent } : {}) })} />
+    <Answer word="Check my car" label="Inspect my car first" disabled={busy} onPress={() => void answer({ kind: "answer", decision: "inspect", offerRevision: offer.revision })} />
+    <Answer word="No" label="Decline quote" disabled={busy} onPress={() => void answer({ kind: "answer", decision: "decline", offerRevision: offer.revision })} />
+   </View>
+  </View> : null}
+  {quote.phase === "inspection_requested" ? <>
+   <QuoteHighlight icon="garage" title="Free walk-in inspection" />
+   {terms ? <><QuoteInspectionHours hours={terms.hoursText} /><Button label="Confirm free walk-in" disabled={busy} onPress={() => void answer({ kind: "confirm_inspection", agreedVersion: terms.version })} /></>
+    : termsErr ? <><T tone="secondary">Opening hours could not be loaded.</T><Button kind="quiet" label="Try again" disabled={busy} onPress={() => setTermsErr(false)} /></> : <Loading label="Opening hours" />}
+  </> : null}
+  {quote.phase === "inspection_confirmed" ? <>
+   <QuoteHighlight icon="garage" title="Free inspection" detail="The team checks your car and tells you what it found" />
+   <QuoteInspectionHours hours={quote.inspection?.hoursText} />
+   <QuoteHighlight icon="ceramic" title="You approve before service starts" detail="The new price shows here" />
+  </> : null}
+  {quote.phase === "inspection_arrived" ? <T>Your car is with the team. What they find, and the price, show here.</T> : null}
+  {quote.phase === "inspection_completed" ? <T>Inspection complete. Your new price is on its way.</T> : null}
+  {quote.phase === "accepted" ? (quote.scope.serviceId && SERVICE_QUOTE_JOURNEY_READY && vehicleCategory && category && onBooked
+   ? <QuoteSchedule quote={quote} vehicleCategory={vehicleCategory} category={category} onBooked={onBooked} />
+   : <Notice title="Now pick a time" body="Nothing is booked yet. Call or message the studio to choose when." />) : null}
+  {quote.phase === "declined" ? <><T>You said no. No work or booking was started.</T><Button kind="quiet" label="Ask the studio to reopen this quote" disabled={busy} onPress={() => void answer({ kind: "reopen" })} /></> : null}
+  {quote.phase === "visit_booked" ? <T>{`Your visit is booked. Reference: ${quote.bookingId}`}</T> : null}
+  {customerTimeline.length ? <Section name="History"><Panel>{customerTimeline.map((h, i) => <PanelRow key={i} title={QUOTE_CUSTOMER_EVENT_LABEL[h.event] ?? "Quote updated"} value={new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} />)}</Panel></Section> : null}
+  {otherCarQuotes.length ? <Section name="Earlier quotes on this car"><Panel>{otherCarQuotes.map((o) => <PanelRow key={o.id} title={askedWork(o.scope.coverage).work || "Service request"} sub={QUOTE_PHASE_LABEL[o.phase]} value={o.offer ? rupees(o.offer.totalPaise) : "No price yet"} />)}</Panel></Section> : null}
+  {error ? <Notice title="Could not update your request" body="Refresh and try again. What you see above is still true." /> : null}
+ </View>;
 }

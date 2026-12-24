@@ -684,7 +684,7 @@ export default function VehicleDetailScreen() {
             if (Platform.OS !== "web") return null;
             const shareProt = currentProtections.filter((pr) => pr.status === "verified").map((pr) => ({ title: protectionRecordTitle(pr), detail: protectionDetail(pr, formatDate) }));
             const shareVisits = jobs.filter((j) => j.status === "DELIVERED" && j.sealedAt).map((j) => ({ date: formatDate(j.sealedAt as string), service: visitTitle(visitServices(j, invoices.find((x) => x.jobId === j.id), serviceNames)) }));
-            const shareInput = { carTitle: `${vehicle.make} ${vehicle.model}`, subtitle: heroFacts.filter((f) => f.label !== "Odometer" && f.label !== "Protection" && f.value && f.value !== "-").map((f) => f.value).join(" · "), visits: shareVisits, protections: shareProt, generatedOn: formatDate(todayStudioDate()) };
+            const shareInput = { carTitle: `${vehicle.make} ${vehicle.model}`, subtitle: heroFacts.filter((f) => f.label !== "Odometer" && f.label !== "Protection" && f.value && f.value !== "-").map((f) => f.value).join(", "), visits: shareVisits, protections: shareProt, generatedOn: formatDate(todayStudioDate()) };
             if (!shareStoryReady(shareInput)) return null;
             return <PanelRow key="share" object="gift" title="Its story to keep" sub="Visits and protection, no number plate" word="Save" label="Share your car's story" testID="share-car-story" onPress={() => {
               const html = shareStoryHtml(shareInput);
@@ -815,7 +815,7 @@ export default function VehicleDetailScreen() {
             </Pane>
           ) : null}
           {deleteId ? (
-            <Notice title="Delete this document?" body={`${(() => { const t = papers.find((x) => x.id === deleteId); return t ? `${paperName(t)}${t.reference ? ` · ${t.reference}` : ""}. ` : ""; })()}The document and its photo will no longer be available in the garage. Your car and bookings are not affected.`} action={<View style={{ gap: space.breath }}><Button label="Hold to delete document" hold kind="danger" busy={docBusy&&docAction==="delete"} disabled={docBusy} onPress={() => void handleDeleteDoc(deleteId)} /><Button label="Cancel" kind="quiet" onPress={() => setDeleteId(null)} /></View>} />
+            <Notice title="Delete this document?" body={`${(() => { const t = papers.find((x) => x.id === deleteId); return t ? `${paperName(t)}${t.reference ? `, ${t.reference}` : ""}. ` : ""; })()}The document and its photo will no longer be available in the garage. Your car and bookings are not affected.`} action={<View style={{ gap: space.breath }}><Button label="Hold to delete document" hold kind="danger" busy={docBusy&&docAction==="delete"} disabled={docBusy} onPress={() => void handleDeleteDoc(deleteId)} /><Button label="Cancel" kind="quiet" onPress={() => setDeleteId(null)} /></View>} />
           ) : null}
           {docOpen ? (
             <Pane pad="inset"><View style={{ gap: 22 }}><T role="heading">{docEditing?"Edit this paper":"Add a paper"}</T>

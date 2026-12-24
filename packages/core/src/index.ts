@@ -35,7 +35,6 @@ export * from "./membership-upgrade.js";
 export * from "./expiry-reminder.js";
 export * from "./car-segments.js";
 export * from "./shop-order";
-export * from "./shop-concepts.js";
 export * from "./store.js";
 export * from "./car-report.js";
 export * from "./duration.js";

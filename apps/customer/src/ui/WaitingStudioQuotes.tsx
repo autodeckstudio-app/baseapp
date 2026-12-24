@@ -1,23 +1,11 @@
 // "Your quotes": studio quotes waiting for the customer's approval, each opening its booking (QA-11).
-import { View } from "react-native";
 import { vehicleSnapshotLabel, type Booking } from "@autodeck/core";
-import { Button, Pane, SectionTitle, T, rupees } from "./kit";
+import { rupees } from "./kit";
+import { Panel, PanelRow, Section } from "./floor";
 
 export function WaitingStudioQuotes({ bookings, serviceName, onOpen }: { bookings: Booking[]; serviceName: (b: Booking) => string | undefined; onOpen: (b: Booking) => void }) {
   if (bookings.length === 0) return null;
-  return (
-    <View style={{ gap: 12 }}>
-      <SectionTitle>Studio quotes waiting for you</SectionTitle>
-      {bookings.map((b) => (
-        <Pane key={b.id} pad="inset">
-          <View style={{ gap: 6 }}>
-            <T role="bodyStrong">{serviceName(b) ?? "Studio quote"}</T>
-            {vehicleSnapshotLabel(b.vehicleSnapshot) ? <T role="caption" tone="secondary">{vehicleSnapshotLabel(b.vehicleSnapshot)}</T> : null}
-            <T role="body">Quoted total {rupees(b.totalAmount)}</T>
-            <Button label="Review quote" onPress={() => onOpen(b)} />
-          </View>
-        </Pane>
-      ))}
-    </View>
-  );
+  return <Section name="Waiting for your yes">
+    <Panel>{bookings.map((b) => <PanelRow key={b.id} object="document" title={serviceName(b) ?? "Studio quote"} sub={[vehicleSnapshotLabel(b.vehicleSnapshot), rupees(b.totalAmount)].filter(Boolean).join(", ")} word="Review" label={`Review quote: ${serviceName(b) ?? "Studio quote"}`} onPress={() => onOpen(b)} />)}</Panel>
+  </Section>;
 }

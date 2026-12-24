@@ -84,9 +84,9 @@ describe("a car that stays to dry", () => {
 describe("booking page text stays readable in Night", () => {
   const src = readFileSync(`${__dirname}/../app/(tabs)/bookings/[id].tsx`, "utf8");
   it("Time, Duration, Expected ready and Payment rows use the stronger detail tone", () => {
-    for (const t of ["Slot", "Payment"]) expect(src).toContain(`<Row detailTone="secondary" title="${t}"`);
-    expect(src).toContain(`<Row detailTone="secondary" title={stay ? "Stays with us" : "Duration"}`);
-    expect(src).toContain('"Original planned finish":readyRowTitle(vt?.phase, !!stay)');
+    // The facts are one shared list, dark on white; only the money table keeps its own rows.
+    expect(src).toContain(`<Row detailTone="secondary" title="Payment"`);
+    for (const t of ['label: "Slot"', 'label: stay ? "Stays with us" : "Takes"', '"Planned finish" : readyRowTitle(vt?.phase, !!stay)']) expect(src).toContain(t);
     expect(src).not.toContain('title="Time"');
   });
   it("the reschedule explanation is not tertiary", () => {

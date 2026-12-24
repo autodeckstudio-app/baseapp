@@ -31,7 +31,7 @@ export function estimateView(i: { status: string; expiresAt: string | null }, no
   if (i.status !== 'offered') return null;
   // An offer without a usable expiry fails closed: it is not answerable, so it is not shown.
   if (!i.expiresAt || !Number.isFinite(Date.parse(i.expiresAt)) || Date.parse(i.expiresAt) <= now) return null;
-  return { state: 'needs_you', chip: 'Needs you', tone: 'accent', timingKind: 'valid_until', timingAt: i.expiresAt, note: 'No payment now · extras later need your OK', answer: true };
+  return { state: 'needs_you', chip: 'Needs you', tone: 'accent', timingKind: 'valid_until', timingAt: i.expiresAt, note: 'No payment now. Extras need your yes.', answer: true };
 }
 
 /** One line for the section heading: one live estimate, or several. */

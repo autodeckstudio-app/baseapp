@@ -1,17 +1,22 @@
-import { ObjectHeader } from "../../ui/PageScene";
-import { ExploreNext } from "../../ui/ExploreNext";
-// Search (phase 6 design): services, store items and app pages from one box.
+// One box for services, store items and the app's own pages.
 import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
 import { useRouter } from "expo-router";
 import type { Service } from "@autodeck/core";
 import { getServiceCatalogue } from "../../lib/catalogue-service";
 import { STORE_RELEASE_ENABLED } from "../../lib/release-gates";
 import { getStoreCatalogue, type StoreItemView } from "../../lib/store-service";
 import { APP_PAGES, forgivingSearch, type SearchItem } from "../../lib/app-search";
-import { Field, Pane, Row, Screen, T, rupees, SectionTitle } from "../../ui/kit";
+import { kindOf, kindWords } from "../../lib/services-area";
+import type { FloatingObjectName } from "../../ui/FloatingObject";
+import { ObjectHeader } from "../../ui/ObjectHeader";
+import { Panel, PanelRow, Section } from "../../ui/floor";
+import { SHELF_OBJECT } from "../../ui/store-bits";
+import { Field, Screen, T, rupees } from "../../ui/kit";
 
 const KIND_TITLE = { service: "Services", store: "Store", page: "In the app" } as const;
+const PAGE_OBJECT: Record<string, FloatingObjectName> = { bookings: "bookings", quotes: "document", club: "club", gifts: "gift", store: "gift", "store-orders": "bookings", cars: "garage", garage: "tools", messages: "bell", help: "tools", settings: "bell", studio: "garage" };
+/** Before anything is typed: the pages people come here for. */
+const START = ["bookings", "quotes", "club", "help"];
 
 export function searchIndex(services: Service[], store: StoreItemView[]): SearchItem[] {
   return [
@@ -37,23 +42,28 @@ export default function SearchScreen() {
 
   const index = useMemo(() => searchIndex(services, store), [services, store]);
   const { results, showing } = useMemo(() => forgivingSearch(index, q), [index, q]);
+  const objectOf = (r: SearchItem): FloatingObjectName => {
+    if (r.kind === "page") return PAGE_OBJECT[r.id] ?? "services";
+    if (r.kind === "store") { const item = store.find((x) => x.id === r.id); return item ? SHELF_OBJECT[item.department] : "gift"; }
+    const service = services.find((x) => x.id === r.id);
+    return service ? kindWords(kindOf(service)).object : "services";
+  };
   const groups = (["service", "store", "page"] as const).map((k) => ({ k, items: results.filter((r) => r.kind === k) })).filter((g) => g.items.length);
 
   return (
-    <Screen appBar="Search" header={<ObjectHeader object="services" title="Find anything" />}>
-      <Field label="Search" value={q} onChangeText={setQ} maxLength={60} autoCapitalize="none" placeholder={STORE_RELEASE_ENABLED ? "Try ceramic, wash, scent or bill" : "Try ceramic, wash or bill"} />
-      {q.trim().length < 2 ? <ExploreNext title="Or go to" to={["services", "bookings", "garage", "club", "gifts", "cars"]} /> : null}
-      {offline ? <T role="caption" tone="tertiary">Services could not load. Showing app pages only.</T> : null}
-      {q.trim().length >= 2 && !results.length ? <T tone="secondary">{`Nothing found for "${q.trim()}". Try another word, or ask the studio under Help.`}</T> : null}
+    <Screen header={<ObjectHeader object="services" title="Search" />}>
+      <Field label="What do you need?" value={q} onChangeText={setQ} maxLength={60} autoCapitalize="none" placeholder={STORE_RELEASE_ENABLED ? "Try ceramic, wash, scent or bill" : "Try ceramic, wash or bill"} />
+      {offline ? <T role="caption" tone="secondary">Services could not load. Showing app pages only.</T> : null}
+      {q.trim().length >= 2 && !results.length ? <T tone="secondary">{`Nothing found for "${q.trim()}". Try another word.`}</T> : null}
       {showing ? <T tone="secondary">{`Showing results for ${showing}`}</T> : null}
       {groups.map(({ k, items }) => (
-        <View key={k} style={{ gap: 12 }}>
-          <SectionTitle>{KIND_TITLE[k]}</SectionTitle>
-          <Pane pad="gap">
-            {items.map((r, i) => <Row key={`${r.kind}:${r.id}`} title={r.title} detail={r.detail} last={i === items.length - 1} onPress={() => router.push(r.href as never)} />)}
-          </Pane>
-        </View>
+        <Section key={k} name={KIND_TITLE[k]}>
+          <Panel>{items.map((r) => <PanelRow key={`${r.kind}:${r.id}`} object={objectOf(r)} title={r.title} sub={r.detail || null} word={k === "page" ? "Open" : "See"} onPress={() => router.push(r.href as never)} />)}</Panel>
+        </Section>
       ))}
+      {!results.length ? <Section name="Or go to">
+        <Panel>{START.map((id) => APP_PAGES.find((p) => p.id === id)).map((p) => p ? <PanelRow key={p.id} object={PAGE_OBJECT[p.id]} title={p.title} sub={p.detail} word="Open" onPress={() => router.push(p.href as never)} /> : null)}</Panel>
+      </Section> : null}
     </Screen>
   );
 }

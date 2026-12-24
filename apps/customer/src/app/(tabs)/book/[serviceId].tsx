@@ -1,4 +1,4 @@
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { Choice, Choices } from "../../../ui/choices";
 import { kindOf, kindWords } from "../../../lib/services-area";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";

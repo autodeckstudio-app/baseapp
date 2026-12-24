@@ -19,7 +19,7 @@ function VisitEstimateCard({i,view,car,busy,onAnswer}:{i:VisitIntakeRead;view:Es
    <View style={row}>
     <View style={{flex:1,minWidth:0}}>
      <T role="heading">{car}</T>
-     <T role="caption" tone="secondary">{STUDIO_INFO.name} · {timing}</T>
+     <T role="caption" tone="secondary">{`${STUDIO_INFO.name}, ${timing}`}</T>
     </View>
     <Chip label={view.chip} tone={view.tone}/>
    </View>

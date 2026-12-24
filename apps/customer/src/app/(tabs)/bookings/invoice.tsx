@@ -1,4 +1,4 @@
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import {useExperienceTheme} from "@autodeck/ui/native";
 import { useState, useEffect } from "react";
 import { Linking, Platform, View, useWindowDimensions } from "react-native";

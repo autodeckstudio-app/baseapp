@@ -1,21 +1,21 @@
-import { PageScene } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { useCarsEntry } from "../../../hooks/useCarsEntry";
-import { JourneySteps } from "../../../ui/JourneySteps";
+import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Choice, Choices, Facts } from "../../../ui/choices";
+import { Section } from "../../../ui/floor";
 import { readPendingListing, writePendingListing, clearPendingListing } from "../../../lib/cars-pending";
 import { randomUUID } from "expo-crypto";
 import { FileUploader, SelectField } from "../../../ui/inputs";
 // Sell your car: a short form plus photos. It goes to the studio for review first, then shows to other customers.
-import { createElement, useEffect, useState, useRef } from "react";
-import { Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { useEffect, useState, useRef } from "react";
+import { View } from "react-native";
 import type { Vehicle } from "@autodeck/core";
-import { useExperienceTheme } from "@autodeck/ui/native";
 import { useAuth } from "../../../hooks/useAuth";
 import { listenToMyVehicles } from "../../../lib/vehicle-service";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { sellCarLabel, sellPrefillFromVehicle } from "../../../lib/sell-prefill";
 import { useRouter } from "expo-router";
-import { space } from "@autodeck/ui/theme";
-import { Button, Field, Kicker, Notice, Pane, Screen, T } from "../../../ui/kit";
+import { Button, Field, Notice, Screen, T, formatPlate } from "../../../ui/kit";
 import { CarColourField, CarNameFields } from "../../../ui/CarNameFields";
 import { getCarListings, getMyListingSubmission, submitMyListing, uploadListingPhoto, type SellInput } from "../../../lib/carsale-service";
 
@@ -27,8 +27,6 @@ export default function SellScreen() {
   const originBack = useCarsEntry("sell");
   const router = useRouter();
   const auth = useAuth();
-  const { name: themeName, colors: ink } = useExperienceTheme();
-  const light = themeName === "light";
   const [garage, setGarage] = useState<Vehicle[]>([]);
   const [picked, setPicked] = useState<string | null>(null);
   const uid = listOwnerKey(auth)?.key ?? null;
@@ -39,12 +37,6 @@ export default function SellScreen() {
   }, [uid, tenantId]);
   const [f, setF] = useState<F>({ make: "", model: "", variant: "", year: "", km: "", fuel: "petrol", gearbox: "manual", body: "", owners: "1", colour: "", area: "", price: "", description: "", name: "", phone: "", reg: "" });
   const [photos, setPhotos] = useState<Array<{ blob: Blob | Uint8Array; type: string }>>([]);
-  const [previews,setPreviews] = useState<string[]>([]);
-  useEffect(() => {
-    if (Platform.OS!=="web") return;
-    const urls=photos.map(p=>p.blob instanceof Uint8Array?"":URL.createObjectURL(p.blob));setPreviews(urls);
-    return () => urls.forEach(u=>URL.revokeObjectURL(u));
-  },[photos]);
   const [busy, setBusy] = useState(false);
   const [busyAction,setBusyAction]=useState<"submit"|"check"|"retry"|null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +46,6 @@ export default function SellScreen() {
   const [uncertain, setUncertain] = useState<SellInput | null>(null);
   const [done, setDone] = useState(false);
   const [step,setStep] = useState(0);
-  const steps = ["Your car","Photos & price","Contact & review"];
   function next() {
     setError(null);
     const errors = validateSellStep(f, step, photos.length);
@@ -88,11 +79,11 @@ export default function SellScreen() {
     const scope=owner,gen=generation.current;const current=()=>ownerRef.current===scope&&generation.current===gen;submitLock.current=true;setBusyAction("submit");setBusy(true); setError(null);
     let uploadComplete=false,submissionStarted=false;
     try {
-      setPhase(`Uploading photos: 0/${photos.length}`);
+      setPhase(`Sending photos, 0 of ${photos.length}`);
       let uploaded = 0;
       const paths = await Promise.all(photos.map(async (p) => {
         const path = await uploadListingPhoto(p.blob, p.type);
-        if (current()) setPhase(`Uploading photos: ${++uploaded}/${photos.length}`);
+        if (current()) setPhase(`Sending photos, ${++uploaded} of ${photos.length}`);
         return path;
       }));
       if(!current())return;
@@ -127,12 +118,12 @@ export default function SellScreen() {
         if(outcome.status==='committed'){
           await clearPendingListing(scope);
           if(current()){setUncertain(null);setDone(true);}
-        }else setError('Not confirmed yet. Retry the same saved submission safely, without uploading again.');
+        }else setError('Not confirmed yet. Send it again safely; your photos do not upload twice.');
       }else{
         // Legacy unknown outcomes have no server retry key. Never infer a match
         // from list contents or assign a new key to the old operation.
         await getCarListings(true);
-        if(current())router.replace("/(tabs)/cars?tab=sell");
+        if(current())router.replace("/(tabs)/cars");
       }
     } catch {if(current())setError("Saved listings could not be checked. Do not send again yet.");}
     finally {if(current()){submitLock.current=false;setBusy(false);setBusyAction(null);}}
@@ -141,84 +132,70 @@ export default function SellScreen() {
     if(!uncertain?.operationId||submitLock.current||busy)return;
     const payload=uncertain,scope=owner,gen=generation.current;
     const current=()=>ownerRef.current===scope&&generation.current===gen;
-    submitLock.current=true;setBusyAction("retry");setBusy(true);setError(null);setPhase('Retrying the same saved submission');
+    submitLock.current=true;setBusyAction("retry");setBusy(true);setError(null);setPhase('Sending it again');
     try{await submitMyListing(payload);if(!current())return;await clearPendingListing(scope);if(current()){setUncertain(null);setDone(true);}}
-    catch{if(current())setError('Still not confirmed. Your saved submission is kept. Check again or retry the same submission.');}
+    catch{if(current())setError('Still not confirmed. Your saved submission is kept. Check again, or send it again.');}
     finally{if(current()){submitLock.current=false;setBusy(false);setBusyAction(null);setPhase(null);}}
   }
+  const header = <ObjectHeader object="garage" title="Sell your car" sub="We check it before anyone sees it" />;
   if (done) {
     return (
-      <Screen onBack={originBack}>
-        <Notice title="Listing saved" body="Track status under Your cars for sale on the Cars page." action={<Button label="Done" onPress={() => router.replace("/(tabs)/cars?tab=sell")} />} />
+      <Screen onBack={originBack} header={header}>
+        <Notice title="Listing saved" body="Follow it under Your cars for sale." action={<Button label="Done" onPress={() => router.replace("/(tabs)/cars")} />} />
       </Screen>
     );
   }
+  const open = !busy && !uncertain && !restoring;
+  // Each box says what is wrong when you leave it, and stops saying it when you type.
+  const box = (k: keyof F, label: string, more: Partial<Parameters<typeof Field>[0]> = {}) => (
+    <Field editable={open} label={label} value={f[k]} error={fieldErrors[k]} onBlur={() => setFieldErrors((p) => ({ ...p, [k]: validateSellStep(f, step, photos.length)[k] }))} onChangeText={(v) => up(k, v)} {...more} />
+  );
+  const select = (k: "fuel" | "gearbox" | "body", label: string, values: string[], none?: string) => (
+    <View style={{ gap: 8 }}><T role="caption" style={{ fontSize: 14, lineHeight: 19, fontWeight: "600" }}>{label}</T>
+      <SelectField label={label} value={f[k]} onChange={(v) => up(k, v)} options={[...(none ? [{ value: "", label: none }] : []), ...values.map((x) => ({ value: x, label: /^.uv$/.test(x) ? x.toUpperCase() : x === "cng" ? "CNG" : x.charAt(0).toUpperCase() + x.slice(1) }))]} /></View>
+  );
+  const back = step > 0 && !uncertain ? { label: "Back", onPress: () => { setError(null); setFieldErrors({}); setStep(step - 1); }, disabled: busy } : null;
+  const dock = uncertain
+    ? <Dock price={null} sub={`${uncertain.photoPaths.length} photos sent, not confirmed`} main={uncertain.operationId ? { label: "Send it again", busy: busy && busyAction === "retry", disabled: busy, onPress: () => void retrySaved() } : { label: "Check saved listings", busy: busy && busyAction === "check", disabled: busy, onPress: () => void checkSaved() }} />
+    : <Dock price={null} sub={phase ?? `Step ${step + 1} of 3`} other={back} main={step === 2 ? { label: "Send to the studio", busy, disabled: restoring, onPress: () => void submit() } : { label: "Continue", onPress: next }} />;
   return (
-    <Screen onBack={originBack} appBar="Sell your car" header={<PageScene scene="sell" title="List your car" sub="The studio checks it, then buyers see it." />}>
-      <JourneySteps labels={steps} current={step} />
-      {step===0 && garage.length > 0 && <View style={{ gap: space.hair }}>
-        <Kicker tone="accent">Pick your car</Kicker>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
-          {[...garage.map((v) => ({ id: v.id as string | null, label: sellCarLabel(v), v })), { id: null as string | null, label: "Another car", v: null as Vehicle | null }].map((c) => {
-            const on = picked === c.id;
-            return (
-              <Pressable key={c.id ?? "other"} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { setPicked(c.id); if (c.v) setF((p) => ({ ...p, ...sellPrefillFromVehicle(c.v!) })); }} style={{ borderRadius: 9999, paddingHorizontal: 15, paddingVertical: 9, backgroundColor: on ? (light ? "#16181C" : "#B9A58C") : "rgba(128,128,128,0.14)" }}>
-                <Text style={{ color: on ? (light ? "#F4F1EC" : "#16181C") : ink.textPrimary, fontSize: 13, fontWeight: "700" }}>{c.label}</Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+    <Screen onBack={originBack} header={header} bottomClearance={DOCK_ROOM} scrollIdentity={`step-${step}`} dock={dock}>
+      {step===0 && garage.length > 0 && <Section name="Which car?">
+        <Choices label="Which car?">
+          {garage.map((v) => <Choice key={v.id} title={sellCarLabel(v)} sub={v.registrationNumber ? formatPlate(v.registrationNumber) : null} on={picked === v.id} onPress={() => { setPicked(v.id); setF((p) => ({ ...p, ...sellPrefillFromVehicle(v) })); setFieldErrors({}); }} />)}
+          <Choice title="Another car" on={picked === null} onPress={() => setPicked(null)} />
+        </Choices>
+      </Section>}
+      {step===0 && <View style={{ gap: 16 }}>
+        <CarNameFields editable={open} make={f.make} model={f.model} makeError={fieldErrors.make} modelError={fieldErrors.model} onLeave={(k) => setFieldErrors((p) => ({ ...p, [k]: validateSellStep(f, step, photos.length)[k] }))} onMake={(v) => up("make", v)} onModel={(v) => up("model", v)} />
+        {box("variant", "Variant (optional)", { maxLength: 80 })}
+        {box("year", "Year", { keyboardType: "numeric", placeholder: "2021", maxLength: 4 })}
+        {box("km", "Kilometres driven", { keyboardType: "numeric", maxLength: 7 })}
+        {select("fuel", "Fuel", FUELS)}
+        {select("gearbox", "Gearbox", ["manual", "automatic"])}
+        {select("body", "Body type (optional)", ["hatchback", "sedan", "suv", "muv", "coupe", "other"], "Not sure")}
+        {box("owners", "Owners so far", { keyboardType: "numeric", maxLength: 2 })}
+        <CarColourField editable={open} make={f.make} model={f.model} value={f.colour} error={fieldErrors.colour} onBlur={() => setFieldErrors((p) => ({ ...p, colour: validateSellStep(f, step, photos.length).colour }))} onChange={(v) => up("colour", v.slice(0, 40))} />
+        {box("area", "Area or city", { placeholder: "Satellite, Ahmedabad", autoCapitalize: "words", maxLength: 60 })}
       </View>}
-      {step===0 && <Pane pad="inset"><View style={{ gap: 18 }}>
-        <Kicker>Your vehicle</Kicker>
-        <CarNameFields editable={!busy && !uncertain && !restoring} make={f.make} model={f.model} makeError={fieldErrors.make} modelError={fieldErrors.model} onLeave={(k) => setFieldErrors((p) => ({ ...p, [k]: validateSellStep(f, step, photos.length)[k] }))} onMake={(v) => up("make", v)} onModel={(v) => up("model", v)} />
-        <Field editable={!busy && !uncertain && !restoring} label="Variant (optional)" value={f.variant} error={fieldErrors.variant} onBlur={() => setFieldErrors((p) => ({ ...p, variant: validateSellStep(f, step, photos.length).variant }))} onChangeText={(v) => up("variant", v)} maxLength={80} />
-        <Field editable={!busy && !uncertain && !restoring} label="Year" value={f.year} error={fieldErrors.year} onBlur={() => setFieldErrors((p) => ({ ...p, year: validateSellStep(f, step, photos.length).year }))} onChangeText={(v) => up("year", v)} keyboardType="numeric" placeholder="2021" maxLength={4} />
-        <Field editable={!busy && !uncertain && !restoring} label="Kilometres driven" value={f.km} error={fieldErrors.km} onBlur={() => setFieldErrors((p) => ({ ...p, km: validateSellStep(f, step, photos.length).km }))} onChangeText={(v) => up("km", v)} keyboardType="numeric" maxLength={7} />
-        <View style={{ gap: space.hair }}>
-          <T role="label" tone="tertiary">Fuel</T>
-          <SelectField label="Fuel" value={f.fuel} onChange={v=>up("fuel",v)} options={FUELS.map(x=>({value:x,label:x}))}/>
-        </View>
-        <View style={{ gap: space.hair }}>
-          <T role="label" tone="tertiary">Gearbox</T>
-          <SelectField label="Gearbox" value={f.gearbox} onChange={v=>up("gearbox",v)} options={["manual","automatic"].map(x=>({value:x,label:x}))}/>
-        </View>
-        <View style={{ gap: space.hair }}>
-          <T role="label" tone="tertiary">Body type (optional)</T>
-          <SelectField label="Body type" value={f.body} onChange={v=>up("body",v)} options={[{value:"",label:"Not sure"},...["hatchback","sedan","suv","muv","coupe","other"].map(x=>({value:x,label:x}))]}/>
-        </View>
-        <Field editable={!busy && !uncertain && !restoring} label="Owners so far" value={f.owners} error={fieldErrors.owners} onBlur={() => setFieldErrors((p) => ({ ...p, owners: validateSellStep(f, step, photos.length).owners }))} onChangeText={(v) => up("owners", v)} keyboardType="numeric" maxLength={2} />
-        <CarColourField editable={!busy && !uncertain && !restoring} make={f.make} model={f.model} value={f.colour} error={fieldErrors.colour} onBlur={() => setFieldErrors((p) => ({ ...p, colour: validateSellStep(f, step, photos.length).colour }))} onChange={(v) => up("colour", v.slice(0, 40))} />
-        <Field editable={!busy && !uncertain && !restoring} label="Area or city" value={f.area} error={fieldErrors.area} onBlur={() => setFieldErrors((p) => ({ ...p, area: validateSellStep(f, step, photos.length).area }))} onChangeText={(v) => up("area", v)} placeholder="Satellite, Ahmedabad" autoCapitalize="words" maxLength={60} />
-      </View></Pane>}
-      {step===1 && <Pane pad="inset"><View style={{gap:18}}><Kicker>Price and story</Kicker>
-        <Field editable={!busy && !uncertain && !restoring} label="Asking price (rupees)" value={f.price} error={fieldErrors.price} onBlur={() => setFieldErrors((p) => ({ ...p, price: validateSellStep(f, step, photos.length).price }))} onChangeText={(v) => up("price", v)} keyboardType="numeric" maxLength={9} />
-        <Field editable={!busy && !uncertain && !restoring} label="About the car (optional)" placeholder="Service history, owners, accidents, reason for selling - no phone numbers or links" value={f.description} error={fieldErrors.description} onBlur={() => setFieldErrors((p) => ({ ...p, description: validateSellStep(f, step, photos.length).description }))} onChangeText={(v) => up("description", v)} multiline maxLength={1000} />
-      </View></Pane>}
-
-      {step===1 ? (
-        <View style={{ gap: space.hair }}>
-          <Kicker>Photos (up to 12, first is the cover)</Kicker>
+      {step===1 && <>
+        <Section name="Photos">
           <FileUploader files={photos.filter((p):p is {blob:Blob;type:string}=>!(p.blob instanceof Uint8Array))} nativeEnabled nativeFileCount={photos.length} onNativeChange={fs=>{setPhotos(fs.map(p=>({blob:p.bytes,type:p.type})));setFieldErrors(p=>({...p,photos:undefined}));}} multiple maxFiles={12} onChange={fs=>{setPhotos(fs);setFieldErrors(p=>({...p,photos:undefined}));}}/>
           {fieldErrors.photos ? <T role="caption" tone="danger">{fieldErrors.photos}</T> : null}
-          <T role="caption" tone="tertiary">{photos.length} photo{photos.length === 1 ? "" : "s"} selected. Use clear exterior and interior photos. Originals are kept unchanged.</T>
-        </View>
-      ) : null}
-
-      {step===2 && <View style={{ gap: space.line }}>
-        <Pane pad="gap"><T role="heading">{f.year} {f.make} {f.model}</T><T tone="accent">₹{n(f.price).toLocaleString("en-IN")}</T><T role="caption" tone="tertiary">{n(f.km).toLocaleString("en-IN")} km · {uncertain?.photoPaths.length ?? photos.length} photos · {f.area}</T></Pane>
-        <Kicker>Only the studio sees these</Kicker>
-        <Field editable={!busy && !uncertain && !restoring} label="Your name" value={f.name} error={fieldErrors.name} onBlur={() => setFieldErrors((p) => ({ ...p, name: validateSellStep(f, step, photos.length).name }))} onChangeText={(v) => up("name", v)} autoCapitalize="words" maxLength={80} />
-        <Field editable={!busy && !uncertain && !restoring} label="Your phone" value={f.phone} error={fieldErrors.phone} onBlur={() => setFieldErrors((p) => ({ ...p, phone: validateSellStep(f, step, photos.length).phone }))} onChangeText={(v) => up("phone", v)} keyboardType="phone-pad" maxLength={15} />
-        <Field editable={!busy && !uncertain && !restoring} label="Registration number (optional)" value={f.reg} error={fieldErrors.reg} onBlur={() => setFieldErrors((p) => ({ ...p, reg: validateSellStep(f, step, photos.length).reg }))} onChangeText={(v) => up("reg", v)} autoCapitalize="characters" maxLength={13} />
-      </View>}
-      {error ? <Notice title={uncertain ? "Submission not confirmed" : "Check these details"} body={error} /> : null}
-      {phase ? <T role="caption" tone="secondary">{phase}</T> : null}
-      {uncertain ? <T role="caption" tone="secondary">{uncertain.photoPaths.length} photos uploaded. Submission not confirmed.</T> : null}
-      {uncertain?.operationId ? <Button label="Retry same submission" busy={busy&&busyAction==="retry"} disabled={busy} onPress={()=>void retrySaved()}/> : null}
-      {uncertain ? <Button label={uncertain.operationId?'Check submission':'Check saved listings'} busy={busy&&busyAction==="check"} disabled={busy} onPress={() => void checkSaved()}/> : step===2 ? <Button label="Send for studio review" busy={busy} disabled={restoring} onPress={() => void submit()}/> : <Button label={step===0 ? "Continue to photos & price" : "Continue to review"} onPress={next}/>}
-      {step>0 && <Button kind="quiet" label="Previous step" disabled={busy || !!uncertain} onPress={() => {setError(null);setFieldErrors({});setStep(step-1);}}/>}
-      <T role="caption" tone="tertiary">The studio reviews your listing. Your number is not shown to buyers.</T>
+        </Section>
+        {box("price", "Asking price (rupees)", { keyboardType: "numeric", maxLength: 9 })}
+        {box("description", "About the car (optional)", { placeholder: "Service history, accidents, why you are selling. No phone numbers or links.", multiline: true, maxLength: 1000 })}
+      </>}
+      {step===2 && <>
+        <Facts rows={[{ label: "Car", value: `${f.year} ${f.make} ${f.model}` }, { label: "Asking price", value: `₹${n(f.price).toLocaleString("en-IN")}`, strong: true }, { label: "Driven", value: `${n(f.km).toLocaleString("en-IN")} km` }, { label: "Photos", value: String(uncertain?.photoPaths.length ?? photos.length) }, { label: "Area", value: f.area }]} />
+        <Section name="Only the studio sees these" gap={14}>
+          {box("name", "Your name", { autoCapitalize: "words", maxLength: 80 })}
+          {box("phone", "Your phone", { keyboardType: "phone-pad", maxLength: 15 })}
+          {box("reg", "Registration number (optional)", { autoCapitalize: "characters", maxLength: 13 })}
+        </Section>
+      </>}
+      {error ? <Notice title={uncertain ? "Not confirmed yet" : "Check these details"} body={error} action={uncertain?.operationId ? <Button kind="quiet" label="Check submission" busy={busy&&busyAction==="check"} disabled={busy} onPress={() => void checkSaved()} /> : undefined} />
+        : uncertain ? <Notice title="Not confirmed yet" body="Your listing and photos are kept on this phone." action={uncertain.operationId ? <Button kind="quiet" label="Check submission" busy={busy&&busyAction==="check"} disabled={busy} onPress={() => void checkSaved()} /> : undefined} /> : null}
     </Screen>
   );
 }

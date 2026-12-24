@@ -1,23 +1,24 @@
-import {MembershipPlanShowcase} from "../../../ui/MembershipPlanShowcase";
-import { JourneySteps } from "../../../ui/JourneySteps";
 import {MembershipActivationTerms,MembershipUpgradeTerms} from "../../../ui/MembershipTerms";
 import { useReduceMotion } from "../../../lib/reduce-motion";
 import { useState, useEffect, useRef } from "react";
 import { View, Modal, ScrollView } from "react-native";
+import { PlanHolds } from "../../../ui/ClubPlans";
+import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { Section } from "../../../ui/floor";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import { pickupsLostOnUpgrade, upgradePaysFullPrice, upgradePricePaise, washesLostOnUpgrade, type Membership, type MembershipPlan } from "@autodeck/core";
-import { space } from "@autodeck/ui/theme";
 import { useExperienceTheme } from "@autodeck/ui/native";
-import { Button, InformationFacts, Kicker, Loading, Notice, Pane, Row, Screen, T, rupees , ButtonRow } from "../../../ui/kit";
+import { Button, InformationFacts, Loading, Notice, Screen, T, rupees , ButtonRow } from "../../../ui/kit";
 import { db } from "../../../lib/firebase";
 import { purchaseMembership, upgradeMembership, generateIdempotencyKey } from "../../../lib/membership-service";
 import { listenToMyMemberships } from "../../../lib/home-service";
 import { payWithPaymentLink } from "../../../lib/razorpay-checkout";
 import { useAuth } from "../../../hooks/useAuth";
 import { carryOverLine } from "../../../lib/membership-rules";
-import { pickupsLine } from "../../../lib/membership-view";
+import { compareCols } from "../../../lib/membership-view";
 import { membershipOnlinePayCopy, type OnlinePayOutcome } from "../../../lib/native-pay-core";
 import { upgradeConfirmCopy } from "../../../lib/upgrade-copy";
 import {customerErrorCopy} from '../../../lib/server-error';
@@ -131,23 +132,20 @@ export default function PurchaseMembershipScreen() {
     }
   }
 
+  const col = plan ? compareCols([{ ...plan, active: true }], null)[0] : undefined;
+  const plate = (title: string, sub: string) => <ObjectHeader object="club" title={title} sub={sub} />;
   if (loading) return <Loading label="Preparing checkout" />;
-  if (!plan) return <Screen><Notice title={error?"Could not load plan":"Plan unavailable"} body={error??"This plan may no longer be offered."} action={<Button label={error?"Retry":"See plans"} onPress={()=>error?setRetryTick(n=>n+1):router.replace("/(tabs)/membership")}/>} /></Screen>;
+  if (!plan || !col) return <Screen header={plate("Club", "Care for your car, every month")}><Notice title={error?"Could not load plan":"Plan unavailable"} body={error??"This plan may no longer be offered."} action={<Button label={error?"Retry":"See plans"} onPress={()=>error?setRetryTick(n=>n+1):router.replace("/(tabs)/membership")}/>} /></Screen>;
 
   if (active && !existing?.upgradeFromMembershipId && existing?.status !== "pending" && upgradeQuote !== null && !done) {
     const lost = washesLostOnUpgrade(active);
     const copy = upgradeConfirmCopy({ lostWashes: lost, lostPickups: pickupsLostOnUpgrade(active), tier: active.tier, newName: plan.name, priceLabel: rupees(upgradeQuote), fullPrice: upgradePaysFullPrice(active) });
     return (
-      <Screen header={<View style={{ gap: space.hair }}><Kicker tone="accent">Upgrade</Kicker><T role="title">{plan.name}</T></View>}>
-        <Pane pad="gap">
-          <Row title="Included washes" detail={`${plan.includedWashes} / month`} />
-          {pickupsLine(plan.freePickups) ? <Row title="Free pickups" detail={`${plan.freePickups} / month`} /> : null}
-          {plan.prioritySlot ? <Row title="Priority slot" detail="Included" /> : null}
-          <Row title="You pay now" detail={rupees(upgradeQuote)} last />
-        </Pane>
+      <Screen header={plate(`Move to ${plan.name}`, `From ${activePlan?.name ?? active.tier}`)} bottomClearance={DOCK_ROOM}
+        dock={<Dock price={rupees(upgradeQuote)} sub="You pay now" main={{ label: "Upgrade", disabled: purchasing, onPress: () => setAskUpgrade(true) }} />}>
+        <Section name="What you get each month"><PlanHolds plan={col} /></Section>
         <MembershipUpgradeTerms tier={active.tier} paysFullPrice={upgradePaysFullPrice(active)}/>
         {error ? <Notice title="Upgrade failed" body={error} /> : null}
-        <Button label="Upgrade" disabled={purchasing} onPress={() => setAskUpgrade(true)} />
         <Modal visible={askUpgrade} transparent animationType={reduce ? "none" : "fade"} onRequestClose={() => {if(!purchasing)setAskUpgrade(false)}}>
           <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center", padding: 24 }}>
             <View style={{ width: "100%", maxWidth: 420, maxHeight: "90%", borderRadius: 28, overflow: "hidden", borderWidth:1,borderColor:colors.borderSubtle,backgroundColor: colors.surface }}>
@@ -172,10 +170,10 @@ export default function PurchaseMembershipScreen() {
 
   if (existing?.status === "active") {
     return (
-      <Screen>
+      <Screen header={plate(plan.name, "You are a member")}>
         <Notice
           title="Membership active"
-          body="Your membership is active and your benefits are unlocked."
+          body="Everything in your plan is ready to use."
           action={<Button label="View membership" onPress={() => router.replace("/(tabs)/membership")} />}
         />
       </Screen>
@@ -186,17 +184,17 @@ export default function PurchaseMembershipScreen() {
     const isStudio = done === "studio";
     const payCopy = membershipOnlinePayCopy(payOutcome, active?.tier ?? null);
     return (
-      <Screen>
+      <Screen header={plate(plan.name, `${rupees(col.price)} a month`)}>
         <Notice
           title={isStudio ? "Pay at the studio to activate" : payCopy.title}
           body={isStudio ? undefined : payCopy.body}
           facts={isStudio ? [
             { label: "Request", text: "Request saved." },
-            { label: "Activation", text: "Pay at the studio front desk - benefits unlock once payment is confirmed." },
+            { label: "Activation", text: "Pay at the front desk. Your plan starts then." },
             { label: "Unpaid requests", text: "Unpaid requests are cancelled automatically." },
           ] : payCopy.facts}
           action={
-            <View style={{ gap: space.hair }}>
+            <View style={{ gap: 6 }}>
               <ButtonRow>{!isStudio ? <Button label="Pay online" busy={purchasing&&paymentAction==="razorpay_payment_link"} disabled={purchasing} onPress={() => void handlePurchase("razorpay_payment_link")} /> : null}
               <Button label="View status" kind="quiet" onPress={() => router.replace("/(tabs)/membership")} /></ButtonRow>
               {error ? <T role="caption" tone="tertiary">{error}</T> : null}
@@ -208,25 +206,13 @@ export default function PurchaseMembershipScreen() {
   }
 
   return (
-    <Screen
-      header={
-        <View style={{ gap: space.hair }}>
-          <Kicker tone="accent">{plan.tier}</Kicker>
-          <T role="title">{plan.name}</T>
-        </View>
-      }
-    >
-      <JourneySteps labels={["Plan details", "Payment"]} current={0}/>
-      <MembershipPlanShowcase price={plan.priceInPaise} washes={plan.includedWashes} pickups={pickupsLine(plan.freePickups)?plan.freePickups:undefined} priority={plan.prioritySlot} discount={plan.discountPercent}/>
-
+    <Screen header={plate(plan.name, "Pay here, or at the studio")} bottomClearance={DOCK_ROOM}
+      dock={<Dock price={rupees(plan.priceInPaise)} sub="A month"
+        other={{ label: "At studio", busy: purchasing && paymentAction === "cash", disabled: purchasing, onPress: () => void handlePurchase("cash") }}
+        main={{ label: "Pay online", busy: purchasing && paymentAction === "razorpay_payment_link", disabled: purchasing, onPress: () => void handlePurchase("razorpay_payment_link") }} />}>
+      <Section name="What you get each month"><PlanHolds plan={col} /></Section>
       <MembershipActivationTerms rollover={carryOverLine()} discounted={plan.discountPercent>0}/>
-
       {error ? <Notice title="Purchase failed" body={error} /> : null}
-
-      <View style={{ flexDirection:"row",gap:8,alignItems:"stretch" }}>
-        <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:4,gap:4}} label="Pay online" busy={purchasing&&paymentAction==="razorpay_payment_link"} disabled={purchasing} onPress={() => void handlePurchase("razorpay_payment_link")} /></View>
-        <View style={{flex:1,minWidth:0}}><Button style={{alignSelf:"stretch",paddingHorizontal:4,gap:4}} label="Pay at studio" busy={purchasing&&paymentAction==="cash"} disabled={purchasing} onPress={() => void handlePurchase("cash")} /></View>
-      </View>
     </Screen>
   );
 }

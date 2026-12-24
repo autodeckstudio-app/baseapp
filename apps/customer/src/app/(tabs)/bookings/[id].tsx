@@ -54,6 +54,7 @@ import { dryingStage, jobStage, readyIsAhead } from "../../../ui/job-stage";
 import { ServicePhoto } from "../../../ui/ServicePhoto";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { metrics } from "../../../lib/metrics";
+import { Facts } from "../../../ui/choices";
 import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Row, Screen, SectionTitle, T, rupees } from "../../../ui/kit";
 import { NeedAnything } from "../../../ui/need-anything";
 import { AfterVisit } from "../../../ui/after-visit";
@@ -174,8 +175,6 @@ export default function BookingDetailScreen() {
 
   const [rateBusy, setRateBusy] = useState(false);
   const [rateError, setRateError] = useState<string | null>(null);
-
-
 
   async function handleRate() {
     if (mockWriteBlocked()) return;
@@ -422,11 +421,8 @@ export default function BookingDetailScreen() {
   // The calendar entry is the drop-off for a car that stays, never two days of blocked time.
   const calendarVisit = stay ? { ...booking, estimatedEndDate: booking.scheduledDate, estimatedEndTime: booking.scheduledTime } : booking;
   const isMultiDay = ready ? ready.date !== booking.scheduledDate : false;
-  const displayEndDate = new Date(`${ready?.date ?? booking.scheduledDate}T12:00:00Z`).toLocaleDateString("en-IN", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
+  const displayEndDate = new Date(`${ready?.date ?? booking.scheduledDate}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+  const readyClock = ready?.time ? new Date(`${ready.date}T${ready.time}:00+05:30`).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit", hour12: true }) : null;
 
   // While the car is at the studio the page opens like the design's Live visit: car, where it is now, and when it should be ready.
   const liveStage = job && showLiveVisit && !unconfirmedPreArrival && !bookingClosed ? (sharedProgress ? { headline: sharedProgress.headline } : dryingStage(jobStage(job.status, vt?.phase === "due" || vt?.phase === "not_arrived", booking.quoteStatus), job)) : null;
@@ -484,7 +480,13 @@ export default function BookingDetailScreen() {
         <PanelRow object="bookings" title={svc?.name ?? "Service visit"} sub={`${displayDate}, ${displayTime}`} word={liveStage ? null : missed ? "Missed" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : undefined} />
         <PanelRow object="garage" title={carLine} sub={`Booking ${bookingCode(booking.id)}`} />
       </Panel>
-      {job?.visitId ? <Pane pad="gap"><T role="bodyStrong" tone="primary">{sharedProgress?.headline??(sharedVisit?.error?"Visit unavailable":"Checking visit…")}</T></Pane> : timingLine&&vt?.phase!=="ready"&&!liveMinutes&&!quoteOpen ? <Pane pad="gap"><T role="bodyStrong" tone="primary">{timingLine}</T></Pane> : null}
+      <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
+        job?.status === "STANDBY" && { label: "Slot", value: "Waiting for a free bay" },
+        (stay || booking.durationMinutes > 0) && { label: stay ? "Stays with us" : "Takes", value: stay ? `${stay.days} days` : formatServiceTime(booking.durationMinutes) },
+        !job?.visitId && !bookingClosed && !unconfirmedPreArrival && showsPlannedEnd(vt?.phase) && (job?.status === "STANDBY" || !!ready) && { label: job?.status === "READY_FOR_DELIVERY" ? "Planned finish" : readyRowTitle(vt?.phase, !!stay), value: job?.status === "STANDBY" ? "Set once a bay is free" : [displayEndDate, readyClock].filter(Boolean).join(", ") },
+        job?.status === "READY_FOR_DELIVERY" && !job.visitId && { label: "Ready since", value: readyAt ? new Date(readyAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "Ask the studio" },
+        booking.notes !== null && booking.notes.trim() !== "" && { label: "Your note", value: booking.notes },
+      ] : []} />
       {already === "1" ? <Pane pad="gap"><Row title="Already requested" detail={<T role="caption" tone="secondary">{booking.quoteStatus === "quoted" ? "You asked for this quote already. The price is ready below." : booking.quoteStatus === "approved" ? "You asked for this quote already and approved the price." : "You asked for this quote already. The studio is working on the price."}</T>} last /></Pane> : null}
       {placed === "1" && booking.status === "PENDING" && booking.payMode !== "online" && !booking.holdExpiresAt ? (
         <Notice
@@ -543,26 +545,17 @@ export default function BookingDetailScreen() {
 
       {booking.status==='COMPLETED'?<VisitFeedback key={routeScope} reply={reviewReply} stars={stars} note={note} rated={rated} busy={rateBusy} error={rateError} onStars={n=>{reviewEdits.current++;setStars(n);setRated(false)}} onNote={n=>{reviewEdits.current++;setNote(n)}} onSend={()=>void handleRate()}/>:null}
 
-
-      {hasFacts ? <Pane pad="gap">
-        {job?.status === "STANDBY"?<Row detailTone="secondary" title="Slot" detail="Waiting - no slot reserved"/>:null}
-        {stay || booking.durationMinutes > 0 ? <Row detailTone="secondary" title={stay ? "Stays with us" : "Duration"} detail={stay ? `${stay.days} days` : formatServiceTime(booking.durationMinutes)} /> : null}
-        {!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase)&&(job?.status === "STANDBY" || ready) ? <Row detailTone="secondary" title={job?.status==="READY_FOR_DELIVERY"?"Original planned finish":readyRowTitle(vt?.phase, !!stay)} detail={job?.status === "STANDBY" ? "Set when a bay becomes available" : [displayEndDate, ready!.time].filter(Boolean).join(", ")} last={job?.status!=="READY_FOR_DELIVERY"&&!(booking.notes !== null && booking.notes.trim() !== "")} /> : null}
-        {job?.status==='READY_FOR_DELIVERY'&&!job.visitId?<Row title="Ready status recorded" detail={readyAt?new Date(readyAt).toLocaleString('en-IN',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'}):'Date needs studio review'} last={!(booking.notes!==null&&booking.notes.trim()!=='')}/>:null}
-        {booking.notes !== null && booking.notes.trim() !== "" ? <Row detailTone="secondary" title="Notes" detail={booking.notes} last /> : null}
-      </Pane> : null}
-
       {isMultiDay&&!stay&&!bookingClosed&&!unconfirmedPreArrival ? (
         <Notice title="Multi-day service" body={`Your car stays at the studio from ${displayDate} through ${displayEndDate}.`} />
       ) : null}
 
-      {unconfirmedPreArrival ? <Pane pad="inset"><View style={{gap:metrics.innerGap}}><Kicker tone="accent">Studio status</Kicker><T role="heading">Car not checked in</T><T role="body" tone="secondary">Booking confirmation is pending. Check its status before travelling to the studio.</T></View></Pane> : job && showLiveVisit && jobStage(job.status) ? (
+      {unconfirmedPreArrival ? <Notice title="Please wait before you drive over" body="We tell you as soon as this booking is confirmed." /> : job && showLiveVisit && jobStage(job.status) ? (
         <LiveJobCard progress={sharedProgress??undefined} visit={job.visitId&&!sharedProgress?<Pane pad="inset"><T role="heading">{sharedVisit?.error?"Visit unavailable":"Checking visit…"}</T></Pane>:undefined} status={sharedProgress?.status??job.status} slotStarted={vt?.phase === "due" || vt?.phase === "not_arrived"} approvals={approvals.filter((a) => a.status === "pending")} busyId={decidingId} error={decideError} onDecide={(approvalId, d) => void handleDecide(approvalId, d)} />
       ) : job && showLiveVisit && ["STANDBY","CANCELLED"].includes(job.status) ? (
         <Pane pad="inset">
           <View style={{ gap: space.breath }}>
-            <Kicker tone="accent">{translate("Studio status")}</Kicker>
-            {job.status === "STANDBY" ? <><T role="heading">Arrived - standby</T><T role="body" tone="tertiary">Waiting for an available compatible bay. No start time promised. This updates when you are admitted.</T></> : <T role="heading">Cancelled</T>}
+            
+            {job.status === "STANDBY" ? <><T role="heading">Arrived, waiting for a bay</T><T role="body" tone="tertiary">We cannot promise a start time. This page changes when your car goes in.</T></> : <T role="heading">Cancelled</T>}
           </View>
         </Pane>
       ) : null}
@@ -576,8 +569,6 @@ export default function BookingDetailScreen() {
       {job && (!showLiveVisit||!!job.visitId) && !["CANCELLED","EXPIRED"].includes(booking.status) && jobStage(job.status) && job.status !== "PENDING_VEHICLE" ? job.visitId&&!sharedProgress?null:<JobTimeline status={sharedProgress?.status??job.status} history={sharedProgress?.history??job.statusHistory??[]} finalLabel={sharedProgress?.finalLabel} /> : null}
       {job && !job.visitId && ["IN_PROGRESS","QUALITY_CHECK","READY_FOR_DELIVERY"].includes(job.status) && !["CANCELLED","EXPIRED"].includes(booking.status) ? <FinalChecksPane services={checkSvcs} ticks={job.finalChecks} /> : null}
 
-
-
       {inspection?.status === "finalized" && job ? (
         <Pane pad="inset">
           <Row
@@ -588,7 +579,6 @@ export default function BookingDetailScreen() {
           />
         </Pane>
       ) : null}
-
 
       {approvals
         .filter((a) => a.status === "pending" && !(job && jobStage(job.status)))
@@ -728,7 +718,7 @@ export default function BookingDetailScreen() {
             />
           </View>
         ) : (
-          <T role="caption" tone="secondary">{booking.status==="PENDING"&&(Boolean(booking.holdExpiresAt)||booking.payMode==="online")?"Rescheduling is available after booking confirmation.":rescheduleEligibility.reason}</T>
+          <T role="caption" tone="secondary">{booking.status==="PENDING"&&(Boolean(booking.holdExpiresAt)||booking.payMode==="online")?"You can change the time once this is confirmed.":rescheduleEligibility.reason}</T>
         );
         })()
       ) : null}

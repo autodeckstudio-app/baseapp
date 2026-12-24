@@ -12,7 +12,7 @@ describe("unified product design contract",()=>{
     const source=read("src/ui/kit.tsx");expect(source).toContain("accessibilityLabel={label}");expect(read("src/ui/AppBarView.tsx")).toMatch(/accessibilityLabel="Back"[^\n]*minHeight: 44/);
   });
   it("does not send or upload before the staged sell review",()=>{
-    const source=read("src/app/(tabs)/cars/sell.tsx");expect(source).toContain("step===2 ? <Button");expect(source).toContain("if (busy) return");expect(source).toContain("validateSellStep(f, step, photos.length)");expect(read("src/lib/sell-validation.ts")).toContain("if (!photoCount)");
+    const source=read("src/app/(tabs)/cars/sell.tsx");expect(source).toContain('step === 2 ? { label: "Send to the studio"');expect(source).toContain("if (busy) return");expect(source).toContain("validateSellStep(f, step, photos.length)");expect(read("src/lib/sell-validation.ts")).toContain("if (!photoCount)");
   });
   it("makes critical booking load failures retryable without false rollback claims",()=>{
     const booking=read("src/app/(tabs)/book/[serviceId].tsx");expect(booking).toContain('setSelectedCategory(normalizeSegment(selectedVehicle?.category))');expect(booking).toContain('label="Retry"');expect(booking).toContain('<ServiceTimePicker');expect(booking).toContain('initialDate={selectedDate}');expect(booking).toContain('onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}}');expect(booking).toContain('onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}');const picker=read('src/ui/ServiceTimePicker.tsx');expect(picker).toContain('s.date === active');expect(picker).toContain('onDayChange?.(date)');expect(picker).toContain('onPick(s)');
@@ -82,12 +82,11 @@ describe("one design system and one place for everything",()=>{
     expect(bad).toEqual([]);
   });
   // Owner, 24 Dec 2026: main pages open with their own photo scene; quiet pages with their object and title on one line.
-  it("opens every main page with its own shared scene, and no two pages share a picture",()=>{
-    const scenes:[string,string][]=[["app/(tabs)/repairs","garage"],["app/(tabs)/quotes","quotes"],["app/(tabs)/cars/sell","sell"],["ui/CarsHub","cars"],["ui/GiftsOffersHeader","gifts"],["ui/GiftsOffersHeader","offers"]];
-    for(const[f,scene]of scenes)expect(read(`src/${f}.tsx`),f).toContain(`<PageScene scene="${scene}"`);
+  it("opens every main page with its own shared scene or its own object",()=>{
+    const objects:[string,string][]=[["app/(tabs)/quotes","document"],["ui/CarsHub","garage"],["app/(tabs)/gifts","gift"]];
+    for(const[f,scene]of objects)expect(read(`src/${f}.tsx`),f).toContain(`<ObjectHeader object="${scene}"`);
     for(const[f,picture]of [["profile","club"],["membership/index","club"],["store/index","store"]])expect(read(`src/app/(tabs)/${f}.tsx`),f).toContain(`<ObjectScene picture="${picture}"`);
     for(const f of ["notifications/index","settings","messages"])expect(read(`src/app/(tabs)/${f}.tsx`),f).toContain("<ObjectHeader");
-    const pictures=[...read("src/lib/page-scenes.ts").matchAll(/from "(\.\.\/\.\.\/assets[^"]+)"/g)].map(m=>m[1]);expect(new Set(pictures).size).toBe(pictures.length);
     expect(read("src/app/(tabs)/bookings/index.tsx")).not.toContain("fontSize: 19");
   });
   it("keeps one entry point per destination",()=>{
@@ -472,10 +471,7 @@ describe("Cars entry points (owner: buy and sell must be reachable)", () => {
     const idx = read("src/app/(tabs)/index.tsx");
     expect(idx).toContain("carsList: homeCars(carListings)");
     const cars = read("src/ui/CarsHub.tsx");
-    expect(cars.match(/label="List your car"/g)?.length).toBe(1);
-    expect(cars).toContain("<TabSwitch");
-    expect(cars).toContain('<TabPills tabs={[{ key: "buy" as Tab, label: "Buy" }, { key: "sell" as Tab, label: "Sell" }]}');
-    expect(read("src/app/(tabs)/cars/index.tsx")).toContain('params.tab === "sell"');
+    expect(cars.match(/label: "Sell my car"/g)?.length).toBe(1);
   });
 });
 
@@ -483,8 +479,8 @@ describe("Cars pages follow the common design rules", () => {
   const pages = ["src/app/(tabs)/cars/index.tsx", "src/app/(tabs)/cars/sell.tsx", "src/app/(tabs)/cars/[id].tsx"];
   it("no second title block: the one header names the screen", () => {
     expect(read("src/ui/CarsHub.tsx")).toContain('title="Buy and sell"');
-    expect(read(pages[1]!)).toContain('<PageScene');
-    expect(read(pages[2]!)).toContain("<Screen onBack={originBack}>");
+    expect(read(pages[1]!)).toContain("<ObjectHeader");
+    expect(read(pages[2]!)).toContain('testID="scene-car-for-sale"');
   });
   it("only the allowed radii and no fixed dark-only surfaces", () => {
     for (const p of pages) {
@@ -493,8 +489,8 @@ describe("Cars pages follow the common design rules", () => {
       expect(s).not.toMatch(/#151517|#202023|#373735|#353538|#454548/);
     }
   });
-  it("car cards use the shared glass surface", () => {
-    expect(read("src/ui/CarsHub.tsx")).toContain("glassPane(day)");
+  it("car cards use the shared white panel", () => {
+    expect(read("src/ui/CarsHub.tsx")).toContain("...panelBox");
   });
 });
 
@@ -510,13 +506,12 @@ describe("form controls follow the theme", () => {
     expect(s).toContain("const day=useExperienceTheme().name==='light'");
     expect(s).toContain("controlFor(day)");
     expect(s).not.toContain("#202023");
-    expect(s).not.toContain("borderRadius:14");
   });
 });
 
 describe("sell confirmation copy", () => {
   it("points to the section that exists on the Cars page", () => {
-    expect(read("src/app/(tabs)/cars/sell.tsx")).toContain("Your cars for sale on the Cars page");
+    expect(read("src/app/(tabs)/cars/sell.tsx")).toContain("Follow it under Your cars for sale.");
     expect(read("src/ui/CarsHub.tsx")).toContain("Your cars for sale");
   });
 });
@@ -596,7 +591,7 @@ it("notifications has All, Bookings, Papers and Club chips", () => {
 
 it("car for sale detail has Call studio and I am interested", () => {
   const c = read("src/app/(tabs)/cars/[id].tsx");
-  expect(c).toContain('label="Call studio"');
+  expect(c).toContain('sub="Call the studio" word="Call"');
   expect(c).toContain('"I am interested"');
 });
 

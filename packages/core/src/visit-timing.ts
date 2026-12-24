@@ -145,9 +145,9 @@ export function customerTimingLine(t: Pick<VisitTiming, "phase" | "minutes" | "l
     case "due": return "Your slot has started";
     case "not_arrived": return "Your slot has ended and your car has not been checked in";
     case "running": return `Planned end in ${formatSpan(t.minutes)}`;
-    case "overrun": return `Taking longer than planned: the planned end passed ${formatSpan(t.minutes)} ago`;
+    case "overrun": return "Taking longer than planned";
     case "drying": return `Drying. ${t.label}`;
-    case "ready": return "Collection pending · Confirm with the studio";
+    case "ready": return "Ready to go home";
     case "standby": return "Your car has arrived and is waiting for a bay";
     case "quote_pending": return t.quote === "requested" ? "Waiting for the studio's quote" : "Waiting for your quote approval";
     case "unknown":

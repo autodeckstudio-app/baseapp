@@ -1,4 +1,4 @@
-import { ObjectHeader } from "../../ui/PageScene";
+import { ObjectHeader } from "../../ui/ObjectHeader";
 // Settings: your name and licence, which alerts to send, sign out. The in-app list
 // under Notifications always keeps every message; these switches only decide
 // which ones also arrive as a phone alert.

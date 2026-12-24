@@ -213,7 +213,7 @@ export default function BookingsScreen() {
       {jobsError ? <Notice title="Can't load your visits" body="Check your connection and try again." action={<Button kind="quiet" icon="refresh" label="Try again" onPress={() => jobsRetry.current?.()} />} /> : null}
 
       {pending.length > 0 ? <Section name="Needs your yes" testID="bookings-pending">
-        <Panel>{pending.map((a) => <PanelRow key={a.id} object="tools" title={a.serviceName} sub={[a.reason, a.priceImpact ? `+${rupees(a.priceImpact)}` : ""].filter(Boolean).join(", ")} word="See" onPress={() => router.push(`/(tabs)/approvals/${a.id}`)} />)}</Panel>
+        <Panel>{pending.map((a) => <PanelRow key={a.id} object="tools" title={a.serviceName} sub={a.priceImpact ? `${rupees(a.priceImpact)} more` : a.reason} word="See" onPress={() => router.push(`/(tabs)/approvals/${a.id}`)} />)}</Panel>
       </Section> : null}
       <VisitEstimatesSection est={estimates} vehicleLabel={estimateCar} />
       {liveId ? <Panel testID="bookings-live">

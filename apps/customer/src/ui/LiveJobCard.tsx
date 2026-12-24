@@ -1,9 +1,8 @@
 import type React from 'react';
 import{approvalFacts}from "../lib/approval-facts";
-import{FactHighlights}from "./FactHighlights";
+import { Facts } from "./choices";
 import { View } from "react-native";
 import type { ApprovalRequest } from "@autodeck/core";
-import { space } from "@autodeck/ui/theme";
 import { metrics } from "../lib/metrics";
 import { Button, Kicker, Pane, T, rupees } from "./kit";
 import { jobStage } from "./job-stage";
@@ -37,10 +36,10 @@ export function LiveJobCard({ status, visit, progress, slotStarted = false, appr
             <Kicker tone="accent">{facts.label}</Kicker>
             <T role="heading">{a.serviceName}</T>
             {a.reason ? <T role="body" tone="secondary">{a.reason}</T> : null}
-            <FactHighlights facts={[{value:rupees(a.priceImpact),label:"Additional work"},...(facts.total!==null?[{value:rupees(facts.total),label:facts.totalLabel!}]:[])]}/>
-            {facts.actionable?<View style={{ gap: space.breath }}>
-              <Button label={`Approve +${rupees(a.priceImpact)}`} busy={busyId === a.id} onPress={() => onDecide(a.id, "approved")} />
+            <Facts rows={[{ label: "Extra", value: rupees(a.priceImpact) }, facts.total !== null && { label: facts.totalLabel!, value: rupees(facts.total), strong: true }]} />
+            {facts.actionable?<View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <Button label="No thanks" kind="quiet" disabled={busyId === a.id} onPress={() => onDecide(a.id, "rejected")} />
+              <Button label={`Approve +${rupees(a.priceImpact)}`} busy={busyId === a.id} onPress={() => onDecide(a.id, "approved")} />
             </View>:null}
           </View>
         </Pane>

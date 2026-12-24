@@ -5,7 +5,7 @@ import type { Inspection, InspectionArea } from "@autodeck/core";
 import { listenToInspection } from "../../../lib/inspection-service";
 import { space } from "@autodeck/ui/theme";
 import { Button, Chip, Kicker, Loading, Notice, Pane, Row, Screen, T } from "../../../ui/kit";
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 
 const AREA_LABELS: Record<InspectionArea, string> = {
   exterior: "Exterior",
@@ -44,19 +44,19 @@ export default function InspectionScreen() {
 
   if (error) {
     return (
-      <Screen>
-        <Notice title="Couldn't load the inspection" body={error} action={<Button icon="refresh" label="Retry" onPress={() => setRetryTick(n=>n+1)} />} />
+      <Screen header={<ObjectHeader object="tools" title="Check-up report" />}>
+        <Notice title="Couldn't load the inspection" body={error} action={<Button kind="quiet" icon="refresh" label="Retry" onPress={() => setRetryTick(n=>n+1)} />} />
       </Screen>
     );
   }
   if (inspection === undefined) return <Loading label="Opening the report" />;
   if (inspection === null || inspection.status !== "finalized") {
     return (
-      <Screen>
+      <Screen header={<ObjectHeader object="tools" title="Check-up report" />}>
         <Notice
           title="No inspection report yet"
-          body="The studio hasn't finalized an inspection report for this job yet."
-          action={<Button label="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings")} />}
+          body="It shows here once the studio has finished checking your car."
+          action={<Button kind="quiet" label="Go back" onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings")} />}
         />
       </Screen>
     );

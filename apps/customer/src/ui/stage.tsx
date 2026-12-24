@@ -73,11 +73,11 @@ export function Scene({ kind, back, gutter, bar, children, over, testID }: { kin
 }
 
 /** A studio photo for a low scene; the light comes on once it has arrived. */
-export function ScenePhoto({ src, position = "50% 30%", fade = true }: { src: string; position?: string; fade?: boolean }) {
+export function ScenePhoto({ src, position = "50% 30%", fade = true, whole = false }: { src: string; position?: string; fade?: boolean; /** Somebody's own photo: all of it, never cropped. */ whole?: boolean }) {
   const [here, setHere] = useState(false);
   if (!web) return null;
   return <>
-    {createElement("img", { src, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setHere(true), className: here ? undefined : "st-off", style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: position } })}
+    {createElement("img", { src, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setHere(true), className: here ? undefined : "st-off", style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: whole ? "contain" : "cover", objectPosition: position } })}
     {fade && here ? <Layer motion="st-lift" style={{ background: stage.night, opacity: 0 }} /> : null}
   </>;
 }

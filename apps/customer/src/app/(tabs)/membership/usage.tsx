@@ -1,4 +1,4 @@
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { StatePanel } from "../../../ui/StatePanel";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { listOwnerKey } from "../../../lib/owner-key";

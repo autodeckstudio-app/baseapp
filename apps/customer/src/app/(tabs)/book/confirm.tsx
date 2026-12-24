@@ -1,4 +1,4 @@
-import { ObjectHeader } from "../../../ui/PageScene";
+import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { Choice, Choices, Facts, type Fact } from "../../../ui/choices";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section, panelBox } from "../../../ui/floor";

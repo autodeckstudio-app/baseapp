@@ -165,6 +165,5 @@ No installed product or studio package is inferred from these photos. Original s
 
 home/gift-wash.webp, home/car-handover.webp and home/gift-box.webp (24 Dec 2026): cropped, light web copies of generated/ai-wash-foam.jpg, generated/pickup.jpg and floating/gift.png for the closing Home cards.
 
-`pages/*.webp` (24 Dec 2026): light web crops of photos already listed above, one per main page: bookings (ai-wash-rinse), you (ai-tint-done), club (ai-wash-hand), cars (category/detailing), sell (generated/pickup), garage (ai-underbody), offers (ai-polish), quotes (garage-inspection), final (ai-glass), protection (ai-ppf-film). No new source.
 
 `service-types/small/*.webp` and `floating/small/*.webp` (24 Dec 2026): small light copies of the service-type illustrations and the 3D objects already listed above, for service rows and Home tiles. Same artwork, same limits: illustrations, not our past work.
