@@ -13,6 +13,7 @@ import { CampaignSlot } from "./CampaignSlot";
 import { CarStage, CarTags } from "./CarStage";
 import { HomeClub } from "./HomeClub";
 import { ServiceMaterials } from "./ServiceMaterials";
+import { PaintDemo } from "./services/PaintDemo";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { StudioFooterMockup } from "./StudioFooterMockup";
 import { MoreLine, Panel, PanelRow, Section, Tube, panelBox } from "./floor";
@@ -61,7 +62,7 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
     {noHistory ? <Section name="Start with what you notice" testID="home-start">
       <Panel>
         <PanelRow object="wash" title="It gets dirty quickly" word="Choose" onPress={() => p.onCategory("washing")} />
-        <PanelRow object="surface" title="The paint looks dull" word="Choose" onPress={() => p.onCategory("detailing")} />
+        <PanelRow object="surface" title="The paint looks dull" word="Choose" onPress={() => p.onCategory("paint")} />
         <PanelRow object="tools" title="It feels or sounds wrong" word="Choose" onPress={() => p.onCategory("garage")} />
       </Panel>
     </Section> : p.care?.length && !event ? <Section name="How it is doing" testID="home-care">
@@ -79,6 +80,10 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
     <Section name="Services" testID="home-services">
       <ServiceMaterials services={p.services} onCategory={p.onCategory} />
       <MoreLine label="Explore every service" onPress={p.onAllServices} />
+    </Section>
+
+    <Section name="See what protection does" testID="home-demo">
+      <PaintDemo paint={paintOf(p.cars.find((c) => c.id === p.activeCarId)?.colour ?? p.cars[0]?.colour)} onSee={() => p.onCategory("paint")} />
     </Section>
 
     <CampaignSlot campaign={p.campaign} />

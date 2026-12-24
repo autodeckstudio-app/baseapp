@@ -1,7 +1,7 @@
 // The dark studio on top of every customer page. Three sizes: `StageHead` for a quiet page (name and object),
 // `Scene` low (a wide picture) and `Scene` show (the whole car). The silver floor in ui/floor.tsx overlaps its lower edge.
 import { createElement, useState, type ReactNode } from "react";
-import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
+import { Platform, Pressable, Text, View, useWindowDimensions, type ViewStyle } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
@@ -59,9 +59,11 @@ export function StageWords({ title, sub, main, other, big = false, children, tes
 
 /** A picture scene. `back` holds the picture, the words sit on its lower edge. The bar is laid over it by the page. */
 export function Scene({ kind, back, gutter, bar, children, over, testID }: { kind: "show" | "low"; back: ReactNode; gutter: number; bar?: ReactNode; children?: ReactNode; /** Things to press on the picture itself. */ over?: ReactNode; testID?: string }) {
+  // On a wide screen the picture is as wide as the page under it, no taller, and its sides fall off into the dark.
+  const wide = useWindowDimensions().width > 640;
   return <View testID={testID} style={{ width: "100%", alignItems: "center", backgroundColor: stage.black, overflow: "hidden" }}>
-    <View style={{ width: "100%", maxWidth: 480, aspectRatio: kind === "show" ? 3 / 4 : 78 / 70, ...(web ? ({ minHeight: kind === "show" ? 420 : 320 } as ViewStyle) : {}) }}>
-      <Layer motion="st-far">{back}</Layer>
+    <View style={{ width: "100%", maxWidth: 600, maxHeight: kind === "show" ? 640 : 430, aspectRatio: kind === "show" ? 3 / 4 : 78 / 70, ...(web ? ({ minHeight: kind === "show" ? 420 : 320 } as ViewStyle) : {}) }}>
+      <Layer motion="st-far" {...(wide ? { style: { maskImage: "linear-gradient(90deg, transparent, black 14%, black 86%, transparent)", WebkitMaskImage: "linear-gradient(90deg, transparent, black 14%, black 86%, transparent)" } } : {})}>{back}</Layer>
       <View pointerEvents="none" style={{ ...fill, ...art(kind === "show" ? stageArt.showShade : stageArt.lowShade) }} />
       {over}
       <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: FLOOR_LIP + 16, paddingHorizontal: gutter }}>{children}</View>

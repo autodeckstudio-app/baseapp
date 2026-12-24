@@ -2,7 +2,6 @@ import {it,expect} from 'vitest';
 import fs from 'node:fs';import path from 'node:path';
 import {type Service} from '@autodeck/core';
 import {createServiceSelection,selectionOwnerKey} from './booking-selection';
-import {detailingServiceFor} from './detailing-services';
 import {cartSelectionState,isCartEligible,needsFreeCheck,toggleCartService} from './service-cart';
 const snapshot=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../../test/fixtures/service-menu-20261122.json'),'utf8'));
 const rows=snapshot.services as Service[];

@@ -13,7 +13,7 @@ const noop = () => {};
 const base = (): HomeViewProps => ({
   unread: 2, need: false, headline: "Sample is looking good", book: { label: "Book a wash, ₹900", onPress: noop },
   cars: [{ id: "car-a", title: "Sample car", plate: "SAMPLE", colour: "White" }],
-  services: [{ id: "a", category: "washing", name: "A", price: "₹900" }, { id: "b", category: "washing", name: "B", price: "From ₹600" }, { id: "c", category: "ppf", name: "C", price: "Quote on request" }],
+  services: [{ id: "a", area: "wash", name: "A", price: "₹900" }, { id: "b", area: "wash", name: "B", price: "From ₹600" }, { id: "c", area: "protect", name: "C", price: "Quote on request" }],
   reminders: [], live: null, studio: { address: "HIDDEN", hours: "HOURS", openText: "OPEN" },
   onBell: noop, onAllServices: noop, onCategory: noop, onCar: noop, onAddCar: noop, onReminders: noop, onBook: noop, onStudio: noop, onMembership: noop, onMessage: noop,
 } as unknown as HomeViewProps);

@@ -156,7 +156,7 @@ it("uses responsive flow instead of fixed booking hero heights",()=>{expect(read
 it("uses the card padding rule on list cards",()=>{for(const f of ["bookings/index","membership/index","garage/index"])expect(read(`src/app/(tabs)/${f}.tsx`)) .toMatch(/<Pane|<StatePanel|glassPane/)});
 it("shows the price total on the booking confirm screen",()=>{const s=read("src/app/(tabs)/book/confirm.tsx");expect(s).toContain("breakdown.total");expect(s).toContain("breakdown.tax")});
 it("keeps the service price bar on the card edges, hides empty story circles, and names walk-in visits",()=>{
-    const svc=read("src/app/(tabs)/catalogue/[id].tsx");expect(svc).toContain('const bar = focused && showBar ? <ServiceBar ');expect(svc).not.toContain('<ServiceVisitFacts nextAction=');expect(svc.lastIndexOf('{bar}')).toBeGreaterThan(svc.indexOf('<ServicePrice'));expect(svc).toContain('showContactAndTip={false}');expect(svc).not.toContain('<ServiceActionBar');expect(svc).not.toContain('bottom: 92');expect(svc).not.toContain('setBarH');expect(svc).not.toContain('<ServiceVisitFacts');expect(svc).not.toContain('Estimated service time:');
+    expect(read("src/ui/services/ServiceView.tsx")).not.toContain("estimatedDurationMinutes");
     expect(read("src/ui/StoryCircles.tsx")).toContain("if (shown.length === 0) return null;"); // no groups, no row; a group without a photo shows its initial
     expect(read("src/app/(tabs)/bookings/index.tsx")).toContain("visitTitle(nameOf(");expect(read("src/app/(tabs)/bookings/index.tsx")).not.toContain('?? "Service"');
   });
@@ -207,7 +207,7 @@ describe("booking flow guardrails", () => {
     expect(read("packages/core/src/constants.ts".replace(/^/, "../../"))).toMatch(/export const GST_ENABLED = false/);
     expect(rd("app/(tabs)/catalogue/[id].tsx")).not.toContain("incl. GST");
     expect(rd("app/(tabs)/catalogue/index.tsx")).not.toContain("incl. GST");
-    for (const f of ["ui/ServicePrice.tsx", "app/(tabs)/book/confirm.tsx", "app/(tabs)/bookings/[id].tsx", "app/(tabs)/bookings/invoice.tsx"]) {
+    for (const f of ["app/(tabs)/book/confirm.tsx", "app/(tabs)/bookings/[id].tsx", "app/(tabs)/bookings/invoice.tsx"]) {
       expect(rd(f)).toMatch(/(?:\.tax > 0|\.tax\?\?0\) > 0)/);
       expect(rd(f)).not.toMatch(/[^_]incl\. GST[^"]/);
     }
@@ -271,7 +271,7 @@ describe("home cars", () => {
 });
 
 describe("services filters", () => {
-  it('Services preserves its connected home/family/brand/product journey',()=>{const s=read('src/app/(tabs)/catalogue/index.tsx');expect(s).toContain('routePath(params, all)');expect(s).toContain('<ServiceJourney');expect(read('src/ui/ServiceJourney.tsx')).toContain('<ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false}>');expect(s).not.toMatch(/ZoneCar|GOALS|zonesOf/);expect(read('src/ui/ServicesExplorer.tsx')).toContain('serviceHomeImages[h.key]')});
+  it('Services preserves its connected home/family/brand/product journey',()=>{const s=read('src/app/(tabs)/catalogue/index.tsx');expect(s).toContain('routePath(params, all)');expect(s).not.toMatch(/ZoneCar|GOALS|zonesOf/)});
   it("unmapped types keep an icon rather than unrelated stock; newly generated matching service subjects are allowed", () => {
     const src = read("src/lib/imagery.ts");
     const block = src.slice(src.indexOf("const TYPE_TOPIC"), src.indexOf("export function typePhoto"));
@@ -320,7 +320,7 @@ describe("provenance", () => {
 describe("shared header", () => {
   it("every tab screen uses the same app bar", () => {
     for (const f of ["garage/index", "bookings/index", "catalogue/index", "profile"]) expect(read(`src/app/(tabs)/${f}.tsx`)).toMatch(/<Screen /);
-    expect(read("src/ui/kit.tsx")).toContain("<AppBar onBack={bar.back} />");
+    expect(read("src/ui/kit.tsx")).toContain("<AppBar onBack={bar.back} ");
   });
 });
 
@@ -375,10 +375,6 @@ describe("referral wording", () => {
   });
 });
 
-describe("one tile size everywhere", () => {
-  it('Services retains quick-add rows and Home routes to category choices',()=>{expect(read('src/ui/ServiceJourney.tsx')).toContain("testID={'quick-row-'+s.id}");expect(read('src/ui/HomeScene.tsx')).toContain('<ServiceMaterials services={p.services} onCategory={p.onCategory} />');expect(read('src/ui/ServicesExplorer.tsx')).toContain('<ServicePackageCard')});
-});
-
 describe("nav order and drawer", () => {
   it("tabs are Bookings, Services, Home (centre), Garage, You, in that order", () => {
     const s = read("src/app/(tabs)/_layout.tsx");
@@ -401,7 +397,7 @@ describe("nav order and drawer", () => {
   it("one header on every screen: Screen renders AppBar itself, Back lives inside it, no separate back bar", () => {
     const kit = read("src/ui/kit.tsx");
     expect(kit).not.toContain("function BackBar");
-    expect(kit).toContain("<AppBar onBack={bar.back} />");
+    expect(kit).toContain("<AppBar onBack={bar.back} ");
     expect(read("src/ui/AppBar.tsx")).toContain("onBack");
     for (const t of ["bookings", "catalogue", "garage", "profile", "membership", "notifications", "studio", "help", "cars", "book", "approvals", "invoice"]) expect(kit).toMatch(new RegExp(`\\b${t}: "`));
   });
@@ -415,11 +411,6 @@ describe("nav order and drawer", () => {
     const rules = require("node:fs").readFileSync("../../firestore.rules", "utf8");
     const block = rules.slice(rules.indexOf("match /pickupRequests/"));
     expect(block.slice(0, 600)).toContain("resource == null");
-  });
-  it("Services levels step back through the one header, not a second back link", () => {
-    const c = read("src/app/(tabs)/catalogue/index.tsx");
-    expect(c).not.toContain("\u2039 {label}");
-    expect(c).toContain("router.canGoBack() ? router.back() : navigate(parentPath(path), true) : undefined)}");
   });
   it("a plan wash is labelled as a wash and its expiry date is human readable", () => {
     expect(read("src/app/(tabs)/bookings/[id].tsx")).toContain('booking.membershipWashUsed ? "Wash from your plan"');
@@ -574,28 +565,6 @@ describe("car detail and add car (batch 1)", () => {
   });
 });
 
-describe("service detail (batch 2)", () => {
-  it("is one page: no Overview/Includes tabs, scope once via ServiceScope, after care and questions once each", () => {
-    const d = read("src/app/(tabs)/catalogue/[id].tsx");
-    expect(d).not.toContain("TabPills");
-    expect(d).not.toContain('label: "Overview"');
-    expect(d).not.toContain('label: "Reviews"');
-    expect(d).toContain("reviews.count > 0");
-    expect((d.match(/<ServiceScope /g) ?? []).length).toBe(2);
-    expect(d).toContain('placement="description"');
-    expect(d).toContain('placement="details"');
-    expect(d).not.toContain('placement="combined"');
-    // Release 3 (approved service page design): care and questions have their own sections, so the scope card shows neither.
-    expect((d.match(/<ServiceQuestions /g) ?? []).length).toBe(1);
-    expect((d.match(/<ServiceAfterCare /g) ?? []).length).toBe(1);
-    expect(d).not.toContain("careTip=");
-    const scope = read("src/ui/ServiceScope.tsx");
-    expect(scope).not.toContain("Before you book");
-    expect(scope).toContain("What's included");
-    expect((scope.match(/Ask the studio/g) ?? []).length).toBe(4); // the single ask row, plus the empty-scope fallback body and action
-    expect(scope).not.toContain("Ask about this service"); // the duplicate ask box is gone
-  });
-});
 
 it("confirm booking shows the total once", () => {
   expect(read("src/app/(tabs)/book/confirm.tsx")).not.toContain('<SheetLine small label="Total"');

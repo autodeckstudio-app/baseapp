@@ -1,3 +1,4 @@
+import { areaOf } from "../../lib/services-area";
 import {useSharedVisit} from '../../hooks/useSharedVisit';
 import {visitProgress} from '@autodeck/core';
 import{useCataloguePublication}from'../../hooks/useCataloguePublication';
@@ -241,7 +242,7 @@ export default function HomeScreen() {
     onStudio: () => router.navigate("/(tabs)/studio"),
     onMembership: () => router.push({ pathname: "/(tabs)/membership", params: { returnTo: "home" } }),
     unread,
-    services: catalogue.map((s) => ({ id: s.id, category: s.category, name: s.name, price: servicePriceText(s, pricingVehicle.category, vehiclePrices) ?? "" })),
+    services: catalogue.map((s) => ({ id: s.id, area: areaOf(s), name: s.name, price: servicePriceText(s, pricingVehicle.category, vehiclePrices) ?? "" })),
     reminders,
     live,
     banner: (usable&&publicSource.failed.length)||catalogueFailed||home.error||rateB?<>{((usable&&publicSource.failed.length)||catalogueFailed)?<Notice title="Some studio details could not refresh" body="Showing the last loaded details where available. Retry to check for updates." action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(n=>n+1)}} />} />:null}{home.error ? <Notice title="Some details are unavailable" body={home.error} action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(n=>n+1)}} />} /> : null}{rateB ? <RateCard key={rateB.id} bookingId={rateB.id} serviceName={catalogue.find((x) => x.id === rateB.serviceId)?.name ?? "visit"} /> : null}</>:null,

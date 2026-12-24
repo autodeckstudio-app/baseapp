@@ -2,12 +2,12 @@ import { useLang } from "../lib/i18n";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 // Customer tab bar: icons only on dark glass, the AD mark in the centre, a small light over the open tab.
 // It shrinks while the page scrolls down and returns on scroll up.
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Animated, Platform, Pressable, View } from "react-native";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { AdMonogram } from "./AdMonogram";
 import { NAV_BAR, NavLamp, emitTabPressed, navGlass } from "@autodeck/ui/native";
-import { onNavCompact } from "../lib/nav-scroll";
+import { navCovered, onNavCompact, onNavCovered } from "../lib/nav-scroll";
 import { useReduceMotion } from "../lib/reduce-motion";
 
 type Route = { key: string; name: string };
@@ -37,6 +37,8 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
     });
     return () => { unsubscribe(); t.stopAnimation(); };
   }, [t, reduce]);
+  const covered = useSyncExternalStore(onNavCovered, navCovered, navCovered);
+  if (covered) return null;
   const scale = t.interpolate({ inputRange: [0, 1], outputRange: [1, 1] });
   const lift = t.interpolate({ inputRange: [0, 1], outputRange: [0, 0] });
   return (

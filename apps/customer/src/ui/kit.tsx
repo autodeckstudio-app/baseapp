@@ -146,7 +146,13 @@ export function Screen({
   bottomClearance = 96,
   tab = false,
   viewportBottomInset = 0,
+  barTrailing,
+  dock,
 }: {
+  /** One more icon in the bar, before the bell. */
+  barTrailing?: ReactNode;
+  /** Stays at the bottom while the page scrolls. */
+  dock?: ReactNode;
   /** Shared tab header: avatar, screen name, bell. Pass the screen name. */
   appBar?: string;
   /** A level inside one screen (Services category) steps back here instead of using a second back link. */
@@ -199,7 +205,7 @@ export function Screen({
   const segs = useSegments() as string[];
   const myTab = segs[0] === "(tabs)" ? (segs[1] ?? "index") : "";
   useEffect(() => onTabPressed((t) => { if (t === myTab) {restorePending.current=false;offsets.current.set(activeScrollIdentity.current,0);scrollRef.current?.scrollTo({ y: 0, animated: true });} }), [myTab]);
-  const appBarRow = bar ? <AppBar onBack={bar.back} /> : null;
+  const appBarRow = bar ? <AppBar onBack={bar.back} trailing={barTrailing} /> : null;
   const quiet = segs.some(s => s === "garage" || s === "catalogue" || s === "quote-request");
   const floor = <Floor gutter={gutter} bottom={bottomClearance} gap={tab ? metrics.tabGap : metrics.sectionGap} flat={!!top}>{quiet ? <SceneMotion identity={segs.join("/")}><View style={{ gap: tab ? metrics.tabGap : metrics.sectionGap }}>{children}</View></SceneMotion> : children}</Floor>;
   // The dark studio scrolls away with the page; the silver floor slides over it.
@@ -210,6 +216,7 @@ export function Screen({
       <View testID="screen-safe-area" style={{flex:1,paddingTop:safeTop}}>
       {top ? <NightBand><StageHead gutter={gutter} bar={appBarRow} pinned><View style={{ gap: space.line }}>{header}{top}</View></StageHead></NightBand> : null}
       {scroll ? <ScrollView style={{...(Platform.OS==="web"?{backgroundImage:stageArt.page} as object:{backgroundColor:stage.silver}),...(viewportBottomInset?{marginBottom:viewportBottomInset}:{})}} showsVerticalScrollIndicator={false} testID="screen-scroll" ref={scrollRef} scrollEventThrottle={16} onLayout={restoreOffset} onContentSizeChange={restoreOffset} onScrollBeginDrag={cancelRestore} onTouchStart={cancelRestore} {...(Platform.OS==='web'?{onWheel:cancelRestore}:{})} onScroll={(e) => {if(!scrollActive.current)return;const y=e.nativeEvent.contentOffset.y;const target=offsets.current.get(scrollIdentity)??0;if(restorePending.current){if(Math.abs(y-target)>1)return;restorePending.current=false;}offsets.current.set(scrollIdentity,y);reportScroll(y)}} contentContainerStyle={{ flexGrow: 1 }}><ScreenScrollCheckpointContext.Provider value={checkpoint}><ScreenScrollContext.Provider value={()=>{restorePending.current=false;offsets.current.set(scrollIdentity,0);scrollRef.current?.scrollTo({y:0,animated:true})}}>{content}</ScreenScrollContext.Provider></ScreenScrollCheckpointContext.Provider></ScrollView> : content}
+      {focused ? dock : null}
       </View>
     </Ambient>
   );

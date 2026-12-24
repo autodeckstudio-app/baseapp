@@ -2,28 +2,29 @@
 import { View } from "react-native";
 import { MaterialTile, type Material } from "./floor";
 import type { FloatingObjectName } from "./FloatingObject";
+import type { AreaKey } from "../lib/services-area";
 
-type Priced = { category: string; price: string };
+type Priced = { area: AreaKey; price: string };
 /** The approved order. `label` is the full name read out by screen readers. */
-const HOMES: Array<{ key: string; label: string; word: string; cats: string[]; object: FloatingObjectName; material: Material }> = [
-  { key: "washing", label: "Wash & care", word: "Wash", cats: ["washing"], object: "wash", material: "water" },
-  { key: "paint", label: "Protection", word: "Protect", cats: ["ppf", "ceramic"], object: "ceramic", material: "lacquer" },
-  { key: "detailing", label: "Detailing", word: "Detail", cats: ["coating"], object: "surface", material: "foam" },
-  { key: "garage", label: "Garage", word: "Repair", cats: ["garage", "inspection", "other"], object: "tools", material: "steel" },
-  { key: "modifications", label: "Modifications", word: "Modifications", cats: ["modifications", "tinting"], object: "layers", material: "film" },
+const HOMES: Array<{ key: string; label: string; word: string; area: AreaKey; object: FloatingObjectName; material: Material }> = [
+  { key: "washing", label: "Wash & care", word: "Wash", area: "wash", object: "wash", material: "water" },
+  { key: "paint", label: "Protection", word: "Protect", area: "protect", object: "ceramic", material: "lacquer" },
+  { key: "detailing", label: "Detailing", word: "Detail", area: "detail", object: "surface", material: "foam" },
+  { key: "garage", label: "Repair", word: "Repair", area: "repair", object: "tools", material: "steel" },
+  { key: "modifications", label: "Modifications", word: "Modifications", area: "modifications", object: "layers", material: "film" },
 ];
 const rupeeValue = (s: string) => { const n = Number(s.replace(/[^0-9]/g, "")); return s.includes("\u20b9") && n > 0 ? n : null; };
-/** The lowest real price in a home, or null. Quote-only services never set a "from" price. */
-export function fromPrice(services: Priced[], cats: string[]): string | null {
+/** The lowest real price in an area, or null. Quote-only services never set a "from" price. */
+export function fromPrice(services: Priced[], area: AreaKey): string | null {
   let best: { n: number; text: string } | null = null;
-  for (const s of services) { if (!cats.includes(s.category)) continue; const n = rupeeValue(s.price); if (n !== null && (!best || n < best.n)) best = { n, text: s.price.replace(/^From /, "") }; }
+  for (const s of services) { if (s.area !== area) continue; const n = rupeeValue(s.price); if (n !== null && (!best || n < best.n)) best = { n, text: s.price.replace(/^From /, "") }; }
   return best ? `from ${best.text}` : null;
 }
 
 export function ServiceMaterials({ services, onCategory }: { services: Priced[]; onCategory: (key: string) => void }) {
   return <View testID="home-service-shortcuts" style={{ gap: 8 }}>
     {[HOMES.slice(0, 3), HOMES.slice(3)].map((row, r) => <View key={r} style={{ flexDirection: "row", gap: 8 }}>
-      {row.map((h) => <MaterialTile key={h.key} material={h.material} object={h.object} name={h.word} label={h.label} line={fromPrice(services, h.cats) ?? "Price after a look"} wide={r === 1} onPress={() => onCategory(h.key)} />)}
+      {row.map((h) => <MaterialTile key={h.key} material={h.material} object={h.object} name={h.word} label={h.label} line={fromPrice(services, h.area) ?? "Price after a look"} wide={r === 1} onPress={() => onCategory(h.key)} />)}
     </View>)}
   </View>;
 }

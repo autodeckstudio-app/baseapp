@@ -9,3 +9,5 @@ export const carShot = (paint: CarPaint, shot: CarShot): string => `/cars/${pain
 export const COVERED_CAR = "/cars/covered.webp";
 /** Frames of the cover coming off, side by side in one picture. */
 export const coverStrip = (paint: CarPaint): string => `/cars/${paint}-cover.webp`;
+/** A real car close up, for the services scenes. The cabin is one picture for every paint. */
+export const workShot = (paint: CarPaint, picture: "front" | "paint" | "glass" | "wheel" | "cabin"): string => (picture === "cabin" ? "/services/cabin.webp" : `/services/${paint}-${picture}.webp`);
