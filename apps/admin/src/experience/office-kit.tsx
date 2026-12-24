@@ -39,3 +39,9 @@ export function Reach({ phone, name, messages, text }: { phone: string | null | 
 
 /** A name and an amount over a thin bar, `part` of the longest one. */
 export function Way({ name, end, part }: { name: string; end: string; part: number }) { return <span className="of-way"><b>{name}</b><b>{end}</b><u aria-hidden="true"><i style={{ transform: `scaleX(${Math.max(0, Math.min(1, part || 0))})` }} /></u></span>; }
+
+/** A field with its name above it. */
+export function Named({ name, hint, children }: { name: string; hint?: string; children: ReactNode }) { return <label className="of-named"><span>{name}</span>{children}{hint ? <small>{hint}</small> : null}</label>; }
+export function Tick({ on, label, disabled, onChange }: { on: boolean; label: string; disabled?: boolean; onChange: (v: boolean) => void }) { return <label className="of-tick"><input type="checkbox" checked={on} disabled={disabled} onChange={(e) => onChange(e.target.checked)} /><span>{label}</span></label>; }
+/** Details rarely changed, one tap away. */
+export function Fold({ title, children }: { title: string; children: ReactNode }) { return <details className="of-card of-fold"><summary>{title}</summary><div>{children}</div></details>; }

@@ -19,7 +19,7 @@ it("shows five icons that say their name to a screen reader, on every page", () 
 });
 it("lights the icon and the page name for pages inside it, merged pages included", () => {
   expect(tab(page("/invoices/past"))).toContain('aria-label="Money"');
-  expect(tab(page("/store-orders"))).toContain('aria-label="Shop"');
+  expect(tab(page("/store"))).toContain('aria-label="Shop"');
   expect(page("/customers/c1")).toMatch(/class="of-chip" aria-current="page">Customers</);
 });
 it("lights nothing on a page that belongs to no icon", () => {

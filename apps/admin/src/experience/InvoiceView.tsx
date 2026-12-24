@@ -81,7 +81,7 @@ export function InvoiceView(p: {
               {["issued","paid"].includes(inv.status)&&<a className="ax-button" href={whatsappToCustomer(customerInvoiceMessage({invoiceNumber:inv.invoiceNumber,totalPaise:inv.total,studioName:p.studioName}),customer?.phone)} target="_blank" rel="noopener noreferrer">Send to customer</a>}
               {pdfError&&<p role="alert">{pdfError}</p>}
               {inv.jobId && <button type="button" className="ax-button" onClick={() => p.onOpen(`/jobs/${inv.jobId}`)}>Open job</button>}
-              {inv.storeOrderId && <button type="button" className="ax-button" onClick={() => p.onOpen("/store-orders")}>Open store orders</button>}
+              {inv.storeOrderId && <button type="button" className="ax-button" onClick={() => p.onOpen(`/store?order=${inv.storeOrderId}`)}>Open store orders</button>}
               {inv.bookingId && <button type="button" className="ax-button" onClick={() => p.onOpen(`/bookings/${inv.bookingId}`)}>Open booking</button>}
             </div>
           </section>

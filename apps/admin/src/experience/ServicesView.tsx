@@ -10,7 +10,7 @@ import { formatPaise } from "../lib/format";
 import { uploadServiceImage } from "../lib/service-image";
 import { Chips } from "./floor-view";
 import { Icon } from "./Icon";
-import { Note, Row, Rows, Sec } from "./office-kit";
+import { Fold, Named, Note, Row, Rows, Sec, Tick } from "./office-kit";
 import { EMPTY_SERVICE, draftFromService, toServicePayload, promoteEnquiryDraft, type ServiceDraft, type ServicePayload } from "./services-draft";
 import { CATEGORY_NAME } from "./service-kind-names";
 import { SidePanel } from "./SidePanel";
@@ -25,12 +25,6 @@ const HOME_ICON: Record<string, IconName> = { paint: "ceramic", detailing: "coat
 
 type Menu = NonNullable<ServiceDraft["customerMenu"]>;
 const NO_MENU: Menu = { home: "washing", family: "", priceMode: "fixed", priceNote: "", priceCondition: "" };
-
-/** A field with its name above it. */
-function Field({ name, hint, children }: { name: string; hint?: string; children: ReactNode }) { return <label className="of-named"><span>{name}</span>{children}{hint ? <small>{hint}</small> : null}</label>; }
-function Tick({ on, label, onChange }: { on: boolean; label: string; onChange: (v: boolean) => void }) { return <label className="of-tick"><input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} /><span>{label}</span></label>; }
-/** Details most services never need changed, one tap away. */
-function More({ title, children }: { title: string; children: ReactNode }) { return <details className="of-card of-fold"><summary>{title}</summary><div>{children}</div></details>; }
 
 function warranty(s: Service): string | null { return isOnCustomerMenu(s) ? alignedCustomerWarranty(s).warrantyLabel : s.warrantyLabel; }
 
@@ -135,19 +129,19 @@ export function ServicesView(p: {
               </div>
               {photoError ? <p className="of-error" role="alert">{photoError}</p> : null}
             </div>
-            <Field name="Name"><input className="of-field" value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ceramic coat" /></Field>
-            <Field name="How the price shows">
+            <Named name="Name"><input className="of-field" value={draft.name} onChange={(e) => set({ name: e.target.value })} placeholder="Ceramic coat" /></Named>
+            <Named name="How the price shows">
               <select className="of-field" disabled={enquiry} value={draft.priceMode} onChange={(e) => { const mode = e.target.value as ServiceDraft["priceMode"]; set({ priceMode: mode, ...(mode === "inspection" ? { priceRupees: "0", minutes: "0", sizes: [], washEligible: false, priceEstimate: false } : looked ? { priceRupees: "", minutes: "60" } : {}) }); }}>
                 <option value="fixed">Exact price</option><option value="from">From this price</option><option value="consult">No price, we quote</option><option value="inspection">Bring the car, we look first</option>
               </select>
-            </Field>
+            </Named>
             {looked ? <p className="of-soft">Customers bring the car to the studio. No online booking, price or time.</p> : (
               <div className="of-pair">
-                <Field name={draft.priceMode === "consult" ? "Your own guide, ₹" : "Price, ₹"}><input className="of-field" disabled={enquiry} inputMode="decimal" value={draft.priceRupees} onChange={(e) => set({ priceRupees: e.target.value })} placeholder="1299" /></Field>
-                <Field name="Takes, minutes"><input className="of-field" disabled={enquiry} inputMode="numeric" value={draft.minutes} onChange={(e) => set({ minutes: e.target.value })} /></Field>
+                <Named name={draft.priceMode === "consult" ? "Your own guide, ₹" : "Price, ₹"}><input className="of-field" disabled={enquiry} inputMode="decimal" value={draft.priceRupees} onChange={(e) => set({ priceRupees: e.target.value })} placeholder="1299" /></Named>
+                <Named name="Takes, minutes"><input className="of-field" disabled={enquiry} inputMode="numeric" value={draft.minutes} onChange={(e) => set({ minutes: e.target.value })} /></Named>
               </div>
             )}
-            <Field name="What is included" hint="One line about it, then each thing you do on its own line."><textarea className="of-field" rows={5} value={draft.description} onChange={(e) => set({ description: e.target.value })} /></Field>
+            <Named name="What is included" hint="One line about it, then each thing you do on its own line."><textarea className="of-field" rows={5} value={draft.description} onChange={(e) => set({ description: e.target.value })} /></Named>
             {draft.category === "ppf" ? (
               <Sec title="Bigger cars">
                 <div className="of-card of-answer">
@@ -170,42 +164,42 @@ export function ServicesView(p: {
               <p className="of-soft">One price for every car; size rules apply only to PPF.{draft.sizes.length > 0 ? " Size rules saved earlier on this service are kept, not shown, and not used for pricing." : ""}</p>
             )}
 
-            <More title="Where it shows">
-              <Field name="Part of the menu"><select className="of-field" value={draft.customerMenu?.home ?? ""} onChange={(e) => setMenu({ home: e.target.value as Menu["home"] })}><option value="">Choose</option>{SERVICE_HOMES.map((h) => <option key={h.key} value={h.key}>{h.label}</option>)}</select></Field>
-              <Field name="Group"><input className="of-field" value={draft.customerMenu?.family ?? ""} onChange={(e) => setMenu({ family: e.target.value })} placeholder="Exterior wash" /></Field>
+            <Fold title="Where it shows">
+              <Named name="Part of the menu"><select className="of-field" value={draft.customerMenu?.home ?? ""} onChange={(e) => setMenu({ home: e.target.value as Menu["home"] })}><option value="">Choose</option>{SERVICE_HOMES.map((h) => <option key={h.key} value={h.key}>{h.label}</option>)}</select></Named>
+              <Named name="Group"><input className="of-field" value={draft.customerMenu?.family ?? ""} onChange={(e) => setMenu({ family: e.target.value })} placeholder="Exterior wash" /></Named>
               <div className="of-pair">
-                <Field name="Kind"><select className="of-field" value={draft.category} onChange={(e) => set({ category: e.target.value as ServiceCategory })}>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_NAME[c]}</option>)}</select></Field>
-                <Field name="Brand, if any"><input className="of-field" value={draft.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Gyeon" /></Field>
+                <Named name="Kind"><select className="of-field" value={draft.category} onChange={(e) => set({ category: e.target.value as ServiceCategory })}>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_NAME[c]}</option>)}</select></Named>
+                <Named name="Brand, if any"><input className="of-field" value={draft.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Gyeon" /></Named>
               </div>
               <div className="of-pair">
-                <Field name="Place in the list"><input className="of-field" inputMode="numeric" value={draft.displayOrder} onChange={(e) => set({ displayOrder: e.target.value })} /></Field>
-                <Field name="Film covers"><select className="of-field" value={draft.coverageLevel} onChange={(e) => set({ coverageLevel: e.target.value as ServiceDraft["coverageLevel"] })}><option value="">Not a film</option><option value="high_impact">High-impact kit</option><option value="full_front">Full front</option><option value="full_body">Full body</option></select></Field>
+                <Named name="Place in the list"><input className="of-field" inputMode="numeric" value={draft.displayOrder} onChange={(e) => set({ displayOrder: e.target.value })} /></Named>
+                <Named name="Film covers"><select className="of-field" value={draft.coverageLevel} onChange={(e) => set({ coverageLevel: e.target.value as ServiceDraft["coverageLevel"] })}><option value="">Not a film</option><option value="high_impact">High-impact kit</option><option value="full_front">Full front</option><option value="full_body">Full body</option></select></Named>
               </div>
-            </More>
+            </Fold>
             {draft.priceMode !== "fixed" && !enquiry ? (
-              <More title="Words beside the price">
+              <Fold title="Words beside the price">
                 {draft.customerMenu ? <>
-                  <Field name="Price note customers see"><textarea className="of-field" rows={3} value={draft.customerMenu.priceNote} onChange={(e) => setMenu({ priceNote: e.target.value })} maxLength={700} /></Field>
-                  <Field name="Price depends on"><input className="of-field" value={draft.customerMenu.priceCondition} onChange={(e) => setMenu({ priceCondition: e.target.value })} maxLength={200} /></Field>
+                  <Named name="Price note customers see"><textarea className="of-field" rows={3} value={draft.customerMenu.priceNote} onChange={(e) => setMenu({ priceNote: e.target.value })} maxLength={700} /></Named>
+                  <Named name="Price depends on"><input className="of-field" value={draft.customerMenu.priceCondition} onChange={(e) => setMenu({ priceCondition: e.target.value })} maxLength={200} /></Named>
                 </> : null}
                 {!looked ? <Tick on={draft.priceEstimate === true} label="Only an estimate, the studio confirms the final price" onChange={(v) => set({ priceEstimate: v })} /> : null}
-              </More>
+              </Fold>
             ) : null}
-            <More title="Bay and washes">
-              <Field name="Needs"><select className="of-field" value={draft.bay} onChange={(e) => set({ bay: e.target.value as BayType })}>{(Object.keys(BAY_NAME) as BayType[]).map((b) => <option key={b} value={b}>{BAY_NAME[b]}</option>)}</select></Field>
+            <Fold title="Bay and washes">
+              <Named name="Needs"><select className="of-field" value={draft.bay} onChange={(e) => set({ bay: e.target.value as BayType })}>{(Object.keys(BAY_NAME) as BayType[]).map((b) => <option key={b} value={b}>{BAY_NAME[b]}</option>)}</select></Named>
               <Tick on={draft.washEligible} label="Club members can use a free wash on it" onChange={(v) => set({ washEligible: v })} />
               <Tick on={draft.standaloneExteriorWash} label="This is the exterior wash on its own" onChange={(v) => set({ standaloneExteriorWash: v })} />
               <Tick on={draft.includesExteriorWash} label="An exterior wash is already included" onChange={(v) => set({ includesExteriorWash: v })} />
               <p className="of-soft">A wash is never charged next to a service that includes one. Ceramic, PPF and wraps always do.</p>
-            </More>
-            <More title="Warranty">
-              <Field name="What it is called"><input className="of-field" value={draft.warrantyLabel} onChange={(e) => set({ warrantyLabel: e.target.value })} placeholder="5-year film warranty" /></Field>
+            </Fold>
+            <Fold title="Warranty">
+              <Named name="What it is called"><input className="of-field" value={draft.warrantyLabel} onChange={(e) => set({ warrantyLabel: e.target.value })} placeholder="5-year film warranty" /></Named>
               <div className="of-pair">
-                <Field name="Counted in"><select className="of-field" value={draft.warrantyUnit} onChange={(e) => { const u = e.target.value as WarrantyDurationUnit | ""; set({ warrantyUnit: u, warrantyValue: u === "lifetime" || u === "" ? "" : draft.warrantyValue }); }}><option value="">No warranty</option>{(Object.keys(UNIT_NAME) as WarrantyDurationUnit[]).map((u) => <option key={u} value={u}>{UNIT_NAME[u]}</option>)}</select></Field>
-                <Field name="How many"><input className="of-field" inputMode="numeric" value={draft.warrantyValue} disabled={!draft.warrantyUnit || draft.warrantyUnit === "lifetime"} onChange={(e) => set({ warrantyValue: e.target.value })} placeholder="5" /></Field>
+                <Named name="Counted in"><select className="of-field" value={draft.warrantyUnit} onChange={(e) => { const u = e.target.value as WarrantyDurationUnit | ""; set({ warrantyUnit: u, warrantyValue: u === "lifetime" || u === "" ? "" : draft.warrantyValue }); }}><option value="">No warranty</option>{(Object.keys(UNIT_NAME) as WarrantyDurationUnit[]).map((u) => <option key={u} value={u}>{UNIT_NAME[u]}</option>)}</select></Named>
+                <Named name="How many"><input className="of-field" inputMode="numeric" value={draft.warrantyValue} disabled={!draft.warrantyUnit || draft.warrantyUnit === "lifetime"} onChange={(e) => set({ warrantyValue: e.target.value })} placeholder="5" /></Named>
               </div>
-            </More>
-            <More title="Care tips after the visit">
+            </Fold>
+            <Fold title="Care tips after the visit">
               {draft.careTips.map((tip, i) => (
                 <div key={i} className="of-answer">
                   <input className="of-field" aria-label={`Tip ${i + 1}`} value={tip} maxLength={200} onChange={(e) => setTip(draft.careTips.map((t, j) => (j === i ? e.target.value : t)))} placeholder="Wipe bird droppings off early" />
@@ -217,11 +211,11 @@ export function ServicesView(p: {
                 </div>
               ))}
               {draft.careTips.length < 12 ? <button type="button" className="of-btn" onClick={() => setTip([...draft.careTips, ""])}>Add a tip</button> : null}
-            </More>
-            <More title="For staff only">
-              <Field name="Staff rating"><select className="of-field" value={draft.internalRating ?? ""} onChange={(e) => set({ ratingChanged: true, internalRating: e.target.value ? (e.target.value as "A" | "B" | "C" | "D") : null })}><option value="">Not rated</option>{["A", "B", "C", "D"].map((r) => <option key={r} value={r}>{r}</option>)}</select></Field>
-              {draft.internalNotes ? <Field name="Notes"><textarea className="of-field" rows={3} value={draft.internalNotes} readOnly /></Field> : null}
-            </More>
+            </Fold>
+            <Fold title="For staff only">
+              <Named name="Staff rating"><select className="of-field" value={draft.internalRating ?? ""} onChange={(e) => set({ ratingChanged: true, internalRating: e.target.value ? (e.target.value as "A" | "B" | "C" | "D") : null })}><option value="">Not rated</option>{["A", "B", "C", "D"].map((r) => <option key={r} value={r}>{r}</option>)}</select></Named>
+              {draft.internalNotes ? <Named name="Notes"><textarea className="of-field" rows={3} value={draft.internalNotes} readOnly /></Named> : null}
+            </Fold>
             {result && !result.ok && draft.name ? <p className="of-error">{result.problem}</p> : null}
             {live ? <Rows>{sure
               ? <Row onPress={() => { if (!p.busy) { p.onToggle(live); shut(); } }} title={live.active ? "Take it off the menu?" : "Put it back on the menu?"} sub="Live after you publish. Past bookings and bills stay." end={live.active ? "Yes, take off" : "Yes, put back"} tone={live.active ? "late" : "act"} />

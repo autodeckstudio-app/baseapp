@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("../lib/firebase", () => ({ db: {}, functions: {} }));
 import type { StoreProduct } from "@autodeck/core";
-import { emptySale, saleToInput } from "./CounterSaleView";
+import { emptySale, saleToInput } from "./SellPanel";
 import { linesTotal, payInput } from "./store-parts";
 import { findStoreItems, itemByCode } from "../lib/store-admin";
 

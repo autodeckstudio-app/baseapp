@@ -257,7 +257,7 @@ export default function JobDetailPage() {
           )}
 
 
-          <JobStoreParts job={job} onOpen={() => router.push("/store-orders")} />
+          <JobStoreParts job={job} onOpen={() => router.push("/store?show=orders")} />
           <JobPriceEditor job={job} approvals={approvals} />
           {approvals.length > 0 && (
             <section className="ax-panel">
