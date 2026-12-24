@@ -133,7 +133,6 @@
     "apps/admin/src/app/(admin)/jobs/[id]/page.tsx:‹",
     "apps/admin/src/components/JobPriceEditor.tsx:✎",
     "apps/admin/src/components/VisitFeedback.tsx:★",
-    "apps/admin/src/experience/AttendanceView.tsx:→",
     "apps/admin/src/experience/CatalogueReview.tsx:→",
     "apps/admin/src/experience/CustomerView.tsx:‹",
     "apps/admin/src/experience/InvoiceView.tsx:‹",

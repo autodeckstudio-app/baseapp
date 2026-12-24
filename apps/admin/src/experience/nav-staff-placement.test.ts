@@ -12,7 +12,7 @@ describe("Admin nav places Staff beside Customers", () => {
     const hrefs = peopleSection.links.map((l) => l.href);
     expect(hrefs.filter((h) => h === "/staff")).toHaveLength(1);
     expect(hrefs.indexOf("/staff")).toBe(hrefs.indexOf("/customers") + 1);
-    expect(peopleSection.links.find((l) => l.href === "/staff")?.label).toBe("Staff");
+    expect(peopleSection.links.find((l) => l.href === "/staff")?.label).toBe("Team");
   });
 
   it("Staff appears exactly once under all five icons", () => {

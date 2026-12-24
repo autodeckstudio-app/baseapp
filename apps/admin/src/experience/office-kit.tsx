@@ -25,3 +25,14 @@ export function Row({ href, onPress, ...p }: RowProps & { href?: string; onPress
   return <div className="of-row">{inside(p)}</div>;
 }
 export function Note({ title, children }: { title: string; children?: ReactNode }) { return <div className="of-card of-note"><b>{title}</b>{children ? <p>{children}</p> : null}</div>; }
+
+/** Ways to reach a customer. `messages` opens the thread in our own app, for people who have it. */
+export function Reach({ phone, name, messages }: { phone: string | null | undefined; name: string; messages?: string | undefined }) {
+  if (!phone && !messages) return null;
+  return (
+    <div className="of-reach" role="group" aria-label={`Reach ${name}`}>
+      {phone ? <><a href={`tel:${phone}`}>Call</a><a href={`https://wa.me/${phone.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp</a></> : null}
+      {messages ? <Link href={messages}>Message</Link> : null}
+    </div>
+  );
+}

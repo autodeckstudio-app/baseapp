@@ -7,16 +7,10 @@ import { STEP_NOW, todayCar, visitReadyAt, vehicleSnapshotLabel, visitServiceLab
 import { carName, visitCarName, workName } from "../lib/office-board";
 import { cancelVisitForCustomer, getVisitPhotoUrl, markVisitNoShow } from "../lib/office-queues";
 import { formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
-import { CarPic, Note, Row, Rows, Sec } from "./office-kit";
+import { CarPic, Note, Reach, Row, Rows, Sec } from "./office-kit";
 import { OfficeAnswer } from "./office-answer";
 import { WritePrice } from "./write-price";
 import { SidePanel } from "./SidePanel";
-
-const digits = (phone: string) => phone.replace(/\D/g, "");
-function Reach({ phone, name }: { phone: string | null | undefined; name: string }) {
-  if (!phone) return null;
-  return <div className="of-reach" role="group" aria-label={`Reach ${name}`}><a href={`tel:${phone}`}>Call</a><a href={`https://wa.me/${digits(phone)}`} target="_blank" rel="noreferrer">WhatsApp</a></div>;
-}
 
 export type PanelJob = { job: VisitCar; quote: VisitQuoteStatus; customer: { name: string; phone: string } | null; bay: string | undefined; /** Said in place of paid or not paid, e.g. covered by a plan. */ covered?: string | null };
 export function JobPanel({ at, open, now, onClose }: { at: PanelJob | null; open: boolean; now: number; onClose: () => void }) {

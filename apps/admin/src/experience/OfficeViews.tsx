@@ -3,7 +3,6 @@
 // Presentational office lists. Pages own data and actions; these own the
 // look, so the /design previews render exactly what staff see.
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
-import { customerMatches, plateIndex } from "../lib/customer-search";
 import Link from "next/link";
 import { auditActor, auditTarget, auditVerb } from "../lib/audit-display";
 import{JobSummaryIcon}from"../components/JobSummaryIcon";
@@ -22,112 +21,6 @@ const officeError = (e: string) => readableErrorMessage(e, "These records could 
 type Names = Record<string, string>;
 /** "16 Dec, 4:42 pm" in studio time: short enough for one line on a phone. */
 const shortWhen = (iso: string | null) => (iso ? new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "-");
-
-/* ---------------- Customers ---------------- */
-
-const CLUB_LABEL: Record<string, string> = { starter: "Starter", silver: "Silver", gold: "Gold", platinum: "Platinum" };
-/** "Today", "Yesterday", or "14 Dec" (with the year when it is not this year). */
-export function lastVisitLabel(iso: string, now: Date = new Date()): string {
-  const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const a = day(new Date(iso));
-  const t = day(now);
-  if (a === t) return "Today";
-  if (a === day(new Date(now.getTime() - 86400000))) return "Yesterday";
-  return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(a.slice(0, 4) !== t.slice(0, 4) ? { year: "numeric" } : {}), timeZone: "Asia/Kolkata" });
-}
-
-export function CustomersView(p: {
-  customers: Customer[];
-  loading: boolean;
-  error: string | null;
-  search: string;
-  onSearch: (q: string) => void;
-  vehicles?: { ownerId: string; registrationNumber?: string; model?: string }[];
-  jobs?: Pick<ServiceJob, "customerId" | "createdAt" | "status" | "paymentStatus" | "totalAmount" | "combinedSettlement" | "offlineSettlement">[] | undefined;
-  /** Active Club memberships, for the Club column. */
-  memberships?: { customerId: string; tier: string; status: string }[] | undefined;
-  onPlateLookup: (plate: string) => void;
-  plateMessage: string | null;
-  onOpen: (id: string) => void;
-}) {
-  const q = p.search.trim().toLowerCase();
-  const plates = plateIndex(p.vehicles ?? []);
-  const rows = q ? p.customers.filter((c) => customerMatches(c, p.search, plates)) : p.customers;
-  // Per-customer facts staff actually need: cars, last visit, money to collect.
-  const stats = new Map<string, { visits: number; last: string; due: number; partial: boolean }>();
-  for (const j of p.jobs ?? []) {
-    if (j.status === "CANCELLED") continue;
-    const st = stats.get(j.customerId) ?? { visits: 0, last: "", due: 0, partial: false };
-    st.visits += 1;
-    if (j.createdAt > st.last) st.last = j.createdAt;
-    if (isToCollect(j)) st.due += jobDuePaise(j);
-    if (j.status === "DELIVERED" && j.paymentStatus === "partial") st.partial = true;
-    stats.set(j.customerId, st);
-  }
-  const carsOf = new Map<string, { plate: string; model: string }[]>();
-  for (const v of p.vehicles ?? []) {
-    if (!v.registrationNumber && !v.model) continue;
-    carsOf.set(v.ownerId, [...(carsOf.get(v.ownerId) ?? []), { plate: v.registrationNumber ?? "", model: v.model?.trim() ?? "" }]);
-  }
-  const clubOf = new Map<string, string>();
-  for (const m of p.memberships ?? []) if (m.status === "active") clubOf.set(m.customerId, CLUB_LABEL[m.tier] ?? m.tier);
-  const haveJobs = p.jobs !== undefined;
-  const haveClub = p.memberships !== undefined;
-  const cols: Column<Customer>[] = [
-    { key: "name", head: "Name", kind: "strong", width: "minmax(0, 1.6fr)", cell: (c) => (
-      <span className="ax-cust-cell">
-        <span className="ax-cust-name">{c.name || "Unnamed customer"}{c.authUid ? null : <span className="ax-cust-tag">Not on app</span>}</span>
-        {c.phone ? <span className="ax-cust-sub">{c.phone}</span> : null}
-      </span>
-    ) },
-    { key: "cars", head: "Cars", kind: "data", width: "minmax(0, 1.8fr)", cell: (c) => {
-      const cars = carsOf.get(c.id) ?? [];
-      if (cars.length === 0) return null;
-      const names = cars.map((x) => x.model).filter(Boolean);
-      return (
-        <span className="ax-cust-cell">
-          {names.length ? <span className="ax-cust-models">{names.slice(0, 2).join(", ")}{names.length > 2 ? ` +${names.length - 2}` : ""}</span> : null}
-          <span className="ax-cust-cars">{cars.filter((x) => x.plate).slice(0, 2).map((x) => <span key={x.plate} className="ax-plate-chip">{x.plate}</span>)}</span>
-        </span>
-      );
-    } },
-    ...(haveClub ? [{ key: "club", head: "Club", kind: "muted" as const, width: "minmax(0, .7fr)", cell: (c: Customer) => clubOf.get(c.id) ?? "" }] : []),
-    ...(haveJobs ? [
-      { key: "last", head: "Last visit", kind: "muted" as const, width: "minmax(0, .8fr)", cell: (c: Customer) => { const l = stats.get(c.id)?.last; return l ? lastVisitLabel(l) : "Never"; } },
-      { key: "due", head: "To collect", kind: "data" as const, width: "minmax(0, .8fr)", align: "end" as const, cell: (c: Customer) => {
-        const st = stats.get(c.id);
-        if (st && st.due > 0) return <span className="ax-due">{formatPaise(st.due)}</span>;
-        return st?.partial ? <span className="ax-cust-sub">Part paid</span> : null;
-      } },
-    ] : []),
-  ];
-  const head = <PageHead eyebrow="People" title="Customers" />;
-  if (p.error) return <div className="ax-page">{head}<div className="ax-panel ax-empty" role="alert"><p className="ax-title">Records unavailable</p><p>{officeError(p.error)}</p><button type="button" className="ax-button" onClick={() => window.location.reload()}>Retry</button></div></div>;
-  if (p.loading) return <div className="ax-page">{head}<div className="ax-panel" role="status">Loading records...</div></div>;
-  // One box: it filters the loaded list as you type. Enter with no match looks the plate up across all records.
-  const submit = (e: FormEvent) => { e.preventDefault(); if (q && rows.length === 0) p.onPlateLookup(p.search.trim().toUpperCase()); };
-  return (
-    <div className="ax-page">
-      {head}
-      <Toolbar count={{ shown: rows.length, total: p.customers.length }}>
-        <form className="ax-inline-form ax-cust-search" onSubmit={submit} role="search">
-          <input className="ax-search" type="search" aria-label="Search customers by name, phone or number plate" placeholder="Name, phone or number plate" value={p.search} onChange={(e) => p.onSearch(e.target.value)} />
-        </form>
-      </Toolbar>
-      {q && rows.length === 0 && !p.plateMessage ? <p className="ax-note">No one on this list. Press Enter to look the plate up in all records.</p> : null}
-      {p.plateMessage && <p className="ax-status-msg ax-status-msg--warn">{p.plateMessage}</p>}
-      <ListPane
-        rows={rows}
-        columns={cols}
-        listClassName="ax-list--cards"
-        loading={p.loading}
-        error={p.error}
-        onOpen={(c) => p.onOpen(c.id)}
-        empty={q ? { title: "No one matches that", body: "Try part of the name, the phone number or the number plate." } : { title: "No customers yet", body: "Customers appear here after their first booking or sign-in." }}
-      />
-    </div>
-  );
-}
 
 /* ---------------- Payments ---------------- */
 

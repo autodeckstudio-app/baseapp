@@ -1,70 +1,41 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FIRST_STUDIO_ID, STAFF_TEAM_LABEL } from "@autodeck/core";
-import type { AttendanceRecord, Employee, ServiceJob } from "@autodeck/core";
-import { listenToAttendance } from "../../../lib/attendance-service";
+import { FIRST_STUDIO_ID, type AttendanceRecord, type Employee, type ServiceJob } from "@autodeck/core";
+import { getEmployeeAttendance, listenToAttendance, markAttendance } from "../../../lib/attendance-service";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { studioToday } from "../../../lib/format";
-import { ShiftsToday } from "../../../experience/ShiftsToday";
-import { listStaff, addStaffMember, deactivateStaffMember, setStaffTeam, setStaffPin } from "../../../lib/staff-service";
+import { addStaffMember, deactivateStaffMember, listStaff, setStaffPin, setStaffTeam } from "../../../lib/staff-service";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { TeamView } from "../../../experience/TeamView";
+import { AddStaffPanel, StaffPanel, TeamView } from "../../../experience/TeamView";
 
 export default function StaffPage() {
   const { claims } = useAdminAuth();
-  const [staff, setStaff] = useState<Employee[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
+  const today = studioToday();
+  const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
+  const [staff, setStaff] = useState<Employee[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [records, setRecords] = useState<AttendanceRecord[] | null>([]);
+  const [jobs, setJobs] = useState<ServiceJob[]>([]);
+  const [month, setMonth] = useState<{ id: string; rows: AttendanceRecord[] | "failed" } | null>(null);
+  const [at, setAt] = useState<string | null>(null);
+  const [open, setOpen] = useState<"person" | "add" | null>(null);
 
   const refresh = useCallback(async () => {
     if (!claims) return;
-    try {
-      setStaff(await listStaff(claims.tenantId));
-    } catch {
-      setError("Couldn't load the team.");
-    } finally {
-      setLoading(false);
-    }
+    try { setStaff(await listStaff(claims.tenantId)); setFailed(false); } catch { setFailed(true); }
   }, [claims]);
+  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => (claims ? listenToAttendance(claims.tenantId, studioId, today, setRecords, () => setRecords(null)) : undefined), [claims, studioId, today]);
+  useEffect(() => (claims ? listenToJobs(claims.tenantId, setJobs, () => setJobs([])) : undefined), [claims]);
 
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
+  const readMonth = useCallback((id: string) => {
+    setMonth(null);
+    getEmployeeAttendance(id, today.slice(0, 7)).then((r) => setMonth({ id, rows: r.records }), () => setMonth({ id, rows: "failed" }));
+  }, [today]);
 
-  // All three writes go through server callables that re-check the caller is
-  // an admin; this page only collects intent.
-  async function run(action: () => Promise<unknown>, ok: string, fail: string) {
-    setBusy(true);
-    setError(null);
-    setMessage(null);
-    try {
-      await action();
-      setMessage(ok);
-      await refresh();
-    } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : fail);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const today = studioToday();
-  const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
-  const [records, setRecords] = useState<AttendanceRecord[] | null>([]);
-  const [jobs, setJobs] = useState<ServiceJob[]>([]);
-  useEffect(() => {
-    if (!claims) return undefined;
-    return listenToAttendance(claims.tenantId, studioId, today, setRecords, () => setRecords(null));
-  }, [claims, studioId, today]);
-  useEffect(() => {
-    if (!claims) return undefined;
-    return listenToJobs(claims.tenantId, setJobs, () => setJobs([]));
-  }, [claims]);
-  // Cars each person has worked on today: jobs assigned to them that came in or moved today.
-  const carsByEmployee = useMemo(() => {
+  // Cars each person worked on today: given to them, and came in or moved today.
+  const carsToday = useMemo(() => {
     const out: Record<string, number> = {};
     for (const j of jobs) {
       if (!j.assignedEmployeeId || j.status === "CANCELLED") continue;
@@ -74,40 +45,27 @@ export default function StaffPage() {
     return out;
   }, [jobs, today]);
 
+  // Every write goes through the server, which checks again that the caller is the owner.
+  const then = async (work: Promise<unknown>) => { await work; await refresh(); };
   return (
-    <TeamView
-      today={<ShiftsToday staff={staff} records={records} carsByEmployee={carsByEmployee} />}
-      staff={staff}
-      loading={loading}
-      error={error}
-      message={message}
-      busy={busy}
-      onAdd={({ name, phone, team, pin }) =>
-        void run(
-          async () => {
-            const { employeeId } = await addStaffMember({ name, phone, role: "studio", studioId: FIRST_STUDIO_ID });
-            if (team !== "both") await setStaffTeam(employeeId, team);
-            try {
-              await setStaffPin(employeeId, phone, pin);
-            } catch (err) {
-              throw new Error(`${name} was added, but the PIN was not saved (${err instanceof Error ? err.message : "try again"}). Use Set PIN.`);
-            }
-          },
-          `${name} is added. They sign in on the studio app with their mobile number and PIN.`,
-          "Couldn't add them.",
-        )
-      }
-      onPin={(emp, phone, pin) =>
-        void run(() => setStaffPin(emp.id, phone, pin), `New PIN saved for ${emp.name}. They are signed out until they use it.`, "Couldn't save the PIN.")
-      }
-      onTeam={(emp, team) =>
-        void run(
-          () => setStaffTeam(emp.id, team),
-          team === "both" ? `${emp.name} now sees the whole floor first.` : `${emp.name} now sees the ${STAFF_TEAM_LABEL[team]} floor first.`,
-          "Couldn't change their team.",
-        )
-      }
-      onRemove={(emp) => void run(() => deactivateStaffMember(emp.id), `${emp.name} can no longer sign in.`, "Couldn't remove their access.")}
-    />
+    <>
+      <TeamView staff={staff} records={records} carsToday={carsToday} failed={failed} onAdd={() => setOpen("add")} onOpen={(id) => { setAt(id); setOpen("person"); readMonth(id); }} />
+      <StaffPanel key={at ?? ""} person={staff?.find((s) => s.id === at) ?? null} today={records?.find((r) => r.employeeId === at)} day={today} month={month?.id === at ? month?.rows ?? null : null} open={open === "person"} onClose={() => setOpen(null)}
+        act={{
+          team: (e, team) => then(setStaffTeam(e.id, team)),
+          pin: (e, phone, pin) => then(setStaffPin(e.id, phone, pin)),
+          mark: async (e, date, status, note) => { await markAttendance({ employeeId: e.id, date, status, ...(note ? { notes: note } : {}) }); readMonth(e.id); },
+          remove: (e) => then(deactivateStaffMember(e.id)),
+        }} />
+      <AddStaffPanel open={open === "add"} onClose={() => setOpen(null)} onAdd={async ({ name, phone, team, pin }) => {
+        const { employeeId } = await addStaffMember({ name, phone, role: "studio", studioId: FIRST_STUDIO_ID });
+        try {
+          if (team !== "both") await setStaffTeam(employeeId, team);
+          await setStaffPin(employeeId, phone, pin);
+        } catch (err) {
+          throw new Error(`${name} was added, but not finished (${err instanceof Error ? err.message : "try again"}). Open them in the list to set the PIN.`);
+        } finally { await refresh(); }
+      }} />
+    </>
   );
 }

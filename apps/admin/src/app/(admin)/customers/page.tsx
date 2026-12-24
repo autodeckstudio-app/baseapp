@@ -1,93 +1,68 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Customer, Membership, Vehicle } from "@autodeck/core";
+import type { Customer, Membership, ServiceJob, Vehicle } from "@autodeck/core";
 import { listenToTenantMemberships } from "../../../lib/membership-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { listenToJobs } from "../../../lib/jobs-service";
-import type { ServiceJob } from "@autodeck/core";
 import { listenToCustomers, listenToTenantVehicles, findCustomerIdByRegistration } from "../../../lib/customers-service";
 import { customerIdsForPlate } from "../../../lib/customer-search";
-import { CustomersView } from "../../../experience/OfficeViews";
+import { conversations, loadInbox } from "../../../lib/messages-service";
+import { peopleOf } from "../../../lib/office-people";
+import { Note } from "../../../experience/office-kit";
+import { PeopleView, PersonPanel } from "../../../experience/PeopleView";
 
 export default function CustomersPage() {
   const { claims } = useAdminAuth();
   const router = useRouter();
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [boundedNote, setBoundedNote] = useState<string | null>(null);
+  const [customers, setCustomers] = useState<Customer[] | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [jobs, setJobs] = useState<ServiceJob[] | undefined>(undefined);
-  const [error, setError] = useState<string | null>(null);
   const [memberships, setMemberships] = useState<Membership[] | undefined>(undefined);
-  const [search, setSearch] = useState("");
+  const [unread, setUnread] = useState<Record<string, number>>({});
+  const [missing, setMissing] = useState<Record<string, true>>({});
+  const [boundedNote, setBoundedNote] = useState<string | null>(null);
   const [plateMessage, setPlateMessage] = useState<string | null>(null);
+  const [at, setAt] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!claims) return undefined;
-    setLoading(true);
-    return listenToCustomers(
-      claims.tenantId,
-      (data) => {
-        setError(null);
-        setCustomers(data);
-        setLoading(false);
-      },
-      (err) => {
-        setError(err.message);
-        setLoading(false);
-      },
-    );
+    let alive = true;
+    const miss = (what: string) => () => { if (alive) setMissing((m) => ({ ...m, [what]: true })); };
+    const stops = [
+      listenToCustomers(claims.tenantId, setCustomers, miss("Customers")),
+      listenToTenantVehicles(claims.tenantId, setVehicles, miss("Cars")),
+      listenToJobs(claims.tenantId, setJobs, miss("Visits and money due"), setBoundedNote),
+      listenToTenantMemberships(claims.tenantId, setMemberships, miss("Club plans")),
+    ];
+    loadInbox().then((i) => { if (alive) setUnread(Object.fromEntries(conversations(i).map((c) => [c.customerId, c.unread]))); }, miss("Messages"));
+    return () => { alive = false; stops.forEach((stop) => stop()); };
   }, [claims]);
 
-  useEffect(() => {
-    if (!claims) return undefined;
-    return listenToTenantVehicles(claims.tenantId, setVehicles, () => setVehicles([]));
-  }, [claims]);
+  const people = useMemo(() => (customers ? peopleOf({ customers, vehicles, jobs, memberships, unread }) : null), [customers, vehicles, jobs, memberships, unread]);
+  const mine = useMemo(() => (jobs ? jobs.filter((j) => j.customerId === at).sort((a, b) => b.createdAt.localeCompare(a.createdAt)) : null), [jobs, at]);
+  const show = (id: string) => { setAt(id); setOpen(true); };
 
-  useEffect(() => {
-    if (!claims) return undefined;
-    return listenToJobs(claims.tenantId, setJobs, () => setJobs(undefined), setBoundedNote);
-  }, [claims]);
-
-  useEffect(() => {
-    if (!claims) return undefined;
-    return listenToTenantMemberships(claims.tenantId, setMemberships, () => setMemberships(undefined));
-  }, [claims]);
-
-  async function handlePlate(reg: string) {
+  async function findPlate(typed: string) {
     setPlateMessage(null);
-    if (!claims || reg.trim().length < 4) return;
+    if (!claims || typed.length < 4) return;
     try {
-      const local = customerIdsForPlate(reg, vehicles);
-      if (local.length === 1) { router.push(`/customers/${local[0]}`); return; }
-      if (local.length > 1) { setSearch(reg.trim()); return; }
-      const customerId = await findCustomerIdByRegistration(claims.tenantId, reg.trim());
-      if (customerId) router.push(`/customers/${customerId}`);
-      else setPlateMessage(`No car with plate ${reg.trim()} is on file.`);
-    } catch {
-      setPlateMessage("We could not check that plate. Try again.");
-    }
+      const id = customerIdsForPlate(typed, vehicles)[0] ?? (await findCustomerIdByRegistration(claims.tenantId, typed.toUpperCase()));
+      if (!id) setPlateMessage(`No car with the plate ${typed.toUpperCase()}`);
+      else if (people?.some((x) => x.id === id)) show(id);
+      else router.push(`/customers/${id}`);
+    } catch { setPlateMessage("That plate could not be checked"); }
   }
 
+  const gone = Object.keys(missing);
   return (
     <>
-    <BoundedJobsNotice note={boundedNote} />
-    <CustomersView
-      customers={customers}
-      loading={loading}
-      error={error}
-      vehicles={vehicles}
-      jobs={jobs}
-      memberships={memberships}
-      search={search}
-      onSearch={setSearch}
-      onPlateLookup={(r) => void handlePlate(r)}
-      plateMessage={plateMessage}
-      onOpen={(id) => router.push(`/customers/${id}`)}
-    />
+      <PeopleView people={people ?? (missing["Customers"] ? [] : null)} plateMessage={plateMessage} onPlate={(t) => void findPlate(t)} onOpen={show}
+        notice={<><BoundedJobsNotice note={boundedNote} />{gone.length ? <Note title={`${gone.join(", ")} could not load`}>Refresh to try again.</Note> : null}</>} />
+      <PersonPanel person={people?.find((x) => x.id === at) ?? null} jobs={mine} plan={memberships?.find((m) => m.customerId === at && m.status === "active") ?? null} open={open} onClose={() => setOpen(false)} />
     </>
   );
 }

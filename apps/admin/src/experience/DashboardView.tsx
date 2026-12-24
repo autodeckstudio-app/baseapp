@@ -42,7 +42,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   if (counts.garagePrices) add("danger", "Check a garage quote", counts.garagePrices === 1 && garageQuote ? garageQuote : `${n(counts.garagePrices, "garage quote is", "garage quotes are")} waiting for your OK`, "/garage-prices", "Check");
   if (counts.staffRequests) add("danger", "Staff request", `${n(counts.staffRequests, "staff request is", "staff requests are")} waiting`, "/office-requests", "Answer");
   if (counts.notStarted) add("danger", "Car at the door", `${n(counts.notStarted, "car is", "cars are")} here with no work saved`, "/jobs", "See");
-  if (counts.unreadMessages) add("warning", "Customer messages", `${n(counts.unreadMessages, "customer message is", "customer messages are")} unread`, "/messages", "Read");
+  if (counts.unreadMessages) add("warning", "Customer messages", `${n(counts.unreadMessages, "customer message is", "customer messages are")} unread`, "/customers?show=wrote", "Read");
   if (counts.toCollect) add("warning", "Car to give back", `${n(counts.toCollect, "customer", "customers")} said no to the price`, "/bookings", "View");
   if (counts.awaitingAnswer) add("warning", "Price not answered", `${n(counts.awaitingAnswer, "customer has", "customers have")} not answered a price for 2 hours`, "/bookings", "Call");
   if (refundsOwedText) add("warning", "Refunds owed", refundsOwedText, "/bookings", "View");

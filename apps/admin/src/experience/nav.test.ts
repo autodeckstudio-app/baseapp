@@ -10,7 +10,7 @@ const RETIRED = ["/gallery"];
 /** Role-only page: reached through homeFor("accountant"), deliberately on no staff menu. */
 const ROLE_ONLY = ["/accountant", "/menu"]; // /menu lists every page; it is the Menu tab itself.
 /** Old addresses that only forward to where the page moved. */
-const FORWARDS = ["/coming-in"];
+const FORWARDS = ["/coming-in", "/attendance", "/messages"];
 const routes = readdirSync(appDir).filter((n) => statSync(join(appDir, n)).isDirectory()).map((n) => `/${n}`).filter((r) => !RETIRED.includes(r) && !ROLE_ONLY.includes(r) && !FORWARDS.includes(r));
 
 import { ADMIN_APPROVAL_REVIEW_ENABLED } from "../lib/backend-features";
@@ -40,13 +40,13 @@ describe("five icons (owner, 24 Dec 2026)", () => {
 describe("accountant page", () => { it("is on no staff menu", () => { expect([...SECTIONS.flatMap((s) => s.links.map((l) => l.href))]).not.toContain("/accountant"); }); });
 
 describe("compact menu (owner, 23 Dec 2026)", () => {
-  it("has 22 items, and each merged page lights up its item", () => {
-    expect(SECTIONS.flatMap((s) => s.links)).toHaveLength(22);
+  it("has 21 items, and each merged page lights up its item", () => {
+    expect(SECTIONS.flatMap((s) => s.links)).toHaveLength(21);
     const owner = (h: string) => SECTIONS.flatMap((s) => s.links).find((l) => hrefsOf(l).includes(h))?.label;
     expect(owner("/bookings")).toBe("Bookings");
     expect(owner("/service-quotes")).toBe("Quotes");
     expect(owner("/papers")).toBe("Car records");
-    expect(owner("/attendance")).toBe("Staff");
+    expect(owner("/staff")).toBe("Team");
     expect(owner("/invoices/past")).toBe("Bills");
     expect(owner("/reports")).toBe("Reports");
     expect(owner("/price-changes")).toBe("Audit log");
