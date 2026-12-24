@@ -24,7 +24,8 @@ import * as Crypto from "expo-crypto";
 import { doc, getDocFromServer, onSnapshot } from "firebase/firestore"; // getDocFromServer: protection save read-back
 import type { VehicleCategory, Invoice, Vehicle, ServiceJob, Protection, Warranty, Booking } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import { FIRST_STUDIO_ID, segmentLabel } from "@autodeck/core";
+import { FIRST_STUDIO_ID, carSizeLabel } from "@autodeck/core";
+import { CarColourField, CarNameFields, CarSizeField } from "../../../ui/CarNameFields";
 import { space } from "@autodeck/ui/theme";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { Button, Chip, Field, Kicker, LinkAction, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
@@ -564,7 +565,7 @@ export default function VehicleDetailScreen() {
   const heroFacts = [
     { label: "Year", value: String(vehicle.year ?? "-") },
     { label: "Colour", value: vehicle.color ? vehicle.color.charAt(0).toUpperCase() + vehicle.color.slice(1) : "-" },
-    ...(vehicle.category ? [{ label: "Type", value: segmentLabel(vehicle.category) ?? "" }] : []),
+    ...(vehicle.category ? [{ label: "Type", value: carSizeLabel(vehicle) ?? "" }] : []),
     ...(vehicle.odometer !== null && vehicle.odometer !== undefined ? [{ label: "Odometer", value: `${vehicle.odometer.toLocaleString("en-IN")} km` }] : []),
     ...(verifiedProtections.length > 0 ? [{ label: "Protection", value: `${verifiedProtections.length} ${verifiedProtections.length === 1 ? "protection" : "protections"} verified on file` }] : []),
   ];
@@ -684,10 +685,9 @@ export default function VehicleDetailScreen() {
                   <T role="caption" tone="tertiary">{newRc ? "RC photo ready. It uploads when you save." : vehicle.rcPhotoUrl ? "An RC photo is on file. Choose a JPEG, PNG or WebP to replace it." : "Add a clear photo of the registration certificate (JPEG, PNG or WebP)."}</T>
                 </View>
               </>
-              <Field label="Make" value={form.make} onChangeText={(v) => setForm((p) => ({ ...p, make: v }))} autoCapitalize="words" />
-              <Field label="Model" value={form.model} onChangeText={(v) => setForm((p) => ({ ...p, model: v }))} autoCapitalize="words" />
-              <Field label="Colour" value={form.color} onChangeText={(v) => setForm((p) => ({ ...p, color: v }))} autoCapitalize="words" />
-              <SelectField label="Car type" value={form.category} placeholder="Choose type" options={VEHICLE_SIZES} onChange={(v) => setForm((p) => ({ ...p, category: v as VehicleCategory }))} />
+              <CarNameFields make={form.make} model={form.model} onMake={(v) => setForm((p) => ({ ...p, make: v }))} onModel={(v) => setForm((p) => ({ ...p, model: v }))} />
+              <CarSizeField label="Car type" make={form.make} model={form.model} value={form.category} onChange={(v) => setForm((p) => ({ ...p, category: v }))} />
+              <CarColourField value={form.color} onChange={(v) => setForm((p) => ({ ...p, color: v }))} />
               <Field label="Odometer (km)" value={form.odometer} onChangeText={(v) => setForm((p) => ({ ...p, odometer: v }))} keyboardType="numeric" />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.breath }}>
                 <Button label="Save changes" style={{ minHeight: 44, marginTop: 0, paddingHorizontal: 18 }} busy={saving} onPress={() => void handleSave()} />

@@ -24,7 +24,8 @@ import {
 } from "../../lib/walkin-service";
 import { loadCustomerDirectory, filterDirectory, type CustomerDirectory } from "../../lib/lookup-service";
 
-import { STAFF_SEGMENTS, segmentKey, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
+import { PickRow } from "@autodeck/ui/native";
+import { CAR_COLOURS, STAFF_SEGMENTS, findCarMake, findCarModel, suggestCarMakes, suggestCarModels, segmentKey, normalizeSegment, segmentLabel, jobHoldsBay, SERVICE_HOMES, servicePlacement, alignedCustomerPriceLabel } from "@autodeck/core";
 import type { Customer, Vehicle, Service, ServiceJob, StudioConfig, VehicleCategory, PriceBreakdown } from "@autodeck/core";
 import { colors, spacing, radius, typography, Button, TextInput, StatusBadge, LoadingState, ErrorState } from "@autodeck/ui";
 import { useAuth } from "../../hooks/useAuth";
@@ -236,11 +237,15 @@ export default function WalkinScreen() {
   // Same plate already on file (QA D18): warn, never block; the car may have changed hands.
   const plateOwners = plateClean.length >= 8 && directory ? directory.customers.filter((c) => (directory.plates.get(c.id) ?? []).some((pl) => pl.replace(/[^a-z0-9]/gi, "").toUpperCase() === plateClean)) : [];
 
+  // The car list knows the size of a listed car, so the size is asked only for the rest.
+  const listedCar = findCarModel(newVehicle.make, newVehicle.model);
+
   async function handleAddVehicle() {
     if (!customer || addingVehicle) return;
     const yearNum = parseInt(newVehicle.year, 10);
-    if (!newVehicle.registrationNumber.trim() || !newVehicle.make.trim() || !newVehicle.model.trim() || isNaN(yearNum) || !newVehicleType) {
-      showActionError("Missing details", "Add the number plate, car type, make, model and year.");
+    const category = listedCar?.size ?? newVehicleType;
+    if (!newVehicle.registrationNumber.trim() || !newVehicle.make.trim() || !newVehicle.model.trim() || isNaN(yearNum) || !category) {
+      showActionError("Missing details", "Add the number plate, make, model, car type and year.");
       return;
     }
     if (plateProblem) { showActionError("Check the number plate", plateProblem); return; }
@@ -253,7 +258,7 @@ export default function WalkinScreen() {
         model: newVehicle.model.trim(),
         year: yearNum,
         color: newVehicle.color.trim() || "Unspecified",
-        category: newVehicleType,
+        category,
       });
       setVehicles((prev) => [...prev, vehicle]);
       setNotice(`${vehicle.registrationNumber} saved.`);
@@ -470,21 +475,26 @@ export default function WalkinScreen() {
             <View style={panel}>
               <TextInput label="Number plate" placeholder="GJ 01 AB 1234" autoCapitalize="characters" helperText="Spaces are fine" error={newVehicle.registrationNumber.trim().length >= 8 ? plateProblem : null} value={newVehicle.registrationNumber} onChangeText={(v) => setNewVehicle((p) => ({ ...p, registrationNumber: v }))} />
               {plateOwners.length ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.warning }}>This plate is already on file for {plateOwners.map((c) => c.name).join(", ")}. Check before saving it again.</Text> : null}
-              <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}><L>Car type</L></Text>
-              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.sm }}>
-                {VEHICLE_CATEGORIES.map(({ key, value, label }) => {
-                  const on = segmentKey(newVehicleType, newChipKey) === key;
-                  return (
-                    <Pressable key={key} accessibilityRole="radio" accessibilityState={{ checked: on }} onPressIn={() => { setNewVehicleType(value); setNewChipKey(key); }} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.textPrimary : colors.border, backgroundColor: on ? colors.textPrimary : "transparent" }}>
-                      <Text style={{ ...typography.captionMedium, color: on ? colors.surface : colors.textSecondary }}>{on ? `✓ ${label}` : label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
               <TextInput label="Make" value={newVehicle.make} onChangeText={(v) => setNewVehicle((p) => ({ ...p, make: v }))} />
+              <PickRow wrap label="Car brands" options={(findCarMake(newVehicle.make) ? [] : suggestCarMakes(newVehicle.make, 9)).map((value) => ({ value }))} value="" onPick={(v) => setNewVehicle((p) => ({ ...p, make: v, model: "" }))} />
               <TextInput label="Model" value={newVehicle.model} onChangeText={(v) => setNewVehicle((p) => ({ ...p, model: v }))} />
+              <PickRow wrap label="Car models" options={suggestCarModels(newVehicle.make, newVehicle.model, 9).filter((m) => m !== listedCar?.model).map((value) => ({ value }))} value="" onPick={(v) => setNewVehicle((p) => ({ ...p, model: v }))} />
+              {listedCar ? <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", minHeight: 40 }}><Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>{listedCar.sizeLabel}</Text><Text style={{ ...typography.caption, color: colors.textMuted }}>Size set for you</Text></View> : newVehicle.make.trim() && newVehicle.model.trim() ? <>
+                <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xs }}><L>Car type</L></Text>
+                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.xs, marginBottom: spacing.sm }}>
+                  {VEHICLE_CATEGORIES.map(({ key, value, label }) => {
+                    const on = segmentKey(newVehicleType, newChipKey) === key;
+                    return (
+                      <Pressable key={key} accessibilityRole="radio" accessibilityState={{ checked: on }} onPressIn={() => { setNewVehicleType(value); setNewChipKey(key); }} style={{ minHeight: 44, justifyContent: "center", paddingHorizontal: spacing.md, borderRadius: radius.full, borderWidth: 1.5, borderColor: on ? colors.textPrimary : colors.border, backgroundColor: on ? colors.textPrimary : "transparent" }}>
+                        <Text style={{ ...typography.captionMedium, color: on ? colors.surface : colors.textSecondary }}>{on ? `✓ ${label}` : label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </> : null}
               <TextInput label="Year" keyboardType="numeric" value={newVehicle.year} onChangeText={(v) => setNewVehicle((p) => ({ ...p, year: v }))} />
               <TextInput label="Colour (optional)" value={newVehicle.color} onChangeText={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
+              <PickRow label="Car colours" options={CAR_COLOURS.map((x) => ({ value: x.name, dot: x.hex }))} value={newVehicle.color} onPick={(v) => setNewVehicle((p) => ({ ...p, color: v }))} />
               <Button label="Save car and continue" onPress={() => void handleAddVehicle()} loading={addingVehicle} />
             </View>
           )}

@@ -59,6 +59,8 @@ Agreed with the owner on 16 Dec 2026.
 | Service area page | Wash, Protection, Detailing, Garage and Modifications share one layout (`AreaPage`): photo, filters, sections, then rows with a picture, a name, what you get, the price and one button. |
 | Explore next | Two photo tiles at the foot of a page lead to related pages, each with the picture that page opens with. Not on Bookings, which holds only booking content. |
 | One line first | Picture beside words, status beside a name, price beside a service. A second line only when the text needs it. |
+| Bottom bar | Glass, 48 tall, icons only, a small light over the open tab (`NavLamp`, `navGlass`). Dark glass for customers, light glass for the team. |
+| Pick, do not type | A row of pills (`PickRow`) wherever a tap can replace typing: car brand, model, colour. The picked one is black. The car list (`car-models.ts`) then sets the size. |
 | Empty state | One line on what is missing and one action ("No cars yet", Add a car). |
 
 ## Where each pattern is used
@@ -74,7 +76,7 @@ Agreed with the owner on 16 Dec 2026.
 - Grey shapes while loading: Home, Bookings, My cars, Store.
 - Search that forgives typos: Services and Store search.
 - Back keeps your place: Services list, Store, Bookings history.
-- Icon plus word: bottom tab bar.
+- Icons only: bottom tab bar (each icon still has a spoken name).
 - Recently viewed: Store only.
 
 **Team app (studio floor)**

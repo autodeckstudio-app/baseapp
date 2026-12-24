@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { CAR_MAKES, carSizeLabel, findCarMake, findCarModel, listedCarSize, suggestCarMakes, suggestCarModels } from "./car-models";
+
+describe("car models", () => {
+  it("lists every model once per brand", () => {
+    for (const m of CAR_MAKES) {
+      const names = Object.values(m.models).flat().map((n) => n.toLowerCase().replace(/[^a-z0-9]/g, ""));
+      expect(new Set(names).size, m.make).toBe(names.length);
+    }
+  });
+  it("offers only listed models first", () => {
+    for (const m of CAR_MAKES) for (const t of m.top ?? []) expect(Object.values(m.models).flat(), `${m.make} ${t}`).toContain(t);
+    expect(suggestCarModels("Hyundai", "", 2)).toEqual(["Creta", "Venue"]);
+  });
+  it("knows a brand by its short names", () => {
+    expect(findCarMake("maruti")?.make).toBe("Maruti Suzuki");
+    expect(findCarMake(" VW ")?.make).toBe("Volkswagen");
+    expect(findCarMake("")).toBeNull();
+    expect(findCarMake("Bugatti")).toBeNull();
+  });
+  it("sets the size from the car", () => {
+    expect(listedCarSize("Maruti Suzuki", "Swift")).toBe("hatchback");
+    expect(listedCarSize("Honda", "City")).toBe("sedan");
+    expect(listedCarSize("Hyundai", "Creta")).toBe("suv");
+    expect(listedCarSize("Toyota", "Innova Crysta")).toBe("van");
+    expect(listedCarSize("Mahindra", "XUV700")).toBe("van");
+    expect(listedCarSize("Tata", "Something new")).toBeNull();
+  });
+  it("ignores spacing, dashes and the trim, and prefers the longer name", () => {
+    expect(findCarModel("maruti", "wagonr")?.model).toBe("Wagon R");
+    expect(findCarModel("Maruti Suzuki", "Wagon-R VXI")?.model).toBe("Wagon R");
+    expect(findCarModel("Hyundai", "Creta SX (O)")?.model).toBe("Creta");
+    expect(findCarModel("Hyundai", "Hyundai Creta")?.model).toBe("Creta");
+    expect(findCarModel("Mahindra", "Thar Roxx AX7L")?.model).toBe("Thar Roxx");
+    expect(findCarModel("Maruti Suzuki", "Swift Dzire")?.size).toBe("sedan");
+    expect(findCarModel("Mahindra", "XUV 700")?.model).toBe("XUV700");
+  });
+  it("does not guess from half a name", () => {
+    expect(findCarModel("Hyundai", "Cre")).toBeNull();
+    expect(findCarModel("Hyundai", "Citybus")).toBeNull();
+  });
+  it("tells Compact SUV from SUV, and trusts the saved size over the list", () => {
+    expect(carSizeLabel({ make: "Tata", model: "Nexon", category: "suv" })).toBe("Compact SUV");
+    expect(carSizeLabel({ make: "Tata", model: "Harrier", category: "suv" })).toBe("SUV");
+    expect(carSizeLabel({ make: "Tata", model: "Nexon", category: "sedan" })).toBe("Sedan");
+    expect(carSizeLabel({ make: "Rare", model: "One", category: "luxury" })).toBe("SUV");
+    expect(carSizeLabel({ make: "Rare", model: "One", category: null })).toBeNull();
+  });
+  it("suggests brands and models while typing", () => {
+    expect(suggestCarMakes("")[0]).toBe("Maruti Suzuki");
+    expect(suggestCarMakes("hy")).toEqual(["Hyundai"]);
+    expect(suggestCarMakes("range")).toEqual(["Land Rover"]);
+    expect(suggestCarModels("Hyundai", "cr")).toContain("Creta");
+    expect(suggestCarModels("Unknown", "")).toEqual([]);
+  });
+});
