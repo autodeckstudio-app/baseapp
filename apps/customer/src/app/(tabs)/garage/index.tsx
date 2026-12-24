@@ -167,8 +167,8 @@ export default function GarageScreen() {
   const dates = car ? comingUp({ cars: [{ id: car.id, name }], papers: carPapers, club: plan ? { name: plan.tier ?? "Club", endDate: plan.endDate } : null }) : [];
   return (
     <Screen tab appBar="My cars" {...(car ? { scene: (frame: { bar: ReactNode; gutter: number }) => <MyCarsScene look={carLook(car)} name={name} plate={formatPlate(car.registrationNumber)} gutter={frame.gutter} bar={frame.bar}
-      main={live ? { label: "Follow the visit", onPress: follow, testID: "car-follow" } : { label: "Show it off", onPress: () => setShowing(true), testID: "car-show-off" }}
-      other={list.length > 1 ? { label: "Change car", onPress: () => setPicking(true), testID: "car-change" } : { label: "Add a car", onPress: addCar, testID: "garage-add" }} /> } : { header: <ObjectHeader object="garage" title="My cars" /> })}>
+      main={live ? { label: "Follow the visit", icon: "watch", onPress: follow, testID: "car-follow" } : { label: "Show it off", icon: "share", onPress: () => setShowing(true), testID: "car-show-off" }}
+      other={list.length > 1 ? { label: "Change car", icon: "swap", onPress: () => setPicking(true), testID: "car-change" } : { label: "Add a car", icon: "plus", onPress: addCar, testID: "garage-add" }} /> } : { header: <ObjectHeader object="garage" title="My cars" /> })}>
       <View style={{ gap: metrics.tabGap }}>
       {ownerUnknown ? <Notice title="Couldn't confirm your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {ownerLinking ? <Notice title="Your profile is waiting to be claimed" body="Claim it to see your cars, bookings and bills here." action={<Button label="Claim your profile" onPress={() => router.push("/(auth)/claim")} />} /> : null}

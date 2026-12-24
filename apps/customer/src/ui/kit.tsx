@@ -551,9 +551,9 @@ export function InformationFacts({ items }: { items: { label?: string; text: str
 /** Compact status or retry panel. The route owns every action and its meaning. */
 export function Notice({ title, body, facts, action }: { title: string; body?: string | undefined; facts?: { label?: string; text: string }[] | undefined; action?: ReactNode }) {
   const { colors } = useExperienceTheme();
-  // One short quiet button sits beside the words; anything longer goes below them.
-  const props = isValidElement(action) && action.type === Button ? action.props as { label: string; kind?: string; hold?: boolean } : null;
-  const beside = !!props && props.kind === "quiet" && !props.hold && props.label.length <= 12;
+  // One short button sits beside the words; anything longer goes below them.
+  const props = isValidElement(action) && action.type === Button ? action.props as { label: string; icon?: string; hold?: boolean } : null;
+  const beside = !!props && !props.hold && props.label.length <= (props.icon ? 12 : 16);
   return <View style={{ ...cardBox(colors), padding: 12, gap: 12 }}><View style={{ flexDirection: "row", alignItems: beside ? "center" : "flex-start", gap: 12 }}>
     <View style={{ width: 3, alignSelf: "stretch", borderRadius: 2, backgroundColor: colors.accent }} />
     <View style={{ flex: 1, minWidth: 0, gap: 2 }}><T role="bodyStrong">{title}</T>{facts?.length ? <InformationFacts items={facts} /> : body ? <T tone="secondary" style={{ fontSize: 13, lineHeight: 18 }}>{body}</T> : null}</View>

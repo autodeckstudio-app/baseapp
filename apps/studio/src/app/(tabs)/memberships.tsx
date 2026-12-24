@@ -216,8 +216,8 @@ export default function MembershipsScreen() {
 
       {pending ? (
         <Section title="Sell a plan">
-          <TextInput label="Mobile" keyboardType="phone-pad" placeholder="98250 11223" value={phone} onChangeText={(t) => { setPhone(t); setSearched(false); setFound(null); setSaleReceipt(null); setSaleRef(""); }} />
-          {!searched ? <Button label="Find customer" onPress={() => void lookup()} loading={busy} disabled={busy || phone.replace(/[^0-9]/g, "").length < 10} /> : null}
+          <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}><View style={{ flex: 1, minWidth: 0 }}><TextInput label="Mobile" keyboardType="phone-pad" placeholder="98250 11223" value={phone} onChangeText={(t) => { setPhone(t); setSearched(false); setFound(null); setSaleReceipt(null); setSaleRef(""); }} /></View>
+          {!searched ? <Button label="Find" accessibilityLabel="Find customer" size="md" fullWidth={false} style={{ alignSelf: "flex-end", marginBottom: 8 }} onPress={() => void lookup()} loading={busy} disabled={busy || phone.replace(/[^0-9]/g, "").length < 10} /> : null}</View>
           {found ? <Panel><ListRow title={found.name} sub={found.phone} end="Found" tone="ink" /></Panel> : null}
           {searched && !found ? (
             <>

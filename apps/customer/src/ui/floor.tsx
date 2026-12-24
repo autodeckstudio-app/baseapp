@@ -69,8 +69,9 @@ export function Tube({ value, onNight = false, label }: { value: number | null; 
 }
 
 /** The way on from a section: words only, orange. */
-export function MoreLine({ label, onPress }: { label: string; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, marginBottom: -12, justifyContent: "center", alignSelf: "flex-start", opacity: pressed ? 0.65 : 1 })}><Text style={{ fontSize: 13, fontWeight: "500", color: stage.word }}><L>{label}</L></Text></Pressable>;
+/** The rest of a list, in orange on the right of its heading. */
+export function MoreLine({ label, spoken = label, onPress }: { label: string; /** What a screen reader says when the word alone is not enough. */ spoken?: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={spoken} onPress={onPress} style={({ pressed }) => ({ minHeight: 44, marginVertical: -12, justifyContent: "center", opacity: pressed ? 0.65 : 1 })}><Text style={{ fontSize: 13, fontWeight: "500", color: stage.word }}><L>{label}</L></Text></Pressable>;
 }
 
 /** The dark card held up at the counter. */

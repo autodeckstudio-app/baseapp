@@ -202,8 +202,8 @@ export default function BookingsScreen() {
     liveJob && !stage ? { picture: "live", title: sharedVisit?.error ? "Visit unavailable" : "Checking visit…", main: { label: "Open it", onPress: () => openVisit(liveId!) } }
     : liveJob && stage && done ? { picture: "covered", title: "It is ready", main: { label: "Unveil it", onPress: () => openVisit(liveId!) } }
     : liveJob && stage && liveQuote === "quoted" ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: "See it", onPress: () => openVisit(liveId!) } }
-    : liveJob && stage ? { picture: "live", title: minutes ? `${minutes} min` : stage.headline, big: !!minutes, sub: minutes ? "until it is ready" : liveQuote === "requested" || liveQuote === "quoted" ? stage.line : readyText ?? stage.line, step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: liveQuote === "quoted" ? "See the price" : "Watch it", onPress: () => openVisit(liveId!) } }
-    : next ? { picture: "booked", title: nextMissed ? "You missed this one" : next.status === "PENDING" ? "Not confirmed yet" : `See you ${dayWords(next.scheduledDate, todayIst)}`, sub: [clockTime(next.scheduledTime), visitTitle(nameOf(next))].join(", "), main: { label: "See the visit", onPress: () => openVisit(next.id) }, other: nextElig?.eligible ? { label: "Change the time", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : null }
+    : liveJob && stage ? { picture: "live", title: minutes ? `${minutes} min to go` : stage.headline, big: !!minutes, sub: minutes ? stage.headline : liveQuote === "requested" || liveQuote === "quoted" ? stage.line : readyText ?? stage.line, step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: "Watch it", icon: "watch", onPress: () => openVisit(liveId!) }, other: { label: "Message us", icon: "chat", onPress: () => router.navigate("/(tabs)/messages") } }
+    : next ? { picture: "booked", title: nextMissed ? "You missed this one" : next.status === "PENDING" ? "Not confirmed yet" : `See you ${dayWords(next.scheduledDate, todayIst)}`, sub: [clockTime(next.scheduledTime), visitTitle(nameOf(next))].join(", "), main: { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) }, other: nextElig?.eligible ? { label: "Change the time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : null }
     : nothing ? { picture: "none", title: "Nothing booked", main: { label: "Book now", onPress: () => router.navigate("/(tabs)/catalogue") } }
     : { picture: "none", title: failed ? "This did not load" : "Your visits" };
   return (
@@ -218,7 +218,6 @@ export default function BookingsScreen() {
       <VisitEstimatesSection est={estimates} vehicleLabel={estimateCar} />
       {liveId ? <Panel testID="bookings-live">
         <PanelRow object="garage" title={liveBooking ? visitTitle(nameOf(liveBooking)) : "Your visit"} sub={carName(cars[liveJob!.vehicleId] ?? liveBooking?.vehicleSnapshot)} word="Details" onPress={() => openVisit(liveId)} />
-        <PanelRow object="document" title="Message the studio" word="Write" onPress={() => router.navigate("/(tabs)/messages")} />
       </Panel> : null}
 
       {next ? <View testID="bookings-upcoming" style={{ gap: 12 }}>
@@ -245,9 +244,8 @@ export default function BookingsScreen() {
         <Panel>{rebook.map((b) => { const sv = svcs[b.serviceId]!; return <PanelRow key={sv.id} mark={<View style={{ width: 40, height: 40, borderRadius: 11, overflow: "hidden" }}><ServicePhoto service={sv} height={40} width={40} /></View>} title={sv.name.replace(/^Kovalent\s+/i, "")} word="Book" onPress={() => router.push(`/(tabs)/book/${sv.id}`)} />; })}</Panel>
       </Section> : null}
       {past.length > 0 ? <View testID="bookings-past" style={{ gap: 12 }}>
-        <Section name="Past visits">
+        <Section name="Past visits" side={past.length > 3 ? <MoreLine label={allPast ? "Show fewer" : `See all ${past.length}`} spoken={allPast ? "Show fewer past visits" : `See all ${past.length} past visits`} onPress={() => setAllPast(!allPast)} /> : null}>
           {allPast ? groupByMonth(past).map((g) => <View key={g.key} style={{ gap: 8 }}><T role="label" tone="secondary">{g.label}</T>{list(g.items)}</View>) : list(past.slice(0, 3))}
-          {past.length > 3 ? <MoreLine label={allPast ? "Show fewer" : `See all ${past.length} past visits`} onPress={() => setAllPast(!allPast)} /> : null}
         </Section>
       </View> : null}
     </Screen>

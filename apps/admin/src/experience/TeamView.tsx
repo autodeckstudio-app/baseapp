@@ -24,12 +24,11 @@ export function TeamView({ staff, records, carsToday, failed, onOpen, onAdd }: {
   const cars = (id: string) => { const n = carsToday[id] ?? 0; return n ? `, ${n} ${n === 1 ? "car" : "cars"} today` : ""; };
   return (
     <div className="of-page">
-      <h1 className="of-only-read">Team</h1>
-      <div className="of-tools-row"><button type="button" className="of-go of-go--small" onClick={onAdd}>Add someone</button></div>
+      <h1 className="of-only-read">The team</h1>
       {records === null ? <Note title="Who is here could not load">Refresh to try again.</Note> : null}
       {failed ? <Note title="The team could not load">Check your internet and refresh.</Note>
         : !staff ? <p role="status" className="of-soft">Loading the team</p>
-        : now.length ? (
+        : <Sec title="Team" end={<button type="button" className="of-link" onClick={onAdd}>Add someone</button>}>{now.length ? (
           <Rows>
             {now.map(({ e, r, at }) => (
               <Row key={e.id} onPress={() => onOpen(e.id)} title={e.name}
@@ -37,7 +36,7 @@ export function TeamView({ staff, records, carsToday, failed, onOpen, onAdd }: {
                 end={!e.pinSet ? "Needs a PIN" : records === null ? "Open" : SHIFT_NOW_LABEL[at]} tone={!e.pinSet ? "act" : at === "not_in" ? "late" : at === "working" ? "ok" : "plain"} />
             ))}
           </Rows>
-        ) : <Note title="Nobody on the team yet">Add the first person.</Note>}
+        ) : <Note title="Nobody on the team yet">Add the first person.</Note>}</Sec>}
       {past.length ? <Sec title="Left the team"><Rows>{past.map((e) => <Row key={e.id} title={e.name} sub={showMobile(e.phoneKey ?? e.phone) || "No mobile"} end="Cannot sign in" tone="plain" />)}</Rows></Sec> : null}
     </div>
   );

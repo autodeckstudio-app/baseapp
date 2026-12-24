@@ -25,7 +25,7 @@ import { useRecords } from "../../../lib/use-labels";
 
 const STATUSES: JobStatus[] = ["STANDBY", "PENDING_VEHICLE", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
 const VIEWS = [["board", "Board"], ["list", "All visits"]] as const;
-const TEAMS = [["", "Everyone"], ["studio", "Studio"], ["garage", "Garage"]] as const;
+const TEAMS = [["", "All"], ["studio", "Studio"], ["garage", "Garage"]] as const;
 const PAGE = 40;
 
 type Person = { name: string; phone: string };
@@ -153,6 +153,7 @@ export default function CarsPage() {
       <h1 className="of-only-read">Cars</h1>
       <div className="of-tools-row">
         <Seg label="View" value={view} options={VIEWS} onPick={(v) => { setView(v); setLimit(PAGE); }} />
+        {view === "board" && day === today ? <Seg label="Team" value={team} options={TEAMS} onPick={setTeam} /> : null}
         {view === "board"
           ? <Chips label="Day" value={day} options={boardDays(today, day).map((d) => [d.day, d.label] as const)} onPick={(d) => setPicked(d === today ? null : d)} />
           : <input className="of-field" type="search" aria-label="Find a visit" placeholder="Plate, car or name" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} />}
@@ -165,7 +166,6 @@ export default function CarsPage() {
           {lost.length ? <Note title={`${lost.length === 1 ? "One price has" : `${lost.length} prices have`} no car or customer any more`}>{lost.map((o) => `${o.customerName}, ${o.totalAmount === null ? "no price yet" : formatPaise(o.totalAmount)}`).join(". ")}</Note> : null}
           {visits.failed ? <Note title="Visits booked in the app could not load">Refresh to try again.</Note> : null}
           {jobs ? <Board columns={columns} only={day === today ? undefined : "coming"} onOpen={(c: BoardCard) => show(c.visit ? "visit" : c.intake ? "intake" : "job", c.key)} /> : <p role="status" className="of-soft">Loading cars</p>}
-          {day === today ? <Seg label="Team" value={team} options={TEAMS} onPick={setTeam} /> : null}
         </>
       ) : (
         <>

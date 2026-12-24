@@ -136,9 +136,8 @@ export default function GiftsScreen() {
       <OffersNow />
       {loadFailed ? <Notice title="Could not load gifts" body="Check your connection and try again." action={<Button kind="quiet" label="Retry" onPress={load} />} /> : null}
       {loading ? <T role="caption" tone="secondary">Loading gifts</T> : null}
-      {listed.length ? <Section name="Send a gift">
+      {listed.length ? <Section name="Send a gift" side={offers.length > listed.length ? <MoreLine label="See all" spoken="Every gift" onPress={() => setAllGifts(true)} /> : null}>
         <Panel testID="gift-services">{listed.map((o) => { const on = o.serviceId === selectedId; return <PanelRow key={o.serviceId} object={giftObject(o.serviceName ?? "")} title={o.serviceName ?? "Foam wash"} word={on ? "Picked" : rupees(o.amountPaise)} label={`Gift ${o.serviceName}, ${rupees(o.amountPaise)}`} onPress={() => { if (!busy) setSelectedId(on ? "" : o.serviceId!); }} />; })}</Panel>
-        {offers.length > listed.length ? <MoreLine label="Every gift" onPress={() => setAllGifts(true)} /> : null}
       </Section> : null}
       <Panel>
         <PanelRow testID="gift-code-row" object="gift" title="I have a gift code" sub="Add it, then book" {...(writing ? {} : { word: "Enter", onPress: () => setCodeOpen(true) })} />

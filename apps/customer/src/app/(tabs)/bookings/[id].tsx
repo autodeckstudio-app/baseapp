@@ -437,18 +437,18 @@ export default function BookingDetailScreen() {
   // While the price waits for an answer its own card shows the lines and the total; the bill comes after the yes.
   const quoteOpen = booking.quoteStatus === "quoted" && !bookingClosed && booking.paymentStatus === "unpaid" && !payment && paymentRead !== "error";
   const justNow = unveiled === booking.id;
-  const showOff = { label: shareNote ?? "Show it off", onPress: () => void showItOff(look, car ? `${car.make} ${car.model}` : "My car").then((r) => setShareNote(r === "saved" ? "Picture saved" : r === "failed" ? "Try again" : null)) };
+  const showOff = { label: "Show it off", icon: "share" as const, onPress: () => void showItOff(look, car ? `${car.make} ${car.model}` : "My car").then((r) => setShareNote(r === "saved" ? "Picture saved" : r === "failed" ? "Try again" : null)) };
   const reachedNow = sharedProgress?.status ?? job?.status ?? "";
   const liveMinutes = job && !job.visitId && !stay ? minutesLeft(job.estimatedEndAt, minuteNow) : null;
   const again = { label: "Book again", onPress: () => { if (mockWriteBlocked()) return; router.push(`/(tabs)/book/${booking.serviceId}`); } };
   const words: Pick<Parameters<typeof VisitScene>[0], "picture" | "title" | "sub" | "main" | "other" | "big" | "step" | "reached" | "cover"> =
     // The cover stays the same picture after it came off here, so the car is never drawn twice.
     ready_ && (justNow || !wasUnveiled(booking.id)) ? { picture: "covered", cover: <CoverPull look={look} handle={cover} onOff={() => { rememberUnveiled(booking.id); setUnveiled(booking.id); }} />,
-      ...(justNow ? { title: "There it is", sub: ready_.line, main: showOff } : { title: "Pull the cover", sub: ready_.title, main: { label: "Pull it for me", onPress: () => cover.current?.pull() } }) }
-    : ready_ ? { picture: "lit", title: "There it is", sub: ready_.line, main: showOff }
+      ...(justNow ? { title: "There it is", sub: shareNote ?? ready_.line, main: showOff } : { title: "Pull the cover", sub: ready_.title, main: { label: "Pull it for me", onPress: () => cover.current?.pull() } }) }
+    : ready_ ? { picture: "lit", title: "There it is", sub: shareNote ?? ready_.line, main: showOff }
     : liveStage && reachedNow !== "PENDING_VEHICLE" && booking.quoteStatus === "quoted" && !job?.visitId ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
-    : liveStage && reachedNow !== "PENDING_VEHICLE" ? { picture: "live", title: liveMinutes ? `${liveMinutes} min` : liveStage.headline, big: !!liveMinutes, sub: liveMinutes ? "until it is ready" : stay && (jobStage(reachedNow)?.index ?? 0) < 3 ? `Goes home ${dayWords(stay.until, todayIST())}` : svc?.name ?? null, step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
-    : booking.status === "COMPLETED" ? { picture: "lit", title: "All done", sub: displayDate, main: showOff, other: again }
+    : liveStage && reachedNow !== "PENDING_VEHICLE" ? { picture: "live", title: liveMinutes ? `${liveMinutes} min to go` : liveStage.headline, big: !!liveMinutes, sub: liveMinutes ? liveStage.headline : stay && (jobStage(reachedNow)?.index ?? 0) < 3 ? `Goes home ${dayWords(stay.until, todayIST())}` : svc?.name ?? null, step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow), main: { label: "Message us", icon: "chat", onPress: () => router.navigate("/(tabs)/messages") } }
+    : booking.status === "COMPLETED" ? { picture: "lit", title: "All done", sub: shareNote ?? displayDate, main: again, other: showOff }
     : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: `${displayDate}, ${displayTime}`, main: again }
     : booking.status === "PENDING" ? { picture: "booked", title: "Not confirmed yet", sub: `${displayDate}, ${displayTime}` }
     : { picture: "booked", title: missed ? "You missed this one" : `See you ${dayWords(booking.scheduledDate, todayIST())}`, sub: missed ? displayTime : `Bring it in at ${displayTime}` };
@@ -562,7 +562,7 @@ export default function BookingDetailScreen() {
 
       {job && !["CANCELLED","EXPIRED"].includes(booking.status) ? <VisitPhotos job={job} /> : null}
       {job?.status === "READY_FOR_DELIVERY" || booking.status === "COMPLETED" ? <AfterVisit services={checkSvcs} doneAt={readyAt ?? job?.sealedAt ?? null} now={minuteNow} /> : null}
-      {liveStage || booking.status === "COMPLETED" ? <NeedAnything onWrite={()=>router.navigate("/(tabs)/messages")} onHelp={()=>router.navigate("/(tabs)/help")} onProblem={()=>router.push(problemHref(`${svc?.name ?? "Service visit"}, ${displayDate}, ${bookingCode(booking.id)}`))} /> : null}
+      {liveStage || booking.status === "COMPLETED" ? <NeedAnything {...(words.main?.icon==="chat"?{}:{onWrite:()=>router.navigate("/(tabs)/messages")})} onHelp={()=>router.navigate("/(tabs)/help")} onProblem={()=>router.push(problemHref(`${svc?.name ?? "Service visit"}, ${displayDate}, ${bookingCode(booking.id)}`))} /> : null}
 
       {job?.status==='READY_FOR_DELIVERY'&&!job.visitId&&!bookingClosed?<Button label="Confirm collection with studio" kind="quiet" onPress={()=>router.navigate('/(tabs)/studio')}/>:null}
       {/* The live card already walks the stages; the timestamped strip is the record once the visit is closed. */}

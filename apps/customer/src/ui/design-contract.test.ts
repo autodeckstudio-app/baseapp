@@ -576,7 +576,7 @@ it("invoice web view leads with a Total card and offers Download PDF and Share o
 describe("club (batch 4)", () => {
   it("hub has one wash button and one usage link; plan detail and purchase are one screen", () => {
     const h = read("src/app/(tabs)/membership/index.tsx");
-    expect(h).toContain('label: "Book a wash with my plan"');
+    expect(h).toContain('label: "Book a wash"');
     expect(h).toContain('label: "Usage and history"');
     expect(h).not.toContain('label="History" kind');
     expect(h).toContain("membership/purchase");

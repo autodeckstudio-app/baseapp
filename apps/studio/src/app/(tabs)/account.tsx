@@ -55,14 +55,14 @@ export default function MeScreen() {
       <FloorPage label="Me" hall={(
         <Hall low>
           <TopBar />
-          <HallWords title={day.person?.name ?? state.user.displayName ?? "Me"} sub={[team, now].filter(Boolean).join(", ")}>
-            <View style={{ marginTop: 14, gap: 8 }}>
-              {acts.in ? <Button label="Check in" fullWidth loading={day.busy === "in"} disabled={day.busy !== null} onPress={() => void day.run("in")} /> : null}
-              {acts.out ? <Button label={day.onBreak ? "End break and check out" : "Check out"} fullWidth loading={day.busy === "out"} disabled={day.busy !== null} onPress={() => void day.run("out")} /> : null}
+          <HallWords title={day.person?.name ?? state.user.displayName ?? "Me"} sub={[team, now].filter(Boolean).join(", ")}
+            end={acts.in ? <Button label="Check in" size="md" fullWidth={false} loading={day.busy === "in"} disabled={day.busy !== null} onPress={() => void day.run("in")} />
+              : acts.out ? <Button label="Check out" {...(day.onBreak ? { accessibilityLabel: "End break and check out" } : {})} size="md" fullWidth={false} loading={day.busy === "out"} disabled={day.busy !== null} onPress={() => void day.run("out")} /> : null}>
+            {day.noProfile || day.note || day.readError ? <View style={{ marginTop: 14, gap: 8 }}>
               {day.noProfile ? <Text style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>The office has not added you to the team list yet, so check in is off.</Text> : null}
               {day.note ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>{day.note}</Text> : null}
               {day.readError ? <Button label="Try again" variant="secondary" onPress={day.retry} /> : null}
-            </View>
+            </View> : null}
           </HallWords>
         </Hall>
       )}>

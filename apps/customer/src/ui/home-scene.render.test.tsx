@@ -22,7 +22,7 @@ const draw = async (p: HomeViewProps) => { let r: any; await act(async () => { r
 const button = (r: any, label: string) => r.root.findAllByType(Pressable).find((x: any) => x.props.accessibilityLabel === label);
 const tap = async (r: any, label: string) => { const b = button(r, label); expect(b, label).toBeTruthy(); await act(async () => b.props.onPress()); };
 const text = (r: any) => JSON.stringify(r.toJSON());
-const materials = (r: any) => r.root.findByProps({ testID: "home-services" }).findAllByType(Pressable);
+const materials = (r: any) => r.root.findByProps({ testID: "home-services" }).findAllByType(Pressable).filter((b: any) => b.props.accessibilityLabel !== "Explore every service");
 
 it("the five materials open the five service areas, with the lowest real price and never a quote as a price", async () => {
   const p = base(), category = vi.fn(); p.onCategory = category;

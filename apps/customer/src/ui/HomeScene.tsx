@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { stage } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
-import { homeStage, type HomeAct } from "../lib/home-stage";
+import { homeStage, type HomeAct, type HomeStep } from "../lib/home-stage";
 import { carShot, paintOf } from "../lib/car-shots";
 import type { HomeViewProps } from "./home-view";
 import { AppBarView } from "./AppBarView";
@@ -29,7 +29,7 @@ export function HomeStageScene({ p, gutter }: { p: HomeViewProps; gutter: number
   const contact = (key: string) => p.quick?.find((q) => q.key === key)?.onPress;
   const s = homeStage({ hasCar: !!car, event, headline: p.headline ?? "", need: !!p.need, book: p.book?.label ?? null, shine: p.care?.find((c) => c.key === "shine") ?? null, directions: !!contact("map") });
   const acts: Record<HomeAct, () => void> = { event: event?.onPress ?? p.onBook, book: p.book?.onPress ?? p.onBook, services: p.onAllServices, message: p.onMessage, directions: contact("map") ?? p.onStudio, addCar: p.onAddCar };
-  const action = (a: { label: string; act: HomeAct } | null, testID: string) => (a ? { label: a.label, onPress: acts[a.act], testID } : null);
+  const action = (a: HomeStep | null, testID: string) => (a ? { label: a.label, onPress: acts[a.act], testID, ...(a.icon ? { icon: a.icon } : {}) } : null);
   const look = car?.look ?? "punch-blue";
   const next = () => { const n = p.cars[(at + 1) % p.cars.length]; if (n) p.onSelectCar?.(n.id); };
   return <Scene testID="home-scene" kind={s.picture === "dark" ? "low" : "show"} gutter={gutter}
@@ -68,9 +68,8 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
       </Panel>
     </Section> : p.care?.length && !event ? <CareMeters testID="home-care" care={p.care} onPress={(k) => press[k]?.()} /> : null}
 
-    <Section name="Services" testID="home-services">
+    <Section name="Services" testID="home-services" side={<MoreLine label="See all" spoken="Explore every service" onPress={p.onAllServices} />}>
       <ServiceMaterials services={p.services} onCategory={p.onCategory} />
-      <MoreLine label="Explore every service" onPress={p.onAllServices} />
     </Section>
 
     <Section name="See what protection does" testID="home-demo">

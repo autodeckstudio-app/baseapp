@@ -6,7 +6,7 @@ import type { Customer, ServiceJob, Vehicle } from "@autodeck/core";
 import { Button, LoadingState, SearchInput, TextInput } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { CodeSheet } from "../../../components/CodeSheet";
-import { FloorPage, Hall, HallWords, ListRow, Panel, Quiet, Section, TopBar } from "../../../components/floor-kit";
+import { FloorPage, Hall, HallWords, ListRow, Panel, Quiet, RoundAction, Section, TopBar } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { useAuth } from "../../../hooks/useAuth";
 import { useJobPeople } from "../../../hooks/useJobPeople";
@@ -95,9 +95,9 @@ export default function LookupScreen() {
     <Hall low>
       <TopBar />
       <HallWords title="Find anything">
-        <View style={{ marginTop: 10, gap: 10 }}>
-          <SearchInput value={query} onChangeText={setQuery} placeholder="Plate, phone or name" />
-          <Button label="Scan a code" onPress={() => setScan(true)} />
+        <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ flex: 1, minWidth: 0 }}><SearchInput value={query} onChangeText={setQuery} placeholder="Plate, phone or name" /></View>
+          <RoundAction icon="find" label="Scan a code" onPress={() => setScan(true)} />
         </View>
       </HallWords>
     </Hall>
