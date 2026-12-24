@@ -1,9 +1,9 @@
 import { Text, View } from "react-native";
-import { TextInput } from "@autodeck/ui";
+import { TextInput, formatPaise } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { Quiet, Section } from "./floor-kit";
 import { Choice, THIRD } from "./NewCarFields";
-import { recordAmountLine, WRONG_AMOUNT_NOTE, type CollectMethod } from "../lib/record-payment-rules";
+import { WRONG_AMOUNT_NOTE, type CollectMethod } from "../lib/record-payment-rules";
 import { UpiQr } from "./UpiQr";
 
 const METHODS: { value: CollectMethod; label: string }[] = [
@@ -19,7 +19,7 @@ export function MembershipPaymentFields({ amountPaise, method, onMethod, verifie
       <View style={{ flexDirection: "row", gap: 8 }}>
         {METHODS.map((m) => <Choice key={m.value} label={m.label} width={THIRD} on={method === m.value} onPress={() => { onMethod(m.value); onVerified(false); }} />)}
       </View>
-      {amountPaise !== null ? <Text style={{ fontSize: 15, fontWeight: "700", color: floor.ink }}>{recordAmountLine(amountPaise)}</Text> : null}
+      {amountPaise !== null ? <Text style={{ fontSize: 15, fontWeight: "700", color: floor.ink }}>{`The full amount is ${formatPaise(amountPaise)}`}</Text> : null}
       <Quiet>{WRONG_AMOUNT_NOTE}</Quiet>
       {method === "upi_manual" ? <UpiQr /> : null}
       {method === "upi_manual" ? <Quiet>This code does not mean the money came. Only the office can check the account.</Quiet> : null}

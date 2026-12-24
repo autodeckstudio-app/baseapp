@@ -169,6 +169,7 @@ export default function JobDetailScreen() {
   // Monotonic epoch for the payment listener: a late callback from an older
   // subscription (pre-retry, pre-route, pre-tenant-change) must never write
   // into the current read state. Mirrors the advanceConfirm epoch pattern.
+  const billRef = useRef<View>(null);
   const paymentEpoch = useRef(0);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
   const [paymentActionLoading, setPaymentActionLoading] = useState(false);
@@ -702,8 +703,8 @@ export default function JobDetailScreen() {
   const dayCount = { at: Math.min(Math.max(dayNo(todayKey) - dayNo(job.scheduledDate) + 1, 1), dayNo(job.estimatedEndDate) - dayNo(job.scheduledDate) + 1), of: dayNo(job.estimatedEndDate) - dayNo(job.scheduledDate) + 1 };
   const showFinalChecks = (job.status === "IN_PROGRESS" || job.status === "QUALITY_CHECK" || job.status === "READY_FOR_DELIVERY") && finalChecks.length > 0;
   const missingWarning = job.status === "QUALITY_CHECK" && showFinalChecks && finalMissing > 0;
-  const durationLabel =
-    job.estimatedDurationMinutes < 24 * 60
+  const durationLabel = !(job.estimatedDurationMinutes > 0) ? undefined
+    : job.estimatedDurationMinutes < 24 * 60
       ? `About ${formatDuration(job.estimatedDurationMinutes)}`
       : `About ${Math.round(job.estimatedDurationMinutes / 60)} hours of work`;
 
@@ -732,11 +733,24 @@ export default function JobDetailScreen() {
   const closeSheet = () => { setSheet(null); setStaffAction(null); setReassignPick(null); setCancelConfirm(false); setLeaveConfirm(false); };
   const open = sheet?.jobId === job.id ? sheet.name : null;
 
+  // Taking the money. Once the car is ready this is the page's one black button; before that it sits in the bill.
+  const canTakePay = !job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
+  const canConfirmCash = !job.cashReconciliationId&&!cashConfirmLive && !payOptimistic && paymentRead === "ready" && payment &&
+          payment.jobId === job.id &&
+          payment.tenantId === job.tenantId &&
+          job.paymentStatus !== "paid" &&
+          (payment.status === "pending" || payment.status === "processing") &&
+          payment.method === "cash";
+  const toBill = () => (billRef.current as unknown as { scrollIntoView?: (o: object) => void } | null)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  const payFirst = needsMoney && !quoteWorkHold;
+  const takePay = <Button label={UPI_RECORD_ENABLED ? "Take payment" : "Take cash"} disabled={quotePaymentHold} onPress={() => { void handleRecordCashPayment(); if (payFirst) toBill(); }} loading={paymentActionLoading} />;
+  const confirmCash = <Button label="I have the cash" onPress={() => { handleConfirmCashPayment(); if (payFirst) toBill(); }} loading={paymentActionLoading} />;
+
   // The one black button. While a delivery confirmation is open it stays away, so only that confirmation can act.
   const holdLine = quoteWorkHold ? (bookingRead === "loading" ? "Checking the booking." : !booking ? "The booking did not load. Try again before starting." : "Waiting for the customer to say yes.")
-    : needsMoney ? "Take the payment first." : warnedMissing && missingWarning ? `${finalMissing} not ticked. Tap again to go ahead anyway.` : null;
+    : needsMoney ? (canTakePay || canConfirmCash ? null : paymentRead === "ready" && payment && payment.method !== "cash" && ["pending", "processing"].includes(payment.status) ? "The office is checking the payment." : "Take the payment first.") : warnedMissing && missingWarning ? `${finalMissing} not ticked. Tap again to go ahead anyway.` : null;
   const press = () => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : arrivesHere(job) ? router.push(`/(tabs)/jobs/arrive/${job.id}`) : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()));
-  const main = canAdvance && !advanceConfirm ? (
+  const main = payFirst && canTakePay ? takePay : payFirst && canConfirmCash ? confirmCash : payFirst && cashConfirmLive ? null : canAdvance && !advanceConfirm ? (
     <Button label={told ?? advanceLabel} disabled={quoteWorkHold || needsMoney} onPress={press} loading={advancing} style={told ? { backgroundColor: board.done } : {}} />
   ) : !job.visitId && job.status === "STANDBY" && !quotePaymentHold ? <Button label="Put in a bay" onPress={() => openSheet("bay")} />
     : job.status === "DELIVERED" ? <Button label="Next car" onPress={() => router.replace("/(tabs)")} /> : null;
@@ -754,7 +768,7 @@ export default function JobDetailScreen() {
   </>;
 
   const billBlock = (
-        <Block title="Bill">
+        <View ref={billRef}><Block title="Bill">
           {step === "give" ? null : <Panel><ListRow title={formatPaise(job.totalAmount)} sub={payLine} end={billOpen ? "Close" : "Open"} onPress={() => setBillPick(billOpen ? null : job.id)} /></Panel>}
           <View style={{ display: billOpen ? "flex" : "none", gap: 10 }}>
       {bookingMembership && (
@@ -823,30 +837,8 @@ export default function JobDetailScreen() {
         {invoice && <Row label="Bill number" value={invoice.invoiceNumber} />}
         {paymentRead === "ready" && payment?.method === "razorpay_payment_link" && ["pending","processing"].includes(payment.status)?<Button label="Check payment again" size="md" variant="secondary" onPress={()=>setPaymentRetryTick(t=>t+1)}/>:null}
 
-        {!job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED" && (
-          <Button
-            label={UPI_RECORD_ENABLED ? "Take payment" : "Take cash"}
-            disabled={quotePaymentHold}
-            onPress={() => void handleRecordCashPayment()}
-            loading={paymentActionLoading}
-            size="md"
-            style={{ marginTop: spacing.xs }}
-          />
-        )}
-        {!job.cashReconciliationId&&!cashConfirmLive && !payOptimistic && paymentRead === "ready" && payment &&
-          payment.jobId === job.id &&
-          payment.tenantId === job.tenantId &&
-          job.paymentStatus !== "paid" &&
-          (payment.status === "pending" || payment.status === "processing") &&
-          payment.method === "cash" && (
-            <Button
-              label="I have the cash"
-              onPress={handleConfirmCashPayment}
-              loading={paymentActionLoading}
-              size="md"
-              style={{ marginTop: spacing.xs }}
-            />
-          )}
+        {canTakePay && !needsMoney ? takePay : null}
+        {canConfirmCash && !needsMoney ? confirmCash : null}
         {paymentRead === "ready" && payment &&
           payment.jobId === job.id &&
           (payment.status === "pending" || payment.status === "processing") &&
@@ -862,19 +854,19 @@ export default function JobDetailScreen() {
           </Text>
         )}
       {cashConfirm && cashConfirmLive ? <View style={{marginTop:spacing.md,gap:spacing.sm}}>
-        {UPI_RECORD_ENABLED && cashConfirm.mode === "record" && job ? <RecordPaymentFields totalPaise={job.totalAmount} method={payMethod} onMethod={setPayMethod} verified={payVerified} onVerified={setPayVerified} reference={payRef} onReference={setPayRef} /> : null}
+        {UPI_RECORD_ENABLED && cashConfirm.mode === "record" && job ? <RecordPaymentFields totalPaise={job.totalAmount} method={payMethod} onMethod={setPayMethod} verified={payVerified} onVerified={setPayVerified} /> : null}
 
-        <Text style={{color: colors.textPrimary}}>{cashConfirm.mode === "record" ? (UPI_RECORD_ENABLED && payMethod === "upi_manual" ? "Did the customer pay? The office checks the account. It stays unpaid until then." : "Save the cash? The customer paid the full amount here.") : "I have the cash? This closes the payment and makes the bill."}</Text>
+        {cashConfirm.mode === "confirm" ? <Text style={{ fontSize: 15, lineHeight: 20, color: board.ink }}>Do you have the cash? This closes the payment and makes the bill.</Text> : UPI_RECORD_ENABLED && payMethod === "upi_manual" ? <Text style={{ fontSize: 13, lineHeight: 18, color: board.soft }}>The office checks the account. The bill stays unpaid until then.</Text> : UPI_RECORD_ENABLED ? null : <Text style={{ fontSize: 15, lineHeight: 20, color: board.ink }}>Did the customer pay the full amount in cash?</Text>}
         {cashError ? <Text accessibilityRole="alert" style={{color: colors.textPrimary}}>{cashError}</Text> : null}
-        <Button label="Confirm" onPress={() => void performCashAction(cashConfirm.armId)} loading={paymentActionLoading} />
+        <Button label={cashConfirm.mode === "record" && UPI_RECORD_ENABLED && payMethod === "upi_manual" ? "They paid, tell the office" : cashConfirm.mode === "record" ? `Save ${formatPaise(job.totalAmount)} cash` : "Yes, I have it"} onPress={() => void performCashAction(cashConfirm.armId)} loading={paymentActionLoading} />
         <Button label="Cancel" variant="secondary" disabled={paymentActionLoading} onPress={() => { setCashConfirm(null); setCashError(null); }} />
       </View> : null}
       </Box>
       {job.status !== "READY_FOR_DELIVERY" || job.paymentStatus === "paid" ? null : job.totalAmount > 0 && ADMIN_APPROVAL_ENABLED
-        ? <Box><PayLaterAsk key={`later:${job.id}`} job={job} /></Box>
+        ? <View style={{ display: cashConfirmLive ? "none" : "flex" }}><Box><PayLaterAsk key={`later:${job.id}`} job={job} /></Box></View>
         : <Text style={{ fontSize: 14, color: board.soft }}>{MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && job.totalAmount === 0 ? "Close the Club visit before giving the car back." : "Take the full payment before giving the car back."}</Text>}
           </View>
-        </Block>
+        </Block></View>
   );
 
   const more = [
@@ -916,11 +908,12 @@ export default function JobDetailScreen() {
 
         {step === "price" || step === "ok" ? quoteBlock : null}
 
+        {step === "give" && needsMoney ? billBlock : null}
         {step === "final" || step === "give" ? <CarReadyPhoto key={`ready:${job.id}`} job={job} /> : null}
         {showFinalChecks ? <Block title={step === "work" ? "To do" : "Look once more"} note={`${finalChecks.length - finalMissing} of ${finalChecks.length}`}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Block> : null}
         {!job.visitBayPause && job.status === "QUALITY_CHECK" ? <Panel><ListRow title="Something is not right" sub="Goes back to work in the same bay" end="Do again" onPress={() => { openSheet("again"); setStaffAction("rework"); }} /></Panel> : null}
 
-        {step === "give" ? billBlock : null}
+        {step === "give" && !needsMoney ? billBlock : null}
 
         <Block title="Work">
           <Panel>

@@ -173,7 +173,7 @@ describe("DeliveryConfirmPane mounted", () => {
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(DeliveryConfirmPane, { job: job(), onDelivered: () => {}, onCancel: () => {} })); });
     await flush();
-    expect(textOf(el)).toContain("integrity check");
+    expect(textOf(el)).toContain("belongs to another car");
     pressRaw(el, "Give the car back");
     expect(advanceJobStatus).not.toHaveBeenCalled();
   });

@@ -233,7 +233,7 @@ export function DeliveryConfirmPane({ job, onDelivered, onCancel, noProtectionWo
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <Text style={{ color: colors.textPrimary }}>Give the car back? The customer sees it at once.</Text>
+      <Text style={{ color: colors.textPrimary }}>Is the customer taking the car now? They see it in their app at once.</Text>
       {invalid === "verifying" ? (
         <Text style={{ ...typography.caption, color: colors.textMuted }}>Checking your sign-in</Text>
       ) : invalid === "job" ? (
@@ -256,17 +256,17 @@ export function DeliveryConfirmPane({ job, onDelivered, onCancel, noProtectionWo
           <Button label="Load again" variant="secondary" fullWidth={false} disabled={pending} onPress={reload} />
         </View>
       ) : integrityError ? (
-        <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>The car's protection records failed an integrity check (a record does not belong to this car). Go back and reopen the job before delivering.</Text>
+        <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>A work record here belongs to another car. Go back, open this car again, or ask the office.</Text>
       ) : (
         <View style={{ gap: spacing.sm }}>
           {work?.status==='recorded'||work?.status==='needs_review'?<View style={{gap:spacing.sm}}><Text style={{...typography.bodyMedium,color:colors.textPrimary}}>Recorded work</Text><ReviewNotice title={recordedRevision!==null?'Work is written down':'Work is not written down fully'} lines={recordedRevision!==null?["We use what was checked on this visit.",'Nothing to type again.']:['Write down the work, check it and close it before giving the car back.','Leaving it empty does not mean no work was done.']}/></View>:(noProtectionWork ? <NoProtectionWork onReady={setPayload} /> : <DeliveryDeclarationPanel key={`${f?.jobId ?? "job"}-${panelReset}`} protections={protections} disabled={pending} onValidChange={setPayload} />)}
-          <Button label="Load again" variant="ghost" fullWidth={false} disabled={pending} onPress={reload} />
+          {submitError || !noProtectionWork || work?.status === "recorded" || work?.status === "needs_review" ? <Button label="Load again" variant="secondary" fullWidth={false} disabled={pending} onPress={reload} /> : null}
         </View>
       )}
-      {visit?.status==='grouped'?<View style={{gap:spacing.sm}}>{visit.members.map(m=><Text key={m.jobId} style={{color:colors.textPrimary}}>{m.lines.map(l=>l.name).join(' + ')} · {m.serviceStatus} · {m.paymentStatus}</Text>)}<Button label={visitReviewed?'All jobs looked at':'Look at all jobs'} variant="secondary" disabled={pending} onPress={()=>setVisitReviewed(v=>!v)}/></View>:null}
+      {visit?.status==='grouped'?<View style={{gap:spacing.sm}}>{visit.members.map(m=><Text key={m.jobId} style={{color:colors.textPrimary}}>{m.lines.map(l=>l.name).join(' + ')}, {m.serviceStatus}, {m.paymentStatus === 'paid' ? 'paid' : 'not paid yet'}</Text>)}<Button label={visitReviewed?'All jobs looked at':'Look at all jobs'} variant="secondary" disabled={pending} onPress={()=>setVisitReviewed(v=>!v)}/></View>:null}
       {submitError ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>{submitError}</Text> : null}
-      <Button label={f?.visitId?"Give the car back":"Give the car back"} variant="secondary" disabled={!contextValid || loading || loadError || integrityError || !declarationReady || pending} loading={pending} onPress={() => void confirm()} />
-      <Button label="Cancel" variant="ghost" disabled={pending} onPress={onCancel} />
+      <Button label="Give the car back" disabled={!contextValid || loading || loadError || integrityError || !declarationReady || pending} loading={pending} onPress={() => void confirm()} />
+      <Button label="Not yet" variant="secondary" disabled={pending} onPress={onCancel} />
     </View>
   );
 }

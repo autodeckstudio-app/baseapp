@@ -217,7 +217,7 @@ describe("JobDetailScreen route integration", () => {
     expect(textOf(el)).toContain("Protection work on this visit"); // declaration open
     // The original advance control must not compete with Confirm/Cancel.
     expect(textOf(el)).not.toContain("Give car back");
-    press(el, "Cancel");
+    press(el, "Not yet");
     await flush();
     expect(textOf(el)).not.toContain("Protection work on this visit");
     expect(textOf(el)).toContain("Give car back"); // exactly one advance control again
@@ -374,12 +374,12 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     expect(textOf(el)).toContain("I have the cash");
     press(el, "I have the cash");
-    expect(textOf(el)).toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).toContain("Do you have the cash? This closes the payment");
     // The job's tenant changes underneath the armed panel: subscription
     // restarts, the record clears, the panel must close.
     emitJob("jA", mkJob("jA", { paymentStatus: "unpaid", tenantId: "t2" }));
     await flush();
-    expect(textOf(el)).not.toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).not.toContain("Do you have the cash? This closes the payment");
     expect(textOf(el)).toContain("Checking payment");
     // Late delivery on the dead subscription must not resurrect the record.
     act(() => { paymentListeners[0]!.onData({ ...PENDING_CASH, tenantId: "t2" }); });
@@ -396,10 +396,10 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     deliverPayment(null);
     press(el, "Take payment");
-    expect(textOf(el)).toContain("Save the cash? The customer paid the full amount");
+    expect(textOf(el)).toContain("I have ₹100 in cash");
     emitJob("jA", mkJob("jA", { paymentStatus: "paid" }));
     await flush();
-    expect(textOf(el)).not.toContain("Save the cash? The customer paid the full amount");
+    expect(textOf(el)).not.toContain("I have ₹100 in cash");
     expect(svc.recordManualPayment).not.toHaveBeenCalled();
     expect(svc.claimUpiPayment).not.toHaveBeenCalled();
   });
@@ -412,11 +412,11 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     press(el, "I have the cash");
-    expect(textOf(el)).toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).toContain("Do you have the cash? This closes the payment");
     // The pending record is replaced by a NEW record for the same job while
     // the panel is open: the frozen binding (payment id p1) no longer matches.
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData({ ...PENDING_CASH, id: "p2" }); });
-    expect(textOf(el)).not.toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).not.toContain("Do you have the cash? This closes the payment");
     expect(confirm).not.toHaveBeenCalled();
   });
 
@@ -425,10 +425,10 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     press(el, "I have the cash");
-    expect(textOf(el)).toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).toContain("Do you have the cash? This closes the payment");
     emitJob("jA", mkJob("jA", { paymentStatus: "unpaid", tenantId: "t2" }));
     // No flush: the very next render must already hide the panel.
-    expect(textOf(el)).not.toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).not.toContain("Do you have the cash? This closes the payment");
   });
 
   it("a retained old callback after retry cannot republish the old record", async () => {
@@ -453,17 +453,17 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     press(el, "I have the cash");
-    expect(textOf(el)).toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).toContain("Do you have the cash? This closes the payment");
     // B: record swap kills the binding.
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData({ ...PENDING_CASH, id: "p2" }); });
-    expect(textOf(el)).not.toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).not.toContain("Do you have the cash? This closes the payment");
     // A again: identical values return, but the generation moved - dead stays dead.
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData({ ...PENDING_CASH, id: "p1" }); });
-    expect(textOf(el)).not.toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).not.toContain("Do you have the cash? This closes the payment");
     expect(confirm).not.toHaveBeenCalled();
     // A fresh click binds the fresh generation and is the only path through.
     press(el, "I have the cash");
-    expect(textOf(el)).toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).toContain("Do you have the cash? This closes the payment");
   });
 
   it("a retained Confirm onPress after Cancel does not call the payment service", async () => {
@@ -474,9 +474,9 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     press(el, "I have the cash");
-    const retained = capturePress(el, "Confirm");
+    const retained = capturePress(el, "Yes, I have it");
     press(el, "Cancel");
-    expect(textOf(el)).not.toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).not.toContain("Do you have the cash? This closes the payment");
     await act(async () => { retained(); await Promise.resolve(); });
     expect(confirm).not.toHaveBeenCalled();
   });
@@ -489,7 +489,7 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     press(el, "I have the cash");
-    const retained = capturePress(el, "Confirm");
+    const retained = capturePress(el, "Yes, I have it");
     act(() => { el.unmount(); });
     await act(async () => { retained(); await Promise.resolve(); });
     expect(confirm).not.toHaveBeenCalled();
@@ -503,16 +503,16 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     press(el, "I have the cash");
-    let retained = capturePress(el, "Confirm");
+    let retained = capturePress(el, "Yes, I have it");
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData({ ...PENDING_CASH, status: "completed" }); });
-    expect(textOf(el)).not.toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).not.toContain("Do you have the cash? This closes the payment");
     await act(async () => { retained(); await Promise.resolve(); });
     // method flip from a re-armed panel
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     press(el, "I have the cash");
-    retained = capturePress(el, "Confirm");
+    retained = capturePress(el, "Yes, I have it");
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData({ ...PENDING_CASH, method: "upi_manual" }); });
-    expect(textOf(el)).not.toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).not.toContain("Do you have the cash? This closes the payment");
     await act(async () => { retained(); await Promise.resolve(); });
     expect(confirm).not.toHaveBeenCalled();
   });
@@ -554,17 +554,17 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     // Arm p1, capture its Confirm, Cancel.
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     press(el, "I have the cash");
-    const p1OnPress = capturePress(el, "Confirm");
+    const p1OnPress = capturePress(el, "Yes, I have it");
     press(el, "Cancel");
     // Deliver p2 and arm it with a fresh click.
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData({ ...PENDING_CASH, id: "p2" }); });
     press(el, "I have the cash");
-    const p2OnPress = capturePress(el, "Confirm");
+    const p2OnPress = capturePress(el, "Yes, I have it");
     // The retained p1 callback names a dead arm identity: no service call,
     // and the armed p2 panel is untouched.
     await act(async () => { p1OnPress(); await Promise.resolve(); });
     expect(confirm).not.toHaveBeenCalled();
-    expect(textOf(el)).toContain("I have the cash? This closes the payment");
+    expect(textOf(el)).toContain("Do you have the cash? This closes the payment");
     // p2 fires only through its OWN captured identity.
     await act(async () => { p2OnPress(); await Promise.resolve(); });
     expect(confirm).toHaveBeenCalledWith("p2");
@@ -573,10 +573,10 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     // captured callback is dead even though the record is identical.
     act(() => { paymentListeners[paymentListeners.length - 1]!.onData(PENDING_CASH); });
     press(el, "I have the cash");
-    const firstArm = capturePress(el, "Confirm");
+    const firstArm = capturePress(el, "Yes, I have it");
     press(el, "Cancel");
     press(el, "I have the cash");
-    const secondArm = capturePress(el, "Confirm");
+    const secondArm = capturePress(el, "Yes, I have it");
     await act(async () => { firstArm(); await Promise.resolve(); });
     expect(confirm).not.toHaveBeenCalled();
     await act(async () => { secondArm(); await Promise.resolve(); });
@@ -608,10 +608,10 @@ describe("payment read-state guard (no real payments, read-state only)", () => {
     await flush();
     expect(paymentListeners.length).toBeGreaterThan(before);
   });
-it('opening record hides redundant outer action and cash retry is available only for failed cash, never failed online link',async()=>{const el=mk('jA',{paymentStatus:'unpaid'});await flush();deliverPayment(null);press(el,'Take payment');expect(textOf(el)).toContain('Save the cash?');expect(el.root.findAll((n:any)=>n.props.label==='Take payment')).toHaveLength(0);press(el,'Cancel');deliverPayment({...PENDING_CASH,status:'failed'});expect(textOf(el)).toContain('Take payment');deliverPayment({...PENDING_CASH,status:'failed',method:'razorpay_payment_link'});expect(textOf(el)).not.toContain('Take payment');});
-  it('real cash fields receipt checkbox reaches record callable exactly once and listener paid closes collection',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();const el=mk('jA',{paymentStatus:'unpaid'});await flush();deliverPayment(null);press(el,'Take payment');press(el,'Confirm');await flush();expect(textOf(el)).toContain('Confirm you have the cash in hand first.');expect(svc.recordManualPayment).not.toHaveBeenCalled();press(el,'I have the cash');press(el,'Confirm');await flush();expect(svc.recordManualPayment).toHaveBeenCalledTimes(1);expect(svc.recordManualPayment).toHaveBeenCalledWith({jobId:'jA',method:'cash'});emitJob('jA',mkJob('jA',{paymentStatus:'paid'}));deliverPayment({...PENDING_CASH,status:'completed'});await flush();expect(textOf(el)).not.toContain('Take payment');expect(textOf(el)).not.toContain('I have the cash');});
+it('opening record hides redundant outer action and cash retry is available only for failed cash, never failed online link',async()=>{const el=mk('jA',{paymentStatus:'unpaid'});await flush();deliverPayment(null);press(el,'Take payment');expect(textOf(el)).toContain('I have ₹100 in cash');expect(el.root.findAll((n:any)=>n.props.label==='Take payment')).toHaveLength(0);press(el,'Cancel');deliverPayment({...PENDING_CASH,status:'failed'});expect(textOf(el)).toContain('Take payment');deliverPayment({...PENDING_CASH,status:'failed',method:'razorpay_payment_link'});expect(textOf(el)).not.toContain('Take payment');});
+  it('real cash fields receipt checkbox reaches record callable exactly once and listener paid closes collection',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();const el=mk('jA',{paymentStatus:'unpaid'});await flush();deliverPayment(null);press(el,'Take payment');press(el,'Save ₹100 cash');await flush();expect(textOf(el)).toContain('Tick that you have the cash first.');expect(svc.recordManualPayment).not.toHaveBeenCalled();press(el,'I have ₹100 in cash');press(el,'Save ₹100 cash');await flush();expect(svc.recordManualPayment).toHaveBeenCalledTimes(1);expect(svc.recordManualPayment).toHaveBeenCalledWith({jobId:'jA',method:'cash'});emitJob('jA',mkJob('jA',{paymentStatus:'paid'}));deliverPayment({...PENDING_CASH,status:'completed'});await flush();expect(textOf(el)).not.toContain('Take payment');expect(textOf(el)).not.toContain('I have ₹100 in cash');});
 
-  it('cash receipt affirmation dies across operator A to B to A and cannot replay old confirm',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();const el=mk('jA',{paymentStatus:'unpaid'});await flush();deliverPayment(null);press(el,'Take payment');press(el,'I have the cash');const stale=capturePress(el,'Confirm');fireAuth({...STAFF,uid:'replacement'});fireAuth(STAFF);act(()=>stale());await flush();expect(svc.recordManualPayment).not.toHaveBeenCalled();expect(textOf(el)).not.toContain('Cash in hand');});
+  it('cash receipt affirmation dies across operator A to B to A and cannot replay old confirm',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();const el=mk('jA',{paymentStatus:'unpaid'});await flush();deliverPayment(null);press(el,'Take payment');press(el,'I have ₹100 in cash');const stale=capturePress(el,'Save ₹100 cash');fireAuth({...STAFF,uid:'replacement'});fireAuth(STAFF);act(()=>stale());await flush();expect(svc.recordManualPayment).not.toHaveBeenCalled();expect(textOf(el)).not.toContain('I have ₹100 in cash');});
 
  it('payment then job listeners show syncing until both paid, and reverse order holds collection too',async()=>{const el=mk('jA',{paymentStatus:'unpaid'});await flush();deliverPayment({...PENDING_CASH,status:'completed'});expect(textOf(el)).toContain('Checking the payment. Do not take money again.');expect(textOf(el)).not.toContain('Take payment');emitJob('jA',mkJob('jA',{paymentStatus:'paid'}));expect(textOf(el)).not.toContain('Payment records syncing');deliverPayment({...PENDING_CASH,status:'pending'});expect(textOf(el)).toContain('Checking the payment. Do not take money again.');expect(textOf(el)).not.toContain('Take payment');});
 
@@ -629,7 +629,7 @@ it('opening record hides redundant outer action and cash retry is available only
 });
 
 it('actual shared floor badge uses checked member state and service timing never promises whole-car readiness',async()=>{visit.get.mockResolvedValue({status:'grouped',jobId:'jA',visitId:'v',revision:1,state:'working',bill:{totalAmount:20000},members:[{jobId:'jA',status:'READY_FOR_DELIVERY',serviceStatus:'Check work',lines:[{name:'Wash'}],history:[]},{jobId:'jB',status:'IN_PROGRESS',serviceStatus:'In progress',lines:[{name:'Detail'}],history:[]}]});let r:any;await act(async()=>{r=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'one'}));await flush();expect(textOf(r)).toContain('Check work');expect(textOf(r)).not.toContain('Work complete');expect(textOf(r)).toContain('Service estimate');expect(textOf(r)).not.toContain('Expected ready');visit.get.mockRejectedValue(Error('offline'));emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'two'}));await flush();expect(textOf(r)).toContain('This visit did not load');expect(textOf(r)).not.toContain('Work complete');await act(async()=>r.unmount())});
-it('a new cash hold kills an armed counter confirmation and old callbacks cannot collect again',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{paymentStatus:'unpaid'}));await flush();deliverPayment(null);press(el,'Take payment');press(el,'I have the cash');const stale=capturePress(el,'Confirm');emitJob('jA',mkJob('jA',{paymentStatus:'unpaid',cashReconciliationId:'held'}));expect(textOf(el)).toContain('Cash is being checked. Do not take it again.');act(()=>stale());await flush();expect(svc.recordManualPayment).not.toHaveBeenCalled();expect(textOf(el)).not.toContain('Take payment');await act(async()=>el.unmount())});
+it('a new cash hold kills an armed counter confirmation and old callbacks cannot collect again',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{paymentStatus:'unpaid'}));await flush();deliverPayment(null);press(el,'Take payment');press(el,'I have ₹100 in cash');const stale=capturePress(el,'Save ₹100 cash');emitJob('jA',mkJob('jA',{paymentStatus:'unpaid',cashReconciliationId:'held'}));expect(textOf(el)).toContain('Cash is being checked. Do not take it again.');act(()=>stale());await flush();expect(svc.recordManualPayment).not.toHaveBeenCalled();expect(textOf(el)).not.toContain('Take payment');await act(async()=>el.unmount())});
 it('one Work done click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![6]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'stage-v2',operationId:'IN_PROGRESS:stage-v2:forward'});await act(async()=>el.unmount())});
 
 it('bay source distinguishes loaded unassigned, exact reservation, missing bay and unavailable config',async()=>{getStudioConfig.mockResolvedValue({tenantId:'t',bays:[{id:'wash',name:'Wash Bay 1',active:true,bayType:'wash'}]});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{bayId:''}));await flush();expect(textOf(el)).toContain('No bay yet');expect(textOf(el)).not.toContain('Loading bay');emitJob('jA',mkJob('jA',{bayId:'wash'}));await flush();expect(textOf(el)).toContain('Wash Bay 1');emitJob('jA',mkJob('jA',{bayId:'removed'}));await flush();expect(textOf(el)).toContain('Ask the office about the bay');getStudioConfig.mockRejectedValue(Error('unavailable'));emitJob('jA',mkJob('jA',{studioId:'s2',bayId:'wash'}));await flush();expect(textOf(el)).toContain('Bay did not load');expect(textOf(el)).not.toContain('Wash Bay 1');await act(async()=>el.unmount())});

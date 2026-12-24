@@ -115,7 +115,7 @@ export default function LookupScreen() {
           </>
         ) : seen.length ? (
           <Section title="Seen today">
-            <Panel>{seen.slice(0, SHORT).map((j) => { const f = people.face(j); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={[people.customer(j), f.plate].filter(Boolean).join(", ") || undefined} end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
+            <Panel>{seen.slice(0, SHORT).map((j) => { const f = people.face(j); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={[f.plate, people.customer(j)].filter(Boolean).join(", ") || undefined} long end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
           </Section>
         ) : null}
 
