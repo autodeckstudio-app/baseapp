@@ -22,6 +22,7 @@ import { activeReservationsForBays } from "../../lib/bay-reservations.js";
 import { calculatePrice, taxFor } from "../../lib/pricing.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { createInspectionQuote, type QuoteActor } from "@autodeck/core";
+import { leadOf } from "../../lib/car-lead.js";
 import { auditQuoteStep } from "../booking/serviceQuoteJourney.js";
 
 const INSPECTION_QUOTES = "serviceQuoteJourneys";
@@ -33,6 +34,7 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
   await enforceRateLimit(subjectFrom(user), "job.walkinCreate");
 
   const db = getFirestore();
+  const lead = await leadOf(user);
   const now = new Date();
   const nowIso = now.toISOString();
 
@@ -213,7 +215,8 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       serviceId: data.serviceId,
       lines,
       bayId: waiting ? "" : bayId,
-      assignedEmployeeId: user.uid,
+      assignedEmployeeId: null,
+      ...lead,
       status: waiting ? "STANDBY" : "VEHICLE_RECEIVED",
       statusHistory: [
         {
@@ -241,7 +244,7 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       sealedAt: null,
     };
 
-    if(quoteBookingRef){const b:Booking={id:quoteBookingRef.id,tenantId:user.claims.tenantId,studioId:data.studioId,customerId:data.customerId,vehicleId:data.vehicleId,serviceId:data.serviceId,lines,vehicleCategory:data.vehicleCategory,scheduledAt:nowIso,scheduledDate,scheduledTime:utcToLocalTime(now,config.timezone),estimatedEndAt:estimatedEndAt.toISOString(),estimatedEndDate,...(stay?{stay}:{}),estimatedEndTime:utcToLocalTime(estimatedEndAt,config.timezone),durationMinutes:service.estimatedDurationMinutes,bayId:waiting?"":bayId,...(waiting?{standbyArrivedAt:nowIso,standbyAdmittedAt:null}:{}),assignedEmployeeId:user.uid,status:'ACTIVE',priceOnRequest:true,quoteStatus:'requested',priceBreakdown,totalAmount:priceBreakdown.total,membershipId:null,membershipDiscountApplied:false,membershipWashUsed:false,paymentStatus:'unpaid',payMode:'studio',holdExpiresAt:null,notes:data.notes??null,idempotencyKey:'walkin-'+jobRef.id,rescheduleCount:0,confirmedAt:nowIso,cancelledAt:null,cancellationReason:null,createdAt:nowIso,updatedAt:nowIso};
+    if(quoteBookingRef){const b:Booking={id:quoteBookingRef.id,tenantId:user.claims.tenantId,studioId:data.studioId,customerId:data.customerId,vehicleId:data.vehicleId,serviceId:data.serviceId,lines,vehicleCategory:data.vehicleCategory,scheduledAt:nowIso,scheduledDate,scheduledTime:utcToLocalTime(now,config.timezone),estimatedEndAt:estimatedEndAt.toISOString(),estimatedEndDate,...(stay?{stay}:{}),estimatedEndTime:utcToLocalTime(estimatedEndAt,config.timezone),durationMinutes:service.estimatedDurationMinutes,bayId:waiting?"":bayId,...(waiting?{standbyArrivedAt:nowIso,standbyAdmittedAt:null}:{}),assignedEmployeeId:lead?.assignedEmployeeId??null,status:'ACTIVE',priceOnRequest:true,quoteStatus:'requested',priceBreakdown,totalAmount:priceBreakdown.total,membershipId:null,membershipDiscountApplied:false,membershipWashUsed:false,paymentStatus:'unpaid',payMode:'studio',holdExpiresAt:null,notes:data.notes??null,idempotencyKey:'walkin-'+jobRef.id,rescheduleCount:0,confirmedAt:nowIso,cancelledAt:null,cancellationReason:null,createdAt:nowIso,updatedAt:nowIso};
       // Garage inspection (plan step 5, 11 Dec 2026): a car waiting for a quote gets one quote record, with the
       // car already here. Staff write the quote there, the office sends it, the customer says yes and books a slot.
       if(waiting){

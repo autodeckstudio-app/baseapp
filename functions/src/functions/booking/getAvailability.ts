@@ -6,9 +6,10 @@ import { customerHasPriority } from "../../lib/priority-access.js";
 import { heldStartTimes, isPriorityHeld } from "../../lib/priority-hold.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Service, StudioConfig, ServiceJob } from "@autodeck/core";
+import type { Booking, Service, StudioConfig, ServiceJob } from "@autodeck/core";
 import { MAX_SERVICE_SPAN_DAYS } from "@autodeck/core";
 import { extrasProblem } from "../../lib/booking-lines.js";
+import { moreThanOneBay } from "../../lib/moving-booking.js";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -46,17 +47,24 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   if (service.tenantId !== user.claims.tenantId) {
     throw new HttpsError("permission-denied", "Cross-tenant access denied.");
   }
-  if(serviceOnlineBookingIssue(service))throw new HttpsError('failed-precondition',service.customerMenu?.bookingMode==='walk_in'?'This check is walk-in only. No online slot is created.':'The studio must coordinate this service. Confirm timing before work.');
-  if (service.customerMenu?.priceMode==='inspection'&&!data.quoteJourneyId) throw new HttpsError('failed-precondition','Bring your car to the studio for inspection. Agree work and price before service.');
+  // A new time for a booking that exists: what it is and how long it takes was settled when it was booked.
+  const moving = data.bookingId ? (await db.collection(COLLECTIONS.bookings()).doc(data.bookingId).get()).data() as Booking | undefined : undefined;
+  if (data.bookingId) {
+    const mine = moving?.tenantId === user.claims.tenantId && (user.claims.role !== "customer" || moving.customerId === await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid));
+    if (!mine || moving.serviceId !== data.serviceId || moving.studioId !== data.studioId) throw new HttpsError("not-found", "Booking not found.");
+  }
+  if(!moving&&serviceOnlineBookingIssue(service))throw new HttpsError('failed-precondition',service.customerMenu?.bookingMode==='walk_in'?'This check is walk-in only. No online slot is created.':'The studio must coordinate this service. Confirm timing before work.');
+  if (!moving&&service.customerMenu?.priceMode==='inspection'&&!data.quoteJourneyId) throw new HttpsError('failed-precondition','Bring your car to the studio for inspection. Agree work and price before service.');
   if (!service.active || service.catalogueEntryKind==='enquiry') {
     throw new HttpsError("failed-precondition", "Service is not currently available.");
   }
 
   // Extra services in the same visit lengthen the slot. Same rules as createBooking; the price is not needed here.
-  let visitMinutes = service.estimatedDurationMinutes;
+  let visitMinutes = moving?.durationMinutes || service.estimatedDurationMinutes;
   const cartExtras: Service[] = []; // cart order (approved execution order)
   if(data.quoteJourneyId){if(data.extraServiceIds?.length)throw new HttpsError("failed-precondition","Accepted quote covers its exact work only.");const cid=await requireCustomerDocId(db,COLLECTIONS.customers(),user.claims.tenantId,user.uid);const q=(await db.collection(COLLECTIONS.serviceQuoteJourneys()).doc(data.quoteJourneyId).get()).data() as QuoteJourney|undefined;const offer=acceptedServiceQuote(q,{tenantId:user.claims.tenantId,customerId:cid,studioId:data.studioId,serviceId:data.serviceId,vehicleId:q?.scope.vehicleId??"",revision:data.quoteRevision??0,termsVersion:data.quoteTermsVersion??""});if((service.productKey??null)!==q!.scope.productKey||!!q!.requestedReference&&service.name!==q!.scope.coverage)throw new HttpsError('failed-precondition','The selected offering changed. Ask the studio to review the quote.');visitMinutes=offer.workingMinutes;}else if(data.quoteRevision||data.quoteTermsVersion)throw new HttpsError("invalid-argument","Quote reference required.");
-  if (data.extraServiceIds?.length) {
+  const movingParts = moving ? await moreThanOneBay(db, moving, service) : null;
+  if (!moving && data.extraServiceIds?.length) {
     const extraSnaps = await Promise.all(data.extraServiceIds.map((id) => db.collection(COLLECTIONS.services()).doc(id).get()));
     if (extraSnaps.some((x) => !x.exists)) throw new HttpsError("not-found", "Service not found.");
     const extras = extraSnaps.map((x) => ({ ...(x.data() as Service), id: x.id }));
@@ -84,7 +92,8 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   }
 
   // Mixed-bay visit: every stage needs a free bay of its own type (one reservation per stage at booking time).
-  const cartTypes = [...new Set([service.requiredBayType, ...cartExtras.map((e) => e.requiredBayType)])];
+  const parts = movingParts ?? [{ ...service, id: serviceSnap.id }, ...cartExtras];
+  const cartTypes = [...new Set(parts.map((p) => p.requiredBayType))];
   const mixedVisit = cartTypes.length > 1;
   const candidateBays = mixedVisit ? config.bays.filter((b) => b.active && cartTypes.includes(b.bayType)) : compatibleBays;
   if (mixedVisit && cartTypes.some((t) => !candidateBays.some((b) => b.bayType === t))) return { slots: [] };
@@ -113,7 +122,7 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
       const intervals: OccupiedInterval[] = [];
       for (const doc of jobsSnap.docs) {
         const job = doc.data() as ServiceJob;
-        if (hasReleasedBay(job)||job.status === "CANCELLED" || job.status === "DELIVERED" || isReservationBackedPending(job)) continue;
+        if ((moving && job.bookingId === data.bookingId)||hasReleasedBay(job)||job.status === "CANCELLED" || job.status === "DELIVERED" || isReservationBackedPending(job)) continue;
         intervals.push(buildOccupiedInterval(job.scheduledAt, job.estimatedEndAt));
       }
       occupiedByBay.set(bay.id, intervals);
@@ -121,7 +130,7 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   );
 
   // Bays held by bookings' stage reservations (bayReservations) are planned occupancy too.
-  const reservedByBay = await activeReservationsForBays((q) => q.get(), db, data.studioId, candidateBays.map((b) => b.id));
+  const reservedByBay = await activeReservationsForBays((q) => q.get(), db, data.studioId, candidateBays.map((b) => b.id), data.bookingId);
   for (const [reservedBayId, list] of reservedByBay) occupiedByBay.set(reservedBayId, [...(occupiedByBay.get(reservedBayId) ?? []), ...list]);
 
   // A vehicle still physically in a bay keeps it whatever its estimate says (overrun), so that bay offers no slot
@@ -129,7 +138,7 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   const heldBays = await physicallyHeldBayIds((q) => q.get(), db, data.studioId, candidateBays.map((b) => b.id));
   addPhysicalHolds(occupiedByBay, heldBays, new Date(), config.timezone);
 
-  const slots: AvailableSlot[] = mixedVisit ? mixedVisitSlots({ startDate: data.startDate, lookAheadDays, ordered: [{ ...service, id: serviceSnap.id }, ...cartExtras], bays: candidateBays, occupied: occupiedByBay, config }) : computeAvailability({
+  const slots: AvailableSlot[] = mixedVisit ? mixedVisitSlots({ startDate: data.startDate, lookAheadDays, ordered: parts, bays: candidateBays, occupied: occupiedByBay, config }) : computeAvailability({
     startDate: data.startDate,
     lookAheadDays,
     serviceDurationMinutes: visitMinutes,
@@ -162,7 +171,7 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
     }
   }
   // The day the customer gets the car back, which for film and ceramic is not the day the work ends.
-  const days = stayDays([service, ...cartExtras]);
+  const days = moving ? moving.stay?.days : stayDays([service, ...cartExtras]);
   return { slots: visible.slice(0, MAX_RETURNED_SLOTS).map((s) => (days ? { ...s, stay: carStay(days, s.date, s.estimatedEndDate, config) } : s)) };
 });
 

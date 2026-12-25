@@ -13,13 +13,14 @@ import {VisitBayControl} from '../../../components/VisitBayControl';
 import {JoinVisit} from '../../../components/JoinVisit';
 import {useSharedVisit} from '../../../lib/use-shared-visit';
 import {visitReviewedServiceStage} from "@autodeck/core";
+import { CarPerson } from "../../../components/CarPerson";
 import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { FittedSheet, FoundOnCar, WaitingSheet, WorkCard } from "../../../components/WorkCard";
 import { useJobWork } from "../../../lib/use-job-work";
 import { Dock, FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section as Block, StageLine, TopBar, TopIcon, Tube, WIDE, heading, panel } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { carFace } from "../../../lib/job-people";
-import { cardTeam, cardTrack, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
+import { bookedTimePassed, writesPrices, cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
 import { clock } from "../../../lib/coming-in";
 import { JobMaterials } from "../../../components/JobMaterials";
 import { JobStoreParts } from "../../../components/JobStoreParts";
@@ -27,6 +28,7 @@ import { GarageQuotation } from "../../../components/GarageQuotation";
 import { InspectionQuote } from "../../../components/InspectionQuote";
 import { GarageExtraWork } from "../../../components/GarageExtraWork";
 import { JobPriceEditor } from "../../../components/JobPriceEditor";
+import { useMyDay } from "../../../hooks/useMyDay";
 import { JobServiceEditor } from "../../../components/JobServiceEditor";
 import { FinalChecklist } from "../../../components/FinalChecklist";
 import { finalChecksForServices, type FinalCheck } from "@autodeck/core";
@@ -123,8 +125,10 @@ export default function JobDetailScreen() {
   const [startingInspection, setStartingInspection] = useState(false);
   const [vehicle,setVehicle] = useState<Vehicle|null>(null);
   const [customerName,setCustomerName] = useState<string|null>(null);
+  const [customerIs,setCustomerIs] = useState("");
   const [serviceName,setServiceName] = useState<string|null>(null);
   const [requiredBayType, setRequiredBayType] = useState<string | null>(null);
+  const me = useMyDay().person;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
   const wide = useWindowDimensions().width >= WIDE;
@@ -246,7 +250,7 @@ export default function JobDetailScreen() {
           const j = snap.data() as ServiceJob;
           setJob(j);
           void getDoc(doc(db,COLLECTIONS.vehicles(),j.vehicleId)).then(s=>alive&&setVehicle(s.exists()?s.data() as Vehicle:null)).catch(()=>{if(alive)setVehicle(null)});
-          void getDoc(doc(db,COLLECTIONS.customers(),j.customerId)).then(s=>alive&&setCustomerName((s.data() as Customer|undefined)?.name??null)).catch(()=>{if(alive)setCustomerName(null)});
+          void getDoc(doc(db,COLLECTIONS.customers(),j.customerId)).then(s=>{if(!alive)return;const c=s.data() as Customer|undefined;setCustomerName(c?.name??null);setCustomerIs(c?customerKind(c):"")}).catch(()=>{if(alive)setCustomerName(null)});
           void getDoc(doc(db, COLLECTIONS.services(), j.serviceId)).then(s => { if(!alive)return;const data=s.data() as Service|undefined; setRequiredBayType(data?.requiredBayType??null);setServiceName(data?.name??null); }).catch(()=>{if(alive)setServiceName(null)});
 
         }
@@ -591,7 +595,7 @@ export default function JobDetailScreen() {
   async function openReslot() {
     if (!job) return;
     setReslotOpen(true); setReslotLoading(true); setReslotError(null); setReslotPick(null); setReslotDone(false);
-    try { setReslotOptions(await getReslotOptions(job)); }
+    try { setReslotOptions(await getReslotOptions(job, late)); }
     catch (err) { setReslotError(err instanceof Error ? err.message : "The times did not load."); }
     finally { setReslotLoading(false); }
   }
@@ -603,7 +607,7 @@ export default function JobDetailScreen() {
     finally { setReslotBusy(false); }
   }
   function slotLabel(slot: ReslotOption): string {
-    return new Date(slot.startAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) + " IST";
+    return new Date(slot.startAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", ...(late ? {} : { weekday: "short", day: "numeric", month: "short" }), hour: "numeric", minute: "2-digit", hour12: true });
   }
 
   const [staffAction, setStaffAction] = useState<"enqueue" | "admit" | "rework" | null>(null);
@@ -751,7 +755,7 @@ export default function JobDetailScreen() {
   const canCancelWalkin = Boolean(job.isWalkIn) && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid";
   const canLeave = Boolean(job.isWalkIn) && job.status === "STANDBY" && job.paymentStatus === "unpaid" && booking?.priceOnRequest === true && !booking.inspectionQuoteId && booking.quoteStatus !== "approved";
   const covered = membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null);
-  const payLine = job.visitId ? "On the visit bill" : covered ?? payOptimistic ?? unifiedPaymentLabel;
+  const payLine = job.visitId ? "On the visit bill" : (job.status === "CANCELLED" && job.paymentStatus === "unpaid" ? "Nothing to pay" : null) ?? covered ?? payOptimistic ?? unifiedPaymentLabel;
   const needsMoney = job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" && !mayGoHomeUnpaid(job);
   const billOpen = step === "give" || billPick === job.id;
   const customer = customerName?.split(/\s+/)[0] ?? "the customer";
@@ -762,7 +766,11 @@ export default function JobDetailScreen() {
   const open = sheet?.jobId === job.id ? sheet.name : null;
 
   // Taking the money. Once the car is ready this is the page's one black button; before that it sits in the bill.
-  const canTakePay = !job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
+  // Nothing is collected for a car that did not come at its time: it can still be moved to later today, or it ends at closing.
+  // It did not come that day and the booking is kept: it can take any free time, or wait here if it comes now.
+  const waits = Boolean(job.waitingSince) && job.status === "PENDING_VEHICLE";
+  const late = !waits && bookedTimePassed(booking ?? { status: "CONFIRMED", scheduledAt: job.scheduledAt }, job.bookingId ? job.status : "WALK_IN", now);
+  const canTakePay = !late&&!waits&&!job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
   const canConfirmCash = !job.cashReconciliationId&&!cashConfirmLive && !payOptimistic && paymentRead === "ready" && payment &&
           payment.jobId === job.id &&
           payment.tenantId === job.tenantId &&
@@ -795,10 +803,12 @@ export default function JobDetailScreen() {
   const holdLine = quoteWorkHold ? (bookingRead === "loading" ? "Checking the booking." : !booking ? "The booking did not load. Try again before starting." : "Waiting for the customer to say yes.")
     : needsMoney ? (canTakePay || canConfirmCash ? null : paymentRead === "ready" && payment && payment.method !== "cash" && ["pending", "processing"].includes(payment.status) ? "The office is checking the payment." : "Take the payment first.") : !warnedMissing ? null : cardLeft > 0 ? (cardWaiting ? `${cardWaiting.label} has not come yet. Tap again if it is fitted.` : `${cardLeft} not ticked. Tap again if ${cardLeft === 1 ? "it is" : "they are"} done.`) : missingWarning ? `${finalMissing} not ticked. Tap again to go ahead anyway.` : null;
   const press = () => (job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: id ?? "", jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : arrivesHere(job) ? router.push(`/(tabs)/jobs/arrive/${job.id}`) : cardStep ? void finishPart() : (missingWarning && !warnedMissing ? setWarnedMissing(true) : void handleAdvance()));
+  const openTime = () => { openSheet("time"); if (!reslotOpen) void openReslot(); };
+  const openWait = () => { openSheet("wait"); setStaffAction("enqueue"); };
   const goDry = () => void handleGoOutside();
   const doneWord = focus ? partDone(focus) : work?.parts.length ? partDone(work.parts.at(-1)!) : "Work done";
   const main = moveNext ? <Button label={keptBay ? `Move to ${keptBay.name}` : "Pick the next bay"} loading={reassigning} onPress={() => (keptBay ? void handleReassignBay(keptBay.id) : openSheet("bay"))} />
-    : dryNext ? <Button label={`${doneWord}, dry outside`} onPress={() => void finishPart()} loading={advancing} /> : payFirst && canTakePay ? takePay : payFirst && canConfirmCash ? confirmCash : payFirst && cashConfirmLive ? null : canAdvance && !advanceConfirm ? (
+    : dryNext ? <Button label={`${doneWord}, dry outside`} onPress={() => void finishPart()} loading={advancing} /> : payFirst && canTakePay ? takePay : payFirst && canConfirmCash ? confirmCash : payFirst && cashConfirmLive ? null : waits ? (quoteWorkHold ? <Button label="Pick a new time" onPress={openTime} /> : <Button label="Car is here" onPress={openWait} />) : canAdvance && !advanceConfirm ? (
     <Button label={told ?? (step === "work" && work ? (lastPart && garage ? `${doneWord}, test drive` : doneWord) : advanceLabel)} disabled={quoteWorkHold || needsMoney} onPress={press} loading={advancing} style={told ? { backgroundColor: board.done } : {}} />
   ) : !job.visitId && job.status === "STANDBY" && !quotePaymentHold ? <Button label="Put in a bay" onPress={() => openSheet("bay")} />
     : job.status === "DELIVERED" ? <Button label="Next car" onPress={() => router.replace("/(tabs)")} /> : null;
@@ -810,9 +820,11 @@ export default function JobDetailScreen() {
     </View>
   ) : null;
 
-  const quoteBlock = <>
+  // Washers and garage helpers see an agreed price, but never write one. The server refuses it too.
+  const prices = !me || writesPrices(me);
+  const quoteBlock = !prices && booking && booking.quoteStatus !== "approved" ? (booking.priceOnRequest === true && job.status !== "CANCELLED" ? <Block title="Price"><Quiet>{me.work === "garage_helper" ? "The garage manager writes the price." : "A detailer or the office writes the price."}</Quiet></Block> : null) : <>
     {booking?.inspectionQuoteId && job.status !== "CANCELLED" ? <Block title="Price"><Box><InspectionQuote quoteId={booking.inspectionQuoteId} jobId={job.id} /></Box></Block> : null}
-    {booking?.priceOnRequest === true && !booking.inspectionQuoteId && job.status !== "CANCELLED" ? <Block title="Price"><Box><GarageQuotation booking={booking} />{booking.quoteStatus === "approved" && !["DELIVERED", "READY_FOR_DELIVERY"].includes(job.status) ? <GarageExtraWork jobId={job.id} /> : null}</Box></Block> : null}
+    {booking?.priceOnRequest === true && !booking.inspectionQuoteId && job.status !== "CANCELLED" ? <Block title="Price"><Box><GarageQuotation booking={booking} />{prices && booking.quoteStatus === "approved" && !["DELIVERED", "READY_FOR_DELIVERY"].includes(job.status) ? <GarageExtraWork jobId={job.id} /> : null}</Box></Block> : null}
   </>;
 
   const billBlock = (
@@ -923,9 +935,9 @@ export default function JobDetailScreen() {
     dryNext ? <ListRow key="nodry" title="No drying needed" sub="Goes straight to the final check" end="Skip" onPress={() => { closeSheet(); void finishPart({ skipDry: true }); }} /> : null,
     canDry && !dryNext ? <ListRow key="dry" title="Move the car outside" sub="Frees the bay for the next car" end="Move" onPress={() => { closeSheet(); goDry(); }} /> : null,
     canMoveBay || (job.visitId && !closed) ? <ListRow key="bay" title={job.visitId ? "Bay and time" : outside ? "Bring it back into a bay" : "Move to another bay"} end="Move" onPress={() => openSheet("bay")} /> : null,
-    canRetime ? <ListRow key="time" title="Change the time" sub="Before the car arrives" end="Change" onPress={() => { openSheet("time"); if (!reslotOpen) void openReslot(); }} /> : null,
-    job.status === "PENDING_VEHICLE" && job.bookingId && Date.parse(job.scheduledAt) <= now ? <ListRow key="wait" title="Car is here, but no bay is free" end="Wait" onPress={() => { openSheet("wait"); setStaffAction("enqueue"); }} /> : null,
-    !closed && job.paymentStatus !== "paid" ? <ListRow key="work" title="Change the work or price" end="Change" onPress={() => openSheet("work")} /> : null,
+    canRetime ? <ListRow key="time" title="Change the time" sub={waits ? "Any free day" : late ? "Later today only" : "Before the car arrives"} end="Change" onPress={openTime} /> : null,
+    job.status === "PENDING_VEHICLE" && !waits && job.bookingId && Date.parse(job.scheduledAt) <= now ? <ListRow key="wait" title="Car is here, but no bay is free" end="Wait" onPress={openWait} /> : null,
+    !closed && job.paymentStatus !== "paid" ? <ListRow key="work" title={prices ? "Change the work or price" : "Change the work"} end="Change" onPress={() => openSheet("work")} /> : null,
     !closed ? <ListRow key="join" title="Same car, one more job" sub="Joins two jobs into one visit" end="Join" onPress={() => openSheet("join")} /> : null,
     <ListRow key="who" title="Customer and past visits" end="Open" onPress={() => { closeSheet(); router.push(`/(tabs)/lookup/customer/${job.customerId}`); }} />,
     <ListRow key="history" title="What happened so far" end="See" onPress={() => openSheet("history")} />,
@@ -941,7 +953,7 @@ export default function JobDetailScreen() {
         <TopIcon icon="more" label="More" onPress={() => openSheet("more")} />
       </>} />
       {step === "come" ? null : <HallCar look={face.look} name={face.name} />}
-      <HallWords title={face.name} sub={[names.join(", "), face.plate].filter(Boolean).join(", ")} now={job.status === "CANCELLED" ? "Cancelled" : job.visitId ? visitReviewedServiceStage(sharedVisit.data, job.id, sharedVisit.error) : STEP_NOW[step]} note={at.note} late={at.late}>
+      <HallWords title={face.name} sub={[names.join(", "), face.plate].filter(Boolean).join(", ")} now={job.status === "CANCELLED" ? "Cancelled" : job.visitId ? visitReviewedServiceStage(sharedVisit.data, job.id, sharedVisit.error) : waits ? "Did not come" : STEP_NOW[step]} note={waits ? "Kept. It needs a new time" : at.note} late={at.late && !waits}>
         {work && !job.visitId ? <StageLine garage={garage} steps={cardTrack(work.parts, work.ticks, step, quote !== undefined && quote !== null)} /> : <Tube progress={at.progress} garage={garage} label={STEP_NOW[step]} />}
         {wide && action ? <View style={{ marginTop: 16 }}>{action}</View> : null}
       </HallWords>
@@ -971,10 +983,11 @@ export default function JobDetailScreen() {
 
         <Block title="Work">
           <Panel>
+            <CarPerson job={job} />
             {job.visitId ? <ListRow title={sharedVisit.progress?.headline ?? (sharedVisit.error ? "This visit did not load" : "Checking visit")} sub="One visit, more than one job" /> : null}
             {(job.visitId && sharedVisit.progress ? sharedVisit.progress.services.map((s) => ({ id: s.id, name: s.name, status: s.status as string | undefined })) : work && !closed && !["come", "price", "ok", "bay"].includes(step) ? [] : names.map((name) => ({ id: name, name, status: undefined }))).map((s) => <ListRow key={s.id} title={s.name} end={s.status} tone="ink" />)}
-            {job.status === "STANDBY" ? <ListRow title="No bay yet" sub={`Waiting since ${clock(job.standbyArrivedAt ?? job.createdAt)}`} /> : <ListRow title={bayName} sub={isMultiDay && !outside ? `Day ${dayCount.at} of ${dayCount.of}, kept until ${dayWord(job.estimatedEndDate)}` : laterBay ? `Then ${laterBay.name}, kept for this car` : undefined} {...(canMoveBay ? { end: outside ? "Bring back" : "Move", onPress: () => openSheet("bay") } : {})} />}
-            {closed ? null : <ListRow title={job.status === "STANDBY" || (job.status !== "PENDING_VEHICLE" && !hasPlannedEnd(job)) ? "Time not set yet" : job.status === "PENDING_VEHICLE" ? "Comes at" : job.visitId ? "Service estimate" : job.stay ? "Work ends" : "Ready by"} sub={durationLabel} end={job.status === "STANDBY" || (job.status !== "PENDING_VEHICLE" && !hasPlannedEnd(job)) ? undefined : when(job.status === "PENDING_VEHICLE" ? job.scheduledAt : job.estimatedEndAt)} tone="ink" />}
+            {waits ? null : job.status === "STANDBY" ? <ListRow title="No bay yet" sub={`Waiting since ${clock(job.standbyArrivedAt ?? job.createdAt)}`} /> : <ListRow title={bayName} sub={isMultiDay && !outside ? `Day ${dayCount.at} of ${dayCount.of}, kept until ${dayWord(job.estimatedEndDate)}` : laterBay ? `Then ${laterBay.name}, kept for this car` : undefined} {...(canMoveBay ? { end: outside ? "Bring back" : "Move", onPress: () => openSheet("bay") } : {})} />}
+            {closed || waits ? null : <ListRow title={job.status === "STANDBY" || (job.status !== "PENDING_VEHICLE" && !hasPlannedEnd(job)) ? "Time not set yet" : job.status === "PENDING_VEHICLE" ? "Comes at" : job.visitId ? "Service estimate" : job.stay ? "Work ends" : "Ready by"} sub={durationLabel} end={job.status === "STANDBY" || (job.status !== "PENDING_VEHICLE" && !hasPlannedEnd(job)) ? undefined : when(job.status === "PENDING_VEHICLE" ? job.scheduledAt : job.estimatedEndAt)} tone="ink" />}
             {closed || !job.stay ? null : <ListRow title="Goes home" sub={`Stays ${job.stay.days} days`} end={dayWord(goesHomeOn(job))} tone="ink" />}
           </Panel>
         </Block>
@@ -986,7 +999,7 @@ export default function JobDetailScreen() {
 
         <Block title="This car">
           <Panel>
-            <ListRow title={customerName ?? "Customer"} sub={job.isWalkIn ? "Added by the team" : "Booked in the app"} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${job.customerId}`)} />
+            <ListRow title={customerName ?? "Customer"} sub={[customerIs, job.isWalkIn ? "Came without booking" : "Booked"].filter(Boolean).join(", ")} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${job.customerId}`)} />
             {garage ? null : <ListRow title="Full check-up" sub={inspection ? (inspection.status === "finalized" ? "Done" : "Started") : closed ? "Not done" : undefined} {...(inspection ? { end: inspection.status === "finalized" ? "See" : "Go on", onPress: openInspection } : closed ? {} : { end: startingInspection ? "Opening" : "Start", onPress: () => void handleStartInspection() })} />}
             <CarArrivalNote job={job} onEdit={() => router.push(`/(tabs)/jobs/arrive/${job.id}`)} />
           </Panel>
@@ -1108,7 +1121,7 @@ export default function JobDetailScreen() {
       )}
         </View> : null}
         {open === "late" ? <Box><JobDelayControl key={JSON.stringify([job.id, job.updatedAt])} job={job} /></Box> : null}
-        {open === "work" ? <Box><JobServiceEditor key={job.id} job={job} serviceName={serviceName} owner={advanceAuth?staffAuthFingerprint(advanceAuth):null} tenantId={advanceAuth?.tenantId??null} /><JobPriceEditor job={job} approvals={approvals} /></Box> : null}
+        {open === "work" ? <Box><JobServiceEditor key={job.id} job={job} serviceName={serviceName} owner={advanceAuth?staffAuthFingerprint(advanceAuth):null} tenantId={advanceAuth?.tenantId??null} />{prices ? <JobPriceEditor job={job} approvals={approvals} /> : null}</Box> : null}
         {open === "join" ? <Box><JoinVisit key={job.id} job={job} /></Box> : null}
         {open === "office" && ADMIN_APPROVAL_ENABLED ? <Box><AdminRequestPanel targetType="job" targetId={job.id} tenantId={job.tenantId} studioId={job.studioId} /></Box> : null}
         {open === "history" ? <Panel>{job.statusHistory.map((entry, i) => <ListRow key={i} title={JOB_STATUS_LABELS[entry.status] ?? entry.status} end={formatTime(entry.changedAt)} tone="ink" />)}</Panel> : null}
@@ -1129,13 +1142,12 @@ export default function JobDetailScreen() {
             <View style={{ gap: spacing.sm }}>
               {reslotLoading ? <Text style={{ color: colors.textMuted }}>Loading times</Text> : null}
               {reslotError ? <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{reslotError}</Text> : null}
-              {!reslotLoading && !reslotError && reslotOptions.length === 0 ? <Text style={{ color: colors.textMuted }}>No free time in the next 14 days.</Text> : null}
-              <ScrollView style={{ maxHeight: 260 }}>
-                {reslotOptions.map(slot => <TouchableOpacity key={slot.startAt} disabled={reslotBusy} accessibilityRole="button" accessibilityState={{ selected: reslotPick?.startAt === slot.startAt }} onPress={() => setReslotPick(slot)} style={{ padding: spacing.md, marginBottom: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: reslotPick?.startAt === slot.startAt ? colors.accent : colors.textMuted }}><Text style={{ color: colors.textPrimary }}>{slotLabel(slot)}</Text></TouchableOpacity>)}
+              {!reslotLoading && !reslotError && reslotOptions.length === 0 ? <Text style={{ color: colors.textMuted }}>{late ? "Nothing free later today. The office can pick another day." : "No free time in the next 14 days."}</Text> : null}
+              <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {reslotOptions.map((slot) => { const on = reslotPick?.startAt === slot.startAt; return <TouchableOpacity key={slot.startAt} disabled={reslotBusy} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setReslotPick(slot)} style={{ minHeight: 40, paddingHorizontal: 14, justifyContent: "center", borderRadius: 20, borderWidth: 1, borderColor: on ? board.ink : board.choiceEdge, backgroundColor: on ? board.ink : board.card }}><Text style={{ fontSize: 13, fontWeight: "600", color: on ? board.onInk : board.ink }}>{slotLabel(slot)}</Text></TouchableOpacity>; })}
               </ScrollView>
-              {reslotPick ? <><Text style={{ color: colors.textPrimary }}>Move this booking to {slotLabel(reslotPick)}? The studio will recheck bay capacity before saving.</Text><Button label="Change the time" onPress={() => void confirmReslot()} loading={reslotBusy} /></> : null}
-              <Button label="Load the times again" variant="secondary" onPress={() => void openReslot()} disabled={reslotBusy || reslotLoading} />
-              <Button label="Cancel" variant="secondary" onPress={() => { setReslotOpen(false); setReslotPick(null); }} disabled={reslotBusy} />
+              <Button label={reslotPick ? `Move to ${slotLabel(reslotPick)}` : "Pick a time"} disabled={!reslotPick} onPress={() => void confirmReslot()} loading={reslotBusy} />
+              {reslotError || (!reslotLoading && !reslotOptions.length) ? <Button label="Load the times again" variant="secondary" onPress={() => void openReslot()} disabled={reslotBusy || reslotLoading} /> : null}
             </View>
           )}
         </View> : null}

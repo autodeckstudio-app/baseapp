@@ -1,8 +1,8 @@
 // Office People: one row per customer, and the last word says what matters most about them today.
-import { isToCollect, jobDuePaise, vehicleSnapshotLabel, type Customer, type Membership, type ServiceJob, type Vehicle } from "@autodeck/core";
+import { customerKind, isToCollect, jobDuePaise, vehicleSnapshotLabel, type Customer, type Membership, type ServiceJob, type Vehicle } from "@autodeck/core";
 import { formatPaise } from "./format";
 
-export type PeopleFilter = "all" | "owes" | "club" | "wrote";
+export type PeopleFilter = "all" | "app" | "walkin" | "owes" | "club" | "wrote";
 export type Person = {
   id: string; name: string; phone: string; onApp: boolean; cars: Vehicle[]; carLine: string; club: string | null; duePaise: number; unread: number;
   end: string; tone: "late" | "act" | "plain"; order: string;
@@ -46,10 +46,10 @@ export function peopleOf(i: { customers: Customer[]; vehicles: Vehicle[]; jobs: 
       : next ? [next === today ? "Coming today" : `Coming ${lastVisitLabel(`${next}T06:30:00Z`, now)}`, "plain", "3"] as const
       : [last ? lastVisitLabel(last, now) : i.jobs ? "New" : "", "plain", "4"] as const;
     return {
-      id: c.id, name: c.name || "No name yet", phone: c.phone ?? "", onApp: Boolean(c.authUid), cars: own, club: club.get(c.id) ?? null, duePaise, unread, end, tone,
+      id: c.id, name: c.name || "No name yet", phone: c.phone ?? "", onApp: customerKind(c) === "App customer", cars: own, club: club.get(c.id) ?? null, duePaise, unread, end, tone,
       carLine: own.length ? `${carLabel(own[0] as Vehicle)}${own.length > 1 ? ` and ${own.length - 1} more` : ""}` : "No car yet",
       order: `${rank}${rank === "4" ? String(9e15 - Date.parse(last ?? c.createdAt)).padStart(16, "0") : rank === "3" ? next : c.name}`,
     };
   }).sort((a, b) => a.order.localeCompare(b.order));
 }
-export const inFilter = (p: Person, f: PeopleFilter): boolean => f === "owes" ? p.duePaise > 0 : f === "club" ? p.club !== null : f === "wrote" ? p.unread > 0 : true;
+export const inFilter = (p: Person, f: PeopleFilter): boolean => f === "owes" ? p.duePaise > 0 : f === "club" ? p.club !== null : f === "wrote" ? p.unread > 0 : f === "app" ? p.onApp : f === "walkin" ? !p.onApp : true;

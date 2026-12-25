@@ -1,4 +1,4 @@
-import {combinedReturnTotals,type CombinedReturn} from './combined-return-state.js';
+import {combinedReturnTotals,isLateCapture,type CombinedReturn} from './combined-return-state.js';
 // Booking-refund outbox: reserve -> submit to provider -> reconcile/projection.
 //
 // Why an outbox: a provider refund is an external side effect that must happen
@@ -167,7 +167,8 @@ export async function planReserveInTx(
     if (!bookingSnap.exists) return { ok: false, code: "invalid", reason: `payment ${payment.id} booking ${payment.bookingId} missing` };
     const booking = bookingSnap.data() as Booking;
     if (booking.tenantId !== payment.tenantId) return { ok: false, code: "invalid", reason: `payment ${payment.id} booking ${payment.bookingId} tenant ${booking.tenantId} != payment tenant ${payment.tenantId}` };
-    if(booking.combinedPayment){const plan=(booking as Booking&{combinedReturn?:CombinedReturn}).combinedReturn,entry=plan?.entries.find(e=>e.key===i.combinedAllocationApproval?.entryKey);if(!i.combinedAllocationApproval||!plan||plan.status!=='awaiting_admin'||!entry||entry.paymentId!==payment.id||entry.method!=='razorpay_payment_link'||entry.returnPaise!==amount||entry.returnedPaise!==0||entry.requestId) return{ok:false,code:'conflict',reason:'Combined payments require the reviewed original-method allocation approval.'};
+    if(booking.combinedPayment&&isLateCapture(booking,payment)){if(amount!==payment.amount)return{ok:false,code:'invalid',reason:'Money that arrived after the visit was cancelled goes back whole.'};}
+    else if(booking.combinedPayment){const plan=(booking as Booking&{combinedReturn?:CombinedReturn}).combinedReturn,entry=plan?.entries.find(e=>e.key===i.combinedAllocationApproval?.entryKey);if(!i.combinedAllocationApproval||!plan||plan.status!=='awaiting_admin'||!entry||entry.paymentId!==payment.id||entry.method!=='razorpay_payment_link'||entry.returnPaise!==amount||entry.returnedPaise!==0||entry.requestId) return{ok:false,code:'conflict',reason:'Combined payments require the reviewed original-method allocation approval.'};
       // Rule C on a split visit: the second-admin limit applies to the booking's whole return, not to each payment's share.
       approvalBasisPaise=secondApprovalBasisPaise(amount,plan.refundPaise);}
 
@@ -415,13 +416,14 @@ async function projectRefund(db: Firestore, request: RefundRequest & { ref: Fire
       if (job.tenantId !== payment.tenantId) throw new Error(`refund projection rejected: job ${fresh.jobId} tenant ${job.tenantId} != payment tenant ${payment.tenantId}`);
       if (fresh.bookingId && job.bookingId !== fresh.bookingId) throw new Error(`refund projection rejected: job ${fresh.jobId} booking ${job.bookingId} != request booking ${fresh.bookingId}`);
     }
-    let combinedProjection:null|{plan:CombinedReturn;totals:ReturnType<typeof combinedReturnTotals>;jobId:string}=null;
+    let lateCapture=false;let combinedProjection:null|{plan:CombinedReturn;totals:ReturnType<typeof combinedReturnTotals>;jobId:string}=null;
     if (fresh.bookingId) {
       const bookingSnap = await tx.get(db.collection(COLLECTIONS.bookings()).doc(fresh.bookingId));
       if (!bookingSnap.exists) throw new Error(`refund projection rejected: booking ${fresh.bookingId} missing`);
       const booking = bookingSnap.data() as Booking;
       if (booking.tenantId !== payment.tenantId) throw new Error(`refund projection rejected: booking ${fresh.bookingId} tenant ${booking.tenantId} != payment tenant ${payment.tenantId}`);
-      if(booking.combinedPayment){
+      if(booking.combinedPayment&&isLateCapture(booking,payment))lateCapture=true;
+      else if(booking.combinedPayment){
         const plan=(booking as Booking&{combinedReturn?:CombinedReturn}).combinedReturn;
         const entry=plan?.entries.find(e=>e.paymentId===payment.id&&e.requestId===fresh.id);
         if(!plan||plan.status==='awaiting_admin'||!entry||entry.method!=='razorpay_payment_link'||entry.returnPaise!==fresh.amountPaise||entry.returnedPaise!==0)throw new Error('Combined refund lacks an approved original-payment allocation.');
@@ -480,14 +482,15 @@ async function projectRefund(db: Firestore, request: RefundRequest & { ref: Fire
       invoiceReviewNeeded: payment.invoiceId ? true : false,
       updatedAt: now,
     });
-    if (fresh.jobId && !combinedProjection) {
+    // Late money never counted towards the visit, so sending it back changes nothing on the visit or its job.
+    if (fresh.jobId && !combinedProjection && !lateCapture) {
       tx.update(db.collection(COLLECTIONS.jobs()).doc(fresh.jobId), {
         paymentStatus: check.label === "refunded" ? "refunded" : "partial",
         updatedAt: now,
       });
     }
     if(combinedProjection&&fresh.bookingId){const c=combinedProjection;tx.update(db.collection(COLLECTIONS.bookings()).doc(fresh.bookingId),{combinedReturn:c.plan,refundedPaise:c.totals.returned,manualRefundDuePaise:c.totals.cashDue,paymentStatus:c.totals.paymentStatus,refundStatus:c.totals.refundStatus,updatedAt:now});tx.update(db.collection(COLLECTIONS.jobs()).doc(c.jobId),{paymentStatus:c.totals.paymentStatus,updatedAt:now});}
-    if (fresh.bookingId && !combinedProjection) {
+    if (fresh.bookingId && !combinedProjection && !lateCapture) {
       // Requested -> processed: projection happens ONLY on exact provider
       // "processed" evidence, so the booking now carries the real refunded
       // amount and the provider refund id - never a planned figure.

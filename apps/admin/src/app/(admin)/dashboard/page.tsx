@@ -23,7 +23,7 @@ import { useRecords } from "../../../lib/use-labels";
 import { listenToGaragePrices, getExpectedVisits } from "../../../lib/office-queues";
 import { loadInbox } from "../../../lib/messages-service";
 import { listenToOfficeRequests } from "../../../lib/office-request-service";
-import { getOfficeQueue, type OfficeQueue } from "../../../lib/office-queue-service";
+import { getOfficeQueue, QUEUE_NAMES, queueMissed, type OfficeQueue } from "../../../lib/office-queue-service";
 import { getStudioConfig } from "../../../lib/studio-service";
 import { arrivalsToday, carFromRecord, floorBays, isOnTodaysFloor, noCar, withCars, type StudioBay } from "../../../lib/office-today";
 import { Note } from "../../../experience/office-kit";
@@ -55,12 +55,12 @@ export default function DashboardPage() {
   const [unreadMessages, setUnreadMessages] = useState(0);
   // Customer and staff requests waiting on the office. Refreshed every minute and when the tab comes back.
   const [officeQueue, setOfficeQueue] = useState<Partial<OfficeQueue>>({});
+  const loadQueue = () => void getOfficeQueue().then((q) => { setOfficeQueue(q); setMissed((m) => queueMissed(q).reduce(addMissed, m.filter((x) => !QUEUE_NAMES.includes(x)))); }, miss("Customer requests"));
   useEffect(() => {
     if (!claims) return undefined;
-    const load = () => void getOfficeQueue().then((q) => { setOfficeQueue(q); setMissed((m) => m.filter((x) => x !== "Customer requests")); }, miss("Customer requests"));
-    load();
-    const timer = window.setInterval(load, 60_000);
-    const onShow = () => { if (document.visibilityState === "visible") load(); };
+    loadQueue();
+    const timer = window.setInterval(loadQueue, 60_000);
+    const onShow = () => { if (document.visibilityState === "visible") loadQueue(); };
     document.addEventListener("visibilitychange", onShow);
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onShow); };
   }, [claims]);
@@ -162,7 +162,7 @@ export default function DashboardPage() {
 
   return (
     <DashboardView
-      onChanged={() => void getOfficeQueue().then(setOfficeQueue, miss("Customer requests"))}
+      onChanged={loadQueue}
       notice={<><BoundedJobsNotice note={boundedNote} />{todayMissedNote(missed) ? <div className="of-missed" role="status" data-testid="today-missed"><Note title="Some of this could not load">{todayMissedNote(missed)}</Note><button type="button" className="of-text" onClick={() => window.location.reload()}>Refresh</button></div> : null}</>}
       today={today}
       revenueToday={stats.revenueToday}

@@ -1,20 +1,20 @@
 "use client";
-// Bookings week grid: days down, time windows across, cars planned against the window limit.
+// Bookings week grid: days down, time windows across, cars planned in each.
 // A cell opens the Cars board on that day, where the cars are listed.
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { VISIT_WINDOWS, type StudioConfig, type VisitWindow } from "@autodeck/core";
+import { VISIT_WINDOWS, type Booking, type StudioConfig, type VisitWindow } from "@autodeck/core";
 import { getExpectedVisits } from "../lib/office-queues";
 import { getStudioConfig } from "../lib/studio-service";
 import { shiftDay } from "../lib/format";
 import { Sec } from "./office-kit";
 import { OfficeIcon } from "./OfficeIcon";
-import { countByWindow, sundayNote, weekLabel, windowCell, WINDOW_ROW_LABEL } from "./week-windows";
+import { bookedByWindow, countByWindow, sundayNote, weekLabel, windowCell, WINDOW_ROW_LABEL } from "./week-windows";
 
 const DAYS = 7;
 const head = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", timeZone: "UTC" });
 
-export function WeekWindows({ studioId, today }: { studioId: string; today: string }) {
+export function WeekWindows({ studioId, today, bookings }: { studioId: string; today: string; bookings: Booking[] }) {
   const [start, setStart] = useState(today);
   const [cfg, setCfg] = useState<StudioConfig | null>(null);
   const [counts, setCounts] = useState<Record<string, Record<VisitWindow, number>> | null>(null);
@@ -41,7 +41,7 @@ export function WeekWindows({ studioId, today }: { studioId: string; today: stri
   }, [studioId, start]);
 
   return (
-    <Sec title="How full the week is" end={<span className="of-week-nav">
+    <Sec title="Cars by day" end={<span className="of-week-nav">
       <button type="button" className="of-round" aria-label="Previous week" disabled={start <= today} onClick={() => setStart(shiftDay(start, -DAYS))}><OfficeIcon name="back" size={18} /></button>
       <button type="button" className="of-round" aria-label="Next week" onClick={() => setStart(shiftDay(start, DAYS))}><OfficeIcon name="next" size={18} /></button>
     </span>}>
@@ -54,8 +54,9 @@ export function WeekWindows({ studioId, today }: { studioId: string; today: stri
                 <tr key={d} data-today={d === today || undefined}>
                   <th scope="row">{d === today ? "Today" : head(d)}</th>
                   {VISIT_WINDOWS.map((w) => {
+                    const booked = bookedByWindow(bookings, d)[w];
                     if (!counts) return <td key={w}><span aria-hidden="true">…</span></td>;
-                    const cell = windowCell({ day: d, window: w, today, count: counts[d]?.[w] ?? 0, operatingHours: cfg?.operatingHours ?? [], holidays: cfg?.holidays ?? [] });
+                    const cell = windowCell({ day: d, window: w, today, count: booked + (counts[d]?.[w] ?? 0), operatingHours: cfg?.operatingHours ?? [], holidays: cfg?.holidays ?? [] });
                     return <td key={w}>{cell.tone === "closed" ? <span>{cell.text}</span> : <Link data-tone={cell.tone} href={`/jobs?day=${d}`} aria-label={`${head(d)}, ${WINDOW_ROW_LABEL[w]}: ${cell.text}`}>{cell.text}</Link>}</td>;
                   })}
                 </tr>

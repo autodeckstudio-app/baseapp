@@ -19,6 +19,7 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { setJobPricesSchema } from "../../schemas/job-price.js";
 import { applyPriceEdit, type PriceEditInput } from "../../lib/job-price-override.js";
+import { assertWritesPrices } from "../../lib/roster.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 const fail = (m: string): never => { throw new HttpsError("failed-precondition", m); };
@@ -29,6 +30,7 @@ export const setJobPrices = onCall({ region: "asia-south1", enforceAppCheck: sho
   assertRole(user, "studio", "admin");
   const data = validate(setJobPricesSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "approval.create");
+  await assertWritesPrices(user);
 
   const db = getFirestore();
   const jobRef = db.collection(COLLECTIONS.jobs()).doc(data.jobId);

@@ -1,11 +1,11 @@
 "use client";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
-import { carLook, membershipCoveredLabel } from "@autodeck/core";
+import { carLook, customerKind, membershipCoveredLabel } from "@autodeck/core";
 
 import { goBackOrTo, replaceWithoutCounting } from "../../../../lib/go-back";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { bookingCode, isBookingMissed, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
+import { bookingCode, isBookingMissed, needsNewTime, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import {
   listenToBooking,
@@ -93,7 +93,7 @@ export default function BookingDetailPage() {
 
   const car = vehicle ? `${vehicle.make} ${vehicle.model}` : "Car";
   const pay = membershipCoveredLabel(booking) ?? statusLabel(booking.paymentStatus);
-  const fees = booking as { noShowResolution?: string; noShowChargePaise?: number | null };
+  const fees = booking as { missedAt?: string; noShowResolution?: string; noShowChargePaise?: number | null };
   const by = booking.cancelledBy === "admin" ? " by the studio" : booking.cancelledBy === "system" ? ". They did not arrive" : " by the customer";
   const feeWord = booking.cancellationFeeStatus === "due" || !booking.cancellationFeeStatus ? "to collect or waive" : booking.cancellationFeeStatus === "withheld" ? "kept from the refund" : booking.cancellationFeeStatus === "collected" ? "collected" : "waived";
 
@@ -103,14 +103,14 @@ export default function BookingDetailPage() {
         {job ? <Link className="of-go of-go--small" href={`/jobs/${job.id}`}>Open the visit</Link> : null}
       </Head>
       {booking.status === "CANCELLED" ? (
-        <Note title={fees.noShowResolution ? "Cancelled. They did not arrive" : `Cancelled${by}`}>
-          {fees.noShowResolution ? fees.noShowResolution === "waive" ? "No-show charge waived." : `No-show charge ${formatPaise(fees.noShowChargePaise ?? 0)} kept.` : booking.cancellationFeePaise ? `Cancellation fee ${formatPaise(booking.cancellationFeePaise)}, ${feeWord}.` : "No cancellation fee."}
+        <Note title={fees.noShowResolution || fees.missedAt ? "Cancelled. They did not arrive" : `Cancelled${by}`}>
+          {fees.noShowResolution ? fees.noShowResolution === "waive" ? "No-show charge waived." : `No-show charge ${formatPaise(fees.noShowChargePaise ?? 0)} kept.` : booking.cancellationFeePaise ? `Cancellation fee ${formatPaise(booking.cancellationFeePaise)}, ${feeWord}.` : fees.missedAt ? "The car was not here by closing time." : "No cancellation fee."}
         </Note>
       ) : null}
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
           <div className="of-facts-row">
-            <div className="of-card"><b>{isBookingMissed(booking) ? "Missed" : statusLabel(booking.status)}</b><small>{formatDayLong(booking.scheduledDate)}, {formatTime(booking.scheduledAt)}</small></div>
+            <div className="of-card"><b>{isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? "Needs a new time" : statusLabel(booking.status)}</b><small>{formatDayLong(booking.scheduledDate)}, {formatTime(booking.scheduledAt)}</small></div>
             <div className="of-card"><b>{formatPaise(booking.totalAmount)}</b><small>{pay}</small></div>
           </div>
           {booking.id===id&&booking.tenantId===claims?.tenantId&&booking.status==='COMPLETED'?<VisitFeedback target={{bookingId:booking.id}}/>:null}
@@ -121,7 +121,7 @@ export default function BookingDetailPage() {
           <div className="of-stand"><CarPic look={carLook(vehicle)} view="three" /></div>
           <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
           <Rows>
-            <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub="Calls, visits, bills" end="Open" />
+            <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub={customer ? customerKind(customer) : "Calls, visits, bills"} end="Open" />
             <Row title="Car size" end={statusLabel(booking.vehicleCategory)} tone="plain" />
             {payment === undefined && job ? <Row title="Payment" end="Loading payment" tone="plain" /> : payment ? <Row title="Payment" sub={statusLabel(payment.method)} end={statusLabel(payment.status)} tone="plain" /> : <Row title="Payment" end={membershipCoveredLabel(booking) ?? "No payment started yet"} tone="plain" />}
             {invoice ? <Row href={`/invoices/${invoice.id}`} title="Bill" sub={invoice.invoiceNumber ?? statusLabel(invoice.status)} end="Open" /> : null}

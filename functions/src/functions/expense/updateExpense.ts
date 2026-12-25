@@ -1,5 +1,5 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import type { Expense } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertStudio } from "../../middleware/auth.js";
@@ -8,6 +8,7 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { updateExpenseSchema } from "../../schemas/expense.js";
 import { assertValidMinorUnits } from "../../lib/pricing.js";
+import { assertSpendOpen } from "../../lib/salary.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 // Admin-only: correct an expense entry. Changing the date re-derives month.
@@ -38,6 +39,10 @@ export const updateExpense = onCall({ region: "asia-south1" , enforceAppCheck: s
       patch.date = data.date;
       patch.month = data.date.slice(0, 7);
     }
+    // An advance stays with its person; anything else belongs to nobody.
+    if (before.employeeId && (patch.category ?? before.category) !== "SALARY_ADVANCE") patch.employeeId = FieldValue.delete();
+    await assertSpendOpen(tx, db, before);
+    if (patch.month && patch.month !== before.month) await assertSpendOpen(tx, db, { ...before, ...patch, employeeId: before.employeeId } as Expense);
     tx.update(ref, patch);
     writeAuditLog(tx, {
       action: "expense.updated",
@@ -46,7 +51,7 @@ export const updateExpense = onCall({ region: "asia-south1" , enforceAppCheck: s
       user,
       studioId: before.studioId,
       before: { amount: before.amount, category: before.category, date: before.date },
-      after: patch,
+      after: { amount: patch.amount ?? before.amount, category: patch.category ?? before.category, date: patch.date ?? before.date },
     });
   });
 

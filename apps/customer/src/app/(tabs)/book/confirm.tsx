@@ -395,6 +395,8 @@ export default function BookingConfirmScreen() {
         ...(washOn && washOffer ? { membershipId: washOffer.membershipId } : {}),
         ...(sendCode ? { referralCode: sendCode } : {}),
         ...(giftCode ? { giftCode } : {}),
+        // Said next to the payment choice: a paid visit they miss waits for a new time, with no refund.
+        noShowRule: "all",
       });
       if(!current())return;
       created = true;

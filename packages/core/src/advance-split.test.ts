@@ -48,16 +48,10 @@ describe("advanceSplit", () => {
   });
 });
 
-describe("no-show disclosures (item 5, OWNER-APPROVED 2 Nov 21:32:50)", () => {
-  it("pay-at-studio advance line", () => {
-    expect(NO_SHOW_ADVANCE_DISCLOSURE).toContain("20% advance");
-    expect(NO_SHOW_ADVANCE_DISCLOSURE).toContain("Nothing more is charged");
-    expect(NO_SHOW_ADVANCE_DISCLOSURE.toLowerCase()).not.toContain("cancel");
-  });
-  it("full-online line: 20% of service kept, remainder to owner refund approval, never auto-refunded", () => {
-    expect(NO_SHOW_FULL_ONLINE_DISCLOSURE).toContain("20% of the discounted service price");
-    expect(NO_SHOW_FULL_ONLINE_DISCLOSURE).toContain("unused pickup and drop charges");
-    expect(NO_SHOW_FULL_ONLINE_DISCLOSURE).toContain("refund approval");
-    expect(NO_SHOW_FULL_ONLINE_DISCLOSURE.toLowerCase()).not.toContain("cancel");
+describe("what the customer is told about a visit they do not come to (owner, 25 Dec 2026)", () => {
+  it.each([NO_SHOW_ADVANCE_DISCLOSURE, NO_SHOW_FULL_ONLINE_DISCLOSURE])("%s", (line) => {
+    expect(line).toContain("waits for a new time");
+    expect(line).toContain("not refunded");
+    expect(line.toLowerCase()).not.toContain("cancel");
   });
 });

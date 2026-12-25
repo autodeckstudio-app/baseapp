@@ -8,6 +8,7 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { readJobCard } from "../../lib/job-card-read.js";
+import { leadOf, takeIfFree } from "../../lib/car-lead.js";
 import { saveJobWorkSchema } from "../../schemas/job.js";
 
 // The job card's ticks. A tick keeps who and when, also answers the final check it stands for, and never moves the car:
@@ -19,6 +20,7 @@ export const saveJobWork = onCall({ region: "asia-south1", enforceAppCheck: shou
   const data = validate(saveJobWorkSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "job.assignBay");
   const db = getFirestore(), ref = db.collection(COLLECTIONS.jobs()).doc(data.jobId);
+  const lead = await leadOf(user);
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Job not found.");
@@ -65,7 +67,7 @@ export const saveJobWork = onCall({ region: "asia-south1", enforceAppCheck: shou
       const next: FittedWork = { name, kind: part.fits.kind, area, replaces, ...who };
       fitted = { ...(fitted ?? {}), [lineId]: next };
     }
-    tx.update(ref, { workSteps: work, finalChecks: checks, ...(fitted ? { fitted } : {}), updatedAt: now });
+    tx.update(ref, { ...(added.length ? takeIfFree(job, lead) : {}), workSteps: work, finalChecks: checks, ...(fitted ? { fitted } : {}), updatedAt: now });
     writeAuditLog(tx, {
       action: "job.work_saved", entityType: "ServiceJob", entityId: job.id, user, studioId: job.studioId,
       before: { ticked: Object.keys(job.workSteps ?? {}).length },

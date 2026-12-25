@@ -18,10 +18,11 @@ import { useNewAlerts } from "../../hooks/useNewAlerts";
 import { useQuoteStatusByBooking } from "../../hooks/useQuoteStatusByBooking";
 import { useStudioDay } from "../../hooks/useStudioDay";
 import { useTodayExtras } from "../../hooks/useTodayExtras";
+import { carPeople, myOrder } from "../../lib/my-cars";
 import { isGarageType } from "../../lib/next-step";
 import { listenToJobsByDate, listenToStandby } from "../../lib/studio-service";
 import { jobInScope } from "../../lib/team-scope";
-import { hasReleasedBay, jobDuePaise, mayGoHomeUnpaid, STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, todayOrder, visitCars, type TodayCar } from "@autodeck/core";
+import { hasReleasedBay, jobDuePaise, mayGoHomeUnpaid, STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, visitCars, type TodayCar } from "@autodeck/core";
 
 /** Rows shown before "Show all". */
 const SHORT = 6;
@@ -88,13 +89,13 @@ export default function TodaysJobsScreen() {
   // One car is one row, however many services it is in for.
   const cars = visitCars([...standby, ...jobs.filter((j) => j.status !== "STANDBY" && !waitingIds.has(j.id))].filter(inScope))
     .map((j) => todayCar(j, j.bookingId ? quotes[j.bookingId] : undefined, now));
-  const { now: first, next } = todayOrder(cars);
+  const { now: first, mine, rest: next } = myOrder(cars, day.person?.id ?? null);
   const open = (c: TodayCar) => router.push(`/(tabs)/jobs/${c.job.id}`);
   const garage = (j: ServiceJob) => isGarageType((j.bayId ? bayType[j.bayId] : undefined) ?? labels.serviceBayType[j.serviceId]);
   const work = (j: ServiceJob) => (j.lines && j.lines.length > 1 ? j.lines.map((l) => labels.services[l.serviceId] ?? l.name).join(", ") : labels.services[j.serviceId] ?? j.lines?.[0]?.name ?? "");
 
   const face = first ? people.face(first.job) : null;
-  const scope = floor.team && floor.team !== "both" ? <ScopeSwitch showAll={floor.showAll} onChange={floor.setShowAll} /> : null;
+  const scope = floor.scoped ? <ScopeSwitch showAll={floor.showAll} onChange={floor.setShowAll} /> : null;
   const hall = first && face ? (
     <Hall>
       <TopBar right={scope} />
@@ -114,16 +115,19 @@ export default function TodaysJobsScreen() {
     </Hall>
   );
 
+  const others = (c: TodayCar) => carPeople(c.job).filter((p) => p.id !== day.person?.id).map((p) => p.name.split(" ")[0]).join(" and ");
+  const row = (c: TodayCar) => { const f = people.face(c.job), who = others(c), sub = [STEP_TODO[c.step], who ? `with ${who}` : ""].filter(Boolean).join(", "); return <ListRow key={c.job.id} look={f.look} title={f.name} sub={sub || undefined} long end={c.note || "Open"} endSub={f.plate.slice(-4) || undefined} label={`${f.name}, ${f.plate}, ${sub}${c.note ? `, ${c.note}` : ""}`} tone={c.late ? "late" : "ink"} onPress={() => open(c)} />; };
   const rows = showAllNext ? next : next.slice(0, SHORT);
   const after = [
-    ...rows.map((c) => { const f = people.face(c.job); return <ListRow key={c.job.id} look={f.look} title={f.name} sub={STEP_TODO[c.step] || undefined} long end={c.note || "Open"} endSub={f.plate.slice(-4) || undefined} label={`${f.name}, ${f.plate}, ${STEP_TODO[c.step]}${c.note ? `, ${c.note}` : ""}`} tone={c.late ? "late" : "ink"} onPress={() => open(c)} />; }),
+    ...rows.map(row),
     ...(next.length > SHORT ? [<ListRow key="all" title={showAllNext ? "Show fewer" : `Show all ${next.length}`} onPress={() => setShowAllNext((v) => !v)} />] : []),
     ...extras.map((x) => <ListRow key={x.key} look={x.look} title={x.title} sub={x.sub} end={x.end} onPress={() => router.push(x.to as never)} />),
     ...(newAlerts > 0 ? [<ListRow key="alerts" title={newAlerts === 1 ? "New message for you" : "New messages for you"} sub={newAlerts === 1 ? "1 not read" : `${newAlerts} not read`} end="Read" onPress={() => router.push("/(tabs)/alerts")} />] : []),
   ];
-  // Checking in is the first thing of the day, so it sits on top until it is done. Checking out is on Me.
+  // Checking in is the first thing of the day, so it sits on top until it is done. Breaks start on Me and end here too. Checking out is on Me.
   const me = day.readError ? <ListRow title="Your day did not load" sub="Check your internet" end="Try again" onPress={day.retry} />
     : day.ready && day.actions.in ? <ListRow title={day.busy === "in" ? "Checking you in" : "You are not checked in"} sub={day.note ?? "Starts your day"} end="Check in" onPress={() => void day.run("in")} />
+    : day.actions.be ? <ListRow title={day.busy === "be" ? "Ending your break" : "You are on a break"} sub={day.note ?? "Your hours are paused"} end="End break" onPress={() => void day.run("be")} />
     : null;
 
   return (
@@ -132,7 +136,8 @@ export default function TodaysJobsScreen() {
       <FloorPage label="Today" hall={hall}>
         <CheckUpsOnPhone />
         {me ? <Panel>{me}</Panel> : null}
-        <Section title="After this">{after.length ? <Panel>{after}</Panel> : <Quiet>Nothing else is waiting.</Quiet>}</Section>
+        {mine.length ? <Section title="Your cars"><Panel>{mine.map(row)}</Panel></Section> : null}
+        <Section title={mine.length ? "Other cars" : "After this"}>{after.length ? <Panel>{after}</Panel> : <Quiet>Nothing else is waiting.</Quiet>}</Section>
         <WaitingYes tenantId={tenantId} studioId={studioId} />
         <ComingIn tenantId={tenantId} studioId={studioId} owner={owner} today={dayKey} labels={labels} inScope={inScope} hide={first?.job.id} />
       </FloorPage>

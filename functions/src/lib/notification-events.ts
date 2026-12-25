@@ -31,7 +31,7 @@ import type {
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
-import { isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, isBookingMissed, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
+import { timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface NotificationDraft {
@@ -221,13 +221,13 @@ export async function buildNotification(
         | Booking
         | undefined;
       // Skip if the customer already rescheduled or cancelled before this was processed.
-      if (!booking || !isBookingMissed(booking) || (log.metadata?.["scheduledAt"] && log.metadata["scheduledAt"] !== booking.scheduledAt)) return null;
+      if (!booking || !needsNewTime(booking) || (log.metadata?.["scheduledAt"] && log.metadata["scheduledAt"] !== booking.scheduledAt)) return null;
       const vehicle = await vehicleLabel(db, booking.vehicleId);
       return {
         userId: booking.customerId,
         type: "booking_missed",
-        title: "We missed you",
-        body: `Your ${vehicle} slot on ${formatDateIST(booking.scheduledAt)} went unused. Pick a new time when you are ready.`,
+        title: "Your booking is kept",
+        body: `Your ${vehicle} did not come in on ${formatDateIST(booking.scheduledAt)}. Your booking stays. Pick a new time when you are ready.`,
         entityType: "Booking",
         entityId: booking.id,
       };
@@ -571,6 +571,10 @@ export async function buildNotification(
   }
 }
 
+const dayWord = (d: unknown): string => (/^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? new Date(`${String(d)}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "long", timeZone: "UTC" }) : "");
+const monthWord = (m: unknown): string => (/^\d{4}-\d{2}$/.test(String(m)) ? new Date(`${String(m)}-01T00:00:00Z`).toLocaleDateString("en-IN", { month: "long", timeZone: "UTC" }) : "This month");
+const leaveDates = (log: AuditLog): string => [...new Set([dayWord(log.after?.["from"]), dayWord(log.after?.["to"])])].filter(Boolean).join(" to ");
+
 /** Staff-facing alerts: one draft per active admin on the tenant. Price edits
  * alert the office on every change (owner decision, 5 Dec 2026); so do service changes. Returns []
  * for actions with no staff alert. */
@@ -639,6 +643,23 @@ export async function buildStaffAlerts(
       entityId: log.entityId,
       dedupeKey: `${log.id}-staff-${uid}`,
     }));
+  } else if (log.action === "attendance.overtime_asked" || log.action === "staff.leave_asked") {
+    const who = String(log.after?.["name"] ?? "Someone"), note = String(log.after?.["note"] ?? "").trim();
+    title = log.action === "staff.leave_asked" ? `${who} asked for time off` : `${who} added ${timeText(Number(log.after?.["minutes"] ?? 0))} extra`;
+    body = [log.action === "staff.leave_asked" ? leaveDates(log) : dayWord(log.after?.["date"]), note].filter(Boolean).join(". ") || "Answer in Team.";
+  } else if (log.action === "attendance.overtime_decided" || log.action === "staff.leave_decided" || log.action === "salary.paid") {
+    // Only the person it is about hears it. No amount goes into an alert, which can show on a locked phone.
+    const to = String(log.metadata?.["toUid"] ?? ""), said = String(log.after?.["status"] ?? "");
+    if (!to) return [];
+    const [t, b] = log.action === "salary.paid" ? ["Your salary is paid", `${monthWord(log.after?.["month"])}. See it in Me.`]
+      : log.action === "staff.leave_decided" ? [said === "declined" ? "Time off: the office said no" : said === "paid" ? "Time off: yes, paid" : "Time off: yes, not paid", leaveDates(log)]
+      : [said === "approved" ? "Extra time: yes" : "Extra time: the office said no", `${timeText(Number(log.after?.["minutes"] ?? 0))} on ${dayWord(log.after?.["date"])}`];
+    return [{ userId: to, type: "floor_alert_staff", title: t!, body: b!, entityType: null, entityId: null, dedupeKey: `${log.id}-staff-${to}` }];
+  } else if (log.action === "job.assigned") {
+    // Only the person who was given the car hears it, and never about a car they took themselves.
+    const to = String(log.metadata?.["toUid"] ?? "");
+    if (!to || to === log.performedBy) return [];
+    return [{ userId: to, type: "floor_alert_staff", title: "This car is yours now", body: String(log.after?.["registrationNumber"] ?? "") || "Open the car to see the work.", entityType: "Job", entityId: log.entityId, dedupeKey: `${log.id}-staff-${to}` }];
   } else if (customerAsk(log)) {
     const ask = customerAsk(log)!;
     title = ask.title; body = ask.body; entityType = ask.entityType; entityId = ask.entityId;

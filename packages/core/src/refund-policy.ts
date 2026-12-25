@@ -2,8 +2,9 @@
  * Refund rules the owner approved on 13 Dec 2026 (refund design doc, rules A to E).
  * One place for the numbers; Terms, screens and functions read from here.
  *
- * A. No-show on a paid booking: the studio keeps 20% of the service price; the rest is refunded.
- *    Unused pickup and drop is never kept.
+ * A. No-show on a paid booking (owner, 25 Dec 2026): what was paid is not refunded, unless the admin decides otherwise.
+ *    Bookings paid before the customer was told this (no noShowRule on the booking) keep the earlier promise:
+ *    the studio keeps 20% of the service price, the rest and unused pickup and drop are refunded.
  * B. Every refund is approved by an admin. Nothing refunds on its own.
  * C. A refund above Rs 5,000 waits in Refunds until the admin confirms it again with a typed note
  *    (owner, 23 Dec 2026: only the admin approves refunds, so the second step is the same role, not a second person).

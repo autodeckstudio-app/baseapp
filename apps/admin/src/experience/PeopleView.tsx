@@ -13,9 +13,11 @@ import { CarPic, Note, Reach, Row, Rows, Sec } from "./office-kit";
 import { SidePanel } from "./SidePanel";
 
 const PAGE = 40;
-const FILTERS: readonly (readonly [PeopleFilter, string])[] = [["all", "All"], ["owes", "Owes money"], ["club", "Club"], ["wrote", "Wrote to us"]];
+const FILTERS: readonly (readonly [PeopleFilter, string])[] = [["all", "All"], ["app", "On the app"], ["walkin", "Walk-ins"], ["owes", "Owes money"], ["club", "Club"], ["wrote", "Wrote to us"]];
 const EMPTY: Record<PeopleFilter, [string, string]> = {
   all: ["No customers yet", "They appear here after their first booking or sign-in."],
+  app: ["Nobody has signed in yet", "Customers show up here once they sign in to the app."],
+  walkin: ["No walk-ins", "People the team adds at the studio show up here."],
   owes: ["Nobody owes money", "Unpaid bills show up here."],
   club: ["Nobody is in the Club yet", "Members show up here."],
   wrote: ["No new messages", "When a customer writes from the app, they show up here."],
@@ -38,6 +40,7 @@ export function PeopleView(p: { people: Person[] | null; notice?: ReactNode; pla
         <form className="of-find" role="search" onSubmit={(e) => { e.preventDefault(); if (q && !rows.length) p.onPlate(q); }}>
           <input className="of-field" type="search" aria-label="Find a customer by name, phone or plate" placeholder="Name, phone or plate" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} />
         </form>
+        <Link className="of-text of-center" href="/customers/records">All records</Link>
       </div>
       {p.notice}
       {!p.people ? <p role="status" className="of-soft">Loading customers</p>
@@ -46,7 +49,7 @@ export function PeopleView(p: { people: Person[] | null; notice?: ReactNode; pla
             <Rows>
               {rows.slice(0, limit).map((x) => (
                 <button key={x.id} type="button" className="of-row of-person" onClick={() => p.onOpen(x.id)}>
-                  <b>{x.name}</b><span>{x.phone}</span><span>{x.carLine}</span><span>{x.club ? `${x.club} member` : "No plan"}</span><em data-tone={x.tone}>{x.end}</em>
+                  <b>{x.name}</b><span>{x.phone}</span><span><i>{x.onApp ? "App customer" : "Walk-in"}{x.carLine ? ", " : ""}</i>{x.carLine}</span><span>{[x.onApp ? "App customer" : "Walk-in", x.club ? `${x.club} member` : ""].filter(Boolean).join(", ")}</span><em data-tone={x.tone}>{x.end}</em>
                 </button>
               ))}
             </Rows>
@@ -64,7 +67,7 @@ export function PersonPanel({ person, jobs, plan, open, onClose }: { person: Per
   const owed = (jobs ?? []).filter(isToCollect);
   const past = (jobs ?? []).filter((j) => j.status !== "CANCELLED" && !isToCollect(j)).slice(0, 4);
   return (
-    <SidePanel open={open} title={person.name} sub={[person.phone, person.onApp ? "" : "Not on the app yet"].filter(Boolean).join(", ")} onClose={onClose} foot={<Link className="of-go" href={`${all}/book`}>Book a visit</Link>}>
+    <SidePanel open={open} title={person.name} sub={[person.phone, person.onApp ? "App customer" : "Walk-in, not on the app"].filter(Boolean).join(", ")} onClose={onClose} foot={<Link className="of-go" href={`${all}/book`}>Book a visit</Link>}>
       <Reach phone={person.phone} name={person.name} messages={person.onApp ? `${all}#messages` : undefined} />
       {person.unread ? <Rows><Row href={`${all}#messages`} title="Wrote to us" sub={person.unread === 1 ? "1 new message" : `${person.unread} new messages`} end="Reply" tone="go" /></Rows> : null}
       {owed.length ? <Sec title="To pay"><Rows>{owed.map((j) => <Row key={j.id} href={`/jobs/${j.id}`} title={workName(j) || "Visit"} sub={`Since ${formatDate(j.updatedAt)}`} end={formatPaise(jobDuePaise(j))} tone="late" />)}</Rows></Sec> : null}

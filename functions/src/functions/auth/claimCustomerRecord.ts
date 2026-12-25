@@ -124,7 +124,7 @@ export const claimCustomerRecord = onCall({ region: "asia-south1" , enforceAppCh
 
     const nowIso = now.toISOString();
     tx.create(bindingRef, { tenantId: ch.tenantId, customerDocId: ch.customerDocId, createdAt: nowIso });
-    tx.update(customerRef, { authUid: rawAuth.uid, email: ownedEmail, claimedAt: nowIso, updatedAt: nowIso });
+    tx.update(customerRef, { authUid: rawAuth.uid, email: ownedEmail, claimedAt: nowIso, appSince: nowIso, updatedAt: nowIso });
     tx.update(challengeRef, { status: "claimed", claimedBy: rawAuth.uid, claimedAt: nowIso, rev: (ch.rev ?? 1) + 1 });
     writeAuditLog(tx, {
       action: "customer.claimed",

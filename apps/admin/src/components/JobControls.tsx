@@ -2,6 +2,7 @@
 import{VisitScheduleControl}from'./VisitScheduleControl';
 import {VisitBayControl} from "./VisitBayControl";
 import {JoinVisit} from "./JoinVisit";
+import { ChangeTime } from "./ChangeTime";
 import { useEffect, useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import {STEP_BUTTON,isOutside,jobStageCommand,mayGoHomeUnpaid} from "@autodeck/core";
@@ -12,18 +13,12 @@ import { functions, db } from "../lib/firebase";
 import { useAdminAuth } from "../lib/auth-context";
 import { DeliveryDeclaration } from "./DeliveryDeclaration";
 
-type Slot = { date: string; startTime: string; startAt: string };
 const NEXT: Record<string, string> = { PENDING_VEHICLE: "Car is here", VEHICLE_RECEIVED: "Start work", IN_PROGRESS: "Work done, check it", QUALITY_CHECK: "Car is ready", READY_FOR_DELIVERY: "Hand over car" };
-const label = (slot: Slot) => new Date(slot.startAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + " IST";
-
 export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: string }) {
   const [bays, setBays] = useState<{id: string; name: string}[]>([]);
   const [operation, setOperation] = useState<"enqueue" | "admit" | "rework" | null>(null);
   const [bay, setBay] = useState("");
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState(false);
-  const [slots, setSlots] = useState<Slot[]>([]);
-  const [pick, setPick] = useState<Slot | null>(null);
   // The armed advance confirm is an IDENTITY TOKEN, not a flag: it names the
   // job, the stage and the operator it was affirmed for, and the confirm UI
   // renders ONLY while all three still match - synchronously at render time,
@@ -73,30 +68,11 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
     } catch (err) { setError(err instanceof Error ? err.message : "Could not update job."); }
     finally { setBusy(false); }
   }
-  async function loadSlots() {
-    if(busy) return;
-    setOpen(true); setBusy(true); setError(null); setPick(null); setDone(null);
-    try {
-      const startDate = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-      const result = await httpsCallable<unknown, { slots: Slot[] }>(functions, "getAvailability")({ serviceId: job.serviceId, studioId: job.studioId, startDate, lookAheadDays: 14 });
-      setSlots(result.data.slots.filter(slot => Date.parse(slot.startAt) > Date.now()));
-    } catch (err) { setError(err instanceof Error ? err.message : "Could not load upcoming slots."); }
-    finally { setBusy(false); }
-  }
   async function advance() {
     if(busy) return;
     setBusy(true); setError(null); setDone(null);
     try { await httpsCallable(functions, "advanceJobStatus")({ jobId: job.id, ...jobStageCommand(job) }); setAdvanceConfirm(null); }
     catch (err) { setError(err instanceof Error ? err.message : "Could not update the stage."); }
-    finally { setBusy(false); }
-  }
-  async function move() {
-    if (!pick || !job.bookingId || busy) return;
-    setBusy(true); setError(null);
-    try {
-      await httpsCallable(functions, "rescheduleBooking")({ bookingId: job.bookingId, newDate: pick.date, newTime: pick.startTime, idempotencyKey: `admin-${job.id}-${Date.now()}` });
-      setOpen(false); setPick(null); setDone("Moved to the new time.");
-    } catch (err) { setError(err instanceof Error ? err.message : "Could not reschedule. Reload the available times."); }
     finally { setBusy(false); }
   }
   const next = isOutside(job) && job.status === "IN_PROGRESS" ? STEP_BUTTON.dry : NEXT[job.status];
@@ -117,17 +93,7 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
     {job.status === "PENDING_VEHICLE" && job.bookingId ? <button className="of-btn" disabled={busy || Date.parse(job.scheduledAt) > Date.now()} onClick={() => setOperation("enqueue")}>Here, waiting for a bay</button> : null}
     {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">{job.totalAmount === 0 ? "Close the Club visit before handing over." : "Take the payment before handing over."}</p> : null}
     {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (job.status === "READY_FOR_DELIVERY" ? <DeliveryDeclaration key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={() => setAdvanceConfirm(null)} onCancel={() => setAdvanceConfirm(null)} /> : <div className="of-in"><p>{next}? The customer sees it too.</p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void advance()}>Yes</button><button className="of-btn" disabled={busy} onClick={() => setAdvanceConfirm(null)}>Cancel</button></div>) : <button className="of-btn of-btn--main" disabled={busy || (job.status === "READY_FOR_DELIVERY" && !paidOrLater)} onClick={() => job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: routeId, jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void advance()}>{next}</button>}</> : null}
-    {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? <>
-      <p>Coming later? Move it to another time.</p>
-      {!open ? <button className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Change the time</button> : <>
-        {busy ? <p role="status">Loading</p> : null}
-        {!busy && !error && slots.length === 0 ? <p>No free time in the next 14 days.</p> : null}
-        <div className="of-in of-in--tall">{slots.map(slot => <button key={slot.startAt} className={pick?.startAt === slot.startAt ? "of-btn of-btn--main" : "of-btn"} aria-pressed={pick?.startAt === slot.startAt} disabled={busy} onClick={() => setPick(slot)}>{label(slot)}</button>)}</div>
-        {pick ? <><p>Move this booking to {label(pick)}? </p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void move()}>Move it</button></> : null}
-        <button className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Check times again</button>
-        <button className="of-btn" disabled={busy} onClick={() => { setOpen(false); setPick(null); }}>Cancel</button>
-      </>}
-    </> : null}
+    {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? <ChangeTime job={job} /> : null}
     {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <button type="button" className="of-link" disabled={busy} onClick={() => setOperation("rework")}>Not good enough? Send it back</button> : null}
     {advanceConfirm ? null : <JoinVisit job={job}/>}
   </section>;

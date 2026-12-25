@@ -6,8 +6,9 @@
 // cancel/settle callables inside CancelBookingPanel.
 import { useEffect, useRef, useState } from "react";
 import type { Booking, ServiceJob, Service } from "@autodeck/core";
-import { formatDuration, intentKey } from "@autodeck/core";
+import { bookedTimePassed, keptForNewTime, needsNewTime, formatDuration, intentKey } from "@autodeck/core";
 import { setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
+import { ChangeTime } from "./ChangeTime";
 import { CancelBookingPanel } from "./CancelBookingPanel";
 import { StaffQuoteDraftPanel } from "./StaffQuoteDraftPanel";
 import { OfficeQuoteAnswer } from "./OfficeQuoteAnswer";
@@ -62,7 +63,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
   }
 
   // A cancellation that needs a decision comes first; the plain cancel option stays last.
-  const cancelWaits = booking.status === "CANCELLED" || Boolean(booking.cancelIntent);
+  const cancelWaits = booking.status === "CANCELLED";
   const cancel = <CancelBookingPanel booking={booking} job={job} compact={compact} />;
 
   return (
@@ -71,7 +72,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         <div className="of-kv"><span>Date</span><span>{formatDayLong(booking.scheduledDate)}</span></div>
         <div className="of-kv"><span>Time</span><span>{formatTime(booking.scheduledAt)} to {formatTime(booking.estimatedEndAt)}</span></div>
         <div className="of-kv"><span>Length</span><span>{formatDuration(booking.durationMinutes)}</span></div>
-        <div className="of-kv"><span>Bay</span><span>{bayName || "Assigned bay"}</span></div>
+        {needsNewTime(booking) ? null : <div className="of-kv"><span>Bay</span><span>{bayName || "Assigned bay"}</span></div>}
         {booking.rescheduleCount > 0 && <div className="of-kv"><span>Moved</span><span>{booking.rescheduleCount} {booking.rescheduleCount === 1 ? "time" : "times"}</span></div>}
       </BookingReference>
 
@@ -91,6 +92,14 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
               </div>
             </>
           ) : null}
+        </section>
+      ) : null}
+
+      {!compact && job?.status === "PENDING_VEHICLE" && booking.status === "CONFIRMED" && !job.visitId ? (
+        <section className="of-card of-block">
+          <span className="of-label">{needsNewTime(booking) ? "Did not come" : bookedTimePassed(booking, job.status) ? "Running late" : "Change the time"}</span>
+          <p className="of-soft">{needsNewTime(booking) ? "The booking is kept until they pick a new time. They can do it in the app, or you pick it here." : bookedTimePassed(booking, job.status) ? keptForNewTime(booking) ? "Not here yet. If it does not come today, the booking waits for a new time." : "Not here yet. If it does not come by closing time, the booking ends by itself." : "Coming later? Move it to another time."}</p>
+          <ChangeTime job={job} />
         </section>
       ) : null}
 

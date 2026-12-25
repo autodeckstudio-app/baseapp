@@ -12,7 +12,7 @@ check` runs it inside the local stack image, plus the emulator suite.
 | Naming convention | `naming`, `env-names`, `branch-name` | See naming.md |
 | Every collection is in the map | `collections` | Registry: packages/database/src/collections.ts |
 | Names come from the registry | `raw-collection-literals` | |
-| Every composite query has an index | `query-indexes` | Static: sees literal collection and field names only |
+| Every composite query has an index | `functions/src/test/unit/query-indexes.test.ts` | Static: skips queries built from variables |
 | Rules tested per role | `rules-role-tests` | Matrix: functions/src/test/qa/qa-roles-matrix.emulator.test.ts |
 | Shared types not redeclared | `shared-types` | Against exports of packages/core |
 | No orphan or copied files | `orphans-and-duplicates` | Orphans by import name; copies by identical content |

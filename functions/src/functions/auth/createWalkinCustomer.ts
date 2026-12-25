@@ -4,6 +4,7 @@ import { getAuth } from "firebase-admin/auth";
 import { z } from "zod";
 import type { Customer } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import { firstSignIn } from "../../lib/app-customers.js";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
@@ -49,7 +50,7 @@ export const createWalkinCustomer = onCall({ region: "asia-south1" , enforceAppC
     const customer: Customer = {
       id: ref.id, tenantId, authUid: "", name: data.name, phone, email: "",
       notificationPrefs: { push: false, quietMode: true },
-      createdAt: now, updatedAt: now, deletedAt: null,
+      appSince: null, createdAt: now, updatedAt: now, deletedAt: null,
     };
     await db.runTransaction(async (tx) => {
       tx.set(ref, customer);
@@ -61,8 +62,11 @@ export const createWalkinCustomer = onCall({ region: "asia-south1" , enforceAppC
 
   let uid: string;
   let existed = true;
+  let signedIn: string | null = null;
   try {
-    uid = (await adminAuth.getUserByEmail(email)).uid;
+    const login = await adminAuth.getUserByEmail(email);
+    uid = login.uid;
+    signedIn = firstSignIn(login);
   } catch (e) {
     if ((e as { code?: string }).code !== "auth/user-not-found") throw new HttpsError("internal", "Could not check this email.");
     existed = false;
@@ -87,6 +91,7 @@ export const createWalkinCustomer = onCall({ region: "asia-south1" , enforceAppC
       phone,
       email,
       notificationPrefs: { push: true, quietMode: false },
+      appSince: signedIn,
       createdAt: now,
       updatedAt: now,
       deletedAt: null,

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/link", () => ({ default: ({ children, ...p }: { children: unknown }) => <a {...(p as object)}>{children as never}</a> }));
 vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }: Record<string, never>) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));
 import { PeopleView, PersonPanel } from "./PeopleView";
-import { AddStaffPanel, StaffPanel, TeamView } from "./TeamView";
+import { AddStaffPanel, TeamView } from "./TeamView";
 
 vi.stubGlobal("window", { location: { search: "" } });
 const text = (r: ReactTestRenderer) => JSON.stringify(r.toJSON());
@@ -33,34 +33,32 @@ describe("Customers", () => {
     const r = await draw(<PersonPanel person={person("Asha", { unread: 2 })} jobs={jobs} plan={null} open onClose={() => undefined} />);
     for (const w of ["To pay", "Premium Wash", "₹1,600", "2 new messages", "/customers/Asha/book", "Message", "Everything about them"]) expect(text(r)).toContain(w);
     const off = await draw(<PersonPanel person={person("Asha", { onApp: false })} jobs={[]} plan={null} open onClose={() => undefined} />);
-    expect(text(off)).toContain("Not on the app yet"); expect(text(off)).not.toContain("#messages");
+    expect(text(off)).toContain("Walk-in, not on the app"); expect(text(off)).not.toContain("#messages");
   });
 });
 
 const jay = { id: "e", name: "Jay Solanki", role: "studio", active: true, phone: "9800000201", phoneKey: "9800000201", pinSet: true, team: "studio" } as never;
-const acts = () => ({ team: vi.fn(async () => undefined), pin: vi.fn(async () => undefined), mark: vi.fn(async () => undefined), remove: vi.fn(async () => undefined) });
+const answer = { leave: vi.fn(async () => undefined), overtime: vi.fn(async () => undefined) };
 describe("Team", () => {
   it("a list that did not load is never shown as an empty team", async () => {
-    const view = (staff: never[] | null, failed: boolean, records: never[] | null = []) => draw(<TeamView staff={staff} records={records} carsToday={{}} failed={failed} onOpen={() => undefined} onAdd={() => undefined} />);
+    const view = (staff: never[] | null, failed: boolean, records: never[] | null = []) => draw(<TeamView staff={staff} records={records} carsToday={{}} carsMonth={{}} toCheck={{}} asks={[]} answer={answer} failed={failed} onOpen={() => undefined} onAdd={() => undefined} />);
     expect(text(await view(null, true))).toContain("could not load"); expect(text(await view(null, true))).not.toContain("Nobody on the team");
     expect(text(await view([], false))).toContain("Nobody on the team yet");
     const blind = text(await view([jay], false, null));
     expect(blind).toContain("Who is here could not load"); expect(blind).not.toContain("Not in yet");
   });
-  it("sets a PIN with the right mobile, puts a day right, and asks before removing", async () => {
-    const act1 = acts(); const r = await draw(<StaffPanel person={jay} today={undefined} day="2026-12-24" month={[]} open onClose={() => undefined} act={act1} />);
-    await type(r, "New PIN for Jay Solanki", "12"); await send(r, 0); expect(act1.pin).not.toHaveBeenCalled();
-    await type(r, "New PIN for Jay Solanki", "1234"); await send(r, 0); expect(act1.pin).toHaveBeenCalledWith(jay, "9800000201", "1234");
-    await type(r, "What kind of day", "HALF_DAY"); await type(r, "Day", "2026-12-23"); await send(r, 1);
-    expect(act1.mark).toHaveBeenCalledWith(jay, "2026-12-23", "HALF_DAY", "");
-    const row = (words: string) => r.root.findAllByType("button").find((b) => { try { return b.findAll((n) => n.children.includes(words)).length > 0; } catch { return false; } })!;
-    await act(async () => { row("Left the team").props.onClick(); }); expect(act1.remove).not.toHaveBeenCalled();
-    await act(async () => { row("Yes, remove").props.onClick(); }); expect(act1.remove).toHaveBeenCalledTimes(1);
+  it("says which people have days to look at, keeps old office entries apart, and opens someone who left", async () => {
+    const onOpen = vi.fn(); const old = { ...(jay as object), id: "o", name: "Old Office", role: "admin" } as never; const gone = { ...(jay as object), id: "g", name: "Gone Person", active: false, terminatedAt: "2026-12-01T10:00:00Z" } as never;
+    const r = await draw(<TeamView staff={[jay, old, gone]} records={[]} carsToday={{ e: 2 }} carsMonth={{ e: 14 }} toCheck={{ e: 1 }} asks={[]} answer={answer} failed={false} onOpen={onOpen} onAdd={() => undefined} />);
+    for (const w of ["2 cars today, 14 this month, 1 day to look at", "Old office entries", "Left the team"]) expect(text(r)).toContain(w);
+    const row = r.root.findAllByType("button").find((b) => { try { return b.findAll((n) => n.children.includes("Gone Person")).length > 0; } catch { return false; } })!;
+    await act(async () => { row.props.onClick(); }); expect(onOpen).toHaveBeenCalledWith("g");
   });
   it("adds someone only with a name, a real mobile and a 4-number PIN", async () => {
     const onAdd = vi.fn(async () => undefined); const r = await draw(<AddStaffPanel open onClose={() => undefined} onAdd={onAdd} />);
-    await type(r, "Name", "Raj Parmar"); await type(r, "Mobile", "12345"); await type(r, "PIN", "1234"); await send(r); expect(onAdd).not.toHaveBeenCalled();
-    await type(r, "Mobile", "+91 98000 00202"); await send(r);
-    expect(onAdd).toHaveBeenCalledWith({ name: "Raj Parmar", phone: "9800000202", team: "both", pin: "1234" });
+    await type(r, "Name", "Test Person"); await type(r, "Mobile", "12345"); await type(r, "PIN", "1234"); await send(r); expect(onAdd).not.toHaveBeenCalled();
+    await type(r, "Mobile", "+91 98000 00202"); await send(r); expect(onAdd).not.toHaveBeenCalled();
+    await type(r, "Their work", "garage_manager"); await send(r);
+    expect(onAdd).toHaveBeenCalledWith({ name: "Test Person", phone: "9800000202", work: "garage_manager", pin: "1234" });
   });
 });

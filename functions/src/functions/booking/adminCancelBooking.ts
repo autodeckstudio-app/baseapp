@@ -1,10 +1,9 @@
 import { heldAfterCancelFields } from "../../lib/bay-type-lock.js";
 import {checkVisitCancellation} from '../../lib/visit-cancellation.js';
-import {requestCombinedWaitingCancel} from '../../lib/combined-waiting-cancel.js';
 import {decideCombinedReturn} from '../../lib/combined-return.js';
 import { transactionRead } from "../../lib/transaction-read.js";
 import {cancelOfflineVisit} from "../../lib/offline-cancel.js";
-import { requestWaitingCancel, unresolvedCancel } from "../../lib/waiting-cancel.js";
+import { closeOpenPayments, isOpenOnline, readOldIntent, readOpenPayments, settledIntent, writeClosedPayment, writeSettledIntent } from "../../lib/close-open-payments.js";
 // Admin-only cancel for a booking, with the fee and any refund decided here on the server.
 // Cancel and refund are admin-only for now (owner decision); studio staff have no cancel.
 //  - adminCancelBooking: preview=true returns the numbers and writes nothing. Otherwise it cancels in one go:
@@ -16,7 +15,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { z } from "zod";
 import type { Booking, ServiceJob, Payment, Invoice } from "@autodeck/core";
-import { cancellationTerms } from "@autodeck/core";
+import { bookedTimePassed, needsNewTime, visitPaid, cancellationTerms } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
@@ -34,6 +33,7 @@ const adminCancelSchema = z.object({
   /** charge = the customer asked late, the policy fee applies. waive = studio cancelled or goodwill. */
   feeAction: z.enum(["charge", "waive"]),
   preview: z.boolean().optional(),
+  /** Sent by office pages from before 25 Dec 2026. Accepted and no longer needed. */
   paymentCheck:z.object({confirmed:z.literal(true),note:z.string().trim().min(3).max(500)}).strict().optional(),
 }).strict();
 
@@ -69,7 +69,19 @@ export async function runCancel(
     const initialJobs = await db.collection(COLLECTIONS.jobs()).where("bookingId", "==", data.bookingId).limit(2).get();
     if(initialJobs.size>1)throw new HttpsError('failed-precondition','Booking jobs need review before cancellation.');
     if(initialJobs.docs.some(d=>d.data()["visitId"]))throw new HttpsError('failed-precondition','Review this shared visit before cancelling through the office payment flow.');
-    if(booking.combinedPayment){const waiting=await requestCombinedWaitingCancel(db,user,data,actor);if(waiting)return waiting;return decideCombinedReturn(db,user,data,actor,"cancellation");}
+    // After the booked time a paid visit is moved to later that day or it ends at closing time; the customer cannot cancel it for money back.
+    if (actor === "customer" && booking.noShowRule === "all" && (booking.advancePaidAt || booking.paymentStatus !== "unpaid") && bookedTimePassed(booking, initialJobs.docs[0]?.data()["status"] as string | undefined)) {
+      throw new HttpsError("failed-precondition", "Your time has passed. Your booking stays and what you paid stays with it. Pick a new time, or ask us about your payment.");
+    }
+    // A kept visit holds no bay, so letting it go costs nothing. Money already paid follows the promise it was paid under.
+    if (actor === "customer" && needsNewTime(booking) && !visitPaid(booking)) data = { ...data, feeAction: "waive" };
+    if (booking.combinedPayment) {
+      if (data.preview || booking.status === "CANCELLED") return decideCombinedReturn(db, user, data, actor, "cancellation");
+      // Every rule is checked before a link is closed, then again inside the cancelling transaction.
+      await decideCombinedReturn(db, user, { ...data, preview: true }, actor, "cancellation");
+      const closed = await closeOpenPayments(await readOpenPayments(db, booking.id));
+      return decideCombinedReturn(db, user, data, actor, "cancellation", undefined, closed);
+    }
     if (booking.status === "CANCELLED") return { success: true, alreadyCancelled: true };
     if (booking.status === "COMPLETED" || booking.status === "EXPIRED") {
       throw new HttpsError("failed-precondition", `Cannot cancel a booking with status ${booking.status}.`);
@@ -87,35 +99,6 @@ export async function runCancel(
     const advanceSnap=booking.advancePaymentId?await db.collection(COLLECTIONS.payments()).doc(booking.advancePaymentId).get():null;
     if(booking.advancePaymentId&&(!advanceSnap?.exists||advanceSnap.data()?.["bookingId"]!==data.bookingId||advanceSnap.data()?.["tenantId"]!==booking.tenantId||advanceSnap.data()?.["studioId"]!==booking.studioId))throw new HttpsError("failed-precondition","Advance payment binding needs review. The booking is NOT cancelled.");
     const payDocs = [...new Map([...(paySnap?.docs??[]),...(advanceSnap?.exists&&["pending","processing","completed"].includes(advanceSnap.data()?.["status"])?[advanceSnap]:[])].map(d=>[d.id,d])).values()];
-    // Owner rulings: 24 Oct #2 (cancel while payment is in progress waits for the gateway result, then cancels and
-    // records the refund) and 28 Oct 18:03 "okay make the safer flow" (an unpaid online link is closed but the
-    // booking is RETAINED until the payment resolves or the Admin verifies). Closing a link only blocks NEW attempts;
-    // an attempt already at the bank can still capture (Razorpay late authorisation, up to 3 days), and a link's
-    // payments[] shows captured payments only - so provider link-cancel success never proves nothing is in flight.
-    const onlineOpen = payDocs.filter((d) => d.data()!["method"] === "razorpay_payment_link" && ["pending", "processing"].includes(String(d.data()!["status"])));
-    // An open online payment next to an already-completed one cannot be closed safely either (the open link may still
-    // capture): fail closed, never instant-cancel with a late-capture hole (28 Oct reviewer finding).
-    if (onlineOpen.length && !unresolvedCancel(booking) && payDocs.some((d) => d.data()!["status"] === "completed")) {
-      throw new HttpsError("failed-precondition", "This booking has a completed payment and another online payment that is still open. A manual payment check is needed. The booking is NOT cancelled.");
-    }
-    if (unresolvedCancel(booking) || (onlineOpen.length && !payDocs.some((d) => d.data()!["status"] === "completed"))) {
-      if (onlineOpen.length !== 1 && !unresolvedCancel(booking)) throw new HttpsError("failed-precondition", "A manual payment check is needed before cancellation.");
-      if (data.preview) return { preview: true, cancellationPending: true };
-      const open = onlineOpen[0];
-      if (open && !unresolvedCancel(booking) && open.data()!["status"] === "pending") {
-        const lp = open.data() as Payment;
-        if (!lp.razorpayPaymentLinkId) throw new HttpsError("failed-precondition", "This booking's unpaid payment link is missing its provider link id, so it cannot be closed safely. The booking is NOT cancelled.");
-        const lo = await getPaymentProvider().cancelPaymentLink(lp.razorpayPaymentLinkId);
-        if (lo.outcome === "already_paid") throw new HttpsError("failed-precondition", "A payment just arrived on this booking's payment link. The booking is NOT cancelled - refresh and check the payment before cancelling.");
-        if (lo.outcome === "in_progress") throw new HttpsError("unavailable", "The payment provider is still updating this booking's payment link. The booking is NOT cancelled - try again in a moment.");
-        // "cancelled" / "already_inactive": no NEW attempts can start. The booking is still retained below.
-      }
-      if (!open) throw new HttpsError("failed-precondition", "A manual payment check is needed before cancellation.");
-      return requestWaitingCancel(db, booking, open.data() as Payment, user, data.reason);
-    }
-    if (payDocs.some((d) => d.data()!["status"] === "processing")) {
-      throw new HttpsError("failed-precondition", "A payment is still processing on this booking. Wait for it to settle, then cancel.");
-    }
     const completed = payDocs.filter((d) => d.data()!["status"] === "completed");
     if (completed.length > 1) {
       throw new HttpsError("failed-precondition", "This booking has more than one payment. Cancel it by hand and refund each payment from Payments.");
@@ -158,44 +141,8 @@ export async function runCancel(
     const manualRefund = needsRefund && !providerRefund;
     let refundRequestId: string | null = null;
 
-    // 2b. Kill unpaid payment links BEFORE cancelling the booking: a live
-    // link would let the customer pay into a cancelled booking. The provider
-    // must confirm the link is dead first - a paid/partially paid link refuses
-    // cancellation, which is the fail-closed race signal. LIMIT: a link cancel
-    // only blocks NEW attempts; an attempt already in flight (e.g. late
-    // authorisation) can still capture afterwards. That capture is recorded on
-    // the cancelled job and flagged into the office refund-review queue
-    // (invoiceReviewNeeded), never silently kept. The booking is never
-    // cancelled on an unconfirmed link. Never runs on preview (preview returns above).
-    const pendingLinks = payDocs.filter((d) => {
-      const pmt = d.data() as Payment;
-      return pmt.status === "pending" && pmt.method === "razorpay_payment_link";
-    });
-    const cancelledLinkPaymentIds: string[] = [];
-    for (const d of pendingLinks) {
-      const pmt = d.data() as Payment;
-      if (!pmt.razorpayPaymentLinkId) {
-        throw new HttpsError(
-          "failed-precondition",
-          "This booking's unpaid payment link is missing its provider link id, so it cannot be closed safely. The booking is NOT cancelled.",
-        );
-      }
-      const linkOutcome = await getPaymentProvider().cancelPaymentLink(pmt.razorpayPaymentLinkId);
-      if (linkOutcome.outcome === "already_paid") {
-        throw new HttpsError(
-          "failed-precondition",
-          "A payment just arrived on this booking's payment link. The booking is NOT cancelled - refresh and check the payment before cancelling.",
-        );
-      }
-      if (linkOutcome.outcome === "in_progress") {
-        throw new HttpsError(
-          "unavailable",
-          "The payment provider is still updating this booking's payment link. The booking is NOT cancelled - try again in a moment.",
-        );
-      }
-      // "cancelled" or "already_inactive": the link is confirmed dead.
-      cancelledLinkPaymentIds.push(d.id);
-    }
+    // 2b. Close unpaid payment links BEFORE cancelling the booking (lib/close-open-payments.ts).
+    const cancelledLinkPaymentIds = await closeOpenPayments(payDocs.map((d) => d.data() as Payment).filter(isOpenOnline));
 
     // 3. Cancel everything in one transaction.
     interface CommittedPlan { feePaise: number; feeStatus: string; refundPaise: number; paidPaise: number; policyFeePaise: number; manualRefund: boolean }
@@ -234,14 +181,8 @@ export async function runCancel(
       const txAdvance=fresh.advancePaymentId?await tx.get(db.collection(COLLECTIONS.payments()).doc(fresh.advancePaymentId)):null;
       if(fresh.advancePaymentId&&(!txAdvance?.exists||txAdvance.data()?.["bookingId"]!==data.bookingId||txAdvance.data()?.["tenantId"]!==fresh.tenantId||txAdvance.data()?.["studioId"]!==fresh.studioId))throw new HttpsError("failed-precondition","Advance payment binding changed. The booking is NOT cancelled.");
       const txPayDocs = [...new Map([...(pays?.docs??[]),...(txAdvance?.exists&&["pending","processing","completed"].includes(txAdvance.data()?.["status"])?[txAdvance]:[])].map(d=>[d.id,d])).values()];
-      if (txPayDocs.some((d) => d.data()!["status"] === "processing")) {
-        throw new HttpsError("failed-precondition", "A payment is still processing on this booking. Wait for it to settle, then cancel.");
-      }
-      // 28 Oct 18:03 "okay make the safer flow": a booking with an open online link is never instant-cancelled (it waits). The
-      // pre-transaction snapshot found none, so an online link that is pending HERE appeared after the snapshot (e.g. the customer
-      // opened checkout meanwhile). It was never closed at the provider, so fail closed and let the caller retry through the
-      // waiting path. Links this call already closed are excluded; they cannot reach this point (they divert above).
-      if (txPayDocs.some((d) => d.data()!["method"] === "razorpay_payment_link" && d.data()!["status"] === "pending" && !cancelledLinkPaymentIds.includes(d.id))) {
+      // An online payment that appeared after the links were closed was never closed at the provider: stop, and the next try closes it.
+      if (txPayDocs.some((d) => isOpenOnline(d.data() as Payment) && !cancelledLinkPaymentIds.includes(d.id)) || txPayDocs.some((d) => d.data()!["status"] === "processing" && !cancelledLinkPaymentIds.includes(d.id))) {
         throw new HttpsError("failed-precondition", "An online payment was just started on this booking. The booking is NOT cancelled - try again so the payment can be handled safely.");
       }
       const txCompleted = txPayDocs.filter((d) => d.data()!["status"] === "completed");
@@ -313,6 +254,7 @@ export async function runCancel(
         }
       }
       const reads = await readCancelReads(tx, db, fresh, data.bookingId);
+      const oldIntent = await readOldIntent(tx, db, fresh);
 
       // Atomic refund reservation (provider payments only): planned and
       // applied INSIDE this transaction, after fresh booking/job eligibility
@@ -335,23 +277,11 @@ export async function runCancel(
       }
 
       for (const d of txPayDocs) {
-        if (d.data()!["status"] === "pending") {
-          // Links the provider confirmed dead above close with a timestamp and
-          // an audit trail; any other pending record keeps the deployed write.
-          const providerClosed = cancelledLinkPaymentIds.includes(d.id);
-          tx.update(d.ref, { status: "cancelled", ...(providerClosed ? { cancelledAt: now } : {}), updatedAt: now });
-          if (providerClosed) {
-            writeAuditLog(tx, {
-              action: "payment.cancelled",
-              entityType: "Payment",
-              entityId: d.id,
-              user,
-              studioId: (d.data() as Payment).studioId ?? null,
-              after: { status: "cancelled", via: "link_cancelled_on_booking_cancel" },
-            });
-          }
-        }
+        const p = d.data() as Payment;
+        if (cancelledLinkPaymentIds.includes(d.id)) writeClosedPayment(tx, db, p, user, now);
+        else if (p.status === "pending") tx.update(d.ref, { status: "cancelled", updatedAt: now });
       }
+      writeSettledIntent(tx, oldIntent, user.uid, now);
       writeCancelRestores(tx, reads, fresh, data.bookingId, user, now, `Booking cancelled by ${actor}: ${data.bookingId}`);
 
       // Cash/UPI/bank (manual) refunds settle outside the provider by hand.
@@ -383,6 +313,7 @@ export async function runCancel(
         });
       }
       tx.update(bookingRef, {
+        ...settledIntent(fresh),
         status: "CANCELLED",
         cancelledAt: now,
         cancelledBy: actor,

@@ -53,3 +53,6 @@ export function afterWrongPin(rec: Pick<PinRecord, "failed">, now: number): { fa
 export function isLocked(rec: Pick<PinRecord, "lockedUntil">, now: number): boolean {
   return rec.lockedUntil !== null && Date.parse(rec.lockedUntil) > now;
 }
+
+/** An account made only for the PIN sign-in. Someone who used Google keeps their own account, which may also be a customer's. */
+export const isPinAccount = (e: { id: string; authUid: string }): boolean => e.authUid === `staff_${e.id}`;

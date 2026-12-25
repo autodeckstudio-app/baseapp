@@ -8,6 +8,7 @@ import type { ServiceJob, Payment, Customer } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertStudio } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
+import { assertBookedTimeOpen } from "../../lib/booked-time-guard.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { initiatePaymentSchema } from "../../schemas/payment.js";
@@ -52,6 +53,8 @@ export const initiatePayment = onCall({ region: "asia-south1", secrets: ["RAZORP
   if (job.status === "CANCELLED") {
     throw new HttpsError("failed-precondition", "Cannot pay for a cancelled job.");
   }
+
+  await assertBookedTimeOpen(db, job.bookingId, job.status, data.method);
 
   if (
     job.settlementKind === "membership_covered" ||

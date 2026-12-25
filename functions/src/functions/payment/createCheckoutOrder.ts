@@ -4,6 +4,7 @@ import type { Payment } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
+import { assertBookedTimeOpen } from "../../lib/booked-time-guard.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { createCheckoutOrderSchema } from "../../schemas/payment.js";
 import { createRazorpayOrder, findRazorpayOrderByReceipt } from "../../lib/razorpay-checkout.js";
@@ -26,6 +27,8 @@ export const createCheckoutOrder = onCall({ region: "asia-south1", secrets: ["RA
   const payment = snap.data() as Payment;
   if (payment.customerId !== user.uid || payment.tenantId !== user.claims.tenantId) throw new HttpsError("permission-denied", "Cannot pay for this.");
   if (payment.status !== "pending" && payment.status !== "processing") throw new HttpsError("failed-precondition", "This payment is already closed.");
+
+  if (payment.bookingId) await assertBookedTimeOpen(getFirestore(), payment.bookingId, undefined, payment.method);
 
   if (payment.targetType === "membership") throw new HttpsError("failed-precondition", "Membership payments use their existing hosted payment link. Open it from Membership status; contact the studio if it needs checking.");
 

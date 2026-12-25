@@ -3,11 +3,12 @@ import { useState } from "react";
 import { Alert, Platform, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { signOut } from "firebase/auth";
-import { STAFF_TEAM_LABEL } from "@autodeck/core";
+import { leftAt, workWord, writesPrices } from "@autodeck/core";
 import { Button, LoadingState } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { CAR_CREDIT } from "@autodeck/ui/web";
 import { FloorPage, Hall, HallWords, ListRow, Panel, Section, TopBar, panel } from "../../components/floor-kit";
+import { MyMonth } from "../../components/MyMonth";
 import { Sheet } from "../../components/Sheet";
 import { StaffProblem } from "../../components/staff-problem";
 import { useAuth } from "../../hooks/useAuth";
@@ -36,8 +37,10 @@ export default function MeScreen() {
 
   const acts = day.actions;
   const rec = day.record;
-  const team = day.person?.team ? `${STAFF_TEAM_LABEL[day.person.team]} team` : state.claims.role === "admin" ? "Office" : "Studio team";
-  const now = !day.ready ? "" : !rec?.checkInAt ? "not checked in yet" : rec.checkOutAt ? `left at ${clock(rec.checkOutAt)}` : `here since ${clock(rec.checkInAt)}`;
+  const team = day.person ? workWord(day.person) : state.claims.role === "admin" ? "Office" : "";
+  const breakSince = rec?.breaks?.find((b) => !b.endedAt)?.startedAt;
+  const left = rec ? leftAt(rec, Date.now()) : null;
+  const now = !day.ready ? "" : !rec?.checkInAt ? "not checked in yet" : left ? `left at ${clock(left)}` : breakSince ? `on a break since ${clock(breakSince)}` : `here since ${clock(rec.checkInAt)}`;
   const { bars, total } = weekBars(week, rec, today, Date.now());
 
   function leave() {
@@ -66,6 +69,9 @@ export default function MeScreen() {
           </HallWords>
         </Hall>
       )}>
+        {acts.bs || acts.be ? <Panel>{acts.be
+          ? <ListRow title={day.busy === "be" ? "Ending your break" : "You are on a break"} sub="Your hours are paused" end="End break" onPress={() => void day.run("be")} />
+          : <ListRow title={day.busy === "bs" ? "Starting your break" : "Take a break"} end="Start" onPress={() => void day.run("bs")} />}</Panel> : null}
         {total ? (
           <Section title="This week" note={total}>
             <View style={{ ...panel, flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 12 }}>
@@ -80,6 +86,7 @@ export default function MeScreen() {
             </View>
           </Section>
         ) : null}
+        {day.person ? <MyMonth who={day.person.id} today={today} /> : null}
         <Panel>
           {ADMIN_APPROVAL_ENABLED ? <ListRow title="Something is broken" sub="Tell the office" end="Tell" onPress={() => setAsk("broken")} /> : null}
           <ListRow title="Alerts" sub={alerts ? `${alerts} not read` : "Bookings, answers, pickups"} end="Open" onPress={() => router.push("/(tabs)/alerts")} />
@@ -87,7 +94,7 @@ export default function MeScreen() {
         </Panel>
         <Section title="At the desk">
           <Panel>
-            <ListRow title="Prices" sub="Cars waiting for a price" end="Open" onPress={() => router.push("/(tabs)/service-quotes")} />
+            {day.person && !writesPrices(day.person) ? null : <ListRow title="Prices" sub="Cars waiting for a price" end="Open" onPress={() => router.push("/(tabs)/service-quotes")} />}
             <ListRow title="Pickup and drop" end="Open" onPress={() => router.push("/(tabs)/pickups")} />
             <ListRow title="Store orders" end="Open" onPress={() => router.push("/(tabs)/store-orders")} />
           </Panel>

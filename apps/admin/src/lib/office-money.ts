@@ -1,6 +1,6 @@
 // Money, today: what came in, what is still owed, what went out and what was given back, as one list.
 // Pure; the page feeds it live records.
-import { daysSince, vehicleSnapshotLabel, type Expense, type ExpenseCategory, type ExpensePaidVia, type Payment, type ServiceJob, type ToCollectEntry, type VehicleSnapshot } from "@autodeck/core";
+import { daysSince, spentAs, vehicleSnapshotLabel, type Expense, type ExpenseCategory, type ExpensePaidVia, type Payment, type ServiceJob, type SpentAs, type ToCollectEntry, type VehicleSnapshot } from "@autodeck/core";
 import { workName } from "./office-board";
 import { formatDate, formatPaise, formatTime, studioToday } from "./format";
 import { methodLabel } from "./status-label";
@@ -14,7 +14,7 @@ export type MoneyInput = {
   names: Record<string, string>; bills: Record<string, BillFacts>; cars: Record<string, VehicleSnapshot | null>;
 };
 
-export const SPENT_ON: Record<ExpenseCategory, string> = { SUPPLIES: "Materials", EQUIPMENT: "Equipment", RENT: "Rent", UTILITIES: "Power and water", SALARY_ADVANCE: "Salary advance", MAINTENANCE: "Repairs", MARKETING: "Marketing", OTHER: "Other" };
+export const SPENT_ON: Record<SpentAs, string> = { SUPPLIES: "Materials", EQUIPMENT: "Equipment", RENT: "Rent", UTILITIES: "Power and water", SALARY: "Salary", SALARY_ADVANCE: "Salary advance", MAINTENANCE: "Repairs", MARKETING: "Marketing", OTHER: "Other" };
 export const SPENT_WITH: Record<ExpensePaidVia, string> = { CASH: "Cash", UPI: "UPI", CARD: "Card", BANK_TRANSFER: "Bank", OTHER: "Other" };
 
 export const isWaiting = (p: Payment): boolean => p.status === "pending" || p.status === "processing";
@@ -52,7 +52,7 @@ export function paymentRow(p: Payment, i: Pick<MoneyInput, "today" | "names" | "
   return { ...row, sub: car ? by : `${paidFor(p)}, ${by}`, end: formatPaise(p.amount), tone: "plain" };
 }
 export function expenseRow(e: Expense): MoneyRow {
-  return { key: `e:${e.id}`, open: { kind: "out", id: e.id }, title: e.vendor || e.notes || SPENT_ON[e.category], sub: `${SPENT_ON[e.category]}, ${SPENT_WITH[e.paidVia].toLowerCase() === "upi" ? "UPI" : SPENT_WITH[e.paidVia].toLowerCase()}, ${formatDate(e.date)}`, end: `- ${formatPaise(e.amount)}`, tone: "plain" };
+  return { key: `e:${e.id}`, open: { kind: "out", id: e.id }, title: e.vendor || e.notes || SPENT_ON[spentAs(e)], sub: `${SPENT_ON[spentAs(e)]}, ${SPENT_WITH[e.paidVia].toLowerCase() === "upi" ? "UPI" : SPENT_WITH[e.paidVia].toLowerCase()}, ${formatDate(e.date)}`, end: `- ${formatPaise(e.amount)}`, tone: "plain" };
 }
 function dueRow(e: ToCollectEntry<ServiceJob>, i: MoneyInput): MoneyRow {
   return { key: `d:${e.key}`, open: { kind: "due", id: e.key }, title: [carOfJob(e.job, i.cars), i.names[e.job.customerId] ?? ""].filter(Boolean).join(", ") || "Customer", sub: [e.jobs.map(workName).filter(Boolean).join(", "), waitingWords(e.since, i.now)].filter(Boolean).join(". "), end: `${formatPaise(e.duePaise)} due`, tone: "late" };
@@ -88,9 +88,15 @@ export function moneyRows(i: MoneyInput, filter: MoneyFilter, search = ""): Mone
 export const takenOn = (payments: Payment[], day: string): number => payments.filter((p) => p.status === "completed" && isOn(p.createdAt, day)).reduce((s, p) => s + p.amount, 0);
 export const spentOn = (expenses: Expense[], day: string): number => expenses.filter((e) => e.date === day).reduce((s, e) => s + e.amount, 0);
 
+/** Money out as typed. `personId` is whose salary advance it is. */
+export type Spent = { amountPaise: number; category: ExpenseCategory; paidVia: ExpensePaidVia; vendor: string; date: string; notes: string; personId?: string };
+/** What can be picked by hand. A salary is only written when it is paid on the person's page, and an advance is always someone's. */
+export function spendKinds(entry: Expense | null): ExpenseCategory[] {
+  return (Object.keys(SPENT_ON) as SpentAs[]).filter((k): k is ExpenseCategory => k !== "SALARY" && (k !== "SALARY_ADVANCE" || !entry || entry.category === k));
+}
 export type ExpensePatch = { amount?: number; category?: ExpenseCategory; paidVia?: ExpensePaidVia; vendor?: string | null; date?: string; notes?: string | null };
 /** The fields that differ from the saved entry; an empty object means nothing to save. */
-export function expensePatch(before: Expense, after: { amountPaise: number; category: ExpenseCategory; paidVia: ExpensePaidVia; vendor: string; date: string; notes: string }): ExpensePatch {
+export function expensePatch(before: Expense, after: Spent): ExpensePatch {
   const patch: ExpensePatch = {};
   if (after.amountPaise !== before.amount) patch.amount = after.amountPaise;
   if (after.category !== before.category) patch.category = after.category;

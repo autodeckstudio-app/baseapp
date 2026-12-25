@@ -6,6 +6,7 @@
 // active roster entry linked by uid  -> studio (mobile + PIN staff, no email)
 // anyone else                       -> customer
 // old superadmin/accountant claims   -> re-resolved by the same rules
+import { HttpsError } from "firebase-functions/v2/https";
 import type { Auth } from "firebase-admin/auth";
 import type { Firestore } from "firebase-admin/firestore";
 import { FIRST_TENANT_ID, type Employee } from "@autodeck/core";
@@ -16,6 +17,11 @@ export const DEFAULT_OWNER_EMAIL = "autodeckstudio@gmail.com";
 
 export function ownerEmail(): string {
   return (process.env["AUTODECK_OWNER_EMAIL"] ?? DEFAULT_OWNER_EMAIL).trim().toLowerCase();
+}
+
+/** An old staff entry may be the owner's own account. Changing it would lock the owner out, so it is refused. */
+export function assertNotOwner(caller: { uid: string }, e: Pick<Employee, "authUid" | "email">): void {
+  if (e.authUid === caller.uid || e.email?.trim().toLowerCase() === ownerEmail()) throw new HttpsError("failed-precondition", "This is the owner's own account. It stays as it is.");
 }
 
 export interface TokenFacts {

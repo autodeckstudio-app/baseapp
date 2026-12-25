@@ -27,7 +27,8 @@ export const listExpenses = onCall({ region: "asia-south1" , enforceAppCheck: sh
   query = query.orderBy("date", "desc").limit(200);
 
   const snap = await query.get();
-  const expenses = snap.docs.map((d) => d.data() as Expense);
+  // Pay is between the person and the office; staff see the other spending.
+  const expenses = snap.docs.map((d) => d.data() as Expense).filter((e) => user.claims.role !== "studio" || e.category !== "SALARY_ADVANCE");
   const totalPaise = expenses.reduce((sum, e) => sum + e.amount, 0);
   return { expenses, totalPaise };
 });

@@ -27,7 +27,18 @@ export interface Expense {
   date: string; // YYYY-MM-DD (Asia/Kolkata business date)
   month: string; // YYYY-MM, denormalized from date
   notes: string | null;
+  /** Salary and advances: whose. */
+  employeeId?: string;
+  /**
+   * Set only when a month's salary was paid; changed only from the person's own page. Stored as SALARY_ADVANCE because
+   * the security rules already keep that kind from everyone but the office.
+   */
+  salaryMonth?: string;
   createdBy: string; // auth uid of the admin who recorded it
   createdAt: string; // ISO
   updatedAt: string; // ISO
 }
+
+/** What an entry is shown and added up as: a paid salary is not an advance. */
+export type SpentAs = ExpenseCategory | "SALARY";
+export const spentAs = (e: Pick<Expense, "category" | "salaryMonth">): SpentAs => (e.salaryMonth ? "SALARY" : e.category);

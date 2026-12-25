@@ -2,7 +2,7 @@ import React,{useEffect}from'react';import{act,create}from'react-test-renderer';
 const h=vi.hoisted(()=>({uid:'a',studio:'s',focus:0,calls:[]as any[],pending:[]as any[]}));
 vi.mock('expo-router',()=>({useSegments:()=>[],useLocalSearchParams:()=>({}),useRouter:()=>({back(){},replace(){},canGoBack:()=>false}),useFocusEffect:(cb:any)=>useEffect(cb,[cb,h.focus])}));
 vi.mock('../../lib/service-quote-release',()=>({SERVICE_QUOTES_READY:true}));vi.mock('../../lib/firebase',()=>({functions:{}}));
-vi.mock('../../hooks/useAuth',()=>({useAuth:()=>({status:'ready',user:{uid:h.uid},claims:{tenantId:'t',studioId:h.studio,role:'studio'}})}));
+vi.mock('../../hooks/useMyDay',()=>({useMyDay:()=>({person:null})}));vi.mock('../../hooks/useAuth',()=>({useAuth:()=>({status:'ready',user:{uid:h.uid},claims:{tenantId:'t',studioId:h.studio,role:'studio'}})}));
 vi.mock('firebase/functions',()=>({httpsCallable:(_:any,name:string)=>(input:any)=>{h.calls.push({name,input});return new Promise(resolve=>h.pending.push(resolve))}}));
 vi.mock('@autodeck/ui',async()=>({...await vi.importActual<any>('@autodeck/ui'),Button:(p:any)=><button onClick={p.onPress} disabled={p.disabled}>{p.label}</button>}));
 import Screen from'./service-quotes';

@@ -43,20 +43,10 @@ export function advanceSplit(
   return { advancePaise, dueAtStudioPaise: basePaise - advancePaise, basis, rounding };
 }
 
-// Basket item 5 - OWNER-APPROVED 2 Nov 2026 21:32:50 IST ("Yes to the no
-// show rule", phonemsg-01M6EFZJ3S6BG0DGV4VRH52WCE, after the 21:31:35
-// clarification of the exact 21:24 proposal): on a no-show the studio
-// keeps the 20% advance (discounted service incl GST, excl pickup/drop),
-// nothing more is charged. Disclosure is shown BEFORE payment. A no-show
-// is NOT a late cancellation - separate state, no cancellation wording.
+// What a customer is told BEFORE paying about a visit they do not come to (owner, 25 Dec 2026: the paid booking
+// waits for a new time and nothing is refunded by itself; kept-visits.ts). A booking made after reading this
+// carries noShowRule "all"; earlier bookings keep the 20% promise (refund-policy.ts, rule A).
 export const NO_SHOW_ADVANCE_DISCLOSURE =
-  "If you don't show up for your appointment, the studio keeps the 20% advance. Nothing more is charged.";
-
-// Same OWNER-APPROVED no-show rule (2 Nov 21:32:50) applied to the
-// full-online mode: the studio keeps 20% of the discounted service price
-// including GST (never the pickup/drop part); the rest of the payment -
-// including unused pickup/drop charges and their GST - goes to the OWNER's
-// refund APPROVAL. Refunds are never auto-executed. Disclosed BEFORE
-// payment, no cancellation wording (a no-show is not a late cancellation).
+  "If you don't come that day, your booking waits for a new time. The advance you paid stays with it and is not refunded.";
 export const NO_SHOW_FULL_ONLINE_DISCLOSURE =
-  "If you don't show up for your appointment, the studio keeps 20% of the discounted service price. The rest of what you paid - including unused pickup and drop charges - goes to the studio owner for refund approval. Nothing more is charged and nothing is refunded automatically.";
+  "If you don't come that day, your booking waits for a new time. What you paid stays with it and is not refunded.";

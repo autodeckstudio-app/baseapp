@@ -11,6 +11,7 @@ import { z } from "zod";
 import { quoteDraftProblem, quoteDraftSubtotal, QUOTE_LINE_LIMIT, QUOTE_LABEL_MAX, QUOTE_FINDINGS_MAX, QUOTE_LINE_MAX_PAISE } from "@autodeck/core";
 import type { Booking, QuoteDraft, SentQuote, ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import { assertWritesPrices } from "../../lib/roster.js";
 import { extractUser, assertRole, assertTenant, assertStudio } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
@@ -53,6 +54,7 @@ export const submitQuoteDraft = onCall(options, async (request) => {
   const problem = quoteDraftProblem(lines, findings);
   if (problem) throw new HttpsError("invalid-argument", problem);
   await enforceRateLimit(subjectFrom(user), "quote.draft");
+  await assertWritesPrices(user);
   const db = getFirestore();
   const bookingRef = db.collection(COLLECTIONS.bookings()).doc(data.bookingId);
   const draftRef = db.collection(COLLECTIONS.quoteDrafts()).doc(data.bookingId);

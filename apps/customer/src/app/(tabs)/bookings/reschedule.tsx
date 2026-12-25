@@ -4,7 +4,7 @@ import { getBookingById, getAvailability, rescheduleBooking, requestBookingResch
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { extraServiceIdsOf, rescheduleEntry, formatStudioLocal } from "../../../lib/booking-rules";
 import type { Booking } from "@autodeck/core";
-import { rescheduleRule, isBiggerService, isBookingMissed, intentKey, PREMIUM_REQUEST_CUTOFF_HOURS } from "@autodeck/core";
+import { rescheduleRule, isBiggerService, intentKey, PREMIUM_REQUEST_CUTOFF_HOURS } from "@autodeck/core";
 import { Button, Loading, Notice, Screen, T } from "../../../ui/kit";
 import { Facts } from "../../../ui/choices";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
@@ -41,7 +41,7 @@ export default function RescheduleBookingScreen() {
   },[bookingId]);
   useEffect(()=>{loadBooking();return()=>{requestGeneration.current++;slotGeneration.current++}},[loadBooking]);
   const loadSlots=useCallback(()=>{const generation=++slotGeneration.current;setSlots([]);setPendingSlot(null);setSlotsError(null);if(!booking||!svcCategory){setSlotsLoading(false);return;}
-    setSlotsLoading(true);void getAvailability(booking.serviceId,booking.studioId,todayIST(),14,extraServiceIdsOf(booking)).then(rows=>{if(generation===slotGeneration.current)setSlots(rows.filter(s=>Number.isFinite(Date.parse(s.startAt))&&Date.parse(s.startAt)>Date.now()))}).catch(()=>{if(generation===slotGeneration.current)setSlotsError("Available times could not load. Try again.")}).finally(()=>{if(generation===slotGeneration.current)setSlotsLoading(false)});
+    setSlotsLoading(true);void getAvailability(booking.serviceId,booking.studioId,todayIST(),14,extraServiceIdsOf(booking),booking.id).then(rows=>{if(generation===slotGeneration.current)setSlots(rows.filter(s=>Number.isFinite(Date.parse(s.startAt))&&Date.parse(s.startAt)>Date.now()))}).catch(()=>{if(generation===slotGeneration.current)setSlotsError("Available times could not load. Try again.")}).finally(()=>{if(generation===slotGeneration.current)setSlotsLoading(false)});
   },[booking,svcCategory]);
   useEffect(()=>{loadSlots();return()=>{slotGeneration.current++}},[loadSlots]);
   if(loading)return <Loading label="Opening your booking"/>;
@@ -52,17 +52,20 @@ export default function RescheduleBookingScreen() {
   // Premium (pay-at-studio) bookings use the request-and-approve flow (item 6,
   // PREVIEW): the customer sends a request and the studio confirms. The callable
   // enforces the one-request and >=24h rules authoritatively.
-  const isPremiumRequest = isBiggerService(svcCategory);
   const entry = rescheduleEntry(booking, svcCategory);
+  const keptOne = entry.mode === "new-time";
+  const isPremiumRequest = entry.mode !== "today" && !keptOne && isBiggerService(svcCategory);
   const unsupportedVisit = Boolean(booking.visitId) || (booking.lines?.length ?? 0) > 1;
   const rule = rescheduleRule(svcCategory);
   const hoursUntil = (new Date(booking.scheduledAt).getTime() - Date.now()) / 3600000;
-  const eligible =
+  // Later today: the visit's own day until closing, for every service. Other days follow the ordinary rules.
+  const today = entry.mode === "today" ? entry.date : null;
+  const shown = today ? slots.filter((s) => s.date === today && Date.parse(s.startAt) > Date.parse(booking.scheduledAt)) : slots;
+  const eligible = !!today || keptOne ||
     booking.status === "CONFIRMED" && !unsupportedVisit &&
     (isPremiumRequest
       ? entry.mode === "request" && hoursUntil >= PREMIUM_REQUEST_CUTOFF_HOURS
-      : (isBookingMissed(booking) || (booking.rescheduleCount < rule.maxCount &&
-      hoursUntil >= rule.cutoffHours)));
+      : (booking.rescheduleCount < rule.maxCount && hoursUntil >= rule.cutoffHours));
 
   if (!eligible) {
     return (
@@ -133,13 +136,13 @@ export default function RescheduleBookingScreen() {
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings"));
   return (
-    <Screen header={<ObjectHeader object="bookings" title="Pick a new time" sub={`Now ${currentDisplay}`} />} bottomClearance={DOCK_ROOM}
-      dock={<Dock price={null} sub={pendingSlot ? formatSlot(new Date(pendingSlot.startAt)) : "Pick a day and a time"} other={{ label: "Keep it", onPress: leave, disabled: submitting }} main={{ label: isPremiumRequest ? "Send request" : "Confirm new time", busy: submitting, disabled: !pendingSlot, onPress: () => void handleConfirm() }} />}>
+    <Screen header={<ObjectHeader object="bookings" title={today ? "Later today" : "Pick a new time"} sub={keptOne ? `Was ${currentDisplay}` : `Now ${currentDisplay}`} />} bottomClearance={DOCK_ROOM}
+      dock={<Dock price={null} sub={pendingSlot ? formatSlot(new Date(pendingSlot.startAt)) : today ? "Pick a time" : "Pick a day and a time"} other={{ label: "Keep it", onPress: leave, disabled: submitting }} main={{ label: isPremiumRequest ? "Send request" : "Confirm new time", busy: submitting, disabled: !pendingSlot, onPress: () => void handleConfirm() }} />}>
       {actionError ? <Notice title="Not changed" body={actionError} /> : null}
       {slotsLoading ? <Loading label="Checking the studio's calendar" />
         : slotsError ? <Notice title="Times could not load" body={slotsError} action={<Button label="Try again" kind="quiet" onPress={loadSlots} />} />
-        : !slots.length ? <Notice title="No free times" body="Nothing in the next 14 days. Try tomorrow, or call the studio." />
-        : <ServiceTimePicker titled slots={slots} picked={pendingSlot} onDayChange={() => setPendingSlot(null)} onPick={(slot) => { if (!submitting) setPendingSlot(slot); }} />}
+        : !shown.length ? <Notice title="No free times" body={today ? "Nothing free later today. Come in before closing, or call us." : "Nothing in the next 14 days. Try tomorrow, or call the studio."} />
+        : <ServiceTimePicker titled slots={shown} picked={pendingSlot} onDayChange={() => setPendingSlot(null)} onPick={(slot) => { if (!submitting) setPendingSlot(slot); }} />}
       {pendingSlot ? <Facts rows={[{ label: "Price", value: isPremiumRequest ? "Price and advance stay the same" : "Stays the same" }, isPremiumRequest ? { label: "Until we confirm", value: "Your booking stays as it is" } : null]} /> : null}
     </Screen>
   );

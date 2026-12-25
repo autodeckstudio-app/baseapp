@@ -12,7 +12,8 @@ import { useToCollect } from "../../../lib/to-collect";
 import { studioToday } from "../../../lib/format";
 import { carFromRecord, noCar } from "../../../lib/office-today";
 import { carOfJob, MONEY_FILTERS, moneyRows, payerName, spentOn, takenOn, type BillFacts, type MoneyFilter, type MoneyRow } from "../../../lib/office-money";
-import { DuePanel, MoneyView, PaymentPanel, SpendPanel } from "../../../experience/MoneyView";
+import { DuePanel, MoneyView, PaymentPanel } from "../../../experience/MoneyView";
+import { SpendPanel } from "../../../experience/SpendPanel";
 import { CloseDayPanel } from "../../../experience/CloseDayPanel";
 import { RefundWorkPanel } from "../../../experience/RefundWorkPanel";
 import { Note } from "../../../experience/office-kit";
@@ -184,7 +185,7 @@ function PaymentsPageContent() {
       <PaymentPanel key={payment?.id ?? "none"} payment={payment} name={payment ? payerName(payment, names) : ""} car={payment?.invoiceId ? bills[payment.invoiceId]?.car ?? "" : ""} bill={payment?.invoiceId ? bills[payment.invoiceId]?.no ?? "" : ""}
         open={panel === "row" && !!payment} onClose={shut} act={{ confirm: confirmReceivedPayment, refund }} />
       <SpendPanel key={expense?.id ?? "new"} entry={expense} today={today} open={panel === "spend"} onClose={shut}
-        onAdd={(s) => createExpense({ studioId, amount: s.amountPaise, category: s.category, paidVia: s.paidVia, date: s.date, ...(s.vendor ? { vendor: s.vendor } : {}), ...(s.notes ? { notes: s.notes } : {}) })}
+        onAdd={(s) => createExpense(studioId, s)}
         onChange={(e, patch) => updateExpense({ expenseId: e.id, ...patch })} onDelete={(e) => deleteExpense(e.id)} />
       <CloseDayPanel open={panel === "close"} studioId={studioId} today={today} duePaise={toCollect.list?.totalPaise ?? null} onClose={shut} onDue={() => { shut(); setFilter("collect"); }} />
     </>

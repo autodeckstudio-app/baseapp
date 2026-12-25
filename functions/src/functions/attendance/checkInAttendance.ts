@@ -9,6 +9,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { attendanceCheckSchema } from "../../schemas/attendance.js";
 import { rosterRecordFor } from "../../lib/roster.js";
 import { utcToLocalDate } from "../../lib/schedule.js";
+import { readOpenHours } from "../../lib/staff-days.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 // Studio staff self check-in for the current studio day. One record per
@@ -32,6 +33,8 @@ export const checkInAttendance = onCall({ region: "asia-south1" , enforceAppChec
   const db = getFirestore();
   const now = new Date().toISOString();
   const date = utcToLocalDate(new Date(), "Asia/Kolkata");
+  const hours = await readOpenHours(db, roster.studioId, date);
+  if (hours.closesAt && now >= hours.closesAt) throw new HttpsError("failed-precondition", "The studio has closed for today. Ask the office to add this day.");
   const docId = `${roster.tenantId}__${roster.id}__${date}`;
   const ref = db.collection(COLLECTIONS.attendance()).doc(docId);
 
@@ -49,6 +52,7 @@ export const checkInAttendance = onCall({ region: "asia-south1" , enforceAppChec
     }
     if (prior) {
       tx.update(ref, {
+        ...hours,
         checkInAt: now,
         notes: data.notes ?? prior.notes,
         markedBy: user.uid,
@@ -62,6 +66,7 @@ export const checkInAttendance = onCall({ region: "asia-south1" , enforceAppChec
       employeeId: roster.id,
       employeeAuthUid: roster.authUid,
       date,
+      ...hours,
       status: "PRESENT",
       checkInAt: now,
       checkOutAt: null,

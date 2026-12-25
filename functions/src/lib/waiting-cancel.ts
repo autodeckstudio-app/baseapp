@@ -1,9 +1,9 @@
 import { heldAfterCancelFields } from "./bay-type-lock.js";
 import {isDeepStrictEqual} from 'node:util';
 import {checkedCombinedPayment} from '@autodeck/core';
-// LOCAL waiting-cancel workflow. No provider call. Private operational facts never live on readable booking docs.
+// Finishes cancels that were left waiting for a payment before 25 Dec 2026. No new ones are made: cancelling now
+// closes the payment link and cancels at once (close-open-payments.ts). No provider call. Private operational facts never live on readable booking docs.
 import type { Firestore, Transaction } from "firebase-admin/firestore";
-import { HttpsError } from "firebase-functions/v2/https";
 import type { Booking, Payment, ServiceJob } from "@autodeck/core";
 import type { AuthorizedUser } from "@autodeck/auth";
 import { planReserveInTx, applyReserveInTx } from "./refund-outbox.js";
@@ -17,35 +17,6 @@ export const unresolvedCancel = (b: { cancelIntent?: { state: string } }) => b.c
 const publicIntent = (i: CancelIntent) => ({ state: i.state, requestedAt: i.requestedAt });
 const alert = (i: CancelIntent, kind: string, now: string) => ({ id: `waiting_cancel_${i.bookingId}`, tenantId: i.tenantId, studioId: i.studioId, kind, paymentId: i.paymentId, createdAt: now });
 const actor = (tenantId: string) => ({ uid: "system", displayName: "AutoDeck", email: null, claims: { role: "system", tenantId, studioId: null } }) as unknown as AuthorizedUser;
-
-export async function requestWaitingCancel(db: Firestore, b: Booking, p: Payment, user: AuthorizedUser, reason: string) {
-  return db.runTransaction(async (tx) => {
-    const bRef = db.collection(COLLECTIONS.bookings()).doc(b.id), pRef = db.collection(COLLECTIONS.payments()).doc(p.id), iRef = db.collection(WAITING_CANCEL_COLLECTION).doc(b.id);
-    const [bs, ps, old] = await Promise.all([tx.get(bRef), tx.get(pRef), tx.get(iRef)]);
-    const fresh = bs.data() as Booking | undefined, pay = ps.data() as Payment | undefined;
-    const js = pay?.jobId ? await tx.get(db.collection(COLLECTIONS.jobs()).doc(pay.jobId)) : null;
-    const linked=!pay?.jobId?await tx.get(db.collection(COLLECTIONS.jobs()).where("bookingId","==",b.id).limit(2)):null;
-    if(linked&&linked.size>1)throw new HttpsError("failed-precondition","Ambiguous booking jobs need review.");
-    const j = (js?.data()??linked?.docs[0]?.data()) as ServiceJob | undefined;
-    const joblessAdvance=!!fresh&&!!pay&&fresh.advancePaymentId===pay.id&&pay.targetType==="booking"&&pay.jobId===null;
-    if (!fresh || !pay || (!j&&!joblessAdvance) || fresh.tenantId !== user.claims.tenantId || fresh.customerId !== b.customerId || pay.tenantId !== fresh.tenantId || pay.customerId !== fresh.customerId || pay.bookingId !== fresh.id || (j&&(j.bookingId !== fresh.id || j.tenantId !== fresh.tenantId || j.customerId !== fresh.customerId)) || pay.studioId !== fresh.studioId || (j&&j.studioId !== fresh.studioId)) throw new HttpsError("permission-denied", "Cancellation identity mismatch.");
-    if (fresh.visitId || j?.visitId) throw new HttpsError("failed-precondition", "Review this shared visit before cancelling through the office payment flow.");
-    if (!["PENDING", "CONFIRMED"].includes(fresh.status) || (j&&!["PENDING_VEHICLE", "STANDBY", "VEHICLE_RECEIVED"].includes(j.status))) throw new HttpsError("failed-precondition", "Booking can no longer wait for cancellation.");
-    if (old.exists) {
-      const prior = old.data() as CancelIntent;
-      if (prior.paymentId !== pay.id || prior.tenantId !== fresh.tenantId || prior.state === "resolved") throw new HttpsError("failed-precondition", "A different cancellation request exists.");
-      return { success: true, cancellationPending: true };
-    }
-    if (pay.method !== "razorpay_payment_link" || !pay.razorpayPaymentLinkId || !["pending", "processing"].includes(pay.status)) throw new HttpsError("failed-precondition", "Payment changed. Reload and try again.");
-    const requestedAt = new Date().toISOString();
-    const reviewAt = fresh.holdExpiresAt && Number.isFinite(Date.parse(fresh.holdExpiresAt)) ? fresh.holdExpiresAt : new Date(Date.parse(requestedAt) + 15 * 60000).toISOString();
-    const intent: CancelIntent = { bookingId: fresh.id, tenantId: fresh.tenantId, studioId: fresh.studioId, customerId: fresh.customerId, jobId: pay.jobId??null, paymentId: pay.id, state: "waiting", requestedAt, requestedBy: user.uid, reason, reviewAt };
-    tx.create(iRef, intent);
-    tx.update(bRef, { cancelIntent: publicIntent(intent), updatedAt: requestedAt });
-    tx.set(db.collection(COLLECTIONS.auditLog()).doc(), { tenantId: fresh.tenantId, studioId: fresh.studioId, action: "booking.cancel_requested", entityType: "Booking", entityId: fresh.id, performedBy: user.uid, performedByRole: user.claims.role, createdAt: requestedAt, after: { state: "waiting" } });
-    return { success: true, cancellationPending: true };
-  });
-}
 
 /** Called before ordinary webhook branches, inside their existing transaction, before any write. */
 export async function resolveWaitingCancel(tx: Transaction, db: Firestore, p: Payment, ev: ProviderWebhookEvent, now: string): Promise<"completed" | "link_expired" | "link_cancelled" | "amount_mismatch" | null> {

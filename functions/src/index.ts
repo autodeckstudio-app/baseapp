@@ -40,6 +40,7 @@ export { getStudioInfo } from "./functions/studio/getStudioInfo.js";
 export { createBooking } from "./functions/booking/createBooking.js";
 export { cancelBooking } from "./functions/booking/cancelBooking.js";
 export { adminCancelBooking, settleCancellationFee } from "./functions/booking/adminCancelBooking.js";
+export { getCustomerRecords, removeTestRecords, restoreTestRecords } from "./functions/office/test-records.js";
 export { purgeTestBookings } from "./functions/booking/purgeTestBookings.js";
 export { getNoShowResolution, recordNoShowContact, previewNoShowResolution, resolveNoShow } from "./functions/booking/noShowReview.js";
 export { rescheduleBooking } from "./functions/booking/rescheduleBooking.js";
@@ -148,6 +149,18 @@ export { endAttendanceBreak } from "./functions/attendance/endAttendanceBreak.js
 export { getStudioAttendance } from "./functions/attendance/getStudioAttendance.js";
 export { getEmployeeAttendance } from "./functions/attendance/getEmployeeAttendance.js";
 export { markAttendance } from "./functions/attendance/markAttendance.js";
+export { getFloorPeople } from "./functions/employee/getFloorPeople.js";
+export { updateStaffDetails } from "./functions/employee/updateStaffDetails.js";
+export { restoreStaffMember } from "./functions/employee/restoreStaffMember.js";
+export { getMyMonth } from "./functions/employee/getMyMonth.js";
+export { askLeave } from "./functions/employee/askLeave.js";
+export { decideLeave } from "./functions/employee/decideLeave.js";
+export { askOvertime } from "./functions/attendance/askOvertime.js";
+export { decideOvertime } from "./functions/attendance/decideOvertime.js";
+export { getStaffPay } from "./functions/employee/getStaffPay.js";
+export { paySalary } from "./functions/employee/paySalary.js";
+export { undoSalary } from "./functions/employee/undoSalary.js";
+export { assignJob } from "./functions/job/assignJob.js";
 
 // âââ Expenses (M6 Automodz Office) âââââââââââââââââââââââââââââââââââââââââ
 export { createExpense } from "./functions/expense/createExpense.js";

@@ -31,6 +31,7 @@ export const isGarageJob = (j: ServiceJob, garageBays: ReadonlySet<string>, quot
 
 /** A car belongs to today until it leaves, however long ago it was booked. Another day shows only what is booked for it. */
 export function isOnBoard(j: ServiceJob, day: string, today: string): boolean {
+  if (j.waitingSince) return false; // no time yet: it is on the Bookings page
   if (day !== today) return j.status === "PENDING_VEHICLE" && j.scheduledDate === day;
   if (j.status === "DELIVERED") return studioToday(new Date(j.updatedAt)) === today;
   return j.status !== "CANCELLED" && (j.status !== "PENDING_VEHICLE" || j.scheduledDate <= today);

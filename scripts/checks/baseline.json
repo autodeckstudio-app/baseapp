@@ -135,7 +135,6 @@
     "duplicate apps/customer/src/lib/webAlert.ts = apps/studio/src/lib/webAlert.ts",
     "duplicate functions/src/lib/invoice-amount-words.ts = packages/ui/src/invoice/amount-words.ts"
   ],
-  "query-indexes": [],
   "raw-collection-literals": [
     "actions in functions/src/functions/booking/serviceQuoteJourney.ts",
     "auditLog in functions/src/lib/native-description/lifecycle.mjs",

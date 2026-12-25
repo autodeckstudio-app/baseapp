@@ -16,7 +16,7 @@ const uid = (p: string) => `${p}-${Date.now()}-${(seq += 1)}`;
 const admin = () => ({ uid: uid("admin"), token: { role: "admin", tenantId: TENANT, studioId: null }, rawToken: "t" });
 const customer = () => ({ uid: uid("c"), token: { role: "customer", tenantId: TENANT, studioId: null }, rawToken: "t" });
 
-async function seed(o: { category: string | null; total: number; paid: number; method?: string; snapshot?: boolean }) {
+async function seed(o: { category: string | null; total: number; paid: number; method?: string; snapshot?: boolean; rule?: "all" }) {
   const now = new Date().toISOString();
   const bookingId = uid("bk");
   await db.collection("bookings").doc(bookingId).set({
@@ -24,6 +24,7 @@ async function seed(o: { category: string | null; total: number; paid: number; m
     scheduledAt: new Date(Date.now() - 3600000).toISOString(), totalAmount: o.total,
     // Subtotal INCLUDES pickup+drop; the approved basis excludes all transport and the membership discount.
     ...(o.snapshot ? { priceBreakdown: { subtotal: o.total + 10000, pickupFee: 5000, dropFee: 5000, membershipDiscount: 10000, taxRatePercent: 0, tax: 0, total: o.total } } : {}),
+    ...(o.rule ? { noShowRule: o.rule } : {}),
     ...(o.category ? { cancelCategories: [o.category] } : {}), createdAt: now, updatedAt: now,
   });
   let paymentId: string | null = null;
@@ -49,6 +50,15 @@ describe("no-show resolution (fixture money, reservation only)", () => {
     const p = await preview(bare.bookingId);
     expect(p.mappedDefault).toBeNull();
     expect(p.candidates.map((c: { key: string }) => c.key)).toEqual(["flat_rs100", "pct_20", "waive"]); // explicit admin choices, unchanged
+  });
+
+  it("told before paying that it is not refunded: all of it is kept, and only the admin can choose to refund it", async () => {
+    const s = await seed({ category: "ppf", total: 500000, paid: 100000, snapshot: true, rule: "all" });
+    const p = await preview(s.bookingId);
+    expect(p.mappedDefault).toMatchObject({ key: "keep_all", chargePaise: 100000, refundPaise: 0 });
+    expect(p.candidates.map((c: { key: string }) => c.key)).toEqual(["keep_all", "waive"]);
+    await resolve({ bookingId: s.bookingId, resolution: "waive", reason: "family emergency" });
+    expect(await bk(s.bookingId)).toMatchObject({ noShowResolution: "waive", noShowChargePaise: 0, refundStatus: "reserved" });
   });
 
   it("unknown service class has no default and a charge without an amount is refused (no silent charge)", async () => {

@@ -169,7 +169,7 @@ export default function FloorScreen() {
 
   return (
     <ScrollView accessibilityLabel="Floor" style={{ flex: 1, backgroundColor: tone.ground }} contentContainerStyle={{ paddingBottom: BAR_SPACE, width: "100%", maxWidth: wide ? 1180 : 640, alignSelf: "center" }}>
-      <TopBar right={scope.team && scope.team !== "both" ? <ScopeSwitch showAll={scope.showAll} onChange={scope.setShowAll} /> : null} />
+      <TopBar right={scope.scoped ? <ScopeSwitch showAll={scope.showAll} onChange={scope.setShowAll} /> : null} />
       <View style={{ paddingHorizontal: 16, gap: 24 }}>
         <Chips label="Day" value={tomorrow ? "tomorrow" : "now"} options={[{ id: "now", label: "Now" }, { id: "tomorrow", label: "Tomorrow" }]} onChange={(v) => { setTomorrow(v === "tomorrow"); setPicked(null); }} />
         {!ready ? (

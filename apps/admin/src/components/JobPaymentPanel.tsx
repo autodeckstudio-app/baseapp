@@ -1,6 +1,6 @@
 "use client";
 import type { Booking, Customer, Invoice, Payment, PaymentMethod, ServiceJob } from "@autodeck/core";
-import { membershipCoveredLabel } from "@autodeck/core";
+import { bookedTimePassed, membershipCoveredLabel } from "@autodeck/core";
 import { canOfferPayment, coveredSettlePanelVisible, coveredVisitSettlementNote, paymentPanelMode } from "../lib/payment-panel-state";
 import { formatPaise } from "../lib/format";
 import { statusLabel } from "../lib/status-label";
@@ -128,14 +128,14 @@ export function JobPaymentPanel({
             {coveredVisitSettlementNote(job, booking) ? (
               <p className="of-soft">{coveredVisitSettlementNote(job, booking)}</p>
             ) : null}
-            {!(booking?.cancelIntent?.state === "waiting" || booking?.cancelIntent?.state === "needs_review") && !membershipCoveredLabel(job) && !(booking && membershipCoveredLabel(booking)) && combinedReady && (job.combinedPayment ? payment!==undefined&&(!payment||["failed","cancelled"].includes(payment.status))&&job.paymentStatus!=="paid" : canOfferPayment(payment, job.paymentStatus).link) && (
+            {!(booking && bookedTimePassed(booking, job.status)) && !membershipCoveredLabel(job) && !(booking && membershipCoveredLabel(booking)) && combinedReady && (job.combinedPayment ? payment!==undefined&&(!payment||["failed","cancelled"].includes(payment.status))&&job.paymentStatus!=="paid" : canOfferPayment(payment, job.paymentStatus).link) && (
               <div className="of-acts">
                 <button type="button" className={lead} onClick={() => void onCreateLink()} disabled={linking}>
                   {linking ? "Making the link" : `Send ${formatPaise(payable)} payment link`}
                 </button>
               </div>
             )}
-            {!(booking?.cancelIntent?.state === "waiting" || booking?.cancelIntent?.state === "needs_review") && !membershipCoveredLabel(job) && !(booking && membershipCoveredLabel(booking)) && !job.combinedPayment && canOfferPayment(payment, job.paymentStatus).counter && (
+            {!membershipCoveredLabel(job) && !(booking && membershipCoveredLabel(booking)) && !job.combinedPayment && canOfferPayment(payment, job.paymentStatus).counter && (
               <div className="of-in">
                 <p className="of-label">Paid at the counter?</p>
                 <label className="of-named">

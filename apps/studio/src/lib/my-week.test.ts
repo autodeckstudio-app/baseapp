@@ -21,3 +21,11 @@ describe("my week", () => {
     expect(w.total).toBe("17 h 40 min");
   });
 });
+
+describe("breaks", () => {
+  const at = (iso: string) => Date.parse(iso);
+  it("a running day does not count breaks, open or done", () => {
+    const r = { checkInAt: "2026-12-25T04:00:00Z", checkOutAt: null, workedMinutes: 0, breaks: [{ startedAt: "2026-12-25T06:00:00Z", endedAt: "2026-12-25T06:30:00Z" }, { startedAt: "2026-12-25T07:00:00Z", endedAt: null }] } as never;
+    expect(minutesOn(r, at("2026-12-25T08:00:00Z"))).toBe(150);
+  });
+});

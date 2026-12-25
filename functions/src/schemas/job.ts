@@ -162,3 +162,6 @@ export const changeJobServiceSchema = z.object({
   reason: z.string().trim().min(3).max(500),
   expectedUpdatedAt: z.string().min(1).max(128),
 }).strict();
+
+// Who has the car. Null gives it back to the floor. `expected` is who the caller saw, so two people cannot take one car.
+export const assignJobSchema = z.object({ jobId: z.string().min(1).max(128), employeeId: z.string().min(1).max(128).nullable(), expected: z.string().max(128).nullable() }).strict();

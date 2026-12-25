@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { carLook, FIRST_STUDIO_ID, isBookingMissed, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
+import { carLook, onTheApp, FIRST_STUDIO_ID, isBookingMissed, needsNewTime, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listenToBookings, BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
@@ -47,7 +47,7 @@ export default function BookingsPage() {
   const serviceIds = useMemo(() => [...new Set(bookings.map((b) => b.serviceId))].sort(), [bookings]);
   // A service that no longer has bookings cannot stay chosen: the list would be empty with no way to see why.
   useEffect(() => { if (!loading && serviceId && !serviceIds.includes(serviceId)) onFilter({ serviceId: "" }); }, [loading, serviceId, serviceIds]);
-  const names = useLabels(COLLECTIONS.customers(), bookings.map((b) => b.customerId), (d) => (d as Customer).name);
+  const names = useLabels(COLLECTIONS.customers(), bookings.map((b) => b.customerId), (d) => `${(d as Customer).name}${onTheApp(d as Customer) ? "" : ", walk-in"}`);
   const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => bookings.map((b) => b.vehicleId), [bookings]), carFromRecord, noCar);
   const works = useLabels(COLLECTIONS.services(), bookings.map((b) => b.serviceId), (d) => (d as Service).name);
   const carOf = (b: Booking) => b.vehicleSnapshot ?? cars[b.vehicleId] ?? null;
@@ -66,13 +66,13 @@ export default function BookingsPage() {
 
   const row = (b: Booking): VisitRow => {
     const owed = b.status === "CANCELLED" && typeof b.manualRefundDuePaise === "number" && b.manualRefundDuePaise > 0 ? `Refund owed ${formatPaise(b.manualRefundDuePaise)}` : null;
-    const money = b.cancelIntent?.state === "waiting" || b.cancelIntent?.state === "needs_review" ? "Cancellation requested" : membershipCoveredLabel(b) ?? b.paymentStatus;
-    const missed = isBookingMissed(b), extra = (b.lines?.length ?? 1) - 1;
+    const money = membershipCoveredLabel(b) ?? b.paymentStatus;
+    const waits = needsNewTime(b), missed = isBookingMissed(b), extra = (b.lines?.length ?? 1) - 1;
     return {
       id: b.id, car: vehicleSnapshotLabel(carOf(b)) || "Car", look: carLook(carOf(b)),
-      sub: [date ? formatTime(b.scheduledAt) : `${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, `${works[b.serviceId] ?? "Service"}${extra > 0 ? ` and ${extra} more` : ""}`, nameOf(b), missed ? "Missed" : b.status === "CONFIRMED" ? "" : statusLabel(b.status)].filter(Boolean).join(", "),
-      end: owed ?? (money === "Cancellation requested" || membershipCoveredLabel(b) ? money : formatPaise(b.totalAmount)),
-      tone: owed || missed || money === "Cancellation requested" ? "late" : money === "paid" || membershipCoveredLabel(b) ? "ok" : "plain",
+      sub: [date ? formatTime(b.scheduledAt) : `${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, `${works[b.serviceId] ?? "Service"}${extra > 0 ? ` and ${extra} more` : ""}`, nameOf(b), missed ? "Missed" : waits ? "Needs a new time" : b.status === "CONFIRMED" ? "" : statusLabel(b.status)].filter(Boolean).join(", "),
+      end: owed ?? (membershipCoveredLabel(b) ? money : formatPaise(b.totalAmount)),
+      tone: owed || missed || waits ? "late" : money === "paid" || membershipCoveredLabel(b) ? "ok" : "plain",
     };
   };
   const open = (id: string) => { saveListView(BOOKINGS_VIEW_KEY, { status, date, serviceId, search }); router.push(`/bookings/${id}`); };
@@ -87,7 +87,7 @@ export default function BookingsPage() {
       rows={sorted.filter((b) => !apart || b.status !== "CANCELLED").map(row)} cancelled={apart ? sorted.filter((b) => b.status === "CANCELLED").map(row) : []}
       codeNote={!byCode ? null : byCode.matches.length === 0 ? "No booking here has this ID. Try older bookings." : byCode.ambiguous ? `${byCode.matches.length} bookings share this ID. Check the name and plate first.` : null}
       older={bookings.length >= max} onOlder={() => setMax((m) => m + BOOKINGS_LIST_LIMIT)} onOpen={open} onAdd={() => router.push("/bookings/new")}>
-      <WeekWindows studioId={claims?.studioId ?? FIRST_STUDIO_ID} today={today} />
+      <WeekWindows studioId={claims?.studioId ?? FIRST_STUDIO_ID} today={today} bookings={bookings} />
     </BookingsView>
   );
 }

@@ -87,9 +87,14 @@ export interface ServiceJob {
   bayReleasedAt?: string;
   bayReleasedBy?: string;
   bayId: string; // empty while on standby
+  /** Same as Booking.waitingSince: not on any day's list until a new time is picked. */
+  waitingSince?: string | null;
   standbyArrivedAt?: string | null;
   standbyAdmittedAt?: string | null;
+  /** The staff record of the person who has this car now, see car-lead.ts. */
   assignedEmployeeId: string | null;
+  /** Their name, kept with it so every screen can show it. Staff only. */
+  leadName?: string | null;
   status: JobStatus;
   statusHistory: JobStatusHistoryEntry[]; // append-only embedded array
   scheduledAt: string; // ISO UTC — booked start time or walk-in creation time

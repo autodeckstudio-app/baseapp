@@ -47,9 +47,9 @@ export const standbyBooking = onCall({ region: "asia-south1", enforceAppCheck: s
       if (Date.parse(job.scheduledAt) > nowDate.getTime()) throw new HttpsError("failed-precondition", "This booking is not late yet.");
       const oldBayLock = db.collection(COLLECTIONS.bayLocks()).doc(`${job.tenantId}__${job.studioId}__${job.bayId}`);
       await tx.get(oldBayLock);
-      tx.update(ref, { status: "STANDBY", bayId: "", standbyArrivedAt: now, standbyAdmittedAt: null, updatedAt: now,
+      tx.update(ref, { status: "STANDBY", bayId: "", waitingSince: null, standbyArrivedAt: now, standbyAdmittedAt: null, updatedAt: now,
         statusHistory: [...job.statusHistory, { status: "STANDBY", changedAt: now, changedBy: user.uid, notes: "Arrived - standby. No slot or bay reserved." }] });
-      tx.update(bookingRef, { status: "ACTIVE", bayId: "", standbyArrivedAt: now, standbyAdmittedAt: null, updatedAt: now });
+      tx.update(bookingRef, { status: "ACTIVE", bayId: "", waitingSince: null, standbyArrivedAt: now, standbyAdmittedAt: null, updatedAt: now });
       tx.set(oldBayLock, { lastAssignedAt: now });
       tx.set(lockRef, { lastAssignedAt: now });
       writeAuditLog(tx, { action: "booking.standby_arrived", entityType: "Booking", entityId: booking.id, user, studioId: job.studioId, before: { bayId: job.bayId }, after: { status: "STANDBY", bayId: null } });

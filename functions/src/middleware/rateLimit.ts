@@ -24,6 +24,8 @@ export type RateLimitAction =
   | "booking.adminCancel"
   | "booking.settleFee"
   | "booking.purgeTest"
+  | "office.records"
+  | "office.removeRecords"
   | "booking.quote"
   | "quote.draft"
   | "customer.message"
@@ -85,6 +87,11 @@ export type RateLimitAction =
   | "attendance.mark"
   | "attendance.readStudio"
   | "attendance.readEmployee"
+  | "staff.people"
+  | "staff.pay"
+  | "staff.ask"
+  | "employee.update"
+  | "job.assign"
   | "expense.create"
   | "expense.update"
   | "expense.delete"
@@ -190,6 +197,8 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "booking.cancel": { limit: 10, windowMs: 60_000 },
   "booking.adminCancel": { limit: 20, windowMs: 60_000 },
   "booking.settleFee": { limit: 30, windowMs: 60_000 },
+  "office.records": { limit: 20, windowMs: 60_000 },
+  "office.removeRecords": { limit: 20, windowMs: 60_000 },
   "booking.purgeTest": { limit: 5, windowMs: 60_000 },
   "booking.quote": { limit: 60, windowMs: 60_000 },
   "quote.draft": { limit: 60, windowMs: 60_000 },
@@ -250,6 +259,11 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "attendance.mark": { limit: 60, windowMs: 60_000 },
   "attendance.readStudio": { limit: 120, windowMs: 60_000 },
   "attendance.readEmployee": { limit: 120, windowMs: 60_000 },
+  "staff.people": { limit: 120, windowMs: 60_000 },
+  "staff.pay": { limit: 60, windowMs: 60_000 },
+  "staff.ask": { limit: 40, windowMs: 60_000 },
+  "employee.update": { limit: 60, windowMs: 60_000 },
+  "job.assign": { limit: 60, windowMs: 60_000 },
   "expense.create": { limit: 30, windowMs: 60_000 },
   "expense.update": { limit: 30, windowMs: 60_000 },
   "expense.delete": { limit: 30, windowMs: 60_000 },

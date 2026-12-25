@@ -21,11 +21,12 @@ export function closedOnDate(j: ServiceJob): string | null {
 export function mergeFloorJobs(windowJobs: ServiceJob[], openJobs: ServiceJob[], date: string, includeCarryOver: boolean): ServiceJob[] {
   const byId = new Map<string, ServiceJob>();
   // A job delivered or cancelled on `date` stays in that day's Done/Cancelled history even if its estimate ended earlier (Admin lists it).
-  for (const j of windowJobs) if (j.estimatedEndDate >= date || closedOnDate(j) === date) byId.set(j.id, j);
+  // A kept booking that waits for a new time belongs to no day.
+  for (const j of windowJobs) if (!j.waitingSince && (j.estimatedEndDate >= date || closedOnDate(j) === date)) byId.set(j.id, j);
   if (includeCarryOver) {
     for (const j of openJobs) {
       // Never pull in future-dated jobs (tomorrow's bookings already hold a bay at booking time).
-      if (j.scheduledDate > date) continue;
+      if (j.scheduledDate > date || j.waitingSince) continue;
       if ((OPEN_FLOOR_STATUSES as readonly string[]).includes(j.status)) byId.set(j.id, j);
     }
   }

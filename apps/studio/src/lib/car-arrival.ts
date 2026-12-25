@@ -29,7 +29,7 @@ export function kmWarning(km: string, last: number | null | undefined): string |
 }
 
 /** Only a booked car that is not in a shared visit moves to "Car is here" from this screen. */
-export const arrivesHere = (job: Pick<ServiceJob, "status" | "visitId">): boolean => job.status === "PENDING_VEHICLE" && !job.visitId;
+export const arrivesHere = (job: Pick<ServiceJob, "status" | "visitId" | "waitingSince">): boolean => job.status === "PENDING_VEHICLE" && !job.visitId && !job.waitingSince;
 
 export async function saveCarArrival(jobId: string, input: ArrivalInput & { photo: string | null }): Promise<{ arrival: CarArrival; updatedAt: string }> {
   return (await httpsCallable<unknown, { arrival: CarArrival; updatedAt: string }>(functions, "saveCarArrival")({ jobId, ...input })).data;

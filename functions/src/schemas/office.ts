@@ -36,6 +36,8 @@ export const messageCustomerFromFloorSchema = z.object({ jobId: jobRef, text: z.
 export const getOfficeQueueSchema = z.object({}).strict();
 
 export const officeQueueSchema = z.object({
+  /** Counts that could not be read this time, by their name below. They read zero, so the office must be told. */
+  failed: z.array(z.string()),
   listingsToApprove: z.number().int().nonnegative(),
   buyerInterest: z.number().int().nonnegative(),
   rescheduleRequests: z.number().int().nonnegative(),
@@ -53,6 +55,10 @@ export const officeQueueSchema = z.object({
   clubPaymentsWaiting: z.number().int().nonnegative(),
   lowReviewsUnanswered: z.number().int().nonnegative(),
   staffDocuments: z.number().int().nonnegative(),
+  /** Extra time and days off asked for by the team. */
+  staffAsks: z.number().int().nonnegative(),
+  /** The car did not come and the booking is kept: the customer has not picked a new time yet. */
+  waitingForTime: z.number().int().nonnegative(),
   refundsSecondAdmin: z.number().int().nonnegative(),
   noShowsToResolve: z.number().int().nonnegative(),
   /** Customer-added protections (PPF, ceramic...) not checked yet, and up to 5 of their cars to open. */

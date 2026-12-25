@@ -24,6 +24,8 @@ export const getAvailabilitySchema = z.object({
   lookAheadDays: z.number().int().min(1).max(30).optional(),
   /** More services in the same visit; the slot length is the sum. */
   extraServiceIds: z.array(z.string().min(1)).max(4).optional(),
+  /** A new time for this booking: its own length counts and the time it holds now is free for it. */
+  bookingId: z.string().min(1).max(128).optional(),
 }).strict();
 
 export const combinedBookingReviewSchema=z.object({
@@ -56,6 +58,8 @@ export const createBookingSchema = z.object({
   onBehalfOfCustomerId: z.string().min(1).max(128).optional(),
   /** Capability marker: old clients must refresh before a priced studio advance. */
   advanceFlowVersion: z.literal(1).optional(),
+  /** The app showed "not here by closing time, no refund" before this booking. Older apps leave it out and keep the earlier promise. */
+  noShowRule: z.literal("all").optional(),
 }).strict();
 
 export const cancelBookingSchema = z.object({

@@ -1,70 +1,103 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FIRST_STUDIO_ID, type AttendanceRecord, type Employee, type ServiceJob } from "@autodeck/core";
-import { getEmployeeAttendance, listenToAttendance, markAttendance } from "../../../lib/attendance-service";
+import { FIRST_STUDIO_ID, workedOn, type AttendanceRecord, type Employee, type ServiceJob, type StaffAsk, type StaffMonth } from "@autodeck/core";
+import { listenToAttendance, markAttendance } from "../../../lib/attendance-service";
 import { listenToJobs } from "../../../lib/jobs-service";
-import { studioToday } from "../../../lib/format";
-import { addStaffMember, deactivateStaffMember, listStaff, setStaffPin, setStaffTeam } from "../../../lib/staff-service";
+import { formatDate, formatPlate, studioToday } from "../../../lib/format";
+import { addStaffMember, deactivateStaffMember, decideLeave, decideOvertime, getStaffPay, listStaff, paySalary, renameStaffMember, restoreStaffMember, setStaffPay, setStaffPin, setStaffWork, undoSalary, updateStaffRole } from "../../../lib/staff-service";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { AddStaffPanel, StaffPanel, TeamView } from "../../../experience/TeamView";
+import { carName, workName } from "../../../lib/office-board";
+import { StaffPanel, type StaffCar } from "../../../experience/StaffPanel";
+import { AddStaffPanel, TeamView } from "../../../experience/TeamView";
+
+const OVER = ["DELIVERED", "CANCELLED"];
+const RECENT = 10;
 
 export default function StaffPage() {
-  const { claims } = useAdminAuth();
-  const today = studioToday();
+  const { claims, user } = useAdminAuth();
+  const today = studioToday(), thisMonth = today.slice(0, 7);
   const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
   const [staff, setStaff] = useState<Employee[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [records, setRecords] = useState<AttendanceRecord[] | null>([]);
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
-  const [month, setMonth] = useState<{ id: string; rows: AttendanceRecord[] | "failed" } | null>(null);
+  const [month, setMonth] = useState(thisMonth);
+  const [months, setMonths] = useState<Record<string, StaffMonth[] | "failed">>({});
+  const [asks, setAsks] = useState<StaffAsk[]>([]);
   const [at, setAt] = useState<string | null>(null);
   const [open, setOpen] = useState<"person" | "add" | null>(null);
 
   const refresh = useCallback(async () => {
     if (!claims) return;
-    try { setStaff(await listStaff(claims.tenantId)); setFailed(false); } catch { setFailed(true); }
-  }, [claims]);
+    // The owner's own record is not a team member to manage.
+    try { setStaff((await listStaff(claims.tenantId)).filter((e) => e.role === "studio" || (e.authUid !== user?.uid && (!e.email || e.email.toLowerCase() !== user?.email?.toLowerCase())))); setFailed(false); } catch { setFailed(true); }
+  }, [claims, user]);
   useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => (claims ? listenToAttendance(claims.tenantId, studioId, today, setRecords, () => setRecords(null)) : undefined), [claims, studioId, today]);
   useEffect(() => (claims ? listenToJobs(claims.tenantId, setJobs, () => setJobs([])) : undefined), [claims]);
 
-  const readMonth = useCallback((id: string) => {
-    setMonth(null);
-    getEmployeeAttendance(id, today.slice(0, 7)).then((r) => setMonth({ id, rows: r.records }), () => setMonth({ id, rows: "failed" }));
-  }, [today]);
+  const readMonth = useCallback((m: string) => getStaffPay(m).then((r) => { setAsks(r.asks ?? []); setMonths((all) => ({ ...all, [m]: r.people })); }, () => setMonths((all) => ({ ...all, [m]: all[m] ?? "failed" }))), []);
+  useEffect(() => { if (claims) void readMonth(thisMonth); }, [claims, readMonth, thisMonth]);
+  const showMonth = (m: string) => { setMonth(m); void readMonth(m); };
 
-  // Cars each person worked on today: given to them, and came in or moved today.
+  // Cars each person had or worked on, and that came in or moved today. A car still to come is not work yet.
   const carsToday = useMemo(() => {
-    const out: Record<string, number> = {};
-    for (const j of jobs) {
-      if (!j.assignedEmployeeId || j.status === "CANCELLED") continue;
-      if (studioToday(new Date(j.updatedAt)) !== today && studioToday(new Date(j.createdAt)) !== today) continue;
-      out[j.assignedEmployeeId] = (out[j.assignedEmployeeId] ?? 0) + 1;
-    }
-    return out;
-  }, [jobs, today]);
+    const moved = jobs.filter((j) => j.status !== "CANCELLED" && j.status !== "PENDING_VEHICLE" && (studioToday(new Date(j.updatedAt)) === today || studioToday(new Date(j.createdAt)) === today));
+    return Object.fromEntries((staff ?? []).map((e) => [e.id, moved.filter((j) => workedOn(j, e)).length]));
+  }, [jobs, staff, today]);
+  const toCheck = useMemo(() => {
+    const m = months[thisMonth];
+    return Array.isArray(m) ? Object.fromEntries(m.map((p) => [p.employeeId, p.paid ? 0 : p.pay.days.filter((d) => d.check && d.check !== "overtime").length])) : {};
+  }, [months, thisMonth]);
+
+  const carsMonth = useMemo(() => {
+    const m = months[thisMonth];
+    return Array.isArray(m) ? Object.fromEntries(m.map((p) => [p.employeeId, p.cars])) : {};
+  }, [months, thisMonth]);
+
+  const person = staff?.find((s) => s.id === at) ?? null;
+  const cars = useMemo<StaffCar[]>(() => {
+    if (!person) return [];
+    const line = (j: ServiceJob, now: boolean) => ({ id: j.id, title: carName(j), sub: [workName(j) === carName(j) ? "" : workName(j), now ? (j.vehicleSnapshot?.registrationNumber ? formatPlate(j.vehicleSnapshot.registrationNumber) : "") : formatDate(j.updatedAt)].filter(Boolean).join(", "), now });
+    const theirs = jobs.filter((j) => j.status !== "CANCELLED" && workedOn(j, person)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const has = theirs.filter((j) => !OVER.includes(j.status) && j.assignedEmployeeId === person.id);
+    return [...has.map((j) => line(j, true)), ...theirs.filter((j) => !has.includes(j)).slice(0, RECENT).map((j) => line(j, false))];
+  }, [jobs, person]);
+  const read = months[month];
+  const data = read === "failed" ? read : read?.find((p) => p.employeeId === at) ?? (read ? { employeeId: at ?? "", name: "", active: true, terms: person?.pay ?? null, pay: { workingDays: 0, halves: 0, earnedPaise: 0, overtimeMinutes: 0, overtimePaise: 0, days: [] }, advancePaise: 0, cars: 0, paid: null } : null);
 
   // Every write goes through the server, which checks again that the caller is the owner.
   const then = async (work: Promise<unknown>) => { await work; await refresh(); };
+  const thenMonth = async (work: Promise<unknown>) => { await work; await Promise.all([refresh(), readMonth(month)]); };
   return (
     <>
-      <TeamView staff={staff} records={records} carsToday={carsToday} failed={failed} onAdd={() => setOpen("add")} onOpen={(id) => { setAt(id); setOpen("person"); readMonth(id); }} />
-      <StaffPanel key={at ?? ""} person={staff?.find((s) => s.id === at) ?? null} today={records?.find((r) => r.employeeId === at)} day={today} month={month?.id === at ? month?.rows ?? null : null} open={open === "person"} onClose={() => setOpen(null)}
+      <TeamView staff={staff} records={records} carsToday={carsToday} carsMonth={carsMonth} toCheck={toCheck} asks={asks} answer={{
+        leave: (id, a) => thenMonth(decideLeave(id, a)),
+        overtime: (employeeId, date, yes, minutes) => thenMonth(decideOvertime({ employeeId, date, yes, minutes })),
+      }} failed={failed} onAdd={() => setOpen("add")} onOpen={(id) => { setAt(id); setOpen("person"); showMonth(thisMonth); }} />
+      <StaffPanel key={at ?? ""} person={person} today={records?.find((r) => r.employeeId === at)} day={today} month={month} data={data} cars={cars} open={open === "person"} onMonth={showMonth} onClose={() => setOpen(null)}
         act={{
-          team: (e, team) => then(setStaffTeam(e.id, team)),
+          rename: (e, name) => then(renameStaffMember(e.id, name)),
+          work: (e, work) => then(setStaffWork(e.id, work)),
           pin: (e, phone, pin) => then(setStaffPin(e.id, phone, pin)),
-          mark: async (e, date, status, note) => { await markAttendance({ employeeId: e.id, date, status, ...(note ? { notes: note } : {}) }); readMonth(e.id); },
+          day: (e, d) => thenMonth(markAttendance({ employeeId: e.id, date: d.date, status: d.status, notes: d.note, ...(d.times ? { times: d.times } : {}) })),
+          overtime: (e, o) => thenMonth(decideOvertime({ employeeId: e.id, ...o })),
+          terms: (e, t) => thenMonth(setStaffPay(e.id, t)),
+          pay: (e, { extraNote, ...s }) => thenMonth(paySalary({ employeeId: e.id, ...s, ...(extraNote ? { extraNote } : {}) })),
+          unpay: (e, m) => thenMonth(undoSalary(e.id, m)),
           remove: (e) => then(deactivateStaffMember(e.id)),
+          restore: (e) => thenMonth(restoreStaffMember(e.id)),
+          join: (e) => thenMonth(updateStaffRole(e.id, "studio", FIRST_STUDIO_ID)),
         }} />
-      <AddStaffPanel open={open === "add"} onClose={() => setOpen(null)} onAdd={async ({ name, phone, team, pin }) => {
+      <AddStaffPanel open={open === "add"} onClose={() => setOpen(null)} onAdd={async ({ name, phone, work, pin }) => {
         const { employeeId } = await addStaffMember({ name, phone, role: "studio", studioId: FIRST_STUDIO_ID });
         try {
-          if (team !== "both") await setStaffTeam(employeeId, team);
+          if (work) await setStaffWork(employeeId, work);
           await setStaffPin(employeeId, phone, pin);
         } catch (err) {
           throw new Error(`${name} was added, but not finished (${err instanceof Error ? err.message : "try again"}). Open them in the list to set the PIN.`);
-        } finally { await refresh(); }
+        } finally { await Promise.all([refresh(), readMonth(thisMonth)]); }
       }} />
     </>
   );

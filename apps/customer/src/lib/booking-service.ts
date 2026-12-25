@@ -16,7 +16,6 @@ import { COLLECTIONS } from "@autodeck/database";
 import { isBookingMissed, bookingMissedAt, type Booking, type CarStay } from "@autodeck/core";
 
 export function customerBookingState(booking: Booking): Booking {
-  if (booking.cancelIntent?.state === "waiting" || booking.cancelIntent?.state === "needs_review") return booking;
   return isBookingMissed(booking) ? { ...booking, status: "CANCELLED", cancelledAt: new Date(bookingMissedAt(booking.scheduledAt)).toISOString(), cancellationReason: "Auto-cancelled: vehicle did not arrive by studio close." } : booking;
 }
 
@@ -61,6 +60,8 @@ type CreateBookingInput = {
   /** online holds the slot 15 minutes until paid; studio confirms at once. */
   payMode?: "online" | "studio";
   advanceFlowVersion?: 1;
+  /** The rule shown next to the payment choice before booking. */
+  noShowRule?: "all";
 };
 type CreateBookingOutput = { booking: Booking };
 
@@ -81,13 +82,15 @@ export async function getAvailability(
   startDate: string,
   lookAheadDays = 14,
   extraServiceIds: string[] = [],
+  /** Moving this booking: its own length counts, and its own place never blocks it. */
+  bookingId?: string,
 ): Promise<AvailableSlot[]> {
   const fn = httpsCallable<GetAvailabilityInput, GetAvailabilityOutput>(
     functions,
     "getAvailability",
   );
-  const result = await fn({ serviceId, studioId, startDate, lookAheadDays, ...(extraServiceIds.length ? { extraServiceIds } : {}) });
-  availabilityCache.set(availabilityKey(serviceId + extraServiceIds.join("+"), studioId, startDate, lookAheadDays), { at: Date.now(), slots: result.data.slots });
+  const result = await fn({ serviceId, studioId, startDate, lookAheadDays, ...(extraServiceIds.length ? { extraServiceIds } : {}), ...(bookingId ? { bookingId } : {}) });
+  if (!bookingId) availabilityCache.set(availabilityKey(serviceId + extraServiceIds.join("+"), studioId, startDate, lookAheadDays), { at: Date.now(), slots: result.data.slots });
   return futureOnly(result.data.slots);
 }
 
@@ -112,7 +115,7 @@ export async function createBooking(input: CreateBookingInput): Promise<Booking>
 export async function cancelBooking(
   bookingId: string,
   reason: string,
-): Promise<CancelBookingOutput & { cancellationPending?: boolean }> {
+): Promise<CancelBookingOutput> {
   const fn = httpsCallable<CancelBookingInput & { customerContext: boolean }, CancelBookingOutput>(
     functions,
     "cancelBooking",

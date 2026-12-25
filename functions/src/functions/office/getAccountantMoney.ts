@@ -1,7 +1,7 @@
 import{visitReturnHash}from'../../lib/visit-service-return-state.js';
 import {readVisitReturnLedger,visitReturnLedgerTotals} from '../../lib/visit-return-ledger.js';
 import {readVisitOnlineLedger,visitOnlineLedgerTotals} from '../../lib/visit-online-ledger.js';
-import {parseVisitInvoiceRead} from '@autodeck/core';
+import {parseVisitInvoiceRead,spentAs} from '@autodeck/core';
 import {readOfflineLedger,offlineLedgerTotals} from "../../lib/offline-ledger.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -134,7 +134,7 @@ export const getAccountantMoney = onCall({ region: "asia-south1" , enforceAppChe
     total+=offline.receivedPaise+online.receivedPaise;razorpay+=online.receivedPaise;cash+=offline.cashPaise;upi+=offline.upiPaise;bank+=offline.bankTransferPaise;
     const byCat: Record<string, number> = {};
     let exp = 0;
-    for (const e of expDocs) { exp += e.amount; byCat[e.category] = (byCat[e.category] ?? 0) + e.amount; }
+    for (const e of expDocs) { exp += e.amount; byCat[spentAs(e)] = (byCat[spentAs(e)] ?? 0) + e.amount; }
     report = { month: data.month, totalReceiptsPaise: total, cashPaise: cash, upiPaise: upi, bankTransferPaise: bank, razorpayPaise: razorpay,
       paymentCount: payments.filter(p=>!p.offlineReceiptSettlement).length+offline.paymentCount+online.paymentCount, expensesPaise: exp, expensesByCategory: byCat, ...refundTotals(refunds) };
   }

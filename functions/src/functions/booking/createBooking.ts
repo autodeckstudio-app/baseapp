@@ -625,6 +625,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       notes: data.notes ?? null,
       idempotencyKey: data.idempotencyKey,
       rescheduleCount: 0,
+      ...(data.noShowRule && user.claims.role === "customer" ? { noShowRule: data.noShowRule } : {}),
       confirmedAt: start.status === "CONFIRMED" ? nowIso : null,
       cancelledAt: null,
       cancellationReason: null,

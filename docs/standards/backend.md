@@ -9,7 +9,7 @@ and this file is fixed in the same change.
 | --- | --- | --- |
 | Every collection the code touches is declared once | `packages/database/src/collections.ts` (`COLLECTIONS`, `SUBCOLLECTIONS`) | `collections` (0 open) |
 | Code names collections through the registry | registry imports | `raw-collection-literals` (52 open, all in tests and plain `.cjs` scripts) |
-| A screen query has a backing index | `firestore.indexes.json` | `query-indexes` (static, partial: literal field names only) |
+| A screen query has a backing index | `firestore.indexes.json` | `functions/src/test/unit/query-indexes.test.ts` (field names and sort direction) |
 | Each role has a rules test per collection | `functions/src/test/qa` roles matrix | `rules-role-tests` (73 open) |
 | Shared types are not redefined in an app | `packages/core/src/types` | `shared-types` (45 open) |
 | Request and response shapes are defined once | `functions/src/schemas` (zod, `.strict()`) | typecheck in every app |

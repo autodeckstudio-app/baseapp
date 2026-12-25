@@ -27,12 +27,15 @@ export const arrivalTime = (a: Arrival) => (a.kind === "visit" && visitNotStarte
 /** Cars still to come that day, earliest first; a car that is here with nothing saved yet leads the list. A multi-day job that started earlier is already here, so it is not listed. */
 export function arrivals(day: string, jobs: ServiceJob[], visits: VisitRequestRead[], bookings: Booking[]): Arrival[] {
   const list: Arrival[] = [
-    ...jobs.filter((j) => j.status === "PENDING_VEHICLE").map((job) => ({ kind: "job" as const, id: job.id, at: job.scheduledAt, job })),
+    ...jobs.filter((j) => j.status === "PENDING_VEHICLE" && !j.waitingSince).map((job) => ({ kind: "job" as const, id: job.id, at: job.scheduledAt, job })),
     ...visits.filter((v) => v.status === "expected" || visitNotStarted(v)).map((visit) => ({ kind: "visit" as const, id: visit.id, at: visitNotStarted(visit) ? `${day}T00:00:00+05:30` : `${day}T${VISIT_WINDOW_HOURS[visit.window].start}:00+05:30`, visit })),
     ...bookings.map((booking) => ({ kind: "booking" as const, id: booking.id, at: booking.scheduledAt, booking })),
   ];
   return list.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id));
 }
+
+/** Kept bookings: the car did not come, and the customer has not picked a new time yet. Longest wait first. */
+export const waitingForTime = (jobs: ServiceJob[]): ServiceJob[] => jobs.filter((j) => j.status === "PENDING_VEHICLE" && !!j.waitingSince).sort((a, b) => a.waitingSince!.localeCompare(b.waitingSince!) || a.id.localeCompare(b.id));
 
 export interface DayRest { here: ServiceJob[]; done: ServiceJob[]; cancelled: ServiceJob[]; missed: VisitRequestRead[]; came: VisitRequestRead[] }
 /** Everything else that day, so nothing booked ever disappears from view. */

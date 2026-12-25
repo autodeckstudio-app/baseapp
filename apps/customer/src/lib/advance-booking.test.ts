@@ -10,19 +10,13 @@ describe("advance split disclosure (owner-approved activation)", () => {
     expect(split).toContain("20%");
     expect(split).not.toMatch(/₹|rs\.?|paise/i);
   });
-  it("no-show line matches the owner-approved rule (2 Nov 21:32:50) and avoids cancellation wording", () => {
-    const { noShow } = advanceDisclosureLines();
-    expect(noShow).toContain("20% advance");
-    expect(noShow).toContain("Nothing more is charged");
-    expect(noShow.toLowerCase()).not.toContain("cancel");
-  });
-  it("full-online no-show line: keeps 20% of service, remainder (incl unused pickup/drop) to owner refund approval, never auto", () => {
-    const { noShowFullOnline } = advanceDisclosureLines();
-    expect(noShowFullOnline).toContain("20% of the discounted service price");
-    expect(noShowFullOnline).toContain("unused pickup and drop charges");
-    expect(noShowFullOnline).toContain("refund approval");
-    expect(noShowFullOnline).toContain("nothing is refunded automatically");
-    expect(noShowFullOnline.toLowerCase()).not.toContain("cancel");
+  it("both lines say plainly what happens if they do not come (owner, 25 Dec 2026)", () => {
+    const { noShow, noShowFullOnline } = advanceDisclosureLines();
+    for (const line of [noShow, noShowFullOnline]) {
+      expect(line).toContain("waits for a new time");
+      expect(line).toContain("not refunded");
+      expect(line.toLowerCase()).not.toContain("cancel");
+    }
   });
 });
 

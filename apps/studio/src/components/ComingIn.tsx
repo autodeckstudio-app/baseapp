@@ -1,7 +1,7 @@
 // Cars coming in, day by day: planned visits, bookings and booked jobs in one list. Tapping a car opens what staff can do with it.
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Linking, Text, View } from "react-native";
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { carLook, VISIT_STATUS_LABEL, VISIT_WINDOW_LABEL, visitNotStarted, vehicleSnapshotLabel, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
 import { Button } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
@@ -11,19 +11,28 @@ import type { useJobLabels } from "../hooks/useBayNames";
 import { useJobPeople } from "../hooks/useJobPeople";
 import { carFace } from "../lib/job-people";
 import { arrivalTime, arrivals, dayChips, dayRest, restLine, type Arrival } from "../lib/coming-in";
+import { getWaitingJobs } from "../lib/studio-service";
 import { markExpectedVisit, walkinFromVisit } from "../lib/expected-visits";
 import { Chips, ListRow, Panel, Quiet, Section } from "./floor-kit";
 import { Sheet } from "./Sheet";
 import { VisitProblemPhoto } from "./visit-problem-photo";
 
-type Open = { kind: "arrival"; arrival: Arrival } | { kind: "rest" } | null;
+type Open = { kind: "arrival"; arrival: Arrival } | { kind: "rest" } | { kind: "waiting" } | null;
 
 export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hide }: { tenantId: string | null; studioId: string | null; owner: string | null; today: string; labels: ReturnType<typeof useJobLabels>; inScope: (j: Pick<ServiceJob, "bayId" | "serviceId">) => boolean; hide?: string | undefined }) {
   const router = useRouter();
   const [picked, setDay] = useState<string | null>(null);
   const day = picked && picked > today ? picked : today;
   const { visits, bookings, jobs, loading, error, retry, replace } = useDayCars(tenantId, studioId, day);
-  const people = useJobPeople(jobs, owner, tenantId);
+  // Kept bookings with no time yet. They belong to no day, so they are asked for once each time the page opens.
+  const [kept, setKept] = useState<ServiceJob[]>([]);
+  useFocusEffect(useCallback(() => {
+    if (!tenantId || !studioId) return undefined;
+    let active = true;
+    getWaitingJobs(tenantId, studioId).then((rows) => { if (active) setKept(rows); }, () => undefined);
+    return () => { active = false; };
+  }, [tenantId, studioId]));
+  const people = useJobPeople([...jobs, ...kept], owner, tenantId);
   const cars = useCars([...visits.map((v) => v.vehicleId), ...bookings.map((b) => b.vehicleId)], tenantId);
   const [open, setOpen] = useState<Open>(null);
   const [busy, setBusy] = useState(false);
@@ -32,6 +41,7 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
   const service = (id: string) => labels.services[id] ?? "Visit";
   const list = arrivals(day, jobs.filter(inScope), visits, bookings.filter(inScope)).filter((a) => a.id !== hide);
   const rest = dayRest(jobs.filter(inScope), visits);
+  const noTime = kept.filter(inScope);
   const more = restLine(rest);
   const waits = (a: Arrival) => a.kind === "visit" && visitNotStarted(a.visit);
   const show = (o: Open) => { setProblem(""); setOpen(o); };
@@ -68,8 +78,9 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
             {more ? <ListRow title={list.length ? "Other cars this day" : "No more cars to come"} sub={more} end="See" onPress={() => show({ kind: "rest" })} /> : null}
           </Panel>
         ) : <Quiet>No cars booked for this day.</Quiet>}
+      {noTime.length ? <Panel><ListRow title="Need a new time" sub={`${noTime.length} did not come, booking kept`} end="See" onPress={() => show({ kind: "waiting" })} /></Panel> : null}
 
-      <Sheet open={open !== null} title={arrival ? words(arrival).face.name : "Other cars this day"} onClose={() => setOpen(null)}>
+      <Sheet open={open !== null} title={arrival ? words(arrival).face.name : open?.kind === "waiting" ? "Need a new time" : "Other cars this day"} onClose={() => setOpen(null)}>
         {arrival?.kind === "visit" ? (
           <>
             <Panel>
@@ -88,6 +99,8 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
             <ListRow title={service(arrival.booking.serviceId)} sub={words(arrival).face.plate || undefined} end={arrivalTime(arrival)} tone="ink" />
             <ListRow title={labels.bays[arrival.booking.bayId] ?? "Bay not set"} sub="Kept for this car" />
           </Panel>
+        ) : open?.kind === "waiting" ? (
+          <Panel>{noTime.map((j) => jobRow(j, "Open"))}</Panel>
         ) : open?.kind === "rest" ? (
           <View style={{ gap: 20 }}>
             {rest.here.length || rest.came.length ? <Section title="Here"><Panel>{rest.here.map((j) => jobRow(j, "Open"))}{rest.came.map(visitRow)}</Panel></Section> : null}

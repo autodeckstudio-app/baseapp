@@ -193,17 +193,17 @@ describe("Premium reschedule request flow (preview)", () => {
     ).rejects.toThrow(/already pending/);
   });
 
-  it("owner decision 2 Nov 2026: a MISSED premium booking cannot be moved directly - customer must contact the studio", async () => {
+  it("owner decision 25 Dec 2026 (replaces 2 Nov): film whose car did not come is kept, and the customer picks any free day directly", async () => {
     const booking = await makePremiumBooking(customerId, service, vehicle);
     // Move the booking into the past so it counts as missed (start passed, car never came).
     const past = new Date(Date.now() - 48 * 3600000).toISOString();
     await getFirestore().collection(COLLECTIONS.bookings()).doc(booking.id).update({ scheduledAt: past });
-    await expect(
-      rescheduleBooking.run({
-        data: { bookingId: booking.id, newDate: nextDate(), newTime: "14:00", idempotencyKey: uid("idem") },
-        auth: customerAuth(customerId),
-      } as never),
-    ).rejects.toThrow(/already passed. Contact the studio/);
+    const newDate = nextDate();
+    const moved = (await rescheduleBooking.run({
+      data: { bookingId: booking.id, newDate, newTime: "14:00", idempotencyKey: uid("idem") },
+      auth: customerAuth(customerId),
+    } as never)) as { booking: Booking };
+    expect(moved.booking).toMatchObject({ status: "CONFIRMED", scheduledDate: newDate, rescheduleCount: 0 });
   });
 
   it("same-key same-slot retry returns the existing request unchanged and counts exactly once", async () => {

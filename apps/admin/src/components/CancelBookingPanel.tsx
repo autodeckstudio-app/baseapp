@@ -15,17 +15,16 @@ const CANCELLABLE = ["PENDING_VEHICLE", "STANDBY", "VEHICLE_RECEIVED"];
 /** Admin-only cancel with the fee and refund shown before anything happens, and the fee settle buttons after. */
 export function CancelBookingPanel({ booking, job, compact = false }: { booking: Booking; job: ServiceJob | null; compact?: boolean }) {
   const [reason, setReason] = useState("");
-  const [feeAction, setFeeAction] = useState<"charge" | "waive">("charge");
+  // Nothing paid means nothing to keep back: no fee unless the office picks one.
+  const usual = booking.advancePaidAt || (booking.paymentStatus && booking.paymentStatus !== "unpaid") ? "charge" : "waive";
+  const [feeAction, setFeeAction] = useState<"charge" | "waive">(usual);
   const [preview, setPreview] = useState<CancelSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [warn, setWarn] = useState<string | null>(null);
   const [settleNote, setSettleNote] = useState("");
-  const [reviewWaiting,setReviewWaiting]=useState(false),[paymentChecked,setPaymentChecked]=useState(false),[paymentCheckNote,setPaymentCheckNote]=useState('');
-  const isWaiting=!!booking.combinedPayment&&['waiting','needs_review'].includes(booking.cancelIntent?.state??'');
-  const paymentCheck=isWaiting&&paymentChecked&&paymentCheckNote.trim().length>=3?{confirmed:true as const,note:paymentCheckNote.trim()}:undefined;
   const scope=`${booking.id}:${booking.updatedAt??''}`,scopeRef=useRef(scope),runLock=useRef(false);scopeRef.current=scope;
-  useEffect(()=>{setReason('');setFeeAction('charge');setPreview(null);setMsg(null);setWarn(null);setSettleNote('');setReviewWaiting(false);setPaymentChecked(false);setPaymentCheckNote('');setBusy(false);runLock.current=false;},[scope]);
+  useEffect(()=>{setReason('');setFeeAction(usual);setPreview(null);setMsg(null);setWarn(null);setSettleNote('');setBusy(false);runLock.current=false;},[scope]);
 
   // The owed payment is the booking's completed manual payment (cash/UPI/bank):
   // the one the office must return by hand. Provider payments never settle here.
@@ -64,8 +63,6 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
   }
 
   if(booking.visitId)return null;
-
-  if ((booking.cancelIntent?.state === "waiting" || booking.cancelIntent?.state === "needs_review")&&(!booking.combinedPayment||!reviewWaiting)) return <section className="of-card of-block"><span className="of-label">Cancellation requested</span>{booking.combinedPayment?<><dl className="of-facts"><div><dt>Booking</dt><dd>Booked time stays held.</dd></div><div><dt>Next step</dt><dd>Check payment, then review cancellation.</dd></div><div><dt>Refund</dt><dd>No automatic refund.</dd></div></dl></>:<><h3>Not cancelled yet</h3><dl className="of-facts"><div><dt>Booked time</dt><dd>Held while the online payment resolves.</dd></div>{booking.cancelIntent?.state === "needs_review" ? <><div><dt>Online payment</dt><dd>Payment may still be in progress or arrive.</dd></div><div><dt>If payment arrives</dt><dd>Booking cancels automatically with a refund reserved.</dd></div><div><dt>Next step</dt><dd>Check payment in the Razorpay dashboard.</dd></div></>:null}</dl></>}{booking.combinedPayment?<button type="button" className="of-btn" onClick={()=>setReviewWaiting(true)}>Review after payment check</button>:null}{msg?<p className="of-said">{msg}</p>:null}{warn?<p role="alert" className="of-error">{warn}</p>:null}</section>;
 
   if(cancelled&&booking.combinedPayment)return <CombinedReturnPanel bookingId={booking.id} revision={booking.updatedAt}/>;
   if (cancelled) {
@@ -113,24 +110,23 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
           </label>
           <label><span>Cancellation fee</span>
             <select value={feeAction} onChange={(e) => { setFeeAction(e.target.value as "charge" | "waive"); setPreview(null); }}>
-              <option value="charge">Apply customer fee</option>
-              <option value="waive">No fee: studio cancelled</option>
+              <option value="charge">Take the fee in our terms</option>
+              <option value="waive">No fee</option>
             </select>
           </label>
-          {isWaiting?<div className="of-in"><label className="of-tick"><input type="checkbox" checked={paymentChecked} onChange={e=>{setPaymentChecked(e.target.checked);setPreview(null);}}/><span>I checked the original payment in Razorpay.</span></label><label><span>Payment check evidence</span><input aria-label="Payment check evidence" value={paymentCheckNote} maxLength={500} onChange={e=>{setPaymentCheckNote(e.target.value);setPreview(null);}}/></label></div>:null}
           {!preview ? (
-            <button className="of-btn" disabled={busy || reason.trim().length < 3 || isWaiting&&!paymentCheck}
-              onClick={() => run(() => adminCancelBooking({ bookingId: booking.id, reason: reason.trim(), feeAction,paymentCheck, preview: true }), setPreview)}>Review</button>
-          ) : preview.cancellationPending ? <div className="of-in"><span className="of-soft">Online payment unresolved. Booked time stays held.</span><button className="of-btn" disabled={busy} onClick={()=>run(()=>adminCancelBooking({bookingId:booking.id,reason:reason.trim(),feeAction}),()=>{setMsg("Payment check requested. Booking not cancelled.");setPreview(null);setReviewWaiting(false);})}>Request payment check</button><button className="of-btn" disabled={busy} onClick={()=>setPreview(null)}>Back</button></div> : (
+            <button className="of-btn" disabled={busy || reason.trim().length < 3}
+              onClick={() => run(() => adminCancelBooking({ bookingId: booking.id, reason: reason.trim(), feeAction, preview: true }), setPreview)}>Review</button>
+          ) : (
             <>
               <div className="of-kv"><span>Paid</span><span>{formatPaise(preview.paidPaise)}</span></div>
               <div className="of-kv"><span>Fee</span><span>{formatPaise(preview.feePaise)}{preview.feeStatus === "due" ? " (due, nothing paid yet)" : ""}</span></div>
               <div className="of-kv"><span>Refund to customer</span><span>{formatPaise(preview.refundPaise)}</span></div>
               {preview.refundPaise > 0 && preview.method !== "razorpay_payment_link" && preview.method !== "combined_original_methods" ? <p className="of-said">This was not paid online. Give the {formatPaise(preview.refundPaise)} back by hand.</p> : null}
-              {preview.method==="combined_original_methods"?<><div className="of-kv"><span>Fee allocation</span><span>Advance first.</span></div><div className="of-kv"><span>Percentage fee basis</span><span>Service incl. GST.</span></div><div className="of-kv"><span>Unused transport</span><span>Excluded from percentage fee.</span></div><div className="of-kv"><span>Returns</span><span>Original methods. Separate approval follows.</span></div></>:null}
+              {preview.method==="combined_original_methods"?<><div className="of-kv"><span>Fee allocation</span><span>Advance first.</span></div><div className="of-kv"><span>Percentage fee basis</span><span>Service incl. GST.</span></div><div className="of-kv"><span>Unused transport</span><span>Excluded from percentage fee.</span></div><div className="of-kv"><span>Refund</span><span>Back the way they paid, after you approve it</span></div></>:null}
               <div className="of-acts">
                 <button className="of-btn" disabled={busy}
-                  onClick={() => run(() => adminCancelBooking({ bookingId: booking.id, reason: reason.trim(), feeAction,paymentCheck }), (result) => {if(result.cancellationPending){setMsg("Payment check still pending. Booking not cancelled.");setPreview(null);setReviewWaiting(false);}else setMsg("Booking cancelled.");})}>Confirm cancel</button>
+                  onClick={() => run(() => adminCancelBooking({ bookingId: booking.id, reason: reason.trim(), feeAction }), () => setMsg("Booking cancelled."))}>Confirm cancel</button>
                 <button className="of-btn" disabled={busy} onClick={() => setPreview(null)}>Back</button>
               </div>
             </>

@@ -48,11 +48,9 @@ export const setupCustomerProfile = onCall(
         const existing = snap.data() as Customer;
         // Additive: remember the sign-in email so the studio can find this customer by email.
         const signInEmail = typeof rawAuth.email === "string" ? rawAuth.email.trim().toLowerCase() : "";
-        if (!existing.email && signInEmail) {
-          tx.update(customerRef, { email: signInEmail });
-          return { customer: { ...existing, email: signInEmail }, isNew: false };
-        }
-        return { customer: existing, isNew: false };
+        const add = { ...(!existing.email && signInEmail ? { email: signInEmail } : {}), ...(existing.appSince ? {} : { appSince: new Date().toISOString() }) };
+        if (Object.keys(add).length) tx.update(customerRef, add);
+        return { customer: { ...existing, ...add }, isNew: false };
       }
 
       // First sign-in — name required (Google supplies one)
@@ -71,6 +69,7 @@ export const setupCustomerProfile = onCall(
         phone: phone ?? "",
         ...(typeof rawAuth.email === "string" && rawAuth.email ? { email: rawAuth.email.trim().toLowerCase() } : {}),
         notificationPrefs: { push: true, quietMode: false },
+        appSince: now,
         createdAt: now,
         updatedAt: now,
         deletedAt: null,

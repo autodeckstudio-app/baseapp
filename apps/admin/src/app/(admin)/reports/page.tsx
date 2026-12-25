@@ -8,7 +8,7 @@ import { shiftDay, studioToday } from "../../../lib/format";
 import { weekCompare, type WeekCompare } from "../../../experience/week-compare";
 import { ReportsView } from "../../../experience/ReportsView";
 import { MonthBillsDownload } from "../../../components/month-bills-download";
-import { SpendPanel } from "../../../experience/MoneyView";
+import { SpendPanel } from "../../../experience/SpendPanel";
 import { createExpense, deleteExpense, listenToExpenses, updateExpense } from "../../../lib/expense-service";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 
@@ -91,7 +91,7 @@ export default function ReportsPage() {
       <MonthBillsDownload month={month} />
     </ReportsView>
     <SpendPanel key={entry?.id ?? `new:${month}`} entry={entry} today={month === today.slice(0, 7) ? today : `${month}-01`} open={open} onClose={shut}
-      onAdd={(s) => saved(createExpense({ studioId, amount: s.amountPaise, category: s.category, paidVia: s.paidVia, date: s.date, ...(s.vendor ? { vendor: s.vendor } : {}), ...(s.notes ? { notes: s.notes } : {}) }))}
+      onAdd={(s) => saved(createExpense(studioId, s))}
       onChange={(e, patch) => saved(updateExpense({ expenseId: e.id, ...patch }))} onDelete={(e) => saved(deleteExpense(e.id))} />
     </>
   );

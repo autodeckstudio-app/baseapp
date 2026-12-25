@@ -3,7 +3,7 @@
 // One car in the side panel: a visit in the studio, or a visit booked in the customer app that has not arrived.
 import { useState } from "react";
 import Link from "next/link";
-import { carLook, intakeOfferLine, intakeStateLabel, STEP_NOW, todayCar, visitHomeOn, visitReadyAt, vehicleSnapshotLabel, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitIntakeHistoryRow, type VisitIntakeOfficeRow, type VisitIntakeRead, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
+import { carLead, carLook, intakeOfferLine, intakeStateLabel, STEP_NOW, todayCar, visitHomeOn, visitReadyAt, vehicleSnapshotLabel, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitIntakeHistoryRow, type VisitIntakeOfficeRow, type VisitIntakeRead, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
 import { carName, visitCarName, workName } from "../lib/office-board";
 import { cancelVisitForCustomer, getVisitPhotoUrl, markVisitNoShow } from "../lib/office-queues";
 import { formatDate, formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
@@ -26,6 +26,7 @@ export function JobPanel({ at, open, now, onClose }: { at: PanelJob | null; open
   const agreed = t.step !== "price" && t.step !== "ok";
   const home = visitHomeOn(job);
   const paid = job.paymentStatus === "paid";
+  const who = [...new Set(job.parts.flatMap((p) => carLead(p)?.name ?? []))].join(", ");
   return (
     <SidePanel open={open} title={carName(job)} sub={[plate ? formatPlate(plate) : "", customer?.name ?? ""].filter(Boolean).join(", ")} onClose={onClose}
       foot={<Link className="of-go" href={`/jobs/${job.id}`}>Open this visit</Link>}>
@@ -43,6 +44,7 @@ export function JobPanel({ at, open, now, onClose }: { at: PanelJob | null; open
       </div>
       <Rows>
         <Row title={job.isWalkIn ? "Walked in" : "Booked for"} sub={formatDateTime(job.scheduledAt)} />
+        {who || !cancelled ? <Row href={`/jobs/${job.id}`} title="Who has it" end={who || "Nobody yet"} tone={who ? "plain" : "act"} /> : null}
         {bay ? <Row title="Bay" end={bay} tone="plain" /> : null}
         {t.step === "done" || t.step === "give" || !agreed || cancelled ? null : <Row title={home ? "Goes home" : "Should be ready"} sub={home ? formatDayLong(home) : formatDateTime(visitReadyAt(job))} />}
         <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub="Calls, messages, bills" end="Open" />
