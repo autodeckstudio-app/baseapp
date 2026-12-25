@@ -38,7 +38,7 @@ export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBac
 
   return (
     <div className="of-page">
-      <Head title="All records" sub={`${data.customers.length} customers, ${data.customers.filter((c) => c.onApp).length} on the app`} onBack={onBack} />
+      <Head title="All records" sub={`${data.customers.length} ${data.customers.length === 1 ? "customer" : "customers"}, ${data.customers.filter((c) => c.onApp).length} on the app`} onBack={onBack} />
       <div className="of-tools-row">
         <Chips label="Show" value={filter} options={FILTERS} onPick={(f) => { setFilter(f); setLimit(PAGE); }} />
         <input className="of-field of-find" type="search" aria-label="Find by name, phone, email or plate" placeholder="Name, phone or plate" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} />

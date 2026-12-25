@@ -46,7 +46,8 @@ export function monthPay(i: { month: string; today: string; terms: StaffPayTerms
     // Leave on a day they do not work anyway is not an extra day.
     const halves = !record || (!expected && record.status === "ON_LEAVE") ? 0 : PAID_HALVES[record.status];
     const past = date < i.today;
-    const check = !record ? (expected && past ? "no_record" : null)
+    // Without a salary nothing hangs on a missing day, so it is not something to settle.
+    const check = !record ? (i.terms && expected && past ? "no_record" : null)
       : record.autoClosed || (past && record.checkInAt && !record.checkOutAt) ? "not_closed"
       : record.status === "PRESENT" && record.checkInAt && record.checkOutAt && !record.correctedAt && record.workedMinutes < SHORT_DAY_MINUTES ? "short" : null;
     return { date, expected, halves, check, record };

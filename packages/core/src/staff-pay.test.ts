@@ -48,6 +48,8 @@ describe("pay from attendance", () => {
   it("counts only up to today, and nothing without a salary", () => {
     expect(month({ today: "2026-12-05", records: all().filter((r) => r.date <= "2026-12-05") }).halves).toBe(10);
     expect(month({ terms: null }).earnedPaise).toBe(0);
+    // Nothing hangs on a missing day until there is a salary.
+    expect(month({ terms: null, records: [] }).days.some((d) => d.check)).toBe(false);
   });
   it("takes advances off and never asks for less than nothing", () => {
     expect(payDue({ earnedPaise: 1000, advancePaise: 300, extraPaise: 50 })).toEqual({ duePaise: 750, overPaise: 0 });

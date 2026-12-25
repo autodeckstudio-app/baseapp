@@ -32,7 +32,7 @@ export function SpendPanel({ entry, today, open, onClose, onAdd, onChange, onDel
   const pick = <T extends string>(label: string, keys: T[], names: Record<T, string>, value: T, on: (v: T) => void) => (
     <Sec title={label}><div className="of-picks of-picks--wrap" role="group" aria-label={label}>{keys.map((v) => <button key={v} type="button" className="of-chip" disabled={busy} aria-pressed={v === value} onClick={() => on(v)}>{names[v]}</button>)}</div></Sec>
   );
-  if (entry?.category === "SALARY") return (
+  if (entry?.salaryMonth) return (
     <SidePanel open={open} title={entry.vendor ?? "Salary"} sub={`Salary, ${formatDate(entry.date)}`} onClose={onClose}>
       <div className="of-card of-sum"><div className="of-sum-all"><span>{SPENT_WITH[entry.paidVia]}</span><b>{formatPaise(entry.amount)}</b></div></div>
       <Rows><Row href="/staff" title="Paid by mistake" sub="Open the person and undo that month" end="Team" /></Rows>

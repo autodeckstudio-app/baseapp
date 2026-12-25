@@ -34,7 +34,7 @@ export const paySalary = onCall({ region: "asia-south1", enforceAppCheck: should
     paidVia: data.paidVia, paidOn: data.paidOn, expenseId: spendRef.id, createdBy: user.uid, createdAt: now,
   };
   const spend: Expense = {
-    id: spendRef.id, tenantId: e.tenantId, studioId: e.studioId, amount: duePaise, category: "SALARY", paidVia: data.paidVia, vendor: e.name,
+    id: spendRef.id, tenantId: e.tenantId, studioId: e.studioId, amount: duePaise, category: "SALARY_ADVANCE", salaryMonth: data.month, paidVia: data.paidVia, vendor: e.name,
     date: data.paidOn, month: data.paidOn.slice(0, 7), notes: `Salary for ${data.month}`, employeeId: e.id, createdBy: user.uid, createdAt: now, updatedAt: now,
   };
   await db.runTransaction(async (tx) => {

@@ -49,7 +49,7 @@ export function PeopleView(p: { people: Person[] | null; notice?: ReactNode; pla
             <Rows>
               {rows.slice(0, limit).map((x) => (
                 <button key={x.id} type="button" className="of-row of-person" onClick={() => p.onOpen(x.id)}>
-                  <b>{x.name}</b><span>{x.phone}</span><span>{x.carLine}</span><span>{[x.onApp ? "App customer" : "Walk-in", x.club ? `${x.club} member` : ""].filter(Boolean).join(", ")}</span><em data-tone={x.tone}>{x.end}</em>
+                  <b>{x.name}</b><span>{x.phone}</span><span><i>{x.onApp ? "App customer" : "Walk-in"}{x.carLine ? ", " : ""}</i>{x.carLine}</span><span>{[x.onApp ? "App customer" : "Walk-in", x.club ? `${x.club} member` : ""].filter(Boolean).join(", ")}</span><em data-tone={x.tone}>{x.end}</em>
                 </button>
               ))}
             </Rows>

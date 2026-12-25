@@ -111,7 +111,7 @@ describe("money out", () => {
     await type(r, "Amount in rupees", "2000"); await tap(r, "Salary advance"); await send(r); expect(onAdd).not.toHaveBeenCalled();
     await tap(r, "Asha"); await send(r);
     expect(onAdd).toHaveBeenCalledWith({ amountPaise: 200000, category: "SALARY_ADVANCE", paidVia: "CASH", vendor: "Asha", date: today, notes: "", personId: "e1" });
-    const paid = await draw(<SpendPanel entry={spend("s", { category: "SALARY", vendor: "Asha" })} today={today} open onClose={() => undefined} onAdd={vi.fn()} onChange={vi.fn()} onDelete={vi.fn()} />);
+    const paid = await draw(<SpendPanel entry={spend("s", { category: "SALARY_ADVANCE", salaryMonth: "2026-11", vendor: "Asha" })} today={today} open onClose={() => undefined} onAdd={vi.fn()} onChange={vi.fn()} onDelete={vi.fn()} />);
     expect(paid.root.findAllByType("form")).toHaveLength(0); expect(text(paid)).toContain("/staff");
   });
 });

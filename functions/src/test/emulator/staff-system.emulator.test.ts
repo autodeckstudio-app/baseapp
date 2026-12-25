@@ -10,6 +10,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { markAttendance } from "../../functions/attendance/markAttendance.js";
 import { createExpense } from "../../functions/expense/createExpense.js";
 import { deleteExpense } from "../../functions/expense/deleteExpense.js";
+import { listExpenses } from "../../functions/expense/listExpenses.js";
 import { deactivateStaffMember } from "../../functions/employee/deactivateStaffMember.js";
 import { getFloorPeople } from "../../functions/employee/getFloorPeople.js";
 import { getStaffPay } from "../../functions/employee/getStaffPay.js";
@@ -111,8 +112,12 @@ describe("salary", () => {
     await call(paySalary, f.admin, pay);
     await expect(call(paySalary, f.admin, pay)).rejects.toThrow();
     const lines = (await db.collection(COLLECTIONS.expenses()).where("employeeId", "==", a.e.id).get()).docs.map((d) => d.data() as Expense);
-    const line = lines.find((x) => x.category === "SALARY")!, advance = lines.find((x) => x.category === "SALARY_ADVANCE")!;
+    const line = lines.find((x) => x.salaryMonth)!, advance = lines.find((x) => !x.salaryMonth)!;
     expect(line).toMatchObject({ amount: pay.duePaise, paidVia: "UPI" });
+    // The rules and the list both keep this kind from the team, so nobody reads a colleague's pay.
+    expect(line.category).toBe("SALARY_ADVANCE");
+    expect((await call<{ expenses: Expense[] }>(listExpenses, a.auth, { studioId: f.S })).expenses).toEqual([]);
+    expect((await call<{ expenses: Expense[] }>(listExpenses, f.admin, { studioId: f.S })).expenses.length).toBeGreaterThan(0);
     await expect(call(deleteExpense, f.admin, { expenseId: line.id })).rejects.toThrow("paid salary");
     await expect(call(deleteExpense, f.admin, { expenseId: advance.id })).rejects.toThrow("already paid");
     await call(undoSalary, f.admin, { employeeId: a.e.id, month });

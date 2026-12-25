@@ -119,7 +119,7 @@ function Days({ e, data, day, busy, run, act }: { e: Employee; data: StaffMonth;
   };
   return (
     <>
-      {look.length ? <Sec title={look.length === 1 ? "One day to look at" : `${look.length} days to look at`}><Rows>{look.map(line)}</Rows></Sec> : null}
+      {look.length ? <Sec title={look.length === 1 ? "One day to look at" : `${look.length} days to look at`}><Rows>{look.slice(0, 5).map(line)}</Rows>{look.length > 5 ? <Fold title={`${look.length - 5} more`}>{look.slice(5).map(line)}</Fold> : null}</Sec> : null}
       <Sec title="Days" end={<span className="of-soft">{`${daysText(data.pay.halves)} of ${data.pay.workingDays} working days`}</span>}>
         {days.length ? <Fold title={look.length ? "The other days" : "Every day"}>{days.filter((d) => !look.includes(d)).map(line)}</Fold> : <Note title="No days yet this month" />}
       </Sec>
@@ -154,7 +154,7 @@ function Pay({ e, data, month, day, busy, run, act }: { e: Employee; data: Staff
   const [edit, setEdit] = useState(!t);
   const [salary, setSalary] = useState(t ? String(t.monthlyPaise / 100) : "");
   const [dayOff, setDayOff] = useState(t ? String(t.dayOff ?? "") : "0");
-  const [from, setFrom] = useState(t?.from ?? `${month}-01`);
+  const [from, setFrom] = useState(t?.from ?? data.pay.days.find((d) => d.record)?.date ?? (day.startsWith(month) ? day : `${month}-01`));
   const [extra, setExtra] = useState("");
   const [less, setLess] = useState(false);
   const [why, setWhy] = useState("");

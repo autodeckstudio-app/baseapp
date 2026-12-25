@@ -53,7 +53,7 @@ export default function StaffPage() {
   const person = staff?.find((s) => s.id === at) ?? null;
   const cars = useMemo<StaffCar[]>(() => {
     if (!person) return [];
-    const line = (j: ServiceJob, now: boolean) => ({ id: j.id, title: carName(j), sub: [workName(j), now ? (j.vehicleSnapshot?.registrationNumber ? formatPlate(j.vehicleSnapshot.registrationNumber) : "") : formatDate(j.updatedAt)].filter(Boolean).join(", "), now });
+    const line = (j: ServiceJob, now: boolean) => ({ id: j.id, title: carName(j), sub: [workName(j) === carName(j) ? "" : workName(j), now ? (j.vehicleSnapshot?.registrationNumber ? formatPlate(j.vehicleSnapshot.registrationNumber) : "") : formatDate(j.updatedAt)].filter(Boolean).join(", "), now });
     const theirs = jobs.filter((j) => j.status !== "CANCELLED" && workedOn(j, person)).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     const has = theirs.filter((j) => !OVER.includes(j.status) && j.assignedEmployeeId === person.id);
     return [...has.map((j) => line(j, true)), ...theirs.filter((j) => !has.includes(j)).slice(0, RECENT).map((j) => line(j, false))];

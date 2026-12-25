@@ -3,7 +3,7 @@ import {readVisitOnlineLedger,visitOnlineLedgerTotals} from '../../lib/visit-onl
 import {readOfflineLedger,offlineLedgerTotals} from "../../lib/offline-ledger.js";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Expense, ServiceJob } from "@autodeck/core";
+import { spentAs, type Expense, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertStudio } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -79,7 +79,7 @@ export const getOfficeReport = onCall({ region: "asia-south1" , enforceAppCheck:
   for (const doc of expensesSnap.docs) {
     const e = doc.data() as Expense;
     expensesPaise += e.amount;
-    expensesByCategory[e.category] = (expensesByCategory[e.category] ?? 0) + e.amount;
+    expensesByCategory[spentAs(e)] = (expensesByCategory[spentAs(e)] ?? 0) + e.amount;
   }
 
   const monthOf = (iso: string) => utcToLocalDate(new Date(iso), "Asia/Kolkata").slice(0, 7);
