@@ -25,7 +25,7 @@ export function ChangeTime({ job }: { job: Pick<ServiceJob, "id" | "bookingId" |
     try {
       const startDate = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
       const result = await httpsCallable<unknown, { slots: Slot[] }>(functions, "getAvailability")({ serviceId: job.serviceId, studioId: job.studioId, startDate, lookAheadDays: 14 });
-      const free = result.data.slots.filter((slot) => Date.parse(slot.startAt) > Date.now());
+      const free = result.data.slots.filter((slot) => Date.parse(slot.startAt) > Date.now()).sort((x, y) => x.startAt.localeCompare(y.startAt));
       setSlots(free); setDate(free[0]?.date ?? "");
     } catch (err) { setError(err instanceof Error ? err.message : "Could not load upcoming slots."); }
     finally { setBusy(false); }

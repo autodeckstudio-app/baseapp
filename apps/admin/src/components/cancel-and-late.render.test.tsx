@@ -9,7 +9,7 @@ vi.mock("../lib/bookings-service", () => ({
   previewNoShowResolution: async () => h.preview, resolveNoShow: async (d: any) => { h.resolved.push(d); return { refundRequestId: "r" }; },
 }));
 vi.mock("../lib/firebase", () => ({ functions: {}, db: {} }));
-vi.mock("firebase/functions", () => ({ httpsCallable: (_f: any, name: string) => async (data: any) => { if (name === "getAvailability") return { data: { slots: [{ date: "2099-01-01", startTime: "16:00", startAt: "2099-01-01T10:30:00.000Z" }] } }; h.moves.push([name, data]); return { data: {} }; } }));
+vi.mock("firebase/functions", () => ({ httpsCallable: (_f: any, name: string) => async (data: any) => { if (name === "getAvailability") return { data: { slots: [{ date: "2099-01-01", startTime: "16:30", startAt: "2099-01-01T11:00:00.000Z" }, { date: "2099-01-01", startTime: "16:00", startAt: "2099-01-01T10:30:00.000Z" }] } }; h.moves.push([name, data]); return { data: {} }; } }));
 vi.mock("./CombinedReturnPanel", () => ({ CombinedReturnPanel: "CombinedReturn" }));
 import { CancelBookingPanel } from "./CancelBookingPanel";
 import { NoShowPanel } from "./NoShowPanel";
@@ -71,6 +71,7 @@ it("a missed visit with nothing paid asks for no decision", async () => {
 it("the office moves a car that is not here yet", async () => {
   let r: any; await act(async () => { r = create(<ChangeTime job={{ id: "j", bookingId: "b", serviceId: "s", studioId: "st" } as any} />); });
   await act(async () => button(r, "Change the time").props.onClick());
+  expect(says(r).indexOf("4:00 pm")).toBeLessThan(says(r).indexOf("4:30 pm")); // earliest first, whichever bay is free
   await act(async () => button(r, "4:00 pm").props.onClick());
   await act(async () => button(r, "Move to Thu, 1 Jan, 4:00 pm").props.onClick());
   expect(h.moves).toEqual([["rescheduleBooking", expect.objectContaining({ bookingId: "b", newDate: "2099-01-01", newTime: "16:00" })]]);

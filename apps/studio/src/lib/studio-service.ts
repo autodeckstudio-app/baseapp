@@ -281,7 +281,7 @@ export type ReslotOption = { date: string; startTime: string; startAt: string; e
 export async function getReslotOptions(job: ServiceJob, todayOnly = false): Promise<ReslotOption[]> {
   const date = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const result = await httpsCallable<{ serviceId: string; studioId: string; startDate: string; lookAheadDays: number }, { slots: ReslotOption[] }>(functions, "getAvailability")({ serviceId: job.serviceId, studioId: job.studioId, startDate: date, lookAheadDays: todayOnly ? 1 : 14 });
-  return result.data.slots.filter(slot => Date.parse(slot.startAt) > Date.now() && (!todayOnly || slot.date === date));
+  return result.data.slots.filter(slot => Date.parse(slot.startAt) > Date.now() && (!todayOnly || slot.date === date)).sort((a, b) => a.startAt.localeCompare(b.startAt));
 }
 export async function reslotBooking(bookingId: string, slot: ReslotOption): Promise<void> {
   await httpsCallable(functions, "rescheduleBooking")({ bookingId, newDate: slot.date, newTime: slot.startTime, idempotencyKey: `studio-${bookingId}-${slot.startAt}-${Date.now()}` });
