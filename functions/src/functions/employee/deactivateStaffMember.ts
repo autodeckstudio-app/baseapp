@@ -2,7 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
-import type { AttendanceRecord, Employee } from "@autodeck/core";
+import { leftAt, type AttendanceRecord, type Employee } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -67,7 +67,7 @@ export const deactivateStaffMember = onCall({ region: "asia-south1", enforceAppC
       .filter((d) => !["DELIVERED", "CANCELLED"].includes(d.data()["status"] as string));
     tx.update(ref, { active: false, terminatedAt: now, pinSet: false, updatedAt: now });
     tx.delete(db.collection(COLLECTIONS.staffPins()).doc(existing.id));
-    if (day?.checkInAt && !day.checkOutAt) tx.update(dayRef, { ...closedDay(day, Date.parse(now)), markedBy: user.uid, updatedAt: now });
+    if (day?.checkInAt && !day.checkOutAt) tx.update(dayRef, { ...closedDay(day, Date.parse(leftAt(day, Date.parse(now)) ?? now)), markedBy: user.uid, updatedAt: now });
     for (const d of cars) tx.update(d.ref, { assignedEmployeeId: null, leadName: null });
     writeAuditLog(tx, {
       action: "employee.deactivated",

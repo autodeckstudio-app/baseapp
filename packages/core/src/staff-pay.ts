@@ -1,5 +1,6 @@
 // Pay from attendance (owner, 25 Dec 2026). A monthly salary, paid by days: one missed working day takes off one day's
-// pay, half a day takes off half, and a day worked on their day off adds one. Hours are shown but never change the pay.
+// pay, half a day takes off half, and a day worked on their day off adds one. Hours are shown but never change the pay;
+// approved overtime is paid on top.
 // Pure and in paise, so the server and the office always show the same amount.
 import type { AttendanceRecord } from "./types/attendance.js";
 
@@ -10,8 +11,11 @@ export interface StaffPayTerms {
   dayOff: number | null;
   /** First day they are paid for, YYYY-MM-DD. */
   from: string;
+  /** Overtime is paid at this many times a normal hour. 1 when not set. */
+  overtimeTimes?: OvertimeTimes;
 }
-export type DayToCheck = "not_closed" | "no_record" | "short";
+export type OvertimeTimes = 1 | 1.5 | 2;
+export type DayToCheck = "overtime" | "no_record" | "short";
 export interface StaffDay { date: string; expected: boolean; /** Paid half days: 0, 1 or 2. */ halves: number; check: DayToCheck | null; record: AttendanceRecord | null }
 export interface MonthPay {
   /** Working days in the whole month. One day's pay is the salary divided by this. */
@@ -19,12 +23,17 @@ export interface MonthPay {
   /** Days that count for pay so far, in halves of a day. */
   halves: number;
   earnedPaise: number;
+  /** Approved overtime, paid on top. */
+  overtimeMinutes: number;
+  overtimePaise: number;
   days: StaffDay[];
 }
 
 const DAY = 86_400_000;
 /** Less than this on a full day is shown to the office, which decides if it was half a day. */
 export const SHORT_DAY_MINUTES = 4 * 60;
+/** Used for a day the studio was closed, when there are no opening hours to go by. */
+const NORMAL_DAY_MINUTES = 10 * 60;
 export const monthDates = (month: string): string[] => {
   const first = Date.parse(`${month}-01T00:00:00Z`);
   return Array.from({ length: 31 }, (_, i) => new Date(first + i * DAY).toISOString().slice(0, 10)).filter((d) => d.startsWith(month));
@@ -48,22 +57,30 @@ export function monthPay(i: { month: string; today: string; terms: StaffPayTerms
     const past = date < i.today;
     // Without a salary nothing hangs on a missing day, so it is not something to settle.
     const check = !record ? (i.terms && expected && past ? "no_record" : null)
-      : record.autoClosed || (past && record.checkInAt && !record.checkOutAt) ? "not_closed"
+      : record.overtime?.status === "asked" ? "overtime"
       : record.status === "PRESENT" && record.checkInAt && record.checkOutAt && !record.correctedAt && record.workedMinutes < SHORT_DAY_MINUTES ? "short" : null;
     return { date, expected, halves, check, record };
   });
   const halves = days.reduce((n, d) => n + d.halves, 0);
   // To the nearest rupee: nobody is paid in paise.
   const earnedPaise = i.terms && workingDays ? Math.round((i.terms.monthlyPaise * halves) / (2 * workingDays) / 100) * 100 : 0;
-  return { workingDays, halves, earnedPaise, days };
+  const extra = days.flatMap((d) => (d.record?.overtime?.status === "approved" && d.record.checkInAt ? [{ minutes: d.record.overtime.minutes, day: openMinutes(d.record) }] : []));
+  const overtimePaise = i.terms && workingDays ? Math.round(extra.reduce((n, x) => n + (i.terms!.monthlyPaise / workingDays) * (x.minutes / x.day), 0) * (i.terms.overtimeTimes ?? 1) / 100) * 100 : 0;
+  return { workingDays, halves, earnedPaise, overtimeMinutes: extra.reduce((n, x) => n + x.minutes, 0), overtimePaise, days };
+}
+
+/** How long the studio was open that day: a normal hour is a day's pay divided by this. */
+function openMinutes(r: AttendanceRecord): number {
+  const m = r.opensAt && r.closesAt ? (Date.parse(r.closesAt) - Date.parse(r.opensAt)) / 60_000 : 0;
+  return m > 0 ? m : NORMAL_DAY_MINUTES;
 }
 
 /** "22", "22.5". */
 export const daysText = (halves: number): string => String(halves / 2);
 
-/** What is handed over: earned, less advances, plus or less anything the office adds. Never below zero. */
-export function payDue(i: { earnedPaise: number; advancePaise: number; extraPaise: number }): { duePaise: number; overPaise: number } {
-  const left = i.earnedPaise - i.advancePaise + i.extraPaise;
+/** What is handed over: earned and overtime, less advances, plus or less anything the office adds. Never below zero. */
+export function payDue(i: { earnedPaise: number; overtimePaise: number; advancePaise: number; extraPaise: number }): { duePaise: number; overPaise: number } {
+  const left = i.earnedPaise + i.overtimePaise - i.advancePaise + i.extraPaise;
   return { duePaise: Math.max(0, left), overPaise: Math.max(0, -left) };
 }
 
@@ -79,6 +96,8 @@ export interface SalaryPayment {
   workingDays: number;
   halves: number;
   earnedPaise: number;
+  overtimeMinutes: number;
+  overtimePaise: number;
   advancePaise: number;
   extraPaise: number;
   extraNote: string | null;

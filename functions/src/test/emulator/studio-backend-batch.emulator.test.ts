@@ -11,7 +11,7 @@ import type * as LegacyAdvanceModule from "../../lib/advance-payment.js";
  *
  * Run with: pnpm test:emulator (requires Firestore Emulator at localhost:8080)
  */
-import { describe, it, expect, beforeAll, vi } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { TEST_PROJECT_ID } from "../emulator-setup";
@@ -800,6 +800,12 @@ async function seedEmployee(authUid: string, studioId: string | null, tenantId =
 }
 
 describe("attendance callables - day state machine", () => {
+  // Nobody checks in after closing time, so these days run with a studio that never closes, whatever the clock says.
+  const ref = () => db.collection(COLLECTIONS.studioConfig()).doc(STUDIO_A);
+  let hours: unknown;
+  beforeAll(async () => { hours = (await ref().get()).data()?.["operatingHours"]; await ref().set({ operatingHours: [] }, { merge: true }); });
+  afterAll(async () => { if (hours) await ref().set({ operatingHours: hours }, { merge: true }); });
+
   it("check-in creates PRESENT with no checkout and no breaks; a second check-in is already-exists", async () => {
     const staffUid = uid("staff");
     await seedEmployee(staffUid, STUDIO_A);

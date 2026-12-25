@@ -26,6 +26,11 @@ export async function staffMonth(db: Firestore, e: Employee, month: string, now:
   };
 }
 
+/** A paid month stands still: its days, extra time and advances change only after the salary is undone. */
+export async function assertMonthOpen(tx: Transaction, db: Firestore, e: Pick<Employee, "tenantId" | "id">, month: string): Promise<void> {
+  if ((await tx.get(salaryRef(db, e.tenantId, e.id, month))).exists) throw new HttpsError("failed-precondition", "That month's salary is already paid.");
+}
+
 /** Salary lines are changed only where the salary is, and an advance already taken off a paid salary stays as it is. */
 export async function assertSpendOpen(tx: Transaction, db: Firestore, x: Pick<Expense, "tenantId" | "category" | "month" | "employeeId" | "salaryMonth">): Promise<void> {
   if (spentAs(x) === "SALARY") throw new HttpsError("failed-precondition", "This is a paid salary. Undo it on the person's page in Team.");

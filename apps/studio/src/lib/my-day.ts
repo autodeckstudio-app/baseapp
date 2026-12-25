@@ -1,11 +1,12 @@
-import type { AttendanceRecord } from "@autodeck/core";
+import { leftAt, type AttendanceRecord } from "@autodeck/core";
 
 export type DayAction = "in" | "bs" | "be" | "out";
 
 /** Which attendance buttons make sense right now, from the real record. Nothing here changes data. */
-export function dayActions(today: Pick<AttendanceRecord, "checkInAt" | "checkOutAt" | "breaks"> | null): Record<DayAction, boolean> {
+export function dayActions(today: Pick<AttendanceRecord, "checkInAt" | "checkOutAt" | "breaks" | "closesAt"> | null, now: number = Date.now()): Record<DayAction, boolean> {
   const checkedIn = !!today?.checkInAt;
-  const out = !!today?.checkOutAt;
+  // After closing time the day is over, whether or not they checked out.
+  const out = !!today && leftAt(today, now) !== null;
   const onBreak = !!today?.breaks?.some((b) => !b.endedAt);
   return {
     in: !checkedIn,

@@ -1,3 +1,4 @@
+import{assertWritesPrices}from'../../lib/roster.js';
 import{isOpenQuoteJourney}from'../../lib/quote-duplicate.js';
 import{createHash}from'node:crypto';
 /** NEW isolated candidate. No deployment, indexes or client collection access activated. */
@@ -90,6 +91,7 @@ export const requestReferenceQuote=onCall(options,async req=>{
 });
 export const updateServiceQuote=onCall(options,async req=>{
  const u=extractUser(req);assertRole(u,'customer','studio','admin');const d=parse(z.object({id,operationId:id,expectedVersion:z.number().int().positive(),command,customerContext:z.boolean().optional()}).strict(),req.data);await enforceRateLimit(subjectFrom(u),'quote.update');const db=getFirestore();const isCustomer=u.claims.role==='customer'||d.customerContext===true;const cid=isCustomer?await requireCustomerDocId(db,COLLECTIONS.customers(),u.claims.tenantId,u.uid):null;
+ if(d.command.kind==='draft')await assertWritesPrices(u);
  return db.runTransaction(async t=>{const ref=db.collection(collection).doc(d.id);const snap=await t.get(ref);if(!snap.exists)throw new HttpsError('not-found','Request not found.');const q=snap.data()as QuoteJourney;if(q.tenantId!==u.claims.tenantId)throw new HttpsError('permission-denied','Wrong tenant.');if(!isCustomer)assertStudio(u,q.studioId);
  const actor:QuoteActor={uid:cid??u.uid,tenantId:u.claims.tenantId,role:isCustomer?'customer':u.claims.role==='studio'?'staff':u.claims.role as QuoteActor['role'],studioIds:u.claims.role === 'admin'?[q.studioId]:u.claims.studioId?[u.claims.studioId]:[]};
  const view=(j:QuoteJourney)=>isCustomer?quoteCustomerView(j):quoteStaffView(j);

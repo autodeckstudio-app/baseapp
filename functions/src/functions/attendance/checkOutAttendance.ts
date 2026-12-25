@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { AttendanceRecord } from "@autodeck/core";
+import { countedMinutes, leftAt, type AttendanceRecord } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -13,7 +13,7 @@ import { utcToLocalDate } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 // Self check-out for the current studio day. Computes workedMinutes
-// server-side from check-in minus break time. An open break can end only when
+// server-side: time inside opening hours, less breaks. An open break can end only when
 // the caller explicitly selects the atomic end-break-and-checkout action.
 export const checkOutAttendance = onCall(
   { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() },
@@ -57,6 +57,7 @@ export const checkOutAttendance = onCall(
           "Already checked out for today.",
         );
       }
+      if (leftAt(record, Date.now())) throw new HttpsError("already-exists", "Your day ended when the studio closed. For more time, add extra hours.");
       const open = record.breaks.filter((b) => b.endedAt === null);
       if (open.length > 1)
         throw new HttpsError(
@@ -87,14 +88,7 @@ export const checkOutAttendance = onCall(
           "failed-precondition",
           "Attendance times need Admin review.",
         );
-      const breakMs = breaks.reduce(
-        (sum, b) => sum + (Date.parse(b.endedAt!) - Date.parse(b.startedAt)),
-        0,
-      );
-      workedMinutes = Math.max(
-        0,
-        Math.round((Date.parse(now) - checkInMs - breakMs) / 60000),
-      );
+      workedMinutes = countedMinutes({ ...record, checkOutAt: now, breaks }, Date.parse(now));
       tx.update(ref, {
         checkOutAt: now,
         breaks,

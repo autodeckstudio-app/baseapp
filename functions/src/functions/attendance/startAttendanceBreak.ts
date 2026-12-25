@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { AttendanceRecord } from "@autodeck/core";
+import { leftAt, type AttendanceRecord } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { writeAuditLog } from "../../middleware/audit.js";
@@ -35,6 +35,7 @@ export const startAttendanceBreak = onCall({ region: "asia-south1" , enforceAppC
     if (record.checkOutAt !== null) {
       throw new HttpsError("failed-precondition", "Already checked out for today.");
     }
+    if (leftAt(record, Date.now())) throw new HttpsError("already-exists", "Your day ended when the studio closed. For more time, add extra hours.");
     if (record.breaks.some((b) => b.endedAt === null)) {
       throw new HttpsError("already-exists", "A break is already in progress.");
     }

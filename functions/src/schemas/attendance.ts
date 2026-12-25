@@ -28,6 +28,22 @@ export const markAttendanceSchema = z.object({
   times: z.object({ in: clock, out: clock.nullable() }).strict().optional(),
 }).strict();
 
+// Extra time outside opening hours. The person asks for their own day; the office answers, or adds it for them.
+const overtimeMinutes = z.number().int().min(15).max(480);
+export const askOvertimeSchema = z.object({ date: dateString, minutes: overtimeMinutes, note: z.string().trim().min(3, "Say what the extra time was for.").max(200) }).strict();
+export const decideOvertimeSchema = z.object({
+  employeeId: z.string().min(1).max(128),
+  date: dateString,
+  yes: z.boolean(),
+  // Left out: the time they asked for.
+  minutes: overtimeMinutes.optional(),
+  note: z.string().trim().max(200).optional(),
+}).strict();
+
+// Days off, asked before they start.
+export const askLeaveSchema = z.object({ from: dateString, to: dateString, note: z.string().trim().max(200).optional() }).strict().refine((d) => d.from <= d.to, "The last day is before the first.");
+export const decideLeaveSchema = z.object({ id: z.string().min(1).max(128), answer: z.enum(["paid", "unpaid", "declined"]) }).strict();
+
 export type AttendanceCheckInput = z.infer<typeof attendanceCheckSchema>;
 export type GetStudioAttendanceInput = z.infer<typeof getStudioAttendanceSchema>;
 export type GetEmployeeAttendanceInput = z.infer<typeof getEmployeeAttendanceSchema>;

@@ -1,6 +1,6 @@
 import { HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Employee } from "@autodeck/core";
+import { writesPrices, type Employee } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import type { AuthorizedUser } from "@autodeck/auth";
 
@@ -40,4 +40,17 @@ export async function rosterRecordById(user: AuthorizedUser, employeeId: string)
     throw new HttpsError("permission-denied", "Access denied to this employee.");
   }
   return employee;
+}
+
+/** The caller's own roster record, or null for the owner and for accounts without one. */
+export async function ownRoster(user: AuthorizedUser): Promise<Employee | null> {
+  if (user.claims.role !== "studio") return null;
+  const snap = await getFirestore().collection(COLLECTIONS.employees()).where("tenantId", "==", user.claims.tenantId).where("authUid", "==", user.uid).where("active", "==", true).limit(1).get();
+  return (snap.docs[0]?.data() as Employee | undefined) ?? null;
+}
+
+/** Washers and garage helpers never set a price. */
+export async function assertWritesPrices(user: AuthorizedUser): Promise<void> {
+  const me = await ownRoster(user);
+  if (me && !writesPrices(me)) throw new HttpsError("permission-denied", me.work === "garage_helper" ? "The garage manager writes the price." : "A detailer or the office writes the price.");
 }

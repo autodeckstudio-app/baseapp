@@ -1,7 +1,7 @@
 "use client";
 // Who has this car, and who has worked on it. The office can hand it to someone else at any time.
 import { useState } from "react";
-import { carLead, carWorkers, STAFF_TEAM_LABEL, type ServiceJob } from "@autodeck/core";
+import { carLead, carWorkers, type ServiceJob } from "@autodeck/core";
 import { Row, Rows } from "../experience/office-kit";
 import { Said, useSaving } from "../experience/use-saving";
 import { assignJob, getFloorPeople, type FloorPerson } from "../lib/staff-service";
@@ -25,7 +25,7 @@ export function CarPerson({ job }: { job: ServiceJob }) {
     <>
       <Rows>
         <Row onPress={load} title={lead ? `${lead.name} has this car` : "Nobody has this car"} {...(worked ? { sub: worked } : {})} end={open ? "Close" : lead ? "Change" : "Pick"} />
-        {open && people ? people.map((p) => <Row key={p.id} title={p.name} sub={`${p.team === "both" ? "Both teams" : STAFF_TEAM_LABEL[p.team]}, ${p.here ? "here now" : "not in"}`} end={p.id === lead?.id ? "Has it" : "Give"} tone={p.id === lead?.id ? "plain" : "act"} {...(p.id === lead?.id ? {} : { onPress: () => give(p) })} />) : null}
+        {open && people ? people.map((p) => <Row key={p.id} title={p.name} sub={`${p.does}, ${p.here ? "here now" : "not in"}`} end={p.id === lead?.id ? "Has it" : "Give"} tone={p.id === lead?.id ? "plain" : "act"} {...(p.id === lead?.id ? {} : { onPress: () => give(p) })} />) : null}
         {open && people && lead ? <Row onPress={() => give(null)} title="Nobody for now" end="Take back" /> : null}
       </Rows>
       {said?.text ? <Said said={said} /> : null}

@@ -9,6 +9,9 @@ const staffRoleEnum = z.enum(["studio"]);
 const mobile = z.string().max(20).transform((v) => v.replace(/[\s-]/g, "").replace(/^(\+91|0091|91(?=\d{10}$)|0(?=\d{10}$))/, "")).pipe(z.string().regex(/^[6-9]\d{9}$/, "Enter a 10-digit mobile number."));
 const pin = z.string().regex(/^\d{4}$/, "The PIN must be 4 digits.");
 
+// What they do on the floor. It is not a sign-in role.
+const staffWork = z.enum(["washer", "detailer", "garage_manager", "garage_helper"]);
+
 export const addStaffMemberSchema = z.object({
   name: z.string().min(2).max(100).trim(),
   // Staff sign in with this mobile number and a PIN (setStaffPin). An email is
@@ -17,6 +20,7 @@ export const addStaffMemberSchema = z.object({
   phone: mobile,
   role: staffRoleEnum,
   studioId: z.string().min(1).nullable(),
+  work: staffWork.optional(),
 }).strict();
 
 export const updateStaffRoleSchema = z.object({
@@ -31,18 +35,20 @@ export const deactivateStaffMemberSchema = z.object({
 
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Must be YYYY-MM-DD");
 
-// Admin only. A corrected name, or salary, day off and first paid day.
+// Admin only. A corrected name, what they do, or salary, day off, first paid day and overtime rate. Null means all work.
 export const updateStaffDetailsSchema = z.object({
   employeeId: z.string().min(1).max(128),
   name: z.string().trim().min(2).max(100).optional(),
-  pay: z.object({ monthlyPaise: z.number().int().min(0).max(100_000_000), dayOff: z.number().int().min(0).max(6).nullable(), from: dateString }).strict().optional(),
-}).strict().refine((d) => d.name !== undefined || d.pay !== undefined, "Nothing to change.");
+  pay: z.object({ monthlyPaise: z.number().int().min(0).max(100_000_000), dayOff: z.number().int().min(0).max(6).nullable(), from: dateString, overtimeTimes: z.union([z.literal(1), z.literal(1.5), z.literal(2)]).optional() }).strict().optional(),
+  work: staffWork.nullable().optional(),
+}).strict().refine((d) => d.name !== undefined || d.pay !== undefined || d.work !== undefined, "Nothing to change.");
 
 export const restoreStaffMemberSchema = z.object({ employeeId: z.string().min(1).max(128) }).strict();
 export const getFloorPeopleSchema = z.object({}).strict();
 
 const monthString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Must be YYYY-MM");
 export const getStaffPaySchema = z.object({ month: monthString }).strict();
+export const getMyMonthSchema = z.object({ month: monthString }).strict();
 export const paySalarySchema = z.object({
   employeeId: z.string().min(1).max(128),
   month: monthString,

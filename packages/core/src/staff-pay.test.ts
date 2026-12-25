@@ -43,7 +43,17 @@ describe("pay from attendance", () => {
   it("points at days to look at without changing the pay", () => {
     const m = month({ records: all().map((r) => (r.date === "2026-12-02" ? { ...r, autoClosed: true } : r.date === "2026-12-03" ? { ...r, workedMinutes: 90 } : r.date === "2026-12-04" ? { ...r, workedMinutes: 90, correctedAt: "x" } : r)) });
     expect(m.earnedPaise).toBe(2_700_000);
-    expect(m.days.filter((d) => d.check).map((d) => d.check)).toEqual(["not_closed", "short"]);
+    expect(m.days.filter((d) => d.check).map((d) => d.check)).toEqual(["short"]);
+  });
+  it("pays extra time only once the office said yes, at the rate it set", () => {
+    // Open 10 to 19, nine hours. One day is 1,00,000 paise, so three extra hours are a third of a day.
+    const extra = (status: "asked" | "approved" | "declined") => all().map((r) => (r.date === "2026-12-02" ? { ...r, opensAt: "2026-12-02T04:30:00.000Z", closesAt: "2026-12-02T13:30:00.000Z", overtime: { minutes: 180, note: "Film", status, askedAt: "x", decidedAt: null } } : r));
+    const asked = month({ records: extra("asked") });
+    expect(asked).toMatchObject({ overtimeMinutes: 0, overtimePaise: 0, earnedPaise: 2_700_000 });
+    expect(asked.days.find((d) => d.check)?.check).toBe("overtime");
+    expect(month({ records: extra("declined") }).overtimePaise).toBe(0);
+    expect(month({ records: extra("approved") })).toMatchObject({ overtimeMinutes: 180, overtimePaise: 33_300, earnedPaise: 2_700_000 });
+    expect(month({ records: extra("approved"), terms: { ...terms, overtimeTimes: 1.5 } }).overtimePaise).toBe(50_000);
   });
   it("counts only up to today, and nothing without a salary", () => {
     expect(month({ today: "2026-12-05", records: all().filter((r) => r.date <= "2026-12-05") }).halves).toBe(10);
@@ -52,8 +62,8 @@ describe("pay from attendance", () => {
     expect(month({ terms: null, records: [] }).days.some((d) => d.check)).toBe(false);
   });
   it("takes advances off and never asks for less than nothing", () => {
-    expect(payDue({ earnedPaise: 1000, advancePaise: 300, extraPaise: 50 })).toEqual({ duePaise: 750, overPaise: 0 });
-    expect(payDue({ earnedPaise: 1000, advancePaise: 1300, extraPaise: 0 })).toEqual({ duePaise: 0, overPaise: 300 });
+    expect(payDue({ earnedPaise: 1000, overtimePaise: 100, advancePaise: 300, extraPaise: 50 })).toEqual({ duePaise: 850, overPaise: 0 });
+    expect(payDue({ earnedPaise: 1000, overtimePaise: 0, advancePaise: 1300, extraPaise: 0 })).toEqual({ duePaise: 0, overPaise: 300 });
   });
 });
 

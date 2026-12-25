@@ -2,7 +2,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
-import type { Employee } from "@autodeck/core";
+import { workTeam, type Employee } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { ownerEmail } from "../../lib/roleResolver.js";
 import { extractUser, assertRole } from "../../middleware/auth.js";
@@ -69,6 +69,7 @@ export const addStaffMember = onCall({ region: "asia-south1", enforceAppCheck: s
     name: data.name,
     phone: data.phone,
     role: data.role,
+    ...(data.work ? { work: data.work, team: workTeam(data.work) } : {}),
     active: true,
     createdAt: now,
     updatedAt: now,
@@ -83,7 +84,7 @@ export const addStaffMember = onCall({ region: "asia-south1", enforceAppCheck: s
       entityId: employeeRef.id,
       user,
       studioId: data.studioId,
-      after: { name: data.name, ...(email ? { email } : {}), mobileEnding: data.phone.slice(-4), role: data.role, studioId: data.studioId },
+      after: { name: data.name, ...(email ? { email } : {}), mobileEnding: data.phone.slice(-4), role: data.role, ...(data.work ? { work: data.work } : {}), studioId: data.studioId },
     });
   });
 

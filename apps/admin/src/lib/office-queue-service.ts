@@ -26,6 +26,8 @@ export type OfficeQueue = {
   clubPaymentsWaiting: number;
   lowReviewsUnanswered: number;
   staffDocuments: number;
+  /** Days off and extra time the team asked for. */
+  staffAsks: number;
   refundsSecondAdmin: number;
   noShowsToResolve: number;
   protectionsToCheck: number;
@@ -33,7 +35,7 @@ export type OfficeQueue = {
   protectionVehicleIds: string[];
 };
 
-const WORDS: Partial<Record<string, string>> = { listingsToApprove: "Cars to sell", buyerInterest: "Buyers", rescheduleRequests: "Time changes", quoteRequests: "Price requests", carsToList: "New car names", visitPricesToWrite: "Visit prices", visitPricesUnanswered: "Visit prices", quotesToBook: "Prices agreed", accountsLeaving: "Accounts leaving", pickupRequests: "Pickups", storeOrdersToPack: "Store orders", clubPaymentsWaiting: "Club payments", lowReviewsUnanswered: "Low ratings", staffDocuments: "Staff documents", refundsSecondAdmin: "Refunds", noShowsToResolve: "Missed bookings", protectionsToCheck: "Protections" };
+const WORDS: Partial<Record<string, string>> = { listingsToApprove: "Cars to sell", staffAsks: "Team requests", buyerInterest: "Buyers", rescheduleRequests: "Time changes", quoteRequests: "Price requests", carsToList: "New car names", visitPricesToWrite: "Visit prices", visitPricesUnanswered: "Visit prices", quotesToBook: "Prices agreed", accountsLeaving: "Accounts leaving", pickupRequests: "Pickups", storeOrdersToPack: "Store orders", clubPaymentsWaiting: "Club payments", lowReviewsUnanswered: "Low ratings", staffDocuments: "Staff documents", refundsSecondAdmin: "Refunds", noShowsToResolve: "Missed bookings", protectionsToCheck: "Protections" };
 export const QUEUE_NAMES: readonly string[] = ["Customer requests", ...Object.values(WORDS).filter((w): w is string => !!w)];
 export const queueMissed = (q: OfficeQueue): string[] => [...new Set((q.failed ?? []).map((k) => WORDS[k] ?? "Customer requests"))];
 

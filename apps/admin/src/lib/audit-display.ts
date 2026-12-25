@@ -9,6 +9,10 @@ export function auditVerb(entry: AuditLog): string {
   if (entry.action === "salary.paid") return "paid the salary of";
   if (entry.action === "salary.undone") return "undid the salary of";
   if (entry.action === "job.assigned") return entry.after?.name ? `gave ${String(entry.after.name)}` : "took back";
+  if (entry.action === "attendance.overtime_asked") return "asked for extra time,";
+  if (entry.action === "attendance.overtime_decided") return entry.after?.status === "approved" ? "added extra time for" : "said no to extra time for";
+  if (entry.action === "staff.leave_asked") return "asked for time off,";
+  if (entry.action === "staff.leave_decided") return entry.after?.status === "declined" ? "said no to time off for" : "gave time off to";
   if (entry.action === "attendance.auto_closed") return "closed the day for";
   return verbs[part] ?? part.replaceAll("_", " ");
 }

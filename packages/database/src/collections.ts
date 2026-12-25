@@ -164,6 +164,7 @@ export const COLLECTIONS = {
   pickupHandovers: () => "pickupHandovers",
   pushTokens: () => "pushTokens",
   salaries: () => "salaries",
+  staffLeave: () => "staffLeave",
   servicePrivate: () => "servicePrivate",
   serviceQuoteJourneys: () => "serviceQuoteJourneys",
   staffDocumentUploads: () => "staffDocumentUploads",

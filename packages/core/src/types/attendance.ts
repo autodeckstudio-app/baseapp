@@ -5,6 +5,14 @@ export interface AttendanceBreak {
   endedAt: string | null; // ISO UTC, null while on break
 }
 
+export interface Overtime {
+  minutes: number;
+  note: string;
+  status: "asked" | "approved" | "declined";
+  askedAt: string | null; // null when the office added it
+  decidedAt: string | null;
+}
+
 /**
  * One attendance record per employee per studio day. Document id is
  * deterministic (`${tenantId}__${employeeId}__${date}`) so a duplicate
@@ -26,7 +34,12 @@ export interface AttendanceRecord {
   breaks: AttendanceBreak[]; // append-only embedded array
   // Server-computed at checkout: (checkOutAt - checkInAt) minus break time.
   workedMinutes: number;
-  /** They never checked out, so the system closed the day at the studio's closing time. The office looks at it once. */
+  /** Opening hours of that day, kept with it: only time between them counts. Missing on a day the studio was closed. */
+  opensAt?: string | null;
+  closesAt?: string | null;
+  /** Extra time outside those hours. The person asks, the office decides; only approved time is paid. */
+  overtime?: Overtime | null;
+  /** They never checked out, so the day ended at closing time. */
   autoClosed?: boolean;
   /** The office put the times right by hand. */
   correctedAt?: string | null;

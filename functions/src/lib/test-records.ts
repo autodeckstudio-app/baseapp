@@ -79,7 +79,7 @@ export const KEPT: readonly Key[] = [
   "catalogueNativeDescriptionOperations", "catalogueNativeDescriptionReviews", "cataloguePanelOperations", "cataloguePanelStates", "cataloguePublishLocks",
   "cataloguePublishedVersions", "cataloguePublishes", "catalogueRecoveryReviews", "catalogueRuntimeQualifications", "catalogueSourceAccessLocks",
   "catalogueSourcePriceBaselines", "catalogueSourcePriceImports", "catalogueSourcePriceReviews", "catalogueSourceRegistries", "catalogueSourceRuntimeGates",
-  "localVisitDecisionRetirements", "salaries", "servicePrivate", "staffDocumentUploads", "staffDocuments", "workTermSnapshots",
+  "localVisitDecisionRetirements", "salaries", "servicePrivate", "staffDocumentUploads", "staffDocuments", "staffLeave", "workTermSnapshots",
   // Parts of a shared visit. They exist only beside a record listed in SHARED, which already stops the removal.
   "visitBayReceipts", "visitBillHeads", "visitBillOperations", "visitCancellationChargeAttempts", "visitCancellationChargeInvoices",
   "visitCancellationChargeReceipts", "visitCancellationRestores", "visitCoveredCancellations", "visitGiftCancellations", "visitIntakeLocks",

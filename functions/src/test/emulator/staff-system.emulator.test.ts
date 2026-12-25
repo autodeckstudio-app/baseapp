@@ -5,8 +5,17 @@
 import { describe, expect, it } from "vitest";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
-import type { AttendanceRecord, Employee, Expense, ServiceJob, StaffMonth } from "@autodeck/core";
+import type { AttendanceRecord, Employee, Expense, MyMonth, ServiceJob, StaffAsk, StaffMonth } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import { askOvertime } from "../../functions/attendance/askOvertime.js";
+import { checkInAttendance } from "../../functions/attendance/checkInAttendance.js";
+import { checkOutAttendance } from "../../functions/attendance/checkOutAttendance.js";
+import { startAttendanceBreak } from "../../functions/attendance/startAttendanceBreak.js";
+import { decideOvertime } from "../../functions/attendance/decideOvertime.js";
+import { askLeave } from "../../functions/employee/askLeave.js";
+import { decideLeave } from "../../functions/employee/decideLeave.js";
+import { getMyMonth } from "../../functions/employee/getMyMonth.js";
+import { setJobPrices } from "../../functions/job/setJobPrices.js";
 import { markAttendance } from "../../functions/attendance/markAttendance.js";
 import { createExpense } from "../../functions/expense/createExpense.js";
 import { deleteExpense } from "../../functions/expense/deleteExpense.js";
@@ -19,6 +28,7 @@ import { restoreStaffMember } from "../../functions/employee/restoreStaffMember.
 import { undoSalary } from "../../functions/employee/undoSalary.js";
 import { updateStaffDetails } from "../../functions/employee/updateStaffDetails.js";
 import { assignJob } from "../../functions/job/assignJob.js";
+import { buildStaffAlerts } from "../../lib/notification-events.js";
 import { attendanceId, closeForgottenDays, studioDate } from "../../lib/staff-days.js";
 
 const db = getFirestore();
@@ -70,7 +80,7 @@ describe("a car has one person", () => {
     const f = await floor(), a = await f.person("Asha", { pay: { monthlyPaise: 1, dayOff: 0, from: "2026-01-01" } });
     await f.person("Bir"); await f.person("Gone", { active: false }); await f.day(a.e, studioDate());
     const { people } = await call<{ people: Record<string, unknown>[] }>(getFloorPeople, a.auth);
-    expect(people).toEqual([{ id: a.e.id, name: "Asha", team: "both", me: true, here: true }, expect.objectContaining({ name: "Bir", me: false, here: false })]);
+    expect(people).toEqual([{ id: a.e.id, name: "Asha", team: "both", does: "All work", me: true, here: true }, expect.objectContaining({ name: "Bir", me: false, here: false })]);
   });
 });
 
@@ -90,7 +100,7 @@ describe("days", () => {
     const f = await floor(), a = await f.person("Asha"), y = ago(2);
     const ref = await f.day(a.e, y, { autoClosed: true, checkOutAt: `${y}T13:30:00.000Z`, breaks: [{ startedAt: `${y}T08:00:00.000Z`, endedAt: `${y}T08:30:00.000Z` }] });
     await call(markAttendance, f.admin, { employeeId: a.e.id, date: y, status: "PRESENT", times: { in: "09:30", out: "17:00" }, notes: "Left early" });
-    expect((await ref.get()).data()).toMatchObject({ autoClosed: false, checkInAt: `${y}T04:00:00.000Z`, checkOutAt: `${y}T11:30:00.000Z`, workedMinutes: 420, notes: "Left early" });
+    expect((await ref.get()).data()).toMatchObject({ autoClosed: false, checkInAt: `${y}T04:00:00.000Z`, checkOutAt: `${y}T11:30:00.000Z`, workedMinutes: 390, notes: "Left early" });
     await expect(call(markAttendance, f.admin, { employeeId: a.e.id, date: y, status: "PRESENT", times: { in: "17:00", out: "09:30" } })).rejects.toThrow("leave before");
     await expect(call(markAttendance, f.admin, { employeeId: a.e.id, date: y, status: "PRESENT", times: { in: "09:30", out: null } })).rejects.toThrow("time they left");
     await expect(call(markAttendance, a.auth, { employeeId: a.e.id, date: y, status: "PRESENT" })).rejects.toThrow();
@@ -127,6 +137,89 @@ describe("salary", () => {
   it("is not paid before the month is over", async () => {
     const f = await floor(), a = await f.person("Asha", { pay: { monthlyPaise: 100, dayOff: null, from: "2026-01-01" } }), next = `${Number(studioDate().slice(0, 4)) + 1}-12`;
     await expect(call(paySalary, f.admin, { employeeId: a.e.id, month: next, extraPaise: 0, paidVia: "CASH", paidOn: studioDate(), duePaise: 100 })).rejects.toThrow("not over");
+  });
+});
+
+describe("hours stay inside opening time", () => {
+  const open = (S: string, from: string, to: string) => db.collection(COLLECTIONS.studioConfig()).doc(S).update({ operatingHours: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, open: from, close: to, closed: false })) });
+  const clock = (minutesFromNow: number) => new Date(Date.now() + minutesFromNow * 60_000 + 330 * 60_000).toISOString().slice(11, 16);
+  it("keeps the day's opening hours, and after closing the day is over for everyone", async () => {
+    const f = await floor(), a = await f.person("Asha");
+    await open(f.S, "00:00", "23:59");
+    const { id } = await call<{ id: string }>(checkInAttendance, a.auth), ref = db.collection(COLLECTIONS.attendance()).doc(id);
+    const day = (await ref.get()).data()!;
+    expect(Date.parse(day["closesAt"]) - Date.parse(day["opensAt"])).toBe((24 * 60 - 1) * 60_000);
+    // The studio closed a minute ago and they forgot.
+    await ref.update({ checkInAt: new Date(Date.now() - 3 * 3_600_000).toISOString(), opensAt: new Date(Date.now() - 2 * 3_600_000).toISOString(), closesAt: new Date(Date.now() - 60_000).toISOString() });
+    await expect(call(checkOutAttendance, a.auth)).rejects.toThrow("ended when the studio closed");
+    await expect(call(startAttendanceBreak, a.auth)).rejects.toThrow("ended when the studio closed");
+    const { people } = await call<{ people: { here: boolean }[] }>(getFloorPeople, a.auth);
+    expect(people[0]!.here).toBe(false);
+  });
+  it("an early start counts from opening, and nobody starts after closing", async () => {
+    const f = await floor(), a = await f.person("Asha"), b = await f.person("Bir"), today = studioDate();
+    const ref = await f.day(a.e, today, { checkInAt: new Date(Date.now() - 3 * 3_600_000).toISOString(), opensAt: new Date(Date.now() - 3_600_000).toISOString(), closesAt: new Date(Date.now() + 3_600_000).toISOString() });
+    await call(checkOutAttendance, a.auth);
+    expect((await ref.get()).data()!["workedMinutes"]).toBe(60);
+    if (clock(-2) < "00:02") return; // just after midnight there is no earlier closing time today
+    await open(f.S, "00:00", clock(-1));
+    await expect(call(checkInAttendance, b.auth)).rejects.toThrow("closed for today");
+  });
+});
+
+describe("extra time, days off and own pay", () => {
+  it("is asked for by the person, paid only after a yes, and shown only to them and the office", async () => {
+    const f = await floor(), terms = { monthlyPaise: 3_000_000, dayOff: null, from: "2026-01-01" }, a = await f.person("Asha", { pay: terms }), b = await f.person("Bir"), y = ago(1), month = y.slice(0, 7);
+    await f.day(a.e, y, { checkOutAt: `${y}T13:30:00.000Z`, workedMinutes: 540, opensAt: `${y}T04:30:00.000Z`, closesAt: `${y}T13:30:00.000Z` });
+    await expect(call(askOvertime, b.auth, { date: y, minutes: 60, note: "Late car" })).rejects.toThrow("not checked in");
+    await expect(call(askOvertime, a.auth, { date: ago(20), minutes: 60, note: "Late car" })).rejects.toThrow("past week");
+    await call(askOvertime, a.auth, { date: y, minutes: 180, note: "Finished the film" });
+    const office = () => call<{ asks: StaffAsk[]; people: StaffMonth[] }>(getStaffPay, f.admin, { month });
+    expect((await office()).asks).toEqual([{ kind: "overtime", employeeId: a.e.id, name: "Asha", date: y, minutes: 180, note: "Finished the film" }]);
+    const mine = () => call<MyMonth>(getMyMonth, a.auth, { month });
+    expect((await mine()).mine).toMatchObject({ employeeId: a.e.id, terms, pay: { overtimePaise: 0, halves: 2 } });
+    expect((await call<MyMonth>(getMyMonth, b.auth, { month })).mine).toMatchObject({ employeeId: b.e.id, terms: null });
+    await expect(call(getMyMonth, b.auth, { month, employeeId: a.e.id })).rejects.toThrow();
+    await expect(call(decideOvertime, a.auth, { employeeId: a.e.id, date: y, yes: true })).rejects.toThrow();
+    await call(decideOvertime, f.admin, { employeeId: a.e.id, date: y, yes: true, minutes: 90 });
+    const m = (await mine()).mine;
+    expect(m.pay).toMatchObject({ overtimeMinutes: 90, overtimePaise: Math.round(3_000_000 / m.pay.workingDays * (90 / 540) / 100) * 100 });
+    expect((await office()).asks).toEqual([]);
+    await expect(call(askOvertime, a.auth, { date: y, minutes: 60, note: "More" })).rejects.toThrow("already said yes");
+    // The office can also add it without being asked, but only to a day with times.
+    await expect(call(decideOvertime, f.admin, { employeeId: b.e.id, date: y, yes: true, minutes: 60 })).rejects.toThrow("came and left");
+    await db.collection(COLLECTIONS.salaries()).doc(`${f.T}__${a.e.id}__${month}`).set({ id: "x" });
+    await expect(call(decideOvertime, f.admin, { employeeId: a.e.id, date: y, yes: false })).rejects.toThrow("already paid");
+  });
+  it("days off fill in the days once the office says yes, and the right people hear about it", async () => {
+    const f = await floor(), a = await f.person("Asha"), from = ago(-1), to = ago(-3);
+    await expect(call(askLeave, a.auth, { from: ago(1), to })).rejects.toThrow("later day");
+    const { ask } = await call<{ ask: { id: string } }>(askLeave, a.auth, { from, to, note: "Family" });
+    await call(askLeave, a.auth, { from, to, note: "Family function" });
+    const { asks } = await call<{ asks: StaffAsk[] }>(getStaffPay, f.admin, { month: from.slice(0, 7) });
+    expect(asks).toEqual([{ kind: "leave", id: ask.id, employeeId: a.e.id, name: "Asha", from, to, note: "Family function" }]);
+    await expect(call(decideLeave, a.auth, { id: ask.id, answer: "paid" })).rejects.toThrow();
+    await db.collection(COLLECTIONS.studioConfig()).doc(f.S).update({ holidays: [ago(-2)] });
+    expect(await call(decideLeave, f.admin, { id: ask.id, answer: "paid" })).toMatchObject({ days: 2 });
+    expect((await db.collection(COLLECTIONS.attendance()).doc(attendanceId(a.e, to)).get()).data()).toMatchObject({ status: "ON_LEAVE", notes: "Family function" });
+    await expect(call(decideLeave, f.admin, { id: ask.id, answer: "declined" })).rejects.toThrow("already answered");
+    expect((await call<MyMonth>(getMyMonth, a.auth, { month: from.slice(0, 7) })).leave).toMatchObject([{ status: "paid" }]);
+    const logs = (await db.collection(COLLECTIONS.auditLog()).where("entityId", "==", a.e.id).get()).docs.map((d) => d.data() as never as Parameters<typeof buildStaffAlerts>[1]);
+    const told = await buildStaffAlerts(db, logs.find((l) => l.action === "staff.leave_decided")!);
+    expect(told).toEqual([expect.objectContaining({ userId: a.e.authUid, title: "Time off: yes, paid" })]);
+  });
+  it("what someone does sets their team, and helpers and washers cannot set prices or move cars", async () => {
+    const f = await floor(), h = await f.person("Hari"), m = await f.person("Manu"), ref = await f.job(), taken = await f.job({ assignedEmployeeId: m.e.id, leadName: "Manu" });
+    await call(updateStaffDetails, f.admin, { employeeId: h.e.id, work: "garage_helper" });
+    await call(updateStaffDetails, f.admin, { employeeId: m.e.id, work: "garage_manager" });
+    expect((await db.collection(COLLECTIONS.employees()).doc(h.e.id).get()).data()).toMatchObject({ work: "garage_helper", team: "garage" });
+    await expect(call(assignJob, h.auth, { jobId: taken.id, employeeId: h.e.id, expected: m.e.id })).rejects.toThrow("garage manager");
+    await expect(call(assignJob, h.auth, { jobId: ref.id, employeeId: m.e.id, expected: null })).rejects.toThrow("garage manager");
+    await call(assignJob, h.auth, { jobId: ref.id, employeeId: h.e.id, expected: null });
+    await call(assignJob, m.auth, { jobId: taken.id, employeeId: h.e.id, expected: m.e.id });
+    await expect(call(setJobPrices, h.auth, { jobId: ref.id, reason: "Customer asked", mainPaise: 100_00 })).rejects.toThrow("garage manager writes the price");
+    await call(updateStaffDetails, f.admin, { employeeId: h.e.id, work: null });
+    expect((await db.collection(COLLECTIONS.employees()).doc(h.e.id).get()).data()).toMatchObject({ work: null, team: "both" });
   });
 });
 

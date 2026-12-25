@@ -1,11 +1,9 @@
 // Studio or garage floor: which cars a staff member sees first. Display only; every job stays reachable.
-import { TEAM_BAY_TYPES, type StaffTeam } from "@autodeck/core";
+import { workBayTypes, type StaffTeam, type StaffWork } from "@autodeck/core";
 
-/** Bay types to show, or null for the whole floor (team "both", no team saved, or "All" switched on). */
-export function scopeBayTypes(team: StaffTeam | undefined | null, showAll: boolean): readonly string[] | null {
-  if (showAll || !team || team === "both") return null;
-  return TEAM_BAY_TYPES[team];
-}
+export interface FloorPart { work?: StaffWork | null | undefined; team?: StaffTeam | null | undefined }
+/** Bay types to show, or null for the whole floor (all work, nothing saved, or "All" switched on). */
+export const scopeBayTypes = (me: FloorPart, showAll: boolean): readonly string[] | null => (showAll ? null : workBayTypes(me));
 
 /**
  * Whether a job belongs on this person's floor. The bay decides; a car still waiting for a bay goes by

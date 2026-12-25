@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FIRST_STUDIO_ID, workedOn, type AttendanceRecord, type Employee, type ServiceJob, type StaffMonth } from "@autodeck/core";
+import { FIRST_STUDIO_ID, workedOn, type AttendanceRecord, type Employee, type ServiceJob, type StaffAsk, type StaffMonth } from "@autodeck/core";
 import { listenToAttendance, markAttendance } from "../../../lib/attendance-service";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { formatDate, formatPlate, studioToday } from "../../../lib/format";
-import { addStaffMember, deactivateStaffMember, getStaffPay, listStaff, paySalary, renameStaffMember, restoreStaffMember, setStaffPay, setStaffPin, setStaffTeam, undoSalary, updateStaffRole } from "../../../lib/staff-service";
+import { addStaffMember, deactivateStaffMember, decideLeave, decideOvertime, getStaffPay, listStaff, paySalary, renameStaffMember, restoreStaffMember, setStaffPay, setStaffPin, setStaffWork, undoSalary, updateStaffRole } from "../../../lib/staff-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { carName, workName } from "../../../lib/office-board";
 import { StaffPanel, type StaffCar } from "../../../experience/StaffPanel";
@@ -24,6 +24,7 @@ export default function StaffPage() {
   const [jobs, setJobs] = useState<ServiceJob[]>([]);
   const [month, setMonth] = useState(thisMonth);
   const [months, setMonths] = useState<Record<string, StaffMonth[] | "failed">>({});
+  const [asks, setAsks] = useState<StaffAsk[]>([]);
   const [at, setAt] = useState<string | null>(null);
   const [open, setOpen] = useState<"person" | "add" | null>(null);
 
@@ -36,7 +37,7 @@ export default function StaffPage() {
   useEffect(() => (claims ? listenToAttendance(claims.tenantId, studioId, today, setRecords, () => setRecords(null)) : undefined), [claims, studioId, today]);
   useEffect(() => (claims ? listenToJobs(claims.tenantId, setJobs, () => setJobs([])) : undefined), [claims]);
 
-  const readMonth = useCallback((m: string) => getStaffPay(m).then((r) => setMonths((all) => ({ ...all, [m]: r.people })), () => setMonths((all) => ({ ...all, [m]: all[m] ?? "failed" }))), []);
+  const readMonth = useCallback((m: string) => getStaffPay(m).then((r) => { setAsks(r.asks ?? []); setMonths((all) => ({ ...all, [m]: r.people })); }, () => setMonths((all) => ({ ...all, [m]: all[m] ?? "failed" }))), []);
   useEffect(() => { if (claims) void readMonth(thisMonth); }, [claims, readMonth, thisMonth]);
   const showMonth = (m: string) => { setMonth(m); void readMonth(m); };
 
@@ -47,7 +48,7 @@ export default function StaffPage() {
   }, [jobs, staff, today]);
   const toCheck = useMemo(() => {
     const m = months[thisMonth];
-    return Array.isArray(m) ? Object.fromEntries(m.map((p) => [p.employeeId, p.paid ? 0 : p.pay.days.filter((d) => d.check).length])) : {};
+    return Array.isArray(m) ? Object.fromEntries(m.map((p) => [p.employeeId, p.paid ? 0 : p.pay.days.filter((d) => d.check && d.check !== "overtime").length])) : {};
   }, [months, thisMonth]);
 
   const person = staff?.find((s) => s.id === at) ?? null;
@@ -59,20 +60,24 @@ export default function StaffPage() {
     return [...has.map((j) => line(j, true)), ...theirs.filter((j) => !has.includes(j)).slice(0, RECENT).map((j) => line(j, false))];
   }, [jobs, person]);
   const read = months[month];
-  const data = read === "failed" ? read : read?.find((p) => p.employeeId === at) ?? (read ? { employeeId: at ?? "", name: "", active: true, terms: person?.pay ?? null, pay: { workingDays: 0, halves: 0, earnedPaise: 0, days: [] }, advancePaise: 0, paid: null } : null);
+  const data = read === "failed" ? read : read?.find((p) => p.employeeId === at) ?? (read ? { employeeId: at ?? "", name: "", active: true, terms: person?.pay ?? null, pay: { workingDays: 0, halves: 0, earnedPaise: 0, overtimeMinutes: 0, overtimePaise: 0, days: [] }, advancePaise: 0, paid: null } : null);
 
   // Every write goes through the server, which checks again that the caller is the owner.
   const then = async (work: Promise<unknown>) => { await work; await refresh(); };
   const thenMonth = async (work: Promise<unknown>) => { await work; await Promise.all([refresh(), readMonth(month)]); };
   return (
     <>
-      <TeamView staff={staff} records={records} carsToday={carsToday} toCheck={toCheck} failed={failed} onAdd={() => setOpen("add")} onOpen={(id) => { setAt(id); setOpen("person"); showMonth(thisMonth); }} />
+      <TeamView staff={staff} records={records} carsToday={carsToday} toCheck={toCheck} asks={asks} answer={{
+        leave: (id, a) => thenMonth(decideLeave(id, a)),
+        overtime: (employeeId, date, yes, minutes) => thenMonth(decideOvertime({ employeeId, date, yes, minutes })),
+      }} failed={failed} onAdd={() => setOpen("add")} onOpen={(id) => { setAt(id); setOpen("person"); showMonth(thisMonth); }} />
       <StaffPanel key={at ?? ""} person={person} today={records?.find((r) => r.employeeId === at)} day={today} month={month} data={data} cars={cars} open={open === "person"} onMonth={showMonth} onClose={() => setOpen(null)}
         act={{
           rename: (e, name) => then(renameStaffMember(e.id, name)),
-          team: (e, team) => then(setStaffTeam(e.id, team)),
+          work: (e, work) => then(setStaffWork(e.id, work)),
           pin: (e, phone, pin) => then(setStaffPin(e.id, phone, pin)),
           day: (e, d) => thenMonth(markAttendance({ employeeId: e.id, date: d.date, status: d.status, notes: d.note, ...(d.times ? { times: d.times } : {}) })),
+          overtime: (e, o) => thenMonth(decideOvertime({ employeeId: e.id, ...o })),
           terms: (e, t) => thenMonth(setStaffPay(e.id, t)),
           pay: (e, { extraNote, ...s }) => thenMonth(paySalary({ employeeId: e.id, ...s, ...(extraNote ? { extraNote } : {}) })),
           unpay: (e, m) => thenMonth(undoSalary(e.id, m)),
@@ -80,10 +85,10 @@ export default function StaffPage() {
           restore: (e) => thenMonth(restoreStaffMember(e.id)),
           join: (e) => thenMonth(updateStaffRole(e.id, "studio", FIRST_STUDIO_ID)),
         }} />
-      <AddStaffPanel open={open === "add"} onClose={() => setOpen(null)} onAdd={async ({ name, phone, team, pin }) => {
+      <AddStaffPanel open={open === "add"} onClose={() => setOpen(null)} onAdd={async ({ name, phone, work, pin }) => {
         const { employeeId } = await addStaffMember({ name, phone, role: "studio", studioId: FIRST_STUDIO_ID });
         try {
-          if (team !== "both") await setStaffTeam(employeeId, team);
+          if (work) await setStaffWork(employeeId, work);
           await setStaffPin(employeeId, phone, pin);
         } catch (err) {
           throw new Error(`${name} was added, but not finished (${err instanceof Error ? err.message : "try again"}). Open them in the list to set the PIN.`);

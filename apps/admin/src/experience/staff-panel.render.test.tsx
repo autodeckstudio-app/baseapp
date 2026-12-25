@@ -18,16 +18,24 @@ const rec = (date: string, more: Partial<AttendanceRecord> = {}) => ({ id: date,
 const terms = { monthlyPaise: 2600000, dayOff: 0, from: "2026-11-01" };
 const dates = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`).filter((d) => new Date(d).getUTCDay() !== 0);
 const month = (records: AttendanceRecord[], more: Partial<StaffMonth> = {}): StaffMonth => ({ employeeId: "e", name: "Jay", active: true, terms, advancePaise: 0, paid: null, pay: monthPay({ month: "2026-11", today: "2026-12-01", terms, holidays: [], records, leftOn: null }), ...more });
-const acts = () => Object.fromEntries(["rename", "team", "pin", "day", "terms", "pay", "unpay", "remove", "restore", "join"].map((k) => [k, vi.fn(async () => undefined)])) as unknown as { [K in keyof React.ComponentProps<typeof StaffPanel>["act"]]: ReturnType<typeof vi.fn> };
+const acts = () => Object.fromEntries(["rename", "work", "overtime", "pin", "day", "terms", "pay", "unpay", "remove", "restore", "join"].map((k) => [k, vi.fn(async () => undefined)])) as unknown as { [K in keyof React.ComponentProps<typeof StaffPanel>["act"]]: ReturnType<typeof vi.fn> };
 const show = (p: Partial<React.ComponentProps<typeof StaffPanel>>, a = acts()) => draw(<StaffPanel person={jay} today={undefined} day="2026-12-01" month="2026-11" data={month([])} cars={[]} open onMonth={() => undefined} onClose={() => undefined} {...p} act={a as never} />).then((r) => ({ r, a }));
 
 describe("one person on the team", () => {
-  it("shows a day nobody closed first, and saves the right times in one step", async () => {
-    const closed = rec("2026-11-12", { autoClosed: true, checkOutAt: "2026-11-12T15:30:00Z" });
-    const { r, a } = await show({ data: month(dates.map((d) => (d === "2026-11-12" ? closed : rec(d)))) });
-    expect(text(r)).toContain("One day to look at"); expect(text(r)).toContain("Nobody checked out");
-    await tap(r, "Nobody checked out"); await type(r, "Left", "19:15"); await save(r, "Save the day");
-    expect(a.day).toHaveBeenCalledWith(jay, { date: "2026-11-12", status: "PRESENT", note: "", times: { in: "10:00", out: "19:15" } });
+  it("answers extra time on its day, and corrects times in one step", async () => {
+    const asked = rec("2026-11-12", { opensAt: "2026-11-12T04:30:00Z", closesAt: "2026-11-12T13:30:00Z", overtime: { minutes: 120, note: "Film took longer", status: "asked", askedAt: "x", decidedAt: null } });
+    const { r, a } = await show({ data: month(dates.map((d) => (d === "2026-11-12" ? asked : rec(d)))) });
+    expect(text(r)).toContain("One day to look at"); await tap(r, "Asked for extra time"); expect(text(r)).toContain("Film took longer");
+    await type(r, "Extra time", "90"); await tap(r, "Yes, pay 1 h 30 min");
+    expect(a.overtime).toHaveBeenCalledWith(jay, { date: "2026-11-12", yes: true, minutes: 90 });
+    await tap(r, "Asked for extra time"); await type(r, "Left", "18:15"); await save(r, "Save the day");
+    expect(a.day).toHaveBeenCalledWith(jay, { date: "2026-11-12", status: "PRESENT", note: "", times: { in: "10:00", out: "18:15" } });
+  });
+  it("shows a day that ended at closing time without asking about it, and pays approved extra time", async () => {
+    const closed = rec("2026-11-12", { autoClosed: true, opensAt: "2026-11-12T04:30:00Z", closesAt: "2026-11-12T13:30:00Z", overtime: { minutes: 540, note: "", status: "approved", askedAt: null, decidedAt: "x" } });
+    const { r } = await show({ data: month(dates.map((d) => (d === "2026-11-12" ? closed : rec(d)))) });
+    expect(text(r)).not.toContain("to look at"); expect(text(r)).toContain("closed for them, 9 h extra");
+    expect(text(r)).toContain("Extra time, 9 h"); expect(text(r)).toContain("Mark ₹27,040 as paid");
   });
   it("pays what the days earned, less advances, and an extra needs a reason", async () => {
     const { r, a } = await show({ data: month(dates.map((d) => rec(d)), { advancePaise: 500000 }) });
@@ -40,7 +48,7 @@ describe("one person on the team", () => {
     const { r } = await show({ day: "2026-11-20" }); expect(text(r)).toContain("So far"); expect(text(r)).not.toContain("as paid");
     const { r: none, a } = await show({ data: month([], { terms: null }) });
     await type(none, "Salary for a month in rupees", "18000"); await save(none, "Save the salary");
-    expect(a.terms).toHaveBeenCalledWith(jay, { monthlyPaise: 1800000, dayOff: 0, from: "2026-11-01" });
+    expect(a.terms).toHaveBeenCalledWith(jay, { monthlyPaise: 1800000, dayOff: 0, from: "2026-11-01", overtimeTimes: 1 });
   });
   it("a paid month is frozen until it is undone", async () => {
     const paid = { month: "2026-11", halves: 50, workingDays: 25, earnedPaise: 2600000, advancePaise: 0, extraPaise: 0, extraNote: null, paidPaise: 2600000, paidVia: "UPI", paidOn: "2026-12-01" } as never;

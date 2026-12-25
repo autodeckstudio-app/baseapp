@@ -1,6 +1,6 @@
 import { onCall } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { AttendanceRecord, Employee } from "@autodeck/core";
+import { leftAt, workWord, type AttendanceRecord, type Employee } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { extractUser, assertRole } from "../../middleware/auth.js";
@@ -9,7 +9,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { getFloorPeopleSchema } from "../../schemas/employee.js";
 import { attendanceId, studioDate } from "../../lib/staff-days.js";
 
-/** Who a car can be given to: name, team and whether they are here now. No mobile, PIN or pay leaves the server. */
+/** Who a car can be given to: name, what they do and whether they are here now. No mobile, PIN or pay leaves the server. */
 export const getFloorPeople = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "studio", "admin");
@@ -24,7 +24,7 @@ export const getFloorPeople = onCall({ region: "asia-south1", enforceAppCheck: s
   return {
     people: people.map((e, i) => {
       const day = days[i]?.data() as AttendanceRecord | undefined;
-      return { id: e.id, name: e.name, team: e.team ?? "both", me: e.authUid === user.uid, here: !!day?.checkInAt && !day.checkOutAt };
+      return { id: e.id, name: e.name, team: e.team ?? "both", does: workWord(e), me: e.authUid === user.uid, here: !!day?.checkInAt && !leftAt(day, Date.now()) };
     }).sort((a, b) => Number(b.me) - Number(a.me) || Number(b.here) - Number(a.here) || a.name.localeCompare(b.name)),
   };
 });

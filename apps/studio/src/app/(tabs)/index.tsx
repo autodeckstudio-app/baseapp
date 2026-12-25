@@ -95,7 +95,7 @@ export default function TodaysJobsScreen() {
   const work = (j: ServiceJob) => (j.lines && j.lines.length > 1 ? j.lines.map((l) => labels.services[l.serviceId] ?? l.name).join(", ") : labels.services[j.serviceId] ?? j.lines?.[0]?.name ?? "");
 
   const face = first ? people.face(first.job) : null;
-  const scope = floor.team && floor.team !== "both" ? <ScopeSwitch showAll={floor.showAll} onChange={floor.setShowAll} /> : null;
+  const scope = floor.scoped ? <ScopeSwitch showAll={floor.showAll} onChange={floor.setShowAll} /> : null;
   const hall = first && face ? (
     <Hall>
       <TopBar right={scope} />

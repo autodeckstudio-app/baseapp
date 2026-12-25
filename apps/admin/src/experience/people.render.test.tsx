@@ -38,9 +38,10 @@ describe("Customers", () => {
 });
 
 const jay = { id: "e", name: "Jay Solanki", role: "studio", active: true, phone: "9800000201", phoneKey: "9800000201", pinSet: true, team: "studio" } as never;
+const answer = { leave: vi.fn(async () => undefined), overtime: vi.fn(async () => undefined) };
 describe("Team", () => {
   it("a list that did not load is never shown as an empty team", async () => {
-    const view = (staff: never[] | null, failed: boolean, records: never[] | null = []) => draw(<TeamView staff={staff} records={records} carsToday={{}} toCheck={{}} failed={failed} onOpen={() => undefined} onAdd={() => undefined} />);
+    const view = (staff: never[] | null, failed: boolean, records: never[] | null = []) => draw(<TeamView staff={staff} records={records} carsToday={{}} toCheck={{}} asks={[]} answer={answer} failed={failed} onOpen={() => undefined} onAdd={() => undefined} />);
     expect(text(await view(null, true))).toContain("could not load"); expect(text(await view(null, true))).not.toContain("Nobody on the team");
     expect(text(await view([], false))).toContain("Nobody on the team yet");
     const blind = text(await view([jay], false, null));
@@ -48,7 +49,7 @@ describe("Team", () => {
   });
   it("says which people have days to look at, keeps old office entries apart, and opens someone who left", async () => {
     const onOpen = vi.fn(); const old = { ...(jay as object), id: "o", name: "Old Office", role: "admin" } as never; const gone = { ...(jay as object), id: "g", name: "Gone Person", active: false, terminatedAt: "2026-12-01T10:00:00Z" } as never;
-    const r = await draw(<TeamView staff={[jay, old, gone]} records={[]} carsToday={{ e: 2 }} toCheck={{ e: 1 }} failed={false} onOpen={onOpen} onAdd={() => undefined} />);
+    const r = await draw(<TeamView staff={[jay, old, gone]} records={[]} carsToday={{ e: 2 }} toCheck={{ e: 1 }} asks={[]} answer={answer} failed={false} onOpen={onOpen} onAdd={() => undefined} />);
     for (const w of ["2 cars today, 1 day to look at", "Old office entries", "Left the team"]) expect(text(r)).toContain(w);
     const row = r.root.findAllByType("button").find((b) => { try { return b.findAll((n) => n.children.includes("Gone Person")).length > 0; } catch { return false; } })!;
     await act(async () => { row.props.onClick(); }); expect(onOpen).toHaveBeenCalledWith("g");
@@ -56,7 +57,8 @@ describe("Team", () => {
   it("adds someone only with a name, a real mobile and a 4-number PIN", async () => {
     const onAdd = vi.fn(async () => undefined); const r = await draw(<AddStaffPanel open onClose={() => undefined} onAdd={onAdd} />);
     await type(r, "Name", "Raj Parmar"); await type(r, "Mobile", "12345"); await type(r, "PIN", "1234"); await send(r); expect(onAdd).not.toHaveBeenCalled();
-    await type(r, "Mobile", "+91 98000 00202"); await send(r);
-    expect(onAdd).toHaveBeenCalledWith({ name: "Raj Parmar", phone: "9800000202", team: "both", pin: "1234" });
+    await type(r, "Mobile", "+91 98000 00202"); await send(r); expect(onAdd).not.toHaveBeenCalled();
+    await type(r, "Their work", "garage_manager"); await send(r);
+    expect(onAdd).toHaveBeenCalledWith({ name: "Raj Parmar", phone: "9800000202", work: "garage_manager", pin: "1234" });
   });
 });

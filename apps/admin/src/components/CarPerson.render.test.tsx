@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 import type { ServiceJob } from "@autodeck/core";
 const h = vi.hoisted(() => ({ assign: vi.fn(async () => undefined) }));
 vi.mock("next/link", () => ({ default: "a" }));
-vi.mock("../lib/staff-service", () => ({ assignJob: h.assign, getFloorPeople: async () => [{ id: "a", name: "Asha", team: "studio", me: false, here: true }, { id: "b", name: "Bir", team: "garage", me: false, here: false }] }));
+vi.mock("../lib/staff-service", () => ({ assignJob: h.assign, getFloorPeople: async () => [{ id: "a", name: "Asha", does: "Detailer", me: false, here: true }, { id: "b", name: "Bir", does: "Garage helper", me: false, here: false }] }));
 import { CarPerson } from "./CarPerson";
 
 const draw = async (el: React.ReactElement) => { let r: ReactTestRenderer | undefined; await act(async () => { r = create(el); }); return r as ReactTestRenderer; };

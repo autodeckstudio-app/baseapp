@@ -55,6 +55,8 @@ export const officeQueueSchema = z.object({
   clubPaymentsWaiting: z.number().int().nonnegative(),
   lowReviewsUnanswered: z.number().int().nonnegative(),
   staffDocuments: z.number().int().nonnegative(),
+  /** Extra time and days off asked for by the team. */
+  staffAsks: z.number().int().nonnegative(),
   refundsSecondAdmin: z.number().int().nonnegative(),
   noShowsToResolve: z.number().int().nonnegative(),
   /** Customer-added protections (PPF, ceramic...) not checked yet, and up to 5 of their cars to open. */

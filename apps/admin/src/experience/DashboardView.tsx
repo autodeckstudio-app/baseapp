@@ -65,6 +65,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   if (q.rescheduleRequests) add("warning", "New time asked", `${n(q.rescheduleRequests, "customer wants", "customers want")} a different time`, "/bookings", "Answer");
   if (q.pickupRequests) add("warning", "Pickup asked", `${n(q.pickupRequests, "customer wants", "customers want")} the car picked up`, "/pickups", "Plan");
   if (q.noShowsToResolve) add("warning", "Missed visit", `${n(q.noShowsToResolve, "customer did", "customers did")} not come. Keep or refund the advance`, "/bookings", "Decide");
+  if (q.staffAsks) add("warning", "Team is asking", `${n(q.staffAsks, "answer is", "answers are")} needed on time off or extra time`, "/staff", "Answer");
   if (q.storeOrdersToPack) add("warning", "Order to pack", `${n(q.storeOrdersToPack, "store order is", "store orders are")} new`, "/store?show=orders", "Pack");
   if (q.clubPaymentsWaiting) add("warning", "Club payment", `${n(q.clubPaymentsWaiting, "club plan is", "club plans are")} waiting for payment`, "/offers?show=club", "Open");
   if (q.listingsToApprove) add("warning", "Car to approve", `${n(q.listingsToApprove, "customer car is", "customer cars are")} waiting to go on sale`, "/cars", "Check");

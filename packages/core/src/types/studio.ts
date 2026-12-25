@@ -1,4 +1,5 @@
 import type { StaffPayTerms } from "../staff-pay.js";
+import type { StaffWork } from "../staff-work.js";
 import type { InvoiceIssuer } from "../invoice-issuer.js";
 import type { BayType } from "./service.js";
 
@@ -65,6 +66,8 @@ export interface Employee {
   // Which part of the floor this person works: studio (wash, detailing, protection, modifications),
   // garage, or both. Missing means both. Only changes what the studio app shows first; it never blocks work.
   team?: StaffTeam;
+  /** What they do. It sets the team too. Missing means all work. */
+  work?: StaffWork | null;
   /** Salary and day off, set by the office. */
   pay?: StaffPayTerms;
   active: boolean;
