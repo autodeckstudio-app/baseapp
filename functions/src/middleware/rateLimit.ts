@@ -24,6 +24,8 @@ export type RateLimitAction =
   | "booking.adminCancel"
   | "booking.settleFee"
   | "booking.purgeTest"
+  | "office.records"
+  | "office.removeRecords"
   | "booking.quote"
   | "quote.draft"
   | "customer.message"
@@ -194,6 +196,8 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "booking.cancel": { limit: 10, windowMs: 60_000 },
   "booking.adminCancel": { limit: 20, windowMs: 60_000 },
   "booking.settleFee": { limit: 30, windowMs: 60_000 },
+  "office.records": { limit: 20, windowMs: 60_000 },
+  "office.removeRecords": { limit: 20, windowMs: 60_000 },
   "booking.purgeTest": { limit: 5, windowMs: 60_000 },
   "booking.quote": { limit: 60, windowMs: 60_000 },
   "quote.draft": { limit: 60, windowMs: 60_000 },

@@ -20,7 +20,7 @@ import { useJobWork } from "../../../lib/use-job-work";
 import { Dock, FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section as Block, StageLine, TopBar, TopIcon, Tube, WIDE, heading, panel } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { carFace } from "../../../lib/job-people";
-import { cardTeam, cardTrack, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
+import { cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
 import { clock } from "../../../lib/coming-in";
 import { JobMaterials } from "../../../components/JobMaterials";
 import { JobStoreParts } from "../../../components/JobStoreParts";
@@ -124,6 +124,7 @@ export default function JobDetailScreen() {
   const [startingInspection, setStartingInspection] = useState(false);
   const [vehicle,setVehicle] = useState<Vehicle|null>(null);
   const [customerName,setCustomerName] = useState<string|null>(null);
+  const [customerIs,setCustomerIs] = useState("");
   const [serviceName,setServiceName] = useState<string|null>(null);
   const [requiredBayType, setRequiredBayType] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -247,7 +248,7 @@ export default function JobDetailScreen() {
           const j = snap.data() as ServiceJob;
           setJob(j);
           void getDoc(doc(db,COLLECTIONS.vehicles(),j.vehicleId)).then(s=>alive&&setVehicle(s.exists()?s.data() as Vehicle:null)).catch(()=>{if(alive)setVehicle(null)});
-          void getDoc(doc(db,COLLECTIONS.customers(),j.customerId)).then(s=>alive&&setCustomerName((s.data() as Customer|undefined)?.name??null)).catch(()=>{if(alive)setCustomerName(null)});
+          void getDoc(doc(db,COLLECTIONS.customers(),j.customerId)).then(s=>{if(!alive)return;const c=s.data() as Customer|undefined;setCustomerName(c?.name??null);setCustomerIs(c?customerKind(c):"")}).catch(()=>{if(alive)setCustomerName(null)});
           void getDoc(doc(db, COLLECTIONS.services(), j.serviceId)).then(s => { if(!alive)return;const data=s.data() as Service|undefined; setRequiredBayType(data?.requiredBayType??null);setServiceName(data?.name??null); }).catch(()=>{if(alive)setServiceName(null)});
 
         }
@@ -988,7 +989,7 @@ export default function JobDetailScreen() {
 
         <Block title="This car">
           <Panel>
-            <ListRow title={customerName ?? "Customer"} sub={job.isWalkIn ? "Added by the team" : "Booked in the app"} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${job.customerId}`)} />
+            <ListRow title={customerName ?? "Customer"} sub={[customerIs, job.isWalkIn ? "Came without booking" : "Booked"].filter(Boolean).join(", ")} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${job.customerId}`)} />
             {garage ? null : <ListRow title="Full check-up" sub={inspection ? (inspection.status === "finalized" ? "Done" : "Started") : closed ? "Not done" : undefined} {...(inspection ? { end: inspection.status === "finalized" ? "See" : "Go on", onPress: openInspection } : closed ? {} : { end: startingInspection ? "Opening" : "Start", onPress: () => void handleStartInspection() })} />}
             <CarArrivalNote job={job} onEdit={() => router.push(`/(tabs)/jobs/arrive/${job.id}`)} />
           </Panel>

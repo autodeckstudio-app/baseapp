@@ -14,6 +14,8 @@ export interface Customer {
     /** Kinds of phone alert the customer wants. Missing means every kind is on. */
     topics?: NotificationTopicPrefs;
   };
+  /** When they first signed in to the app themselves. null: added by the team and never signed in. Missing: not checked yet. */
+  appSince?: string | null;
   createdAt: string;
   updatedAt: string;
   /** Storage path of the driving licence photo (private to the customer and studio staff). */

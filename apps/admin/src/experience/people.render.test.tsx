@@ -33,7 +33,7 @@ describe("Customers", () => {
     const r = await draw(<PersonPanel person={person("Asha", { unread: 2 })} jobs={jobs} plan={null} open onClose={() => undefined} />);
     for (const w of ["To pay", "Premium Wash", "₹1,600", "2 new messages", "/customers/Asha/book", "Message", "Everything about them"]) expect(text(r)).toContain(w);
     const off = await draw(<PersonPanel person={person("Asha", { onApp: false })} jobs={[]} plan={null} open onClose={() => undefined} />);
-    expect(text(off)).toContain("Not on the app yet"); expect(text(off)).not.toContain("#messages");
+    expect(text(off)).toContain("Walk-in, not on the app"); expect(text(off)).not.toContain("#messages");
   });
 });
 

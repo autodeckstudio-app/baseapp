@@ -3,6 +3,7 @@
 import { goBackOrTo } from "../../../../lib/go-back";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { onTheApp } from "@autodeck/core";
 import type { Service, Customer, Vehicle, Booking, ServiceJob, Membership, Payment, Invoice, Warranty, Protection, Notification, AuditLog } from "@autodeck/core";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import {
@@ -146,7 +147,7 @@ function CustomerDetailBody() {
         return (await httpsCallable<{ customerId: string; path: string }, { url: string }>(functions, "publishLicensePhoto")({ customerId: id, path: doc.path })).data.url;
       }}
       onBack={() => goBackOrTo(router, "/customers")}
-      messages={<CustomerMessage customerId={id} onApp={Boolean((customer as { authUid?: string | null }).authUid)} />}
+      messages={<CustomerMessage customerId={id} onApp={onTheApp(customer)} />}
     />
   );
 }

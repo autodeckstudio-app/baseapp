@@ -139,4 +139,5 @@ export * from "./job-card.js";
 export * from "./car-stay.js";
 export * from "./visit-car.js";
 export * from "./car-lead.js";
+export * from "./app-customer.js";
 export * from "./staff-pay.js";

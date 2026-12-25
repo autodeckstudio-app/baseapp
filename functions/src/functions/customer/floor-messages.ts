@@ -3,7 +3,7 @@
 // studio that is still in the building or handed over in the last 2 days; there is no browsing of all threads.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
-import type { ServiceJob } from "@autodeck/core";
+import { onTheApp, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import type { AuthorizedUser } from "@autodeck/auth";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
@@ -52,7 +52,7 @@ export const getFloorThread = onCall(opts, async (request) => {
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
     .slice(-SHOWN);
   const name = String(c["name"] ?? "").trim();
-  return { customerFirstName: name.split(/\s+/)[0] || "Customer", onApp: !!c["authUid"] && !c["deletedAt"], phone: typeof c["phone"] === "string" ? c["phone"] : null, messages };
+  return { customerFirstName: name.split(/\s+/)[0] || "Customer", onApp: !!c["authUid"] && onTheApp(c) && !c["deletedAt"], phone: typeof c["phone"] === "string" ? c["phone"] : null, messages };
 });
 
 /** Staff: send the customer a message about their car. It reaches them as a message from AutoDeck. */
@@ -67,7 +67,7 @@ export const messageCustomerFromFloor = onCall(opts, async (request) => {
   await db.runTransaction(async (tx) => {
     const c = (await tx.get(ref)).data();
     if (!c || c["deletedAt"] || c["tenantId"] !== job.tenantId) throw new HttpsError("not-found", "Customer not found.");
-    if (!c["authUid"]) throw new HttpsError("failed-precondition", "This customer is not on the app yet. Call them instead.");
+    if (!c["authUid"] || !onTheApp(c)) throw new HttpsError("failed-precondition", "This customer is not on the app yet. Call them instead.");
     addOfficeMessage(db, tx, { tenantId: job.tenantId, customerId: job.customerId, text: data.text, byUid: user.uid });
     writeAuditLog(tx, { action: "customer.message_sent", entityType: "Customer", entityId: job.customerId, user, studioId: job.studioId, after: { name: c["name"] ?? "" }, metadata: { text: data.text, jobId: job.id, from: "floor" } });
   });

@@ -135,6 +135,7 @@ const ENFORCED = [
   "warranty/certificate.ts",
   "booking/pickupQuote.ts",
   "booking/purgeTestBookings.ts",
+  "office/test-records.ts",
   "booking/decideBookingRescheduleRequest.ts",
   "booking/requestBookingReschedule.ts",
   "booking/rescheduleBooking.ts",

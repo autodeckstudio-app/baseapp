@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { carLook, FIRST_STUDIO_ID, isBookingMissed, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
+import { carLook, onTheApp, FIRST_STUDIO_ID, isBookingMissed, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listenToBookings, BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
@@ -47,7 +47,7 @@ export default function BookingsPage() {
   const serviceIds = useMemo(() => [...new Set(bookings.map((b) => b.serviceId))].sort(), [bookings]);
   // A service that no longer has bookings cannot stay chosen: the list would be empty with no way to see why.
   useEffect(() => { if (!loading && serviceId && !serviceIds.includes(serviceId)) onFilter({ serviceId: "" }); }, [loading, serviceId, serviceIds]);
-  const names = useLabels(COLLECTIONS.customers(), bookings.map((b) => b.customerId), (d) => (d as Customer).name);
+  const names = useLabels(COLLECTIONS.customers(), bookings.map((b) => b.customerId), (d) => `${(d as Customer).name}${onTheApp(d as Customer) ? "" : ", walk-in"}`);
   const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => bookings.map((b) => b.vehicleId), [bookings]), carFromRecord, noCar);
   const works = useLabels(COLLECTIONS.services(), bookings.map((b) => b.serviceId), (d) => (d as Service).name);
   const carOf = (b: Booking) => b.vehicleSnapshot ?? cars[b.vehicleId] ?? null;

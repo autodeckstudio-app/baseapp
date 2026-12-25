@@ -4,6 +4,8 @@ const verbs: Record<string, string> = { created: "created", submitted: "submitte
 export function auditVerb(entry: AuditLog): string {
   if (entry.action === "paper.reviewed") return entry.after?.status === "REJECTED" ? "rejected" : entry.after?.status === "VERIFIED" ? "verified" : "sent for manual review";
   const part = entry.action.includes(".") ? entry.action.split(".").slice(1).join(" ") : entry.action.toLowerCase();
+  if (entry.action === "testdata.removed") return "removed test entries";
+  if (entry.action === "testdata.restored") return "brought back test entries";
   if (entry.action === "salary.paid") return "paid the salary of";
   if (entry.action === "salary.undone") return "undid the salary of";
   if (entry.action === "job.assigned") return entry.after?.name ? `gave ${String(entry.after.name)}` : "took back";

@@ -1,6 +1,6 @@
 "use client";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
-import { carLook, membershipCoveredLabel } from "@autodeck/core";
+import { carLook, customerKind, membershipCoveredLabel } from "@autodeck/core";
 
 import { goBackOrTo, replaceWithoutCounting } from "../../../../lib/go-back";
 import { useEffect, useRef, useState } from "react";
@@ -121,7 +121,7 @@ export default function BookingDetailPage() {
           <div className="of-stand"><CarPic look={carLook(vehicle)} view="three" /></div>
           <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
           <Rows>
-            <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub="Calls, visits, bills" end="Open" />
+            <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub={customer ? customerKind(customer) : "Calls, visits, bills"} end="Open" />
             <Row title="Car size" end={statusLabel(booking.vehicleCategory)} tone="plain" />
             {payment === undefined && job ? <Row title="Payment" end="Loading payment" tone="plain" /> : payment ? <Row title="Payment" sub={statusLabel(payment.method)} end={statusLabel(payment.status)} tone="plain" /> : <Row title="Payment" end={membershipCoveredLabel(booking) ?? "No payment started yet"} tone="plain" />}
             {invoice ? <Row href={`/invoices/${invoice.id}`} title="Bill" sub={invoice.invoiceNumber ?? statusLabel(invoice.status)} end="Open" /> : null}

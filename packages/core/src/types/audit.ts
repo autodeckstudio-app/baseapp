@@ -186,6 +186,8 @@ export type AuditAction =
   | "gift.restore_skipped"
   | "booking.cancel_fee_settled"
   | "booking.test_purged"
+  | "testdata.removed"
+  | "testdata.restored"
   | "gift.voided"
   | "gift.cancel_requested"
   | "offer.created"

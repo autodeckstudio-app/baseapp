@@ -3,7 +3,7 @@ import { it, expect, vi } from 'vitest';
 import { act, create } from 'react-test-renderer';
 const h=vi.hoisted(()=>({read:vi.fn()}));
 vi.mock('../../../lib/office-service',()=>({getOfficeReport:h.read}));
-vi.mock('../../../lib/expense-service',()=>({listenToExpenses:()=>()=>{}}));vi.mock('../../../experience/MoneyView',()=>({SpendPanel:()=>null}));vi.mock('../../../components/month-bills-download',()=>({MonthBillsDownload:()=>null}));vi.mock('../../../lib/auth-context',()=>({useAdminAuth:()=>({claims:{studioId:'s'}})}));
+vi.mock('../../../lib/expense-service',()=>({listenToExpenses:()=>()=>{}}));vi.mock('../../../experience/SpendPanel',()=>({SpendPanel:()=>null}));vi.mock('../../../components/month-bills-download',()=>({MonthBillsDownload:()=>null}));vi.mock('../../../lib/auth-context',()=>({useAdminAuth:()=>({claims:{studioId:'s'}})}));
 vi.mock('../../../experience/ReportsView',()=>({ReportsView:(p:any)=><section {...p} children={undefined}/>}));
 import Page from './page';
 it('late month results cannot replace current report and failure clears prior truth',async()=>{
