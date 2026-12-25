@@ -13,4 +13,5 @@ export const CAR_PARTS: Record<CarShape, Record<CarPart, readonly [number, numbe
   scorpio: { cabin: [15.6, 25.3], glass: [52.2, 24.4], engine: [72.5, 32.3], paint: [23.6, 36.9], wheels: [35.2, 48.1] },
   roxx: { cabin: [19.6, 26.5], glass: [52.5, 25.5], engine: [71.7, 33.3], paint: [27.4, 37.6], wheels: [38.5, 48.4] },
   innova: { cabin: [18.6, 28.2], glass: [53.2, 27.3], engine: [73.5, 34.7], paint: [26.7, 38.7], wheels: [38.5, 49.1] },
+  fronx: { cabin: [18.1, 32.6], glass: [54.0, 31.9], engine: [74.2, 39.4], paint: [26.4, 43.4], wheels: [37.5, 53.9] },
 };
