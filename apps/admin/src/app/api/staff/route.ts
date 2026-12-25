@@ -9,7 +9,6 @@ import {
   addStaff,
   changeRole,
   changeTeam,
-  deactivate,
   parseAddStaff,
   parseRoleChange,
   parseTeamChange,
@@ -50,12 +49,4 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 // Team (studio, garage or both): what the studio app shows each person first.
 export async function PUT(request: NextRequest): Promise<NextResponse> {
   return run(request, (user, body) => changeTeam(getAdminDb(), user, parseTeamChange(body)));
-}
-
-export async function DELETE(request: NextRequest): Promise<NextResponse> {
-  return run(request, (user, body) => {
-    const id = (body as { employeeId?: unknown } | null)?.employeeId;
-    if (typeof id !== "string" || !id) throw new StaffError(400, "invalid-argument", "employeeId is required.");
-    return deactivate(getAdminAuth(), getAdminDb(), user, id);
-  });
 }

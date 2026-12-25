@@ -50,11 +50,19 @@ it("counts every request that waits on the office, and nothing that is already h
   expect(await call({}, as("admin", t))).toMatchObject({ storeOrdersToPack: 0, pickupRequests: 1 });
   vi.stubEnv("STORE_RELEASE_ENABLED", "true");
   expect(await call({}, as("admin", t))).toEqual({
-    quotesToBook: 1, accountsLeaving: 1, accountsLeavingIds: ["c-leaving"],
+    failed: [], quotesToBook: 1, accountsLeaving: 1, accountsLeavingIds: ["c-leaving"],
     carsToList: 1, listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, visitPricesToWrite: 1, visitPricesUnanswered: 2, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1,
     refundsSecondAdmin: 1, noShowsToResolve: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],
   });
+});
+
+it("one count that cannot be read is named, and the others still arrive", async () => {
+  const t = `oq-f-${Date.now()}`;
+  await db.collection("carLeads").doc(`${t}-d`).set({ tenantId: t, status: "new" });
+  const real = db.collection.bind(db);
+  const spy = vi.spyOn(db, "collection").mockImplementation((name: string) => { if (name === "reviews") throw new Error("The query requires an index"); return real(name); });
+  try { expect(await call({}, as("admin", t))).toMatchObject({ failed: ["lowReviewsUnanswered"], lowReviewsUnanswered: 0, buyerInterest: 1 }); } finally { spy.mockRestore(); }
 });
 
 it("is for the office only", async () => {

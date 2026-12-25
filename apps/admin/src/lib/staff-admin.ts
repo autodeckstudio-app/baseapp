@@ -1,10 +1,9 @@
 // Server-only staff roster management for the admin app's Route Handlers.
 //
-// Mirrors functions/src/functions/employee/{addStaffMember,updateStaffRole,
-// deactivateStaffMember}.ts so the roster can be managed on the Spark plan,
+// Mirrors functions/src/functions/employee/{addStaffMember,updateStaffRole}.ts so the roster can be managed on the Spark plan,
 // before Cloud Functions are deployed. Same rules: admin-only, tenant taken
 // from the caller's verified claims, audit entry written in the same
-// transaction as the change, and deactivation demotes rather than disables.
+// transaction as the change. Leaving and coming back are callables.
 import { ownerEmail } from "./role-resolver";
 import { mobileKey } from "./staff-pin-input";
 import type { Auth } from "firebase-admin/auth";
@@ -195,6 +194,11 @@ export async function changeRole(
     throw new StaffError(409, "failed-precondition", "Cannot change role of a terminated employee.");
   }
   const linked = existing.authUid !== "";
+  // The owner's own account is never turned into a staff account.
+  const owner = ownerEmail();
+  if (existing.authUid === user.uid || (owner && existing.email?.toLowerCase() === owner) || (linked && owner && (await auth.getUser(existing.authUid)).email?.toLowerCase() === owner)) {
+    throw new StaffError(409, "failed-precondition", "This is the owner's account. It stays as it is.");
+  }
   if (linked) {
     await auth.setCustomUserClaims(existing.authUid, {
       role: input.role,
@@ -224,24 +228,3 @@ export async function changeRole(
   }
   return { employeeId: input.employeeId, role: input.role };
 }
-
-export async function deactivate(auth: Auth, db: Firestore, user: AuthorizedUser, employeeId: string) {
-  const { ref, existing } = await loadInTenant(db, user, employeeId);
-  if (existing.terminatedAt) return { employeeId, alreadyTerminated: true };
-  if (existing.authUid) {
-    await auth.setCustomUserClaims(existing.authUid, {
-      role: "customer",
-      tenantId: existing.tenantId,
-      studioId: null,
-    });
-    await auth.revokeRefreshTokens(existing.authUid);
-  }
-  const now = new Date().toISOString();
-  await db.runTransaction(async (tx) => {
-    tx.update(ref, { active: false, terminatedAt: now, updatedAt: now });
-    audit(db, tx, user, "employee.deactivated", employeeId, existing.studioId,
-      { active: true }, { active: false, terminatedAt: now });
-  });
-  return { employeeId, alreadyTerminated: false };
-}
-

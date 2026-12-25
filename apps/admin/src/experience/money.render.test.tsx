@@ -7,7 +7,9 @@ vi.mock("next/link", () => ({ default: ({ children, ...p }: { children: unknown 
 vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }: Record<string, never>) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));
 vi.mock("../lib/office-service", () => ({ getDailyClose: h.day, performDailyClose: h.close }));
 import { expensePatch, moneyRows, takenOn, type MoneyInput } from "../lib/office-money";
-import { DuePanel, MoneyView, PaymentPanel, SpendPanel } from "./MoneyView";
+vi.mock("../lib/staff-service", () => ({ getFloorPeople: async () => [{ id: "e1", name: "Asha", team: "studio", me: false, here: true }] }));
+import { DuePanel, MoneyView, PaymentPanel } from "./MoneyView";
+import { SpendPanel } from "./SpendPanel";
 import { CloseDayPanel } from "./CloseDayPanel";
 
 const text = (r: ReactTestRenderer) => JSON.stringify(r.toJSON());
@@ -101,6 +103,16 @@ describe("money out", () => {
     await send(r); expect(onAdd).not.toHaveBeenCalled();
     await type(r, "Amount in rupees", "450.5"); await tap(r, "Rent"); await send(r);
     expect(onAdd).toHaveBeenCalledWith({ amountPaise: 45050, category: "RENT", paidVia: "CASH", vendor: "", date: today, notes: "" });
+  });
+  it("an advance is always someone's, and a paid salary is only undone on their page", async () => {
+    const onAdd = vi.fn(async () => undefined);
+    const r = await draw(<SpendPanel entry={null} today={today} open onClose={() => undefined} onAdd={onAdd} onChange={vi.fn()} onDelete={vi.fn()} />);
+    expect(text(r)).not.toContain('"Salary"');
+    await type(r, "Amount in rupees", "2000"); await tap(r, "Salary advance"); await send(r); expect(onAdd).not.toHaveBeenCalled();
+    await tap(r, "Asha"); await send(r);
+    expect(onAdd).toHaveBeenCalledWith({ amountPaise: 200000, category: "SALARY_ADVANCE", paidVia: "CASH", vendor: "Asha", date: today, notes: "", personId: "e1" });
+    const paid = await draw(<SpendPanel entry={spend("s", { category: "SALARY", vendor: "Asha" })} today={today} open onClose={() => undefined} onAdd={vi.fn()} onChange={vi.fn()} onDelete={vi.fn()} />);
+    expect(paid.root.findAllByType("form")).toHaveLength(0); expect(text(paid)).toContain("/staff");
   });
 });
 

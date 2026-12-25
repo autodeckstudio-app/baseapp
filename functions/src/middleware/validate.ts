@@ -38,6 +38,8 @@ export function validate<T>(schema: ZodSchema<T>, data: unknown): T {
   if (result.success) {
     return result.data;
   }
+  const again = schema.safeParse(withoutEmpty(data, result.error.issues));
+  if (again.success) return again.data;
   // Validation failures reject the request with HTTP 400 before any handler
   // code runs - without this log the rejection is invisible in Cloud Logging
   // (the 10 Oct 2026 membership-approval outage was exactly this blind spot).
@@ -60,6 +62,22 @@ export function validate<T>(schema: ZodSchema<T>, data: unknown): T {
   }
   logger.warn("Callable request failed input validation", payload());
   throw new HttpsError("invalid-argument", formatIssues(safe, total));
+}
+
+/**
+ * The Firebase app client sends a field left undefined as null, which an optional field refuses. So a null the schema
+ * did not accept counts as not sent. Where null means something (nullable fields) the schema accepts it and it never
+ * gets here, and a required field is still missing on the second look.
+ */
+function withoutEmpty(data: unknown, issues: readonly ZodIssue[]): unknown {
+  const drop = issues.filter((i) => i.code === "invalid_type" && i.received === "null" && typeof i.path.at(-1) === "string").map((i) => i.path);
+  if (!drop.length) return data;
+  const copy = structuredClone(data);
+  for (const path of drop) {
+    const holder = path.slice(0, -1).reduce<unknown>((at, key) => (at as Record<string | number, unknown> | undefined)?.[key], copy);
+    if (holder && typeof holder === "object") delete (holder as Record<string, unknown>)[String(path.at(-1))];
+  }
+  return copy;
 }
 
 /** Rejects oversized or non-plain-JSON input before any schema parsing. */

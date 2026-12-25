@@ -4,7 +4,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { Expense, ExpenseCategory, ExpensePaidVia, Payment, ServiceJob, ToCollectEntry } from "@autodeck/core";
-import { collectMessage, expensePatch, isWaiting, MONEY_FILTERS, needsConfirm, paidFor, SPENT_ON, SPENT_WITH, waitingWords, wasReturned, type ExpensePatch, type MoneyFilter, type MoneyRow } from "../lib/office-money";
+import { collectMessage, expensePatch, isWaiting, MONEY_FILTERS, needsConfirm, paidFor, SPENT_ON, SPENT_WITH, spendKinds, waitingWords, wasReturned, type ExpensePatch, type Spent, type MoneyFilter, type MoneyRow } from "../lib/office-money";
 import { workName } from "../lib/office-board";
 import { formatDate, formatDateTime, formatPaise } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
@@ -119,51 +119,6 @@ export function PaymentPanel({ payment, name, car, bill, open, onClose, act }: {
           </form>
         </Sec>
       ) : null}
-    </SidePanel>
-  );
-}
-
-export type Spent = { amountPaise: number; category: ExpenseCategory; paidVia: ExpensePaidVia; vendor: string; date: string; notes: string };
-/** Money out: a new entry, or one put right. Mount with a new key for each entry. */
-export function SpendPanel({ entry, today, open, onClose, onAdd, onChange, onDelete }: { entry: Expense | null; today: string; open: boolean; onClose: () => void; onAdd: (s: Spent) => Promise<unknown>; onChange: (e: Expense, patch: ExpensePatch) => Promise<unknown>; onDelete: (e: Expense) => Promise<unknown> }) {
-  const { busy, said, run } = useSaving();
-  const [amount, setAmount] = useState(entry ? String(entry.amount / 100) : "");
-  const [category, setCategory] = useState<ExpenseCategory>(entry?.category ?? "SUPPLIES");
-  const [paidVia, setPaidVia] = useState<ExpensePaidVia>(entry?.paidVia ?? "CASH");
-  const [vendor, setVendor] = useState(entry?.vendor ?? "");
-  const [date, setDate] = useState(entry?.date ?? today);
-  const [notes, setNotes] = useState(entry?.notes ?? "");
-  const [sure, setSure] = useState(false);
-  const paise = Math.round(Number(amount) * 100);
-  const ready = amount.trim() !== "" && Number.isSafeInteger(paise) && paise > 0 && !!date;
-  const typed: Spent = { amountPaise: paise, category, paidVia, vendor: vendor.trim(), date, notes: notes.trim() };
-  const patch = entry && ready ? expensePatch(entry, typed) : {};
-  const nothing = !!entry && Object.keys(patch).length === 0;
-  const pick = <T extends string>(label: string, names: Record<T, string>, value: T, on: (v: T) => void) => (
-    <Sec title={label}><div className="of-picks of-picks--wrap" role="group" aria-label={label}>{(Object.keys(names) as T[]).map((v) => <button key={v} type="button" className="of-chip" disabled={busy} aria-pressed={v === value} onClick={() => on(v)}>{names[v]}</button>)}</div></Sec>
-  );
-  return (
-    <SidePanel open={open} title={entry ? "Put this right" : "Money out"} sub={entry ? `${SPENT_ON[entry.category]}, ${formatDate(entry.date)}` : "Cash counts against the drawer"} onClose={onClose}>
-      <form className="of-write of-write--wide" onSubmit={(e) => {
-        e.preventDefault();
-        if (busy || !ready || nothing) return;
-        if (entry) void run(() => onChange(entry, patch), "Saved.");
-        else void run(() => onAdd(typed), "Saved in Money.").then((ok) => { if (ok) { setAmount(""); setVendor(""); setNotes(""); } });
-      }}>
-        <div className="of-price-time">
-          <input className="of-field" inputMode="decimal" aria-label="Amount in rupees" placeholder="How much, ₹" disabled={busy} value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} />
-          <input className="of-field" type="date" aria-label="Day" disabled={busy} value={date} onChange={(e) => setDate(e.target.value)} />
-        </div>
-        {pick("What for?", SPENT_ON, category, setCategory)}
-        {pick("Paid with", SPENT_WITH, paidVia, setPaidVia)}
-        <input className="of-field" aria-label="Who was paid" placeholder="Who was paid, if you like" maxLength={120} disabled={busy} value={vendor} onChange={(e) => setVendor(e.target.value)} />
-        <input className="of-field" aria-label="Note" placeholder="Note, if any" maxLength={300} disabled={busy} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        <Said said={said} />
-        <button type="submit" className="of-go" disabled={busy || !ready || nothing}>{busy ? "Saving" : entry ? "Save changes" : "Save"}</button>
-      </form>
-      {entry ? <Rows>{sure
-        ? <Row onPress={() => { if (!busy) void run(() => onDelete(entry), "Deleted.").then((ok) => { setSure(false); if (ok) onClose(); }); }} title="Delete this entry?" sub="It leaves the month's numbers" end={busy ? "Saving" : "Yes, delete"} tone="late" />
-        : <Row onPress={() => setSure(true)} title="Entered by mistake" end="Delete" />}</Rows> : null}
     </SidePanel>
   );
 }

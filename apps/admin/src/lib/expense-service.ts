@@ -5,6 +5,7 @@ import { httpsCallable } from "firebase/functions";
 import type { Expense, ExpenseCategory, ExpensePaidVia } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "./firebase";
+import type { Spent } from "./office-money";
 
 /** Live expense feed for one studio and month (YYYY-MM). */
 export function listenToExpenses(
@@ -28,17 +29,8 @@ export function listenToExpenses(
   );
 }
 
-export async function createExpense(input: {
-  studioId: string;
-  amount: number; // paise
-  category: ExpenseCategory;
-  paidVia: ExpensePaidVia;
-  vendor?: string;
-  date: string;
-  notes?: string;
-}): Promise<{ id: string }> {
-  const fn = httpsCallable<typeof input, { id: string }>(functions, "createExpense");
-  return (await fn(input)).data;
+export async function createExpense(studioId: string, s: Spent): Promise<void> {
+  await httpsCallable(functions, "createExpense")({ studioId, amount: s.amountPaise, category: s.category, paidVia: s.paidVia, date: s.date, ...(s.vendor ? { vendor: s.vendor } : {}), ...(s.notes ? { notes: s.notes } : {}), ...(s.personId ? { employeeId: s.personId } : {}) });
 }
 
 export async function deleteExpense(expenseId: string): Promise<void> {

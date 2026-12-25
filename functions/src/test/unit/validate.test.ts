@@ -98,3 +98,15 @@ describe("customer schema validation", () => {
     expect(result.success).toBe(true);
   });
 });
+
+describe("a field the app left empty", () => {
+  const schema = z.object({ id: z.string(), note: z.string().optional(), pick: z.string().nullable().optional(), deep: z.object({ at: z.string().optional() }).strict().optional() }).strict();
+  it("counts as not sent, also inside another field", () => {
+    expect(validate(schema, { id: "a", note: null, deep: { at: null } })).toEqual({ id: "a", deep: {} });
+  });
+  it("keeps a null that means something, and never fills in a required field", () => {
+    expect(validate(schema, { id: "a", note: null, pick: null })).toEqual({ id: "a", pick: null });
+    expect(() => validate(schema, { id: null })).toThrow();
+    expect(() => validate(schema, { id: "a", note: null, extra: null })).toThrow();
+  });
+});
