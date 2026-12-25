@@ -145,14 +145,12 @@ export async function decideQuoteDraft(input: { bookingId: string; revision: num
   await httpsCallable(functions, "decideQuoteDraft")(input);
 }
 
-export interface CancelSummary { cancellationPending?:boolean; paidPaise: number; policyFeePaise: number; feePaise: number; feeStatus: string; refundPaise: number; method: string | null; manualRefund?: boolean }
+export interface CancelSummary { paidPaise: number; policyFeePaise: number; feePaise: number; feeStatus: string; refundPaise: number; method: string | null; manualRefund?: boolean }
 
-export async function adminCancelBooking(input: { bookingId: string; reason: string; feeAction: "charge" | "waive"; preview?: boolean;paymentCheck?:{confirmed:true;note:string}|undefined }): Promise<CancelSummary> {
+export async function adminCancelBooking(input: { bookingId: string; reason: string; feeAction: "charge" | "waive"; preview?: boolean }): Promise<CancelSummary> {
   const { httpsCallable } = await import("firebase/functions");
   const { functions } = await import("./firebase");
-  // Firebase sends an undefined field as null, which the server refuses. Leave it out when there is nothing to send.
-  const { paymentCheck, ...rest } = input;
-  const res = await httpsCallable<typeof input, CancelSummary>(functions, "adminCancelBooking")(paymentCheck ? { ...rest, paymentCheck } : rest);
+  const res = await httpsCallable<typeof input, CancelSummary>(functions, "adminCancelBooking")(input);
   return res.data;
 }
 
@@ -173,7 +171,7 @@ export async function settleCancellationFee(bookingId: string, action: "collecte
 }
 
 export interface NoShowCandidate { key: string; chargePaise: number; refundPaise: number }
-export interface NoShowPreview { bookingId: string; capturedPaise: number; candidates: NoShowCandidate[]; policyNote: string }
+export interface NoShowPreview { bookingId: string; capturedPaise: number; rule?: "all"; candidates: NoShowCandidate[]; policyNote: string }
 
 export async function recordNoShowContact(bookingId: string, channel: "phone" | "whatsapp" | "in_person", note: string): Promise<void> {
   const { httpsCallable } = await import("firebase/functions");

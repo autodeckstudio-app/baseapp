@@ -3,11 +3,12 @@ import { useCallback, useRef, useState } from "react";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { TextInput, View } from "react-native";
 import { httpsCallable } from "firebase/functions";
-import { askedWork, type QuoteJourney } from "@autodeck/core";
+import { askedWork, writesPrices, type QuoteJourney } from "@autodeck/core";
 import { Button } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { functions } from "../../lib/firebase";
 import { useAuth } from "../../hooks/useAuth";
+import { useMyDay } from "../../hooks/useMyDay";
 import { DeskPage } from "../../components/DeskPage";
 import { PricesSwitch } from "../../components/PricesSwitch";
 import { ListRow, Note, Panel, Quiet, Section, Segment, TextLink, field } from "../../components/floor-kit";
@@ -17,6 +18,7 @@ type Row=Pick<QuoteJourney,'requestedReference'|'id'|'customerId'|'scope'|'phase
 import{SERVICE_QUOTES_READY as READY}from'../../lib/service-quote-release';import{QuoteJourneyPanel}from'../../components/QuoteJourneyPanel';import{QuoteHistory,type HistoryKey,type HistoryQuote}from'../../components/QuoteHistory';
 export default function PricesToWrite(){
  const{stage}=useLocalSearchParams<{stage?:string}>();
+ const me=useMyDay().person;
  const auth=useAuth(),[rows,setRows]=useState<Row[]>([]),[notes,setNotes]=useState<Record<string,string>>({}),[error,setError]=useState(''),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[phase,setPhase]=useState(STAGES.some(x=>x.id===stage)?stage!:'inspection_confirmed'),[cursor,setCursor]=useState<{createdAt:string;id:string}|null>(null);
  const studioId=auth.status==='ready'?auth.claims.studioId:null;
  const identity=auth.status==='ready'?JSON.stringify([auth.user.uid,auth.claims.tenantId,auth.claims.role,studioId]):null;
@@ -63,7 +65,7 @@ export default function PricesToWrite(){
        <Button label="Tell the customer" variant="secondary" disabled={!notes[q.id]?.trim()} loading={busy} onPress={()=>void update(q,{kind:'findings',text:notes[q.id]})}/>
       </View>
      ):null}
-     <QuoteJourneyPanel quote={q} busy={busy} onCommand={c=>void update(q,c)}/>
+     <QuoteJourneyPanel quote={q} busy={busy} mayPrice={!me||writesPrices(me)} onCommand={c=>void update(q,c)}/>
      <QuoteHistory quote={q} busy={busy} load={loadHistory}/>
     </Section>
    ))}

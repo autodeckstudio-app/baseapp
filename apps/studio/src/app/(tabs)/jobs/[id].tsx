@@ -20,7 +20,7 @@ import { useJobWork } from "../../../lib/use-job-work";
 import { Dock, FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section as Block, StageLine, TopBar, TopIcon, Tube, WIDE, heading, panel } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { carFace } from "../../../lib/job-people";
-import { cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
+import { bookedTimePassed, writesPrices, cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
 import { clock } from "../../../lib/coming-in";
 import { JobMaterials } from "../../../components/JobMaterials";
 import { JobStoreParts } from "../../../components/JobStoreParts";
@@ -28,6 +28,7 @@ import { GarageQuotation } from "../../../components/GarageQuotation";
 import { InspectionQuote } from "../../../components/InspectionQuote";
 import { GarageExtraWork } from "../../../components/GarageExtraWork";
 import { JobPriceEditor } from "../../../components/JobPriceEditor";
+import { useMyDay } from "../../../hooks/useMyDay";
 import { JobServiceEditor } from "../../../components/JobServiceEditor";
 import { FinalChecklist } from "../../../components/FinalChecklist";
 import { finalChecksForServices, type FinalCheck } from "@autodeck/core";
@@ -127,6 +128,7 @@ export default function JobDetailScreen() {
   const [customerIs,setCustomerIs] = useState("");
   const [serviceName,setServiceName] = useState<string|null>(null);
   const [requiredBayType, setRequiredBayType] = useState<string | null>(null);
+  const me = useMyDay().person;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t); }, []);
   const wide = useWindowDimensions().width >= WIDE;
@@ -593,7 +595,7 @@ export default function JobDetailScreen() {
   async function openReslot() {
     if (!job) return;
     setReslotOpen(true); setReslotLoading(true); setReslotError(null); setReslotPick(null); setReslotDone(false);
-    try { setReslotOptions(await getReslotOptions(job)); }
+    try { setReslotOptions(await getReslotOptions(job, late)); }
     catch (err) { setReslotError(err instanceof Error ? err.message : "The times did not load."); }
     finally { setReslotLoading(false); }
   }
@@ -764,7 +766,9 @@ export default function JobDetailScreen() {
   const open = sheet?.jobId === job.id ? sheet.name : null;
 
   // Taking the money. Once the car is ready this is the page's one black button; before that it sits in the bill.
-  const canTakePay = !job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
+  // Nothing is collected for a car that did not come at its time: it can still be moved to later today, or it ends at closing.
+  const late = bookedTimePassed(booking ?? { status: "CONFIRMED", scheduledAt: job.scheduledAt }, job.bookingId ? job.status : "WALK_IN", now);
+  const canTakePay = !late&&!job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
   const canConfirmCash = !job.cashReconciliationId&&!cashConfirmLive && !payOptimistic && paymentRead === "ready" && payment &&
           payment.jobId === job.id &&
           payment.tenantId === job.tenantId &&
@@ -812,9 +816,11 @@ export default function JobDetailScreen() {
     </View>
   ) : null;
 
-  const quoteBlock = <>
+  // Washers and garage helpers see an agreed price, but never write one. The server refuses it too.
+  const prices = !me || writesPrices(me);
+  const quoteBlock = !prices && booking && booking.quoteStatus !== "approved" ? (booking.priceOnRequest === true && job.status !== "CANCELLED" ? <Block title="Price"><Quiet>{me.work === "garage_helper" ? "The garage manager writes the price." : "A detailer or the office writes the price."}</Quiet></Block> : null) : <>
     {booking?.inspectionQuoteId && job.status !== "CANCELLED" ? <Block title="Price"><Box><InspectionQuote quoteId={booking.inspectionQuoteId} jobId={job.id} /></Box></Block> : null}
-    {booking?.priceOnRequest === true && !booking.inspectionQuoteId && job.status !== "CANCELLED" ? <Block title="Price"><Box><GarageQuotation booking={booking} />{booking.quoteStatus === "approved" && !["DELIVERED", "READY_FOR_DELIVERY"].includes(job.status) ? <GarageExtraWork jobId={job.id} /> : null}</Box></Block> : null}
+    {booking?.priceOnRequest === true && !booking.inspectionQuoteId && job.status !== "CANCELLED" ? <Block title="Price"><Box><GarageQuotation booking={booking} />{prices && booking.quoteStatus === "approved" && !["DELIVERED", "READY_FOR_DELIVERY"].includes(job.status) ? <GarageExtraWork jobId={job.id} /> : null}</Box></Block> : null}
   </>;
 
   const billBlock = (
@@ -925,9 +931,9 @@ export default function JobDetailScreen() {
     dryNext ? <ListRow key="nodry" title="No drying needed" sub="Goes straight to the final check" end="Skip" onPress={() => { closeSheet(); void finishPart({ skipDry: true }); }} /> : null,
     canDry && !dryNext ? <ListRow key="dry" title="Move the car outside" sub="Frees the bay for the next car" end="Move" onPress={() => { closeSheet(); goDry(); }} /> : null,
     canMoveBay || (job.visitId && !closed) ? <ListRow key="bay" title={job.visitId ? "Bay and time" : outside ? "Bring it back into a bay" : "Move to another bay"} end="Move" onPress={() => openSheet("bay")} /> : null,
-    canRetime ? <ListRow key="time" title="Change the time" sub="Before the car arrives" end="Change" onPress={() => { openSheet("time"); if (!reslotOpen) void openReslot(); }} /> : null,
+    canRetime ? <ListRow key="time" title="Change the time" sub={late ? "Later today. The office can pick another day" : "Before the car arrives"} end="Change" onPress={() => { openSheet("time"); if (!reslotOpen) void openReslot(); }} /> : null,
     job.status === "PENDING_VEHICLE" && job.bookingId && Date.parse(job.scheduledAt) <= now ? <ListRow key="wait" title="Car is here, but no bay is free" end="Wait" onPress={() => { openSheet("wait"); setStaffAction("enqueue"); }} /> : null,
-    !closed && job.paymentStatus !== "paid" ? <ListRow key="work" title="Change the work or price" end="Change" onPress={() => openSheet("work")} /> : null,
+    !closed && job.paymentStatus !== "paid" ? <ListRow key="work" title={prices ? "Change the work or price" : "Change the work"} end="Change" onPress={() => openSheet("work")} /> : null,
     !closed ? <ListRow key="join" title="Same car, one more job" sub="Joins two jobs into one visit" end="Join" onPress={() => openSheet("join")} /> : null,
     <ListRow key="who" title="Customer and past visits" end="Open" onPress={() => { closeSheet(); router.push(`/(tabs)/lookup/customer/${job.customerId}`); }} />,
     <ListRow key="history" title="What happened so far" end="See" onPress={() => openSheet("history")} />,
@@ -1111,7 +1117,7 @@ export default function JobDetailScreen() {
       )}
         </View> : null}
         {open === "late" ? <Box><JobDelayControl key={JSON.stringify([job.id, job.updatedAt])} job={job} /></Box> : null}
-        {open === "work" ? <Box><JobServiceEditor key={job.id} job={job} serviceName={serviceName} owner={advanceAuth?staffAuthFingerprint(advanceAuth):null} tenantId={advanceAuth?.tenantId??null} /><JobPriceEditor job={job} approvals={approvals} /></Box> : null}
+        {open === "work" ? <Box><JobServiceEditor key={job.id} job={job} serviceName={serviceName} owner={advanceAuth?staffAuthFingerprint(advanceAuth):null} tenantId={advanceAuth?.tenantId??null} />{prices ? <JobPriceEditor job={job} approvals={approvals} /> : null}</Box> : null}
         {open === "join" ? <Box><JoinVisit key={job.id} job={job} /></Box> : null}
         {open === "office" && ADMIN_APPROVAL_ENABLED ? <Box><AdminRequestPanel targetType="job" targetId={job.id} tenantId={job.tenantId} studioId={job.studioId} /></Box> : null}
         {open === "history" ? <Panel>{job.statusHistory.map((entry, i) => <ListRow key={i} title={JOB_STATUS_LABELS[entry.status] ?? entry.status} end={formatTime(entry.changedAt)} tone="ink" />)}</Panel> : null}
@@ -1132,7 +1138,7 @@ export default function JobDetailScreen() {
             <View style={{ gap: spacing.sm }}>
               {reslotLoading ? <Text style={{ color: colors.textMuted }}>Loading times</Text> : null}
               {reslotError ? <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{reslotError}</Text> : null}
-              {!reslotLoading && !reslotError && reslotOptions.length === 0 ? <Text style={{ color: colors.textMuted }}>No free time in the next 14 days.</Text> : null}
+              {!reslotLoading && !reslotError && reslotOptions.length === 0 ? <Text style={{ color: colors.textMuted }}>{late ? "Nothing free later today. The office can pick another day." : "No free time in the next 14 days."}</Text> : null}
               <ScrollView style={{ maxHeight: 260 }}>
                 {reslotOptions.map(slot => <TouchableOpacity key={slot.startAt} disabled={reslotBusy} accessibilityRole="button" accessibilityState={{ selected: reslotPick?.startAt === slot.startAt }} onPress={() => setReslotPick(slot)} style={{ padding: spacing.md, marginBottom: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: reslotPick?.startAt === slot.startAt ? colors.accent : colors.textMuted }}><Text style={{ color: colors.textPrimary }}>{slotLabel(slot)}</Text></TouchableOpacity>)}
               </ScrollView>

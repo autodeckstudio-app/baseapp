@@ -103,12 +103,17 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
     finally { setBusy(false); }
   }
 
+  // Paid knowing that a missed visit is not refunded: the money stays unless the admin decides to give it back.
+  const keptAll = preview?.rule === "all";
+  const nothingPaid = preview?.capturedPaise === 0;
+  const candidates = (preview?.candidates ?? []).filter((c) => !keptAll || c.key === "waive");
+
   if (resolved) return <ResolvedNoShow bookingId={booking.id} fallbackResolution={resolved} />;
 
   return (
     <section className="of-card of-block">
-      <span className="of-label">No-show review</span>
-      <p className="of-soft">The customer never arrived and the booking was auto-cancelled at studio close. Record how you tried to reach them, then decide the charge. {preview?.policyNote}</p>
+      <span className="of-label">Did not come</span>
+      <p className="of-soft">{nothingPaid ? "The car did not come, so the booking ended at closing time. Nothing was paid online." : keptAll ? `The car did not come, so the booking ended at closing time. ${formatPaise(preview.capturedPaise)} was paid and stays with AutoDeck. Refund it only if you choose to.` : `The car did not come, so the booking ended at closing time. ${preview?.policyNote ?? ""}`}</p>
 
       {contactLog.length > 0 ? (
         <div className="of-in">
@@ -124,18 +129,17 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
         <button type="button" className="of-btn" disabled={busy || note.trim().length < 3} onClick={() => void saveContact()}>Record contact</button>
       </div>
 
-      {done ? <p role="status">{done}</p> : preview ? (
+      {done ? <p role="status">{done}</p> : nothingPaid ? null : preview ? (
         <div className="of-in">
-          {preview.capturedPaise === 0 ? <p className="of-soft">No online payment was captured, so there is nothing to refund.</p> : null}
-          {preview.candidates.map((c) => (
+          {candidates.map((c) => (
             <button key={c.key} type="button" className={picked === c.key ? "of-btn of-btn--main" : "of-btn"} aria-pressed={picked === c.key} disabled={busy} onClick={() => setPicked(c.key)}>
-              {c.key === "flat_rs100" ? "Charge ₹100" : c.key === "pct_20" ? "Charge 20%" : c.key === "service_20" ? "Keep 20% service only" : "Waive the charge"}: keep {formatPaise(c.chargePaise)}, refund {formatPaise(c.refundPaise)}
+              {keptAll ? `Refund ${formatPaise(c.refundPaise)} anyway` : <>{c.key === "flat_rs100" ? "Charge ₹100" : c.key === "pct_20" ? "Charge 20%" : c.key === "service_20" ? "Keep 20% service only" : "Waive the charge"}: keep {formatPaise(c.chargePaise)}, refund {formatPaise(c.refundPaise)}</>}
             </button>
           ))}
           {picked ? (
             <>
-              <input className="of-field" placeholder="Reason for this decision (required)" value={reason} onChange={(e) => setReason(e.target.value)} />
-              <button type="button" className="of-btn of-btn--main" disabled={busy || reason.trim().length < 3} onClick={() => void confirm()}>Confirm resolution</button>
+              <input className="of-field" placeholder="Why (saved with the booking)" value={reason} onChange={(e) => setReason(e.target.value)} />
+              <button type="button" className="of-btn of-btn--main" disabled={busy || reason.trim().length < 3} onClick={() => void confirm()}>{keptAll ? "Refund" : "Confirm"}</button>
             </>
           ) : null}
         </div>

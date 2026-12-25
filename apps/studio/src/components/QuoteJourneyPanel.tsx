@@ -30,14 +30,14 @@ const byLabel = (by: string) => (by === "customer" ? "Customer" : by === "staff"
 /** Staff can write a quote once the car is here, and again after the office sends one back. */
 const WRITABLE_PHASES = new Set(["inspection_arrived", "inspection_completed", "declined"]);
 
-export function QuoteJourneyPanel({ quote, busy, onCommand }: { quote: StudioQuoteRow; busy: boolean; onCommand: (command: QuoteCommand) => void }) {
+export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: { quote: StudioQuoteRow; busy: boolean; /** Washers and garage helpers read a price, they never write one. */ mayPrice?: boolean; onCommand: (command: QuoteCommand) => void }) {
   const draft = quote.draft ?? null;
-  const writable = WRITABLE_PHASES.has(quote.phase);
+  const writable = mayPrice && WRITABLE_PHASES.has(quote.phase);
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<QuoteRow[]>([]);
   const [findings, setFindings] = useState("");
   const [story, setStory] = useState(false);
-  const editing = open || draft?.state === "returned";
+  const editing = open || (mayPrice && draft?.state === "returned");
 
   // Open the form on the last quote staff wrote, or one empty part line.
   useEffect(() => {

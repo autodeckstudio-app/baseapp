@@ -6,8 +6,9 @@
 // cancel/settle callables inside CancelBookingPanel.
 import { useEffect, useRef, useState } from "react";
 import type { Booking, ServiceJob, Service } from "@autodeck/core";
-import { formatDuration, intentKey } from "@autodeck/core";
+import { bookedTimePassed, formatDuration, intentKey } from "@autodeck/core";
 import { setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
+import { ChangeTime } from "./ChangeTime";
 import { CancelBookingPanel } from "./CancelBookingPanel";
 import { StaffQuoteDraftPanel } from "./StaffQuoteDraftPanel";
 import { OfficeQuoteAnswer } from "./OfficeQuoteAnswer";
@@ -62,7 +63,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
   }
 
   // A cancellation that needs a decision comes first; the plain cancel option stays last.
-  const cancelWaits = booking.status === "CANCELLED" || Boolean(booking.cancelIntent);
+  const cancelWaits = booking.status === "CANCELLED";
   const cancel = <CancelBookingPanel booking={booking} job={job} compact={compact} />;
 
   return (
@@ -91,6 +92,14 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
               </div>
             </>
           ) : null}
+        </section>
+      ) : null}
+
+      {!compact && job?.status === "PENDING_VEHICLE" && booking.status === "CONFIRMED" && !job.visitId ? (
+        <section className="of-card of-block">
+          <span className="of-label">{bookedTimePassed(booking, job.status) ? "Running late" : "Time"}</span>
+          {bookedTimePassed(booking, job.status) ? <p className="of-soft">Not here yet. If it does not come by closing time, the booking ends by itself.</p> : null}
+          <ChangeTime job={job} />
         </section>
       ) : null}
 

@@ -66,13 +66,13 @@ export default function BookingsPage() {
 
   const row = (b: Booking): VisitRow => {
     const owed = b.status === "CANCELLED" && typeof b.manualRefundDuePaise === "number" && b.manualRefundDuePaise > 0 ? `Refund owed ${formatPaise(b.manualRefundDuePaise)}` : null;
-    const money = b.cancelIntent?.state === "waiting" || b.cancelIntent?.state === "needs_review" ? "Cancellation requested" : membershipCoveredLabel(b) ?? b.paymentStatus;
+    const money = membershipCoveredLabel(b) ?? b.paymentStatus;
     const missed = isBookingMissed(b), extra = (b.lines?.length ?? 1) - 1;
     return {
       id: b.id, car: vehicleSnapshotLabel(carOf(b)) || "Car", look: carLook(carOf(b)),
       sub: [date ? formatTime(b.scheduledAt) : `${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, `${works[b.serviceId] ?? "Service"}${extra > 0 ? ` and ${extra} more` : ""}`, nameOf(b), missed ? "Missed" : b.status === "CONFIRMED" ? "" : statusLabel(b.status)].filter(Boolean).join(", "),
-      end: owed ?? (money === "Cancellation requested" || membershipCoveredLabel(b) ? money : formatPaise(b.totalAmount)),
-      tone: owed || missed || money === "Cancellation requested" ? "late" : money === "paid" || membershipCoveredLabel(b) ? "ok" : "plain",
+      end: owed ?? (membershipCoveredLabel(b) ? money : formatPaise(b.totalAmount)),
+      tone: owed || missed ? "late" : money === "paid" || membershipCoveredLabel(b) ? "ok" : "plain",
     };
   };
   const open = (id: string) => { saveListView(BOOKINGS_VIEW_KEY, { status, date, serviceId, search }); router.push(`/bookings/${id}`); };

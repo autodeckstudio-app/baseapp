@@ -1,4 +1,4 @@
-vi.mock('../../../hooks/useMyDay',()=>({useMyDay:()=>({person:null})}));vi.mock('../../../hooks/useAuth',()=>({useAuth:()=>({status:'unauthenticated'})}));
+const staff=vi.hoisted(()=>({person:null as any}));vi.mock('../../../hooks/useMyDay',()=>({useMyDay:()=>({person:staff.person})}));vi.mock('../../../hooks/useAuth',()=>({useAuth:()=>({status:'unauthenticated'})}));
 const visit=vi.hoisted(()=>({get:vi.fn()}));vi.mock('../../../lib/visit-service',()=>({getVisit:(...a:any[])=>visit.get(...a),getVisitBill:async()=>{throw Error('No money fixture in this stage-only test')}}));
 vi.mock('../../../lib/work-targets-service',()=>({listenToWorkTargets:(_s:any,cb:any)=>{cb([]);return()=>{}}}));
 // Mounts the REAL JobDetailScreen (the actual route component) with firebase
@@ -54,6 +54,7 @@ const advanceJobStatus = vi.fn();
 const moveOutsideToDry = vi.fn(async () => {});
 const saveJobWork = vi.fn(async (_input: any) => ({ updatedAt: "after-ticks" }));
 const serviceDocs = vi.hoisted(() => ({ map: new Map<string, unknown>() }));
+const reslotAsked = vi.fn(async (..._a: any[]) => [] as any[]);
 const getStudioConfig=vi.fn(async(..._args:any[])=>null as any);
 const getCurrentProtections = vi.fn(async () => []);
 vi.mock("../../../lib/studio-service", () => ({
@@ -65,7 +66,7 @@ vi.mock("../../../lib/studio-service", () => ({
   moveOutsideToDry: (...a: unknown[]) => (moveOutsideToDry as (...b: unknown[]) => unknown)(...a),
   getStudioConfig:(...a:any[])=>getStudioConfig(...a),
   getCurrentProtections: (...a: unknown[]) => (getCurrentProtections as (...b: unknown[]) => unknown)(...a),
-  getReslotOptions: async () => [],
+  getReslotOptions: (...a: any[]) => reslotAsked(...a),
   reslotBooking: vi.fn(),
   staffAuthFingerprint: (a: JobAuthT | null | undefined) => a ? `${a.uid}|${a.role ?? ""}|${a.tenantId ?? ""}|${a.studioId ?? ""}` : "none",
   onStaffAuthChanged: (cb: (a: JobAuthT | null | undefined) => void) => {
@@ -103,7 +104,7 @@ vi.mock("../../../lib/admin-approval", () => ({ requestAdminApproval: vi.fn(), l
 vi.mock("../../../components/AdminRequestPanel", () => ({ AdminRequestPanel: () => null }));
 vi.mock("../../../components/UpiQr", () => ({ UpiQr: () => null }));
 // Price editing has its own tests; these cover payment read state only.
-vi.mock("../../../components/JobPriceEditor", () => ({ JobPriceEditor: () => null }));
+vi.mock("../../../components/JobPriceEditor", () => ({ JobPriceEditor: () => "Price editor" }));
 
 // Render-spy on the pane: proves the parent's render-level identity gate
 // never even MOUNTS the declaration for a mismatched job/stage/operator,
@@ -898,5 +899,42 @@ describe('film and coatings dry outside', () => {
     const el = await open(film({ stay: null }));
     expect(textOf(el)).not.toContain('dry outside');
     await act(async () => el.unmount());
+  });
+});
+
+/** Icon buttons and list rows: by their label or title. */
+const tap = (el: any, name: string) => act(() => { el.root.findAll((n: any) => typeof n.props.onPress === "function" && [n.props.label, n.props.title].some((x) => typeof x === "string" && x.startsWith(name)))[0].props.onPress(); });
+
+describe("a booked car that did not come at its time", () => {
+  const job = (o: Partial<ServiceJob> = {}) => mkJob("jA", { status: "PENDING_VEHICLE", bookingId: "b1", paymentStatus: "unpaid", scheduledAt: new Date(Date.now() - 60 * 60_000).toISOString(), ...o });
+  const open = async (o: Partial<ServiceJob> = {}) => { let el!: any; act(() => { el = create(createElement(JobDetailScreen)); }); emitJob("jA", job(o)); await flush(); deliverPayment(null); return el; };
+  it("asks for no money and offers only later today", async () => {
+    reslotAsked.mockClear();
+    const el = await open();
+    expect(textOf(el)).not.toContain("Take payment");
+    tap(el, "More"); await flush();
+    expect(textOf(el)).toContain("Later today. The office can pick another day");
+    tap(el, "Change the time"); await flush();
+    expect(reslotAsked).toHaveBeenLastCalledWith(expect.objectContaining({ id: "jA" }), true);
+    expect(textOf(el)).toContain("Nothing free later today. The office can pick another day.");
+  });
+  it("before its time, any free day is offered", async () => {
+    reslotAsked.mockClear();
+    const el = await open({ scheduledAt: new Date(Date.now() + 60 * 60_000).toISOString() });
+    tap(el, "More"); await flush(); tap(el, "Change the time"); await flush();
+    expect(reslotAsked).toHaveBeenLastCalledWith(expect.objectContaining({ id: "jA" }), false);
+  });
+});
+
+describe("who writes prices", () => {
+  const show = async (work: string | null) => {
+    staff.person = work ? { id: "e1", work } : null;
+    let el!: any; act(() => { el = create(createElement(JobDetailScreen)); }); emitJob("jA", mkJob("jA", { status: "IN_PROGRESS", paymentStatus: "unpaid" })); await flush();
+    tap(el, "More"); await flush(); tap(el, "Change the work"); await flush();
+    const said = textOf(el); staff.person = null; return said;
+  };
+  it("a washer or garage helper changes the work, not the price; a manager changes both", async () => {
+    for (const work of ["washer", "garage_helper"]) expect(await show(work)).not.toContain("Price editor");
+    for (const work of ["garage_manager", "detailer", null]) expect(await show(work)).toContain("Price editor");
   });
 });
