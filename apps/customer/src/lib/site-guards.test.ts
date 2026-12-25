@@ -20,10 +20,14 @@ describe("public site guards", () => {
     const xml = readFileSync(join(site, "public/sitemap.xml"), "utf8");
     const paths = [...xml.matchAll(/<loc>https:\/\/www\.autodeck\.in(\/[^<]*)<\/loc>/g)].map((m) => m[1] as string);
     expect(paths.length).toBeGreaterThanOrEqual(5);
+    const guides = readFileSync(join(site, "src/data/guides.ts"), "utf8");
     for (const p of paths) {
       const file = p === "/" ? "index" : p.slice(1);
       // The six service pages come from one template; its own test checks every address.
-      const page = file.startsWith("services/") ? "services/[slug]" : file;
+      const guide = file.startsWith("guides/");
+      const page = file.startsWith("services/") ? "services/[slug]" : guide ? "guides/[slug]" : file;
+      // Guides share a template too; each address must be a guide that was written.
+      if (guide) expect(guides, p).toContain(`slug: "${file.slice("guides/".length)}"`);
       expect([`${page}.astro`, `${page}/index.astro`].some((f) => existsSync(join(site, "src/pages", f))), p).toBe(true);
     }
   });
