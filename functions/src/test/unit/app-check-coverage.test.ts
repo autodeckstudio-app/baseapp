@@ -179,6 +179,7 @@ const ENFORCED = [
   "job/advanceJobStatus.ts",
   "job/assignBay.ts",
   "job/saveJobFinalChecks.ts",
+  "job/saveJobWork.ts",
   "job/car-photos.ts",
   "job/cancelStartedJob.ts",
   "job/cancelWalkinJob.ts",

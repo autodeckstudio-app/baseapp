@@ -11,10 +11,8 @@ import { create, act } from "react-test-renderer";
 import { createElement } from "react";
 import type { ServiceJob } from "@autodeck/core";
 
-vi.mock('../../../lib/work-extras-service',()=>({listenToWorkExtras:(_s:any,cb:any)=>{cb([]);return()=>{}}}));
 vi.mock('../../../lib/work-coverage-service',()=>({getStaffJobWorkCoverage:async(jobId:string)=>({jobId,status:'not_recorded',revision:null,workLock:'open',items:[]})}));
 vi.mock('expo-crypto',()=>({randomUUID:()=> '318c5ddc-de7c-4427-b36f-e4981ed97530'}));
-vi.mock('../../../lib/work-command-journal',()=>({createWorkCommandJournal:()=>({restore:async()=>null,prepare:async()=>{},send:async()=>{throw Error('not authorized by this fixture')},check:async()=>null})}));
 const params = { id: "jA" };
 vi.mock("expo-router", () => ({
   useLocalSearchParams: () => params,
@@ -31,6 +29,7 @@ const jobListeners = new Map<string, (s: Snap) => void>();
 vi.mock("firebase/firestore", () => ({
   doc: (_db: unknown, ...parts: string[]) => ({ parts }),
   getDoc: async (ref: { parts?: string[] }) =>
+    ref.parts?.[0] === "services" && serviceDocs.map.has(ref.parts[1]!) ? { id: ref.parts[1], exists: () => true, data: () => serviceDocs.map.get(ref.parts![1]!) } :
     ref.parts?.[0] === "bookings" && ref.parts[1] && bookingDocs.map.has(ref.parts[1])
       ? bookingDocs.map.get(ref.parts[1])
       : { exists: () => false, data: () => undefined },
@@ -53,6 +52,8 @@ const jobAuthListeners = new Set<(a: JobAuthT | null | undefined) => void>();
 const fireAuth = (a: JobAuthT | null | undefined) => act(() => { jobAuthListeners.forEach((l) => l(a)); });
 const advanceJobStatus = vi.fn();
 const moveOutsideToDry = vi.fn(async () => {});
+const saveJobWork = vi.fn(async (_input: any) => ({ updatedAt: "after-ticks" }));
+const serviceDocs = vi.hoisted(() => ({ map: new Map<string, unknown>() }));
 const getStudioConfig=vi.fn(async(..._args:any[])=>null as any);
 const getCurrentProtections = vi.fn(async () => []);
 vi.mock("../../../lib/studio-service", () => ({
@@ -60,6 +61,7 @@ vi.mock("../../../lib/studio-service", () => ({
   advanceJobStatus: (...a: unknown[]) => (advanceJobStatus as (...b: unknown[]) => unknown)(...a),
   cancelWalkinJob: vi.fn(),
   assignBay: vi.fn(),
+  saveJobWork: (...a: unknown[]) => (saveJobWork as (...b: unknown[]) => unknown)(...a),
   moveOutsideToDry: (...a: unknown[]) => (moveOutsideToDry as (...b: unknown[]) => unknown)(...a),
   getStudioConfig:(...a:any[])=>getStudioConfig(...a),
   getCurrentProtections: (...a: unknown[]) => (getCurrentProtections as (...b: unknown[]) => unknown)(...a),
@@ -633,23 +635,71 @@ it('opening record hides redundant outer action and cash retry is available only
 
 it('actual shared floor badge uses checked member state and service timing never promises whole-car readiness',async()=>{visit.get.mockResolvedValue({status:'grouped',jobId:'jA',visitId:'v',revision:1,state:'working',bill:{totalAmount:20000},members:[{jobId:'jA',status:'READY_FOR_DELIVERY',serviceStatus:'Check work',lines:[{name:'Wash'}],history:[]},{jobId:'jB',status:'IN_PROGRESS',serviceStatus:'In progress',lines:[{name:'Detail'}],history:[]}]});let r:any;await act(async()=>{r=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'one'}));await flush();expect(textOf(r)).toContain('Check work');expect(textOf(r)).not.toContain('Work complete');expect(textOf(r)).toContain('Service estimate');expect(textOf(r)).not.toContain('Expected ready');visit.get.mockRejectedValue(Error('offline'));emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'two'}));await flush();expect(textOf(r)).toContain('This visit did not load');expect(textOf(r)).not.toContain('Work complete');await act(async()=>r.unmount())});
 it('a new cash hold kills an armed counter confirmation and old callbacks cannot collect again',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{paymentStatus:'unpaid'}));await flush();deliverPayment(null);press(el,'Take payment');press(el,'I have ₹100 in cash');const stale=capturePress(el,'Save ₹100 cash');emitJob('jA',mkJob('jA',{paymentStatus:'unpaid',cashReconciliationId:'held'}));expect(textOf(el)).toContain('Cash is being checked. Do not take it again.');act(()=>stale());await flush();expect(svc.recordManualPayment).not.toHaveBeenCalled();expect(textOf(el)).not.toContain('Take payment');await act(async()=>el.unmount())});
-it('one Work done click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![6]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'stage-v2',operationId:'IN_PROGRESS:stage-v2:forward'});await act(async()=>el.unmount())});
+it('one Work done click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![6]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'after-ticks',operationId:'IN_PROGRESS:after-ticks:forward'});await act(async()=>el.unmount())});
 
-it("a car with several jobs, or extra work the customer agreed to, can be written down on any team's floor", async () => {
-  const words = "More than one job on this car";
-  let el: any; await act(async () => { el = create(createElement(JobDetailScreen)); });
-  emitJob("jA", mkJob("jA", { status: "IN_PROGRESS" })); await flush();
-  expect(textOf(el)).not.toContain(words);
-  emitJob("jA", mkJob("jA", { status: "IN_PROGRESS", lines: [{ serviceId: "sv1", name: "Wash", price: 1, durationMinutes: 30 }, { serviceId: "sv2", name: "Lights", price: 1, durationMinutes: 30 }] })); await flush();
-  expect(textOf(el)).toContain(words);
-  await act(async () => el.unmount());
-  approvalRows.now = [{ id: "x1", status: "approved", serviceName: "Brake pads", quantity: 1, reason: "Worn", priceImpact: 1, newTotal: 2 }];
-  try {
-    await act(async () => { el = create(createElement(JobDetailScreen)); });
-    emitJob("jA", mkJob("jA", { status: "QUALITY_CHECK" })); await flush();
-    expect(textOf(el)).toContain(words);
+describe("the job card", () => {
+  const svc = (name: string, category: string, requiredBayType: string) => ({ name, category, requiredBayType, description: "", active: true, tenantId: "t" });
+  const BAYS = { tenantId: "t", bays: [{ id: "g1", name: "Garage 1", active: true, bayType: "general" }, { id: "p2", name: "Protection 2", active: true, bayType: "protection" }, { id: "w1", name: "Wash 1", active: true, bayType: "washing" }] };
+  const line = (serviceId: string, name: string) => ({ serviceId, name, price: 1, durationMinutes: 30 });
+  const tick = { at: "2026-12-25T05:00:00.000Z", by: "raj", byName: "Raj Patel" };
+  const open = async (job: ServiceJob) => { let el: any; await act(async () => { el = create(createElement(JobDetailScreen)); }); emitJob("jA", job); await flush(); await flush(); return el; };
+  beforeEach(() => {
+    saveJobWork.mockClear(); getStudioConfig.mockResolvedValue(BAYS); advanceJobStatus.mockResolvedValue({ newStatus: "QUALITY_CHECK" });
+    serviceDocs.map = new Map([["wash", svc("Regular Wash", "washing", "washing")], ["film", svc("NAR M190", "ppf", "protection")], ["brakes", svc("Brake Pads, Shoes, Discs & Drums", "garage", "general")]]);
+  });
+
+  it("a wash shows its own four steps; one tap ticks, and unticked steps ask once before going on", async () => {
+    const el = await open(mkJob("jA", { status: "IN_PROGRESS", serviceId: "wash", bayId: "w1", updatedAt: "v1" }));
+    expect(textOf(el)).toContain("Foam wash and rinse");
+    expect(textOf(el)).toContain("0 of 4");
+    act(() => { el.root.findAll((n: any) => n.props.accessibilityLabel === "Vacuum" && typeof n.props.onPress === "function")[0].props.onPress(); }); await flush();
+    expect(saveJobWork).toHaveBeenLastCalledWith({ jobId: "jA", tick: ["booked-0:vacuum"] });
+    press(el, "Wash done"); await flush();
+    expect(advanceJobStatus).not.toHaveBeenCalled();
+    expect(textOf(el)).toContain("3 not ticked. Tap again if they are done.");
+    press(el, "Wash done"); await flush();
+    expect(saveJobWork).toHaveBeenLastCalledWith({ jobId: "jA", tick: ["booked-0:foam", "booked-0:dry", "booked-0:mats"] });
+    expect(advanceJobStatus.mock.calls[0]![6]).toMatchObject({ expectedUpdatedAt: "after-ticks" });
     await act(async () => el.unmount());
-  } finally { approvalRows.now = []; }
+  });
+
+  it("film asks once what was fitted, then goes outside to dry", async () => {
+    moveOutsideToDry.mockClear();
+    const el = await open(mkJob("jA", { status: "IN_PROGRESS", serviceId: "film", bayId: "p2", workSteps: Object.fromEntries(["prep", "bonnet", "bumper", "fenders", "left", "right", "roof", "rear"].map((k) => [`booked-0:${k}`, tick])) }));
+    press(el, "Film done, dry outside"); await flush();
+    expect(moveOutsideToDry).not.toHaveBeenCalled();
+    expect(textOf(el)).toContain("As booked");
+    press(el, "Yes, this was fitted"); await flush(); await flush();
+    expect(saveJobWork).toHaveBeenLastCalledWith({ jobId: "jA", fitted: { lineId: "booked-0", name: "NAR M190", area: "full_body", replaces: null } });
+    expect(moveOutsideToDry).toHaveBeenCalledWith("jA");
+    await act(async () => el.unmount());
+  });
+
+  it("repair and film on one car: the garage first, then one button to the bay kept for it", async () => {
+    const both = { status: "IN_PROGRESS" as const, serviceId: "film", bayId: "g1", lines: [line("film", "NAR M190"), line("brakes", "Brake Pads")], bayPlan: [{ serviceId: "brakes", bayId: "g1", startAt: "a", endAt: "b" }, { serviceId: "film", bayId: "p2", startAt: "b", endAt: "c" }] };
+    const el = await open(mkJob("jA", both));
+    expect(textOf(el)).toContain("Then Protection 2, kept for this car");
+    expect(textOf(el)).toContain("Pads and discs measured");
+    expect(textOf(el)).not.toContain("Bonnet");
+    press(el, "Work done"); press(el, "Work done"); await flush();
+    expect(advanceJobStatus).not.toHaveBeenCalled();
+    emitJob("jA", mkJob("jA", { ...both, workSteps: Object.fromEntries(["main", "pads", "fluid"].map((k) => [`booked-1:${k}`, tick])) })); await flush();
+    const svcMod = await import("../../../lib/studio-service"); vi.mocked(svcMod.assignBay).mockClear();
+    expect(textOf(el)).toContain("Raj");
+    press(el, "Move to Protection 2"); await flush();
+    expect(svcMod.assignBay).toHaveBeenCalledWith(expect.objectContaining({ jobId: "jA", bayId: "p2" }));
+    await act(async () => el.unmount());
+  });
+
+  it("the approved price is the garage's list, and a part can be on its way", async () => {
+    const el = await open(mkJob("jA", { status: "IN_PROGRESS", serviceId: "brakes", bayId: "g1", workLines: [{ kind: "part", label: "Left lower arm", amountPaise: 1 }, { kind: "labour", label: "Fitting", amountPaise: 1 }], workSteps: { "booked-0:q0": { ...tick, waiting: "Today, 3 pm" } } }));
+    expect(textOf(el)).toContain("Comes: Today, 3 pm");
+    expect(textOf(el)).not.toContain("Pads and discs measured");
+    expect(textOf(el)).toContain("What we found");
+    press(el, "Work done, test drive"); await flush();
+    expect(textOf(el)).toContain("Left lower arm has not come yet. Tap again if it is fitted.");
+    await act(async () => el.unmount());
+  });
 });
 
 it('bay source distinguishes loaded unassigned, exact reservation, missing bay and unavailable config',async()=>{getStudioConfig.mockResolvedValue({tenantId:'t',bays:[{id:'wash',name:'Wash Bay 1',active:true,bayType:'wash'}]});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{bayId:''}));await flush();expect(textOf(el)).toContain('No bay yet');expect(textOf(el)).not.toContain('Loading bay');emitJob('jA',mkJob('jA',{bayId:'wash'}));await flush();expect(textOf(el)).toContain('Wash Bay 1');emitJob('jA',mkJob('jA',{bayId:'removed'}));await flush();expect(textOf(el)).toContain('Ask the office about the bay');getStudioConfig.mockRejectedValue(Error('unavailable'));emitJob('jA',mkJob('jA',{studioId:'s2',bayId:'wash'}));await flush();expect(textOf(el)).toContain('Bay did not load');expect(textOf(el)).not.toContain('Wash Bay 1');await act(async()=>el.unmount())});

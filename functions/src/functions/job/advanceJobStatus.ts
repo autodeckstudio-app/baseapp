@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';
 import {readVisitHandoverMember} from '../../lib/visit-handover.js';
 import {readVisitWorkReadiness} from "../../lib/visit-work-readiness.js";
 import {readRecordedHandover} from "../../lib/recorded-work-handover.js";
+import {prepareWorkRecord,warrantedServices} from "../../lib/finish-work-record.js";
 import {hasReleasedBay} from "@autodeck/core";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -12,6 +13,7 @@ import type {
   Service,
   StudioConfig,
   Protection,
+  Warranty,
 } from "@autodeck/core";
 import { JOB_STATUS_TRANSITIONS, bookingStatusAfterJob, type JobStatus } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
@@ -198,7 +200,9 @@ export const advanceJobStatus = onCall(
       // Ready/pickup is a whole-visit outcome, never completion of just one
       // service. This checks the current approved scope and each line's QC in
       // the same transaction; later approvals conflict and force a re-read.
-      if (nextStatus === "READY_FOR_DELIVERY" || nextStatus === "DELIVERED") {
+      // Marking the car ready writes that record from the job card's ticks; there is no separate step for it.
+      const writeWorkRecord = nextStatus === "READY_FOR_DELIVERY" ? await prepareWorkRecord(tx, db, {...freshJob,id:jobId}, user, now) : null;
+      if (nextStatus === "DELIVERED") {
         const work = await readVisitWorkReadiness(tx, db, {...freshJob,id:jobId});
         if (work && !work.ready) throw new HttpsError("failed-precondition",
           work.reason === "approval_pending" ? "Customer approval pending" : "Check every service before pickup");
@@ -341,7 +345,7 @@ export const advanceJobStatus = onCall(
       // contention on the job document and, on retry, will see
       // warrantySnap.exists === true and skip re-issuing (same guarantee as
       // bay assignment — doc07 §7.5).
-      let warranty: ReturnType<typeof buildWarranty> = null;
+      let warranties: Warranty[] = [];
       let protectionPlan: { outcomes: PlannedEvent[] } = { outcomes: [] };
       const sharedHandover = nextStatus === "DELIVERED" ? await readVisitHandoverMember(tx,db,freshJob,data.visitHandoverId) : null;
       if(sharedHandover && data.recordedWorkRevision!==sharedHandover.manifest["expected"][jobId].recordedWorkRevision)throw new HttpsError("failed-precondition","Use the checked shared work revision.");
@@ -469,11 +473,16 @@ export const advanceJobStatus = onCall(
           tx.get(warrantyRef),
         ]);
         if (serviceSnap.exists && !warrantySnap.exists && data.recordedWorkRevision === undefined) {
-          warranty = buildWarranty({
+          warranties = [buildWarranty({
             job: freshJob,
             service: serviceSnap.data() as Service,
             sealedAt: now,
-          });
+          })].filter((w) => w !== null);
+        } else if (!warrantySnap.exists && data.recordedWorkRevision !== undefined) {
+          // A visit with a work record: one warranty for each film or coating that was really fitted. The first keeps
+          // the job's own id, so a repeat of this command can never issue twice.
+          const fitted = (await warrantedServices(tx, db, jobId)).flatMap(({ lineId, service }) => { const w = buildWarranty({ job: { ...freshJob, id: jobId }, service, sealedAt: now }); return w ? [{ lineId, w }] : []; });
+          warranties = fitted.map(({ lineId, w }, i) => (i === 0 ? w : { ...w, id: `${jobId}-${lineId}` }));
         }
 
         // Protection lifecycle: ONLY the events staff declare as actually
@@ -544,6 +553,7 @@ export const advanceJobStatus = onCall(
         }
       }
 
+      writeWorkRecord?.();
       tx.create(receiptRef,{id:receiptId,jobId,tenantId:freshJob.tenantId,studioId:freshJob.studioId,actor:user.uid,fingerprint,previousStatus:freshJob.status,newStatus:nextStatus,createdAt:now});
       if(sharedHandover){const outcomes={...sharedHandover.manifest["outcomes"],[jobId]:{status:"delivered",at:now,by:user.uid}};const expected=sharedHandover.manifest["expected"];tx.update(sharedHandover.ref,{outcomes,status:Object.keys(expected).every(id=>outcomes[id]?.status==="delivered")?"complete":"incomplete",updatedAt:now});}
       tx.update(db.collection(COLLECTIONS.jobs()).doc(data.jobId), {
@@ -637,8 +647,8 @@ export const advanceJobStatus = onCall(
         }
       }
 
-      if (warranty) {
-        tx.set(warrantyRef, warranty);
+      for (const warranty of warranties) {
+        tx.set(db.collection(COLLECTIONS.warranties()).doc(warranty.id), warranty);
         writeAuditLog(tx, {
           action: "warranty.issued",
           entityType: "Warranty",

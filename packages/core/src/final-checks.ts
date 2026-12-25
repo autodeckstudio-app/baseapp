@@ -102,7 +102,7 @@ function serviceChecks(service: FinalCheckServiceRef): FinalCheck[] {
       return TINT;
     case "modifications": {
       if (has(name, "wrap", "vinyl", "colour", "color")) return WRAP;
-      if (has(name, "tint")) return TINT;
+      if (has(name, "tint", "film", "crystalline")) return TINT;
       return ACCESSORY;
     }
     case "pickup":

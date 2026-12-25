@@ -13,6 +13,7 @@ import { carLook, visitReviewedServiceStage } from "@autodeck/core";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
 import{CashReconciliationPanel}from "../../../../components/CashReconciliationPanel";
 import{CASH_RECONCILIATION_ENABLED}from "../../../../lib/backend-features";
+import { JobWorkCard } from "../../../../components/JobWorkCard";
 import { JobWorkCoverage } from "../../../../components/JobWorkCoverage";
 import { WarrantyCertificateControl } from "../../../../components/WarrantyCertificateControl";
 import {OfflineReceiptPanel} from "../../../../components/OfflineReceiptPanel";
@@ -192,6 +193,7 @@ export default function JobDetailPage() {
           {job.visitId&&sharedVisit.progress?<p className="of-soft">Visit · {sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
           {job.visitId&&!sharedVisit.progress?<p className="of-soft" role="status">{sharedVisit.error?"Visit unavailable":"Checking visit"}</p>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} />}
           <JobControls job={job} routeId={id} />
+          <JobWorkCard key={`work:${job.id}`} job={job} approvals={approvals} booking={booking} />
           {currentScope&&job.status==='DELIVERED'?<VisitFeedback target={{jobId:job.id}}/>:null}
           <JobFinalChecks key={job.id} job={job} />
           <VisitCharges view={sharedVisit.data} funding={visitFunding}/>
@@ -235,7 +237,6 @@ export default function JobDetailPage() {
           <Rows>
             <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub={job.isWalkIn ? "Came without booking" : "Booked"} end="Open" />
             <Row title="Started" end={job.status === "STANDBY" ? "Waiting" : formatDateTime(job.scheduledAt)} tone="plain" />
-            {job.stay ? <Row title="Goes home" sub={`Stays ${job.stay.days} days`} end={formatDate(job.stay.until)} tone="plain" /> : null}
             <Row title={job.stay ? "Work ends" : "Ready by"} sub={job.scheduledDate !== job.estimatedEndDate ? `Bay kept ${formatDate(job.scheduledDate)} to ${formatDate(job.estimatedEndDate)}` : ""} end={hasPlannedEnd(job) ? formatDateTime(job.estimatedEndAt) : "Not set yet"} tone="plain" />
             {job.sealedAt ? <Row title="Work locked" end={formatDateTime(job.sealedAt)} tone="plain" /> : null}
           </Rows>
@@ -246,7 +247,6 @@ export default function JobDetailPage() {
             </Sec>
           ) : null}
           <div className="of-stack of-stack--close">
-            {typeof job.priceBreakdown?.total==="number"||job.additionalWorkDelta!==0?<Fold title="How the price adds up"><Rows><Row title="Service" end={typeof job.priceBreakdown?.total==="number"?formatPaise(job.priceBreakdown.total):"Not available"} tone="plain" />{job.additionalWorkDelta!==0?<Row title="Extra work" end={formatPaise(job.additionalWorkDelta)} tone="plain" />:null}</Rows></Fold>:null}
             {inspection ? (
               <Fold title="Check-up">
                 {inspection.finalizedAt ? <p className="of-soft">Finished {formatDateTime(inspection.finalizedAt)}</p> : <p className="of-soft">Not finished yet</p>}
@@ -257,7 +257,8 @@ export default function JobDetailPage() {
                 {inspection.overallNotes ? <p>{inspection.overallNotes}</p> : null}
               </Fold>
             ) : null}
-            <Fold title="Work done"><JobWorkCoverage key={job.id} job={job}/></Fold>
+            {/* A car made ready before the job card existed still has its list to close by hand. */}
+            {job.status === "READY_FOR_DELIVERY" && !job.workSteps && ((job.lines?.length ?? 0) > 1 || approvals.some((a) => a.status === "approved")) ? <Fold title="Work done"><JobWorkCoverage key={job.id} job={job}/></Fold> : null}
             <Fold title="What happened when"><Rows>{[...job.statusHistory].reverse().map((h, i) => <Row key={i} title={statusLabel(h.status)} sub={h.notes ?? ""} end={formatDateTime(h.changedAt)} tone="plain" />)}</Rows></Fold>
           </div>
           {booking ? <BookingPanels compact booking={booking} job={job} service={service} bayName={bayName} onError={setError} /> : null}

@@ -106,6 +106,24 @@ export const saveJobFinalChecksSchema = z.object({
 }).strict();
 export type SaveJobFinalChecksInput = z.infer<typeof saveJobFinalChecksSchema>;
 
+/** Ticks on the job card, a part still on its way, and what was really fitted. One call per tap. */
+const stepId = z.string().min(3).max(200).regex(/^(booked-\d{1,3}|extra-[A-Za-z0-9_-]{1,120}):[a-z0-9-]{1,40}$/);
+export const saveJobWorkSchema = z.object({
+  jobId: z.string().min(1).max(120),
+  tick: z.array(stepId).max(200).default([]),
+  untick: z.array(stepId).max(200).default([]),
+  /** A part that has not come yet. An empty note takes the waiting mark off. */
+  waiting: z.object({ step: stepId, note: z.string().trim().max(80) }).strict().optional(),
+  fitted: z.object({
+    lineId: z.string().min(1).max(130),
+    name: z.string().trim().min(2).max(120),
+    area: z.enum(["full_body", "full_front", "high_impact"]),
+    /** The record on this car that was taken off first. Same kind and same area only. */
+    replaces: z.object({ id: z.string().min(1).max(120), revision: z.number().int().min(0) }).strict().nullable(),
+  }).strict().optional(),
+}).strict().refine((d) => d.tick.length + d.untick.length > 0 || d.waiting !== undefined || d.fitted !== undefined, { message: "Nothing to save." });
+export type SaveJobWorkInput = z.infer<typeof saveJobWorkSchema>;
+
 // The car's condition on a visit: one arrival record (km, marks already there, photo) and one photo when it is ready.
 // Photo paths come from issueCarPhotoUploadUrl for the same job.
 export const issueCarPhotoUploadUrlSchema = z.object({

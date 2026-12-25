@@ -1,0 +1,137 @@
+/**
+ * The job card on the server: ticks by service, the work record written when the car is marked ready, a car that goes
+ * from the garage to a studio bay on one visit, and the warranty for what was really fitted.
+ */
+import { it, expect } from "vitest";
+import { getFirestore } from "firebase-admin/firestore";
+import type { StudioConfig, Service, Vehicle, Booking, ServiceJob } from "@autodeck/core";
+import { createBooking } from "../helpers/paid-advance-booking.js";
+import { assignBay } from "../../functions/job/assignBay.js";
+import { saveJobWork } from "../../functions/job/saveJobWork.js";
+import { advanceJobStatus } from "./stage-fixture.js";
+
+const db = getFirestore();
+const TENANT = "card-tenant";
+let seq = 0;
+const uid = (p: string) => `${p}-${Date.now()}-${++seq}`;
+const customerAuth = (u: string) => ({ uid: u, token: { role: "customer", tenantId: TENANT, studioId: null } });
+const studioAuth = (u: string, studioId: string) => ({ uid: u, token: { role: "studio", tenantId: TENANT, studioId } });
+const futureDate = () => new Date(Date.now() + 6 * 86_400_000).toISOString().slice(0, 10);
+
+async function seedStudio(bays: Array<{ id: string; bayType: "wash" | "protection" | "general" }>) {
+  const studioId = uid("card-studio");
+  await db.collection("studioConfig").doc(studioId).set({
+    id: studioId, tenantId: TENANT, studioId, name: "Mixed studio", timezone: "Asia/Kolkata", currency: "INR", taxRatePercent: 18, taxDescription: "GST 18%",
+    operatingHours: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, open: "09:00", close: "19:00", closed: false })),
+    holidays: [], vehiclePlateRegex: "^[A-Z]{2}[0-9]{2}[A-Z]{1,2}[0-9]{4}$", slotIntervalMinutes: 30, maxAdvanceBookingDays: 30, cancellationWindowHours: 24,
+    bays: bays.map((b) => ({ id: `${studioId}-${b.id}`, tenantId: TENANT, studioId, name: b.id, bayType: b.bayType, active: true })),
+    updatedAt: new Date().toISOString(),
+  } as unknown as StudioConfig);
+  return { studioId, bay: (id: string) => `${studioId}-${id}` };
+}
+async function seedService(requiredBayType: "wash" | "protection" | "general", minutes: number, name: string, extra: Partial<Service> = {}) {
+  const now = new Date().toISOString();
+  const s: Service = { id: uid("card-svc"), tenantId: TENANT, name, category: "washing", brand: null, description: "Test", basePrice: 1_000_00, currency: "INR", estimatedDurationMinutes: minutes, warrantyLabel: null, warrantyDurationValue: null, warrantyDurationUnit: null, vehicleCategoryPricing: [], requiredBayType, membershipWashEligible: false, active: true, displayOrder: 0, createdAt: now, updatedAt: now, ...extra };
+  await db.collection("services").doc(s.id).set(s);
+  return s;
+}
+async function seedCustomer() {
+  const customerId = uid("card-cust"), now = new Date().toISOString();
+  await db.collection("customers").doc(customerId).set({ id: customerId, tenantId: TENANT, authUid: customerId, name: "Mixed", phone: "+919876543210", notificationPrefs: { push: false, quietMode: false }, createdAt: now, updatedAt: now, deletedAt: null });
+  const vehicle: Vehicle = { id: uid("card-veh"), tenantId: TENANT, ownerId: customerId, registrationNumber: "GJ01MX" + String(seq).padStart(4, "0"), make: "Toyota", model: "Fortuner", year: 2023, color: "Black", category: "suv", photoUrl: null, odometer: null, createdAt: now, updatedAt: now, deletedAt: null };
+  await db.collection("vehicles").doc(vehicle.id).set(vehicle);
+  await db.collection("memberships").doc(`prio-${customerId}`).set({ id: `prio-${customerId}`, tenantId: TENANT, customerId, status: "active", prioritySlot: true, endDate: null });
+  return { customerId, vehicle };
+}
+async function bookCart(services: Service[], studioId: string, date: string, time = "11:00", who?: { customerId: string; vehicle: Vehicle }) {
+  const c = who ?? (await seedCustomer());
+  const [main, ...extras] = services;
+  const res = (await createBooking.run({ data: { serviceId: main!.id, extraServiceIds: extras.map((s) => s.id), vehicleId: c.vehicle.id, vehicleCategory: "suv", studioId, scheduledDate: date, scheduledTime: time, idempotencyKey: uid("idem") }, auth: customerAuth(c.customerId) } as never)) as { booking: Booking };
+  return { ...res, customerId: c.customerId };
+}
+const reservationsOf = async (bookingId: string) => (await db.collection("bayReservations").where("bookingId", "==", bookingId).get()).docs.map((d) => d.data()).sort((a, b) => String(a["startAt"]).localeCompare(String(b["startAt"])));
+
+const jobOf = async (bookingId: string) => (await db.collection("jobs").where("bookingId", "==", bookingId).get()).docs[0]!.ref;
+const data = async (ref: FirebaseFirestore.DocumentReference) => (await ref.get()).data() as ServiceJob;
+const save = (auth: unknown, input: object) => saveJobWork.run({ data: input, auth } as never) as Promise<{ workSteps: Record<string, unknown>; finalChecks: Record<string, unknown> }>;
+const next = (auth: unknown, jobId: string, extra: object = {}) => advanceJobStatus.run({ data: { jobId, ...extra }, auth });
+
+it("one car, repair then film: garage ticks, moves bay, film is answered, ready writes the record and the warranty", async () => {
+  const s = await seedStudio([{ id: "gar-1", bayType: "general" }, { id: "ppf-1", bayType: "protection" }]);
+  const repair = await seedService("general", 60, "Brake Pads, Shoes, Discs & Drums", { category: "garage" });
+  const film = await seedService("protection", 120, "NAR M190", { category: "ppf", warrantyLabel: "5 years", warrantyDurationValue: 5, warrantyDurationUnit: "years" });
+  const { booking, customerId } = await bookCart([repair, film], s.studioId, futureDate());
+  const ref = await jobOf(booking.id), auth = studioAuth(uid("staff"), s.studioId);
+  expect((await data(ref)).bayPlan!.map((b) => [b.serviceId, b.bayId])).toEqual([[repair.id, s.bay("gar-1")], [film.id, s.bay("ppf-1")]]);
+  const garage = (await data(ref)).lines!.findIndex((l) => l.serviceId === repair.id), paint = 1 - garage;
+  await expect(save(auth, { jobId: ref.id, tick: [`booked-${garage}:main`] })).rejects.toThrow("Start the work");
+  await ref.update({ status: "IN_PROGRESS" });
+
+  const first = await save(auth, { jobId: ref.id, tick: ["main", "pads", "fluid"].map((k) => `booked-${garage}:${k}`) });
+  expect(Object.keys(first.finalChecks).sort()).toEqual(["brk_fluid", "brk_readings"]);
+  await expect(save(auth, { jobId: ref.id, tick: [`booked-${garage}:bonnet`] })).rejects.toThrow("not on this car");
+
+  // The next bay is a film bay, although the main service is a repair. The garage bay is free again at once.
+  await assignBay.run({ data: { jobId: ref.id, bayId: s.bay("ppf-1") }, auth } as never);
+  expect((await data(ref)).bayId).toBe(s.bay("ppf-1"));
+  const kept = (await db.collection("bayReservations").where("bookingId", "==", booking.id).get()).docs.map((d) => [d.data()["bayId"], d.data()["status"]]);
+  expect(kept).toContainEqual([s.bay("gar-1"), "released"]);
+  expect(kept).toContainEqual([s.bay("ppf-1"), "active"]);
+
+  await ref.update({ status: "QUALITY_CHECK", paymentStatus: "paid" });
+  await expect(next(auth, ref.id)).rejects.toThrow("Say what was fitted for NAR M190 first");
+  await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${paint}`, name: "NAR M190", area: "full_body", replaces: null } });
+  await save(auth, { jobId: ref.id, tick: ["prep", "bonnet", "bumper", "fenders", "left", "right", "roof", "rear"].map((k) => `booked-${paint}:${k}`) });
+  await next(auth, ref.id);
+  expect((await data(ref)).status).toBe("READY_FOR_DELIVERY");
+  const record = (await db.collection("jobPerformedWork").doc(ref.id).get()).data()!;
+  expect(record["ledger"]).toMatchObject({ revision: 1 });
+  expect(record["ledger"].sealedAt).toBeTruthy();
+  expect(record["ledger"].facts.map((f: { action: string }) => f.action).sort()).toEqual(["install", "service"]);
+  expect(record["ledger"].facts.every((f: { qcBy: string }) => f.qcBy === auth.uid)).toBe(true);
+
+  await db.collection("invoices").doc(uid("inv")).set({ id: "i", tenantId: TENANT, jobId: ref.id, customerId, status: "issued", total: 1 });
+  await next(auth, ref.id, { recordedWorkRevision: 1 });
+  const j = await data(ref);
+  expect(j.status).toBe("DELIVERED");
+  expect((await db.collection(`vehicles/${j.vehicleId}/protections`).get()).docs.map((d) => [d.data()["kind"], d.data()["coverage"]])).toEqual([["ppf", "full_body"]]);
+  const w = (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => d.data());
+  expect(w).toHaveLength(1);
+  expect(w[0]).toMatchObject({ id: ref.id, serviceId: film.id, warrantyLabel: "5 years" });
+});
+
+it("film and ceramic on one visit give two warranties; a different film gives none for the booked one", async () => {
+  const s = await seedStudio([{ id: "ppf-1", bayType: "protection" }]);
+  const years = { warrantyLabel: "3 years", warrantyDurationValue: 3, warrantyDurationUnit: "years" as const };
+  const film = await seedService("protection", 60, "NAR E190", { category: "ppf", ...years }), coat = await seedService("protection", 60, "Kovalent Graphene", { category: "ceramic", ...years });
+  const run = async (filmName: string) => {
+    const { booking, customerId } = await bookCart([film, coat], s.studioId, futureDate(), filmName === "NAR E190" ? "11:00" : "15:00");
+    const ref = await jobOf(booking.id), auth = studioAuth(uid("staff"), s.studioId);
+    await ref.update({ status: "IN_PROGRESS" });
+    const lines = (await data(ref)).lines!, f = lines.findIndex((l) => l.serviceId === film.id), c = 1 - f;
+    await save(auth, { jobId: ref.id, tick: [...["prep", "bonnet", "bumper", "fenders", "left", "right", "roof", "rear"].map((k) => `booked-${f}:${k}`), ...["prep", "polish", "wipe", "coat"].map((k) => `booked-${c}:${k}`)] });
+    await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${f}`, name: filmName, area: "full_body", replaces: null } });
+    await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${c}`, name: "Kovalent Graphene", area: "full_body", replaces: null } });
+    await ref.update({ status: "QUALITY_CHECK", paymentStatus: "paid" });
+    await next(auth, ref.id);
+    await db.collection("invoices").doc(uid("inv")).set({ id: "i", tenantId: TENANT, jobId: ref.id, customerId, status: "issued", total: 1 });
+    await next(auth, ref.id, { recordedWorkRevision: 1 });
+    return (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => d.data()["serviceName"]).sort();
+  };
+  expect(await run("NAR E190")).toEqual(["Kovalent Graphene", "NAR E190"]);
+  expect(await run("Another film")).toEqual(["Kovalent Graphene"]);
+});
+
+it("the approved quote is the garage's list, and a part can be on its way", async () => {
+  const s = await seedStudio([{ id: "gar-1", bayType: "general" }]);
+  const repair = await seedService("general", 60, "First-look Assessment", { category: "garage" });
+  const { booking } = await bookCart([repair], s.studioId, futureDate());
+  const ref = await jobOf(booking.id), auth = studioAuth(uid("staff"), s.studioId);
+  await ref.update({ status: "IN_PROGRESS", workLines: [{ kind: "part", label: "Left lower arm", amountPaise: 300000 }, { kind: "labour", label: "Fitting", amountPaise: 50000 }] });
+  expect((await save(auth, { jobId: ref.id, waiting: { step: "booked-0:q0", note: "Comes at 3 pm" } })).workSteps["booked-0:q0"]).toMatchObject({ waiting: "Comes at 3 pm" });
+  await expect(save(auth, { jobId: ref.id, waiting: { step: "booked-0:q1", note: "x" } })).rejects.toThrow("Only a part");
+  const done = await save(auth, { jobId: ref.id, tick: ["booked-0:q0", "booked-0:q1"] });
+  expect(done.workSteps["booked-0:q0"]).not.toHaveProperty("waiting");
+  expect(Object.keys((await save(auth, { jobId: ref.id, untick: ["booked-0:q0"] })).workSteps)).toEqual(["booked-0:q1"]);
+  await expect(save(studioAuth("other", "another-studio"), { jobId: ref.id, tick: ["booked-0:q0"] })).rejects.toThrow("different studio");
+});

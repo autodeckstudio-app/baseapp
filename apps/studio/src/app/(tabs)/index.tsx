@@ -82,7 +82,7 @@ export default function TodaysJobsScreen() {
 
   // Studio or garage staff see their own floor first; "All" shows everything. Office and "both" always see all.
   const bayType: Record<string, string> = Object.fromEntries(labels.bayList.map((b) => [b.id, b.bayType]));
-  const inScope = (j: Pick<ServiceJob, "bayId" | "serviceId">) => jobInScope(j, floor.types, bayType, labels.serviceBayType);
+  const inScope = (j: Pick<ServiceJob, "bayId" | "serviceId" | "bayPlan">) => jobInScope(j, floor.types, bayType, labels.serviceBayType);
   // A waiting car can be in both feeds; the waiting list wins because it is the newer truth.
   const waitingIds = new Set(standby.map((j) => j.id));
   // One car is one row, however many services it is in for.

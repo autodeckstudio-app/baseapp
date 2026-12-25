@@ -1,4 +1,5 @@
-import type{WorkCommandScope}from'@autodeck/core';
+/** Whose car the records must belong to. */
+export type TargetScope={tenantId:string;vehicleId:string;customerId:string};
 export type WorkTargetOption={id:string;revision:number;kind:'ppf'|'ceramic';coverage:string|null;label:string};
 const id=(v:unknown,max=120):v is string=>typeof v==='string'&&v.length>0&&v.length<=max&&/^[A-Za-z0-9_-]+$/.test(v);
 /** Current cosmetic Protection records offered as replace/remove targets for
@@ -7,7 +8,7 @@ const id=(v:unknown,max=120):v is string=>typeof v==='string'&&v.length>0&&v.len
  * not targets; a corrupt record fails the whole read closed. A record with
  * no revision field is the explicit legacy revision 0. The label is
  * display-only and is never sent in a command. */
-export function parseWorkTargets(docs:{id:string;data:unknown}[],scope:WorkCommandScope):WorkTargetOption[]{
+export function parseWorkTargets(docs:{id:string;data:unknown}[],scope:TargetScope):WorkTargetOption[]{
  if(docs.length>100)throw Error('Protection records need review');const seen=new Set<string>();const result:WorkTargetOption[]=[];
  for(const doc of docs){const p=doc.data as Record<string,unknown>|null;if(!p)throw Error('Protection records need review');
   if(!id(doc.id)||seen.has(doc.id))throw Error('Protection records need review');seen.add(doc.id);

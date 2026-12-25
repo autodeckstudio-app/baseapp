@@ -12,12 +12,14 @@ export function scopeBayTypes(team: StaffTeam | undefined | null, showAll: boole
  * the service's bay type. When neither is known the job is shown, so nothing silently disappears.
  */
 export function jobInScope(
-  job: { bayId?: string | null; serviceId: string },
+  job: { bayId?: string | null; serviceId: string; bayPlan?: ReadonlyArray<{ bayId: string }> },
   types: readonly string[] | null,
   bayType: Record<string, string>,
   serviceBayType: Record<string, string>,
 ): boolean {
   if (!types) return true;
+  // Repair and film on one visit: both teams see the car from the start, wherever it stands now.
+  if (job.bayPlan?.some((p) => types.includes(bayType[p.bayId] ?? ""))) return true;
   const t = (job.bayId ? bayType[job.bayId] : undefined) ?? serviceBayType[job.serviceId];
   return t === undefined || types.includes(t);
 }

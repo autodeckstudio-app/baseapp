@@ -1,9 +1,9 @@
 // Final checks for the services on this job. Every tick saves to the job straight away (who and when), so staff can
 // tick some, leave, and come back later. Missing checks warn before Mark ready; they never block it.
 import { useEffect, useRef, useState } from "react";
-import { Pressable, Text, View } from "react-native";
-import { colors, floor, spacing, typography } from "@autodeck/ui";
-import { panel } from "./floor-kit";
+import { Text, View } from "react-native";
+import { colors, spacing, typography } from "@autodeck/ui";
+import { panel, TickRow } from "./floor-kit";
 import type { FinalCheck, FinalCheckTicks } from "@autodeck/core";
 import { saveJobFinalChecks } from "../lib/studio-service";
 
@@ -46,19 +46,8 @@ export function FinalChecklist({ jobId, checks, saved, onMissing }: { jobId: str
     <View accessibilityLabel="Final check" style={{ gap: spacing.xs }}>
       <View style={{ ...panel, paddingHorizontal: 14 }}>
       {checks.map((c, i) => {
-        const on = isTicked(c.id);
-        const tick = ticks[c.id];
-        return (
-          <Pressable key={c.id} accessibilityRole="checkbox" accessibilityState={{ checked: on }} onPress={() => void toggle(c.id)} style={{ minHeight: 48, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 14, borderTopWidth: i ? 1 : 0, borderTopColor: floor.line }}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 2, borderColor: colors.borderStrong, backgroundColor: on ? floor.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
-              {on ? <Text style={{ color: floor.onInk, fontSize: 13, fontWeight: "700" }}>✓</Text> : null}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 14, lineHeight: 20, color: floor.ink }}>{c.label}</Text>
-              {on && tick ? <Text style={{ ...typography.caption, color: colors.textMuted }}>{tick.byName}, {whenLabel(tick.at)}</Text> : null}
-            </View>
-          </Pressable>
-        );
+        const on = isTicked(c.id), tick = ticks[c.id];
+        return <TickRow key={c.id} first={i === 0} on={on} label={c.label} sub={on && tick ? `${tick.byName}, ${whenLabel(tick.at)}` : undefined} onPress={() => void toggle(c.id)} />;
       })}
       </View>
       {busy ? <Text style={{ ...typography.caption, color: colors.textMuted }}>Saving…</Text> : null}
