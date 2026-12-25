@@ -6,7 +6,8 @@ P={'white':'#f2f3f4','silver':'#c3c8cd','grey':'#5f666d','black':'#090a0c','red'
 DO=os.environ.get('DO','pic,cut')
 for v in('hero-lit','hero-dark','side-lit','side-dark') if 'pic' in DO else ():
     w,b=load(f'{R}stage/{pre}_{v}_w.exr'),load(f'{R}stage/{pre}_{v}_b.exr'); w[...,3]=1; b[...,3]=1
-    for k,hx in P.items(): out(w,b,hx,f'{O}{pre}-{k}-{v.replace("-lit","")}.png')
+    for k,hx in P.items():
+        if os.environ.get('INK','') in ('',k): out(w,b,hx,f'{O}{pre}-{k}-{v.replace("-lit","")}.png')
 for v in('three','side','top') if 'cut' in DO else ():
     w,b=load(f'{S}{pre}_{v}_w.exr'),load(f'{S}{pre}_{v}_b.exr'); holes(w,b)
     for k,hx in P.items(): out(w,b,hx,f'{O}{pre}-{k}-cut-{v}.png')

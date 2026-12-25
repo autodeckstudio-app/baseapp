@@ -126,6 +126,28 @@ def FIX(f):
         dk=bpy.data.materials.new('ARCHDARK'); mat(dk,(.016,.016,.017,1),.6); [arch(y,.345,.388,.45,dk,.88) for y in(-1.33,1.267)]
     if car=='maruti_swift_2022':
         w=bpy.data.materials['WINDOW']; [arch(y,.352,.4,.452,paints[0],.88,proud=.006) for y in(-1.118,1.317)]
+        rd=bpy.data.materials['ROUND']
+        for o in ms:
+            nmz={m.name for m in o.data.materials if m}; mw=o.matrix_world
+            if nmz&{'material_8','material_13'}:   # the old many-sided tyre and liner in front of the round tyre: out
+                bm=bmesh.new(); bm.from_mesh(o.data); bad=[]
+                for f in bm.faces:
+                    c_=mw@f.calc_center_median()
+                    if o.data.materials[f.material_index].name in('material_8','material_13') and abs(c_.x)>.70 and any(all(.205<math.hypot((mw@v.co).y-y0,(mw@v.co).z-.346)<.385 for v in f.verts) for y0 in(-1.118,1.317)): bad.append(f)
+                    elif o.data.materials[f.material_index].name=='material_13' and abs(c_.x)>.62 and any(math.hypot(c_.y-y0,c_.z-.346)<.40 for y0 in(-1.118,1.317)): bad.append(f)
+                if bad: print('OLDTYRE',o.name,len(bad)); bmesh.ops.delete(bm,geom=bad,context='FACES'); bm.to_mesh(o.data)
+                bm.free()
+            if 'material_8' in nmz:   # the black seam along the roof is crooked: it takes the colour of the roof
+                k=None; nr=0
+                for q in o.data.polygons:
+                    c_=mw@q.center
+                    if o.data.materials[q.material_index].name=='material_8' and c_.z>1.385 and abs(c_.x)>.3 and c_.y>-.75:
+                        if k is None: o.data.materials.append(paints[0]); k=len(o.data.materials)-1
+                        q.material_index=k; nr+=1
+                if nr: print('ROOF',o.name,nr)
+            if 'material_13' in nmz:   # a loose black sliver standing on the windscreen
+                bm=bmesh.new(); bm.from_mesh(o.data); bad=[f for f in bm.faces if max((mw@v.co).z for v in f.verts)>1.04 and sum((mw@v.co).y for v in f.verts)/len(f.verts)<-.2]
+                print('SLIVER',o.name,len(bad),[[round(x,2) for x in mw@f.calc_center_median()] for f in bad[:6]]); bmesh.ops.delete(bm,geom=bad,context='FACES'); bm.to_mesh(o.data); bm.free()
         for o in ms:
             for i,m in enumerate(o.data.materials):
                 if m and m.name=='material_12': o.data.materials[i]=w; weld(o,.001,60)
@@ -145,7 +167,7 @@ def FIX(f):
         [box('INSIDE',(0,.42,H*z),(W*w_,L*l_,H*h_),(.004,.004,.005),.9) for z,w_,l_,h_ in((.5,.66,.4,.2),(.76,.55,.34,.1),(.87,.44,.3,.14))]; box('INSIDE',(0,-.2,1.1),(W*.5,.3,.2),(.004,.004,.005),.9)
         for m in nm:
             if m.name.startswith('Plastico'): m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.75
-        import bmesh   # the sill came as loose, crossing sheets: out with them, one straight strip instead
+        # the sill came as loose, crossing sheets: out with them, one straight strip instead
         for o in ms:
             if not any(m and m.name.startswith('Plastico') for m in o.data.materials): continue
             bm=bmesh.new(); bm.from_mesh(o.data); M=o.matrix_world
