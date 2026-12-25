@@ -4,7 +4,7 @@
 // auth state; the (admin) layout decides who may see what and passes it in.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { LOGO_MARK_SVG, logoDataUri } from "@autodeck/ui/theme";
+import { LOGO_MARK_ON_DARK_SVG, LOGO_MARK_SVG, logoDataUri } from "@autodeck/ui/theme";
 import { PushAlertsButton } from "./PushAlertsButton";
 import { OfficeIcon } from "./OfficeIcon";
 import { SidePanel } from "./SidePanel";
@@ -77,7 +77,7 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
     <div className="of-app" data-band={pathname === "/dashboard" || undefined}>
       <main className="of-main" id="office-page">
         <header className="of-bar">
-          <Link href={home} className="of-logo" aria-label="AutoDeck, first page"><img src={logoDataUri(LOGO_MARK_SVG)} alt="" /></Link>
+          <Link href={home} className="of-logo" aria-label="AutoDeck, first page"><img src={logoDataUri(pathname === "/dashboard" ? LOGO_MARK_ON_DARK_SVG : LOGO_MARK_SVG)} alt="" /></Link>
           {section && section.links.length > 1 ? (
             <nav key={section.key} ref={chips} className="of-chips" aria-label={section.label}>
               {section.links.map((l) => <Link key={l.href} href={l.href} className="of-chip" aria-current={l === item ? "page" : undefined}>{l.label}</Link>)}

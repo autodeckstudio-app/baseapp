@@ -9,7 +9,7 @@ const L = (href: string, label: string, office = true, views?: NavView[]): NavLi
 const V = (href: string, label: string): NavView => ({ href, label });
 // Today, Cars, People, Money and Shop. Shop holds what customers see and how the studio is set up.
 export const SECTIONS: { key: string; label: string; icon: OfficeIconName; links: NavLink[] }[] = [
-  { key: "today", label: "Today", icon: "today", links: [L("/dashboard", "Dashboard", true, ADMIN_APPROVAL_REVIEW_ENABLED ? [V("/dashboard", "Today"), V("/office-requests", "Staff requests")] : undefined)] },
+  { key: "today", label: "Today", icon: "monogram", links: [L("/dashboard", "Dashboard", true, ADMIN_APPROVAL_REVIEW_ENABLED ? [V("/dashboard", "Today"), V("/office-requests", "Staff requests")] : undefined)] },
   { key: "floor", label: "Cars", icon: "cars", links: [L("/jobs", "Cars", false), L("/bookings", "Bookings"), L("/garage-prices", "Quotes"), L("/pickups", "Pickup and drop"), L("/vehicles", "Car records", true, [V("/vehicles", "Cars"), V("/papers", "Documents")])] },
   { key: "people", label: "People", icon: "people", links: [L("/customers", "Customers"), L("/staff", "Team"), L("/reviews", "Reviews")] },
   { key: "money", label: "Money", icon: "money", links: [L("/payments", "Money", true, [V("/payments", "Today"), V("/reports", "Month"), V("/invoices", "Bills"), V("/invoices/past", "Past bills")])] },

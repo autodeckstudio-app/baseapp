@@ -1,7 +1,7 @@
 import { useLang } from "../lib/language";
 import { Pressable, View } from "react-native";
 import { colors, isNightPalette } from "@autodeck/ui";
-import { Icon } from "@autodeck/ui/native";
+import { Icon, Monogram } from "@autodeck/ui/native";
 import { railActive } from "../lib/rail-active";
 
 type Route = { key: string; name: string };
@@ -14,8 +14,8 @@ type Props = {
 const ACTIVE_INK = "#D95A0A";
 
 // Desktop and tablet navigation: the same four places as the bottom bar on a phone, icons only.
-const MAIN: { name: string; label: string; icon: "today" | "floor" | "find" | "me" }[] = [
-  { name: "index", label: "Today", icon: "today" },
+const MAIN: { name: string; label: string; icon: "monogram" | "floor" | "find" | "me" }[] = [
+  { name: "index", label: "Today", icon: "monogram" },
   { name: "bays", label: "Floor", icon: "floor" },
   { name: "lookup", label: "Find", icon: "find" },
   { name: "account", label: "Me", icon: "me" },
@@ -36,7 +36,7 @@ export function SideRail({ state, navigation }: Props) {
         {...({ title: t(label) } as object)}
         style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: 24, ...(on ? ({ backgroundColor: "#FFF1E6" } as object) : {}) }}
       >
-        <Icon name={icon} size={22} color={on ? ACTIVE_INK : colors.textPrimary} />
+        {icon === "monogram" ? <Monogram ink={colors.textPrimary} /> : <Icon name={icon} size={22} color={on ? ACTIVE_INK : colors.textPrimary} />}
       </Pressable>
     );
   };

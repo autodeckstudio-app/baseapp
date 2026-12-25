@@ -5,8 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { Animated, Platform, Pressable, View } from "react-native";
 import { NavIcon, type NavIconName } from "./NavIcon";
-import { AdMonogram } from "./AdMonogram";
-import { NAV_BAR, NavLamp, emitTabPressed, navGlass } from "@autodeck/ui/native";
+import { Monogram, NAV_BAR, NavLamp, emitTabPressed, navGlass } from "@autodeck/ui/native";
 import { navCovered, onNavCompact, onNavCovered } from "../lib/nav-scroll";
 import { useReduceMotion } from "../lib/reduce-motion";
 
@@ -69,7 +68,7 @@ export function RaisedTabBar({ state, descriptors, navigation, icons }: Props) {
               {route.name === "index" ? (
                 // AD monogram with no circle; a subtle orange glow appears only while Home is selected.
                 <View style={[{ width: 48, height: 32, alignItems: "center", justifyContent: "center" }, focused && Platform.OS === "web" ? ({ filter: "drop-shadow(0 0 10px rgba(236,134,56,0.6))" } as object) : null, focused && Platform.OS !== "web" ? { shadowColor: "#EC8638", shadowOpacity: 0.6, shadowRadius: 10, shadowOffset: { width: 0, height: 0 } } : null]}>
-                  <AdMonogram theme="dark" width={27} />
+                  <Monogram />
                 </View>
               ) : (
               <View style={{ width: 48, height: 32, borderRadius: 9999, alignItems: "center", justifyContent: "center" }}>

@@ -11,3 +11,9 @@ export const LOGO_STACKED_RATIO = 1627 / 856;
 export const LOGO_HORIZONTAL_ON_DARK_SVG = LOGO_HORIZONTAL_SVG.replace(/#0B0B0C/g, "#FFFFFF");
 export const LOGO_MARK_ON_DARK_SVG = LOGO_MARK_SVG.replace(/#0B0B0C/g, "#FFFFFF");
 export const LOGO_STACKED_ON_DARK_SVG = LOGO_STACKED_SVG.replace(/#0B0B0C/g, "#FFFFFF");
+
+/** The AD monogram trimmed to its own edges, for the navigation bar. Same official paths; only the ink follows the bar. */
+const MONOGRAM_PATHS = LOGO_MARK_SVG.slice(LOGO_MARK_SVG.indexOf("<path"), LOGO_MARK_SVG.lastIndexOf("</g>"));
+export const MONOGRAM_RATIO = 1010 / 2230;
+export const monogramSvg = (ink: string, width: number): string =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${Math.round(width * MONOGRAM_RATIO)}" viewBox="238 660 2230 1010">${MONOGRAM_PATHS.replace(/#0B0B0C/g, ink)}</svg>`;

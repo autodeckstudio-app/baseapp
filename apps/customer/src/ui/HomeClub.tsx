@@ -2,11 +2,11 @@
 // With a plan it shows the washes left and a button to use one; without one it invites.
 import { Image, Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { floor } from "@autodeck/ui/tokens";
+import { Monogram } from "@autodeck/ui/native";
 import memberCard from "../../assets/floating/club.webp";
 import wordmark from "../../assets/brand/wordmark-dark.png";
 import { L } from "../lib/i18n";
 import { useReduceMotion } from "../lib/reduce-motion";
-import { AdMonogram } from "./AdMonogram";
 import { HomeMotionStyle, moves, rises } from "./HomeMotionStyle";
 import { NavIcon } from "./NavIcon";
 import type { HomeViewProps } from "./home-view";
@@ -45,7 +45,7 @@ export function HomeClub({ club, onOpen, onUseWash }: { club: HomeViewProps["clu
         <View pointerEvents="none" {...moves("card", moving)} style={{ width: 112, height: 82, alignItems: "center", justifyContent: "center" }}>
           <Image source={memberCard} resizeMode="contain" accessibilityIgnoresInvertColors style={{ position: "absolute", width: 112, height: 82 }} />
           <View style={{ transform: [{ rotate: "14deg" }], alignItems: "center", gap: 4, opacity: 0.95 }}>
-            <AdMonogram theme="dark" width={31} />
+            <Monogram width={31} />
             <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 14, fontWeight: "600", letterSpacing: 2, textTransform: "uppercase", color: "rgba(240,190,150,.95)" }}>{club?.tier ?? "Club"}</Text>
           </View>
         </View>

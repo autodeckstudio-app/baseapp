@@ -95,7 +95,7 @@ button.of-row { cursor: pointer; }
 .of-app[data-band] .of-bar { position: relative; z-index: 2; pointer-events: none; } .of-app[data-band] .of-bar > * { pointer-events: auto; } .of-app[data-band] .of-chips { pointer-events: none; }
 .of-app[data-band] .of-round { background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.18); color: var(--of-on-ink); }
 .of-app[data-band] .of-round--main { background: var(--of-on-ink); color: var(--of-ink); box-shadow: none; }
-.of-app[data-band] .of-logo { position: absolute; left: -88px; } .of-app[data-band] .of-logo img { filter: brightness(0) invert(1); }
+.of-app[data-band] .of-logo { position: absolute; left: -88px; } .of-mono { display: block; line-height: 0; }
 .of-cols { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 28px; align-items: start; padding-top: 24px; }
 .of-stack { display: grid; gap: 22px; }
 .of-sec > h2 a { font: 600 13px/1 var(--ad-font-body), sans-serif; letter-spacing: 0; color: var(--of-act); text-decoration: none; padding: 15px 0; margin: -15px 0; }

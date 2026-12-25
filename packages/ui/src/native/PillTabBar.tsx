@@ -1,6 +1,7 @@
 import { Pressable, View, Text, Platform } from "react-native";
 import { BlurView } from "expo-blur";
 import { Icon } from "./Icon.js";
+import { Monogram } from "./Monogram.js";
 import type { IconName } from "../theme/icons.js";
 import { useLang } from "../language/index.js";
 import { NavLamp, NAV_BAR, navGlass } from "./NavLamp.js";
@@ -11,7 +12,8 @@ type Props = {
   state: { index: number; routes: Route[] };
   descriptors: Record<string, { options: { href?: unknown; title?: string; tabBarAccessibilityLabel?: string } }>;
   navigation: { navigate: (name: string, params?: object) => void; emit: (e: { type: "tabPress"; target: string; canPreventDefault: true }) => { defaultPrevented: boolean } };
-  icons: Record<string, IconName>;
+  /** "monogram" draws the AutoDeck AD, for the home tab. */
+  icons: Record<string, IconName | "monogram">;
   activeColor: string;
   inactiveColor: string;
   badges?: Record<string, boolean>;
@@ -33,6 +35,10 @@ type Props = {
 export function PillTabBar(props: Props) {
   if (props.slim) return <SlimTabBar {...props} />;
   return <RoundTabBar {...props} />;
+}
+
+function TabIcon({ name, color, size, on }: { name: IconName | "monogram"; color: string; size: number; on: boolean }) {
+  return name === "monogram" ? <Monogram ink={color} /> : <Icon name={name} color={color} size={size} filled={on} mono={!on} />;
 }
 
 function SlimTabBar({ state, descriptors, navigation, icons, activeColor, inactiveColor, badges, dark = false, resetOnPress = false }: Props) {
@@ -60,7 +66,7 @@ function SlimTabBar({ state, descriptors, navigation, icons, activeColor, inacti
               style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 44, alignItems: "center", justifyContent: "center", paddingVertical: 2, opacity: pressed ? 0.7 : 1 })}
             >
               <View style={{ width: 52, height: 32, alignItems: "center", justifyContent: "center" }}>
-                <Icon name={icons[route.name] ?? "home"} color={focused ? activeColor : inactiveColor} size={24} filled={focused} mono={!focused} />
+                <TabIcon name={icons[route.name] ?? "home"} color={focused ? activeColor : inactiveColor} size={24} on={focused} />
                 {badges?.[route.name] ? <View style={{ position: "absolute", top: 2, right: 12, width: 8, height: 8, borderRadius: 4, backgroundColor: "#E5484D" }} /> : null}
               </View>
             </Pressable>
@@ -125,7 +131,7 @@ function RoundTabBar({ state, descriptors, navigation, icons, activeColor, inact
             style={({ pressed }) => ({ flex: 1, height: barH, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.6 : 1 })}
           >
             <View style={{ width: compact ? 54 : labels ? 70 : 58, height: compact ? 38 : labels ? 54 : 46, borderRadius: compact ? 19 : labels ? 27 : 23, backgroundColor: focused && !dark ? "rgba(240,125,40,0.16)" : "transparent", ...(Platform.OS === "web" ? ({ display: "flex", alignItems: "center", justifyContent: "center", transition: "background-color 180ms ease, transform 180ms ease", transform: focused ? "scale(1)" : "scale(0.94)" } as object) : { alignItems: "center", justifyContent: "center" }) }}>
-              <Icon name={icons[route.name] ?? "home"} color={focused ? activeColor : inactiveColor} size={compact ? 22 : 24} filled={focused} mono={!focused} />
+              <TabIcon name={icons[route.name] ?? "home"} color={focused ? activeColor : inactiveColor} size={compact ? 22 : 24} on={focused} />
               {labels?.[route.name] ? <Text numberOfLines={1} style={{ marginTop: 2, fontSize: 12, fontWeight: focused ? "700" : "500", color: focused ? activeColor : inactiveColor }}>{t(labels[route.name] ?? "")}</Text> : null}
               {badges?.[route.name] ? <View style={{ position: "absolute", top: 8, right: 14, width: 9, height: 9, borderRadius: 5, backgroundColor: "#E5484D", borderWidth: 2, borderColor: dark ? "#0B0B0D" : "#fff" }} /> : null}
             </View>

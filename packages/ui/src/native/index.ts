@@ -6,6 +6,7 @@ export { Ambient } from "./Ambient.js";
 export { Icon } from "./Icon.js";
 export { PillTabBar } from "./PillTabBar.js";
 export { Logo } from "./Logo.js";
+export { Monogram } from "./Monogram.js";
 export { AuthCard, AuthButton } from "./AuthCard.js";
 export { installWebFonts } from "./webFonts.js";
 
