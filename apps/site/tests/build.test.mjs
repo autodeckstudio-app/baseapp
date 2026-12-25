@@ -10,7 +10,7 @@ const source = walk(at("src"));
 const cfg = JSON.parse(text(at("vercel.json"))), header = (k) => cfg.headers.find((h) => h.source === "/(.*)").headers.find((h) => h.key === k)?.value;
 
 test("every page has one heading, its own title, a description, its address and the footer links", () => {
-  assert.equal(pages.length, 16);
+  assert.equal(pages.length, 23);
   const titles = new Set();
   for (const f of pages) {
     const h = text(f), title = h.match(/<title>([^<]+)</)[1];
@@ -30,7 +30,7 @@ test("search engines find every page, and only on the live site", () => {
 });
 test("no link and no picture leads nowhere", () => {
   const ids = Object.fromEntries(pages.map((f) => [name(f), new Set([...text(f).matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]))]));
-  for (const f of pages) for (const [, url] of text(f).matchAll(/(?:href|src|srcset)="(\/[^"]*)"/g)) {
+  for (const f of pages) for (const url of [...text(f).matchAll(/(?:href|src|srcset|poster|data-clip)="(\/[^"]*)"/g)].flatMap((m) => m[1].split(/ \d+w(?:, )?/).filter(Boolean))) {
     const [path, hash] = url.split("#"), page = path === "/" ? "/" : path.replace(/\/$/, "");
     if (/\.[a-z0-9]+$/.test(path)) assert(existsSync(at(`dist${path}`)), `${name(f)}: ${path}`);
     else { assert(ids[page], `${name(f)}: ${url}`); if (hash) assert(ids[page].has(hash), `${name(f)}: ${url}`); }

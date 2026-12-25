@@ -1,0 +1,30 @@
+---
+import Page from "../../layouts/Page.astro";
+import Icon from "../../components/Icon.astro";
+import Clip from "../../components/Clip.astro";
+import { GUIDES } from "../../data/guides";
+import { SITE, whatsapp } from "../../data/studio";
+export function getStaticPaths() { return GUIDES.map((guide) => ({ params: { slug: guide.slug }, props: { guide } })); }
+const { guide: g } = Astro.props;
+const url = `${SITE}/guides/${g.slug}`, List = g.ordered ? "ol" : "ul";
+const schema = [
+  { "@context": "https://schema.org", "@type": "Article", headline: g.title, description: g.description, image: `${SITE}/pictures/real/${g.picture}.webp`, mainEntityOfPage: url, author: { "@type": "Organization", name: "AutoDeck", url: SITE } },
+  { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Guides", `${SITE}/guides`], [g.name, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
+];
+const end = g.end.href === "whatsapp" ? whatsapp("Hi AutoDeck, I want to ask about film for my car.") : g.end.href;
+---
+<Page title={`${g.title}, AutoDeck`} description={g.description} schema={schema}>
+  <section class="scene"><img class="scene-picture" src={`/pictures/real/${g.picture}.webp`} alt={g.alt} width="900" height="800" fetchpriority="high" />
+    <div class="wide scene-words"><a class="back" href="/guides"><Icon name="back" size={18} />Guides</a><h1>{g.name}</h1><p class="lead">{g.line}</p></div>
+  </section>
+  <div class="floor"><div class="wide guide">
+    {g.compare && <div class="panel versus" role="table" aria-label={g.name}>
+      <div role="row" class="versus-top"><span role="columnheader"></span>{g.compare.ways.map((w) => <strong role="columnheader">{w}</strong>)}</div>
+      {g.compare.rows.map((r) => <div role="row"><strong role="rowheader">{r.ask}</strong>{r.says.map((s, i) => <span role="cell" data-way={g.compare!.ways[i]}>{s}</span>)}</div>)}
+    </div>}
+    {g.steps && <List class:list={["guide-steps", { count: g.ordered }]}>{g.steps.map((s) => <li><div><strong>{s.name}</strong><p>{s.line}</p></div>{s.shot && <Clip file={s.shot} alt={s.name} />}</li>)}</List>}
+    <div class="panel notice"><p>{g.end.text}</p><a class="button small" href={end}>{g.end.link}</a></div>
+    <nav class="next" aria-label="Other guides">{GUIDES.filter((x) => x !== g).map((x) => <a href={`/guides/${x.slug}`}>{x.name}</a>)}</nav>
+  </div></div>
+  <script>import "../../scripts/clips";</script>
+</Page>

@@ -1,0 +1,7 @@
+---
+// A few silent seconds of real work. The still picture is the page; the film only plays when it is on screen and motion is welcome.
+interface Props { file: string; alt: string; eager?: boolean }
+const { file, alt } = Astro.props;
+const at = `/pictures/real/${file}`;
+---
+<video class="clip" poster={`${at}.webp`} data-clip={`${at}.mp4`} width="480" height="600" muted loop playsinline preload="none" role="img" aria-label={alt}></video>
