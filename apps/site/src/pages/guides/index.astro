@@ -1,0 +1,11 @@
+---
+import Page from "../../layouts/Page.astro";
+import Icon from "../../components/Icon.astro";
+import { GUIDES } from "../../data/guides";
+---
+<Page title="Car care guides from AutoDeck" description="Short, plain guides from AutoDeck in Ahmedabad: film or coating, how a ceramic job is done, washing without scratches, and what to ask before you pay for film.">
+  <section class="head"><div class="wide"><h1>Know before you spend</h1><p class="lead">Short guides. Useful even if you never visit us.</p></div></section>
+  <div class="floor"><ul class="wide guide-list">
+    {GUIDES.map((g) => <li><a class="panel" href={`/guides/${g.slug}`}><img src={`/pictures/real/${g.picture}.webp`} alt="" width="900" height="800" loading="lazy" /><span><strong>{g.name}</strong><small>{g.line}</small></span><Icon name="proceed" size={18} /></a></li>)}
+  </ul></div>
+</Page>

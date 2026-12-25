@@ -1,5 +1,6 @@
 ---
 import "../styles/site.css";
+import "../styles/story.css";
 import SiteNav from "../components/SiteNav.astro";
 import CarPicker from "../components/CarPicker.astro";
 import Icon from "../components/Icon.astro";
@@ -10,7 +11,7 @@ interface Props { title: string; description: string; /** What the main button a
 const { title, description, bookPath = "/catalogue", schema = [], index = true } = Astro.props;
 const live = process.env.VERCEL_ENV === "production" && index;
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", SITE).href;
-const image = `${SITE}/assets/og.png`;
+const image = `${SITE}/assets/og.jpg`;
 const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const business = {
   "@context": "https://schema.org", "@type": "AutoRepair", name: "AutoDeck", url: SITE, image, telephone: PHONE_TEXT,
@@ -58,7 +59,7 @@ const root = `:root{${Object.entries(stage).map(([k, v]) => `--${k.replace(/[A-Z
   <footer class="foot">
     <div class="wide foot-row">
       <p>AutoDeck, {STREET}, {CITY}</p>
-      <nav aria-label="More"><a href="/app">The app</a><a href="/faq">Questions</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/credits">Credits</a></nav>
+      <nav aria-label="More"><a href="/studio">The studio</a><a href="/work">Our work</a><a href="/guides">Guides</a><a href="/app">The app</a><a href="/faq">Questions</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/credits">Credits</a></nav>
       <span class="foot-icons"><a class="round" href={`tel:${PHONE}`} aria-label={`Call ${PHONE_TEXT}`}><Icon name="call" /></a><a class="round" href={INSTAGRAM} aria-label="AutoDeck on Instagram" rel="noopener"><Icon name="instagram" /></a></span>
     </div>
   </footer>

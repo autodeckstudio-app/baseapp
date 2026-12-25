@@ -6,6 +6,7 @@ import { APP, SITE } from "../../data/studio";
 import { SERVICE_PAGES } from "../../data/service-pages";
 import { bookPath } from "../../lib/links";
 import { closeUp } from "../../lib/pictures";
+import { SERVICE_SHOTS } from "../../data/real-work";
 import { SERVICE_WORDS, kindFits } from "../../../../../packages/core/src/service-words";
 import { SERVICE_GUIDES } from "../../../../../packages/core/src/service-guides";
 export function getStaticPaths() { return SERVICE_PAGES.map((page) => ({ params: { slug: page.slug }, props: { page } })); }
@@ -17,7 +18,7 @@ const schema = [
   { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Services", `${SITE}/services`], [page.title, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
   { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: guide.questions.map((q) => ({ "@type": "Question", name: q.ask, acceptedAnswer: { "@type": "Answer", text: q.answer } })) },
 ];
-const paint = page.slug === "modifications", next = SERVICE_PAGES.filter((p) => p !== page);
+const paint = page.slug === "modifications", next = SERVICE_PAGES.filter((p) => p !== page), shot = SERVICE_SHOTS[page.slug];
 ---
 <Page title={`${page.title} in Ahmedabad, AutoDeck`} description={description} bookPath={bookPath(page.slug)} schema={schema}>
   <section class="scene">
@@ -44,6 +45,7 @@ const paint = page.slug === "modifications", next = SERVICE_PAGES.filter((p) => 
         </div>
       </section>
       <div class="service-side">
+        {shot && <a class="panel here" href={`/work#${shot.job}`}><img src={`/pictures/real/${shot.file}.webp`} alt={shot.alt} width="900" height="700" loading="lazy" style={`object-position:${shot.at}`} /><span><strong>Photographed here</strong><small>{shot.note}</small></span><Icon name="proceed" size={18} /></a>}
         <section class="panel" aria-labelledby="care"><h2 id="care">After care</h2><ul class="care">{guide.care.map((c) => <li><Icon name="check" size={18} />{c}</li>)}</ul></section>
         <section class="panel" aria-labelledby="questions"><h2 id="questions">Questions</h2>{guide.questions.map((q) => <details class="ask-row"><summary>{q.ask}<i class="fold" aria-hidden="true"></i></summary><p>{q.answer}</p></details>)}</section>
       </div>

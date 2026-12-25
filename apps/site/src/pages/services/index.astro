@@ -5,6 +5,7 @@ import CarField from "../../components/CarField.astro";
 import { SERVICE_PAGES } from "../../data/service-pages";
 import { SERVICE_WORDS } from "../../../../../packages/core/src/service-words";
 import { closeUp } from "../../lib/pictures";
+import { SERVICE_SHOTS } from "../../data/real-work";
 ---
 <Page title="Services and prices, AutoDeck Ahmedabad" description="Every service at AutoDeck in Ahmedabad with its starting price: paint protection film, ceramic coating, detailing, washing, repair, wraps and sun film.">
   <section class="head"><div class="wide head-row"><div><h1>Services and prices</h1><p class="lead">Prices start here. The app shows yours, for your car.</p></div><CarField /></div></section>
@@ -13,9 +14,9 @@ import { closeUp } from "../../lib/pictures";
       <label class="search light"><Icon name="search" /><input type="search" data-menu-search placeholder="What do you notice? Try scratch, smell or heat" autocomplete="off" aria-label="Search services" /></label>
       <p class="menu-note" role="status" data-menu-note></p>
       <div class="menu-areas">
-      {SERVICE_PAGES.map((p) => { const kinds = p.kinds.filter((k) => k !== "other"); return (
+      {SERVICE_PAGES.map((p) => { const kinds = p.kinds.filter((k) => k !== "other"), shot = SERVICE_SHOTS[p.slug]; return (
         <section class="panel menu-area" aria-labelledby={`area-${p.slug}`} data-area>
-          <a class="menu-picture" href={`/services/${p.slug}`} tabindex="-1" aria-hidden="true"><img src={closeUp("creta-red", p.picture)} alt="" width="780" height="700" loading="lazy" data-my-part={p.picture} /></a>
+          <a class="menu-picture" href={`/services/${p.slug}`} tabindex="-1" aria-hidden="true">{shot ? <img src={`/pictures/real/${shot.file}.webp`} alt="" width="900" height="700" loading="lazy" style={`object-position:${shot.at}`} /> : <img src={closeUp("creta-red", p.picture)} alt="" width="780" height="700" loading="lazy" data-my-part={p.picture} />}</a>
           <div>
             <h2 id={`area-${p.slug}`}>{p.name}</h2>
             <ul>{kinds.map((k) => <li data-kind={k}><a class="line" href={`/services/${p.slug}#${k}`}><span><strong>{kinds.length > 1 ? SERVICE_WORDS[k].name : p.all}</strong><small>{kinds.length > 1 ? SERVICE_WORDS[k].why : p.summary}</small></span><b data-starts={k}></b><Icon name="proceed" size={18} /></a></li>)}</ul>

@@ -2,6 +2,10 @@
 import Page from "../layouts/Page.astro";
 import Icon from "../components/Icon.astro";
 import CarField from "../components/CarField.astro";
+import BeforeNow from "../components/BeforeNow.astro";
+import Clip from "../components/Clip.astro";
+import { DOOR } from "../data/real-work";
+import { CITY_WEAR } from "../data/city";
 import { APP, CITY, MAPS, PHONE, PHONE_TEXT, STREET, whatsapp } from "../data/studio";
 import { PARTS } from "../data/car-parts";
 import { SERVICE_PAGES, kindLink } from "../data/service-pages";
@@ -11,23 +15,66 @@ import { closeUp, studioPicture, WIDE } from "../lib/pictures";
 const look = "creta-red" as const;
 // Where each door is on the studio's own front, in percent of the picture.
 const doors = [
-  { key: "garage", sign: "Garage", name: "Repair", way: "Down on the left", x: 21, y: 76 },
-  { key: "protect", sign: "Studio", name: "Film, coating, detailing", way: "Straight up, through the lit doors", x: 45, y: 47 },
-  { key: "store", sign: "Store", name: "Store", way: "The shelves beside the doors", x: 64.5, y: 47 },
-  { key: "wash", sign: "Wash", name: "Washing", way: "Down on the right", x: 80, y: 76 },
+  { key: "garage", sign: "Garage", name: "Repair", way: "Down on the left", x: 11, y: 54 },
+  { key: "studio", sign: "Studio", name: "Film, coating, detailing", way: "Up the ramp, through the glass doors", x: 40.5, y: 33 },
+  { key: "store", sign: "Store", name: "Store", way: "On the right, beside the doors", x: 61, y: 33 },
+  { key: "wash", sign: "Wash", name: "Washing", way: "Down on the right", x: 79, y: 54 },
+];
+const page = (slug: string) => SERVICE_PAGES.find((p) => p.slug === slug)!;
+// Three rooms, in the order you meet them from the street.
+const rooms = [
+  { name: "The studio", way: "Up the ramp", picture: "wall", alt: "The tool wall in the studio, lit orange", pages: ["paint-protection", "ceramic-coating", "detailing", "modifications"].map(page) },
+  { name: "The wash bays", way: "Down on the right", picture: "foam", alt: "A Mercedes in foam under the AutoDeck sign", pages: ["washing"].map(page) },
+  { name: "The garage", way: "Down on the left", picture: "garage", at: "40% 50%", alt: "The garage at night, its sign lit, a Mercedes and a Kia inside", pages: ["garage"].map(page) },
 ];
 ---
-<Page title="AutoDeck, car care studio in Ahmedabad" description="Film, ceramic coating, detailing, washing and repair in one studio in Ahmedabad. Pick your car, see the fix and the price, and book in the app.">
-  <link slot="head" rel="preload" as="image" href={studioPicture(look, true)} media={WIDE} fetchpriority="high" />
+<Page title="AutoDeck, car care studio in Ahmedabad" description="A car studio and garage in Ahmedabad for paint film, ceramic coating, detailing, washing and repair. See real work, real prices, and book in the app.">
 
-  <section class="studio" data-studio aria-labelledby="home-title">
+  <section class="welcome" aria-labelledby="home-title">
+    <div class="welcome-photo"><BeforeNow lead /></div>
+    <div class="wide welcome-words">
+      <div><h1 id="home-title">The studio your car would choose</h1><p class="lead">Film, coating, detailing, washing and repair, in one building in Ahmedabad.</p></div>
+      <div class="welcome-go"><a class="button light" href="#need">What does my car need?</a><a class="quiet" href="/work">See our work</a></div>
+    </div>
+  </section>
+
+  <div class="floor">
+    <section class="wide" aria-labelledby="roof-title">
+      <div class="title-row"><h2 id="roof-title">All under one roof</h2><p>Paint, cabin and engine. One visit, one record, no driving between shops.</p></div>
+      <div class="rooms">
+        {rooms.map((r, i) => <section class:list={["panel", "room", { first: i === 0 }]} aria-label={r.name}>
+          <div class="room-photo"><img src={`/pictures/real/${r.picture}.webp`} alt={r.alt} width="900" height="800" loading="lazy" style={r.at && `object-position:${r.at}`} /><div><h3>{r.name}</h3><small>{r.way}</small></div></div>
+          <ul>{r.pages.map((p) => <li><a class="line" href={`/services/${p.slug}`}><span><strong>{p.name}</strong><small>{p.headline}</small></span><b data-starts={p.kinds.join(" ")}></b><Icon name="proceed" size={18} /></a></li>)}</ul>
+        </section>)}
+      </div>
+    </section>
+  </div>
+
+  <section class="night" aria-labelledby="door-title">
+    <div class="wide">
+      <div class="title-row"><div><h2 id="door-title">Watch the scratches leave</h2><p class="lead">One black Creta, before its ceramic coating. Filmed in our studio.</p></div><a class="quiet" href="/work">More real cars</a></div>
+      <ol class="door-film">{DOOR.map((d) => <li><Clip file={d.file} alt={d.alt} /><span>{d.note}</span></li>)}</ol>
+    </div>
+  </section>
+
+  <div class="floor flat">
+    <section class="wide city" aria-labelledby="city-title">
+      <figure><img src="/pictures/real/scratches.webp" alt="Fine scratches on black paint under the studio lights" width="900" height="776" loading="lazy" /><figcaption>Fine scratches, seen under our lights. Dust and dry cloths make these.</figcaption></figure>
+      <div><h2 id="city-title">Ahmedabad is hard on paint</h2>
+        <ul>{CITY_WEAR.map((c, i) => <li><details name="city" open={i === 1}><summary><strong>{c.name}</strong><i class="fold" aria-hidden="true"></i></summary><p>{c.does}</p><a class="line" href={c.href}><span><small>What helps</small>{c.helps}</span><Icon name="proceed" size={18} /></a></details></li>)}</ul>
+        <a class="quiet dark" href="/guides">Read our short guides</a>
+      </div>
+    </section>
+  </div>
+
+  <section class="studio" id="need" data-studio aria-labelledby="need-title">
     <div class="set" data-set>
-      <picture><source media={WIDE} srcset={studioPicture(look, true, true)} data-dark-wide /><img class="dark" src={studioPicture(look, false, true)} alt="" data-dark /></picture>
-      <picture><source media={WIDE} srcset={studioPicture(look, true)} data-lit-wide /><img class="lit" src={studioPicture(look, false)} alt="Your car in the AutoDeck studio" fetchpriority="high" data-lit /></picture>
+      <picture><source media={WIDE} srcset={studioPicture(look, true, true)} data-dark-wide /><img class="dark" src={studioPicture(look, false, true)} alt="" loading="lazy" data-dark /></picture>
+      <picture><source media={WIDE} srcset={studioPicture(look, true)} data-lit-wide /><img class="lit" src={studioPicture(look, false)} alt="Your car in the AutoDeck studio" loading="lazy" data-lit /></picture>
       {PARTS.filter((p) => p.key !== "whole").map((p) => <a class="spot" data-part={p.key} href={kindLink(p.troubles[0]!.kind)} aria-label={`${p.name}: ${p.ask}`}><i></i><span>{p.name}</span></a>)}
     </div>
     <div class="wide studio-words">
-      <div><h1 id="home-title">What does your car need?</h1>
+      <div><h2 id="need-title">What does your car need?</h2>
       <p class="lead">Tap the part. See the fix and the price.</p></div>
       <div class="answers">
         <div class="part-tabs" role="tablist" aria-label="Parts of the car">
@@ -45,18 +92,6 @@ const doors = [
       <CarField colours />
     </div>
   </section>
-
-  <div class="floor">
-    <section class="wide roof" aria-labelledby="roof-title">
-      <div>
-        <h2 id="roof-title">All under one roof</h2>
-        <ul class="roof-list">
-          {SERVICE_PAGES.map((p, i) => <li><a href={`/services/${p.slug}`} data-roof={p.picture} class:list={{ on: i === 0 }}><img src={closeUp(look, p.picture)} alt="" width="780" height="700" loading="lazy" data-my-part={p.picture} /><span><strong>{p.name}</strong><small>{p.headline}</small></span><b data-starts={p.kinds.join(" ")}></b><Icon name="proceed" size={18} /></a></li>)}
-        </ul>
-      </div>
-      <figure class="roof-view" aria-hidden="true"><img src={closeUp(look, "glass")} alt="" width="780" height="700" loading="lazy" data-roof-view data-my-part="glass" /></figure>
-    </section>
-  </div>
 
   <section class="night visit-day" aria-labelledby="day-title" data-day>
     <div class="wide day">
@@ -78,7 +113,9 @@ const doors = [
   </section>
 
   <div class="floor flat">
-    <section class="wide pair" aria-label="Store and cars">
+    <section class="wide pair" aria-labelledby="more-title"><h2 id="more-title">When the work is done</h2>
+      <a class="panel gate-panel" data-app="/membership" href={`${APP}/membership`}><Icon name="club" size={22} /><span><strong>AutoDeck Club</strong><small>Washes for 30 days, on one plan</small></span><Icon name="proceed" size={18} /></a>
+      <a class="panel gate-panel" data-app="/gifts" href={`${APP}/gifts`}><Icon name="gift" size={22} /><span><strong>Gifts</strong><small>Give someone a clean car</small></span><Icon name="proceed" size={18} /></a>
       <a class="panel gate-panel" href="/shop"><Icon name="bag" size={22} /><span><strong>Store</strong><small data-shelf-line>Scents, clothing, car care and mods</small></span><Icon name="proceed" size={18} /></a>
       <a class="panel gate-panel" href="/cars"><Icon name="garage" size={22} /><span><strong>Buy and sell cars</strong><small data-cars-line>Every listing is reviewed by the studio</small></span><Icon name="proceed" size={18} /></a>
     </section>
@@ -86,7 +123,7 @@ const doors = [
     <section class="wide door" id="visit" aria-labelledby="visit-title">
       <h2 id="visit-title">Find the right door</h2>
       <div class="front">
-        <img src="/assets/studio-front.webp" alt="The AutoDeck studio from the street, with the garage on the left and the wash bays on the right" width="1155" height="438" loading="lazy" />
+        <img src="/pictures/real/day.webp" srcset="/pictures/real/day-s.webp 800w, /pictures/real/day.webp 1400w" sizes="(min-width: 1184px) 1144px, 100vw" alt="The AutoDeck studio from the street in the day, with the garage on the left and the wash bays on the right" width="1400" height="700" loading="lazy" />
         {doors.map((d) => <button type="button" class="door-sign" style={`left:${d.x}%;top:${d.y}%`} data-door={d.key} aria-pressed="false" aria-label={`${d.name}. ${d.way}`}><i></i><span>{d.sign}</span></button>)}
       </div>
       <ul class="door-list">
@@ -99,5 +136,6 @@ const doors = [
       </div>
     </section>
   </div>
-  <script>import "../scripts/home";</script>
+  <script>import "../scripts/home";
+  import "../scripts/clips";</script>
 </Page>

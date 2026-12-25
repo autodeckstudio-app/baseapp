@@ -1,0 +1,24 @@
+---
+// The building's own before and after. The handle says what to do; a keyboard moves it too.
+// "Now" is the studio's own design picture, the one the app shows. It is drawn, so it never goes on Our work.
+interface Props { lead?: boolean }
+const { lead = false } = Astro.props;
+const sizes = lead ? "(min-width: 760px) min(100vw, 1360px), 195vw" : "(min-width: 1184px) 1144px, (min-width: 760px) 100vw, 160vw";
+const load = lead ? "eager" : "lazy";
+---
+<div class="slide" data-slide style="--at:27%">
+  <img src="/pictures/real/now.webp" srcset="/pictures/real/now-s.webp 1000w, /pictures/real/now.webp 1600w" sizes={sizes} alt="AutoDeck in the evening: the sign lit, two cars inside, the garage and wash bays below" width="1600" height="696" loading={load} fetchpriority={lead ? "high" : undefined} />
+  <img class="was" src="/pictures/real/before.webp" srcset="/pictures/real/before-s.webp 1000w, /pictures/real/before.webp 1600w" sizes={sizes} alt="The same building before AutoDeck: closed shutters and an empty ramp" width="1600" height="696" loading={load} />
+  <span class="slide-tag" data-tag="was">Before</span><span class="slide-tag right" data-tag="now">AutoDeck</span>
+  <i class="slide-line" aria-hidden="true"><b></b></i>
+  <input type="range" min="0" max="100" value="27" aria-label="Move between before and AutoDeck" data-slide-input />
+</div>
+<script>
+  import { all, one } from "../lib/dom";
+  for (const s of all("[data-slide]")) {
+    const input = one<HTMLInputElement>("[data-slide-input]", s)!;
+    const move = () => { const v = Number(input.value); s.style.setProperty("--at", `${v}%`); one("[data-tag=was]", s)!.style.opacity = v < 14 ? "0" : "1"; one("[data-tag=now]", s)!.style.opacity = v > 88 ? "0" : "1"; };
+    input.addEventListener("input", move);
+    move();
+  }
+</script>

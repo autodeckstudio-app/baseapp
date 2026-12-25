@@ -64,20 +64,7 @@ for (const [i, t] of tabs.entries()) {
   t.addEventListener("keydown", (e) => { const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!step) return; e.preventDefault(); const n = tabs[(i + step + tabs.length) % tabs.length]!; show(n.dataset.part!, false); n.focus(); });
 }
 
-// 3. All under one roof: point at a line and the picture beside it answers.
-const view = one<HTMLImageElement>("[data-roof-view]");
-for (const a of all("[data-roof]")) {
-  const point = () => {
-    if (!view || view.offsetParent === null) return;
-    for (const b of all("[data-roof]")) b.classList.toggle("on", b === a);
-    view.dataset.myPart = a.dataset.roof!;
-    void showPicture(view, closeUp(lookOf(myCar()), a.dataset.roof as CarView));
-  };
-  a.addEventListener("pointerenter", point);
-  a.addEventListener("focus", point);
-}
-
-// 4. A visit, step by step, on the phone you would hold.
+// 3. A visit, step by step, on the phone you would hold.
 const shot = one<HTMLImageElement>("[data-phone-shot]")!, steps = all<HTMLButtonElement>("[data-step]");
 let at = 1;
 function step(i: number): void {
@@ -95,7 +82,7 @@ for (const b of steps) b.addEventListener("click", () => step(Number(b.dataset.s
 onMyCar(() => step(at));
 step(1);
 
-// 5. The doors: the sign on the building and the line below it are one thing.
+// 4. The doors: the sign on the building and the line below it are one thing.
 const doors = all("[data-door]");
 for (const d of doors) d.addEventListener("click", () => {
   const on = d.getAttribute("aria-pressed") !== "true";
@@ -106,6 +93,6 @@ if (now) { const n = one("[data-open-now]")!; n.textContent = now.text; n.classL
 const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })).getDay();
 one(today === 0 ? "[data-hours=sunday]" : "[data-hours=week]")?.setAttribute("aria-current", "date");
 
-// 6. What is on the shelf and on the lot today. Silent when the studio cannot be reached.
+// 5. What is on the shelf and on the lot today. Silent when the studio cannot be reached.
 liveCars().then((cars) => { if (cars.length) one("[data-cars-line]")!.textContent = `${cars.length} ${cars.length === 1 ? "car" : "cars"} listed now`; }, () => undefined);
 liveShelf().then((s) => { one("[data-shelf-line]")!.textContent = s.open && s.items.length ? `${s.items.length} ${s.items.length === 1 ? "thing" : "things"} on the shelf` : "Opening soon"; }, () => undefined);

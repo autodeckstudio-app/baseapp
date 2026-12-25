@@ -1,0 +1,162 @@
+/* The story: the real place, the real cars. The photos carry it, so everything around them stays quiet. */
+.welcome { position: relative; background: var(--deep); color: var(--on-night); padding-bottom: 40px; overflow: clip; }
+.welcome-photo { position: relative; display: block; animation: evening 1.1s cubic-bezier(.3, 0, .2, 1) both; }
+.welcome-photo .slide { margin: 0; border-radius: 0; }
+.welcome-photo .slide img { aspect-ratio: 900 / 756; object-position: 47% 50%; }
+.welcome-photo .slide-tag { top: auto; bottom: 15%; z-index: 1; }
+.welcome-photo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(color-mix(in srgb, var(--deep) 78%, transparent), transparent 24%, transparent 86%, var(--deep)); }
+@keyframes evening { from { opacity: .25; } }
+.welcome-words { position: relative; display: grid; gap: 18px; margin-top: 14px; }
+.welcome-go { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; }
+.quiet.dark { color: var(--ink); }
+.title-row { display: grid; gap: 4px 32px; }
+.title-row > p { color: var(--soft); }
+.night + .night, .welcome + .night { padding-top: 12px; }
+
+/* Drag from before to now */
+.slide { position: relative; margin-top: 16px; border-radius: 18px; overflow: hidden; background: var(--night); touch-action: pan-y; }
+.slide img { width: 100%; aspect-ratio: 16 / 11; object-fit: cover; object-position: 47% 50%; }
+.slide .was { position: absolute; inset: 0; height: 100%; clip-path: inset(0 calc(100% - var(--at)) 0 0); }
+.slide input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.slide-line { position: absolute; inset: 0 auto 0 var(--at); width: 2px; margin-left: -1px; background: var(--on-night); pointer-events: none; }
+.slide-line b { position: absolute; left: 50%; top: 58%; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: var(--on-night); box-shadow: 0 4px 16px rgba(8, 9, 11, .5); }
+.slide-line b::before, .slide-line b::after { content: ""; position: absolute; top: 17px; width: 9px; height: 9px; border: solid var(--ink); border-width: 2px 0 0 2px; }
+.slide-line b::before { left: 11px; transform: rotate(-45deg); }
+.slide-line b::after { right: 11px; transform: rotate(135deg); }
+.slide:has(input:focus-visible) { outline: 2px solid var(--ember); outline-offset: 3px; }
+.slide-tag { position: absolute; top: 12px; left: 12px; padding: 4px 12px; border-radius: 14px; font-size: 13px; background: color-mix(in srgb, var(--night) 84%, transparent); border: 1px solid var(--chip-edge); pointer-events: none; transition: opacity .15s; }
+.slide-tag.right { left: auto; right: 12px; }
+
+/* Three rooms */
+.rooms { display: grid; gap: 14px; margin-top: 16px; }
+.room { overflow: hidden; position: relative; }
+.room-photo { position: relative; height: 210px; }
+.room-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.room-photo div { position: absolute; inset: auto 0 0; height: 92px; display: flex; align-items: end; justify-content: space-between; gap: 12px; padding: 0 18px 12px; color: var(--on-night); background: linear-gradient(transparent, color-mix(in srgb, var(--deep) 84%, transparent)); }
+.room-photo h3 { font-size: 18px; }
+.room ul { padding: 4px 18px; }
+
+/* Real work, moving */
+.door-film { display: flex; gap: 10px; margin: 16px -20px 0; padding-inline: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
+.door-film::-webkit-scrollbar { display: none; }
+.door-film li { flex: 0 0 72%; scroll-snap-align: start; }
+.clip { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 18px; background: var(--night); }
+.door-film span { display: block; margin-top: 10px; font-weight: 500; }
+
+#need { scroll-margin-top: -88px; }
+
+/* The city */
+.city { display: grid; gap: 20px; }
+.city figure img { width: 100%; aspect-ratio: 5 / 4; object-fit: cover; border-radius: 18px; }
+.city figcaption { margin-top: 8px; font-size: 13px; color: var(--soft); }
+.city ul { margin-top: 8px; }
+.city li + li { border-top: 1px solid var(--line); }
+.city summary { display: flex; align-items: center; justify-content: space-between; min-height: 52px; }
+.city .line { padding: 6px 0 14px; }
+.city .line span:first-child { font-weight: 500; }
+.city summary .fold { margin-right: 4px; }
+
+.pair h2 { grid-column: 1 / -1; margin-bottom: 4px; }
+.front img { aspect-ratio: 2; object-fit: cover; }
+
+/* The studio page */
+.tall-scene .scene-picture { height: 420px; object-position: 50% 62%; }
+.tall-scene::after { height: 422px; }
+.build { display: flex; gap: 10px; margin: 10px -20px 0; padding-inline: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
+.build::-webkit-scrollbar { display: none; }
+.build li { flex: 0 0 62%; scroll-snap-align: start; font-size: 14px; color: var(--soft-on-night); }
+.build img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; margin-bottom: 8px; }
+.habits ul { margin-top: 14px; padding: 4px 18px; }
+.habits li { display: flex; align-items: center; gap: 16px; padding: 14px 0; }
+.habits li + li { border-top: 1px solid var(--line); }
+.habits strong, .habits small { display: block; }
+.habits small { color: var(--soft); font-size: 14px; }
+.studio-next { margin-top: 20px; }
+
+/* Our work */
+.film-title { margin-top: 22px; font-size: 16px; font-weight: 600; font-family: var(--text); letter-spacing: 0; }
+.jobs { display: grid; gap: 36px; }
+.job { display: grid; gap: 14px; scroll-margin-top: 80px; }
+.job > * { min-width: 0; }
+.job dl { margin-top: 6px; }
+.job dl div { display: grid; grid-template-columns: 76px 1fr; gap: 12px; padding: 5px 0; }
+.job dt { color: var(--soft); }
+.job .line { border-top: 1px solid var(--line); margin-top: 6px; }
+.shots { display: flex; gap: 10px; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; scrollbar-width: none; }
+.shots::-webkit-scrollbar { display: none; }
+.shots li { position: relative; flex: 0 0 78%; scroll-snap-align: start; }
+.shots li:only-child { flex-basis: 100%; }
+.shots img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 18px; }
+.shots span { position: absolute; left: 12px; bottom: 12px; padding: 4px 12px; border-radius: 14px; font-size: 13px; color: var(--on-night); background: color-mix(in srgb, var(--night) 84%, transparent); border: 1px solid var(--chip-edge); }
+
+/* Guides */
+.guide-list { display: grid; gap: 14px; }
+.guide-list a { display: flex; align-items: center; gap: 14px; padding: 10px 16px 10px 10px; text-decoration: none; }
+.guide-list img { width: 96px; height: 84px; object-fit: cover; border-radius: 12px; flex: none; }
+.guide-list span:not(.icon) { flex: 1; min-width: 0; }
+.guide-list strong, .guide-list small { display: block; }
+.guide-list small { color: var(--soft); margin-top: 2px; }
+.guide { display: grid; gap: 20px; max-width: 860px; }
+.guide > * { min-width: 0; }
+.guide-steps { counter-reset: g; }
+.guide-steps li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px 0; }
+.guide-steps li + li { border-top: 1px solid var(--line); }
+.guide-steps p { color: var(--soft); }
+.guide-steps.count li { counter-increment: g; grid-template-columns: 30px minmax(0, 1fr); }
+.guide-steps.count li::before { content: counter(g); font: 600 15px/24px var(--head); }
+.guide-steps .clip { grid-column: -2; max-width: 240px; }
+.versus { padding: 4px 16px; }
+.versus [role="row"] { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 10px; padding: 12px 0; font-size: 14px; }
+.versus [role="row"] + [role="row"] { border-top: 1px solid var(--line); }
+.versus [role="rowheader"] { grid-column: 1 / -1; }
+.versus .versus-top { position: sticky; top: 0; background: var(--panel); border-radius: 18px 18px 0 0; }
+.versus-top span { display: none; }
+.versus [role="cell"] { color: var(--soft); }
+.notice p { flex: 1; }
+
+@media (min-width: 760px) {
+  .welcome-photo { width: min(100%, calc((100svh - 190px) * 2.3), 1360px); margin-inline: auto; }
+  .welcome-photo .slide img { aspect-ratio: 2.3; }
+  .welcome-photo .slide-tag { left: 9%; }
+  .welcome-photo .slide-tag.right { left: auto; right: 9%; }
+  .welcome-photo::after { background: linear-gradient(90deg, var(--deep), transparent 9%, transparent 91%, var(--deep)), linear-gradient(color-mix(in srgb, var(--deep) 70%, transparent), transparent 16%, transparent 84%, var(--deep)); }
+  .welcome-words { grid-template-columns: 1fr auto; align-items: end; gap: 32px; margin-top: 4px; }
+  .title-row { grid-template-columns: 1fr auto; align-items: end; }
+  .slide img { aspect-ratio: 2.3; }
+  .door-film { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-inline: 0; padding: 0; }
+  .rooms { grid-template-columns: 1fr 1fr; }
+  .room.first { grid-column: 1 / -1; }
+  .city { grid-template-columns: 1fr 1fr; gap: 32px; align-items: start; }
+  .shots li { flex-basis: 46%; }
+  .shots li:only-child { flex-basis: 62%; }
+  .build { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-inline: 0; padding: 0; }
+  .guide-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .versus { padding: 6px 22px; }
+  .versus [role="row"] { grid-template-columns: 1.1fr repeat(3, minmax(0, 1fr)); font-size: 15px; }
+  .versus [role="rowheader"] { grid-column: auto; }
+  .versus-top span { display: block; }
+}
+@media (min-width: 1000px) {
+  .rooms { grid-template-columns: 1.25fr 1fr 1fr; gap: 18px; }
+  .room.first { grid-column: auto; }
+  .room { display: flex; flex-direction: column; }
+  .room-photo { flex: 1 0 300px; }
+  .city { grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+  .job { grid-template-columns: 300px minmax(0, 1fr); gap: 40px; align-items: center; }
+  .job + .job { border-top: 1px solid var(--line); padding-top: 36px; }
+  .shots { margin: 0; padding: 0; }
+  .shots li, .shots li:only-child { flex: 1 1 0; }
+  .shots li:only-child { flex: 0 0 60%; }
+  .shots img { aspect-ratio: auto; height: 380px; }
+  .tall-scene .scene-picture { height: 560px; }
+  .tall-scene::after { height: 562px; }
+  .guide-steps .clip { max-width: 200px; }
+  .guide-steps.count li:has(.clip) { grid-template-columns: 30px minmax(0, 1fr) 200px; }
+}
+@media (prefers-reduced-motion: reduce) { .welcome-photo { animation: none; } }
+
+/* A real car on a service page */
+.service-side .here { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 0 18px 14px; overflow: hidden; color: inherit; text-decoration: none; }
+.here img { grid-column: 1 / -1; width: calc(100% + 36px); max-width: none; height: 190px; margin: 0 -18px 12px; object-fit: cover; }
+.here strong, .here small { display: block; }
+.here small { color: var(--soft); }

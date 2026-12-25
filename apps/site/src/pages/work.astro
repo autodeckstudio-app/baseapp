@@ -1,0 +1,21 @@
+---
+import Page from "../layouts/Page.astro";
+import Icon from "../components/Icon.astro";
+import Clip from "../components/Clip.astro";
+import { DOOR, JOBS } from "../data/real-work";
+import { INSTAGRAM } from "../data/studio";
+---
+<Page title="Real cars, real work at AutoDeck" description="Cars we have worked on at AutoDeck in Ahmedabad, photographed at the studio: ceramic coating, film, orange calipers, foam washes and scratch removal.">
+  <section class="head work-head"><div class="wide head-row has-link"><div><h1>Real cars, photographed here</h1><p class="lead">No stock pictures. Number plates are hidden.</p></div><div class="head-icons"><a class="round" href={INSTAGRAM} rel="noopener" aria-label="More on Instagram"><Icon name="instagram" /></a></div></div>
+    <div class="wide"><h2 class="film-title">Hyundai Creta, before its ceramic coating</h2><ol class="door-film">{DOOR.map((d) => <li><Clip file={d.file} alt={d.alt} /><span>{d.note}</span></li>)}</ol></div>
+  </section>
+  <div class="floor">
+    <div class="wide jobs">
+      {JOBS.map((j) => <article class="job" id={j.id}>
+        <div class="job-words"><h2>{j.car}</h2><dl><div><dt>Came in</dt><dd>{j.came}</dd></div><div><dt>We did</dt><dd>{j.did}</dd></div></dl><a class="line" href={j.href}><span><strong>{j.link}</strong><small>Choices and prices</small></span><Icon name="proceed" size={18} /></a></div>
+        <ul class="shots">{j.shots.map((s) => <li><img src={`/pictures/real/${s.file}.webp`} alt={s.alt} width="900" height="900" loading="lazy" />{s.note && <span>{s.note}</span>}</li>)}</ul>
+      </article>)}
+    </div>
+  </div>
+  <script>import "../scripts/clips";</script>
+</Page>
