@@ -74,7 +74,7 @@ export function CodeSheet({ open, onClose }: { open: boolean; onClose: () => voi
           {found.rows.map((m) => {
             if (m.kind === "visit") return <ListRow key={m.visit.id} title={m.visit.vehicleLabel || "Car"} sub={[m.visit.customerName, dayWord(m.visit.day), arrivalTime({ kind: "visit", id: m.visit.id, at: "", visit: m.visit })].filter(Boolean).join(", ")} end="Car is here" onPress={busy ? undefined : () => void openVisit(m)} />;
             const f = people.face(m.job);
-            return <ListRow key={m.job.id} look={f.look} title={f.name} sub={[f.plate, dayWord(m.job.scheduledDate), STEP_NOW[carStep(m.job)]].filter(Boolean).join(", ")} end={arrivesHere(m.job) ? "Car is here" : "Open"} onPress={() => go(arrivesHere(m.job) ? `/(tabs)/jobs/arrive/${m.job.id}` : `/(tabs)/jobs/${m.job.id}`)} />;
+            return <ListRow key={m.job.id} look={f.look} title={f.name} sub={[f.plate, ...(m.job.waitingSince ? ["Kept, no time yet"] : [dayWord(m.job.scheduledDate), STEP_NOW[carStep(m.job)]])].filter(Boolean).join(", ")} end={arrivesHere(m.job) ? "Car is here" : "Open"} onPress={() => go(arrivesHere(m.job) ? `/(tabs)/jobs/arrive/${m.job.id}` : `/(tabs)/jobs/${m.job.id}`)} />;
           })}
         </Panel>
       ) : null}

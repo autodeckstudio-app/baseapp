@@ -28,6 +28,8 @@ export type OfficeQueue = {
   staffDocuments: number;
   /** Days off and extra time the team asked for. */
   staffAsks: number;
+  /** Did not come; the booking is kept until they pick a new time. */
+  waitingForTime: number;
   refundsSecondAdmin: number;
   noShowsToResolve: number;
   protectionsToCheck: number;

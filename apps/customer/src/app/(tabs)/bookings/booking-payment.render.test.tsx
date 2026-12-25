@@ -59,5 +59,12 @@ it('booked time passed and the car is not here: no payment, one way to a later t
  await act(async()=>h.bookingCb(b));await act(async()=>h.jobCb({...job,bookingId:'b',status:'PENDING_VEHICLE'}));await act(async()=>h.paymentCb({...payment,jobId:'j'}));
  const labels=()=>r.root.findAllByType(Button).map((x:any)=>x.props.label);
  expect(labels()).toContain('Later today');for(const no of ['Pay now','Continue online payment','Reschedule'])expect(labels()).not.toContain(no);
- expect(text(r)).toContain('Come in any time today');expect(text(r)).toContain(paid?'the booking ends and what you paid is not refunded.':'the booking ends.');expect(labels().includes('Cancel booking')).toBe(!paid);
+ expect(text(r)).toContain('Come in any time today');expect(text(r)).toContain(paid?'your booking waits for a new time.':'the booking ends.');expect(labels().includes('Cancel booking')).toBe(!paid);
+ await act(async()=>r.unmount());}}finally{vi.useRealTimers()}});
+it('kept for a new time: one main button, no code, no payment; money paid is safe and only an unpaid one can be cancelled',async()=>{vi.useFakeTimers({toFake:["Date"]});vi.setSystemTime(new Date("2026-11-11T08:00:00Z"));try{for(const paid of [false,true]){__params.current={id:'b'};let r:any;await act(async()=>{r=create(<Detail/>)});
+ const b={...job,id:'b',status:'CONFIRMED',cancelCategories:['ppf'],waitingSince:'2026-11-09T15:35:00Z',bayId:'',paymentStatus:paid?'partial':'unpaid',...(paid?{noShowRule:'all',advancePaidAt:'2026-11-08T05:00:00Z'}:{}),payMode:'studio',serviceId:'svc',notes:null,rescheduleCount:5,scheduledAt:'2026-11-09T06:00:00.000Z',scheduledDate:'2026-11-09',scheduledTime:'11:30',estimatedEndDate:'2026-11-09',estimatedEndTime:'12:30',estimatedEndAt:'2026-11-09T07:00:00.000Z',durationMinutes:60,priceBreakdown:{basePrice:250000,scopeAdjustment:0,addOns:[],subtotal:250000,tax:0,total:250000}};
+ await act(async()=>h.bookingCb(b));await act(async()=>h.jobCb({...job,bookingId:'b',bayId:'',waitingSince:b.waitingSince,status:'PENDING_VEHICLE'}));await act(async()=>h.paymentCb({...payment,jobId:'j'}));
+ const labels=r.root.findAllByType(Button).map((x:any)=>x.props.label);
+ expect(text(r)).toContain('Pick a time');for(const no of ['Pay now','Continue online payment','Later today'])expect(labels).not.toContain(no);
+ expect(text(r)).toContain('Your booking is kept');expect(text(r)).not.toContain('This booking ended');expect(text(r).includes('What you paid is safe')).toBe(paid);expect(labels.includes('Cancel booking')).toBe(!paid);
  await act(async()=>r.unmount());}}finally{vi.useRealTimers()}});

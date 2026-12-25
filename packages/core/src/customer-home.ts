@@ -11,6 +11,7 @@ import type { ApprovalRequest, ServiceJob } from "./types/job.js";
 import type { Invoice } from "./types/payment.js";
 import type { Protection } from "./types/protection.js";
 import type { Membership } from "./types/membership.js";
+import { needsNewTime } from "./constants.js";
 import { toCollect } from "./money-to-collect.js";
 
 export type CustomerHeroState =
@@ -187,8 +188,9 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
     .filter((j) => j.status === "READY_FOR_DELIVERY")
     .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt))[0];
   const upcomingBooking = mine(input.bookings)
-    .filter((b) => UPCOMING_BOOKING.has(b.status) && b.scheduledAt >= nowIso)
-    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0];
+    .filter((b) => UPCOMING_BOOKING.has(b.status) && (b.scheduledAt >= nowIso || needsNewTime(b, Date.parse(nowIso))))
+    // A kept booking without a time comes after the ones with a time.
+    .sort((a, b) => Number(needsNewTime(a, Date.parse(nowIso))) - Number(needsNewTime(b, Date.parse(nowIso))) || a.scheduledAt.localeCompare(b.scheduledAt))[0];
   const protections = mine(input.protections)
     .map((p) => protectionAttention(p, now))
     .sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity));

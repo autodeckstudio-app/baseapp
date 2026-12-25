@@ -20,7 +20,7 @@ export const carFromRecord = (d: unknown): VehicleSnapshot | null => {
 export const noCar = (): VehicleSnapshot | null => null;
 /** Shown for the moment before a car's own name arrives. */
 export const CAR_WAIT = "Car";
-export const isOnTodaysFloor = (j: ServiceJob, today: string): boolean => HERE.includes(j.status) || (j.status === "PENDING_VEHICLE" && j.scheduledDate === today);
+export const isOnTodaysFloor = (j: ServiceJob, today: string): boolean => HERE.includes(j.status) || (j.status === "PENDING_VEHICLE" && !j.waitingSince && j.scheduledDate === today);
 
 const HERE: readonly string[] = ["STANDBY", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"];
 /** A bay is narrow: the model alone, or the full name when no model is saved. */
@@ -64,7 +64,7 @@ export function floorHeadline(late: number, here: number): string {
 export type Arrival = { key: string; car: string; look: CarLook; work: string; when: string; href: string };
 /** Booked cars that have not arrived, in time order. */
 export function arrivalsToday(jobs: ServiceJob[], today: string): Arrival[] {
-  return visitCars(jobs).filter((j) => j.status === "PENDING_VEHICLE" && j.scheduledDate === today)
+  return visitCars(jobs).filter((j) => j.status === "PENDING_VEHICLE" && !j.waitingSince && j.scheduledDate === today)
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
     .map((j) => ({
       key: j.id, car: carName(j), look: carLook(j.vehicleSnapshot), work: workName(j), href: `/jobs/${j.id}`,

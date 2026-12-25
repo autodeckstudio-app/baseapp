@@ -44,18 +44,21 @@ function PayRows({ data, month }: { data: MyMonthData; month: string }) {
   const { mine } = data, { pay, paid, terms } = mine;
   const asked = pay.days.filter((d) => d.record?.overtime?.status === "asked");
   const waiting = asked.map((d) => <ListRow key={d.date} title={`${timeText(d.record!.overtime!.minutes)} extra on ${short(d.date)}`} sub="Waiting for the office" />);
+  const cars = <ListRow title="Cars finished" end={String(mine.cars)} tone="ink" />;
   if (paid) return (
     <>
+      {cars}
       <ListRow title={`Paid on ${short(paid.paidOn)}`} sub={`${daysText(paid.halves)} of ${paid.workingDays} days`} end={formatPaise(paid.paidPaise)} tone="ink" />
       {paid.overtimePaise ? <ListRow title="Extra time in it" sub={timeText(paid.overtimeMinutes)} end={formatPaise(paid.overtimePaise)} tone="ink" /> : null}
       {paid.advancePaise ? <ListRow title="Taken early" end={`- ${formatPaise(paid.advancePaise)}`} tone="ink" /> : null}
       {paid.extraPaise ? <ListRow title={paid.extraNote ?? "Extra"} end={`${paid.extraPaise < 0 ? "- " : ""}${formatPaise(Math.abs(paid.extraPaise))}`} tone="ink" /> : null}
     </>
   );
-  if (!terms) return <><ListRow title="No salary set yet" sub="Ask the office to add it" />{waiting}</>;
+  if (!terms) return <>{cars}<ListRow title="No salary set yet" sub="Ask the office to add it" />{waiting}</>;
   const { duePaise } = payDue({ earnedPaise: pay.earnedPaise, overtimePaise: pay.overtimePaise, advancePaise: mine.advancePaise, extraPaise: 0 });
   return (
     <>
+      {cars}
       <ListRow title="Monthly salary" end={formatPaise(terms.monthlyPaise)} tone="ink" />
       <ListRow title={`${daysText(pay.halves)} of ${pay.workingDays} days`} end={formatPaise(pay.earnedPaise)} tone="ink" />
       {pay.overtimePaise ? <ListRow title={`Extra time, ${timeText(pay.overtimeMinutes)}`} end={formatPaise(pay.overtimePaise)} tone="ink" /> : null}

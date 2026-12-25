@@ -15,13 +15,14 @@ import { shiftNow, SHIFT_NOW_LABEL } from "./shifts-today";
 
 const ORDER = { working: 0, break: 1, not_in: 2, left: 3, off: 4 } as const;
 
-export function TeamView({ staff, records, carsToday, toCheck, asks, answer, failed, onOpen, onAdd }: { staff: Employee[] | null; /** Today's days; null when they could not load. */ records: AttendanceRecord[] | null; carsToday: Record<string, number>; /** Days this month the office should look at, per person. */ toCheck: Record<string, number>; asks: readonly StaffAsk[]; answer: AskAnswers; failed: boolean; onOpen: (id: string) => void; onAdd: () => void }) {
+export function TeamView({ staff, records, carsToday, carsMonth, toCheck, asks, answer, failed, onOpen, onAdd }: { staff: Employee[] | null; /** Today's days; null when they could not load. */ records: AttendanceRecord[] | null; carsToday: Record<string, number>; /** Cars finished this month, per person. */ carsMonth: Record<string, number>; /** Days this month the office should look at, per person. */ toCheck: Record<string, number>; asks: readonly StaffAsk[]; answer: AskAnswers; failed: boolean; onOpen: (id: string) => void; onAdd: () => void }) {
   const by = new Map((records ?? []).map((r) => [r.employeeId, r]));
   const now = (staff ?? []).filter((s) => !s.terminatedAt && s.active !== false && s.role === "studio").map((e) => ({ e, r: by.get(e.id), at: shiftNow(by.get(e.id)) })).sort((a, b) => ORDER[a.at] - ORDER[b.at] || a.e.name.localeCompare(b.e.name));
   const past = (staff ?? []).filter((s) => s.terminatedAt);
   // From before the owner was the only admin. They cannot sign in until they join the team.
   const old = (staff ?? []).filter((s) => !s.terminatedAt && s.role !== "studio");
   const cars = (id: string) => { const n = carsToday[id] ?? 0; return n ? `, ${n} ${n === 1 ? "car" : "cars"} today` : ""; };
+  const month = (id: string) => (carsMonth[id] ? `, ${carsMonth[id]} this month` : "");
   const look = (id: string) => { const n = toCheck[id] ?? 0; return n ? `, ${n} ${n === 1 ? "day" : "days"} to look at` : ""; };
   return (
     <div className="of-page">
@@ -34,7 +35,7 @@ export function TeamView({ staff, records, carsToday, toCheck, asks, answer, fai
           <Rows>
             {now.map(({ e, r, at }) => (
               <Row key={e.id} onPress={() => onOpen(e.id)} title={e.name}
-                sub={`${workWord(e)}${r?.checkInAt ? `, since ${formatTime(r.checkInAt)}` : ""}${cars(e.id)}${look(e.id)}`}
+                sub={`${workWord(e)}${r?.checkInAt ? `, since ${formatTime(r.checkInAt)}` : ""}${cars(e.id)}${month(e.id)}${look(e.id)}`}
                 end={!e.pinSet ? "Needs a PIN" : records === null ? "Open" : SHIFT_NOW_LABEL[at]} tone={!e.pinSet ? "act" : at === "not_in" ? "late" : at === "working" ? "ok" : "plain"} />
             ))}
           </Rows>

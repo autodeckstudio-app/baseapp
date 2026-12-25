@@ -1,6 +1,6 @@
 // Reschedule and cancel rules for a customer booking, shared by the booking page and the Bookings list.
 import type { Booking } from "@autodeck/core";
-import { bookedTimePassed, sameDayMoveDate, rescheduleRule, PREMIUM_REQUEST_CUTOFF_HOURS, isBiggerService, isBookingMissed, cancellationTerms, combinedCancellationTerms, cancellationLine } from "@autodeck/core";
+import { bookedTimePassed, sameDayMoveDate, rescheduleRule, PREMIUM_REQUEST_CUTOFF_HOURS, isBiggerService, isBookingMissed, needsNewTime, visitPaid, cancellationTerms, combinedCancellationTerms, cancellationLine } from "@autodeck/core";
 
 const NON_RESCHEDULABLE_STATUS_REASONS: Record<string, string> = {
   PENDING: "This booking is still awaiting studio confirmation.",
@@ -19,10 +19,12 @@ export function paidAndKept(booking: Booking, now = Date.now()): boolean {
  *  Null when that is not possible, or when the ordinary change (any day) is still open. */
 export function laterTodayOnly(booking: Booking, category?: string | null): string | null {
   const today = booking.visitId || (booking.bayReservationIds?.length ?? 0) > 1 ? null : sameDayMoveDate(booking);
-  return today && !ordinaryChange(booking, category).eligible ? today : null;
+  return today && !needsNewTime(booking) && !ordinaryChange(booking, category).eligible ? today : null;
 }
 
 export function getRescheduleEligibility(booking: Booking, category?: string | null): { eligible: boolean; reason: string | null } {
+  // The car did not come and the booking is kept: any free time, for every service. The visit moves as one.
+  if (needsNewTime(booking) && !booking.visitId) return { eligible: true, reason: null };
   return laterTodayOnly(booking, category) ? { eligible: true, reason: null } : ordinaryChange(booking, category);
 }
 
@@ -64,6 +66,8 @@ function ordinaryChange(booking: Booking, category?: string | null): { eligible:
 export function cancelState(booking: Booking, now = Date.now(), category?: string | null): { canCancel: boolean; lateToCancel: boolean; feePaise: number; line: string; freeUntilHours:number; bigger:boolean } {
   const missed = isBookingMissed(booking, now);
   const open = !missed && !paidAndKept(booking, now) && (booking.status === "CONFIRMED" || booking.status === "PENDING");
+  // Kept for a new time with nothing paid: there is no slot left to charge for.
+  if (open && needsNewTime(booking, now) && !visitPaid(booking)) return { canCancel: true, lateToCancel: false, feePaise: 0, freeUntilHours: 0, bigger: true, line: "No fee. Nothing was paid." };
   const terms = booking.combinedPayment ? combinedCancellationTerms(booking.priceBreakdown,{categories:[category,...(booking.cancelCategories??[])],scheduledAtMs:Date.parse(booking.scheduledAt),nowMs:now}) : cancellationTerms({ category, totalPaise: booking.totalAmount ?? 0, scheduledAtMs: new Date(booking.scheduledAt).getTime(), nowMs: now });
   return { canCancel: open, lateToCancel: !missed && booking.status === "ACTIVE", feePaise: terms.feePaise, freeUntilHours:terms.freeUntilHours,bigger:terms.bigger,line: booking.combinedPayment&&terms.bigger?"Free until 24 hours before. Then 20% of the service price. Unused pickup/drop excluded.":cancellationLine(category) };
 }
@@ -122,11 +126,12 @@ export function showsPlannedEnd(phase: string | undefined | null): boolean {
 /** Premium reschedule-request entry state (basket item 6, PREVIEW - flow not activated).
  *  Premium (pay-at-studio) bookings use the request-and-approve flow instead of a direct
  *  reschedule; washes and other categories keep the direct path. */
-type RescheduleEntry = { mode: "loading" } | { mode: "today"; date: string } | OrdinaryEntry;
+type RescheduleEntry = { mode: "loading" } | { mode: "today"; date: string } | { mode: "new-time" } | OrdinaryEntry;
 export function rescheduleEntry(booking: Booking, category?: string | null): RescheduleEntry {
   // undefined category = the service catalogue has not loaded yet; render nothing
   // rather than flashing the wrong path (null = definitively unknown -> direct/legacy).
   if (category === undefined) return { mode: "loading" };
+  if (needsNewTime(booking) && !booking.visitId) return { mode: "new-time" };
   const today = laterTodayOnly(booking, category);
   return today ? { mode: "today", date: today } : ordinaryEntry(booking, category);
 }

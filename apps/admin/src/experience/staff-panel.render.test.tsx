@@ -17,7 +17,7 @@ const jay = { id: "e", name: "Jay", role: "studio", active: true, phone: "980000
 const rec = (date: string, more: Partial<AttendanceRecord> = {}) => ({ id: date, date, status: "PRESENT", checkInAt: `${date}T04:30:00Z`, checkOutAt: `${date}T13:30:00Z`, workedMinutes: 540, breaks: [], notes: null, ...more }) as AttendanceRecord;
 const terms = { monthlyPaise: 2600000, dayOff: 0, from: "2026-11-01" };
 const dates = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`).filter((d) => new Date(d).getUTCDay() !== 0);
-const month = (records: AttendanceRecord[], more: Partial<StaffMonth> = {}): StaffMonth => ({ employeeId: "e", name: "Jay", active: true, terms, advancePaise: 0, paid: null, pay: monthPay({ month: "2026-11", today: "2026-12-01", terms, holidays: [], records, leftOn: null }), ...more });
+const month = (records: AttendanceRecord[], more: Partial<StaffMonth> = {}): StaffMonth => ({ employeeId: "e", name: "Jay", active: true, terms, advancePaise: 0, cars: 14, paid: null, pay: monthPay({ month: "2026-11", today: "2026-12-01", terms, holidays: [], records, leftOn: null }), ...more });
 const acts = () => Object.fromEntries(["rename", "work", "overtime", "pin", "day", "terms", "pay", "unpay", "remove", "restore", "join"].map((k) => [k, vi.fn(async () => undefined)])) as unknown as { [K in keyof React.ComponentProps<typeof StaffPanel>["act"]]: ReturnType<typeof vi.fn> };
 const show = (p: Partial<React.ComponentProps<typeof StaffPanel>>, a = acts()) => draw(<StaffPanel person={jay} today={undefined} day="2026-12-01" month="2026-11" data={month([])} cars={[]} open onMonth={() => undefined} onClose={() => undefined} {...p} act={a as never} />).then((r) => ({ r, a }));
 

@@ -164,6 +164,8 @@ export interface Booking {
   advancePaidAt?: string | null;
   standbyArrivedAt?: string | null;
   standbyAdmittedAt?: string | null;
+  /** The car did not come and the booking stays without a time until the customer picks a new one. Cleared by the move. */
+  waitingSince?: string | null;
   missedAt?: string | null; // persisted by the 9pm scheduler; cleared on reschedule
   missedForScheduledAt?: string | null; // identifies the missed slot
   /** "all" = the customer was told before paying that a visit they do not come to is not refunded. Absent = the earlier promise: 20% kept, the rest refunded. */

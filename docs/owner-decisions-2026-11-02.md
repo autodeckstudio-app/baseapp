@@ -167,6 +167,21 @@ As built (packages/core/src/arrival-policy.ts):
   text carries noShowRule "all"; bookings paid earlier keep the 20% promise.
 - A cancel is final at once. Money that still arrives afterwards goes to the
   admin's refund list.
-- Open point for the owner: keeping all of a large full prepayment may be
-  challenged as unfair. Keeping only the 20% part for full prepayments is a
-  small change in functions/src/functions/booking/noShowReview.ts.
+
+### Later the same day: what waits and what ends (replaces "the booking ends" above)
+Asked whether to keep 20% or everything when someone paid and never came, the
+owner answered: everything; a refund is never automatic; a customer who has
+paid can always come back, so the booking stays until they decide. Protection,
+garage and modifications bring customers in, so those wait too. Only a wash or
+detail has a fixed hour, so it can end the same day.
+
+As built (packages/core/src/kept-visits.ts, functions/src/lib/missed-bookings.ts):
+- At closing time an unpaid wash or detail ends.
+- Anything paid, and all protection, garage and modification work, stays
+  booked. Its bay is freed, it asks for no payment, and it carries
+  `waitingSince` until a new time is picked.
+- The customer picks any free time in the app; the team and the office can do
+  it too. It does not use up a change. If the car simply comes, the team lets
+  it in from the waiting list.
+- An unpaid waiting booking can be cancelled without a fee. A paid one is
+  refunded only by the admin.

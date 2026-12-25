@@ -166,7 +166,7 @@ export const advanceJobStatus = onCall(
 
       if (
         freshJob.status === "PENDING_VEHICLE" &&
-        Date.parse(freshJob.estimatedEndAt) <= Date.now()
+        (Boolean(freshJob.waitingSince) || Date.parse(freshJob.estimatedEndAt) <= Date.now())
       )
         throw new HttpsError(
           "failed-precondition",

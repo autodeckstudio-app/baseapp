@@ -24,3 +24,16 @@ export function carWorkers(job: WorkedJob): CarWorker[] {
 export function workedOn(job: LeadJob & WorkedJob, person: { id: string; authUid: string }): boolean {
   return carLead(job)?.id === person.id || (person.authUid !== "" && carWorkers(job).some((w) => w.uid === person.authUid));
 }
+
+/** Cars each person finished in a month, by staff record. A car counts once, on the day the work was done, for whoever had it then. */
+export function carsFinished(jobs: readonly (LeadJob & Pick<ServiceJob, "status" | "statusHistory">)[], month: string): Map<string, number> {
+  const count = new Map<string, number>();
+  for (const j of jobs) {
+    const lead = carLead(j);
+    if (!lead || (j.status !== "READY_FOR_DELIVERY" && j.status !== "DELIVERED")) continue;
+    const done = [...j.statusHistory].reverse().find((h) => h.status === "READY_FOR_DELIVERY") ?? j.statusHistory.find((h) => h.status === "DELIVERED");
+    if (!done || new Date(Date.parse(done.changedAt) + 330 * 60_000).toISOString().slice(0, 7) !== month) continue;
+    count.set(lead.id, (count.get(lead.id) ?? 0) + 1);
+  }
+  return count;
+}

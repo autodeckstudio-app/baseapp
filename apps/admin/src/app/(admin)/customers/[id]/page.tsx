@@ -109,7 +109,7 @@ function CustomerDetailBody() {
       onSellGift={claims && ['admin'].includes(claims.role) ? async (method, reference) => adminSellGift({ customerId: id, method, ...(reference ? { manualReference: reference } : {}) }) : undefined}
       onLoadSlots={claims && ['admin'].includes(claims.role) ? async (b) => {
         const startDate = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-        const r = await httpsCallable<unknown, { slots: Array<{ date: string; startTime: string; startAt: string }> }>(functions, "getAvailability")({ serviceId: b.serviceId, studioId: b.studioId, startDate, lookAheadDays: 14 });
+        const r = await httpsCallable<unknown, { slots: Array<{ date: string; startTime: string; startAt: string }> }>(functions, "getAvailability")({ serviceId: b.serviceId, studioId: b.studioId, startDate, lookAheadDays: 14, bookingId: b.id });
         return r.data.slots.filter((s) => Date.parse(s.startAt) > Date.now());
       } : undefined}
       onReschedule={claims && ['admin'].includes(claims.role) ? async (b, slot) => { await httpsCallable(functions, "rescheduleBooking")({ bookingId: b.id, newDate: slot.date, newTime: slot.startTime, idempotencyKey: `admin-${b.id}-${Date.now()}` }); } : undefined}

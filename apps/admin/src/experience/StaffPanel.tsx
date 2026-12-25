@@ -69,7 +69,7 @@ export function StaffPanel({ person, today, day, month, data, cars, open, onMont
       </div>
       {data === null ? <p role="status" className="of-soft">Loading</p>
         : data === "failed" ? <Note title="This month could not load">Close and open again.</Note>
-        : <><Days key={`d${month}`} e={e} data={data} day={day} busy={busy} run={run} act={act} /><Pay key={`p${month}${data.paid ? "y" : ""}`} e={e} data={data} month={month} day={day} busy={busy} run={run} act={act} /></>}
+        : <><Rows><Row title="Cars finished" end={String(data.cars)} tone="plain" /></Rows><Days key={`d${month}`} e={e} data={data} day={day} busy={busy} run={run} act={act} /><Pay key={`p${month}${data.paid ? "y" : ""}`} e={e} data={data} month={month} day={day} busy={busy} run={run} act={act} /></>}
       {cars.some((c) => !c.now) ? <Fold title={`Worked on, last ${cars.filter((c) => !c.now).length}`}>{cars.filter((c) => !c.now).map((c) => <Row key={c.id} href={`/jobs/${c.id}`} title={c.title} sub={c.sub} end="Open" />)}</Fold> : null}
       {gone ? null : <>
         <Sec title="Work"><WorkPick value={e.work === undefined && e.team && e.team !== "both" ? undefined : e.work ?? null} disabled={busy} onPick={(w) => void run(() => act.work(e, w), w ? WORK_HINT[w] : "Sees every car first.")} /></Sec>

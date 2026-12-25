@@ -15,7 +15,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { z } from "zod";
 import type { Booking, ServiceJob, Payment, Invoice } from "@autodeck/core";
-import { bookedTimePassed, cancellationTerms } from "@autodeck/core";
+import { bookedTimePassed, needsNewTime, visitPaid, cancellationTerms } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
@@ -71,8 +71,10 @@ export async function runCancel(
     if(initialJobs.docs.some(d=>d.data()["visitId"]))throw new HttpsError('failed-precondition','Review this shared visit before cancelling through the office payment flow.');
     // After the booked time a paid visit is moved to later that day or it ends at closing time; the customer cannot cancel it for money back.
     if (actor === "customer" && booking.noShowRule === "all" && (booking.advancePaidAt || booking.paymentStatus !== "unpaid") && bookedTimePassed(booking, initialJobs.docs[0]?.data()["status"] as string | undefined)) {
-      throw new HttpsError("failed-precondition", "Your time has passed. Come in later today or pick a later time today. What you paid is not refunded.");
+      throw new HttpsError("failed-precondition", "Your time has passed. Your booking stays and what you paid stays with it. Pick a new time, or ask us about your payment.");
     }
+    // A kept visit holds no bay, so letting it go costs nothing. Money already paid follows the promise it was paid under.
+    if (actor === "customer" && needsNewTime(booking) && !visitPaid(booking)) data = { ...data, feeAction: "waive" };
     if (booking.combinedPayment) {
       if (data.preview || booking.status === "CANCELLED") return decideCombinedReturn(db, user, data, actor, "cancellation");
       // Every rule is checked before a link is closed, then again inside the cancelling transaction.

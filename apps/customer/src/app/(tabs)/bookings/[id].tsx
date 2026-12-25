@@ -37,7 +37,7 @@ import { Pressable } from "react-native";
 import { PickupCard } from "../../../ui/PickupCard";
 import { listenToInspection } from "../../../lib/inspection-service";
 import type { Booking, Service, ServiceJob, Payment, ApprovalRequest, Inspection } from "@autodeck/core";
-import { MAX_CUSTOMER_RESCHEDULES, bookedTimePassed, bookingMissedAt, isBookingMissed, isBookingLateToday, bookingCode } from "@autodeck/core";
+import { MAX_CUSTOMER_RESCHEDULES, bookedTimePassed, bookingMissedAt, isBookingMissed, keptForNewTime, needsNewTime, visitPaid, isBookingLateToday, bookingCode } from "@autodeck/core";
 import type * as BookingDevSample from "../../../lib/booking-dev-sample";
 // Dev-only sample data: required only under __DEV__ so production bundles never contain it (see metro.config.js and scripts/prod-bundle-guard.mjs).
 const devSample = __DEV__ ? (require("../../../lib/booking-dev-sample") as typeof BookingDevSample) : null;
@@ -382,6 +382,8 @@ export default function BookingDetailScreen() {
   if (!booking) return <Screen onBack={originBack}><Notice title="Booking not found" body="It may have been removed, or the link is stale." /></Screen>;
 
   const missed = isBookingMissed(booking);
+  // The car did not come and the booking is kept until they pick a new time.
+  const waits = needsNewTime(booking, minuteNow) && (!job || job.status === "PENDING_VEHICLE");
   const bookingClosed=["CANCELLED","EXPIRED","COMPLETED"].includes(booking.status);
   const showLiveVisit=!bookingClosed||!!job?.visitId&&!["CANCELLED","EXPIRED"].includes(booking.status);
   const unconfirmedPreArrival=booking.status==="PENDING"&&job?.status==="PENDING_VEHICLE";
@@ -416,7 +418,7 @@ export default function BookingDetailScreen() {
   const stay = job?.stay ?? booking.stay ?? null;
   // For a car that stays, the scene names the day it goes home. The hours left in the bay are ours.
   const timingLine = vt && !(stay && ["running", "drying", "overrun"].includes(vt.phase)) ? customerTimingLine(vt) : "";
-  const ready = expectedReady({ ...booking, stay });
+  const ready = waits ? null : expectedReady({ ...booking, stay });
   // The calendar entry is the drop-off for a car that stays, never two days of blocked time.
   const calendarVisit = stay ? { ...booking, estimatedEndDate: booking.scheduledDate, estimatedEndTime: booking.scheduledTime } : booking;
   const isMultiDay = ready ? ready.date !== booking.scheduledDate : false;
@@ -429,7 +431,7 @@ export default function BookingDetailScreen() {
   const ready_ = job?.status === "READY_FOR_DELIVERY" && !job.visitId && !bookingClosed ? readyHero({ model: car?.model ?? booking.vehicleSnapshot?.model, readyAt, now: minuteNow }) : null;
   const carLine = [car ? `${car.make} ${car.model}` : (vehicleSnapshotLabel(booking.vehicleSnapshot) || "Your car"), car?.registrationNumber].filter(Boolean).join(", ");
   const look = carLook(car ?? booking.vehicleSnapshot);
-  const showCode = !bookingClosed && !missed && (!job || job.status === "PENDING_VEHICLE");
+  const showCode = !bookingClosed && !missed && !waits && (!job || job.status === "PENDING_VEHICLE");
   const hasFacts = booking.durationMinutes > 0 || job?.status === "STANDBY" || (job?.status === "READY_FOR_DELIVERY" && !job.visitId) || !!booking.notes?.trim()
     || (!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase) && !!ready);
   // Any payment on record, or one we could not read, always keeps the bill part and its "do not pay again" words on the page.
@@ -450,6 +452,7 @@ export default function BookingDetailScreen() {
     : booking.status === "COMPLETED" ? { picture: "lit", title: "All done", sub: shareNote ?? displayDate, main: again, other: showOff }
     : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: `${displayDate}, ${displayTime}`, main: again }
     : booking.status === "PENDING" ? { picture: "booked", title: "Not confirmed yet", sub: `${displayDate}, ${displayTime}` }
+    : waits ? { picture: "booked", title: "Pick a new time", sub: "Your booking is kept", main: booking.visitId ? { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } : { label: "Pick a time", onPress: () => openReschedule() } }
     : timePassed && !missed ? { picture: "booked", title: "Come in any time today", sub: `Booked for ${displayTime}` }
     : { picture: "booked", title: missed ? "You missed this one" : `See you ${dayWords(booking.scheduledDate, todayIST())}`, sub: missed ? displayTime : `Bring it in at ${displayTime}` };
 
@@ -479,11 +482,12 @@ export default function BookingDetailScreen() {
       ) : null}
       {showCode ? <CheckInCode id={booking.id} /> : null}
       <Panel testID="booking-identity">
-        <PanelRow object="bookings" title={svc?.name ?? "Service visit"} sub={`${displayDate}, ${displayTime}`} word={liveStage ? null : missed ? "Missed" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : undefined} />
+        <PanelRow object="bookings" title={svc?.name ?? "Service visit"} sub={`${displayDate}, ${displayTime}`} word={liveStage ? null : missed ? "Missed" : waits ? "Needs a new time" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : undefined} />
         <PanelRow object="garage" title={carLine} sub={`Booking ${bookingCode(booking.id)}`} />
       </Panel>
-      {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" body={`Come in before ${closesAt}, or pick a later time today. After that the booking ends${paidAndKept(booking) ? " and what you paid is not refunded" : ""}.`} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Later today" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
-      <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && !timePassed && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
+      {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" body={`Come in before ${closesAt}, or pick a later time today. After that ${keptForNewTime(booking) ? "your booking waits for a new time" : "the booking ends"}.`} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Later today" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
+      {waits && visitPaid(booking) ? <Notice title="What you paid is safe" body="It stays with this booking until you come in. To stop the booking, call or message us." /> : null}
+      <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && !timePassed && !waits && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
         job?.status === "STANDBY" && { label: "Slot", value: "Waiting for a free bay" },
         (stay || booking.durationMinutes > 0) && { label: stay ? "Stays with us" : "Takes", value: stay ? `${stay.days} days` : formatServiceTime(booking.durationMinutes) },
         !job?.visitId && !bookingClosed && !unconfirmedPreArrival && showsPlannedEnd(vt?.phase) && (job?.status === "STANDBY" || !!ready) && { label: job?.status === "READY_FOR_DELIVERY" ? "Planned finish" : readyRowTitle(vt?.phase, !!stay), value: job?.status === "STANDBY" ? "Set once a bay is free" : [displayEndDate, readyClock].filter(Boolean).join(", ") },
@@ -676,6 +680,7 @@ export default function BookingDetailScreen() {
           if (entry.mode === "loading") {
             return null; // catalogue still loading - do not flash the wrong path
           }
+          if (entry.mode === "new-time") return null; // it is the main button of the page
           if (entry.mode === "today") return timePassed ? null : <Button label="Later today" kind="quiet" onPress={openReschedule} />;
           if (entry.mode === "request-pending") {
             const when = formatStudioLocal(entry.requestedDate, entry.requestedTime);

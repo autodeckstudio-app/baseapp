@@ -53,7 +53,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     try { return await read(); } catch (e) { failed.push(name); logger.error("Office count failed", { name, error: e instanceof Error ? e.message : String(e) }); return none; }
   };
 
-  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, refundsSecondAdmin, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered, carsToList, quotesToBook, leaving] = await Promise.all([
+  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, refundsSecondAdmin, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered, carsToList, quotesToBook, leaving] = await Promise.all([
     or("listingsToApprove", 0, () => count(col(COLLECTIONS.carListings()).where("status", "==", "pending"))),
     or("buyerInterest", 0, () => count(col(COLLECTIONS.carLeads()).where("status", "==", "new"))),
     or("rescheduleRequests", 0, () => count(col(COLLECTIONS.bookings()).where("rescheduleRequest.status", "==", "pending"))),
@@ -70,6 +70,8 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     or("lowReviewsUnanswered", 0, () => scan(col(COLLECTIONS.reviews()).where("rating", "in", [1, 2, 3]), lowReviewWaiting)),
     or("staffDocuments", 0, () => count(col(COLLECTIONS.staffDocuments()).where("status", "==", "submitted"))),
     or("staffAsks", 0, () => Promise.all([count(col(COLLECTIONS.attendance()).where("overtime.status", "==", "asked")), count(col(COLLECTIONS.staffLeave()).where("status", "==", "asked"))]).then(([a, b]) => a + b)),
+    // Kept bookings are few, and reading by that one field needs no new index.
+    or("waitingForTime", 0, () => scan(db.collection(COLLECTIONS.bookings()).where("waitingSince", ">", ""), (b) => b["tenantId"] === tenantId && b["status"] === "CONFIRMED")),
     or("refundsSecondAdmin", 0, () => count(col(COLLECTIONS.refundRequests()).where("status", "==", "awaiting_second_approval"))),
     // Only the last 120 days, so an old pile of cancelled bookings never pushes a fresh no-show out of the scan.
     // A start date reads the existing ascending index; newest-first would need another one.
@@ -88,5 +90,5 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     // The customer can cancel for 7 days, so that is when a call from the office can still help.
     or("accountsLeaving", [] as string[], () => col(COLLECTIONS.accountDeletionRequests()).where("status", "==", "REQUESTED").limit(SCAN).get().then((s) => s.docs.filter((d) => String(d.get("cancelUntil") ?? "") > new Date().toISOString()).map((d) => String(d.get("customerId") ?? d.id)))),
   ]);
-  return { failed, quotesToBook, accountsLeaving: leaving.length, accountsLeavingIds: leaving.slice(0, 5), carsToList, listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, refundsSecondAdmin, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
+  return { failed, quotesToBook, accountsLeaving: leaving.length, accountsLeavingIds: leaving.slice(0, 5), carsToList, listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, refundsSecondAdmin, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
 });

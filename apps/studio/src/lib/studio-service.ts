@@ -13,6 +13,7 @@ import { onIdTokenChanged, type User } from "firebase/auth";
 import { auth, db, functions } from "./firebase";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import type { FittedArea, Protection, ProtectionWorkEvent, ServiceJob, StudioConfig, Service, Booking } from "@autodeck/core";
+import { waitingForTime } from "./coming-in";
 import { dayRangeIST } from "./calendar-bookings";
 import { mergeFloorJobs, OPEN_FLOOR_STATUSES } from "@autodeck/core";
 import { MAX_SERVICE_SPAN_DAYS } from "@autodeck/core";
@@ -280,11 +281,17 @@ export type ReslotOption = { date: string; startTime: string; startAt: string; e
 /** Free times for a booked car. Once its time has passed the team moves it within the same day only; another day is the office's call. */
 export async function getReslotOptions(job: ServiceJob, todayOnly = false): Promise<ReslotOption[]> {
   const date = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const result = await httpsCallable<{ serviceId: string; studioId: string; startDate: string; lookAheadDays: number }, { slots: ReslotOption[] }>(functions, "getAvailability")({ serviceId: job.serviceId, studioId: job.studioId, startDate: date, lookAheadDays: todayOnly ? 1 : 14 });
+  const result = await httpsCallable<{ serviceId: string; studioId: string; startDate: string; lookAheadDays: number; bookingId?: string }, { slots: ReslotOption[] }>(functions, "getAvailability")({ serviceId: job.serviceId, studioId: job.studioId, startDate: date, lookAheadDays: todayOnly ? 1 : 14, ...(job.bookingId ? { bookingId: job.bookingId } : {}) });
   return result.data.slots.filter(slot => Date.parse(slot.startAt) > Date.now() && (!todayOnly || slot.date === date)).sort((a, b) => a.startAt.localeCompare(b.startAt));
 }
 export async function reslotBooking(bookingId: string, slot: ReslotOption): Promise<void> {
   await httpsCallable(functions, "rescheduleBooking")({ bookingId, newDate: slot.date, newTime: slot.startTime, idempotencyKey: `studio-${bookingId}-${slot.startAt}-${Date.now()}` });
+}
+
+/** Booked cars that did not come and wait for a new time. Equal-to filters only, so it needs no index of its own. */
+export async function getWaitingJobs(tenantId: string, studioId: string): Promise<ServiceJob[]> {
+  const snap = await getDocs(query(collection(db, COLLECTIONS.jobs()), where("tenantId", "==", tenantId), where("studioId", "==", studioId), where("status", "==", "PENDING_VEHICLE")));
+  return waitingForTime(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as ServiceJob));
 }
 
 export function listenToStandby(tenantId: string, studioId: string, onData: (jobs: ServiceJob[]) => void, onError: (err: Error) => void): Unsubscribe {

@@ -13,7 +13,7 @@ describe("advance split disclosure (owner-approved activation)", () => {
   it("both lines say plainly what happens if they do not come (owner, 25 Dec 2026)", () => {
     const { noShow, noShowFullOnline } = advanceDisclosureLines();
     for (const line of [noShow, noShowFullOnline]) {
-      expect(line).toContain("closing time that day");
+      expect(line).toContain("waits for a new time");
       expect(line).toContain("not refunded");
       expect(line.toLowerCase()).not.toContain("cancel");
     }

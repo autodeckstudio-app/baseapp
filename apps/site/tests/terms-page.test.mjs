@@ -40,7 +40,7 @@ test('terms page publishes the refund rules the backend enforces (refund-policy.
   const terms=fs.readFileSync(new URL('../src/data/redesign/terms.html',import.meta.url),'utf8');
   const policy=fs.readFileSync(new URL('../../../packages/core/src/refund-policy.ts',import.meta.url),'utf8');
   const second=Number(policy.match(/SECOND_APPROVAL_ABOVE_PAISE = ([\d_]+)/)[1].replace(/_/g,''))/100,days=policy.match(/REFUND_START_WORKING_DAYS = (\d+)/)[1];
-  assert(terms.includes('has not arrived by closing time ends automatically, and what you paid for it is not refunded'));
+  assert(terms.includes('What you paid stays with that booking and is not refunded.'));
   assert(terms.includes('A booking keeps the terms you were shown when you paid.'));
   assert(terms.includes(`Refunds above &#8377;${second.toLocaleString('en-IN')} are checked by a second person`));
   assert(terms.includes(`within ${days} working days of approval`));

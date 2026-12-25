@@ -82,13 +82,15 @@ export async function getAvailability(
   startDate: string,
   lookAheadDays = 14,
   extraServiceIds: string[] = [],
+  /** Moving this booking: its own length counts, and its own place never blocks it. */
+  bookingId?: string,
 ): Promise<AvailableSlot[]> {
   const fn = httpsCallable<GetAvailabilityInput, GetAvailabilityOutput>(
     functions,
     "getAvailability",
   );
-  const result = await fn({ serviceId, studioId, startDate, lookAheadDays, ...(extraServiceIds.length ? { extraServiceIds } : {}) });
-  availabilityCache.set(availabilityKey(serviceId + extraServiceIds.join("+"), studioId, startDate, lookAheadDays), { at: Date.now(), slots: result.data.slots });
+  const result = await fn({ serviceId, studioId, startDate, lookAheadDays, ...(extraServiceIds.length ? { extraServiceIds } : {}), ...(bookingId ? { bookingId } : {}) });
+  if (!bookingId) availabilityCache.set(availabilityKey(serviceId + extraServiceIds.join("+"), studioId, startDate, lookAheadDays), { at: Date.now(), slots: result.data.slots });
   return futureOnly(result.data.slots);
 }
 

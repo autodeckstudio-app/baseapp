@@ -1,5 +1,5 @@
 // The car did not come at the booked time (owner, 25 Dec 2026): no payment is asked for, the visit moves to later the
-// same day, and at closing time it ends. What was paid is then not refunded, as the customer read before paying.
+// same day, and at closing time an unpaid wash or detail ends. Everything else is kept until a new time is picked.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -7,6 +7,7 @@ import { membershipCoveredLabel, type Booking } from "@autodeck/core";
 vi.mock("./firebase", () => ({ db: {}, functions: {} }));
 vi.mock("firebase/functions", () => ({ httpsCallable: vi.fn() }));
 import { cancelState, getRescheduleEligibility, laterTodayOnly, paidAndKept, rescheduleEntry } from "./booking-rules";
+import { bookingSections } from "./booking-sections";
 import { customerBookingState } from "./booking-service";
 
 const booking = (o: Record<string, unknown> = {}) => ({ status: "CONFIRMED", scheduledAt: "2026-11-05T05:00:00.000Z", scheduledDate: "2026-11-05", totalAmount: 100000, paymentStatus: "unpaid", rescheduleCount: 0, ...o }) as unknown as Booking;
@@ -58,5 +59,30 @@ describe("money after the booked time", () => {
     expect(visible({ ...b, membershipWashUsed: true }, false, membershipCoveredLabel, true, null)).toBe(false);
     expect(source).toContain("const resumeReady=paymentIsCurrent&&!timePassed;");
     expect(source).toContain("{!noPaymentDue&&!timePassed && !awaitingLinkId");
+  });
+});
+
+describe("kept for a new time", () => {
+  const next = () => vi.setSystemTime(new Date("2026-11-07T12:00:00+05:30"));
+  const film = { cancelCategories: ["ppf"], rescheduleCount: 9 }, paidWash = { cancelCategories: ["washing"], noShowRule: "all", paymentStatus: "partial", advancePaidAt: "2026-11-01T05:00:00Z" };
+  it("film with nothing paid, and any wash that is paid, take any free time; an unpaid wash has ended", () => {
+    next();
+    for (const [b, category] of [[booking(film), "ppf"], [booking(paidWash), "washing"], [booking({ ...film, lines: [{}, {}] }), "ppf"]] as const) {
+      expect(rescheduleEntry(b, category)).toEqual({ mode: "new-time" });
+      expect(getRescheduleEligibility(b, category)).toEqual({ eligible: true, reason: null });
+      expect(customerBookingState(b).status).toBe("CONFIRMED");
+    }
+    expect(rescheduleEntry(booking({ ...film, visitId: "shared" }), "ppf").mode).toBe("none");
+    expect(customerBookingState(booking({ cancelCategories: ["washing"] })).status).toBe("CANCELLED");
+  });
+  it("with nothing paid it can be cancelled free; a paid one is not cancelled for money back here", () => {
+    next();
+    expect(cancelState(booking(film), Date.now(), "ppf")).toMatchObject({ canCancel: true, feePaise: 0 });
+    expect(cancelState(booking(paidWash), Date.now(), "washing").canCancel).toBe(false);
+  });
+  it("it comes after the visits that have a time", () => {
+    next();
+    const kept = { ...booking(film), id: "kept" }, soon = { ...booking({ scheduledAt: "2026-11-09T05:00:00.000Z" }), id: "soon" };
+    expect(bookingSections([kept, soon]).upcoming.map((b) => b.id)).toEqual(["soon", "kept"]);
   });
 });

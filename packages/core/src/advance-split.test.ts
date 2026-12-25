@@ -50,7 +50,7 @@ describe("advanceSplit", () => {
 
 describe("what the customer is told about a visit they do not come to (owner, 25 Dec 2026)", () => {
   it.each([NO_SHOW_ADVANCE_DISCLOSURE, NO_SHOW_FULL_ONLINE_DISCLOSURE])("%s", (line) => {
-    expect(line).toContain("closing time that day");
+    expect(line).toContain("waits for a new time");
     expect(line).toContain("not refunded");
     expect(line.toLowerCase()).not.toContain("cancel");
   });

@@ -10,7 +10,7 @@ const dayOf = (at: string) => say(at, { weekday: "short", day: "numeric", month:
 const timeOf = (at: string) => say(at, { hour: "numeric", minute: "2-digit" });
 const Chip = ({ on, busy, text, onPress }: { on: boolean; busy: boolean; text: string; onPress: () => void }) => <button type="button" className="of-chip" aria-pressed={on} disabled={busy} onClick={onPress}>{text}</button>;
 
-/** Move a booked car that has not come yet: later the same day, or another day. Only the office can move it to another day once its time has passed. */
+/** Move a booked car that has not come yet: later the same day, or another day. A kept booking (the car did not come) gets its new time here too. */
 export function ChangeTime({ job }: { job: Pick<ServiceJob, "id" | "bookingId" | "serviceId" | "studioId"> }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
@@ -24,7 +24,7 @@ export function ChangeTime({ job }: { job: Pick<ServiceJob, "id" | "bookingId" |
     setOpen(true); setBusy(true); setError(null); setPick(null); setDone(null);
     try {
       const startDate = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-      const result = await httpsCallable<unknown, { slots: Slot[] }>(functions, "getAvailability")({ serviceId: job.serviceId, studioId: job.studioId, startDate, lookAheadDays: 14 });
+      const result = await httpsCallable<unknown, { slots: Slot[] }>(functions, "getAvailability")({ serviceId: job.serviceId, studioId: job.studioId, startDate, lookAheadDays: 14, ...(job.bookingId ? { bookingId: job.bookingId } : {}) });
       const free = result.data.slots.filter((slot) => Date.parse(slot.startAt) > Date.now()).sort((x, y) => x.startAt.localeCompare(y.startAt));
       setSlots(free); setDate(free[0]?.date ?? "");
     } catch (err) { setError(err instanceof Error ? err.message : "Could not load upcoming slots."); }

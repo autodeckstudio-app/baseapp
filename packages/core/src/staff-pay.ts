@@ -119,5 +119,7 @@ export interface StaffMonth {
   terms: StaffPayTerms | null;
   pay: MonthPay;
   advancePaise: number;
+  /** Cars they finished that month (car-lead.ts). Shown only; it never changes the pay. */
+  cars: number;
   paid: SalaryPayment | null;
 }

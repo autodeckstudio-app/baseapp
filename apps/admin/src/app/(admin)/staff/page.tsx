@@ -41,14 +41,19 @@ export default function StaffPage() {
   useEffect(() => { if (claims) void readMonth(thisMonth); }, [claims, readMonth, thisMonth]);
   const showMonth = (m: string) => { setMonth(m); void readMonth(m); };
 
-  // Cars each person had or worked on, and that came in or moved today.
+  // Cars each person had or worked on, and that came in or moved today. A car still to come is not work yet.
   const carsToday = useMemo(() => {
-    const moved = jobs.filter((j) => j.status !== "CANCELLED" && (studioToday(new Date(j.updatedAt)) === today || studioToday(new Date(j.createdAt)) === today));
+    const moved = jobs.filter((j) => j.status !== "CANCELLED" && j.status !== "PENDING_VEHICLE" && (studioToday(new Date(j.updatedAt)) === today || studioToday(new Date(j.createdAt)) === today));
     return Object.fromEntries((staff ?? []).map((e) => [e.id, moved.filter((j) => workedOn(j, e)).length]));
   }, [jobs, staff, today]);
   const toCheck = useMemo(() => {
     const m = months[thisMonth];
     return Array.isArray(m) ? Object.fromEntries(m.map((p) => [p.employeeId, p.paid ? 0 : p.pay.days.filter((d) => d.check && d.check !== "overtime").length])) : {};
+  }, [months, thisMonth]);
+
+  const carsMonth = useMemo(() => {
+    const m = months[thisMonth];
+    return Array.isArray(m) ? Object.fromEntries(m.map((p) => [p.employeeId, p.cars])) : {};
   }, [months, thisMonth]);
 
   const person = staff?.find((s) => s.id === at) ?? null;
@@ -60,14 +65,14 @@ export default function StaffPage() {
     return [...has.map((j) => line(j, true)), ...theirs.filter((j) => !has.includes(j)).slice(0, RECENT).map((j) => line(j, false))];
   }, [jobs, person]);
   const read = months[month];
-  const data = read === "failed" ? read : read?.find((p) => p.employeeId === at) ?? (read ? { employeeId: at ?? "", name: "", active: true, terms: person?.pay ?? null, pay: { workingDays: 0, halves: 0, earnedPaise: 0, overtimeMinutes: 0, overtimePaise: 0, days: [] }, advancePaise: 0, paid: null } : null);
+  const data = read === "failed" ? read : read?.find((p) => p.employeeId === at) ?? (read ? { employeeId: at ?? "", name: "", active: true, terms: person?.pay ?? null, pay: { workingDays: 0, halves: 0, earnedPaise: 0, overtimeMinutes: 0, overtimePaise: 0, days: [] }, advancePaise: 0, cars: 0, paid: null } : null);
 
   // Every write goes through the server, which checks again that the caller is the owner.
   const then = async (work: Promise<unknown>) => { await work; await refresh(); };
   const thenMonth = async (work: Promise<unknown>) => { await work; await Promise.all([refresh(), readMonth(month)]); };
   return (
     <>
-      <TeamView staff={staff} records={records} carsToday={carsToday} toCheck={toCheck} asks={asks} answer={{
+      <TeamView staff={staff} records={records} carsToday={carsToday} carsMonth={carsMonth} toCheck={toCheck} asks={asks} answer={{
         leave: (id, a) => thenMonth(decideLeave(id, a)),
         overtime: (employeeId, date, yes, minutes) => thenMonth(decideOvertime({ employeeId, date, yes, minutes })),
       }} failed={failed} onAdd={() => setOpen("add")} onOpen={(id) => { setAt(id); setOpen("person"); showMonth(thisMonth); }} />

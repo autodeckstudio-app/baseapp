@@ -79,7 +79,7 @@ describe("missed booking with an unpaid online payment", () => {
   it("ends the visit, closes the payment and its link, and owes nothing", async () => {
     const p = open("p1"), closed: string[] = [];
     const { db, rows } = fakeDb([{ id: "b1", ...base, cancelIntent: undefined }], undefined, "PENDING_VEHICLE", false, [p]);
-    expect(await flagMissedBookings(db, NOW, async (id) => { closed.push(id); })).toEqual({ flagged: 1, failed: 0 });
+    expect(await flagMissedBookings(db, NOW, async (id) => { closed.push(id); })).toEqual({ flagged: 1, kept: 0, failed: 0 });
     expect(rows.get("b1")).toMatchObject({ status: "CANCELLED", cancelledBy: "system" });
     expect(rows.get("b1")?.["cancellationFeePaise"]).toBeUndefined();
     expect(p.status).toBe("cancelled");
@@ -89,5 +89,27 @@ describe("missed booking with an unpaid online payment", () => {
     const { db, rows } = fakeDb([{ id: "b1", ...base }], undefined, "PENDING_VEHICLE", false, [open("p1")]);
     expect((await flagMissedBookings(db, NOW, async () => { throw new Error("network down"); })).flagged).toBe(1);
     expect(rows.get("b1")?.["status"]).toBe("CANCELLED");
+  });
+});
+
+describe("a visit that waits for a new time (owner, 25 Dec 2026)", () => {
+  it.each([
+    ["protection, unpaid", { cancelCategories: ["ppf"] }],
+    ["garage, unpaid", { cancelCategories: ["garage"] }],
+    ["a wash that is paid", { cancelCategories: ["washing"], paymentStatus: "paid" }],
+    ["a wash with an advance", { cancelCategories: ["washing"], advancePaidAt: "2026-10-01T00:00:00Z" }],
+  ])("%s stays booked, gives its bay back, and is settled once", async (_name, more) => {
+    const { db, rows, job, audit } = fakeDb([{ id: "b1", ...base, bayId: "bay-1", ...more }], undefined, "PENDING_VEHICLE");
+    expect(await flagMissedBookings(db, NOW)).toEqual({ flagged: 0, kept: 1, failed: 0 });
+    expect(rows.get("b1")).toMatchObject({ status: "CONFIRMED", bayId: "", waitingSince: new Date(NOW).toISOString() });
+    expect(job).toMatchObject({ status: "PENDING_VEHICLE", bayId: "" });
+    expect([...audit.values()].map((x) => x["action"])).toEqual(["booking.missed"]);
+    expect(await flagMissedBookings(db, NOW + 86_400_000)).toEqual({ flagged: 0, kept: 0, failed: 0 });
+  });
+  it("an unpaid wash still ends that day, and so does a visit the customer had already asked to cancel", async () => {
+    const wash = fakeDb([{ id: "b1", ...base, cancelCategories: ["washing"] }]);
+    expect(await flagMissedBookings(wash.db, NOW)).toEqual({ flagged: 1, kept: 0, failed: 0 });
+    const asked = fakeDb([{ id: "b1", ...base, cancelCategories: ["ppf"], cancelIntent: { state: "needs_review", requestedAt: "2026-10-04T00:00:00Z" } }]);
+    expect((await flagMissedBookings(asked.db, NOW)).kept).toBe(0);
   });
 });

@@ -924,6 +924,16 @@ describe("a booked car that did not come at its time", () => {
     tap(el, "More"); await flush(); tap(el, "Change the time"); await flush();
     expect(reslotAsked).toHaveBeenLastCalledWith(expect.objectContaining({ id: "jA" }), false);
   });
+  it("kept for a new time: it says so, asks for no money, takes the car if it comes now, and any free day otherwise", async () => {
+    reslotAsked.mockClear();
+    const el = await open({ waitingSince: new Date(Date.now() - 60_000).toISOString(), bayId: "", scheduledAt: new Date(Date.now() - 26 * 3_600_000).toISOString() });
+    for (const yes of ["Did not come", "Kept. It needs a new time", "Car is here"]) expect(textOf(el)).toContain(yes);
+    expect(textOf(el)).not.toContain("Take payment");
+    tap(el, "More"); await flush();
+    expect(textOf(el)).toContain("Any free day");
+    tap(el, "Change the time"); await flush();
+    expect(reslotAsked).toHaveBeenLastCalledWith(expect.objectContaining({ id: "jA" }), false);
+  });
 });
 
 describe("who writes prices", () => {

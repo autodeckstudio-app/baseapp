@@ -24,6 +24,8 @@ export const getAvailabilitySchema = z.object({
   lookAheadDays: z.number().int().min(1).max(30).optional(),
   /** More services in the same visit; the slot length is the sum. */
   extraServiceIds: z.array(z.string().min(1)).max(4).optional(),
+  /** A new time for this booking: its own length counts and the time it holds now is free for it. */
+  bookingId: z.string().min(1).max(128).optional(),
 }).strict();
 
 export const combinedBookingReviewSchema=z.object({

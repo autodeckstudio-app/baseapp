@@ -57,6 +57,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   if (counts.lowStock) add("warning", "Low stock", `${n(counts.lowStock, "item is", "items are")} running low`, "/store?show=workshop", "Restock");
   // Customer and staff requests counted on the server (getOfficeQueue).
   const q = counts.queue ?? {};
+  if (q.waitingForTime) add("warning", "New time needed", `${n(q.waitingForTime, "customer", "customers")} did not come. The booking is kept`, "/bookings", "See");
   if (q.refundsSecondAdmin) add("danger", "Refund to confirm", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} your confirmation`, "/payments?show=refunds", "Confirm");
   if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/garage-prices", "Price");
   if (q.quotesToBook) add("warning", "Said yes, no time yet", `${n(q.quotesToBook, "customer", "customers")} agreed a price and did not book`, "/garage-prices?show=yes", "Book");

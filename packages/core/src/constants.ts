@@ -1,3 +1,5 @@
+import { keptForNewTime, type WaitingVisit } from "./kept-visits.js";
+
 export const FIRST_TENANT_ID = "automodz";
 export const FIRST_STUDIO_ID = "studio-ahmedabad";
 
@@ -24,9 +26,8 @@ export const MAX_ADVANCE_BOOKING_DAYS = 30;
 export const MAX_SERVICE_SPAN_DAYS = 14;
 export const MAX_CUSTOMER_RESCHEDULES = 1; // Owner, 12 Dec 2026: every booking can be moved once.
 export const CANCELLATION_FREE_WINDOW_HOURS = 24;
-/** Unarrived bookings remain valid until the daily closing time IST on their scheduled day.
- * Unarrived bookings auto-cancel at close; late arrivals stay valid during the day.
- */
+/** A booking stays valid until closing time IST on its day; late arrivals are fine. After that it ends, or waits for a
+ * new time (kept-visits.ts). */
 export function bookingCloseHour(scheduledAt: string): number {
   const local = new Date(Date.parse(scheduledAt) + 330 * 60000);
   return local.getUTCDay() === 0 ? 19 : 21;
@@ -39,9 +40,16 @@ export function bookingMissedAt(scheduledAt: string): number {
   const dayStart = Math.floor((start + offset) / 86400000) * 86400000 - offset;
   return dayStart + bookingCloseHour(scheduledAt) * 3600000;
 }
-export function isBookingMissed(b: { status: string; scheduledAt: string; standbyArrivedAt?: string | null }, now: number = Date.now()): boolean {
-  if (b.standbyArrivedAt || (b.status !== "CONFIRMED" && b.status !== "PENDING")) return false;
-  return now >= bookingMissedAt(b.scheduledAt);
+type PlannedVisit = WaitingVisit & { scheduledAt: string; standbyArrivedAt?: string | null };
+const notHereAtClosing = (b: PlannedVisit, now: number): boolean =>
+  !b.standbyArrivedAt && (b.status === "CONFIRMED" || b.status === "PENDING") && now >= bookingMissedAt(b.scheduledAt);
+/** The car did not come and the booking is over. */
+export function isBookingMissed(b: PlannedVisit, now: number = Date.now()): boolean {
+  return notHereAtClosing(b, now) && !keptForNewTime(b);
+}
+/** The car did not come, but the booking stays: the customer picks a new time (kept-visits.ts). */
+export function needsNewTime(b: PlannedVisit, now: number = Date.now()): boolean {
+  return notHereAtClosing(b, now) && keptForNewTime(b);
 }
 export function isBookingLateToday(b: { status: string; scheduledAt: string; standbyArrivedAt?: string | null }, now: number = Date.now()): boolean {
   return (b.status === "CONFIRMED" || b.status === "PENDING") &&

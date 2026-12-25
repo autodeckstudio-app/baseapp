@@ -5,6 +5,7 @@ import type { Booking, StudioConfig, Service } from "@autodeck/core";
 import {
   bookedTimePassed,
   isBookingMissed,
+  needsNewTime,
   rescheduleRule,
   sameDayMoveDate,
 } from "@autodeck/core";
@@ -14,6 +15,7 @@ import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { rescheduleBookingSchema } from "../../schemas/booking.js";
 import { runRescheduleMove } from "../../lib/reschedule-move.js";
+import { moreThanOneBay } from "../../lib/moving-booking.js";
 import { localToUTC, computeScheduleEnd } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
@@ -55,11 +57,13 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
   }
 
   const missed = isBookingMissed(booking);
+  // The car did not come and the booking was kept: any free time, by the customer, the team or the office (kept-visits.ts).
+  const waiting = needsNewTime(booking);
 
   // Later the same day (owner, 25 Dec 2026): customer, team and office can all move a visit to a later free time on
   // its own day until closing, also after the booked time has passed. It does not use up the customer's one change.
   const sameDay = sameDayMoveDate(booking) === data.newDate;
-  if (user.claims.role === "studio" && !sameDay && bookedTimePassed(booking)) {
+  if (user.claims.role === "studio" && !sameDay && !waiting && bookedTimePassed(booking)) {
     throw new HttpsError("failed-precondition", "The booked time has passed. You can move it to later today. For another day, ask the office.");
   }
   const [serviceSnap, configSnap] = await Promise.all([
@@ -79,7 +83,7 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
   // move up to 4 hours ahead; every other category keeps the legacy 2/24h
   // rule until the premium request-and-approve flow is reviewed and activated.
   const rule = rescheduleRule(service.category);
-  if (isCustomer && !sameDay) {
+  if (isCustomer && !sameDay && !waiting) {
     if (booking.rescheduleCount >= rule.maxCount) {
       throw new HttpsError(
         "failed-precondition",
@@ -110,10 +114,10 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
 
   await assertNotPriorityHeld(db, { isCustomer, customerId: booking.customerId, date: data.newDate, time: data.newTime, serviceDurationMinutes: visitMinutes, config, now: new Date() });
 
-  const compatibleBays = config.bays.filter(
-    (b) => b.active && b.bayType === service.requiredBayType,
-  );
-  if (compatibleBays.length === 0) {
+  const stages = waiting ? await moreThanOneBay(db, booking, service) : null;
+  const types = stages ? [...new Set(stages.map((s) => s.requiredBayType))] : [service.requiredBayType];
+  const compatibleBays = config.bays.filter((b) => b.active && types.includes(b.bayType));
+  if (types.some((t) => !compatibleBays.some((b) => b.bayType === t))) {
     throw new HttpsError("failed-precondition", "No bays available for this service type.");
   }
 
@@ -133,7 +137,8 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
     newStart,
     newEstimatedEndAt,
     visitMinutes,
-    missed: missed || sameDay,
+    missed: missed || sameDay || waiting,
+    stages,
     auditAction: "booking.rescheduled",
   });
 

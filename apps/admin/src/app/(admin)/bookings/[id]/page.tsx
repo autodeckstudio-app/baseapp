@@ -5,7 +5,7 @@ import { carLook, customerKind, membershipCoveredLabel } from "@autodeck/core";
 import { goBackOrTo, replaceWithoutCounting } from "../../../../lib/go-back";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { bookingCode, isBookingMissed, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
+import { bookingCode, isBookingMissed, needsNewTime, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import {
   listenToBooking,
@@ -110,7 +110,7 @@ export default function BookingDetailPage() {
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
           <div className="of-facts-row">
-            <div className="of-card"><b>{isBookingMissed(booking) ? "Missed" : statusLabel(booking.status)}</b><small>{formatDayLong(booking.scheduledDate)}, {formatTime(booking.scheduledAt)}</small></div>
+            <div className="of-card"><b>{isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? "Needs a new time" : statusLabel(booking.status)}</b><small>{formatDayLong(booking.scheduledDate)}, {formatTime(booking.scheduledAt)}</small></div>
             <div className="of-card"><b>{formatPaise(booking.totalAmount)}</b><small>{pay}</small></div>
           </div>
           {booking.id===id&&booking.tenantId===claims?.tenantId&&booking.status==='COMPLETED'?<VisitFeedback target={{bookingId:booking.id}}/>:null}

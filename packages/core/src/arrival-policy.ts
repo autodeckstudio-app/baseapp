@@ -4,9 +4,10 @@
  * 1. Once the booked time has passed and the car has not come, nobody is asked to pay online.
  * 2. Until closing time that day the customer, the team or the office can move the visit to a later free time
  *    the same day. That does not use up the customer's one change.
- * 3. Not here by closing time: the booking is cancelled by itself (functions/src/lib/missed-bookings.ts).
- * 4. What was paid is then not refunded, and only the admin can decide otherwise. Bookings paid under the
- *    earlier promise (20% kept, the rest refunded) keep that promise: see noShowRule on the booking.
+ * 3. Not here by closing time: an unpaid wash or detail is cancelled by itself. Everything else stays booked, without a
+ *    time, until the customer picks a new one (kept-visits.ts, functions/src/lib/missed-bookings.ts).
+ * 4. Nothing is refunded by itself. What was paid stays with the booking, and only the admin can give it back. Bookings
+ *    paid under the earlier promise (20% kept, the rest refunded on a cancel) keep that promise: see noShowRule.
  */
 import { bookingMissedAt } from "./constants.js";
 

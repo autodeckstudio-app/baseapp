@@ -8,7 +8,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { Booking, Service, StudioConfig } from "@autodeck/core";
-import { isBookingMissed } from "@autodeck/core";
+import { isBookingMissed, needsNewTime } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertTenant, assertStudio } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -68,7 +68,7 @@ export const decideBookingRescheduleRequest = onCall({ region: "asia-south1", en
   }
   const guard = canDecideRescheduleRequest(booking, req);
   if (!guard.ok) throw new HttpsError(guard.code as never, guard.message);
-  if (isBookingMissed(booking)) {
+  if (isBookingMissed(booking) || needsNewTime(booking)) {
     throw new HttpsError("failed-precondition", "The appointment has already passed; this request can no longer be approved.");
   }
 
