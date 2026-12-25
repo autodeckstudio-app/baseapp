@@ -18,7 +18,7 @@ import { useNewAlerts } from "../../hooks/useNewAlerts";
 import { useStudioDay } from "../../hooks/useStudioDay";
 import { ADMIN_APPROVAL_ENABLED } from "../../lib/backend-features";
 import { auth } from "../../lib/firebase";
-import { weekBars } from "../../lib/my-week";
+import { closedForMe, weekBars } from "../../lib/my-week";
 
 const clock = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 
@@ -31,13 +31,15 @@ export default function MeScreen() {
   const alerts = useNewAlerts();
   const ready = state.status === "ready";
   const week = useMyWeek(ready ? state.claims.tenantId : null, day.person?.id ?? null, today);
-  const [ask, setAsk] = useState<"broken" | "pin" | null>(null);
+  const [ask, setAsk] = useState<"broken" | "pin" | "time" | null>(null);
   if (!ready) return <LoadingState />;
 
   const acts = day.actions;
   const rec = day.record;
   const team = day.person?.team ? `${STAFF_TEAM_LABEL[day.person.team]} team` : state.claims.role === "admin" ? "Office" : "Studio team";
-  const now = !day.ready ? "" : !rec?.checkInAt ? "not checked in yet" : rec.checkOutAt ? `left at ${clock(rec.checkOutAt)}` : `here since ${clock(rec.checkInAt)}`;
+  const breakSince = rec?.breaks?.find((b) => !b.endedAt)?.startedAt;
+  const now = !day.ready ? "" : !rec?.checkInAt ? "not checked in yet" : rec.checkOutAt ? `left at ${clock(rec.checkOutAt)}` : breakSince ? `on a break since ${clock(breakSince)}` : `here since ${clock(rec.checkInAt)}`;
+  const forgot = closedForMe(week);
   const { bars, total } = weekBars(week, rec, today, Date.now());
 
   function leave() {
@@ -66,6 +68,10 @@ export default function MeScreen() {
           </HallWords>
         </Hall>
       )}>
+        {acts.bs || acts.be ? <Panel>{acts.be
+          ? <ListRow title={day.busy === "be" ? "Ending your break" : "You are on a break"} sub="Your hours are paused" end="End break" onPress={() => void day.run("be")} />
+          : <ListRow title={day.busy === "bs" ? "Starting your break" : "Take a break"} end="Start" onPress={() => void day.run("bs")} />}</Panel> : null}
+        {forgot ? <Panel><ListRow title={`${forgot.day} was closed at ${clock(forgot.at)}`} sub="You did not check out. Left at another time?" long end="Tell" onPress={() => setAsk("time")} /></Panel> : null}
         {total ? (
           <Section title="This week" note={total}>
             <View style={{ ...panel, flexDirection: "row", gap: 10, paddingHorizontal: 16, paddingTop: 18, paddingBottom: 12 }}>
@@ -95,8 +101,8 @@ export default function MeScreen() {
         <Panel><ListRow title="Sign out" sub={day.person?.phone ?? state.user.email ?? undefined} end="Sign out" onPress={leave} /></Panel>
         <Text style={{ fontSize: 12, lineHeight: 18, color: floor.soft, textAlign: "center" }}>{CAR_CREDIT}</Text>
       </FloorPage>
-      <Sheet open={ask !== null} title={ask === "pin" ? "Ask for a new PIN" : "Something is broken"} onClose={() => setAsk(null)}>
-        {ask ? <StaffProblem key={ask} uid={state.user.uid} tenantId={state.claims.tenantId} studioId={state.claims.studioId ?? null} {...(ask === "pin" ? { start: "I need a new PIN." } : {})} /> : null}
+      <Sheet open={ask !== null} title={ask === "pin" ? "Ask for a new PIN" : ask === "time" ? "When did you leave?" : "Something is broken"} onClose={() => setAsk(null)}>
+        {ask ? <StaffProblem key={ask} uid={state.user.uid} tenantId={state.claims.tenantId} studioId={state.claims.studioId ?? null} {...(ask === "pin" ? { start: "I need a new PIN." } : ask === "time" && forgot ? { start: `On ${forgot.day} I left at ` } : {})} /> : null}
       </Sheet>
     </View>
   );

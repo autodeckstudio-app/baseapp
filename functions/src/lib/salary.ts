@@ -1,0 +1,35 @@
+// Salaries: worked out from the days on record, paid once per person per month, and written as one spending line so the
+// month's report agrees. Everything is read and added up here; an app only shows the result.
+import { HttpsError } from "firebase-functions/v2/https";
+import type { DocumentSnapshot, Firestore, Transaction } from "firebase-admin/firestore";
+import { monthPay, type Employee, type Expense, type SalaryPayment, type StaffMonth, type StudioConfig } from "@autodeck/core";
+import { COLLECTIONS } from "@autodeck/database";
+import { readMonth, studioDate } from "./staff-days.js";
+
+export const salaryId = (tenantId: string, employeeId: string, month: string): string => `${tenantId}__${employeeId}__${month}`;
+export const salaryRef = (db: Firestore, tenantId: string, employeeId: string, month: string) => db.collection(COLLECTIONS.salaries()).doc(salaryId(tenantId, employeeId, month));
+
+/** One person's month: their days, what they earned, what they already had, and whether it is paid. */
+export async function staffMonth(db: Firestore, e: Employee, month: string, now: Date = new Date()): Promise<StaffMonth> {
+  const today = studioDate(now);
+  const [records, config, advances, paid] = await Promise.all([
+    readMonth(db, e, month, today),
+    e.studioId ? db.collection(COLLECTIONS.studioConfig()).doc(e.studioId).get() : null,
+    db.collection(COLLECTIONS.expenses()).where("employeeId", "==", e.id).where("month", "==", month).get(),
+    salaryRef(db, e.tenantId, e.id, month).get(),
+  ]);
+  return {
+    employeeId: e.id, name: e.name, active: e.active, terms: e.pay ?? null,
+    pay: monthPay({ month, today, terms: e.pay ?? null, holidays: (config?.data() as StudioConfig | undefined)?.holidays ?? [], records, leftOn: e.terminatedAt ? studioDate(new Date(e.terminatedAt)) : null }),
+    advancePaise: advances.docs.map((d) => d.data() as Expense).filter((x) => x.tenantId === e.tenantId && x.category === "SALARY_ADVANCE").reduce((n, x) => n + x.amount, 0),
+    paid: (paid.data() as SalaryPayment | undefined) ?? null,
+  };
+}
+
+/** Salary lines are changed only where the salary is, and an advance already taken off a paid salary stays as it is. */
+export async function assertSpendOpen(tx: Transaction, db: Firestore, x: Pick<Expense, "tenantId" | "category" | "month" | "employeeId">): Promise<void> {
+  if (x.category === "SALARY") throw new HttpsError("failed-precondition", "This is a paid salary. Undo it on the person's page in Team.");
+  if (x.category !== "SALARY_ADVANCE" || !x.employeeId) return;
+  const paid: DocumentSnapshot = await tx.get(salaryRef(db, x.tenantId, x.employeeId, x.month));
+  if (paid.exists) throw new HttpsError("failed-precondition", "That month's salary is already paid. Undo it on the person's page in Team first.");
+}

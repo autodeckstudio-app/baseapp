@@ -3,6 +3,8 @@ import { z } from "zod";
 const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Must be YYYY-MM-DD");
 const monthString = z.string().regex(/^\d{4}-\d{2}$/, "Must be YYYY-MM");
 
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Must be HH:MM");
+
 export const attendanceCheckSchema = z.object({
   notes: z.string().max(300).optional(),
 }).strict();
@@ -22,6 +24,8 @@ export const markAttendanceSchema = z.object({
   date: dateString,
   status: z.enum(["PRESENT", "HALF_DAY", "ABSENT", "ON_LEAVE"]),
   notes: z.string().max(300).optional(),
+  // The office puts the times right: studio clock, 24 hours. `out` is empty only for a day still running.
+  times: z.object({ in: clock, out: clock.nullable() }).strict().optional(),
 }).strict();
 
 export type AttendanceCheckInput = z.infer<typeof attendanceCheckSchema>;

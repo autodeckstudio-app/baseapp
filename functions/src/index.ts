@@ -148,6 +148,13 @@ export { endAttendanceBreak } from "./functions/attendance/endAttendanceBreak.js
 export { getStudioAttendance } from "./functions/attendance/getStudioAttendance.js";
 export { getEmployeeAttendance } from "./functions/attendance/getEmployeeAttendance.js";
 export { markAttendance } from "./functions/attendance/markAttendance.js";
+export { getFloorPeople } from "./functions/employee/getFloorPeople.js";
+export { updateStaffDetails } from "./functions/employee/updateStaffDetails.js";
+export { restoreStaffMember } from "./functions/employee/restoreStaffMember.js";
+export { getStaffPay } from "./functions/employee/getStaffPay.js";
+export { paySalary } from "./functions/employee/paySalary.js";
+export { undoSalary } from "./functions/employee/undoSalary.js";
+export { assignJob } from "./functions/job/assignJob.js";
 
 // âââ Expenses (M6 Automodz Office) âââââââââââââââââââââââââââââââââââââââââ
 export { createExpense } from "./functions/expense/createExpense.js";

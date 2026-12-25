@@ -40,6 +40,7 @@ import {
 } from "../../lib/protection-effects.js";
 import { readConsultPaymentBinding } from "../../lib/consult-payment.js";
 import { assertFittedPartsPaid } from "../../lib/store-fitting.js";
+import { leadOf, takeIfFree } from "../../lib/car-lead.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { readBayTypeLocks, writeBayTypeLocks, cancelledHeldJobIds } from "../../lib/bay-type-lock.js";
 import { isReservationBackedPending, jobDuePaise, mayGoHomeUnpaid } from "@autodeck/core";
@@ -78,6 +79,7 @@ export const advanceJobStatus = onCall(
     const receiptId=createHash('sha256').update(JSON.stringify([job.tenantId,data.jobId,user.uid,data.operationId])).digest('hex');
     const receiptRef=db.collection(COLLECTIONS.jobStageCommands()).doc(receiptId);
     const fingerprint=createHash('sha256').update(JSON.stringify(data)).digest('hex');
+    const lead = await leadOf(user);
     const result = await db.runTransaction(async (tx) => {
       // All reads before any writes. Re-read the job fresh INSIDE the
       // transaction (Phase 5B P1-5 fix) — this function previously computed
@@ -557,6 +559,7 @@ export const advanceJobStatus = onCall(
       tx.create(receiptRef,{id:receiptId,jobId,tenantId:freshJob.tenantId,studioId:freshJob.studioId,actor:user.uid,fingerprint,previousStatus:freshJob.status,newStatus:nextStatus,createdAt:now});
       if(sharedHandover){const outcomes={...sharedHandover.manifest["outcomes"],[jobId]:{status:"delivered",at:now,by:user.uid}};const expected=sharedHandover.manifest["expected"];tx.update(sharedHandover.ref,{outcomes,status:Object.keys(expected).every(id=>outcomes[id]?.status==="delivered")?"complete":"incomplete",updatedAt:now});}
       tx.update(db.collection(COLLECTIONS.jobs()).doc(data.jobId), {
+        ...(nextStatus === "IN_PROGRESS" ? takeIfFree(freshJob, lead) : {}),
         status: nextStatus,
         statusHistory: [...freshJob.statusHistory, newHistoryEntry],
         updatedAt: now,

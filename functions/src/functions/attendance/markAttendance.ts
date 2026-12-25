@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { AttendanceRecord } from "@autodeck/core";
+import type { AttendanceBreak, AttendanceRecord } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -8,12 +8,15 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { markAttendanceSchema } from "../../schemas/attendance.js";
 import { rosterRecordById } from "../../lib/roster.js";
+import { atClock, breaksWithin, minutesBetween, studioDate } from "../../lib/staff-days.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
-// Admin-only: record or correct an employee's status for a date (ABSENT /
-// ON_LEAVE / HALF_DAY / PRESENT). Never alters recorded check-in/out times —
-// a PRESENT mark on a day with no times simply records the status, which the
-// office sees as an unverified presence needing the employee's own check-in.
+const timesOf = (c: Partial<AttendanceRecord>) => (c.checkInAt ? { checkInAt: c.checkInAt, checkOutAt: c.checkOutAt ?? null, workedMinutes: c.workedMinutes ?? 0 } : {});
+
+// Admin-only: record or correct an employee's day: the kind of day (ABSENT /
+// ON_LEAVE / HALF_DAY / PRESENT) and, when given, the time they came and left.
+// Without times, recorded check-in/out times stay as they are. Hours are always
+// worked out here, and a day the system closed counts as looked at once saved.
 export const markAttendance = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "admin");
@@ -33,24 +36,37 @@ export const markAttendance = onCall({ region: "asia-south1" , enforceAppCheck: 
   const docId = `${employee.tenantId}__${employee.id}__${data.date}`;
   const ref = db.collection(COLLECTIONS.attendance()).doc(docId);
 
+  const today = studioDate();
+  if (data.times && data.date > today) throw new HttpsError("invalid-argument", "This day has not started yet.");
+  const from = data.times ? atClock(data.date, data.times.in) : 0, to = data.times?.out ? atClock(data.date, data.times.out) : null;
+  if (to !== null && to <= from) throw new HttpsError("invalid-argument", "They cannot leave before they came.");
+  if (data.times && to === null && data.date !== today) throw new HttpsError("invalid-argument", "Add the time they left.");
+  if (Math.max(from, to ?? 0) > Date.now()) throw new HttpsError("invalid-argument", "That time is still to come.");
+  const corrected = (breaks: AttendanceBreak[]) => {
+    if (!data.times) return {};
+    const kept = to === null ? breaks.filter((b) => Date.parse(b.startedAt) >= from) : breaksWithin(breaks, from, to);
+    return { checkInAt: new Date(from).toISOString(), checkOutAt: to === null ? null : new Date(to).toISOString(), breaks: kept, workedMinutes: to === null ? 0 : minutesBetween(from, to, kept), autoClosed: false, correctedAt: now };
+  };
+
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (snap.exists) {
       const before = snap.data() as AttendanceRecord;
       tx.update(ref, {
+        ...corrected(before.breaks),
         status: data.status,
         notes: data.notes ?? before.notes,
         markedBy: user.uid,
         updatedAt: now,
       });
       writeAuditLog(tx, {
-        action: "attendance.marked",
+        action: data.times ? "attendance.corrected" : "attendance.marked",
         entityType: "attendance",
         entityId: docId,
         user,
         studioId: before.studioId,
-        before: { status: before.status },
-        after: { status: data.status },
+        before: { status: before.status, ...(data.times ? { checkInAt: before.checkInAt, checkOutAt: before.checkOutAt, workedMinutes: before.workedMinutes } : {}) },
+        after: { name: employee.name ?? "", date: data.date, status: data.status, ...timesOf(corrected(before.breaks)) },
       });
     } else {
       const record: AttendanceRecord = {
@@ -65,6 +81,7 @@ export const markAttendance = onCall({ region: "asia-south1" , enforceAppCheck: 
         checkOutAt: null,
         breaks: [],
         workedMinutes: 0,
+        ...corrected([]),
         notes: data.notes ?? null,
         markedBy: user.uid,
         createdAt: now,
@@ -72,12 +89,12 @@ export const markAttendance = onCall({ region: "asia-south1" , enforceAppCheck: 
       };
       tx.set(ref, record);
       writeAuditLog(tx, {
-        action: "attendance.marked",
+        action: data.times ? "attendance.corrected" : "attendance.marked",
         entityType: "attendance",
         entityId: docId,
         user,
         studioId: employee.studioId,
-        after: { status: data.status, date: data.date },
+        after: { name: employee.name ?? "", date: data.date, status: data.status, ...timesOf(corrected([])) },
       });
     }
   });

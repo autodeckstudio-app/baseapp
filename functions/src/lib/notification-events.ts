@@ -639,6 +639,11 @@ export async function buildStaffAlerts(
       entityId: log.entityId,
       dedupeKey: `${log.id}-staff-${uid}`,
     }));
+  } else if (log.action === "job.assigned") {
+    // Only the person who was given the car hears it, and never about a car they took themselves.
+    const to = String(log.metadata?.["toUid"] ?? "");
+    if (!to || to === log.performedBy) return [];
+    return [{ userId: to, type: "floor_alert_staff", title: "This car is yours now", body: String(log.after?.["registrationNumber"] ?? "") || "Open the car to see the work.", entityType: "Job", entityId: log.entityId, dedupeKey: `${log.id}-staff-${to}` }];
   } else if (customerAsk(log)) {
     const ask = customerAsk(log)!;
     title = ask.title; body = ask.body; entityType = ask.entityType; entityId = ask.entityId;

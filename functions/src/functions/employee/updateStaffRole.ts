@@ -9,6 +9,7 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { updateStaffRoleSchema } from "../../schemas/employee.js";
+import { assertNotOwner } from "../../lib/roleResolver.js";
 
 // Admin-only. Changes a staff member's role/studio scope. Custom claims and the
 // Employee record are updated together so they never drift out of sync.
@@ -34,6 +35,8 @@ export const updateStaffRole = onCall({ region: "asia-south1", enforceAppCheck: 
   if (existing.terminatedAt) {
     throw new HttpsError("failed-precondition", "Cannot change role of a terminated employee.");
   }
+
+  assertNotOwner(user, existing);
 
   const adminAuth = getAuth();
   // Roster entries whose person has not signed in yet have no account to

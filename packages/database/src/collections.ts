@@ -163,6 +163,7 @@ export const COLLECTIONS = {
   offlineReturnRecords: () => "offlineReturnRecords",
   pickupHandovers: () => "pickupHandovers",
   pushTokens: () => "pushTokens",
+  salaries: () => "salaries",
   servicePrivate: () => "servicePrivate",
   serviceQuoteJourneys: () => "serviceQuoteJourneys",
   staffDocumentUploads: () => "staffDocumentUploads",

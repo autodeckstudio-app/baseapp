@@ -85,6 +85,10 @@ export type RateLimitAction =
   | "attendance.mark"
   | "attendance.readStudio"
   | "attendance.readEmployee"
+  | "staff.people"
+  | "staff.pay"
+  | "employee.update"
+  | "job.assign"
   | "expense.create"
   | "expense.update"
   | "expense.delete"
@@ -250,6 +254,10 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "attendance.mark": { limit: 60, windowMs: 60_000 },
   "attendance.readStudio": { limit: 120, windowMs: 60_000 },
   "attendance.readEmployee": { limit: 120, windowMs: 60_000 },
+  "staff.people": { limit: 120, windowMs: 60_000 },
+  "staff.pay": { limit: 60, windowMs: 60_000 },
+  "employee.update": { limit: 60, windowMs: 60_000 },
+  "job.assign": { limit: 60, windowMs: 60_000 },
   "expense.create": { limit: 30, windowMs: 60_000 },
   "expense.update": { limit: 30, windowMs: 60_000 },
   "expense.delete": { limit: 30, windowMs: 60_000 },

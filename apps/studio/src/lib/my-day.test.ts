@@ -8,11 +8,11 @@ describe("my day actions", () => {
     expect(dayActions(null)).toEqual({ in: true, bs: false, be: false, out: false });
     expect(dayActions(rec({}))).toEqual({ in: true, bs: false, be: false, out: false });
   });
-  it("working: check out only - break start is removed from the UI (basket item 3), end break stays for an open break", () => {
-    expect(dayActions(rec({ checkInAt: "2026-10-26T04:00:00Z" }))).toEqual({ in: false, bs: false, be: false, out: true });
+  it("working: start a break or check out (owner asked for breaks again, 25 Dec 2026)", () => {
+    expect(dayActions(rec({ checkInAt: "2026-10-26T04:00:00Z" }))).toEqual({ in: false, bs: true, be: false, out: true });
   });
-  it("on break: only end break", () => {
-    expect(dayActions(rec({ checkInAt: "x", breaks: [{ startedAt: "y" }] }))).toEqual({ in: false, bs: false, be: false, out: true });
+  it("on break: end it, or end it and check out", () => {
+    expect(dayActions(rec({ checkInAt: "x", breaks: [{ startedAt: "y", endedAt: "z" }, { startedAt: "y" }] }))).toEqual({ in: false, bs: false, be: true, out: true });
   });
   it("checked out: nothing", () => {
     expect(dayActions(rec({ checkInAt: "x", checkOutAt: "z" }))).toEqual({ in: false, bs: false, be: false, out: false });
@@ -24,10 +24,7 @@ describe("Account attendance rows use the same gating as Today (source guard onl
   it("shows each attendance button only when dayActions allows it", () => {
     const src = readFileSync(new URL("../app/(tabs)/account.tsx",import.meta.url), "utf8");
     for (const k of ["in", "out"]) expect(src).toMatch(new RegExp(`[{:] ?acts\\.${k} \\? <Button`));
-    // Start break is gone from the codebase, not merely gated off (peer final UI,
-    // 2 Nov basket item 3). "End break" stays only while a break is open so a
-    // mid-break day can still be finished and checked out.
-    expect(src).not.toContain("Start break");
+    for (const k of ["bs", "be"]) expect(src).toContain(`acts.${k}`);
   });
 });
 
@@ -48,7 +45,7 @@ type Rec = { checkInAt: string | null; checkOutAt: string | null; breaks: { star
 const server = {
   in: (r: Rec) => r === null,
   bs: (r: Rec) => r !== null && r.checkOutAt === null && !r.breaks.some((b) => b.endedAt === null),
-  be: (_r: Rec) => false,
+  be: (r: Rec) => r !== null && r.checkOutAt === null && r.breaks.some((b) => b.endedAt === null),
   out: (r: Rec) => r !== null && r.checkOutAt === null,
 };
 describe("buttons match what the server would accept (source-derived model)", () => {
@@ -62,11 +59,7 @@ describe("buttons match what the server would accept (source-derived model)", ()
   for (const [name, r] of states) {
     it(name, () => {
       const ui = dayActions(r as never);
-      // Basket item 3 (UI-only): "Start break" is never offered even though the server still
-      // accepts it - the backend and history are intentionally untouched. The other buttons
-      // keep matching what the server would accept, including "End break" for an open break.
-      expect(ui.bs, `${name} / bs`).toBe(false);
-      for (const k of ["in", "out"] as const) {
+      for (const k of ["in", "bs", "be", "out"] as const) {
         const serverOk = server[k](r);
         expect(ui[k], `${name} / ${k}`).toBe(serverOk);
       }

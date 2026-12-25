@@ -7,6 +7,7 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { deleteExpenseSchema } from "../../schemas/expense.js";
+import { assertSpendOpen } from "../../lib/salary.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 // Admin-only: remove a wrongly-recorded expense. Audited with full before-state.
@@ -28,6 +29,7 @@ export const deleteExpense = onCall({ region: "asia-south1" , enforceAppCheck: s
     }
     assertStudio(user, before.studioId, "Expense");
 
+    await assertSpendOpen(tx, db, before);
     tx.delete(ref);
     writeAuditLog(tx, {
       action: "expense.deleted",

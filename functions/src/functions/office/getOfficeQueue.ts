@@ -68,9 +68,9 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     scan(col(COLLECTIONS.reviews()).where("rating", "in", [1, 2, 3]), lowReviewWaiting),
     count(col(COLLECTIONS.staffDocuments()).where("status", "==", "submitted")),
     count(col(COLLECTIONS.refundRequests()).where("status", "==", "awaiting_second_approval")),
-    // Newest first on the existing (tenantId, studioId, status, scheduledAt) index, so an old
-    // pile of cancelled bookings never pushes a fresh no-show out of the scan.
-    scan(col(COLLECTIONS.bookings()).where("studioId", "==", FIRST_STUDIO_ID).where("status", "==", "CANCELLED").orderBy("scheduledAt", "desc"), noShowWaiting),
+    // Only the last 120 days, so an old pile of cancelled bookings never pushes a fresh no-show out of the scan.
+    // A start date reads the existing ascending index; newest-first would need another one.
+    scan(col(COLLECTIONS.bookings()).where("studioId", "==", FIRST_STUDIO_ID).where("status", "==", "CANCELLED").where("scheduledAt", ">=", new Date(Date.now() - 120 * 86_400_000).toISOString()), noShowWaiting),
     // Customer-added protections wait as "unverified" under each car (collection-group index).
     (async () => {
       const q = db.collectionGroup(COLLECTION_GROUPS.protections).where("tenantId", "==", tenantId).where("status", "==", "unverified");

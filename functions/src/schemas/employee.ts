@@ -29,6 +29,32 @@ export const deactivateStaffMemberSchema = z.object({
   employeeId: z.string().min(1),
 }).strict();
 
+const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Must be YYYY-MM-DD");
+
+// Admin only. A corrected name, or salary, day off and first paid day.
+export const updateStaffDetailsSchema = z.object({
+  employeeId: z.string().min(1).max(128),
+  name: z.string().trim().min(2).max(100).optional(),
+  pay: z.object({ monthlyPaise: z.number().int().min(0).max(100_000_000), dayOff: z.number().int().min(0).max(6).nullable(), from: dateString }).strict().optional(),
+}).strict().refine((d) => d.name !== undefined || d.pay !== undefined, "Nothing to change.");
+
+export const restoreStaffMemberSchema = z.object({ employeeId: z.string().min(1).max(128) }).strict();
+export const getFloorPeopleSchema = z.object({}).strict();
+
+const monthString = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Must be YYYY-MM");
+export const getStaffPaySchema = z.object({ month: monthString }).strict();
+export const paySalarySchema = z.object({
+  employeeId: z.string().min(1).max(128),
+  month: monthString,
+  extraPaise: z.number().int().min(-100_000_000).max(100_000_000),
+  extraNote: z.string().trim().max(200).optional(),
+  paidVia: z.enum(["CASH", "UPI", "CARD", "BANK_TRANSFER", "OTHER"]),
+  paidOn: dateString,
+  // What the office saw. If a day changed since, the save is refused so nobody pays the wrong amount.
+  duePaise: z.number().int().positive().max(200_000_000),
+}).strict().refine((d) => d.extraPaise === 0 || !!d.extraNote, "Say what the extra amount is for.");
+export const undoSalarySchema = z.object({ employeeId: z.string().min(1).max(128), month: monthString }).strict();
+
 export const staffPinSignInSchema = z.object({ phone: mobile, pin }).strict();
 
 // Admin only. Sets or resets a staff member's PIN, and their sign-in mobile number with it.

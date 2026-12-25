@@ -26,6 +26,10 @@ export interface AttendanceRecord {
   breaks: AttendanceBreak[]; // append-only embedded array
   // Server-computed at checkout: (checkOutAt - checkInAt) minus break time.
   workedMinutes: number;
+  /** They never checked out, so the system closed the day at the studio's closing time. The office looks at it once. */
+  autoClosed?: boolean;
+  /** The office put the times right by hand. */
+  correctedAt?: string | null;
   notes: string | null;
   // uid who recorded the latest mutation (self check-in, or admin marking).
   markedBy: string;

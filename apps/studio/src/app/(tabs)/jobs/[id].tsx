@@ -13,6 +13,7 @@ import {VisitBayControl} from '../../../components/VisitBayControl';
 import {JoinVisit} from '../../../components/JoinVisit';
 import {useSharedVisit} from '../../../lib/use-shared-visit';
 import {visitReviewedServiceStage} from "@autodeck/core";
+import { CarPerson } from "../../../components/CarPerson";
 import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { FittedSheet, FoundOnCar, WaitingSheet, WorkCard } from "../../../components/WorkCard";
 import { useJobWork } from "../../../lib/use-job-work";
@@ -971,6 +972,7 @@ export default function JobDetailScreen() {
 
         <Block title="Work">
           <Panel>
+            <CarPerson job={job} />
             {job.visitId ? <ListRow title={sharedVisit.progress?.headline ?? (sharedVisit.error ? "This visit did not load" : "Checking visit")} sub="One visit, more than one job" /> : null}
             {(job.visitId && sharedVisit.progress ? sharedVisit.progress.services.map((s) => ({ id: s.id, name: s.name, status: s.status as string | undefined })) : work && !closed && !["come", "price", "ok", "bay"].includes(step) ? [] : names.map((name) => ({ id: name, name, status: undefined }))).map((s) => <ListRow key={s.id} title={s.name} end={s.status} tone="ink" />)}
             {job.status === "STANDBY" ? <ListRow title="No bay yet" sub={`Waiting since ${clock(job.standbyArrivedAt ?? job.createdAt)}`} /> : <ListRow title={bayName} sub={isMultiDay && !outside ? `Day ${dayCount.at} of ${dayCount.of}, kept until ${dayWord(job.estimatedEndDate)}` : laterBay ? `Then ${laterBay.name}, kept for this car` : undefined} {...(canMoveBay ? { end: outside ? "Bring back" : "Move", onPress: () => openSheet("bay") } : {})} />}

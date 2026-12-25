@@ -4,6 +4,7 @@ export type ExpenseCategory =
   | "EQUIPMENT"
   | "RENT"
   | "UTILITIES"
+  | "SALARY"
   | "SALARY_ADVANCE"
   | "MAINTENANCE"
   | "MARKETING"
@@ -27,6 +28,8 @@ export interface Expense {
   date: string; // YYYY-MM-DD (Asia/Kolkata business date)
   month: string; // YYYY-MM, denormalized from date
   notes: string | null;
+  /** Salary and advances: whose. A salary line is changed only from the person's own page. */
+  employeeId?: string;
   createdBy: string; // auth uid of the admin who recorded it
   createdAt: string; // ISO
   updatedAt: string; // ISO

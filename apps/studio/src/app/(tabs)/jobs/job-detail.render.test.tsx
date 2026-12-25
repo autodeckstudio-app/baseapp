@@ -1,4 +1,4 @@
-vi.mock('../../../hooks/useAuth',()=>({useAuth:()=>({status:'unauthenticated'})}));
+vi.mock('../../../hooks/useMyDay',()=>({useMyDay:()=>({person:null})}));vi.mock('../../../hooks/useAuth',()=>({useAuth:()=>({status:'unauthenticated'})}));
 const visit=vi.hoisted(()=>({get:vi.fn()}));vi.mock('../../../lib/visit-service',()=>({getVisit:(...a:any[])=>visit.get(...a),getVisitBill:async()=>{throw Error('No money fixture in this stage-only test')}}));
 vi.mock('../../../lib/work-targets-service',()=>({listenToWorkTargets:(_s:any,cb:any)=>{cb([]);return()=>{}}}));
 // Mounts the REAL JobDetailScreen (the actual route component) with firebase

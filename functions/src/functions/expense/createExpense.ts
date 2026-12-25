@@ -8,6 +8,8 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { createExpenseSchema } from "../../schemas/expense.js";
 import { assertValidMinorUnits } from "../../lib/pricing.js";
+import { rosterRecordById } from "../../lib/roster.js";
+import { assertSpendOpen } from "../../lib/salary.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 // Admin-only: record a studio operating expense. `month` is derived
@@ -21,6 +23,7 @@ export const createExpense = onCall({ region: "asia-south1" , enforceAppCheck: s
   assertValidMinorUnits(data.amount, "amount");
 
   const db = getFirestore();
+  if (data.employeeId) await rosterRecordById(user, data.employeeId);
   const ref = db.collection(COLLECTIONS.expenses()).doc();
   const now = new Date().toISOString();
 
@@ -35,12 +38,14 @@ export const createExpense = onCall({ region: "asia-south1" , enforceAppCheck: s
     date: data.date,
     month: data.date.slice(0, 7),
     notes: data.notes ?? null,
+    ...(data.employeeId ? { employeeId: data.employeeId } : {}),
     createdBy: user.uid,
     createdAt: now,
     updatedAt: now,
   };
 
   await db.runTransaction(async (tx) => {
+    await assertSpendOpen(tx, db, expense);
     tx.set(ref, expense);
     writeAuditLog(tx, {
       action: "expense.created",
