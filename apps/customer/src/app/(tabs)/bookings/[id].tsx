@@ -156,7 +156,7 @@ export default function BookingDetailScreen() {
   const [jobRead, setJobRead] = useState(false);
   const sharedVisit=useSharedVisit(job,booking?.updatedAt);
   const visitFunding=useVisitBill(sharedVisit?.data);
-  const groupedPaymentLabel=job?.visitId?(visitFundingLabel(sharedVisit?.data,visitFunding.bill,job.id,visitFunding.error)??'Checking visit bill'):null;
+  const groupedPaymentLabel=job?.visitId?(visitFundingLabel(sharedVisit?.data,visitFunding.bill,job.id,visitFunding.error)??'Loading the bill'):null;
   const sharedProgress=sharedVisit?.data?.status==='grouped'?visitProgress(sharedVisit.data):null;
   const [payment, setPayment] = useState<Payment | null>(null);
   const[paymentRead,setPaymentRead]=useState<'loading'|'ready'|'error'>('loading');const[paymentScope,setPaymentScope]=useState('');const paymentGeneration=useRef(0);const resumeLock=useRef(false);

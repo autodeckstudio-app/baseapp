@@ -15,7 +15,7 @@ export function visitProgress(view:Extract<VisitRead,{status:'grouped'}>){
   const dates=active.map(m=>m.history.filter(h=>h.status===step).map(h=>h.changedAt).sort().at(-1));
   if(active.length&&dates.every((d):d is string=>!!d)){const changedAt=dates.sort().at(-1);if(changedAt)history.push({status:step,changedAt});}
  }
- return{status,history,headline:sharedVisitLabel(view.state),line:`${active.length} services · One visit`,services:view.members.map(m=>({id:m.jobId,name:m.lines.map(l=>l.name).join(' + '),status:m.serviceStatus})),finalLabel:view.state==='handover_incomplete'?'Handover incomplete':undefined};
+ return{status,history,headline:sharedVisitLabel(view.state),line:`${active.length} ${active.length===1?'service':'services'} · One visit`,services:view.members.map(m=>({id:m.jobId,name:m.lines.map(l=>l.name).join(' + '),status:m.serviceStatus})),finalLabel:view.state==='handover_incomplete'?'Handover incomplete':undefined};
 }
 /** A job status is not proof its recorded work is complete. Use the reviewed
  * member label, which can hold READY_FOR_DELIVERY at Check work or paused. */

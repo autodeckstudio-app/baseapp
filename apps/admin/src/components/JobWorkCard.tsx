@@ -60,14 +60,15 @@ export function JobWorkCard({ job, approvals, booking }: { job: ServiceJob; appr
   return (
     <div className="of-trio">
       {TEAMS.map(([team, name]) => { const mine = parts.filter((p) => p.team === team); return mine.length ? <Sec key={team} title={name}><Rows>{mine.map(row)}</Rows></Sec> : null; })}
-      <Sec title="Bill">
+      {/* A joined visit has one bill for all its services, shown below. */}
+      {job.visitId ? null : <Sec title="Bill">
         <Rows>
           {amounts.map((a) => <Row key={a.id} title={a.name} end={formatPaise(a.paise)} tone="plain" />)}
           {rest !== 0 ? <Row title={rest > 0 ? "Tax and pickup" : "Offers and Club"} end={formatPaise(rest)} tone="plain" /> : null}
-          <Row title="Total" sub={job.paymentStatus === "paid" ? "Paid" : job.visitId ? "On the visit bill" : mayGoHomeUnpaid(job) ? "Pays later" : "Not paid"} end={formatPaise(job.totalAmount)} tone="plain" />
+          <Row title="Total" sub={job.paymentStatus === "paid" ? "Paid" : mayGoHomeUnpaid(job) ? "Pays later" : "Not paid"} end={formatPaise(job.totalAmount)} tone="plain" />
           {hasPlannedEnd(job) && !["DELIVERED", "CANCELLED"].includes(job.status) ? <Row title="Goes home" end={formatDate(goesHomeOn(job))} tone="plain" /> : null}
         </Rows>
-      </Sec>
+      </Sec>}
     </div>
   );
 }

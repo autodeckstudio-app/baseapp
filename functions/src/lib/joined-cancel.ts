@@ -13,7 +13,7 @@ import { closeOpenPayments, isOpenOnline, readOldIntent, settledIntent, writeClo
 
 const NOT_STARTED = ["PENDING_VEHICLE", "STANDBY", "VEHICLE_RECEIVED"];
 const stop = (message: string): never => { throw new HttpsError("failed-precondition", message); };
-const HAS_MONEY = "Money is recorded on this one. Open the visit to cancel it and give the money back.";
+const HAS_MONEY = "Money is recorded on this one, so it cannot be cancelled in one tap.";
 
 interface Scope { bookingRef: DocumentReference; booking: Booking; jobRef: DocumentReference; job: ServiceJob; visitRef: DocumentReference; visit: SharedVisit; open: Payment[] }
 

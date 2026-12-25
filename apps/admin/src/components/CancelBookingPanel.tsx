@@ -92,6 +92,7 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
     );
   }
   if (closed) return null;
+  if (compact && booking.visitId) return null; // a joined visit lists its services with a cancel for each
   if (compact && started) return null; // the visit page has its own cancel once work starts
 
   const look = () => { setOpen(true); void run(async () => {

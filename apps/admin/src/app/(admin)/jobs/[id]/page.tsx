@@ -63,7 +63,7 @@ export default function JobDetailPage() {
   const [job, setJob] = useState<ServiceJob | null | undefined>(undefined);
   const sharedVisit=useSharedVisit(job);
   const visitFunding=useVisitBill(sharedVisit.data);
-  const groupedPaymentLabel=job?.visitId?(visitFundingLabel(sharedVisit.data,visitFunding.bill,job.id,visitFunding.error)??'Checking visit bill'):null;
+  const groupedPaymentLabel=job?.visitId?(visitFundingLabel(sharedVisit.data,visitFunding.bill,job.id,visitFunding.error)??'Loading the bill'):null;
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
   const [serviceEdit, setServiceEdit] = useState<{ jobId: string; open: boolean; msg: string | null }>({ jobId: "", open: false, msg: null });
   const [payment, setPayment] = useState<Payment | null | undefined>(undefined); // undefined = not loaded yet (never show "no payment" before the listener answers)
@@ -191,7 +191,7 @@ export default function JobDetailPage() {
             <div className="of-card"><b>{outside ? STEP_NOW.dry : statusLabel(job.visitId?visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error):job.status)}</b><small>{job.status === "STANDBY" ? "No bay yet" : outside ? `Goes home ${dayWords(goesHomeOn(job))}` : bayName || "Bay not chosen"}</small></div>
             <div className="of-card"><b>{formatPaise(job.totalAmount)}</b><small>{statusLabel(paid)}</small></div>
           </div>
-          {job.visitId&&sharedVisit.progress?<p className="of-soft">Visit · {sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
+          {job.visitId&&sharedVisit.progress?<p className="of-soft">{sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
           {job.visitId&&!sharedVisit.progress?<p className="of-soft" role="status">{sharedVisit.error?"Visit unavailable":"Checking visit"}</p>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} />}
           <JobControls job={job} routeId={id} />
           <CarPerson key={`who:${job.id}`} job={job} />
@@ -226,7 +226,7 @@ export default function JobDetailPage() {
             onConfirmCashPayment={() => void handleConfirmCashPayment()}
             onOpenInvoice={(invoiceId) => router.push(`/invoices/${invoiceId}`)}
           />
-          {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id}/> : null}
+          {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id} onlyIfUsed={!!job.visitId}/> : null}
           <PayLaterControl key={`later:${job.id}`} job={job} />
           <JobPriceEditor job={job} approvals={approvals} />
           {approvals.length > 0 ? <ExtraWork approvals={approvals} /> : null}

@@ -41,10 +41,10 @@ it("something paid: each answer says what happens to the money, and cancels at o
   await act(async () => r.unmount());
 });
 it("one of several joined bookings can be cancelled here too, and a refusal points to the visit", async () => {
-  h.answer = () => { throw new Error("Money is recorded on this one. Open the visit to cancel it and give the money back."); };
+  h.answer = () => { throw new Error("Money is recorded on this one, so it cannot be cancelled in one tap."); };
   let r: any; await act(async () => { r = create(<CancelBookingPanel booking={booking("j", { paymentStatus: "unpaid", visitId: "v" })} job={{ id: "job", status: "PENDING_VEHICLE" } as any} />); });
   await act(async () => button(r, "Cancel").props.onClick());
-  expect(says(r)).toContain("Money is recorded on this one."); expect(r.root.findByType("a").props.href).toBe("/jobs/job");
+  expect(says(r)).toContain("Money is recorded on this one"); expect(r.root.findByType("a").props.href).toBe("/jobs/job");
   expect(pick(r, "Cancel booking")).toBeUndefined();
 });
 

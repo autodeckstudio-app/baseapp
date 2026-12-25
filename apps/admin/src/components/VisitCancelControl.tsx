@@ -4,8 +4,8 @@ import type{VisitBillRead,VisitRead,VisitCancelCommand}from'@autodeck/core';
 import{useAdminAuth}from'../lib/auth-context';
 import{reviewVisitCancellation}from'../lib/visit-cancel-service';
 import{createVisitCancelJournal}from'../lib/visit-cancel-journal';
-import{formatPaise}from'../lib/format';
-const holdLabel=(value:string)=>value.includes('return review')?'Money was paid on this one. Give it back first, then cancel.':value.includes('transport')?'Pickup or drop is on this one. Change that first.':value.includes('benefit')?'A Club wash or gift is used on this one. Take it off first.':value.includes('handover')?'The car is being handed over. Finish that first.':'Work has started on this one.';
+import{formatPaise}from'../lib/format';import{RETAINED_TRANSPORT_PREVIEW}from'../lib/use-retained-transport-preview';
+const holdLabel=(value:string)=>value.includes('return review')?RETAINED_TRANSPORT_PREVIEW?'Money was paid on this one. Give it back first, then cancel.':'Money was paid on this one, so it cannot be cancelled here.':value.includes('transport')?'Pickup or drop is on this one. Change that first.':value.includes('benefit')?'A Club wash or gift is used on this one. Take it off first.':value.includes('handover')?'The car is being handed over. Finish that first.':'Work has started on this one.';
 type Review=Awaited<ReturnType<typeof reviewVisitCancellation>>;
 export function VisitCancelControl({visitId,view,bill,onCancelled}:{visitId:string;view:VisitRead|null;bill:VisitBillRead|null;onCancelled:()=>void}){
  const{user,claims}=useAdminAuth(),allowed=!!user&&!!claims&&['admin'].includes(claims.role),scope=allowed?JSON.stringify([user.uid,claims.tenantId,visitId]):null;

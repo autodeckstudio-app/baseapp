@@ -50,9 +50,9 @@ export function parseVisitBillRead(raw:unknown,view:VisitRead):VisitBillRead{
 /** Only verified original-funding reads may label a grouped service paid. */
 export function visitFundingLabel(view:VisitRead|null|undefined,bill:VisitBillRead|null,jobId:string,error=false):string|null{
  if(view?.status!=='grouped')return null;
- if(error)return'Bill needs review';
- if(!bill||bill.visitId!==view.visitId||bill.revision!==view.revision)return'Checking visit bill';
- const line=bill.lines.find(l=>l.jobId===jobId);if(!line)return'Bill needs review';
- if(line.cancelled)return'Cancelled · Review returns';
- return line.appliedPaise===line.amountPaise?'Paid · Visit bill':line.appliedPaise>0?'Part payment · Visit bill':'Unpaid';
+ if(error)return'Bill not ready';
+ if(!bill||bill.visitId!==view.visitId||bill.revision!==view.revision)return'Loading the bill';
+ const line=bill.lines.find(l=>l.jobId===jobId);if(!line)return'Bill not ready';
+ if(line.cancelled)return'Cancelled';
+ return line.appliedPaise===line.amountPaise?'Paid':line.appliedPaise>0?'Part paid':'Unpaid';
 }
