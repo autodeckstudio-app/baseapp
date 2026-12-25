@@ -23,7 +23,7 @@ describe("studio phone layout contract", () => {
     for (const n of ["Today", "Floor", "Find", "Me"]) expect(s).toContain(`title: "${n}"`);
     expect(s).toMatch(/floating slim \/>/);
     // Four icons only: New car opens from Floor and Find.
-    expect(s).toContain('{ index: "today", bays: "floor", lookup: "find", account: "me" }');
+    expect(s).toContain('{ index: "monogram", bays: "floor", lookup: "find", account: "me" }');
     expect(s).toContain('title: "New car", href: null');
   });
 });

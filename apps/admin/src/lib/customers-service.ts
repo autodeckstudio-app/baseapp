@@ -58,6 +58,11 @@ export function listenToCustomer(
   );
 }
 
+/** The day an account asked to be deleted is erased, or null. The request is saved under the person's sign-in id. */
+export function listenToAccountLeaving(authUid: string, onData: (erasedOn: string | null) => void): Unsubscribe {
+  return onSnapshot(doc(db, COLLECTIONS.accountDeletionRequests(), authUid), (s) => onData(s.get("status") === "REQUESTED" ? String(s.get("purgeAfter") ?? "") || null : null), () => onData(null));
+}
+
 export function listenToCustomerVehicles(
   customerId: string,
   tenantId: string,

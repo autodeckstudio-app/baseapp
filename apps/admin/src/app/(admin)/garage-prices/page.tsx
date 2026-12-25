@@ -35,7 +35,7 @@ function QuotesContent() {
   const [at, setAt] = useState<{ garage: GaragePriceRow | null; sent: Booking | null; service: ServiceQuote | null }>({ garage: null, sent: null, service: null });
   const turn = useRef(0);
 
-  useEffect(() => { if (params.get("show") === "answer") setShow("answer"); }, [params]);
+  useEffect(() => { const wanted = params.get("show"); if (wanted === "answer" || wanted === "yes") setShow(wanted); }, [params]);
   useEffect(() => {
     if (!claims) return undefined;
     const failed = () => setError("Garage prices could not load. Refresh to try again.");

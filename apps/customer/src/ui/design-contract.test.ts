@@ -413,7 +413,7 @@ describe("nav order and drawer", () => {
     }
   });
   it("the centre button uses the official monogram paths, unchanged", () => {
-    const m = read("src/ui/AdMonogram.tsx");
+    const m = read("../../packages/ui/src/theme/logo.ts");
     expect(m).toContain("M1447,666 L1953,666 A500,500 0 0 1 1953,1666");
     expect(m).toContain("M756,1494 L995,1500 L1072,1662 L612,1662 Z");
   });
@@ -614,7 +614,7 @@ describe("orange stays a small highlight (60-30-10)",()=>{
 });
 describe("inactive tab icons are one ink",()=>{
   it("tab bar passes mono for inactive icons",()=>{
-    expect(read("../../packages/ui/src/native/PillTabBar.tsx")).toContain("mono={!focused}");
+    expect(read("../../packages/ui/src/native/PillTabBar.tsx")).toContain("mono={!on}");
   });
 });
 

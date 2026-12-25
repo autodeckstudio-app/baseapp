@@ -18,7 +18,7 @@ import {
 import { computeScheduleEnd, openMinutesBetween, utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
 import { readBayTypeLocks, writeBayTypeLocks, cancelledHeldJobIds } from "../../lib/bay-type-lock.js";
 import { isReservationBackedPending } from "@autodeck/core";
-import { activeReservationsForBays } from "../../lib/bay-reservations.js";
+import { activeReservationsForBays, BAY_RESERVATIONS, releaseReservations } from "../../lib/bay-reservations.js";
 import { addDays } from "../../lib/schedule.js";
 
 export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -52,10 +52,12 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
   // service (Phase 5B P1-2 fix — this check was previously entirely absent,
   // unlike createWalkinJob/createBooking, letting a bay be assigned to a job
   // whose service it can't actually serve).
-  const [configSnap, serviceSnap] = await Promise.all([
+  const lineIds = [...new Set([job.serviceId, ...(job.lines ?? []).map((l) => l.serviceId)])];
+  const [configSnap, ...serviceSnaps] = await Promise.all([
     db.collection(COLLECTIONS.studioConfig()).doc(job.studioId).get(),
-    db.collection(COLLECTIONS.services()).doc(job.serviceId).get(),
+    ...lineIds.map((id) => db.collection(COLLECTIONS.services()).doc(id).get()),
   ]);
+  const serviceSnap = serviceSnaps[0]!;
   if (!configSnap.exists) throw new HttpsError("not-found", "Studio config not found.");
   if (!serviceSnap.exists) throw new HttpsError("not-found", "Service not found.");
   const config = configSnap.data() as StudioConfig;
@@ -64,7 +66,10 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
   const bay = config.bays.find((b) => b.id === data.bayId);
   if (!bay) throw new HttpsError("not-found", "Bay not found in studio configuration.");
   if (!bay.active) throw new HttpsError("failed-precondition", "Target bay is not active.");
-  if (bay.bayType !== service.requiredBayType) {
+  // A car booked for a repair and film works in a garage bay first and a film bay after: any service on it counts.
+  const minutesIn = (type: string) => lineIds.reduce((sum, id, i) => ((serviceSnaps[i]?.data() as Service | undefined)?.requiredBayType === type ? sum + ((job.lines ?? []).find((l) => l.serviceId === id)?.durationMinutes ?? 0) : sum), 0);
+  const nextStage = bay.bayType !== service.requiredBayType || config.bays.find((b) => b.id === job.bayId)?.bayType !== bay.bayType;
+  if (!serviceSnaps.some((s) => (s.data() as Service | undefined)?.requiredBayType === bay.bayType)) {
     throw new HttpsError(
       "failed-precondition",
       `Bay type '${bay.bayType}' is not compatible with service requiring '${service.requiredBayType}'.`,
@@ -119,12 +124,12 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
     const targetPresent=job.status!=="PENDING_VEHICLE" || (nowMs>=Date.parse(job.scheduledAt)&&nowMs<Date.parse(job.estimatedEndAt));
     if(targetPresent){
       const present=await tx.get(db.collection(COLLECTIONS.jobs()).where("studioId","==",job.studioId).where("bayId","==",data.bayId).where("status","in",["VEHICLE_RECEIVED","IN_PROGRESS","QUALITY_CHECK","READY_FOR_DELIVERY"]));
-      if(present.docs.some(d=>d.id!==data.jobId&&!hasReleasedBay(d.data() as ServiceJob)))throw new HttpsError("resource-exhausted","Target bay is still occupied. Close that job or select a different bay.");
+      if(present.docs.some(d=>d.id!==data.jobId&&!hasReleasedBay(d.data() as ServiceJob)))throw new HttpsError("resource-exhausted","That bay still has a car in it. Move that car first, or pick another bay.");
     }
 
     const actualStart=targetPresent?new Date(Math.max(nowMs,Date.parse(job.scheduledAt))):new Date(job.scheduledAt);
     // Back from drying: only the work that was still planned when it went out, one hour at the least.
-    const minutes=back?Math.max(60,openMinutesBetween(new Date(fresh.bayReleasedAt!),new Date(job.estimatedEndAt),config.operatingHours,config.holidays,config.timezone)):job.estimatedDurationMinutes;
+    const minutes=back?Math.max(60,openMinutesBetween(new Date(fresh.bayReleasedAt!),new Date(job.estimatedEndAt),config.operatingHours,config.holidays,config.timezone)):nextStage?minutesIn(bay.bayType)||job.estimatedDurationMinutes:job.estimatedDurationMinutes;
     const actualEnd=targetPresent?computeScheduleEnd(actualStart,minutes,config.operatingHours,config.holidays,config.timezone):new Date(job.estimatedEndAt);
     const occupied: OccupiedInterval[] = [];
     for (const doc of activeJobsSnap.docs) {
@@ -136,7 +141,7 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
     }
 
     // A car whose booking was cancelled while in the target bay still occupies it.
-    if ((await cancelledHeldJobIds((q) => tx.get(q), db, job.studioId, data.bayId)).some((id) => id !== data.jobId)) throw new HttpsError("resource-exhausted", "Target bay is still occupied. Close that job or select a different bay.");
+    if ((await cancelledHeldJobIds((q) => tx.get(q), db, job.studioId, data.bayId)).some((id) => id !== data.jobId)) throw new HttpsError("resource-exhausted", "That bay still has a car in it. Move that car first, or pick another bay.");
     // Other bookings' stage reservations on the target bay are planned occupancy too.
     for (const i of (await activeReservationsForBays((q) => tx.get(q), db, job.studioId, [data.bayId], job.bookingId ?? undefined)).get(data.bayId) ?? []) occupied.push(i);
     if (hasConflict(actualStart,actualEnd,occupied)) {
@@ -145,6 +150,10 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
         "Target bay is occupied for this job's scheduled window. Please select a different bay.",
       );
     }
+
+    // The car has moved on: its booking no longer holds the bay it left, or another bay of the kind it is in now.
+    const kept = targetPresent && job.bookingId && job.bayReservationIds?.length ? (await tx.get(db.collection(BAY_RESERVATIONS).where("bookingId", "==", job.bookingId).where("status", "==", "active"))).docs : [];
+    const freed = kept.filter((d) => { const r = d.data(); return r["bayId"] !== data.bayId && (r["bayId"] === previousBayId || r["bayType"] === bay.bayType); }).map((d) => d.ref);
 
     // Back in a bay: the bay is held again until the new end, and the car never goes home sooner than was promised.
     const endDate = utcToLocalDate(actualEnd, config.timezone);
@@ -155,6 +164,8 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
       ...returned,
       updatedAt: now,
     });
+
+    releaseReservations(tx, freed, user.uid, now);
 
     // Also update the linked booking's bayId
     if (job.bookingId) {

@@ -12,7 +12,7 @@ import {
 import { onIdTokenChanged, type User } from "firebase/auth";
 import { auth, db, functions } from "./firebase";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import type { Protection, ProtectionWorkEvent, ServiceJob, StudioConfig, Service, Booking } from "@autodeck/core";
+import type { FittedArea, Protection, ProtectionWorkEvent, ServiceJob, StudioConfig, Service, Booking } from "@autodeck/core";
 import { dayRangeIST } from "./calendar-bookings";
 import { mergeFloorJobs, OPEN_FLOOR_STATUSES } from "@autodeck/core";
 import { MAX_SERVICE_SPAN_DAYS } from "@autodeck/core";
@@ -197,6 +197,15 @@ export async function assignBay(input: AssignBayInput): Promise<AssignBayOutput>
 export async function saveJobFinalChecks(input: { jobId: string; tick: string[]; untick: string[] }): Promise<void> {
   const fn = httpsCallable<typeof input, unknown>(functions, "saveJobFinalChecks");
   await fn(input);
+}
+
+export interface JobWorkInput {
+  jobId: string; tick?: string[]; untick?: string[]; waiting?: { step: string; note: string };
+  fitted?: { lineId: string; name: string; area: FittedArea; replaces: { id: string; revision: number } | null };
+}
+/** Saves job card ticks. Returns the job's new version, which the stage button needs. */
+export async function saveJobWork(input: JobWorkInput): Promise<{ updatedAt: string }> {
+  return (await httpsCallable<JobWorkInput, { updatedAt: string }>(functions, "saveJobWork")(input)).data;
 }
 
 export async function getStudioConfig(studioId: string): Promise<StudioConfig | null> {

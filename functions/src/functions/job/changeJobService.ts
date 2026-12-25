@@ -72,7 +72,7 @@ export const changeJobService = onCall({ region: "asia-south1", invoker: "public
     if (job.updatedAt !== data.expectedUpdatedAt) fail("Job changed. Reload it before changing the service.");
     if (data.serviceId === job.serviceId) fail("That is already this job's service.");
     if (!OPEN_STATUSES.includes(job.status)) fail(WORK_STARTED);
-    if (workSnap.exists || (job.finalChecks && Object.keys(job.finalChecks).length > 0)) fail(WORK_STARTED);
+    if (workSnap.exists || [job.finalChecks, job.workSteps, job.fitted].some((x) => x && Object.keys(x).length > 0)) fail(WORK_STARTED);
 
     const service = serviceSnap.exists ? ({ ...(serviceSnap.data() as Service), id: serviceSnap.id }) : null;
     if (!service || service.tenantId !== job.tenantId || !service.active || service.catalogueEntryKind === "enquiry" || service.priceOnRequest === true || service.customerMenu?.bookingMode) fail("That service cannot be put on a job. Choose a current catalogue service with a fixed price.");

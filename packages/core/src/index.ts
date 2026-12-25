@@ -135,5 +135,6 @@ export * from "./car-colours.js";
 export * from "./car-shapes.js";
 export * from "./job-progress.js";
 export * from "./car-step.js";
+export * from "./job-card.js";
 export * from "./car-stay.js";
 export * from "./visit-car.js";

@@ -126,6 +126,39 @@ export function Tube({ progress, garage, label }: { progress: number; garage?: b
   );
 }
 
+/** Where this car is in its own kind of work: one short bar and one word for each stage. */
+export function StageLine({ steps, garage }: { steps: ReadonlyArray<{ label: string; state: "done" | "now" | "next" }>; garage?: boolean }) {
+  const now = steps.find((s) => s.state === "now");
+  return (
+    <View accessible accessibilityLabel={now ? `Now: ${now.label}` : "All done"} style={{ flexDirection: "row", gap: 6, marginTop: 10 }}>
+      {steps.map((s) => (
+        <View key={s.label} style={{ flex: 1, minWidth: 0, gap: 5 }}>
+          <View style={{ height: 4, borderRadius: 4, backgroundColor: s.state === "done" ? floor.ink : s.state === "now" ? (garage ? floor.garage : floor.studio) : floor.tubeOff }} />
+          <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, fontWeight: s.state === "now" ? "600" : "400", color: s.state === "next" ? floor.soft : floor.ink }}>{s.label}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** One thing to tick. Dashed while the part is still on its way. */
+export function TickRow({ on, label, sub, waiting, onPress, end, first }: { on: boolean; label: string; sub?: string | undefined; waiting?: boolean; onPress?: (() => void) | undefined; end?: ReactNode; first?: boolean }) {
+  return (
+    <View style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: floor.line }}>
+      <Pressable accessibilityRole="checkbox" accessibilityLabel={sub ? `${label}, ${sub}` : label} accessibilityState={{ checked: on, disabled: !onPress }} disabled={!onPress} onPress={onPress} style={{ flex: 1, minWidth: 0, minHeight: 48, paddingVertical: 8, flexDirection: "row", alignItems: "center", gap: 14 }}>
+        <View style={{ width: 26, height: 26, borderRadius: 13, borderWidth: on ? 0 : 2, borderStyle: waiting ? "dashed" : "solid", borderColor: floor.barOff, backgroundColor: on ? floor.ink : "transparent", alignItems: "center", justifyContent: "center" }}>
+          {on ? <Icon name="check" size={14} color={floor.onInk} /> : null}
+        </View>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: floor.ink }}>{label}</Text>
+          {sub ? <Text numberOfLines={2} style={{ fontSize: 12, lineHeight: 18, color: floor.soft }}>{sub}</Text> : null}
+        </View>
+      </Pressable>
+      {end}
+    </View>
+  );
+}
+
 /** The words under the car: name, one line, where it is now, how long. */
 export function HallWords({ title, sub, now, note, late, onPress, end, children }: { title: string; /** One short button beside the words, on the right. */ end?: ReactNode; onPress?: (() => void) | undefined; sub?: string | undefined; now?: string | undefined; note?: string | undefined; late?: boolean | undefined; children?: ReactNode }) {
   const words = (

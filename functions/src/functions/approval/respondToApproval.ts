@@ -8,7 +8,7 @@ import {prepareApprovedExtraWork} from '../../lib/approved-extra-work.js';
 // continues unaffected.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { ApprovalRequest, ServiceJob } from "@autodeck/core";
+import { hasPlannedEnd, type ApprovalRequest, type ServiceJob, type StudioConfig } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import {
   extractCustomerUser,
@@ -21,6 +21,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { respondToApprovalSchema } from "../../schemas/approval.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { readConsultPaymentBinding } from "../../lib/consult-payment.js";
+import { computeScheduleEnd, utcToLocalDate } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const respondToApproval = onCall(
@@ -153,6 +154,14 @@ export const respondToApproval = onCall(
         }
 
         if(job.settlementKind==='membership_covered'&&job.visitId)assertConnectedVisitRuntime();
+        // Agreed extra work takes time, so the ready time the customer sees moves with it. A car that stays to dry
+        // keeps its go-home day, and a shared visit is timed as one plan.
+        const config = approval.timeImpactMinutes > 0 && !job.visitId && !job.stay && hasPlannedEnd(job)
+          ? ((await tx.get(db.collection(COLLECTIONS.studioConfig()).doc(job.studioId))).data() as StudioConfig | undefined)
+          : undefined;
+        const readyAt = config
+          ? computeScheduleEnd(new Date(Math.max(now.getTime(), Date.parse(job.estimatedEndAt))), approval.timeImpactMinutes, config.operatingHours, config.holidays, config.timezone)
+          : null;
         const extraWork = await prepareApprovedExtraWork(tx, db, job, approval);
         if (binding) {
           if (
@@ -180,6 +189,7 @@ export const respondToApproval = onCall(
           ...(job.settlementKind==='membership_covered'&&job.visitId&&approval.priceImpact>0?{paymentStatus:'unpaid'}:{}),
           additionalWorkDelta: job.additionalWorkDelta + approval.priceImpact,
           totalAmount: job.totalAmount + approval.priceImpact,
+          ...(config && readyAt ? { estimatedEndAt: readyAt.toISOString(), estimatedEndDate: utcToLocalDate(readyAt, config.timezone) } : {}),
           updatedAt: nowIso,
         });
         if(extraWork){tx.set(extraWork.ref,extraWork.snapshot);tx.create(extraWork.historyRef,extraWork.snapshot);}

@@ -55,6 +55,7 @@ export { cancelStartedJob } from "./functions/job/cancelStartedJob.js";
 export { setPayLater } from "./functions/job/setPayLater.js";
 export { assignBay } from "./functions/job/assignBay.js";
 export { saveJobFinalChecks } from "./functions/job/saveJobFinalChecks.js";
+export { saveJobWork } from "./functions/job/saveJobWork.js";
 export { issueCarPhotoUploadUrl, saveCarArrival, saveCarReadyPhoto } from "./functions/job/car-photos.js";
 
 // âââ Payments ââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââââ

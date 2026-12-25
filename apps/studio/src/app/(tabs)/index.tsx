@@ -21,7 +21,7 @@ import { useTodayExtras } from "../../hooks/useTodayExtras";
 import { isGarageType } from "../../lib/next-step";
 import { listenToJobsByDate, listenToStandby } from "../../lib/studio-service";
 import { jobInScope } from "../../lib/team-scope";
-import { hasReleasedBay, STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, todayOrder, visitCars, type TodayCar } from "@autodeck/core";
+import { hasReleasedBay, jobDuePaise, mayGoHomeUnpaid, STEP_BUTTON, STEP_NOW, STEP_TODO, todayCar, todayOrder, visitCars, type TodayCar } from "@autodeck/core";
 
 /** Rows shown before "Show all". */
 const SHORT = 6;
@@ -82,7 +82,7 @@ export default function TodaysJobsScreen() {
 
   // Studio or garage staff see their own floor first; "All" shows everything. Office and "both" always see all.
   const bayType: Record<string, string> = Object.fromEntries(labels.bayList.map((b) => [b.id, b.bayType]));
-  const inScope = (j: Pick<ServiceJob, "bayId" | "serviceId">) => jobInScope(j, floor.types, bayType, labels.serviceBayType);
+  const inScope = (j: Pick<ServiceJob, "bayId" | "serviceId" | "bayPlan">) => jobInScope(j, floor.types, bayType, labels.serviceBayType);
   // A waiting car can be in both feeds; the waiting list wins because it is the newer truth.
   const waitingIds = new Set(standby.map((j) => j.id));
   // One car is one row, however many services it is in for.
@@ -101,7 +101,7 @@ export default function TodaysJobsScreen() {
       <HallCar look={face.look} name={face.name} onPress={() => open(first)} />
       <HallWords title={face.name} onPress={() => open(first)} sub={[work(first.job), face.plate, hasReleasedBay(first.job) ? "" : labels.bays[first.job.bayId]].filter(Boolean).join(", ")} now={STEP_NOW[first.step]} note={first.note} late={first.late}>
         <Tube progress={first.progress} garage={garage(first.job)} label={STEP_NOW[first.step]} />
-        <Button label={STEP_BUTTON[first.step]} onPress={() => open(first)} style={{ marginTop: 16 }} />
+        <Button label={first.step === "give" && jobDuePaise(first.job) > 0 && !mayGoHomeUnpaid(first.job) && !first.job.visitId ? "Take payment" : STEP_BUTTON[first.step]} onPress={() => open(first)} style={{ marginTop: 16 }} />
       </HallWords>
     </Hall>
   ) : (

@@ -9,8 +9,8 @@ import { SideRail } from "../../components/SideRail";
 
 // A page about one car has its own Back and main button at the bottom, so the bar steps aside there.
 const NO_BAR: ReadonlySet<string> = new Set(["jobs", "walkin"]);
-// Four icons: Today, Floor, Find, Me. Everything else opens from these.
-const TAB_ICON: Record<string, "today" | "floor" | "find" | "me"> = { index: "today", bays: "floor", lookup: "find", account: "me" };
+// Four icons: Today (our monogram), Floor, Find, Me. Everything else opens from these.
+const TAB_ICON: Record<string, "monogram" | "floor" | "find" | "me"> = { index: "monogram", bays: "floor", lookup: "find", account: "me" };
 
 
 export default function StudioTabsLayout() {

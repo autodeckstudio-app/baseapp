@@ -4,9 +4,10 @@
 // Deliberately scoped to AutoDeck's detailing/protection business: exterior,
 // glass, and interior condition are checked for every job; a service-specific
 // section is added only for categories where it's meaningful (PPF, ceramic,
-// coating, washing). This is never a general mechanical-repair inspection —
+// coating, washing). The base is never a general mechanical-repair inspection —
 // categories with no defined detailing-relevant checklist (inspection,
-// tinting, other) get the base three sections only, nothing invented.
+// tinting, other) get the base three sections only, nothing invented. Garage
+// jobs are the exception: they are rated by mechanical area.
 import type { ServiceCategory, InspectionArea, InspectionChecklistItem, InspectionRating } from "@autodeck/core";
 
 interface ItemTemplate {
@@ -59,18 +60,21 @@ const SERVICE_SPECIFIC: Partial<Record<ServiceCategory, ItemTemplate[]>> = {
     { key: "interior_condition", label: "Interior condition", area: "service_specific" },
     { key: "special_observations", label: "Special observations", area: "service_specific" },
   ],
-  // Garage (repairs): without these a brake/tyre job's inspection showed no
-  // service-specific section at all (owner report, 8 Dec 2026).
+  // The garage looks at the car area by area (owner, 25 Dec 2026). These are the areas the price is written from.
   garage: [
-    { key: "reported_issue", label: "Reported issue", area: "service_specific" },
-    { key: "parts_condition", label: "Parts wear and condition", area: "service_specific" },
-    { key: "fittings_fluids", label: "Fittings and fluid levels", area: "service_specific" },
-    { key: "post_work_check", label: "Post-work check", area: "service_specific" },
+    { key: "brakes", label: "Brakes", area: "service_specific" },
+    { key: "suspension", label: "Suspension and steering", area: "service_specific" },
+    { key: "engine", label: "Engine and leaks", area: "service_specific" },
+    { key: "ac", label: "AC", area: "service_specific" },
+    { key: "battery", label: "Battery and lights", area: "service_specific" },
+    { key: "tyres", label: "Tyres and wheels", area: "service_specific" },
   ],
 };
 
 export function buildInspectionChecklist(serviceCategory: ServiceCategory): InspectionChecklistItem[] {
-  const templates = [...EXTERIOR, ...GLASS, ...INTERIOR, ...(SERVICE_SPECIFIC[serviceCategory] ?? [])];
+  // A repair needs the marks already on the car and the mechanical areas, not the paint and cabin a detailer rates.
+  const templates = serviceCategory === "garage" ? [...SERVICE_SPECIFIC.garage!, ...EXTERIOR.filter((t) => t.key === "scratches" || t.key === "dents"), ...GLASS.filter((t) => t.key === "chips_cracks")]
+    : [...EXTERIOR, ...GLASS, ...INTERIOR, ...(SERVICE_SPECIFIC[serviceCategory] ?? [])];
   return templates.map((t) => ({
     key: t.key,
     label: t.label,

@@ -373,6 +373,18 @@ describe("Approval / additional-work workflow", () => {
       expect(jobAfter.totalAmount).toBe(jobBefore.totalAmount + approval.priceImpact);
     });
 
+    it("agreed extra work moves the ready time by the time it takes, inside opening hours", async () => {
+      const { cust, jobId } = await setupInProgressJob("cust-longer");
+      const extra = await seedAdditionalService(uid("svc-add"), TENANT_A, "Interior Restoration", 150000);
+      const { approvalId } = (await createApproval.run({ data: { jobId, serviceId: extra.id, reason: "Stained seats" }, auth: studioAuth(studioUid) } as never)) as { approvalId: string };
+      const before = (await db.collection("jobs").doc(jobId).get()).data() as ServiceJob;
+      const { timeImpactMinutes } = (await db.collection("approvals").doc(approvalId).get()).data() as ApprovalRequest;
+      await respondToApproval.run({ data: { approvalId, decision: "approved" }, auth: customerAuth(cust) } as never);
+      const after = (await db.collection("jobs").doc(jobId).get()).data() as ServiceJob;
+      expect(timeImpactMinutes).toBeGreaterThan(0);
+      expect(Date.parse(after.estimatedEndAt) - Date.parse(before.estimatedEndAt)).toBe(timeImpactMinutes * 60_000);
+    });
+
     it("3. customer rejects — job total is unaffected, original work continues", async () => {
       const { jobId, cust } = await setupInProgressJob("cust-reject");
       const jobBefore = (await db.collection("jobs").doc(jobId).get()).data() as ServiceJob;
@@ -651,9 +663,11 @@ describe("Approval / additional-work workflow", () => {
       }
       await advanceOnce(jobId,studioUid); // work -> QC
       await advanceOnce(jobId,studioUid); // all lines checked -> one ready
-      await recordJobPerformedWork.run({auth:adminAuth(studioUid),data:{jobId,operationId:randomUUID(),expectedRevision:revision++,action:"seal",confirmed:true}} as never);
+      // Making the car ready closes the record, so nobody locks it by hand.
+      const ledger = (await db.collection("jobPerformedWork").doc(jobId).get()).data()!.ledger;
+      expect(ledger.sealedAt).toBeTruthy();
       await payInFull(jobId, studioUid);
-      await advanceJobStatus.run({auth:studioAuth(studioUid),data:{jobId,recordedWorkRevision:revision}} as never);
+      await advanceJobStatus.run({auth:studioAuth(studioUid),data:{jobId,recordedWorkRevision:ledger.revision}} as never);
       const job = (await db.collection("jobs").doc(jobId).get()).data() as ServiceJob;
       expect(job.status).toBe("DELIVERED");
     });
@@ -676,7 +690,7 @@ describe("Approval / additional-work workflow", () => {
       expect((await db.collection("jobPerformedWork").doc(jobId).collection("revisions").doc("3").get()).data()).toEqual(before);
       expect((await db.collection("jobs").doc(jobId).get()).data()!.status).toBe("IN_PROGRESS");
       await advanceOnce(jobId,studioUid);
-      await expect(advanceOnce(jobId,studioUid)).rejects.toThrow("Check every service");
+      await expect(advanceOnce(jobId,studioUid)).rejects.toThrow("Tick Extra first");
     });
 
     it("booking cancelled while an early-stage approval is pending: job becomes CANCELLED and the approval can no longer be approved by the customer, but studio can still cancel it", async () => {

@@ -40,6 +40,8 @@ type Props = CarActions & {
   onSellGift?: ((by: "cash" | "bank_transfer", ref: string) => Promise<{ code: string; amountPaise: number }>) | undefined;
   onLoadSlots?: ((b: Booking) => Promise<Slot[]>) | undefined; onReschedule?: ((b: Booking, slot: Slot) => Promise<void>) | undefined; onRequestPickup?: ((b: Booking, a: PickupAsk) => Promise<void>) | undefined;
   onRestoreCar?: (vehicleId: string) => Promise<void>;
+  /** They asked to delete their account: the day it is erased. */
+  leavingOn?: string | null;
 };
 type Panel = { kind: "details" | "club" | "gift" } | { kind: "car"; car: Vehicle | null } | { kind: "move"; booking: Booking } | { kind: "fetch"; booking: Booking };
 const SOME = 5, LOG = 30;
@@ -82,6 +84,7 @@ export function CustomerView(p: Props) {
       <Head title={c.name || "No name yet"} sub={[active ? `${statusLabel(active.tier)} member` : "", `Since ${formatDate(c.createdAt)}`].filter(Boolean).join(", ")} onBack={p.onBack}>{p.onBook ? <button type="button" className="of-go of-go--small" onClick={p.onBook}>Book a visit</button> : null}</Head>
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
+          {p.leavingOn ? <Note title="Asked to delete the account">Their details are erased on {formatDate(p.leavingOn)}. They can stop this in their app during the first 7 days.</Note> : null}
           <div className="of-facts-row">
             <div className="of-card"><b>{due.needsReview && !due.duePaise ? "Check" : formatPaise(due.duePaise)}</b><small>{due.needsReview ? `To pay, ${due.needsReview} to check` : "To pay"}</small></div>
             <div className="of-card"><b>{formatPaise(paid)}</b><small>Paid so far</small></div>

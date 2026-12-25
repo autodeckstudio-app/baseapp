@@ -1,10 +1,10 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
-import { finalChecksForServices, type FinalCheck, type Service, type ServiceJob } from '@autodeck/core';
+import { finalChecksForServices, type FinalCheck, type ServiceJob } from '@autodeck/core';
 import { functions } from '../lib/firebase';
 import { useAdminAuth } from '../lib/auth-context';
-import { getService } from '../lib/bookings-service';
+import { useJobServices } from '../lib/use-job-services';
 
 function when(iso: string): string {
   const d = new Date(iso);
@@ -14,17 +14,9 @@ function when(iso: string): string {
 /** The same checks as the studio app, from the same catalogue. Admin sees who ticked and when, and can tick too. */
 export function JobFinalChecks({ job }: { job: ServiceJob }) {
   const { user, claims } = useAdminAuth();
-  const [services, setServices] = useState<Service[]>([]);
+  const services = [...(useJobServices(job)?.values() ?? [])];
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
-  const key = [job.serviceId, ...(job.lines ?? []).map((l) => l.serviceId)].join('|');
-  useEffect(() => {
-    let alive = true;
-    setServices([]);
-    const ids = [...new Set(key.split('|').filter(Boolean))];
-    void Promise.all(ids.map((id) => getService(id))).then((list) => { if (alive) setServices(list.filter((s): s is Service => !!s)); }).catch(() => { if (alive) setServices([]); });
-    return () => { alive = false; };
-  }, [key]);
   const checks: FinalCheck[] = services.length ? finalChecksForServices(services) : [];
   if (!user || !claims || claims.tenantId !== job.tenantId) return null;
   if (!['IN_PROGRESS', 'QUALITY_CHECK', 'READY_FOR_DELIVERY', 'DELIVERED'].includes(job.status) || checks.length === 0) return null;

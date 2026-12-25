@@ -3,6 +3,8 @@ import type { PriceBreakdown } from "./booking.js";
 import type { VehicleSnapshot } from "./customer.js";
 import type { CarStay } from "../car-stay.js";
 import type { FinalCheckTicks } from "../final-checks.js";
+import type { FittedWork, WorkTicks } from "../job-card.js";
+import type { QuoteDraftLine } from "../quote-draft.js";
 
 export type JobStatus =
   | "PENDING_VEHICLE"      // Created from booking; vehicle not yet arrived
@@ -36,6 +38,14 @@ export interface ServiceJob {
   pastService?: { serviceDate: string; enteredAt: string; enteredBy: string; note: string | null };
   /** Final checks ticked so far, keyed by check id (see final-checks.ts). Partial saves are normal. */
   finalChecks?: FinalCheckTicks;
+  /** Ticks on the job card, keyed by step id (see job-card.ts). A part still on its way carries `waiting`. Staff only. */
+  workSteps?: WorkTicks;
+  /** What was really put on the paint, by line id. It becomes the car's protection record when the car goes home. */
+  fitted?: Record<string, FittedWork>;
+  /** The part and labour lines the customer approved, copied here when the repair is booked. */
+  workLines?: QuoteDraftLine[];
+  /** Work in more than one kind of bay: which bay is kept for each service, in order. */
+  bayPlan?: Array<{ serviceId: string; bayId: string; startAt: string; endAt: string }>;
   /** What staff noted when the car came in. The photo is a storage path, read through getPrivateFileUrl. */
   arrival?: CarArrival;
   /** One photo of the finished car, shown to the customer next to the arrival photo. */

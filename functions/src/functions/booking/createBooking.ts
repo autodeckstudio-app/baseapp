@@ -642,7 +642,9 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       vehicleId: data.vehicleId,
       serviceId: data.serviceId,
       bayId: assignedBayId,
-      ...(stageReservations.length ? { bayReservationIds: stageReservations.map((r) => r.id) } : {}),
+      ...(stageReservations.length ? { bayReservationIds: stageReservations.map((r) => r.id), bayPlan: stageReservations.map((r) => ({ serviceId: r.serviceId, bayId: r.bayId, startAt: r.startAt, endAt: r.endAt })) } : {}),
+      // The lines the customer approved become the garage's list on the job card.
+      ...(acceptedOffer?.lines?.length ? { workLines: acceptedOffer.lines.map((l) => ({ kind: l.kind, label: l.label, amountPaise: l.amountPaise })) } : {}),
       assignedEmployeeId: null,
       status: "PENDING_VEHICLE",
       statusHistory: [

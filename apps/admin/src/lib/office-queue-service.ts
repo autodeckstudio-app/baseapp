@@ -14,6 +14,11 @@ export type OfficeQueue = {
   /** Several services in one visit: prices to write, and prices not answered yet. */
   visitPricesToWrite: number;
   visitPricesUnanswered: number;
+  /** Said yes to a price, no time booked yet. */
+  quotesToBook: number;
+  /** Asked to delete their account in the last 7 days, while they can still change their mind. */
+  accountsLeaving: number;
+  accountsLeavingIds: string[];
   pickupRequests: number;
   storeOrdersToPack: number;
   clubPaymentsWaiting: number;
