@@ -76,7 +76,7 @@ describe("order, progress and teams", () => {
     expect(checksAnswered(parts, [S["wash"]!], ["booked-0:foam", "booked-0:vacuum"])).toEqual(["wash_exterior"]);
   });
   it("the button names the work", () => {
-    expect([card("wash"), card("film"), card("ceramic"), card("brakes")].map(([p]) => partDone(p!))).toEqual(["Wash done", "Film done", "Ceramic done", "Work done"]);
+    expect([card("wash"), card("film"), card("ceramic"), card("brakes")].map(([p]) => partDone(p!))).toEqual(["Wash done", "PPF done", "Ceramic done", "Work done"]);
   });
 });
 
@@ -100,6 +100,6 @@ describe("the line under the car", () => {
     expect(cardTrack(parts, {}, "give", false).every((s) => s.state === "done")).toBe(true);
   });
   it("two studio services name both", () => {
-    expect(cardTrack(card("film", "ceramic"), {}, "work", false).map((s) => s.label)).toEqual(["Film", "Ceramic", "Check"]);
+    expect(cardTrack(card("film", "ceramic"), {}, "work", false).map((s) => s.label)).toEqual(["PPF", "Ceramic", "Check"]);
   });
 });

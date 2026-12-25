@@ -10,7 +10,7 @@ const source = walk(at("src"));
 const cfg = JSON.parse(text(at("vercel.json"))), header = (k) => cfg.headers.find((h) => h.source === "/(.*)").headers.find((h) => h.key === k)?.value;
 
 test("every page has one heading, its own title, a description, its address and the footer links", () => {
-  assert.equal(pages.length, 24);
+  assert.equal(pages.length, 25);
   const titles = new Set();
   for (const f of pages) {
     const h = text(f), title = h.match(/<title>([^<]+)</)[1];

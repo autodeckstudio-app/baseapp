@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Text, TextInput, TouchableOpacity, View } from "react-native";
 import { colors, spacing, radius, typography, Button } from "@autodeck/ui";
-import type { Protection, ProtectionCosmeticKind, ProtectionCoverageScope, ProtectionWorkEvent } from "@autodeck/core";
+import { levelOfRecord, type Protection, type ProtectionCosmeticKind, type ProtectionCoverageScope, type ProtectionWorkEvent } from "@autodeck/core";
 import {
   buildProtectionWork,
   newInstallDraft,
@@ -13,12 +13,12 @@ import {
   type DraftEvent,
 } from "../lib/protection-declaration";
 
-const KIND_LABELS: Record<ProtectionCosmeticKind, string> = { ppf: "PPF", ceramic: "Ceramic" };
+const KIND_LABELS: Record<ProtectionCosmeticKind, string> = { ceramic: "Ceramic", ppc: "PPC", pps: "PPS", ppf: "PPF" };
 const SCOPE_LABELS: Record<ProtectionCoverageScope, string> = { full_body: "Full body", full_front: "Full front", high_impact: "High impact" };
 /** Staff must be able to tell same-looking records apart: every target chip
  * carries scope, the on-record date, the record's source and its unique ref. */
 const recordLabel = (p: Protection) => {
-  const kind = p.kind === "ceramic" ? "Ceramic" : p.kind === "ppf" ? "PPF" : "Protection";
+  const kind = levelOfRecord(p)?.name ?? "Protection";
   const scope = p.coverage ? (SCOPE_LABELS[p.coverage as ProtectionCoverageScope] ?? p.coverage) : "scope not on record";
   const date = (p.startDate ?? p.createdAt ?? "").slice(0, 10) || "date not on record";
   const source = p.source === "customer" ? "customer entry" : "studio record";

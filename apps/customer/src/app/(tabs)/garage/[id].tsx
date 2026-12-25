@@ -24,7 +24,7 @@ import * as Crypto from "expo-crypto";
 import { doc, getDocFromServer, onSnapshot } from "firebase/firestore"; // getDocFromServer: protection save read-back
 import type { Service, VehicleCategory, Invoice, Vehicle, ServiceJob, Protection, Warranty, Booking } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import { FIRST_STUDIO_ID, needsNewTime, carSizeLabel, recordedReadyAt } from "@autodeck/core";
+import { isPaintProtection, FIRST_STUDIO_ID, needsNewTime, carSizeLabel, recordedReadyAt } from "@autodeck/core";
 import { CarColourField, CarNameFields, CarSizeField } from "../../../ui/CarNameFields";
 import { space } from "@autodeck/ui/theme";
 import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
@@ -552,7 +552,7 @@ export default function VehicleDetailScreen() {
   const activeWarranties = warranties.filter((w) => w.revokedAt === null);
   // Protection plan: AutoDeck warranties plus PPF/ceramic the customer reported. Feeds the e-warranty cards and the Coming up timeline.
   const warrantyInputs: WarrantyInput[] = activeWarranties.map((w) => ({ id: w.id, label: w.warrantyLabel, serviceName: w.serviceName, category: serviceCats[w.serviceId] ?? "", startDate: w.startDate, endDate: w.endDate, hasCertificate: !!w.certificatePath, revokedAt: w.revokedAt }));
-  const declaredInputs: DeclaredInput[] = protections.filter(isCurrentProtection).filter((p) => p.source === "customer" && (p.kind === "ppf" || p.kind === "ceramic")).map((p) => ({ id: p.id, kind: p.kind, brand: p.provider, startDate: p.startDate, warrantyYears: p.warrantyYears }));
+  const declaredInputs: DeclaredInput[] = protections.filter(isCurrentProtection).filter((p) => p.source === "customer" && isPaintProtection(p.kind)).map((p) => ({ id: p.id, kind: p.kind, brand: p.provider, startDate: p.startDate, warrantyYears: p.warrantyYears }));
   const warrantyCards = eWarrantyCards({ warranties: warrantyInputs, declared: declaredInputs });
   const expiredDocs = papers.filter((p) => { const l = daysUntil(p.expiresOn); return l !== null && l < 0; });
   const mostRecentJob = lastFinishedJob(jobs);

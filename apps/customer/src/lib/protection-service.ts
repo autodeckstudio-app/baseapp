@@ -2,7 +2,7 @@ import { collection, query, where, onSnapshot, type Unsubscribe } from "firebase
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "./firebase";
 import { SUBCOLLECTIONS } from "@autodeck/database";
-import type { Protection } from "@autodeck/core";
+import type { Protection, ProtectionCosmeticKind } from "@autodeck/core";
 
 export function listenToVehicleProtections(
   vehicleId: string,
@@ -36,7 +36,7 @@ export function isCalendarDate(v: string): boolean {
   return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
-export type MyProtectionKind = "ppf" | "ceramic";
+export type MyProtectionKind = ProtectionCosmeticKind;
 
 export type CreateMyProtectionInput = {
   vehicleId: string;

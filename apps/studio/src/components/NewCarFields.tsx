@@ -20,6 +20,7 @@ export function Choice({ label, spoken, on, onPress, width }: { label: string; s
   );
 }
 export const THIRD = "calc((100% - 16px) / 3)";
+export const QUARTER = "calc((100% - 24px) / 4)";
 
 export function SizeChoices({ value, chipKey, onPick }: { value: VehicleCategory | null; chipKey: string | null; onPick: (value: VehicleCategory, key: string) => void }) {
   return (

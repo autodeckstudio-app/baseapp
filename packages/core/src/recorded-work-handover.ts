@@ -1,5 +1,6 @@
 import type{WorkLedger,WorkScope}from'./performed-work';
-import type{ProtectionWorkEvent,ProtectionCosmeticKind,ProtectionCoverageScope}from'./types/protection';
+import{isPaintProtection}from'./paint-protection.js';
+import type{ProtectionWorkEvent,ProtectionCoverageScope}from'./types/protection';
 /** Carry exact QC evidence into delivery, never infer work or manufacturer coverage.
  * Null means review is required. An empty list is only returned for a sealed,
  * fully recorded service-only visit, never for a missing or partial ledger. */
@@ -14,8 +15,8 @@ export function recordedWorkHandover(ledger:WorkLedger,scope:WorkScope):Protecti
   if(!f.productId||!f.coverage)return null;
   if(f.action==='remove'||f.action==='replace'){if(!f.targetId||!Number.isSafeInteger(f.targetRevision)||checkedValue(f.targetRevision)<0||targets.has(f.targetId))return null;targets.add(f.targetId)}else if(f.targetId!==null||f.targetRevision!==null)return null;
   if(f.action==='remove'){events.push({action:'remove',targetProtectionId:checkedValue(f.targetId),expectedRevision:checkedValue(f.targetRevision)});continue}
-  if(!['ppf','ceramic'].includes(f.productKind??'')||!['full_body','full_front','high_impact'].includes(f.coverage))return null;
-  const spec={kind:f.productKind as ProtectionCosmeticKind,coverage:f.coverage as ProtectionCoverageScope,brand:null,warrantyYears:null};
+  if(!isPaintProtection(f.productKind)||!['full_body','full_front','high_impact'].includes(f.coverage))return null;
+  const spec={kind:f.productKind,coverage:f.coverage as ProtectionCoverageScope,brand:null,warrantyYears:null};
   if(f.action==='install')events.push({action:'install',...spec});else if(f.action==='replace')events.push({action:'replace',targetProtectionId:checkedValue(f.targetId),expectedRevision:checkedValue(f.targetRevision),...spec});else return null;
  }
  return events;

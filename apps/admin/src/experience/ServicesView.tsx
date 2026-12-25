@@ -4,7 +4,7 @@
 // What is saved here waits as a change until it is checked and published (CatalogueReview).
 import { useEffect, useState, type ReactNode } from "react";
 import type { BayType, Service, ServiceCategory, VehicleCategory, WarrantyDurationUnit } from "@autodeck/core";
-import { formatDuration, alignedCustomerPriceLabel, alignedCustomerWarranty, SERVICE_HOMES, alignedCustomerServices, isOnCustomerMenu, servicePlacement, referencePlacement, referenceChoices } from "@autodeck/core";
+import { formatDuration, PROTECTION_LEVELS, levelOfService, alignedCustomerPriceLabel, alignedCustomerWarranty, SERVICE_HOMES, alignedCustomerServices, isOnCustomerMenu, servicePlacement, referencePlacement, referenceChoices } from "@autodeck/core";
 import type { IconName } from "@autodeck/ui/theme";
 import { formatPaise } from "../lib/format";
 import { uploadServiceImage } from "../lib/service-image";
@@ -56,7 +56,11 @@ export function ServicesView(p: {
   const storedReferences=cat==='stored'?p.services.filter(s=>s.catalogueEntryKind==='enquiry'&&!references.some(r=>r.key===s.referenceKey)&&(!q||`${s.name} ${s.brand??''}`.toLowerCase().includes(q))):[];
   const refRows=(cat==='stored'?[]:references).filter(r=>(!cat||referencePlacement(r).home===cat)&&(!q||`${r.name} ${r.brand??''} ${referencePlacement(r).family}`.toLowerCase().includes(q)));
   const present=[...SERVICE_HOMES.map(h=>h.key)].filter(key=>p.services.some(s=>displayHome(s)===key)||references.some(r=>referencePlacement(r).home===key));
-  const groups=(cat==='stored'?['stored']:present).filter(key=>storedReferences.length>0||rows.some(s=>displayHome(s)===key)||refRows.some(r=>referencePlacement(r).home===key));
+  // Protection is four kinds of work, so it is four short lists, lightest to strongest.
+  const levelOf=(s:Service)=>levelOfService(s)?.name??'Other protection';
+  const refLevel=(r:Parameters<typeof referencePlacement>[0])=>PROTECTION_LEVELS.find(l=>l.name===referencePlacement(r).family)?.name??'Other protection';
+  const homes=(cat==='stored'?['stored']:present).filter(key=>storedReferences.length>0||rows.some(s=>displayHome(s)===key)||refRows.some(r=>referencePlacement(r).home===key));
+  const sections=homes.flatMap((home)=>home!=='paint'?[{key:home,home,title:'',level:null as string|null}]:[...PROTECTION_LEVELS.map(l=>l.name),'Other protection'].filter(level=>rows.some(s=>displayHome(s)==='paint'&&levelOf(s)===level)||refRows.some(r=>referencePlacement(r).home==='paint'&&refLevel(r)===level)).map(level=>({key:level,home,title:level,level:level as string|null})));
   const groupLabel=(key:string)=>SERVICE_HOMES.find(h=>h.key===key)?.label??'Not on the menu';
   const result = draft ? toServicePayload(draft) : null;
   const set = (patch: Partial<ServiceDraft>) => draft && setDraft({ ...draft, ...patch });
@@ -100,11 +104,11 @@ export function ServicesView(p: {
         <Note title={p.services.length ? "Nothing matches" : "Your menu is empty"}>{p.services.length ? "Try another part or fewer letters." : "Add your first service so customers can book it."}</Note>
       ) : (
         <div className="of-pages">
-          {groups.map((g) => (
-            <Sec key={g} title={groupLabel(g)}>
+          {sections.map(({ key, home: g, title, level }) => (
+            <Sec key={key} title={title || groupLabel(g)}>
               <Rows>
-                {rows.filter((s) => displayHome(s) === g).map((s) => <Row key={s.id} onPress={() => open(s)} pic={pic(s)} title={s.name} sub={line(s)} end={price(s)} tone="plain" />)}
-                {refRows.filter((r) => referencePlacement(r).home === g).map((r) => {
+                {rows.filter((s) => displayHome(s) === g && (!level || levelOf(s) === level)).map((s) => <Row key={s.id} onPress={() => open(s)} pic={pic(s)} title={s.name} sub={line(s)} end={price(s)} tone="plain" />)}
+                {refRows.filter((r) => referencePlacement(r).home === g && (!level || refLevel(r) === level)).map((r) => {
                   const record = p.services.find((s) => s.catalogueEntryKind === "enquiry" && s.referenceKey === r.key);
                   return <Row key={`reference:${r.key}`} {...(record ? { onPress: () => open(record) } : {})} pic={<span className="of-glyph" aria-hidden="true"><Icon name={HOME_ICON[g] ?? "tools"} size={24} /></span>} title={refName(r)} sub="Customers ask, you quote" end="Quote" tone="plain" />;
                 })}

@@ -133,7 +133,7 @@ describe("a car already with us", () => {
     expect(h.size.mock.invocationCallOrder[0]!).toBeLessThan(h.prepare.mock.invocationCallOrder[0]!);
   });
   it("a wash next to ceramic says why and is not sent to the customer", async () => {
-    const el = await open(); await type(el, "Number plate", "1234"); await tap(el, "GJ01AB1234"); await tap(el, "Protection"); await tap(el, "SAMPLE Ceramic"); await tap(el, "Something else too?"); await tap(el, "Wash"); await tap(el, "SAMPLE Plain wash");
+    const el = await open(); await type(el, "Number plate", "1234"); await tap(el, "GJ01AB1234"); await tap(el, "Protection"); expect(text(el)).not.toContain("SAMPLE Ceramic"); await tap(el, "Ceramic coating"); await tap(el, "SAMPLE Ceramic"); await tap(el, "Something else too?"); await tap(el, "Wash"); await tap(el, "SAMPLE Plain wash");
     expect(text(el)).toContain("SAMPLE Ceramic already includes a wash. SAMPLE Plain wash is not needed.");
     await tap(el, "Ask the customer"); expect(h.prepare).not.toHaveBeenCalled();
   });

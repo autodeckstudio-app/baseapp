@@ -53,7 +53,7 @@ const fmt = (ms: number) => new Date(ms).toLocaleDateString("en-IN", { day: "num
 
 export function kindOf(category: string, name = ""): ProtectionKindLabel {
   const c = category.toLowerCase(), n = name.toLowerCase();
-  if (isPpc(name)) return "PPC";
+  if (c === "ppc" || isPpc(name)) return "PPC";
   if (c === "ceramic" || c === "coating" || /ceramic|graphene|coat/.test(n)) return "Ceramic";
   if (c === "pps" || /\bpps\b|spray-on/.test(n)) return "PPS";
   if (c === "ppf" || /\bppf\b|protection film/.test(n)) return "PPF";

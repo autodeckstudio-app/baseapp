@@ -56,6 +56,7 @@ export * from "./customer-catalogue-eligibility.js";
 export * from "./quote-journey.js";
 
 export * from "./service-homes.js";
+export * from "./paint-protection.js";
 export * from "./service-guides.js";
 
 export * from "./customer-job.js";

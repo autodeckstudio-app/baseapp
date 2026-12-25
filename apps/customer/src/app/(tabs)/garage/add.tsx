@@ -1,11 +1,11 @@
 import {GarageDisclosure} from '../../../ui/GarageDisclosure';
-import { carSizeLabel, currentVehicleYear, listedCarSize } from '@autodeck/core';
+import { PROTECTION_LEVELS, carSizeLabel, currentVehicleYear, listedCarSize } from '@autodeck/core';
 import { CarColourField, CarNameFields, CarSizeField } from '../../../ui/CarNameFields';
 import { useReduceMotion } from "../../../lib/reduce-motion";
 import { HeadRow } from "../../../ui/stage";
 import { PlateInput } from "../../../ui/PlateInput";
 import { validAppliedDate, todayStudioDate } from "../../../lib/applied-date";
-import { DateField, FileUploader, SelectField } from "../../../ui/inputs";
+import { DateField, FileUploader } from "../../../ui/inputs";
 import { createElement, useEffect, useRef, useState } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -17,6 +17,7 @@ import { Button, Field, Notice, Screen, T, formatPlate } from "../../../ui/kit";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { ModalCard } from "../../../ui/ModalCard";
+import { Toggle } from "../../../ui/Toggle";
 import { carFromSite, clearCarFromSite } from "../../../lib/car-from-site";
 import { useAuth } from "../../../hooks/useAuth";
 import { db } from "../../../lib/firebase";
@@ -66,10 +67,8 @@ function emptyProtection(): ProtectionEntry {
 // duplicate; "continue and add later" is a NEW operation and must tell the
 // user to check what is already there first.
 const PROTECTION_SAVE_UNCONFIRMED = "We could not confirm whether the protection details were saved. Resume to retry the same save - the retry replays the same declaration and cannot duplicate it. If you continue to the car, check its page first and add the details there only if they are missing.";
-const PROTECTION_BLOCKS: { kind: MyProtectionKind; label: string; question: string }[] = [
-  { kind: "ppf", label: "Paint protection film (PPF)", question: "Does this car have PPF?" },
-  { kind: "ceramic", label: "Ceramic coating", question: "Does this car have ceramic coating?" },
-];
+const PROTECTION_BLOCKS: readonly { kind: MyProtectionKind; name: string; label: string }[] = PROTECTION_LEVELS.map((l) => ({ kind: l.key, name: l.name, label: l.long }));
+const noProtection = (): Record<MyProtectionKind, ProtectionEntry> => ({ ceramic: emptyProtection(), ppc: emptyProtection(), pps: emptyProtection(), ppf: emptyProtection() });
 
 /** Empty, or a whole-year count 1-50. Years alone never become an expiry. */
 function validYears(v: string): boolean {
@@ -110,7 +109,7 @@ export default function AddVehicleScreen() {
   const [savedId, setSavedId] = useState<string | null>(null);
   const [dupOpen, setDupOpen] = useState(false);
   const [photo, setPhoto] = useState<{ blob: VehiclePhotoBody; contentType: string; previewUrl: string } | null>(null);
-  const [protection, setProtection] = useState<Record<MyProtectionKind, ProtectionEntry>>(() => ({ ppf: emptyProtection(), ceramic: emptyProtection() }));
+  const [protection, setProtection] = useState<Record<MyProtectionKind, ProtectionEntry>>(noProtection);
   const [protectionError, setProtectionError] = useState<string | null>(null);
   const [protectionFailed, setProtectionFailed] = useState(false);
 
@@ -132,7 +131,7 @@ export default function AddVehicleScreen() {
       { blob, contentType: "image/png" },
     );
     setForm({ registrationNumber: "GJ01AB1234", make: "Honda", model: "City", year: "2022", color: "White" });
-    setProtection({ ppf: { declared: "yes", brand: "Garware", years: "5", applied: "2024-01-15", declarationId: "decl-mockpending1" }, ceramic: emptyProtection() });
+    setProtection({ ...noProtection(), ppf: { declared: "yes", brand: "Garware", years: "5", applied: "2024-01-15", declarationId: "decl-mockpending1" } });
     setPhoto({ blob, contentType: "image/png", previewUrl: URL.createObjectURL(blob) });
     setSavedId("mock-saved-car");
     setJournal(j);
@@ -561,18 +560,9 @@ export default function AddVehicleScreen() {
         {step === 2 ? <>
         <Section name="Already protected?" gap={14}>
           <T role="caption" tone="secondary">Optional. Added by you, so we show it as not checked by AutoDeck.</T>
-          {PROTECTION_BLOCKS.map(({ kind, label, question }) => (
+          <View style={{ flexDirection: "row", gap: 8 }}>{PROTECTION_BLOCKS.map(({ kind, name, label }) => <Toggle key={kind} label={name} spoken={label} on={protection[kind].declared === "yes"} onPress={() => updateProtection(kind, "declared", protection[kind].declared === "yes" ? "" : "yes")} />)}</View>
+          {PROTECTION_BLOCKS.map(({ kind, label }) => (
             <View key={kind} style={{ gap: space.hair }}>
-              {/* SelectField renders no visible label on web (native-only);
-                  render the question here like DateField's label pattern. */}
-              <T role="caption" style={{ fontSize: 14, lineHeight: 19, fontWeight: "600" }}>{question}</T>
-              <SelectField
-                label={question}
-                value={protection[kind].declared}
-                placeholder="Choose"
-                options={[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }]}
-                onChange={(v: string) => updateProtection(kind, "declared", v)}
-              />
               {protection[kind].declared === "yes" ? (
                 <>
                   <T role="caption" tone="secondary">{`${label}. Add what you know.`}</T>

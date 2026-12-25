@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-const protectionKindEnum = z.enum(["insurance", "fasttag", "puc", "rc", "extended_warranty", "ppf", "ceramic", "other"]);
+const protectionKindEnum = z.enum(["insurance", "fasttag", "puc", "rc", "extended_warranty", "ceramic", "ppc", "pps", "ppf", "other"]);
 // Cosmetic protections a customer may self-declare. Legal/financial kinds stay
 // AutoDeck-entered only (createProtection is admin-only).
-const customerProtectionKindEnum = z.enum(["ppf", "ceramic"]);
+const customerProtectionKindEnum = z.enum(["ceramic", "ppc", "pps", "ppf"]);
 const protectionStatusEnum = z.enum(["unverified", "verified", "expired"]);
 // Regex alone accepts impossible dates (2026-02-30); roundtrip through UTC
 // to reject anything that is not a real calendar date.

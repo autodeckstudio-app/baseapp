@@ -57,7 +57,7 @@ it("film aftercare is not film installation, surface coatings never become ceram
   ).toBe("Tyres & rubber");
 });
 it("paint has all four service TYPES even with no confirmed film/spray stock, modifications retains colour-film service type", () => {
-  expect(familyChoices("paint", [], [])).toEqual(["Ceramic", "PPC", "PPF", "PPS"]);
+  expect(familyChoices("paint", [], [])).toEqual(["Ceramic", "PPC", "PPS", "PPF"]);
   expect(familyChoices("modifications", [], [])).toContain("Colour PPF");
   // Film-group references: the confirmed brand-less PPS concept plus one
   // brand-level entry per owner-confirmed film brand; Rodim added per owner

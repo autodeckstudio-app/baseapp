@@ -163,7 +163,7 @@ export default function JobDetailScreen() {
   useEffect(() => { setWarnedMissing(false); }, [finalMissing, job?.status, work?.focus.part?.lineId, work?.focus.part && partProgress(work.focus.part, work.ticks).left.length]);
   const [askStep, setAskStep] = useState<WorkStep | null>(null);
   const [askPart, setAskPart] = useState<WorkPart | null>(null);
-  // Set while "Film done" waits for the answer to "What was fitted?", so the answer carries on where the button stopped.
+  // Set while "PPF done" waits for the answer to "What was fitted?", so the answer carries on where the button stopped.
   const finishing = useRef<{ skipDry: boolean } | null>(null);
   const [reassignPick,setReassignPick] = useState<{id:string;name:string}|null>(null);
   const [actionError,setActionError] = useState<string|null>(null);

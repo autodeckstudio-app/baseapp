@@ -4,6 +4,7 @@
 // shown as context only and never prefills anything. Every field that
 // describes the work starts UNCHOSEN (null) and must be affirmed by the
 // staff member; nothing is inherited silently from an old record.
+import { isPaintProtection } from "./paint-protection.js";
 import type { Protection, ProtectionCosmeticKind, ProtectionCoverageScope, ProtectionWorkEvent } from "./types/index.js";
 
 
@@ -27,7 +28,7 @@ export type DeclarationDraft = { choice: null } | { choice: "none" } | { choice:
  * warranty) - delivery declarations manage the cosmetic protection lifecycle
  * only, and the backend rejects any event naming a non-cosmetic record. */
 export function targetableRecords(protections: Protection[]): Protection[] {
-  return protections.filter((p) => (p.lifecycle ?? "current") === "current" && (p.kind === "ppf" || p.kind === "ceramic"));
+  return protections.filter((p) => (p.lifecycle ?? "current") === "current" && isPaintProtection(p.kind));
 }
 
 export function newInstallDraft(): DraftInstall {
@@ -93,7 +94,7 @@ export function buildProtectionWork(draft: DeclarationDraft, protections: Protec
     const wy = years(ev.warrantyYears);
     if (wy === "invalid") return null;
     // Like-for-like: kind + coverage are the target's own, never re-asked.
-    if (target.coverage === null || target.coverage === undefined || (target.kind !== "ppf" && target.kind !== "ceramic")) return null;
+    if (target.coverage === null || target.coverage === undefined || !isPaintProtection(target.kind)) return null;
     // Brand and warranty describe the NEW work. They are what the staff
     // member entered, or null - NEVER inherited from the old record, which
     // would silently turn the old product into evidence of the new work.

@@ -13,7 +13,7 @@
 // follows.
 // "ppf" and "ceramic" are cosmetic protections a customer may self-declare
 // (source "customer"); the legal/financial kinds above remain AutoDeck-entered.
-export type ProtectionKind = "insurance" | "fasttag" | "puc" | "rc" | "extended_warranty" | "ppf" | "ceramic" | "other";
+export type ProtectionKind = "insurance" | "fasttag" | "puc" | "rc" | "extended_warranty" | ProtectionCosmeticKind | "other";
 export type ProtectionStatus = "unverified" | "verified" | "expired";
 
 export interface Protection {
@@ -67,7 +67,7 @@ export interface Protection {
 // purchased service is not performed work, so nothing here references a
 // catalog id. [] is the explicit "no protection work of any kind"; an absent
 // field means the choice was never made (the backend rejects it).
-export type ProtectionCosmeticKind = "ppf" | "ceramic";
+export type ProtectionCosmeticKind = "ceramic" | "ppc" | "pps" | "ppf";
 export type ProtectionCoverageScope = "full_body" | "full_front" | "high_impact";
 
 export type ProtectionInstallSpec = {

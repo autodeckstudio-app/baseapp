@@ -1,4 +1,4 @@
-import { isPpc, type Protection } from "@autodeck/core";
+import { levelOfRecord, type Protection } from "@autodeck/core";
 
 export const PROTECTION_KIND_LABELS: Record<string, string> = {
   insurance: "Insurance",
@@ -6,14 +6,12 @@ export const PROTECTION_KIND_LABELS: Record<string, string> = {
   puc: "PUC Certificate",
   rc: "Registration Certificate",
   extended_warranty: "Extended Warranty",
-  ppf: "Paint Protection Film",
-  ceramic: "Ceramic Coating",
   other: "Other",
 };
 
-/** A paint protection coating is kept as a coating; its product name says which. */
+/** Older PPC and PPS records are told by their product name. */
 export const protectionKindName = (p: Pick<Protection, "kind" | "provider">): string =>
-  p.kind === "ceramic" && isPpc(p.provider) ? "Paint Protection Coating" : PROTECTION_KIND_LABELS[p.kind] ?? p.kind;
+  levelOfRecord(p)?.long ?? PROTECTION_KIND_LABELS[p.kind] ?? p.kind;
 
 /** Self-declared entries are "Added by you" - AutoDeck has not verified them.
  * A missing source means the record predates source tracking (origin unknown,

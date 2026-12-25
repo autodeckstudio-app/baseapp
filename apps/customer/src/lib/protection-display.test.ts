@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { protectionDetail, protectionChip, protectionChipFor, protectionRecordTitle, isCustomerEditable, isOwnSelfDeclared, isSelfDeclared, isCurrentProtection, protectionLifecycleLabel, PROTECTION_KIND_LABELS, sortProtectionHistory } from "./protection-display";
+import { protectionDetail, protectionChip, protectionChipFor, protectionRecordTitle, isCustomerEditable, isOwnSelfDeclared, isSelfDeclared, isCurrentProtection, protectionLifecycleLabel, protectionKindName, sortProtectionHistory } from "./protection-display";
 import type { Protection } from "@autodeck/core";
 
 const fmt = (iso: string) => iso;
@@ -7,8 +7,9 @@ const base = { id: "p", tenantId: "t", vehicleId: "v", customerId: "c", kind: "p
 
 describe("protection display", () => {
   it("labels the cosmetic kinds", () => {
-    expect(PROTECTION_KIND_LABELS.ppf).toBe("Paint Protection Film");
-    expect(PROTECTION_KIND_LABELS.ceramic).toBe("Ceramic Coating");
+    expect((["ceramic", "ppc", "pps", "ppf"] as const).map((kind) => protectionKindName({ kind, provider: null }))).toEqual(["Ceramic coating", "Paint protection coating", "Sprayed film", "Paint protection film"]);
+    // Records from before PPC had its own kind are told by the product name.
+    expect(protectionKindName({ kind: "ceramic", provider: "Keramic PPC" })).toBe("Paint protection coating");
   });
   it("marks self-declared entries as Added by you and shows years without an expiry", () => {
     const p: Protection = { ...base, source: "customer", provider: "Garware", warrantyYears: 5 };
@@ -83,7 +84,7 @@ describe("protection display", () => {
   });
   it("row titles name the record as a record, distinct from a customer document", () => {
     expect(protectionRecordTitle({ ...base, kind: "insurance" })).toBe("Insurance record");
-    expect(protectionRecordTitle({ ...base, kind: "ppf" })).toBe("Paint Protection Film record");
+    expect(protectionRecordTitle({ ...base, kind: "ppf" })).toBe("Paint protection film record");
   });
   it("issuer-backed verified records say the check is a record check only, never the issuer's confirmation", () => {
     const v = { status: "verified" as const, verifiedBy: "staff-1", verifiedAt: "2026-01-01" };

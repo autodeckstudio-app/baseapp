@@ -2,9 +2,9 @@
 // the next choices under it. Products, brands and every other price are one tap further, never on this page.
 import { useState } from "react";
 import { View } from "react-native";
-import { paintOfLook, type CarLook, type CarPaint, type Service } from "@autodeck/core";
+import { PROTECTION_ASKS, paintOfLook, type CarLook, type CarPaint, type Service } from "@autodeck/core";
 import { inPaint } from "../../lib/car-shots";
-import { AREAS, GUIDE, WORRIES, areaOf, asksForPrice, byPrice, guideResult, kindOf, kindPath, kindRows, kindWords, monthlyLine, ofKinds, oneFact, pickFor, plainName, productName, rowFact, type AreaKey, type AreaPick, type AreaView, type GuideAnswer, type KindRow, type Worry } from "../../lib/services-area";
+import { AREAS, GUIDE, LEVELS, areaOf, asksForPrice, byPrice, guideResult, kindOf, kindPath, kindRows, kindWords, monthlyLine, ofKinds, oneFact, pickFor, plainName, productName, rowFact, type AreaKey, type AreaPick, type AreaView, type GuideAnswer, type KindRow, type Level } from "../../lib/services-area";
 import { needsFreeCheck } from "../../lib/service-cart";
 import type { ServicesPath } from "../../lib/services-navigation";
 import { TabPills } from "../TabPills";
@@ -28,9 +28,9 @@ const priceWord = (p: ServicesPageProps, s: Service) => (needsFreeCheck(s) ? { v
 
 /** The scene on top: the customer's own car, in its own colour or the one being tried on. */
 export function ServicesAreaScene({ view, look, tried, gutter, bar, onArea, onTry }: { view: AreaView; look: CarLook; tried: CarPaint | null; gutter: number; bar: ReactNode; onArea: (a: AreaKey) => void; onTry: (p: CarPaint) => void }) {
-  const area = AREAS.find((a) => a.key === view.area)!, worry = area.key === "protect" ? WORRIES.find((w) => w.key === view.worry) : undefined;
+  const area = AREAS.find((a) => a.key === view.area)!, level = area.key === "protect" ? LEVELS.find((l) => l.key === view.level) : undefined;
   const mods = area.key === "modifications", shown = mods && tried ? inPaint(look, tried) : look;
-  return <WorkScene testID="services-scene" picture={worry?.picture ?? area.picture} look={shown} title={worry?.headline ?? area.headline} gutter={gutter} bar={bar}>
+  return <WorkScene testID="services-scene" picture={level?.picture ?? area.picture} look={shown} title={level?.headline ?? area.headline} gutter={gutter} bar={bar}>
     {mods ? <PaintDots value={tried ?? paintOfLook(look)} onChange={onTry} /> : null}
     <AreaTabs areas={AREAS} value={view.area} onChange={onArea} />
   </WorkScene>;
@@ -62,31 +62,32 @@ function Kinds({ p, rows, name }: { p: ServicesPageProps; rows: KindRow[]; name:
 }
 
 /** "Not sure?" opens into three quick questions in the same place, then one answer. */
-function Guide({ p, onGo }: { p: ServicesPageProps; onGo: (a: AreaKey, w: Worry) => void }) {
+function Guide({ p, onGo }: { p: ServicesPageProps; onGo: (a: AreaKey, l: Level) => void }) {
   const [answers, setAnswers] = useState<GuideAnswer[] | null>(null);
   if (!answers) return <Panel><PanelRow testID="services-guide" object="services" title="Not sure?" sub="Three quick questions" word="Start" onPress={() => setAnswers([])} /></Panel>;
   const result = guideResult(answers), step = GUIDE[answers.length];
   if (!result && step) return <Section name={step.ask} testID="services-guide-step"><Panel>{step.answers.map(([key, text]) => <PanelRow key={key} title={text} word="Choose" label={text} onPress={() => setAnswers([...answers, key])} />)}</Panel></Section>;
   if (!result) return null;
-  const list = result.pick === "sprayed" ? ofKinds(p.all, ["sprayed-film"]) : result.area === "protect" ? ofKinds(p.all, WORRIES.find((w) => w.key === result.worry)!.kinds) : p.all.filter((s) => areaOf(s) === result.area);
+  const list = result.area === "protect" ? ofKinds(p.all, [LEVELS.find((l) => l.key === result.level)!.kind]) : p.all.filter((s) => areaOf(s) === result.area);
   const best = result.area === "repair" ? null : pickFor(result.pick, list)?.best ?? null;
   return <Section name="Our answer" testID="services-guide-answer"><Panel>
-    <PanelRow object={best ? kindWords(kindOf(best)).object : "tools"} title={best ? plainName(best) : "A check first"} sub={result.why} value={best ? p.price(best) : null} word={best ? null : "Open"} onPress={() => (best ? p.onOpen(best) : onGo(result.area, result.worry))} />
+    <PanelRow object={best ? kindWords(kindOf(best)).object : "tools"} title={best ? plainName(best) : "A check first"} sub={result.why} value={best ? p.price(best) : null} word={best ? null : "Open"} onPress={() => (best ? p.onOpen(best) : onGo(result.area, result.level))} />
     <PanelRow title="Start again" onPress={() => setAnswers([])} />
   </Panel></Section>;
 }
 
-export function ServicesArea({ p, view, car, paint, colour, onWorry, onArea, onClub, onTell }: { p: ServicesPageProps; view: AreaView; car: string | null; paint: CarPaint; colour?: string | null; onWorry: (w: Worry) => void; onArea: (a: AreaKey, w?: Worry) => void; onClub: () => void; onTell: () => void }) {
+export function ServicesArea({ p, view, car, paint, colour, onLevel, onArea, onClub, onTell }: { p: ServicesPageProps; view: AreaView; car: string | null; paint: CarPaint; colour?: string | null; onLevel: (l: Level) => void; onArea: (a: AreaKey, l?: Level) => void; onClub: () => void; onTell: () => void }) {
   const forCar = car ? ` for your ${car}` : "";
   const here = p.all.filter((s) => areaOf(s) === view.area);
   if (view.area === "protect") {
-    const w = WORRIES.find((x) => x.key === view.worry)!, list = ofKinds(p.all, w.kinds), pick = pickFor(w.key, list, colour);
+    // One tab for each of the four, lightest to strongest. The same four questions under each, so a tap compares them.
+    const l = LEVELS.find((x) => x.key === view.level)!, list = ofKinds(p.all, [l.kind]), pick = pickFor(l.key, list, colour);
     return <>
-      <Section name="What worries you most?"><TabPills tabs={WORRIES.map((x) => ({ key: x.key, label: x.name }))} value={view.worry} onChange={onWorry} /></Section>
-      {pick ? <View style={{ gap: 9 }}><Pick p={p} pick={pick} material={kindWords(kindOf(pick.best)).material} forCar={forCar} /><Others p={p} pick={pick} all={list.length > 1 ? { title: w.all, path: kindPath(w.kinds[0]!) } : undefined} /></View> : null}
-      {w.key === "heat" ? null : <Section name="See what protection does"><PaintDemo key={w.key} paint={paint} only={w.key === "chips" ? "stones" : "water"} /></Section>}
-      {w.key === "heat" ? null : <Kinds p={p} name="Between coating and film" rows={kindRows(p.all, ["ppc"])} />}
-      <Kinds p={p} name={w.key === "dirt" ? "Coat one part" : "Goes well with it"} rows={kindRows(p.all, w.more)} />
+      <Section name="Lightest to strongest"><TabPills tabs={LEVELS.map((x) => ({ key: x.key, label: x.name }))} value={l.key} onChange={onLevel} /></Section>
+      {pick ? <View style={{ gap: 9 }}><Pick p={p} pick={pick} material={kindWords(l.kind).material} forCar={forCar} />{list.length > 1 ? <Others p={p} pick={pick} all={{ title: l.all, path: kindPath(l.kind) }} /> : null}</View> : null}
+      <Section name={`What ${l.name === "Ceramic" ? "ceramic" : l.name} does`} testID="protection-facts"><Panel>{PROTECTION_ASKS.map((ask, i) => <PanelRow key={ask} title={ask} value={l.says[i] ?? null} />)}</Panel></Section>
+      {l.key === "pps" ? null : <Section name="See what protection does"><PaintDemo key={l.key} paint={paint} only={l.key === "ppf" ? "stones" : "water"} /></Section>}
+      <Kinds p={p} name="Goes well with it" rows={kindRows(p.all, l.more)} />
       <Guide p={p} onGo={onArea} />
     </>;
   }
@@ -106,7 +107,7 @@ export function ServicesArea({ p, view, car, paint, colour, onWorry, onArea, onC
       {extra.length ? <Section name="Quick extras"><Panel>{extra.map((s) => <PanelRow key={s.id} object="wash" title={s.name} sub={oneFact(s)} value={p.price(s)} onPress={() => p.onOpen(s)} />)}</Panel></Section> : null}
       <Section name="Wash often?"><Panel>
         <PanelRow object="club" title="AutoDeck Club" sub="Washes on a plan" word="See plans" onPress={onClub} />
-        <PanelRow object="ceramic" title="Tired of washing?" sub="A coated car rinses clean" word="See how" onPress={() => onArea("protect", "dirt")} />
+        <PanelRow object="ceramic" title="Tired of washing?" sub="A coated car rinses clean" word="See how" onPress={() => onArea("protect", "ceramic")} />
       </Panel></Section>
     </>;
   }

@@ -1,6 +1,6 @@
 // What the customer sees under Services: five areas, one clear pick in each, and the short words for every kind of work.
 // Which kind a service is, and what clashes with what, is the shared rulebook in core. No price is worked out here.
-import { SERVICE_AREAS, SERVICE_WORDS, SERVICE_WORRIES, isQuickVacuum, serviceArea, serviceFits, serviceKind, stayDays, type Service, type ServiceArea, type ServiceHomeKey, type ServiceKind, type ServicePicture, type ServiceWords, type ServiceWorry } from "@autodeck/core";
+import { PROTECTION_LEVELS, SERVICE_AREAS, SERVICE_WORDS, isQuickVacuum, serviceArea, serviceFits, serviceKind, stayDays, type Service, type ServiceArea, type ServiceHomeKey, type ServiceKind, type ServicePicture, type ServiceWords, type ProtectionCosmeticKind } from "@autodeck/core";
 import type { FloatingObjectName } from "../ui/FloatingObject";
 import type { Material } from "../ui/floor";
 import { reviewedQuoteRequired } from "./reviewed-starting-prices";
@@ -9,11 +9,12 @@ import { productDisplayName } from "./product-display-name";
 import type { ServicesPath } from "./services-navigation";
 
 export type AreaKey = ServiceArea;
-export type Worry = ServiceWorry;
+/** The four paint protections, lightest to strongest: the tabs inside Protect. */
+export type Level = ProtectionCosmeticKind;
 /** Pictures in public/services: one set per paint, except the cabin. */
 export type ScenePicture = ServicePicture;
 export const AREAS = SERVICE_AREAS;
-export const WORRIES = SERVICE_WORRIES;
+export const LEVELS = PROTECTION_LEVELS;
 
 /** The words come from core, shared with the website. The object and the material belong to this app. */
 type KindWords = ServiceWords & { object: FloatingObjectName; material: Material };
@@ -106,9 +107,8 @@ export const ofKinds = (all: readonly Service[], kinds: readonly ServiceKind[]):
 
 /** Our picks, by what they do for the money. A product taken off the menu is skipped and the next rule decides. */
 const PICKS: Readonly<Record<string, { best: string[]; less: string[]; more: string[]; moreWord: string }>> = {
-  chips: { best: ["svc-ppf-garware-premium"], less: ["enquiry_pps-spray"], more: ["svc-ppf-llumar-valor"], moreWord: "Lasts longest" },
-  dirt: { best: ["svc-brand-kovalent-graphene-matrix"], less: ["menu-coat-kovalent-prolong"], more: ["menu-coat-kovalent-borophene"], moreWord: "Does more" },
-  heat: { best: ["svc_2f341c450be046784da9d4e9e0174a4f"], less: [], more: [], moreWord: "Does more" },
+  ppf: { best: ["svc-ppf-garware-premium"], less: [], more: ["svc-ppf-llumar-valor"], moreWord: "Lasts longest" },
+  ceramic: { best: ["svc-brand-kovalent-graphene-matrix"], less: ["menu-coat-kovalent-prolong"], more: ["menu-coat-kovalent-borophene"], moreWord: "Does more" },
   detail: { best: ["svc-wash-detail-spa"], less: ["menu-wash-interior"], more: [], moreWord: "Does more" },
   wash: { best: ["svc-wash-premium"], less: ["svc-wash-regular"], more: ["menu-wash-exterior"], moreWord: "Does more" },
   modifications: { best: ["svc_a8312652a42f450289009cac7742e7df"], less: [], more: [], moreWord: "Does more" },
@@ -141,7 +141,7 @@ export function kindRows(all: readonly Service[], kinds: readonly ServiceKind[])
 
 /** A full list: what opens behind "See all". `family` is the menu family, so old links keep working. */
 export interface ServiceListView { title: string; object: FloatingObjectName; kinds: readonly ServiceKind[]; family: string; home: ServiceHomeKey }
-export interface AreaView { area: AreaKey; worry: Worry; list: ServiceListView | null }
+export interface AreaView { area: AreaKey; level: Level; list: ServiceListView | null }
 const LIST_KIND: Readonly<Record<string, ServiceKind>> = {
   PPF: "film", PPS: "sprayed-film", Ceramic: "ceramic", PPC: "ppc", "Film aftercare": "film-coating", "Paint sealant": "sealant", Maintenance: "top-up", Glass: "glass",
   "Wheels & trim": "wheels", Leather: "leather", Fabric: "fabric", Underbody: "underbody", "Headlight restoration": "lights", "Trim restoration": "trim", "Tyres & rubber": "tyres",
@@ -151,14 +151,13 @@ const LIST_KIND: Readonly<Record<string, ServiceKind>> = {
 export function areaView(path: ServicesPath): AreaView {
   const kind = path.family ? LIST_KIND[path.family] : undefined;
   if (kind) {
-    const w = KIND[kind], worry = WORRIES.find((x) => x.kinds.includes(kind)) ?? WORRIES.find((x) => x.more.includes(kind));
-    const group = w.area === "protect" || kind === "tint" ? WORRIES.find((x) => x.kinds.includes(kind)) : undefined;
-    return { area: w.area, worry: worry?.key ?? "chips", list: { title: group?.all ?? (kind === "colour-film" ? "Every colour film" : w.name), object: w.object, kinds: group?.kinds ?? [kind], family: path.family!, home: path.home! } };
+    const w = KIND[kind], own = LEVELS.find((x) => x.kind === kind), level = own ?? LEVELS.find((x) => x.more.includes(kind));
+    return { area: w.area, level: level?.key ?? "ppf", list: { title: own?.all ?? (kind === "colour-film" ? "Every colour film" : kind === "tint" ? "Every sun film" : w.name), object: w.object, kinds: [kind], family: path.family!, home: path.home! } };
   }
   // Cleaning the cabin is detailing, whatever the menu files it under.
   const cabin = path.home === "washing" && (path.family === "Interior cleaning" || path.family === "Complete wash");
   const area = cabin ? "detail" : AREAS.find((a) => a.home === path.home)?.key ?? "protect";
-  return { area, worry: "chips", list: null };
+  return { area, level: "ppf", list: null };
 }
 export const areaPath = (area: AreaKey): ServicesPath => ({ home: AREAS.find((a) => a.key === area)!.home });
 /** The address of the full list for one kind of work. */
@@ -170,20 +169,21 @@ export function kindPath(kind: ServiceKind): ServicesPath {
 
 /** Three quick questions, for someone who does not know which service to pick. The answer is a page, never a booking. */
 export const GUIDE = [
-  { ask: "What do you notice most?", answers: [["dirt", "It gets dirty quickly"], ["dull", "The inside feels old"], ["chips", "I worry about stone chips"], ["wrong", "Something feels or sounds wrong"]] },
+  { ask: "What do you notice most?", answers: [["dirt", "It gets dirty quickly"], ["dull", "The inside feels old"], ["scratch", "It scratches easily"], ["chips", "I worry about stone chips"], ["wrong", "Something feels or sounds wrong"]] },
   { ask: "Where does it park?", answers: [["out", "Outside, in the sun"], ["in", "Under a roof"]] },
   { ask: "How long will you keep it?", answers: [["short", "Less than a year"], ["long", "Two years or more"]] },
 ] as const;
 export type GuideAnswer = (typeof GUIDE)[number]["answers"][number][0];
 /** The area to open and why. Null while a question is still open; a fault or a tired cabin needs no more questions. */
-export function guideResult(a: readonly GuideAnswer[]): { area: AreaKey; worry: Worry; pick: string; why: string } | null {
-  if (a[0] === "wrong") return { area: "repair", worry: "chips", pick: "repair", why: "Let us look first. You see the price before any work." };
-  if (a[0] === "dull") return { area: "detail", worry: "chips", pick: "detail", why: "A deep clean brings the cabin back." };
+export function guideResult(a: readonly GuideAnswer[]): { area: AreaKey; level: Level; pick: string; why: string } | null {
+  if (a[0] === "wrong") return { area: "repair", level: "ppf", pick: "repair", why: "Let us look first. You see the price before any work." };
+  if (a[0] === "dull") return { area: "detail", level: "ppf", pick: "detail", why: "A deep clean brings the cabin back." };
   if (a.length < 3) return null;
   const short = a[2] === "short";
-  if (a[0] === "chips") return short ? { area: "protect", worry: "chips", pick: "sprayed", why: "Covers the paint and costs less than full film." } : { area: "protect", worry: "chips", pick: "chips", why: "Only film takes the hit from small stones." };
-  if (short) return { area: "wash", worry: "dirt", pick: "wash", why: "For less than a year, regular washes cost less than a coating." };
-  return { area: "protect", worry: "dirt", pick: "dirt", why: a[1] === "out" ? "Outside, a coating keeps dust and rain marks from sticking." : "A coating makes every wash quicker." };
+  if (a[0] === "chips") return short ? { area: "protect", level: "pps", pick: "pps", why: "Covers the paint and costs less than full film." } : { area: "protect", level: "ppf", pick: "ppf", why: "Only film takes the hit from small stones." };
+  if (a[0] === "scratch") return short ? { area: "protect", level: "pps", pick: "pps", why: "Takes light scratches, and peels off later." } : { area: "protect", level: "ppc", pick: "ppc", why: "A thicker coat than ceramic, for light scratches." };
+  if (short) return { area: "wash", level: "ceramic", pick: "wash", why: "For less than a year, regular washes cost less than a coating." };
+  return { area: "protect", level: "ceramic", pick: "ceramic", why: a[1] === "out" ? "Outside, a coating keeps dust and rain marks from sticking." : "A coating makes every wash quicker." };
 }
 
 /** Three steps, in the customer's words. Days only, never bay hours. */
@@ -192,7 +192,7 @@ export function visitSteps(s: Service): Array<{ title: string; line: string }> {
   const back = days ? { title: `Yours again in ${days} days`, line: "It rests with us, then you get photos" } : { title: "Ready the same day", line: "You get a message when it is done" };
   if (group === "thick") return [{ title: "Wash and polish", line: "Clean, smooth paint first" }, { title: "One thick layer goes on", line: "Panel by panel, under our lights" }, back];
   if (group === "coat") return [{ title: "Wash and prepare", line: "Clean paint first" }, { title: "Coating goes on", line: "Panel by panel, under our lights" }, back];
-  if (group === "film") return [{ title: "Wash and prepare", line: "Every panel is cleaned" }, serviceKind(s) === "film" ? { title: "Film is fitted", line: "Edges tucked in by hand" } : { title: "Film is sprayed on", line: "Layer by layer" }, back];
+  if (group === "film" || group === "spray") return [{ title: "Wash and prepare", line: "Every panel is cleaned" }, serviceKind(s) === "film" ? { title: "Film is fitted", line: "Edges tucked in by hand" } : { title: "Film is sprayed on", line: "Layer by layer" }, back];
   if (group === "look") return [{ title: "Tell us what you want", line: "A few taps" }, { title: "You get a price", line: "Work starts only after your yes" }, { title: "We fit it", line: days ? `It stays with us ${days} days` : "You get a message when it is done" }];
   if (group === "fix") return [{ title: "Drop it off", line: "At the studio, on the day you pick" }, { title: "We check it", line: "You see what we find" }, { title: "You say yes", line: "Only then do we start extra work" }];
   return [{ title: "Drop it off", line: "At the studio, on the day you pick" }, { title: "We do the work", line: "Follow it on your phone" }, back];

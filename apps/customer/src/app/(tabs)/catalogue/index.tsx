@@ -16,7 +16,7 @@ import { checkupService } from "../../../lib/garage-page";
 import { catalogueReturnParams, homeCatalogueBack } from "../../../lib/home-service-navigation";
 import { requireSignIn } from "../../../lib/require-sign-in";
 import { needsFreeCheck } from "../../../lib/service-cart";
-import { areaPath, areaView, asksForPrice, type AreaKey, type Worry } from "../../../lib/services-area";
+import { areaPath, areaView, asksForPrice, type AreaKey, type Level } from "../../../lib/services-area";
 import { currentServices, pathParams, referenceChoices, referencePlacement, routePath, type ServicesPath } from "../../../lib/services-navigation";
 import { usePricingVehicle, useVehiclePrices, servicePriceText } from "../../../lib/vehicle-size";
 import { CarPicker } from "../../../ui/CarPicker";
@@ -54,9 +54,9 @@ export default function ServicesScreen() {
 
   const all = useMemo(() => (menu && menu.owner === owner ? currentServices(menu.list) : NONE), [menu, owner]);
   const path = routePath(params, all), view = areaView(path);
-  const [worry, setWorry] = useState<Worry | null>(null), [tried, setTried] = useState<CarPaint | null>(null), [carPicker, setCarPicker] = useState(false);
+  const [level, setLevel] = useState<Level | null>(null), [tried, setTried] = useState<CarPaint | null>(null), [carPicker, setCarPicker] = useState(false);
   const here = JSON.stringify([path.home, path.family]);
-  useEffect(() => setWorry(null), [here]);
+  useEffect(() => setLevel(null), [here]);
   const cars = usePricingVehicle(), car = cars.vehicle, look = carLook(car), paint = paintOf(car?.color);
   const guest = auth.status === "unauthenticated", size = guest ? null : cars.category;
   const prices = useVehiclePrices(all, size), cart = useVisitCart(all);
@@ -64,7 +64,7 @@ export default function ServicesScreen() {
 
   const go = (next: ServicesPath) => router.push({ pathname: "/(tabs)/catalogue", params: pathParams(next) });
   // Areas change in place: the address follows, the page does not reload, and Back still leaves Services.
-  const toArea = (area: AreaKey, w?: Worry) => { router.setParams({ ...pathParams(areaPath(area)), family: undefined, brand: undefined, work: undefined, cat: undefined, need: undefined, p: undefined, returnTo: undefined, homeEntry: undefined } as never); setWorry(w ?? null); };
+  const toArea = (area: AreaKey, l?: Level) => { router.setParams({ ...pathParams(areaPath(area)), family: undefined, brand: undefined, work: undefined, cat: undefined, need: undefined, p: undefined, returnTo: undefined, homeEntry: undefined } as never); setLevel(l ?? null); };
   const open = (s: Service) => router.push({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id, ...(params.returnTo === "home" ? catalogueReturnParams(path, params.homeEntry) : {}) } });
   const help = (text: string) => router.push({ pathname: "/(tabs)/help", params: { service: text } });
   const ask = (s: Service) => (guest ? requireSignIn(router, `/quote-request?serviceId=${s.id}`) : router.push({ pathname: "/(tabs)/quote-request", params: { serviceId: s.id } }));
@@ -95,14 +95,14 @@ export default function ServicesScreen() {
     const refs: AskRow[] = referenceChoices([...all], catalogueReferences()).filter((r) => { const at = referencePlacement(r); return at.home === list.home && at.family === list.family; }).map((r) => ({ key: r.key, title: r.name, sub: r.brand || null, onPress: () => router.push({ pathname: "/(tabs)/catalogue/enquiry", params: { id: r.key } }) }));
     return <Screen appBar="Services" onBack={back} scrollIdentity={here} header={<HeadRow title={list.title} sub="Lowest price first" object={list.object} />} bottomClearance={bar ? 150 : 96} dock={bar}>{trouble}{waiting ?? <ServicesList key={here} p={p} list={list} brand={path.brand} asks={[...film, ...refs]} />}</Screen>;
   }
-  const now = { ...view, worry: worry ?? view.worry };
+  const now = { ...view, level: level ?? view.level };
   const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={22} color={stage.onNight} cut={stage.night} /></Pressable>;
   return <Screen appBar="Services" tab scrollIdentity={now.area} barTrailing={search} bottomClearance={bar ? 150 : 96} dock={bar}
     scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} look={look} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} />}>
     {trouble}
     {guest ? <Panel testID="guest-bar"><PanelRow object="club" title="Starting prices" sub="Sign in for your car’s price" word="Sign in" onPress={() => requireSignIn(router)} /></Panel> : null}
     {waiting ?? <ServicesArea p={p} view={now} car={guest ? null : car?.model || null} paint={paint} colour={car?.color ?? null}
-      onWorry={setWorry} onArea={toArea} onClub={() => router.navigate("/(tabs)/membership")}
+      onLevel={setLevel} onArea={toArea} onClub={() => router.navigate("/(tabs)/membership")}
       onTell={() => { const s = checkupService(all); if (s) router.push({ pathname: "/(tabs)/checkup", params: { serviceId: s.id } }); else { const check = all.find(needsFreeCheck); if (check) router.push({ pathname: "/(tabs)/visit", params: { services: check.id } }); else help("Garage check-up"); } }} />}
   </Screen>;
 }

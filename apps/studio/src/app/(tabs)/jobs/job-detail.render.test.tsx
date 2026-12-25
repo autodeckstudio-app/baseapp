@@ -667,7 +667,7 @@ describe("the job card", () => {
   it("film asks once what was fitted, then goes outside to dry", async () => {
     moveOutsideToDry.mockClear();
     const el = await open(mkJob("jA", { status: "IN_PROGRESS", serviceId: "film", bayId: "p2", workSteps: Object.fromEntries(["prep", "bonnet", "bumper", "fenders", "left", "right", "roof", "rear"].map((k) => [`booked-0:${k}`, tick])) }));
-    press(el, "Film done, dry outside"); await flush();
+    press(el, "PPF done, dry outside"); await flush();
     expect(moveOutsideToDry).not.toHaveBeenCalled();
     expect(textOf(el)).toContain("As booked");
     press(el, "Yes, this was fitted"); await flush(); await flush();

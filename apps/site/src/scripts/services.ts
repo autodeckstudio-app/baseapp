@@ -48,7 +48,7 @@ addEventListener("hashchange", openNamed);
 // The menu: search by what you notice, not by our names for it.
 const SAID: Partial<Record<ServiceKind, string>> = {
   film: "stone chip scratch ppf new car highway", "sprayed-film": "pps spray scratch chip", "film-coating": "ppf film care", underbody: "rust underbody rain mud",
-  ppc: "ppc rocklear thick coating scratch swirl shine", ceramic: "ceramic shine dirt dust dull water marks graphene", glass: "rain wiper windscreen windshield glass water", wheels: "brake dust alloy rim wheel", leather: "leather seat spill", fabric: "fabric seat stain spill", sealant: "wax shine sealant", "top-up": "maintenance coating booster",
+  ppc: "ppc thick coating scratch swirl shine", ceramic: "ceramic shine dirt dust dull water marks graphene", glass: "rain wiper windscreen windshield glass water", wheels: "brake dust alloy rim wheel", leather: "leather seat spill", fabric: "fabric seat stain spill", sealant: "wax shine sealant", "top-up": "maintenance coating booster",
   "full-detail": "inside outside detail full new sell", inside: "smell dirty stain seat vent interior cabin vacuum dust", lights: "headlight cloudy yellow night light", trim: "black plastic faded trim", tyres: "tyre tire grey black",
   wash: "wash dust mud clean foam vacuum", repair: "repair noise sound warning light battery ac cooling alignment tyre brake service engine check", "colour-film": "colour color change ppf matte", wrap: "wrap vinyl colour", tint: "sun heat hot tint window film glare",
 };

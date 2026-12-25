@@ -206,7 +206,7 @@ export function familyChoices(
   return [
     ...new Set([
       ...(home === "paint"
-        ? ["Ceramic", "PPC", "PPF", "PPS"]
+        ? ["Ceramic", "PPC", "PPS", "PPF"]
         : home === "modifications"
           ? ["Colour PPF", "Wraps", "Window tint", "Accessories & styling"]
           : []),

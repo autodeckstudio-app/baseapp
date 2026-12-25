@@ -20,7 +20,7 @@ const wash = { ...make("svc-wash-regular", "Regular Wash", "washing", menu("Exte
 
 describe("paint protection coating is its own kind of protection", () => {
   it("is told apart by its name, without changing the menu", () => {
-    expect(["Keramic PPC", "Icon Rocklear", "Paint protection coating"].every(isPpc)).toBe(true);
+    expect(["Keramic PPC", "Paint protection coating"].every(isPpc)).toBe(true);
     expect([null, "Garware PPF", "Standard PPS", "Ceramic coating"].some(isPpc)).toBe(false);
     expect(servicePlacement(ppc)).toEqual({ home: "paint", family: "PPC" });
     expect(serviceFamily(ppc)).toBe("PPC");
@@ -31,7 +31,7 @@ describe("paint protection coating is its own kind of protection", () => {
     expect(visitClash([ppc, film])).toContain("Choose one");
     expect(visitClash([ppc, ceramic])).toContain("Choose one");
     expect(visitClash([ceramic, ppc])).toContain("Choose one");
-    expect(visitClash([ppc, { ...ppc, id: "other", name: "Icon Rocklear" }])).toContain("alternative paint protection coatings");
+    expect(visitClash([ppc, { ...ppc, id: "other", name: "Second PPC" }])).toContain("alternative paint protection coatings");
     expect(addToVisit([ceramic], ppc, [])).toMatchObject({ kind: "added", services: [{ id: "svc_ppc" }], removed: [{ id: "svc_cer" }] });
   });
   it("already includes the wash", () => expect(visitClash([ppc, wash])).toContain("already includes a wash"));

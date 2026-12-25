@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import type { Service } from "@autodeck/core";
-import { AREAS, GUIDE, WORRIES, areaOf, areaPath, areaView, fitsOf, guideResult, headlineOf, kindOf, kindPath, ofKinds, pickFor, visitSteps } from "./services-area";
+import { AREAS, GUIDE, LEVELS, areaOf, areaPath, areaView, fitsOf, guideResult, headlineOf, kindOf, kindPath, ofKinds, pickFor, visitSteps } from "./services-area";
 import { currentServices } from "./services-navigation";
 
 const raw = JSON.parse(readFileSync(new URL("../../test/fixtures/service-menu-20261122.json", import.meta.url), "utf8")) as Service[] | { services: Service[] };
@@ -22,20 +22,23 @@ it("a quick vacuum sits with washes, a deep clean with detailing", () => {
   expect(headlineOf(vacuum!)).not.toBe(headlineOf(deep!));
   expect(fitsOf(vacuum!)).not.toEqual(fitsOf(deep!));
 });
-it("each worry has one pick, and the other choices are different services", () => {
-  for (const w of WORRIES) {
-    const pick = pickFor(w.key, ofKinds(menu, w.kinds));
+it("each level has one pick, and the other choices are different services", () => {
+  for (const w of LEVELS) {
+    const pick = pickFor(w.key, ofKinds(menu, [w.kind]));
     expect(pick, w.key).not.toBeNull();
     const ids = [pick!.best, pick!.less, pick!.more].flatMap((s) => (s ? [s.id] : []));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(w.kinds).toContain(kindOf(pick!.best));
+    expect(kindOf(pick!.best)).toBe(w.kind);
   }
 });
-it("film, sprayed film and ceramic lead protection", () => {
-  const chips = pickFor("chips", ofKinds(menu, WORRIES.find((w) => w.key === "chips")!.kinds))!;
-  expect(kindOf(chips.best)).toBe("film");
-  expect(chips.less && kindOf(chips.less)).toBe("sprayed-film");
-  expect(kindOf(pickFor("dirt", ofKinds(menu, WORRIES.find((w) => w.key === "dirt")!.kinds))!.best)).toBe("ceramic");
+it("protection is ceramic, PPC, PPS and PPF, lightest to strongest, and never mixes them", () => {
+  expect(LEVELS.map((l) => l.name)).toEqual(["Ceramic", "PPC", "PPS", "PPF"]);
+  for (const l of LEVELS) expect(areaView(kindPath(l.kind))).toMatchObject({ level: l.key, list: { kinds: [l.kind], title: l.all } });
+  expect(pickFor("ppc", ofKinds(menu, ["ppc"]))?.best.name).toBe("Keramic PPC");
+  // Glass and film care open beside the paint work they belong to; sun film stays under Modifications.
+  expect(areaView(kindPath("glass"))).toMatchObject({ area: "protect", level: "ceramic" });
+  expect(areaView(kindPath("film-coating"))).toMatchObject({ area: "protect", level: "ppf" });
+  expect(areaView(kindPath("tint"))).toMatchObject({ area: "modifications", list: { title: "Every sun film" } });
 });
 it("addresses open what they name: an area, or a full list inside it", () => {
   expect(areaView({}).area).toBe("protect");
@@ -47,7 +50,8 @@ it("the three questions always end in one answer", () => {
   expect(guideResult([])).toBeNull();
   expect(guideResult(["chips", "out"])).toBeNull();
   expect(guideResult(["wrong"])?.area).toBe("repair");
-  expect(guideResult(["chips", "in", "long"])).toMatchObject({ area: "protect", worry: "chips" });
+  expect(guideResult(["chips", "in", "long"])).toMatchObject({ area: "protect", level: "ppf" });
+  expect((["dirt", "scratch", "chips"] as const).map((x) => guideResult([x, "out", "long"])?.level)).toEqual(["ceramic", "ppc", "ppf"]);
   expect(guideResult(["dirt", "in", "short"])?.area).toBe("wash");
 });
 it("a visit is always told in three steps and never in hours", () => {

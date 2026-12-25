@@ -6,7 +6,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Protection, Vehicle } from "@autodeck/core";
+import { isPaintProtection, type Protection, type Vehicle } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -42,7 +42,7 @@ export const updateMyProtection = onCall({ region: "asia-south1", enforceAppChec
     assertTenant(user, existing.tenantId);
     if (existing.customerId !== customerDocId) throw new HttpsError("permission-denied", "Not your record.");
     if (existing.source !== "customer") throw new HttpsError("permission-denied", "Only details you added can be edited here.");
-    if (existing.kind !== "ppf" && existing.kind !== "ceramic") throw new HttpsError("permission-denied", "Only cosmetic protection details can be edited here.");
+    if (!isPaintProtection(existing.kind)) throw new HttpsError("permission-denied", "Only cosmetic protection details can be edited here.");
     if (existing.status !== "unverified") throw new HttpsError("failed-precondition", "This record can no longer be edited.");
     // Only a CURRENT record is editable: superseded/removed records are
     // history, not drafts.

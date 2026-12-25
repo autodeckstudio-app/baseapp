@@ -46,7 +46,7 @@ export function WorkCard({ work, locked, onFitted, onWaiting }: { work: JobWork;
 
 /** "What was fitted?" Asked once, already filled in from the booking. It becomes the car's history and its warranty. */
 export function FittedSheet({ job, part, work, onSaved }: { job: ServiceJob; part: WorkPart; work: JobWork; onSaved: (version: string) => void }) {
-  const was = work.fitted[part.lineId], word = part.fits!.kind === "ppf" ? "film" : "coating";
+  const was = work.fitted[part.lineId], word = ["ppf", "pps"].includes(part.fits!.kind) ? "film" : "coating";
   const [other, setOther] = useState(was !== undefined && was.name !== part.title);
   const [name, setName] = useState(was?.name ?? "");
   const [area, setArea] = useState<FittedArea>(was?.area ?? part.fits!.area);
