@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { CAR_MAKES } from "./car-models";
-import { CAR_LOOKS, CAR_SHAPES, carLook, carShape, shapeOfLook } from "./car-shapes";
+import { CAR_LOOKS, CAR_SHAPES, carLook, carShape, paintOfLook, shapeOfLook } from "./car-shapes";
 
 describe("which car picture a car shows", () => {
   it("shows the car's own picture when we have it", () => {
-    const own = { "Tata|Punch EV": "punch", "Honda|City": "city", "Hyundai|Creta SX (O)": "creta", "Kia|Seltos": "seltos", "Mahindra|Scorpio N": "scorpio", "Mahindra|Thar Roxx": "roxx", "Mahindra|Thar": "roxx", "Toyota|Innova Hycross": "innova", "Toyota|Innova Crysta": "innova" };
+    const own = { "Tata|Punch EV": "punch", "Honda|City": "city", "Hyundai|Creta SX (O)": "creta", "Kia|Seltos": "seltos", "Mahindra|Scorpio N": "scorpio", "Mahindra|Thar Roxx": "roxx", "Mahindra|Thar": "roxx", "Toyota|Innova Hycross": "innova", "Toyota|Innova Crysta": "innova", "Maruti|Fronx Alpha": "fronx", "Toyota|Taisor": "fronx" };
     for (const [car, shape] of Object.entries(own)) { const [make, model] = car.split("|"); expect(`${car} ${carShape({ make, model })}`).toBe(`${car} ${shape}`); }
   });
   it("tells the 2024 Swift from the one before it", () => {
@@ -29,7 +29,8 @@ describe("which car picture a car shows", () => {
     for (const m of CAR_MAKES) for (const list of Object.values(m.models)) for (const model of list ?? []) expect(CAR_SHAPES).toContain(carShape({ make: m.make, model }));
     expect(carLook({ make: "Tata", model: "Nexon", color: "Red" })).toBe("punch-red");
     expect(carLook({ make: "Tata", model: "Nexon" })).toBe("punch-white");
-    expect(CAR_LOOKS).toHaveLength(90);
+    expect(CAR_LOOKS).toHaveLength(100);
     expect(CAR_LOOKS.map(shapeOfLook).filter((s) => s === "swift22")).toHaveLength(10);
+    expect(CAR_LOOKS.map(paintOfLook).filter((p) => p === "blue")).toHaveLength(10);
   });
 });

@@ -5,7 +5,7 @@ import { serviceDock, type ServiceViewProps } from "./ServiceView";
 const film = { id: "film", name: "Garware Premium", brand: "Garware", category: "ppf", active: true, basePrice: 11500000, priceOnRequest: false, estimatedDurationMinutes: 480, description: "", customerMenu: { home: "paint", family: "PPF", priceMode: "car_size" } } as unknown as Service;
 const cart = (ids: string[], extra: object = {}) => ({ ids, has: (id: string) => ids.includes(id), can: () => true, toggle: vi.fn(() => true), remove: vi.fn(), takeSwap: vi.fn(), hush: vi.fn(), note: null, swap: null, state: { selected: [], checks: [], priced: [], invalidSelection: false, scopeIssue: null, ...extra } }) as unknown as ServiceViewProps["cart"];
 const base = (change: Partial<ServiceViewProps> = {}): ServiceViewProps => ({
-  service: film, menu: [film], cart: cart([]), visit: { total: 11500000, loading: false, failed: false, retry: vi.fn() }, amount: null, menuPrice: "\u20b91,15,000", price: () => null, guest: false, paint: "blue",
+  service: film, menu: [film], cart: cart([]), visit: { total: 11500000, loading: false, failed: false, retry: vi.fn() }, amount: null, menuPrice: "\u20b91,15,000", price: () => null, guest: false, look: "swift-blue",
   car: { model: "Creta", sized: true, colour: null }, reviews: null, onOpen: vi.fn(), onPath: vi.fn(), onBook: vi.fn(), onVisit: vi.fn(), onAsk: vi.fn(), onAskStudio: vi.fn(), onCall: vi.fn(), onSignIn: vi.fn(), onCar: vi.fn(), onReview: vi.fn(), ...change,
 });
 

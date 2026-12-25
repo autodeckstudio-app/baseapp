@@ -2,13 +2,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Linking } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { FIRST_STUDIO_ID, alignedCustomerPriceLabel, customerCatalogueEligible, customerRatingPrivacy, isSizePriced, type Service, type VehicleCategory } from "@autodeck/core";
+import { FIRST_STUDIO_ID, alignedCustomerPriceLabel, carLook, customerCatalogueEligible, customerRatingPrivacy, isSizePriced, type Service, type VehicleCategory } from "@autodeck/core";
 import { useAuth } from "../../../hooks/useAuth";
 import { useCataloguePublication } from "../../../hooks/useCataloguePublication";
 import { useVisitCart } from "../../../hooks/useVisitCart";
 import { useVisitPrice } from "../../../hooks/useVisitPrice";
 import { getAvailability, todayIST } from "../../../lib/booking-service";
-import { paintOf } from "../../../lib/car-shots";
 import { applyBrandWarranty, getServiceCatalogue } from "../../../lib/catalogue-service";
 import { customerOfferingVisible } from "../../../lib/customer-offering-visibility";
 import { detailHomeBack } from "../../../lib/home-service-navigation";
@@ -87,7 +86,7 @@ export default function ServiceDetailScreen() {
   return <>
     <CarPicker visible={carPicker} cars={cars.vehicles} selectedId={car?.id ?? null} onPick={cars.choose} onAdd={addCar} onClose={() => setCarPicker(false)} />
     <ServiceView key={service.id} service={service} menu={list} cart={cart} visit={visit} price={price} menuPrice={guest ? alignedCustomerPriceLabel(service) : price(service)} guest={guest} amount={service.customerMenu?.priceMode === "fixed" ? service.basePrice : cars.category ? shown[service.id] ?? null : null}
-      paint={paintOf(car?.color)} car={car ? { model: car.model || "car", sized: size !== null, colour: car.color || null } : null} reviews={reviews} onBack={onBack}
+      look={carLook(car)} car={car ? { model: car.model || "car", sized: size !== null, colour: car.color || null } : null} reviews={reviews} onBack={onBack}
       onOpen={(s) => router.push({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id } })}
       onPath={(p: ServicesPath) => router.push({ pathname: "/(tabs)/catalogue", params: pathParams(p) })}
       onBook={([first, ...more]) => { if (first) router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId: first, ...(more.length ? { extras: more.join(",") } : {}) } }); }}

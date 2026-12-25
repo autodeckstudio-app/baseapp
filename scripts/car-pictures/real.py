@@ -1,5 +1,5 @@
 # real cars in the AutoDeck studio: python real.py <car> <paint hex> <out> [w h spp lens dist height yaw]
-import sys; sys.path.insert(0,'/work/cars'); import studio; from studio import *
+import bpy,bmesh,sys; sys.path.insert(0,'/work/cars'); import studio; from studio import *
 from mathutils import Matrix
 car,hexc,out=sys.argv[1:4]; a=[float(x) for x in sys.argv[4:]]; w,hh,spp,lens,dist,hgt,yaw,sy,turn=(a+[600,420,24,55,8.5,1.35,32,-.02,0][len(a):])
 HIDE={'hyundai_creta_2016':['Vert_cromado_0','Plane.045_Plate A_0','Plane.045_Plate']}
@@ -12,7 +12,9 @@ cc=bpy.data.collections['CARS']; had=set(bpy.data.objects); mats=set(bpy.data.ma
 bpy.ops.import_scene.gltf(filepath=f'{S_}/glb/{car}.glb' if (S_:='/work/cars') else '')
 nw=[o for o in bpy.data.objects if o not in had]; nm=[m for m in bpy.data.materials if m not in mats]
 for o in list(nw):
-    if o.type=='MESH' and any(m and m.name.startswith('AD_GroundMat') for m in o.data.materials): nw.remove(o); bpy.data.objects.remove(o)
+    if o.type!='MESH' or not any(m and m.name.startswith('AD_GroundMat') for m in o.data.materials): continue
+    if len(o.data.materials)==1: nw.remove(o); bpy.data.objects.remove(o); continue
+    bm=bmesh.new(); bm.from_mesh(o.data); bmesh.ops.delete(bm,geom=[f for f in bm.faces if o.data.materials[f.material_index].name.startswith('AD_GroundMat')],context='FACES'); bm.to_mesh(o.data); bm.free()  # the ground is part of the car's own mesh
 for o in list(nw):
     if any(o.name.startswith(x) for x in HIDE.get(car,[])): nw.remove(o); bpy.data.objects.remove(o)
 ms=[o for o in nw if o.type=='MESH']
@@ -31,6 +33,7 @@ for o in nw:
     if o.parent is None: mw=o.matrix_world.copy(); o.parent=piv; o.matrix_world=mw
 lo,hi=bb(); print('SIZE',[round(hi[i]-lo[i],2) for i in range(3)])
 if hi[0]-lo[0]>hi[1]-lo[1]: piv.rotation_euler=(0,0,math.pi/2)
+if car=='maruti_fronx': piv.rotation_euler=(0,0,piv.rotation_euler[2]+math.pi)
 bpy.context.view_layer.update(); lo,hi=bb(); piv.location=(-(lo[0]+hi[0])/2,-(lo[1]+hi[1])/2,-lo[2]); 
 for o in ms: cc.objects.link(o)
 names=PAINT.get(car) or []

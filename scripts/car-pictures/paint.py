@@ -10,4 +10,7 @@ for v in('hero-lit','hero-dark','side-lit','side-dark') if 'pic' in DO else ():
 for v in('three','side','top') if 'cut' in DO else ():
     w,b=load(f'{S}{pre}_{v}_w.exr'),load(f'{S}{pre}_{v}_b.exr'); holes(w,b)
     for k,hx in P.items(): out(w,b,hx,f'{O}{pre}-{k}-cut-{v}.png')
+for v in('front','paint','glass','wheel') if 'svc' in DO else ():
+    w,b=load(f'{R}stage/{pre}_svc-{v}_w.exr'),load(f'{R}stage/{pre}_svc-{v}_b.exr'); w[...,3]=1; b[...,3]=1
+    for k,hx in P.items(): out(w,b,hx,f'{O}{pre}-{k}-svc-{v}.png')
 print('OK',pre)

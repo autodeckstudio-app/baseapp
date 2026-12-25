@@ -2,7 +2,7 @@
 // picture, the switch for an extra and the three steps.
 import { createElement, useEffect, useState, type ReactNode } from "react";
 import { Image, Platform, Pressable, ScrollView, Text, View, type ViewStyle } from "react-native";
-import type { CarPaint } from "@autodeck/core";
+import type { CarLook, CarPaint } from "@autodeck/core";
 import { PAINT_HEX } from "@autodeck/core";
 import { stage, stageArt } from "@autodeck/ui/tokens";
 import { workShot } from "../../lib/car-shots";
@@ -25,8 +25,8 @@ function ScenePictures({ src }: { src: string }) {
   return <>{stack.map((s, i) => createElement("img", { key: s, src: s, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setHere(s), className: i === stack.length - 1 ? (here === s ? "st-rise" : "st-off") : undefined, style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 0" } }))}</>;
 }
 
-export function WorkScene({ picture, paint, title, sub, gutter, bar, children, testID }: { picture: ScenePicture; paint: CarPaint; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
-  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} back={<ScenePictures src={workShot(paint, picture)} />}>
+export function WorkScene({ picture, look, title, sub, gutter, bar, children, testID }: { picture: ScenePicture; look: CarLook; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
+  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} back={<ScenePictures src={workShot(look, picture)} />}>
     <StageWords title={title} sub={sub}>{children}</StageWords>
   </Scene>;
 }

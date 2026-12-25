@@ -6,7 +6,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 /** The makers of every 3D car in the three apps. Models and links: apps/customer/assets/imagery/ATTRIBUTION.md. */
-export const CAR_CREDIT = "3D cars by RahulD, ShreyanshChaurasia_12, 3DHA, marcianozx, r34maxpro, ansari_studios, _.Animatified._, 3DShowroom, Khronos contributors and Unity Fan, CC BY 4.0, changed by AutoDeck";
+export const CAR_CREDIT = "3D cars by RahulD, ShreyanshChaurasia_12, 3DHA, marcianozx, r34maxpro, ansari_studios, _.Animatified._, 3DShowroom, tonielpro520, Khronos contributors and Unity Fan, CC BY 4.0, changed by AutoDeck";
 
 const INK = "#17191D";
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";

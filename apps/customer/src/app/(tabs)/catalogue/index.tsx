@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { PPF_CUSTOMER_OPTIONS, type CarPaint, type Service } from "@autodeck/core";
+import { PPF_CUSTOMER_OPTIONS, carLook, type CarPaint, type Service } from "@autodeck/core";
 import { stage } from "@autodeck/ui/tokens";
 import { useAuth } from "../../../hooks/useAuth";
 import { useCataloguePublication } from "../../../hooks/useCataloguePublication";
@@ -57,7 +57,7 @@ export default function ServicesScreen() {
   const [worry, setWorry] = useState<Worry | null>(null), [tried, setTried] = useState<CarPaint | null>(null), [carPicker, setCarPicker] = useState(false);
   const here = JSON.stringify([path.home, path.family]);
   useEffect(() => setWorry(null), [here]);
-  const cars = usePricingVehicle(), car = cars.vehicle, paint = paintOf(car?.color);
+  const cars = usePricingVehicle(), car = cars.vehicle, look = carLook(car), paint = paintOf(car?.color);
   const guest = auth.status === "unauthenticated", size = guest ? null : cars.category;
   const prices = useVehiclePrices(all, size), cart = useVisitCart(all);
   const price = (s: Service) => servicePriceText(s, size, prices);
@@ -98,7 +98,7 @@ export default function ServicesScreen() {
   const now = { ...view, worry: worry ?? view.worry };
   const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={22} color={stage.onNight} cut={stage.night} /></Pressable>;
   return <Screen appBar="Services" tab scrollIdentity={now.area} barTrailing={search} bottomClearance={bar ? 150 : 96} dock={bar}
-    scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} paint={paint} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} />}>
+    scene={({ bar: top, gutter }) => <ServicesAreaScene view={now} look={look} tried={tried} gutter={gutter} bar={top} onArea={toArea} onTry={setTried} />}>
     {trouble}
     {guest ? <Panel testID="guest-bar"><PanelRow object="club" title="Starting prices" sub="Sign in for your car’s price" word="Sign in" onPress={() => requireSignIn(router)} /></Panel> : null}
     {waiting ?? <ServicesArea p={p} view={now} car={guest ? null : car?.model || null} paint={paint} colour={car?.color ?? null}

@@ -60,12 +60,12 @@ if car in('tata_punch','mahindra_scorpio','toyota_innova_crysta'):
 
 BY={'honda_city':{'paint':['BodyPaint'],'glass':['Glass'],'tyre':['Tyre'],'dark':['Black','Carbon'],'chrome':['Chrome','Brakes']},
 'mahindra_thar_roxx':{'paint':['BodyPaint'],'glass':['Black_Tinted_Glass','Glass'],'dark':['Color_M07','Color_M08','Color_M06','Color_M05'],'chrome':['Silver','Color_M04']},
-'maruti_fronx':{'paint':['BodyPaint']},'tata_harrier':{'paint':['BodyPaint']},'maruti_alto':{'paint':['BodyPaint']},'toyota_innova_crysta':{'paint':['Attitude_Black_pbr_shader53'],'tyre':['Attitude_Black_pbr_shader70','Attitude_Black_pbr_shader71','Attitude_Black_pbr_shader72']},'mahindra_xuv7xo':{'paint':['BodyPaint']},'maruti_swift_2022':{'paint':['material_16']}}
+'maruti_fronx':{'paint':['Color_M00'],'glass':['Translucent_Glass_Gray'],'dark':['Color_M07','Color_M08','auto_23','dashboard_7','dashboard_8','interior_2','seats_5','bump_front_ok_8'],'chrome':['power_4','chassis_10']},'tata_harrier':{'paint':['BodyPaint']},'maruti_alto':{'paint':['BodyPaint']},'toyota_innova_crysta':{'paint':['Attitude_Black_pbr_shader53'],'tyre':['Attitude_Black_pbr_shader70','Attitude_Black_pbr_shader71','Attitude_Black_pbr_shader72']},'mahindra_xuv7xo':{'paint':['BodyPaint']},'maruti_swift_2022':{'paint':['material_16']}}
 for kind,ns in BY.get(car,{}).items():
     for m in nm:
         if any(m.name.startswith(n) for n in ns):
             if kind=='paint': mat(m,(1,1,1,1),.42,.3,CW); m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value=CR; m in paints or paints.append(m)
-            elif kind=='glass': mat(m,(.012,.013,.015,1),.08,0,1)
+            elif kind=='glass': mat(m,(.012,.013,.015,1),.55 if car=='maruti_fronx' else .08,0,0 if car=='maruti_fronx' else 1)
             elif kind=='tyre': mat(m,(.014,.014,.015,1),.6)
             elif kind=='dark': mat(m,(.016,.016,.017,1),.38)
             else: mat(m,(.6,.6,.61,1),.22,1)
@@ -73,6 +73,15 @@ if car=='kia_seltos_2021':
     for m in paints: mat(m,(1,1,1,1),.42,.3,CW); m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value=CR
 if car=='mahindra_thar_roxx':  # the maker's name is modelled on the plate: cover it with a blank one
     bpy.ops.mesh.primitive_cube_add(size=1,location=(0,-2.2,.595)); o=bpy.context.object; o.name='PLATE'; o.scale=(.46,.05,.115); m=bpy.data.materials.new('PLATE'); m.use_nodes=True; mat(m,(.78,.78,.78,1),.45); o.data.materials.append(m)
+if car=='toyota_innova_crysta':  # the lips of the wheel arches carry the black of the trim in torn patches: give them the paint
+    pm=next(m for m in nm if m.name.startswith('Attitude_Black_pbr_shader53'))
+    for o in ms:
+        if not any(m and m.name=='Attitude_Black_pbr_shader55' for m in o.data.materials): continue
+        o.data.materials.append(pm); k_=len(o.data.materials)-1; n_=0; mw=o.matrix_world
+        for q_ in o.data.polygons:
+            c_=mw@q_.center
+            if abs(c_.x)>.8 and any(math.hypot(c_.y-y0,c_.z-.337)<.56 for y0 in(-1.4625,1.385)): q_.material_index=k_; n_+=1
+        print('LIPS',o.name,n_)
 print('PAINTS',[m.name for m in paints],'ALL',[m.name for m in nm])
 # Cars whose tyres are many-sided: a round tyre of the same size around the same wheel. (front axle, rear axle, radius, outer side, width)
 RND={'toyota_innova_crysta':(-1.4625,1.385,.337,.872,.222),'maruti_swift_2022':(-1.118,1.317,.346,.846,.19),'kia_seltos_2021':(-1.33,1.267,.334,.872,.226)}

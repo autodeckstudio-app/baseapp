@@ -29,6 +29,8 @@ async function keptClaims(uid: string): Promise<AutoDeckClaims | null> {
   } catch { return null; }
 }
 
+const sameScope = (a: AutoDeckClaims, b: AutoDeckClaims) => a.role === b.role && a.tenantId === b.tenantId && a.studioId === b.studioId;
+
 const STUDIO_APP_ROLES = new Set(["studio", "admin"]);
 
 /**
@@ -44,7 +46,10 @@ export function useAuth(): AuthState {
     let generation=0;
     const unsubscribe = onIdTokenChanged(auth, async (user) => {
       const current=++generation;
-      setState({status:"loading"});
+      // The hourly pass renewal of the same person keeps the screen as it is. Going back to "loading"
+      // restarted every live list at once, which blanked the floor and could crash Firestore
+      // ("INTERNAL ASSERTION FAILED: Unexpected state"). A new person or a sign-out still starts clean.
+      setState((prev)=>user&&prev.status==="ready"&&prev.user.uid===user.uid?prev:{status:"loading"});
       if (!user) {
         void keepClaims(null, null);
         if(current!==generation)return;
@@ -89,7 +94,7 @@ export function useAuth(): AuthState {
         if(current!==generation)return;
         const claims: AutoDeckClaims = { role: role as AutoDeckClaims["role"], tenantId, studioId };
         if (studioId) void keepClaims(user.uid, claims);
-        setState({ status: "ready", user, claims });
+        setState((prev) => (prev.status === "ready" && prev.user === user && sameScope(prev.claims, claims) ? prev : { status: "ready", user, claims }));
       } else {
         // Signed in but not a studio-app role (e.g. a customer account, or a
         // deactivated staff member whose claims haven't been revoked yet).
