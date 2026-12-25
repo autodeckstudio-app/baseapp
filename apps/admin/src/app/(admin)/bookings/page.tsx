@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FIRST_STUDIO_ID, isBookingMissed, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
+import { carLook, FIRST_STUDIO_ID, isBookingMissed, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listenToBookings, BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
@@ -69,7 +69,7 @@ export default function BookingsPage() {
     const money = b.cancelIntent?.state === "waiting" || b.cancelIntent?.state === "needs_review" ? "Cancellation requested" : membershipCoveredLabel(b) ?? b.paymentStatus;
     const missed = isBookingMissed(b), extra = (b.lines?.length ?? 1) - 1;
     return {
-      id: b.id, car: vehicleSnapshotLabel(carOf(b)) || "Car", color: carOf(b)?.color ?? null,
+      id: b.id, car: vehicleSnapshotLabel(carOf(b)) || "Car", look: carLook(carOf(b)),
       sub: [date ? formatTime(b.scheduledAt) : `${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, `${works[b.serviceId] ?? "Service"}${extra > 0 ? ` and ${extra} more` : ""}`, nameOf(b), missed ? "Missed" : b.status === "CONFIRMED" ? "" : statusLabel(b.status)].filter(Boolean).join(", "),
       end: owed ?? (money === "Cancellation requested" || membershipCoveredLabel(b) ? money : formatPaise(b.totalAmount)),
       tone: owed || missed || money === "Cancellation requested" ? "late" : money === "paid" || membershipCoveredLabel(b) ? "ok" : "plain",

@@ -2,7 +2,7 @@
 // The picture carries the car's name and AutoDeck only. The number plate is never on it.
 import { createElement, useEffect, useState } from "react";
 import { Image, Modal, Platform, Text, View } from "react-native";
-import type { CarPaint } from "@autodeck/core";
+import type { CarLook } from "@autodeck/core";
 import { stage, stageHeading } from "@autodeck/ui/tokens";
 import wordmark from "../../assets/brand/wordmark-dark.png";
 import { carShot } from "../lib/car-shots";
@@ -13,11 +13,11 @@ const web = Platform.OS === "web";
 /** The whole car stays in the frame; the floor under it falls off into the dark. */
 const FADE = "linear-gradient(black 78%, transparent)";
 
-export function ShowOff({ visible, paint, name, onClose }: { visible: boolean; paint: CarPaint; name: string; onClose: () => void }) {
+export function ShowOff({ visible, look, name, onClose }: { visible: boolean; look: CarLook; name: string; onClose: () => void }) {
   const [note, setNote] = useState<string | null>(null);
   // Made before the button is pressed: phones only open their share sheet straight from a press.
   const [file, setFile] = useState<File | null>(null);
-  const src = carShot(paint, "hero");
+  const src = carShot(look, "hero");
   useEffect(() => {
     if (!visible || !web) return;
     let on = true;

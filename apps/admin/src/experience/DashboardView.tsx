@@ -92,7 +92,7 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
                 <div>
                   {g.spots.map((s) => s.car ? (
                     <Link key={s.key} href={`/jobs/${s.car.id}`} className="of-bay" title={s.name || undefined}>
-                      <CarPic color={s.car.color} view="top" />
+                      <CarPic look={s.car.look} view="top" />
                       <b>{s.car.name}</b><span data-late={s.car.late || undefined}>{s.car.note}</span>
                       <u aria-hidden="true"><i style={{ transform: `scaleX(${s.car.progress})` }} /></u>
                     </Link>
@@ -122,7 +122,7 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
           </Sec>
           <Sec title="Coming in" end={<Link href="/bookings">All bookings</Link>}>
             {arrivals.length ? (
-              <Rows>{arrivals.slice(0, 6).map((a) => <Row key={a.key} href={a.href} pic={<CarPic color={a.color} />} title={a.car} sub={a.work} end={a.when} tone="plain" />)}</Rows>
+              <Rows>{arrivals.slice(0, 6).map((a) => <Row key={a.key} href={a.href} pic={<CarPic look={a.look} />} title={a.car} sub={a.work} end={a.when} tone="plain" />)}</Rows>
             ) : <Note title="No more cars today" />}
           </Sec>
         </div>

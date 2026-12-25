@@ -3,7 +3,7 @@ import { Children, Fragment, createElement, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, Text, View, useWindowDimensions, type TextStyle } from "react-native";
 import { floor, floorArt, floorHeading } from "@autodeck/ui/tokens";
 import { Icon, Logo } from "@autodeck/ui/native";
-import type { CarPaint } from "@autodeck/core";
+import type { CarLook } from "@autodeck/core";
 import { CarPicture } from "./CarPicture";
 
 /** Space kept free at the bottom of a page for the tab bar. */
@@ -62,6 +62,11 @@ export function TopIcon({ icon, label, onPress }: { icon: "message" | "more"; la
   return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center" }}><Icon name={icon} size={22} color={floor.ink} /></Pressable>;
 }
 
+/** The main button as a black disc, beside the field it belongs to. */
+export function RoundAction({ icon, label, onPress }: { icon: "find"; label: string; onPress: () => void }) {
+  return <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: 52, height: 52, borderRadius: 26, alignItems: "center", justifyContent: "center", backgroundColor: floor.ink, opacity: pressed ? 0.8 : 1 })}><Icon name={icon} size={22} color={floor.onInk} /></Pressable>;
+}
+
 /** The main button on a phone, always in reach at the bottom. It takes the place of the tab bar. */
 export function Dock({ children }: { children: ReactNode }) {
   return (
@@ -93,11 +98,11 @@ export function Segment<T extends string>({ value, options, onChange, label, wid
 }
 
 /** The car at the top of a page, standing on its own shadow. */
-export function HallCar({ paint, name, onPress }: { paint: CarPaint; name: string; onPress?: () => void }) {
+export function HallCar({ look, name, onPress }: { look: CarLook; name: string; onPress?: () => void }) {
   const inside = (
     <>
       <View style={{ position: "absolute", left: "4%", right: "4%", bottom: 0, height: "20%", ...web({ backgroundImage: "radial-gradient(closest-side, rgba(26,32,43,.58), rgba(26,32,43,0))" }) }} />
-      <CarPicture key={paint} paint={paint} view="three" width="100%" move="roll" style={{ position: "relative" }} />
+      <CarPicture key={look} look={look} view="three" width="100%" move="roll" style={{ position: "relative" }} />
     </>
   );
   const box = { width: "88%", maxWidth: 440, alignSelf: "center", marginTop: -6 } as const;
@@ -122,7 +127,7 @@ export function Tube({ progress, garage, label }: { progress: number; garage?: b
 }
 
 /** The words under the car: name, one line, where it is now, how long. */
-export function HallWords({ title, sub, now, note, late, onPress, children }: { title: string; onPress?: (() => void) | undefined; sub?: string | undefined; now?: string | undefined; note?: string | undefined; late?: boolean | undefined; children?: ReactNode }) {
+export function HallWords({ title, sub, now, note, late, onPress, end, children }: { title: string; /** One short button beside the words, on the right. */ end?: ReactNode; onPress?: (() => void) | undefined; sub?: string | undefined; now?: string | undefined; note?: string | undefined; late?: boolean | undefined; children?: ReactNode }) {
   const words = (
     <>
       <Text accessibilityRole="header" numberOfLines={2} style={{ ...heading(21), lineHeight: 25 }}>{title}</Text>
@@ -132,7 +137,7 @@ export function HallWords({ title, sub, now, note, late, onPress, children }: { 
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 10 }}>
       {/* The picture above is the button for keyboards and screen readers; a tap on the words does the same. */}
-      {onPress ? <Pressable focusable={false} onPress={onPress}>{words}</Pressable> : words}
+      {end ? <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1, minWidth: 0 }}>{words}</View>{end}</View> : onPress ? <Pressable focusable={false} onPress={onPress}>{words}</Pressable> : words}
       {now ? (
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: 10, marginTop: 14 }}>
           <Text numberOfLines={1} style={{ fontSize: 14, fontWeight: "600", color: floor.ink, flexShrink: 1 }}>{now}</Text>
@@ -172,10 +177,10 @@ export function Panel({ children, label }: { children: ReactNode; label?: string
 }
 
 /** One line of a panel. `end` says what tapping does or how long is left; `endSub` sits under it. */
-export function ListRow({ paint, title, sub, end, endSub, tone = "link", onPress, label, long, wrap }: { /** The second line may run on, up to four lines. */ long?: boolean; /** The first line may take as many as it needs. */ wrap?: boolean; paint?: CarPaint | undefined; title: string; sub?: string | undefined; end?: string | undefined; endSub?: string | undefined; tone?: "link" | "ink" | "late"; onPress?: (() => void) | undefined; label?: string | undefined }) {
+export function ListRow({ look, title, sub, end, endSub, tone = "link", onPress, label, long, wrap }: { /** The second line may run on, up to four lines. */ long?: boolean; /** The first line may take as many as it needs. */ wrap?: boolean; look?: CarLook | undefined; title: string; sub?: string | undefined; end?: string | undefined; endSub?: string | undefined; tone?: "link" | "ink" | "late"; onPress?: (() => void) | undefined; label?: string | undefined }) {
   const inside = (
     <>
-      {paint ? <CarPicture paint={paint} view="side" width={64} /> : null}
+      {look ? <CarPicture look={look} view="side" width={64} /> : null}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text {...(wrap ? {} : { numberOfLines: 1 })} style={{ fontSize: 14, lineHeight: 20, fontWeight: "500", color: floor.ink }}>{title}</Text>
         {sub ? <Text numberOfLines={long ? 4 : 1} style={{ fontSize: 12, lineHeight: 18, color: floor.soft }}>{sub}</Text> : null}

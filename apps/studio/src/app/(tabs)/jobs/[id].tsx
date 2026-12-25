@@ -908,7 +908,7 @@ export default function JobDetailScreen() {
         {job.customerId && job.status !== "CANCELLED" ? <TopIcon icon="message" label={`Message ${customer}`} onPress={() => router.push(`/(tabs)/jobs/messages/${job.id}`)} /> : null}
         <TopIcon icon="more" label="More" onPress={() => openSheet("more")} />
       </>} />
-      {step === "come" ? null : <HallCar paint={face.paint} name={face.name} />}
+      {step === "come" ? null : <HallCar look={face.look} name={face.name} />}
       <HallWords title={face.name} sub={[work.join(", "), face.plate].filter(Boolean).join(", ")} now={job.status === "CANCELLED" ? "Cancelled" : job.visitId ? visitReviewedServiceStage(sharedVisit.data, job.id, sharedVisit.error) : STEP_NOW[step]} note={at.note} late={at.late}>
         <Tube progress={at.progress} garage={garage} label={STEP_NOW[step]} />
         {wide && action ? <View style={{ marginTop: 16 }}>{action}</View> : null}

@@ -69,7 +69,7 @@ export default function LookupCustomerScreen() {
         {here.length ? <Section title="Here now"><VisitList jobs={here} car={car} work={work} /></Section> : null}
         {unpaid.length ? <Section title="To pay"><Panel>{unpaid.map((j) => <ListRow key={j.id} title={work(j)} sub={car(j.vehicleId).name} end={formatPaise(j.totalAmount)} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />)}</Panel></Section> : null}
         <Section title="Cars">
-          {vehicles.length ? <Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} paint={f.paint} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel> : <Quiet>No cars yet.</Quiet>}
+          {vehicles.length ? <Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} look={f.look} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel> : <Quiet>No cars yet.</Quiet>}
         </Section>
         <Section title="Past visits">{past.length ? <VisitList jobs={past} car={car} work={work} past /> : <Quiet>No visits yet.</Quiet>}</Section>
         <DocPhoto label="Driving licence" doc={{ kind: "licence", customerId: id as string, path: customer.licensePhotoUrl }} />

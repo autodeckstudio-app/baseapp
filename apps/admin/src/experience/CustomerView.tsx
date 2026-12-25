@@ -3,7 +3,7 @@
 // One customer on one page: what is next, their cars, visits, bills, Club and messages.
 // Anything that changes something opens in the side panel (customer-panels.tsx).
 import { useState, type ReactNode } from "react";
-import type { AuditLog, Booking, Customer, Invoice, Membership, Notification, Payment, Protection, Service, ServiceJob, Vehicle, Warranty } from "@autodeck/core";
+import { carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
 import { customerServiceBalance } from "../lib/customer-money-summary";
 import { formatDate, formatDateTime, formatPaise, formatPlate, studioToday } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
@@ -93,7 +93,7 @@ export function CustomerView(p: Props) {
                 const car = carOf(b.vehicleId, b.vehicleSnapshot);
                 return (
                   <div key={b.id} className="of-card of-visit">
-                    <Row href={`/bookings/${b.id}`} pic={<CarPic color={car?.color ?? null} />} title={formatDateTime(b.scheduledAt)} sub={`${serviceName(b.serviceId)}, ${carName(car)}`} end="Open" />
+                    <Row href={`/bookings/${b.id}`} pic={<CarPic look={carLook(car)} />} title={formatDateTime(b.scheduledAt)} sub={`${serviceName(b.serviceId)}, ${carName(car)}`} end="Open" />
                     <div className="of-reach">
                       {p.onLoadSlots && p.onReschedule ? <button type="button" onClick={() => show({ kind: "move", booking: b })}>Change time</button> : null}
                       {p.onRequestPickup ? <button type="button" onClick={() => show({ kind: "fetch", booking: b })}>Pickup</button> : null}
@@ -104,7 +104,7 @@ export function CustomerView(p: Props) {
             </Sec>
           ) : null}
           <Sec title="Cars" end={p.onAddCar ? <button type="button" className="of-link" onClick={() => show({ kind: "car", car: null })}>Add a car</button> : null}>
-            {d.vehicles.length ? <Rows>{d.vehicles.map((v) => <Row key={v.id} onPress={() => show({ kind: "car", car: v })} pic={<CarPic color={v.color} />} title={carName(v)} sub={formatPlate(v.registrationNumber ?? "")} end="Open" />)}</Rows> : <Note title="No car yet" />}
+            {d.vehicles.length ? <Rows>{d.vehicles.map((v) => <Row key={v.id} onPress={() => show({ kind: "car", car: v })} pic={<CarPic look={carLook(v)} />} title={carName(v)} sub={formatPlate(v.registrationNumber ?? "")} end="Open" />)}</Rows> : <Note title="No car yet" />}
           </Sec>
           <Sec title="Visits">
             {visits.length ? <Rows>{visits.slice(0, all ? undefined : SOME).map((v) => <Row key={v.id} href={v.href} title={v.title} sub={`${formatDate(v.at)}, ${carName(v.car)}${v.status === "DELIVERED" ? "" : `, ${statusLabel(v.status)}`}`} end={v.status === "CANCELLED" ? "Cancelled" : formatPaise(v.amount)} tone="plain" />)}</Rows> : <Note title="No visits yet" />}

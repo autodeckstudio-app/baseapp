@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import type { PaperKind, PaperVerification, Vehicle } from "@autodeck/core";
 import { formatDate, formatPlate } from "../lib/format";
 import { Chips } from "./floor-view";
-import { Fold, Named, Note, Row, Rows, Tick } from "./office-kit";
+import { Fold, Named, Note, Row, Rows, Sec, Tick } from "./office-kit";
 import { SidePanel } from "./SidePanel";
 import { RecordsSwitch } from "./VehiclesView";
 
@@ -58,8 +58,10 @@ export function PapersView(p: {
   return (
     <div className="of-page">
       <h1 className="of-only-read">Papers to check</h1>
-      <div className="of-tools-row of-tools-row--ends"><RecordsSwitch at="papers" /><button type="button" className="of-go of-go--small" onClick={() => setAdding(true)}>Add a paper</button></div>
-      <Chips label="Show" value={p.filter} options={FILTERS} onPick={p.onFilter} />
+      <div className="of-tools-row of-tools-row--ends"><RecordsSwitch at="papers" /></div>
+      <Sec title="Papers" end={<button type="button" className="of-link" onClick={() => setAdding(true)}>Add a paper</button>}>
+        <Chips label="Show" value={p.filter} options={FILTERS} onPick={p.onFilter} />
+      </Sec>
       {open || adding ? null : said}
       {p.loading ? <p className="of-soft" role="status">Loading</p> : p.papers.length === 0 ? <Note title={p.filter === "PENDING" ? "Nothing to check" : "None yet"} /> : (
         <Rows>

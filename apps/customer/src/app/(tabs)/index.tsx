@@ -24,7 +24,7 @@ import { getOffers, offerToCampaign } from "../../lib/offer-service";
 import type { OfferView } from "@autodeck/core";
 import { getStudioInfo, todayIST } from "../../lib/booking-service";
 import { listenToJobsForVehicle } from "../../lib/job-service";
-import { isOutside, normalizeSegment, FIRST_STUDIO_ID, JOB_STATUS_LABEL, IN_STUDIO_LABEL } from "@autodeck/core";
+import { carLook, isOutside, normalizeSegment, FIRST_STUDIO_ID, JOB_STATUS_LABEL, IN_STUDIO_LABEL } from "@autodeck/core";
 import { useRouter } from "expo-router";
 import { layout } from "@autodeck/ui/theme";
 import { formatDateShort } from "@autodeck/ui";
@@ -254,7 +254,7 @@ export default function HomeScreen() {
     activeCarId: car?.id,
     onSelectCar: home.selectVehicle,
     onReminders: () => (car ? router.push({ pathname: "/(tabs)/garage/[id]", params: { id: car.id, returnTo: "home" } }) : undefined),
-    cars: vehicles.map((v) => ({ id: v.id, title: `${v.make} ${v.model}`, plate: v.registrationNumber, colour: v.color ?? null })),
+    cars: vehicles.map((v) => ({ id: v.id, title: `${v.make} ${v.model}`, plate: v.registrationNumber, look: carLook(v), colour: v.color ?? null })),
     onStore: STORE_RELEASE_ENABLED ? () => router.navigate("/(tabs)/store") : undefined,
     onMessage: () => router.navigate("/(tabs)/messages"),
   };

@@ -41,7 +41,7 @@ export default function PricesToWrite(){
  const asked=(q:Row)=>q.requestedReference?[q.requestedReference.brand,q.requestedReference.name].filter(Boolean).join(" "):q.service?.name??"Service not listed now";
  const shown=loadedKey===key?rows:[];
  return (
-  <DeskPage title="Prices" sub="Cars here for a free check first" top={<PricesSwitch page="/(tabs)/service-quotes"/>}>
+  <DeskPage title="Prices" sub="Cars here for a free check first" right={READY?<TextLink label="Refresh" disabled={busy} onPress={()=>void load()}/>:null} top={<PricesSwitch page="/(tabs)/service-quotes"/>}>
    <Segment label="Which cars to show" disabled={busy} value={phase} options={STAGES} onChange={p=>{setPhase(p);setRows([]);setCursor(null);}}/>
    {!READY?<Quiet>Not switched on yet.</Quiet>:null}
    {error?<Note bad>{error}</Note>:null}
@@ -67,10 +67,7 @@ export default function PricesToWrite(){
      <QuoteHistory quote={q} busy={busy} load={loadHistory}/>
     </Section>
    ))}
-   {READY?<View style={{flexDirection:"row",gap:20}}>
-    {cursor?<TextLink label="Show older" disabled={busy} onPress={()=>void load(true)}/>:null}
-    <TextLink label="Refresh" disabled={busy} onPress={()=>void load()}/>
-   </View>:null}
+   {READY&&cursor?<TextLink label="Show older" disabled={busy} onPress={()=>void load(true)}/>:null}
   </DeskPage>
  );
 }

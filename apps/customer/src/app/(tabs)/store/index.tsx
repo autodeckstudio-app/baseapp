@@ -31,7 +31,7 @@ export default function StoreScreen() {
 
   const count = bag.reduce((s, l) => s + l.quantity, 0);
   const scene = (sub: string) => ({ bar, gutter }: { bar: React.ReactNode; gutter: number }) => <ObjectScene picture="store" bar={bar} gutter={gutter} testID="scene-store">
-    <StageWords title="The studio shelf" sub={sub} main={count && cat?.open ? { label: `See your bag, ${count} ${count === 1 ? "item" : "items"}`, onPress: () => router.push("/(tabs)/store/bag") } : null} />
+    <StageWords title="The studio shelf" sub={count && cat?.open ? `${count} ${count === 1 ? "item" : "items"} in your bag` : sub} main={count && cat?.open ? { label: "See your bag", onPress: () => router.push("/(tabs)/store/bag") } : null} />
   </ObjectScene>;
   const orders = <Panel><PanelRow testID="store-orders" object="document" title="Your orders" sub="Track, collect and cancel" word="Open" onPress={() => router.push("/(tabs)/store/orders")} /></Panel>;
 

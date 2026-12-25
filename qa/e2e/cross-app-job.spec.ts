@@ -64,8 +64,8 @@ test.describe("Scenario A: admin booking, staff price edit", () => {
     await expectSettled(page);
     // The headline is "Working on it", or the minutes left once the car is under two hours from ready.
     await expect(page.getByRole("progressbar", { name: "Step 2 of 4, Working" }).filter({ visible: true }).first()).toBeVisible();
-    await expect(page.getByText(/Working on it|until it is ready/i).filter({ visible: true }).first()).toBeVisible();
-    await page.getByText("Watch it", { exact: true }).first().click();
+    await expect(page.getByText(/Working on it|min to go/i).filter({ visible: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Watch it", exact: true }).first().click();
     await expectSettled(page);
     await expect(page.getByText(rupees(seed.scenarioA.totalPaise)).filter({ visible: true }).first()).toBeVisible();
     await page.goto(`${URLS.customer}/notifications`);

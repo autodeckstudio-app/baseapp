@@ -5,7 +5,7 @@ import { Platform, Pressable, Text, View } from "react-native";
 import type { CarPaint } from "@autodeck/core";
 import { stage } from "@autodeck/ui/tokens";
 import { useReduceMotion } from "../../lib/reduce-motion";
-import { StagePill, StageWord } from "../stage";
+import { StageIcon } from "../stage";
 import { startPaintDemo, type DemoMode, type PaintDemoHandle } from "./paint-demo-engine";
 
 const WORDS: Record<DemoMode, { tab: string; half: string; act: string; before: string; after: string }> = {
@@ -45,11 +45,11 @@ export function PaintDemo({ paint, only, onSee }: { paint: CarPaint; only?: Demo
         const on = m === mode;
         return <Pressable key={m} accessibilityRole="tab" accessibilityLabel={WORDS[m].tab} accessibilityState={{ selected: on }} onPress={() => change(m)} hitSlop={{ top: 4, bottom: 4 }} style={{ flex: 1, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: on ? stage.onNight : "transparent" }}><Text style={{ fontSize: 13, fontWeight: on ? "600" : "500", color: on ? stage.ink : stage.onNight }}>{WORDS[m].tab}</Text></Pressable>;
       })}</View>}
-      <Text accessibilityLiveRegion="polite" style={{ minHeight: 36, fontSize: 13, lineHeight: 18, color: stage.softOnNight }}>{played || still || Platform.OS !== "web" ? w.after : w.before}</Text>
-      {still || Platform.OS !== "web" ? null : <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <StagePill label={w.act} onPress={() => demo.current?.play()} />
-        {onSee ? <StageWord label="See protection" onPress={onSee} /> : null}
-      </View>}
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, marginRight: still || Platform.OS !== "web" ? 0 : -3 }}>
+        <Text accessibilityLiveRegion="polite" style={{ flex: 1, marginRight: 8, minHeight: 36, fontSize: 13, lineHeight: 18, color: stage.softOnNight }}>{played || still || Platform.OS !== "web" ? w.after : w.before}</Text>
+        {still || Platform.OS !== "web" ? null : <StageIcon icon="refresh" label={w.act} onPress={() => demo.current?.play()} />}
+        {onSee ? <StageIcon icon="proceed" label="See protection" onPress={onSee} /> : null}
+      </View>
     </View>
   </View>;
 }

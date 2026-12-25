@@ -23,7 +23,7 @@ import { readFileSync } from "node:fs";
 describe("Account attendance rows use the same gating as Today (source guard only)", () => {
   it("shows each attendance button only when dayActions allows it", () => {
     const src = readFileSync(new URL("../app/(tabs)/account.tsx",import.meta.url), "utf8");
-    for (const k of ["in", "out"]) expect(src).toContain(`{acts.${k} ? <Button`);
+    for (const k of ["in", "out"]) expect(src).toMatch(new RegExp(`[{:] ?acts\\.${k} \\? <Button`));
     // Start break is gone from the codebase, not merely gated off (peer final UI,
     // 2 Nov basket item 3). "End break" stays only while a break is open so a
     // mid-break day can still be finished and checked out.

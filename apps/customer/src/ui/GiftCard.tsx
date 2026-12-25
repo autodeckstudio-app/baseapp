@@ -1,5 +1,6 @@
 // A gift you bought, as the dark card you send: the service, the code and how long it lasts. Shown after payment and when a sent gift is opened.
 import { useState } from "react";
+import { View } from "react-native";
 import { formatGiftCode, giftDaysLeft } from "@autodeck/core";
 import { giftMessage, shareGift } from "../lib/gift-share";
 import { GiftRestrictions } from "./GiftRestrictions";
@@ -17,8 +18,8 @@ export function GiftCard({ code, expiresAt, buyerName, serviceName, now = Date.n
   const days = giftDaysLeft(expiresAt, now), over = Date.parse(expiresAt) <= now;
   const by = new Date(expiresAt).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   return <NightBand><Ticket line={`${serviceName ?? "Foam wash"}, any car`} code={formatGiftCode(code)}>
-    <T role="caption" tone="secondary">{over ? `Expired on ${by}` : `Use by ${by}, ${days} ${days === 1 ? "day" : "days"} left`}</T>
-    {over ? null : <StagePill label="Share gift" onPress={() => void share()} />}
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}><View style={{ flex: 1 }}><T role="caption" tone="secondary">{over ? `Expired on ${by}` : `Use by ${by}, ${days} ${days === 1 ? "day" : "days"} left`}</T></View>
+      {over ? null : <StagePill label="Share gift" onPress={() => void share()} />}</View>
     {note ? <T role="caption" tone="secondary">{note}</T> : null}
     <GiftRestrictions />
   </Ticket></NightBand>;

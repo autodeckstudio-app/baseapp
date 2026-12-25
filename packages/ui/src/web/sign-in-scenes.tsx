@@ -5,9 +5,8 @@
 // 3D car: "Car Concept" by Khronos contributors from a model by Unity Fan, CC BY 4.0. Credit is shown in About.
 import { useEffect, useState, type ReactNode } from "react";
 
-/** The car on the Customer sign-in screen. */
-export const CUSTOMER_CAR_CREDIT = "3D cars: Tata Punch by RahulD, and Car Concept by Khronos contributors and Unity Fan, CC BY 4.0, changed by AutoDeck";
-export const SIGN_IN_CAR_CREDIT = "3D car based on Car Concept by Khronos contributors and Unity Fan, CC BY 4.0";
+/** The makers of every 3D car in the three apps. Models and links: apps/customer/assets/imagery/ATTRIBUTION.md. */
+export const CAR_CREDIT = "3D cars by RahulD, ShreyanshChaurasia_12, 3DHA, marcianozx, r34maxpro, ansari_studios, _.Animatified._, 3DShowroom, Khronos contributors and Unity Fan, CC BY 4.0, changed by AutoDeck";
 
 const INK = "#17191D";
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";

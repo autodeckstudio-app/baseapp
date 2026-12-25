@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import { VISIT_STATUS_LABEL, VISIT_WINDOW_LABEL, visitNotStarted, vehicleSnapshotLabel, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
+import { carLook, VISIT_STATUS_LABEL, VISIT_WINDOW_LABEL, visitNotStarted, vehicleSnapshotLabel, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
 import { Button } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { useCars } from "../hooks/useCars";
@@ -53,8 +53,8 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
     } catch { setProblem("That was not saved. Close this and try again."); retry(); } finally { setBusy(false); }
   }
 
-  const jobRow = (j: ServiceJob, end: string) => { const f = people.face(j); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={[f.plate, service(j.serviceId)].filter(Boolean).join(", ")} end={end} onPress={() => { setOpen(null); router.push(`/(tabs)/jobs/${j.id}`); }} />; };
-  const visitRow = (v: VisitRequestRead) => { const f = cars[v.vehicleId]; return <ListRow key={v.id} paint={f?.paint ?? "white"} title={f?.name ?? (v.vehicleLabel || "Car")} sub={v.customerName ?? undefined} end={VISIT_STATUS_LABEL[v.status]} tone="ink" onPress={v.status === "arrived" ? () => { setOpen(null); router.push(walkinFromVisit(v)); } : undefined} />; };
+  const jobRow = (j: ServiceJob, end: string) => { const f = people.face(j); return <ListRow key={j.id} look={f.look} title={f.name} sub={[f.plate, service(j.serviceId)].filter(Boolean).join(", ")} end={end} onPress={() => { setOpen(null); router.push(`/(tabs)/jobs/${j.id}`); }} />; };
+  const visitRow = (v: VisitRequestRead) => { const f = cars[v.vehicleId]; return <ListRow key={v.id} look={f?.look ?? carLook(null)} title={f?.name ?? (v.vehicleLabel || "Car")} sub={v.customerName ?? undefined} end={VISIT_STATUS_LABEL[v.status]} tone="ink" onPress={v.status === "arrived" ? () => { setOpen(null); router.push(walkinFromVisit(v)); } : undefined} />; };
   const arrival = open?.kind === "arrival" ? open.arrival : null;
 
   return (
@@ -64,7 +64,7 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
         : loading ? <Panel label="Loading"><ListRow title="Loading" sub="One moment" /></Panel>
         : list.length || more ? (
           <Panel>
-            {list.map((a) => { const w = words(a); return <ListRow key={a.id} paint={w.face.paint} title={w.face.name} sub={w.sub || undefined} end={arrivalTime(a)} tone={waits(a) ? "link" : "ink"} onPress={() => (a.kind === "job" ? router.push(`/(tabs)/jobs/${a.job.id}`) : a.kind === "visit" && waits(a) ? router.push(walkinFromVisit(a.visit)) : show({ kind: "arrival", arrival: a }))} />; })}
+            {list.map((a) => { const w = words(a); return <ListRow key={a.id} look={w.face.look} title={w.face.name} sub={w.sub || undefined} end={arrivalTime(a)} tone={waits(a) ? "link" : "ink"} onPress={() => (a.kind === "job" ? router.push(`/(tabs)/jobs/${a.job.id}`) : a.kind === "visit" && waits(a) ? router.push(walkinFromVisit(a.visit)) : show({ kind: "arrival", arrival: a }))} />; })}
             {more ? <ListRow title={list.length ? "Other cars this day" : "No more cars to come"} sub={more} end="See" onPress={() => show({ kind: "rest" })} /> : null}
           </Panel>
         ) : <Quiet>No cars booked for this day.</Quiet>}

@@ -4,7 +4,7 @@
 // (insurance, FASTag, PUC, RC, warranty), how long each has left, and what can be corrected.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import type { Vehicle, Protection, ProtectionKind, ProtectionStatus, PaperVerification, PaperKind, PaperStatus } from "@autodeck/core";
+import { carLook, type Vehicle, type Protection, type ProtectionKind, type ProtectionStatus, type PaperVerification, type PaperKind, type PaperStatus } from "@autodeck/core";
 import { formatDate, formatPlate } from "../lib/format";
 import { CarPic, Named, Note, Row, Rows, Sec } from "./office-kit";
 import { SidePanel } from "./SidePanel";
@@ -246,7 +246,7 @@ export function VehiclesView(p: {
       {p.searching ? <p className="of-soft" role="status">Looking</p> : null}
       {found.length ? (
         <>
-          <Rows>{found.slice(0, shown).map((v) => <Row key={v.id} onPress={() => { setShut(false); p.onPick(v); }} pic={<CarPic color={v.color} />} title={nameOf(v)} sub={[v.registrationNumber ? formatPlate(v.registrationNumber) : "No plate", p.ownerNames[v.ownerId]].filter(Boolean).join(", ")} {...(dupes.has(plateKey(v.registrationNumber)) ? { end: "Same plate twice", tone: "late" as const } : { end: "Open" })} />)}</Rows>
+          <Rows>{found.slice(0, shown).map((v) => <Row key={v.id} onPress={() => { setShut(false); p.onPick(v); }} pic={<CarPic look={carLook(v)} />} title={nameOf(v)} sub={[v.registrationNumber ? formatPlate(v.registrationNumber) : "No plate", p.ownerNames[v.ownerId]].filter(Boolean).join(", ")} {...(dupes.has(plateKey(v.registrationNumber)) ? { end: "Same plate twice", tone: "late" as const } : { end: "Open" })} />)}</Rows>
           {found.length > shown ? <button type="button" className="of-more" onClick={() => setShown(shown + 40)}>{`Show ${Math.min(found.length - shown, 40)} more`}</button> : null}
         </>
       ) : <Note title={f ? "No car matches that" : "No cars yet"}>Type a number plate to start.</Note>}
@@ -290,7 +290,7 @@ export function VehiclesView(p: {
                 <button type="submit" className="of-go">Save</button>
                 <button type="button" className="of-btn" onClick={() => setAdding(false)}>Cancel</button>
               </Form>
-            ) : <div className="of-stand"><CarPic color={car.color} view="three" /></div>}
+            ) : <div className="of-stand"><CarPic look={carLook(car)} view="three" /></div>}
             {car.ownerId ? <Rows><Row onPress={() => p.onOpenOwner(car.ownerId)} title={p.ownerNames[car.ownerId] ?? "Owner"} sub="Edit this car, calls, visits" end="Open" /></Rows> : null}
             {p.protections.length === 0 && p.documents.length === 0 ? <Note title="No papers yet">Add insurance, FASTag, PUC or a warranty. The owner is reminded before it ends.</Note> : null}
             {p.protections.length > 0 ? (

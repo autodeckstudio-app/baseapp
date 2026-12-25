@@ -1,6 +1,6 @@
 "use client";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
-import { membershipCoveredLabel } from "@autodeck/core";
+import { carLook, membershipCoveredLabel } from "@autodeck/core";
 
 import { goBackOrTo, replaceWithoutCounting } from "../../../../lib/go-back";
 import { useEffect, useRef, useState } from "react";
@@ -118,7 +118,7 @@ export default function BookingDetailPage() {
           {approvals.length > 0 ? <ExtraWork approvals={approvals} /> : null}
         </div>
         <div className="of-stack">
-          <div className="of-stand"><CarPic color={vehicle?.color ?? null} view="three" /></div>
+          <div className="of-stand"><CarPic look={carLook(vehicle)} view="three" /></div>
           <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
           <Rows>
             <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub="Calls, visits, bills" end="Open" />

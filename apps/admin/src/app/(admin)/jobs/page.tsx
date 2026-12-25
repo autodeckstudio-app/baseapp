@@ -2,7 +2,7 @@
 // Cars: today's board, any of the coming days, and every visit in one list. A tap opens the car in the side panel.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { FIRST_STUDIO_ID, goesHomeOn, membershipCoveredLabel, visitCars, visitNotStarted, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeOrphan, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
+import { carLook, FIRST_STUDIO_ID, goesHomeOn, membershipCoveredLabel, visitCars, visitNotStarted, type Booking, type Customer, type JobStatus, type ServiceJob, type VisitIntakeOrphan, type VisitIntakeRead, type VisitRequestRead } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
@@ -25,7 +25,7 @@ import { useRecords } from "../../../lib/use-labels";
 
 const STATUSES: JobStatus[] = ["STANDBY", "PENDING_VEHICLE", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED", "CANCELLED"];
 const VIEWS = [["board", "Board"], ["list", "All visits"]] as const;
-const TEAMS = [["", "Everyone"], ["studio", "Studio"], ["garage", "Garage"]] as const;
+const TEAMS = [["", "All"], ["studio", "Studio"], ["garage", "Garage"]] as const;
 const PAGE = 40;
 
 type Person = { name: string; phone: string };
@@ -132,7 +132,7 @@ export default function CarsPage() {
     return shown.filter((j) => !q || [j.id, carName(j), j.vehicleSnapshot?.registrationNumber, people[j.customerId]?.name, people[j.customerId]?.phone, workName(j)].filter(Boolean).join(" ").toLowerCase().replace(/\s/g, "").includes(q));
   }, [view, shown, search, people]);
   const rows: VisitRow[] = found.slice(0, limit).map((j) => ({
-    id: j.id, car: carName(j), color: j.vehicleSnapshot?.color ?? null, end: j.status === "CANCELLED" ? "Cancelled" : formatPaise(j.totalAmount),
+    id: j.id, car: carName(j), look: carLook(j.vehicleSnapshot), end: j.status === "CANCELLED" ? "Cancelled" : formatPaise(j.totalAmount),
     tone: j.status === "DELIVERED" && j.paymentStatus !== "paid" && j.totalAmount > 0 ? "late" : j.paymentStatus === "paid" ? "ok" : "plain",
     sub: [formatDate(j.scheduledAt).replace(` ${today.slice(0, 4)}`, ""), j.vehicleSnapshot?.registrationNumber ? formatPlate(j.vehicleSnapshot.registrationNumber) : "", people[j.customerId]?.name ?? "", j.status === "CANCELLED" ? "" : statusLabel(j.status)].filter(Boolean).join(", "),
   }));
@@ -153,6 +153,7 @@ export default function CarsPage() {
       <h1 className="of-only-read">Cars</h1>
       <div className="of-tools-row">
         <Seg label="View" value={view} options={VIEWS} onPick={(v) => { setView(v); setLimit(PAGE); }} />
+        {view === "board" && day === today ? <Seg label="Team" value={team} options={TEAMS} onPick={setTeam} /> : null}
         {view === "board"
           ? <Chips label="Day" value={day} options={boardDays(today, day).map((d) => [d.day, d.label] as const)} onPick={(d) => setPicked(d === today ? null : d)} />
           : <input className="of-field" type="search" aria-label="Find a visit" placeholder="Plate, car or name" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} />}
@@ -165,7 +166,6 @@ export default function CarsPage() {
           {lost.length ? <Note title={`${lost.length === 1 ? "One price has" : `${lost.length} prices have`} no car or customer any more`}>{lost.map((o) => `${o.customerName}, ${o.totalAmount === null ? "no price yet" : formatPaise(o.totalAmount)}`).join(". ")}</Note> : null}
           {visits.failed ? <Note title="Visits booked in the app could not load">Refresh to try again.</Note> : null}
           {jobs ? <Board columns={columns} only={day === today ? undefined : "coming"} onOpen={(c: BoardCard) => show(c.visit ? "visit" : c.intake ? "intake" : "job", c.key)} /> : <p role="status" className="of-soft">Loading cars</p>}
-          {day === today ? <Seg label="Team" value={team} options={TEAMS} onPick={setTeam} /> : null}
         </>
       ) : (
         <>

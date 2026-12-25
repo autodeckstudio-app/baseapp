@@ -28,7 +28,7 @@ describe("Cars board", () => {
 it("a booked visit shows the car's own name and colour, not the label with the plate", () => {
   const v = visit("v", { vehicleLabel: "Kia Seltos GJ01CD5678" });
   expect(visitCard(v).car).toBe("Kia Seltos GJ01CD5678");
-  expect(visitCard(v, { make: "Kia", model: "Seltos", color: "Blue" } as never)).toMatchObject({ car: "Kia Seltos", color: "Blue" });
+  expect(visitCard(v, { make: "Kia", model: "Seltos", color: "Blue" } as never)).toMatchObject({ car: "Kia Seltos", look: "seltos-blue" });
 });
 describe("which cars are on the board", () => {
   it("today keeps every car until it leaves, and a booked car that never came", () => {

@@ -98,7 +98,7 @@ export default function TodaysJobsScreen() {
   const hall = first && face ? (
     <Hall>
       <TopBar right={scope} />
-      <HallCar paint={face.paint} name={face.name} onPress={() => open(first)} />
+      <HallCar look={face.look} name={face.name} onPress={() => open(first)} />
       <HallWords title={face.name} onPress={() => open(first)} sub={[work(first.job), face.plate, hasReleasedBay(first.job) ? "" : labels.bays[first.job.bayId]].filter(Boolean).join(", ")} now={STEP_NOW[first.step]} note={first.note} late={first.late}>
         <Tube progress={first.progress} garage={garage(first.job)} label={STEP_NOW[first.step]} />
         <Button label={STEP_BUTTON[first.step]} onPress={() => open(first)} style={{ marginTop: 16 }} />
@@ -116,9 +116,9 @@ export default function TodaysJobsScreen() {
 
   const rows = showAllNext ? next : next.slice(0, SHORT);
   const after = [
-    ...rows.map((c) => { const f = people.face(c.job); return <ListRow key={c.job.id} paint={f.paint} title={f.name} sub={STEP_TODO[c.step] || undefined} long end={c.note || "Open"} endSub={f.plate.slice(-4) || undefined} label={`${f.name}, ${f.plate}, ${STEP_TODO[c.step]}${c.note ? `, ${c.note}` : ""}`} tone={c.late ? "late" : "ink"} onPress={() => open(c)} />; }),
+    ...rows.map((c) => { const f = people.face(c.job); return <ListRow key={c.job.id} look={f.look} title={f.name} sub={STEP_TODO[c.step] || undefined} long end={c.note || "Open"} endSub={f.plate.slice(-4) || undefined} label={`${f.name}, ${f.plate}, ${STEP_TODO[c.step]}${c.note ? `, ${c.note}` : ""}`} tone={c.late ? "late" : "ink"} onPress={() => open(c)} />; }),
     ...(next.length > SHORT ? [<ListRow key="all" title={showAllNext ? "Show fewer" : `Show all ${next.length}`} onPress={() => setShowAllNext((v) => !v)} />] : []),
-    ...extras.map((x) => <ListRow key={x.key} paint={x.paint} title={x.title} sub={x.sub} end={x.end} onPress={() => router.push(x.to as never)} />),
+    ...extras.map((x) => <ListRow key={x.key} look={x.look} title={x.title} sub={x.sub} end={x.end} onPress={() => router.push(x.to as never)} />),
     ...(newAlerts > 0 ? [<ListRow key="alerts" title={newAlerts === 1 ? "New message for you" : "New messages for you"} sub={newAlerts === 1 ? "1 not read" : `${newAlerts} not read`} end="Read" onPress={() => router.push("/(tabs)/alerts")} />] : []),
   ];
   // Checking in is the first thing of the day, so it sits on top until it is done. Checking out is on Me.

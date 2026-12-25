@@ -128,7 +128,7 @@ export default function FloorScreen() {
       return (
         <Pressable key={bay.id} accessibilityRole="button" disabled={!first} accessibilityLabel={first ? `${bay.name}, ${f!.name}, ${clock(first.scheduledAt)}` : `${bay.name}, nothing booked`} onPress={() => first && router.push(`/(tabs)/jobs/${first.id}`)} style={{ ...cell, ...lit }}>
           {lines}
-          {f ? <CarPicture paint={f.paint} view="top" height={122} style={{ position: "absolute", top: 11, left: "50%", transform: "translateX(-50%)", opacity: 0.55 }} /> : null}
+          {f ? <CarPicture look={f.look} view="top" height={122} style={{ position: "absolute", top: 11, left: "50%", transform: "translateX(-50%)", opacity: 0.55 }} /> : null}
           {word(f ? f.model : "Free", f ? tone.ink : tone.soft)}
           {word(first ? `${clock(first.scheduledAt)}${booked.length > 1 ? `, +${booked.length - 1} more` : ""}` : bay.name, tone.soft, false)}
         </Pressable>
@@ -154,7 +154,7 @@ export default function FloorScreen() {
     return (
       <Pressable key={bay.id} accessibilityRole="button" accessibilityLabel={`${bay.name}, ${f.name}, ${note.text}`} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} style={({ pressed }) => ({ ...cell, ...lit, opacity: pressed ? 0.7 : 1, ...(conflict ? ({ boxShadow: `inset 0 0 0 2.5px ${tone.late}` } as object) : {}) })}>
         {lines}
-        <CarPicture paint={f.paint} view="top" height={122} {...(parked === j.id ? { move: "drive" as const } : {})} style={{ position: "absolute", top: 11, left: "50%", transform: "translateX(-50%)", ...(j.status === "PENDING_VEHICLE" ? { opacity: 0.45 } : {}) }} />
+        <CarPicture look={f.look} view="top" height={122} {...(parked === j.id ? { move: "drive" as const } : {})} style={{ position: "absolute", top: 11, left: "50%", transform: "translateX(-50%)", ...(j.status === "PENDING_VEHICLE" ? { opacity: 0.45 } : {}) }} />
         <View style={{ position: "absolute", left: 6, top: 16, width: 4, height: 118, borderRadius: 4, overflow: "hidden", backgroundColor: tone.barOff }}>
           <View style={{ width: 4, height: 118, borderRadius: 4, backgroundColor: note.late ? tone.late : bay.bayType === "general" ? tone.garageDeep : tone.studio, ...({ transform: `translateY(${100 - Math.round(done * 100)}%)`, transition: "transform .5s cubic-bezier(.2,.8,.2,1)" } as object) }} />
         </View>
@@ -200,7 +200,7 @@ export default function FloorScreen() {
 
         {crowded.map((x) => (
           <Section key={x.bay.id} title={`${x.bay.name} has ${x.jobs.length} cars`}>
-            <Panel>{x.jobs.map((j) => { const f = people.face(j); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={`Planned ${clock(j.scheduledAt)}`} end="Check" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
+            <Panel>{x.jobs.map((j) => { const f = people.face(j); return <ListRow key={j.id} look={f.look} title={f.name} sub={`Planned ${clock(j.scheduledAt)}`} end="Check" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
           </Section>
         ))}
 
@@ -214,7 +214,7 @@ export default function FloorScreen() {
                   return (
                     <Pressable key={j.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={`${f.name}, ${f.plate}`} onPress={() => { setProblem(""); if (canPark(j)) setPicked(on ? null : j.id); else router.push(`/(tabs)/jobs/${j.id}`); }}
                       style={{ width: 164, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, backgroundColor: tone.card, ...({ boxShadow: on ? `inset 0 0 0 2.5px ${tone.ink}` : `inset 0 0 0 1px ${tone.edge}` } as object) }}>
-                      <CarPicture paint={f.paint} view="side" height={36} style={{ marginBottom: 6 }} />
+                      <CarPicture look={f.look} view="side" height={36} style={{ marginBottom: 6 }} />
                       <Text numberOfLines={1} style={{ fontSize: 13, fontWeight: "700", color: tone.ink }}>{f.name}</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, color: tone.soft }}>{f.plate || service}</Text>
                       <Text numberOfLines={1} style={{ fontSize: 12, color: tone.soft }}>{quoteBlocksWork(quote) ? STEP_NOW[carStep(j, quote)] : service}</Text>
@@ -229,7 +229,7 @@ export default function FloorScreen() {
         ) : null}
         {ready && outside.length ? (
           <Section title="Outside">
-            <Panel>{outside.map((j) => { const f = people.face(j), at = todayCar(j, undefined, now); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={at.note || STEP_NOW[at.step]} end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
+            <Panel>{outside.map((j) => { const f = people.face(j), at = todayCar(j, undefined, now); return <ListRow key={j.id} look={f.look} title={f.name} sub={at.note || STEP_NOW[at.step]} end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
           </Section>
         ) : null}
         {off.length ? <Quiet>Not in use: {off.map((b) => b.name).join(", ")}</Quiet> : null}

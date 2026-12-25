@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { carPaint } from "@autodeck/core";
+import type { CarLook } from "@autodeck/core";
 import { OfficeIcon } from "./OfficeIcon";
 
 export type CarView = "side" | "three" | "top";
-/** The car picture in the paint closest to the car's own colour; silver while the colour is not known. */
-export function CarPic({ color, view = "side" }: { color?: string | null; view?: CarView }) {
-  return <img className={`of-car of-car--${view}`} src={`/cars/${carPaint(color) ?? "silver"}-${view}.webp`} alt="" loading="lazy" decoding="async" />;
+/** The same picture of the car its owner sees: its own model and colour, see carLook. */
+export function CarPic({ look, view = "side" }: { look: CarLook; view?: CarView }) {
+  return <img className={`of-car of-car--${view}`} src={`/cars/${look}-${view}.webp`} alt="" loading="lazy" decoding="async" />;
 }
 
 export function Sec({ title, end, children }: { title: string; end?: ReactNode; children: ReactNode }) {

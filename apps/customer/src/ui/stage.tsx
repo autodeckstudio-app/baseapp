@@ -6,6 +6,7 @@ import { useExperienceTheme } from "@autodeck/ui/native";
 import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
 import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
+import { NavIcon, type NavIconName } from "./NavIcon";
 import { installStageMotion } from "./stage-motion";
 
 installStageMotion();
@@ -42,18 +43,33 @@ export function StageWord({ label, onPress, testID }: { label: string; onPress: 
   </Pressable>;
 }
 
-export type StageAction = { label: string; onPress: () => void; testID?: string };
+/** A quiet action on the picture: a small glass disc with its icon. It looks 38 wide; the press area is 44. */
+export function StageIcon({ label, icon, onPress, testID }: { label: string; icon: NavIconName; onPress: () => void; testID?: string }) {
+  return <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: 44, height: 44, alignItems: "center", justifyContent: "center", transform: [{ scale: pressed ? 0.94 : 1 }] })}>
+    <View style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: stage.chip, borderWidth: 1, borderColor: stage.chipEdge, ...(web ? ({ backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" } as object) : {}) } as ViewStyle}>
+      <NavIcon name={icon} size={19} color={stage.onNight} cut={stage.night} />
+    </View>
+  </Pressable>;
+}
 
-/** Headline, one short line, then the actions. */
+/** With an icon it is a quiet action. Without one it is a step to take (a bill, a yes, a booking), so it says so in words. */
+export type StageAction = { label: string; onPress: () => void; testID?: string; icon?: NavIconName };
+const isIcon = (a: StageAction): a is StageAction & { icon: NavIconName } => !!a.icon;
+
+/** Headline and one short line on the left, the actions beside them on the right. Nothing piles up underneath. */
 export function StageWords({ title, sub, main, other, big = false, children, testID }: { title?: string | null | undefined; sub?: string | null | undefined; main?: StageAction | null | undefined; other?: StageAction | null | undefined; big?: boolean; children?: ReactNode; testID?: string }) {
+  const acts = [other, main].filter((a): a is StageAction => !!a), last = acts[acts.length - 1];
   return <View testID={testID} pointerEvents="box-none">
-    {title ? <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: big ? 24 : 22, lineHeight: big ? 28 : 26, color: stage.onNight, ...(web ? ({ textWrap: "balance" } as object) : {}) } as never}>{title}</Text> : null}
-    {sub ? <Text numberOfLines={2} style={{ marginTop: 4, fontSize: 13, lineHeight: 18, color: stage.softOnNight }}>{sub}</Text> : null}
+    <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View pointerEvents="none" style={{ flex: 1, minWidth: 0 }}>
+        {title ? <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: big ? 24 : 22, lineHeight: big ? 28 : 26, color: stage.onNight, ...(web ? ({ textWrap: "balance" } as object) : {}) } as never}>{title}</Text> : null}
+        {sub ? <Text numberOfLines={2} style={{ marginTop: 4, fontSize: 13, lineHeight: 18, color: stage.softOnNight }}>{sub}</Text> : null}
+      </View>
+      {last ? <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0, marginRight: isIcon(last) ? -3 : 0 }}>
+        {acts.map((a) => (isIcon(a) ? <StageIcon key={a.label} {...a} /> : <StagePill key={a.label} {...a} />))}
+      </View> : null}
+    </View>
     {children}
-    {main || other ? <View style={{ flexDirection: "row", alignItems: "center", gap: 12, marginTop: 8 }}>
-      {main ? <StagePill {...main} /> : null}
-      {other ? <StageWord {...other} /> : null}
-    </View> : null}
   </View>;
 }
 

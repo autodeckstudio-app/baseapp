@@ -116,9 +116,9 @@ export default function MembershipScreen() {
   const words = current ? {
     title: `${current.tier.charAt(0).toUpperCase()}${current.tier.slice(1)} plan`,
     sub: active ? [current.endDate ? `Until ${day(current.endDate)}` : null, state && state.endingSoon ? daysLabel(state) : null].filter(Boolean).join(", ") || null : "Waiting for payment",
-    main: washReady ? { label: "Book a wash with my plan", onPress: () => router.push(washIds.length === 1 ? `/(tabs)/catalogue/${washIds[0]}` : "/(tabs)/catalogue") }
+    main: washReady ? { label: "Book a wash", onPress: () => router.push(washIds.length === 1 ? `/(tabs)/catalogue/${washIds[0]}` : "/(tabs)/catalogue") }
       : current.status === "pending" && current.planId ? { label: "Pay online", onPress: () => buy(current.planId!) } : null,
-    other: { label: "Usage and history", onPress: () => router.push("/(tabs)/membership/usage") },
+    other: { label: "Usage and history", icon: "history" as const, onPress: () => router.push("/(tabs)/membership/usage") },
   } : ended ? {
     title: `Your ${ended.tier} plan ended`, sub: ended.endDate ? `On ${day(ended.endDate)}` : null,
     main: ended.planId ? { label: `Renew ${ended.tier}`, onPress: () => buy(ended.planId!) } : null, other: null,

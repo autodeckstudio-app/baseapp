@@ -3,7 +3,7 @@
 // One car in the side panel: a visit in the studio, or a visit booked in the customer app that has not arrived.
 import { useState } from "react";
 import Link from "next/link";
-import { intakeOfferLine, intakeStateLabel, STEP_NOW, todayCar, visitHomeOn, visitReadyAt, vehicleSnapshotLabel, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitIntakeHistoryRow, type VisitIntakeOfficeRow, type VisitIntakeRead, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
+import { carLook, intakeOfferLine, intakeStateLabel, STEP_NOW, todayCar, visitHomeOn, visitReadyAt, vehicleSnapshotLabel, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitIntakeHistoryRow, type VisitIntakeOfficeRow, type VisitIntakeRead, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
 import { carName, visitCarName, workName } from "../lib/office-board";
 import { cancelVisitForCustomer, getVisitPhotoUrl, markVisitNoShow } from "../lib/office-queues";
 import { formatDate, formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
@@ -29,7 +29,7 @@ export function JobPanel({ at, open, now, onClose }: { at: PanelJob | null; open
   return (
     <SidePanel open={open} title={carName(job)} sub={[plate ? formatPlate(plate) : "", customer?.name ?? ""].filter(Boolean).join(", ")} onClose={onClose}
       foot={<Link className="of-go" href={`/jobs/${job.id}`}>Open this visit</Link>}>
-      <div className="of-stand"><CarPic color={job.vehicleSnapshot?.color ?? null} view="three" /></div>
+      <div className="of-stand"><CarPic look={carLook(job.vehicleSnapshot)} view="three" /></div>
       <div className="of-card of-step">
         <span className="of-way"><b>{cancelled ? "Cancelled" : STEP_NOW[t.step]}</b><b data-late={t.late || undefined}>{cancelled ? "" : t.note}</b>{cancelled ? null : <u aria-hidden="true"><i style={{ transform: `scaleX(${t.progress})` }} /></u>}</span>
       </div>
@@ -70,7 +70,7 @@ export function VisitPanel({ visit, car, open, onClose, onChanged }: { visit: Vi
   }
   return (
     <SidePanel open={open} title={visitCarName(v, car)} sub={[car?.registrationNumber ? formatPlate(car.registrationNumber) : "", v.customerName ?? ""].filter(Boolean).join(", ")} onClose={shut}>
-      <div className="of-stand"><CarPic color={car?.color ?? null} view="three" /></div>
+      <div className="of-stand"><CarPic look={carLook(car)} view="three" /></div>
       <Rows>
         <Row title={formatDayLong(v.day)} sub={VISIT_WINDOW_LABEL[v.window]} end={v.status === "no_show" ? "Did not come" : v.status === "withdrawn" ? "Cancelled" : v.status === "arrived" ? "Here" : ""} tone="late" />
         {v.lines.map((l) => <Row key={l.serviceId} title={l.name} {...(l.inspection ? { sub: "Free check-up first" } : {})} />)}
@@ -106,7 +106,7 @@ export function IntakePanel({ intake, car, phone, open, now, onClose, onAnswered
   const close = () => { if (!busy) void run(async () => onAnswered(await manageVisitIntake({ intakeId: i.id, expectedRevision: i.revision, action: "cancel" })), "Closed."); };
   return (
     <SidePanel open={open} title={vehicleSnapshotLabel(car) || i.vehicleLabel || "Car"} sub={[car?.registrationNumber ? formatPlate(car.registrationNumber) : "", i.customerName ?? ""].filter(Boolean).join(", ")} onClose={onClose}>
-      <div className="of-stand"><CarPic color={car?.color ?? null} view="three" /></div>
+      <div className="of-stand"><CarPic look={carLook(car)} view="three" /></div>
       <Reach phone={phone} name={i.customerName ?? "the customer"} />
       <div className="of-card of-sum">
         {i.lines.map((l) => <div key={l.id}><span>{l.name}</span><span>{l.totalAmount === null ? "To price" : formatPaise(l.totalAmount)}</span></div>)}

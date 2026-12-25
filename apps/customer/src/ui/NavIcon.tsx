@@ -2,10 +2,14 @@
 import { createElement } from "react";
 import { Image, Platform } from "react-native";
 
-export type NavIconName = "grid" | "layers" | "surface" | "home" | "services" | "bookings" | "garage" | "profile" | "club" | "gift" | "bell" | "bag" | "pin" | "chat" | "wash" | "ceramic" | "tools" | "search" | "check" | "call" | "whatsapp" | "instagram" | "channel" | "directions" | "proceed" | "refresh" | "download" | "share" | "edit" | "delete" | "close" | "history" | "back";
+export type NavIconName = "watch" | "plus" | "swap" | "clock" | "grid" | "layers" | "surface" | "home" | "services" | "bookings" | "garage" | "profile" | "club" | "gift" | "bell" | "bag" | "pin" | "chat" | "wash" | "ceramic" | "tools" | "search" | "check" | "call" | "whatsapp" | "instagram" | "channel" | "directions" | "proceed" | "refresh" | "download" | "share" | "edit" | "delete" | "close" | "history" | "back";
 
 // body: the main silhouette (filled when active). detail: strokes drawn on top, in the cut-out colour when filled.
 const ART: Record<NavIconName, { body: string; detail: string }> = {
+  watch: {body:'<path d="M2.5 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/>',detail:'<circle cx="12" cy="12" r="3"/>'},
+  plus: {body:'<path d="M12 5v14M5 12h14"/>',detail:""},
+  swap: {body:'<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',detail:""},
+  clock: {body:'<circle cx="12" cy="12" r="8.500"/>',detail:'<path d="M12 7.500V12l3 2"/>'},
   grid: {body:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',detail:''},
   layers: {body:'<path d="m12 2 10 6-10 6L2 8zM2 13l10 6 10-6M2 18l10 5 10-5"/>',detail:''},
   surface: {body:'<path d="m12 3 3 6 6 3-6 3-3 6-3-6-6-3 6-3z"/>',detail:''},

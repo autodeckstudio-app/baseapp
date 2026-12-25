@@ -9,7 +9,7 @@ import{useVisitBill}from'../../../../lib/use-visit-bill';
 import{visitFundingLabel}from'@autodeck/core';
 import{VisitCharges}from"../../../../components/VisitCharges";
 import {useSharedVisit} from "../../../../lib/use-shared-visit";
-import {visitReviewedServiceStage} from "@autodeck/core";
+import { carLook, visitReviewedServiceStage } from "@autodeck/core";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
 import{CashReconciliationPanel}from "../../../../components/CashReconciliationPanel";
 import{CASH_RECONCILIATION_ENABLED}from "../../../../lib/backend-features";
@@ -230,7 +230,7 @@ export default function JobDetailPage() {
         </div>
 
         <div className="of-stack">
-          <div className="of-stand"><CarPic color={vehicle?.color ?? job.vehicleSnapshot?.color ?? null} view="three" /></div>
+          <div className="of-stand"><CarPic look={carLook(vehicle ?? job.vehicleSnapshot)} view="three" /></div>
           <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
           <Rows>
             <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub={job.isWalkIn ? "Came without booking" : "Booked"} end="Open" />

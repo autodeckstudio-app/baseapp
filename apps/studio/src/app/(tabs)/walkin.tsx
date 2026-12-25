@@ -236,7 +236,7 @@ export default function NewCarScreen() {
   const hall = (
     <Hall low={!face}>
       <TopBar onBack={leave} />
-      {face ? <HallCar paint={face.paint} name={face.name} /> : null}
+      {face ? <HallCar look={face.look} name={face.name} /> : null}
       <HallWords title={face?.name ?? "New car"} sub={face ? [face.plate, customer?.name].filter(Boolean).join(", ") : "Type the plate first"}>
         {wide && !estimate ? <View style={{ marginTop: 16, gap: 10 }}>{alert}{button}</View> : null}
       </HallWords>
@@ -268,7 +268,7 @@ export default function NewCarScreen() {
 
         {vehicle ? <Panel><ListRow title="Another car?" sub="This one is already with us" end="Change" onPress={busy ? undefined : () => { setVehicleId(null); setSize(null); setChipKey(null); }} /></Panel> : (
           <>
-            {customer && vehicles.length ? <Section title="Which car?"><Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} paint={f.paint} title={f.name} sub={f.plate} end="This one" onPress={() => { setVehicleId(v.id); setError(null); }} />; })}</Panel></Section> : null}
+            {customer && vehicles.length ? <Section title="Which car?"><Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} look={f.look} title={f.name} sub={f.plate} end="This one" onPress={() => { setVehicleId(v.id); setError(null); }} />; })}</Panel></Section> : null}
             <View style={{ gap: 12 }}>
               <TextInput label={customer && vehicles.length ? "Or a new plate" : "Number plate"} placeholder="GJ 01 AB 1234" autoCapitalize="characters" autoCorrect={false} value={draft.plate} onChangeText={(plate) => { setDraft((d) => ({ ...d, plate })); setError(null); }} />
               {seenPlates.length ? <Panel label="Cars already with us">{seenPlates.map((m) => <ListRow key={`${m.customer.id}${m.plate}`} title={m.plate} sub={m.customer.name} end="This one" onPress={() => void choosePerson(m.customer, m.plate)} />)}</Panel> : null}

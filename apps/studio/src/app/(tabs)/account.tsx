@@ -6,7 +6,7 @@ import { signOut } from "firebase/auth";
 import { STAFF_TEAM_LABEL } from "@autodeck/core";
 import { Button, LoadingState } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
-import { SIGN_IN_CAR_CREDIT } from "@autodeck/ui/web";
+import { CAR_CREDIT } from "@autodeck/ui/web";
 import { FloorPage, Hall, HallWords, ListRow, Panel, Section, TopBar, panel } from "../../components/floor-kit";
 import { Sheet } from "../../components/Sheet";
 import { StaffProblem } from "../../components/staff-problem";
@@ -55,14 +55,14 @@ export default function MeScreen() {
       <FloorPage label="Me" hall={(
         <Hall low>
           <TopBar />
-          <HallWords title={day.person?.name ?? state.user.displayName ?? "Me"} sub={[team, now].filter(Boolean).join(", ")}>
-            <View style={{ marginTop: 14, gap: 8 }}>
-              {acts.in ? <Button label="Check in" fullWidth loading={day.busy === "in"} disabled={day.busy !== null} onPress={() => void day.run("in")} /> : null}
-              {acts.out ? <Button label={day.onBreak ? "End break and check out" : "Check out"} fullWidth loading={day.busy === "out"} disabled={day.busy !== null} onPress={() => void day.run("out")} /> : null}
+          <HallWords title={day.person?.name ?? state.user.displayName ?? "Me"} sub={[team, now].filter(Boolean).join(", ")}
+            end={acts.in ? <Button label="Check in" size="md" fullWidth={false} loading={day.busy === "in"} disabled={day.busy !== null} onPress={() => void day.run("in")} />
+              : acts.out ? <Button label="Check out" {...(day.onBreak ? { accessibilityLabel: "End break and check out" } : {})} size="md" fullWidth={false} loading={day.busy === "out"} disabled={day.busy !== null} onPress={() => void day.run("out")} /> : null}>
+            {day.noProfile || day.note || day.readError ? <View style={{ marginTop: 14, gap: 8 }}>
               {day.noProfile ? <Text style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>The office has not added you to the team list yet, so check in is off.</Text> : null}
               {day.note ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, color: floor.soft }}>{day.note}</Text> : null}
               {day.readError ? <Button label="Try again" variant="secondary" onPress={day.retry} /> : null}
-            </View>
+            </View> : null}
           </HallWords>
         </Hall>
       )}>
@@ -93,7 +93,7 @@ export default function MeScreen() {
           </Panel>
         </Section>
         <Panel><ListRow title="Sign out" sub={day.person?.phone ?? state.user.email ?? undefined} end="Sign out" onPress={leave} /></Panel>
-        <Text style={{ fontSize: 12, lineHeight: 18, color: floor.soft, textAlign: "center" }}>{SIGN_IN_CAR_CREDIT}</Text>
+        <Text style={{ fontSize: 12, lineHeight: 18, color: floor.soft, textAlign: "center" }}>{CAR_CREDIT}</Text>
       </FloorPage>
       <Sheet open={ask !== null} title={ask === "pin" ? "Ask for a new PIN" : "Something is broken"} onClose={() => setAsk(null)}>
         {ask ? <StaffProblem key={ask} uid={state.user.uid} tenantId={state.claims.tenantId} studioId={state.claims.studioId ?? null} {...(ask === "pin" ? { start: "I need a new PIN." } : {})} /> : null}

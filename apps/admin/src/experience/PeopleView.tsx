@@ -3,7 +3,7 @@
 // People: every customer in one list, who needs something first. A tap opens the person in the side panel.
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { isToCollect, jobDuePaise, type Membership, type ServiceJob } from "@autodeck/core";
+import { carLook, isToCollect, jobDuePaise, type Membership, type ServiceJob } from "@autodeck/core";
 import { carLabel, clubName, inFilter, lastVisitLabel, type PeopleFilter, type Person } from "../lib/office-people";
 import { workName } from "../lib/office-board";
 import { customerMatches, plateIndex } from "../lib/customer-search";
@@ -69,7 +69,7 @@ export function PersonPanel({ person, jobs, plan, open, onClose }: { person: Per
       {person.unread ? <Rows><Row href={`${all}#messages`} title="Wrote to us" sub={person.unread === 1 ? "1 new message" : `${person.unread} new messages`} end="Reply" tone="go" /></Rows> : null}
       {owed.length ? <Sec title="To pay"><Rows>{owed.map((j) => <Row key={j.id} href={`/jobs/${j.id}`} title={workName(j) || "Visit"} sub={`Since ${formatDate(j.updatedAt)}`} end={formatPaise(jobDuePaise(j))} tone="late" />)}</Rows></Sec> : null}
       <Sec title={person.cars.length > 1 ? "Cars" : "Car"}>
-        <Rows>{person.cars.length ? person.cars.map((v) => <Row key={v.id} href={all} pic={<CarPic color={v.color} />} title={carLabel(v)} sub={v.registrationNumber ? formatPlate(v.registrationNumber) : ""} end="Open" />) : <Row href={all} title="No car yet" sub="Add the first one" end="Add" />}</Rows>
+        <Rows>{person.cars.length ? person.cars.map((v) => <Row key={v.id} href={all} pic={<CarPic look={carLook(v)} />} title={carLabel(v)} sub={v.registrationNumber ? formatPlate(v.registrationNumber) : ""} end="Open" />) : <Row href={all} title="No car yet" sub="Add the first one" end="Add" />}</Rows>
       </Sec>
       <Sec title="Club"><Rows>{plan ? <Row href={all} title={clubName(plan.tier)} sub={plan.endDate ? `Ends ${formatDate(plan.endDate)}` : ""} end="Open" /> : <Row href={all} title="No plan" end="Sell a plan" />}</Rows></Sec>
       {past.length ? <Sec title="Visits"><Rows>{past.map((j) => <Row key={j.id} href={`/jobs/${j.id}`} title={workName(j) || "Visit"} sub={lastVisitLabel(j.createdAt)} end={formatPaise(j.totalAmount)} tone="plain" />)}</Rows></Sec> : null}

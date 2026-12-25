@@ -6,7 +6,7 @@ import type { Customer, ServiceJob, Vehicle } from "@autodeck/core";
 import { Button, LoadingState, SearchInput, TextInput } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { CodeSheet } from "../../../components/CodeSheet";
-import { FloorPage, Hall, HallWords, ListRow, Panel, Quiet, Section, TopBar } from "../../../components/floor-kit";
+import { FloorPage, Hall, HallWords, ListRow, Panel, Quiet, RoundAction, Section, TopBar } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { useAuth } from "../../../hooks/useAuth";
 import { useJobPeople } from "../../../hooks/useJobPeople";
@@ -95,9 +95,9 @@ export default function LookupScreen() {
     <Hall low>
       <TopBar />
       <HallWords title="Find anything">
-        <View style={{ marginTop: 10, gap: 10 }}>
-          <SearchInput value={query} onChangeText={setQuery} placeholder="Plate, phone or name" />
-          <Button label="Scan a code" onPress={() => setScan(true)} />
+        <View style={{ marginTop: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
+          <View style={{ flex: 1, minWidth: 0 }}><SearchInput value={query} onChangeText={setQuery} placeholder="Plate, phone or name" /></View>
+          <RoundAction icon="find" label="Scan a code" onPress={() => setScan(true)} />
         </View>
       </HallWords>
     </Hall>
@@ -110,12 +110,12 @@ export default function LookupScreen() {
           <>
             {error ? <Panel><ListRow title="Search did not work" sub="Check your internet" end="Try again" onPress={() => setQuery((q) => `${q} `)} /></Panel> : null}
             {searching && !customers.length && !vehicles.length ? <Quiet>Looking</Quiet> : null}
-            {vehicles.length ? <Section title="Cars"><Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} paint={f.paint} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel></Section> : null}
+            {vehicles.length ? <Section title="Cars"><Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} look={f.look} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel></Section> : null}
             {customers.length ? <Section title="People"><Panel>{customers.map(person)}</Panel></Section> : null}
           </>
         ) : seen.length ? (
           <Section title="Seen today">
-            <Panel>{seen.slice(0, SHORT).map((j) => { const f = people.face(j); return <ListRow key={j.id} paint={f.paint} title={f.name} sub={[f.plate, people.customer(j)].filter(Boolean).join(", ") || undefined} long end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
+            <Panel>{seen.slice(0, SHORT).map((j) => { const f = people.face(j); return <ListRow key={j.id} look={f.look} title={f.name} sub={[f.plate, people.customer(j)].filter(Boolean).join(", ") || undefined} long end="Open" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
           </Section>
         ) : null}
 

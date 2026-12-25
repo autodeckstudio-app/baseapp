@@ -59,7 +59,7 @@ export default function LookupVehicleScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/lookup"));
   return (
     <View style={{ flex: 1 }}>
-      <FloorPage label={face.name} hall={<Hall><TopBar onBack={back} /><HallCar paint={face.paint} name={face.name} /><HallWords title={face.name} sub={[face.plate, vehicle.year, segmentLabel(vehicle.category)].filter(Boolean).join(", ")} /></Hall>}>
+      <FloorPage label={face.name} hall={<Hall><TopBar onBack={back} /><HallCar look={face.look} name={face.name} /><HallWords title={face.name} sub={[face.plate, vehicle.year, segmentLabel(vehicle.category)].filter(Boolean).join(", ")} /></Hall>}>
         {here.length ? <Section title="Here now"><VisitList jobs={here} car={() => face} work={work} /></Section> : null}
         <Panel>{owner ? <ListRow title={owner.name} sub={owner.phone || undefined} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${owner.id}`)} /> : <ListRow title="Owner not found" />}</Panel>
         <Section title="Past visits">{past.length ? <VisitList jobs={past} car={() => face} work={work} past /> : <Quiet>No visits yet.</Quiet>}</Section>

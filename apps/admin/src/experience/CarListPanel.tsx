@@ -3,7 +3,7 @@
 // "Other": cars and colours typed by hand, from any app. Put the spelling and size right once, tap Add, and every
 // app offers it from then on.
 import { useEffect, useState } from "react";
-import { CAR_PAINTS, STAFF_SEGMENTS, findCarModel, type CarPaint, type CarRequest } from "@autodeck/core";
+import { carLook, CAR_PAINTS, STAFF_SEGMENTS, findCarModel, type CarPaint, type CarRequest } from "@autodeck/core";
 import { decideCarRequest, getCarRequests, type CarDecision } from "../lib/car-list";
 import { SidePanel } from "./SidePanel";
 import { CarPic, Note } from "./office-kit";
@@ -47,7 +47,7 @@ function Asked({ row, onDone }: { row: CarRequest; onDone: () => void }) {
         <input className="of-field" aria-label="Colour" maxLength={50} value={colour} onChange={(e) => setColour(e.target.value)} />
         <span className="of-paint"><select className="of-field" aria-label="Closest colour" value={paint} onChange={(e) => setPaint(e.target.value as CarPaint | "")}>
           <option value="">Closest colour</option>{CAR_PAINTS.map((p) => <option key={p} value={p}>{cap(p)}</option>)}
-        </select>{paint ? <CarPic color={paint} /> : null}</span>
+        </select>{paint ? <CarPic look={carLook({ make: row.make, model: row.model, color: paint })} /> : null}</span>
       </>}
       {known ? <small>{`Already on the list as ${known.make} ${known.model}. This spelling will point to it.`}</small> : null}
       <div className="of-reach">

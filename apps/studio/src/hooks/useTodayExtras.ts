@@ -42,7 +42,7 @@ export function useTodayExtras(tenantId: string | null, studioId: string | null)
     const prices = SERVICE_QUOTES_READY
       ? httpsCallable<unknown, { quotes: QuoteRow[] }>(functions, "getServiceQuotes")({ studioId, phase: "inspection_arrived" }).then((r) => r.data.quotes.map((q): ExtraRow => {
         const face: CarFace = carFace(q.vehicle);
-        return { key: `price:${q.id}`, paint: face.paint, title: face.name, sub: face.plate || q.service?.name || "", end: "Write price", to: "/(tabs)/service-quotes?stage=inspection_arrived" };
+        return { key: `price:${q.id}`, look: face.look, title: face.name, sub: face.plate || q.service?.name || "", end: "Write price", to: "/(tabs)/service-quotes?stage=inspection_arrived" };
       }), () => [])
       : Promise.resolve([]);
     void Promise.all([orders, prices]).then(([o, p]) => { if (active) setAsked({ scope, rows: [...p, ...(o ? [o] : [])] }); });

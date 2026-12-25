@@ -4,11 +4,11 @@ import { useRouter, useSegments } from "expo-router";
 import { studioBackFallback } from "../lib/back-nav";
 import { FloorPage, Hall, HallWords, ListRow, Panel, Quiet, TopBar } from "./floor-kit";
 
-export function DeskPage({ title, sub, back, top, docked, children }: { title: string; sub?: string | undefined; /** Where Back goes when there is no page before this one. */ back?: string; top?: ReactNode; docked?: boolean; children?: ReactNode }) {
+export function DeskPage({ title, sub, back, top, right, docked, children }: { title: string; sub?: string | undefined; /** Where Back goes when there is no page before this one. */ back?: string; top?: ReactNode; /** A quiet action at the top right. */ right?: ReactNode; docked?: boolean; children?: ReactNode }) {
   const router = useRouter();
   const fallback = back ?? studioBackFallback(useSegments() as string[]) ?? "/(tabs)";
   return (
-    <FloorPage label={title} {...(docked ? { docked } : {})} hall={<Hall low><TopBar onBack={() => (router.canGoBack() ? router.back() : router.replace(fallback as never))} /><HallWords title={title} sub={sub}>{top}</HallWords></Hall>}>
+    <FloorPage label={title} {...(docked ? { docked } : {})} hall={<Hall low><TopBar onBack={() => (router.canGoBack() ? router.back() : router.replace(fallback as never))} right={right} /><HallWords title={title} sub={sub}>{top}</HallWords></Hall>}>
       {children}
     </FloorPage>
   );

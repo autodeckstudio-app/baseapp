@@ -3,6 +3,7 @@
 // Cars: the day on one board, every visit in one list, and a tap opens the car in the side panel.
 // Presentational only; the page feeds it.
 import { useRef } from "react";
+import type { CarLook } from "@autodeck/core";
 import { BOARD, type BoardCard, type BoardKey, type Team } from "../lib/office-board";
 import { CarPic, Note, Row, Rows } from "./office-kit";
 
@@ -24,7 +25,7 @@ export function Board({ columns, only, onOpen }: { columns: Record<BoardKey, Boa
           <div>
             {columns[c.key].map((x) => (
               <button key={x.key} type="button" className="of-card of-tile" onClick={() => onOpen(x)}>
-                <CarPic color={x.color} />
+                <CarPic look={x.look} />
                 <b>{x.car}</b><small>{x.work}</small>
                 <em data-tone={x.tone}>{x.note}</em>
               </button>
@@ -37,12 +38,12 @@ export function Board({ columns, only, onOpen }: { columns: Record<BoardKey, Boa
   );
 }
 
-export type VisitRow = { id: string; car: string; color: string | null; sub: string; end: string; tone: "plain" | "late" | "ok" };
+export type VisitRow = { id: string; car: string; look: CarLook; sub: string; end: string; tone: "plain" | "late" | "ok" };
 export function VisitRows({ rows, more, onOpen, onMore }: { rows: VisitRow[]; more: number; onOpen: (id: string) => void; onMore: () => void }) {
   if (!rows.length) return <Note title="Nothing found">Try fewer letters or another filter.</Note>;
   return (
     <>
-      <Rows>{rows.map((r) => <Row key={r.id} onPress={() => onOpen(r.id)} pic={<CarPic color={r.color} />} title={r.car} sub={r.sub} end={r.end} tone={r.tone} />)}</Rows>
+      <Rows>{rows.map((r) => <Row key={r.id} onPress={() => onOpen(r.id)} pic={<CarPic look={r.look} />} title={r.car} sub={r.sub} end={r.end} tone={r.tone} />)}</Rows>
       {more > 0 ? <button type="button" className="of-more" onClick={onMore}>{`Show ${Math.min(more, 40)} more`}</button> : null}
     </>
   );
