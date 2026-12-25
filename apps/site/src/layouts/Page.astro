@@ -1,0 +1,69 @@
+---
+import "../styles/site.css";
+import SiteNav from "../components/SiteNav.astro";
+import CarPicker from "../components/CarPicker.astro";
+import Icon from "../components/Icon.astro";
+import { LOGO_HORIZONTAL_ON_DARK_SVG } from "../../../../packages/ui/src/theme/logo";
+import { stage, stageArt } from "../../../../packages/ui/src/tokens/stage";
+import { APP, CITY, HOURS, INSTAGRAM, PHONE, PHONE_TEXT, SITE, STREET } from "../data/studio";
+interface Props { title: string; description: string; /** What the main button at the top opens in the app. */ bookPath?: string; schema?: object[]; index?: boolean }
+const { title, description, bookPath = "/catalogue", schema = [], index = true } = Astro.props;
+const live = process.env.VERCEL_ENV === "production" && index;
+const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", SITE).href;
+const image = `${SITE}/assets/og.png`;
+const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const business = {
+  "@context": "https://schema.org", "@type": "AutoRepair", name: "AutoDeck", url: SITE, image, telephone: PHONE_TEXT,
+  address: { "@type": "PostalAddress", streetAddress: STREET, addressLocality: "Ahmedabad", postalCode: "380006", addressCountry: "IN" },
+  openingHoursSpecification: HOURS.map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: days[h.dayOfWeek], opens: h.open, closes: h.close })),
+  sameAs: [INSTAGRAM],
+};
+// Colours come from the brand tokens the app uses.
+const root = `:root{${Object.entries(stage).map(([k, v]) => `--${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${v}`).join(";")};--floor:${stageArt.floor};--floor-edge:${stageArt.floorEdge};--panel-edge:${stageArt.panelEdge};--water:${stageArt.water};--foam:${stageArt.foam};--steel:${stageArt.steel};--film:${stageArt.film};--lacquer:${stageArt.lacquer};--fill:${stageArt.fill}}`;
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{title}</title>
+  <meta name="description" content={description} />
+  <meta name="robots" content={live ? "index, follow" : "noindex, nofollow"} />
+  <meta name="theme-color" content={stage.deep} />
+  <link rel="canonical" href={canonical} />
+  <meta property="og:title" content={title} />
+  <meta property="og:description" content={description} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonical} />
+  <meta property="og:image" content={image} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="/assets/favicon.png" />
+  <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+  <link rel="preload" href="/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/inter.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="/fonts/fonts.css" />
+  <slot name="head" />
+  <Fragment set:html={`<style>${root}</style>`} />
+  <script type="application/ld+json" set:html={JSON.stringify(business)} />
+  {schema.map((s) => <script type="application/ld+json" set:html={JSON.stringify(s)} />)}
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <a class="logo" href="/" aria-label="AutoDeck home" set:html={LOGO_HORIZONTAL_ON_DARK_SVG} />
+    <SiteNav />
+    <a class="button light small" data-app={bookPath} href={APP + bookPath}>Book</a>
+  </header>
+  <main id="content"><slot /></main>
+  <footer class="foot">
+    <div class="wide foot-row">
+      <p>AutoDeck, {STREET}, {CITY}</p>
+      <nav aria-label="More"><a href="/app">The app</a><a href="/faq">Questions</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/credits">Credits</a></nav>
+      <span class="foot-icons"><a class="round" href={`tel:${PHONE}`} aria-label={`Call ${PHONE_TEXT}`}><Icon name="call" /></a><a class="round" href={INSTAGRAM} aria-label="AutoDeck on Instagram" rel="noopener"><Icon name="instagram" /></a></span>
+    </div>
+  </footer>
+  <CarPicker />
+  <div id="icons" hidden><Icon name="proceed" size={18} /><Icon name="check" size={18} /></div>
+  <script>import "../scripts/site";</script>
+</body>
+</html>

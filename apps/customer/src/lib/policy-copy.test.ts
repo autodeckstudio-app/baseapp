@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { cancellationPolicySummary, cancellationLine } from "@autodeck/core";
+import { cancellationLine, cancellationPolicySummary } from "@autodeck/core";
 
 const r = (f: string) => readFileSync(new URL(f, import.meta.url).pathname, "utf8");
 
@@ -11,17 +11,12 @@ describe("cancel bands come from one source", () => {
     expect(cancellationLine("washing")).toContain("4 hours");
     expect(cancellationLine("ceramic")).toContain("24 hours");
   });
-  it("app FAQs retain the core summary; the site FAQ stays contact-first while Terms publishes the bands", () => {
+  it("app FAQs retain the core summary; the website's answer gives the same hours as its Terms", () => {
     expect(r("./studio-info.ts")).toContain("cancellationPolicySummary(true)");
-    const approved = "For cancellation, refund, pickup, warranty or membership terms, please contact AutoDeck before confirming your booking.";
-    expect(r("../../../site/src/data/redesign/terms.html")).not.toContain(approved);
-    for (const page of ["faq"]) {
-      expect(r(`../../../site/src/pages/${page}.astro`)).toContain(`../data/redesign/${page}.html?raw`);
-      const content = r(`../../../site/src/data/redesign/${page}.html`);
-      expect(content).toContain(approved);
-      expect(content).not.toContain(cancellationPolicySummary());
-      expect(content).not.toMatch(/conditions shown for your booking before confirming|Your booking shows the final terms/i);
-    }
+    const terms = r("../../../site/src/data/redesign/terms.html"), site = r("../../../site/src/data/questions.ts");
+    expect(terms).not.toContain("please contact AutoDeck before confirming your booking");
+    for (const hours of ["4 hours before", "24 hours before"]) { expect(terms).toContain(`free until ${hours}`); expect(site).toContain(`free to cancel until ${hours}`); }
+    expect(site).toContain('link: { href: "/terms"');
   });
 });
 

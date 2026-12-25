@@ -1,5 +1,5 @@
 ---
-import Redesign from '../layouts/Redesign.astro';
+import Page from "../layouts/Page.astro";
 // The makers of the 3D cars filmed for the AutoDeck apps. Their licence asks for a name, a link and a note of what changed.
 const cars = [
   ['Tata Punch', 'RahulD', 'rahuld', 'tata-punch-1a85da7678ba4f708cfbee0d9303c5d7'],
@@ -15,4 +15,10 @@ const cars = [
   ['2023 Suzuki Fronx', 'tonielpro520', 'tonielpro520', '2023-suzuki-fronx-abb6d6f2c141452ea7590e2891acd60b'],
 ];
 ---
-<Redesign title="Credits · AutoDeck" description="Attribution for visual assets used on the AutoDeck website."><section class="credits-page source-chapter"><div class="source-head"><p class="eyebrow">CREDITS</p><h1>Visual credits.</h1></div><p>Illustrative model, not a customer car or sale listing.</p><h2>Range Rover Sport 2018</h2><p>By <a href="https://sketchfab.com/diwdiw">diw3d</a>, used under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a>.</p><p><a href="https://sketchfab.com/3d-models/range-rover-sport-2018-d1fe581b3baf4af89275e9aa9a1392e2">Original model</a> · <a href="https://www.jaxautoshipping.com/3d/sketchfab/range_rover_sport_2018.glb">Adapted source</a></p><p>Geometry unchanged. Embedded WebP textures converted losslessly to PNG for browser compatibility. Display lighting, orientation and material roughness adjusted. Poster rendered from the same model. The licensed material is provided as-is, without warranties, as described in the license.</p><h2>Cars in the AutoDeck apps</h2><p>Used under <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International</a>. Changed by AutoDeck: new paint, glass and tyre finishes, blank number plates, and pictures taken in our own studio light. Car names and badges belong to their makers.</p><ul>{cars.map(([title, maker, page, model]) => <li><a href={`https://sketchfab.com/3d-models/${model}`}>{title}</a> by <a href={`https://sketchfab.com/${page}`}>{maker}</a></li>)}</ul></section></Redesign>
+<Page title="Credits, AutoDeck" description="The makers of the 3D cars filmed for the AutoDeck website and apps.">
+  <section class="head"><div class="wide"><h1>Credits</h1><p class="lead">The people who made the cars you see here.</p></div></section>
+  <div class="floor"><div class="wide reading legal">
+    <p>Used under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">Creative Commons Attribution 4.0 International</a>. Changed by AutoDeck: new paint, glass and tyre finishes, blank number plates, and pictures taken in our own studio light. Car names and badges belong to their makers.</p>
+    <ul class="panel credits">{cars.map(([title, maker, page, model]) => <li><a href={`https://sketchfab.com/3d-models/${model}`} rel="noopener">{title}</a> by <a href={`https://sketchfab.com/${page}`} rel="noopener">{maker}</a></li>)}</ul>
+  </div></div>
+</Page>

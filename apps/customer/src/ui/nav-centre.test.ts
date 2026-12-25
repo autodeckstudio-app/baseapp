@@ -10,6 +10,6 @@ describe("bottom nav", () => {
     const bar = read("ui/RaisedTabBar.tsx");
     expect(bar).toMatch(/route\.name === "index"[\s\S]*<Monogram/);
     expect(bar).toContain("<NavIcon");
-    expect(read("ui/NavIcon.tsx")).toContain('stroke-width="1.5"');
+    expect(read("../../../packages/ui/src/theme/nav-icons.ts")).toContain('stroke-width="1.5"');
   });
 });

@@ -1,5 +1,5 @@
 ---
-import Redesign from '../layouts/Redesign.astro';
-import content from '../data/redesign/terms.html?raw';
+import Page from "../layouts/Page.astro";
+import content from "../data/redesign/terms.html?raw";
 ---
-<Redesign title="Terms · AutoDeck" description="Terms for the AutoDeck website and app."><Fragment set:html={content}/></Redesign>
+<Page title="Terms, AutoDeck" description="The rules for booking, paying and cancelling at AutoDeck, in plain words."><Fragment set:html={content} /></Page>

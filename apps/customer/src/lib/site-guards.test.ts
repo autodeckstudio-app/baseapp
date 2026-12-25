@@ -24,7 +24,7 @@ describe("public site guards", () => {
       const file = p === "/" ? "index" : p.slice(1);
       // The six service pages come from one template; its own test checks every address.
       const page = file.startsWith("services/") ? "services/[slug]" : file;
-      expect(existsSync(join(site, "src/pages", `${page}.astro`)), p).toBe(true);
+      expect([`${page}.astro`, `${page}/index.astro`].some((f) => existsSync(join(site, "src/pages", f))), p).toBe(true);
     }
   });
   it("published legal content keeps approved neutral Terms and privacy protections", () => {
@@ -34,7 +34,7 @@ describe("public site guards", () => {
     }
     const t = readFileSync(join(site, "src/data/redesign/terms.html"), "utf8");
     const pr = readFileSync(join(site, "src/data/redesign/privacy.html"), "utf8");
-    const faq = readFileSync(join(site, "src/data/redesign/faq.html"), "utf8");
+    const faq = readFileSync(join(site, "src/data/questions.ts"), "utf8");
     for (const x of [t, pr]) expect(x).not.toMatch(/lawyer|Not published|DRAFT|Owner to confirm/i);
     // Dec 2026 (owner, audit follow-up): Terms publishes the enforced bands; numbers are tied to core in apps/site/tests/terms-page.test.mjs.
     expect(t).not.toContain("please contact AutoDeck before confirming your booking");
@@ -46,7 +46,7 @@ describe("public site guards", () => {
     expect(pr).toContain("Card and UPI details are handled by Razorpay. We do not store them.");
     expect(pr).toContain("your name and phone, which only the studio sees");
     expect(faq).toContain("any car in your garage");
-    expect(faq).toContain('<dt>Validity</dt><dd>30 days</dd>');
+    expect(faq).toContain("A plan of washes for 30 days");
     expect(faq).not.toMatch(/car on the plan/i);
   });
   it("the app links Terms and Privacy to the published pages", () => {
@@ -55,7 +55,7 @@ describe("public site guards", () => {
     expect(readFileSync(join(__dirname, "../ui/LoginStage.tsx"), "utf8")).toContain("LegalLinks");
   });
   it("has privacy and terms pages linked from the footer", () => {
-    const base = readFileSync(join(site, "src/layouts/Base.astro"), "utf8");
+    const base = readFileSync(join(site, "src/layouts/Page.astro"), "utf8");
     for (const p of ["privacy", "terms"]) {
       expect(existsSync(join(site, "src/pages", `${p}.astro`))).toBe(true);
       expect(base).toContain(`href="/${p}"`);

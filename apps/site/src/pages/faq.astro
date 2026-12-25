@@ -1,5 +1,11 @@
 ---
-import Redesign from '../layouts/Redesign.astro';
-import content from '../data/redesign/faq.html?raw';
+import Page from "../layouts/Page.astro";
+import Icon from "../components/Icon.astro";
+import { QUESTIONS } from "../data/questions";
+import { PHONE, whatsapp } from "../data/studio";
+const schema = [{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: QUESTIONS.map((q) => ({ "@type": "Question", name: q.ask, acceptedAnswer: { "@type": "Answer", text: q.answer } })) }];
 ---
-<Redesign title="Questions · AutoDeck" description="Questions for the AutoDeck website and app."><Fragment set:html={content}/></Redesign>
+<Page title="Questions, AutoDeck Ahmedabad" description="Booking, prices, paying, cancelling, pickup, warranty and opening hours at the AutoDeck studio in Ahmedabad." schema={schema}>
+  <section class="head"><div class="wide head-row"><div><h1>Questions</h1><p class="lead">Short answers. For the rest, talk to us.</p></div><div class="head-icons"><a class="round" href={`tel:${PHONE}`} aria-label="Call the studio"><Icon name="call" /></a><a class="round" href={whatsapp("Hi AutoDeck, I have a question.")} rel="noopener" aria-label="WhatsApp the studio"><Icon name="whatsapp" /></a></div></div></section>
+  <div class="floor"><div class="wide reading"><div class="panel">{QUESTIONS.map((q) => <details class="ask-row"><summary>{q.ask}<i class="fold" aria-hidden="true"></i></summary><p>{q.answer}{q.link && <> <a href={q.link.href}>{q.link.text}</a></>}</p></details>)}</div></div></div>
+</Page>

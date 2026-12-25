@@ -284,6 +284,7 @@ const EXCLUDED_NON_CALLABLE = [
   "service/catalogueRuntime.ts",
   "service/cataloguePriceWorker.candidate.ts",
   "service/getPublicCatalogue.ts",
+  "store/getPublicStore.ts",
   "approval/expireStaleApprovalsScheduled.ts",
   "booking/flagMissedBookingsScheduled.ts",
   "membership/expireStaleMembershipsScheduled.ts",
