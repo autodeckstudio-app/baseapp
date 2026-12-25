@@ -3,6 +3,7 @@
 // approved overtime is paid on top.
 // Pure and in paise, so the server and the office always show the same amount.
 import type { AttendanceRecord } from "./types/attendance.js";
+import type { ExpensePaidVia } from "./types/expense.js";
 
 /** Kept on the staff record. The office sets it; nobody else on the team can read it. */
 export interface StaffPayTerms {
@@ -65,7 +66,8 @@ export function monthPay(i: { month: string; today: string; terms: StaffPayTerms
   // To the nearest rupee: nobody is paid in paise.
   const earnedPaise = i.terms && workingDays ? Math.round((i.terms.monthlyPaise * halves) / (2 * workingDays) / 100) * 100 : 0;
   const extra = days.flatMap((d) => (d.record?.overtime?.status === "approved" && d.record.checkInAt ? [{ minutes: d.record.overtime.minutes, day: openMinutes(d.record) }] : []));
-  const overtimePaise = i.terms && workingDays ? Math.round(extra.reduce((n, x) => n + (i.terms!.monthlyPaise / workingDays) * (x.minutes / x.day), 0) * (i.terms.overtimeTimes ?? 1) / 100) * 100 : 0;
+  const dayPaise = i.terms && workingDays ? i.terms.monthlyPaise / workingDays : 0;
+  const overtimePaise = i.terms && workingDays ? Math.round(extra.reduce((n, x) => n + dayPaise * (x.minutes / x.day), 0) * (i.terms.overtimeTimes ?? 1) / 100) * 100 : 0;
   return { workingDays, halves, earnedPaise, overtimeMinutes: extra.reduce((n, x) => n + x.minutes, 0), overtimePaise, days };
 }
 
@@ -102,7 +104,7 @@ export interface SalaryPayment {
   extraPaise: number;
   extraNote: string | null;
   paidPaise: number;
-  paidVia: import("./types/expense.js").ExpensePaidVia;
+  paidVia: ExpensePaidVia;
   paidOn: string;
   expenseId: string;
   createdBy: string;

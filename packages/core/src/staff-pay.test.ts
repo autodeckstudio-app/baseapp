@@ -36,7 +36,7 @@ describe("pay from attendance", () => {
   });
   it("someone who joined or left in the month is paid for their days", () => {
     const joined = month({ terms: { ...terms, from: "2026-12-14" }, records: all().filter((r) => r.date >= "2026-12-14") });
-    expect(joined.days[0]!.date).toBe("2026-12-14");
+    expect(joined.days[0]?.date).toBe("2026-12-14");
     expect(joined.earnedPaise).toBe(1_600_000);
     expect(month({ leftOn: "2026-12-05", records: all().filter((r) => r.date <= "2026-12-05") })).toMatchObject({ halves: 10, earnedPaise: 500_000 });
   });

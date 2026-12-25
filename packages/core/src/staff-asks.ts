@@ -1,5 +1,7 @@
 // What someone on the team asks the office for: days off, and extra time worked (owner, 25 Dec 2026).
 // Extra time stands on the day it was worked; days off stand here until the office answers.
+import type { StaffMonth } from "./staff-pay.js";
+
 export interface LeaveAsk {
   id: string;
   tenantId: string;
@@ -26,7 +28,7 @@ export type StaffAsk =
   | { kind: "leave"; id: string; employeeId: string; name: string; from: string; to: string; note: string };
 
 /** What one person sees about themself. Nobody else on the team can read it. */
-export interface MyMonth { month: string; today: string; mine: import("./staff-pay.js").StaffMonth; leave: LeaveAsk[] }
+export interface MyMonth { month: string; today: string; mine: StaffMonth; leave: LeaveAsk[] }
 
 const DAY = 86_400_000;
 export function datesBetween(from: string, to: string): string[] {
