@@ -56,9 +56,9 @@ describe("Team", () => {
   });
   it("adds someone only with a name, a real mobile and a 4-number PIN", async () => {
     const onAdd = vi.fn(async () => undefined); const r = await draw(<AddStaffPanel open onClose={() => undefined} onAdd={onAdd} />);
-    await type(r, "Name", "Raj Parmar"); await type(r, "Mobile", "12345"); await type(r, "PIN", "1234"); await send(r); expect(onAdd).not.toHaveBeenCalled();
+    await type(r, "Name", "Test Person"); await type(r, "Mobile", "12345"); await type(r, "PIN", "1234"); await send(r); expect(onAdd).not.toHaveBeenCalled();
     await type(r, "Mobile", "+91 98000 00202"); await send(r); expect(onAdd).not.toHaveBeenCalled();
     await type(r, "Their work", "garage_manager"); await send(r);
-    expect(onAdd).toHaveBeenCalledWith({ name: "Raj Parmar", phone: "9800000202", work: "garage_manager", pin: "1234" });
+    expect(onAdd).toHaveBeenCalledWith({ name: "Test Person", phone: "9800000202", work: "garage_manager", pin: "1234" });
   });
 });
