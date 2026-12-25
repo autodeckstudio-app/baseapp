@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { View } from "react-native";
 import { useRouter, useSegments } from "expo-router";
 import { useAuth } from "../hooks/useAuth";
 import { captureAuthReturn, consumeAuthReturn } from "../lib/auth-return";
+import { withoutCar } from "../lib/car-from-site";
 import { homeOrGiftRedeem } from "../lib/gift-link";
 import { isGuestBrowsing } from "../lib/guest-browse";
 import { Loading } from "./kit";
@@ -11,12 +12,16 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
   const auth = useAuth();
   const router = useRouter();
   const segments = useSegments();
+  // Where a fresh sign-in is going. The remembered page can be read only once, and this effect runs again while
+  // the router is still on its way out of (auth): without this the second run sent everyone to Home instead.
+  const going = useRef<string | null>(null);
 
   useEffect(() => {
     if (auth.status === "loading") return;
     const segs = segments as string[];
     const group = segs[0];
     const inAuth = group === "(auth)";
+    if (!inAuth || auth.status !== "ready") going.current = null;
     // A shared car history report opens for anyone with the link, signed in or not.
     if (group === "report") return;
 
@@ -59,14 +64,15 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
             window?: { location?: { pathname: string; search: string } };
           }
         ).window?.location;
-        if (loc) captureAuthReturn(loc.pathname + loc.search);
+        if (loc) captureAuthReturn(loc.pathname + withoutCar(loc.search));
         router.replace("/(auth)/login");
       }
     } else if (auth.status === "authenticated_no_claims") {
       if (!inAuth || (segs[1] !== "setup" && segs[1] !== "claim"))
         router.replace("/(auth)/setup");
     } else if (inAuth) {
-      router.replace(consumeAuthReturn() ?? homeOrGiftRedeem("/(tabs)"));
+      going.current ??= consumeAuthReturn() ?? homeOrGiftRedeem("/(tabs)");
+      router.replace(going.current as never);
     }
   }, [auth, segments, router]);
 

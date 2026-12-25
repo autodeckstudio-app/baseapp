@@ -149,3 +149,20 @@ it("(auth) starts on login and (tabs) starts on Home so no other screen can flas
   expect(read("(auth)/_layout.tsx")).toMatch(/unstable_settings\s*=\s*\{\s*initialRouteName:\s*"login"\s*\}/);
   expect(read("(tabs)/_layout.tsx")).toMatch(/unstable_settings\s*=\s*\{\s*initialRouteName:\s*"index"\s*\}/);
 });
+
+it("keeps the page a visitor came for while the router is still leaving sign-in", async () => {
+  h.auth = { status: "ready" };
+  h.segments = ["(auth)", "login"];
+  h.consume.mockReturnValueOnce("/catalogue?home=paint").mockReturnValue(null);
+  const r = await mount();
+  h.segments = ["(auth)"];
+  await act(async () => r.update(<NavigationGuard><div /></NavigationGuard>));
+  expect(h.router.replace.mock.calls.map((c) => c[0])).toEqual(["/catalogue?home=paint", "/catalogue?home=paint"]);
+  // Signed in, inside the app, and later signed out and in again: Home, not the old page.
+  h.segments = ["(tabs)", "catalogue"];
+  await act(async () => r.update(<NavigationGuard><div /></NavigationGuard>));
+  h.segments = ["(auth)", "login"];
+  await act(async () => r.update(<NavigationGuard><div /></NavigationGuard>));
+  expect(h.router.replace).toHaveBeenLastCalledWith("/(tabs)");
+  r.unmount();
+});

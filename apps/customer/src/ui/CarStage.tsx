@@ -7,7 +7,7 @@ import { stage } from "@autodeck/ui/tokens";
 import { carShot, coveredCar } from "../lib/car-shots";
 import { installStageMotion } from "./stage-motion";
 import { ScenePhoto } from "./stage";
-import { CAR_PARTS } from "../lib/car-parts";
+import { CAR_PARTS } from "@autodeck/core";
 
 installStageMotion();
 const web = Platform.OS === "web";

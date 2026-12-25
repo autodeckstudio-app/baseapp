@@ -36,7 +36,7 @@ export function requireStoreRelease(): void {
   if (!storeReleaseEnabled()) throw new HttpsError("failed-precondition", "The store is not open yet.");
 }
 
-function settingsFrom(data: FirebaseFirestore.DocumentData | undefined): StoreSettings {
+export function settingsFrom(data: FirebaseFirestore.DocumentData | undefined): StoreSettings {
   if (!data) return CLOSED;
   const deliveryPaise = Number.isInteger(data["deliveryPaise"]) && data["deliveryPaise"] >= 0 ? data["deliveryPaise"] as number : -1;
   return { open: data["open"] === true, deliveryPaise };
@@ -62,7 +62,7 @@ export function orderView(o: StoreOrder) {
   };
 }
 
-async function tenantProducts(db: FirebaseFirestore.Firestore, tenantId: string, staff = false): Promise<StoreProduct[]> {
+export async function tenantProducts(db: FirebaseFirestore.Firestore, tenantId: string, staff = false): Promise<StoreProduct[]> {
   const [snap, items] = await Promise.all([db.collection(COLLECTIONS.storeProducts()).where("tenantId", "==", tenantId).get(), readStoreItems(db, tenantId)]);
   return withStock(snap.docs.map((d) => ({ ...(d.data() as StoreProduct), id: d.id })), items, staff);
 }

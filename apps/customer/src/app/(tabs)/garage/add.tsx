@@ -17,6 +17,7 @@ import { Button, Field, Notice, Screen, T, formatPlate } from "../../../ui/kit";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { ModalCard } from "../../../ui/ModalCard";
+import { carFromSite, clearCarFromSite } from "../../../lib/car-from-site";
 import { useAuth } from "../../../hooks/useAuth";
 import { db } from "../../../lib/firebase";
 import { limitRegistrationInput, REG_RAW_MAX } from "../../../lib/registration-input";
@@ -85,12 +86,9 @@ export default function AddVehicleScreen() {
   const router = useRouter();
   const reduce = useReduceMotion();
   const auth = useAuth();
-  const [form, setForm] = useState<FormState>({
-    registrationNumber: "",
-    make: "",
-    model: "",
-    year: "",
-    color: "",
+  const [form, setForm] = useState<FormState>(() => {
+    const picked = carFromSite();
+    return { registrationNumber: "", make: picked?.make ?? "", model: picked?.model ?? "", year: "", color: picked?.colour ?? "" };
   });
   const [pickedSize, setPickedSize] = useState<VehicleCategory | null>(null);
   // The car list knows the size of a listed car; it is asked only for the rest.
@@ -408,6 +406,7 @@ export default function AddVehicleScreen() {
       });
       if (isStale(seq, plate)) return;
       setSavedId(vehicle.id);
+      clearCarFromSite();
       const j = createAddCarJournal(snapshotProtectionEntries(), photo ? { blob: photo.blob, contentType: photo.contentType } : null);
       setJournal(j);
       // Saved: the screen switches to the "added" step (papers later, book its first wash).

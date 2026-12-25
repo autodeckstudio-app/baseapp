@@ -1,5 +1,103 @@
 ---
-import Redesign from '../layouts/Redesign.astro';
-import content from '../data/redesign/home.html?raw';
+import Page from "../layouts/Page.astro";
+import Icon from "../components/Icon.astro";
+import CarField from "../components/CarField.astro";
+import { APP, CITY, MAPS, PHONE, PHONE_TEXT, STREET, whatsapp } from "../data/studio";
+import { PARTS } from "../data/car-parts";
+import { SERVICE_PAGES, kindLink } from "../data/service-pages";
+import { VISIT_STEPS } from "../data/visit-steps";
+import { SERVICE_WORDS } from "../../../../packages/core/src/service-words";
+import { closeUp, studioPicture, WIDE } from "../lib/pictures";
+const look = "creta-red" as const;
+// Where each door is on the studio's own front, in percent of the picture.
+const doors = [
+  { key: "garage", sign: "Garage", name: "Repair", way: "Down on the left", x: 21, y: 76 },
+  { key: "protect", sign: "Studio", name: "Film, coating, detailing", way: "Straight up, through the lit doors", x: 45, y: 47 },
+  { key: "store", sign: "Store", name: "Store", way: "The shelves beside the doors", x: 64.5, y: 47 },
+  { key: "wash", sign: "Wash", name: "Washing", way: "Down on the right", x: 80, y: 76 },
+];
 ---
-<Redesign title="AutoDeck | Complete car care. All under one roof" description="Complete car care in Ahmedabad. Washing, detailing, coatings, paint protection film, garage and modifications." page="index"><Fragment set:html={content}/></Redesign>
+<Page title="AutoDeck, car care studio in Ahmedabad" description="Film, ceramic coating, detailing, washing and repair in one studio in Ahmedabad. Pick your car, see the fix and the price, and book in the app.">
+  <link slot="head" rel="preload" as="image" href={studioPicture(look, true)} media={WIDE} fetchpriority="high" />
+
+  <section class="studio" data-studio aria-labelledby="home-title">
+    <div class="set" data-set>
+      <picture><source media={WIDE} srcset={studioPicture(look, true, true)} data-dark-wide /><img class="dark" src={studioPicture(look, false, true)} alt="" data-dark /></picture>
+      <picture><source media={WIDE} srcset={studioPicture(look, true)} data-lit-wide /><img class="lit" src={studioPicture(look, false)} alt="Your car in the AutoDeck studio" fetchpriority="high" data-lit /></picture>
+      {PARTS.filter((p) => p.key !== "whole").map((p) => <a class="spot" data-part={p.key} href={kindLink(p.troubles[0]!.kind)} aria-label={`${p.name}: ${p.ask}`}><i></i><span>{p.name}</span></a>)}
+    </div>
+    <div class="wide studio-words">
+      <div><h1 id="home-title">What does your car need?</h1>
+      <p class="lead">Tap the part. See the fix and the price.</p></div>
+      <div class="answers">
+        <div class="part-tabs" role="tablist" aria-label="Parts of the car">
+          {PARTS.map((p) => <button type="button" role="tab" id={`tab-${p.key}`} aria-controls="answer" aria-selected="false" data-part={p.key}>{p.name}</button>)}
+        </div>
+        <div id="answer" class="answer" role="tabpanel" tabindex="-1" data-answer hidden>
+          {PARTS.map((p) => (
+            <ul data-answer-for={p.key} hidden>
+              {p.troubles.map((t) => <li data-kind={t.kind}><a class="line" href={kindLink(t.kind)}><span><strong>{t.notice}</strong><small>{SERVICE_WORDS[t.kind].name}</small></span><b data-starts={t.kind}></b><Icon name="proceed" size={18} /></a></li>)}
+            </ul>
+          ))}
+          <p class="unsure">Not sure? <a href={whatsapp("Hi AutoDeck, I am not sure what my car needs.")} rel="noopener">Send us a photo</a></p>
+        </div>
+      </div>
+      <CarField colours />
+    </div>
+  </section>
+
+  <div class="floor">
+    <section class="wide roof" aria-labelledby="roof-title">
+      <div>
+        <h2 id="roof-title">All under one roof</h2>
+        <ul class="roof-list">
+          {SERVICE_PAGES.map((p, i) => <li><a href={`/services/${p.slug}`} data-roof={p.picture} class:list={{ on: i === 0 }}><img src={closeUp(look, p.picture)} alt="" width="780" height="700" loading="lazy" data-my-part={p.picture} /><span><strong>{p.name}</strong><small>{p.headline}</small></span><b data-starts={p.kinds.join(" ")}></b><Icon name="proceed" size={18} /></a></li>)}
+        </ul>
+      </div>
+      <figure class="roof-view" aria-hidden="true"><img src={closeUp(look, "glass")} alt="" width="780" height="700" loading="lazy" data-roof-view data-my-part="glass" /></figure>
+    </section>
+  </div>
+
+  <section class="night visit-day" aria-labelledby="day-title" data-day>
+    <div class="wide day">
+      <div class="day-words">
+        <h2 id="day-title">Never wonder how it is going</h2>
+        <ol class="day-steps">
+          {VISIT_STEPS.map((s, i) => <li><button type="button" data-step={i} aria-current={i === 1 ? "step" : undefined}><i></i><span><strong>{s.name}</strong><small>{s.line}</small></span></button></li>)}
+        </ol>
+        <a class="button light" data-app="/" href={APP}>Open the app</a>
+      </div>
+      <div class="phone" role="img" aria-label="Example of the AutoDeck app during a visit">
+        <div class="screen">
+          <img src={closeUp(look, "paint")} alt="" loading="lazy" data-phone-shot />
+          <div class="screen-words"><strong data-phone-title>{VISIT_STEPS[1].screen}</strong><small data-phone-sub>{VISIT_STEPS[1].sub}</small><span class="meter"><i data-phone-meter style={`transform:scaleX(${VISIT_STEPS[1].done / 100})`}></i></span></div>
+          <div class="screen-sheet"><small>Your car</small><strong data-phone-car>Hyundai Creta</strong><span>Ceramic coating</span><span>Photos of the work</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="floor flat">
+    <section class="wide pair" aria-label="Store and cars">
+      <a class="panel gate-panel" href="/shop"><Icon name="bag" size={22} /><span><strong>Store</strong><small data-shelf-line>Scents, clothing, car care and mods</small></span><Icon name="proceed" size={18} /></a>
+      <a class="panel gate-panel" href="/cars"><Icon name="garage" size={22} /><span><strong>Buy and sell cars</strong><small data-cars-line>Every listing is reviewed by the studio</small></span><Icon name="proceed" size={18} /></a>
+    </section>
+
+    <section class="wide door" id="visit" aria-labelledby="visit-title">
+      <h2 id="visit-title">Find the right door</h2>
+      <div class="front">
+        <img src="/assets/studio-front.webp" alt="The AutoDeck studio from the street, with the garage on the left and the wash bays on the right" width="1155" height="438" loading="lazy" />
+        {doors.map((d) => <button type="button" class="door-sign" style={`left:${d.x}%;top:${d.y}%`} data-door={d.key} aria-pressed="false" aria-label={`${d.name}. ${d.way}`}><i></i><span>{d.sign}</span></button>)}
+      </div>
+      <ul class="door-list">
+        {doors.map((d) => <li><button type="button" data-door={d.key} aria-pressed="false"><strong>{d.name}</strong><small>{d.way}</small></button></li>)}
+      </ul>
+      <div class="panel reach">
+        <div><strong>{STREET}</strong><small>{CITY}</small><small class="open-now" data-open-now></small></div>
+        <ul class="week" aria-label="Opening hours"><li data-hours="week"><span>Monday to Saturday</span><small>10 am to 9 pm</small></li><li data-hours="sunday"><span>Sunday</span><small>10 am to 7 pm</small></li></ul>
+        <div class="reach-go"><a class="button" href={MAPS} rel="noopener">Directions</a><a class="round" href={`tel:${PHONE}`} aria-label={`Call ${PHONE_TEXT}`}><Icon name="call" /></a><a class="round" href={whatsapp("Hi AutoDeck")} rel="noopener" aria-label="WhatsApp the studio"><Icon name="whatsapp" /></a></div>
+      </div>
+    </section>
+  </div>
+  <script>import "../scripts/home";</script>
+</Page>

@@ -1,6 +1,6 @@
 // What the customer sees under Services: five areas, one clear pick in each, and the short words for every kind of work.
 // Which kind a service is, and what clashes with what, is the shared rulebook in core. No price is worked out here.
-import { serviceKind, stayDays, type Service, type ServiceHomeKey, type ServiceKind } from "@autodeck/core";
+import { SERVICE_AREAS, SERVICE_WORDS, SERVICE_WORRIES, isQuickVacuum, serviceArea, serviceFits, serviceKind, stayDays, type Service, type ServiceArea, type ServiceHomeKey, type ServiceKind, type ServicePicture, type ServiceWords, type ServiceWorry } from "@autodeck/core";
 import type { FloatingObjectName } from "../ui/FloatingObject";
 import type { Material } from "../ui/floor";
 import { reviewedQuoteRequired } from "./reviewed-starting-prices";
@@ -8,69 +8,48 @@ import { manufacturerWarranty } from "./product-manufacturer-warranty";
 import { productDisplayName } from "./product-display-name";
 import type { ServicesPath } from "./services-navigation";
 
-export type AreaKey = "protect" | "detail" | "wash" | "repair" | "modifications";
-export type Worry = "chips" | "dirt" | "heat";
+export type AreaKey = ServiceArea;
+export type Worry = ServiceWorry;
 /** Pictures in public/services: one set per paint, except the cabin. */
-export type ScenePicture = "front" | "paint" | "glass" | "wheel" | "cabin";
+export type ScenePicture = ServicePicture;
+export const AREAS = SERVICE_AREAS;
+export const WORRIES = SERVICE_WORRIES;
 
-export const AREAS: ReadonlyArray<{ key: AreaKey; name: string; home: ServiceHomeKey; headline: string; picture: ScenePicture }> = [
-  { key: "protect", name: "Protect", home: "paint", headline: "Let the film take the hit", picture: "front" },
-  { key: "detail", name: "Detail", home: "detailing", headline: "Like new inside again", picture: "cabin" },
-  { key: "wash", name: "Wash", home: "washing", headline: "Clean, the careful way", picture: "wheel" },
-  { key: "repair", name: "Repair", home: "garage", headline: "Know before it breaks", picture: "wheel" },
-  { key: "modifications", name: "Modifications", home: "modifications", headline: "See it in a new colour", picture: "front" },
-];
-export const WORRIES: ReadonlyArray<{ key: Worry; name: string; headline: string; picture: ScenePicture; kinds: readonly ServiceKind[]; more: readonly ServiceKind[]; all: string }> = [
-  { key: "chips", name: "Stone chips", headline: "Let the film take the hit", picture: "front", kinds: ["film", "sprayed-film"], more: ["film-coating", "underbody"], all: "Every film" },
-  { key: "dirt", name: "Dirt", headline: "Easy to clean, for years", picture: "paint", kinds: ["ceramic"], more: ["glass", "wheels", "leather", "fabric", "sealant", "top-up"], all: "Every coating" },
-  { key: "heat", name: "Heat", headline: "A cooler cabin", picture: "glass", kinds: ["tint"], more: ["leather", "fabric"], all: "Every sun film" },
-];
-
-type Group = "coat" | "film" | "small" | "clean" | "wash" | "fix" | "look";
-interface KindWords { area: AreaKey; /** Plain name, before any product name. */ name: string; /** One short reason. */ why: string; headline: string; picture: ScenePicture; object: FloatingObjectName; material: Material; group: Group }
-const KIND: Readonly<Record<ServiceKind, KindWords>> = {
-  film: { area: "protect", name: "Full-car film", why: "Takes the stone chips", headline: "Let the film take the hit", picture: "front", object: "layers", material: "steel", group: "film" },
-  "sprayed-film": { area: "protect", name: "Sprayed film", why: "Follows every curve", headline: "A clear skin, sprayed on", picture: "front", object: "layers", material: "steel", group: "film" },
-  ceramic: { area: "protect", name: "Ceramic coating", why: "Dirt rinses off", headline: "Easy to clean, for years", picture: "paint", object: "ceramic", material: "lacquer", group: "coat" },
-  "film-coating": { area: "protect", name: "Film coating", why: "Keeps the film clean", headline: "Keep the film clean", picture: "front", object: "ceramic", material: "lacquer", group: "small" },
-  sealant: { area: "protect", name: "Paint sealant", why: "Shine for less", headline: "Shine, for less", picture: "paint", object: "ceramic", material: "lacquer", group: "small" },
-  "top-up": { area: "protect", name: "Coating top-up", why: "Refreshes the coating you have", headline: "Your coating, refreshed", picture: "paint", object: "ceramic", material: "lacquer", group: "small" },
-  glass: { area: "protect", name: "Glass coating", why: "Rain rolls off", headline: "Rain rolls off", picture: "glass", object: "ceramic", material: "water", group: "small" },
-  wheels: { area: "protect", name: "Wheel coating", why: "Brake dust rinses off", headline: "Brake dust rinses off", picture: "wheel", object: "ceramic", material: "steel", group: "small" },
-  leather: { area: "protect", name: "Leather coating", why: "Spills wipe off", headline: "Spills wipe off", picture: "cabin", object: "surface", material: "foam", group: "small" },
-  fabric: { area: "protect", name: "Fabric coating", why: "Resists stains", headline: "Seats that resist stains", picture: "cabin", object: "surface", material: "foam", group: "small" },
-  underbody: { area: "protect", name: "Underbody coating", why: "Guards the underside", headline: "Guard what you never see", picture: "wheel", object: "ceramic", material: "steel", group: "small" },
-  "full-detail": { area: "detail", name: "Inside & Out Detail", why: "Inside and outside, one visit", headline: "Fresh inside and out", picture: "cabin", object: "surface", material: "foam", group: "clean" },
-  inside: { area: "detail", name: "Interior Deep Clean", why: "Seats, belts, vents and dashboard", headline: "Like new inside again", picture: "cabin", object: "surface", material: "foam", group: "clean" },
-  lights: { area: "detail", name: "Clear headlights", why: "Brighter at night", headline: "Clear lights again", picture: "front", object: "surface", material: "foam", group: "clean" },
-  trim: { area: "detail", name: "Black trim", why: "Faded parts, dark again", headline: "Black trim, black again", picture: "wheel", object: "layers", material: "foam", group: "clean" },
-  tyres: { area: "detail", name: "Tyres", why: "Dark, clean tyre sides", headline: "Tyres that look new", picture: "wheel", object: "tools", material: "foam", group: "clean" },
-  wash: { area: "wash", name: "Wash", why: "Foam wash and vacuum", headline: "Clean, the careful way", picture: "wheel", object: "wash", material: "water", group: "wash" },
-  repair: { area: "repair", name: "Repair", why: "You say yes before any work", headline: "Know before it breaks", picture: "wheel", object: "tools", material: "steel", group: "fix" },
-  "colour-film": { area: "modifications", name: "Colour film", why: "New colour, paint protected", headline: "See it in a new colour", picture: "front", object: "layers", material: "film", group: "look" },
-  wrap: { area: "modifications", name: "Vinyl wrap", why: "A new look you can undo", headline: "A new look", picture: "front", object: "layers", material: "film", group: "look" },
-  tint: { area: "modifications", name: "Sun film", why: "Less heat and glare", headline: "A cooler cabin", picture: "glass", object: "ceramic", material: "film", group: "look" },
-  other: { area: "modifications", name: "Service", why: "", headline: "Made for your car", picture: "front", object: "services", material: "steel", group: "look" },
+/** The words come from core, shared with the website. The object and the material belong to this app. */
+type KindWords = ServiceWords & { object: FloatingObjectName; material: Material };
+const LOOK: Readonly<Record<ServiceKind, { object: FloatingObjectName; material: Material }>> = {
+  film: { object: "layers", material: "steel" },
+  "sprayed-film": { object: "layers", material: "steel" },
+  ceramic: { object: "ceramic", material: "lacquer" },
+  "film-coating": { object: "ceramic", material: "lacquer" },
+  sealant: { object: "ceramic", material: "lacquer" },
+  "top-up": { object: "ceramic", material: "lacquer" },
+  glass: { object: "ceramic", material: "water" },
+  wheels: { object: "ceramic", material: "steel" },
+  leather: { object: "surface", material: "foam" },
+  fabric: { object: "surface", material: "foam" },
+  underbody: { object: "ceramic", material: "steel" },
+  "full-detail": { object: "surface", material: "foam" },
+  inside: { object: "surface", material: "foam" },
+  lights: { object: "surface", material: "foam" },
+  trim: { object: "layers", material: "foam" },
+  tyres: { object: "tools", material: "foam" },
+  wash: { object: "wash", material: "water" },
+  repair: { object: "tools", material: "steel" },
+  "colour-film": { object: "layers", material: "film" },
+  wrap: { object: "layers", material: "film" },
+  tint: { object: "ceramic", material: "film" },
+  other: { object: "services", material: "steel" },
 };
+const KIND = Object.fromEntries((Object.keys(LOOK) as ServiceKind[]).map((k) => [k, { ...SERVICE_WORDS[k], ...LOOK[k] }])) as Record<ServiceKind, KindWords>;
 /** Every word the Services pages say about a kind of work, for the honest-copy check. */
 export const serviceWords = KIND;
-const FITS: Readonly<Record<Group, { yes: string; no: string }>> = {
-  coat: { yes: "It parks outside, or you want easy washing", no: "Stone chips are the worry. That needs film." },
-  film: { yes: "A new car, highways, or a colour you love", no: "You sell the car within a year" },
-  small: { yes: "You want this part to stay clean longer", no: "The part is damaged. It needs repair first." },
-  clean: { yes: "Family, pets, food, or a used car", no: "It only needs a dusting. Take a wash." },
-  wash: { yes: "Every two to three weeks", no: "The paint feels rough. Ask us about polishing." },
-  fix: { yes: "Something feels different, or a trip is near", no: "The car does not start. Call us first." },
-  look: { yes: "You want a change you can undo", no: "The paint is peeling. It needs repair first." },
-};
 
 export const kindOf = (s: Service): ServiceKind => serviceKind(s);
 export const kindWords = (kind: ServiceKind): KindWords => KIND[kind];
-/** A quick vacuum is asked for with a wash, not with a deep clean. */
-const isVacuum = (s: Service) => serviceKind(s) === "inside" && /vacuum/i.test(s.name);
-export const areaOf = (s: Service): AreaKey => (isVacuum(s) ? "wash" : KIND[serviceKind(s)].area);
-export const fitsOf = (s: Service): { yes: string; no: string } =>
-  isVacuum(s) ? { yes: "Dust, crumbs and a dull dashboard", no: "There are stains. Take the deep clean." } : FITS[KIND[serviceKind(s)].group];
+const isVacuum = isQuickVacuum;
+export const areaOf = (s: Service): AreaKey => serviceArea(s);
+export const fitsOf = (s: Service): { yes: string; no: string } => serviceFits(s);
 /** The line over the picture. A quick vacuum never borrows the deep clean's promise. */
 export const headlineOf = (s: Service): string => (isVacuum(s) ? "Dust and crumbs, gone" : KIND[serviceKind(s)].headline);
 export const protectsPaint = (kind: ServiceKind): "coating" | "film" | null => (kind === "ceramic" ? "coating" : kind === "film" ? "film" : null);

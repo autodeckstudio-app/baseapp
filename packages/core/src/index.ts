@@ -22,6 +22,7 @@ export * from "./intent-key.js";
 export * from "./service-bundles.js";
 export * from "./service-includes.js";
 export * from "./service-map.js";
+export * from "./service-words.js";
 export * from "./price-request.js";
 export * from "./service-choice.js";
 export * from "./service-stages.js";
@@ -38,8 +39,6 @@ export * from "./shop-order";
 export * from "./store.js";
 export * from "./car-report.js";
 export * from "./duration.js";
-
-// shop-fixture is a labelled test fixture. Import it from "@autodeck/core/shop-fixture" in dev and tests only, never through this barrel (production bundles must not carry it).
 
 export * from "./settlement-display.js";
 export * from "./floor-jobs.js";
@@ -133,6 +132,7 @@ export * from "./car-additions.js";
 export * from "./car-models.js";
 export * from "./car-colours.js";
 export * from "./car-shapes.js";
+export * from "./car-parts.js";
 export * from "./job-progress.js";
 export * from "./car-step.js";
 export * from "./job-card.js";

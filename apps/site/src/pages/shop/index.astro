@@ -1,0 +1,28 @@
+---
+import Page from "../../layouts/Page.astro";
+import Icon from "../../components/Icon.astro";
+import { APP, INSTAGRAM } from "../../data/studio";
+import { STORE_DEPARTMENTS } from "../../../../../packages/core/src/store";
+const what: Record<string, string> = { Scent: "For the cabin", Clothing: "Studio wear", Accessories: "For you and the car", "Car care": "What our team uses", Mods: "Fitted at the studio" };
+---
+<Page title="Store, AutoDeck Ahmedabad" description="The AutoDeck shelf: car scents, clothing, accessories, car care and mods fitted at the studio in Ahmedabad. Order in the app, collect or have it delivered." bookPath="/store">
+  <section class="head"><div class="wide head-row"><div><h1>The studio shelf</h1><p class="lead" data-shelf-lead>Scents, clothing, car care and mods.</p></div></div></section>
+  <div class="floor">
+    <div class="wide shelf-page" data-shelf>
+      <div class="panel notice" data-shelf-note><span><strong>The shelf is being filled</strong><small>New things show here the day they arrive.</small></span><a class="button" href={INSTAGRAM} rel="noopener">Follow us</a></div>
+      <div class="filters" role="group" aria-label="Departments" data-departments hidden></div>
+      <div class="shelf" data-items aria-live="polite">
+        {STORE_DEPARTMENTS.map((d) => <div class="shelf-slot" data-slot={d}><span class="tile" data-material={d}></span><strong>{d}</strong><small>{what[d]}</small></div>)}
+      </div>
+    </div>
+  </div>
+  <dialog class="picker item" id="item" aria-labelledby="item-name">
+    <div class="picker-top"><h2 id="item-name" data-item-name></h2><button type="button" class="round" data-close aria-label="Close"><Icon name="close" /></button></div>
+    <span class="tile" data-item-tile></span>
+    <p data-item-blurb></p>
+    <ul class="chips" data-item-variants></ul>
+    <dl class="fits" data-item-facts></dl>
+    <div class="item-go"><strong data-item-price></strong><a class="button" data-item-order href={`${APP}/store`}>Order in the app</a></div>
+  </dialog>
+  <script>import "../../scripts/shop";</script>
+</Page>

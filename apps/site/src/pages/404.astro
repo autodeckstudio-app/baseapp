@@ -1,0 +1,7 @@
+---
+import Page from "../layouts/Page.astro";
+import { APP } from "../data/studio";
+---
+<Page title="Page not found, AutoDeck" description="This page has moved or never existed." index={false}>
+  <section class="head lost"><div class="wide"><h1>This road ends here</h1><p class="lead">The page moved, or the link has a typing mistake.</p><div class="lost-go"><a class="button light" href="/">Back to the studio</a><a class="quiet" href="/services">Services</a><a class="quiet" href={`${APP}/bookings`}>My bookings</a></div></div></section>
+</Page>

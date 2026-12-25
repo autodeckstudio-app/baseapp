@@ -1,0 +1,6 @@
+---
+import { navIconMarkup, type NavIconName } from "../../../../packages/ui/src/theme/nav-icons";
+interface Props { name: NavIconName; size?: number; filled?: boolean }
+const { name, size = 20, filled = false } = Astro.props;
+---
+<span class="icon" data-icon={name} aria-hidden="true" set:html={navIconMarkup(name, "currentColor", size, filled, "var(--night)")} />

@@ -1,0 +1,9 @@
+---
+import Icon from "./Icon.astro";
+---
+<dialog class="picker" id="car-picker" aria-labelledby="picker-title">
+  <div class="picker-top"><h2 id="picker-title">Which car do you drive?</h2><button type="button" class="round" data-close aria-label="Close"><Icon name="close" /></button></div>
+  <label class="search"><Icon name="search" /><input type="search" data-car-search placeholder="Type a name, like Creta" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Search for your car" /></label>
+  <p class="picker-note" data-car-note role="status"></p>
+  <div class="picker-list" data-car-list></div>
+</dialog>

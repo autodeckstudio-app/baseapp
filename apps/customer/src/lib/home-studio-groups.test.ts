@@ -13,7 +13,7 @@ describe("Home studio, club and follow groups", () => {
     expect(v).not.toContain('Follow us');
   });
   it("call, WhatsApp, Instagram, channel and directions each have their own icon", () => {
-    const art = read("ui/NavIcon.tsx");
+    const art = read("../../../packages/ui/src/theme/nav-icons.ts");
     const bodies = ["call", "whatsapp", "instagram", "channel", "directions"].map((n) => art.match(new RegExp(`\\n  ${n}: \\{ body: '([^']*)'`))?.[1]);
     expect(bodies.every(Boolean)).toBe(true);
     expect(new Set(bodies).size).toBe(5);

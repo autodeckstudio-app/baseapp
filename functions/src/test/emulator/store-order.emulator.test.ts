@@ -1,5 +1,6 @@
 import { it, expect, beforeAll, beforeEach, afterEach, vi } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
+import { readPublicStore } from "../../functions/store/getPublicStore.js";
 import { getStoreCatalogue, placeStoreOrder, listMyStoreOrders, cancelStoreOrder, updateStoreOrder, listStoreOrders, listStoreProducts, saveStoreProduct, saveStoreSettings } from "../../functions/store/store.js";
 
 const db = getFirestore();
@@ -39,6 +40,18 @@ it("the store stays closed to customers until the admin opens it; staff can prev
   expect(cat.deliveryPaise).toBe(9900);
   expect(cat.products.find((p: { id: string }) => p.id === s.scent).variants[0]).toEqual({ id: "clip", label: "Vent clip", soldOut: false });
   await expect(call(saveStoreSettings, { open: false, deliveryPaise: 0 }, s.customer)).rejects.toThrow();
+});
+
+it("the website shelf is empty while the store is closed, then shows items with a price and no stock counts", async () => {
+  const s = await setup();
+  expect(await readPublicStore(s.tenantId)).toEqual({ open: false, products: [] });
+  await call(saveStoreSettings, { open: true, deliveryPaise: 9900 }, s.admin);
+  const shelfNow = await readPublicStore(s.tenantId);
+  expect(shelfNow.open).toBe(true);
+  expect(shelfNow.products.find((p) => p.id === s.scent)).toMatchObject({ name: "Studio scent No. 1", priceLabel: "\u20b9899", soldOut: false, variants: [{ label: "Vent clip", soldOut: false }] });
+  expect(JSON.stringify(shelfNow)).not.toMatch(/stock|sku|barcode|tenantId|pricePaise|held/i);
+  vi.stubEnv("STORE_RELEASE_ENABLED", undefined);
+  expect(await readPublicStore(s.tenantId)).toEqual({ open: false, products: [] });
 });
 
 it("places an order priced on the server, holds stock, replays the same key, and lists it for the customer only", async () => {

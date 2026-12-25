@@ -1,0 +1,6 @@
+# Copied from the apps before each build (scripts/copy-pictures.mjs)
+public/pictures/cars/
+public/pictures/parts/
+public/pictures/side/
+dist/
+.astro/

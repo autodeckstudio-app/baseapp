@@ -5,7 +5,7 @@
 app="$1"
 case "$app" in
   customer|studio|admin) paths="apps/$app packages/core packages/database packages/ui packages/auth packages/config pnpm-lock.yaml pnpm-workspace.yaml package.json turbo.json" ;;
-  site) paths="apps/site" ;;
+  site) paths="apps/site packages/core packages/ui apps/customer/public/cars apps/customer/public/services apps/studio/public/cars pnpm-lock.yaml" ;;
   *) exit 1 ;;
 esac
 root="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 1

@@ -1,5 +1,21 @@
 ---
-import Redesign from '../layouts/Redesign.astro';
-import content from '../data/redesign/cars.html?raw';
+import Page from "../layouts/Page.astro";
+import Icon from "../components/Icon.astro";
+import { APP } from "../data/studio";
 ---
-<Redesign title="Buy & Sell \u00b7 AutoDeck" description="Explore current cars at AutoDeck and continue in the app for enquiries." page="cars"><Fragment set:html={content}/></Redesign>
+<Page title="Buy and sell cars, AutoDeck Ahmedabad" description="Used cars listed with AutoDeck in Ahmedabad. The studio reviews every listing first. Sign in to see the price, or list your own car." bookPath="/cars">
+  <section class="head"><div class="wide head-row"><div><h1>Buy and sell cars</h1><p class="lead">We review every listing before you see it.</p></div><a class="button light" data-app="/cars/sell" href={`${APP}/cars/sell`}>Sell your car</a></div></section>
+  <div class="floor">
+    <div class="wide lot" data-lot>
+      <div class="lot-cars" data-cars aria-live="polite" aria-busy="true"><span class="ghost"></span><span class="ghost"></span><span class="ghost"></span></div>
+      <div class="panel notice" data-lot-note hidden><span><strong data-lot-title></strong><small data-lot-line></small></span><button type="button" class="button" data-lot-retry hidden>Try again</button></div>
+      <noscript><div class="panel notice"><span><strong>See the cars in the app</strong><small>This list needs JavaScript.</small></span><a class="button" href={`${APP}/cars`}>Open the app</a></div></noscript>
+      <ul class="panel promises">
+        <li><Icon name="check" size={18} />Number plates and owner details stay hidden</li>
+        <li><Icon name="check" size={18} />Prices show after you sign in</li>
+        <li><Icon name="check" size={18} />See the car at the studio</li>
+      </ul>
+    </div>
+  </div>
+  <script>import "../scripts/cars";</script>
+</Page>

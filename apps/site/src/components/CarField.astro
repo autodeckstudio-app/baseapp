@@ -1,0 +1,21 @@
+---
+// Your car, on every page. Press it to change the car; the pictures and the links into the app follow.
+import Icon from "./Icon.astro";
+import { CAR_PAINTS } from "../../../../packages/core/src/car-colours";
+import { PAINT_HEX } from "../../../../packages/core/src/car-additions";
+interface Props { colours?: boolean }
+const { colours = false } = Astro.props;
+const name = (p: string) => p[0]!.toUpperCase() + p.slice(1);
+---
+<div class="car-field">
+  <button type="button" class="car-pick" data-pick-car aria-haspopup="dialog">
+    <img src="/pictures/side/creta-red-side.webp" alt="" width="420" height="150" data-my-side />
+    <span class="car-words"><small data-car-hint>This is an example</small><strong data-car-name>Pick your car</strong></span>
+    <span class="car-go" data-car-go>Pick</span>
+  </button>
+  {colours && (
+    <div class="paints" role="group" aria-label="Colour">
+      {CAR_PAINTS.map((p) => <button type="button" data-paint={p} aria-label={name(p)} aria-pressed="false" style={`--paint:${PAINT_HEX[p]}`} />)}
+    </div>
+  )}
+</div>

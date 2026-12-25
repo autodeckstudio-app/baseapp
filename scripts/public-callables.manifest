@@ -46,3 +46,5 @@ settlemanualrefund
 getmyreferralcode
 getservicequote
 getofficequeue
+# 25 Dec 2026: the website shelf. Read-only, no sign-in; declares invoker: "public" in code.
+getpublicstore
