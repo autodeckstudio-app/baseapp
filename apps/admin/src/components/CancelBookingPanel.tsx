@@ -7,24 +7,24 @@ import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import type { Booking, Payment, ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { adminCancelBooking, settleCancellationFee, settleManualRefund, type CancelSummary } from "../lib/bookings-service";
-import { Fold } from "../experience/office-kit";
 import { formatPaise } from "../lib/format";
 
 const CANCELLABLE = ["PENDING_VEHICLE", "STANDBY", "VEHICLE_RECEIVED"];
 
-/** Admin-only cancel with the fee and refund shown before anything happens, and the fee settle buttons after. */
+type Choice = "charge" | "waive";
+const REASON: Record<Choice, string> = { waive: "Cancelled by the office", charge: "Customer asked to cancel" };
+
+/** Admin-only cancel: one tap shows the money, the next one cancels. Nothing to type. The fee settle buttons come after. */
 export function CancelBookingPanel({ booking, job, compact = false }: { booking: Booking; job: ServiceJob | null; compact?: boolean }) {
-  const [reason, setReason] = useState("");
-  // Nothing paid means nothing to keep back: no fee unless the office picks one.
-  const usual = booking.advancePaidAt || (booking.paymentStatus && booking.paymentStatus !== "unpaid") ? "charge" : "waive";
-  const [feeAction, setFeeAction] = useState<"charge" | "waive">(usual);
-  const [preview, setPreview] = useState<CancelSummary | null>(null);
+  const paid = !!booking.advancePaidAt || (!!booking.paymentStatus && booking.paymentStatus !== "unpaid");
+  const [open, setOpen] = useState(false);
+  // What each answer does to the money. `charge` is worked out only when something was paid.
+  const [money, setMoney] = useState<{ waive: CancelSummary; charge: CancelSummary | null } | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [warn, setWarn] = useState<string | null>(null);
-  const [settleNote, setSettleNote] = useState("");
   const scope=`${booking.id}:${booking.updatedAt??''}`,scopeRef=useRef(scope),runLock=useRef(false);scopeRef.current=scope;
-  useEffect(()=>{setReason('');setFeeAction(usual);setPreview(null);setMsg(null);setWarn(null);setSettleNote('');setBusy(false);runLock.current=false;},[scope]);
+  useEffect(()=>{setOpen(false);setMoney(null);setMsg(null);setWarn(null);setBusy(false);runLock.current=false;},[scope]);
 
   // The owed payment is the booking's completed manual payment (cash/UPI/bank):
   // the one the office must return by hand. Provider payments never settle here.
@@ -40,16 +40,11 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
   }
 
   const settleBlock = (
-    <div className="of-in">
-      <label><span>How was the money returned</span>
-        <input value={settleNote} onChange={(e) => setSettleNote(e.target.value)} placeholder="e.g. handed back at the counter" maxLength={500} />
-      </label>
-      <div className="of-acts">
-        <button className="of-btn of-btn--main" disabled={busy || settleNote.trim().length < 3} onClick={() => run(async () => {
-          const pid = await findOwedPaymentId();
-          await settleManualRefund(pid, settleNote.trim());
-        }, () => setMsg("Refund marked as returned. The owed amount is cleared."))}>Mark refund returned</button>
-      </div>
+    <div className="of-acts">
+      <button className="of-btn of-btn--main" disabled={busy} onClick={() => run(async () => {
+        const pid = await findOwedPaymentId();
+        await settleManualRefund(pid, "Given back by the office");
+      }, () => setMsg("Saved. Nothing more is owed."))}>I gave the money back</button>
     </div>
   );
 
@@ -61,8 +56,6 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
     if(runLock.current)return;const currentScope=scope;runLock.current=true;setBusy(true);setWarn(null);setMsg(null);
     try{const result=await fn();if(scopeRef.current===currentScope)done(result);}catch(e){if(scopeRef.current===currentScope)setWarn(e instanceof Error?e.message:"That did not work.");}finally{if(scopeRef.current===currentScope){runLock.current=false;setBusy(false);}}
   }
-
-  if(booking.visitId)return null;
 
   if(cancelled&&booking.combinedPayment)return <CombinedReturnPanel bookingId={booking.id} revision={booking.updatedAt}/>;
   if (cancelled) {
@@ -89,8 +82,8 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
         {typeof booking.refundedPaise === "number" && booking.refundedPaise > 0 ? <div className="of-kv"><span>Refunded</span><span>{formatPaise(booking.refundedPaise)}</span></div> : null}
         {(!st || st === "due") ? (
           <div className="of-acts">
-            <button className="of-btn of-btn--main" disabled={busy} onClick={() => run(() => settleCancellationFee(booking.id, "collected"), () => setMsg("Marked as collected."))}>Mark fee collected</button>
-            <button className="of-btn" disabled={busy} onClick={() => run(() => settleCancellationFee(booking.id, "waived"), () => setMsg("Fee waived."))}>Waive fee</button>
+            <button className="of-btn of-btn--main" disabled={busy} onClick={() => run(() => settleCancellationFee(booking.id, "collected"), () => setMsg("Marked as collected."))}>They paid the fee</button>
+            <button className="of-btn" disabled={busy} onClick={() => run(() => settleCancellationFee(booking.id, "waived"), () => setMsg("Fee waived."))}>Let it go</button>
           </div>
         ) : null}
         {msg ? <p className="of-said">{msg}</p> : null}
@@ -101,40 +94,33 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
   if (closed) return null;
   if (compact && started) return null; // the visit page has its own cancel once work starts
 
+  const look = () => { setOpen(true); void run(async () => {
+    const ask = (feeAction: Choice) => adminCancelBooking({ bookingId: booking.id, reason: REASON[feeAction], feeAction, preview: true });
+    const waive = await ask("waive");
+    return { waive, charge: paid && waive.paidPaise > 0 ? await ask("charge") : null };
+  }, setMoney); };
+  const cancel = (feeAction: Choice) => run(() => adminCancelBooking({ bookingId: booking.id, reason: REASON[feeAction], feeAction }), () => { setOpen(false); setMoney(null); setMsg("Booking cancelled. The customer is told."); });
+  const keep = money?.charge && money.charge.feePaise > 0 ? money.charge : null, lateFee = !keep && money && !money.waive.paidPaise ? money.waive.policyFeePaise : 0;
+  const byHand = (m: CancelSummary) => m.refundPaise > 0 && m.method !== "razorpay_payment_link" && m.method !== "combined_original_methods";
+
+  if (started) return <section className="of-card of-strip"><p className="of-soft">Work has started on this job, so it cannot be cancelled from here.</p></section>;
+  if (!open) return <section className="of-card of-strip"><b>{msg ?? "Cancel this booking"}</b>{msg ? null : <button type="button" className="of-btn of-btn--small" onClick={look}>Cancel</button>}</section>;
   return (
-    <Fold title="Cancel this booking">
-      {started ? <p className="of-said">Work has started on this job, so it cannot be cancelled from here.</p> : (
+    <section className="of-card of-block" aria-label="Cancel this booking">
+      <p className="of-label">Cancel this booking</p>
+      {money ? (
         <>
-          <label><span>Reason</span>
-            <input value={reason} onChange={(e) => { setReason(e.target.value); setPreview(null); }} placeholder="Why is it being cancelled" maxLength={500} />
-          </label>
-          <label><span>Cancellation fee</span>
-            <select value={feeAction} onChange={(e) => { setFeeAction(e.target.value as "charge" | "waive"); setPreview(null); }}>
-              <option value="charge">Take the fee in our terms</option>
-              <option value="waive">No fee</option>
-            </select>
-          </label>
-          {!preview ? (
-            <button className="of-btn" disabled={busy || reason.trim().length < 3}
-              onClick={() => run(() => adminCancelBooking({ bookingId: booking.id, reason: reason.trim(), feeAction, preview: true }), setPreview)}>Review</button>
-          ) : (
-            <>
-              <div className="of-kv"><span>Paid</span><span>{formatPaise(preview.paidPaise)}</span></div>
-              <div className="of-kv"><span>Fee</span><span>{formatPaise(preview.feePaise)}{preview.feeStatus === "due" ? " (due, nothing paid yet)" : ""}</span></div>
-              <div className="of-kv"><span>Refund to customer</span><span>{formatPaise(preview.refundPaise)}</span></div>
-              {preview.refundPaise > 0 && preview.method !== "razorpay_payment_link" && preview.method !== "combined_original_methods" ? <p className="of-said">This was not paid online. Give the {formatPaise(preview.refundPaise)} back by hand.</p> : null}
-              {preview.method==="combined_original_methods"?<><div className="of-kv"><span>Fee allocation</span><span>Advance first.</span></div><div className="of-kv"><span>Percentage fee basis</span><span>Service incl. GST.</span></div><div className="of-kv"><span>Unused transport</span><span>Excluded from percentage fee.</span></div><div className="of-kv"><span>Refund</span><span>Back the way they paid, after you approve it</span></div></>:null}
-              <div className="of-acts">
-                <button className="of-btn" disabled={busy}
-                  onClick={() => run(() => adminCancelBooking({ bookingId: booking.id, reason: reason.trim(), feeAction }), () => setMsg("Booking cancelled."))}>Confirm cancel</button>
-                <button className="of-btn" disabled={busy} onClick={() => setPreview(null)}>Back</button>
-              </div>
-            </>
-          )}
+          <p className="of-soft">{money.waive.paidPaise > 0 ? `They paid ${formatPaise(money.waive.paidPaise)}. Who is cancelling?` : "Nothing was paid. The time is free again."}</p>
+          <div className="of-picks">
+            <button type="button" disabled={busy} onClick={() => void cancel("waive")}><b>{money.waive.paidPaise > 0 ? "We are" : "Cancel booking"}</b>{money.waive.paidPaise > 0 ? <span>{`Refund ${formatPaise(money.waive.refundPaise)}`}</span> : null}</button>
+            {keep ? <button type="button" disabled={busy} onClick={() => void cancel("charge")}><b>The customer is</b><span>{`Keep ${formatPaise(keep.feePaise)}, refund ${formatPaise(keep.refundPaise)}`}</span></button> : null}
+            {lateFee > 0 ? <button type="button" disabled={busy} onClick={() => void cancel("charge")}><b>Cancel late</b><span>{`Ask them for ${formatPaise(lateFee)}`}</span></button> : null}
+          </div>
+          {byHand(money.waive) ? <p className="of-soft">It was not paid online, so you give it back by hand.</p> : money.waive.method === "combined_original_methods" ? <p className="of-soft">It goes back the way they paid, after you approve it.</p> : null}
         </>
-      )}
-      {msg ? <p className="of-said">{msg}</p> : null}
-      {warn ? <p className="of-error" role="alert">{warn}</p> : null}
-    </Fold>
+      ) : busy ? <p role="status" className="of-soft">Checking what was paid</p> : null}
+      {warn ? <><p className="of-error" role="alert">{warn}</p>{booking.visitId && job && compact === false ? <a className="of-btn" href={`/jobs/${encodeURIComponent(job.id)}`}>Open the visit</a> : null}</> : null}
+      <button type="button" className="of-text" disabled={busy} onClick={() => { setOpen(false); setMoney(null); setWarn(null); }}>Keep the booking</button>
+    </section>
   );
 }

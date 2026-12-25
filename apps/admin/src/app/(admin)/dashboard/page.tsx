@@ -7,12 +7,13 @@ import { owedFromBookings, refundsOwedTotalText } from "../../../lib/refund-owed
 import { BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
 import { useEffect, useMemo, useState } from "react";
 import { useToCollect } from "../../../lib/to-collect";
-import { useStaffAlerts } from "../../../components/StaffAlertsNotice";
+import { alertsFor, useStaffAlerts } from "../../../components/StaffAlertsNotice";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listenToBookings } from "../../../lib/bookings-service";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { listenToPayments } from "../../../lib/payments-service";
+import { failedLately, needsConfirm } from "../../../lib/office-money";
 import { listenToPendingApprovals, listenToExpiringMemberships, listenToTodayAttendance, listenToLowStock, listenToPendingPapers } from "../../../lib/dashboard-service";
 import { visitCard } from "../../../lib/office-board";
 import { formatPaise, studioToday } from "../../../lib/format";
@@ -110,8 +111,6 @@ export default function DashboardPage() {
       // Studio-day, not UTC-day: a payment at 1 am IST belongs to today.
       .filter((p) => p.status === "completed" && studioToday(new Date(p.createdAt)) === today)
       .reduce((sum, p) => sum + p.amount, 0);
-    const pendingPayments = payments.filter((p) => p.status === "pending" || p.status === "processing");
-    const failedPayments = payments.filter((p) => p.status === "failed");
     const staleCutoff = Date.now() - 48 * 3600_000;
     const staleJobs = jobs.filter((j) => {
       if (!["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK"].includes(j.status)) return false;
@@ -144,8 +143,8 @@ export default function DashboardPage() {
       walkinsTodayCount: walkinsToday.length,
       revenueToday,
       owed,
-      pendingPayments,
-      failedPayments,
+      paymentsToConfirm: payments.filter(needsConfirm).length,
+      failedPayments: failedLately(payments, Date.now()),
       staleJobs,
       soonExpiring,
     };
@@ -178,13 +177,14 @@ export default function DashboardPage() {
         notStarted,
         awaitingAnswer: stats.awaitingAnswer,
         toCollect: stats.toCollect,
-        failedPayments: stats.failedPayments.length,
-        paymentsToReview: staffAlerts.length,
+        failedPayments: stats.failedPayments,
+        paymentsToReview: alertsFor(staffAlerts, "money").length,
+        profilesToCheck: alertsFor(staffAlerts, "people").filter((a) => a.kind !== "customer_no_gmail").length,
         unpaidDelivered: unpaidCars.list?.count ?? 0,
         toCollectPaise: unpaidCars.list?.totalPaise ?? 0,
         pendingApprovals: pendingApprovals.length,
         staleJobs: stats.staleJobs.length,
-        pendingPayments: stats.pendingPayments.length,
+        paymentsToConfirm: stats.paymentsToConfirm,
         expiringMemberships: stats.soonExpiring.length,
         lowStock,
         pendingPapers,

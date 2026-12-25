@@ -5,14 +5,14 @@ import { useRouter } from "next/navigation";
 import { carLook, onTheApp, FIRST_STUDIO_ID, isBookingMissed, needsNewTime, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { listenToBookings, BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
+import { adminCancelBooking, listenToBookings, BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
 import { formatDate, formatPaise, formatTime, studioToday } from "../../../lib/format";
 import { clearReturning } from "../../../lib/go-back";
 import { BOOKINGS_VIEW_KEY, dropListView, loadReturnedListView, saveListView } from "../../../lib/list-view-state";
 import { carFromRecord, noCar } from "../../../lib/office-today";
 import { statusLabel } from "../../../lib/status-label";
 import { useLabels, useRecords } from "../../../lib/use-labels";
-import { bookingNeed } from "../../../experience/booking-needs";
+import { bookingNeed, waitsForPrice } from "../../../experience/booking-needs";
 import { BOOKING_STATUSES, BookingsView, type BookingFilters } from "../../../experience/BookingsView";
 import type { VisitRow } from "../../../experience/floor-view";
 import { WeekWindows } from "../../../experience/WeekWindows";
@@ -78,12 +78,12 @@ export default function BookingsPage() {
   const open = (id: string) => { saveListView(BOOKINGS_VIEW_KEY, { status, date, serviceId, search }); router.push(`/bookings/${id}`); };
   // Every date, not just the day shown: anything a customer is waiting on the office for.
   const waiting = bookings.flatMap((b) => { const need = bookingNeed(b as Parameters<typeof bookingNeed>[0]); return need ? [{ b, need }] : []; }).sort((x, y) => x.b.scheduledAt.localeCompare(y.b.scheduledAt))
-    .map(({ b, need }) => ({ id: b.id, title: vehicleSnapshotLabel(carOf(b)) || "Car", sub: `${nameOf(b)}, ${formatDate(b.scheduledAt)}, ${formatTime(b.scheduledAt)}`, need }));
+    .map(({ b, need }) => ({ id: b.id, title: vehicleSnapshotLabel(carOf(b)) || "Car", sub: `${nameOf(b)}, ${formatDate(b.scheduledAt)}, ${formatTime(b.scheduledAt)}`, need, canDrop: waitsForPrice(b) && (!b.paymentStatus || b.paymentStatus === "unpaid") }));
 
   if (error) return <p role="alert" className="of-error">Bookings could not load. Refresh to try again.</p>;
   if (loading) return <p role="status" className="of-soft">Loading bookings</p>;
   return (
-    <BookingsView today={today} filters={filters} onFilter={onFilter} services={serviceIds.map((id) => [id, works[id] ?? "Service"])} waiting={waiting}
+    <BookingsView today={today} filters={filters} onFilter={onFilter} services={serviceIds.map((id) => [id, works[id] ?? "Service"])} waiting={waiting} onDrop={adminCancelBooking}
       rows={sorted.filter((b) => !apart || b.status !== "CANCELLED").map(row)} cancelled={apart ? sorted.filter((b) => b.status === "CANCELLED").map(row) : []}
       codeNote={!byCode ? null : byCode.matches.length === 0 ? "No booking here has this ID. Try older bookings." : byCode.ambiguous ? `${byCode.matches.length} bookings share this ID. Check the name and plate first.` : null}
       older={bookings.length >= max} onOlder={() => setMax((m) => m + BOOKINGS_LIST_LIMIT)} onOpen={open} onAdd={() => router.push("/bookings/new")}>

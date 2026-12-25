@@ -30,6 +30,7 @@ export type RateLimitAction =
   | "quote.draft"
   | "customer.message"
   | "review.reply"
+  | "office.alertDone"
   | "message.toOffice"
   | "message.read"
   | "booking.quoteRespond"
@@ -204,6 +205,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "quote.draft": { limit: 60, windowMs: 60_000 },
   "customer.message": { limit: 30, windowMs: 60_000 },
   "review.reply": { limit: 30, windowMs: 60_000 },
+  "office.alertDone": { limit: 60, windowMs: 60_000 },
   "message.toOffice": { limit: 10, windowMs: 60_000 },
   "message.read": { limit: 60, windowMs: 60_000 },
   "booking.quoteRespond": { limit: 20, windowMs: 60_000 },

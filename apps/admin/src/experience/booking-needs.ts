@@ -20,11 +20,14 @@ type NeedBooking = {
 
 const CLOSED = ["CANCELLED", "COMPLETED", "EXPIRED", "DELIVERED", "NO_SHOW"];
 
+/** Asked for a price and has none yet. */
+export const waitsForPrice = (b: NeedBooking): boolean => b.priceOnRequest === true && !CLOSED.includes(String(b.status)) && (!b.quoteStatus || b.quoteStatus === "requested");
+
 /** The one thing this booking needs from the office, or null. */
 export function bookingNeed(b: NeedBooking): string | null {
-  if (noShowNeedsDecision(b)) return "Did not come. Decide the refund";
-  if (b.scheduledAt && needsNewTime({ ...b, status: String(b.status), scheduledAt: b.scheduledAt })) return "Did not come. Needs a new time";
+  if (noShowNeedsDecision(b)) return "Decide the refund";
+  if (b.scheduledAt && needsNewTime({ ...b, status: String(b.status), scheduledAt: b.scheduledAt })) return "Needs a new time";
   if (b.rescheduleRequest?.status === "pending") return "Asked for a new time";
-  if (b.priceOnRequest === true && !CLOSED.includes(String(b.status)) && (!b.quoteStatus || b.quoteStatus === "requested")) return "Waiting for a price";
+  if (waitsForPrice(b)) return "Set a price";
   return null;
 }

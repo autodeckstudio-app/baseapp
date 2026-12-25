@@ -65,19 +65,19 @@ it("a car that went home unpaid: remind in WhatsApp with the words ready, or tak
 
 describe("one payment", () => {
   const show = (p: Payment, act1: { confirm: () => Promise<unknown>; refund: () => Promise<string> }) => draw(<PaymentPanel payment={p} name="Ravi Shah" car="" bill="AD-7" open onClose={() => undefined} act={act1} />);
-  it("is confirmed only after a second yes, and only when it is a UPI payment waiting", async () => {
+  it("asks one plain question before it counts as paid, and only when it is a UPI payment waiting", async () => {
     const a = { confirm: vi.fn(async () => undefined), refund: vi.fn(async () => "") };
     const r = await show(pay("p", { status: "pending" }), a);
-    await tap(r, "Confirm this payment"); expect(a.confirm).not.toHaveBeenCalled();
+    expect(text(r)).toContain("Is the money in your account?"); expect(a.confirm).not.toHaveBeenCalled();
     await tap(r, "Yes, it is"); expect(a.confirm).toHaveBeenCalledTimes(1);
-    expect(text(await show(pay("p", { status: "pending", method: "razorpay_payment_link" }), a))).not.toContain("Confirm this payment");
+    expect(text(await show(pay("p", { status: "pending", method: "razorpay_payment_link" }), a))).not.toContain("Is the money in your account?");
   });
-  it("goes back only with a reason, and says when a large refund needs one more yes", async () => {
+  it("goes back after one more yes, with nothing to type, and says when a large refund needs one more yes", async () => {
     const a = { confirm: vi.fn(async () => undefined), refund: vi.fn(async () => "Refunds above ₹5,000 need one more yes.") };
     const r = await show(pay("p"), a);
-    await tap(r, "Give money back"); await send(r); expect(a.refund).not.toHaveBeenCalled();
-    await type(r, "Reason for giving money back", "Marks on glass"); await send(r);
-    expect(a.refund).toHaveBeenCalledWith(expect.objectContaining({ id: "p" }), "Marks on glass"); expect(text(r)).toContain("one more yes");
+    await tap(r, "Give money back"); expect(a.refund).not.toHaveBeenCalled();
+    await tap(r, "Give it back");
+    expect(a.refund).toHaveBeenCalledWith(expect.objectContaining({ id: "p" }), "Given back by the office"); expect(text(r)).toContain("one more yes");
   });
   it("returned outside the app: said plainly, and no refund offered", async () => {
     const r = await show(pay("p", { externalReturnRecordId: "x" }), { confirm: vi.fn(), refund: vi.fn() });

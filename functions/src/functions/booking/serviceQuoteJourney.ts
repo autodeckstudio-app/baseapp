@@ -29,6 +29,7 @@ const command=z.discriminatedUnion('kind',[
  z.object({kind:z.literal('draft'),draftRevision:z.number().int().min(0),lines:z.array(line).min(1).max(30),findings:z.string().max(2000)}).strict(),
  z.object({kind:z.literal('return_draft'),draftRevision:z.number().int().positive(),note:z.string().max(500)}).strict(),
  z.object({kind:z.literal('reopen'),note:z.string().max(500).optional()}).strict(),
+ z.object({kind:z.literal('close')}).strict(),
  z.object({kind:z.literal('office_answer'),decision:z.enum(['accept','decline']),offerRevision:z.number().int().positive(),channel:z.enum(['phone','whatsapp','in_person']),note:z.string().max(300)}).strict(),
 ]);
 function parse<T>(schema:z.ZodType<T>,v:unknown):T{const r=schema.safeParse(v);if(!r.success)throw new HttpsError('invalid-argument','Check the request and try again.');return r.data}

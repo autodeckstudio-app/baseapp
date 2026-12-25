@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type { Customer, Membership, ServiceJob, Vehicle } from "@autodeck/core";
 import { listenToTenantMemberships } from "../../../lib/membership-service";
 import { useAdminAuth } from "../../../lib/auth-context";
+import { StaffAlertsNotice } from "../../../components/StaffAlertsNotice";
 import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { listenToCustomers, listenToTenantVehicles, findCustomerIdByRegistration } from "../../../lib/customers-service";
@@ -61,7 +62,7 @@ export default function CustomersPage() {
   return (
     <>
       <PeopleView people={people ?? (missing["Customers"] ? [] : null)} plateMessage={plateMessage} onPlate={(t) => void findPlate(t)} onOpen={show}
-        notice={<><BoundedJobsNotice note={boundedNote} />{gone.length ? <Note title={`${gone.join(", ")} could not load`}>Refresh to try again.</Note> : null}</>} />
+        notice={<><StaffAlertsNotice place="people" /><BoundedJobsNotice note={boundedNote} />{gone.length ? <Note title={`${gone.join(", ")} could not load`}>Refresh to try again.</Note> : null}</>} />
       <PersonPanel person={people?.find((x) => x.id === at) ?? null} jobs={mine} plan={memberships?.find((m) => m.customerId === at && m.status === "active") ?? null} open={open} onClose={() => setOpen(false)} />
     </>
   );

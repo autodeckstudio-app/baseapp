@@ -90,3 +90,17 @@ it("a staff quote cannot be written before the car is inspected, and a replayed 
   await call();
   expect((await s.audits()).filter((l) => l.action === "serviceQuote.draft")).toHaveLength(1);
 });
+
+it("the office says no to a request in one step: it leaves the list, the customer is told and cannot reopen it, a price can still follow", async () => {
+  const s = await fixture();
+  await db.collection("serviceQuoteJourneys").doc(s.id).update({ phase: "requested" });
+  await expect(s.step("staff", { kind: "close" })).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(s.step("customer", { kind: "close" })).rejects.toMatchObject({ code: "permission-denied" });
+  expect(await s.step("office", { kind: "close" })).toMatchObject({ phase: "declined", offer: null });
+  await expect(s.step("customer", { kind: "reopen" })).rejects.toThrow("The studio closed this request");
+  await expect(s.step("office", { kind: "close" })).rejects.toThrow("already closed");
+  const logs = await s.audits();
+  expect(logs.map((l) => l.action)).toEqual(["serviceQuote.close"]);
+  expect(await buildNotification(db, logs[0]!)).toMatchObject({ userId: s.customer.id, type: "quote_declined", title: "We cannot take this one" });
+  expect(await s.step("office", { kind: "offer", offer: { revision: 1, totalPaise: 330000, workingMinutes: 120, included: "Brake pads and fitting", excluded: "", termsVersion: "garage-v1" } })).toMatchObject({ phase: "offered" });
+});

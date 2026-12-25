@@ -66,3 +66,6 @@ export const officeQueueSchema = z.object({
   protectionVehicleIds: z.array(z.string()).max(5),
 }).strict();
 export type OfficeQueue = z.infer<typeof officeQueueSchema>;
+
+// The office is done with one "check by hand" notice.
+export const clearStaffAlertSchema = z.object({ alertId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/) }).strict();

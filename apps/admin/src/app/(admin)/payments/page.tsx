@@ -9,6 +9,7 @@ import { listenToPayments, PAYMENTS_LIST_LIMIT, refundPayment, confirmReceivedPa
 import { createExpense, deleteExpense, listenToExpenses, updateExpense } from "../../../lib/expense-service";
 import { useRecords } from "../../../lib/use-labels";
 import { useToCollect } from "../../../lib/to-collect";
+import { StaffAlertsNotice } from "../../../components/StaffAlertsNotice";
 import { studioToday } from "../../../lib/format";
 import { carFromRecord, noCar } from "../../../lib/office-today";
 import { carOfJob, MONEY_FILTERS, moneyRows, payerName, spentOn, takenOn, type BillFacts, type MoneyFilter, type MoneyRow } from "../../../lib/office-money";
@@ -79,8 +80,8 @@ function PaymentsPageContent() {
     void runRefundAction(
       cycle,
       reconcileRefundClaims,
-      (r) => `Claim reconciliation: ${r.projected + r.converged + r.alreadyAccounted} accounted (${r.alreadyAccounted} already recorded), ${r.released} released, ${r.held} held for review${r.exhausted ? "" : " (more records to scan - continue the scan)"}.`,
-      "Claim reconciliation failed.",
+      (r) => `Checked. ${r.projected + r.converged + r.alreadyAccounted} settled, ${r.held + r.released} still to look at${r.exhausted ? "" : ". There are older ones too"}.`,
+      "Refunds could not be checked. Try again.",
       { setBusy: setReconciling, setMessage },
     );
   }
@@ -89,8 +90,8 @@ function PaymentsPageContent() {
     void runRefundAction(
       cycle,
       runRefundOutbox,
-      (r) => `Outbox run: ${r.submitted} sent to provider, ${r.projected} completed, ${r.failed} held for review.`,
-      "Outbox run failed.",
+      (r) => `${r.submitted + r.projected} refunds sent${r.failed ? `, ${r.failed} on hold` : ""}.`,
+      "Refunds could not be sent. Try again.",
       { setBusy: setRunningOutbox, setMessage },
     );
   }
@@ -140,7 +141,7 @@ function PaymentsPageContent() {
   async function refund(payment: Payment, reason: string): Promise<string> {
     const r = await refundPayment(payment.id, reason);
     await cycle.refresh();
-    return r.awaitingSecondApproval ? "Refunds above ₹5,000 need one more yes. Confirm it in Refunds." : "Done. The money is on its way back.";
+    return r.awaitingSecondApproval ? "Above ₹5,000 we ask once more. Confirm it in Refunds." : "Done. The money is on its way back.";
   }
 
   const now = Date.now();
@@ -160,6 +161,7 @@ function PaymentsPageContent() {
         onClose={() => setPanel("close")}
         onMore={paid.length >= max && (search.trim() || filter === "refunds" || filter === "check") ? () => setMax((m) => m + PAYMENTS_LIST_LIMIT) : undefined}
         notices={<>
+          {search.trim() || filter === "out" || filter === "collect" ? null : <StaffAlertsNotice place="money" />}
           {toCollect.failed ? <Note title="Money to collect could not load">Refresh to try again.</Note> : null}
           {message ? <p role="status" className="of-soft">{message}</p> : null}
         </>}

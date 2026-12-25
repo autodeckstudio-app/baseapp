@@ -1,4 +1,4 @@
-import{describe,it,expect}from'vitest';import{createQuoteJourney,createInspectionQuote,QuoteJourneyError,transitionQuote,type QuoteActor,type QuoteJourney,type QuoteCommand}from'./quote-journey';
+import{describe,it,expect}from'vitest';import{closedByOffice,createQuoteJourney,createInspectionQuote,QuoteJourneyError,transitionQuote,type QuoteActor,type QuoteJourney,type QuoteCommand}from'./quote-journey';
 const customer:QuoteActor={uid:'c',tenantId:'t',role:'customer',studioIds:[]},admin:QuoteActor={uid:'a',tenantId:'t',role:'admin',studioIds:['s']},staff:QuoteActor={uid:'f',tenantId:'t',role:'staff',studioIds:['s']};
 const offer={revision:1,totalPaise:10000,workingMinutes:60,included:'Exact painted panels',excluded:'Existing damage',termsVersion:'terms1'};
 function request(){return createQuoteJourney({id:'q',tenantId:'t',studioId:'s',customerId:'c',scope:{serviceId:'svc',productKey:'exact-film',vehicleId:'car',coverage:'Full body'}},customer)}
@@ -49,4 +49,10 @@ describe('inspection quote record (plan step 5, 11 Dec 2026)',()=>{
   expect(()=>createInspectionQuote(input,{uid:'u',tenantId:'x',role:'admin',studioIds:['s']},1)).toThrow(QuoteJourneyError);
   expect(()=>createInspectionQuote({...input,inspectionBookingId:''},{uid:'u',tenantId:'t',role:'admin',studioIds:['s']},1)).toThrow(QuoteJourneyError);
  });
+});
+
+describe('the office says no to a request (owner, 25 Dec 2026)',()=>{
+ it('closes in one step without a reason, from a new request or after a price',()=>{for(const q of[request(),offered()]){const n=move(q,admin,{kind:'close'});expect(n.phase).toBe('declined');expect(closedByOffice(n)).toBe(true)}});
+ it('only the office can, and never once it is booked',()=>{for(const a of[customer,staff])expect(()=>move(request(),a,{kind:'close'})).toThrow();expect(()=>move({...offered(),phase:'visit_booked',bookingId:'b'},admin,{kind:'close'})).toThrow()});
+ it('the customer cannot reopen what the office closed, but can reopen their own no',()=>{expect(()=>move(move(offered(),admin,{kind:'close'}),customer,{kind:'reopen'})).toThrow('closed this request');const own=move(offered(),customer,{kind:'answer',decision:'decline',offerRevision:1});expect(closedByOffice(own)).toBe(false);expect(move(own,customer,{kind:'reopen'}).phase).toBe('offered')});
 });

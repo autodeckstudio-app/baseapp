@@ -7,7 +7,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Booking, ServiceJob, Service } from "@autodeck/core";
 import { bookedTimePassed, keptForNewTime, needsNewTime, formatDuration, intentKey } from "@autodeck/core";
-import { setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
+import { adminCancelBooking, setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
+import { DropPriceRequest } from "./DropRequest";
 import { ChangeTime } from "./ChangeTime";
 import { CancelBookingPanel } from "./CancelBookingPanel";
 import { StaffQuoteDraftPanel } from "./StaffQuoteDraftPanel";
@@ -109,18 +110,18 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
 
       {booking.priceOnRequest === true && (
         <section className="of-card of-block">
-          <span className="of-label">Quote</span>
-          <div className="of-kv"><span>{service?.brand ? `${service.brand} · ` : ""}{service?.name ?? "Product"}</span><span>{booking.quoteStatus === "approved" ? "Customer approved" : booking.quoteStatus === "quoted" ? "Waiting for customer" : booking.quoteStatus === "declined" ? "Customer declined" : "Needs a price"}</span></div>
+          <span className="of-label">Price</span>
+          <div className="of-kv"><span>{service?.brand ? `${service.brand} · ` : ""}{service?.name ?? "Product"}</span><span>{booking.quoteStatus === "approved" ? "They said yes" : booking.quoteStatus === "quoted" ? "Waiting for their answer" : booking.quoteStatus === "declined" ? "They said no" : "Needs a price"}</span></div>
           {booking.quoteStatus !== "approved" && (
             <div className="of-acts">
-              <input className="of-field" inputMode="decimal" aria-label="Price in rupees, before tax" placeholder="Price in ₹" value={quoteRupees} onChange={(e) => setQuoteRupees(e.target.value)} />
-              <button type="button" className="of-btn of-btn--main" disabled={quoteBusy} onClick={() => void submitQuote()}>{booking.quoteStatus === "quoted" ? "Update quote" : "Send quote"}</button>
+              <input className="of-field" inputMode="decimal" aria-label="Price in rupees, before tax" placeholder="₹ Price" value={quoteRupees} onChange={(e) => setQuoteRupees(e.target.value)} />
+              <button type="button" className="of-btn of-btn--main" disabled={quoteBusy} onClick={() => void submitQuote()}>{booking.quoteStatus === "quoted" ? "Send new price" : "Send price"}</button>
             </div>
           )}
+          {!job?.visitBayPause && booking.quoteStatus !== "approved" && booking.quoteStatus !== "declined" && ["PENDING", "CONFIRMED"].includes(booking.status) && (!booking.paymentStatus || booking.paymentStatus === "unpaid") && (!job || job.status === "PENDING_VEHICLE" || job.status === "STANDBY") ? <DropPriceRequest bookingId={booking.id} drop={adminCancelBooking} /> : null}
           <StaffQuoteDraftPanel bookingId={booking.id} quoteStatus={booking.quoteStatus} />
           <OfficeQuoteAnswer booking={booking} />
-          <p className="of-soft">A price stays open for 7 days. Work waits for their yes.</p>
-          {booking.quoteStatus === "quoted" && <><p className="of-soft">{booking.quoteExpiresAt ? `Valid until ${new Date(booking.quoteExpiresAt).toLocaleString("en-IN")}` : "Reissue this quote to add its validity date."}</p><p><a className="of-btn" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Their approval page</a></p><p className="of-soft">Share this link. They sign in and answer there.</p></>}
+          {booking.quoteStatus === "quoted" && <><p className="of-soft">{booking.quoteExpiresAt ? `Open until ${formatDayLong(booking.quoteExpiresAt.slice(0, 10))}.` : "Send it again to give it an end date."}</p><p><a className="of-btn" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Their answer page</a></p></>}
 
         </section>
       )}

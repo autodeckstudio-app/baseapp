@@ -23,6 +23,7 @@ export type AuditAction =
   | "car_report.shared" | "car_report.stopped"
   | "customer.message_to_office"
   | "review.replied"
+  | "staffAlert.cleared"
   | "customer.claim_code_issued"
   | "customer.claimed"
   | "customer.profile_updated"
@@ -216,6 +217,7 @@ export type AuditAction =
   | "serviceQuote.draft"
   | "serviceQuote.return_draft"
   | "serviceQuote.reopen"
+  | "serviceQuote.close"
   | "serviceQuote.office_answer"
   | "data.old_messages_exported"
   | "data.old_messages_deleted";

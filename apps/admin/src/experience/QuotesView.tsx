@@ -3,7 +3,7 @@
 // Prices: what the office must price or check, what customers have to answer, and how each one ended.
 import type { ReactNode } from "react";
 import type { Booking, QuotePhase } from "@autodeck/core";
-import { formatPaise } from "../lib/format";
+import { formatDate, formatPaise, formatTime } from "../lib/format";
 import type { GaragePriceRow } from "../lib/office-queues";
 import type { ServiceQuote } from "../lib/quotes-service";
 import { Chips } from "./floor-view";
@@ -15,12 +15,13 @@ export type QuoteShow = "price" | "answer" | "checkup" | "yes" | "no";
 export const QUOTE_PHASES: Record<QuoteShow, QuotePhase[]> = { price: ["requested", "inspection_completed"], answer: ["offered"], checkup: ["inspection_confirmed"], yes: ["accepted", "visit_booked"], no: ["declined"] };
 const EMPTY: Record<QuoteShow, [string, string]> = { price: ["No prices to send", "New questions show up here."], answer: ["Nobody has to answer", "Prices you send wait here."], checkup: ["No free check-ups booked", ""], yes: ["No yes yet", ""], no: ["Nobody said no", ""] };
 
-export type QuoteOpen = { kind: "garage" | "sent" | "service"; id: string };
-export function QuotesView(p: { show: QuoteShow; onShow: (s: QuoteShow) => void; garage: GaragePriceRow[] | null; sent: Booking[] | null; carOf: (b: Booking) => string; quotes: ServiceQuote[] | null; more: boolean; onMore: () => void; error: ReactNode; onOpen: (o: QuoteOpen) => void }) {
-  const garage = p.show === "price" ? p.garage : [], sent = p.show === "answer" ? p.sent : [];
-  const loading = !p.error && (!garage || !sent || !p.quotes);
+export type QuoteOpen = { kind: "garage" | "sent" | "service" | "asked"; id: string };
+export function QuotesView(p: { show: QuoteShow; onShow: (s: QuoteShow) => void; garage: GaragePriceRow[] | null; sent: Booking[] | null; /** Bookings waiting for a first price. */ asked: Booking[] | null; carOf: (b: Booking) => string; quotes: ServiceQuote[] | null; more: boolean; onMore: () => void; error: ReactNode; onOpen: (o: QuoteOpen) => void }) {
+  const garage = p.show === "price" ? p.garage : [], sent = p.show === "answer" ? p.sent : [], asked = p.show === "price" ? p.asked : [];
+  const loading = !p.error && (!garage || !sent || !asked || !p.quotes);
   const rows = [
     ...(garage ?? []).map((r) => <Row key={r.draft.id} onPress={() => p.onOpen({ kind: "garage", id: r.draft.id })} title={r.car} sub={`Garage, ${formatPaise(r.subtotalPaise)}, ${sentAt(r.draft.submittedAt)}`} end="Check" tone="go" />),
+    ...(asked ?? []).map((b) => <Row key={b.id} onPress={() => p.onOpen({ kind: "asked", id: b.id })} title={p.carOf(b)} sub={`Booked, ${formatDate(b.scheduledAt)}, ${formatTime(b.scheduledAt)}`} end="Price" tone="go" />),
     ...(sent ?? []).map((b) => <Row key={b.id} onPress={() => p.onOpen({ kind: "sent", id: b.id })} title={p.carOf(b)} sub={`Garage, ${formatPaise(b.totalAmount)}, ${sentAt(b.updatedAt)}`} end="Answer" />),
     ...(p.quotes ?? []).map((q) => (
       <Row key={q.id} onPress={() => p.onOpen({ kind: "service", id: q.id })} title={quoteCar(q)} sub={[quoteWork(q), q.customer?.name ?? "", q.offer ? formatPaise(q.offer.totalPaise) : ""].filter(Boolean).join(", ")}

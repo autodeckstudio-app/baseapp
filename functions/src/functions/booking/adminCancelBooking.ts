@@ -2,6 +2,7 @@ import { heldAfterCancelFields } from "../../lib/bay-type-lock.js";
 import {checkVisitCancellation} from '../../lib/visit-cancellation.js';
 import {decideCombinedReturn} from '../../lib/combined-return.js';
 import { transactionRead } from "../../lib/transaction-read.js";
+import { cancelJoinedBooking } from "../../lib/joined-cancel.js";
 import {cancelOfflineVisit} from "../../lib/offline-cancel.js";
 import { closeOpenPayments, isOpenOnline, readOldIntent, readOpenPayments, settledIntent, writeClosedPayment, writeSettledIntent } from "../../lib/close-open-payments.js";
 // Admin-only cancel for a booking, with the fee and any refund decided here on the server.
@@ -59,7 +60,6 @@ export async function runCancel(
     if (!snap.exists) throw new HttpsError("not-found", "Booking not found.");
     const booking = snap.data() as Booking;
     assertTenant(user, booking.tenantId);
-  if(booking.visitId)throw new HttpsError('failed-precondition','Review this shared visit before cancelling through the office payment flow.');
     assertStudio(user, booking.studioId, "Booking");
     if (actor === "customer") {
       if (booking.customerId !== customerDocId) throw new HttpsError("permission-denied", "Cannot cancel another customer's booking.");
@@ -68,7 +68,11 @@ export async function runCancel(
     // interrupted projection. Detect it before ANY provider/combined branch.
     const initialJobs = await db.collection(COLLECTIONS.jobs()).where("bookingId", "==", data.bookingId).limit(2).get();
     if(initialJobs.size>1)throw new HttpsError('failed-precondition','Booking jobs need review before cancellation.');
-    if(initialJobs.docs.some(d=>d.data()["visitId"]))throw new HttpsError('failed-precondition','Review this shared visit before cancelling through the office payment flow.');
+    // One of several bookings joined for the same car: the office can drop it in one step while no money is on it.
+    if (booking.visitId || initialJobs.docs.some((d) => d.data()["visitId"])) {
+      if (actor === "admin") return cancelJoinedBooking(db, user, data);
+      throw new HttpsError("failed-precondition", "This booking is part of a bigger visit. Message us and we will cancel it for you.");
+    }
     // After the booked time a paid visit is moved to later that day or it ends at closing time; the customer cannot cancel it for money back.
     if (actor === "customer" && booking.noShowRule === "all" && (booking.advancePaidAt || booking.paymentStatus !== "unpaid") && bookedTimePassed(booking, initialJobs.docs[0]?.data()["status"] as string | undefined)) {
       throw new HttpsError("failed-precondition", "Your time has passed. Your booking stays and what you paid stays with it. Pick a new time, or ask us about your payment.");

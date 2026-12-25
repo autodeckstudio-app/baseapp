@@ -30,6 +30,6 @@ describe("visit: booking panels live on the Job page", () => {
   it("the quote, slot and price sections all exist exactly once in the panels", () => {
     expect(panels).toContain('compact?"Original booking slot":"Slot"');
     expect(panels).toContain('compact?"Original booking price":"Price"');
-    expect(panels.split(">Quote<").length - 1).toBe(1);
+    expect(panels.split('<span className="of-label">Price</span>').length - 1).toBe(1);
   });
 });

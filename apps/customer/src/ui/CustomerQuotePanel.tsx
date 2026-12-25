@@ -1,7 +1,7 @@
 // One quote: what it covers, what it costs, and the customer's answer.
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { askedWork, QUOTE_CUSTOMER_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, type Booking, type InspectionAgreement, type VehicleCategory } from "@autodeck/core";
+import { askedWork, closedByOffice, QUOTE_CUSTOMER_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, type Booking, type InspectionAgreement, type VehicleCategory } from "@autodeck/core";
 import { stage } from "@autodeck/ui/tokens";
 import { getQuoteInspectionTerms, quoteOperationId, SERVICE_QUOTE_JOURNEY_READY, updateServiceQuote, type CustomerQuote } from "../lib/service-quote";
 import { Facts } from "./choices";
@@ -82,7 +82,7 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
   </> : null}
   {quote.phase === "inspection_arrived" ? <T>Your car is with the team. What they find, and the price, show here.</T> : null}
   {quote.phase === "inspection_completed" ? <T>Inspection complete. Your new price is on its way.</T> : null}
-  {quote.phase === "declined" ? <><T>You said no. No work or booking was started.</T><Button kind="quiet" label="Ask the studio to reopen this quote" disabled={busy} onPress={() => void answer({ kind: "reopen" })} /></> : null}
+  {closedByOffice(quote) ? <T>We are not able to do this one. Message us if you want to talk about it.</T> : quote.phase === "declined" ? <><T>You said no. No work or booking was started.</T><Button kind="quiet" label="Ask the studio to reopen this quote" disabled={busy} onPress={() => void answer({ kind: "reopen" })} /></> : null}
   {quote.phase === "visit_booked" ? <T>{`Your visit is booked. Reference: ${quote.bookingId}`}</T> : null}
   {customerTimeline.length ? <Section name="History"><Panel>{customerTimeline.map((h, i) => <PanelRow key={i} title={QUOTE_CUSTOMER_EVENT_LABEL[h.event] ?? "Quote updated"} value={new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} />)}</Panel></Section> : null}
   {otherCarQuotes.length ? <Section name="Earlier quotes on this car"><Panel>{otherCarQuotes.map((o) => <PanelRow key={o.id} title={askedWork(o.scope.coverage).work || "Service request"} sub={QUOTE_PHASE_LABEL[o.phase]} value={o.offer ? rupees(o.offer.totalPaise) : "No price yet"} />)}</Panel></Section> : null}

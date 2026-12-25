@@ -211,6 +211,7 @@ export { listOffers } from "./functions/offer/listOffers.js";
 // âââ Office dashboard & reports (M6 Automodz Office) âââââââââââââââââââââââ
 export { getOfficeDashboard } from "./functions/office/getOfficeDashboard.js";
 export { getOfficeQueue } from "./functions/office/getOfficeQueue.js";
+export { clearStaffAlert } from "./functions/office/clearStaffAlert.js";
 export { getOfficeReport } from "./functions/office/getOfficeReport.js";
 export { getMonthBills } from "./functions/office/getMonthBills.js";
 export { getAccountantMoney } from "./functions/office/getAccountantMoney.js";

@@ -56,5 +56,8 @@ export function settledIntent(b: Booking): Partial<Pick<Booking, "cancelIntent">
   return b.cancelIntent && unresolvedCancel(b) ? { cancelIntent: { state: "resolved", requestedAt: b.cancelIntent.requestedAt } } : {};
 }
 export function writeSettledIntent(tx: Transaction, ref: DocumentReference | null, by: string, now: string): void {
-  if (ref) tx.update(ref, { state: "resolved", resolution: "booking_cancelled", resolvedAt: now, resolvedBy: by });
+  if (!ref) return;
+  tx.update(ref, { state: "resolved", resolution: "booking_cancelled", resolvedAt: now, resolvedBy: by });
+  // The office no longer has anything to check on this booking.
+  tx.delete(ref.firestore.collection(COLLECTIONS.staffAlerts()).doc(`waiting_cancel_${ref.id}`));
 }

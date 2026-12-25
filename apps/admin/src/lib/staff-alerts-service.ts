@@ -1,13 +1,17 @@
 "use client";
 
 import { collection, query, where, or, orderBy, limit, onSnapshot, type Unsubscribe } from "firebase/firestore";
-import { db } from "./firebase";
+import { httpsCallable } from "firebase/functions";
+import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
+
+/** The office looked at it. The server removes it and keeps a record. */
+export async function clearStaffAlert(alertId: string): Promise<void> { await httpsCallable(functions, "clearStaffAlert")({ alertId }); }
 
 export interface StaffAlert { id: string; kind: string; paymentId: string; createdAt: string }
 
 /** Read-only, persistent staff alerts. Studio staff are scoped to their own studio (the rules require it);
- * admin reads the tenant; superadmin also reads unowned captures. No resolve action.
+ * admin reads the tenant; superadmin also reads unowned captures.
  * The newest50 alerts remain live. A count note in the notice identifies the bounded view.
  * Composite indexes for scoped createdAt ordering are a separate deployment prerequisite. */
 export function listenToStaffAlerts(

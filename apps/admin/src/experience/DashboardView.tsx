@@ -8,7 +8,7 @@ import type { OfficeQueue } from "../lib/office-queue-service";
 import { floorHeadline, type Arrival, type BayGroup } from "../lib/office-today";
 import { formatDayLong, formatPaise } from "../lib/format";
 import { CarListPanel } from "./CarListPanel";
-import { CarPic, Note, Row, Rows, Sec } from "./office-kit";
+import { CarPic, Fold, Note, Row, Rows, Sec } from "./office-kit";
 
 export interface DashboardViewProps {
   today: string;
@@ -27,61 +27,84 @@ export interface DashboardViewProps {
   arrivals?: Arrival[];
   /** What the one garage quote is for, when only one waits. */
   garageQuote?: string | undefined;
-  counts: { garagePrices?: number; notStarted?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; failedPayments: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; pendingPayments: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
+  counts: { garagePrices?: number; notStarted?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; failedPayments: number; /** UPI the customer says they sent. An online link nobody paid yet is not one. */ paymentsToConfirm?: number; /** Saved twice, or a deletion that failed. */ profilesToCheck?: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
 }
 
-/** No href: it opens in the side panel here. */
-type Need = { tone: "danger" | "warning"; title: string; detail: string; href: string; action: string };
+/** `now` is urgent and drawn as a button. No href: it opens in the side panel here. */
+type Need = { title: string; sub?: string; href: string; action: string; now?: boolean };
+export type NeedGroup = { name: string; needs: Need[] };
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+type Waiting = Pick<DashboardViewProps, "counts" | "ready" | "refundsOwedText" | "garageQuote">;
 
-/** Everything waiting on the owner, urgent first. */
-export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<DashboardViewProps, "counts" | "ready" | "refundsOwedText" | "garageQuote">): Need[] {
-  const needs: Need[] = [];
-  const add = (tone: Need["tone"], title: string, detail: string, href: string, action: string) => needs.push({ tone, title, detail, href, action });
-  // Refunds owed is computed upstream (loaded bookings) and listed here, so "All clear" is never claimed while money is owed.
-  if (counts.garagePrices) add("danger", "Check a garage quote", counts.garagePrices === 1 && garageQuote ? garageQuote : `${n(counts.garagePrices, "garage quote is", "garage quotes are")} waiting for your OK`, "/garage-prices", "Check");
-  if (counts.staffRequests) add("danger", "Staff request", `${n(counts.staffRequests, "staff request is", "staff requests are")} waiting`, "/office-requests", "Answer");
-  if (counts.notStarted) add("danger", "Car at the door", `${n(counts.notStarted, "car is", "cars are")} here with no work saved`, "/jobs", "See");
-  if (counts.unreadMessages) add("warning", "Customer messages", `${n(counts.unreadMessages, "customer message is", "customer messages are")} unread`, "/customers?show=wrote", "Read");
-  if (counts.toCollect) add("warning", "Car to give back", `${n(counts.toCollect, "customer", "customers")} said no to the price`, "/bookings", "View");
-  if (counts.awaitingAnswer) add("warning", "Price not answered", `${n(counts.awaitingAnswer, "customer has", "customers have")} not answered a price for 2 hours`, "/garage-prices?show=answer", "Call");
-  if (refundsOwedText) add("warning", "Refunds owed", refundsOwedText, "/bookings", "View");
-  if (counts.paymentsToReview) add("danger", "Payment to check", `${n(counts.paymentsToReview, "payment needs", "payments need")} a manual check`, "/payments?show=refunds", "Review");
-  if (counts.failedPayments) add("danger", "Payment failed", `${n(counts.failedPayments, "payment", "payments")} failed`, "/payments?show=check", "Review");
-  if (counts.unpaidDelivered) add("danger", counts.toCollectPaise ? `${formatPaise(counts.toCollectPaise)} to collect` : "Money to collect", `${n(counts.unpaidDelivered, "car", "cars")} went home without paying`, "/payments?show=collect", "Collect");
-  if (counts.pendingApprovals) add("warning", "Extra work waiting", `${n(counts.pendingApprovals, "extra-work request is", "extra-work requests are")} waiting on the customer`, "/jobs", "View");
-  if (ready) add("warning", "Hand over", `${n(ready, "car is", "cars are")} ready for pickup`, "/jobs", "Open");
-  if (counts.staleJobs) add("warning", "Job not moving", `${n(counts.staleJobs, "job hasn't", "jobs haven't")} moved in over 48 hours`, "/jobs", "Check");
-  if (counts.pendingPayments) add("warning", "Payment to confirm", `${n(counts.pendingPayments, "payment is", "payments are")} waiting for confirmation`, "/payments?show=check", "Confirm");
-  if (counts.expiringMemberships) add("warning", "Club ending", `${n(counts.expiringMemberships, "membership ends", "memberships end")} within 7 days`, "/offers?show=club", "View");
-  if (counts.lowStock) add("warning", "Low stock", `${n(counts.lowStock, "item is", "items are")} running low`, "/store?show=workshop", "Restock");
-  // Customer and staff requests counted on the server (getOfficeQueue).
-  const q = counts.queue ?? {};
-  if (q.waitingForTime) add("warning", "New time needed", `${n(q.waitingForTime, "customer", "customers")} did not come. The booking is kept`, "/bookings", "See");
-  if (q.refundsSecondAdmin) add("danger", "Refund to confirm", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} your confirmation`, "/payments?show=refunds", "Confirm");
-  if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/garage-prices", "Price");
-  if (q.quotesToBook) add("warning", "Said yes, no time yet", `${n(q.quotesToBook, "customer", "customers")} agreed a price and did not book`, "/garage-prices?show=yes", "Book");
-  if (q.visitPricesToWrite) add("danger", "Price a visit", `${n(q.visitPricesToWrite, "car is", "cars are")} here for several services`, "/jobs", "Price");
-  if (q.visitPricesUnanswered) add("warning", "Visit price not answered", `${n(q.visitPricesUnanswered, "customer has", "customers have")} not said yes or no`, "/jobs", "Call");
-  if (q.rescheduleRequests) add("warning", "New time asked", `${n(q.rescheduleRequests, "customer wants", "customers want")} a different time`, "/bookings", "Answer");
-  if (q.pickupRequests) add("warning", "Pickup asked", `${n(q.pickupRequests, "customer wants", "customers want")} the car picked up`, "/pickups", "Plan");
-  if (q.noShowsToResolve) add("warning", "Missed visit", `${n(q.noShowsToResolve, "customer did", "customers did")} not come and had paid. Decide the refund`, "/bookings", "Decide");
-  if (q.staffAsks) add("warning", "Team is asking", `${n(q.staffAsks, "answer is", "answers are")} needed on time off or extra time`, "/staff", "Answer");
-  if (q.storeOrdersToPack) add("warning", "Order to pack", `${n(q.storeOrdersToPack, "store order is", "store orders are")} new`, "/store?show=orders", "Pack");
-  if (q.clubPaymentsWaiting) add("warning", "Club payment", `${n(q.clubPaymentsWaiting, "club plan is", "club plans are")} waiting for payment`, "/offers?show=club", "Open");
-  if (q.listingsToApprove) add("warning", "Car to approve", `${n(q.listingsToApprove, "customer car is", "customer cars are")} waiting to go on sale`, "/cars", "Check");
-  if (q.buyerInterest) add("warning", "Buyer interested", `${n(q.buyerInterest, "buyer asked", "buyers asked")} about a car for sale`, "/cars", "Call");
-  if (q.lowReviewsUnanswered) add("warning", "Low rating", `${n(q.lowReviewsUnanswered, "review of 3 or less has", "reviews of 3 or less have")} no reply`, "/reviews", "Reply");
-  if (q.protectionsToCheck) add("warning", "Protection to check", `${n(q.protectionsToCheck, "customer added a protection", "customers added protections")} like PPF or ceramic`, q.protectionVehicleIds?.[0] ? `/vehicles?vehicle=${encodeURIComponent(q.protectionVehicleIds[0])}` : "/vehicles", "Check");
-  if (q.accountsLeaving) add("warning", "Leaving AutoDeck", `${n(q.accountsLeaving, "customer asked", "customers asked")} to delete the account. They can change their mind for 7 days`, q.accountsLeavingIds?.[0] ? `/customers/${encodeURIComponent(q.accountsLeavingIds[0])}` : "/customers", "Call");
-  if (q.carsToList) add("warning", "New cars to add", `${n(q.carsToList, "car or colour was", "cars or colours were")} typed by hand`, "", "Check");
-  if (counts.pendingPapers) add("warning", "Papers to check", `${n(counts.pendingPapers, "document is", "documents are")} waiting`, "/papers", "Review");
-  return [...needs.filter((x) => x.tone === "danger"), ...needs.filter((x) => x.tone === "warning")];
+/** What the owner has to do, by the part of the studio it belongs to. A part with nothing to do is left out. */
+export function needsYou({ counts: c, ready, refundsOwedText, garageQuote }: Waiting): NeedGroup[] {
+  const q = c.queue ?? {};
+  const group = (name: string, rows: (Need | false | 0 | null | undefined | "")[]): NeedGroup => ({ name, needs: rows.filter((x): x is Need => !!x).sort((x, y) => Number(!!y.now) - Number(!!x.now)) });
+  return [
+    group("Cars", [
+      !!c.notStarted && { title: `${n(c.notStarted, "car", "cars")} here, work not started`, href: "/jobs", action: "See", now: true },
+      !!ready && { title: `${n(ready, "car", "cars")} ready to hand over`, href: "/jobs", action: "Open" },
+      !!c.toCollect && { title: `${n(c.toCollect, "car", "cars")} to give back`, sub: "They said no to the price", href: "/bookings", action: "See" },
+      !!c.staleJobs && { title: `${n(c.staleJobs, "car has", "cars have")} not moved for 2 days`, href: "/jobs", action: "Check" },
+      !!q.pickupRequests && { title: `${n(q.pickupRequests, "pickup", "pickups")} to plan`, href: "/pickups", action: "Plan" },
+    ]),
+    group("Prices", [
+      !!q.quoteRequests && { title: `${n(q.quoteRequests, "price", "prices")} to send`, href: "/garage-prices", action: "Price", now: true },
+      !!c.garagePrices && { title: `${n(c.garagePrices, "garage price", "garage prices")} to check`, ...(c.garagePrices === 1 && garageQuote ? { sub: garageQuote } : {}), href: "/garage-prices", action: "Check", now: true },
+      !!q.visitPricesToWrite && { title: `${n(q.visitPricesToWrite, "visit", "visits")} to price`, sub: "Several services, car is here", href: "/jobs", action: "Price", now: true },
+    ]),
+    group("Bookings", [
+      !!q.rescheduleRequests && { title: `${n(q.rescheduleRequests, "customer wants", "customers want")} a new time`, href: "/bookings", action: "Answer" },
+      !!q.noShowsToResolve && { title: `${n(q.noShowsToResolve, "missed visit", "missed visits")}, already paid`, href: "/bookings", action: "Decide" },
+    ]),
+    group("Money", [
+      !!c.unpaidDelivered && { title: c.toCollectPaise ? `${formatPaise(c.toCollectPaise)} to collect` : `${n(c.unpaidDelivered, "car", "cars")} to collect for`, sub: `${n(c.unpaidDelivered, "car", "cars")} went home unpaid`, href: "/payments?show=collect", action: "Collect", now: true },
+      !!c.paymentsToConfirm && { title: `${n(c.paymentsToConfirm, "UPI payment", "UPI payments")} to confirm`, href: "/payments?show=check", action: "Confirm", now: true },
+      !!q.refundsSecondAdmin && { title: `${n(q.refundsSecondAdmin, "refund", "refunds")} to confirm`, href: "/payments?show=refunds", action: "Confirm", now: true },
+      // Worked out upstream from the bookings that are loaded, so "Nothing needs you" is never said while money is owed.
+      !!refundsOwedText && { title: "Refund to give", sub: refundsOwedText, href: "/bookings", action: "See" },
+      !!c.paymentsToReview && { title: `${n(c.paymentsToReview, "payment", "payments")} to check`, href: "/payments", action: "Check" },
+      !!c.failedPayments && { title: `${n(c.failedPayments, "payment", "payments")} did not go through`, href: "/payments?show=check", action: "See" },
+    ]),
+    group("Customers", [
+      !!c.unreadMessages && { title: n(c.unreadMessages, "new message", "new messages"), href: "/customers?show=wrote", action: "Read", now: true },
+      !!q.lowReviewsUnanswered && { title: `${n(q.lowReviewsUnanswered, "low rating", "low ratings")} to answer`, href: "/reviews", action: "Reply" },
+      !!q.accountsLeaving && { title: `${n(q.accountsLeaving, "customer is", "customers are")} leaving`, sub: "They can change their mind for 7 days", href: q.accountsLeavingIds?.[0] ? `/customers/${encodeURIComponent(q.accountsLeavingIds[0])}` : "/customers", action: "Call" },
+      !!q.buyerInterest && { title: n(q.buyerInterest, "buyer to call", "buyers to call"), href: "/cars", action: "Call" },
+      !!q.listingsToApprove && { title: `${n(q.listingsToApprove, "car", "cars")} to approve for sale`, href: "/cars", action: "Check" },
+      !!c.pendingPapers && { title: `${n(c.pendingPapers, "paper", "papers")} to check`, href: "/papers", action: "Check" },
+      !!q.protectionsToCheck && { title: `${n(q.protectionsToCheck, "film or coating", "films or coatings")} to check`, sub: "Added by the customer", href: q.protectionVehicleIds?.[0] ? `/vehicles?vehicle=${encodeURIComponent(q.protectionVehicleIds[0])}` : "/vehicles", action: "Check" },
+      !!c.profilesToCheck && { title: `${n(c.profilesToCheck, "customer", "customers")} to check`, sub: "Saved twice, or could not be deleted", href: "/customers", action: "Check" },
+    ]),
+    group("Team and stock", [
+      !!c.staffRequests && { title: `${n(c.staffRequests, "request", "requests")} from the team`, href: "/office-requests", action: "Answer", now: true },
+      !!q.staffAsks && { title: `${n(q.staffAsks, "ask", "asks")} for time off or extra time`, href: "/staff", action: "Answer" },
+      !!q.storeOrdersToPack && { title: `${n(q.storeOrdersToPack, "order", "orders")} to pack`, href: "/store?show=orders", action: "Pack" },
+      !!c.lowStock && { title: `${n(c.lowStock, "item", "items")} running low`, href: "/store?show=workshop", action: "Restock" },
+      !!q.carsToList && { title: `${n(q.carsToList, "new car name", "new car names")} to add`, href: "", action: "Check" },
+    ]),
+  ].filter((g) => g.needs.length > 0);
+}
+
+/** The next step is the customer's. Kept apart and closed, so it never looks like work for the owner. */
+export function withCustomers({ counts: c }: Waiting): Need[] {
+  const q = c.queue ?? {};
+  const rows: (Need | false)[] = [
+    !!c.awaitingAnswer && { title: `${n(c.awaitingAnswer, "price", "prices")} not answered`, href: "/garage-prices?show=answer", action: "Call" },
+    !!q.visitPricesUnanswered && { title: `${n(q.visitPricesUnanswered, "visit price", "visit prices")} not answered`, href: "/jobs", action: "Call" },
+    !!q.quotesToBook && { title: `${n(q.quotesToBook, "customer", "customers")} said yes, no time picked`, href: "/garage-prices?show=yes", action: "Call" },
+    !!c.pendingApprovals && { title: `${n(c.pendingApprovals, "extra work", "extra works")} not answered`, href: "/jobs", action: "See" },
+    !!q.waitingForTime && { title: `${n(q.waitingForTime, "missed booking", "missed bookings")}, no new time yet`, href: "/bookings", action: "See" },
+    !!q.clubPaymentsWaiting && { title: `${n(q.clubPaymentsWaiting, "Club plan", "Club plans")} not paid yet`, href: "/offers?show=club", action: "See" },
+    !!c.expiringMemberships && { title: `${n(c.expiringMemberships, "Club plan ends", "Club plans end")} this week`, href: "/offers?show=club", action: "See" },
+  ];
+  return rows.filter((x): x is Need => !!x);
 }
 
 export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, arrivals = [], notice, onChanged, ...waiting }: DashboardViewProps) {
   const [carList, setCarList] = useState(false);
-  const needs = needsYou(waiting);
+  const groups = needsYou(waiting), theirs = withCustomers(waiting);
+  const row = (x: Need) => <Row key={x.title} {...(x.href ? { href: x.href } : { onPress: () => setCarList(true) })} title={x.title} {...(x.sub ? { sub: x.sub } : {})} end={x.action} tone={x.now ? "go" : "act"} />;
   const ways = takenSplit ? ([["UPI", takenSplit.upi], ["Cash", takenSplit.cash], ["Bank", takenSplit.other]] as const).filter(([, paise]) => paise > 0) : [];
   const facts = [n(tiles.bookings, "booking", "bookings"), tiles.walkins ? n(tiles.walkins, "walk-in", "walk-ins") : "", tiles.delivered ? `${tiles.delivered} handed over` : "", tiles.staffPresent ? `${tiles.staffPresent} staff in` : ""].filter(Boolean);
   return (
@@ -113,9 +136,10 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
       <CarListPanel open={carList} onClose={() => { setCarList(false); onChanged?.(); }} />
       <div className="of-cols">
         <Sec title="Needs you">
-          {needs.length ? (
-            <Rows>{needs.map((x) => <Row key={x.title} {...(x.href ? { href: x.href } : { onPress: () => setCarList(true) })} title={x.title} sub={x.detail} end={x.action} tone="go" />)}</Rows>
-          ) : <Note title="Nothing needs you">New questions show up here.</Note>}
+          {groups.length ? (
+            <div className="of-card of-rows of-needs">{groups.map((g) => <div key={g.name} role="group" aria-label={g.name}><h3>{g.name}</h3>{g.needs.map(row)}</div>)}</div>
+          ) : <Note title="Nothing needs you">New things show up here.</Note>}
+          {theirs.length ? <Fold title={`Waiting for customers, ${theirs.length}`}><Rows>{theirs.map(row)}</Rows></Fold> : null}
         </Sec>
         <div className="of-stack">
           <Sec title="Money today" end={<Link href="/payments?close=1">Close the day</Link>}>

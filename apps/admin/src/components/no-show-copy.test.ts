@@ -19,7 +19,7 @@ describe("no-show copy", () => {
   it("never implies provider completion for a queued refund", () => {
     expect(panel).not.toMatch(/rest is refunded|refund is on its way|has been refunded/i);
     // The success message must say the refund is only queued.
-    expect(panel).toMatch(/queued, not yet sent to the payment provider/);
+    expect(panel).toMatch(/The refund is ready, not sent yet/);
     expect(server).not.toMatch(/rest is refunded/i);
   });
   it("uses no em dashes in user-visible copy", () => {

@@ -3,7 +3,7 @@
 // No-show review for a booking the close-time sweep auto-cancelled: contact
 // log, then an explicit resolution. The server surfaces the delegated-policy
 // candidates (flat Rs 100 / 20% / waiver) and preselects none - the admin
-// picks one, sees the exact refund, types a reason, and confirms. Money moves
+// picks one, sees the exact refund, and confirms. Money moves
 // only through the refund outbox reservation, never inline here.
 import { useEffect, useState } from "react";
 import type { Booking } from "@autodeck/core";
@@ -21,12 +21,12 @@ const CHANNELS = [
 // the provider's refund.created (acceptance) event, so no code path observes
 // terminal provider settlement - nothing here may say "Completed".
 const REFUND_STATE_LABEL: Record<string, string> = {
-  reserved: "Queued, not yet sent to the payment provider",
-  submitted: "Sent to the payment provider, waiting for confirmation",
-  accepted: "Accepted by the payment provider, settlement not confirmed",
-  ambiguous: "Unclear at the payment provider - needs a manual check",
-  projected: "Accepted by the payment provider, recorded in the books",
-  failed: "Failed - needs attention",
+  reserved: "Ready, not sent yet",
+  submitted: "Sent to Razorpay",
+  accepted: "On its way",
+  ambiguous: "Unclear. Check it in Razorpay",
+  projected: "On its way, and in your books",
+  failed: "Did not go through. Check it in Razorpay",
 };
 
 function ResolvedNoShow({ bookingId, fallbackResolution }: { bookingId: string; fallbackResolution: string }) {
@@ -61,7 +61,6 @@ function ResolvedNoShow({ bookingId, fallbackResolution }: { bookingId: string; 
 export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (m: string | null) => void }) {
   const [preview, setPreview] = useState<NoShowPreview | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
   const [channel, setChannel] = useState<"phone" | "whatsapp" | "in_person">("phone");
   const [busy, setBusy] = useState(false);
@@ -77,7 +76,7 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
   async function saveContact() {
     setBusy(true);
     try {
-      await recordNoShowContact(booking.id, channel, note.trim());
+      await recordNoShowContact(booking.id, channel, note.trim().length >= 3 ? note.trim() : "Reached the customer");
       setNote("");
       onError(null);
       window.location.reload();
@@ -95,9 +94,9 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
         bookingId: booking.id,
         resolution: candidate.key === "waive" ? "waive" : "charge",
         chargePaise: candidate.chargePaise,
-        reason: reason.trim(),
+        reason: candidate.key === "waive" ? "Refunded by the office" : "Did not come",
       });
-      setDone(booking.combinedPayment?"No-show fee recorded. Original-method returns await separate Admin approval.":"No-show resolved. The refund is queued, not yet sent to the payment provider.");
+      setDone(booking.combinedPayment?"Saved. Approve the refund on this page.":"Saved. The refund is ready, not sent yet.");
       onError(null);
     } catch (e) { onError(e instanceof Error ? e.message : "Could not resolve the no-show."); }
     finally { setBusy(false); }
@@ -125,8 +124,8 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
         <select className="of-field" value={channel} onChange={(e) => setChannel(e.target.value as typeof channel)}>
           {CHANNELS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
         </select>
-        <input className="of-field" placeholder="What was said?" value={note} onChange={(e) => setNote(e.target.value)} />
-        <button type="button" className="of-btn" disabled={busy || note.trim().length < 3} onClick={() => void saveContact()}>Record contact</button>
+        <input className="of-field" aria-label="What was said" placeholder="What was said, if you like" value={note} onChange={(e) => setNote(e.target.value)} />
+        <button type="button" className="of-btn" disabled={busy} onClick={() => void saveContact()}>Save the call</button>
       </div>
 
       {done ? <p role="status">{done}</p> : nothingPaid ? null : preview ? (
@@ -138,12 +137,11 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
           ))}
           {picked ? (
             <>
-              <input className="of-field" placeholder="Why (saved with the booking)" value={reason} onChange={(e) => setReason(e.target.value)} />
-              <button type="button" className="of-btn of-btn--main" disabled={busy || reason.trim().length < 3} onClick={() => void confirm()}>{keptAll ? "Refund" : "Confirm"}</button>
+              <button type="button" className="of-btn of-btn--main" disabled={busy} onClick={() => void confirm()}>{keptAll ? "Yes, refund" : "Yes, save"}</button>
             </>
           ) : null}
         </div>
-      ) : <p role="status">Loading the resolution options...</p>}
+      ) : <p role="status">Loading</p>}
     </section>
   );
 }

@@ -111,6 +111,6 @@ it.each(['booking','job'])('retained intent with later %s shared membership reco
 it.each(['booking','job'])('a %s that is part of a shared visit is never cancelled from here, and its payment link stays open',async member=>{
  const s=await seed();await db.collection(member==='booking'?'bookings':'jobs').doc(s.id).update({visitId:'shared-car'});
  const b=await doc('bookings',s.id),p=await doc('payments',s.id);
- await expect(req(s,true)).rejects.toThrow('Review this shared visit');
+ await expect(req(s,true)).rejects.toThrow('This booking changed');
  expect(await doc('bookings',s.id)).toEqual(b);expect(await doc('payments',s.id)).toEqual(p);
 });

@@ -56,16 +56,12 @@ it("a car in for two services lists both with where each one is, and one bill", 
   for (const words of ["Regular Wash", "Working on it", "Window tint", "Waiting for bay", "₹1,000", "3:00 pm"]) expect(t).toContain(words);
 });
 
-it("a phone yes for several services needs who said it, then is saved for the exact price on screen", async () => {
+it("a phone yes for several services is one tap, saved for the exact price on screen", async () => {
   const intake = { id: "i1", revision: 2, status: "offered", customerId: "c1", customerName: "Asha Rao", vehicleId: "v", vehicleLabel: "Kia Seltos", studioId: "s", expiresAt: "2099-01-01T00:00:00Z", totalAmount: 650000, visitId: null, lines: [{ id: "l0", serviceId: "w", name: "Wash", workingMinutes: 60, priceKind: "fixed", totalAmount: 150000 }, { id: "l1", serviceId: "b", name: "Brakes", workingMinutes: 60, priceKind: "quote", totalAmount: 500000 }] } as never;
   const answered = vi.fn(); h.answer.mockResolvedValue({ id: "i1", status: "accepted" });
   const r = await show(<IntakePanel intake={intake} car={null} phone="+919800000101" open now={0} onClose={() => undefined} onAnswered={answered} />);
   await press(r, "They said yes");
-  expect(h.answer).not.toHaveBeenCalled();
-  expect(text(r)).toContain("Write who said it and when.");
-  await act(async () => { r.root.findByType("input").props.onChange({ target: { value: "Asha said yes at 4 pm" } }); });
-  await press(r, "They said yes");
-  expect(h.answer).toHaveBeenCalledWith(intake, "accepted", "phone", "Asha said yes at 4 pm");
+  expect(h.answer).toHaveBeenCalledWith(intake, "accepted", "phone", "On the phone");
   expect(answered).toHaveBeenCalledWith(expect.objectContaining({ status: "accepted" }));
 });
 

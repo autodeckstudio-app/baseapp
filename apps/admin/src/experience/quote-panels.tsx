@@ -3,10 +3,11 @@
 // One price in the side panel: what the team found, the price, and what the customer said. Nothing here
 // works out a price: the server adds up the lines, and the customer's yes is for that exact price.
 import { useState, type ReactNode } from "react";
-import { QUOTE_CHANNEL_LABEL, QUOTE_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, askedWork, quoteDraftSubtotal, referenceServiceFamily, type Booking, type QuoteCommand, type QuoteDraftLine, type QuoteTimelineEntry, type Service } from "@autodeck/core";
+import { closedByOffice, QUOTE_CHANNEL_LABEL, QUOTE_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, askedWork, quoteDraftSubtotal, referenceServiceFamily, type Booking, type QuoteCommand, type QuoteDraftLine, type QuoteTimelineEntry, type Service } from "@autodeck/core";
 import { formatPaise } from "../lib/format";
 import type { GaragePriceRow } from "../lib/office-queues";
 import type { ServiceQuote } from "../lib/quotes-service";
+import { DropRequest } from "../components/DropRequest";
 import { AnswerCard } from "./office-answer";
 import { sentAt } from "./garage-quotes";
 import { Fold, Named, Note, Row, Rows, Sec } from "./office-kit";
@@ -156,9 +157,10 @@ export function ServiceQuotePanel({ quote: q, services, open, onClose, send, loa
       {waiting && draft ? <>{form("Send to the customer")}<SendBack busy={busy} onSend={(note) => act({ kind: "return_draft", draftRevision: draft.revision, note }, "Sent back to the team.")} /></>
         : q.phase === "requested" || q.phase === "inspection_completed" ? form("Send the price")
         : q.phase === "offered" && q.offer ? <><AnswerCard amount={q.offer.totalPaise} save={(yes, channel, note) => send(q, { kind: "office_answer", decision: yes ? "accept" : "decline", offerRevision: q.offer?.revision ?? 0, channel, note })} /><Fold title="Send a new price">{form("Send the new price")}</Fold></>
-        : q.phase === "declined" ? <><Rows><Row onPress={() => { if (!busy) act({ kind: "reopen" }, "Asked again, at the same price."); }} title="They changed their mind?" sub="Same price, nothing starts yet" end="Ask again" /></Rows><Fold title="Send a new price">{form("Send the new price")}</Fold></> : null}
+        : q.phase === "declined" ? <>{q.offer && !closedByOffice(q) ? <Rows><Row onPress={() => { if (!busy) act({ kind: "reopen" }, "Asked again, at the same price."); }} title="They changed their mind?" sub="Same price, nothing starts yet" end="Ask again" /></Rows> : null}<Fold title={q.offer ? "Send a new price" : "Send a price after all"}>{form("Send the new price")}</Fold></> : null}
       {draft?.state === "returned" && draft.returnNote ? <Note title="Sent back to the team">{draft.returnNote}</Note> : null}
-      {q.officeAnswer ? <Note title={`Answered ${QUOTE_CHANNEL_LABEL[q.officeAnswer.channel].toLowerCase()}`}>{q.officeAnswer.note}</Note> : null}
+      {q.officeAnswer ? <Note title={`Answered ${QUOTE_CHANNEL_LABEL[q.officeAnswer.channel].toLowerCase()}`}>{q.officeAnswer.note !== QUOTE_CHANNEL_LABEL[q.officeAnswer.channel] ? q.officeAnswer.note : null}</Note> : null}
+      {q.phase !== "declined" && q.phase !== "visit_booked" ? <DropRequest word="Say no" ask="The request closes and the customer is told. You can still send a price later." yes="Yes, say no" done="Closed. The customer is told." act={() => send(q, { kind: "close" })} /> : null}
       <Rows><Row href={`/customers/${q.customerId}`} title={q.customer?.name ?? "Customer"} sub="Calls, messages, bills" end="Open" /></Rows>
       {q.history?.length ? <Fold title="Step by step"><QuoteTimeline history={q.history} /></Fold> : null}
       <PastQuotes quote={q} load={load} />
