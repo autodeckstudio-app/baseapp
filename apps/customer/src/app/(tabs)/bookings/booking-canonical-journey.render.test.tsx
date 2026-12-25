@@ -209,7 +209,7 @@ import ClaimScreen from "../../(auth)/claim";
 import Bookings from "./index";
 import Garage from "../garage/index";
 import Detail from "./[id]";
-import { Button } from "../../../ui/kit";
+import { Button, rupees } from "../../../ui/kit";
 const job = {
   id: "j",
   tenantId: "t",
@@ -396,3 +396,15 @@ it('captures actual detail review states without integration effects',async()=>{
 });
 
 it('grouped direct reservation directs to studio without promising a single-service move',async()=>{__params.current={id:'group-reservation'};let r:any;await act(async()=>{r=create(<Detail/>)});const future=new Date(Date.now()+72*3600000).toISOString();await act(async()=>h.bookingCb({...job,id:'group-reservation',visitId:'v',status:'CONFIRMED',serviceId:'svc',rescheduleCount:0,scheduledAt:future,scheduledDate:future.slice(0,10),scheduledTime:'10:00',estimatedEndDate:future.slice(0,10),estimatedEndTime:'11:00',durationMinutes:60,payMode:'studio',notes:null,priceBreakdown:{total:250000,basePrice:250000,tax:0,addOns:[]}}));expect(text(r)).toContain('Contact the studio to move this visit so its services stay together.');expect(r.root.findAllByType(Button).map((x:any)=>x.props.label)).not.toContain('Reschedule');await act(async()=>r.unmount())});
+
+it("the visit page adds the extra work agreed to, so the total matches the bill",async()=>{
+ __params.current={id:"extra-b"};let r:any;await act(async()=>{r=create(<Detail/>)});
+ const b={...lifecycleBooking,id:"extra-b"};const total=b.priceBreakdown.total;
+ await act(async()=>h.bookingCb(b));
+ await act(async()=>h.jobCb({...job,id:"extra-j",bookingId:b.id,additionalWorkDelta:0,totalAmount:total}));
+ expect(text(r)).not.toContain("Extra work you agreed to");
+ await act(async()=>h.jobCb({...job,id:"extra-j",bookingId:b.id,additionalWorkDelta:100000,totalAmount:total+100000}));
+ expect(text(r)).toContain("Extra work you agreed to");
+ const totals=r.root.findAll((n:any)=>n.props.title?.props?.children==="Total"&&n.props.trailing);
+ expect(totals.length).toBeGreaterThan(0);expect(totals.every((n:any)=>n.props.trailing.props.children===rupees(total+100000))).toBe(true);await act(async()=>r.unmount());
+});

@@ -56,6 +56,8 @@ describe("expected ready never precedes the start", () => {
   it("a stored end before the start falls back to estimatedEndAt, or hides when that is wrong too", () => {
     expect(expectedReady({ ...base, estimatedEndDate: "2026-10-22", estimatedEndTime: "11:30" })).toEqual({ date: "2026-10-23", time: "11:30" });
     expect(expectedReady({ scheduledAt: base.scheduledAt, estimatedEndAt: "2026-10-23T01:00:00.000Z", estimatedEndDate: "2026-10-22", estimatedEndTime: "11:30" })).toBeNull();
+    // No time planned yet (a repair priced after a look): the end equals the start.
+    expect(expectedReady({ scheduledAt: base.scheduledAt, estimatedEndAt: base.scheduledAt, estimatedEndDate: "2026-10-22", estimatedEndTime: "11:30" })).toBeNull();
   });
   it("the dev sample booking is internally consistent", () => {
     const r = expectedReady(DEV_SAMPLE_BOOKING);

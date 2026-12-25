@@ -1,6 +1,6 @@
 function fixtureValue<T>(value:T|null|undefined):T { if(value===null||value===undefined)throw Error('Missing required test fixture value'); return value; }
 import { describe, it, expect } from "vitest";
-import { visitTiming, formatSpan, customerTimingLine, hasTimingLabel } from "./visit-timing.js";
+import { visitTiming, formatSpan, customerTimingLine, hasPlannedEnd, hasTimingLabel } from "./visit-timing.js";
 import type { JobStatus } from "./types/job.js";
 
 const T = (s: string) => Date.parse(`2026-10-29T${s}:00+05:30`);
@@ -25,6 +25,16 @@ describe("visitTiming", () => {
   it("running then overrun, never hidden", () => {
     expect(visitTiming({ status: "IN_PROGRESS", ...slot }, T("15:30"))).toMatchObject({ phase: "running", label: "Planned end in 15 min" });
     expect(visitTiming({ status: "IN_PROGRESS", ...slot }, T("16:25"))).toMatchObject({ phase: "overrun", label: "Over planned end by 40 min", needsAttention: true });
+  });
+  it("a repair with no planned length is never late and has no planned end", () => {
+    const repair = { scheduledAt: slot.scheduledAt, estimatedEndAt: slot.scheduledAt };
+    for (const status of ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK"] as const) {
+      const t = visitTiming({ status, ...repair, quoteStatus: "approved" }, T("18:00"));
+      expect(t).toMatchObject({ phase: "unknown", label: "", needsAttention: false });
+      expect(customerTimingLine(t)).toBe("");
+    }
+    expect(hasPlannedEnd(repair)).toBe(false);
+    expect(hasPlannedEnd(slot)).toBe(true);
   });
   it("the 26 Oct job started 13h29m before its slot is running, then overrun days later", () => {
     const old = { scheduledAt: "2026-10-26T14:00:00+05:30", estimatedEndAt: "2026-10-26T14:45:00+05:30" };

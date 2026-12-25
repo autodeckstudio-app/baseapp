@@ -48,9 +48,13 @@ describe("a checked-in car waiting on a quote (QA-10)", () => {
     expect(showsPlannedEnd(t.phase)).toBe(false);
   });
   it("approved: normal timing comes back", () => {
-    const t = visitTiming({ ...(job as object), quoteStatus: "approved" } as never, now);
+    const planned = { scheduledAt: "2026-10-29T07:30:00.000Z", estimatedEndAt: "2026-10-29T08:30:00.000Z" };
+    const t = visitTiming({ ...(job as object), ...planned, quoteStatus: "approved" } as never, now);
     expect(t.phase).toBe("overrun");
     expect(showsPlannedEnd(t.phase)).toBe(true);
+  });
+  it("approved with no length planned: the customer is never told it is late", () => {
+    expect(customerTimingLine(visitTiming({ ...(job as object), quoteStatus: "approved" } as never, now))).toBe("");
   });
 });
 

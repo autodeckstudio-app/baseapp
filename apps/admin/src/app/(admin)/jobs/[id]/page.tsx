@@ -29,7 +29,7 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { httpsCallable } from "firebase/functions";
 import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Warranty, Customer, Vehicle, Service, PaymentMethod, Inspection, InspectionArea } from "@autodeck/core";
-import { STEP_NOW, dayWords, goesHomeOn, isOutside, vehicleSnapshotLabel } from "@autodeck/core";
+import { STEP_NOW, dayWords, goesHomeOn, hasPlannedEnd, isOutside, vehicleSnapshotLabel } from "@autodeck/core";
 import { functions } from "../../../../lib/firebase";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import { listenToJob, getWarrantyForJob, listenToInspectionForJob } from "../../../../lib/jobs-service";
@@ -236,7 +236,7 @@ export default function JobDetailPage() {
             <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub={job.isWalkIn ? "Came without booking" : "Booked"} end="Open" />
             <Row title="Started" end={job.status === "STANDBY" ? "Waiting" : formatDateTime(job.scheduledAt)} tone="plain" />
             {job.stay ? <Row title="Goes home" sub={`Stays ${job.stay.days} days`} end={formatDate(job.stay.until)} tone="plain" /> : null}
-            <Row title={job.stay ? "Work ends" : "Ready by"} sub={job.scheduledDate !== job.estimatedEndDate ? `Bay kept ${formatDate(job.scheduledDate)} to ${formatDate(job.estimatedEndDate)}` : ""} end={formatDateTime(job.estimatedEndAt)} tone="plain" />
+            <Row title={job.stay ? "Work ends" : "Ready by"} sub={job.scheduledDate !== job.estimatedEndDate ? `Bay kept ${formatDate(job.scheduledDate)} to ${formatDate(job.estimatedEndDate)}` : ""} end={hasPlannedEnd(job) ? formatDateTime(job.estimatedEndAt) : "Not set yet"} tone="plain" />
             {job.sealedAt ? <Row title="Work locked" end={formatDateTime(job.sealedAt)} tone="plain" /> : null}
           </Rows>
           {warranty ? (
