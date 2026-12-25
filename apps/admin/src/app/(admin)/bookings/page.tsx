@@ -78,7 +78,7 @@ export default function BookingsPage() {
   const open = (id: string) => { saveListView(BOOKINGS_VIEW_KEY, { status, date, serviceId, search }); router.push(`/bookings/${id}`); };
   // Every date, not just the day shown: anything a customer is waiting on the office for.
   const waiting = bookings.flatMap((b) => { const need = bookingNeed(b as Parameters<typeof bookingNeed>[0]); return need ? [{ b, need }] : []; }).sort((x, y) => x.b.scheduledAt.localeCompare(y.b.scheduledAt))
-    .map(({ b, need }) => ({ id: b.id, title: vehicleSnapshotLabel(carOf(b)) || "Car", sub: `${nameOf(b)}, ${formatDate(b.scheduledAt)}, ${formatTime(b.scheduledAt)}`, need, canDrop: waitsForPrice(b) && (!b.paymentStatus || b.paymentStatus === "unpaid") }));
+    .map(({ b, need }) => ({ id: b.id, title: vehicleSnapshotLabel(carOf(b)) || "Car", sub: `${nameOf(b)}, ${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, need, canDrop: waitsForPrice(b) && (!b.paymentStatus || b.paymentStatus === "unpaid") }));
 
   if (error) return <p role="alert" className="of-error">Bookings could not load. Refresh to try again.</p>;
   if (loading) return <p role="status" className="of-soft">Loading bookings</p>;

@@ -66,7 +66,7 @@ export function StaffAlertsContent({ alerts, capped = false, onOpen, onDone }: {
   }
   const kinds = Array.from(new Set(alerts.map((a) => a.kind)));
   return (
-    <section className="of-card of-alerts" aria-label="Check these" data-testid="staff-alerts-notice">
+    <section className="of-card of-checks" aria-label="Check these" data-testid="staff-alerts-notice">
       {kinds.map((k) => {
         const same = alerts.filter((a) => a.kind === k);
         return (

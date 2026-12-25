@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Booking, ServiceJob, Service } from "@autodeck/core";
 import { bookedTimePassed, keptForNewTime, needsNewTime, formatDuration, intentKey } from "@autodeck/core";
 import { adminCancelBooking, setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
+import { waitsForPrice } from "../experience/booking-needs";
 import { DropPriceRequest } from "./DropRequest";
 import { ChangeTime } from "./ChangeTime";
 import { CancelBookingPanel } from "./CancelBookingPanel";
@@ -63,6 +64,8 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
     } finally { setQuoteBusy(false); }
   }
 
+  // An unpaid price request is ended with "Say no", so the cancel row would only repeat it.
+  const canDrop = booking.priceOnRequest === true && !job?.visitBayPause && booking.quoteStatus !== "approved" && booking.quoteStatus !== "declined" && ["PENDING", "CONFIRMED"].includes(booking.status) && (!booking.paymentStatus || booking.paymentStatus === "unpaid") && (!job || job.status === "PENDING_VEHICLE" || job.status === "STANDBY");
   // A cancellation that needs a decision comes first; the plain cancel option stays last.
   const cancelWaits = booking.status === "CANCELLED";
   const cancel = <CancelBookingPanel booking={booking} job={job} compact={compact} />;
@@ -118,7 +121,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
               <button type="button" className="of-btn of-btn--main" disabled={quoteBusy} onClick={() => void submitQuote()}>{booking.quoteStatus === "quoted" ? "Send new price" : "Send price"}</button>
             </div>
           )}
-          {!job?.visitBayPause && booking.quoteStatus !== "approved" && booking.quoteStatus !== "declined" && ["PENDING", "CONFIRMED"].includes(booking.status) && (!booking.paymentStatus || booking.paymentStatus === "unpaid") && (!job || job.status === "PENDING_VEHICLE" || job.status === "STANDBY") ? <DropPriceRequest bookingId={booking.id} drop={adminCancelBooking} /> : null}
+          {canDrop ? <DropPriceRequest bookingId={booking.id} drop={adminCancelBooking} /> : null}
           <StaffQuoteDraftPanel bookingId={booking.id} quoteStatus={booking.quoteStatus} />
           <OfficeQuoteAnswer booking={booking} />
           {booking.quoteStatus === "quoted" && <><p className="of-soft">{booking.quoteExpiresAt ? `Open until ${formatDayLong(booking.quoteExpiresAt.slice(0, 10))}.` : "Send it again to give it an end date."}</p><p><a className="of-btn" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Their answer page</a></p></>}
@@ -126,7 +129,8 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         </section>
       )}
 
-      <BookingReference compact={compact} title={compact?"Original booking price":"Price"}>
+      {/* No price yet: the block above asks for it, so an empty sum adds nothing. */}
+      {waitsForPrice(booking) ? null : <BookingReference compact={compact} title={compact?"Original booking price":"Price"}>
         {!pb ? (
           <>
             <div className="of-kv"><span>Price breakdown</span><span>Not available</span></div>
@@ -146,9 +150,9 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         {booking.membershipDiscountApplied && (
           <p className="of-soft">{booking.membershipWashUsed ? booking.totalAmount > 0 ? "The wash is paid with the Club. The rest is paid as usual." : "Paid with a Club wash." : "Club discount taken off."}</p>
         )}
-      </BookingReference>
+      </BookingReference>}
 
-      {cancelWaits ? null : cancel}
+      {cancelWaits || canDrop ? null : cancel}
     </>
   );
 }

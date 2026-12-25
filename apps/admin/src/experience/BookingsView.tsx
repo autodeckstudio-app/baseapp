@@ -27,7 +27,7 @@ export function BookingsView({ today, filters: f, onFilter, services, waiting, o
         <input className="of-field of-find of-find--last" type="search" aria-label="Search" placeholder="Name, plate or booking ID" value={f.search} onChange={(e) => onFilter({ search: e.target.value })} />
         <button type="button" className="of-go of-go--small" onClick={onAdd}>Add booking</button>
       </div>
-      {waiting.length ? <Sec title="Waiting for you"><Rows>{waiting.map((w) => <div key={w.id} className="of-wait"><Row onPress={() => onOpen(w.id)} title={w.title} sub={w.sub} end={w.need} tone="late" />{w.canDrop ? <DropPriceRequest bookingId={w.id} drop={onDrop} /> : null}</div>)}</Rows></Sec> : null}
+      {waiting.length ? <Sec title="Waiting for you"><Rows>{waiting.map((w) => <div key={w.id} className="of-asks"><Row onPress={() => onOpen(w.id)} title={w.title} sub={w.sub} end={w.canDrop ? "Price" : w.need} tone={w.canDrop ? "go" : "late"} />{w.canDrop ? <DropPriceRequest bookingId={w.id} drop={onDrop} /> : null}</div>)}</Rows></Sec> : null}
       <div className="of-cols">
         <div className="of-stack">
           <div className="of-filters">

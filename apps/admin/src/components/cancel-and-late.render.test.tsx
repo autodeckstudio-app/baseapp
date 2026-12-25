@@ -85,3 +85,9 @@ it("the office moves a car that is not here yet", async () => {
   expect(says(r)).toContain("Moved to the new time.");
   await act(async () => r.unmount());
 });
+it("no fee applies: one button, and it says the money all goes back", async () => {
+  h.answer = () => ({ paidPaise: 23100, feePaise: 0, refundPaise: 23100, method: "combined_original_methods" });
+  let r: any; await act(async () => { r = create(<CancelBookingPanel booking={booking("f", { paymentStatus: "paid" })} job={null} />); });
+  await act(async () => button(r, "Cancel").props.onClick());
+  expect(says(r)).toContain("They paid ₹231. All of it goes back."); expect(pick(r, "We are")).toBeUndefined(); expect(pick(r, "Cancel booking")).toBeDefined();
+});

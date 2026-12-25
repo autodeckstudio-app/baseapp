@@ -4,6 +4,7 @@ import * as React from "react";
 const { createElement } = React;
 (globalThis as unknown as { React: typeof React }).React = React;
 import { DashboardView, needsYou, withCustomers } from "./DashboardView";
+import { refundsOwedShort } from "../lib/refund-owed-copy";
 import { failedLately } from "../lib/office-money";
 vi.mock("../lib/car-list", () => ({ useCarList: () => undefined, loadCarList: async () => undefined }));
 
@@ -51,4 +52,10 @@ it("what waits for a customer is never shown as the owner's work", () => {
 it("a failed payment counts for two days, and not once it was paid another way", () => {
   const now = Date.parse("2026-12-25T10:00:00Z"), p = (id: string, o: object) => ({ id, status: "failed", jobId: id, createdAt: "2026-12-25T08:00:00Z", ...o }) as never;
   expect(failedLately([p("a", {}), p("b", { createdAt: "2026-12-20T08:00:00Z" }), p("c", {}), p("d", { status: "completed", jobId: "c", createdAt: "2026-12-25T09:00:00Z" })], now)).toBe(1);
+});
+it("the refund line on Today is one short fact", () => {
+  expect(refundsOwedShort(120000, 1, false)).toBe("₹1,200, 1 cancelled booking");
+  expect(refundsOwedShort(0, 0, false)).toBeNull();
+  expect(refundsOwedShort(120000, 2, true)).toBe("₹1,200 or more, 2 cancelled bookings");
+  expect(refundsOwedShort(Number.NaN, 0, false)).toBe("Look through cancelled bookings");
 });

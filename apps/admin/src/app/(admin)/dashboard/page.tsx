@@ -3,7 +3,7 @@ import { addMissed, todayMissedNote } from "../../../lib/today-missed";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { goesHomeOn, visitNotStarted, membershipDay } from "@autodeck/core";
 
-import { owedFromBookings, refundsOwedTotalText } from "../../../lib/refund-owed-copy";
+import { owedFromBookings, refundsOwedShort } from "../../../lib/refund-owed-copy";
 import { BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
 import { useEffect, useMemo, useState } from "react";
 import { useToCollect } from "../../../lib/to-collect";
@@ -166,7 +166,7 @@ export default function DashboardPage() {
       today={today}
       revenueToday={stats.revenueToday}
       takenSplit={stats.takenSplit}
-      refundsOwedText={refundsOwedTotalText(stats.owed.paise, stats.owed.count, stats.owed.truncated)}
+      refundsOwedText={refundsOwedShort(stats.owed.paise, stats.owed.count, stats.owed.truncated)}
       tiles={{ bookings: stats.todaysBookingsCount, delivered: stats.completedTodayCount, walkins: stats.walkinsTodayCount, staffPresent }}
       ready={stats.ready}
       floor={floor}

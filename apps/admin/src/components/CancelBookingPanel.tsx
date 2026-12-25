@@ -110,9 +110,9 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
       <p className="of-label">Cancel this booking</p>
       {money ? (
         <>
-          <p className="of-soft">{money.waive.paidPaise > 0 ? `They paid ${formatPaise(money.waive.paidPaise)}. Who is cancelling?` : "Nothing was paid. The time is free again."}</p>
-          <div className="of-picks">
-            <button type="button" disabled={busy} onClick={() => void cancel("waive")}><b>{money.waive.paidPaise > 0 ? "We are" : "Cancel booking"}</b>{money.waive.paidPaise > 0 ? <span>{`Refund ${formatPaise(money.waive.refundPaise)}`}</span> : null}</button>
+          <p className="of-soft">{money.waive.paidPaise > 0 ? `They paid ${formatPaise(money.waive.paidPaise)}. ${keep ? "Who is cancelling?" : "All of it goes back."}` : "Nothing was paid. The time is free again."}</p>
+          <div className="of-choices">
+            <button type="button" disabled={busy} onClick={() => void cancel("waive")}><b>{keep ? "We are" : "Cancel booking"}</b>{money.waive.paidPaise > 0 ? <span>{`Refund ${formatPaise(money.waive.refundPaise)}`}</span> : null}</button>
             {keep ? <button type="button" disabled={busy} onClick={() => void cancel("charge")}><b>The customer is</b><span>{`Keep ${formatPaise(keep.feePaise)}, refund ${formatPaise(keep.refundPaise)}`}</span></button> : null}
             {lateFee > 0 ? <button type="button" disabled={busy} onClick={() => void cancel("charge")}><b>Cancel late</b><span>{`Ask them for ${formatPaise(lateFee)}`}</span></button> : null}
           </div>
