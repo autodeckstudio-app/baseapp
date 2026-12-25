@@ -149,3 +149,24 @@ this rule on 2 Nov 21:32:50 (section 4).
   instruction rules out. The existing tiered-distance pickup pricing and the
   manual studio quote path are unchanged.
 - Production release of any of the above.
+
+## 25 Dec 2026: missed bookings (replaces sections 4 and 5 for new bookings)
+The owner's words: a booking whose time has passed should not ask for payment;
+it ends by itself; if the customer does not come that day the service is lost
+and there is no refund; a refund is the admin's choice only; a customer coming
+the same day can move the booking, and so can staff and admin.
+
+As built (packages/core/src/arrival-policy.ts):
+- Booked time passed and the car is not here: no online payment can be started.
+- Until closing time that day the customer, the team or the office can move the
+  visit to a later free time the same day. This does not use up a change.
+  Another day after that is the office's call.
+- Not here by closing time: the booking ends, open payment links are closed,
+  and what was paid is kept. Only the admin can refund it, with a reason.
+- Customers are told this next to the payment choice. A booking made with that
+  text carries noShowRule "all"; bookings paid earlier keep the 20% promise.
+- A cancel is final at once. Money that still arrives afterwards goes to the
+  admin's refund list.
+- Open point for the owner: keeping all of a large full prepayment may be
+  challenged as unfair. Keeping only the 20% part for full prepayments is a
+  small change in functions/src/functions/booking/noShowReview.ts.
