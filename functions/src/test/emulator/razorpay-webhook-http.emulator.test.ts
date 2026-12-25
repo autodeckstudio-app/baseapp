@@ -67,6 +67,14 @@ describe("razorpayWebhook HTTP entry (real emulator, signature on)", () => {
     expect(r.status).toBe(200); expect(r.body.outcome).toBe("ownership_mismatch");
     expect((await db.collection("bookings").doc(s.bid).get()).data()!["refundStatus"]).toBeUndefined();
   });
+  it("a joined booking's refund event never counts as an ordinary refund of the whole payment, and needs a valid signature", async () => {
+    const s = await seed(), raw = s.body("rfnd_v" + s.pid, "vor_" + "a".repeat(36));
+    expect((await call(raw, { sig: "deadbeef", eid: "HV0" + s.pid })).status).toBe(401);
+    const r = await call(raw, { eid: "HV" + s.pid });
+    expect(r.status).toBe(200); expect(r.body.outcome).toBe("unknown");
+    expect((await db.collection("payments").doc(s.pid).get()).data()).toMatchObject({ status: "completed", refundAmount: null });
+    expect((await db.collection("bookings").doc(s.bid).get()).data()!["refundStatus"]).toBeUndefined();
+  });
   it("an ignored event type still returns 200", async () => {
     const r = await call(JSON.stringify({ event: "refund.speed_changed", payload: {} }), { eid: "HS" + Date.now() });
     expect(r.status).toBe(200); expect(r.body.outcome).toBe("ignored");

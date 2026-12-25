@@ -17,7 +17,7 @@ export function inspectVisitRefundWebhook(rawBody:string,signature:string,header
  const payload=body&&object(body['payload'])?body['payload']:null;
  const refund=payload&&object(payload['refund'])&&object(payload['refund']['entity'])?payload['refund']['entity']:null;
  const receipt=refund?.['receipt'];
- const referenceId=typeof receipt==='string'&&/^vor_[a-f0-9]{64}$/.test(receipt)?receipt:null;
+ const referenceId=typeof receipt==='string'&&/^vor_[a-f0-9]{36}$/.test(receipt)?receipt:null;
  if(typeof receipt==='string'&&receipt.length>0&&!receipt.startsWith('vor_'))inspection={outcome:'unrelated'};
  else if(body&&refund&&referenceId){
   inspection={outcome:'review_required',referenceId};

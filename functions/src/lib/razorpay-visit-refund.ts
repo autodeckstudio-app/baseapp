@@ -1,12 +1,12 @@
 import type {VisitRefundPort} from './visit-online-return.js';
-import type {VisitRefundEvidence} from './visit-online-return-state.js';
+import {VisitRefundNotSent,type VisitRefundEvidence} from './visit-online-return-state.js';
 
 export type VisitRefundHttpRequest={method:'GET'|'POST';path:string;headers?:Record<string,string>;body?:Record<string,unknown>};
 export type VisitRefundHttpTransport=(request:VisitRefundHttpRequest)=>Promise<{status:number;body:unknown}>;
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'&&!Array.isArray(v);
 const paymentId=(v:unknown):v is string=>typeof v==='string'&&/^pay_[A-Za-z0-9_-]{1,116}$/.test(v);
 const refundId=(v:unknown):v is string=>typeof v==='string'&&/^rfnd_[A-Za-z0-9_-]{1,115}$/.test(v);
-const reference=(v:unknown):v is string=>typeof v==='string'&&/^vor_[a-f0-9]{64}$/.test(v);
+const reference=(v:unknown):v is string=>typeof v==='string'&&/^vor_[a-f0-9]{36}$/.test(v);
 const fail=():never=>{throw Error('Original visit refund provider evidence needs review.');};
 /** Keep observed entity fields separate. Never infer currency, payment, receipt
  * or success from the request, HTTP status, notes or an embedded payment. */
@@ -19,10 +19,10 @@ function entity(raw:unknown){
 function evidence(raw:unknown):VisitRefundEvidence{
  const e=entity(raw);if(!reference(e.referenceId))return fail();return{...e,referenceId:e.referenceId};
 }
-/** DORMANT injected protocol only. No fetch, credentials, factory, scheduler,
- * callable, webhook or production import. Constructing it makes no request.
- * The committed one-submit runner owns create. No retry, balance release or
- * status projection occurs here, including on 409, pending, failed or a miss.
+/** Protocol only: the transport and the keys are injected (visit-refund-port.ts).
+ * Constructing it makes no request. The committed one-submit runner owns create.
+ * No retry or status projection occurs here, including on 409, pending, failed
+ * or a miss. A plain refusal is reported as VisitRefundNotSent.
  *
  * Official contracts checked 15 Nov 2026:
  * https://razorpay.com/docs/us/api/refunds/create-normal
@@ -35,6 +35,7 @@ export class RazorpayVisitRefundProtocol implements VisitRefundPort{
  async create(input:Parameters<VisitRefundPort['create']>[0]){
   if(!input||!paymentId(input.providerPaymentId)||!reference(input.referenceId)||input.currency!=='INR'||!Number.isSafeInteger(input.amountPaise)||input.amountPaise<=0)return fail();
   const response=await this.http({method:'POST',path:'/payments/'+encodeURIComponent(input.providerPaymentId)+'/refund',headers:{'X-Refund-Idempotency':input.referenceId},body:{amount:input.amountPaise,speed:'normal',receipt:input.referenceId}});
+  if([400,401,403,404,422].includes(response.status))throw new VisitRefundNotSent('Razorpay did not accept this refund.');
   if(!Number.isInteger(response.status)||response.status<200||response.status>=300||!object(response.body)||response.body['entity']!=='refund'||!refundId(response.body['id']))return fail();
   // Even a response that says processed is only a candidate. The runner saves
   // this identity before a separate GET proves payment/amount/currency/receipt.

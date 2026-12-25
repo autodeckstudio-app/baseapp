@@ -1,7 +1,6 @@
 "use client";
 import {JobDelayControl} from '../../../../components/JobDelayControl';
 import { JobCancelControl } from '../../../../components/JobCancelControl';
-import{VisitOriginalMoneyControl}from"../../../../components/VisitOriginalMoneyControl";
 import{VisitCancelControl}from'../../../../components/VisitCancelControl';
 import{VisitReceiptControl}from'../../../../components/VisitReceiptControl';
 import { PayLaterControl } from "../../../../components/PayLaterControl";
@@ -201,8 +200,7 @@ export default function JobDetailPage() {
           <VisitCharges view={sharedVisit.data} funding={visitFunding}/>
           {job.visitId?<>
             <VisitReceiptControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onRecorded={sharedVisit.refresh}/>
-            <VisitOriginalMoneyControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId,job.id])} visitId={job.visitId} jobId={job.id} onChanged={()=>{sharedVisit.refresh();setAttempt(n=>n+1)}}/>
-            <VisitCancelControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])+"cancel"} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onCancelled={()=>setAttempt(n=>n+1)}/>
+            <VisitCancelControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])+"cancel"} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onCancelled={()=>{sharedVisit.refresh();setAttempt(n=>n+1)}}/>
           </>:null}
           <MembershipSettlement job={job} booking={booking ?? null} />
           {CASH_RECONCILIATION_ENABLED&&currentScope&&currentPayment&&['admin'].includes(claims?.role??'')&&(Boolean((job as ServiceJob&{cashReconciliationId?:string}).cashReconciliationId)||(currentPayment.method==='razorpay_payment_link'&&['pending','processing'].includes(currentPayment.status)))?<CashReconciliationPanel key={[job.id,user?.uid,claims?.tenantId].join('|')} jobId={job.id} paymentId={currentPayment.id}/>:null}

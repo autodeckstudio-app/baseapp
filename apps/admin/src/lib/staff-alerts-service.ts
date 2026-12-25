@@ -8,7 +8,7 @@ import { COLLECTIONS } from "@autodeck/database";
 /** The office looked at it. The server removes it and keeps a record. */
 export async function clearStaffAlert(alertId: string): Promise<void> { await httpsCallable(functions, "clearStaffAlert")({ alertId }); }
 
-export interface StaffAlert { id: string; kind: string; paymentId: string; createdAt: string }
+export interface StaffAlert { id: string; kind: string; paymentId: string; jobId?: string; createdAt: string }
 
 /** Read-only, persistent staff alerts. Studio staff are scoped to their own studio (the rules require it);
  * admin reads the tenant; superadmin also reads unowned captures.

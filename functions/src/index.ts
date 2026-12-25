@@ -313,7 +313,7 @@ export {onVisitInvoiceCreatedPdf} from "./functions/invoice/onVisitInvoiceCreate
 // Default-off connected-visit operations. Runtime gate is checked before reads/effects.
 export{getRetainedTransportList}from'./functions/visit/getRetainedTransportList.js';
 export{reviewRetainedTransport,executeRetainedTransport}from'./functions/visit/retainedTransportOperations.js';
-export{reviewVisitService,executeVisitService,reconcileVisitService}from'./functions/visit/visitServiceOperations.js';
+export{reviewVisitService,executeVisitService,reconcileVisitService,sendVisitRefund}from'./functions/visit/visitServiceOperations.js';
 
 export{recordVisitCancellationCharge}from'./functions/visit/recordVisitCancellationCharge.js';
 export {getVisitSeparateInvoicePdf} from './functions/visit/getVisitSeparateInvoicePdf.js';

@@ -8,7 +8,7 @@ import {assertCustomerNotErasing} from './customer-erasure-guard.js';
 import {readVisitBilling} from './visit-billing.js';
 import {readVisitOnlineProof} from './visit-online-proof.js';
 import {visitReturnHash} from './visit-service-return-state.js';
-import {visitOnlineReturnId,visitOnlineReturnCaptureId,readVisitOnlineReturnClaim,exactVisitRefundEvidence,type VisitOnlineReturn} from './visit-online-return-state.js';
+import {VisitRefundNotSent,visitOnlineReturnId,visitOnlineReturnCaptureId,readVisitOnlineReturnClaim,exactVisitRefundEvidence,type VisitOnlineReturn} from './visit-online-return-state.js';
 import { COLLECTIONS } from "@autodeck/database";
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/);
 const schema=z.object({visitId:id,jobId:id,entryKey:z.string().min(1).max(180),progressToken:z.string().regex(/^[a-f0-9]{64}$/),reserved:z.literal(true)}).strict();
@@ -20,7 +20,7 @@ async function current(tx:Transaction,db:Firestore,user:AuthorizedUser,visitId:s
  const scope=await readVisitBilling(tx,db,visitId),progress=scope.returnReviews.find(r=>r.jobId===jobId);
  if(!progress)return fail();return{scope,progress};
 }
-/** DORMANT reservation, not a provider call. Claims the exact approved online
+/** A reservation, not a provider call. Claims the exact approved online
  * source application and a global capture balance inside the same transaction.
  * One service never acquires the sibling's source share or a fake bookingId. */
 export async function reserveVisitOnlineReturn(db:Firestore,user:AuthorizedUser,raw:unknown){
@@ -56,7 +56,7 @@ export async function reserveVisitOnlineReturn(db:Firestore,user:AuthorizedUser,
  });
 }
 
-/** Injected qualification port only. A production implementation must supply
+/** Provider port (visit-refund-port.ts). An implementation must supply
  * actual independently fetched provider entity fields and reference identity.
  * Empty/partial discovery, pending/failed status and unknown outcomes hold the
  * reservation forever until reconciliation, never release/re-submit it. */
@@ -67,6 +67,10 @@ async function load(tx:Transaction,db:Firestore,user:AuthorizedUser,visitId:stri
 }
 async function hold(db:Firestore,user:AuthorizedUser,visitId:string,jobId:string,requestId:string){
  return db.runTransaction(async tx=>{const{r}=await load(tx,db,user,visitId,jobId,requestId);if(r.state!=='returned'&&r.state!=='reserved')tx.update(db.collection(COLLECTIONS.visitServiceOnlineReturns()).doc(requestId),{state:'review_required',updatedAt:new Date().toISOString()});});
+}
+/** Only after a plain refusal: nothing was made at Razorpay, so the same request may be sent again later. */
+async function release(db:Firestore,user:AuthorizedUser,visitId:string,jobId:string,requestId:string){
+ return db.runTransaction(async tx=>{const{r}=await load(tx,db,user,visitId,jobId,requestId);if(r.state==='submitting'&&!r.candidateId)tx.update(db.collection(COLLECTIONS.visitServiceOnlineReturns()).doc(requestId),{state:'reserved',updatedAt:new Date().toISOString()});});
 }
 async function candidate(db:Firestore,user:AuthorizedUser,visitId:string,jobId:string,requestId:string,idEntry70:string){
  if(typeof idEntry70!=='string'||!/^[A-Za-z0-9_-]{1,120}$/.test(idEntry70))return fail();
@@ -99,10 +103,17 @@ export async function qualifyVisitOnlineReturn(db:Firestore,user:AuthorizedUser,
   if(next.submit){const created=await port.create({providerPaymentId:r.providerPaymentId,amountPaise:r.amountPaise,currency:'INR',referenceId:r.id});r=await candidate(db,user,visitId,jobId,requestId,created.id);}
   if(!r.candidateId)return{outcome:'review_required' as const};
   return await complete(db,user,visitId,jobId,requestId,await port.fetch(r.candidateId));
- }catch{await hold(db,user,visitId,jobId,requestId);return{outcome:'review_required' as const};}
+ }catch(error){
+  if(error instanceof VisitRefundNotSent&&next.submit){await release(db,user,visitId,jobId,requestId);return{outcome:'not_sent' as const};}
+  await hold(db,user,visitId,jobId,requestId);return{outcome:'review_required' as const};
+ }
 }
 export async function reconcileVisitOnlineReturn(db:Firestore,user:AuthorizedUser,visitId:string,jobId:string,requestId:string,port:VisitRefundPort){
- assertRole(user,'admin');const{r}=await db.runTransaction(tx=>load(tx,db,user,visitId,jobId,requestId));
+ assertRole(user,'admin');return checkVisitOnlineReturn(db,user,visitId,jobId,requestId,port);
+}
+/** Looks at Razorpay and records money it says it returned. Never sends a refund. */
+export async function checkVisitOnlineReturn(db:Firestore,user:AuthorizedUser,visitId:string,jobId:string,requestId:string,port:VisitRefundPort){
+ const{r}=await db.runTransaction(tx=>load(tx,db,user,visitId,jobId,requestId));
  if(r.state==='returned')return{outcome:'returned' as const};if(r.state==='reserved')return{outcome:'review_required' as const};
  try{
   let fresh=r;

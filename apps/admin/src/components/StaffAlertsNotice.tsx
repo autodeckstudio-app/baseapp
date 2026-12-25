@@ -39,6 +39,8 @@ const TEXT: Record<string, (n: number) => string> = {
   ambiguous_payment_link: () => "An online payment fits more than one bill, so it was not counted. Check it in Razorpay.",
   late_membership_payment: () => "Money came in for a Club plan that had ended. A full refund was started.",
   late_membership_already_reserved: () => "Money came in for a Club plan that had ended. Its refund had already started.",
+  refund_overdue: (n) => (n === 1 ? "A refund has not gone out for two working days. Open it and send it." : `${n} refunds have not gone out for two working days. Open them and send them.`),
+  refund_books_mismatch: () => "A refund at Razorpay does not match our record. Compare the two.",
   refund_event_pending: () => "Razorpay sent a refund update we could not match yet. Check it if this stays.",
   refund_pending_truncated: () => "Razorpay sent more refund updates than we could read at once. Check them if this stays.",
   refund_processed_unmatched: () => "Razorpay says a refund went through, but it does not match our record. Compare the two.",
@@ -51,7 +53,7 @@ export const alertBooking = (a: StaffAlert): string | null => (a.id.startsWith("
 export function StaffAlertsNotice({ place }: { place: AlertPlace }) {
   const router = useRouter();
   const alerts = useStaffAlerts();
-  const open = (a: StaffAlert) => { const id = alertBooking(a); router.push(id ? `/bookings/${encodeURIComponent(id)}` : `/payments?search=${encodeURIComponent(a.paymentId)}`); };
+  const open = (a: StaffAlert) => { const id = alertBooking(a); router.push(a.jobId ? `/jobs/${encodeURIComponent(a.jobId)}` : id ? `/bookings/${encodeURIComponent(id)}` : `/payments?search=${encodeURIComponent(a.paymentId)}`); };
   return <StaffAlertsContent alerts={alertsFor(alerts, place)} capped={alerts.length >= 50} onOpen={open} onDone={clearStaffAlert} />;
 }
 
@@ -76,7 +78,7 @@ export function StaffAlertsContent({ alerts, capped = false, onOpen, onDone }: {
               <div key={a.id} className="of-strip">
                 <small>{formatDate(a.createdAt)}</small>
                 <span className="of-btns">
-                  {alertBooking(a) || a.paymentId ? <button type="button" className="of-btn of-btn--small" onClick={() => onOpen(a)}>Open</button> : null}
+                  {a.jobId || alertBooking(a) || a.paymentId ? <button type="button" className="of-btn of-btn--small" onClick={() => onOpen(a)}>Open</button> : null}
                   <button type="button" className="of-btn of-btn--small" disabled={busy === a.id} onClick={() => void done(a.id)}>{busy === a.id ? "Saving" : "Done"}</button>
                 </span>
               </div>
