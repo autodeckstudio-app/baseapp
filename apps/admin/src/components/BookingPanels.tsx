@@ -104,7 +104,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
           <div className="of-kv"><span>{service?.brand ? `${service.brand} · ` : ""}{service?.name ?? "Product"}</span><span>{booking.quoteStatus === "approved" ? "Customer approved" : booking.quoteStatus === "quoted" ? "Waiting for customer" : booking.quoteStatus === "declined" ? "Customer declined" : "Needs a price"}</span></div>
           {booking.quoteStatus !== "approved" && (
             <div className="of-acts">
-              <input className="of-field" inputMode="decimal" aria-label="Price in rupees, before tax" placeholder="Price in rupees, before tax" value={quoteRupees} onChange={(e) => setQuoteRupees(e.target.value)} />
+              <input className="of-field" inputMode="decimal" aria-label="Price in rupees, before tax" placeholder="Price in ₹" value={quoteRupees} onChange={(e) => setQuoteRupees(e.target.value)} />
               <button type="button" className="of-btn of-btn--main" disabled={quoteBusy} onClick={() => void submitQuote()}>{booking.quoteStatus === "quoted" ? "Update quote" : "Send quote"}</button>
             </div>
           )}
