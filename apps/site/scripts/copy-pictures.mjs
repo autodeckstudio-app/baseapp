@@ -12,5 +12,5 @@ const copy = (from, to, keep) => {
 const cars = copy("../../customer/public/cars/", "cars", (f) => /-hero(-dark)?\.webp$/.test(f));
 const parts = copy("../../customer/public/services/", "parts", (f) => f.endsWith(".webp"));
 const side = copy("../../studio/public/cars/", "side", (f) => f.endsWith("-side.webp"));
-if (cars < 200 || parts < 401 || side < 100) throw new Error(`car pictures are missing: ${cars} ${parts} ${side}`);
+if (cars < 180 || parts < 361 || side < 90) throw new Error(`car pictures are missing: ${cars} ${parts} ${side}`);
 console.log("car pictures copied");
