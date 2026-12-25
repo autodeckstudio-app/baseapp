@@ -203,7 +203,7 @@ describe("Premium reschedule request flow (preview)", () => {
         data: { bookingId: booking.id, newDate: nextDate(), newTime: "14:00", idempotencyKey: uid("idem") },
         auth: customerAuth(customerId),
       } as never),
-    ).rejects.toThrow(/already passed. Contact the studio/);
+    ).rejects.toThrow(/This booking ended at closing time/);
   });
 
   it("same-key same-slot retry returns the existing request unchanged and counts exactly once", async () => {

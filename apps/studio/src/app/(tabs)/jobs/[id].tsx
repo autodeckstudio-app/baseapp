@@ -607,7 +607,7 @@ export default function JobDetailScreen() {
     finally { setReslotBusy(false); }
   }
   function slotLabel(slot: ReslotOption): string {
-    return new Date(slot.startAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }) + " IST";
+    return new Date(slot.startAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", ...(late ? {} : { weekday: "short", day: "numeric", month: "short" }), hour: "numeric", minute: "2-digit", hour12: true });
   }
 
   const [staffAction, setStaffAction] = useState<"enqueue" | "admit" | "rework" | null>(null);
@@ -755,7 +755,7 @@ export default function JobDetailScreen() {
   const canCancelWalkin = Boolean(job.isWalkIn) && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid";
   const canLeave = Boolean(job.isWalkIn) && job.status === "STANDBY" && job.paymentStatus === "unpaid" && booking?.priceOnRequest === true && !booking.inspectionQuoteId && booking.quoteStatus !== "approved";
   const covered = membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null);
-  const payLine = job.visitId ? "On the visit bill" : covered ?? payOptimistic ?? unifiedPaymentLabel;
+  const payLine = job.visitId ? "On the visit bill" : (job.status === "CANCELLED" && job.paymentStatus === "unpaid" ? "Nothing to pay" : null) ?? covered ?? payOptimistic ?? unifiedPaymentLabel;
   const needsMoney = job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" && !mayGoHomeUnpaid(job);
   const billOpen = step === "give" || billPick === job.id;
   const customer = customerName?.split(/\s+/)[0] ?? "the customer";
@@ -931,7 +931,7 @@ export default function JobDetailScreen() {
     dryNext ? <ListRow key="nodry" title="No drying needed" sub="Goes straight to the final check" end="Skip" onPress={() => { closeSheet(); void finishPart({ skipDry: true }); }} /> : null,
     canDry && !dryNext ? <ListRow key="dry" title="Move the car outside" sub="Frees the bay for the next car" end="Move" onPress={() => { closeSheet(); goDry(); }} /> : null,
     canMoveBay || (job.visitId && !closed) ? <ListRow key="bay" title={job.visitId ? "Bay and time" : outside ? "Bring it back into a bay" : "Move to another bay"} end="Move" onPress={() => openSheet("bay")} /> : null,
-    canRetime ? <ListRow key="time" title="Change the time" sub={late ? "Later today. The office can pick another day" : "Before the car arrives"} end="Change" onPress={() => { openSheet("time"); if (!reslotOpen) void openReslot(); }} /> : null,
+    canRetime ? <ListRow key="time" title="Change the time" sub={late ? "Later today only" : "Before the car arrives"} end="Change" onPress={() => { openSheet("time"); if (!reslotOpen) void openReslot(); }} /> : null,
     job.status === "PENDING_VEHICLE" && job.bookingId && Date.parse(job.scheduledAt) <= now ? <ListRow key="wait" title="Car is here, but no bay is free" end="Wait" onPress={() => { openSheet("wait"); setStaffAction("enqueue"); }} /> : null,
     !closed && job.paymentStatus !== "paid" ? <ListRow key="work" title={prices ? "Change the work or price" : "Change the work"} end="Change" onPress={() => openSheet("work")} /> : null,
     !closed ? <ListRow key="join" title="Same car, one more job" sub="Joins two jobs into one visit" end="Join" onPress={() => openSheet("join")} /> : null,
@@ -1139,12 +1139,11 @@ export default function JobDetailScreen() {
               {reslotLoading ? <Text style={{ color: colors.textMuted }}>Loading times</Text> : null}
               {reslotError ? <Text accessibilityRole="alert" style={{ color: colors.textPrimary }}>{reslotError}</Text> : null}
               {!reslotLoading && !reslotError && reslotOptions.length === 0 ? <Text style={{ color: colors.textMuted }}>{late ? "Nothing free later today. The office can pick another day." : "No free time in the next 14 days."}</Text> : null}
-              <ScrollView style={{ maxHeight: 260 }}>
-                {reslotOptions.map(slot => <TouchableOpacity key={slot.startAt} disabled={reslotBusy} accessibilityRole="button" accessibilityState={{ selected: reslotPick?.startAt === slot.startAt }} onPress={() => setReslotPick(slot)} style={{ padding: spacing.md, marginBottom: spacing.xs, borderRadius: radius.md, borderWidth: 1, borderColor: reslotPick?.startAt === slot.startAt ? colors.accent : colors.textMuted }}><Text style={{ color: colors.textPrimary }}>{slotLabel(slot)}</Text></TouchableOpacity>)}
+              <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {reslotOptions.map((slot) => { const on = reslotPick?.startAt === slot.startAt; return <TouchableOpacity key={slot.startAt} disabled={reslotBusy} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => setReslotPick(slot)} style={{ minHeight: 40, paddingHorizontal: 14, justifyContent: "center", borderRadius: 20, borderWidth: 1, borderColor: on ? board.ink : board.choiceEdge, backgroundColor: on ? board.ink : board.card }}><Text style={{ fontSize: 13, fontWeight: "600", color: on ? board.onInk : board.ink }}>{slotLabel(slot)}</Text></TouchableOpacity>; })}
               </ScrollView>
-              {reslotPick ? <><Text style={{ color: colors.textPrimary }}>Move this booking to {slotLabel(reslotPick)}? The studio will recheck bay capacity before saving.</Text><Button label="Change the time" onPress={() => void confirmReslot()} loading={reslotBusy} /></> : null}
-              <Button label="Load the times again" variant="secondary" onPress={() => void openReslot()} disabled={reslotBusy || reslotLoading} />
-              <Button label="Cancel" variant="secondary" onPress={() => { setReslotOpen(false); setReslotPick(null); }} disabled={reslotBusy} />
+              <Button label={reslotPick ? `Move to ${slotLabel(reslotPick)}` : "Pick a time"} disabled={!reslotPick} onPress={() => void confirmReslot()} loading={reslotBusy} />
+              {reslotError || (!reslotLoading && !reslotOptions.length) ? <Button label="Load the times again" variant="secondary" onPress={() => void openReslot()} disabled={reslotBusy || reslotLoading} /> : null}
             </View>
           )}
         </View> : null}

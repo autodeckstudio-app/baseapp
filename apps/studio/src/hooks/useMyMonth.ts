@@ -1,8 +1,10 @@
 // The signed-in person's own days, salary, extra time and days off for a month. The server works it all out.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect } from "expo-router";
 import { httpsCallable } from "firebase/functions";
 import type { MyMonth } from "@autodeck/core";
 import { functions } from "../lib/firebase";
+import { onReturn } from "../lib/on-return";
 
 export function useMyMonth(who: string | null, month: string): { data: MyMonth | null; failed: boolean; reload: () => Promise<void> } {
   const key = who ? `${who}|${month}` : "";
@@ -15,6 +17,8 @@ export function useMyMonth(who: string | null, month: string): { data: MyMonth |
       if (live.current === key) setRead({ key, data, failed: false });
     } catch { if (live.current === key) setRead((r) => ({ key, data: r.key === key ? r.data : null, failed: true })); }
   }, [key, month]);
-  useEffect(() => { void reload(); }, [reload]);
+  // The office may have answered since: read again on every visit to the page and on return to the app.
+  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  useEffect(() => onReturn(() => { void reload(); }), [reload]);
   return read.key === key ? { data: read.data, failed: read.failed, reload } : { data: null, failed: false, reload };
 }

@@ -15,14 +15,16 @@ const CANCELLABLE = ["PENDING_VEHICLE", "STANDBY", "VEHICLE_RECEIVED"];
 /** Admin-only cancel with the fee and refund shown before anything happens, and the fee settle buttons after. */
 export function CancelBookingPanel({ booking, job, compact = false }: { booking: Booking; job: ServiceJob | null; compact?: boolean }) {
   const [reason, setReason] = useState("");
-  const [feeAction, setFeeAction] = useState<"charge" | "waive">("charge");
+  // Nothing paid means nothing to keep back: no fee unless the office picks one.
+  const usual = booking.advancePaidAt || (booking.paymentStatus && booking.paymentStatus !== "unpaid") ? "charge" : "waive";
+  const [feeAction, setFeeAction] = useState<"charge" | "waive">(usual);
   const [preview, setPreview] = useState<CancelSummary | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [warn, setWarn] = useState<string | null>(null);
   const [settleNote, setSettleNote] = useState("");
   const scope=`${booking.id}:${booking.updatedAt??''}`,scopeRef=useRef(scope),runLock=useRef(false);scopeRef.current=scope;
-  useEffect(()=>{setReason('');setFeeAction('charge');setPreview(null);setMsg(null);setWarn(null);setSettleNote('');setBusy(false);runLock.current=false;},[scope]);
+  useEffect(()=>{setReason('');setFeeAction(usual);setPreview(null);setMsg(null);setWarn(null);setSettleNote('');setBusy(false);runLock.current=false;},[scope]);
 
   // The owed payment is the booking's completed manual payment (cash/UPI/bank):
   // the one the office must return by hand. Provider payments never settle here.
@@ -108,8 +110,8 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
           </label>
           <label><span>Cancellation fee</span>
             <select value={feeAction} onChange={(e) => { setFeeAction(e.target.value as "charge" | "waive"); setPreview(null); }}>
-              <option value="charge">Apply customer fee</option>
-              <option value="waive">No fee: studio cancelled</option>
+              <option value="charge">Take the fee in our terms</option>
+              <option value="waive">No fee</option>
             </select>
           </label>
           {!preview ? (

@@ -21,8 +21,14 @@ const button = (r: any, label: string) => r.root.findAllByType("button").find((n
 const type = (r: any, placeholder: string, value: string) => act(async () => r.root.findAllByType("input").find((n: any) => n.props.placeholder === placeholder).props.onChange({ target: { value } }));
 beforeEach(() => { h.calls = []; h.resolved = []; h.moves = []; h.hold = false; });
 
+it("nothing paid: no fee unless the office picks one", async () => {
+  let r: any; await act(async () => { r = create(<CancelBookingPanel booking={booking("n", { paymentStatus: "unpaid" })} job={null} />); });
+  await type(r, "Why is it being cancelled", "Customer asked to cancel");
+  await act(async () => button(r, "Review").props.onClick());
+  expect(h.calls).toEqual([{ bookingId: "n", reason: "Customer asked to cancel", feeAction: "waive", preview: true }]);
+});
 it("shows the money first, then cancels at once, even when an earlier cancel was left waiting for a payment check", async () => {
-  let r: any; await act(async () => { r = create(<CancelBookingPanel booking={booking("b", { cancelIntent: { state: "needs_review", requestedAt: "2026-11-09T10:00:00Z" } })} job={null} />); });
+  let r: any; await act(async () => { r = create(<CancelBookingPanel booking={booking("b", { paymentStatus: "partial", cancelIntent: { state: "needs_review", requestedAt: "2026-11-09T10:00:00Z" } })} job={null} />); });
   expect(says(r)).not.toContain("payment check");
   await type(r, "Why is it being cancelled", "Customer asked to cancel");
   await act(async () => button(r, "Review").props.onClick());
@@ -65,8 +71,8 @@ it("a missed visit with nothing paid asks for no decision", async () => {
 it("the office moves a car that is not here yet", async () => {
   let r: any; await act(async () => { r = create(<ChangeTime job={{ id: "j", bookingId: "b", serviceId: "s", studioId: "st" } as any} />); });
   await act(async () => button(r, "Change the time").props.onClick());
-  await act(async () => r.root.findAllByProps({ "aria-pressed": false })[0].props.onClick());
-  await act(async () => button(r, "Move it").props.onClick());
+  await act(async () => button(r, "4:00 pm").props.onClick());
+  await act(async () => button(r, "Move to Thu, 1 Jan, 4:00 pm").props.onClick());
   expect(h.moves).toEqual([["rescheduleBooking", expect.objectContaining({ bookingId: "b", newDate: "2099-01-01", newTime: "16:00" })]]);
   expect(says(r)).toContain("Moved to the new time.");
   await act(async () => r.unmount());

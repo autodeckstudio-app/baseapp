@@ -482,7 +482,8 @@ export default function BookingDetailScreen() {
         <PanelRow object="bookings" title={svc?.name ?? "Service visit"} sub={`${displayDate}, ${displayTime}`} word={liveStage ? null : missed ? "Missed" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : undefined} />
         <PanelRow object="garage" title={carLine} sub={`Booking ${bookingCode(booking.id)}`} />
       </Panel>
-      <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
+      {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" body={`Come in before ${closesAt}, or pick a later time today. After that the booking ends${paidAndKept(booking) ? " and what you paid is not refunded" : ""}.`} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Later today" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
+      <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && !timePassed && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
         job?.status === "STANDBY" && { label: "Slot", value: "Waiting for a free bay" },
         (stay || booking.durationMinutes > 0) && { label: stay ? "Stays with us" : "Takes", value: stay ? `${stay.days} days` : formatServiceTime(booking.durationMinutes) },
         !job?.visitId && !bookingClosed && !unconfirmedPreArrival && showsPlannedEnd(vt?.phase) && (job?.status === "STANDBY" || !!ready) && { label: job?.status === "READY_FOR_DELIVERY" ? "Planned finish" : readyRowTitle(vt?.phase, !!stay), value: job?.status === "STANDBY" ? "Set once a bay is free" : [displayEndDate, readyClock].filter(Boolean).join(", ") },
@@ -511,7 +512,7 @@ export default function BookingDetailScreen() {
       ) : null}
       {pushResult === "on" ? <Notice title="Updates are on" body="You will get a message when the studio confirms and when your car is ready." /> : null}
 
-      {!walkIn && booking.status === "CONFIRMED" ? (
+      {!walkIn && booking.status === "CONFIRMED" && !timePassed ? (
         <Button
           kind="quiet"
           label={calAdded ? "Added to calendar" : "Add to calendar"}
@@ -675,7 +676,7 @@ export default function BookingDetailScreen() {
           if (entry.mode === "loading") {
             return null; // catalogue still loading - do not flash the wrong path
           }
-          if (entry.mode === "today") return timePassed ? null : <Button label="Change to later today" kind="quiet" onPress={openReschedule} />;
+          if (entry.mode === "today") return timePassed ? null : <Button label="Later today" kind="quiet" onPress={openReschedule} />;
           if (entry.mode === "request-pending") {
             const when = formatStudioLocal(entry.requestedDate, entry.requestedTime);
             return <T role="caption" tone="secondary">Reschedule request sent for {when}. Your booking stays at its current time until the studio confirms.</T>;
@@ -718,7 +719,6 @@ export default function BookingDetailScreen() {
 
       {!isMock && !walkIn && (RETAINED_TRANSPORT_PREVIEW||booking.status !== "CANCELLED" && booking.status !== "EXPIRED") ? <PickupCard transportScope={authB.status==="ready"?JSON.stringify([authB.user.uid,authB.claims.role,authB.claims.tenantId,authB.claims.studioId]):null} bookingId={booking.id} combinedPayment={Boolean(booking.combinedPayment)} /> : null}
 
-      {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" facts={[{ label: "Still today", text: `Come in any time before ${closesAt}, or pick a later time.` }, { label: `After ${closesAt}`, text: paidAndKept(booking) ? "The booking ends and what you paid is not refunded." : "The booking ends." }]} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Pick a later time" icon="clock" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
       {autoCancelled ? (
         <Notice title="This booking ended" facts={[{ label: "Why", text: "The car did not come by closing time that day." }, ...(paidAndKept(booking) && !combinedReturn ? [{ label: "Payment", text: "What you paid is not refunded. Call us if something went wrong." }] : []), { label: "Next", text: "Book again any time." }]} />
       ) : null}

@@ -6,6 +6,7 @@ import { httpsCallable } from "firebase/functions";
 import { collection, getDocs, limit, query, where } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
 import { auth, db, functions } from "../lib/firebase";
+import { onReturn } from "../lib/on-return";
 import { pickDefaultStudio } from "../lib/default-studio";
 
 type AuthState =
@@ -41,6 +42,9 @@ const STUDIO_APP_ROLES = new Set(["studio", "admin"]);
  */
 export function useAuth(): AuthState {
   const [state, setState] = useState<AuthState>({ status: "loading" });
+
+  // Someone who left the team is signed out when they come back to the app, not up to an hour later.
+  useEffect(() => onReturn(() => { auth.currentUser?.getIdToken(true).catch(() => undefined); }), []);
 
   useEffect(() => {
     let generation=0;

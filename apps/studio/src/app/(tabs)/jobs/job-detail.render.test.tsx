@@ -913,7 +913,7 @@ describe("a booked car that did not come at its time", () => {
     const el = await open();
     expect(textOf(el)).not.toContain("Take payment");
     tap(el, "More"); await flush();
-    expect(textOf(el)).toContain("Later today. The office can pick another day");
+    expect(textOf(el)).toContain("Later today only");
     tap(el, "Change the time"); await flush();
     expect(reslotAsked).toHaveBeenLastCalledWith(expect.objectContaining({ id: "jA" }), true);
     expect(textOf(el)).toContain("Nothing free later today. The office can pick another day.");

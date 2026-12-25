@@ -30,7 +30,7 @@ export function MyMonth({ who, today }: { who: string; today: string }) {
         {data ? <Panel><PayRows data={data} month={month} /></Panel> : failed ? <Panel><ListRow title="Your pay did not load" sub="Check your internet" end="Try again" onPress={() => void reload()} /></Panel> : <Quiet>Loading</Quiet>}
       </Section>
       <Panel>
-        <ListRow title="Worked extra time?" sub="Time before opening or after closing" end="Add" onPress={() => setAsk("extra")} />
+        <ListRow title="Worked extra time?" sub="Time before opening or after closing" end="Add" onPress={() => { void reload(); setAsk("extra"); }} />
         <ListRow title="Need time off?" sub="The office answers here" end="Ask" onPress={() => setAsk("leave")} />
         {(data?.leave ?? []).map((l) => <ListRow key={l.id} title={l.from === l.to ? `Off on ${short(l.from)}` : `Off ${short(l.from)} to ${short(l.to)}`} sub={LEAVE_WORD[l.status]} />)}
       </Panel>
@@ -83,7 +83,8 @@ function useSend(onDone: () => Promise<void>) {
 
 function ExtraForm({ data, today, onDone }: { data: MyMonthData | null; today: string; onDone: () => Promise<void> }) {
   const days = (data?.mine.pay.days ?? []).filter((d) => d.record?.checkInAt && d.record.overtime?.status !== "approved" && daysBack(today, d.date) <= OVERTIME_DAYS_BACK).map((d) => d.date).reverse();
-  const [date, setDate] = useState(days[0] ?? "");
+  const [picked, setDate] = useState("");
+  const date = days.includes(picked) ? picked : days[0] ?? "";
   const [minutes, setMinutes] = useState("60");
   const [why, setWhy] = useState("");
   const { busy, note, run } = useSend(onDone);

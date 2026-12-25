@@ -2,9 +2,11 @@ import React from "react";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const h = vi.hoisted(() => ({ calls: [] as [string, unknown][], data: null as unknown, fail: null as unknown }));
+const h = vi.hoisted(() => ({ calls: [] as [string, unknown][], data: null as unknown, fail: null as unknown, back: null as null | (() => void) }));
 vi.mock("./Sheet", () => ({ Sheet: (p: { open: boolean; children?: unknown }) => (p.open ? p.children : null) }));
 vi.mock("../lib/firebase", () => ({ functions: {} }));
+vi.mock("expo-router", async () => { const { useEffect } = await import("react"); return { useFocusEffect: (fn: () => void) => useEffect(fn, [fn]) }; });
+vi.mock("../lib/on-return", () => ({ onReturn: (work: () => void) => { h.back = work; return () => undefined; } }));
 vi.mock("firebase/functions", () => ({ httpsCallable: (_: unknown, name: string) => async (data: unknown) => {
   h.calls.push([name, data]);
   if (name === "getMyMonth") { if (!h.data) throw new Error("offline"); return { data: h.data }; }
@@ -42,6 +44,18 @@ it("extra time goes on a day they were checked in, with a reason", async () => {
   await act(async () => { r.root.findAll((n) => n.props["accessibilityLabel"] === "What for" && n.props["onChangeText"])[0]!.props["onChangeText"]("Finishing the Creta film"); });
   await act(async () => { send(r).props["onPress"](); });
   expect(h.calls).toContainEqual(["askOvertime", { date: "2026-12-24", minutes: 60, note: "Finishing the Creta film" }]);
+});
+it("a day checked in after the page opened can be picked at once", async () => {
+  h.data = mine({ pay: { ...(mine().mine.pay), days: [] } }); await show(); h.data = mine();
+  await act(async () => { row(r, "Worked extra time?").props["onPress"](); });
+  await act(async () => { r.root.findAll((n) => n.props["accessibilityLabel"] === "What for" && n.props["onChangeText"])[0]!.props["onChangeText"]("Late film job"); });
+  await act(async () => { send(r).props["onPress"](); });
+  expect(h.calls).toContainEqual(["askOvertime", { date: "2026-12-24", minutes: 60, note: "Late film job" }]);
+});
+it("back in the app, the office's answer shows", async () => {
+  h.data = mine({ terms: null }); await show(); expect(says(r)).toContain("No salary set yet");
+  h.data = mine(); await act(async () => { h.back?.(); });
+  expect(says(r)).toContain("Monthly salary");
 });
 it("a refusal stays open with the reason", async () => {
   h.fail = Object.assign(new Error("You already asked for these days."), { code: "functions/invalid-argument" }); await show();

@@ -5,7 +5,10 @@ import type { ServiceJob } from "@autodeck/core";
 import { functions } from "../lib/firebase";
 
 type Slot = { date: string; startTime: string; startAt: string };
-const label = (slot: Slot) => new Date(slot.startAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) + " IST";
+const say = (at: string, o: Intl.DateTimeFormatOptions) => new Date(at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", ...o });
+const dayOf = (at: string) => say(at, { weekday: "short", day: "numeric", month: "short" });
+const timeOf = (at: string) => say(at, { hour: "numeric", minute: "2-digit" });
+const Chip = ({ on, busy, text, onPress }: { on: boolean; busy: boolean; text: string; onPress: () => void }) => <button type="button" className="of-chip" aria-pressed={on} disabled={busy} onClick={onPress}>{text}</button>;
 
 /** Move a booked car that has not come yet: later the same day, or another day. Only the office can move it to another day once its time has passed. */
 export function ChangeTime({ job }: { job: Pick<ServiceJob, "id" | "bookingId" | "serviceId" | "studioId"> }) {
@@ -13,6 +16,7 @@ export function ChangeTime({ job }: { job: Pick<ServiceJob, "id" | "bookingId" |
   const [open, setOpen] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [pick, setPick] = useState<Slot | null>(null);
+  const [date, setDate] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   async function loadSlots() {
@@ -21,7 +25,8 @@ export function ChangeTime({ job }: { job: Pick<ServiceJob, "id" | "bookingId" |
     try {
       const startDate = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
       const result = await httpsCallable<unknown, { slots: Slot[] }>(functions, "getAvailability")({ serviceId: job.serviceId, studioId: job.studioId, startDate, lookAheadDays: 14 });
-      setSlots(result.data.slots.filter((slot) => Date.parse(slot.startAt) > Date.now()));
+      const free = result.data.slots.filter((slot) => Date.parse(slot.startAt) > Date.now());
+      setSlots(free); setDate(free[0]?.date ?? "");
     } catch (err) { setError(err instanceof Error ? err.message : "Could not load upcoming slots."); }
     finally { setBusy(false); }
   }
@@ -34,17 +39,22 @@ export function ChangeTime({ job }: { job: Pick<ServiceJob, "id" | "bookingId" |
     } catch (err) { setError(err instanceof Error ? err.message : "Could not reschedule. Reload the available times."); }
     finally { setBusy(false); }
   }
+  const days = slots.filter((x, i) => slots.findIndex((y) => y.date === x.date) === i);
   return <>
     {error ? <p role="alert">{error}</p> : null}
     {done ? <p role="status">{done}</p> : null}
-    <p>Coming later? Move it to another time.</p>
-    {!open ? <button type="button" className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Change the time</button> : <>
-      {busy ? <p role="status">Loading</p> : null}
-      {!busy && !error && slots.length === 0 ? <p>No free time in the next 14 days.</p> : null}
-      <div className="of-in of-in--tall">{slots.map((slot) => <button type="button" key={slot.startAt} className={pick?.startAt === slot.startAt ? "of-btn of-btn--main" : "of-btn"} aria-pressed={pick?.startAt === slot.startAt} disabled={busy} onClick={() => setPick(slot)}>{label(slot)}</button>)}</div>
-      {pick ? <><p>Move this booking to {label(pick)}? </p><button type="button" className="of-btn of-btn--main" disabled={busy} onClick={() => void move()}>Move it</button></> : null}
-      <button type="button" className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Check times again</button>
-      <button type="button" className="of-btn" disabled={busy} onClick={() => { setOpen(false); setPick(null); }}>Cancel</button>
-    </>}
+    {!open ? <button type="button" className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Change the time</button> : <div className="of-in">
+      {busy && !slots.length ? <p role="status">Loading</p> : null}
+      {!busy && !error && !slots.length ? <p>No free time in the next 14 days.</p> : null}
+      {slots.length ? <>
+        <div className="of-picks" role="group" aria-label="Day">{days.map((d) => <Chip key={d.date} on={d.date === date} busy={busy} text={dayOf(d.startAt)} onPress={() => { setDate(d.date); setPick(null); }} />)}</div>
+        <div className="of-picks of-picks--wrap" role="group" aria-label="Time">{slots.filter((x) => x.date === date).map((x) => <Chip key={x.startAt} on={pick?.startAt === x.startAt} busy={busy} text={timeOf(x.startAt)} onPress={() => setPick(x)} />)}</div>
+        <button type="button" className="of-btn of-btn--main" disabled={busy || !pick} onClick={() => void move()}>{pick ? `Move to ${dayOf(pick.startAt)}, ${timeOf(pick.startAt)}` : "Pick a time"}</button>
+      </> : null}
+      <div className="of-acts">
+        {error || !slots.length ? <button type="button" className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Check times again</button> : null}
+        <button type="button" className="of-btn" disabled={busy} onClick={() => { setOpen(false); setPick(null); }}>Close</button>
+      </div>
+    </div>}
   </>;
 }

@@ -97,8 +97,8 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
 
       {!compact && job?.status === "PENDING_VEHICLE" && booking.status === "CONFIRMED" && !job.visitId ? (
         <section className="of-card of-block">
-          <span className="of-label">{bookedTimePassed(booking, job.status) ? "Running late" : "Time"}</span>
-          {bookedTimePassed(booking, job.status) ? <p className="of-soft">Not here yet. If it does not come by closing time, the booking ends by itself.</p> : null}
+          <span className="of-label">{bookedTimePassed(booking, job.status) ? "Running late" : "Change the time"}</span>
+          <p className="of-soft">{bookedTimePassed(booking, job.status) ? "Not here yet. If it does not come by closing time, the booking ends by itself." : "Coming later? Move it to another time."}</p>
           <ChangeTime job={job} />
         </section>
       ) : null}
