@@ -150,7 +150,9 @@ export interface CancelSummary { cancellationPending?:boolean; paidPaise: number
 export async function adminCancelBooking(input: { bookingId: string; reason: string; feeAction: "charge" | "waive"; preview?: boolean;paymentCheck?:{confirmed:true;note:string}|undefined }): Promise<CancelSummary> {
   const { httpsCallable } = await import("firebase/functions");
   const { functions } = await import("./firebase");
-  const res = await httpsCallable<typeof input, CancelSummary>(functions, "adminCancelBooking")(input);
+  // Firebase sends an undefined field as null, which the server refuses. Leave it out when there is nothing to send.
+  const { paymentCheck, ...rest } = input;
+  const res = await httpsCallable<typeof input, CancelSummary>(functions, "adminCancelBooking")(paymentCheck ? { ...rest, paymentCheck } : rest);
   return res.data;
 }
 
