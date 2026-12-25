@@ -60,7 +60,7 @@ export default function HelpScreen() {
         <PanelRow object="bookings" title="My visit" sub="Change, cancel, find out" word="Open" onPress={() => router.navigate("/(tabs)/bookings")} />
         <PanelRow object="tools" title="My car has a problem" sub="We check it, then send a price" word="Tell us" onPress={() => router.navigate("/(tabs)/repairs")} />
         <PanelRow object="ceramic" title="A problem after a visit" word="Tell us" onPress={() => router.navigate({ pathname: "/(tabs)/messages", params: { about: "My visit" } })} />
-        <PanelRow object="document" title="Bills and payments" word="Open" onPress={() => router.navigate("/(tabs)/garage/history")} />
+        <PanelRow object="document" title="Bills and past visits" word="Open" onPress={() => router.navigate("/(tabs)/garage/history")} />
       </Panel>
       <Section name="Talk to us">
         {asked ? <T tone="secondary">{`Ask us about ${asked}.`}</T> : null}

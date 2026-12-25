@@ -11,11 +11,13 @@ describe("You page", () => {
     expect([...pos].sort((a, b) => a - b)).toEqual(pos);
     for (const o of order) expect(src.split(o).length - 1).toBe(1);
   });
-  it("name, licence, sign out and delete live in Settings, in that order", () => {
+  it("sign out and delete close Settings, in that order; the name is changed on this page", () => {
     const a = read("ui/AccountSection.tsx");
-    const pos = ["Your name", "<LicenceSection", "{children}", "Sign out of AutoDeck", "Delete my account"].map((o) => a.indexOf(o));
+    const pos = ["Sign out of AutoDeck", "Delete my account"].map((o) => a.indexOf(o));
     expect(pos.every((x) => x > 0)).toBe(true);
     expect([...pos].sort((x, y) => x - y)).toEqual(pos);
+    expect(src).toContain("<NameForm");
+    expect(read("app/(tabs)/settings.tsx").indexOf("Tell me about")).toBeLessThan(read("app/(tabs)/settings.tsx").indexOf("<AccountSection"));
   });
   it("no tilted card, no 3D shadow, no member tiles", () => {
     expect(read("ui/ProfileHero.tsx")).not.toMatch(/rotate|AUTODECK MEMBER|boxShadow/);

@@ -38,6 +38,10 @@ describe("backend features enabled with their backend release", () => {
     expect(src("../components/MembershipPaymentFields.tsx")).toContain('{method === "upi_manual" ? <UpiQr /> : null}');
     expect(src("../components/RecordPaymentFields.tsx")).toMatch(/method === "upi_manual" \? \(\s*<>[\s\S]*<UpiQr \/>/);
   });
+  it("a customer's page hands that customer to the Club sale, so nobody types the number again", () => {
+    expect(src("../app/(tabs)/lookup/customer/[id].tsx")).toContain('params: customer.phone ? { phone: customer.phone } : {}');
+    expect(src("../app/(tabs)/memberships.tsx")).toContain("void lookup(digits)");
+  });
   it("the screens are gated on those flags", () => {
     expect(src("../app/(tabs)/jobs/inspection/[jobId].tsx")).toContain("INSPECTION_PHOTOS_ENABLED && jobId");
     expect(src("../app/(tabs)/jobs/[id].tsx")).toContain('open === "office" && ADMIN_APPROVAL_ENABLED');

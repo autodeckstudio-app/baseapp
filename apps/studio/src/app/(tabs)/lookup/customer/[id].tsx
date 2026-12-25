@@ -64,7 +64,7 @@ export default function LookupCustomerScreen() {
         <Panel>
           {customer.phone ? <ListRow title="Call" end="Call" onPress={() => void Linking.openURL(`tel:${customer.phone}`)} /> : null}
           {chatJob ? <ListRow title="Message" end="Write" onPress={() => router.push(`/(tabs)/jobs/messages/${chatJob.id}`)} /> : null}
-          <ListRow title="Club" sub="Plans are paid at the counter" end="Open" onPress={() => router.push("/(tabs)/memberships")} />
+          <ListRow title="Sell a Club plan" sub="Paid at the counter" end="Open" onPress={() => router.push({ pathname: "/(tabs)/memberships", params: customer.phone ? { phone: customer.phone } : {} })} />
         </Panel>
         {here.length ? <Section title="Here now"><VisitList jobs={here} car={car} work={work} /></Section> : null}
         {unpaid.length ? <Section title="To pay"><Panel>{unpaid.map((j) => <ListRow key={j.id} title={work(j)} sub={car(j.vehicleId).name} end={formatPaise(j.totalAmount)} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />)}</Panel></Section> : null}

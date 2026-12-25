@@ -1,6 +1,7 @@
 // Club at the counter: take the payment for a plan asked for in the app, or sell one to a customer who is here.
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import type { Customer, Membership, MembershipPlan, Payment } from "@autodeck/core";
@@ -43,6 +44,8 @@ const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
 
 export default function MembershipsScreen() {
   const auth = useAuth();
+  // Opened from a customer's page: that customer is already found, nobody types the number again.
+  const { phone: from } = useLocalSearchParams<{ phone?: string }>();
   const tenantId = auth.status === "ready" ? auth.claims.tenantId : null;
   const [pending, setPending] = useState<PendingRow[] | null>(null);
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
@@ -117,7 +120,7 @@ export default function MembershipsScreen() {
     }
   }
 
-  async function lookup() {
+  async function lookup(number = phone) {
     if (!tenantId) return;
     setBusy(true);
     setMessage(null);
@@ -126,7 +129,7 @@ export default function MembershipsScreen() {
     setSaleReceipt(null);
     setSaleRef("");
     try {
-      const snap = await getDocs(query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), where("phone", "==", normalizePhone(phone))));
+      const snap = await getDocs(query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), where("phone", "==", normalizePhone(number))));
       const c = snap.docs.map((d) => d.data() as Customer).find((x) => !x.deletedAt) ?? null;
       setFound(c);
       setSearched(true);
@@ -137,6 +140,13 @@ export default function MembershipsScreen() {
       setBusy(false);
     }
   }
+
+  useEffect(() => {
+    if (!from || !tenantId) return;
+    const digits = from.replace(/[^0-9]/g, "").slice(-10);
+    setPhone(digits);
+    void lookup(digits);
+  }, [from, tenantId]);
 
   function activePlans(): MembershipPlan[] {
     return plans.filter((p) => p.active);

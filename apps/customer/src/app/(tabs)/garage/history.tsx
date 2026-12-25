@@ -74,7 +74,7 @@ export default function ServiceHistoryScreen() {
   const visits = jobs.filter(hasArrived);
   const loose = invoices.filter((inv) => !jobs.some((j) => j.id === inv.jobId));
   return (
-    <Screen header={<PageHeader title={!vehicleId ? "All your visits" : vehicle ? `${vehicle.make} ${vehicle.model}` : "Removed car"} sub={visits.length === 1 ? "1 visit" : `${visits.length} visits`} />}>
+    <Screen header={<PageHeader title={!vehicleId ? "Bills and past visits" : vehicle ? `${vehicle.make} ${vehicle.model}` : "Removed car"} sub={visits.length === 1 ? "1 visit" : `${visits.length} visits`} />}>
       {visits.length === 0 ? (
         <StatePanel compact icon="bookings" title="No visits yet" body="Every visit and its bill are kept here." />
       ) : (
