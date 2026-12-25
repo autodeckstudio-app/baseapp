@@ -15,6 +15,7 @@ export type NotificationType =
   | "job_completed"
   | "payment_successful"
   | "payment_failed"
+  | "refund_sent"
   | "invoice_issued"
   | "membership_activated"
   | "membership_expired"
@@ -90,6 +91,7 @@ export function notificationTopic(type: NotificationType): NotificationTopic | n
       return "reminders";
     case "payment_successful":
     case "payment_failed":
+    case "refund_sent":
     case "invoice_issued":
     case "approval_requested":
     case "approval_approved":

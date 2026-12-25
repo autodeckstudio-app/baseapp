@@ -17,6 +17,8 @@ import {combinedReturnTotals,isLateCapture,type CombinedReturn} from './combined
 // Held, deliberately: the issued-invoice/credit-note/tax treatment of a
 // refund (owner's accountant decides) — the runner never voids an invoice and
 // marks the hold explicitly instead.
+import type { AuthorizedUser } from "@autodeck/auth";
+import { writeAuditLog } from "../middleware/audit.js";
 import type { Firestore } from "firebase-admin/firestore";
 import type { Payment, ServiceJob, Booking } from "@autodeck/core";
 import { needsSecondApproval, secondApprovalBasisPaise } from "@autodeck/core";
@@ -519,6 +521,13 @@ async function projectRefund(db: Firestore, request: RefundRequest & { ref: Fire
       } else alertMembershipPartialRefundInTx(tx, db, payment, now);
     }
     tx.update(request.ref, { status: "projected", projectionNeeded: false, updatedAt: now });
+    // The customer is told the money is sent only here, once the provider says it is processed.
+    writeAuditLog(tx, {
+      action: "payment.refunded", entityType: "Payment", entityId: payment.id, studioId: payment.studioId,
+      user: { uid: "system", displayName: "AutoDeck", email: null, claims: { role: "system", tenantId: payment.tenantId, studioId: null } } as unknown as AuthorizedUser,
+      after: { status: check.label, refundAmount: newRefunded, amountPaise: fresh.amountPaise, providerRefundId: fresh.providerRefundId, requestId: fresh.id },
+      metadata: { customerId: payment.customerId, bookingId: fresh.bookingId ?? null },
+    });
     if (releaseActiveGuard) tx.delete(activeGuardRef);
     if (releaseTombstone) tx.delete(tombRef);
     return true;

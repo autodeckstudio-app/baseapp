@@ -1,5 +1,6 @@
 import{jobDelayNotification}from'./job-delay-notification.js';
 import{visitScheduleNotification}from'./visit-schedule-notification.js';
+import { cancelMoneyText, joinedCancelNotification, moneyBackNotification } from "./money-back-notification.js";
 import {visitIntakeNotification} from './visit-intake-notification.js';
 import {visitNotification} from './visit-notification.js';
 // Maps an AuditLog entry to a customer-facing Notification, or null if the
@@ -155,17 +156,28 @@ export async function buildNotification(
       };
     }
 
+    case "visit.serviceCancelled": {
+      const visit = (await db.collection(COLLECTIONS.carVisits()).doc(log.entityId).get()).data() as { vehicleId?: string } | undefined;
+      return joinedCancelNotification(db, log, visit?.vehicleId ? await vehicleLabel(db, visit.vehicleId) : null);
+    }
+
+    case "payment.refunded":
+    case "payment.offline_returned":
+      return moneyBackNotification(db, log);
+
     case "booking.cancelled": {
       const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as
         | Booking
         | undefined;
       if (!booking) return null;
       const vehicle = await vehicleLabel(db, booking.vehicleId);
+      if (log.metadata?.["visitId"]) return joinedCancelNotification(db, log, vehicle);
+      const auto = !!log.metadata?.["autoCancelled"], money = cancelMoneyText(log.after);
       return {
         userId: booking.customerId,
         type: "booking_cancelled",
-        title: log.metadata?.["autoCancelled"] ? "We missed you today" : Number(log.after?.["refundedPaise"] ?? 0) > 0 ? "Booking cancelled, refund started" : "Booking cancelled",
-        body: log.metadata?.["autoCancelled"] ? `Your ${vehicle} did not make it in, so we released the slot. Pick a new time whenever you like.` : Number(log.after?.["refundedPaise"] ?? 0) > 0 ? `Your ${vehicle} booking is cancelled. ${formatPaise(Number(log.after?.["refundedPaise"]))} will reach your original payment method in 5-7 working days.` : `Your ${vehicle} booking is cancelled. Rebook whenever it suits you.`,
+        title: auto ? "We missed you today" : "Booking cancelled",
+        body: auto ? `Your ${vehicle} did not make it in, so we released the slot. Pick a new time whenever you like.` : `Your ${vehicle} booking is cancelled. ${money || "Rebook whenever it suits you."}`,
         dedupeKey: `booking-cancelled-${booking.id}`,
         entityType: "Booking",
         entityId: booking.id,

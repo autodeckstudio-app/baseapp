@@ -49,6 +49,6 @@ export const settleCombinedManualReturn=onCall(options,async request=>{
   tx.create(recordRef,{bookingId:b!.id,jobId:plan.jobId,entryKey:e.key,tenantId:b!.tenantId,studioId:b!.studioId,customerId:b!.customerId,method:e.method,amountPaise:e.returnPaise,note:data.note,returnedBy:user.uid,returnedAt:now});
   if(paymentRef)tx.update(paymentRef,{status:e.returnPaise===e.capturedPaise?'refunded':'partially_refunded',refundAmount:e.returnPaise,refundedAt:now,invoiceReviewNeeded:!!p?.invoiceId,updatedAt:now});
   tx.update(ref,{combinedReturn:next,refundedPaise:totals.returned,manualRefundDuePaise:totals.cashDue,paymentStatus:totals.paymentStatus,refundStatus:totals.refundStatus,updatedAt:now});tx.update(jobRef,{paymentStatus:totals.paymentStatus,updatedAt:now});
-  writeAuditLog(tx,{action:'payment.offline_returned',entityType:'Payment',entityId:e.paymentId??e.key,user,studioId:b!.studioId,after:{amountPaise:e.returnPaise,method:e.method,note:data.note}});return{alreadyReturned:false};
+  writeAuditLog(tx,{action:'payment.offline_returned',entityType:'Payment',entityId:e.paymentId??e.key,user,studioId:b!.studioId,after:{amountPaise:e.returnPaise,method:e.method,note:data.note},metadata:{customerId:b!.customerId,bookingId:b!.id}});return{alreadyReturned:false};
  });
 });

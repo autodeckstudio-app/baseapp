@@ -658,7 +658,7 @@ export async function processProviderEvent(
     if (jobRefRefund) tx.update(jobRefRefund, { paymentStatus: settledStatus, updatedAt: now });
     if (bookingRefRefund) tx.update(bookingRefRefund, { paymentStatus: settledStatus, updatedAt: now });
     writeAuditLog(tx, { action: "payment.refunded", entityType: "Payment", entityId: payment.id, user, studioId: payment.studioId,
-      after: { status: settledStatus, refundAmount: totalRefunded, providerRefundId: ev.providerRefundId, via: "razorpay_webhook" } });
+      after: { status: settledStatus, refundAmount: totalRefunded, amountPaise: eventRefundAmount, providerRefundId: ev.providerRefundId, via: "razorpay_webhook" } });
     return "refunded";
   });
 
