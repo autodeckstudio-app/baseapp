@@ -1,6 +1,6 @@
 # python stage.py <car glb> <prefix> <spp> <what,..>: the customer app's studio scenes of one real car.
 # hero, side: lit and dark, each in white and in black paint (any colour is mixed later). cover: the orange cover coming off.
-import sys,os; S='/work/cars'
+import sys,os; S='/tmp/claude-0/s/562818171296/scratchpad/rc'
 car,pre,spp,what=sys.argv[1:5]; K=float(os.environ.get('K','1')); sys.argv=['render.py',car,pre,spp,'']
 src=open(S+'/render.py').read(); src=src[:src.index("V={'three'")]; exec(src)
 from bpy_extras.object_utils import world_to_camera_view as wv

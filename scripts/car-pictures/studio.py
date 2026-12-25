@@ -1,7 +1,7 @@
 import bpy,math,sys,random
 from mathutils import Vector,Euler
 GLB='/home/user/khronosgroup/gltf-sample-assets/Models/CarConcept/GLB/CarConcept.glb'
-OUT='/work/cars/shot/'
+OUT='/tmp/claude-0/s/562818171296/scratchpad/rc/shot/'
 def h(c):
     c=c.lstrip('#'); return tuple(((int(c[i:i+2],16)/255+.055)/1.055)**2.4 if int(c[i:i+2],16)>10 else int(c[i:i+2],16)/255/12.92 for i in(0,2,4))+(1,)
 #        paint, second paint, room, seat, metallic
@@ -123,7 +123,7 @@ def beads(n=2600):
         pts.append((loc.copy(),r)); e=bpy.data.objects.new('b',me); e.location=loc-no*r*.12; e.rotation_mode='QUATERNION'; e.rotation_quaternion=no.to_track_quat('Z','Y'); e.scale=(r,r*random.uniform(.9,1.12),r*.5); e.parent=bpy.data.objects['CAR']; e.matrix_parent_inverse=bpy.data.objects['CAR'].matrix_world.inverted(); c.objects.link(e); bpy.data.collections['CARS'].objects.link(e); e.visible_shadow=False
     return c
 def imgmat(name,base,ink,rough=.3,metal=0,coat=0,box=(.1,.45,.9,.55)):
-    m=bpy.data.materials.new(name); p=mat(m,base,rough,metal,coat); nt=m.node_tree; N=nt.nodes.new; t=N('ShaderNodeTexImage'); t.image=bpy.data.images.load('/work/cars/mark.png',check_existing=True); t.image.colorspace_settings.name='Non-Color'; t.extension='CLIP'; mp=N('ShaderNodeMapping'); uv=N('ShaderNodeTexCoord'); mx=N('ShaderNodeMix'); mx.data_type='RGBA'
+    m=bpy.data.materials.new(name); p=mat(m,base,rough,metal,coat); nt=m.node_tree; N=nt.nodes.new; t=N('ShaderNodeTexImage'); t.image=bpy.data.images.load('/tmp/claude-0/s/562818171296/scratchpad/rc/mark.png',check_existing=True); t.image.colorspace_settings.name='Non-Color'; t.extension='CLIP'; mp=N('ShaderNodeMapping'); uv=N('ShaderNodeTexCoord'); mx=N('ShaderNodeMix'); mx.data_type='RGBA'
     x0,y0,x1,y1=box; mp.inputs['Scale'].default_value=(1/(x1-x0),1/(y1-y0),1); mp.inputs['Location'].default_value=(-x0/(x1-x0),-y0/(y1-y0),0)
     nt.links.new(uv.outputs['UV'],mp.inputs[0]); nt.links.new(mp.outputs[0],t.inputs[0]); nt.links.new(t.outputs[0],mx.inputs[0]); mx.inputs[6].default_value=base; mx.inputs[7].default_value=ink; nt.links.new(mx.outputs[2],p.inputs['Base Color']); return m
 def slab(n,w,hh,d,m,loc,rot,bev=.05):

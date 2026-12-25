@@ -1,5 +1,5 @@
 # python export.py pic|cut|svc|cover <prefix,..> : the PNGs into each app's public/cars, close-ups into public/services as webp
-import sys,os,json,glob; S='/work/cars/'; sys.path.insert(0,S+'py')
+import sys,os,json,glob; S='/tmp/claude-0/s/562818171296/scratchpad/rc/'; sys.path.insert(0,S+'py')
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np

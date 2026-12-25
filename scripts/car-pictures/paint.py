@@ -1,7 +1,7 @@
 # blender side: every shot in every paint, as PNG. python paint.py <prefix>
-import sys; pre=sys.argv[1]; sys.argv=['x']; src=open('/work/cars/mix.py').read(); exec(src[:src.index("if __name__")])
+import sys; pre=sys.argv[1]; sys.argv=['x']; src=open('/tmp/claude-0/s/562818171296/scratchpad/rc/mix.py').read(); exec(src[:src.index("if __name__")])
 import os
-R='/work/cars/'; O=R+'out/'; os.makedirs(O,exist_ok=True)
+R='/tmp/claude-0/s/562818171296/scratchpad/rc/'; O=R+'out/'; os.makedirs(O,exist_ok=True)
 P={'white':'#f2f3f4','silver':'#c3c8cd','grey':'#5f666d','black':'#090a0c','red':'#8e1420','blue':'#1d3b8b','green':'#2f4a3a','brown':'#4a3226','orange':'#c8501a','gold':'#a58a5a'}
 DO=os.environ.get('DO','pic,cut')
 for v in('hero-lit','hero-dark','side-lit','side-dark') if 'pic' in DO else ():

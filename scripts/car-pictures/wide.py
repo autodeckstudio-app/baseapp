@@ -1,5 +1,5 @@
 # python wide.py <model> <prefix> <spp>: the website's wide studio scene of one real car, lit and dark, in white and in black paint.
-import sys,os; S='/work/cars'
+import sys,os; S='/tmp/claude-0/s/562818171296/scratchpad/rc'
 car,pre,spp=sys.argv[1:4]; sys.argv=['stage.py',car,pre,spp,'']
 src=open(S+'/stage.py').read(); src=src[:src.index("SC={'hero'")]
 src=src.replace("(max(X)+min(X))/2-.5","(max(X)+min(X))/2-CX"); CX=.66; exec(src)

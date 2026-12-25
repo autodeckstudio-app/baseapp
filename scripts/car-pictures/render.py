@@ -1,5 +1,5 @@
 # python render.py <car> <prefix> <spp> <view,view..> : each view twice (white, black paint) as linear EXR; any colour is mixed afterwards
-import sys,os; S='/work/cars'
+import sys,os; S='/tmp/claude-0/s/562818171296/scratchpad/rc'
 car,pre,spp,views=sys.argv[1:5]; sys.argv=['real.py',car,'#ffffff','x','480','300',spp]
 os.environ.setdefault('SOFT','.5,.13,.18,1')
 src=open(S+'/real.py').read(); src=src[:src.index('y=math.radians(yaw)')]
