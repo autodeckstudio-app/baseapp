@@ -76,6 +76,9 @@ export function recordedReadyAt(history: readonly {status:string; changedAt:stri
   return latest?.status === 'READY_FOR_DELIVERY' ? latest.changedAt : null;
 }
 
+/** A repair priced after a look is booked with no length, so its stored end equals its start: that is "not set", not a promise. */
+export const hasPlannedEnd = (v: { scheduledAt: string; estimatedEndAt: string }): boolean => !(Date.parse(v.estimatedEndAt) <= Date.parse(v.scheduledAt));
+
 export function visitTiming(
   v: { status: JobStatus; scheduledAt: string; estimatedEndAt: string; statusHistory?:readonly {status:string;changedAt:string}[]; quoteStatus?: VisitQuoteStatus; stay?: CarStay | null; estimatedEndDate?: string; bayReleasedAt?: string; bayReleasedBy?: string },
   now: number = Date.now(),
@@ -109,6 +112,7 @@ export function visitTiming(
     case "VEHICLE_RECEIVED":
     case "IN_PROGRESS":
     case "QUALITY_CHECK":
+      if (!hasPlannedEnd(v)) return { ...base, phase: "unknown", label: "", tone: "neutral" };
       if (now > end) return { ...base, phase: "overrun", label: `Over planned end by ${formatSpan(min(now - end))}`, tone: "error", needsAttention: true, minutes: min(now - end) };
       return { ...base, phase: "running", label: `Planned end in ${formatSpan(min(end - now))}`, tone: "accent", minutes: min(end - now) };
     case "PENDING_VEHICLE": {

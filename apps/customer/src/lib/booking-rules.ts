@@ -67,7 +67,8 @@ export function extraServiceIdsOf(booking: { serviceId: string; lines?: Array<{ 
 const IST_MS = 5.5 * 3600_000;
 
 /** "Expected ready" for the booking page. Never shows a time before the booking starts: if the stored end
- *  (studio date and time) is earlier than the start, use estimatedEndAt when that is sane, otherwise show nothing. */
+ *  (studio date and time) is earlier than the start, use estimatedEndAt when that is sane, otherwise show nothing.
+ *  An end equal to the start means no time was planned yet (a repair priced after a look): also nothing. */
 export function expectedReady(b: Pick<Booking, "scheduledAt" | "estimatedEndAt" | "estimatedEndDate" | "estimatedEndTime" | "stay">): { date: string; time: string | null } | null {
   // A car that stays to dry goes home on a day, not at the hour the bay work ends.
   if (b.stay) return { date: b.stay.until, time: null };
@@ -75,7 +76,7 @@ export function expectedReady(b: Pick<Booking, "scheduledAt" | "estimatedEndAt" 
   if (Number.isNaN(start)) return null;
   const fromFields = new Date(`${b.estimatedEndDate}T${b.estimatedEndTime || "00:00"}:00Z`).getTime() - IST_MS;
   const fromInstant = new Date(b.estimatedEndAt).getTime();
-  const end = !Number.isNaN(fromFields) && fromFields >= start ? fromFields : !Number.isNaN(fromInstant) && fromInstant >= start ? fromInstant : null;
+  const end = !Number.isNaN(fromFields) && fromFields > start ? fromFields : !Number.isNaN(fromInstant) && fromInstant > start ? fromInstant : null;
   if (end === null) return null;
   const ist = new Date(end + IST_MS).toISOString();
   return { date: ist.slice(0, 10), time: ist.slice(11, 16) };

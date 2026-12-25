@@ -591,16 +591,6 @@ export default function BookingDetailScreen() {
           />
         ))}
 
-      {job && job.additionalWorkDelta > 0 ? (
-        <Pane pad="inset">
-          <View style={{ gap: space.hair }}>
-            <Kicker tone="premium">Approved additional work</Kicker>
-            <T role="heading">+{rupees(job.additionalWorkDelta)}</T>
-            <T role="caption" tone="secondary">Current total {rupees(job.totalAmount)}</T>
-          </View>
-        </Pane>
-      ) : null}
-
       <VisitCharges view={sharedVisit?.data} funding={visitFunding}/>
       <View style={{ gap: space.line }}>
         <SectionTitle>{job?.visitId?"This service price":"Price"}</SectionTitle>
@@ -630,7 +620,8 @@ export default function BookingDetailScreen() {
           {(booking.priceBreakdown.dropFee??0)>0?<Row title="Drop-off" trailing={<T role="data">{rupees(booking.priceBreakdown.dropFee??0)}</T>}/>:null}
           {booking.priceBreakdown.roundOffPaise ? <Row title="Round off" trailing={<T role="data">{rupees(booking.priceBreakdown.roundOffPaise)}</T>} /> : null}
           {booking.priceBreakdown.tax > 0 ? <Row title={booking.priceBreakdown.taxDescription} trailing={<T role="data">{rupees(booking.priceBreakdown.tax)}</T>} /> : null}
-          <Row title={<T role="heading">Total</T>} trailing={<T role="heading">{rupees(booking.priceBreakdown.total)}</T>} />
+          {job && job.additionalWorkDelta > 0 ? <Row title="Extra work you agreed to" trailing={<T role="data">+{rupees(job.additionalWorkDelta)}</T>} /> : null}
+          <Row title={<T role="heading">Total</T>} trailing={<T role="heading">{rupees(job && job.additionalWorkDelta > 0 ? job.totalAmount : booking.priceBreakdown.total)}</T>} />
           <Row detailTone="secondary" title="Payment" detail={groupedPaymentLabel??(wentHomeDue&&!payment?"Still to pay":null)??(job?.cashReconciliationId&&job.paymentStatus!=="paid"?"Cash receipt under review - do not pay again":membershipPaymentCopy ?? (noPaymentDue&&!displayNoPaymentDue?"Additional charges may be due - check with the studio":displayNoPaymentDue?giftCovered?"Included with your gift - no payment needed":"No payment needed":job?.offlineSettlement && job.paymentStatus==="partial" ? "Part payment recorded - balance due" : payment?.status==='completed'&&job?.paymentStatus!=='paid'&&!(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?'Payment records syncing - do not pay again':customerPaymentLabel(payment,paymentIsCurrent||isMock?'ready':paymentOwnerCurrent&&paymentScope===currentPaymentScope?paymentRead:'loading')))} last />
           {canPay&&!job?.cashReconciliationId&&booking.combinedPayment?.choice==="advance20"&&booking.paymentStatus==="partial"&&paymentIsCurrent&&(!payment||payment.status==="failed"||payment.status==="cancelled")?<View style={{marginTop:space.line}}><Button label={`Pay balance ${rupees(job?.combinedSettlement?.balanceDuePaise??0)}`} busy={payingNow} disabled={payingNow} onPress={()=>void handlePayNow()}/></View>:null}
           {resumeAllowed?<View style={{gap:space.line,marginTop:space.line}}><Button label="Continue online payment" busy={payingNow} disabled={payingNow} onPress={()=>void resumePayment()}/></View>:null}
