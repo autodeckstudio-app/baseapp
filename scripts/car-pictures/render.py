@@ -73,6 +73,15 @@ if car=='kia_seltos_2021':
     for m in paints: mat(m,(1,1,1,1),.42,.3,CW); m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value=CR
 if car=='mahindra_thar_roxx':  # the maker's name is modelled on the plate: cover it with a blank one
     bpy.ops.mesh.primitive_cube_add(size=1,location=(0,-2.2,.595)); o=bpy.context.object; o.name='PLATE'; o.scale=(.46,.05,.115); m=bpy.data.materials.new('PLATE'); m.use_nodes=True; mat(m,(.78,.78,.78,1),.45); o.data.materials.append(m)
+if car=='toyota_innova_crysta':  # the lips of the wheel arches carry the black of the trim in torn patches: give them the paint
+    pm=next(m for m in nm if m.name.startswith('Attitude_Black_pbr_shader53'))
+    for o in ms:
+        if not any(m and m.name=='Attitude_Black_pbr_shader55' for m in o.data.materials): continue
+        o.data.materials.append(pm); k_=len(o.data.materials)-1; n_=0; mw=o.matrix_world
+        for q_ in o.data.polygons:
+            c_=mw@q_.center
+            if abs(c_.x)>.8 and any(math.hypot(c_.y-y0,c_.z-.337)<.56 for y0 in(-1.4625,1.385)): q_.material_index=k_; n_+=1
+        print('LIPS',o.name,n_)
 print('PAINTS',[m.name for m in paints],'ALL',[m.name for m in nm])
 # Cars whose tyres are many-sided: a round tyre of the same size around the same wheel. (front axle, rear axle, radius, outer side, width)
 RND={'toyota_innova_crysta':(-1.4625,1.385,.337,.872,.222),'maruti_swift_2022':(-1.118,1.317,.346,.846,.19),'kia_seltos_2021':(-1.33,1.267,.334,.872,.226)}
