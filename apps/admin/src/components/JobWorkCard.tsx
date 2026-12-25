@@ -5,12 +5,14 @@ import { useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import { AREA_LABEL, goesHomeOn, hasPlannedEnd, mayGoHomeUnpaid, partProgress, workParts, type ApprovalRequest, type Booking, type ServiceJob, type WorkPart } from "@autodeck/core";
 import { Row, Rows, Sec } from "../experience/office-kit";
-import { formatDate, formatDateTime, formatPaise } from "../lib/format";
+import { formatDate, formatPaise } from "../lib/format";
 import { functions } from "../lib/firebase";
 import { useJobServices } from "../lib/use-job-services";
 
 const OPEN = ["IN_PROGRESS", "QUALITY_CHECK"];
 const TEAMS = [["garage", "Garage"], ["studio", "Studio"]] as const;
+
+const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export function JobWorkCard({ job, approvals, booking }: { job: ServiceJob; approvals: ApprovalRequest[]; booking: Booking | null }) {
   const agreed = approvals.filter((a) => a.status === "approved");
@@ -40,7 +42,7 @@ export function JobWorkCard({ job, approvals, booking }: { job: ServiceJob; appr
   const row = (p: WorkPart) => {
     const at = partProgress(p, job.workSteps), fitted = job.fitted?.[p.lineId];
     const done = at.finished && (!p.fits || Boolean(fitted));
-    const said = [fitted ? `${fitted.name === p.title ? "" : `${fitted.name}, `}${AREA_LABEL[fitted.area].toLowerCase()}` : "", at.waiting[0] ? `Waiting for ${at.waiting[0].label}` : "", at.last ? `${at.last.byName}, ${formatDateTime(at.last.at)}` : ""].filter(Boolean).join(". ");
+    const said = [fitted ? `${fitted.name === p.title ? "" : `${fitted.name}, `}${AREA_LABEL[fitted.area].toLowerCase()}` : "", at.waiting[0] ? `Waiting for ${at.waiting[0].label}` : "", at.last ? `${at.last.byName}, ${when(at.last.at)}` : ""].filter(Boolean).join(". ");
     const can = OPEN.includes(job.status) && !done;
     return (
       <div key={p.lineId}>

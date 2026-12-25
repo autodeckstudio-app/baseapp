@@ -124,7 +124,7 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
     const targetPresent=job.status!=="PENDING_VEHICLE" || (nowMs>=Date.parse(job.scheduledAt)&&nowMs<Date.parse(job.estimatedEndAt));
     if(targetPresent){
       const present=await tx.get(db.collection(COLLECTIONS.jobs()).where("studioId","==",job.studioId).where("bayId","==",data.bayId).where("status","in",["VEHICLE_RECEIVED","IN_PROGRESS","QUALITY_CHECK","READY_FOR_DELIVERY"]));
-      if(present.docs.some(d=>d.id!==data.jobId&&!hasReleasedBay(d.data() as ServiceJob)))throw new HttpsError("resource-exhausted","Target bay is still occupied. Close that job or select a different bay.");
+      if(present.docs.some(d=>d.id!==data.jobId&&!hasReleasedBay(d.data() as ServiceJob)))throw new HttpsError("resource-exhausted","That bay still has a car in it. Move that car first, or pick another bay.");
     }
 
     const actualStart=targetPresent?new Date(Math.max(nowMs,Date.parse(job.scheduledAt))):new Date(job.scheduledAt);
@@ -141,7 +141,7 @@ export const assignBay = onCall({ region: "asia-south1", enforceAppCheck: should
     }
 
     // A car whose booking was cancelled while in the target bay still occupies it.
-    if ((await cancelledHeldJobIds((q) => tx.get(q), db, job.studioId, data.bayId)).some((id) => id !== data.jobId)) throw new HttpsError("resource-exhausted", "Target bay is still occupied. Close that job or select a different bay.");
+    if ((await cancelledHeldJobIds((q) => tx.get(q), db, job.studioId, data.bayId)).some((id) => id !== data.jobId)) throw new HttpsError("resource-exhausted", "That bay still has a car in it. Move that car first, or pick another bay.");
     // Other bookings' stage reservations on the target bay are planned occupancy too.
     for (const i of (await activeReservationsForBays((q) => tx.get(q), db, job.studioId, [data.bayId], job.bookingId ?? undefined)).get(data.bayId) ?? []) occupied.push(i);
     if (hasConflict(actualStart,actualEnd,occupied)) {

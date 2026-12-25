@@ -663,9 +663,11 @@ describe("Approval / additional-work workflow", () => {
       }
       await advanceOnce(jobId,studioUid); // work -> QC
       await advanceOnce(jobId,studioUid); // all lines checked -> one ready
-      await recordJobPerformedWork.run({auth:adminAuth(studioUid),data:{jobId,operationId:randomUUID(),expectedRevision:revision++,action:"seal",confirmed:true}} as never);
+      // Making the car ready closes the record, so nobody locks it by hand.
+      const ledger = (await db.collection("jobPerformedWork").doc(jobId).get()).data()!.ledger;
+      expect(ledger.sealedAt).toBeTruthy();
       await payInFull(jobId, studioUid);
-      await advanceJobStatus.run({auth:studioAuth(studioUid),data:{jobId,recordedWorkRevision:revision}} as never);
+      await advanceJobStatus.run({auth:studioAuth(studioUid),data:{jobId,recordedWorkRevision:ledger.revision}} as never);
       const job = (await db.collection("jobs").doc(jobId).get()).data() as ServiceJob;
       expect(job.status).toBe("DELIVERED");
     });
@@ -688,7 +690,7 @@ describe("Approval / additional-work workflow", () => {
       expect((await db.collection("jobPerformedWork").doc(jobId).collection("revisions").doc("3").get()).data()).toEqual(before);
       expect((await db.collection("jobs").doc(jobId).get()).data()!.status).toBe("IN_PROGRESS");
       await advanceOnce(jobId,studioUid);
-      await expect(advanceOnce(jobId,studioUid)).rejects.toThrow("Check every service");
+      await expect(advanceOnce(jobId,studioUid)).rejects.toThrow("Tick Extra first");
     });
 
     it("booking cancelled while an early-stage approval is pending: job becomes CANCELLED and the approval can no longer be approved by the customer, but studio can still cancel it", async () => {

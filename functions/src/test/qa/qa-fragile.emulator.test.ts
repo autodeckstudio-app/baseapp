@@ -84,7 +84,7 @@ describe("QA F: inspection photos and checklist", () => {
     expect(insp["serviceCategory"]).toBe("garage");
     const keys = (insp["checklist"] as Array<{ key: string; label: string }>).map((i) => `${i.key} ${i.label}`).join(" ");
     expect(keys).toMatch(/brakes/);
-    expect(keys).toMatch(/parts_condition/);
+    expect(keys).toMatch(/suspension/);
     expect(keys).not.toMatch(/existing_film|water_behavior|exterior_condition/);
   });
 
