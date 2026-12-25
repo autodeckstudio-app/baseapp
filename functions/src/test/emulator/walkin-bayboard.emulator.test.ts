@@ -622,7 +622,7 @@ describe("Walk-in registration + Bay Board (Phase 3B)", () => {
         data: { jobId: mover.job.id, bayId: occupiedBayId },
         auth: studioAuth(studioUid),
       } as never),
-    ).rejects.toThrow(/occupied/);
+    ).rejects.toThrow(/still has a car in it/);
 
     const moverSnap = await db.collection("jobs").doc(mover.job.id).get();
     expect((moverSnap.data() as ServiceJob).bayId).toBe(freeBayId);

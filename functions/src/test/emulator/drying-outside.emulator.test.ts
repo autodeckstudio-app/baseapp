@@ -115,7 +115,7 @@ describe("on the floor", () => {
     const { stay } = await jobOf(id);
     await walkIn();
     const back = (n: number) => assignBay.run({ data: { jobId: id, bayId: `${studio}-p${n}`, reason: "Touch-up" }, auth: staff() } as never);
-    await expect(back(1)).rejects.toThrow(/occupied/i);
+    await expect(back(1)).rejects.toThrow(/still has a car in it/);
     await back(2);
     const j = await jobOf(id);
     expect(j).toMatchObject({ bayId: `${studio}-p2`, status: "IN_PROGRESS", stay });
