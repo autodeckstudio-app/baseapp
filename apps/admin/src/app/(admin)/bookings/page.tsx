@@ -87,7 +87,7 @@ export default function BookingsPage() {
       rows={sorted.filter((b) => !apart || b.status !== "CANCELLED").map(row)} cancelled={apart ? sorted.filter((b) => b.status === "CANCELLED").map(row) : []}
       codeNote={!byCode ? null : byCode.matches.length === 0 ? "No booking here has this ID. Try older bookings." : byCode.ambiguous ? `${byCode.matches.length} bookings share this ID. Check the name and plate first.` : null}
       older={bookings.length >= max} onOlder={() => setMax((m) => m + BOOKINGS_LIST_LIMIT)} onOpen={open} onAdd={() => router.push("/bookings/new")}>
-      <WeekWindows studioId={claims?.studioId ?? FIRST_STUDIO_ID} today={today} />
+      <WeekWindows studioId={claims?.studioId ?? FIRST_STUDIO_ID} today={today} bookings={bookings} />
     </BookingsView>
   );
 }

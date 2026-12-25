@@ -217,10 +217,10 @@ button.of-go[type]:hover:not(:disabled) { background: var(--of-ink); }
 @media (prefers-reduced-motion: reduce) { .of-lamp, .of-veil, .of-panel { transition: none; } }
 @media print { .of-app, .of-main { position: static; overflow: visible; padding: 0; background: none; } .of-bar, .of-nav, .of-layer { display: none; } }
 
-/* How full the week is: a day a line, three windows across. */
+/* Cars by day: a day a line, three windows across. */
 .of-week { padding: 6px 16px; } .of-week table { width: 100%; border-collapse: collapse; table-layout: fixed; } .of-week th, .of-week td { padding: 0; border: 0; border-bottom: 1px solid var(--of-line); height: 46px; text-align: center; font: 600 13px/1.2 var(--ad-font-body), sans-serif; color: var(--of-ink); background: none; text-transform: none; letter-spacing: 0; }
 .of-week tr:last-child > * { border-bottom: 0; } .of-week th:first-child { text-align: left; } .of-week thead th { color: var(--of-soft); font-size: 12px; } .of-week small { display: block; font-size: 12px; font-weight: 500; }
-.of-week td > * { display: grid; place-items: center; height: 100%; color: var(--of-soft); text-decoration: none; } .of-week a[data-tone="busy"] { color: var(--of-ink); } .of-week a[data-tone="full"] { color: var(--of-late); } .of-week tr[data-today] th { color: var(--ad-accent-ink, var(--ad-accent)); }
+.of-week td > * { display: grid; place-items: center; height: 100%; color: var(--of-soft); text-decoration: none; } .of-week a[data-tone="busy"] { color: var(--of-ink); } .of-week tr[data-today] th { color: var(--ad-accent-ink, var(--ad-accent)); }
 .of-find--last { order: 1; } @media (min-width: 700px) { .of-find--last { order: 0; } }
 .of-week-nav { display: flex; gap: 6px; } .of-week-nav .of-round:disabled { color: var(--of-choice); cursor: default; } .of-field.of-field--date { flex: 0 1 150px; background-image: none; padding-right: 14px; }
 

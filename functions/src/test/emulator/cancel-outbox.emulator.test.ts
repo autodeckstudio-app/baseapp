@@ -347,7 +347,7 @@ describe("payment mutations between preview read and commit", () => {
       return origRun(cb);
     };
     await expect(runCancel(adminUser(), { bookingId, reason: "race", feeAction: "waive" }, "admin"))
-      .rejects.toThrow(/still processing/);
+      .rejects.toThrow(/online payment was just started/);
     (db as unknown as { runTransaction: unknown }).runTransaction = origRun;
     expect(interleaved).toBe(true);
     expect(((await db.collection(COLLECTIONS.bookings()).doc(bookingId).get()).data() as Record<string, unknown>).status).toBe("CONFIRMED");
