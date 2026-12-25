@@ -2,7 +2,8 @@
 // the next choices under it. Products, brands and every other price are one tap further, never on this page.
 import { useState } from "react";
 import { View } from "react-native";
-import type { CarPaint, Service } from "@autodeck/core";
+import { paintOfLook, type CarLook, type CarPaint, type Service } from "@autodeck/core";
+import { inPaint } from "../../lib/car-shots";
 import { AREAS, GUIDE, WORRIES, areaOf, asksForPrice, byPrice, guideResult, kindOf, kindPath, kindRows, kindWords, monthlyLine, ofKinds, oneFact, pickFor, plainName, productName, rowFact, type AreaKey, type AreaPick, type AreaView, type GuideAnswer, type KindRow, type Worry } from "../../lib/services-area";
 import { needsFreeCheck } from "../../lib/service-cart";
 import type { ServicesPath } from "../../lib/services-navigation";
@@ -25,12 +26,12 @@ export interface ServicesPageProps {
 
 const priceWord = (p: ServicesPageProps, s: Service) => (needsFreeCheck(s) ? { value: "Free check" } : asksForPrice(s) ? { word: "Ask" } : { value: p.price(s) });
 
-/** The scene on top. `paint` is the car's own colour, or the one being tried on. */
-export function ServicesAreaScene({ view, paint, tried, gutter, bar, onArea, onTry }: { view: AreaView; paint: CarPaint; tried: CarPaint | null; gutter: number; bar: ReactNode; onArea: (a: AreaKey) => void; onTry: (p: CarPaint) => void }) {
+/** The scene on top: the customer's own car, in its own colour or the one being tried on. */
+export function ServicesAreaScene({ view, look, tried, gutter, bar, onArea, onTry }: { view: AreaView; look: CarLook; tried: CarPaint | null; gutter: number; bar: ReactNode; onArea: (a: AreaKey) => void; onTry: (p: CarPaint) => void }) {
   const area = AREAS.find((a) => a.key === view.area)!, worry = area.key === "protect" ? WORRIES.find((w) => w.key === view.worry) : undefined;
-  const mods = area.key === "modifications", shown = mods ? tried ?? paint : paint;
-  return <WorkScene testID="services-scene" picture={worry?.picture ?? area.picture} paint={shown} title={worry?.headline ?? area.headline} gutter={gutter} bar={bar}>
-    {mods ? <PaintDots value={shown} onChange={onTry} /> : null}
+  const mods = area.key === "modifications", shown = mods && tried ? inPaint(look, tried) : look;
+  return <WorkScene testID="services-scene" picture={worry?.picture ?? area.picture} look={shown} title={worry?.headline ?? area.headline} gutter={gutter} bar={bar}>
+    {mods ? <PaintDots value={tried ?? paintOfLook(look)} onChange={onTry} /> : null}
     <AreaTabs areas={AREAS} value={view.area} onChange={onArea} />
   </WorkScene>;
 }

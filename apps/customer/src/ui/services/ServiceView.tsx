@@ -1,7 +1,7 @@
 // One service: the result first, then what you get, who it is for, what fits next to it, how the visit goes, and one
 // button. Everything longer waits behind a word. The bay time of a service is never shown (owner, 12 Nov).
 import { View } from "react-native";
-import { SERVICE_GUIDES, goesWith, pricedByRequest, serviceKind, visitAfterCare, visitClash, visitQuestions, type CarPaint, type Service } from "@autodeck/core";
+import { SERVICE_GUIDES, goesWith, paintOfLook, pricedByRequest, serviceKind, visitAfterCare, visitClash, visitQuestions, type CarLook, type Service } from "@autodeck/core";
 import type { VisitCart } from "../../hooks/useVisitCart";
 import type { VisitPrice } from "../../hooks/useVisitPrice";
 import { visitTips } from "../../lib/after-visit";
@@ -31,7 +31,8 @@ export interface ServiceViewProps {
   menuPrice: string | null;
   price: (s: Service) => string | null;
   guest: boolean;
-  paint: CarPaint;
+  /** The customer's own car, see carLook. */
+  look: CarLook;
   car: { model: string; sized: boolean; colour: string | null } | null;
   reviews: ServiceReviews | null;
   /** Set only when the way back is not the last page. */
@@ -100,14 +101,14 @@ export function ServiceView(p: ServiceViewProps) {
   const specs = keramikSpecs(s.id), sourced = serviceManufacturerFacts(s), demo = protectsPaint(kind);
   const extra = (x: Service) => { if (!cart.has(x.id) && !cart.has(s.id) && !cart.toggle(s)) return; cart.toggle(x); };
   const swap = cart.swap;
-  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} paint={p.paint} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : name} gutter={gutter} bar={bar} />}
+  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} look={p.look} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : name} gutter={gutter} bar={bar} />}
     dock={<Dock testID="service-dock" price={dock.price} sub={dock.sub} main={dock.main} other={dock.other} note={cart.note ? <SayLine text={swap ? `${cart.note} ${p.price(swap.better) ?? ""}`.trim() : cart.note} onClose={cart.hush} action={swap ? { label: "Swap", onPress: cart.takeSwap } : null} /> : null} />}>
     <Section name="What you get"><Ticks items={what.top} /></Section>
     <FitBoxes yes={fits.yes} no={fits.no} />
     {facts.length ? <Section name="Check this first"><Panel>{facts.map((q) => <PanelRow key={q.text} title={q.text} />)}</Panel></Section> : null}
     {extras.length ? <Section name="While it is here" testID="service-extras"><Panel>{extras.map((x) => <ExtraRow key={x.service.id} object={kindWords(serviceKind(x.service)).object} title={plainName(x.service)} sub={x.why} price={p.price(x.service)} on={cart.has(x.service.id)} onPress={() => extra(x.service)} />)}</Panel></Section> : null}
     <Section name="Your visit"><VisitSteps steps={visitSteps(s)} /></Section>
-    {demo ? <Section name="See what protection does"><PaintDemo paint={p.paint} only={demo === "film" ? "stones" : "water"} /></Section> : null}
+    {demo ? <Section name="See what protection does"><PaintDemo paint={paintOfLook(p.look)} only={demo === "film" ? "stones" : "water"} /></Section> : null}
     {p.reviews && p.reviews.count > 0 ? <ServiceReviewsRail reviews={p.reviews} /> : null}
     <Section name="More about it"><View style={{ gap: 9 }}>
       <Folds testID="service-more" key={s.id} items={[

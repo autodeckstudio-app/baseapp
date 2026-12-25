@@ -6,7 +6,7 @@ import { normalizeSegment } from "./car-segments.js";
  * The cars we have real pictures of. Every other car shows the one here with
  * the same body, in the customer's own colour, until its own picture is made.
  */
-export const CAR_SHAPES = ["punch", "swift", "swift22", "city", "creta", "seltos", "scorpio", "roxx", "innova"] as const;
+export const CAR_SHAPES = ["punch", "swift", "swift22", "city", "creta", "seltos", "scorpio", "roxx", "innova", "fronx"] as const;
 export type CarShape = (typeof CAR_SHAPES)[number];
 /** A car picture: which car, in which paint. File names start with it. */
 export type CarLook = `${CarShape}-${CarPaint}`;
@@ -21,6 +21,8 @@ const OWN: Array<[RegExp, CarShape]> = [
   [/^mahindra scorpio/, "scorpio"],
   [/^mahindra thar/, "roxx"],
   [/^toyota innova/, "innova"],
+  // Toyota sells the Fronx as the Taisor.
+  [/^(maruti suzuki fronx|toyota (urban cruiser )?taisor)/, "fronx"],
   // Upright off-roaders look like the Thar, not like a Creta.
   [/^(maruti suzuki (jimny|gypsy)|force gurkha|jeep wrangler|land rover defender)/, "roxx"],
   [/^mahindra bolero/, "scorpio"],
@@ -45,4 +47,5 @@ export function carLook(car: CarLike | null | undefined): CarLook {
 }
 
 export const shapeOfLook = (look: CarLook): CarShape => look.slice(0, look.indexOf("-")) as CarShape;
+export const paintOfLook = (look: CarLook): CarPaint => look.slice(look.indexOf("-") + 1) as CarPaint;
 export const CAR_LOOKS: CarLook[] = CAR_SHAPES.flatMap((s) => CAR_PAINTS.map((p): CarLook => `${s}-${p}`));

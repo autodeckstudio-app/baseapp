@@ -1,4 +1,4 @@
-# python export.py pic|cut|cover <prefix,..> : the PNGs into each app's public/cars as webp
+# python export.py pic|cut|svc|cover <prefix,..> : the PNGs into each app's public/cars, close-ups into public/services as webp
 import sys,os,json,glob; S='/work/cars/'; sys.path.insert(0,S+'py')
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
@@ -19,6 +19,9 @@ if what=='cut':
             r=i.convert('RGBa').resize((round(i.width*q),round(i.height*q)),Image.LANCZOS).convert('RGBA'); o=Image.new('RGBA',(W,H),(0,0,0,0)); o.paste(r,(0 if v=='side' else (W-r.width)//2,(H-r.height)//2 if v=='top' else H-r.height+round(2*q)))
             for a_ in('studio','admin'): o.save(f'{A}{a_}/public/cars/{p}-{c}-{v}.webp',quality=82,method=6)
         list(ThreadPoolExecutor(4).map(one,[(p,c) for p in P for c in C]))
+if what=='svc':
+    def one(a): p,c,v=a; Image.open(f'{S}out/{p}-{c}-svc-{v}.png').convert('RGB').save(f'{A}customer/public/services/{p}-{c}-{v}.webp',quality=78,method=6)
+    list(ThreadPoolExecutor(3).map(one,[(p,c,v) for p in P for c in C for v in('front','paint','glass','wheel')]))
 if what=='cover':
     F=[50]+list(range(54,93,2))
     for p in P:

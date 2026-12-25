@@ -60,12 +60,12 @@ if car in('tata_punch','mahindra_scorpio','toyota_innova_crysta'):
 
 BY={'honda_city':{'paint':['BodyPaint'],'glass':['Glass'],'tyre':['Tyre'],'dark':['Black','Carbon'],'chrome':['Chrome','Brakes']},
 'mahindra_thar_roxx':{'paint':['BodyPaint'],'glass':['Black_Tinted_Glass','Glass'],'dark':['Color_M07','Color_M08','Color_M06','Color_M05'],'chrome':['Silver','Color_M04']},
-'maruti_fronx':{'paint':['BodyPaint']},'tata_harrier':{'paint':['BodyPaint']},'maruti_alto':{'paint':['BodyPaint']},'toyota_innova_crysta':{'paint':['Attitude_Black_pbr_shader53'],'tyre':['Attitude_Black_pbr_shader70','Attitude_Black_pbr_shader71','Attitude_Black_pbr_shader72']},'mahindra_xuv7xo':{'paint':['BodyPaint']},'maruti_swift_2022':{'paint':['material_16']}}
+'maruti_fronx':{'paint':['Color_M00'],'glass':['Translucent_Glass_Gray'],'dark':['Color_M07','Color_M08','auto_23','dashboard_7','dashboard_8','interior_2','seats_5','bump_front_ok_8'],'chrome':['power_4','chassis_10']},'tata_harrier':{'paint':['BodyPaint']},'maruti_alto':{'paint':['BodyPaint']},'toyota_innova_crysta':{'paint':['Attitude_Black_pbr_shader53'],'tyre':['Attitude_Black_pbr_shader70','Attitude_Black_pbr_shader71','Attitude_Black_pbr_shader72']},'mahindra_xuv7xo':{'paint':['BodyPaint']},'maruti_swift_2022':{'paint':['material_16']}}
 for kind,ns in BY.get(car,{}).items():
     for m in nm:
         if any(m.name.startswith(n) for n in ns):
             if kind=='paint': mat(m,(1,1,1,1),.42,.3,CW); m.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value=CR; m in paints or paints.append(m)
-            elif kind=='glass': mat(m,(.012,.013,.015,1),.08,0,1)
+            elif kind=='glass': mat(m,(.012,.013,.015,1),.55 if car=='maruti_fronx' else .08,0,0 if car=='maruti_fronx' else 1)
             elif kind=='tyre': mat(m,(.014,.014,.015,1),.6)
             elif kind=='dark': mat(m,(.016,.016,.017,1),.38)
             else: mat(m,(.6,.6,.61,1),.22,1)
