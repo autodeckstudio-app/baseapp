@@ -21,6 +21,7 @@ const LOOK: Readonly<Record<ServiceKind, { object: FloatingObjectName; material:
   film: { object: "layers", material: "steel" },
   "sprayed-film": { object: "layers", material: "steel" },
   ceramic: { object: "ceramic", material: "lacquer" },
+  ppc: { object: "ceramic", material: "lacquer" },
   "film-coating": { object: "ceramic", material: "lacquer" },
   sealant: { object: "ceramic", material: "lacquer" },
   "top-up": { object: "ceramic", material: "lacquer" },
@@ -52,7 +53,7 @@ export const areaOf = (s: Service): AreaKey => serviceArea(s);
 export const fitsOf = (s: Service): { yes: string; no: string } => serviceFits(s);
 /** The line over the picture. A quick vacuum never borrows the deep clean's promise. */
 export const headlineOf = (s: Service): string => (isVacuum(s) ? "Dust and crumbs, gone" : KIND[serviceKind(s)].headline);
-export const protectsPaint = (kind: ServiceKind): "coating" | "film" | null => (kind === "ceramic" ? "coating" : kind === "film" ? "film" : null);
+export const protectsPaint = (kind: ServiceKind): "coating" | "film" | null => (kind === "ceramic" || kind === "ppc" ? "coating" : kind === "film" ? "film" : null);
 
 const house = (brand: string | null | undefined) => !brand || brand === "Standard" || brand === "Add-ons" || brand === "AutoDeck Care";
 const branded = (s: Service) => (house(s.brand) ? null : s.brand!);
@@ -142,7 +143,7 @@ export function kindRows(all: readonly Service[], kinds: readonly ServiceKind[])
 export interface ServiceListView { title: string; object: FloatingObjectName; kinds: readonly ServiceKind[]; family: string; home: ServiceHomeKey }
 export interface AreaView { area: AreaKey; worry: Worry; list: ServiceListView | null }
 const LIST_KIND: Readonly<Record<string, ServiceKind>> = {
-  PPF: "film", PPS: "sprayed-film", Ceramic: "ceramic", "Film aftercare": "film-coating", "Paint sealant": "sealant", Maintenance: "top-up", Glass: "glass",
+  PPF: "film", PPS: "sprayed-film", Ceramic: "ceramic", PPC: "ppc", "Film aftercare": "film-coating", "Paint sealant": "sealant", Maintenance: "top-up", Glass: "glass",
   "Wheels & trim": "wheels", Leather: "leather", Fabric: "fabric", Underbody: "underbody", "Headlight restoration": "lights", "Trim restoration": "trim", "Tyres & rubber": "tyres",
   "Colour PPF": "colour-film", Wraps: "wrap", "Window tint": "tint",
 };
@@ -163,7 +164,7 @@ export const areaPath = (area: AreaKey): ServicesPath => ({ home: AREAS.find((a)
 /** The address of the full list for one kind of work. */
 export function kindPath(kind: ServiceKind): ServicesPath {
   const family = Object.keys(LIST_KIND).find((f) => LIST_KIND[f] === kind);
-  const home: ServiceHomeKey = ["film", "sprayed-film", "ceramic"].includes(kind) ? "paint" : ["colour-film", "wrap", "tint"].includes(kind) ? "modifications" : "detailing";
+  const home: ServiceHomeKey = ["film", "sprayed-film", "ceramic", "ppc"].includes(kind) ? "paint" : ["colour-film", "wrap", "tint"].includes(kind) ? "modifications" : "detailing";
   return family ? { home, family } : areaPath(KIND[kind].area);
 }
 
@@ -189,6 +190,7 @@ export function guideResult(a: readonly GuideAnswer[]): { area: AreaKey; worry: 
 export function visitSteps(s: Service): Array<{ title: string; line: string }> {
   const group = KIND[serviceKind(s)].group, days = stayDays([s]);
   const back = days ? { title: `Yours again in ${days} days`, line: "It rests with us, then you get photos" } : { title: "Ready the same day", line: "You get a message when it is done" };
+  if (group === "thick") return [{ title: "Wash and polish", line: "Clean, smooth paint first" }, { title: "One thick layer goes on", line: "Panel by panel, under our lights" }, back];
   if (group === "coat") return [{ title: "Wash and prepare", line: "Clean paint first" }, { title: "Coating goes on", line: "Panel by panel, under our lights" }, back];
   if (group === "film") return [{ title: "Wash and prepare", line: "Every panel is cleaned" }, serviceKind(s) === "film" ? { title: "Film is fitted", line: "Edges tucked in by hand" } : { title: "Film is sprayed on", line: "Layer by layer" }, back];
   if (group === "look") return [{ title: "Tell us what you want", line: "A few taps" }, { title: "You get a price", line: "Work starts only after your yes" }, { title: "We fit it", line: days ? `It stays with us ${days} days` : "You get a message when it is done" }];

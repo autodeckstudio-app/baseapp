@@ -1,6 +1,8 @@
 // Final checks before handover. One list per catalogue service, derived from the service's category and name,
 // so studio, admin and customer always show the same checks. Ticks are saved on the job (ServiceJob.finalChecks).
 
+import { isPpc } from "./service-homes.js";
+
 export interface FinalCheck {
   id: string;
   label: string;
@@ -41,6 +43,7 @@ const GLASS = [c("gl_clean", "All glass cleaned before coating"), c("gl_even", "
 const WHEEL_TRIM = [c("wt_decon", "Cleaned and decontaminated first"), c("wt_even", "Even coat, no high spots"), c("wt_discs", "Brake discs and paint clear of product"), c("prod_written", "Products used written down")];
 const MAINTENANCE = [c("mc_prep", "Surface prepared"), c("mc_even", "Even coat, no high spots"), c("prod_written", "Products used written down"), c("mc_care", "Care instruction given")];
 const CERAMIC = [c("cer_polished", "Paint decontaminated and polished as booked"), c("cer_light", "Checked under light, no high spots or smears"), c("cer_cure_told", "Cure time and first-wash rule explained to customer"), c("cer_recorded", "Brand, tier, batch and warranty recorded")];
+const PPC = [c("cer_polished", "Paint decontaminated and polished as booked"), c("ppc_even", "One even layer, no runs, dust or thin edges"), c("cer_cure_told", "Cure time and first-wash rule explained to customer"), c("ppc_recorded", "Product, batch, who applied it and warranty recorded")];
 const PPF = [c("ppf_covered", "Every panel in the booked coverage is covered"), c("ppf_no_defects", "No bubbles, dust or lifted edges"), c("ppf_edges", "Edges tucked and sealed"), c("ppf_recorded", "Film brand, batch and warranty recorded"), c("aftercare_told", "Aftercare told to customer")];
 const PPS = [c("pps_even", "Even coat, no runs or dust nibs"), c("pps_cure", "Cure instruction given"), c("pps_recorded", "Product and batch recorded")];
 const OIL = [c("oil_level", "Oil level correct"), c("oil_leak", "No leak at filter or sump"), c("oil_light", "Service light reset"), c("oil_disposed", "Old oil and filter disposed of")];
@@ -83,7 +86,7 @@ function serviceChecks(service: FinalCheckServiceRef): FinalCheck[] {
       return MAINTENANCE;
     }
     case "ceramic":
-      return CERAMIC;
+      return isPpc(service.name) ? PPC : CERAMIC;
     case "ppf":
       return has(name, "spray", "pps") ? PPS : PPF;
     case "garage": {

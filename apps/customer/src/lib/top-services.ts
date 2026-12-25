@@ -1,3 +1,4 @@
+import { isPpc } from "@autodeck/core";
 import type { IconName } from "@autodeck/ui/theme";
 
 export type TopSvc = { id: string; category: string; name: string; price: string; brand?: string | null };
@@ -13,7 +14,7 @@ export function pickTopServices(all: TopSvc[]): TopPick[] {
   // a ceramic-category service wins on price; otherwise only a coating-category
   // service whose name is actually ceramic qualifies. A cheaper non-ceramic
   // coating (e.g. Teflon) must never be picked for this card.
-  const coat = cheapest(all.filter((x) => x.category === "ceramic")) ?? cheapest(all.filter((x) => x.category === "coating" && /ceramic/i.test(x.name)));
+  const coat = cheapest(all.filter((x) => x.category === "ceramic" && !isPpc(x.name))) ?? cheapest(all.filter((x) => x.category === "coating" && /ceramic/i.test(x.name)));
   if (coat) out.push({ key: "coat", title: "Ceramic coating", icon: "ceramic", service: coat });
   const garage = cheapest(all.filter((x) => x.category === "garage" && x.price !== "Quote on request" && !/repair/i.test(x.name)));
   if (garage) out.push({ key: "garage", title: "Garage check", icon: "tools", service: garage });

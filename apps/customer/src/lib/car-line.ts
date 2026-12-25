@@ -14,7 +14,7 @@ const PAST = 3, NEXT = 5;
 const short = (at: number) => new Date(at).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 const kindOfWork = (s: LineService) => kindWords(serviceKind(s as Pick<Service, "name" | "category"> as Service));
 /** Two short words at most, so a point stays as wide as its picture. */
-const SHORT: Record<string, string> = { "Full-car film": "Film", "Sprayed film": "Film", "Ceramic coating": "Coating", "Inside & Out Detail": "Detail", "Interior Deep Clean": "Interior", "Coating top-up": "Top-up" };
+const SHORT: Record<string, string> = { "Full-car film": "Film", "Sprayed film": "Film", "Ceramic coating": "Coating", "Paint protection coating": "PPC", "Inside & Out Detail": "Detail", "Interior Deep Clean": "Interior", "Coating top-up": "Top-up" };
 export const shortWork = (s: LineService): string => { const name = kindOfWork(s).name; return SHORT[name] ?? (name === "Service" ? s.name : name); };
 
 export function carLine(i: {

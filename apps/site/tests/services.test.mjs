@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const at = (p) => new URL(`../${p}`, import.meta.url), text = (p) => readFileSync(at(p), "utf8");
-const SLUGS = ["paint-protection", "ceramic-coating", "detailing", "washing", "garage", "modifications"];
+const SLUGS = ["paint-protection", "ceramic-coating", "paint-protection-coating", "detailing", "washing", "garage", "modifications"];
 const schemas = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const plain = (s) => s.replace(/<[^>]+>/g, " ").replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 

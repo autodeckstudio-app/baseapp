@@ -85,6 +85,7 @@ export function ServicesArea({ p, view, car, paint, colour, onWorry, onArea, onC
       <Section name="What worries you most?"><TabPills tabs={WORRIES.map((x) => ({ key: x.key, label: x.name }))} value={view.worry} onChange={onWorry} /></Section>
       {pick ? <View style={{ gap: 9 }}><Pick p={p} pick={pick} material={kindWords(kindOf(pick.best)).material} forCar={forCar} /><Others p={p} pick={pick} all={list.length > 1 ? { title: w.all, path: kindPath(w.kinds[0]!) } : undefined} /></View> : null}
       {w.key === "heat" ? null : <Section name="See what protection does"><PaintDemo key={w.key} paint={paint} only={w.key === "chips" ? "stones" : "water"} /></Section>}
+      {w.key === "heat" ? null : <Kinds p={p} name="Between coating and film" rows={kindRows(p.all, ["ppc"])} />}
       <Kinds p={p} name={w.key === "dirt" ? "Coat one part" : "Goes well with it"} rows={kindRows(p.all, w.more)} />
       <Guide p={p} onGo={onArea} />
     </>;

@@ -4,6 +4,7 @@
 import { finalChecksForServices, type FinalCheckTick } from "./final-checks.js";
 import type { QuoteDraftLine } from "./quote-draft.js";
 import { inWorkOrder, serviceKind, type MapService, type ServiceKind } from "./service-map.js";
+import { isPpc } from "./service-homes.js";
 import type { CarStep } from "./car-step.js";
 
 export type JobTeam = "studio" | "garage";
@@ -114,6 +115,7 @@ function plan(s: CardService | undefined, title: string): { trade: WorkTrade; te
     case "colour-film": case "wrap": return studio("film", [PREP, ...PANELS[area]]);
     case "tint": return studio("film", [["prep", "Glass cleaned, inside covered"], ["front", "Front windows"], ["back", "Rear windows"], ["rear", "Rear glass"]]);
     case "ceramic": return studio("coat", [["prep", "Washed and clay cleaned"], ["polish", "Paint polished", "cer_polished"], ["wipe", "Wiped down, no oil left"], ["coat", "Coating on every panel"]], { kind: "ceramic", area });
+    case "ppc": return studio("coat", [["prep", "Washed and clay cleaned"], ["polish", "Paint polished", "cer_polished"], ["wipe", "Wiped down, no oil left"], ["coat", "PPC on every panel", "ppc_even"]], { kind: "ceramic", area });
     case "film-coating": case "sealant": case "top-up": return studio("coat", [["prep", "Washed and ready", "mc_prep"], ["coat", "Coating on every panel", "mc_even"]]);
     case "repair": return { trade: "garage", team: "garage", items: garageSteps(name, title), fits: null };
     case "other": return s.category === "garage" || s.category === "inspection" ? { trade: "garage", team: "garage", items: garageSteps(name, title), fits: null } : studio("other", [["main", title]]);
@@ -172,7 +174,8 @@ export function checksAnswered(parts: readonly WorkPart[], services: ReadonlyArr
 }
 
 const TRADE_WORD: Record<WorkTrade, string> = { wash: "Wash", film: "Film", coat: "Coating", garage: "Work", other: "Work" };
-export const partDone = (part: WorkPart): string => (part.fits?.kind === "ceramic" ? "Ceramic done" : `${TRADE_WORD[part.trade]} done`);
+const partWord = (p: WorkPart): string => (p.fits?.kind === "ceramic" ? (isPpc(p.title) ? "PPC" : "Ceramic") : TRADE_WORD[p.trade]);
+export const partDone = (part: WorkPart): string => `${partWord(part)} done`;
 
 export interface CardStep { label: string; state: "done" | "now" | "next" }
 /** The thin line under the car: where this car is in its own kind of work. */
@@ -183,8 +186,8 @@ export function cardTrack(parts: readonly WorkPart[], ticks: WorkTicks | undefin
   if (mixed) return at(["Garage", "Studio", "Ready"], ended ? 3 : ["final", "dry"].includes(step) ? 2 : cardTeam(parts, ticks) === "garage" ? 0 : 1);
   const only = parts.length === 1 ? parts[0] ?? null : null;
   if (parts.length > 1 && parts[0]?.team === "studio") {
-    const words = [...new Set(parts.map((p) => (p.fits?.kind === "ceramic" ? "Ceramic" : TRADE_WORD[p.trade])))];
-    const now = currentPart(parts, ticks), word = now ? (now.fits?.kind === "ceramic" ? "Ceramic" : TRADE_WORD[now.trade]) : null;
+    const words = [...new Set(parts.map(partWord))];
+    const now = currentPart(parts, ticks), word = now ? partWord(now) : null;
     return at([...words, "Check"], ended ? words.length + 1 : step === "final" || step === "dry" ? words.length : waiting ? 0 : word ? words.indexOf(word) : words.length);
   }
   const trade = only?.trade ?? parts[0]?.trade ?? "other";

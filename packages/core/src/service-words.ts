@@ -22,12 +22,13 @@ export const SERVICE_WORRIES: ReadonlyArray<{ key: ServiceWorry; name: string; h
   { key: "heat", name: "Heat", headline: "A cooler cabin", picture: "glass", kinds: ["tint"], more: ["leather", "fabric"], all: "Every sun film" },
 ];
 
-type Group = "coat" | "film" | "small" | "clean" | "wash" | "fix" | "look";
+type Group = "coat" | "thick" | "film" | "small" | "clean" | "wash" | "fix" | "look";
 export interface ServiceWords { area: ServiceArea; /** Plain name, before any product name. */ name: string; /** One short reason. */ why: string; headline: string; picture: ServicePicture; group: Group }
 export const SERVICE_WORDS: Readonly<Record<ServiceKind, ServiceWords>> = {
   film: { area: "protect", name: "Full-car film", why: "Takes the stone chips", headline: "Let the film take the hit", picture: "front", group: "film" },
   "sprayed-film": { area: "protect", name: "Sprayed film", why: "Follows every curve", headline: "A clear skin, sprayed on", picture: "front", group: "film" },
   ceramic: { area: "protect", name: "Ceramic coating", why: "Dirt rinses off", headline: "Easy to clean, for years", picture: "paint", group: "coat" },
+  ppc: { area: "protect", name: "Paint protection coating", why: "Thicker than ceramic", headline: "A thicker coat for your paint", picture: "paint", group: "thick" },
   "film-coating": { area: "protect", name: "Film coating", why: "Keeps the film clean", headline: "Keep the film clean", picture: "front", group: "small" },
   sealant: { area: "protect", name: "Paint sealant", why: "Shine for less", headline: "Shine, for less", picture: "paint", group: "small" },
   "top-up": { area: "protect", name: "Coating top-up", why: "Refreshes the coating you have", headline: "Your coating, refreshed", picture: "paint", group: "small" },
@@ -50,6 +51,7 @@ export const SERVICE_WORDS: Readonly<Record<ServiceKind, ServiceWords>> = {
 };
 const FITS: Readonly<Record<Group, { yes: string; no: string }>> = {
   coat: { yes: "It parks outside, or you want easy washing", no: "Stone chips are the worry. That needs film." },
+  thick: { yes: "You want a thicker layer than ceramic, without film", no: "You drive highways often. Film stops stones better." },
   film: { yes: "A new car, highways, or a colour you love", no: "You sell the car within a year" },
   small: { yes: "You want this part to stay clean longer", no: "The part is damaged. It needs repair first." },
   clean: { yes: "Family, pets, food, or a used car", no: "It only needs a dusting. Take a wash." },

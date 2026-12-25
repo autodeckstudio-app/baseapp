@@ -2,6 +2,7 @@
 // that lists every finished visit for one car, so a buyer can see how it was looked after. Prices are
 // shown only when the customer turns them on. Built on the server only, from AutoDeck's own records.
 
+import { isPpc } from "./service-homes.js";
 export const CAR_REPORT_DAYS = 90;
 
 export interface CarReportVisit {
@@ -34,7 +35,7 @@ export interface CarReportLinkState {
 
 type JobIn = { id: string; status: string; sealedAt: string | null; createdAt: string; totalAmount?: number; lines?: { name: string }[] };
 type InvoiceIn = { jobId: string; status: string; total: number; lineItems?: { description?: string; serviceName?: string }[] };
-type ProtectionIn = { kind: string; expiryDate: string | null; status: string; source?: string };
+type ProtectionIn = { kind: string; provider?: string | null; expiryDate: string | null; status: string; source?: string };
 
 const FEE = /^(pickup|drop) fee$/i;
 const COVER_LABEL: Record<string, string> = { ceramic: "Ceramic coating", ppf: "Paint protection film", extended_warranty: "Extended warranty" };
@@ -68,7 +69,7 @@ export function buildCarReport(i: {
   const today = i.now.toISOString().slice(0, 10);
   const cover = i.protections
     .flatMap((p) => {
-      const label = COVER_LABEL[p.kind];
+      const label = p.kind === "ceramic" && isPpc(p.provider) ? "Paint protection coating" : COVER_LABEL[p.kind];
       const until = p.expiryDate?.slice(0, 10);
       const ok = (p.source ?? "autodeck") === "autodeck" && p.status !== "expired" && label && until && until >= today;
       return ok ? [{ label, until }] : [];

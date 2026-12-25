@@ -1,4 +1,4 @@
-import type { Protection } from "@autodeck/core";
+import { isPpc, type Protection } from "@autodeck/core";
 
 export const PROTECTION_KIND_LABELS: Record<string, string> = {
   insurance: "Insurance",
@@ -10,6 +10,10 @@ export const PROTECTION_KIND_LABELS: Record<string, string> = {
   ceramic: "Ceramic Coating",
   other: "Other",
 };
+
+/** A paint protection coating is kept as a coating; its product name says which. */
+export const protectionKindName = (p: Pick<Protection, "kind" | "provider">): string =>
+  p.kind === "ceramic" && isPpc(p.provider) ? "Paint Protection Coating" : PROTECTION_KIND_LABELS[p.kind] ?? p.kind;
 
 /** Self-declared entries are "Added by you" - AutoDeck has not verified them.
  * A missing source means the record predates source tracking (origin unknown,
@@ -112,7 +116,7 @@ export function protectionChipFor(p: Protection, uid: string | null | undefined)
 /** Row title for a protection record in the documents card: the kind named as a RECORD,
  * distinct from a paper row's document title ("Insurance" + "Document checked"). */
 export function protectionRecordTitle(p: Protection): string {
-  return `${PROTECTION_KIND_LABELS[p.kind] ?? p.kind} record`;
+  return `${protectionKindName(p)} record`;
 }
 
 /**

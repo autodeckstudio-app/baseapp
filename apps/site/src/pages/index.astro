@@ -23,7 +23,7 @@ const doors = [
 const page = (slug: string) => SERVICE_PAGES.find((p) => p.slug === slug)!;
 // Three rooms, in the order you meet them from the street.
 const rooms = [
-  { name: "The studio", way: "Up the ramp", picture: "wall", alt: "The tool wall in the studio, lit orange", pages: ["paint-protection", "ceramic-coating", "detailing", "modifications"].map(page) },
+  { name: "The studio", way: "Up the ramp", picture: "wall", alt: "The tool wall in the studio, lit orange", pages: ["paint-protection", "ceramic-coating", "paint-protection-coating", "detailing", "modifications"].map(page) },
   { name: "The wash bays", way: "Down on the right", picture: "foam", alt: "A Mercedes in foam under the AutoDeck sign", pages: ["washing"].map(page) },
   { name: "The garage", way: "Down on the left", picture: "garage", at: "40% 50%", alt: "The garage at night, its sign lit, a Mercedes and a Kia inside", pages: ["garage"].map(page) },
 ];

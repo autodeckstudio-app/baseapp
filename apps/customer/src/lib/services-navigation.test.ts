@@ -56,8 +56,8 @@ it("film aftercare is not film installation, surface coatings never become ceram
     servicePlacement(s("x", "CarPro CQUARTZ BlackOut 2.0", "coating"))?.family,
   ).toBe("Tyres & rubber");
 });
-it("paint has all three service TYPES even with no confirmed film/spray stock, modifications retains colour-film service type", () => {
-  expect(familyChoices("paint", [], [])).toEqual(["Ceramic", "PPF", "PPS"]);
+it("paint has all four service TYPES even with no confirmed film/spray stock, modifications retains colour-film service type", () => {
+  expect(familyChoices("paint", [], [])).toEqual(["Ceramic", "PPC", "PPF", "PPS"]);
   expect(familyChoices("modifications", [], [])).toContain("Colour PPF");
   // Film-group references: the confirmed brand-less PPS concept plus one
   // brand-level entry per owner-confirmed film brand; Rodim added per owner

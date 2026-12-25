@@ -2,14 +2,14 @@
 export interface GuideStep { name: string; line: string; shot?: string; clip?: boolean }
 export interface Guide { slug: string; name: string; title: string; line: string; description: string; picture: string; alt: string; steps?: GuideStep[]; ordered?: boolean; compare?: { ways: string[]; rows: Array<{ ask: string; says: string[] }> }; end: { text: string; href: string; link: string } }
 export const GUIDES: Guide[] = [
-  { slug: "film-coating-or-sprayed-film", name: "Film, coating or sprayed film?", title: "PPF, ceramic coating or sprayed film", line: "They do different jobs. Start with what worries you.", description: "Paint protection film, ceramic coating and sprayed film compared in plain words: what each one stops, what it does not, and whether it comes off again.", picture: "sonet", alt: "Black Kia Sonet on the studio ramp",
-    compare: { ways: ["Film", "Sprayed film", "Coating"], rows: [
-      { ask: "Stone chips", says: ["Takes the hit", "Takes some", "No"] },
-      { ask: "Light scratches", says: ["Takes them", "Takes some", "Helps a little"] },
-      { ask: "Easy to wash", says: ["Easier", "Easier", "Easiest"] },
-      { ask: "Comes off again", says: ["Peels off", "Peels off", "Polished off"] },
-      { ask: "How it goes on", says: ["Cut and laid by hand", "Sprayed, then left to dry", "Wiped on in thin layers"] },
-      { ask: "Pick it when", says: ["New car, highways", "Curves, a colour change", "It parks outside"] } ] },
+  { slug: "film-coating-or-sprayed-film", name: "Film, PPC or ceramic?", title: "PPF, sprayed film, PPC or ceramic coating", line: "They do different jobs. Start with what worries you.", description: "Paint protection film, sprayed film, PPC and ceramic coating compared in plain words: what each one stops, what it does not, and whether it comes off again.", picture: "sonet", alt: "Black Kia Sonet on the studio ramp",
+    compare: { ways: ["Film", "Sprayed film", "PPC", "Ceramic"], rows: [
+      { ask: "Stone chips", says: ["Takes the hit", "Takes some", "Helps a little", "No"] },
+      { ask: "Light scratches", says: ["Takes them", "Takes some", "Takes some", "Helps a little"] },
+      { ask: "Easy to wash", says: ["Easier", "Easier", "Easiest", "Easiest"] },
+      { ask: "Comes off again", says: ["Peels off", "Peels off", "Hard to take off", "Polished off"] },
+      { ask: "How it goes on", says: ["Cut and laid by hand", "Sprayed, then left to dry", "One thick layer", "Wiped on in thin layers"] },
+      { ask: "Pick it when", says: ["New car, highways", "Curves, a colour change", "More than ceramic, no film", "It parks outside"] } ] },
     end: { text: "Many cars wear both: film where stones hit, coating on the rest.", href: "/services/paint-protection", link: "See film" } },
   { slug: "inside-a-ceramic-job", name: "Inside a ceramic job", title: "How ceramic coating is done, step by step", line: "The coating takes minutes. Getting the paint ready takes the day.", description: "Every step of a ceramic coating at AutoDeck in Ahmedabad: wash, clay, masking, cutting, polishing, wiping clean, coating and drying.", picture: "door-2", alt: "Polishing machine on black paint", ordered: true, steps: [
       { name: "Wash", line: "Loose dust goes first, so nothing drags on the paint." },

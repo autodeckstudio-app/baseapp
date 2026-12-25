@@ -38,7 +38,7 @@ import { listenToJobsForVehicle } from "../../../lib/job-service";
 import { isCalendarDate, listenToVehicleProtections, updateMyProtection } from "../../../lib/protection-service";
 import { reconcileProtectionReadback, upsertProtection } from "../../../lib/protection-readback";
 import { ProtectionSaveFlow } from "../../../lib/protection-save-flow";
-import { PROTECTION_KIND_LABELS, hasVerificationEvidence, protectionChip, protectionChipFor,
+import { protectionKindName, hasVerificationEvidence, protectionChip, protectionChipFor,
   protectionRecordTitle, protectionDetail, isCustomerEditable, isCurrentProtection, protectionLifecycleLabel, sortProtectionHistory } from "../../../lib/protection-display";
 import { listenToVehicleWarranties, warrantyCertificateUrl } from "../../../lib/warranty-service";
 import { listenToVehiclePapers, listenToCustomerPapers, submitMyPaper, updateMyPaper, deleteMyPaper, daysUntil, resolvePaperEvidenceUrl, type MyPaper, type PaperPhotoPayload } from "../../../lib/paper-service";
@@ -779,12 +779,12 @@ export default function VehicleDetailScreen() {
                   {reportedProtections.map((p, i) => (
                     <Row
                       key={p.id}
-                      title={PROTECTION_KIND_LABELS[p.kind] ?? p.kind}
+                      title={protectionKindName(p)}
                       detail={<RecordDetails text={protectionDetail(p, formatDate)} />}
                       trailing={
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                           <Chip label={protectionChipFor(p, effUid ?? (auth.status === "ready" ? auth.user.uid : null))} tone="neutral" />
-                          {isCustomerEditable(p, effUid ?? (auth.status === "ready" ? auth.user.uid : null)) ? <IconAction kind="edit" label={`Edit ${PROTECTION_KIND_LABELS[p.kind] ?? p.kind}`} onPress={() => openProtectionEdit(p)} /> : null}
+                          {isCustomerEditable(p, effUid ?? (auth.status === "ready" ? auth.user.uid : null)) ? <IconAction kind="edit" label={`Edit ${protectionKindName(p)}`} onPress={() => openProtectionEdit(p)} /> : null}
                         </View>
                       }
                       last={i === reportedProtections.length - 1}
@@ -801,7 +801,7 @@ export default function VehicleDetailScreen() {
           {actionError ? <Notice title="Could not complete that" body={actionError} /> : null}
           {protEdit ? (
             <Pane pad="inset">
-              <T role="label" tone="tertiary">{`Edit ${PROTECTION_KIND_LABELS[protEdit.protection.kind] ?? protEdit.protection.kind}`}</T>
+              <T role="label" tone="tertiary">{`Edit ${protectionKindName(protEdit.protection)}`}</T>
               <T role="caption" tone="secondary">Marked as added by you - AutoDeck has not verified it. Warranty years alone do not create an expiry date.</T>
               <View pointerEvents={protBusy ? "none" : "auto"} accessibilityState={{ busy: protBusy }} style={{gap:20,...(protBusy?{opacity:.6}:{})}}>
                 {/* Handlers are guarded too: pointer-events alone does not

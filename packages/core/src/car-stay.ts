@@ -7,8 +7,8 @@ import type { OperatingHours } from "./types/studio.js";
 /** `days` is what the customer is told. `until` is the day the car goes home, "YYYY-MM-DD" in studio time. */
 export interface CarStay { days: number; until: string }
 
-/** Paint film and ceramic stay 2 days. Everything else goes home when the work is done. */
-const STAY_DAYS: Partial<Record<ServiceKind, number>> = { film: 2, "sprayed-film": 2, "colour-film": 2, ceramic: 2 };
+/** Paint film, ceramic and PPC stay 2 days. Everything else goes home when the work is done. */
+const STAY_DAYS: Partial<Record<ServiceKind, number>> = { film: 2, "sprayed-film": 2, "colour-film": 2, ceramic: 2, ppc: 2 };
 export const stayDays = (services: readonly MapService[]): number => Math.max(0, ...services.map((s) => STAY_DAYS[serviceKind(s)] ?? 0));
 
 const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10);

@@ -1,5 +1,6 @@
 import type { TimelineItem } from "./car-timeline";
 import { whenText, SOON_DAYS } from "./car-timeline";
+import { isPpc } from "@autodeck/core";
 
 // Protection plan for one car: e-warranty cards and the milestones they create.
 // Pure. Every date comes from a sealed AutoDeck warranty or a protection the customer reported;
@@ -9,7 +10,7 @@ const DAY = 86_400_000;
 /** Maintenance coat interval for coatings (studio rule, Dec 2026). */
 export const COAT_EVERY_MONTHS = 6;
 
-export type ProtectionKindLabel = "Ceramic" | "PPF" | "PPS" | "Film" | "Protection";
+export type ProtectionKindLabel = "Ceramic" | "PPC" | "PPF" | "PPS" | "Film" | "Protection";
 
 export type WarrantyInput = {
   id: string;
@@ -52,6 +53,7 @@ const fmt = (ms: number) => new Date(ms).toLocaleDateString("en-IN", { day: "num
 
 export function kindOf(category: string, name = ""): ProtectionKindLabel {
   const c = category.toLowerCase(), n = name.toLowerCase();
+  if (isPpc(name)) return "PPC";
   if (c === "ceramic" || c === "coating" || /ceramic|graphene|coat/.test(n)) return "Ceramic";
   if (c === "pps" || /\bpps\b|spray-on/.test(n)) return "PPS";
   if (c === "ppf" || /\bppf\b|protection film/.test(n)) return "PPF";
@@ -94,7 +96,7 @@ export function eWarrantyCards(i: { warranties: WarrantyInput[]; declared: Decla
     out.push({ ...card({ key: `w-${w.id}`, kind: kindOf(w.category, w.serviceName), title: w.label, product: w.serviceName, start, end, certificateFor: w.hasCertificate ? w.id : null, source: "autodeck", now }), at: start ?? 0 });
   }
   for (const d of i.declared) {
-    const kind = kindOf(d.kind);
+    const kind = kindOf(d.kind, d.brand ?? "");
     if (!d.brand && !d.warrantyYears) continue;
     const start = iso(d.startDate);
     const end = start !== null && d.warrantyYears ? addMonths(start, d.warrantyYears * 12) : null;
@@ -124,7 +126,7 @@ export function protectionMilestones(i: { warranties: WarrantyInput[]; declared:
   for (const d of i.declared) {
     const start = iso(d.startDate);
     if (start === null) continue;
-    const kind = kindOf(d.kind);
+    const kind = kindOf(d.kind, d.brand ?? "");
     if (d.warrantyYears) push(`dend-${d.id}`, addMonths(start, d.warrantyYears * 12), `${d.brand ? d.brand + " " : ""}${kind} warranty ends`, "As you reported it", 60);
     if (kind === "Ceramic") {
       let next = addMonths(start, COAT_EVERY_MONTHS);

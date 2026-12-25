@@ -24,7 +24,7 @@ const DOES: Readonly<Record<string, readonly Work[]>> = {
 };
 const FULL_DETAIL = "svc-wash-detail-spa";
 
-const isCoating = (s: IncludingService) => serviceKind(s) === "ceramic";
+const isCoating = (s: IncludingService) => ["ceramic", "ppc"].includes(serviceKind(s));
 const isFilm = (s: IncludingService) => servicePlace(s) === "skin";
 const overPaint = (s: IncludingService) => isCoating(s) || isFilm(s);
 
