@@ -30,8 +30,9 @@ export function VisitCancelControl({visitId,view,bill,onCancelled}:{visitId:stri
  const moneyIds=[...new Set([...(moneyFor?[moneyFor.jobId]:[]),...openMoney])],choosing=!!moneyFor&&options.some(m=>m.jobId===moneyFor.jobId);
  const money=moneyIds.map(id=><section key={id} className="of-card of-block" aria-label={`Money for ${nameOf(id)}`}><p className="of-label">{nameOf(id)}</p><VisitOriginalMoneyControl visitId={visitId} jobId={id} name={nameOf(id)} others={moneyFor?.jobId===id?moneyFor.others:''} {...(choosing&&moneyFor?.jobId===id?{onBack:()=>setMoneyFor(null)}:{})} onChanged={onCancelled}/></section>);
  const back=()=>{setJobId('');setReview(null);setState(s=>({...s,error:null}))};
- if(choosing||active&&!state.pending&&!options.length)return money.length?<>{money}</>:null;
- return<>{money}<section className="of-card of-block" aria-label="Cancel a service"><p className="of-label">Cancel a service</p>
+ // The money cards keep their place when the service list below them comes and goes, so a step under way is not restarted.
+ const list=!(choosing||active&&!state.pending&&!options.length);
+ return<>{money}{list?<section className="of-card of-block" aria-label="Cancel a service"><p className="of-label">Cancel a service</p>
   {state.scope===scope&&state.error?<p role="alert" className="of-error">{state.error}</p>:null}
   {!active?(state.error?null:<p className="of-soft">Loading</p>)
    :state.pending?<><p className="of-soft">{`We are not sure ${nameOf(state.pending.jobId)} was cancelled. Check it before you cancel another.`}</p><button className="of-btn" type="button" disabled={busy} onClick={retry}>Check now</button></>
@@ -40,5 +41,5 @@ export function VisitCancelControl({visitId,view,bill,onCancelled}:{visitId:stri
      <div className="of-reach"><button type="button" disabled={busy} onClick={back}>Keep it</button>{visibleReview&&!visibleReview.cancellation.hold?<button type="button" data-main disabled={busy} onClick={submit}>{busy?'Cancelling':'Yes, cancel'}</button>:null}</div>
     </>
    :options.map(m=><div className="of-strip" key={m.jobId}><b>{nameOf(m.jobId)}</b><button type="button" className="of-btn of-btn--small" aria-label={`Cancel ${nameOf(m.jobId)}`} disabled={busy||!bill} onClick={()=>inspect(m.jobId)}>Cancel</button></div>)}
- </section></>;
+ </section>:null}</>;
 }

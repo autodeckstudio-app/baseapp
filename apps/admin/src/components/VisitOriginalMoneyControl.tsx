@@ -126,7 +126,7 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
   const goesOn = others ? ` ${others} goes on.` : "";
   const ask = (text: string, yes: string, go: () => void) => <>
     <p className="of-soft">{text}</p>
-    <div className="of-reach">{onBack ? <button type="button" disabled={busy} onClick={onBack}>Keep it</button> : null}<button type="button" data-main disabled={busy} onClick={go}>{busy ? "Saving" : yes}</button></div>
+    <div className="of-reach of-reach--main">{onBack ? <button type="button" disabled={busy} onClick={onBack}>Keep it</button> : null}<button type="button" data-main disabled={busy} onClick={go}>{busy ? "Saving" : yes}</button></div>
   </>;
 
   let body: ReactNode = null;
@@ -151,7 +151,7 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
       const past = !!r.completedLegs?.includes(leg);
       return <label key={leg} className="of-tick"><input type="checkbox" checked={unusedLegs.includes(leg)} disabled={busy || past} onChange={(e) => setUnusedLegs((v) => (e.target.checked ? [...v, leg] : v.filter((l) => l !== leg)))} /><span>{legWord(leg)}{past ? ", already done" : ""}</span></label>;
     })}
-    <div className="of-reach">{onBack ? <button type="button" disabled={busy} onClick={onBack}>Keep it</button> : null}<button type="button" data-main disabled={busy} onClick={() => void run(async (live) => { await look(live, unusedLegs); })}>Next</button></div>
+    <div className="of-reach of-reach--main">{onBack ? <button type="button" disabled={busy} onClick={onBack}>Keep it</button> : null}<button type="button" data-main disabled={busy} onClick={() => void run(async (live) => { await look(live, unusedLegs); })}>Next</button></div>
   </>;
   else if (r.kind === "cancellation_review") {
     const kept = [r.feePaise ? `${formatPaise(r.feePaise)} late fee` : "", r.transportDetails?.retainedPaise ? `${formatPaise(r.transportDetails.retainedPaise)} for the trip` : ""].filter(Boolean).join(" and ");
