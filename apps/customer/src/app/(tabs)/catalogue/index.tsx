@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { PPF_CUSTOMER_OPTIONS, carLook, type CarPaint, type Service } from "@autodeck/core";
+import { PPF_CUSTOMER_OPTIONS, carLook, protectionLevel, sameBrand, isPaintProtection, type CarPaint, type Service } from "@autodeck/core";
 import { stage } from "@autodeck/ui/tokens";
 import { useAuth } from "../../../hooks/useAuth";
 import { useCataloguePublication } from "../../../hooks/useCataloguePublication";
@@ -34,7 +34,7 @@ const NONE: Service[] = [];
 
 export default function ServicesScreen() {
   const router = useRouter(), auth = useAuth();
-  const params = useLocalSearchParams<{ home?: string; family?: string; brand?: string; work?: string; cat?: string; need?: string; p?: string; returnTo?: string; homeEntry?: string; review?: string }>();
+  const params = useLocalSearchParams<{ home?: string; family?: string; brand?: string; work?: string; cat?: string; need?: string; p?: string; returnTo?: string; homeEntry?: string; review?: string; level?: string }>();
   const owner = auth.status === "ready" ? `${auth.user.uid}:${auth.claims.tenantId}` : auth.status === "unauthenticated" ? "guest" : null;
   const ownerNow = useRef(owner), turn = useRef(0);
   ownerNow.current = owner;
@@ -54,9 +54,10 @@ export default function ServicesScreen() {
 
   const all = useMemo(() => (menu && menu.owner === owner ? currentServices(menu.list) : NONE), [menu, owner]);
   const path = routePath(params, all), view = areaView(path);
-  const [level, setLevel] = useState<Level | null>(null), [tried, setTried] = useState<CarPaint | null>(null), [carPicker, setCarPicker] = useState(false);
-  const here = JSON.stringify([path.home, path.family]);
-  useEffect(() => setLevel(null), [here]);
+  // The open protection is part of the address, so Back from a brand returns to the same one.
+  const level = isPaintProtection(params.level) ? params.level : null, setLevel = (l: Level) => router.setParams({ level: l } as never);
+  const [tried, setTried] = useState<CarPaint | null>(null), [carPicker, setCarPicker] = useState(false);
+  const here = JSON.stringify([path.home, path.family, path.brand]);
   const cars = usePricingVehicle(), car = cars.vehicle, look = carLook(car), paint = paintOf(car?.color);
   const guest = auth.status === "unauthenticated", size = guest ? null : cars.category;
   const prices = useVehiclePrices(all, size), cart = useVisitCart(all);
@@ -64,7 +65,7 @@ export default function ServicesScreen() {
 
   const go = (next: ServicesPath) => router.push({ pathname: "/(tabs)/catalogue", params: pathParams(next) });
   // Areas change in place: the address follows, the page does not reload, and Back still leaves Services.
-  const toArea = (area: AreaKey, l?: Level) => { router.setParams({ ...pathParams(areaPath(area)), family: undefined, brand: undefined, work: undefined, cat: undefined, need: undefined, p: undefined, returnTo: undefined, homeEntry: undefined } as never); setLevel(l ?? null); };
+  const toArea = (area: AreaKey, l?: Level) => { router.setParams({ ...pathParams(areaPath(area)), family: undefined, brand: undefined, work: undefined, cat: undefined, need: undefined, p: undefined, returnTo: undefined, homeEntry: undefined, level: l } as never); };
   const open = (s: Service) => router.push({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id, ...(params.returnTo === "home" ? catalogueReturnParams(path, params.homeEntry) : {}) } });
   const help = (text: string) => router.push({ pathname: "/(tabs)/help", params: { service: text } });
   const ask = (s: Service) => (guest ? requireSignIn(router, `/quote-request?serviceId=${s.id}`) : router.push({ pathname: "/(tabs)/quote-request", params: { serviceId: s.id } }));
@@ -91,9 +92,9 @@ export default function ServicesScreen() {
       if (params.returnTo === "home") { const parent = homeCatalogueBack(path, params.homeEntry); return parent ? router.replace({ pathname: "/(tabs)/catalogue", params: { ...pathParams(parent), returnTo: "home", homeEntry: params.homeEntry ?? "" } }) : router.navigate("/(tabs)"); }
       return router.canGoBack() ? router.back() : router.replace({ pathname: "/(tabs)/catalogue", params: pathParams(areaPath(view.area)) });
     };
-    const film: AskRow[] = list.kinds.includes("film") ? PPF_CUSTOMER_OPTIONS.filter((o) => o.key !== "full_body").map((o) => ({ key: o.key, title: o.label, sub: null, onPress: () => help(`PPF: ${o.label}`) })) : [];
-    const refs: AskRow[] = referenceChoices([...all], catalogueReferences()).filter((r) => { const at = referencePlacement(r); return at.home === list.home && at.family === list.family; }).map((r) => ({ key: r.key, title: r.name, sub: r.brand || null, onPress: () => router.push({ pathname: "/(tabs)/catalogue/enquiry", params: { id: r.key } }) }));
-    return <Screen appBar="Services" onBack={back} scrollIdentity={here} header={<HeadRow title={list.title} sub="Lowest price first" object={list.object} />} bottomClearance={bar ? 150 : 96} dock={bar}>{trouble}{waiting ?? <ServicesList key={here} p={p} list={list} brand={path.brand} asks={[...film, ...refs]} />}</Screen>;
+    const film: AskRow[] = list.kinds.includes("film") && !path.brand ? PPF_CUSTOMER_OPTIONS.filter((o) => o.key !== "full_body").map((o) => ({ key: o.key, title: o.label, sub: null, onPress: () => help(`PPF: ${o.label}`) })) : [];
+    const refs: AskRow[] = referenceChoices([...all], catalogueReferences()).filter((r) => { const at = referencePlacement(r); return at.home === list.home && at.family === list.family && (!path.brand || sameBrand(r.brand, path.brand)); }).map((r) => ({ key: r.key, title: r.name, sub: r.brand || null, onPress: () => router.push({ pathname: "/(tabs)/catalogue/enquiry", params: { id: r.key } }) }));
+    return <Screen appBar="Services" onBack={back} scrollIdentity={here} header={<HeadRow title={path.brand ?? list.title} sub={path.brand && list.family === protectionLevel(view.level).name ? `${protectionLevel(view.level).long}, lowest price first` : "Lowest price first"} object={list.object} />} bottomClearance={bar ? 150 : 96} dock={bar}>{trouble}{waiting ?? <ServicesList key={here} p={p} list={list} brand={path.brand} asks={[...film, ...refs]} />}</Screen>;
   }
   const now = { ...view, level: level ?? view.level };
   const search = <Pressable accessibilityRole="button" accessibilityLabel="Search services" onPress={() => router.navigate("/(tabs)/search")} style={{ width: 44, height: 44, alignItems: "center", justifyContent: "center", ...(guest ? { marginRight: 8 } : {}) }}><NavIcon name="search" size={22} color={stage.onNight} cut={stage.night} /></Pressable>;

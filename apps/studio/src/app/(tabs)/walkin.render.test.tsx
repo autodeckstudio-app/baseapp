@@ -16,6 +16,8 @@ const SERVICES = vi.hoisted(() => [
   { id: "wash", name: "SAMPLE Wash", category: "washing", requiredBayType: "wash", basePrice: 10000, active: true },
   { id: "deep", name: "SAMPLE Deep wash", category: "washing", requiredBayType: "wash", basePrice: 20000, active: true },
   { id: "coat", name: "SAMPLE Ceramic", category: "ceramic", requiredBayType: "protection", basePrice: 900000, active: true },
+  { id: "f1", name: "SAMPLE Film one", brand: "Brand A", category: "ppf", requiredBayType: "protection", basePrice: 9000000, active: true },
+  { id: "f2", name: "SAMPLE Film two", brand: "Brand B", category: "ppf", requiredBayType: "protection", basePrice: 8000000, active: true },
   { id: "svc-wash-regular", name: "SAMPLE Plain wash", category: "washing", requiredBayType: "wash", basePrice: 10000, active: true },
   { id: "look", name: "SAMPLE Brake noise", category: "garage", requiredBayType: "general", basePrice: 0, priceOnRequest: true, active: true },
   { id: "first-look", name: "OFFLINE FIRST LOOK", category: "washing", requiredBayType: "wash", basePrice: 0, active: true, customerMenu: { bookingMode: "walk_in", home: "washing", family: "Car wash", priceMode: "quote", priceNote: "", priceCondition: "" } },
@@ -53,6 +55,12 @@ beforeEach(() => {
   h.cars.mockResolvedValue([]); h.vehicle.mockResolvedValue(creta); h.job.mockResolvedValue({ job: { id: "j1" } });
 });
 
+it("protection goes kind, brand, product; a kind with one brand skips the brand", async () => {
+  const el = await open(); await tap(el, "Protection"); await tap(el, "Paint protection film");
+  expect(text(el)).toContain("Brand A"); expect(text(el)).not.toContain("SAMPLE Film");
+  await tap(el, "Brand A"); expect(text(el)).toContain("SAMPLE Film one"); expect(text(el)).not.toContain("SAMPLE Film two");
+  await tap(el, "Ceramic coating"); expect(text(el)).toContain("SAMPLE Ceramic"); expect(text(el)).not.toContain("Brand A");
+});
 describe("a car we have not seen before", () => {
   const asha = { id: "c", name: "Asha Rao", email: "asha@example.com", phone: null };
   async function fill(el: El) { await newCar(el); await type(el, "Name", "Asha Rao"); await type(el, "Email, to see the visit in the app", "Asha@example.com"); }

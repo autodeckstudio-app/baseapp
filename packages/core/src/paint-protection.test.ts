@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCarReport } from "./car-report.js";
 import { workParts } from "./job-card.js";
-import { PAINT_PROTECTION, PROTECTION_ASKS, PROTECTION_LEVELS, isPaintProtection, levelOfRecord, levelOfService } from "./paint-protection.js";
+import { brandsOf, sameBrand, serviceBrand, PAINT_PROTECTION, PROTECTION_ASKS, PROTECTION_LEVELS, isPaintProtection, levelOfRecord, levelOfService } from "./paint-protection.js";
 import { targetableRecords } from "./protection-declaration.js";
 import { SERVICE_HOMES } from "./service-homes.js";
 import type { MapService } from "./service-map.js";
@@ -35,4 +35,21 @@ describe("the four paint protections", () => {
     expect(report.cover.map((c) => c.label).sort()).toEqual(PROTECTION_LEVELS.map((l) => l.long).sort());
   });
   it("only film is said to take the hit from stones", () => expect(PROTECTION_LEVELS.filter((l) => l.says[0] === "Takes the hit").map((l) => l.key)).toEqual(["ppf"]));
+});
+
+describe("brands under a protection, products under a brand", () => {
+  const of = (name: string, brand: string | null, category: MapService["category"] = "ppf", family = "PPF") => ({ ...make(name, category, family), brand });
+  it("groups products by brand and keeps the order given", () => {
+    const groups = brandsOf([of("AVVYX Prime", "AVVYX"), of("Loose film", null), of("Garware Plus", "Garware"), of("AVVYX Shield", "AVVYX")]);
+    expect(groups.map((g) => [g.name, g.products.map((s) => s.name)])).toEqual([["AVVYX", ["AVVYX Prime", "AVVYX Shield"]], ["Garware", ["Garware Plus"]], [null, ["Loose film"]]]);
+  });
+  it("PPS is AutoDeck's own brand, and no other unnamed product is called ours", () => {
+    expect(serviceBrand(of("Standard PPS", "Standard", "ppf", "PPS"))).toBe("AutoDeck");
+    expect(serviceBrand(of("Some film", "Standard"))).toBeNull();
+    expect(serviceBrand(of("Keramic PPC", "Keramic", "ceramic", "Ceramic"))).toBe("Keramic");
+  });
+  it("two spellings of one brand are one group", () => {
+    expect(sameBrand("Car Pro", "CarPro")).toBe(true);
+    expect(brandsOf([of("Koch Chemie Body", "Koch Chemie", "ceramic", "Ceramic"), of("Koch-Chemie Neo", "Koch-Chemie", "ceramic", "Ceramic")])).toHaveLength(1);
+  });
 });

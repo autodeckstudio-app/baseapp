@@ -1,7 +1,7 @@
 // One service: the result first, then what you get, who it is for, what fits next to it, how the visit goes, and one
 // button. Everything longer waits behind a word. The bay time of a service is never shown (owner, 12 Nov).
 import { View } from "react-native";
-import { SERVICE_GUIDES, goesWith, paintOfLook, pricedByRequest, serviceKind, visitAfterCare, visitClash, visitQuestions, type CarLook, type Service } from "@autodeck/core";
+import { SERVICE_GUIDES, goesWith, levelOfService, sameBrand, serviceBrand, paintOfLook, pricedByRequest, serviceKind, visitAfterCare, visitClash, visitQuestions, type CarLook, type Service } from "@autodeck/core";
 import type { VisitCart } from "../../hooks/useVisitCart";
 import type { VisitPrice } from "../../hooks/useVisitPrice";
 import { visitTips } from "../../lib/after-visit";
@@ -93,6 +93,7 @@ export function ServiceView(p: ServiceViewProps) {
   const what = included(s), fits = fitsOf(s), dock = serviceDock(p);
   const extras = cart.can(s) ? goesWith([s], menu.filter((x) => x.id !== s.id && cart.can(x) && !needsFreeCheck(x)), visitClash) : [];
   const same = ofKinds(menu, [kind]).filter((x) => x.id !== s.id);
+  const level = levelOfService(s), brand = serviceBrand(s), family = level && brand ? same.filter((x) => sameBrand(serviceBrand(x), brand)) : [];
   const facts = visitQuestions([s], { colour: p.car?.colour ?? null });
   const guide = SERVICE_GUIDES[servicePlacement(s)?.home as keyof typeof SERVICE_GUIDES];
   // The area's general advice talks about window film; wraps and accessories only take what is about them.
@@ -101,7 +102,7 @@ export function ServiceView(p: ServiceViewProps) {
   const specs = keramikSpecs(s.id), sourced = serviceManufacturerFacts(s), demo = protectsPaint(kind);
   const extra = (x: Service) => { if (!cart.has(x.id) && !cart.has(s.id) && !cart.toggle(s)) return; cart.toggle(x); };
   const swap = cart.swap;
-  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} look={p.look} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : name} gutter={gutter} bar={bar} />}
+  return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} look={p.look} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : level && brand ? `${name}, ${brand} ${level.name}` : name} gutter={gutter} bar={bar} />}
     dock={<Dock testID="service-dock" price={dock.price} sub={dock.sub} main={dock.main} other={dock.other} note={cart.note ? <SayLine text={swap ? `${cart.note} ${p.price(swap.better) ?? ""}`.trim() : cart.note} onClose={cart.hush} action={swap ? { label: "Swap", onPress: cart.takeSwap } : null} /> : null} />}>
     <Section name="What you get"><Ticks items={what.top} /></Section>
     <FitBoxes yes={fits.yes} no={fits.no} />
@@ -119,7 +120,8 @@ export function ServiceView(p: ServiceViewProps) {
         ...(guide?.questions ?? []).filter((q) => about(q.ask) && !/cost|book/i.test(q.ask)).map((q) => ({ title: q.ask, lines: [q.answer] })),
       ]} />
       <Panel>
-        {same.length ? <PanelRow object={words.object} title={`Other choices in ${AREAS.find((a) => a.key === areaOf(s))!.name}`} word="Compare" onPress={() => p.onPath(kindPath(kind))} /> : null}
+        {family.length ? <PanelRow object={words.object} title={`More from ${brand}`} word="Compare" onPress={() => p.onPath({ ...kindPath(kind), brand: brand! })} /> : null}
+        {same.length > family.length ? <PanelRow object={words.object} title={level ? `Other ${level.name === "Ceramic" ? "ceramic" : level.name} brands` : `Other choices in ${AREAS.find((a) => a.key === areaOf(s))!.name}`} word="Compare" onPress={() => p.onPath(kindPath(kind))} /> : null}
         <PanelRow object="document" title="Still unsure?" sub="Ask us, no booking needed" word="Ask" onPress={p.onAskStudio} />
       </Panel>
     </View></Section>

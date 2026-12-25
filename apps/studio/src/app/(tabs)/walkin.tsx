@@ -5,7 +5,7 @@ import { Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import type { Customer, PriceBreakdown, ProtectionCosmeticKind, Service, ServiceJob, StudioConfig, Vehicle, VehicleCategory, VisitIntakeRead } from "@autodeck/core";
-import { PROTECTION_LEVELS, levelOfService, VISIT_SERVICES_MAX, visitClash, alignedCustomerPriceLabel, jobHoldsBay, normalizeSegment, segmentLabel, servicePlacement } from "@autodeck/core";
+import { PROTECTION_LEVELS, brandsOf, levelOfService, VISIT_SERVICES_MAX, visitClash, alignedCustomerPriceLabel, jobHoldsBay, normalizeSegment, segmentLabel, servicePlacement } from "@autodeck/core";
 import { Button, LoadingState, TextInput, formatPaise } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { Choice, NewCarFields, QUARTER, SizeChoices, THIRD } from "../../components/NewCarFields";
@@ -54,6 +54,7 @@ export default function NewCarScreen() {
   const services = catalogue.services;
   const [area, setArea] = useState<WorkArea | null>(null);
   const [level, setLevel] = useState<ProtectionCosmeticKind | null>(null);
+  const [brand, setBrand] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [adding, setAdding] = useState(false);
   const [notes, setNotes] = useState("");
@@ -228,7 +229,9 @@ export default function NewCarScreen() {
   const face = vehicle ? carFace(vehicle) : null;
   const bookable = services.filter((s) => !s.customerMenu?.bookingMode);
   const list = area ? bookable.filter((s) => inArea(s, area) && (area !== "paint" || (levelOfService(s)?.key ?? null) === level)) : [];
-  const shown = area === "unsure" && !list.length ? bookable : list;
+  // Protection goes kind, brand, product. A kind with one brand goes straight to its products.
+  const brands = area === "paint" && level ? brandsOf(list) : [], askBrand = brands.length > 1;
+  const shown = area === "unsure" && !list.length ? bookable : askBrand ? brands.find((b) => (b.name ?? "Other") === brand)?.products ?? [] : list;
   const bay = free.find((b) => b.id === bayId);
   const go = multi ? "Ask the customer" : "Car is here";
   const button = <Button label={go} fullWidth loading={busy} disabled={busy || Boolean(problem) || catalogue.loading} onPress={() => void carIsHere()} />;
@@ -305,11 +308,12 @@ export default function NewCarScreen() {
         ) : (
           <Section title={adding ? "What else?" : "What is it here for?"}>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-              {WORK_AREAS.map((a) => <Choice key={a.id} label={a.label} width={THIRD} on={area === a.id} onPress={() => { setArea(a.id); setLevel(null); setError(null); }} />)}
+              {WORK_AREAS.map((a) => <Choice key={a.id} label={a.label} width={THIRD} on={area === a.id} onPress={() => { setArea(a.id); setLevel(null); setBrand(null); setError(null); }} />)}
             </View>
-            {area === "paint" ? <View accessibilityLabel="Which protection" style={{ flexDirection: "row", gap: 8 }}>{PROTECTION_LEVELS.map((l) => <Choice key={l.key} label={l.name} spoken={l.long} width={QUARTER} on={level === l.key} onPress={() => setLevel(l.key)} />)}</View> : null}
+            {area === "paint" ? <View accessibilityLabel="Which protection" style={{ flexDirection: "row", gap: 8 }}>{PROTECTION_LEVELS.map((l) => <Choice key={l.key} label={l.name} spoken={l.long} width={QUARTER} on={level === l.key} onPress={() => { setLevel(l.key); setBrand(null); }} />)}</View> : null}
+            {askBrand ? <View accessibilityLabel="Which brand" style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{brands.map((b) => { const name = b.name ?? "Other"; return <Choice key={name} label={name} width={THIRD} on={brand === name} onPress={() => setBrand(name)} />; })}</View> : null}
             {area && catalogue.loading ? <Quiet>Loading</Quiet> : null}
-            {area && !catalogue.loading && (area !== "paint" || level || shown.length) ? shown.length ? <Panel>{shown.map((s) => <ListRow key={s.id} title={s.name} end={alignedCustomerPriceLabel(s)} tone="ink" onPress={() => pickService(s)} />)}</Panel> : <Quiet>Nothing here yet.</Quiet> : null}
+            {area && !catalogue.loading && (area !== "paint" || level || shown.length) && (!askBrand || brand) ? shown.length ? <Panel>{shown.map((s) => <ListRow key={s.id} title={s.name} end={alignedCustomerPriceLabel(s)} tone="ink" onPress={() => pickService(s)} />)}</Panel> : <Quiet>Nothing here yet.</Quiet> : null}
             {adding ? <Panel><ListRow title="Nothing else" end="Back" onPress={() => setAdding(false)} /></Panel> : null}
           </Section>
         )}

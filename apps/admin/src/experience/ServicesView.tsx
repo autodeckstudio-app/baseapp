@@ -2,9 +2,9 @@
 
 // Services: the menu customers book from, one card for each part of it. A tap opens the service in the side panel.
 // What is saved here waits as a change until it is checked and published (CatalogueReview).
-import { useEffect, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { BayType, Service, ServiceCategory, VehicleCategory, WarrantyDurationUnit } from "@autodeck/core";
-import { formatDuration, PROTECTION_LEVELS, levelOfService, alignedCustomerPriceLabel, alignedCustomerWarranty, SERVICE_HOMES, alignedCustomerServices, isOnCustomerMenu, servicePlacement, referencePlacement, referenceChoices } from "@autodeck/core";
+import { formatDuration, PROTECTION_LEVELS, brandsOf, levelOfService, sameBrand, serviceBrand, alignedCustomerPriceLabel, alignedCustomerWarranty, SERVICE_HOMES, alignedCustomerServices, isOnCustomerMenu, servicePlacement, referencePlacement, referenceChoices } from "@autodeck/core";
 import type { IconName } from "@autodeck/ui/theme";
 import { formatPaise } from "../lib/format";
 import { uploadServiceImage } from "../lib/service-image";
@@ -61,6 +61,14 @@ export function ServicesView(p: {
   const refLevel=(r:Parameters<typeof referencePlacement>[0])=>PROTECTION_LEVELS.find(l=>l.name===referencePlacement(r).family)?.name??'Other protection';
   const homes=(cat==='stored'?['stored']:present).filter(key=>storedReferences.length>0||rows.some(s=>displayHome(s)===key)||refRows.some(r=>referencePlacement(r).home===key));
   const sections=homes.flatMap((home)=>home!=='paint'?[{key:home,home,title:'',level:null as string|null}]:[...PROTECTION_LEVELS.map(l=>l.name),'Other protection'].filter(level=>rows.some(s=>displayHome(s)==='paint'&&levelOf(s)===level)||refRows.some(r=>referencePlacement(r).home==='paint'&&refLevel(r)===level)).map(level=>({key:level,home,title:level,level:level as string|null})));
+  // Under each protection comes the brand, and under the brand its products. One brand needs no second heading.
+  const brandsIn=(home:string,level:string|null):{name:string|null;only:((brand:string|null)=>boolean)|null}[]=>{
+    if(!level||level==='Other protection')return[{name:null,only:null}];
+    const own=rows.filter(s=>displayHome(s)===home&&levelOf(s)===level),asked=refRows.filter(r=>referencePlacement(r).home===home&&refLevel(r)===level);
+    const names=[...brandsOf(own).map(b=>b.name),...asked.map(r=>r.brand??null)].filter((n,i,all)=>all.findIndex(x=>sameBrand(x,n))===i);
+    return names.map(n=>({name:n??'No brand set',only:(brand:string|null)=>sameBrand(brand,n)}));
+  };
+  const brandNames=[...new Set(p.services.flatMap(s=>serviceBrand(s)??[]))].sort((a,b)=>a.localeCompare(b));
   const groupLabel=(key:string)=>SERVICE_HOMES.find(h=>h.key===key)?.label??'Not on the menu';
   const result = draft ? toServicePayload(draft) : null;
   const set = (patch: Partial<ServiceDraft>) => draft && setDraft({ ...draft, ...patch });
@@ -106,14 +114,17 @@ export function ServicesView(p: {
         <div className="of-pages">
           {sections.map(({ key, home: g, title, level }) => (
             <Sec key={key} title={title || groupLabel(g)}>
+              {brandsIn(g, level).map(({ name, only }) => <Fragment key={name ?? "all"}>
+              {name ? <h3 className="of-brand">{name}</h3> : null}
               <Rows>
-                {rows.filter((s) => displayHome(s) === g && (!level || levelOf(s) === level)).map((s) => <Row key={s.id} onPress={() => open(s)} pic={pic(s)} title={s.name} sub={line(s)} end={price(s)} tone="plain" />)}
-                {refRows.filter((r) => referencePlacement(r).home === g && (!level || refLevel(r) === level)).map((r) => {
+                {rows.filter((s) => displayHome(s) === g && (!level || levelOf(s) === level) && (!only || only(serviceBrand(s)))).map((s) => <Row key={s.id} onPress={() => open(s)} pic={pic(s)} title={s.name} sub={line(s)} end={price(s)} tone="plain" />)}
+                {refRows.filter((r) => referencePlacement(r).home === g && (!level || refLevel(r) === level) && (!only || only(r.brand ?? null))).map((r) => {
                   const record = p.services.find((s) => s.catalogueEntryKind === "enquiry" && s.referenceKey === r.key);
                   return <Row key={`reference:${r.key}`} {...(record ? { onPress: () => open(record) } : {})} pic={<span className="of-glyph" aria-hidden="true"><Icon name={HOME_ICON[g] ?? "tools"} size={24} /></span>} title={refName(r)} sub="Customers ask, you quote" end="Quote" tone="plain" />;
                 })}
                 {g === "stored" ? storedReferences.map((s) => <Row key={s.id} onPress={() => open(s)} title={s.name} sub="Quote only, removed. Old quotes are kept." end="Open" />) : null}
               </Rows>
+              </Fragment>)}
             </Sec>
           ))}
         </div>
@@ -173,7 +184,7 @@ export function ServicesView(p: {
               <Named name="Group"><input className="of-field" value={draft.customerMenu?.family ?? ""} onChange={(e) => setMenu({ family: e.target.value })} placeholder="Exterior wash" /></Named>
               <div className="of-pair">
                 <Named name="Kind"><select className="of-field" value={draft.category} onChange={(e) => set({ category: e.target.value as ServiceCategory })}>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_NAME[c]}</option>)}</select></Named>
-                <Named name="Brand, if any"><input className="of-field" value={draft.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Gyeon" /></Named>
+                <Named name="Brand"><input className="of-field" list="service-brands" value={draft.brand} onChange={(e) => set({ brand: e.target.value })} placeholder="Garware" /><datalist id="service-brands">{brandNames.map((b) => <option key={b} value={b} />)}</datalist></Named>
               </div>
               <div className="of-pair">
                 <Named name="Place in the list"><input className="of-field" inputMode="numeric" value={draft.displayOrder} onChange={(e) => set({ displayOrder: e.target.value })} /></Named>

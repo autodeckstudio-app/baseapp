@@ -38,3 +38,28 @@ export function levelOfRecord(p: { kind: string; provider?: string | null | unde
   if (p.kind === "ppf" && /\bpps\b/i.test(p.provider ?? "")) return LEVEL.pps;
   return LEVEL[p.kind];
 }
+
+// Under each protection comes the brand, and under the brand its products. The price belongs to the product.
+/** PPS is AutoDeck's own, in-house brand. */
+export const OUR_BRAND = "AutoDeck";
+const UNNAMED = /^(standard|add-?ons|autodeck( care)?)?$/i;
+/** Who makes it. Null when Office has not named a brand: we never guess that a product is ours. */
+export function serviceBrand(s: MapService & { brand?: string | null | undefined }): string | null {
+  const brand = (s.brand ?? "").trim();
+  if (!UNNAMED.test(brand)) return brand;
+  return /^autodeck$/i.test(brand) || serviceKind(s) === "sprayed-film" ? OUR_BRAND : null;
+}
+/** "Car Pro", "CarPro" and "car-pro" are one brand. */
+export const sameBrand = (a: string | null | undefined, b: string | null | undefined): boolean => brandKey(a) === brandKey(b);
+const brandKey = (brand: string | null | undefined): string => (brand ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+export interface BrandGroup<S> { name: string | null; products: S[] }
+/** The products under their brands. Brands and products keep the order they came in; products with no brand come last. */
+export const brandsOf = <S extends MapService & { brand?: string | null | undefined }>(products: readonly S[]): BrandGroup<S>[] => groupByBrand(products, serviceBrand);
+export function groupByBrand<S>(products: readonly S[], brandOf: (s: S) => string | null): BrandGroup<S>[] {
+  const groups: BrandGroup<S>[] = [];
+  for (const s of products) {
+    const name = brandOf(s), group = groups.find((g) => sameBrand(g.name, name));
+    if (group) group.products.push(s); else groups.push({ name, products: [s] });
+  }
+  return [...groups.filter((g) => g.name), ...groups.filter((g) => !g.name)];
+}

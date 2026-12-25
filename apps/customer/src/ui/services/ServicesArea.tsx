@@ -2,7 +2,7 @@
 // the next choices under it. Products, brands and every other price are one tap further, never on this page.
 import { useState } from "react";
 import { View } from "react-native";
-import { PROTECTION_ASKS, paintOfLook, type CarLook, type CarPaint, type Service } from "@autodeck/core";
+import { OUR_BRAND, PROTECTION_ASKS, brandsOf, paintOfLook, serviceBrand, type CarLook, type CarPaint, type Service } from "@autodeck/core";
 import { inPaint } from "../../lib/car-shots";
 import { AREAS, GUIDE, LEVELS, areaOf, asksForPrice, byPrice, guideResult, kindOf, kindPath, kindRows, kindWords, monthlyLine, ofKinds, oneFact, pickFor, plainName, productName, rowFact, type AreaKey, type AreaPick, type AreaView, type GuideAnswer, type KindRow, type Level } from "../../lib/services-area";
 import { needsFreeCheck } from "../../lib/service-cart";
@@ -10,7 +10,7 @@ import type { ServicesPath } from "../../lib/services-navigation";
 import { TabPills } from "../TabPills";
 import { Panel, PanelRow, Section, type Material } from "../floor";
 import { PaintDemo } from "./PaintDemo";
-import { AreaTabs, PaintDots, PickCard, ProductMark, WorkScene } from "./service-pieces";
+import { AreaTabs, BrandMark, PaintDots, PickCard, ProductMark, WorkScene } from "./service-pieces";
 import type { ReactNode } from "react";
 
 export interface ServicesPageProps {
@@ -36,21 +36,35 @@ export function ServicesAreaScene({ view, look, tried, gutter, bar, onArea, onTr
   </WorkScene>;
 }
 
-function Pick({ p, pick, material, forCar }: { p: ServicesPageProps; pick: AreaPick; material: Material; forCar: string }) {
+function Pick({ p, pick, material, forCar, name }: { p: ServicesPageProps; pick: AreaPick; material: Material; forCar: string; name?: string | undefined }) {
   const s = pick.best, w = kindWords(kindOf(s)), ask = asksForPrice(s);
-  return <PickCard testID="services-pick" material={material} object={w.object} kicker={`Our pick${forCar}`} name={plainName(s)} line={oneFact(s)} price={ask ? null : p.price(s)} note={ask ? "Price first, then work" : monthlyLine(s, p.amount(s))} action={ask ? "Ask for a price" : "See it"} onPress={() => (ask ? p.onAsk(s) : p.onOpen(s))} />;
+  return <PickCard testID="services-pick" material={material} object={w.object} kicker={`Our pick${forCar}`} name={name ?? plainName(s)} line={oneFact(s)} price={ask ? null : p.price(s)} note={ask ? "Price first, then work" : monthlyLine(s, p.amount(s))} action={ask ? "Ask for a price" : "See it"} onPress={() => (ask ? p.onAsk(s) : p.onOpen(s))} />;
 }
-/** The two other choices, and everything behind them. */
-function Others({ p, pick, all }: { p: ServicesPageProps; pick: AreaPick; all?: { title: string; path: ServicesPath } | undefined }) {
+/** The two other choices. */
+function Others({ p, pick }: { p: ServicesPageProps; pick: AreaPick }) {
   // The same kind of work as the pick is told apart by its product, not by the same words again.
   const name = (s: Service) => (plainName(s) === plainName(pick.best) ? `${s.brand ?? ""} ${productName(s)}`.trim() : plainName(s));
   const row = (s: Service | null, word: string) => (s ? <PanelRow key={s.id} title={name(s)} sub={rowFact(s, word)} value={p.price(s)} label={`${name(s)}, ${word.toLowerCase()}, ${p.price(s) ?? "price loading"}`} onPress={() => p.onOpen(s)} /> : null);
   return <Panel testID="services-others">
     {row(pick.less, "Costs less")}
     {row(pick.more, pick.moreWord)}
-    {all ? <PanelRow title={all.title} word="See all" onPress={() => p.onPath(all.path)} /> : null}
   </Panel>;
 }
+/** The brands under one protection, lowest price first. A brand opens its products; a brand with one product opens it. */
+function Brands({ p, level, list }: { p: ServicesPageProps; level: (typeof LEVELS)[number]; list: readonly Service[] }) {
+  const brands = brandsOf(byPrice(list)), path = kindPath(level.kind), things = level.kind === "film" || level.kind === "sprayed-film" ? "films" : "coatings";
+  if (list.length < 2) return null;
+  return <Section name="Brands" testID="protection-brands"><Panel>
+    {brands.map((b) => {
+      const one = b.products[0]!, many = b.products.length > 1, shown = priceWord(p, one), title = b.name ?? "Other";
+      const value = shown.value && many && !shown.value.startsWith("From") ? `From ${shown.value}` : shown.value;
+      return <PanelRow key={title} mark={<BrandMark id={one.id} object={kindWords(level.kind).object} />} title={title} sub={many ? `${b.products.length} ${things}` : productName(one)} value={value} word={shown.word} onPress={() => (many && b.name ? p.onPath({ ...path, brand: b.name }) : p.onOpen(one))} />;
+    })}
+    <PanelRow title={level.all} word="See all" onPress={() => p.onPath(path)} />
+  </Panel></Section>;
+}
+/** "Garware Premium": the brand and its product. Our own brand has one product, called by the kind of work. */
+const brandedName = (s: Service, level: (typeof LEVELS)[number]) => { const brand = serviceBrand(s); return brand === OUR_BRAND ? `${brand} ${level.name}` : brand ? `${brand} ${productName(s)}` : plainName(s); };
 /** One row for each other kind of work: straight to the service when there is one, else to its list. */
 function Kinds({ p, rows, name }: { p: ServicesPageProps; rows: KindRow[]; name: string }) {
   if (!rows.length) return null;
@@ -84,7 +98,8 @@ export function ServicesArea({ p, view, car, paint, colour, onLevel, onArea, onC
     const l = LEVELS.find((x) => x.key === view.level)!, list = ofKinds(p.all, [l.kind]), pick = pickFor(l.key, list, colour);
     return <>
       <Section name="Lightest to strongest"><TabPills tabs={LEVELS.map((x) => ({ key: x.key, label: x.name }))} value={l.key} onChange={onLevel} /></Section>
-      {pick ? <View style={{ gap: 9 }}><Pick p={p} pick={pick} material={kindWords(l.kind).material} forCar={forCar} />{list.length > 1 ? <Others p={p} pick={pick} all={{ title: l.all, path: kindPath(l.kind) }} /> : null}</View> : null}
+      {pick ? <Pick p={p} pick={pick} material={kindWords(l.kind).material} forCar={forCar} name={brandedName(pick.best, l)} /> : null}
+      <Brands p={p} level={l} list={list} />
       <Section name={`What ${l.name === "Ceramic" ? "ceramic" : l.name} does`} testID="protection-facts"><Panel>{PROTECTION_ASKS.map((ask, i) => <PanelRow key={ask} title={ask} value={l.says[i] ?? null} />)}</Panel></Section>
       {l.key === "pps" ? null : <Section name="See what protection does"><PaintDemo key={l.key} paint={paint} only={l.key === "ppf" ? "stones" : "water"} /></Section>}
       <Kinds p={p} name="Goes well with it" rows={kindRows(p.all, l.more)} />
