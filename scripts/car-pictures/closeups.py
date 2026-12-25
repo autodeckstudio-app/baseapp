@@ -7,7 +7,7 @@ import random; from collections import defaultdict
 # The camera places were found on the Punch (length, width, height); every other car scales them to its own body.
 P0=(3.83,1.95,1.9); q=(W/P0[1],L/P0[0],H/P0[2]); at=lambda p:tuple(a*b for a,b in zip(p,q))
 SCN={'paint':((-1.45,-4.0,1.75),(-.1,-1.62,.74),84),'front':((-3.6,-5.6,1.15),(0,-.35,.4),58),'wheel':((-4.3,-3.3,.8),(-.3,-1.3,.33),66),'glass':((-2.4,-5.2,1.9),(0,-.7,.72),66)}
-if car=='maruti_swift_2024': SCN['paint']=((-2.5,-6.0,1.7),(0,-.8,.55),62)  # this model's paint is a photo, soft when very near
+if car=='maruti_swift_2024': SCN.update(paint=((-2.5,-6.0,1.7),(0,-.8,.55),62),glass=((-3.0,-5.4,2.3),(0,-.4,.5),54),wheel=((-5.2,-3.0,.9),(-.2,-.7,.5),54))  # this model's paint is a photo, soft when near
 swapm=[m for m in nm if m.node_tree and any(n == tx for n in m.node_tree.nodes for tx,_ in swaps)]; own={m.name for m in list(paints)+swapm}
 if car=='honda_city_rs':  # the trim's picture keeps a thin line of the maker's red paint along its edges
     for im in {n.image for m in nm if m.node_tree for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image and not any(n==tx for tx,_ in swaps)}:
