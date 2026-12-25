@@ -25,7 +25,10 @@ it("counts every request that waits on the office, and nothing that is already h
     put("bookings", "q1", { studioId: "studio-ahmedabad", status: "REQUESTED", scheduledAt: at, priceOnRequest: true }),
     put("bookings", "q2", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, priceOnRequest: true, quoteStatus: "quoted" }),
     put("bookings", "q3", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, priceOnRequest: true }),
-    put("bookings", "n1", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at }),
+    put("bookings", "n1", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, advancePaidAt: at }),
+    // Told before paying that it is not refunded, or nothing paid: nothing to decide.
+    put("bookings", "n3", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, advancePaidAt: at, noShowRule: "all" }),
+    put("bookings", "n4", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at }),
     put("bookings", "n2", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, noShowResolution: "waive" }),
     put("serviceQuoteJourneys", "j1", { phase: "requested" }), put("serviceQuoteJourneys", "j2", { phase: "offered" }),
     put("visitIntakes", "w1", { status: "draft" }), put("visitIntakes", "w2", { status: "accepted" }), put("visitIntakes", "w3", { status: "offered", lastOfferedAt: at, expiresAt: "2099-01-01T00:00:00Z" }), put("visitIntakes", "w4", { status: "offered", lastOfferedAt: "2026-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" }), put("visitIntakes", "w5", { status: "offered", lastOfferedAt: at, expiresAt: "2026-01-01T00:00:00Z" }),

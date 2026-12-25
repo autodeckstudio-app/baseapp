@@ -37,13 +37,13 @@ import { Pressable } from "react-native";
 import { PickupCard } from "../../../ui/PickupCard";
 import { listenToInspection } from "../../../lib/inspection-service";
 import type { Booking, Service, ServiceJob, Payment, ApprovalRequest, Inspection } from "@autodeck/core";
-import { MAX_CUSTOMER_RESCHEDULES, isBookingMissed, isBookingLateToday, bookingCode } from "@autodeck/core";
+import { MAX_CUSTOMER_RESCHEDULES, bookedTimePassed, bookingMissedAt, isBookingMissed, isBookingLateToday, bookingCode } from "@autodeck/core";
 import type * as BookingDevSample from "../../../lib/booking-dev-sample";
 // Dev-only sample data: required only under __DEV__ so production bundles never contain it (see metro.config.js and scripts/prod-bundle-guard.mjs).
 const devSample = __DEV__ ? (require("../../../lib/booking-dev-sample") as typeof BookingDevSample) : null;
 import { space } from "@autodeck/ui/theme";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
-import { getRescheduleEligibility, rescheduleEntry, formatStudioLocal, cancelState, expectedReady, readyRowTitle, showsPlannedEnd } from "../../../lib/booking-rules";
+import { getRescheduleEligibility, rescheduleEntry, paidAndKept, formatStudioLocal, cancelState, expectedReady, readyRowTitle, showsPlannedEnd } from "../../../lib/booking-rules";
 import { googleCalendarUrl, icsFor } from "../../../lib/calendar-link";
 import { enablePush, pushPermission } from "../../../lib/push";
 import { shouldAskPush, PUSH_ASKED_KEY } from "../../../lib/push-ask";
@@ -270,7 +270,7 @@ export default function BookingDetailScreen() {
   const paymentOwnerCurrent=ownerVerified&&authB.status==='ready'&&job?.tenantId===authB.claims.tenantId&&resolvedRoute===id;
   const paymentIsCurrent=paymentOwnerCurrent&&paymentScope===currentPaymentScope&&paymentRead==='ready';
   const awaitingLinkConfirmation=Boolean(paymentIsCurrent&&payment?.id===awaitingLinkId&&payment.status==='pending');
-  const resumeReady=paymentIsCurrent&&!booking?.cancelIntent;
+  const timePassed=!!booking&&bookedTimePassed(booking,job?.status,minuteNow);const resumeReady=paymentIsCurrent&&!timePassed;
   const resumeAllowed=!job?.visitId&&!job?.cashReconciliationId&&!awaitingLinkConfirmation&&(advanceBinding?canResumeBookingAdvance({booking,payment,ready:resumeReady}):canResumeJobPayment({auth:authB.status==='ready'?{uid:job?.customerId??'',tenantId:authB.claims.tenantId}:null,job,payment,ready:resumeReady&&booking?.status!=="CANCELLED"&&booking?.status!=="EXPIRED"}));
   const resumeKey=JSON.stringify([currentPaymentScope,resumeAllowed,payment?.id,job?.cashReconciliationId]);
   const resumeLatest=useRef({key:resumeKey,epoch:0,allowed:resumeAllowed});if(resumeLatest.current.key!==resumeKey)resumeLatest.current={key:resumeKey,epoch:resumeLatest.current.epoch+1,allowed:resumeAllowed};
@@ -359,9 +359,9 @@ export default function BookingDetailScreen() {
     setCancelling(true);
     setActionError(null);
     try {
-      const result = await cancelBooking(id, "Cancelled by customer");
+      await cancelBooking(id, "Cancelled by customer");
       if(!current())return;
-      if (!result.cancellationPending) setBooking((prev) => (prev ? { ...prev, status: "CANCELLED" } : prev));
+      setBooking((prev) => (prev ? { ...prev, status: "CANCELLED" } : prev));
       setConfirmingCancel(false);
     } catch (err) {
       if(current())setActionError(cancellationErrorMessage(err));
@@ -393,17 +393,16 @@ export default function BookingDetailScreen() {
   const canCancel=cancel.canCancel&&cancelLifecycleOpen;
   const paidAlready = !membershipCoveredLabel(booking) && (booking.paymentStatus === "paid" || booking.paymentStatus === "partial");
   const giftCovered = Boolean(booking.giftId) && booking.priceBreakdown.total === 0;
-  const waitingCancel = booking.cancelIntent?.state === "waiting" || booking.cancelIntent?.state === "needs_review";
   const noPaymentDue=booking.totalAmount===0&&booking.priceBreakdown.total===0;
   const displayNoPaymentDue=noPaymentDue&&(!job||job.totalAmount===0&&(!job.combinedSettlement||job.combinedSettlement.balanceDuePaise===0));
   const membershipPaymentCopy=membershipCoveredLabel(booking)&&displayNoPaymentDue?"Covered by your membership - nothing to pay":null;
   // The office let this car go home first. The amount stays here until it is paid.
   const wentHomeDue = job && isToCollect(job) && !job.cashReconciliationId ? jobDuePaise(job) : 0;
-  const canPay = !job?.visitId&&!job?.cashReconciliationId&&!noPaymentDue&&!membershipCoveredLabel(booking) && !waitingCancel && (booking.paymentStatus === "unpaid" || Boolean(job?.combinedSettlement&&job.combinedSettlement.balanceDuePaise>0&&!job.offlineSettlement&&booking.paymentStatus==="partial")) && booking.status !== "CANCELLED" && booking.status !== "EXPIRED";
+  const canPay = !job?.visitId&&!job?.cashReconciliationId&&!noPaymentDue&&!membershipCoveredLabel(booking) && !timePassed && (booking.paymentStatus === "unpaid" || Boolean(job?.combinedSettlement&&job.combinedSettlement.balanceDuePaise>0&&!job.offlineSettlement&&booking.paymentStatus==="partial")) && booking.status !== "CANCELLED" && booking.status !== "EXPIRED";
   // Just booked (placed=1 landing view): offering to reschedule seconds after
   // booking is noise, so the section stays hidden. Opened later from the
   // bookings list (no placed param) every rule below applies exactly as before.
-  const showRescheduleSection = placed !== "1" && (!job||job.status==="PENDING_VEHICLE") && !waitingCancel && !walkIn && booking.status !== "CANCELLED" && booking.status !== "COMPLETED" && booking.status !== "EXPIRED";
+  const showRescheduleSection = placed !== "1" && (!job||job.status==="PENDING_VEHICLE") && !walkIn && booking.status !== "CANCELLED" && booking.status !== "COMPLETED" && booking.status !== "EXPIRED";
   const rescheduleEligibility = getRescheduleEligibility(booking, svc?.category);
   const hasPendingApproval = approvals.some((a) => a.status === "pending");
 
@@ -451,8 +450,11 @@ export default function BookingDetailScreen() {
     : booking.status === "COMPLETED" ? { picture: "lit", title: "All done", sub: shareNote ?? displayDate, main: again, other: showOff }
     : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: `${displayDate}, ${displayTime}`, main: again }
     : booking.status === "PENDING" ? { picture: "booked", title: "Not confirmed yet", sub: `${displayDate}, ${displayTime}` }
+    : timePassed && !missed ? { picture: "booked", title: "Come in any time today", sub: `Booked for ${displayTime}` }
     : { picture: "booked", title: missed ? "You missed this one" : `See you ${dayWords(booking.scheduledDate, todayIST())}`, sub: missed ? displayTime : `Bring it in at ${displayTime}` };
 
+  const openReschedule = () => { if (mockWriteBlocked()) return; router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: booking.id } }); };
+  const closesAt = new Date(bookingMissedAt(booking.scheduledAt)).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: true });
   return (
     <Screen
       onBack={originBack}
@@ -622,7 +624,7 @@ export default function BookingDetailScreen() {
           {booking.priceBreakdown.tax > 0 ? <Row title={booking.priceBreakdown.taxDescription} trailing={<T role="data">{rupees(booking.priceBreakdown.tax)}</T>} /> : null}
           {job && job.additionalWorkDelta > 0 ? <Row title="Extra work you agreed to" trailing={<T role="data">+{rupees(job.additionalWorkDelta)}</T>} /> : null}
           <Row title={<T role="heading">Total</T>} trailing={<T role="heading">{rupees(job && job.additionalWorkDelta > 0 ? job.totalAmount : booking.priceBreakdown.total)}</T>} />
-          <Row detailTone="secondary" title="Payment" detail={groupedPaymentLabel??(wentHomeDue&&!payment?"Still to pay":null)??(job?.cashReconciliationId&&job.paymentStatus!=="paid"?"Cash receipt under review - do not pay again":membershipPaymentCopy ?? (noPaymentDue&&!displayNoPaymentDue?"Additional charges may be due - check with the studio":displayNoPaymentDue?giftCovered?"Included with your gift - no payment needed":"No payment needed":job?.offlineSettlement && job.paymentStatus==="partial" ? "Part payment recorded - balance due" : payment?.status==='completed'&&job?.paymentStatus!=='paid'&&!(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?'Payment records syncing - do not pay again':customerPaymentLabel(payment,paymentIsCurrent||isMock?'ready':paymentOwnerCurrent&&paymentScope===currentPaymentScope?paymentRead:'loading')))} last />
+          <Row detailTone="secondary" title="Payment" detail={groupedPaymentLabel??(timePassed&&booking.paymentStatus==="unpaid"&&payment?.status!=="completed"&&!displayNoPaymentDue?"Pay at the studio when you come":null)??(wentHomeDue&&!payment?"Still to pay":null)??(job?.cashReconciliationId&&job.paymentStatus!=="paid"?"Cash receipt under review - do not pay again":membershipPaymentCopy ?? (noPaymentDue&&!displayNoPaymentDue?"Additional charges may be due - check with the studio":displayNoPaymentDue?giftCovered?"Included with your gift - no payment needed":"No payment needed":job?.offlineSettlement && job.paymentStatus==="partial" ? "Part payment recorded - balance due" : payment?.status==='completed'&&job?.paymentStatus!=='paid'&&!(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?'Payment records syncing - do not pay again':customerPaymentLabel(payment,paymentIsCurrent||isMock?'ready':paymentOwnerCurrent&&paymentScope===currentPaymentScope?paymentRead:'loading')))} last />
           {canPay&&!job?.cashReconciliationId&&booking.combinedPayment?.choice==="advance20"&&booking.paymentStatus==="partial"&&paymentIsCurrent&&(!payment||payment.status==="failed"||payment.status==="cancelled")?<View style={{marginTop:space.line}}><Button label={`Pay balance ${rupees(job?.combinedSettlement?.balanceDuePaise??0)}`} busy={payingNow} disabled={payingNow} onPress={()=>void handlePayNow()}/></View>:null}
           {resumeAllowed?<View style={{gap:space.line,marginTop:space.line}}><Button label="Continue online payment" busy={payingNow} disabled={payingNow} onPress={()=>void resumePayment()}/></View>:null}
           {job?.combinedSettlement?<View><Row title="Verified advance" detail={rupees(job.combinedSettlement.advanceCapturedPaise)}/><Row title={job.offlineSettlement?"Balance after advance":"Balance due"} detail={rupees(booking.status==="CANCELLED"?0:job.combinedSettlement.balanceDuePaise)}/></View>:null}
@@ -640,10 +642,9 @@ export default function BookingDetailScreen() {
         )}
       </View>
 
-      {waitingCancel ? <Pane><Kicker>Cancellation requested</Kicker><Row title="Booking" detail="Not cancelled yet."/><Row title="Slot" detail="Held while payment is checked."/><Row title="Help" detail="Contact the studio." last/></Pane> : null}
       {owedNotice ? <Pane pad="gap"><Kicker>{owedNotice.title}</Kicker><Row title="Return due" detail={rupees((booking as Booking & {manualRefundDuePaise:number}).manualRefundDuePaise)}/><Row title="Status" detail="Not recorded as returned"/><Row title="Next step" detail="Contact studio" last/></Pane> : null}
 
-      {!noPaymentDue&&!waitingCancel && !awaitingLinkId && paymentIsCurrent && (!payment || payment.status === "failed" || payment.status === "cancelled") && booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) && !walkIn ? (
+      {!noPaymentDue&&!timePassed && !awaitingLinkId && paymentIsCurrent && (!payment || payment.status === "failed" || payment.status === "cancelled") && booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) && !walkIn ? (
         <Pane><Kicker>Confirm your booking</Kicker>
           {booking.holdExpiresAt?<Row title="Slot held until" detail={new Date(booking.holdExpiresAt).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false})}/>:null}
           <Row title="Booking confirmation" detail="After verified payment." last/>
@@ -674,6 +675,7 @@ export default function BookingDetailScreen() {
           if (entry.mode === "loading") {
             return null; // catalogue still loading - do not flash the wrong path
           }
+          if (entry.mode === "today") return timePassed ? null : <Button label="Change to later today" kind="quiet" onPress={openReschedule} />;
           if (entry.mode === "request-pending") {
             const when = formatStudioLocal(entry.requestedDate, entry.requestedTime);
             return <T role="caption" tone="secondary">Reschedule request sent for {when}. Your booking stays at its current time until the studio confirms.</T>;
@@ -686,7 +688,7 @@ export default function BookingDetailScreen() {
               <Button
                 label="Request reschedule"
                 kind="quiet"
-                onPress={() => { if (mockWriteBlocked()) return; router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: booking.id } }); }}
+                onPress={openReschedule}
               />
             );
           }
@@ -705,7 +707,7 @@ export default function BookingDetailScreen() {
             <Button
               label="Reschedule"
               kind="quiet"
-              onPress={() => { if (mockWriteBlocked()) return; router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: booking.id } }); }}
+              onPress={openReschedule}
             />
           </View>
         ) : (
@@ -716,9 +718,9 @@ export default function BookingDetailScreen() {
 
       {!isMock && !walkIn && (RETAINED_TRANSPORT_PREVIEW||booking.status !== "CANCELLED" && booking.status !== "EXPIRED") ? <PickupCard transportScope={authB.status==="ready"?JSON.stringify([authB.user.uid,authB.claims.role,authB.claims.tenantId,authB.claims.studioId]):null} bookingId={booking.id} combinedPayment={Boolean(booking.combinedPayment)} /> : null}
 
-      {isBookingLateToday(booking) ? <Notice title="Your booking is still valid today" facts={[{"label": "Today", "text": "Your slot has passed, but you can still come today during studio hours."}, {"label": "Check-in deadline", "text": "If not checked in by close (7 pm Sunday, 9 pm other days), the booking auto-cancels."}]} /> : null}
+      {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" facts={[{ label: "Still today", text: `Come in any time before ${closesAt}, or pick a later time.` }, { label: `After ${closesAt}`, text: paidAndKept(booking) ? "The booking ends and what you paid is not refunded." : "The booking ends." }]} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Pick a later time" icon="clock" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
       {autoCancelled ? (
-        <Notice title="Booking auto-cancelled" facts={[{"label": "Reason", "text": "Not checked in by studio close (7 pm Sunday, 9 pm other days), so this booking is closed."}, {"label": "Next step", "text": "Book again any time."}]} />
+        <Notice title="This booking ended" facts={[{ label: "Why", text: "The car did not come by closing time that day." }, ...(paidAndKept(booking) && !combinedReturn ? [{ label: "Payment", text: "What you paid is not refunded. Call us if something went wrong." }] : []), { label: "Next", text: "Book again any time." }]} />
       ) : null}
 
       {canCancel ? (
@@ -731,11 +733,10 @@ export default function BookingDetailScreen() {
                 <Row title="Free cancellation" detail={`Until ${cancel.freeUntilHours} hours before.`}/>
                 <Row title="Fee now" detail={cancel.feePaise>0?rupees(cancel.feePaise):"No fee."}/>
                 {booking.combinedPayment&&cancel.bigger?<><Row title="Fee basis" detail="Discounted service price."/><Row title="Unused pickup/drop" detail="Excluded from the fee."/></>:null}
-                <Row title={paidAlready?"Return review":"Payment check"} detail={paidAlready?"Original methods. Admin approval required.":"Any open payment must be checked first."}/>
-                {paidAlready?<Row title="Return status" detail="Not complete until actually returned."/>:null}
+                {paidAlready?<Row title="Refund" detail="Back to the way you paid, after the studio approves it."/>:null}
                 <Row title="Cancellation" detail="Cannot be undone."/>
                 <Button label="Hold to cancel booking" hold kind="danger" busy={cancelling} onPress={() => void handleCancelConfirmed()} />
-                {rescheduleEligibility.eligible && (!job||job.status==="PENDING_VEHICLE") ? <Button label="Reschedule instead" kind="primary" onPress={() => { if (mockWriteBlocked()) return; router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: booking.id } }); }} /> : null}
+                {rescheduleEligibility.eligible && (!job||job.status==="PENDING_VEHICLE") ? <Button label="Reschedule instead" kind="primary" onPress={openReschedule} /> : null}
                 <Button label="Keep it" kind="quiet" onPress={() => setConfirmingCancel(false)} />
               </View>
             }

@@ -54,31 +54,27 @@ beforeEach(() => {
   mockProvider.cancelledLinkCalls.length = 0;
 });
 
-// Contract: eaecd4a2 (close the link at the provider first, fail closed) as AMENDED by the owner's
-// 28 Oct 18:03 IST "okay make the safer flow" (WhatsApp, reply to the unpaid-online-cancellation question)
-// and the 24 Oct ruling #2 (wait for the gateway result, then cancel and record the refund): a provider-closed
-// link only blocks NEW attempts (https://razorpay.com/docs/payments/payment-links/states), so after the link is
-// closed the booking is RETAINED with cancelIntent "waiting" instead of being cancelled; a later capture resolves
-// it (waiting-cancel*.emulator.test.ts). The fail-closed provider outcomes below are unchanged.
+// Owner, 25 Dec 2026: cancelling works at once. The link is closed first so nobody can start paying; money that was
+// already on its way is recorded later on the cancelled booking and goes to the Office refund list.
 describe("Cancel closes the unpaid payment link first (provider-confirmed)", () => {
-  it("provider confirms the link is closed -> booking is RETAINED waiting for the payment result (not cancelled, not paid)", async () => {
+  it("provider confirms the link is closed -> booking and payment are cancelled at once", async () => {
     const { bookingId, payId } = await seedPendingLink({ linkId: "plink_ok_1" });
     await runCancel(adminUser(), { bookingId, reason: "customer asked", feeAction: "charge" }, "admin");
     expect(mockProvider.cancelledLinkCalls).toEqual(["plink_ok_1"]);
     const booking = await readBooking(bookingId);
-    expect(booking.status).toBe("CONFIRMED");
-    expect(booking.cancelIntent?.state).toBe("waiting");
-    expect((await readPayment(payId)).status).toBe("pending");
+    expect(booking.status).toBe("CANCELLED");
+    expect(booking.cancelIntent).toBeUndefined();
+    expect((await readPayment(payId)).status).toBe("cancelled");
   });
 
-  it("already_inactive (expired/cancelled link) is the idempotent repeat: still retained, a closed link never proves no payment is in flight", async () => {
+  it("already_inactive (expired/cancelled link) is the idempotent repeat: cancelled", async () => {
     mockProvider.cancelLinkOutcomes.set("plink_dead_1", "already_inactive");
     const { bookingId, payId } = await seedPendingLink({ linkId: "plink_dead_1" });
     await runCancel(adminUser(), { bookingId, reason: "customer asked", feeAction: "charge" }, "admin");
     const booking = await readBooking(bookingId);
-    expect(booking.status).toBe("CONFIRMED");
-    expect(booking.cancelIntent?.state).toBe("waiting");
-    expect((await readPayment(payId)).status).toBe("pending");
+    expect(booking.status).toBe("CANCELLED");
+    expect(booking.cancelIntent).toBeUndefined();
+    expect((await readPayment(payId)).status).toBe("cancelled");
   });
 
   it("RACE: provider says the link is already paid -> cancel refuses, booking and payment stay untouched", async () => {
@@ -99,26 +95,31 @@ describe("Cancel closes the unpaid payment link first (provider-confirmed)", () 
     ).rejects.toMatchObject({ code: "unavailable" });
     expect((await readBooking(bookingId)).status).toBe("CONFIRMED");
     expect((await readPayment(payId)).status).toBe("pending");
-    // Retry once the lock clears: default outcome is cancelled, so the booking is retained waiting.
+    // Retry once the lock clears: the booking cancels.
     mockProvider.cancelLinkOutcomes.delete("plink_busy_1");
     await runCancel(adminUser(), { bookingId, reason: "customer asked", feeAction: "charge" }, "admin");
     const retried = await readBooking(bookingId);
-    expect(retried.status).toBe("CONFIRMED");
-    expect(retried.cancelIntent?.state).toBe("waiting");
+    expect(retried.status).toBe("CANCELLED");
   });
 
-  it("pending link missing its provider link id -> integrity stop, nothing cancelled", async () => {
+  it("a payment that never got a link has nothing to close: booking cancels", async () => {
     const { bookingId, payId } = await seedPendingLink({ linkId: null });
-    await expect(
-      runCancel(adminUser(), { bookingId, reason: "customer asked", feeAction: "charge" }, "admin"),
-    ).rejects.toMatchObject({ code: "failed-precondition" });
-    expect((await readBooking(bookingId)).status).toBe("CONFIRMED");
-    expect((await readPayment(payId)).status).toBe("pending");
+    await runCancel(adminUser(), { bookingId, reason: "customer asked", feeAction: "charge" }, "admin");
+    expect((await readBooking(bookingId)).status).toBe("CANCELLED");
+    expect((await readPayment(payId)).status).toBe("cancelled");
     expect(mockProvider.cancelledLinkCalls).toEqual([]);
+  });
+
+  it("the payment company cannot be reached: the booking still cancels, a late payment is caught by the refund list", async () => {
+    const { bookingId } = await seedPendingLink({ linkId: "plink_down_1" });
+    const real = mockProvider.cancelPaymentLink;
+    mockProvider.cancelPaymentLink = async () => { throw new Error("network down"); };
+    try { await runCancel(adminUser(), { bookingId, reason: "customer asked", feeAction: "charge" }, "admin"); }
+    finally { mockProvider.cancelPaymentLink = real; }
+    expect((await readBooking(bookingId)).status).toBe("CANCELLED");
   });
 });
 
-// Contract: 28 Oct 18:03 IST "okay make the safer flow" + 24 Oct ruling #2 (an open online payment is never instant-cancelled).
 // RACE: the pre-transaction payment snapshot sees NO online payment, then one appears before the cancellation transaction commits.
 // The booking must not be cancelled (the new link was never closed at the provider). The race is injected deterministically by
 // writing the payment from inside the pre-transaction service read, which happens after the payment snapshot and before the tx.
@@ -156,9 +157,9 @@ describe("Online payment that appears between the snapshot and the cancellation 
     expect(injected).toBe(true);
     expect((await readBooking(bookingId)).status).toBe("CONFIRMED");
     expect((await readPayment(payId)).status).toBe("pending");
-    // Retry with the payment now visible takes the waiting path (link closed at the provider, booking retained).
+    // The next try sees the payment, closes its link and cancels.
     await runCancel(adminUser(), { bookingId, reason: "customer asked", feeAction: "charge" }, "admin");
     expect(mockProvider.cancelledLinkCalls).toContain("plink_race_1");
-    expect((await readBooking(bookingId)).cancelIntent?.state).toBe("waiting");
+    expect((await readBooking(bookingId)).status).toBe("CANCELLED");
   });
 });

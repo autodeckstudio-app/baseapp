@@ -10,12 +10,16 @@ import { COLLECTIONS } from "@autodeck/database";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { extractUser, assertTenant, assertStudio } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
+import { closeOpenPayments, readOpenPayments } from "../../lib/close-open-payments.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { reserveRefund,planReserveInTx,applyReserveInTx, refundablePaise } from "../../lib/refund-outbox.js";
 
 const NO_SHOW_FLAT_PAISE = 10000; // Rs 100
 const NO_SHOW_PCT = NO_SHOW_RETAIN_PERCENT / 100; // rule A, refund-policy.ts
+
+const NOTE_ALL = "They were told before paying: not here by closing time, no refund. Nothing to do unless you choose to refund.";
+const NOTE_20 = "They booked under the earlier promise: 20% of the service is kept, the rest goes back after your approval.";
 
 const contactSchema = z.object({
   bookingId: z.string().min(1),
@@ -40,6 +44,7 @@ const resolveSchema = z.object({
 // there is NO grounded discounted-service basis and NO default (null): the admin reviews the booking and
 // passes an explicit charge with a reason. Deviations are allowed only as a labelled, reasoned exception.
 async function mappedNoShowDefault(booking: Booking & { id: string }, captured: number) {
+  if(booking.noShowRule==="all")return{serviceClass:"all_paid",key:"keep_all",chargePaise:captured,refundPaise:0};
   if(booking.combinedPayment){try{checkedCombinedPayment(booking.combinedPayment,booking.totalAmount);const amounts=combinedNoShowAmounts(booking.priceBreakdown,captured);return{serviceClass:"service_only",key:"service_20",chargePaise:amounts.retainedPaise,refundPaise:amounts.refundReviewPaise};}catch{throw new HttpsError("failed-precondition","No-show price snapshot needs office review.");}}
   const pb = (booking as { priceBreakdown?: { subtotal: number; pickupFee: number; dropFee: number; membershipDiscount: number | null; taxRatePercent: number } }).priceBreakdown;
   if (!pb) return null;
@@ -140,12 +145,15 @@ export const previewNoShowResolution = onCall({ region: "asia-south1", enforceAp
   await enforceRateLimit(subjectFrom(user), "booking.noshow");
   const db = getFirestore();
   const candidate=(await db.collection(COLLECTIONS.bookings()).doc(data.bookingId).get()).data()as Booking|undefined;
-  if(candidate?.combinedPayment){assertTenant(user,candidate.tenantId);assertStudio(user,candidate.studioId,'Booking');const p=await decideCombinedReturn(db,user,{bookingId:data.bookingId,reason:'Preview no-show allocation',feeAction:'charge',preview:true},'admin','no_show');return{bookingId:data.bookingId,capturedPaise:p.paidPaise,candidates:[{key:'service_20',chargePaise:p.feePaise,refundPaise:p.refundPaise},{key:'waive',chargePaise:0,refundPaise:p.paidPaise}],mappedDefault:{key:'service_20',chargePaise:p.feePaise,refundPaise:p.refundPaise},policyNote:'20% of service only. Unused transport is excluded. Original-method returns require Admin approval.'};}
+  if(candidate?.combinedPayment){assertTenant(user,candidate.tenantId);assertStudio(user,candidate.studioId,'Booking');const p=await decideCombinedReturn(db,user,{bookingId:data.bookingId,reason:'Preview no-show allocation',feeAction:'charge',preview:true},'admin','no_show');const kept=candidate.noShowRule==='all'?'keep_all':'service_20';return{bookingId:data.bookingId,capturedPaise:p.paidPaise,rule:candidate.noShowRule??null,candidates:[{key:kept,chargePaise:p.feePaise,refundPaise:p.refundPaise},{key:'waive',chargePaise:0,refundPaise:p.paidPaise}],mappedDefault:{key:kept,chargePaise:p.feePaise,refundPaise:p.refundPaise},policyNote:kept==='keep_all'?NOTE_ALL:NOTE_20};}
   const { booking, payment } = await loadNoShow(db, data.bookingId);
   assertTenant(user, booking.tenantId);
   assertStudio(user, booking.studioId, "Booking");
   const captured = payment && payment.status === "completed" ? payment.amount : 0;
   if(booking.combinedPayment){const mapped=await mappedNoShowDefault(booking,captured);return{bookingId:data.bookingId,capturedPaise:captured,candidates:[{key:"service_20",chargePaise:mapped!.chargePaise,refundPaise:mapped!.refundPaise},{key:"waive",chargePaise:0,refundPaise:captured}],mappedDefault:mapped,policyNote:"Keep 20% of the discounted service price. Unused transport is excluded. Refund remainder awaits approval and processing."};}
+  if (booking.noShowRule === "all") {
+    return { bookingId: data.bookingId, capturedPaise: captured, rule: "all", candidates: [{ key: "keep_all", chargePaise: captured, refundPaise: 0 }, { key: "waive", chargePaise: 0, refundPaise: captured }], mappedDefault: await mappedNoShowDefault(booking, captured), policyNote: NOTE_ALL };
+  }
   return {
     bookingId: data.bookingId,
     capturedPaise: captured,
@@ -162,14 +170,14 @@ export const previewNoShowResolution = onCall({ region: "asia-south1", enforceAp
   };
 });
 
-export const resolveNoShow = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+export const resolveNoShow = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertAdmin(user);
   const data = validate(resolveSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "booking.noshow");
   const db = getFirestore();
   const candidate=(await db.collection(COLLECTIONS.bookings()).doc(data.bookingId).get()).data()as Booking|undefined;
-  if(candidate?.combinedPayment){assertTenant(user,candidate.tenantId);assertStudio(user,candidate.studioId,'Booking');if(data.resolution==='reopen')throw new HttpsError('failed-precondition','Reopen requires a new capacity-checked booking.');return decideCombinedReturn(db,user,{bookingId:data.bookingId,reason:data.reason,feeAction:data.resolution==='waive'?'waive':'charge'},'admin','no_show',data.chargePaise);}
+  if(candidate?.combinedPayment){assertTenant(user,candidate.tenantId);assertStudio(user,candidate.studioId,'Booking');if(data.resolution==='reopen')throw new HttpsError('failed-precondition','Reopen requires a new capacity-checked booking.');const closed=await closeOpenPayments(await readOpenPayments(db,data.bookingId));return decideCombinedReturn(db,user,{bookingId:data.bookingId,reason:data.reason,feeAction:data.resolution==='waive'?'waive':'charge'},'admin','no_show',data.chargePaise,closed);}
   const { booking, payment } = await loadNoShow(db, data.bookingId);
   assertTenant(user, booking.tenantId);
   assertStudio(user, booking.studioId, "Booking");

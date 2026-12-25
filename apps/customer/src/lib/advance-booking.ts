@@ -7,17 +7,13 @@ export const ADVANCE_SPLIT_ENABLED = true;
 
 /** Disclosure lines for the pay-at-studio choice once the advance flow is
  *  enabled. Percent (20%), basis and rounding are owner-adopted; the exact
- *  amount is computed from the booking price snapshot. The no-show line is the published no-show rule (
- *  docs/owner-decisions-2026-11-02.md section 4), disclosed BEFORE payment;
- *  it deliberately avoids cancellation wording - a no-show is not a late
- *  cancellation. */
+ *  amount is computed from the booking price snapshot. The no-show line is the published rule
+ *  (docs/owner-decisions-2026-11-02.md), shown BEFORE payment; it deliberately
+ *  avoids cancellation wording - a no-show is not a late cancellation. */
 export function advanceDisclosureLines(): { split: string; noShow: string; noShowFullOnline: string } {
   return {
     split: "You pay 20% online now to confirm; the rest at the studio when you collect your car.",
     noShow: NO_SHOW_ADVANCE_DISCLOSURE,
-    // Full-online mode gets the same no-show rule with its own
-    // wording: 20% of the service price kept, the remainder (incl unused
-    // pickup/drop + GST) goes to owner refund approval, never auto-refunded.
     noShowFullOnline: NO_SHOW_FULL_ONLINE_DISCLOSURE,
   };
 }

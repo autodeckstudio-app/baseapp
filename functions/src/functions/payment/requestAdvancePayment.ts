@@ -15,7 +15,8 @@ import type{ServiceJob}from"@autodeck/core";
 // customer reaches this call (customer app gate).
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
-import {checkedCombinedPayment} from "@autodeck/core";
+import {checkedCombinedPayment, bookedTimePassed} from "@autodeck/core";
+import { TIME_PASSED } from "../../lib/booked-time-guard.js";
 import type { Booking, Payment, Customer } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractCustomerUser, assertTenant, assertStudio } from "../../middleware/auth.js";
@@ -76,6 +77,7 @@ export const requestAdvancePayment = onCall(
       if (b.payMode !== "studio") throw new HttpsError("failed-precondition", "Advance applies to pay-at-studio bookings only.");
     };
     assertActiveHold(booking);
+    if (bookedTimePassed(booking)) throw new HttpsError("failed-precondition", TIME_PASSED);
     if (!booking.combinedPayment && !advancePaymentEnabled()) throw new HttpsError("failed-precondition", "Legacy advance payments are not enabled.");
 
     // Deterministic payment id == provider referenceId: a retry finds the

@@ -166,6 +166,8 @@ export interface Booking {
   standbyAdmittedAt?: string | null;
   missedAt?: string | null; // persisted by the 9pm scheduler; cleared on reschedule
   missedForScheduledAt?: string | null; // identifies the missed slot
+  /** "all" = the customer was told before paying that a visit they do not come to is not refunded. Absent = the earlier promise: 20% kept, the rest refunded. */
+  noShowRule?: "all";
   confirmedAt: string | null;
   cancelledAt: string | null;
   cancellationReason: string | null;

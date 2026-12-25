@@ -1,6 +1,6 @@
 // Reschedule and cancel rules for a customer booking, shared by the booking page and the Bookings list.
 import type { Booking } from "@autodeck/core";
-import { rescheduleRule, PREMIUM_REQUEST_CUTOFF_HOURS, isBiggerService, isBookingMissed, cancellationTerms, combinedCancellationTerms, cancellationLine } from "@autodeck/core";
+import { bookedTimePassed, sameDayMoveDate, rescheduleRule, PREMIUM_REQUEST_CUTOFF_HOURS, isBiggerService, isBookingMissed, cancellationTerms, combinedCancellationTerms, cancellationLine } from "@autodeck/core";
 
 const NON_RESCHEDULABLE_STATUS_REASONS: Record<string, string> = {
   PENDING: "This booking is still awaiting studio confirmation.",
@@ -10,10 +10,26 @@ const NON_RESCHEDULABLE_STATUS_REASONS: Record<string, string> = {
   EXPIRED: "This booking has expired.",
 };
 
+/** Whether money was paid that is not refunded once the booked time has passed (the customer read this before paying). */
+export function paidAndKept(booking: Booking, now = Date.now()): boolean {
+  return booking.noShowRule === "all" && Boolean(booking.advancePaidAt || (booking.paymentStatus && booking.paymentStatus !== "unpaid")) && (bookedTimePassed(booking, undefined, now) || Boolean(booking.missedAt) || isBookingMissed(booking, now));
+}
+
+/** On the booked day, until closing, the visit can always move to a later free time that same day. It does not use up a change.
+ *  Null when that is not possible, or when the ordinary change (any day) is still open. */
+export function laterTodayOnly(booking: Booking, category?: string | null): string | null {
+  const today = booking.visitId || (booking.bayReservationIds?.length ?? 0) > 1 ? null : sameDayMoveDate(booking);
+  return today && !ordinaryChange(booking, category).eligible ? today : null;
+}
+
 export function getRescheduleEligibility(booking: Booking, category?: string | null): { eligible: boolean; reason: string | null } {
+  return laterTodayOnly(booking, category) ? { eligible: true, reason: null } : ordinaryChange(booking, category);
+}
+
+function ordinaryChange(booking: Booking, category?: string | null): { eligible: boolean; reason: string | null } {
   if (booking.visitId || (booking.lines?.length ?? 0) > 1) return { eligible: false, reason: "Contact the studio to move this visit so its services stay together." };
   if (isBiggerService(category)) {
-    const entry = rescheduleEntry(booking, category);
+    const entry = ordinaryEntry(booking, category);
     if (entry.mode !== "request") return { eligible: false, reason: entry.mode === "request-pending" ? "A change request is already pending." : "Contact the studio to change this premium booking." };
     const hoursUntil = (Date.parse(booking.scheduledAt) - Date.now()) / 3600000;
     return hoursUntil >= PREMIUM_REQUEST_CUTOFF_HOURS ? { eligible: true, reason: null } : { eligible: false, reason: "Less than 24 hours before your appointment - contact the studio." };
@@ -47,7 +63,7 @@ export function getRescheduleEligibility(booking: Booking, category?: string | n
 
 export function cancelState(booking: Booking, now = Date.now(), category?: string | null): { canCancel: boolean; lateToCancel: boolean; feePaise: number; line: string; freeUntilHours:number; bigger:boolean } {
   const missed = isBookingMissed(booking, now);
-  const open = booking.cancelIntent?.state !== "waiting" && booking.cancelIntent?.state !== "needs_review" && !missed && (booking.status === "CONFIRMED" || booking.status === "PENDING");
+  const open = !missed && !paidAndKept(booking, now) && (booking.status === "CONFIRMED" || booking.status === "PENDING");
   const terms = booking.combinedPayment ? combinedCancellationTerms(booking.priceBreakdown,{categories:[category,...(booking.cancelCategories??[])],scheduledAtMs:Date.parse(booking.scheduledAt),nowMs:now}) : cancellationTerms({ category, totalPaise: booking.totalAmount ?? 0, scheduledAtMs: new Date(booking.scheduledAt).getTime(), nowMs: now });
   return { canCancel: open, lateToCancel: !missed && booking.status === "ACTIVE", feePaise: terms.feePaise, freeUntilHours:terms.freeUntilHours,bigger:terms.bigger,line: booking.combinedPayment&&terms.bigger?"Free until 24 hours before. Then 20% of the service price. Unused pickup/drop excluded.":cancellationLine(category) };
 }
@@ -106,13 +122,16 @@ export function showsPlannedEnd(phase: string | undefined | null): boolean {
 /** Premium reschedule-request entry state (basket item 6, PREVIEW - flow not activated).
  *  Premium (pay-at-studio) bookings use the request-and-approve flow instead of a direct
  *  reschedule; washes and other categories keep the direct path. */
-export function rescheduleEntry(
-  booking: Booking,
-  category?: string | null,
-): { mode: "loading" } | { mode: "direct" } | { mode: "request" } | { mode: "request-pending"; requestedDate: string; requestedTime: string } | { mode: "request-used" } | { mode: "none"; reason: string } {
+type RescheduleEntry = { mode: "loading" } | { mode: "today"; date: string } | OrdinaryEntry;
+export function rescheduleEntry(booking: Booking, category?: string | null): RescheduleEntry {
   // undefined category = the service catalogue has not loaded yet; render nothing
   // rather than flashing the wrong path (null = definitively unknown -> direct/legacy).
   if (category === undefined) return { mode: "loading" };
+  const today = laterTodayOnly(booking, category);
+  return today ? { mode: "today", date: today } : ordinaryEntry(booking, category);
+}
+type OrdinaryEntry = { mode: "direct" } | { mode: "request" } | { mode: "request-pending"; requestedDate: string; requestedTime: string } | { mode: "request-used" }| { mode: "none"; reason: string };
+function ordinaryEntry(booking: Booking, category?: string | null): OrdinaryEntry {
   if (booking.visitId || (booking.lines?.length ?? 0) > 1) return { mode: "none", reason: "Contact the studio to move this visit so its services stay together." };
   if (!isBiggerService(category)) return { mode: "direct" };
   // Missed premium bookings (owner decision 2 Nov 2026, "All 3"): changes after a

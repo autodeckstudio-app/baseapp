@@ -395,6 +395,8 @@ export default function BookingConfirmScreen() {
         ...(washOn && washOffer ? { membershipId: washOffer.membershipId } : {}),
         ...(sendCode ? { referralCode: sendCode } : {}),
         ...(giftCode ? { giftCode } : {}),
+        // Said next to the payment choice: not here by closing time, no refund.
+        noShowRule: "all",
       });
       if(!current())return;
       created = true;

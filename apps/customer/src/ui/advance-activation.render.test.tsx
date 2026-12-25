@@ -45,8 +45,8 @@ const src=readFileSync("src/app/(tabs)/book/confirm.tsx","utf8");
 expect(src).toContain('paymentTerms={ADVANCE_SPLIT_ENABLED && !combinedMode'); expect(src).toContain('!washOn && !giftCode && (advanceDue || payNow)');
 for(const [name,advanceDue] of [["studio",true],["online",false]] as const){
 const body=renderToStaticMarkup(<Payment advanceDue={advanceDue} payNow={!advanceDue} payAtStudio={advanceDue}/>);
-if (ADVANCE_SPLIT_ENABLED) expect(body).toContain(advanceDue ? "Nothing more is charged" : "nothing is refunded automatically");
-else { expect(body).not.toContain("Nothing more is charged"); expect(body).not.toContain("nothing is refunded automatically"); expect(body).toContain("Confirm your slot below. Pay when you collect your car."); }
+if (ADVANCE_SPLIT_ENABLED) expect(body).toContain(advanceDue ? "the advance you paid is not refunded" : "what you paid is not refunded");
+else { expect(body).not.toContain("is not refunded"); expect(body).toContain("Confirm your slot below. Pay when you collect your car."); }
 const css=(StyleSheet as any).getSheet().textContent;
 writeFileSync(`/tmp/activation-${name}.html`,`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}html,body{margin:0;background:#101216}body{padding:20px;box-sizing:border-box;font-family:Arial}#preview{display:flex;flex-direction:column;gap:24px;max-width:480px;margin:0 auto}</style><div id="preview">${body}</div>`);
 }

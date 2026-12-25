@@ -109,10 +109,10 @@ describe("guards on the server code", () => {
     expect(s).toContain("The booking is NOT cancelled");
     expect(s).toContain("missing its provider payment id");
   });
-  it("the close-time auto-cancel records the fee and restores through the shared helper", () => {
+  it("the close-time auto-cancel restores through the shared helper and owes nothing", () => {
     const s = src("lib/missed-bookings.ts");
     expect(s).toContain("writeCancelRestores(");
-    expect(s).toContain("cancellationFeeStatus");
+    expect(s).not.toContain("cancellationFee");
   });
   it("reschedule holds the bay for the whole visit, not the primary service only", () => {
     const s = src("functions/booking/rescheduleBooking.ts");

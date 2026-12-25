@@ -3,8 +3,10 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { Booking, StudioConfig, Service } from "@autodeck/core";
 import {
+  bookedTimePassed,
   isBookingMissed,
   rescheduleRule,
+  sameDayMoveDate,
 } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractCustomerUser, extractUser, assertTenant, assertStudio } from "../../middleware/auth.js";
@@ -12,7 +14,6 @@ import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { rescheduleBookingSchema } from "../../schemas/booking.js";
 import { runRescheduleMove } from "../../lib/reschedule-move.js";
-import { isPremiumCategory } from "../../lib/reschedule-request.js";
 import { localToUTC, computeScheduleEnd } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
@@ -55,8 +56,12 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
 
   const missed = isBookingMissed(booking);
 
-  // Customer reschedule rules (doc07 §7.8)
-  // A missed booking (start time passed, car never came) can always be moved to a new future time.
+  // Later the same day (owner, 25 Dec 2026): customer, team and office can all move a visit to a later free time on
+  // its own day until closing, also after the booked time has passed. It does not use up the customer's one change.
+  const sameDay = sameDayMoveDate(booking) === data.newDate;
+  if (user.claims.role === "studio" && !sameDay && bookedTimePassed(booking)) {
+    throw new HttpsError("failed-precondition", "The booked time has passed. You can move it to later today. For another day, ask the office.");
+  }
   const [serviceSnap, configSnap] = await Promise.all([
     db.collection(COLLECTIONS.services()).doc(booking.serviceId).get(),
     db.collection(COLLECTIONS.studioConfig()).doc(booking.studioId).get(),
@@ -66,23 +71,15 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
 
   const service = serviceSnap.data() as Service;
 
-  // Owner decision 2 Nov 2026 ("All 3", phonemsg-01M6E9RW910BVRC0PJTQ3AG0M5):
-  // a MISSED premium appointment goes through the studio - the legacy
-  // missed-move bypass below (doc07 §7.8) does NOT apply to premium
-  // categories. This removes the known UI/server inconsistency: the customer
-  // UI already says "contact the studio" for missed premium bookings.
-  if (isCustomer && missed && isPremiumCategory(service.category)) {
-    throw new HttpsError(
-      "failed-precondition",
-      "This appointment has already passed. Contact the studio to move a premium booking.",
-    );
+  if (isCustomer && missed) {
+    throw new HttpsError("failed-precondition", "This booking ended at closing time. Make a new booking.");
   }
 
   // Category-aware customer rules (basket item 6): wash services get one free
   // move up to 4 hours ahead; every other category keeps the legacy 2/24h
   // rule until the premium request-and-approve flow is reviewed and activated.
   const rule = rescheduleRule(service.category);
-  if (isCustomer && !missed) {
+  if (isCustomer && !sameDay) {
     if (booking.rescheduleCount >= rule.maxCount) {
       throw new HttpsError(
         "failed-precondition",
@@ -136,7 +133,7 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
     newStart,
     newEstimatedEndAt,
     visitMinutes,
-    missed,
+    missed: missed || sameDay,
     auditAction: "booking.rescheduled",
   });
 

@@ -17,6 +17,7 @@ import { needsSecondApproval } from "@autodeck/core";
 import { getPaymentProvider } from "../../lib/razorpay-provider.js";
 import { reserveRefund, activeReservation } from "../../lib/refund-outbox.js";
 import { projectLegacyRefund } from "../../lib/refund-claims.js";
+import { isLateCapture } from "../../lib/combined-return-state.js";
 
 export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -73,7 +74,7 @@ export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPA
     if (payment.externalReturnRecordId) throw new HttpsError("failed-precondition", "Owner-reported external return recorded; provider refunds are blocked for reconciliation.");
     if (payment.bookingId) {
       const linked = (await db.collection(COLLECTIONS.bookings()).doc(payment.bookingId).get()).data();
-      if (linked?.["combinedPayment"]) throw new HttpsError("failed-precondition", "Combined payments are returned from the booking's return review.");
+      if (linked?.["combinedPayment"] && !isLateCapture(linked, payment)) throw new HttpsError("failed-precondition", "Combined payments are returned from the booking's return review.");
     }
     let requestId: string;
     try {
@@ -117,7 +118,7 @@ export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPA
     if (freshPayment.tenantId !== user.claims.tenantId) {
       throw new HttpsError("permission-denied", "Cross-tenant access denied.");
     }
-    if(freshPayment.bookingId){const linked=(await tx.get(db.collection(COLLECTIONS.bookings()).doc(freshPayment.bookingId))).data();if(linked?.['combinedPayment'])throw new HttpsError('failed-precondition','Combined payments require the original-method allocation review.');}
+    if(freshPayment.bookingId){const linked=(await tx.get(db.collection(COLLECTIONS.bookings()).doc(freshPayment.bookingId))).data();if(linked?.['combinedPayment']&&!isLateCapture(linked,freshPayment))throw new HttpsError('failed-precondition','Combined payments require the original-method allocation review.');}
     if (freshPayment.externalReturnRecordId) {
       throw new HttpsError("failed-precondition", "Owner-reported external return recorded; provider refunds are blocked for reconciliation.");
     }

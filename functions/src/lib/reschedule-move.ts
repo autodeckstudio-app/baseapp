@@ -26,7 +26,7 @@ export type RescheduleMoveParams = {
   newStart: Date;
   newEstimatedEndAt: Date;
   visitMinutes: number;
-  /** Missed-booking moves do not consume a reschedule (existing rule). */
+  /** Moves after the visit was missed, or to later the same day, do not use up a change. */
   missed: boolean;
   auditAction: AuditAction;
   auditExtra?: { before?: Record<string, unknown>; after?: Record<string, unknown> };

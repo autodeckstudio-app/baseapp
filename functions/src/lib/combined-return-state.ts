@@ -16,3 +16,11 @@ export function combinedReturnTotals(plan:CombinedReturn){
  if(![paid,fee,due,returned,cashDue].every(amount)||paid!==plan.paidPaise||fee!==plan.feePaise||paid-fee!==plan.refundPaise)fail('Return totals need review.');
  return{due,returned,cashDue,paymentStatus:paid===0?'unpaid' as const:returned===paid?'refunded' as const:'partial' as const,refundStatus:plan.refundPaise===0?'none':due===0?'processed':'requested'};
 }
+/**
+ * Money that arrived after its visit was already cancelled: flagged by the webhook and not part of the return that
+ * was decided. The visit never used it, so it goes back whole on its own, by the admin, from the refund list.
+ */
+export function isLateCapture(booking:unknown,payment:unknown):boolean{
+ const b=booking as {status?:string;combinedReturn?:CombinedReturn},p=payment as {id:string;method:string;invoiceReviewNeeded?:boolean;invoiceId?:string|null};
+ return['CANCELLED','EXPIRED'].includes(b.status??'')&&p.method==='razorpay_payment_link'&&p.invoiceReviewNeeded===true&&!p.invoiceId&&!b.combinedReturn?.entries.some(e=>e.paymentId===p.id);
+}

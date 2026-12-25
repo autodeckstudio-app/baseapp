@@ -1,6 +1,6 @@
 /* Test doubles model Firestore transactions; endpoint ownership logic stays real. */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ docs: {} as Record<string, any>, writes: [] as Array<{ path: string; value: any }>, next: 0 }));
 vi.mock("../../middleware/rateLimit.js", () => ({ enforceRateLimit: vi.fn(), subjectFrom: () => "owner" }));
 vi.mock("../../middleware/audit.js", () => ({ writeAuditLog: vi.fn() }));
@@ -70,33 +70,47 @@ describe("additive customer capability", () => {
   });
 });
 
-describe("missed booking reschedule limits", () => {
-  it("moves a missed slot without spending a reschedule and clears the stamp", async () => {
+describe("the car did not come at the booked time (owner, 25 Dec 2026)", () => {
+  // 5 Nov 2026, booked for 10:30. The studio closes at 9 pm.
+  const at = (clock: string) => vi.useFakeTimers({ now: new Date(`2026-11-05T${clock}:00+05:30`), toFake: ["Date"] });
+  afterEach(() => { vi.useRealTimers(); });
+  function booked(extra: Record<string, unknown> = {}) {
     h.docs["customers/staff"]={id:"staff",authUid:"staff",tenantId:"tenant"};
-    h.docs["bookings/b"] = { id: "b", tenantId: "tenant", customerId: "staff", studioId: "studio", status: "CONFIRMED", scheduledAt: "2026-01-01T04:30:00Z", serviceId: "svc", rescheduleCount: 3, missedAt: "2026-01-01T15:30:00Z" };
+    h.docs["bookings/b"] = { id: "b", tenantId: "tenant", customerId: "staff", studioId: "studio", status: "CONFIRMED", scheduledAt: "2026-11-05T05:00:00.000Z", serviceId: "svc", rescheduleCount: 3, ...extra };
     h.docs["services/svc"] = { name: "Wash", tenantId: "tenant", active: true, requiredBayType: "wash", estimatedDurationMinutes: 30 };
     h.docs["studioConfig/studio"] = { tenantId: "tenant", bays: [{ id: "bay", active: true, bayType: "wash" }], operatingHours: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, open: "09:00", close: "21:00", closed: false })), holidays: [], timezone: "Asia/Kolkata" };
-    const newDate = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
-    const result: any = await rescheduleBooking.run(req({ bookingId: "b", newDate, newTime: "11:00", idempotencyKey: "missed", customerContext: true }));
-    expect(result.booking.rescheduleCount).toBe(3);
-    expect(result.booking.missedAt).toBeNull();
-    expect(result.booking.missedForScheduledAt).toBeNull();
-    expect(result.booking.scheduledDate).toBe(newDate);
+  }
+  const move = (role: string, newDate: string, newTime: string) => rescheduleBooking.run(req({ bookingId: "b", newDate, newTime, idempotencyKey: "late", ...(role === "customer" ? { customerContext: true } : {}) }, role)) as any;
+  it.each(["customer", "studio", "admin"])("%s moves it to later the same day, without using up a change", async (role) => {
+    booked(); at("12:00");
+    const { booking } = await move(role, "2026-11-05", "15:00");
+    expect(booking).toMatchObject({ scheduledDate: "2026-11-05", scheduledTime: "15:00", rescheduleCount: 3 });
+  });
+  it("another day is the office's call only", async () => {
+    booked(); at("12:00");
+    await expect(move("studio", "2026-11-06", "11:00")).rejects.toThrow(/ask the office/);
+    await expect(move("customer", "2026-11-06", "11:00")).rejects.toMatchObject({ code: "failed-precondition" });
+    expect((await move("admin", "2026-11-06", "11:00")).booking.scheduledDate).toBe("2026-11-06");
+  });
+  it("after closing time the customer's visit is over; the office can still bring it back", async () => {
+    booked({ missedAt: "2026-11-05T15:30:00Z" }); at("21:30");
+    await expect(move("customer", "2026-11-06", "11:00")).rejects.toThrow(/ended at closing time/);
+    expect((await move("admin", "2026-11-06", "11:00")).booking).toMatchObject({ missedAt: null, missedForScheduledAt: null, rescheduleCount: 3 });
   });
 });
 
 describe("staff re-slot guards", () => {
   function setup() {
-    h.docs["bookings/b"] = { id: "b", tenantId: "tenant", customerId: "customer", studioId: "studio", status: "CONFIRMED", scheduledAt: "2026-01-01T04:30:00Z", serviceId: "svc", rescheduleCount: 0 };
+    h.docs["bookings/b"] = { id: "b", tenantId: "tenant", customerId: "customer", studioId: "studio", status: "CONFIRMED", scheduledAt: new Date(Date.now() + 86400000).toISOString(), serviceId: "svc", rescheduleCount: 0 };
     h.docs["services/svc"] = { name: "Wash", tenantId: "tenant", active: true, requiredBayType: "wash", estimatedDurationMinutes: 30 };
     h.docs["studioConfig/studio"] = { tenantId: "tenant", bays: [{ id: "bay", active: true, bayType: "wash" }], operatingHours: Array.from({ length: 7 }, (_, dayOfWeek) => ({ dayOfWeek, open: "09:00", close: "21:00", closed: false })), holidays: [], timezone: "Asia/Kolkata" };
     return { bookingId: "b", newDate: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10), newTime: "11:00", idempotencyKey: "staff-slot" };
   }
-  it("allows staff to move another customer's missed booking into an offered slot", async () => {
+  it("allows staff to move another customer's coming booking into an offered slot", async () => {
     const data = setup();
     const result: any = await rescheduleBooking.run(req(data));
     expect(result.booking.scheduledTime).toBe("11:00");
-    expect(result.booking.rescheduleCount).toBe(0);
+    expect(result.booking.rescheduleCount).toBe(1);
   });
   it.each(["08:00", "21:00", "11:07"])("rejects non-offered time %s", async time => {
     const data = setup();

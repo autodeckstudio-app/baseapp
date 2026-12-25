@@ -56,6 +56,8 @@ export const createBookingSchema = z.object({
   onBehalfOfCustomerId: z.string().min(1).max(128).optional(),
   /** Capability marker: old clients must refresh before a priced studio advance. */
   advanceFlowVersion: z.literal(1).optional(),
+  /** The app showed "not here by closing time, no refund" before this booking. Older apps leave it out and keep the earlier promise. */
+  noShowRule: z.literal("all").optional(),
 }).strict();
 
 export const cancelBookingSchema = z.object({

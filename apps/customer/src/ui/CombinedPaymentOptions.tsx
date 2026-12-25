@@ -1,5 +1,5 @@
 import { Text, View } from "react-native";
-import type { CombinedPaymentChoice, CombinedPaymentSnapshot } from "@autodeck/core";
+import { NO_SHOW_ADVANCE_DISCLOSURE, NO_SHOW_FULL_ONLINE_DISCLOSURE, type CombinedPaymentChoice, type CombinedPaymentSnapshot } from "@autodeck/core";
 import { stage } from "@autodeck/ui/tokens";
 import { Choice, Choices } from "./choices";
 import { panelBox } from "./floor";
@@ -18,5 +18,6 @@ export function CombinedPaymentOptions({ choice, onChange, disabled, total, cove
     <Choices label="Pay">{ways.map((c) => <Choice key={c} title={c === "advance20" ? "Reserve with 20%" : "Pay in full"} sub={!total ? "Available after distance check" : c === "advance20" ? "The rest at the studio" : "UPI or card"}
       value={total ? rupees(c === "advance20" ? total.payNowPaise : total.totalPaise) : null} on={!!total && choice === c} disabled={!total || disabled || (c === "advance20" && total.payNowPaise === 0)} onPress={() => onChange(c)} />)}</Choices>
     {says ? <Text style={note}>{says}</Text> : null}
+    <Text style={note}>{choice === "advance20" ? NO_SHOW_ADVANCE_DISCLOSURE : NO_SHOW_FULL_ONLINE_DISCLOSURE}</Text>
   </View>;
 }

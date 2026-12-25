@@ -204,10 +204,12 @@ export async function projectLegacyRefund(
       deactivateRefundedMembershipInTx(tx, membership, fresh, now);
       restoreUpgradedPredecessorInTx(tx, db, upgradePredecessor, { id: membership.ref.id, tenantId: membership.data.tenantId, customerId: membership.data.customerId, washesUsed: membership.data.washesUsed }, fresh, now);
     }
-    if (payment.jobId) {
+    // Late money never counted towards the visit, so sending it back changes nothing on the visit or its job.
+    const combinedVisit = !!bookingSnap?.data()?.["combinedPayment"];
+    if (payment.jobId && !combinedVisit) {
       tx.update(db.collection(COLLECTIONS.jobs()).doc(payment.jobId), { paymentStatus: "refunded", updatedAt: now });
     }
-    if (payment.bookingId) {
+    if (payment.bookingId && !combinedVisit) {
       tx.update(db.collection(COLLECTIONS.bookings()).doc(payment.bookingId), { paymentStatus: "refunded", updatedAt: now });
     }
     writeAuditLog(tx, {

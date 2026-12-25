@@ -2,7 +2,7 @@ import { logger } from "firebase-functions/v2";
 import { onCall } from "firebase-functions/v2/https";
 import { getFirestore, type Query } from "firebase-admin/firestore";
 import { COLLECTIONS, COLLECTION_GROUPS } from "@autodeck/database";
-import { FIRST_STUDIO_ID } from "@autodeck/core";
+import { FIRST_STUDIO_ID, noShowNeedsDecision } from "@autodeck/core";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
@@ -18,11 +18,6 @@ export function quoteWaiting(b: { priceOnRequest?: unknown; quoteStatus?: unknow
   if (b.priceOnRequest !== true) return false;
   if (["CANCELLED", "COMPLETED", "EXPIRED", "DELIVERED", "NO_SHOW"].includes(String(b.status))) return false;
   return b.quoteStatus === undefined || b.quoteStatus === null || b.quoteStatus === "requested";
-}
-
-/** A missed booking still waiting for the office's keep-or-refund decision. */
-export function noShowWaiting(b: { status?: unknown; missedAt?: unknown; noShowResolution?: unknown }): boolean {
-  return b.status === "CANCELLED" && !!b.missedAt && !b.noShowResolution;
 }
 
 /** A rating of 3 or less with no office reply yet. */
@@ -78,7 +73,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     or("refundsSecondAdmin", 0, () => count(col(COLLECTIONS.refundRequests()).where("status", "==", "awaiting_second_approval"))),
     // Only the last 120 days, so an old pile of cancelled bookings never pushes a fresh no-show out of the scan.
     // A start date reads the existing ascending index; newest-first would need another one.
-    or("noShowsToResolve", 0, () => scan(col(COLLECTIONS.bookings()).where("studioId", "==", FIRST_STUDIO_ID).where("status", "==", "CANCELLED").where("scheduledAt", ">=", new Date(Date.now() - 120 * 86_400_000).toISOString()), noShowWaiting)),
+    or("noShowsToResolve", 0, () => scan(col(COLLECTIONS.bookings()).where("studioId", "==", FIRST_STUDIO_ID).where("status", "==", "CANCELLED").where("scheduledAt", ">=", new Date(Date.now() - 120 * 86_400_000).toISOString()), noShowNeedsDecision)),
     // Customer-added protections wait as "unverified" under each car (collection-group index).
     or("protectionsToCheck", { n: 0, ids: [] as string[] }, async () => {
       const q = db.collectionGroup(COLLECTION_GROUPS.protections).where("tenantId", "==", tenantId).where("status", "==", "unverified");

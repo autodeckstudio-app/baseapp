@@ -18,6 +18,6 @@ describe("manual refund notice", () => {
     expect(manualRefundNotice({ status: "CANCELLED" })).toBeNull();
     const src = readFileSync(join(__dirname, "../app/(tabs)/bookings/[id].tsx"), "utf8");
     for (const text of ["Refund requested", "Your refund request is recorded.", "The studio has recorded your refund.", "Razorpay reports your refund as processed.", 'title="Payment"']) expect(src).toContain(text);
-    expect(src.indexOf("{owedNotice ?")).toBeLessThan(src.indexOf('{!noPaymentDue&&!waitingCancel && !awaitingLinkId && paymentIsCurrent && (!payment || payment.status === "failed" || payment.status === "cancelled") && booking.status === "PENDING"'));
+    expect(src.indexOf("{owedNotice ?")).toBeLessThan(src.indexOf('{!noPaymentDue&&!timePassed && !awaitingLinkId && paymentIsCurrent && (!payment || payment.status === "failed" || payment.status === "cancelled") && booking.status === "PENDING"'));
   });
 });
