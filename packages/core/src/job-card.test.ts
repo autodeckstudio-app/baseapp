@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures are built so these values exist; a missing value fails the test. */
 import { describe, expect, it } from "vitest";
 import { cardTeam, cardTrack, checksAnswered, currentPart, fittedArea, partDone, partProgress, workFocus, workParts, type CardService, type WorkTicks } from "./job-card.js";
 

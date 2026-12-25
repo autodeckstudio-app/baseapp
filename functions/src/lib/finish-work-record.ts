@@ -35,7 +35,7 @@ export async function prepareWorkRecord(tx: Transaction, db: Firestore, job: Ser
   const old = parsed?.success ? parsed.data : null;
   if (old && (old.sourceJobHash !== sourceJobHash || Object.entries(scope).some(([k, v]) => old.ledger.scope[k as keyof typeof scope] !== v))) throw changed();
   if (old) {
-    const history = workSnapshotSchema.safeParse((await tx.get(ref.collection("revisions").doc(String(old.ledger.revision)))).data());
+    const history = workSnapshotSchema.safeParse((await tx.get(db.collection(SUBCOLLECTIONS.jobPerformedWorkRevisions(job.id)).doc(String(old.ledger.revision)))).data());
     if (!history.success || JSON.stringify(history.data) !== JSON.stringify(old)) throw changed();
   }
   const booked = rawLines.map((l) => ({ serviceId: l.serviceId, name: l.name }));
@@ -71,7 +71,7 @@ export async function prepareWorkRecord(tx: Transaction, db: Firestore, job: Ser
   ledger.revision += 1; ledger.sealedAt = now;
   const next = { sourceJobHash, ledger, products, evidence: old?.evidence ?? [] };
   if (issues.length || !workSnapshotSchema.safeParse(next).success || !visitWorkReadiness({ scope, booked, extras: approved, ledger }).ready) throw changed();
-  const historyRef = ref.collection("revisions").doc(String(ledger.revision));
+  const historyRef = db.collection(SUBCOLLECTIONS.jobPerformedWorkRevisions(job.id)).doc(String(ledger.revision));
   if ((await tx.get(historyRef)).exists) throw changed();
   return () => {
     tx.set(ref, next); tx.set(historyRef, next);

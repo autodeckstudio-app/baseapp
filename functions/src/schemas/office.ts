@@ -44,6 +44,10 @@ export const officeQueueSchema = z.object({
   carsToList: z.number().int().nonnegative(),
   visitPricesToWrite: z.number().int().nonnegative(),
   visitPricesUnanswered: z.number().int().nonnegative(),
+  /** Quotes the customer said yes to with no time booked, and accounts asked to be deleted that can still change their mind. */
+  quotesToBook: z.number().int().nonnegative(),
+  accountsLeaving: z.number().int().nonnegative(),
+  accountsLeavingIds: z.array(z.string()).max(5),
   pickupRequests: z.number().int().nonnegative(),
   storeOrdersToPack: z.number().int().nonnegative(),
   clubPaymentsWaiting: z.number().int().nonnegative(),

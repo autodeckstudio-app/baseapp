@@ -6,6 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import type { Service, Customer, Vehicle, Booking, ServiceJob, Membership, Payment, Invoice, Warranty, Protection, Notification, AuditLog } from "@autodeck/core";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import {
+  listenToAccountLeaving,
   listenToCustomer,
   listenToCustomerVehicles,
   listenToCustomerArchivedVehicles,
@@ -76,6 +77,10 @@ function CustomerDetailBody() {
     return()=>{alive=false;unsubs.forEach(stop=>stop())};
   },[id,claims?.tenantId]);
 
+  const [erasedOn, setErasedOn] = useState<string | null>(null);
+  const authUid = customer?.authUid;
+  useEffect(() => { setErasedOn(null); return authUid ? listenToAccountLeaving(authUid, setErasedOn) : undefined; }, [authUid]);
+
   const vehicleKey = vehicles.map((v) => v.id).sort().join(",");
   useEffect(() => {
     if (!id || !claims) return undefined;
@@ -94,6 +99,7 @@ function CustomerDetailBody() {
 
   return (
     <CustomerView
+      leavingOn={erasedOn}
       d={{ customer, vehicles, bookings, jobs, memberships, payments, invoices, notifications, audit, warranties, protections }}
       services={services}
       plans={claims && ['admin'].includes(claims.role) ? plans : undefined}

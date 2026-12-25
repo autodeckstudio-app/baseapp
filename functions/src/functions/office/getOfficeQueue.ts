@@ -51,7 +51,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
   const scan = async (q: Query, keep: (d: Record<string, unknown>) => boolean) =>
     (await q.limit(SCAN).get()).docs.filter((d) => keep(d.data())).length;
 
-  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered, carsToList] = await Promise.all([
+  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered, carsToList, quotesToBook, leaving] = await Promise.all([
     count(col(COLLECTIONS.carListings()).where("status", "==", "pending")),
     count(col(COLLECTIONS.carLeads()).where("status", "==", "new")),
     count(col(COLLECTIONS.bookings()).where("rescheduleRequest.status", "==", "pending")),
@@ -81,6 +81,9 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     count(col(COLLECTIONS.visitIntakes()).where("status", "==", "draft")),
     scan(col(COLLECTIONS.visitIntakes()).where("status", "==", "offered"), (i) => visitPriceWaiting(i, Date.now())),
     count(col(COLLECTIONS.carRequests()).where("status", "==", "new")),
+    count(col(COLLECTIONS.serviceQuoteJourneys()).where("phase", "==", "accepted")),
+    // The customer can cancel for 7 days, so that is when a call from the office can still help.
+    col(COLLECTIONS.accountDeletionRequests()).where("status", "==", "REQUESTED").limit(SCAN).get().then((s) => s.docs.filter((d) => String(d.get("cancelUntil") ?? "") > new Date().toISOString()).map((d) => String(d.get("customerId") ?? d.id))),
   ]);
-  return { carsToList, listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
+  return { quotesToBook, accountsLeaving: leaving.length, accountsLeavingIds: leaving.slice(0, 5), carsToList, listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, refundsSecondAdmin, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
 });

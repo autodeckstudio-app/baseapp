@@ -30,7 +30,8 @@ it("counts every request that waits on the office, and nothing that is already h
     put("serviceQuoteJourneys", "j1", { phase: "requested" }), put("serviceQuoteJourneys", "j2", { phase: "offered" }),
     put("visitIntakes", "w1", { status: "draft" }), put("visitIntakes", "w2", { status: "accepted" }), put("visitIntakes", "w3", { status: "offered", lastOfferedAt: at, expiresAt: "2099-01-01T00:00:00Z" }), put("visitIntakes", "w4", { status: "offered", lastOfferedAt: "2026-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" }), put("visitIntakes", "w5", { status: "offered", lastOfferedAt: at, expiresAt: "2026-01-01T00:00:00Z" }),
     put("carRequests", "y1", { status: "new" }), put("carRequests", "y2", { status: "added" }),
-    put("serviceQuoteJourneys", "j3", { phase: "inspection_completed" }),
+    put("serviceQuoteJourneys", "j3", { phase: "inspection_completed" }), put("serviceQuoteJourneys", "j4", { phase: "accepted" }), put("serviceQuoteJourneys", "j5", { phase: "visit_booked" }),
+    put("accountDeletionRequests", "a1", { status: "REQUESTED", customerId: "c-leaving", cancelUntil: "2099-01-01T00:00:00Z" }), put("accountDeletionRequests", "a2", { status: "REQUESTED", customerId: "c-late", cancelUntil: "2026-01-01T00:00:00Z" }), put("accountDeletionRequests", "a3", { status: "CANCELLED", customerId: "c-stays", cancelUntil: "2099-01-01T00:00:00Z" }),
     put("pickupRequests", "p1", { status: "REQUESTED" }), put("pickupRequests", "p2", { status: "CONFIRMED" }),
     put("storeOrders", "s1", { status: "placed" }), put("storeOrders", "s2", { status: "packed" }),
     put("memberships", "m1", { status: "pending" }), put("memberships", "m2", { status: "active" }),
@@ -49,6 +50,7 @@ it("counts every request that waits on the office, and nothing that is already h
   expect(await call({}, as("admin", t))).toMatchObject({ storeOrdersToPack: 0, pickupRequests: 1 });
   vi.stubEnv("STORE_RELEASE_ENABLED", "true");
   expect(await call({}, as("admin", t))).toEqual({
+    quotesToBook: 1, accountsLeaving: 1, accountsLeavingIds: ["c-leaving"],
     carsToList: 1, listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, visitPricesToWrite: 1, visitPricesUnanswered: 2, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1,
     refundsSecondAdmin: 1, noShowsToResolve: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],

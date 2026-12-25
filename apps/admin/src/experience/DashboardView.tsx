@@ -59,6 +59,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   const q = counts.queue ?? {};
   if (q.refundsSecondAdmin) add("danger", "Refund to confirm", `${n(q.refundsSecondAdmin, "refund needs", "refunds need")} your confirmation`, "/payments?show=refunds", "Confirm");
   if (q.quoteRequests) add("danger", "Price to send", `${n(q.quoteRequests, "customer is", "customers are")} waiting for a price`, "/garage-prices", "Price");
+  if (q.quotesToBook) add("warning", "Said yes, no time yet", `${n(q.quotesToBook, "customer", "customers")} agreed a price and did not book`, "/garage-prices?show=yes", "Book");
   if (q.visitPricesToWrite) add("danger", "Price a visit", `${n(q.visitPricesToWrite, "car is", "cars are")} here for several services`, "/jobs", "Price");
   if (q.visitPricesUnanswered) add("warning", "Visit price not answered", `${n(q.visitPricesUnanswered, "customer has", "customers have")} not said yes or no`, "/jobs", "Call");
   if (q.rescheduleRequests) add("warning", "New time asked", `${n(q.rescheduleRequests, "customer wants", "customers want")} a different time`, "/bookings", "Answer");
@@ -70,6 +71,7 @@ export function needsYou({ counts, ready, refundsOwedText, garageQuote }: Pick<D
   if (q.buyerInterest) add("warning", "Buyer interested", `${n(q.buyerInterest, "buyer asked", "buyers asked")} about a car for sale`, "/cars", "Call");
   if (q.lowReviewsUnanswered) add("warning", "Low rating", `${n(q.lowReviewsUnanswered, "review of 3 or less has", "reviews of 3 or less have")} no reply`, "/reviews", "Reply");
   if (q.protectionsToCheck) add("warning", "Protection to check", `${n(q.protectionsToCheck, "customer added a protection", "customers added protections")} like PPF or ceramic`, q.protectionVehicleIds?.[0] ? `/vehicles?vehicle=${encodeURIComponent(q.protectionVehicleIds[0])}` : "/vehicles", "Check");
+  if (q.accountsLeaving) add("warning", "Leaving AutoDeck", `${n(q.accountsLeaving, "customer asked", "customers asked")} to delete the account. They can change their mind for 7 days`, q.accountsLeavingIds?.[0] ? `/customers/${encodeURIComponent(q.accountsLeavingIds[0])}` : "/customers", "Call");
   if (q.carsToList) add("warning", "New cars to add", `${n(q.carsToList, "car or colour was", "cars or colours were")} typed by hand`, "", "Check");
   if (counts.pendingPapers) add("warning", "Papers to check", `${n(counts.pendingPapers, "document is", "documents are")} waiting`, "/papers", "Review");
   return [...needs.filter((x) => x.tone === "danger"), ...needs.filter((x) => x.tone === "warning")];

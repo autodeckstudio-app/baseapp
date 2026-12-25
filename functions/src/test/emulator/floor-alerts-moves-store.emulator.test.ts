@@ -33,3 +33,25 @@ it("the floor hears about a new store order and the tap opens Store orders", asy
   const alerts = await buildStaffAlerts(db, s.log("store.order_placed", `o-${s.id}`, { entityType: "StoreOrder" } as never));
   expect(alerts).toMatchObject([{ userId: `us-${s.id}`, title: "New store order", body: "Order AD-S-7: pack it for the customer to collect.", entityType: "StoreOrder", entityId: `o-${s.id}` }]);
 });
+
+it("a yes or no to a waiting car's price reaches the floor and the office", async () => {
+  const s = await fixture();
+  await db.collection("employees").doc(`adm-${s.id}`).set({ id: `adm-${s.id}`, tenantId: s.id, role: "admin", studioId: null, authUid: `ad-${s.id}`, active: true });
+  const yes = await buildStaffAlerts(db, s.log("booking.quote_approved", `b-${s.id}`));
+  expect(yes).toEqual(expect.arrayContaining([
+    expect.objectContaining({ userId: `us-${s.id}`, title: "Price agreed", entityType: "Booking" }),
+    expect.objectContaining({ userId: `ad-${s.id}`, title: "Customer said yes" }),
+  ]));
+  const no = await buildStaffAlerts(db, s.log("booking.quote_declined", `b-${s.id}`));
+  expect(no.find((a) => a.userId === `us-${s.id}`)?.title).toBe("Customer said no");
+  // When the office records the answer itself, only the floor needs to hear it.
+  const byOffice = await buildStaffAlerts(db, s.log("booking.quote_approved_by_office", `b-${s.id}`, { performedBy: `ad-${s.id}`, performedByRole: "admin" }));
+  expect(byOffice.map((a) => a.userId)).toEqual([`us-${s.id}`]);
+});
+
+it("a store order the customer cancels is not packed", async () => {
+  const s = await fixture();
+  const alerts = await buildStaffAlerts(db, s.log("store.order_cancelled", `o-${s.id}`, { metadata: { number: "AD-S-7" } }));
+  expect(alerts.find((a) => a.userId === `us-${s.id}`)).toMatchObject({ title: "Store order cancelled", body: "Do not pack order AD-S-7. The customer cancelled it.", entityType: "StoreOrder" });
+  expect((await buildStaffAlerts(db, s.log("store.order_cancelled", `o-${s.id}`, { performedByRole: "studio" }))).filter((a) => a.userId === `us-${s.id}`)).toEqual([]);
+});

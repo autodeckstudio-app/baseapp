@@ -53,13 +53,15 @@ const PANELS: Record<FittedArea, readonly Item[]> = {
   high_impact: [["bonnet", "Bonnet edge"], ["bumper", "Front bumper"], ["mirrors", "Mirrors"], ["edges", "Door edges and handles"]],
 };
 const PREP: Item = ["prep", "Washed and ready to fit"];
-const WASHED: readonly Item[] = [["foam", "Foam wash and rinse", "wash_exterior"], ["dry", "Dried with a soft cloth", "wash_dried"], ["mats", "Mats and inside glass", "wash_mats_glass"], ["vacuum", "Vacuum"]];
+const FOAM: Item = ["foam", "Foam wash and rinse", "wash_exterior"], DRY: Item = ["dry", "Dried with a soft cloth", "wash_dried"];
+const MATS: Item = ["mats", "Mats and inside glass", "wash_mats_glass"], VACUUM: Item = ["vacuum", "Vacuum"];
+const WASHED: readonly Item[] = [FOAM, DRY, MATS, VACUUM];
 const DASH: Item = ["dash", "Dashboard and doors polished", "prem_dash_doors"];
 
 function washSteps(name: string): readonly Item[] {
-  if (/\bwax\b/.test(name)) return [["foam", "Foam wash and rinse", "wax_wash"], WASHED[1]!, WASHED[2]!, WASHED[3]!, ["wax", "Wax on and wiped even", "wax_even"], ["wipe", "Glass and trim wiped", "wax_glass_trim"], DASH];
-  if (/\bseal/.test(name)) return [["foam", "Foam wash and rinse", "wax_wash"], WASHED[1]!, WASHED[2]!, WASHED[3]!, ["seal", "Sealant on and wiped even", "wax_even"], ["wipe", "Glass and trim wiped", "wax_glass_trim"], DASH];
-  if (name.includes("premium")) return [WASHED[0]!, ["wheels", "Wheels, tyres and door jambs", "prem_wheels_jambs"], ["air", "Air dried, no water in gaps", "prem_air_dried"], WASHED[2]!, WASHED[3]!, ["tyres", "Tyre shine on", "prem_tyre_dressing"], DASH];
+  if (/\bwax\b/.test(name)) return [["foam", "Foam wash and rinse", "wax_wash"], DRY, MATS, VACUUM, ["wax", "Wax on and wiped even", "wax_even"], ["wipe", "Glass and trim wiped", "wax_glass_trim"], DASH];
+  if (/\bseal/.test(name)) return [["foam", "Foam wash and rinse", "wax_wash"], DRY, MATS, VACUUM, ["seal", "Sealant on and wiped even", "wax_even"], ["wipe", "Glass and trim wiped", "wax_glass_trim"], DASH];
+  if (name.includes("premium")) return [FOAM, ["wheels", "Wheels, tyres and door jambs", "prem_wheels_jambs"], ["air", "Air dried, no water in gaps", "prem_air_dried"], MATS, VACUUM, ["tyres", "Tyre shine on", "prem_tyre_dressing"], DASH];
   return WASHED;
 }
 function insideSteps(name: string): readonly Item[] {
@@ -139,7 +141,7 @@ export function workParts(job: CardJob, serviceOf: (id: string) => CardService |
     const part: WorkPart = { lineId: r.lineId, title: r.title, team: garage ? "garage" : p.team, trade: garage ? "garage" : p.trade, fits: p.fits, steps };
     return { part, order: s ?? ({ name: r.title, category: garage ? "garage" : "other", description: "" } as MapService) };
   });
-  return inWorkOrder(parts.map((x, i) => ({ ...x.order, at: i }))).map((o) => parts[o.at]!.part).sort((a, b) => Number(a.team === "studio") - Number(b.team === "studio"));
+  return inWorkOrder(parts.map((x, i) => ({ ...x.order, at: i }))).flatMap((o) => parts[o.at]?.part ?? []).sort((a, b) => Number(a.team === "studio") - Number(b.team === "studio"));
 }
 
 const isDone = (t: WorkTick | undefined) => t !== undefined && t.waiting === undefined;
@@ -147,7 +149,7 @@ export function partProgress(part: WorkPart, ticks: WorkTicks | undefined | null
   const t = ticks ?? {};
   const left = part.steps.filter((s) => !isDone(t[s.id]));
   const done = part.steps.length - left.length;
-  const last = part.steps.flatMap((s) => (isDone(t[s.id]) ? [t[s.id]!] : [])).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
+  const last = part.steps.flatMap((s) => { const tick = t[s.id]; return tick && isDone(tick) ? [tick] : []; }).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
   return { done, total: part.steps.length, left, waiting: left.filter((s) => t[s.id]?.waiting !== undefined), finished: left.length === 0, last };
 }
 /** The part being worked now: the first one with something left. Null when everything is ticked. */
@@ -179,8 +181,8 @@ export function cardTrack(parts: readonly WorkPart[], ticks: WorkTicks | undefin
   const ended = step === "give" || step === "done", waiting = ["come", "price", "ok", "bay", "start"].includes(step);
   const mixed = parts.some((p) => p.team === "garage") && parts.some((p) => p.team === "studio");
   if (mixed) return at(["Garage", "Studio", "Ready"], ended ? 3 : ["final", "dry"].includes(step) ? 2 : cardTeam(parts, ticks) === "garage" ? 0 : 1);
-  const only = parts.length === 1 ? parts[0]! : null;
-  if (parts.length > 1 && parts[0]!.team === "studio") {
+  const only = parts.length === 1 ? parts[0] ?? null : null;
+  if (parts.length > 1 && parts[0]?.team === "studio") {
     const words = [...new Set(parts.map((p) => (p.fits?.kind === "ceramic" ? "Ceramic" : TRADE_WORD[p.trade])))];
     const now = currentPart(parts, ticks), word = now ? (now.fits?.kind === "ceramic" ? "Ceramic" : TRADE_WORD[now.trade]) : null;
     return at([...words, "Check"], ended ? words.length + 1 : step === "final" || step === "dry" ? words.length : waiting ? 0 : word ? words.indexOf(word) : words.length);

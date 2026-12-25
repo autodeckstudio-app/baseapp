@@ -639,6 +639,14 @@ export async function buildStaffAlerts(
       entityId: log.entityId,
       dedupeKey: `${log.id}-staff-${uid}`,
     }));
+  } else if (customerAsk(log)) {
+    const ask = customerAsk(log)!;
+    title = ask.title; body = ask.body; entityType = ask.entityType; entityId = ask.entityId;
+    if (log.action === "store.order_cancelled" || log.action.startsWith("booking.quote_")) {
+      const floor = await floorStaffAlerts(db, log);
+      const office = (await staffUids(db, log, "office")).filter((uid) => !floor.some((f) => f.userId === uid));
+      return [...floor, ...office.map((uid) => ({ userId: uid, type: "quote_alert_staff" as NotificationDraft["type"], title, body, entityType, entityId, dedupeKey: `${log.id}-staff-${uid}` }))];
+    }
   } else {
     return floorStaffAlerts(db, log);
   }
@@ -653,6 +661,29 @@ export async function buildStaffAlerts(
     entityId,
     dedupeKey: `${log.id}-staff-${uid}`,
   }));
+}
+
+/** What the office hears when a customer asks for something in the app, so nothing waits for someone to open Today. */
+export function customerAsk(log: AuditLog): { title: string; body: string; entityType: NotificationEntityType | null; entityId: string | null } | null {
+  if (log.performedByRole !== "customer") return null;
+  const say = (title: string, body: string, entityType: NotificationEntityType | null = null) => ({ title, body, entityType, entityId: entityType ? log.entityId : null });
+  switch (log.action) {
+    case "pickup.requested": {
+      const kind = log.after?.["kind"];
+      return say(kind === "drop" ? "Drop asked" : kind === "both" ? "Pickup and drop asked" : "Pickup asked", "Plan it in Pickups.");
+    }
+    case "booking.reschedule_requested": return say("New time asked", "A customer wants to move a booking. Say yes or no in Bookings.", "Booking");
+    case "booking.quote_approved": return say("Customer said yes", "The price is agreed. The work can start.", "Booking");
+    case "booking.quote_declined": return say("Customer said no", "The price is declined. Call them, or give the car back.", "Booking");
+    case "visit.requested": return say("Visit planned", "A customer planned a visit for several services.");
+    case "visit.coordination_requested": return say("Visit question", "A customer wants several services in one visit and needs an answer.");
+    case "carListing.submitted": return say("Car to approve", "A customer wants to sell a car. Check it before it goes on sale.");
+    case "carLead.created": return say("Buyer interested", "Someone asked about a car for sale. Call them.");
+    case "paper.submitted": return say("Papers to check", "A customer sent a document.");
+    case "store.order_cancelled": return say("Store order cancelled", `The customer cancelled order ${String(log.metadata?.["number"] ?? "")}.`, "StoreOrder");
+    case "account.deletion_requested": return say("A customer is leaving", "They asked to delete their account. They can change their mind for 7 days.");
+    default: return null;
+  }
 }
 
 type QuoteAlertTo = "office" | "floor" | "both";
@@ -694,6 +725,8 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
       if (action === "booking.created" && f.status === "PENDING") return null; // held until paid; alerted on confirm
       return { title: "New booking", body: `${cap(f.vehicle)}, ${f.when}.` };
     }
+    if (action === "booking.quote_approved" || action === "booking.quote_approved_by_office") return { title: "Price agreed", body: `Start the work on the ${f.vehicle}.` };
+    if (action === "booking.quote_declined") return { title: "Customer said no", body: `No work on the ${f.vehicle}. Get it ready to give back.` };
     if (action === "booking.cancelled") return { title: "Booking cancelled", body: `${cap(f.vehicle)}, ${f.when} is cancelled. The slot is free.` };
     if (action === "booking.rescheduled" || action === "booking.reschedule_decided") return { title: "Booking moved", body: `${cap(f.vehicle)} now comes ${f.when}.` };
     return null;
@@ -701,6 +734,7 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
   if (f.kind === "payLater") return { title: "Pay later allowed", body: `Hand over ${f.vehicle}. ${formatPaise(f.duePaise)} will be collected later.` };
   if (f.kind === "store") {
     if (action === "store.order_placed") return { title: "New store order", body: `Order ${f.number}: pack it ${f.fulfilment === "deliver" ? "for delivery" : "for the customer to collect"}.` };
+    if (action === "store.order_cancelled") return { title: "Store order cancelled", body: `Do not pack order ${f.number}. The customer cancelled it.` };
     return null;
   }
   if (f.kind === "approval") {
@@ -715,7 +749,7 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
   return null;
 }
 
-const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.rescheduled", "booking.reschedule_decided", "store.order_placed", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office", "job.pay_later_allowed"]);
+const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.rescheduled", "booking.reschedule_decided", "booking.quote_approved", "booking.quote_approved_by_office", "booking.quote_declined", "store.order_placed", "store.order_cancelled", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office", "job.pay_later_allowed"]);
 
 /** Floor alerts (studio staff at the event's studio): new, moved or cancelled bookings, the customer's answer on
  *  extra work, pickups to do and new store orders to pack. Nobody is alerted about their own step. */
@@ -762,6 +796,8 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
     const at = r.kind === "drop" ? r.agreedDropAt : r.agreedPickupAt;
     facts = { kind: "pickup", status: (log.after?.["status"] as string | undefined) ?? r.status, legs: r.kind, when: at ? formatDateTimeTz(at, tz) : null };
   }
+  // Staff cancelling an order at the counter already know.
+  if (log.action === "store.order_cancelled" && log.performedByRole !== "customer") return [];
   const text = facts ? floorAlertText(log.action, facts) : null;
   if (!text || !studioId) return [];
   const uids = await staffUids(db, { ...log, studioId }, "floor");

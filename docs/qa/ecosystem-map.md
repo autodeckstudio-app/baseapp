@@ -48,6 +48,7 @@ Status words used below:
 | Lookup | `lookup/index`, `lookup/customer/[id]`, `lookup/vehicle/[id]` | find by phone or plate | Firestore reads |
 | Walk-in onboarding | `(tabs)/walkin` | new or existing customer, car, car size (STAFF_SEGMENTS), service, bay or waiting area, price preview | `createWalkinCustomer`, `createVehicle`, `calculateServicePrice`, `createWalkinJob` |
 | Inspection | `jobs/inspection/[jobId]` | checklist per service, rating, damage notes, photos | `startInspection`, `updateInspection`, `issueInspectionPhotoUploadUrl`, `finalizeInspection` |
+| Job card per service | Ticks on the car's page, team by team; what film or coating was fitted | Garage, studio and one bill side by side, filled from the ticks | `saveJobWork` |
 | Checklists per service | Final check on job page | tick and untick, who and when | `saveJobFinalChecks` |
 | Add services | job page, Request Approval | extra work to customer | `createApproval` |
 | Garage quotation | `GarageQuotation`, `(tabs)/service-quotes` | quote lines, findings, send to office | `submitQuoteDraft` |
@@ -157,7 +158,7 @@ Generated from the source (`httpsCallable(functions, "<name>")`).
 | `listCarListings` | yes |  | yes |
 | `moveVisitBay` | yes | yes |  |
 | `prepareVisitBill` | yes | yes |  |
-| `recordJobPerformedWork` | yes | yes |  |
+| `recordJobPerformedWork` | yes | yes | Older visits only; new visits use `saveJobWork` |
 | `recordManualPayment` | yes | yes |  |
 | `recordOfflineReceipt` | yes | yes |  |
 | `recordVisitReceipt` | yes | yes |  |
@@ -168,6 +169,7 @@ Generated from the source (`httpsCallable(functions, "<name>")`).
 | `restoreVehicle` | yes |  | yes |
 | `reviewRetainedTransport` | yes | yes |  |
 | `saveJobFinalChecks` | yes | yes |  |
+| `saveJobWork` | yes | yes |  |
 | `setJobPrices` | yes | yes |  |
 | `changeJobService` | yes | yes |  |
 | `settleMembershipCoveredJob` | yes | yes |  |

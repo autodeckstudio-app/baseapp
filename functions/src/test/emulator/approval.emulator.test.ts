@@ -373,6 +373,18 @@ describe("Approval / additional-work workflow", () => {
       expect(jobAfter.totalAmount).toBe(jobBefore.totalAmount + approval.priceImpact);
     });
 
+    it("agreed extra work moves the ready time by the time it takes, inside opening hours", async () => {
+      const { cust, jobId } = await setupInProgressJob("cust-longer");
+      const extra = await seedAdditionalService(uid("svc-add"), TENANT_A, "Interior Restoration", 150000);
+      const { approvalId } = (await createApproval.run({ data: { jobId, serviceId: extra.id, reason: "Stained seats" }, auth: studioAuth(studioUid) } as never)) as { approvalId: string };
+      const before = (await db.collection("jobs").doc(jobId).get()).data() as ServiceJob;
+      const { timeImpactMinutes } = (await db.collection("approvals").doc(approvalId).get()).data() as ApprovalRequest;
+      await respondToApproval.run({ data: { approvalId, decision: "approved" }, auth: customerAuth(cust) } as never);
+      const after = (await db.collection("jobs").doc(jobId).get()).data() as ServiceJob;
+      expect(timeImpactMinutes).toBeGreaterThan(0);
+      expect(Date.parse(after.estimatedEndAt) - Date.parse(before.estimatedEndAt)).toBe(timeImpactMinutes * 60_000);
+    });
+
     it("3. customer rejects — job total is unaffected, original work continues", async () => {
       const { jobId, cust } = await setupInProgressJob("cust-reject");
       const jobBefore = (await db.collection("jobs").doc(jobId).get()).data() as ServiceJob;

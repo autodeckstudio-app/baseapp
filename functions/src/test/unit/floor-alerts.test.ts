@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { floorAlertText } from "../../lib/notification-events.js";
+import type { AuditLog } from "@autodeck/core";
+import { customerAsk, floorAlertText } from "../../lib/notification-events.js";
 
 describe("floor alerts", () => {
   const booking = { kind: "booking" as const, status: "CONFIRMED", when: "16 Dec at 10:00 am", vehicle: "creta" };
@@ -34,4 +35,17 @@ describe("floor alerts", () => {
   it("ignores other events", () => {
     expect(floorAlertText("booking.expired", booking)).toBeNull();
   });
+});
+
+describe("what the office hears when a customer asks", () => {
+  const log = (action: string, o: Partial<AuditLog> = {}) => ({ id: "l", action, entityId: "e", performedByRole: "customer", after: null, metadata: null, ...o }) as unknown as AuditLog;
+  it.each([
+    ["pickup.requested", "Pickup asked"], ["booking.reschedule_requested", "New time asked"], ["visit.requested", "Visit planned"], ["visit.coordination_requested", "Visit question"],
+    ["carListing.submitted", "Car to approve"], ["carLead.created", "Buyer interested"], ["paper.submitted", "Papers to check"], ["account.deletion_requested", "A customer is leaving"],
+  ])("%s", (action, title) => {
+    expect(customerAsk(log(action))?.title).toBe(title);
+    // The office doing the same thing for a customer already knows.
+    expect(customerAsk(log(action, { performedByRole: "admin" }))).toBeNull();
+  });
+  it("stays quiet about everything else", () => { expect(customerAsk(log("vehicle.created"))).toBeNull(); });
 });
