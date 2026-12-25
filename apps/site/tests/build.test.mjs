@@ -65,7 +65,7 @@ test("light enough for a phone on 4G", () => {
 });
 test("all cars have every picture the pages ask for", () => {
   const looks = [...text(at("../../packages/core/src/car-shapes.ts")).match(/CAR_SHAPES = \[(.+)\]/)[1].matchAll(/"(\w+)"/g)].flatMap((s) => [...text(at("../../packages/core/src/car-colours.ts")).match(/CAR_PAINTS = \[(.+)\]/)[1].matchAll(/"(\w+)"/g)].map((p) => `${s[1]}-${p[1]}`));
-  assert.equal(looks.length, 100);
+  assert.equal(looks.length, 90);
   for (const l of looks) for (const p of [`wide/${l}`, `wide/${l}-dark`, `cars/${l}-hero`, `cars/${l}-hero-dark`, `side/${l}-side`, `parts/${l}-front`, `parts/${l}-paint`, `parts/${l}-glass`, `parts/${l}-wheel`]) assert(existsSync(at(`dist/pictures/${p}.webp`)), p);
 });
 test("words stay plain: no emoji and no symbol arrows", () => {

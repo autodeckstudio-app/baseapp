@@ -31,6 +31,6 @@ def water(T=2500):
     print('BEADS',len(got)); return made
 w_,h_=int(780*K),int(700*K); tags=(('w',(1,1,1,1)),('b',(0,0,0,1)))[:int(os.environ.get('TAGS','2'))]
 for v in os.environ.get('ONLY','front,wheel,glass,paint').split(','):
-    c_,t_,ln=SCN[v]; wet=water() if v=='paint' else []
+    c_,t_,ln=SCN[v]; wet=[]
     for tag,col in tags: paint_all(col,tag); shoot(f'{pre}_svc-{v}_{tag}',at(c_),at(t_),ln,w_,h_,(0,0),None,int(spp))
 print('OK',pre,[round(x,2) for x in (L,W,H)])

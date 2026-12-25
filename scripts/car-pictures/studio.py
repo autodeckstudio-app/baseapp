@@ -1,6 +1,6 @@
 import bpy,math,sys,random
 from mathutils import Vector,Euler
-GLB='/work/khronosgroup/gltf-sample-assets/Models/CarConcept/GLB/CarConcept.glb'
+GLB='/home/user/khronosgroup/gltf-sample-assets/Models/CarConcept/GLB/CarConcept.glb'
 OUT='/work/cars/shot/'
 def h(c):
     c=c.lstrip('#'); return tuple(((int(c[i:i+2],16)/255+.055)/1.055)**2.4 if int(c[i:i+2],16)>10 else int(c[i:i+2],16)/255/12.92 for i in(0,2,4))+(1,)

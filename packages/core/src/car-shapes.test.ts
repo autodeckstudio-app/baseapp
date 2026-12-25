@@ -7,10 +7,8 @@ describe("which car picture a car shows", () => {
     const own = { "Tata|Punch EV": "punch", "Honda|City": "city", "Hyundai|Creta SX (O)": "creta", "Kia|Seltos": "seltos", "Mahindra|Scorpio N": "scorpio", "Mahindra|Thar Roxx": "roxx", "Mahindra|Thar": "roxx", "Toyota|Innova Hycross": "innova", "Toyota|Innova Crysta": "innova", "Maruti|Fronx Alpha": "fronx", "Toyota|Taisor": "fronx" };
     for (const [car, shape] of Object.entries(own)) { const [make, model] = car.split("|"); expect(`${car} ${carShape({ make, model })}`).toBe(`${car} ${shape}`); }
   });
-  it("tells the 2024 Swift from the one before it", () => {
-    expect(carShape({ make: "Maruti Suzuki", model: "Swift", year: 2021 })).toBe("swift22");
-    expect(carShape({ make: "Maruti", model: "Swift VXI", year: 2025 })).toBe("swift");
-    expect(carShape({ make: "Maruti Suzuki", model: "Swift", year: null })).toBe("swift");
+  it("shows one Swift for every year", () => {
+    for (const year of [2021, 2025, null]) expect(carShape({ make: "Maruti Suzuki", model: "Swift VXI", year })).toBe("swift");
   });
   it("uses the same body type for a car without its own picture", () => {
     expect(carShape({ make: "Maruti Suzuki", model: "Baleno" })).toBe("swift");
@@ -29,8 +27,8 @@ describe("which car picture a car shows", () => {
     for (const m of CAR_MAKES) for (const list of Object.values(m.models)) for (const model of list ?? []) expect(CAR_SHAPES).toContain(carShape({ make: m.make, model }));
     expect(carLook({ make: "Tata", model: "Nexon", color: "Red" })).toBe("punch-red");
     expect(carLook({ make: "Tata", model: "Nexon" })).toBe("punch-white");
-    expect(CAR_LOOKS).toHaveLength(100);
-    expect(CAR_LOOKS.map(shapeOfLook).filter((s) => s === "swift22")).toHaveLength(10);
-    expect(CAR_LOOKS.map(paintOfLook).filter((p) => p === "blue")).toHaveLength(10);
+    expect(CAR_LOOKS).toHaveLength(90);
+    expect(CAR_LOOKS.map(shapeOfLook).filter((s) => s === "swift")).toHaveLength(10);
+    expect(CAR_LOOKS.map(paintOfLook).filter((p) => p === "blue")).toHaveLength(9);
   });
 });

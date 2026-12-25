@@ -9,7 +9,7 @@ export default function LicenceScreen() {
   const auth = useAuth();
   if (auth.status !== "ready") return <Loading />;
   return (
-    <Screen appBar="Driving licence" header={<ObjectHeader object="club" title="Driving licence" sub="Private. Only you and the studio can see it." />}>
+    <Screen appBar="Driving licence" header={<ObjectHeader object="club" title="Driving licence" sub="Seen only by you and the studio" />}>
       <LicenceSection customerId={auth.customerDocId} scope={JSON.stringify([auth.user.uid, auth.customerDocId, auth.claims.tenantId])} upload={uploadLicensePhoto} />
     </Screen>
   );
