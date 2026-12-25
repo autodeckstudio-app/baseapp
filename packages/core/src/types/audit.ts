@@ -118,6 +118,8 @@ export type AuditAction =
   | "service.activated"
   | "service.deactivated"
   | "booking.rescheduled"
+  | "booking.service_removed"
+  | "booking.service_refund_approved"
   | "booking.reschedule_requested"
   | "booking.reschedule_decided"
   | "booking.expired"

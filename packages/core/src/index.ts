@@ -12,6 +12,7 @@ export * from "./menu.js";
 export * from "./pickup-zone.js";
 export * from "./pay-online.js";
 export * from "./cancellation-policy.js";
+export * from "./remove-service.js";
 export * from "./reschedule-policy.js";
 export * from "./arrival-policy.js";
 export * from "./kept-visits.js";

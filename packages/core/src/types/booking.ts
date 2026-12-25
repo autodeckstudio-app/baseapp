@@ -1,3 +1,4 @@
+import type { ServiceRemoval } from "../remove-service.js";
 import type { SentQuote } from "../quote-draft.js";
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
 import type { CarStay } from "../car-stay.js";
@@ -37,6 +38,10 @@ export type QuoteStatus = "requested" | "quoted" | "approved" | "declined";
 
 export interface Booking {
   combinedPayment?:CombinedPaymentSnapshot;
+  /** Services taken off this booking while the rest goes on, with the money that goes back for each. */
+  serviceRemovals?: ServiceRemoval[];
+  /** Money for a removed service waits for the admin's yes. */
+  serviceRefundWaiting?: boolean;
   transportSnapshot?:Readonly<BookingTransportSnapshot>|null;
   settlementKind?: "membership_covered";
   invoiceId?: string;

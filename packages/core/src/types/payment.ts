@@ -107,8 +107,10 @@ export interface Invoice {
   customerId: string | null; // null only for a counter sale to someone without an account
   vehicleId: string | null;
   storeOrderId?: string;
-  /** Store sales: money given back for part of the bill. A full refund voids the bill instead. */
+  /** Money given back for part of the bill: a store return, or a service taken off a paid booking. A full refund voids the bill instead. */
   refundedPaise?: number;
+  /** Services taken off after the bill was made. The bill keeps its numbers; these lines come off below the total. */
+  removedLines?: { serviceId: string; name: string; amountPaise: number; at: string }[];
   // One visit == one job == one invoice. visitId always equals jobId; it is the
   // durable visit identity that survives deletion of the vehicle or catalogue entries.
   visitId?: string;
