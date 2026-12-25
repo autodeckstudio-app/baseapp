@@ -64,7 +64,7 @@ it.each(['booking','job'])('direct combined cancellation rechecks %s shared memb
  await db.collection(col).doc(id).update({visitId:'synthetic-shared'});
  const b=(await db.collection('bookings').doc(s.booking.id).get()).data(),j=(await db.collection('jobs').doc(s.job.id).get()).data(),p=(await db.collection('payments').doc(s.payment.id).get()).data();
  const user={uid:s.admin.uid,claims:s.admin.token} as any;const beforeClose=waitMock.closed.length;
- await expect(cancel(s)).rejects.toThrow('This booking changed');
+ await expect(cancel(s)).rejects.toThrow(/shared visit do not match|This booking changed/);
  await capture(s);const capturedBooking=(await db.collection('bookings').doc(s.booking.id).get()).data(),capturedJob=(await db.collection('jobs').doc(s.job.id).get()).data(),capturedPayment=(await db.collection('payments').doc(s.payment.id).get()).data();
  await expect(decideCombinedReturn(db,user,{bookingId:s.booking.id,reason:'Synthetic shared check',feeAction:'waive'},'admin','cancellation')).rejects.toThrow('Review this shared visit');
  expect((await db.collection('bookings').doc(s.booking.id).get()).data()).toEqual(capturedBooking);expect((await db.collection('jobs').doc(s.job.id).get()).data()).toEqual(capturedJob);

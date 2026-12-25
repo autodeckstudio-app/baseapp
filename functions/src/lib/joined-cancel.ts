@@ -27,6 +27,8 @@ async function readScope(tx: Transaction, db: Firestore, user: AuthorizedUser, b
   const jobDoc = jobs.docs[0], job = jobDoc?.data() as ServiceJob | undefined;
   if (jobs.size !== 1 || !jobDoc || !job?.visitId) return stop("This booking changed. Refresh and try again.");
   if (!NOT_STARTED.includes(job.status)) stop("Work has already started on this one, so it cannot be cancelled here.");
+  // Both records must name the same visit. If one does not, nobody guesses: the visit page is where it is put right.
+  if (booking.visitId !== job.visitId) stop("This booking and its shared visit do not match. Open the visit to cancel it.");
   const visitRef = db.collection(COLLECTIONS.carVisits()).doc(job.visitId);
   const visit = (await tx.get(visitRef)).data() as SharedVisit | undefined;
   if (!visit || visit.id !== job.visitId || !visit.jobIds.includes(job.id) || (["tenantId", "studioId", "customerId", "vehicleId"] as const).some((k) => visit[k] !== job[k] || visit[k] !== booking[k])) return stop("This booking changed. Refresh and try again.");
