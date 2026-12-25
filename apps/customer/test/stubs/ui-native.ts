@@ -23,3 +23,4 @@ export const useReduceTransparency=()=>false;
 export const Ambient=LiquidAmbient;export const Glass=LiquidGlass;
 
 export { PickRow } from "../../../../packages/ui/src/native/PickRow";
+export { Monogram } from "../../../../packages/ui/src/native/Monogram";
