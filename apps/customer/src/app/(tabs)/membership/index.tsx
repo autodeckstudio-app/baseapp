@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { referralCodeFor, washThatCounts, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
+import { clubStandingLine, referralCodeFor, washThatCounts, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
 import { friendShareMessage, useRegisterFriendCode } from "../../../lib/friend-code";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { ObjectScene } from "../../../ui/ObjectScene";
@@ -12,7 +12,7 @@ import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
 import { ClubPlans, PlanHolds, monthLine } from "../../../ui/ClubPlans";
 import { MembershipCard } from "../../../ui/MembershipCard";
-import { Button, Loading, Notice, Screen, rupees } from "../../../ui/kit";
+import { Button, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
 import { getMembershipPlans, getMembershipUsage } from "../../../lib/membership-service";
 import { cardState, compareCols, daysLabel, reconcileRedeemed, valueRedeemed } from "../../../lib/membership-view";
 import { MEMBERSHIP_WASH_LIVE, todayInIndia } from "../../../lib/membership-wash";
@@ -144,6 +144,7 @@ export default function MembershipScreen() {
       dock={chosen ? <Dock price={rupees(counted?.toPayPaise ?? chosen.price)} sub={counted ? "More, today only" : monthLine(chosen)} main={{ label: "Join", onPress: () => buy(chosen.id) }} /> : null}
     >
       {current ? <MembershipCard membership={current} today={today} /> : null}
+      {active && current && clubStandingLine(current) ? <T role="caption" tone="secondary">{clubStandingLine(current)}</T> : null}
       {active && redeemed && redeemed.total > 0 ? <Panel><PanelRow object="document" title="Value used so far" sub={[`${redeemed.washes} ${redeemed.washes === 1 ? "wash" : "washes"}`, redeemed.discountValue > 0 ? `${rupees(redeemed.discountValue)} off other services` : null].filter(Boolean).join(", ")} value={rupees(redeemed.total)} /></Panel> : null}
       {cols.length === 0 ? (
         <StatePanel compact icon="wash" title="No plans right now" body="Plans show here when the studio offers them." />

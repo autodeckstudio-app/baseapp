@@ -128,7 +128,7 @@ export default function GiftsScreen() {
       {info ? <T role="caption" tone="secondary">{info}</T> : null}
       {error ? <Notice title="Not done" body={error} /> : null}
       {claimed?.expiresAt ? (
-        <Notice title="Your gift is ready" body={`${claimed.serviceName??"Foam wash"}. Any car, one use. ${giftValidityLine(claimed.expiresAt, now)}`} action={<Button label="Book your service" onPress={() => router.push((claimed.serviceId?`/(tabs)/book/${encodeURIComponent(claimed.serviceId)}`:GIFT_SERVICE_ROUTE) as never)} />} />
+        <Notice title="Your gift is ready" body={`${claimed.serviceName??"Foam wash"}. Any car, one use. ${giftValidityLine(claimed.expiresAt, now)}`} action={claimed.byMessage ? <Button label="Message us to book" onPress={() => router.navigate("/(tabs)/messages")} /> : <Button label="Book your service" onPress={() => router.push((claimed.serviceId?`/(tabs)/book/${encodeURIComponent(claimed.serviceId)}`:GIFT_SERVICE_ROUTE) as never)} />} />
       ) : null}
       <GivenWashes gifts={gifts} />
       <OffersNow />

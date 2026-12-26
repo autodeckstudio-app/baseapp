@@ -61,3 +61,7 @@ saveproductstock
 savevendor
 sendvisitrefund
 updateproductorder
+asknewtime
+earlydrop
+giveback
+givefreecheck
