@@ -978,7 +978,7 @@ it('connected staff and customer bill contracts parse real cancelled original fu
  const f=await manualReturnReady(true);expect((await read() as any).returnReviews).toMatchObject([{status:'awaiting_admin',returnedPaise:0}]);await f.approve();const{getStaffVisit,getMyVisit}=await import('../../functions/visit/getVisit.js'),{parseVisitRead,parseVisitBillRead}=await import('@autodeck/core');
  for(const self of[false,true]){
   const call=request({jobId:'wash'},self?'customer':'admin',self?'customer':'staff'),view=parseVisitRead(await(self?getMyVisit:getStaffVisit).run(call),'wash',self),raw:any=await(self?getMyVisitBill:getStaffVisitBill).run(request({visitId:'v'},self?'customer':'admin',self?'customer':'staff'));
-  const parsed=parseVisitBillRead(raw,view);expect(parsed.returnReviews).toEqual([{jobId:'wash',status:'approved',paidPaise:120000,retainedPaise:0,returnPaise:120000,returnedPaise:0,manualDuePaise:24000,onlineDuePaise:96000,accountingReviewNeeded:false}]);
+  const parsed=parseVisitBillRead(raw,view);expect(parsed.returnReviews).toEqual([{jobId:'wash',status:'approved',paidPaise:120000,retainedPaise:0,feePaise:0,returnPaise:120000,returnedPaise:0,manualDuePaise:24000,onlineDuePaise:96000,accountingReviewNeeded:false}]);
   expect(parsed).toMatchObject({totalPaise:240000,appliedPaise:240000,balancePaise:0});expect(JSON.stringify(raw.returnReviews)).not.toMatch(/pay_current|reviewHash|planId|entryKey|staff/);
  }
 });
