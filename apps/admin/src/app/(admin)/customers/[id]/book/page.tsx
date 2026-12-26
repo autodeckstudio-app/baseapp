@@ -57,6 +57,11 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
       listenToCustomerMemberships(id, tenantId, setMemberships, () => undefined),
     ];
     void getServiceCatalogue().then((l) => setServices(l.filter((s) => s.active && !s.priceOnRequest))).catch(() => setServices([]));
+    // Add a booking sends a car and a service here when its product must be ordered first.
+    const from = new URLSearchParams(window.location.search);
+    if (from.get("car")) setVehicleId(from.get("car")!);
+    if (from.get("service")) setServiceId(from.get("service")!);
+    if (from.get("extra")) setExtraId(from.get("extra")!);
     void mustOrderIds().then(setOrderIds).catch(() => undefined);
     if (studioId) void getStudioConfig(studioId).then((c) => { if (c) setRules(rulesInForce(c)); }).catch(() => undefined);
     return () => stops.forEach((s) => s());
