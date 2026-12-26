@@ -16,6 +16,7 @@ import { formatDateShort } from "@autodeck/ui";
 import { ClubToday } from "../../../ui/ClubToday";
 import { manualRefundNotice } from "../../../lib/manual-refund-notice";
 import { orderWords } from "../../../lib/order-words";
+import { NextVisit } from "../../../ui/NextVisit";
 import { OrderSteps } from "../../../ui/OrderSteps";
 import { formatServiceTime } from "../../../lib/duration";
 import { invoiceHref } from "../../../lib/invoice-display";
@@ -92,7 +93,7 @@ const BOOKING_STATUS_LABELS: Record<string, string> = {
 // authoritative calendar span is shown separately via "Expected ready").
 
 export default function BookingDetailScreen() {
-  const { id, already, placed, mock, pickup, returnTo } = useLocalSearchParams<{ id: string; already?: string; placed?: string; mock?: string; pickup?: string; returnTo?: string }>();
+  const { id, already, placed, next, mock, pickup, returnTo } = useLocalSearchParams<{ id: string; already?: string; next?: string; placed?: string; mock?: string; pickup?: string; returnTo?: string }>();
   // Opened from Notifications: Back returns to that list, not an unrelated default.
   // Dev preview only (?mock=1/2, __DEV__): sample screens render without a session,
   // but a persisted Firebase session can exist in this browser - so every write and
@@ -482,6 +483,7 @@ export default function BookingDetailScreen() {
       </Panel>
       {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" body={`Come in before ${closesAt}, or pick a later time today. After that ${keptForNewTime(booking) ? "your booking waits for a new time" : "the booking ends"}.`} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Later today" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
       <OrderSteps booking={booking} />
+      {booking.order ? <NextVisit ids={next} vehicleId={booking.vehicleId} /> : null}
       {!isMock && !walkIn && svcLoaded ? <EveningBefore booking={booking} category={svc?.category} today={todayIST()} /> : null}
       {waits && !ordered && visitPaid(booking) ? <Notice title="What you paid is safe" body={booking.movedByUs ? "It stays with this booking. If no other day suits you, cancel and get everything back." : "It stays with this booking until you come in."} /> : null}
       <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && !timePassed && !waits && !ordered && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
