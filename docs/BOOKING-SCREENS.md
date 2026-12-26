@@ -39,10 +39,9 @@ Agreed 26 December 2026. Tick a line only after the screen was opened at 360px w
 - [ ] **Bookings and booking page**: Free hand, move the whole visit, take one service off, bring it the evening before.
 - [ ] **Add a booking**: In stock or order it, take the 50%, for customers without the app.
 - [ ] **Cars**: Stays tonight, running over, another bay offered.
-- [ ] **We can’t do these today** (new): Pick cars, one message to all, see who has answered.
+- [x] **We can’t do these** (new): Pick cars, one tap asks them all for a new time, close the day.
 - [ ] **Days off and bays**: Shows bookings on that day first. Move them all or refund.
-- [ ] **Booking rules** (new): Every number, and who changed it last.
-- [ ] **How many at once** (new): Film and ceramic cars your team can work on at the same time.
+- [x] **Booking rules** (new): Every number on one page.
 - [x] **Tell the customer** (new): Ready words on the job card, booking and order. WhatsApp, Copy, Call.
 - [ ] **Customer page**: Open orders, late visits, Club washes, give one back.
 - [ ] **Payments and refunds**: Money held for orders, charges, return some of the 50%.

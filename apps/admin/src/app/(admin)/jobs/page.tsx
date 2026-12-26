@@ -168,8 +168,7 @@ export default function CarsPage() {
           {intakesFailed ? <Note title="Prices for several services could not load">Refresh to try again.</Note> : null}
           {lost.length ? <Note title={`${lost.length === 1 ? "One price has" : `${lost.length} prices have`} no car or customer any more`}>{lost.map((o) => `${o.customerName}, ${o.totalAmount === null ? "no price yet" : formatPaise(o.totalAmount)}`).join(". ")}</Note> : null}
           {visits.failed ? <Note title="Visits booked in the app could not load">Refresh to try again.</Note> : null}
-          {bookedOn.length ? <p className="of-tools-end"><button type="button" className="of-link" onClick={() => setCantDo(true)}>We can&rsquo;t do these</button></p> : null}
-          {jobs ? <Board columns={columns} only={day === today ? undefined : "coming"} onOpen={(c: BoardCard) => show(c.visit ? "visit" : c.intake ? "intake" : "job", c.key)} /> : <p role="status" className="of-soft">Loading cars</p>}
+          {jobs ? <Board columns={columns} only={day === today ? undefined : "coming"} onCantDo={bookedOn.length ? () => setCantDo(true) : undefined} onOpen={(c: BoardCard) => show(c.visit ? "visit" : c.intake ? "intake" : "job", c.key)} /> : <p role="status" className="of-soft">Loading cars</p>}
         </>
       ) : (
         <>

@@ -2,7 +2,7 @@
 
 // "We can't do these": a closed day, a power cut, a bay that broke. Pick the cars, and one tap asks every customer for a new time.
 import { useEffect, useState } from "react";
-import { Note, Tick } from "./office-kit";
+import { Note, Row, Rows, Tick } from "./office-kit";
 import { SidePanel } from "./SidePanel";
 
 export interface CantDoCar { bookingId: string; car: string; sub: string }
@@ -25,12 +25,13 @@ export function CantDoPanel({ open, dayLabel, cars, onClose, ask }: { open: bool
   }
 
   return (
-    <SidePanel open={open} title="We can\u2019t do these" sub={dayLabel} onClose={onClose}
+    <SidePanel open={open} title="We can’t do these" sub={dayLabel} onClose={onClose}
       {...(!said && cars.length ? { foot: <button type="button" className="of-go" disabled={busy || !picked.length} onClick={() => void send()}>{busy ? "Asking" : `Ask ${picked.length === 1 ? "1 customer" : `${picked.length} customers`} for a new time`}</button> } : {})}>
       {said ? (
         <>
           <Note title={said.asked === 1 ? "1 customer is asked" : `${said.asked} customers are asked`}>They pick a new time, or cancel and get everything back. Those without the app are in Today, under customers to tell.</Note>
           {said.left.length ? <Note title="Not changed">{said.left.join(". ")}.</Note> : null}
+          <Rows><Row href="/studio" title="Closed all day?" sub="Add a day off, so nobody books it again" end="Open" /></Rows>
         </>
       ) : !cars.length ? <Note title="No cars to move">Nobody is booked, or every car is already here.</Note> : (
         <>

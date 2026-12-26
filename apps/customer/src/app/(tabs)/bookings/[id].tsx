@@ -471,7 +471,7 @@ export default function BookingDetailScreen() {
       {job && !job.visitId && authB.status === "ready" ? <ClubToday tenantId={authB.claims.tenantId} customerId={authB.customerDocId} jobs={[job]} /> : null}
       {job?.status === "READY_FOR_DELIVERY" && !job.visitId && nextDay && svc?.active ? <Panel testID="next-visit"><PanelRow object="bookings" title={`Next ${svc.category === "washing" ? "wash" : "visit"}`} sub={`Around ${formatDateShort(`${nextDay}T06:30:00Z`)}`} word="Book" onPress={bookNext} /></Panel> : null}
       <Panel testID="booking-identity">
-        <PanelRow object="bookings" title={svc?.name ?? "Service visit"} sub={neverTimed ? "No time picked yet" : `${displayDate}, ${displayTime}`} word={liveStage ? null : ordered ? ordered.word : missed ? "Missed" : waits ? "Needs a new time" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : undefined} />
+        <PanelRow object="bookings" title={svc?.name ?? "Service visit"} sub={neverTimed ? "No time picked yet" : waits ? `Was ${displayDate}` : `${displayDate}, ${displayTime}`} word={liveStage ? null : ordered ? ordered.word : missed ? "Missed" : waits ? "Needs a new time" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : undefined} />
         <PanelRow object="garage" title={carLine} sub={`Booking ${bookingCode(booking.id)}`} />
       </Panel>
       {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" body={`Come in before ${closesAt}, or pick a later time today. After that ${keptForNewTime(booking) ? "your booking waits for a new time" : "the booking ends"}.`} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Later today" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
@@ -506,7 +506,7 @@ export default function BookingDetailScreen() {
       ) : null}
       {pushResult === "on" ? <Notice title="Updates are on" body="You will get a message when the studio confirms and when your car is ready." /> : null}
 
-      {!walkIn && !ordered && booking.status === "CONFIRMED" && !timePassed ? (
+      {!walkIn && !ordered && !waits && booking.status === "CONFIRMED" && !timePassed ? (
         <Button
           kind="quiet"
           label={calAdded ? "Added to calendar" : "Add to calendar"}

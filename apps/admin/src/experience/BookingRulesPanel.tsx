@@ -4,7 +4,7 @@
 // the rules they were made under. The 20% that reserves bigger work is part of the payment itself and is not changed here.
 import { useState } from "react";
 import { BOOKING_RULE_LIMITS, rulesInForce, type BookingRuleSet, type StudioConfig } from "@autodeck/core";
-import { Named, Sec } from "./office-kit";
+import { Sec } from "./office-kit";
 import { SidePanel } from "./SidePanel";
 import { Said, useSaving } from "./use-saving";
 
@@ -55,9 +55,10 @@ export function BookingRulesPanel({ config, open, onClose, save }: { config: Stu
         <Sec key={g.name} title={g.name}>
           <div className="of-card of-rows">{g.rows.map((r) => (
             <div key={r.key} className="of-row of-rule">
-              <Named name={r.label} {...(wrong(r.key) ? { hint: wrong(r.key)! } : {})}>
-                <span><input className="of-field" inputMode="numeric" aria-label={`${g.name}: ${r.label}`} disabled={busy} value={value(r.key)} onChange={(e) => setTyped((t) => ({ ...t, [r.key]: e.target.value }))} /><i>{r.unit}</i></span>
-              </Named>
+              <label>
+                <span><b>{r.label}</b><small className={wrong(r.key) ? "of-error" : undefined}>{wrong(r.key) ?? r.unit}</small></span>
+                <input className="of-field" inputMode="numeric" aria-label={`${g.name}: ${r.label}`} disabled={busy} value={value(r.key)} onChange={(e) => setTyped((t) => ({ ...t, [r.key]: e.target.value }))} />
+              </label>
             </div>
           ))}</div>
         </Sec>

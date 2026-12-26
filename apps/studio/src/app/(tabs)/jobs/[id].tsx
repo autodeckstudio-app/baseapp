@@ -956,7 +956,7 @@ export default function JobDetailScreen() {
         <TopIcon icon="more" label="More" onPress={() => openSheet("more")} />
       </>} />
       {step === "come" ? null : <HallCar look={face.look} name={face.name} />}
-      <HallWords title={face.name} sub={[names.join(", "), face.plate].filter(Boolean).join(", ")} now={job.status === "CANCELLED" ? "Cancelled" : job.visitId ? visitReviewedServiceStage(sharedVisit.data, job.id, sharedVisit.error) : coming ? "Product on order" : onOrder ? "Product is here" : waits ? "Did not come" : STEP_NOW[step]} note={coming ? "The Office follows it" : onOrder ? "Pick a time, or start now" : waits ? "Kept. It needs a new time" : at.note} late={at.late && !waits}>
+      <HallWords title={face.name} sub={[names.join(", "), face.plate].filter(Boolean).join(", ")} now={job.status === "CANCELLED" ? "Cancelled" : job.visitId ? visitReviewedServiceStage(sharedVisit.data, job.id, sharedVisit.error) : coming ? "Product on order" : onOrder ? "Product is here" : waits ? (booking?.movedByUs ? "We asked for a new day" : "Did not come") : STEP_NOW[step]} note={coming ? "The Office follows it" : onOrder ? "Pick a time, or start now" : waits ? "Kept. It needs a new time" : at.note} late={at.late && !waits}>
         {work && !job.visitId ? <StageLine garage={garage} steps={cardTrack(work.parts, work.ticks, step, quote !== undefined && quote !== null)} /> : <Tube progress={at.progress} garage={garage} label={STEP_NOW[step]} />}
         {wide && action ? <View style={{ marginTop: 16 }}>{action}</View> : null}
       </HallWords>
