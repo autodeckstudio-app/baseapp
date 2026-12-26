@@ -1,38 +1,33 @@
 import { useState } from "react";
-import { View } from "react-native";
-import { space } from "@autodeck/ui/theme";
-import { Button, Chip, Pane, T } from "./kit";
+import { Linking, Pressable, Text, View } from "react-native";
+import { floor } from "@autodeck/ui/tokens";
+import { WarrantyCard } from "@autodeck/ui/native";
+import { T } from "./kit";
 import { Tube } from "./floor";
+import { warrantyCertificateUrl } from "../lib/warranty-service";
 import type { EWarrantyCard as Card } from "../lib/protection-plan";
 
-/** One e-warranty card: kind, product, dates, a tube of cover left, and the brand card when we have it. */
-export function EWarrantyCard({ card, onOpen }: { card: Card; onOpen?: (warrantyId: string) => Promise<void> }) {
+/** The warranty card the customer keeps: product, car, dates, how much cover is left, and the brand's own file when we have it. */
+export function EWarrantyCard({ card, car }: { card: Card; car: string }) {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const tone = !card.active ? "neutral" : card.status.endsWith("days left") ? "accent" : "premium";
+  const open = async (id: string) => {
+    if (busy) return;
+    setBusy(true); setFailed(false);
+    try { await Linking.openURL(await warrantyCertificateUrl(id)); } catch { setFailed(true); } finally { setBusy(false); }
+  };
   return (
-    <Pane pad="inset" testID={`e-warranty-${card.key}`}>
-      <View accessible accessibilityLabel={`${card.title}. ${card.dates}. ${card.status}.`} style={{ gap: space.line }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.breath }}>
-          <T role="label" tone="tertiary">{`${card.kind} e-warranty`}</T>
-          <Chip label={card.status} tone={tone} small />
-        </View>
-        <View style={{ gap: 2 }}>
-          <T role="heading">{card.title}</T>
-          <T role="caption" tone="secondary">{`${card.product}, ${card.dates}`}</T>
-        </View>
-        {card.progress !== null ? (
-          <Tube value={card.active ? 1 - card.progress : 0} label={card.status} />
-        ) : null}
-        {card.certificateFor && onOpen ? (
-          <>
-            <Button label="Open brand e-warranty" kind="quiet" busy={busy} onPress={() => { setBusy(true); setFailed(false); onOpen(card.certificateFor!).catch(() => setFailed(true)).finally(() => setBusy(false)); }} />
-            {failed ? <T role="caption" tone="danger">Couldn't open the card. Check your connection and try again.</T> : null}
-          </>
-        ) : (
-          <T role="caption" tone="tertiary">{card.source === "customer" ? "Add the brand card under Papers to keep it here." : "The brand e-warranty card shows here once it's registered."}</T>
-        )}
-      </View>
-    </Pane>
+    <View style={{ gap: 6 }}>
+      <WarrantyCard testID={`e-warranty-${card.key}`} type={card.type} product={card.product} detail={card.detail} car={car} covered={card.covered} dates={card.dates}>
+        {card.left !== null || card.certificateFor ? <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          {card.left !== null ? <View style={{ flex: 1, gap: 6 }}>
+            <Text style={{ fontSize: 13, lineHeight: 18, color: floor.onInk }}>{card.status}</Text>
+            <Tube onNight value={card.left} label={card.status} />
+          </View> : <View style={{ flex: 1 }} />}
+          {card.certificateFor ? <Pressable accessibilityRole="button" accessibilityLabel="Open the brand's warranty" accessibilityState={{ busy }} disabled={busy} onPress={() => void open(card.certificateFor!)} style={({ pressed }) => ({ minHeight: 44, justifyContent: "center", opacity: pressed || busy ? 0.7 : 1 })}><View style={{ height: 36, paddingHorizontal: 16, borderRadius: 18, justifyContent: "center", backgroundColor: floor.onInk }}><Text style={{ fontSize: 13, fontWeight: "600", color: floor.ink }}>Brand file</Text></View></Pressable> : null}
+        </View> : null}
+      </WarrantyCard>
+      {failed ? <T role="caption" tone="danger">It did not open. Check your internet and try again.</T> : null}
+    </View>
   );
 }

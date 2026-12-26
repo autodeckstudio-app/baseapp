@@ -24,7 +24,10 @@ import {canResumeBookingAdvance,canResumeJobPayment,customerPaymentLabel}from ".
 import { useState, useEffect, useRef } from "react";
 import { listenToMyVehicles } from "../../../lib/vehicle-service";
 import { useAuth } from "../../../hooks/useAuth";
-import type { Vehicle } from "@autodeck/core";
+import type { Vehicle, Warranty } from "@autodeck/core";
+import { listenToVehicleWarranties } from "../../../lib/warranty-service";
+import { eWarrantyCards } from "../../../lib/protection-plan";
+import { EWarrantyCard } from "../../../ui/EWarrantyCard";
 import { Linking, Platform, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { listenToBooking, todayIST, cancelBooking, approveBookingQuote, declineBookingQuote } from "../../../lib/booking-service";
@@ -59,7 +62,7 @@ import { FinalChecksPane } from "../../../ui/FinalChecksPane";
 import { dryingStage, jobStage } from "../../../ui/job-stage";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { Facts } from "../../../ui/choices";
-import { Button, Kicker, Loading, Notice, Pane, Row, Screen, SectionTitle, T, rupees } from "../../../ui/kit";
+import { Button, Kicker, Loading, Notice, Pane, Row, Screen, SectionTitle, T, formatPlate, rupees } from "../../../ui/kit";
 import { NeedAnything } from "../../../ui/need-anything";
 import { AfterVisit } from "../../../ui/after-visit";
 import { CheckInCode } from "../../../ui/check-in-code";
@@ -69,7 +72,7 @@ import { readyHero } from "../../../lib/ready-hero";
 import { peekVisit, rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
 import { QuickTrack } from "../../../ui/QuickTrack";
 import { CoverPull, VisitScene, type CoverHandle } from "../../../ui/VisitScene";
-import { Panel, PanelRow } from "../../../ui/floor";
+import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { dayWords } from "../../../lib/home-stage";
 import { showItOff } from "../../../lib/show-off";
 import { lightReached, minutesLeft, rememberUnveiled, wasUnveiled } from "../../../lib/visit-stage";
@@ -261,6 +264,14 @@ export default function BookingDetailScreen() {
     setCar(null);if (authB.status !== "ready" || !booking||!ownerVerified) return;let alive=true;
     const stop=listenToMyVehicles(booking.customerId, authB.claims.tenantId, (vs) => {if(alive)setCar(vs.find((v) => v.id === booking.vehicleId) ?? null)}, () => {});return()=>{alive=false;stop()};
   }, [authB, booking?.vehicleId,ownerVerified,booking?.customerId]);
+  // The warranty this visit gave, once the car is home.
+  const [given, setGiven] = useState<Warranty[]>([]);
+  useEffect(() => {
+    setGiven([]); if (authB.status !== "ready" || !ownerVerified || job?.status !== "DELIVERED") return;
+    let alive = true; const jobId = job.id;
+    const stop = listenToVehicleWarranties(job.vehicleId, authB.claims.tenantId, job.customerId, (rows) => { if (alive) setGiven(rows.filter((w) => w.jobId === jobId)); }, () => undefined);
+    return () => { alive = false; stop(); };
+  }, [authB, ownerVerified, job?.id, job?.status, job?.vehicleId, job?.customerId]);
   const [svc, setSvc] = useState<Service | null>(null);
   const [svcLoaded, setSvcLoaded] = useState(false);
   const [checkSvcs, setCheckSvcs] = useState<Service[]>([]);
@@ -567,6 +578,7 @@ export default function BookingDetailScreen() {
       ) : null}
 
       {job && !["CANCELLED","EXPIRED"].includes(booking.status) ? <VisitPhotos job={job} /> : null}
+      {given.length ? <Section name={given.length === 1 ? "Your warranty card" : "Your warranty cards"} testID="visit-warranty">{eWarrantyCards({ warranties: given.map((w) => ({ ...w, category: checkSvcs.find((x) => x.id === w.serviceId)?.category ?? "" })), declared: [] }).map((c) => <EWarrantyCard key={c.key} card={c} car={[car ? `${car.make} ${car.model}`.trim() : "", formatPlate(car?.registrationNumber ?? "")].filter(Boolean).join(", ")} />)}</Section> : null}
       {job?.status === "READY_FOR_DELIVERY" || booking.status === "COMPLETED" ? <AfterVisit services={checkSvcs} doneAt={readyAt ?? job?.sealedAt ?? null} now={minuteNow} /> : null}
       {liveStage || booking.status === "COMPLETED" ? <NeedAnything {...(words.main?.icon==="chat"?{}:{onWrite:()=>router.navigate("/(tabs)/messages")})} onHelp={()=>router.navigate("/(tabs)/help")} problemBy={booking.status==="COMPLETED"?tellUsBy(job?.sealedAt,minuteNow):null} onProblem={()=>router.push(problemHref(`${svc?.name ?? "Service visit"}, ${displayDate}, ${bookingCode(booking.id)}`))} /> : null}
 

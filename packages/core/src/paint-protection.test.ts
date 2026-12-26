@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { buildCarReport } from "./car-report.js";
 import { workParts } from "./job-card.js";
 import { brandsOf, sameBrand, serviceBrand, PAINT_PROTECTION, PROTECTION_ASKS, PROTECTION_LEVELS, isPaintProtection, levelOfRecord, levelOfService } from "./paint-protection.js";
-import { targetableRecords } from "./protection-declaration.js";
 import { SERVICE_HOMES } from "./service-homes.js";
 import type { MapService } from "./service-map.js";
 
@@ -28,7 +27,6 @@ describe("the four paint protections", () => {
     expect(levelOfRecord({ kind: "ppf", provider: "Standard PPS" })?.key).toBe("pps");
     expect(levelOfRecord({ kind: "ppf", provider: null })?.key).toBe("ppf");
     expect([levelOfRecord({ kind: "insurance" }), isPaintProtection("rc")]).toEqual([null, false]);
-    expect(targetableRecords(PAINT_PROTECTION.map((kind) => ({ id: kind, kind })) as never)).toHaveLength(4);
   });
   it("name all four on the shared car report", () => {
     const report = buildCarReport({ vehicle: { make: "Kia", model: "Seltos", year: 2024, registrationNumber: null }, jobs: [], invoices: [], showPrices: false, now: new Date("2026-12-25T00:00:00Z"), protections: PAINT_PROTECTION.map((kind) => ({ kind, status: "verified", source: "autodeck", expiryDate: "2030-01-01" })) as never });

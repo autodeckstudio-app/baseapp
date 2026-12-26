@@ -33,7 +33,7 @@ import { carLine } from "../../../lib/car-line";
 import { careRings } from "../../../lib/home-care";
 import { buildCarePlan } from "../../../lib/care-plan";
 import { buildUpcoming } from "../../../lib/car-timeline";
-import { protectionMilestones } from "../../../lib/protection-plan";
+import { eWarrantyCards, protectionMilestones } from "../../../lib/protection-plan";
 import { listenToVehicleWarranties } from "../../../lib/warranty-service";
 import { finishedAt } from "../../../lib/care-due";
 import { homeCategoryTarget } from "../../../lib/home-service-navigation";
@@ -159,9 +159,10 @@ export default function GarageScreen() {
   const live = carId ? liveJobForCar(jobs, carId) : null;
   const follow = () => { const t = live ? liveTrackTarget(live, null) : null; router.push(t ? `/(tabs)/bookings/${t}` : "/(tabs)/bookings"); };
   const cover = warranties.filter((w) => w.revokedAt === null);
+  const covers = cover.map((w) => ({ ...w, category: svcMap[w.serviceId]?.category ?? "" }));
   const care = [
     ...buildUpcoming({ plan: { ...buildCarePlan({ jobs: own, services: svcMap, warranties: [] }), warranties: [] }, papers: [] }),
-    ...protectionMilestones({ warranties: cover.map((w) => ({ id: w.id, label: w.warrantyLabel, serviceName: w.serviceName, category: svcMap[w.serviceId]?.category ?? "", startDate: w.startDate, endDate: w.endDate, hasCertificate: !!w.certificatePath, revokedAt: w.revokedAt })), declared: [] }),
+    ...protectionMilestones({ warranties: covers, declared: [] }),
   ];
   const carPapers = carId ? papers[carId] ?? [] : [];
   const dates = car ? comingUp({ cars: [{ id: car.id, name }], papers: carPapers, club: plan ? { name: plan.tier ?? "Club", endDate: plan.endDate } : null }) : [];
@@ -177,7 +178,7 @@ export default function GarageScreen() {
       {list.length === 0 && !error && !ownerUnknown && !ownerLinking && !ownerNoProfile ? (
         <StatePanel icon="garage" title="No cars yet" body="Add your car once. Bookings, bills and papers attach to it from then on." action={<Button label="Add a car" onPress={addCar} testID="garage-add" />} />
       ) : car ? (
-        <MyCarsView sub={carSub(car)} gutter={gutter} visits={own.filter((j) => finishedAt(j)).length} papers={paperRows(carPapers)}
+        <MyCarsView sub={carSub(car)} car={[name, formatPlate(car.registrationNumber)].filter(Boolean).join(", ")} card={eWarrantyCards({ warranties: covers, declared: [] })[0] ?? null} gutter={gutter} visits={own.filter((j) => finishedAt(j)).length} papers={paperRows(carPapers)}
           line={carLine({ jobs: own, services: svcMap, live: live ? (isOutside(live) ? "Drying" : "At the studio") : null, care, dates })}
           care={careRings(own, svcMap, cover)} onFirst={() => router.navigate("/(tabs)/catalogue")}
           onCare={(k) => router.push(homeCategoryTarget(k === "shine" ? "washing" : k === "protection" ? "paint" : "garage") as never)} onTab={open} />

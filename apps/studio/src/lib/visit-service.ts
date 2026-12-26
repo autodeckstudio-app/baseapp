@@ -1,19 +1,25 @@
 import{parseVisitScheduleReview,type VisitScheduleCommand}from'@autodeck/core';
 import {httpsCallable} from 'firebase/functions';
-import {parseVisitBayOptions,parseVisitRead,type VisitRead} from '@autodeck/core';
+import {handoverReview,parseVisitBayOptions,parseVisitRead,type HandoverReview,type VisitRead} from '@autodeck/core';
 import {functions} from './firebase';
 export async function getVisit(jobId:string,self=false):Promise<VisitRead>{
  const{data}=await httpsCallable<{jobId:string},unknown>(functions,self?'getMyVisit':'getStaffVisit',{timeout:15000})({jobId});
  return parseVisitRead(data,jobId,self);
 }
 
-export type HandoverReview={visitId:string;expectedRevision:number;operationId:string;confirmed:true;members:{jobId:string;expectedUpdatedAt:string;recordedWork:{revision:number;hash:string}|null}[];review?:{priorManifestId:string;members:{jobId:string;expectedUpdatedAt:string;recordedWork:{revision:number;hash:string}|null}[]}};
-export async function startVisitHandover(input:HandoverReview){
+async function startVisitHandover(input:HandoverReview){
  const{data}=await httpsCallable<HandoverReview,{manifestId:string;alreadyStarted:boolean}>(functions,'startVisitHandover',{timeout:30000})(input);
  if(!data||typeof data.manifestId!=='string'||!data.manifestId.startsWith('handover_'))throw new Error('Handover could not be verified. Reload.');return data;
 }
 
-export async function completeVisitHandover(manifestId:string){
+/** The whole visit goes home: every job, read afresh, in one press. */
+export async function handOverVisit(jobId:string){
+ const visit=await getVisit(jobId);if(visit.status!=='grouped')throw new Error('This visit changed. Load the page again.');
+ const{manifestId}=await startVisitHandover(handoverReview(visit,crypto.randomUUID())),done=await completeVisitHandover(manifestId);
+ if(done.status!=='complete')throw new Error(done.error??'Not finished. Try again.');
+}
+
+async function completeVisitHandover(manifestId:string){
  const{data}=await httpsCallable<{manifestId:string;confirmed:true},{manifestId:string;status:'complete'|'incomplete';error:string|null}>(functions,'completeVisitHandover',{timeout:120000})({manifestId,confirmed:true});
  if(!data||data.manifestId!==manifestId||!['complete','incomplete'].includes(data.status))throw new Error('Handover could not be verified. Reload.');
  return data;

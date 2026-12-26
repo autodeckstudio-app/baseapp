@@ -110,6 +110,8 @@ describe("buildWarranty", () => {
   it("derives startDate from sealedAt", () => {
     const result = buildWarranty({ job: BASE_JOB, service: PPF_SERVICE, sealedAt: "2026-01-03T10:00:00.000Z", lineId: "booked-0" });
     expect(result?.startDate).toBe("2026-01-03");
+    // 1:30 am in the studio is still the day before in UTC.
+    expect(buildWarranty({ job: BASE_JOB, service: PPF_SERVICE, sealedAt: "2026-01-03T20:00:00.000Z", lineId: "booked-0" })?.startDate).toBe("2026-01-04");
   });
 
   describe("endDate computation from Service.warrantyDurationValue/Unit", () => {

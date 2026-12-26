@@ -1,231 +1,93 @@
-vi.mock('../lib/work-coverage-service',()=>({getStaffJobWorkCoverage:async(jobId:string)=>({status:'not_recorded',jobId,revision:null,workLock:'open',items:[]})}));
-// Mounts the REAL JobControls (the actual parent) + REAL DeliveryDeclaration
-// with firebase and the admin auth context mocked at the module boundary, and
-// drives the interaction paths the static/source tests cannot: an actual
-// declaration submission, render-level identity gating on stage flips, a
-// dropped late completion, and a same-uid claims change invalidating context.
+// The Office's next step on a real JobControls: one press hands the car over with its warranty card in view, and an
+// armed confirm never survives a move of the stage, the account or the route.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { create, act } from "react-test-renderer";
 import { createElement } from "react";
-import type { Protection, ServiceJob } from "@autodeck/core";
+import type { Protection, ServiceJob, WarrantyCardView, WarrantyFace } from "@autodeck/core";
 
-// --- module-boundary mocks -------------------------------------------------
-const getDocs = vi.fn();
-const advanceCallable = vi.fn();
-vi.mock("firebase/firestore", () => ({
-  collection: (...a: unknown[]) => ({ a }),
-  query: (...a: unknown[]) => ({ a }),
-  where: (...a: unknown[]) => ({ a }),
-  getDocs: (...a: unknown[]) => getDocs(...a),
-  doc: (...a: unknown[]) => ({ a }),
-  getDoc: async () => ({ exists: () => false, data: () => undefined }),
-}));
-vi.mock("firebase/functions", () => ({
-  httpsCallable: () => (payload: unknown) => advanceCallable(payload),
-}));
+const advanceCallable = vi.fn(), handOver = vi.fn();
+vi.mock("firebase/firestore", () => ({ collection: () => ({}), query: () => ({}), where: () => ({}), doc: () => ({}), getDocs: async () => ({ docs: [] }), getDoc: async () => ({ exists: () => false, data: () => undefined }) }));
+vi.mock("firebase/functions", () => ({ httpsCallable: (_f: unknown, name: string) => (payload: unknown) => advanceCallable(payload, name) }));
 vi.mock("../lib/firebase", () => ({ db: {}, functions: {} }));
+vi.mock("../lib/visit-service", () => ({ handOverVisit: (id: string) => handOver(id), getVisit: async () => ({ status: "ungrouped" }), getVisitBayOptions: async () => ({}), getVisitJoinOptions: async () => ({ options: [] }) }));
 
 type AuthValue = { user: { uid: string } | null; claims: { role: string; tenantId: string; studioId: string | null } | null; loading: boolean };
-let authValue: AuthValue = { user: { uid: "u1" }, claims: { role: "admin", tenantId: "t", studioId: "s1" }, loading: false };
+const owner: AuthValue = { user: { uid: "u1" }, claims: { role: "admin", tenantId: "t", studioId: "s1" }, loading: false };
+let authValue = owner;
 vi.mock("../lib/auth-context", () => ({ useAdminAuth: () => authValue }));
-
-// Render-spy: proves render-level identity gating never MOUNTS the
-// declaration for a mismatched job/stage/operator.
-const declRenders: string[] = [];
-vi.mock("./DeliveryDeclaration", async (importOriginal) => {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mod = (await importOriginal()) as any;
-  return {
-    ...mod,
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    DeliveryDeclaration: (props: any) => {
-      declRenders.push(`${props.job.id}:${props.job.status}`);
-      return createElement(mod.DeliveryDeclaration, props);
-    },
-  };
-});
 
 import { JobControls } from "./JobControls";
 
-const prot = (id: string, o: Partial<Protection> = {}): Protection => ({ id, tenantId: "t", vehicleId: "vA", customerId: "c", kind: "ppf", provider: "Garware", policyNumber: null, startDate: "2026-06-12", expiryDate: null, documentUrl: null, status: "unverified", source: "customer", verifiedBy: null, verifiedAt: null, notes: null, revision: 2, coverage: "full_body", createdAt: "x", updatedAt: "x", ...o });
-const job = (o: Partial<ServiceJob> = {}): ServiceJob => ({ updatedAt:"fixture-v1", id: "jA", vehicleId: "vA", tenantId: "t", studioId: "s1", status: "READY_FOR_DELIVERY", paymentStatus: "paid", serviceId: "sv1", ...o } as ServiceJob);
+const job = (o: Partial<ServiceJob> = {}): ServiceJob => ({ updatedAt: "fixture-v1", id: "jA", vehicleId: "vA", tenantId: "t", studioId: "s1", status: "READY_FOR_DELIVERY", paymentStatus: "paid", serviceId: "sv1", ...o }) as ServiceJob;
+const face: WarrantyFace = { lineId: "booked-0", serviceId: "sv1", kind: "ceramic", type: "Ceramic coating", product: "Koch Chemie Cb0.01", brand: "Koch Chemie", area: "full_body", roll: null, term: null, label: null, asks: true };
+const view: WarrantyCardView = { key: "booked-0", lineId: "booked-0", type: "Ceramic coating", product: "Koch Chemie Cb0.01", detail: "Full car", covered: "", dates: "Starts at handover", asks: true, warranty: null };
+const old = { id: "p1", kind: "ppf", provider: "NAR M190", coverage: "full_front", revision: 2 } as Protection;
+const warranty = (o: object = {}) => ({ views: [view], faces: [face], older: [old], refresh: vi.fn(), ...o });
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const textOf = (el: any): string => {
-  const walk = (n: any): string => { // eslint-disable-line @typescript-eslint/no-explicit-any
-    if (n === null || n === undefined || typeof n === "boolean") return "";
-    if (typeof n === "string") return n;
-    if (Array.isArray(n)) return n.map(walk).join(" ");
-    return walk(n.children);
-  };
-  return walk(el.toJSON()).replace(/\s+/g, " ").trim();
-};
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function click(el: any, label: string) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const hit = el.root.findAll((n: any) => typeof n.props.onClick === "function" && n.props.disabled !== true && textOf({ toJSON: () => n }) === label);
-  if (hit.length === 0) throw new Error(`no enabled clickable labelled ${JSON.stringify(label)}; saw: ${textOf(el)}`);
-  act(() => { hit[hit.length - 1].props.onClick(); });
-}
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function clickRaw(el: any, label: string) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const hit = el.root.findAll((n: any) => typeof n.props.onClick === "function" && textOf({ toJSON: () => n }) === label);
-  if (hit.length === 0) return; // absent: fine for "never fires" assertions
-  hit[hit.length - 1].props.onClick();
-}
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function setRadio(el: any, checkedLabelFragment: string) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const hit = el.root.findAll((n: any) => n.type === "input" && n.props.type === "radio" && typeof n.props.onChange === "function");
-  const target = checkedLabelFragment === "work" ? hit[1] : hit[0];
-  act(() => { target.props.onChange(); });
-}
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function pickSelect(el: any, ariaLabel: string, value: string) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const hit = el.root.findAll((n: any) => n.type === "select" && n.props["aria-label"] === ariaLabel);
-  if (hit.length === 0) throw new Error(`no select labelled ${ariaLabel}`);
-  act(() => { hit[0].props.onChange({ target: { value } }); });
-}
+/* eslint-disable @typescript-eslint/no-explicit-any */
+const words = (n: any): string => (n === null || n === undefined || typeof n === "boolean" ? "" : typeof n === "string" ? n : Array.isArray(n) ? n.map(words).join(" ") : words(n.children));
+const textOf = (el: any): string => words(el.toJSON()).replace(/\s+/g, " ").trim();
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); await Promise.resolve(); });
+const show = (props: object = {}) => { let el: any; act(() => { el = create(createElement(JobControls, { job: job(), warranty: warranty(), car: "Hyundai Creta", ...props } as never)); }); return el; };
+const press = async (el: any, label: string) => {
+  const hit = el.root.findAll((n: any) => n.type === "button" && n.props.disabled !== true && words(n.children.map((c: any) => (typeof c === "string" ? c : words(c.props.children)))).trim() === label);
+  if (!hit.length) throw new Error(`no button ${label}; saw ${textOf(el)}`);
+  act(() => { hit[0].props.onClick(); });
+  await flush();
+};
+beforeEach(() => { advanceCallable.mockReset().mockResolvedValue({ data: {} }); handOver.mockReset().mockResolvedValue(undefined); authValue = owner; });
 
-beforeEach(() => {
-  getDocs.mockReset();
-  advanceCallable.mockReset();
-  declRenders.length = 0;
-  authValue = { user: { uid: "u1" }, claims: { role: "admin", tenantId: "t", studioId: "s1" }, loading: false };
-});
-
-describe("JobControls + DeliveryDeclaration mounted interaction", () => {
-  it("an actual replace declaration submits through the real chain with the frozen payload", async () => {
-    getDocs.mockResolvedValue({ docs: [{ id: "p1", data: () => ({ ...prot("p1"), id: "ignored-stored-id" }) }] });
-    advanceCallable.mockResolvedValue({ data: {} });
-    let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Hand over car");
-    await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
-    setRadio(el, "work");
-    click(el, "Add replaced");
-    pickSelect(el, "Replace target 1", "p1");
-    click(el, "Yes, hand it over");
-    await flush();
+describe("handing the car over", () => {
+  it("shows the card filled from the job, asks nothing about the work, and sends one bound command", async () => {
+    const el = show();
+    expect(textOf(el)).toContain("Koch Chemie Cb0.01");
+    expect(el.root.findAllByType("select")).toHaveLength(0);
+    await press(el, "Hand over car");
+    await press(el, "Yes, hand it over");
     expect(advanceCallable).toHaveBeenCalledTimes(1);
-    const payload = advanceCallable.mock.calls[0]![0] as { jobId: string; protectionWork: { action: string; targetProtectionId: string | null; expectedRevision: number | null; kind: string; coverage: string }[] };
-    expect(payload.jobId).toBe("jA");
-    expect(payload.protectionWork).toHaveLength(1);
-    const ev = payload.protectionWork[0]!;
-    expect(ev.action).toBe("replace");
-    expect(ev.targetProtectionId).toBe("p1"); // doc-id authoritative over stored id
-    expect(ev.expectedRevision).toBe(2);
-    expect(ev.kind).toBe("ppf"); // like-for-like from the target
-    expect(ev.coverage).toBe("full_body");
+    expect(advanceCallable.mock.calls[0]![0]).toMatchObject({ jobId: "jA", expectedStatus: "READY_FOR_DELIVERY", expectedUpdatedAt: "fixture-v1" });
+    expect(advanceCallable.mock.calls[0]![0]).not.toHaveProperty("protectionWork");
+    expect(advanceCallable.mock.calls[0]![0]).not.toHaveProperty("takenOff");
   });
-
-  it("READY -> QUALITY_CHECK under an open declaration: never mounted for the flipped stage", async () => {
-    getDocs.mockResolvedValue({ docs: [] });
-    let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Hand over car");
-    await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
-    expect(declRenders).toEqual(["jA:READY_FOR_DELIVERY"]);
-    // Live rework flip: the armed token names READY_FOR_DELIVERY, so the
-    // render-level gate excludes the pane for the new stage - no mount, no
-    // effect cleanup after the fact.
-    act(() => { el.update(createElement(JobControls, { job: job({ status: "QUALITY_CHECK" }) })); });
-    expect(textOf(el)).not.toContain("Protection work on this visit");
-    expect(declRenders.filter((r) => r !== "jA:READY_FOR_DELIVERY")).toEqual([]);
+  it("one tap says how long the product is covered", async () => {
+    const cards = warranty(), el = show({ warranty: cards });
+    await press(el, "3 yr");
+    expect(advanceCallable).toHaveBeenCalledWith({ jobId: "jA", lineId: "booked-0", value: 3, unit: "years" }, "setWarrantyTerm");
+    expect(cards.refresh).toHaveBeenCalled();
   });
-
-  it("an armed confirm killed by a stage flip NEVER revives on a status round-trip", async () => {
-    getDocs.mockResolvedValue({ docs: [] });
-    let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Hand over car");
-    await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
-    act(() => { el.update(createElement(JobControls, { job: job({ status: "QUALITY_CHECK" }) })); });
-    act(() => { el.update(createElement(JobControls, { job: job() })); }); // round-trip back
-    expect(textOf(el)).not.toContain("Protection work on this visit");
-    expect(declRenders).toHaveLength(1); // never remounted
+  it("older film goes only when it is ticked", async () => {
+    const el = show();
+    await press(el, "Hand over car");
+    expect(textOf(el)).toContain("Old NAR M190, full front was taken off");
+    act(() => { el.root.findByProps({ type: "checkbox" }).props.onChange({ target: { checked: true } }); });
+    await press(el, "Yes, hand it over");
+    expect(advanceCallable.mock.calls[0]![0]).toMatchObject({ takenOff: [{ targetProtectionId: "p1", expectedRevision: 2 }] });
   });
-
-  it("a completion resolving after the context moved is dropped - no publish, lock released for reload", async () => {
-    getDocs.mockResolvedValue({ docs: [] });
-    let finish!: (v: unknown) => void;
-    advanceCallable.mockReturnValue(new Promise((res) => { finish = res; }));
-    let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Hand over car");
-    await flush();
-    setRadio(el, "none");
-    click(el, "Yes, hand it over");
-    // The job moves under the in-flight commit.
-    act(() => { el.update(createElement(JobControls, { job: job({ id: "jB", vehicleId: "vB" }) })); });
-    act(() => { finish({ data: {} }); });
-    await flush();
-    expect(textOf(el)).not.toContain("That was not saved");
-    // B never saw A's declaration rendered as its own.
-    expect(declRenders.filter((r) => r.startsWith("jB"))).toEqual([]);
+  it("a joined visit goes home as one, and a refusal stays on the screen", async () => {
+    handOver.mockRejectedValueOnce(new Error("Settle every service before handover."));
+    const el = show({ job: job({ visitId: "v1" }) });
+    await press(el, "Hand over car");
+    await press(el, "Yes, hand it over");
+    expect(handOver).toHaveBeenCalledWith("jA");
+    expect(advanceCallable).not.toHaveBeenCalled();
+    expect(textOf(el)).toContain("Settle every service before handover.");
   });
-
-  it("a SAME-UID claims change (role re-scope) kills the armed declaration at the parent gate; a claims round-trip never revives it", async () => {
-    getDocs.mockResolvedValue({ docs: [] });
-    let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Hand over car");
-    await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
-    // Same uid, new role claim: the operator-scope epoch (uid+role+tenant+
-    // studio) bumps and the parent kills the armed affirmation on THIS
-    // render - the declaration unmounts, not just invalidates internally.
-    authValue = { user: { uid: "u1" }, claims: { role: "superadmin", tenantId: "t", studioId: null }, loading: false };
-    act(() => { el.update(createElement(JobControls, { job: job() })); });
-    expect(textOf(el)).not.toContain("Protection work on this visit");
-    // Back to the original claims: the epoch moved twice, so no revival.
-    authValue = { user: { uid: "u1" }, claims: { role: "admin", tenantId: "t", studioId: "s1" }, loading: false };
-    act(() => { el.update(createElement(JobControls, { job: job() })); });
-    expect(textOf(el)).not.toContain("Protection work on this visit");
-    expect(declRenders).toHaveLength(1); // never remounted
-  });
-
-  it("a provider verification window disarms an armed confirm; resolving the SAME claims does not revive it", async () => {
-    getDocs.mockResolvedValue({ docs: [] });
-    let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Hand over car");
-    await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
-    // Token event: the provider keeps the old claims but marks the session
-    // verifying (loading) - retained claims are NOT affirmable.
-    authValue = { ...authValue, loading: true };
-    act(() => { el.update(createElement(JobControls, { job: job() })); });
-    expect(textOf(el)).not.toContain("Protection work on this visit");
-    // Same claims return: the epoch moved twice - no revival, a fresh
-    // explicit reaffirm is required.
-    authValue = { ...authValue, loading: false };
-    act(() => { el.update(createElement(JobControls, { job: job() })); });
-    expect(textOf(el)).not.toContain("Protection work on this visit");
-    expect(declRenders).toHaveLength(1); // never remounted
-  });
-
-  it("a terminal round-trip (READY -> DELIVERED -> READY) never revives an armed confirm - the kill runs outside the next-action branch", async () => {
-    getDocs.mockResolvedValue({ docs: [] });
-    let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
-    act(() => { el = create(createElement(JobControls, { job: job() })); });
-    click(el, "Hand over car");
-    await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
-    // Delivered by someone else: DELIVERED has no next action, so the branch
-    // carrying the token disappears entirely - the kill must still run.
-    act(() => { el.update(createElement(JobControls, { job: job({ status: "DELIVERED" }) })); });
-    expect(textOf(el)).not.toContain("Protection work on this visit");
-    // A correction moves the job back to READY: the old affirmation stays dead.
-    act(() => { el.update(createElement(JobControls, { job: job() })); });
-    expect(textOf(el)).not.toContain("Protection work on this visit");
-    expect(declRenders).toHaveLength(1); // never remounted
+  it.each<[string, () => object]>([
+    ["the stage", () => ({ job: job({ status: "QUALITY_CHECK" }) })],
+    ["another car", () => ({ job: job({ id: "jB" }) })],
+    ["the car went home", () => ({ job: job({ status: "DELIVERED" }) })],
+    ["the account", () => { authValue = { ...owner, claims: { ...owner.claims!, studioId: null } }; return {}; }],
+    ["a sign-in check", () => { authValue = { ...owner, loading: true }; return {}; }],
+  ])("an armed confirm never survives a change: %s", async (_name, move) => {
+    const el = show();
+    await press(el, "Hand over car");
+    expect(textOf(el)).toContain("Yes, hand it over");
+    const props = { job: job(), warranty: warranty(), car: "Hyundai Creta" };
+    act(() => { el.update(createElement(JobControls, { ...props, ...move() } as never)); });
+    expect(textOf(el)).not.toContain("Yes, hand it over");
+    authValue = owner;
+    act(() => { el.update(createElement(JobControls, props as never)); });
+    expect(textOf(el)).not.toContain("Yes, hand it over");
   });
 });
-it('one explicit stage action sends one snapshot-bound command, never an unbound two-step loop',async()=>{let el:any;advanceCallable.mockClear();await act(async()=>{el=create(createElement(JobControls,{job:job({status:'IN_PROGRESS',updatedAt:'stage-v2'})}))});const b=el.root.findAllByType('button').find((n:any)=>n.children.join('')==='Work done, check it');expect(b).toBeTruthy();await act(async()=>b.props.onClick());expect(advanceCallable).toHaveBeenCalledTimes(1);expect(advanceCallable).toHaveBeenCalledWith(expect.objectContaining({jobId:'jA',expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'stage-v2',operationId:'IN_PROGRESS:stage-v2:forward'}));await act(async()=>el.unmount())});
+it('one explicit stage action sends one snapshot-bound command, never an unbound two-step loop',async()=>{let el:any;advanceCallable.mockClear();await act(async()=>{el=create(createElement(JobControls,{job:job({status:'IN_PROGRESS',updatedAt:'stage-v2'})}))});const b=el.root.findAllByType('button').find((n:any)=>n.children.join('')==='Work done, check it');expect(b).toBeTruthy();await act(async()=>b.props.onClick());expect(advanceCallable).toHaveBeenCalledTimes(1);expect(advanceCallable).toHaveBeenCalledWith(expect.objectContaining({jobId:'jA',expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'stage-v2',operationId:'IN_PROGRESS:stage-v2:forward'}),'advanceJobStatus');await act(async()=>el.unmount())});

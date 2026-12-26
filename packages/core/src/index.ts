@@ -51,7 +51,6 @@ export * from "./floor-jobs.js";
 export * from "./pickup-eligibility.js";
 export * from "./visit-timing.js";
 export * from "./next-car.js";
-export * from "./protection-declaration.js";
 
 export * from "./customer-rating-privacy.js";
 
@@ -143,6 +142,7 @@ export * from "./car-parts.js";
 export * from "./job-progress.js";
 export * from "./car-step.js";
 export * from "./job-card.js";
+export * from "./warranty-card.js";
 export * from "./car-stay.js";
 export * from "./early-drop.js";
 export * from "./car-size.js";

@@ -11,7 +11,8 @@ export function CarPerson({ job }: { job: ServiceJob }) {
   const [people, setPeople] = useState<FloorPerson[] | null>(null);
   const [open, setOpen] = useState(false);
   const lead = carLead(job);
-  const over = job.status === "DELIVERED" || job.status === "CANCELLED";
+  // Nobody needs to take a car that is only waiting to go home.
+  const over = job.status === "DELIVERED" || job.status === "CANCELLED" || (job.status === "READY_FOR_DELIVERY" && !lead);
   const workers = carWorkers(job).map((w) => w.name).join(", ");
   const worked = workers ? `Worked on by ${workers}` : undefined;
   if (over) return lead || workers ? <Rows><Row title={lead ? `Done by ${lead.name}` : "Done"} {...(worked ? { sub: worked } : {})} /></Rows> : null;

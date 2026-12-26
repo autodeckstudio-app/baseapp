@@ -1,10 +1,10 @@
-import { customerServiceName } from "@autodeck/core";
 // Builds a Warranty from the completed ServiceJob + its Service catalogue
 // entry, both read at seal time (job DELIVERED). Everything is snapshotted —
 // later catalogue edits must never alter an already-issued Warranty
 // (doc06 §6.4 Rule 3). Warranty.id == jobId, giving deterministic,
 // duplicate-proof issuance (see onAdvanceToDelivered in advanceJobStatus.ts).
-import type { Warranty, ServiceJob, Service, WarrantyDurationUnit } from "@autodeck/core";
+import { customerServiceName, makerWarranty, termLabel, warrantyEnd, type Service, type ServiceJob, type Warranty, type WarrantyFace } from "@autodeck/core";
+import { studioDate } from "./staff-days.js";
 
 export interface BuildWarrantyParams {
   job: ServiceJob;
@@ -14,35 +14,14 @@ export interface BuildWarrantyParams {
   lineId: string;
 }
 
-// Calendar-correct addition (not fixed day-counts, to avoid leap-year drift
-// on 'years'/'months'). Never called for 'lifetime'.
-function addDuration(startDate: string, value: number, unit: Exclude<WarrantyDurationUnit, "lifetime">): string {
-  const [y, m, d] = startDate.split("-").map(Number) as [number, number, number];
-  const date = new Date(Date.UTC(y, m - 1, d));
-  if (unit === "days") date.setUTCDate(date.getUTCDate() + value);
-  else if (unit === "months") date.setUTCMonth(date.getUTCMonth() + value);
-  else date.setUTCFullYear(date.getUTCFullYear() + value);
-  const iso = date.toISOString().slice(0, 10);
-  return iso;
-}
-
-// Phase 2D.1: endDate is computed once, at issuance, from the Service's
-// structured duration fields — never guessed. 'lifetime' and
-// null/unconfigured both correctly resolve to a null endDate; only a
-// concrete {value, unit} pair (unit != 'lifetime') produces a date.
-function computeEndDate(startDate: string, service: Service): string | null {
-  const { warrantyDurationValue: value, warrantyDurationUnit: unit } = service;
-  if (unit === null || unit === "lifetime" || value === null) return null;
-  return addDuration(startDate, value, unit);
-}
-
+// The start is the date on the studio's own calendar: a car given back at 1 am starts that day, not the day before.
 // Returns null when the service carries no warranty (e.g. a plain wash) —
 // no Warranty should be issued for such jobs.
 export function buildWarranty(params: BuildWarrantyParams): Warranty | null {
   const { job, service, sealedAt, lineId } = params;
   if (!service.warrantyLabel) return null;
 
-  const startDate = sealedAt.slice(0, 10);
+  const startDate = studioDate(new Date(sealedAt));
 
   return {
     id: job.id,
@@ -57,7 +36,7 @@ export function buildWarranty(params: BuildWarrantyParams): Warranty | null {
     warrantyLabel: service.warrantyLabel,
     coverageTerms: service.warrantyLabel,
     startDate,
-    endDate: computeEndDate(startDate, service),
+    endDate: warrantyEnd(startDate, service.warrantyDurationUnit ? { value: service.warrantyDurationValue, unit: service.warrantyDurationUnit } : null),
     installerEmployeeId: job.assignedEmployeeId,
     productBatchNumber: job.fitted?.[lineId]?.roll ?? null,
     certificateUrl: null,
@@ -66,4 +45,21 @@ export function buildWarranty(params: BuildWarrantyParams): Warranty | null {
     revokedAt: null,
     revokedReason: null,
   };
+}
+
+/** The card for one film or coating that really went on. With no known term it still says what was fitted and when. */
+export function buildWarrantyCard(job: ServiceJob, face: WarrantyFace, sealedAt: string, id: string): Warranty {
+  const startDate = studioDate(new Date(sealedAt));
+  return {
+    id, tenantId: job.tenantId, studioId: job.studioId, jobId: job.id, bookingId: job.bookingId ?? null, customerId: job.customerId, vehicleId: job.vehicleId,
+    serviceId: face.serviceId, serviceName: customerServiceName(face.product), ...cardTerm(face, startDate),
+    startDate, installerEmployeeId: job.assignedEmployeeId ?? null, productBatchNumber: face.roll,
+    lineId: face.lineId, kind: face.kind, area: face.area, brand: face.brand,
+    certificateUrl: null, qrVerificationToken: null, sealedAt, revokedAt: null, revokedReason: null,
+  };
+}
+/** The part of a card that says how long. Also used when Office fills in years that were missing. */
+export function cardTerm(face: Pick<WarrantyFace, "term" | "type" | "product" | "label">, startDate: string): Pick<Warranty, "term" | "warrantyLabel" | "coverageTerms" | "endDate"> {
+  const { term } = face, words = face.label ?? (term ? termLabel(term) : null);
+  return { term, warrantyLabel: words ?? face.type, coverageTerms: (term?.by === "maker" ? makerWarranty(face.product)?.terms : null) ?? words ?? "", endDate: warrantyEnd(startDate, term) };
 }

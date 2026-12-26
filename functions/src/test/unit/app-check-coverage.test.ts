@@ -284,6 +284,7 @@ const ENFORCED = [
   "booking/askNewTime.ts",
   "booking/earlyDrop.ts",
   "booking/giveFreeCheck.ts",
+  "warranty/setWarrantyTerm.ts",
   "studio/upsertBay.ts",
   "vehicle/archiveVehicle.ts",
   "vehicle/createVehicle.ts",

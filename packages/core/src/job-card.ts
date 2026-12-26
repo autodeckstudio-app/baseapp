@@ -26,6 +26,7 @@ export interface WorkStep {
 export interface WorkPart {
   /** The line this part belongs to: `booked-<n>` or `extra-<approvalId>`, the same ids as the work record. */
   lineId: string;
+  serviceId: string;
   title: string;
   team: JobTeam;
   trade: WorkTrade;
@@ -147,7 +148,7 @@ export function workParts(job: CardJob, serviceOf: (id: string) => CardService |
     // Typed part and labour lines are the garage's own; a studio job priced after a look keeps its studio list.
     const garage = p.team === "garage" || (!s && quoted !== null);
     const steps = garage && quoted ? quoted : p.items.map(([key, label, check]) => ({ id: `${r.lineId}:${key}`, label, ...(check ? { check } : {}) }));
-    const part: WorkPart = { lineId: r.lineId, title: r.title, team: garage ? "garage" : p.team, trade: garage ? "garage" : p.trade, fits: p.fits, steps };
+    const part: WorkPart = { lineId: r.lineId, serviceId: r.serviceId, title: r.title, team: garage ? "garage" : p.team, trade: garage ? "garage" : p.trade, fits: p.fits, steps };
     return { part, order: s ?? ({ name: r.title, category: garage ? "garage" : "other", description: "" } as MapService) };
   });
   return inWorkOrder(parts.map((x, i) => ({ ...x.order, at: i }))).flatMap((o) => parts[o.at]?.part ?? []).sort((a, b) => Number(a.team === "studio") - Number(b.team === "studio"));

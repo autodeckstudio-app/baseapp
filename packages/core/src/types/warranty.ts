@@ -1,3 +1,7 @@
+import type { FittedArea } from "../job-card.js";
+import type { WarrantyTerm } from "../warranty-card.js";
+import type { ProtectionCosmeticKind } from "./protection.js";
+
 export interface Warranty {
   id: string; // == jobId — one warranty per job; deterministic idempotency key
   tenantId: string;
@@ -29,6 +33,14 @@ export interface Warranty {
   certificateAttachedAt?: string | null;
   certificateAttachedBy?: string | null;
   qrVerificationToken: string | null; // V2+
+  /** What was fitted, since Dec 2026. `term` null: the card says what was fitted and when, and Office can still fill the years in. */
+  lineId?: string;
+  kind?: ProtectionCosmeticKind;
+  area?: FittedArea;
+  brand?: string | null;
+  term?: WarrantyTerm | null;
+  /** When Office filled the years in after the car went home. */
+  termAt?: string;
   sealedAt: string; // immutable — set when job transitions to DELIVERED
   revokedAt: string | null; // exceptional cases only; requires admin + audit log
   revokedReason: string | null;

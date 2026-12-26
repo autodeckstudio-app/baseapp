@@ -5,10 +5,12 @@ import type { CarLook } from "@autodeck/core";
 import type { ReactNode } from "react";
 import { CarLine } from "./CarLine";
 import { CareMeters } from "./CareMeters";
+import { EWarrantyCard } from "./EWarrantyCard";
 import { CarStage } from "./CarStage";
 import { Panel, PanelRow, Section } from "./floor";
 import { Scene, StageWords, type StageAction } from "./stage";
 import type { CareRing } from "../lib/home-care";
+import type { EWarrantyCard as Card } from "../lib/protection-plan";
 import type { LinePoint } from "../lib/car-line";
 import type { PaperRow } from "../lib/my-cars";
 
@@ -24,15 +26,16 @@ export function MyCarsScene({ look, name, plate, main, other, gutter, bar }: { l
   </Scene>;
 }
 
-export function MyCarsView(p: { sub: string | null; line: LinePoint[]; care: CareRing[]; papers: PaperRow[]; visits: number; gutter: number; onFirst: () => void; onCare: (key: CareRing["key"]) => void; onTab: (tab: "overview" | "protection" | "papers" | "history") => void }) {
+export function MyCarsView(p: { /** Name and plate, printed on the card. */ car: string; card: Card | null; sub: string | null; line: LinePoint[]; care: CareRing[]; papers: PaperRow[]; visits: number; gutter: number; onFirst: () => void; onCare: (key: CareRing["key"]) => void; onTab: (tab: "overview" | "protection" | "papers" | "history") => void }) {
   return <>
     {p.line.length ? <CarLine points={p.line} gutter={p.gutter} /> : <Panel><PanelRow object="wash" title="Its story starts here" sub="Every visit is kept on this page" word="Book" onPress={p.onFirst} /></Panel>}
     <CareMeters testID="my-car-care" care={p.care} onPress={p.onCare} />
+    {p.card ? <Section name="Its warranty" testID="my-car-warranty"><EWarrantyCard card={p.card} car={p.car} /></Section> : null}
     <Section name="Its papers" testID="my-car-papers">
       <Panel>
         {p.papers.map((r) => <PanelRow key={r.key} object="document" title={r.title} sub={r.sub} word={r.late ? "Renew" : "Open"} tone={r.late ? "danger" : undefined} onPress={() => p.onTab("papers")} />)}
         {p.papers.length ? null : <PanelRow key="add" object="document" title="Add its papers" sub="RC, insurance and PUC. Only you and the studio see them" word="Add" onPress={() => p.onTab("papers")} />}
-        <PanelRow key="cover" object="ceramic" title="Warranties" sub="Film and coatings" word="Open" onPress={() => p.onTab("protection")} />
+        <PanelRow key="cover" object="ceramic" title={p.card ? "All its warranties" : "Warranties"} sub="Film and coatings" word="Open" onPress={() => p.onTab("protection")} />
       </Panel>
     </Section>
     <Panel testID="my-car-more">

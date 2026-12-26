@@ -2,6 +2,7 @@ const visitCalls=vi.hoisted(()=>({get:vi.fn(),bill:vi.fn(async(view:any)=>{
  const{parseVisitBillRead}=await import('@autodeck/core');
  return parseVisitBillRead({visitId:view.visitId,revision:view.revision,reviewToken:'a'.repeat(64),currency:'INR',totalPaise:view.bill.totalAmount,appliedPaise:0,balancePaise:view.bill.totalAmount,sharedInvoices:[],lines:view.members.map((m:any)=>({jobId:m.jobId,name:m.lines.map((l:any)=>l.name).join(' + '),amountPaise:m.totalAmount,appliedPaise:0,cancelled:m.status==='CANCELLED',invoiceNumber:null,visitInvoiceId:null,taxPaise:null}))},view);
 })}));
+vi.mock('../../../lib/warranty-service',()=>({listenToVehicleWarranties:()=>()=>undefined}));
 vi.mock('../../../lib/visit-service',()=>({getVisit:(...a:any[])=>visitCalls.get(...a),getVisitBill:(view:any)=>visitCalls.bill(view)}));
 const workCalls=vi.hoisted(()=>({get:vi.fn(async(...args:any[]):Promise<any>=>({status:"not_recorded",jobId:args[0]}))}));
 vi.mock('../../../lib/work-coverage-service',()=>({getJobWorkCoverage:(...args:any[])=>workCalls.get(...args)}));

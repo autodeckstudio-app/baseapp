@@ -19,3 +19,4 @@ export {LiquidAmbient} from "./LiquidAmbient.js";
 export { OfflineBanner, useOnline } from "./OfflineBanner.js";
 export { PickRow, type PickOption } from "./PickRow.js";
 export { NavLamp, NAV_BAR, navGlass } from "./NavLamp.js";
+export { WarrantyCard, type WarrantyCardProps } from "./WarrantyCard.js";
