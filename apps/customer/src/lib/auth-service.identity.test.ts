@@ -47,7 +47,7 @@ vi.mock("@react-native-async-storage/async-storage", () => ({
   },
 }));
 
-import { verifyMyCustomerDocId, getMyCustomerDocId, resolveMyCustomerDocId, resolveExistingCustomerDocId } from "./auth-service";
+import { verifyMyCustomerDocId, resolveMyCustomerDocId, resolveExistingCustomerDocId } from "./auth-service";
 
 const snap = (d: Record<string, unknown> | undefined) => ({ exists: () => d !== undefined, data: () => d });
 const mine = { authUid: "uid-1", tenantId: "automodz", deletedAt: null };
@@ -81,15 +81,6 @@ describe("verifyMyCustomerDocId", () => {
     await expect(verifyMyCustomerDocId("a")).resolves.toBe(false);
     h.getDoc.mockRejectedValueOnce(new Error("permission-denied"));
     await expect(verifyMyCustomerDocId("a")).resolves.toBe(false);
-  });
-});
-
-describe("getMyCustomerDocId", () => {
-  it("returns uid only when the doc at uid is verified mine", async () => {
-    h.getDoc.mockResolvedValue(snap(mine));
-    await expect(getMyCustomerDocId()).resolves.toBe("uid-1");
-    h.getDoc.mockResolvedValue(snap(undefined));
-    await expect(getMyCustomerDocId()).resolves.toBeNull();
   });
 });
 

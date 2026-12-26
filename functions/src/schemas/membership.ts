@@ -73,8 +73,6 @@ export const getMembershipUsageSchema = z.object({
   membershipId: z.string().min(1),
 }).strict();
 
-export const expireStaleMembershipsSchema = z.object({}).strict();
-
 // One interior refresh per visit job: the (membershipId, jobId) pair is the
 // idempotency key, so no separate key is needed.
 export const recordMembershipRefreshSchema = z.object({

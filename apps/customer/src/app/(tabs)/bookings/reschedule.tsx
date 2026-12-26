@@ -5,7 +5,7 @@ import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { extraServiceIdsOf, rescheduleEntry } from "../../../lib/booking-rules";
 import type { Booking } from "@autodeck/core";
 import { intentKey } from "@autodeck/core";
-import { Button, Loading, Notice, Screen, T } from "../../../ui/kit";
+import { Button, Loading, Notice, Screen } from "../../../ui/kit";
 import { Facts } from "../../../ui/choices";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
 import { ServiceTimePicker } from "../../../ui/ServiceTimePicker";

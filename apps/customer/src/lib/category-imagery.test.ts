@@ -14,7 +14,6 @@ describe("approved category photographs", () => {
     for (const [cat, img] of [["washing", "catWash"], ["ceramic", "catCeramic"], ["coating", "genCoating"], ["ppf", "catPpf"], ["garage", "catGarage"], ["modifications", "catMods"]]) expect(s).toContain(`${cat}: ${img},`);
     expect(s).toContain("tinting: serviceTinting,");
     expect(s).toContain("inspection: serviceInspection,");
-    expect(s).toContain('if (key === "complete") return detailingImage;');
   });
 });
 

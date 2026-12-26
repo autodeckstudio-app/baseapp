@@ -1,7 +1,7 @@
 // A car we have not seen before: brand, model, colour, year, and the size only when our list does not know it.
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { carLook, STAFF_SEGMENTS, carPaint, coloursFor, findCarMake, findCarModel, segmentKey, suggestCarMakes, suggestCarModels, type VehicleCategory } from "@autodeck/core";
+import { carLook, STAFF_SEGMENTS, coloursFor, findCarMake, findCarModel, segmentKey, suggestCarMakes, suggestCarModels, type VehicleCategory } from "@autodeck/core";
 import { TextInput } from "@autodeck/ui";
 import { PickRow } from "@autodeck/ui/native";
 import { floor } from "@autodeck/ui/tokens";

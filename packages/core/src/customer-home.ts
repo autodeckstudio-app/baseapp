@@ -99,13 +99,6 @@ export function sanitizeFirstName(name?: string | null): string | undefined {
   return clean.length > 0 ? clean : undefined;
 }
 
-/** Local-device greeting only; never affects business state. */
-export function greetingFor(now: Date, firstName?: string): string {
-  const h = now.getHours();
-  const part = h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-  return firstName ? `${part}, ${firstName}` : part;
-}
-
 function lastActivity(v: Vehicle, bookings: Booking[], jobs: ServiceJob[]): string {
   let latest = v.updatedAt;
   for (const b of bookings) if (b.vehicleId === v.id && b.scheduledAt > latest) latest = b.scheduledAt;

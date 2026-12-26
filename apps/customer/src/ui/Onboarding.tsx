@@ -5,10 +5,9 @@ import { useRef, useState } from "react";
 import { ScrollView } from "react-native";
 import {useExperienceTheme} from "@autodeck/ui/native";
 import {Ambient,Button,T} from "./kit";
-import { Animated, Image, Platform, Pressable, Text, View, useWindowDimensions, type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { Animated, Image, Pressable, View, useWindowDimensions, type ImageSourcePropType, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { sceneImagery, serviceImagery } from "../lib/imagery";
-import { Fill, Orb, VEIL } from "./Drift";
 
 export const ONBOARDED_KEY = "autodeck.onboarded";
 

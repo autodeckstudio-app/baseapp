@@ -35,8 +35,8 @@ import { metrics } from "../../../lib/metrics";
 import { HeadRow } from "../../../ui/stage";
 import { CarThumb } from "../../../ui/CarThumb";
 import { listenToJobsForVehicle } from "../../../lib/job-service";
-import { isCalendarDate, listenToVehicleProtections, updateMyProtection } from "../../../lib/protection-service";
-import { reconcileProtectionReadback, upsertProtection } from "../../../lib/protection-readback";
+import { listenToVehicleProtections, updateMyProtection } from "../../../lib/protection-service";
+import { upsertProtection } from "../../../lib/protection-readback";
 import { ProtectionSaveFlow } from "../../../lib/protection-save-flow";
 import { protectionKindName, hasVerificationEvidence, protectionChip, protectionChipFor,
   protectionRecordTitle, protectionDetail, isCustomerEditable, isCurrentProtection, protectionLifecycleLabel, sortProtectionHistory } from "../../../lib/protection-display";
@@ -59,10 +59,6 @@ import { eWarrantyCards, protectionMilestones, type DeclaredInput, type Warranty
 import { EWarrantyCard } from "../../../ui/EWarrantyCard";
 import { savePapersCopy, savedCopyOwner } from "../../../lib/saved-copy";
 import {customerErrorCopy} from '../../../lib/server-error';
-
-
-
-
 
 const BOOKING_WORD: Partial<Record<Booking["status"], string>> = { PENDING: "waiting for payment", CONFIRMED: "booked", ACTIVE: "at the studio" };
 const DOC_WORD: Record<"RC" | "INSURANCE" | "PUC" | "OTHER", string> = { RC: "RC", INSURANCE: "Insurance", PUC: "PUC", OTHER: "Other" };

@@ -51,16 +51,6 @@ export const FAMILY_COPY: Record<string, string> = {
   "Paint sealant": "Paint sealants for shine and care",
   "Surface care": "Care for your car's surfaces",
 };
-export function familySummary(family: string): string {
-  return FAMILY_COPY[family] ?? `${family} for your car`;
-}
-/** Work-first detailing pages (owner-approved 12 Nov, refined same day): every detailing
- *  family page is the service itself - AutoDeck's fixed price is primary, and brand
- *  products that apply to the service sit inside the same page as Get quote options until
- *  the owner supplies brand prices. Presentation only; each record keeps its own target. */
-export function workFirstFamily(home: ServiceHomeKey | undefined, family: string | null | undefined): boolean {
-  return home === "detailing" && !!family;
-}
 /** Display grouping only. Product identity, price, eligibility and scope remain on the original record. */
 export function servicePlacement(
   s: Pick<Service, "id" | "name" | "category" | "description" | "customerMenu">,
@@ -198,29 +188,6 @@ export function referenceChoices(
       ),
   );
 }
-export function familyChoices(
-  home: ServiceHomeKey,
-  xs: Service[],
-  refs: BrandEnquiry[],
-): string[] {
-  return [
-    ...new Set([
-      ...(home === "paint"
-        ? ["Ceramic", "PPC", "PPS", "PPF"]
-        : home === "modifications"
-          ? ["Colour PPF", "Wraps", "Window tint", "Accessories & styling"]
-          : []),
-      ...xs
-        .map(servicePlacement)
-        .filter((p) => p?.home === home)
-        .map((p) => p!.family),
-      ...refs
-        .map(referencePlacement)
-        .filter((p) => p.home === home)
-        .map((p) => p.family),
-    ]),
-  ];
-}
 export function routePath(
   params: Record<string, string | undefined>,
   xs: Service[],
@@ -301,10 +268,4 @@ export function parentPath(path: ServicesPath): ServicesPath {
   }
   if (path.family) return { home: path.home };
   return {};
-}
-export function serviceSearch(s: Service, q: string): boolean {
-  const p = servicePlacement(s);
-  return `${s.name} ${s.brand ?? ""} ${p?.home ?? ""} ${p?.family ?? ""} ${s.description ?? ""}`
-    .toLowerCase()
-    .includes(q.trim().toLowerCase());
 }

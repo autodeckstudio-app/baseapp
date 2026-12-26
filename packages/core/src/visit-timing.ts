@@ -50,8 +50,6 @@ export interface VisitTimingOptions {
   lateAfterMinutes?: number;
 }
 
-export const RECOMMENDED_SOON_MINUTES = 120;
-
 
 export function formatSpan(minutes: number): string {
   const m = Math.max(0, Math.round(minutes));

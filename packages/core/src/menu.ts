@@ -48,12 +48,6 @@ export function garageSectionOf(serviceId: string): (typeof GARAGE_SECTIONS)[num
   return GARAGE_SECTION_BY_ID[serviceId] ?? "Health checks";
 }
 
-/** Popular-services chips: the six menu groups except pickup. */
-export const MENU_CHIPS: MenuGroupKey[] = ["wash", "coatings", "ppf", "garage", "mods"];
-
-export const COATING_BRANDS = ["Fireball", "Kovalent", "3M", "AutoDeck Care"] as const;
-export const PPF_BRANDS = ["Garware", "XPEL", "LLumar", "3M"] as const;
-
 export const COVERAGE_LEVELS: Array<{ key: CoverageLevel; label: string; blurb: string }> = [
   { key: "high_impact", label: "High-impact kit", blurb: "Bonnet, bumper, mirrors and the panels that take stone chips." },
   { key: "full_front", label: "Full front", blurb: "Bonnet, bumper, fenders, mirrors and headlights." },

@@ -4,7 +4,7 @@ import { useReduceMotion } from "../lib/reduce-motion";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {ActivityIndicator,AppState,Image,Modal,Pressable,View} from "react-native";
 import {useSafeAreaInsets} from "react-native-safe-area-context";
-import {getStories,groupStories,type StoryGroup} from "../lib/story-service";
+import {getStories,type StoryGroup} from "../lib/story-service";
 import {createStoryRefreshGate} from "../lib/story-refresh";
 import {storyAge} from "../lib/story-groups";
 import {StoryMedia} from "./StoryMedia";

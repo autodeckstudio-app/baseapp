@@ -8,7 +8,7 @@ import type { GaragePriceRow } from "../lib/office-queues";
 import type { ServiceQuote } from "../lib/quotes-service";
 import { Chips } from "./floor-view";
 import { sentAt } from "./garage-quotes";
-import { Note, Row, Rows, Sec } from "./office-kit";
+import { Note, Row, Rows } from "./office-kit";
 import { quoteCar, quoteWork } from "./quote-panels";
 
 export type QuoteShow = "price" | "answer" | "checkup" | "yes" | "no";

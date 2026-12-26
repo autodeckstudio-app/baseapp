@@ -8,7 +8,6 @@ describe("pickup road-distance quote flow", () => {
     expect(confirm).toContain("getPickupQuote({ kind: pickupKind");
     expect(confirm).toContain("describePickupQuote(pickupQuoteInfo)");
     expect(confirm).toContain("quoteId: pickupQuoteInfo.quoteId");
-    expect(policy).toContain("final pickup/drop fee");
     expect(policy).not.toContain("per extra km");
     expect(confirm).not.toMatch(/Rs\s?\d/);
   });

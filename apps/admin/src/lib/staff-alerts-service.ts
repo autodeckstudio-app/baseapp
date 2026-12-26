@@ -1,6 +1,6 @@
 "use client";
 
-import { collection, query, where, or, orderBy, limit, onSnapshot, type Unsubscribe } from "firebase/firestore";
+import { collection, query, where, orderBy, limit, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";

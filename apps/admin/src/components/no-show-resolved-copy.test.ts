@@ -33,6 +33,6 @@ describe("resolved no-show copy", () => {
   });
   it("header reflects the no-show resolution instead of a bare no-fee line", () => {
     expect(page).toContain("Cancellation charge");
-    expect(page).toContain("kept.");
+    expect(page).toContain("Everything was refunded.");
   });
 });

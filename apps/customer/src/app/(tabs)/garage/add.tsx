@@ -6,8 +6,8 @@ import { HeadRow } from "../../../ui/stage";
 import { PlateInput } from "../../../ui/PlateInput";
 import { validAppliedDate, todayStudioDate } from "../../../lib/applied-date";
 import { DateField, FileUploader } from "../../../ui/inputs";
-import { createElement, useEffect, useRef, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { KeyboardAvoidingView, Modal, Platform, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { space } from "@autodeck/ui/theme";
@@ -24,7 +24,7 @@ import { db } from "../../../lib/firebase";
 import { limitRegistrationInput, REG_RAW_MAX } from "../../../lib/registration-input";
 import { createVehicle, restoreVehicle, findVehicleWithPlate, normalizePlate, uploadVehiclePhoto, type VehiclePhotoBody } from "../../../lib/vehicle-service";
 import { listOwnerKey } from "../../../lib/owner-key";
-import { createMyProtection, isCalendarDate, type MyProtectionKind } from "../../../lib/protection-service";
+import { createMyProtection, type MyProtectionKind } from "../../../lib/protection-service";
 import { addCarAbandonAllowed, addCarEditsFrozen, createAddCarJournal, journalPending, runAddCarJournal, type AddCarJournal } from "../../../lib/add-car-journal";
 
 type FormState = {

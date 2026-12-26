@@ -1,7 +1,6 @@
 // Combos on the Bookings page: every active, fixed-price package the catalogue lists, with its own description. Nothing is invented.
 // Cards are fully tappable into the real booking flow; a subtle chevron marks that instead of a repeated Book button on every card (Gauri batch item 2).
 import { View } from "react-native";
-import { space } from "@autodeck/ui/theme";
 import type { Service } from "@autodeck/core";
 import { comboCards } from "../lib/booking-ideas";
 import { ServicePhoto } from "./ServicePhoto";

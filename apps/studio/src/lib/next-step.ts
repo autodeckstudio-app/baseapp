@@ -7,15 +7,5 @@ export const NEXT_STEP_LABEL: Record<string, string> = {
   READY_FOR_DELIVERY: "Give car back",
 };
 
-/** Where the car stands now, in the words staff use on the floor. */
-export const STAGE_LABEL: Record<string, string> = {
-  PENDING_VEHICLE: "Not here yet",
-  STANDBY: "Waiting for a bay",
-  VEHICLE_RECEIVED: "Car is here",
-  IN_PROGRESS: "Working on it",
-  QUALITY_CHECK: "Final check",
-  READY_FOR_DELIVERY: "Ready to give back",
-};
-
 /** Garage bays are grey, studio bays (wash, protection) are AutoDeck orange. */
 export const isGarageType = (bayType: string | undefined): boolean => bayType === "general";

@@ -3,8 +3,8 @@
 // Money: today in one list, with a panel for each line. Month and Bills are the other two sides of the switch.
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import type { Expense, ExpenseCategory, ExpensePaidVia, Payment, ServiceJob, ToCollectEntry } from "@autodeck/core";
-import { collectMessage, expensePatch, isWaiting, MONEY_FILTERS, needsConfirm, paidFor, SPENT_ON, SPENT_WITH, spendKinds, waitingWords, wasReturned, type ExpensePatch, type Spent, type MoneyFilter, type MoneyRow } from "../lib/office-money";
+import type { Payment, ServiceJob, ToCollectEntry } from "@autodeck/core";
+import { collectMessage, isWaiting, MONEY_FILTERS, needsConfirm, paidFor, waitingWords, wasReturned, type MoneyFilter, type MoneyRow } from "../lib/office-money";
 import { workName } from "../lib/office-board";
 import { formatDate, formatDateTime, formatPaise } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";

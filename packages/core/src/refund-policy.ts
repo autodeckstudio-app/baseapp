@@ -12,7 +12,6 @@
  */
 export const SECOND_APPROVAL_ABOVE_PAISE = 500_000;
 export const REFUND_START_WORKING_DAYS = 2;
-export const REFUND_REQUEST_CHANNEL = "call_or_whatsapp" as const;
 /** Who created a refund request when no person did (a capture returned automatically for a booking that was already cancelled). */
 export const SYSTEM_REFUND_ACTOR = "system";
 

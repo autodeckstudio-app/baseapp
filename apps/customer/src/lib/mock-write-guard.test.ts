@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { formatStudioLocal } from "./booking-rules";
 
 const r = (p: string) => readFileSync(`${__dirname}/../../${p}`, "utf8");
 
@@ -33,13 +32,3 @@ describe("mock sample route neutralizes writes explicitly", () => {
   });
 });
 
-describe("formatStudioLocal (non-IST device safety)", () => {
-  // Tests run under TZ=UTC: a bare device-local parse of "14:00" would display
-  // 7:30 pm in IST; the offset-pinned parse must show the studio wall time.
-  it("shows the studio wall time, not a device-reinterpreted instant", () => {
-    expect(formatStudioLocal("2026-11-06", "14:00")).toBe("Friday, 6 November at 2:00 pm");
-  });
-  it("pins the IST instant exactly", () => {
-    expect(formatStudioLocal("2026-11-06", "09:00")).toContain("9:00 am");
-  });
-});

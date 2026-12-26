@@ -44,9 +44,6 @@ const LOOK: Readonly<Record<ServiceKind, { object: FloatingObjectName; material:
   other: { object: "services", material: "steel" },
 };
 const KIND = Object.fromEntries((Object.keys(LOOK) as ServiceKind[]).map((k) => [k, { ...SERVICE_WORDS[k], ...LOOK[k] }])) as Record<ServiceKind, KindWords>;
-/** Every word the Services pages say about a kind of work, for the honest-copy check. */
-export const serviceWords = KIND;
-
 export const kindOf = (s: Service): ServiceKind => serviceKind(s);
 export const kindWords = (kind: ServiceKind): KindWords => KIND[kind];
 const isVacuum = isQuickVacuum;

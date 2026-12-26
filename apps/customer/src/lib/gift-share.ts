@@ -1,5 +1,4 @@
 import { giftShareMessage } from "@autodeck/core";
-import { whatsappShareUrl } from "./invoice-share";
 
 export const GIFT_STUDIO_NAME = "AutoDeck Studio";
 
@@ -23,4 +22,3 @@ export async function shareGift(text: string): Promise<"shared" | "copied" | "fa
   } catch { /* fall through */ }
   return "failed";
 }
-export const giftWhatsappUrl = whatsappShareUrl;

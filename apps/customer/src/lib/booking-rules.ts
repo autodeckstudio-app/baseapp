@@ -82,14 +82,6 @@ export function expectedReady(b: Pick<Booking, "scheduledAt" | "estimatedEndAt" 
   return { date: ist.slice(0, 10), time: ist.slice(11, 16) };
 }
 
-const AT_STUDIO_JOB = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"];
-
-/** The caption under the price block for an unpaid booking. Copy only: it never changes payment state. The bring-your-car line is shown only before the vehicle is at the studio. */
-export function nextStepLine(o: { giftCovered: boolean; jobStatus?: string | null; time: string }): string {
-  const atStudio = !!o.jobStatus && AT_STUDIO_JOB.includes(o.jobStatus);
-  if (o.giftCovered) return atStudio ? "Your gift covers this wash." : `Next: bring your car at ${o.time}. Your gift covers this wash.`;
-  return atStudio ? "You pay at the studio, and the team marks it paid once you do." : `Next: bring your car at ${o.time}. You pay at the studio, and the team marks it paid once you do.`;
-}
 
 /** Title of the time row under the booking details. The time is the plan, not a current estimate, once the planned end has
  *  passed without arrival or the job runs past it. Same time value either way; no new estimate is made. */
@@ -114,11 +106,3 @@ export function rescheduleEntry(booking: Booking, category?: string | null): Res
   return change.eligible ? { mode: "direct" } : { mode: "none", reason: change.reason! };
 }
 
-/** Format a studio-local date+time for display without letting the DEVICE timezone
- *  reinterpret the wall time: parsing "2026-11-10T14:00:00" bare reads it as
- *  device-local and the IST display then shifts on non-IST devices (reviewer
- *  finding). Pin the IST offset first, then format in IST. */
-export function formatStudioLocal(date: string, time: string): string {
-  const instant = new Date(`${date}T${time}:00+05:30`);
-  return instant.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long", hour: "numeric", minute: "2-digit", hour12: true });
-}

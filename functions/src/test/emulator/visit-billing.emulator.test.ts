@@ -930,9 +930,9 @@ it('dormant covered cancellation is Admin-only, exact-confirmed and cannot reuse
  const f=await coveredCancelReady();for(const role of['customer','studio'])await expect(f.api(db,{...f.user,claims:{...f.user.claims,role}},f.command)).rejects.toMatchObject({code:'permission-denied'});
  await expect(f.api(db,f.user,{...f.command,restoreWash:false})).rejects.toMatchObject({code:'invalid-argument'});await f.cancel();await expect(f.api(db,f.user,{...f.command,reason:'Different cancellation'})).rejects.toThrow();
 });
-it('dormant covered final-service cancellation cannot silently waive its existing late fixed fee',async()=>{
+it('dormant covered final service: nothing was paid, so nothing is charged and the wash goes back',async()=>{
  const f=await coveredCancelReady();await db.collection('jobs').doc('interior').update({status:'CANCELLED'});await db.collection('bookings').doc('b_interior').update({status:'CANCELLED'});const current:any=await read();
- await expect(f.api(db,f.user,{...f.command,reviewToken:current.reviewToken})).rejects.toThrow();expect((await db.collection('memberships').doc('covered_plan').get()).data()!.washesUsed).toBe(1);
+ await f.api(db,f.user,{...f.command,reviewToken:current.reviewToken});expect((await db.collection('memberships').doc('covered_plan').get()).data()!.washesUsed).toBe(0);
 });
 it('dormant covered cancellation permits later legitimate membership usage without pretending its own restored wash was reconsumed',async()=>{
  const f=await coveredCancelReady();await f.cancel();await db.collection('memberships').doc('covered_plan').update({washesUsed:1,status:'active'});expect((await f.billing()).review.balancePaise).toBe(240000);
@@ -971,9 +971,9 @@ it('dormant gift restore exact concurrent retry cannot create a second credit an
  const f=await giftCancelReady(),results=await Promise.all([f.cancel(),f.cancel()]);expect(results.map(r=>r.alreadyCancelled).sort()).toEqual([false,true]);
  await db.collection('gifts').doc('gift_wash').update({status:'REDEEMED',bookingId:'later_booking',redeemedBy:'c',redeemedAt:new Date().toISOString()});expect(await f.cancel()).toMatchObject({alreadyCancelled:true});expect((await db.collection('gifts').doc('gift_wash').get()).data()!.bookingId).toBe('later_booking');
 });
-it('dormant gift cancellation requires Admin, exact confirmation and existing final-service fee review',async()=>{
+it('dormant gift cancellation requires Admin and exact confirmation; as the last service it is never charged',async()=>{
  const f=await giftCancelReady();for(const role of['studio','customer','accountant'])await expect(f.api(db,{...f.user,claims:{...f.user.claims,role}},f.command)).rejects.toMatchObject({code:'permission-denied'});await expect(f.api(db,f.user,{...f.command,reviewedGift:false})).rejects.toMatchObject({code:'invalid-argument'});
- await db.collection('jobs').doc('interior').update({status:'CANCELLED'});await db.collection('bookings').doc('b_interior').update({status:'CANCELLED'});await expect(f.read()).rejects.toThrow();expect((await db.collection('gifts').doc('gift_wash').get()).data()!.status).toBe('REDEEMED');
+ await db.collection('jobs').doc('interior').update({status:'CANCELLED'});await db.collection('bookings').doc('b_interior').update({status:'CANCELLED'});expect(await f.read()).toMatchObject({decision:'restore_original_gift'});expect((await db.collection('gifts').doc('gift_wash').get()).data()!.status).toBe('REDEEMED');
 });
 it('connected staff and customer bill contracts parse real cancelled original funding without disclosing provider or private return evidence',async()=>{
  const f=await manualReturnReady(true);expect((await read() as any).returnReviews).toMatchObject([{status:'awaiting_admin',returnedPaise:0}]);await f.approve();const{getStaffVisit,getMyVisit}=await import('../../functions/visit/getVisit.js'),{parseVisitRead,parseVisitBillRead}=await import('@autodeck/core');

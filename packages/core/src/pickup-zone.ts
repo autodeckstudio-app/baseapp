@@ -33,5 +33,3 @@ export function pickupRoadKmForDisplay(roadMeters: number): number {
   return Math.floor(roadMeters / 100 + 1e-9) / 10;
 }
 
-/** Short text for the catalogue tile. Reflects the road-distance model (free first 3 road km per leg). */
-export const PICKUP_TILE_TEXT = `Free up to ${PICKUP_FREE_ROAD_METERS / 1000} km`;

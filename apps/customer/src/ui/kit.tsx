@@ -1,4 +1,3 @@
-import {raised} from "../lib/raised";
 import { SafeAreaInsetsContext } from "react-native-safe-area-context";
 import { metrics, cardBox } from "../lib/metrics";
 import { NavIcon, type NavIconName } from "./NavIcon";
@@ -29,8 +28,7 @@ import {
 } from "react-native";
 import { useRouter, useSegments, useFocusEffect } from "expo-router";
 // Compact, labelled glass actions. Primary intent keeps a warm rim, never a large orange fill.
-const inkButton = (mode: "light"|"night"|"dark",reduce:boolean,pressed=false): ViewStyle => ({backgroundColor:material(mode,"control",{reduce,pressed}).fallback,...(Platform.OS === "web" ? material(mode,"control",{reduce,pressed}).web as ViewStyle : {})});
-import { LiquidAmbient as BaseAmbient, useReduceTransparency, type GlassProps, useExperienceTheme, ExperienceThemeProvider, onTabPressed } from "@autodeck/ui/native";
+import { useReduceTransparency, type GlassProps, useExperienceTheme, ExperienceThemeProvider, onTabPressed } from "@autodeck/ui/native";
 import { stage, stageArt } from "@autodeck/ui/tokens";
 import { Floor, SectionName, panelBox } from "./floor";
 import { Ghost, HeadRow, StageHead } from "./stage";
@@ -131,9 +129,6 @@ export function SectionTitle({ children }: { children: ReactNode }) {
 
 const ScreenScrollContext=createContext<()=>void>(()=>{});
 const ScreenScrollCheckpointContext=createContext<()=>void>(()=>{});
-export const useScreenScrollCheckpoint=()=>useContext(ScreenScrollCheckpointContext);
-export const useScreenScrollToTop=()=>useContext(ScreenScrollContext);
-
 export function Screen({
   children,
   scroll = true,
@@ -439,8 +434,6 @@ export function Row({
   );
 }
 
-
-
 /** Photographic banner with the theme's hero-settle motion: one quiet
  *  scale-and-fade as it lands. Reduced-motion users get the still frame. */
 export function HeroImage({ source, aspect = 21 / 9 }: { source: ImageSourcePropType; aspect?: number }) {
@@ -471,33 +464,6 @@ export function HeroImage({ source, aspect = 21 / 9 }: { source: ImageSourceProp
   );
 }
 
-/** Card with a photographic banner over a glass body - the rich catalogue/list unit. */
-export function PhotoCard({
-  image,
-  children,
-  onPress,
-  imageAspect = 2.4,
-}: {
-  image: ImageSourcePropType;
-  children: ReactNode;
-  onPress?: (() => void) | undefined;
-  imageAspect?: number;
-}) {
-  return (
-    <Pressable
-      disabled={!onPress}
-      onPress={onPress}
-      accessibilityRole={onPress ? "button" : undefined}
-      style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1, transform: [{ scale: pressed ? 0.985 : 1 }], ...(Platform.OS === "web" ? ({ transition: "transform 150ms ease, opacity 150ms ease" } as object) : {}) })}
-    >
-      <Pane pad="none">
-        <HeroImage source={image} aspect={imageAspect} />
-        <View style={{ padding: space.gap, gap: space.breath }}>{children}</View>
-      </Pane>
-    </Pressable>
-  );
-}
-
 /** A small inline action: plain underlined text, not a full-width button. For secondary actions that sit inside a row, such as View invoice. */
 export function LinkAction({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   return (
@@ -505,15 +471,6 @@ export function LinkAction({ label, onPress, testID }: { label: string; onPress:
       <T role="caption" tone="primary" style={{ textDecorationLine: "underline" }}>{label}</T>
     </Pressable>
   );
-}
-
-/** One compact fact with a small leading icon: validity, terms, restrictions. Text stays full; the icon only aids scanning. */
-export function InfoLine({ icon, children }: { icon: NavIconName; children: ReactNode }) {
-  const { colors, name } = useExperienceTheme();
-  return <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-    <NavIcon name={icon} size={16} color={colors.textTertiary} cut={name === "light" ? "#FFFFFF" : "#252C35"} />
-    <View style={{ flex: 1 }}><T tone="secondary">{children}</T></View>
-  </View>;
 }
 
 export function Chip({ label, tone = "neutral", onDark, small }: { label: string; tone?: "neutral" | "accent" | "premium" | "danger"; onDark?: boolean; small?: boolean }) {

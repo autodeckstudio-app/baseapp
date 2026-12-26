@@ -12,7 +12,7 @@ import {
 import { onIdTokenChanged, type User } from "firebase/auth";
 import { auth, db, functions } from "./firebase";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import type { FittedArea, Protection, ProtectionWorkEvent, ServiceJob, StudioConfig, Service, Booking } from "@autodeck/core";
+import type { FittedArea, Protection, ProtectionWorkEvent, ServiceJob, StudioConfig, Booking } from "@autodeck/core";
 import { waitingForTime } from "./coming-in";
 import { dayRangeIST } from "./calendar-bookings";
 import { mergeFloorJobs, OPEN_FLOOR_STATUSES } from "@autodeck/core";
@@ -117,13 +117,6 @@ async function staffAuthOf(u: User): Promise<StaffAuth> {
     tenantId: typeof c.tenantId === "string" ? c.tenantId : null,
     studioId: typeof c.studioId === "string" ? c.studioId : null,
   };
-}
-
-/** The current operator fingerprint, or null when signed out. Resolves the
- * ID token, so the claims are the verified ones, not a cached profile. */
-export function currentStaffAuth(): Promise<StaffAuth | null> {
-  const u = auth.currentUser;
-  return u ? staffAuthOf(u) : Promise.resolve(null);
 }
 
 /** Fires on sign-in, sign-out AND on every ID-token refresh - including a
@@ -269,12 +262,6 @@ export function listenToJobsByDate(
       )
     : () => undefined;
   return () => { unsubWindow(); unsubOpen(); };
-}
-
-export async function getServiceById(serviceId: string): Promise<Service | null> {
-  const snap = await getDoc(doc(db, COLLECTIONS.services(), serviceId));
-  if (!snap.exists()) return null;
-  return snap.data() as Service;
 }
 
 export type ReslotOption = { date: string; startTime: string; startAt: string; estimatedEndAt: string };

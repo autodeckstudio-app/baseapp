@@ -1,5 +1,5 @@
 import type { Protection } from "@autodeck/core";
-import { reconcileProtectionReadback, upsertProtection } from "./protection-readback";
+import { reconcileProtectionReadback } from "./protection-readback";
 
 /**
  * The car-detail protection save orchestration. The screen owns React state;

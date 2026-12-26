@@ -217,38 +217,6 @@ export function listenToCustomerAudit(
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as AuditLog)), onError);
 }
 
-// One-shot: warranties + protections are per-vehicle subcollections/queries;
-// fetched once per vehicle set rather than kept live (low change frequency,
-// avoids one listener per vehicle for what is a secondary panel).
-export async function getWarrantiesForVehicles(vehicleIds: string[], tenantId: string, customerId: string): Promise<Warranty[]> {
-  if (vehicleIds.length === 0) return [];
-  const results = await Promise.all(
-    vehicleIds.map((vehicleId) =>
-      getDocs(
-        query(
-          collection(db, COLLECTIONS.warranties()),
-          where("vehicleId", "==", vehicleId),
-          where("tenantId", "==", tenantId),
-          where("customerId", "==", customerId),
-          orderBy("sealedAt", "desc"),
-        ),
-      ),
-    ),
-  );
-  return results.flatMap((snap) => snap.docs.map((d) => d.data() as Warranty));
-}
-
-export async function getProtectionsForVehicles(vehicleIds: string[]): Promise<Array<Protection & { vehicleId: string }>> {
-  if (vehicleIds.length === 0) return [];
-  const results = await Promise.all(
-    vehicleIds.map(async (vehicleId) => {
-      const snap = await getDocs(collection(db, SUBCOLLECTIONS.vehicleProtections(vehicleId)));
-      return snap.docs.map((d) => ({ ...(d.data() as Protection), vehicleId }));
-    }),
-  );
-  return results.flat();
-}
-
 // Live versions of the two per-vehicle panels: one listener per car, merged,
 // so a new warranty or paper shows up without reloading the page.
 export function listenToWarrantiesForVehicles(

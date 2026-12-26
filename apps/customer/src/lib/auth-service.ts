@@ -197,19 +197,6 @@ export async function verifyMyCustomerDocId(customerDocId: string): Promise<bool
 }
 
 /**
- * Fast path for the legacy shape (doc id == authUid). Returns uid when the
- * account's own doc sits at its uid, else null. Null does NOT mean the
- * account has no record - a claimed staged record's id comes from context
- * and is verified with verifyMyCustomerDocId - and null must NEVER be used
- * as a reason to create a new profile or record.
- */
-export async function getMyCustomerDocId(): Promise<string | null> {
-  const uid = auth.currentUser?.uid;
-  if (!uid) return null;
-  return (await verifyMyCustomerDocId(uid)) ? uid : null;
-}
-
-/**
  * Resolves the canonical customer DOCUMENT id for the signed-in account,
  * for list routes that must key reads by the record id, not the Auth uid.
  * Order: legacy fast path (doc at uid), then the persisted id from this

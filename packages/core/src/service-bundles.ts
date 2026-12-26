@@ -32,9 +32,6 @@ export function conflictingPair(ids: readonly string[]): [string, string] | null
 }
 export const conflicts = (a: string, b: string): boolean => conflictingPair([a, b]) !== null;
 
-/** Two services overlap when either one contains the other, or they cannot be booked together. */
-export const servicesOverlap = (a: string, b: string): boolean => includesService(a, b) || includesService(b, a) || conflicts(a, b);
-
 /** Pairs in a visit (main service first, then extras) where one already contains the other: [bundleId, includedId]. */
 export function redundantPairs(ids: readonly string[]): Array<[string, string]> {
   const out: Array<[string, string]> = [];

@@ -1,6 +1,6 @@
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
+import { nightGroundStyle } from "@autodeck/ui/theme";
 import { colors } from "@autodeck/ui";
 import { Redirect } from "expo-router";
 import { View, ActivityIndicator } from "react-native";

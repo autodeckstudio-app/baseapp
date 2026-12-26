@@ -17,7 +17,6 @@ import { formatServiceTime } from "../../../lib/duration";
 import { invoiceHref } from "../../../lib/invoice-display";
 import {canResumeBookingAdvance,canResumeJobPayment,customerPaymentLabel}from "../../../lib/existing-job-payment";
 import { useState, useEffect, useRef } from "react";
-import { CarThumb } from "../../../ui/CarThumb";
 import { listenToMyVehicles } from "../../../lib/vehicle-service";
 import { useAuth } from "../../../hooks/useAuth";
 import type { Vehicle } from "@autodeck/core";
@@ -28,12 +27,11 @@ import { GarageQuoteCard } from "../../../ui/GarageQuoteCard";
 import { getJobIdForBooking } from "../../../lib/job-service";
 import { initiatePayment, requestAdvancePayment } from "../../../lib/payment-service";
 import { payOnline, payWithPaymentLink } from "../../../lib/razorpay-checkout";
-import { translate, useLang } from "../../../lib/i18n";
+import { useLang } from "../../../lib/i18n";
 import { listenToJobForBooking, listenToJobById, bookingFromJob } from "../../../lib/job-service";
 import { listenToPaymentForJob } from "../../../lib/payment-service";
 import { listenToApprovalsForJob, respondToApproval } from "../../../lib/approval-service";
 import { getReview, submitReview } from "../../../lib/review-service";
-import { Pressable } from "react-native";
 import { PickupCard } from "../../../ui/PickupCard";
 import { listenToInspection } from "../../../lib/inspection-service";
 import type { Booking, Service, ServiceJob, Payment, ApprovalRequest, Inspection } from "@autodeck/core";
@@ -42,7 +40,6 @@ import type * as BookingDevSample from "../../../lib/booking-dev-sample";
 // Dev-only sample data: required only under __DEV__ so production bundles never contain it (see metro.config.js and scripts/prod-bundle-guard.mjs).
 const devSample = __DEV__ ? (require("../../../lib/booking-dev-sample") as typeof BookingDevSample) : null;
 import { space } from "@autodeck/ui/theme";
-import { Icon, useExperienceTheme } from "@autodeck/ui/native";
 import { getRescheduleEligibility, rescheduleEntry, cancelState, expectedReady, readyRowTitle, showsPlannedEnd } from "../../../lib/booking-rules";
 import { googleCalendarUrl, icsFor } from "../../../lib/calendar-link";
 import { enablePush, pushPermission } from "../../../lib/push";
@@ -52,12 +49,10 @@ import { LiveJobCard } from "../../../ui/LiveJobCard";
 import { JobTimeline } from "../../../ui/JobTimeline";
 import { clockTime } from "../../../lib/clock";
 import { FinalChecksPane } from "../../../ui/FinalChecksPane";
-import { dryingStage, jobStage, readyIsAhead } from "../../../ui/job-stage";
-import { ServicePhoto } from "../../../ui/ServicePhoto";
+import { dryingStage, jobStage } from "../../../ui/job-stage";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
-import { metrics } from "../../../lib/metrics";
 import { Facts } from "../../../ui/choices";
-import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Row, Screen, SectionTitle, T, rupees } from "../../../ui/kit";
+import { Button, Kicker, Loading, Notice, Pane, Row, Screen, SectionTitle, T, rupees } from "../../../ui/kit";
 import { NeedAnything } from "../../../ui/need-anything";
 import { AfterVisit } from "../../../ui/after-visit";
 import { CheckInCode } from "../../../ui/check-in-code";
@@ -71,19 +66,6 @@ import { Panel, PanelRow } from "../../../ui/floor";
 import { dayWords } from "../../../lib/home-stage";
 import { showItOff } from "../../../lib/show-off";
 import { lightReached, minutesLeft, rememberUnveiled, wasUnveiled } from "../../../lib/visit-stage";
-
-const JOB_STATUS_LABELS: Record<string, string> = {
-  STANDBY: "Arrived - standby",
-  PENDING_VEHICLE: "Awaiting vehicle drop-off",
-  VEHICLE_RECEIVED: "Car is here",
-  IN_PROGRESS: "Working on it",
-  QUALITY_CHECK: "Final check",
-  READY_FOR_DELIVERY: "Ready",
-  DELIVERED: "Handed over",
-  CANCELLED: "Cancelled",
-};
-
-const TRACK_STEPS = ["PENDING_VEHICLE", "VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"] as const;
 
 const EXISTING_PAYMENT_PENDING = "Payment is not confirmed yet. This page updates after server verification. Do not pay a second time.";
 const EXISTING_PAYMENT_OPEN_FAILED = "Could not open the existing payment. Do not start a second payment; contact the studio.";
@@ -107,14 +89,6 @@ const BOOKING_STATUS_LABELS: Record<string, string> = {
   EXPIRED: "Expired",
 };
 
-const BOOKING_CHIP_TONE: Record<string, "neutral" | "accent" | "premium" | "danger"> = {
-  PENDING: "neutral",
-  CONFIRMED: "accent",
-  ACTIVE: "accent",
-  COMPLETED: "premium",
-  CANCELLED: "danger",
-  EXPIRED: "danger",
-};
 
 // Multi-day PPF services run into thousands of minutes - express as hours
 // once past a day (this is service-time, not calendar time; the

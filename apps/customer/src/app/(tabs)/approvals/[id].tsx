@@ -3,7 +3,7 @@ import { customerErrorCopy } from "../../../lib/server-error";
 import { listenToSafeJobs } from "../../../lib/customer-job-read";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import type { ApprovalRequest, Vehicle, Booking, ServiceJob } from "@autodeck/core";
+import type { ApprovalRequest, Vehicle, Booking } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { Button, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
 import { Facts } from "../../../ui/choices";

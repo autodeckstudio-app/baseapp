@@ -12,9 +12,7 @@ import type {
   PriceSnapshot,
   WarrantyDurationUnit,
 } from "@autodeck/core";
-import { collection, getDocs, query, where } from "firebase/firestore";
-import { COLLECTIONS } from "@autodeck/database";
-import { db, functions } from "./firebase";
+import { functions } from "./firebase";
 
 export async function getServiceCatalogue(category?: ServiceCategory): Promise<Service[]> {
   const fn = httpsCallable<{ category?: ServiceCategory }, { services: Service[] }>(

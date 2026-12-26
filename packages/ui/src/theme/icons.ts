@@ -63,9 +63,6 @@ export function iconMarkup(name: IconName, color: string, size = 24, filled = fa
   const fill = filled && FILLABLE.includes(name) ? color : "none";
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" fill-opacity="${fill === "none" ? 0 : 0.22}" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${P[name] ?? ""}</svg>`;
 }
-export function iconDataUri(name: IconName, color: string, size = 24, filled = false): string {
-  return `data:image/svg+xml;utf8,${encodeURIComponent(iconMarkup(name, color, size, filled))}`;
-}
 export function isFillable(name: IconName): boolean { return FILLABLE.includes(name); }
 
 /** Draws a two-tone glyph in one ink, the current text colour (consistency audit, 15 Dec 2026: one line-icon look). */

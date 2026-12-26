@@ -1,6 +1,6 @@
 import{parseVisitScheduleReview,type VisitScheduleCommand}from'@autodeck/core';
 import {httpsCallable} from 'firebase/functions';
-import {parseVisitBayOptions,parseVisitRead,type VisitBayOptions,type VisitRead} from '@autodeck/core';
+import {parseVisitBayOptions,parseVisitRead,type VisitRead} from '@autodeck/core';
 import {functions} from './firebase';
 export async function getVisit(jobId:string,self=false):Promise<VisitRead>{
  const{data}=await httpsCallable<{jobId:string},unknown>(functions,self?'getMyVisit':'getStaffVisit',{timeout:15000})({jobId});

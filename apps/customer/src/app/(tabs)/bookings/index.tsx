@@ -15,7 +15,6 @@ import { bookingSuggestions, dueSoonFor, lastServiceFor } from "../../../lib/boo
 import { carLook, bookingCode, isBookingMissed, needsNewTime, vehicleSnapshotLabel, type Booking } from "@autodeck/core";
 import { formatDateShort } from "@autodeck/ui";
 import { listOwnerKey } from "../../../lib/owner-key";
-import { space } from "@autodeck/ui/theme";
 import { useAuth } from "../../../hooks/useAuth";
 import { listenToMyVehicles } from "../../../lib/vehicle-service";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";

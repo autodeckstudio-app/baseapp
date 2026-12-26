@@ -44,8 +44,3 @@ export function customerServiceBalance(customer:Scope,jobs:ServiceJob[],payments
  if(!amount(duePaise))return{duePaise:0,needsReview:Math.max(1,review.size)};
  return {duePaise,needsReview:review.size};
 }
-/** Only a confirmed future booking with no terminal/arrived job is upcoming.
- * A cancelled mirrored job overrides an older CONFIRMED booking projection. */
-export function nextCustomerBooking(bookings:{id:string;status:string;scheduledAt:string}[],jobs:Pick<ServiceJob,'bookingId'|'status'>[],now:string){
- return bookings.filter(b=>b.status==='CONFIRMED'&&Number.isFinite(Date.parse(b.scheduledAt))&&Date.parse(b.scheduledAt)>=Date.parse(now)&&!jobs.some(j=>j.bookingId===b.id&&j.status!=='PENDING_VEHICLE')).map(b=>b.scheduledAt).sort((a,b)=>Date.parse(a)-Date.parse(b))[0]??null;
-}

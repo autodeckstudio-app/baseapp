@@ -240,16 +240,3 @@ export const voidGift = onCall({ region: "asia-south1" , enforceAppCheck: should
   return { ok: true };
 });
 
-/** Same rule the verified-payment path applies, as a standalone call. Safe to call twice. Throws when the gift cannot be activated. */
-export async function activateGift(db: FirebaseFirestore.Firestore, giftId: string, paymentId: string, paidPaise: number): Promise<void> {
-  const ref = db.collection(COLLECTIONS.gifts()).doc(giftId);
-  await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) throw new HttpsError("not-found", "Gift not found.");
-    const g = snap.data() as Gift;
-    if (g.status !== "PENDING_PAYMENT") return;
-    const plan = planGiftActivation(g, { id: paymentId, amount: paidPaise, customerId: g.buyerId, tenantId: g.tenantId }, new Date().toISOString());
-    if (!plan.activate) throw new HttpsError("failed-precondition", "Paid amount does not match the gift price.");
-    tx.update(ref, plan.patch);
-  });
-}

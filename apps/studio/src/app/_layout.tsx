@@ -1,14 +1,14 @@
 import "../lib/boot-theme";
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle, nightSurfaceStyle } from "@autodeck/ui/theme";
+import { nightGroundStyle } from "@autodeck/ui/theme";
 import "../lib/webAlert";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { Platform, View, useWindowDimensions } from "react-native";
 import { httpsCallable } from "firebase/functions";
 import type { CarAddition } from "@autodeck/core";
-import { auth, functions } from "../lib/firebase";
+import { functions } from "../lib/firebase";
 import { colors, floor, isNightPalette, watchMode, RouteErrorBoundary } from "@autodeck/ui";
 import { installWebFonts, AutoExperienceThemeProvider } from "@autodeck/ui/native";
 

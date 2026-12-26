@@ -114,9 +114,6 @@ export function giftLockedUntil(failedAtIso: string[], now: number): number | nu
   return (recent[recent.length - GIFT_MAX_FAILED_ATTEMPTS] ?? 0) + windowMs;
 }
 
-/** Gifts are not refundable. Kept as a function so a screen or a function that asks always gets no. */
-export const giftRefundable = (_g: Pick<Gift, "status" | "expiresAt">, _now: number): boolean => false;
-
 /** Where a shared gift link opens: the customer app's Friends & gifts page, with the code filled in. */
 export const GIFT_REDEEM_URL = "https://app.autodeck.in/gifts";
 /** The link in the share message. It carries the code only; the app looks every detail up on the server. */

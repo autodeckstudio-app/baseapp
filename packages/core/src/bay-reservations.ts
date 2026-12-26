@@ -83,13 +83,6 @@ export function activeReservationIntervals(reservations: readonly BayReservation
   return out;
 }
 
-/** Ids of the ACTIVE reservations owned by these service lines of this booking: never another line's, never another
- *  booking's. Supports independent line handling; it applies no fee, refund or cancellation policy. */
-export function reservationsToRelease(reservations: readonly BayReservation[], bookingId: string, serviceIds: readonly string[]): string[] {
-  const lines = new Set(serviceIds);
-  return reservations.filter((r) => r.status === "active" && r.bookingId === bookingId && lines.has(r.serviceId)).map((r) => r.id);
-}
-
 export interface ServiceLineProgress {
   serviceId: string;
   status: string;

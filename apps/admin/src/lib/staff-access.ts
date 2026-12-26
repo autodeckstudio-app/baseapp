@@ -1,7 +1,6 @@
 // Admin host navigation. Studio credentials are valid only on the separate floor app.
 import type { UserRole } from "@autodeck/auth";
 
-export const STUDIO_HOME = "/jobs";
 export const OFFICE_HOME = "/dashboard";
 
 export const STUDIO_PATHS = ["/jobs", "/bookings", "/attendance"] as const;

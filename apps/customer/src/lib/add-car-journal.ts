@@ -100,15 +100,3 @@ export function addCarAbandonAllowed(loading: boolean, journal: AddCarJournal | 
   return !loading && journal !== null && journalPending(journal);
 }
 
-/**
- * Guard a saved-target edit callback (car field, size select, protection
- * field, photo pick): while frozen the callback no-ops, so no input path -
- * pointer, keyboard, or programmatic - can mutate saved-target state behind
- * a pending journal.
- */
-export function guardSavedTargetEdit<A extends unknown[]>(frozen: boolean, fn: (...args: A) => void): (...args: A) => void {
-  return (...args: A) => {
-    if (frozen) return;
-    fn(...args);
-  };
-}

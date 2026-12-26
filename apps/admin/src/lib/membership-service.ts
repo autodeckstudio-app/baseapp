@@ -85,18 +85,6 @@ export async function restoreMembershipRefresh(input: {
   return result.data;
 }
 
-// Admin-wide membership list is not yet exposed by a dedicated Cloud Function
-// (getMyMemberships is scoped per-customer); pending-activation memberships
-// are looked up per customer from the Customer 360 view in a later phase.
-export async function getCustomerMemberships(customerId: string): Promise<Membership[]> {
-  const fn = httpsCallable<{ customerId: string }, { memberships: Membership[] }>(
-    functions,
-    "getMyMemberships",
-  );
-  const result = await fn({ customerId });
-  return result.data.memberships;
-}
-
 // ---- Pending payment queue + walk-in sales (FIX8) ----
 
 export interface PendingMembershipRow {

@@ -40,21 +40,6 @@ export function floatCard(night: boolean): Record<string, string | number> {
 /** The page light: brand orange from the top edge, low opacity, fading to nothing. Replaces the studio photo behind pages. */
 export const LAMP_GLOW = "radial-gradient(90vmax 46vmax at 50% 0%, rgba(236,134,56,0.16), rgba(236,134,56,0) 70%)";
 
-export function floatHero(night: boolean, canvas: string) {
-  const wash = night
-    ? `linear-gradient(180deg, rgba(20,20,18,.10) 0%, rgba(40,40,38,.18) 34%, rgba(54,54,51,.78) 78%, ${canvas} 100%)`
-    : `linear-gradient(180deg, rgba(20,16,12,.08) 0%, rgba(251,247,241,.10) 34%, rgba(251,247,241,.76) 78%, ${canvas} 100%)`;
-  return {
-    position: "absolute",
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 560,
-    backgroundImage: `${LAMP_GLOW}, ${wash}`,
-    pointerEvents: "none",
-  } as const;
-}
-
 // Soft orange lamp light behind every screen, veiled so cards read.
 export function floatScene(night: boolean) {
   const veil = night

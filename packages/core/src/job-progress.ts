@@ -2,8 +2,6 @@
 import type { ServiceJob } from "./types/job.js";
 
 export const JOB_STAGES = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY", "DELIVERED"] as const;
-export const STAGE_SHORT: Record<(typeof JOB_STAGES)[number], string> = { VEHICLE_RECEIVED: "Arrived", IN_PROGRESS: "Work", QUALITY_CHECK: "QC", READY_FOR_DELIVERY: "Ready", DELIVERED: "Done" };
-
 export type JobKind = "wash" | "protection" | "garage";
 export function jobKind(bayType: string | null | undefined): JobKind | null {
   return bayType === "wash" ? "wash" : bayType === "protection" ? "protection" : bayType === "general" ? "garage" : null;

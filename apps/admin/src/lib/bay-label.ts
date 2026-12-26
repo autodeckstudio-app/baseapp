@@ -6,8 +6,3 @@ export function bayLabel(bayId: string | null | undefined, bays: ReadonlyArray<{
   return /^bay[-_]/i.test(bayId) ? bayId.replace(/^bay[-_]?/i, "") : undefined;
 }
 
-/** "Bay wash-1" for short ids, the name as-is when it already says bay ("General Bay 1"). */
-export function bayChip(label: string): string {
-  return /bay/i.test(label) ? label : `Bay ${label}`;
-}
-

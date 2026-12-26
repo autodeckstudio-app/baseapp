@@ -71,7 +71,6 @@
     "case-only twins apps/customer/src/ui/appbar and AppBar",
     "file apps/admin/src/experience/AutoTheme.tsx",
     "file apps/customer/src/lib/webAlert.ts",
-    "file apps/customer/src/ui/Drift.tsx",
     "file apps/customer/src/ui/MembershipTerms.tsx",
     "file apps/customer/src/ui/QuoteHighlights.tsx",
     "file apps/studio/src/hooks/useBayNames.ts",

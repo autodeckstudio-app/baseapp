@@ -16,16 +16,6 @@ export function resolveMode(date: Date, deviceDark: boolean): "light" | "night" 
   return deviceDark || isNightByClock(date) ? "night" : "light";
 }
 
-/** Reads the device preference from the browser, or false when unavailable. */
-export function deviceWantsDark(): boolean {
-  const g = globalThis as { matchMedia?: (q: string) => { matches: boolean } };
-  try {
-    return g.matchMedia?.("(prefers-color-scheme: dark)").matches === true;
-  } catch {
-    return false;
-  }
-}
-
 export type ThemePref = "auto" | "light" | "night";
 const PREF_KEY = "autodeck.theme";
 let memPref: ThemePref = "auto";

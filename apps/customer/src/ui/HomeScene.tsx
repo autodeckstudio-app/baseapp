@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { stage } from "@autodeck/ui/tokens";
-import { L } from "../lib/i18n";
 import { homeStage, type HomeAct, type HomeStep } from "../lib/home-stage";
 import { carShot, paintOf } from "../lib/car-shots";
 import type { HomeViewProps } from "./home-view";

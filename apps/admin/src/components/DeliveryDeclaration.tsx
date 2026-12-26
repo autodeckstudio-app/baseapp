@@ -9,7 +9,7 @@ import { collection, getDocs, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { SUBCOLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../lib/auth-context";
-import { buildProtectionWork, newInstallDraft, newRemoveDraft, newReplaceDraft, selectTarget, targetableRecords, type DeclarationDraft, type DraftEvent, type Protection, type ProtectionCoverageScope, type ProtectionCosmeticKind, type ProtectionWorkEvent, type ServiceJob } from "@autodeck/core";
+import { buildProtectionWork, newInstallDraft, newRemoveDraft, newReplaceDraft, selectTarget, targetableRecords, type DeclarationDraft, type DraftEvent, type Protection, type ProtectionCoverageScope, type ProtectionCosmeticKind, type ServiceJob } from "@autodeck/core";
 import{getStaffJobWorkCoverage}from"../lib/work-coverage-service";
 import type{JobWorkCoverage}from"@autodeck/core";
 import { db, functions } from "../lib/firebase";

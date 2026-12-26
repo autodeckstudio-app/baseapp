@@ -2,22 +2,7 @@ import { httpsCallable } from "firebase/functions";
 import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
 import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import { searchCustomersAnyField } from "./lookup-service";
 import type { Customer, Vehicle, VehicleCategory, PriceBreakdown, PriceSnapshot } from "@autodeck/core";
-
-// Phone-number lookup among EXISTING customers only — doc20 V1 scope
-// explicitly excludes a full customer-creation form from the studio app.
-// Permitted directly under the /customers rule (isStudioOrAbove(), no
-// per-document ownership check) as long as tenantId is constrained.
-export async function findCustomersByPhone(tenantId: string, phone: string): Promise<Customer[]> {
-  const q = query(
-    collection(db, COLLECTIONS.customers()),
-    where("tenantId", "==", tenantId),
-    where("phone", "==", phone),
-  );
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => d.data() as Customer);
-}
 
 export async function getVehiclesForCustomer(tenantId: string, ownerId: string): Promise<Vehicle[]> {
   const q = query(
@@ -71,12 +56,6 @@ export async function previewServicePrice(
 // createWalkinJob already exists in studio-service.ts — reused from there,
 // not duplicated here.
 
-export async function findCustomersByEmail(tenantId: string, email: string): Promise<Customer[]> {
-  const q = query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), where("email", "==", email.trim().toLowerCase()));
-  const snap = await getDocs(q);
-  return snap.docs.map((d) => d.data() as Customer);
-}
-
 /** New walk-in customer by email. Returns the existing customer if that email already has a login. */
 type WalkinIntakeResult =
   | { existingAccount: true }
@@ -104,4 +83,3 @@ export async function issueClaimCode(customerId: string): Promise<{ code: string
   return (await fn({ customerId })).data;
 }
 
-export const findCustomersBySearch = searchCustomersAnyField;

@@ -55,13 +55,7 @@ describe("car detail lower sections are plain panels", () => {
   });
 });
 
-describe("car room shows only the latest 3 visits", () => {
-  it("latestVisits keeps the newest 3 and leaves shorter lists alone", async () => {
-    const { latestVisits, HISTORY_PREVIEW } = await import("./car-timeline");
-    expect(HISTORY_PREVIEW).toBe(3);
-    expect(latestVisits([1, 2, 3, 4, 5])).toEqual([1, 2, 3]);
-    expect(latestVisits([1, 2])).toEqual([1, 2]);
-  });
+describe("car page history", () => {
   it("the car page History tab lists every past visit (approved 3-tab redesign: no preview cap, no See all)", () => {
     // Contract updated for the approved mockup (00-tabs-final; Gauri "looks nice" 2 Nov 14:44;
     // Meet "Accept gauris changes" 16:25): the History tab shows the full list on the page itself.

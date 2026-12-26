@@ -1,6 +1,6 @@
 import { isNightPalette as nightMaterial } from "@autodeck/ui";
 import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle, nightSurfaceStyle, floatScene } from "@autodeck/ui/theme";
+import { floatScene } from "@autodeck/ui/theme";
 import { Tabs } from "expo-router";
 import { colors, floor, isNightPalette, phoneFont } from "@autodeck/ui";
 import { PillTabBar } from "@autodeck/ui/native";

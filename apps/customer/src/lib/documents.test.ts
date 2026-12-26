@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDocumentList, daysLeftLabel, docSaveErrorMessage, numberClash, numberKey, paperName } from "./documents";
+import { daysLeftLabel, docSaveErrorMessage, numberClash, numberKey, paperName } from "./documents";
 const d = (id: string, o: Record<string, unknown> = {}) => ({ id, kind: "INSURANCE", reference: `R${id}`, expiresOn: null as string | null, days: null as number | null, ...o });
 describe("documents helpers", () => {
   it("OTHER shows its name; an old OTHER without a name still renders", () => {
@@ -21,15 +21,7 @@ describe("documents helpers", () => {
     expect(daysLeftLabel(1)).toBe("1 day left");
     expect(daysLeftLabel(12)).toBe("12 days left");
   });
-  it("one list, soonest first, papers and warranties, hides replaced and undated, badge on every row", () => {
-    const items = buildDocumentList({
-      papers: [d("a", { expiresOn: "2027-03-01", days: 130 }), d("b", { kind: "OTHER", title: "Warranty card", expiresOn: "2026-11-01", days: 9 }), d("c", { expiresOn: "2026-10-01", days: -22 }), d("old", { kind: "RC", expiresOn: "2026-10-30", days: 6, supersededAt: "x" }), d("n", { days: null })],
-      warranties: [{ label: "PPF warranty", endDate: "2026-12-01", days: 39 }],
-    });
-    expect(items.map((i) => i.title)).toEqual(["Insurance", "Warranty card", "PPF warranty", "Insurance"]);
-    expect(items.map((i) => i.pill)).toEqual(["Expired", "9 days left", "39 days left", "130 days left"]);
   });
-});
 
 describe("docSaveErrorMessage", () => {
   it("translates raw network TypeErrors into safe-retry copy, keeps known and genuine messages", () => {
