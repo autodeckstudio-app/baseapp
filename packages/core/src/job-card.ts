@@ -141,9 +141,9 @@ export function workParts(job: CardJob, serviceOf: (id: string) => CardService |
   ].filter((r) => serviceOf(r.serviceId)?.category !== "pickup");
   const parts = rows.map((r) => {
     const s = serviceOf(r.serviceId);
-    const check = job.checkOf && r.lineId === "booked-0";
+    const freeLook = job.checkOf && r.lineId === "booked-0";
     const quoted = r.quote?.length ? quoteItems(r.lineId, r.quote) : null;
-    const p = check ? { ...plan(s, r.title), items: CHECK, fits: null } : plan(s, r.title);
+    const p = freeLook ? { ...plan(s, r.title), items: CHECK, fits: null } : plan(s, r.title);
     // Typed part and labour lines are the garage's own; a studio job priced after a look keeps its studio list.
     const garage = p.team === "garage" || (!s && quoted !== null);
     const steps = garage && quoted ? quoted : p.items.map(([key, label, check]) => ({ id: `${r.lineId}:${key}`, label, ...(check ? { check } : {}) }));

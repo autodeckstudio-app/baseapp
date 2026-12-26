@@ -18,7 +18,8 @@ export function dropDayBefore(bookedDay: string, studio: StudioDays): { day: str
   for (let n = 1; n <= 7; n++) {
     const day = dayBefore(bookedDay, n);
     if (!isStudioOpenDay(day, studio)) continue;
-    const close = studio.operatingHours.find((h) => h.dayOfWeek === new Date(`${day}T12:00:00Z`).getUTCDay())!.close;
+    const close = studio.operatingHours.find((h) => h.dayOfWeek === new Date(`${day}T12:00:00Z`).getUTCDay())?.close;
+    if (!close) continue;
     return { day, close, closesAtMs: Date.parse(`${day}T${close}:00Z`) - INDIA };
   }
   return null;

@@ -69,8 +69,9 @@ describe("refresh callable schemas", () => {
     expect(recordMembershipRefreshSchema.safeParse({ membershipId: "m", jobId: "j", extra: 1 }).success).toBe(false);
   });
 
-  it("restore requires a reason", () => {
+  it("restore needs no reason, only which record", () => {
     expect(restoreMembershipRefreshSchema.safeParse({ membershipId: "m", refreshUsageId: "r", reason: "visit cancelled" }).success).toBe(true);
-    expect(restoreMembershipRefreshSchema.safeParse({ membershipId: "m", refreshUsageId: "r" }).success).toBe(false);
+    expect(restoreMembershipRefreshSchema.safeParse({ membershipId: "m", refreshUsageId: "r" }).success).toBe(true);
+    expect(restoreMembershipRefreshSchema.safeParse({ membershipId: "m" }).success).toBe(false);
   });
 });
