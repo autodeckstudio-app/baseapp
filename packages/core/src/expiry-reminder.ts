@@ -32,7 +32,15 @@ export function membershipReminderText(daysLeft: 7 | 0, tier: string): { title: 
 }
 
 /** Plain reminder before a confirmed visit. Time is the studio's local time, already formatted by the caller. No offer, price or promise. */
-export function bookingReminderText(hoursAhead: 24 | 2, whenLabel: string): { title: string; body: string } {
+export function bookingReminderText(hoursAhead: 48 | 24 | 2, whenLabel: string): { title: string; body: string } {
   if (hoursAhead === 2) return { title: "Your visit is in 2 hours", body: `Your booking is at ${whenLabel}. Please bring your car at that time.` };
+  if (hoursAhead === 48) return { title: "Your visit is in 2 days", body: `Your booking is at ${whenLabel}. If that day does not suit you, change it in the app today.` };
   return { title: "Your visit is tomorrow", body: `Your booking is at ${whenLabel}. Open the app if you need to change it.` };
+}
+
+/** A booking that waits for a time: a missed visit, or a product that is here. */
+export function pickTimeReminderText(kept: "product" | "paid" | "unpaid", untilLabel: string): { title: string; body: string } {
+  return kept === "product"
+    ? { title: "Your product is here", body: `Pick your time by ${untilLabel}. After that the order ends, and what you paid for the product is not returned.` }
+    : { title: "Pick your new time", body: `Your booking is kept until ${untilLabel}. After that it ends${kept === "paid" ? ", and the cancellation charge applies" : ""}.` };
 }

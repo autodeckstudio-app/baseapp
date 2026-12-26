@@ -74,7 +74,7 @@ export interface ServiceJob {
   vehicleSnapshot?: VehicleSnapshot;
   serviceId: string;
   /** Set when the visit has more than one service: main service first, then the extras. Prices are paise snapshots. */
-  lines?: Array<{ serviceId: string; name: string; price: number; durationMinutes: number }>;
+  lines?: Array<{ serviceId: string; name: string; price: number; durationMinutes: number; category?: string }>;
   /** Explicit unfinished-work pause for one physical shared-visit move. */
   visitBayPause?:{at:string;by:string;fromBayId:string}|null;
   /** Mixed-bay booking: ids of its bayReservations (one per scheduled stage). While the car has not arrived, its planned

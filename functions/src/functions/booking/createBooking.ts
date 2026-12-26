@@ -15,6 +15,7 @@ import {carStay, hasReleasedBay, rulesInForce, giftBookedByMessage, stayDays, is
 import { customerServiceName, normalizeSegment, segmentLabel } from "@autodeck/core";
 import { bookingStartState } from "../../lib/booking-hold.js";
 import { advancePaymentEnabled } from "../../lib/advance-payment.js";
+import { assertNotice } from "../../lib/booking-notice.js";
 import { assertNotPriorityHeld } from "../../lib/priority-access.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -242,6 +243,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   // its start day (Phase 5 — multi-day booking; single source of truth used
   // by both booking and job records below, and re-derived identically by
   // rescheduleBooking).
+  assertNotice({ isCustomer: user.claims.role === "customer", start: requestedStart, kinds: cancelCategories, config, now });
   await assertNotPriorityHeld(db, { isCustomer: user.claims.role === "customer", customerId: customerDocId, date: data.scheduledDate, time: data.scheduledTime, serviceDurationMinutes: visitMinutes, config, now });
   const estimatedEndAt = computeScheduleEnd(
     requestedStart,

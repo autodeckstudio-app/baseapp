@@ -154,7 +154,7 @@ export default function DashboardPage() {
   const cars = useRecords(COLLECTIONS.vehicles(), carIds, carFromRecord, noCar);
   const seen = useMemo(() => withCars(floorJobs, cars), [floorJobs, cars]);
   const floor = useMemo(() => floorBays(seen, bays, Object.fromEntries(bookings.map((b) => [b.id, b.quoteStatus])), now), [seen, bays, bookings, now]);
-  const arrivals = useMemo(() => [...arrivalsToday(seen, today), ...visits.map((v) => visitCard(v, cars[v.vehicleId])).map((c) => ({ key: c.key, car: c.car, look: c.look, work: c.work, when: c.note, href: "/jobs" }))], [seen, visits, cars, today]);
+  const arrivals = useMemo(() => [...arrivalsToday(seen, today, now), ...visits.map((v) => visitCard(v, cars[v.vehicleId])).map((c) => ({ key: c.key, car: c.car, look: c.look, work: c.work, when: c.note, href: "/jobs", late: false }))], [seen, visits, cars, today, now]);
 
   if (loadError) return <div role="alert"><Note title="Could not load today">{readableErrorMessage(loadError)} Refresh to try again.</Note></div>;
   if (!Object.values(loaded).every(Boolean)) return <div className="of-today" role="status" aria-label="Loading today"><section className="of-band of-band--wait"><header><h1>Today</h1></header></section></div>;

@@ -1,3 +1,4 @@
+import { assertNotice } from "../../lib/booking-notice.js";
 import { assertNotPriorityHeld } from "../../lib/priority-access.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -105,6 +106,7 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
     throw new HttpsError("invalid-argument", "New booking time must be in the future.");
   }
 
+  assertNotice({ isCustomer, start: newStart, kinds: booking.cancelCategories?.length ? booking.cancelCategories : [service.category], config });
   await assertNotPriorityHeld(db, { isCustomer, customerId: booking.customerId, date: data.newDate, time: data.newTime, serviceDurationMinutes: visitMinutes, config, now: new Date() });
 
   const stages = await moreThanOneBay(db, booking, service);

@@ -118,7 +118,7 @@ export default function RescheduleBookingScreen() {
         : slotsError ? <Notice title="Times could not load" body={slotsError} action={<Button label="Try again" kind="quiet" onPress={loadSlots} />} />
         : !shown.length ? <Notice title="No free times" body={today ? "Nothing free later today. Come in before closing, or call us." : "Nothing in the next 14 days. Try tomorrow, or call the studio."} />
         : <ServiceTimePicker titled slots={shown} picked={pendingSlot} onDayChange={() => setPendingSlot(null)} onPick={(slot) => { if (!submitting) setPendingSlot(slot); }} />}
-      {pendingSlot ? <Facts rows={[{ label: "Price", value: "Stays the same" }]} /> : null}
+      {pendingSlot ? <Facts rows={[...((booking.lines?.length ?? 0) > 1 ? [{ label: "Moves together", value: `All ${booking.lines!.length} services` }] : []), { label: "Price", value: "Stays the same" }]} /> : null}
     </Screen>
   );
 }

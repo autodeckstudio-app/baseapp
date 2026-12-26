@@ -1,6 +1,6 @@
 // What the Office sees on Today: every bay with the car in it, cars waiting without a bay, and cars still to come.
 // Pure, and built on the same steps and times as the Team app, so both apps say the same thing about a car.
-import { carLook, type CarLook, hasReleasedBay, jobKind, KIND_LABEL, todayCar, visitCars, type JobKind, type ServiceJob, type TodayCar, type Vehicle, type VehicleSnapshot, type VisitQuoteStatus } from "@autodeck/core";
+import { carLook, type CarLook, hasReleasedBay, jobKind, KIND_LABEL, nextCarWaits, todayCar, visitCars, type JobKind, type ServiceJob, type TodayCar, type Vehicle, type VehicleSnapshot, type VisitQuoteStatus } from "@autodeck/core";
 import { carName, workName } from "./office-board";
 
 export type BayCar = { id: string; name: string; look: CarLook; note: string; late: boolean; progress: number };
@@ -61,13 +61,13 @@ export function floorHeadline(late: number, here: number): string {
   return here ? `${here} ${here === 1 ? "car" : "cars"} here` : "No cars yet";
 }
 
-export type Arrival = { key: string; car: string; look: CarLook; work: string; when: string; href: string };
+export type Arrival = { key: string; car: string; look: CarLook; work: string; when: string; href: string; /** The car in its bay will not be out in time. */ late: boolean };
 /** Booked cars that have not arrived, in time order. */
-export function arrivalsToday(jobs: ServiceJob[], today: string): Arrival[] {
+export function arrivalsToday(jobs: ServiceJob[], today: string, now: number): Arrival[] {
   return visitCars(jobs).filter((j) => j.status === "PENDING_VEHICLE" && !j.waitingSince && j.scheduledDate === today)
     .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
     .map((j) => ({
-      key: j.id, car: carName(j), look: carLook(j.vehicleSnapshot), work: workName(j), href: `/jobs/${j.id}`,
+      key: j.id, car: carName(j), look: carLook(j.vehicleSnapshot), work: workName(j), href: `/jobs/${j.id}`, late: nextCarWaits(jobs, j.bayId, now)?.id === j.id,
       when: new Date(j.scheduledAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).replace(/\s?(am|pm)$/i, ""),
     }));
 }

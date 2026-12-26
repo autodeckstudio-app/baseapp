@@ -696,7 +696,7 @@ export default function BookingDetailScreen() {
       ) : null}
 
       {!isMock && !walkIn && !confirmingCancel ? (
-        <TakeServiceOff booking={booking} job={job} onMove={rescheduleEligibility.eligible ? openReschedule : undefined} onAsk={() => router.navigate("/(tabs)/messages")} onDone={() => setRetryTick((n) => n + 1)} />
+        <TakeServiceOff booking={booking} job={job} onMove={rescheduleEligibility.eligible ? openReschedule : undefined} onAsk={() => router.navigate("/(tabs)/messages")} onBook={(serviceId) => router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId } })} onDone={() => setRetryTick((n) => n + 1)} />
       ) : null}
       {canCancel ? (
         confirmingCancel ? (

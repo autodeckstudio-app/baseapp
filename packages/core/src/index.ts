@@ -50,6 +50,7 @@ export * from "./settlement-display.js";
 export * from "./floor-jobs.js";
 export * from "./pickup-eligibility.js";
 export * from "./visit-timing.js";
+export * from "./next-car.js";
 export * from "./protection-declaration.js";
 
 export * from "./customer-rating-privacy.js";

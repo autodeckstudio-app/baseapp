@@ -158,7 +158,7 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
           </Sec>
           <Sec title="Coming in" end={<Link href="/bookings">All bookings</Link>}>
             {arrivals.length ? (
-              <Rows>{arrivals.slice(0, 6).map((a) => <Row key={a.key} href={a.href} pic={<CarPic look={a.look} />} title={a.car} sub={a.work} end={a.when} tone="plain" />)}</Rows>
+              <Rows>{arrivals.slice(0, 6).map((a) => <Row key={a.key} href={a.href} pic={<CarPic look={a.look} />} title={a.car} sub={a.late ? "Its bay is still busy" : a.work} end={a.when} tone={a.late ? "late" : "plain"} />)}</Rows>
             ) : <Note title="No more cars today" />}
           </Sec>
         </div>
