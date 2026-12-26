@@ -15,6 +15,7 @@ import{CASH_RECONCILIATION_ENABLED}from "../../../../lib/backend-features";
 import { CarPerson } from "../../../../components/CarPerson";
 import { JobWorkCard } from "../../../../components/JobWorkCard";
 import { JobWorkCoverage } from "../../../../components/JobWorkCoverage";
+import { FreeCheck } from "../../../../components/FreeCheck";
 import { WarrantyCertificateControl } from "../../../../components/WarrantyCertificateControl";
 import {OfflineReceiptPanel} from "../../../../components/OfflineReceiptPanel";
 import {OFFLINE_RECEIPT_REGISTER_ENABLED} from "../../../../lib/backend-features";
@@ -196,6 +197,7 @@ export default function JobDetailPage() {
           {job.visitId&&!sharedVisit.progress?<p className="of-soft" role="status">{sharedVisit.error?"Visit unavailable":"Checking visit"}</p>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} />}
           <JobControls job={job} routeId={id} />
           <CarPerson key={`who:${job.id}`} job={job} />
+          <FreeCheck key={`check:${job.id}`} job={job} serviceName={service?.name ?? "Service"} />
           <JobWorkCard key={`work:${job.id}`} job={job} approvals={approvals} booking={booking} />
           {currentScope&&job.status==='DELIVERED'?<VisitFeedback target={{jobId:job.id}}/>:null}
           <JobFinalChecks key={job.id} job={job} />

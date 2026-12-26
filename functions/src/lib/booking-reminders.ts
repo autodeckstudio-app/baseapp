@@ -55,7 +55,7 @@ export async function sendBookingReminders(db: Firestore, nowMs: number = Date.n
     const b = d.data() as Booking, since = Date.parse(b.waitingSince ?? "");
     if (b.status !== "CONFIRMED" || !b.customerId || orderOnItsWay(b) || !Number.isFinite(since)) continue;
     const rules = rulesOf(b), day = waitingMark(since, rules.waitDays, nowMs);
-    if (day !== null) await send(b, `bkwait-${b.id}-${since}-${day}`, pickTimeReminderText(orderIsHere(b) ? "product" : visitPaid(b) && !b.movedByUs ? "paid" : "unpaid", dayLabel(waitEndsAt(since, rules))));
+    if (day !== null) await send(b, `bkwait-${b.id}-${since}-${day}`, pickTimeReminderText(b.checkOf ? "check" : orderIsHere(b) ? "product" : visitPaid(b) && !b.movedByUs ? "paid" : "unpaid", dayLabel(waitEndsAt(since, rules))));
   }
   return { sent };
 }

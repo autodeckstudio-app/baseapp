@@ -282,6 +282,7 @@ const ENFORCED = [
   "studio/saveBookingRules.ts",
   "booking/askNewTime.ts",
   "booking/earlyDrop.ts",
+  "booking/giveFreeCheck.ts",
   "studio/upsertBay.ts",
   "vehicle/archiveVehicle.ts",
   "vehicle/createVehicle.ts",

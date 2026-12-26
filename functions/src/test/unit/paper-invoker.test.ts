@@ -39,7 +39,7 @@ describe("referral code callable declares public invoker (11 Dec transport fix)"
 describe("office and visit callables declare public invoker (24 Dec transport fix)", () => {
   it.each([["job/changeJobService", "changeJobService"], ["job/setPayLater", "setPayLater"], ["office/getMonthBills", "getMonthBills"],
     // 26 Dec 2026: first deployed without the declaration.
-    ["office/clearStaffAlert", "clearStaffAlert"], ["customer/customerWords", "customerWords"], ["studio/saveBookingRules", "saveBookingRules"], ["booking/askNewTime", "askNewTime"], ["booking/earlyDrop", "earlyDrop"]])("%s opts in explicitly", (file, name) => {
+    ["office/clearStaffAlert", "clearStaffAlert"], ["customer/customerWords", "customerWords"], ["studio/saveBookingRules", "saveBookingRules"], ["booking/askNewTime", "askNewTime"], ["booking/earlyDrop", "earlyDrop"], ["booking/giveFreeCheck", "giveFreeCheck"]])("%s opts in explicitly", (file, name) => {
     const source = readFileSync(join(__dirname, `../../functions/${file}.ts`), "utf8");
     expect(source).toMatch(new RegExp(`export const ${name} = onCall\\(\\{[^}]*invoker: "public"`));
   });

@@ -62,7 +62,7 @@ import { getCustomerMembership } from "../../../lib/membership-service";
 import { listenToApprovalsForJob } from "../../../lib/approval-service";
 import { listenToInspection, startInspection } from "../../../lib/inspection-service";
 import type { Vehicle, Customer, ServiceJob, StudioConfig, Payment, Invoice, Booking, Membership, ApprovalRequest, Service, ServiceCategory, Inspection } from "@autodeck/core";
-import { JOB_STATUS_TRANSITIONS, formatDuration, mayGoHomeUnpaid, orderOnItsWay } from "@autodeck/core";
+import { JOB_STATUS_TRANSITIONS, formatDuration, isFreeCheck, mayGoHomeUnpaid, orderOnItsWay } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import {
   colors,
@@ -701,7 +701,7 @@ export default function JobDetailScreen() {
   const canCancelWalkin = Boolean(job.isWalkIn) && job.status === "VEHICLE_RECEIVED" && job.paymentStatus === "unpaid";
   const canLeave = Boolean(job.isWalkIn) && job.status === "STANDBY" && job.paymentStatus === "unpaid" && booking?.priceOnRequest === true && !booking.inspectionQuoteId && booking.quoteStatus !== "approved";
   const covered = membershipCoveredLabel(job) ?? (booking && job.totalAmount === 0 ? membershipCoveredLabel(booking) : null);
-  const payLine = job.visitId ? "On the visit bill" : (job.status === "CANCELLED" && job.paymentStatus === "unpaid" ? "Nothing to pay" : null) ?? covered ?? payOptimistic ?? unifiedPaymentLabel;
+  const payLine = job.visitId ? "On the visit bill" : (job.status === "CANCELLED" && job.paymentStatus === "unpaid" ? "Nothing to pay" : null) ?? (isFreeCheck(job) ? "Free check" : null) ?? covered ?? payOptimistic ?? unifiedPaymentLabel;
   const needsMoney = job.status === "READY_FOR_DELIVERY" && job.paymentStatus !== "paid" && !mayGoHomeUnpaid(job);
   const billOpen = step === "give" || billPick === job.id;
   const customer = customerName?.split(/\s+/)[0] ?? "the customer";
@@ -718,7 +718,7 @@ export default function JobDetailScreen() {
   // A product on order: nobody missed anything. The Office follows it, and a time is picked once it is here.
   const onOrder = waits && job.onOrder === true, coming = onOrder && (!booking || orderOnItsWay(booking));
   const late = !waits && bookedTimePassed(booking ?? { status: "CONFIRMED", scheduledAt: job.scheduledAt }, job.bookingId ? job.status : "WALK_IN", now);
-  const canTakePay = !late&&!waits&&!job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
+  const canTakePay = !isFreeCheck(job)&&!late&&!waits&&!job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
   const canConfirmCash = !job.cashReconciliationId&&!cashConfirmLive && !payOptimistic && paymentRead === "ready" && payment &&
           payment.jobId === job.id &&
           payment.tenantId === job.tenantId &&
@@ -870,7 +870,7 @@ export default function JobDetailScreen() {
         <Button label="Cancel" variant="secondary" disabled={paymentActionLoading} onPress={() => { setCashConfirm(null); setCashError(null); }} />
       </View> : null}
       </Box>
-      {job.status !== "READY_FOR_DELIVERY" || job.paymentStatus === "paid" ? null : job.totalAmount > 0 && ADMIN_APPROVAL_ENABLED
+      {job.status !== "READY_FOR_DELIVERY" || job.paymentStatus === "paid" ? null : isFreeCheck(job) ? <Text style={{ fontSize: 13, color: board.soft }}>A free check. Nothing to pay.</Text> : job.totalAmount > 0 && ADMIN_APPROVAL_ENABLED
         ? <View style={{ display: cashConfirmLive ? "none" : "flex" }}><Box><PayLaterAsk key={`later:${job.id}`} job={job} /></Box></View>
         : <Text style={{ fontSize: 13, color: board.soft }}>{MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && job.totalAmount === 0 ? "Close the Club visit before giving the car back." : "Take the full payment before giving the car back."}</Text>}
           </View>

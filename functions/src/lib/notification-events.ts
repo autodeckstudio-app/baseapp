@@ -129,6 +129,7 @@ export async function buildNotification(
       // A held online booking is not confirmed yet: it is confirmed (and notified) when the payment lands.
       if (log.action === "booking.created" && booking.status === "PENDING") return null;
       const vehicle = await vehicleLabel(db, booking.vehicleId);
+      if (booking.checkOf && booking.waitingSince) return { userId: booking.customerId, type: "booking_confirmed", title: "Your free check", body: `We will look at your ${vehicle} and put it right. Pick your time, there is nothing to pay.`, entityType: "Booking", entityId: booking.id, dedupeKey: `booking-confirmed-${booking.id}` };
       const paidOnline = log.action === "booking.confirmed", order = orderHasNoTime(booking) ? orderBookingWords("confirmed", vehicle) : null;
       if (order) return { userId: booking.customerId, type: order[0], title: order[1], body: order[2], entityType: "Booking", entityId: booking.id, dedupeKey: `booking-confirmed-${booking.id}` };
       return {
@@ -875,6 +876,7 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
   } else if (log.action.startsWith("booking.")) {
     const b = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
     if (!b || b.tenantId !== log.tenantId) return [];
+    if (log.action === "booking.created" && b.waitingSince) return []; // no time yet: the floor hears when it is picked
     studioId = b.studioId;
     facts = { kind: "booking", status: b.status, when: `${formatDateIST(b.scheduledAt)} at ${formatTimeIST(b.scheduledAt)}`, vehicle: await vehicleLabel(db, b.vehicleId), ...(typeof log.after?.["serviceName"] === "string" ? { service: log.after["serviceName"] } : {}) };
   } else if (log.action.startsWith("approval.")) {

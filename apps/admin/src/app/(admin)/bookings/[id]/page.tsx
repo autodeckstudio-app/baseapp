@@ -112,7 +112,7 @@ export default function BookingDetailPage() {
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
           <div className="of-facts-row">
-            <div className="of-card"><b>{orderWord(booking) ?? (isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? "Needs a new time" : statusLabel(booking.status))}</b><small>{orderHasNoTime(booking) ? "No time picked yet" : `${formatDayLong(booking.scheduledDate)}, ${formatTime(booking.scheduledAt)}`}</small></div>
+            <div className="of-card"><b>{orderWord(booking) ?? (isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? (booking.checkOf ? "Pick a time" : "Needs a new time") : statusLabel(booking.status))}</b><small>{orderHasNoTime(booking) ? "No time picked yet" : `${formatDayLong(booking.scheduledDate)}, ${formatTime(booking.scheduledAt)}`}</small></div>
             <div className="of-card"><b>{waitsForPrice(booking) ? "No price yet" : formatPaise(booking.totalAmount)}</b><small>{waitsForPrice(booking) ? "They are waiting" : pay}</small></div>
           </div>
           {booking.id===id&&booking.tenantId===claims?.tenantId&&booking.status==='COMPLETED'?<VisitFeedback target={{bookingId:booking.id}}/>:null}

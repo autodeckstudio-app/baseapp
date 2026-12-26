@@ -473,7 +473,7 @@ export const advanceJobStatus = onCall(
           tx.get(db.collection(COLLECTIONS.services()).doc(freshJob.serviceId)),
           tx.get(warrantyRef),
         ]);
-        if (serviceSnap.exists && !warrantySnap.exists && data.recordedWorkRevision === undefined) {
+        if (freshJob.checkOf) { /* a free check starts no new warranty */ } else if (serviceSnap.exists && !warrantySnap.exists && data.recordedWorkRevision === undefined) {
           warranties = [buildWarranty({
             job: freshJob,
             service: serviceSnap.data() as Service,

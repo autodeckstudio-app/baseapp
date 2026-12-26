@@ -7,6 +7,7 @@ type NeedBooking = {
   status?: string;
   scheduledAt?: string;
   waitingSince?: string | null;
+  checkOf?: string;
   order?: BookingOrder;
   cancelCategories?: string[];
   priceOnRequest?: boolean;
@@ -32,7 +33,7 @@ export const orderWord = (b: NeedBooking): string | null => (b.order && b.status
 export function bookingNeed(b: NeedBooking): string | null {
   if (noShowNeedsDecision(b)) return "Decide the refund";
   if (b.serviceRefundWaiting) return "Approve the refund";
-  if (b.status === "CONFIRMED" && orderIsHere(b)) return "Pick a time";
+  if (b.status === "CONFIRMED" && (orderIsHere(b) || b.checkOf && b.waitingSince)) return "Pick a time";
   if (b.scheduledAt && needsNewTime({ ...b, status: String(b.status), scheduledAt: b.scheduledAt })) return "Needs a new time";
   if (b.rescheduleRequest?.status === "pending") return "Asked for a new time";
   if (waitsForPrice(b)) return "Set a price";

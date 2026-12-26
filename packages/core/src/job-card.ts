@@ -48,6 +48,8 @@ export interface CardJob {
   lines?: ReadonlyArray<{ serviceId: string; name: string }> | undefined;
   /** The approved quote's lines, copied to the job when the repair was booked. */
   workLines?: readonly QuoteDraftLine[] | undefined;
+  /** A free check: look at it and put it right, not the whole job again. */
+  checkOf?: string | undefined;
 }
 
 type Item = readonly [key: string, label: string, check?: string];
@@ -56,6 +58,7 @@ const PANELS: Record<FittedArea, readonly Item[]> = {
   full_front: [["bonnet", "Bonnet"], ["bumper", "Front bumper"], ["fenders", "Fenders and mirrors"], ["lamps", "Headlights"]],
   high_impact: [["bonnet", "Bonnet edge"], ["bumper", "Front bumper"], ["mirrors", "Mirrors"], ["edges", "Door edges and handles"]],
 };
+const CHECK: readonly Item[] = [["look", "Looked at it with the customer"], ["fix", "Put right"]];
 const PREP: Item = ["prep", "Washed and ready to fit"];
 const FOAM: Item = ["foam", "Foam wash and rinse", "wash_exterior"], DRY: Item = ["dry", "Dried with a soft cloth", "wash_dried"];
 const MATS: Item = ["mats", "Mats and inside glass", "wash_mats_glass"], VACUUM: Item = ["vacuum", "Vacuum"];
@@ -138,8 +141,9 @@ export function workParts(job: CardJob, serviceOf: (id: string) => CardService |
   ].filter((r) => serviceOf(r.serviceId)?.category !== "pickup");
   const parts = rows.map((r) => {
     const s = serviceOf(r.serviceId);
+    const check = job.checkOf && r.lineId === "booked-0";
     const quoted = r.quote?.length ? quoteItems(r.lineId, r.quote) : null;
-    const p = plan(s, r.title);
+    const p = check ? { ...plan(s, r.title), items: CHECK, fits: null } : plan(s, r.title);
     // Typed part and labour lines are the garage's own; a studio job priced after a look keeps its studio list.
     const garage = p.team === "garage" || (!s && quoted !== null);
     const steps = garage && quoted ? quoted : p.items.map(([key, label, check]) => ({ id: `${r.lineId}:${key}`, label, ...(check ? { check } : {}) }));

@@ -18,5 +18,5 @@ export async function readJobCard(tx: Transaction, db: Firestore, job: ServiceJo
   const byId = new Map(snaps.filter((s) => s.exists).map((s) => [s.id, { ...(s.data() as Service), id: s.id }] as const));
   const booking = bookingSnap?.data() as Booking | undefined;
   const workLines = job.workLines ?? (booking?.quoteStatus === "approved" ? booking.sentQuote?.lines : undefined);
-  return { parts: workParts({ serviceId: job.serviceId, lines: job.lines, workLines }, (id) => byId.get(id), approvals), services: [...byId.values()], approvals };
+  return { parts: workParts({ serviceId: job.serviceId, lines: job.lines, workLines, checkOf: job.checkOf }, (id) => byId.get(id), approvals), services: [...byId.values()], approvals };
 }

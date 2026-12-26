@@ -39,8 +39,10 @@ export function bookingReminderText(hoursAhead: 48 | 24 | 2, whenLabel: string):
 }
 
 /** A booking that waits for a time: a missed visit, or a product that is here. */
-export function pickTimeReminderText(kept: "product" | "paid" | "unpaid", untilLabel: string): { title: string; body: string } {
-  return kept === "product"
+export function pickTimeReminderText(kept: "product" | "paid" | "unpaid" | "check", untilLabel: string): { title: string; body: string } {
+  return kept === "check"
+    ? { title: "Your free check is waiting", body: `Pick your time by ${untilLabel}. There is nothing to pay.` }
+    : kept === "product"
     ? { title: "Your product is here", body: `Pick your time by ${untilLabel}. After that the order ends, and what you paid for the product is not returned.` }
     : { title: "Pick your new time", body: `Your booking is kept until ${untilLabel}. After that it ends${kept === "paid" ? ", and the cancellation charge applies" : ""}.` };
 }

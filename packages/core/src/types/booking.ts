@@ -176,6 +176,8 @@ export interface Booking {
   standbyAdmittedAt?: string | null;
   /** The car did not come and the booking stays without a time until the customer picks a new one. Cleared by the move. */
   waitingSince?: string | null;
+  /** A free look at work we did before: the job it belongs to. The total is zero. */
+  checkOf?: string;
   /** They bring it on this earlier day instead (early-drop.ts). The bay is kept for the booked time all the same. */
   dropOffDay?: string | null;
   /** The car came before its day and stands with us until its time. */
