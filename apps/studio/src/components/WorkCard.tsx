@@ -34,7 +34,7 @@ export function WorkCard({ work, locked, onFitted, onWaiting }: { work: JobWork;
                 return <TickRow key={s.id} first={i === 0} on={on} waiting={waiting} label={s.label} sub={waiting ? `Comes: ${t!.waiting}` : on ? whoWhen(t) ?? s.sub : s.sub} onPress={() => flip(s.id, on)}
                   end={s.part && !on ? <TextLink label={waiting ? "Change" : "Not here yet"} onPress={() => onWaiting(s)} /> : undefined} />;
               })}
-              {p.fits && answer ? <View style={{ borderTopWidth: 1, borderTopColor: floor.line }}><ListRow title={answer.name} sub={`${AREA_LABEL[answer.area]}${answer.replaces ? ", old one taken off" : ""}`} end="Change" onPress={() => onFitted(p)} /></View> : null}
+              {p.fits && answer ? <View style={{ borderTopWidth: 1, borderTopColor: floor.line }}><ListRow title={answer.name} sub={`${AREA_LABEL[answer.area]}${answer.roll ? `, ${answer.roll}` : ""}${answer.replaces ? ", old one taken off" : ""}`} end="Change" onPress={() => onFitted(p)} /></View> : null}
             </View>
           </Section>
         );
@@ -44,11 +44,12 @@ export function WorkCard({ work, locked, onFitted, onWaiting }: { work: JobWork;
   );
 }
 
-/** "What was fitted?" Asked once, already filled in from the booking. It becomes the car's history and its warranty. */
+/** "What did you use?" Asked once, already filled in from the booking. It becomes the car's history and its warranty. */
 export function FittedSheet({ job, part, work, onSaved }: { job: ServiceJob; part: WorkPart; work: JobWork; onSaved: (version: string) => void }) {
   const was = work.fitted[part.lineId], word = ["ppf", "pps"].includes(part.fits!.kind) ? "film" : "coating";
   const [other, setOther] = useState(was !== undefined && was.name !== part.title);
   const [name, setName] = useState(was?.name ?? "");
+  const [roll, setRoll] = useState(was?.roll ?? "");
   const [area, setArea] = useState<FittedArea>(was?.area ?? part.fits!.area);
   const [old, setOld] = useState<WorkTargetOption[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -59,7 +60,7 @@ export function FittedSheet({ job, part, work, onSaved }: { job: ServiceJob; par
   const product = other ? name.trim() : part.title;
   async function save() {
     setBusy(true);
-    const version = await work.save({ fitted: { lineId: part.lineId, name: product, area, replaces: before && off ? { id: before.id, revision: before.revision } : null } });
+    const version = await work.save({ fitted: { lineId: part.lineId, name: product, area, ...(roll.trim() ? { roll: roll.trim() } : {}), replaces: before && off ? { id: before.id, revision: before.revision } : null } });
     setBusy(false);
     if (version) onSaved(version);
   }
@@ -67,6 +68,7 @@ export function FittedSheet({ job, part, work, onSaved }: { job: ServiceJob; par
     <View style={{ gap: 14 }}>
       {other ? <TextInput label={`Which ${word} went on?`} value={name} onChangeText={setName} maxLength={120} /> : <Panel><ListRow wrap title={part.title} sub="As booked" /></Panel>}
       <Segment label="Which area" value={area} onChange={setArea} options={(["full_body", "full_front", "high_impact"] as const).map((id) => ({ id, label: AREA_LABEL[id] }))} />
+      <TextInput label={`Number on the ${word === "film" ? "roll" : "bottle"}`} value={roll} onChangeText={setRoll} maxLength={60} autoCapitalize="characters" placeholder="Goes on the warranty" />
       {before ? <View style={{ gap: 8 }}><Quiet>{`This car had ${before.label} here before. Was it taken off?`}</Quiet><Segment label={`Was the old ${word} taken off`} width={160} value={off ? "yes" : "no"} onChange={(v) => setOff(v === "yes")} options={[{ id: "yes", label: "Yes" }, { id: "no", label: "No" }]} /></View> : null}
       {other ? <Quiet>{`The booked ${word}'s warranty is not given for a different one.`}</Quiet> : null}
       {failed ? <Note bad>This car's older film did not load. Close this and open it again.</Note> : null}

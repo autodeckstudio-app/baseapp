@@ -37,7 +37,7 @@ export interface WorkPart {
 export interface WorkTick extends FinalCheckTick { waiting?: string }
 export type WorkTicks = Record<string, WorkTick>;
 /** What was really fitted on one line, answered once when the film or coating is done. */
-export interface FittedWork { name: string; kind: ProtectionCosmeticKind; area: FittedArea; replaces: { id: string; revision: number } | null; at: string; by: string; byName: string }
+export interface FittedWork { name: string; kind: ProtectionCosmeticKind; area: FittedArea; replaces: { id: string; revision: number } | null; /** Printed on the roll or bottle. It goes on the warranty. */ roll?: string; at: string; by: string; byName: string }
 
 export type CardService = MapService & { coverageLevel?: string | null };
 export interface CardExtra { id: string; serviceId: string; serviceName: string; status: string; lines?: readonly QuoteDraftLine[]; carSize?: unknown; priceImpact?: number }

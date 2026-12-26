@@ -110,16 +110,16 @@ it("film and ceramic on one visit give two warranties; a different film gives no
     await ref.update({ status: "IN_PROGRESS" });
     const lines = (await data(ref)).lines!, f = lines.findIndex((l) => l.serviceId === film.id), c = 1 - f;
     await save(auth, { jobId: ref.id, tick: [...["prep", "bonnet", "bumper", "fenders", "left", "right", "roof", "rear"].map((k) => `booked-${f}:${k}`), ...["prep", "polish", "wipe", "coat"].map((k) => `booked-${c}:${k}`)] });
-    await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${f}`, name: filmName, area: "full_body", replaces: null } });
+    await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${f}`, name: filmName, area: "full_body", replaces: null, roll: "R-204" } });
     await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${c}`, name: "Kovalent Graphene", area: "full_body", replaces: null } });
     await ref.update({ status: "QUALITY_CHECK", paymentStatus: "paid" });
     await next(auth, ref.id);
     await db.collection("invoices").doc(uid("inv")).set({ id: "i", tenantId: TENANT, jobId: ref.id, customerId, status: "issued", total: 1 });
     await next(auth, ref.id, { recordedWorkRevision: 1 });
-    return (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => d.data()["serviceName"]).sort();
+    return (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => `${d.data()["serviceName"]} ${d.data()["productBatchNumber"]}`).sort();
   };
-  expect(await run("NAR E190")).toEqual(["Kovalent Graphene", "NAR E190"]);
-  expect(await run("Another film")).toEqual(["Kovalent Graphene"]);
+  expect(await run("NAR E190")).toEqual(["Kovalent Graphene null", "NAR E190 R-204"]);
+  expect(await run("Another film")).toEqual(["Kovalent Graphene null"]);
 });
 
 it("the approved quote is the garage's list, and a part can be on its way", async () => {

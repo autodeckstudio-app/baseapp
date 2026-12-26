@@ -1010,7 +1010,7 @@ export default function JobDetailScreen() {
 
 type CarSheet = "fitted" | "waiting" | "more" | "extra" | "size" | "late" | "bay" | "time" | "wait" | "work" | "join" | "history" | "office" | "again" | "cancel";
 const SHEET_TITLE: Partial<Record<CarSheet, string>> = {
-  fitted: "What was fitted?", waiting: "Not here yet", extra: "Found something more", size: "Car size is wrong", late: "Running late", bay: "Which bay?", time: "Change the time", wait: "No bay is free", work: "Change the work or price", join: "Same car, one more job",
+  fitted: "What did you use?", waiting: "Not here yet", extra: "Found something more", size: "Car size is wrong", late: "Running late", bay: "Which bay?", time: "Change the time", wait: "No bay is free", work: "Change the work or price", join: "Same car, one more job",
   history: "What happened so far", office: "Ask the office", again: "Something is not right", cancel: "Take this car off?",
 };
 const alertText = { fontSize: 13, lineHeight: 20, fontWeight: "600", color: board.late } as const;

@@ -478,11 +478,12 @@ export const advanceJobStatus = onCall(
             job: freshJob,
             service: serviceSnap.data() as Service,
             sealedAt: now,
+            lineId: "booked-0",
           })].filter((w) => w !== null);
         } else if (!warrantySnap.exists && data.recordedWorkRevision !== undefined) {
           // A visit with a work record: one warranty for each film or coating that was really fitted. The first keeps
           // the job's own id, so a repeat of this command can never issue twice.
-          const fitted = (await warrantedServices(tx, db, jobId)).flatMap(({ lineId, service }) => { const w = buildWarranty({ job: { ...freshJob, id: jobId }, service, sealedAt: now }); return w ? [{ lineId, w }] : []; });
+          const fitted = (await warrantedServices(tx, db, jobId)).flatMap(({ lineId, service }) => { const w = buildWarranty({ job: { ...freshJob, id: jobId }, service, sealedAt: now, lineId }); return w ? [{ lineId, w }] : []; });
           warranties = fitted.map(({ lineId, w }, i) => (i === 0 ? w : { ...w, id: `${jobId}-${lineId}` }));
         }
 

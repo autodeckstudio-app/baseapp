@@ -246,7 +246,7 @@ export default function JobDetailPage() {
           </Rows>
           {warranty ? (
             <Sec title="Protection">
-              <Rows><Row title={warranty.warrantyLabel} sub={warranty.revokedAt ? `Cancelled. ${warranty.revokedReason ?? ""}` : warranty.endDate ? `Until ${formatDate(warranty.endDate)}` : "No end date"} /></Rows>
+              <Rows><Row title={warranty.warrantyLabel} sub={warranty.revokedAt ? `Cancelled. ${warranty.revokedReason ?? ""}` : warranty.endDate ? `Until ${formatDate(warranty.endDate)}` : "No end date"} {...(warranty.productBatchNumber ? { end: warranty.productBatchNumber } : {})} /></Rows>
               <WarrantyCertificateControl warranty={warranty} onAttached={(path) => setWarranty({ ...warranty, certificatePath: path })} />
             </Sec>
           ) : null}

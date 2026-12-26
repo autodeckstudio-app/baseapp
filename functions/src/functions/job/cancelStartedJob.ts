@@ -27,7 +27,7 @@ const CAR_ON_SITE = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_
  * Work that stops midway (owner, 26 Dec 2026): they pay for the work done and the product used. Paid online already, that
  * amount is kept and the rest goes back. Not paid enough yet, the price comes down to it and the car is handed over as usual.
  */
-export const cancelStartedJob = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+export const cancelStartedJob = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "admin");
   const data = validate(cancelStartedJobSchema, request.data);

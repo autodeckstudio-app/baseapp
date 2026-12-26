@@ -57,14 +57,14 @@ export const saveJobWork = onCall({ region: "asia-south1", enforceAppCheck: shou
     if (data.fitted) {
       const part = parts.find((p) => p.lineId === data.fitted!.lineId);
       if (!part?.fits) throw new HttpsError("invalid-argument", "Nothing is fitted on this work.");
-      const { lineId, name, area, replaces } = data.fitted;
+      const { lineId, name, area, replaces, roll } = data.fitted;
       if (replaces) {
         const old = (await tx.get(db.collection(SUBCOLLECTIONS.vehicleProtections(job.vehicleId)).doc(replaces.id))).data();
         if (!old || old["tenantId"] !== job.tenantId || old["customerId"] !== job.customerId || old["kind"] !== part.fits.kind || (old["lifecycle"] ?? "current") !== "current" || (old["revision"] ?? 0) !== replaces.revision || old["coverage"] !== area)
           throw new HttpsError("failed-precondition", "The old film on this car changed. Open the card again.");
         if (Object.entries(fitted ?? {}).some(([id, f]) => id !== lineId && f.replaces?.id === replaces.id)) throw new HttpsError("failed-precondition", "That old film is already named on another line.");
       }
-      const next: FittedWork = { name, kind: part.fits.kind, area, replaces, ...who };
+      const next: FittedWork = { name, kind: part.fits.kind, area, replaces, ...(roll ? { roll } : {}), ...who };
       fitted = { ...(fitted ?? {}), [lineId]: next };
     }
     tx.update(ref, { ...(added.length ? takeIfFree(job, lead) : {}), workSteps: work, finalChecks: checks, ...(fitted ? { fitted } : {}), updatedAt: now });
