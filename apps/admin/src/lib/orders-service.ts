@@ -19,6 +19,7 @@ export type StockChange =
 export type VendorInput = Pick<Vendor, "name" | "phone" | "brands" | "usualDays" | "active"> & { vendorId?: string };
 
 export const getOrdersDesk = async (): Promise<OrdersDesk> => (await httpsCallable<object, OrdersDesk>(functions, "getOrdersDesk")({})).data;
+export const moveOrderToCar = async (bookingId: string, vehicleId: string): Promise<void> => { await httpsCallable(functions, "updateProductOrder")({ bookingId, step: "car", vehicleId }); };
 export const updateProductOrder = async (bookingId: string, serviceId: string, move: OrderMove): Promise<void> => { await httpsCallable(functions, "updateProductOrder")({ bookingId, serviceId, ...move }); };
 /** An accepted price for work we must order: the customer pays half here, and it goes on the list to order. */
 export async function orderAcceptedPrice(q: ServiceQuote, method: HalfPaid): Promise<string> {

@@ -14,8 +14,10 @@ vi.mock('../lib/firebase', () => ({ db: {}, functions: {} }));
 vi.mock('../lib/catalogue-service', () => ({ getServicesIncludingHidden: async () => [
   { id: 'film', name: 'Premium', category: 'ppf', brand: 'Garware', active: true }, { id: 'coat', name: 'Gold', category: 'ceramic', brand: 'Fireball', active: true }, { id: 'wash', name: 'Regular Wash', category: 'washing', brand: null, active: true }] }));
 vi.mock('../lib/orders-service', () => ({
-  getOrdersDesk: async () => h.desk, updateProductOrder: async (...a: any[]) => { h.calls.push(a); }, saveProductStock: async (...a: any[]) => { h.calls.push(a); }, saveVendor: async (...a: any[]) => { h.calls.push(a); },
+  getOrdersDesk: async () => h.desk, updateProductOrder: async (...a: any[]) => { h.calls.push(a); }, saveProductStock: async (...a: any[]) => { h.calls.push(a); }, saveVendor: async (...a: any[]) => { h.calls.push(a); }, moveOrderToCar: async (...a: any[]) => { h.calls.push(['car', ...a]); },
 }));
+vi.mock('../lib/customers-service', () => ({ getCustomerCars: async () => [{ id: 'v1', make: 'Hyundai', model: 'Creta', registrationNumber: 'ZZ01' }, { id: 'v2', make: 'Kia', model: 'Seltos', registrationNumber: 'ZZ02' }] }));
+vi.mock('../lib/expense-service', () => ({ createExpense: async (...a: any[]) => { h.calls.push(['spent', ...a]); } }));
 vi.mock('../lib/customer-words-service', () => ({ customerWords: async (sent?: string) => { if (sent) h.calls.push(['sent', sent]); return h.words; } }));
 import Page from '../app/(admin)/orders/page';
 import { TellPanel, wordsFor } from './tell-customer';
@@ -54,6 +56,20 @@ it('ordered, then received, in one tap each', async () => {
   expect(text(later)).toContain('Was expected 1 Jan 2020');
   await press(later, 'Product received');
   expect(h.calls.at(-1)).toEqual(['b2', 'film', { step: 'received' }]);
+});
+
+it("the vendor's bill goes to Spending with the same tap, and the order moves to the customer's other car", async () => {
+  h.desk = { ...h.desk, orders: [{ ...order('b2', 'ordered'), plate: 'ZZ01' }] }; h.params = 'order=b2';
+  const r = await mount();
+  const bill = r.root.findAll((n: any) => n.type === 'input' && n.props.placeholder === 'If you want it in Spending')[0];
+  await act(async () => { bill.props.onChange({ target: { value: '4500' } }); });
+  await press(r, 'Product received');
+  expect(h.calls[0]).toMatchObject(['spent', expect.any(String), { amountPaise: 450_000, category: 'SUPPLIES', paidVia: 'UPI', vendor: 'Sample Films' }]);
+  expect(h.calls[1]).toEqual(['b2', 'film', { step: 'received' }]);
+  await press(r, 'Another car');
+  expect(text(r)).not.toContain('ZZ01');
+  await press(r, 'Kia Seltos');
+  expect(h.calls.at(-1)).toEqual(['car', 'b2', 'v2']);
 });
 
 it('stock lists protection under its kind, never a wash, and counts by hand', async () => {

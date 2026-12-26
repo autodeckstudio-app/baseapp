@@ -2,10 +2,13 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import type { Service } from "@autodeck/core";
+import { FIRST_STUDIO_ID, type Service } from "@autodeck/core";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { getServicesIncludingHidden } from "../../../lib/catalogue-service";
-import { getOrdersDesk, saveProductStock, saveVendor, updateProductOrder, type OrdersDesk } from "../../../lib/orders-service";
+import { getCustomerCars } from "../../../lib/customers-service";
+import { createExpense } from "../../../lib/expense-service";
+import { studioToday } from "../../../lib/format";
+import { getOrdersDesk, moveOrderToCar, saveProductStock, saveVendor, updateProductOrder, type OrdersDesk } from "../../../lib/orders-service";
 import { OrderPanel, ProductPanel, VendorPanel } from "../../../experience/order-panels";
 import { brandOf } from "../../../experience/order-desk";
 import { ORDERS_SHOW, OrdersView, type OrdersOpen, type OrdersShow } from "../../../experience/OrdersView";
@@ -43,7 +46,8 @@ function OrdersContent() {
     <>
       <OrdersView show={show} onShow={setShow} desk={desk} services={services} error={error} onOpen={pick} />
       {desk ? <>
-        <OrderPanel key={`o${id}`} order={order} desk={desk} services={services} open={at("order")} onClose={shut} act={(o, serviceId, move) => then(updateProductOrder(o.bookingId, serviceId, move))} />
+        <OrderPanel key={`o${id}`} order={order} desk={desk} services={services} open={at("order")} onClose={shut} act={(o, serviceId, move) => then(updateProductOrder(o.bookingId, serviceId, move))}
+          spent={(b) => createExpense(claims?.studioId ?? FIRST_STUDIO_ID, { ...b, category: "SUPPLIES", date: studioToday() })} cars={(customerId) => getCustomerCars(customerId, claims?.tenantId ?? "")} move={(o, vehicleId) => then(moveOrderToCar(o.bookingId, vehicleId))} />
         <ProductPanel key={`p${id}:${stock?.updatedAt ?? ""}`} service={services.find((s) => s.id === id) ?? null} desk={desk} services={services} open={at("product")} onClose={shut} save={(productId, change) => then(saveProductStock(productId, change))} onVendors={() => { setShow("vendors"); pick({ kind: "new-vendor" }); }} />
         <VendorPanel key={`v${id}:${desk.vendors.length}`} vendor={desk.vendors.find((v) => v.id === id) ?? null} brands={brands} open={at("vendor") || at("new-vendor")} onClose={shut} save={(v) => then(saveVendor(v))} />
       </> : null}

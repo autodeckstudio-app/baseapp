@@ -14,6 +14,7 @@ export function orderStepWords(log: Pick<AuditLog, "after">, b: Pick<Booking, "o
     case "problem": return ["order_update", "Your product has to come again", `${name} did not arrive the way it should, so we are getting it again.${on} Then you choose the day.`];
     case "unavailable": return ["order_update", "We could not get this product", `${name} is not available right now. Pick another, wait for it, or take your full refund. Message us and we will sort it out.`];
     case "received": return log.after?.["orderStep"] === "here" ? ["order_update", "It is here", `Everything for your ${car} is at the studio. Choose the day that suits you.`] : b.order ? ["order_update", "One part is here", `${name} for your ${car} is at the studio. We tell you as soon as the rest arrives.`] : null;
+    case "car": return ["order_update", "Your order moved to another car", `It is now for your ${car}. The price and what you paid stay the same.`];
     default: return null;
   }
 }

@@ -1,10 +1,11 @@
 "use client";
 
 // One order, one product on the shelf, one vendor. The button says what happens; the customer is told by itself.
-import { useState } from "react";
-import { orderIsLate, sameBrand, type OrderItem, type ProductStock, type Vendor } from "@autodeck/core";
+import { useEffect, useState } from "react";
+import { orderIsLate, sameBrand, type ExpensePaidVia, type OrderItem, type ProductStock, type Vehicle, type Vendor } from "@autodeck/core";
 import { formatDate, formatPaise, studioToday } from "../lib/format";
 import type { DeskOrder, OrderMove, OrdersDesk, StockChange, VendorInput } from "../lib/orders-service";
+import { SPENT_WITH } from "../lib/office-money";
 import { rupeesInput } from "../lib/store-admin";
 import { Fold, Named, Note, Reach, Row, Rows, Sec, Tick } from "./office-kit";
 import { brandOf, expectedFrom, productName, stockWords, vendorFor, vendorWords, type ProductService } from "./order-desk";
@@ -18,11 +19,21 @@ const VendorReach = ({ vendor, items }: { vendor: Vendor | null; items: string[]
 const Day = ({ value, onChange, name, disabled }: { value: string; onChange: (v: string) => void; name: string; disabled: boolean }) => <Named name={name}><input className="of-field" type="date" min={studioToday()} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)} /></Named>;
 
 /** One product of the order. One main button for the next step, and the rare things as small links. */
-function Item({ item, vendor, title, act }: { item: OrderItem; vendor: Vendor | null; title: string; act: (m: OrderMove) => Promise<unknown> }) {
+function Item({ item, vendor, title, act, spent }: { item: OrderItem; vendor: Vendor | null; title: string; act: (m: OrderMove) => Promise<unknown>; spent: (b: VendorBill) => Promise<unknown> }) {
+  const [bill, setBill] = useState(""), [via, setVia] = useState<ExpensePaidVia>("UPI");
   const [day, setDay] = useState(item.expectedDate ?? expectedFrom(vendor, studioToday()));
   const [more, setMore] = useState<"new_day" | "problem" | "unavailable" | null>(null);
   const { busy, said, run } = useSaving();
   const go = (m: OrderMove, done: string) => { if (!busy) void run(() => act(m), done).then((ok) => { if (ok) setMore(null); }); };
+  const billPaise = bill.trim() ? rupeesInput(bill) : null, billOk = !bill.trim() || billPaise !== null;
+  const received = () => {
+    if (busy) return;
+    void run(async () => {
+      if (billPaise) await spent({ amountPaise: billPaise, paidVia: via, vendor: vendor?.name ?? "", notes: title });
+      try { await act({ step: "received" }); }
+      catch (e) { if (billPaise) { setBill(""); throw new Error("The bill is in Spending, but the product is not marked received. Tap Product received again."); } throw e; }
+    }, "Received. The customer is told.");
+  };
   const waits = item.state === "to_order" || item.state === "unavailable", late = orderIsLate(item, Date.now());
   const sub = item.state === "to_order" ? "Paid, to order" : item.state === "unavailable" ? "Not available, the customer was told" : item.state === "here" ? "At the studio" : item.expectedDate ? `${late ? "Was expected" : "Expected"} ${formatDate(item.expectedDate)}` : "Ordered, no day yet";
   const link = (kind: NonNullable<typeof more>, label: string) => <button type="button" className="of-link" aria-pressed={more === kind} disabled={busy} onClick={() => setMore(more === kind ? null : kind)}>{label}</button>;
@@ -33,7 +44,13 @@ function Item({ item, vendor, title, act }: { item: OrderItem; vendor: Vendor | 
         {waits ? <VendorReach vendor={vendor} items={[title]} /> : null}
         {waits ? <Day name="Expected here" value={day} onChange={setDay} disabled={busy} /> : null}
         {waits ? <button type="button" className="of-go" disabled={busy} onClick={() => go({ step: "ordered", ...(day ? { expectedDate: day } : {}) }, "Ordered. The customer is told.")}>{busy ? "Saving" : "Ordered"}</button> : null}
-        {item.state === "ordered" ? <button type="button" className="of-go" disabled={busy} onClick={() => go({ step: "received" }, "Received. The customer is told.")}>{busy ? "Saving" : "Product received"}</button> : null}
+        {item.state === "ordered" ? <>
+          <div className="of-pair">
+            <Named name="Vendor's bill, ₹"><input className="of-field" inputMode="decimal" disabled={busy} value={bill} onChange={(e) => setBill(e.target.value)} placeholder="If you want it in Spending" /></Named>
+            {bill.trim() ? <Named name="Paid by"><select className="of-field" disabled={busy} value={via} onChange={(e) => setVia(e.target.value as ExpensePaidVia)}>{Object.entries(SPENT_WITH).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Named> : null}
+          </div>
+          <button type="button" className="of-go" disabled={busy || !billOk} onClick={received}>{busy ? "Saving" : "Product received"}</button>
+        </> : null}
         <div className="of-btns">
           {item.state === "ordered" ? link("new_day", "Change the day") : null}
           {item.state === "ordered" || item.state === "here" ? link("problem", "Problem with this") : null}
@@ -54,15 +71,35 @@ function Item({ item, vendor, title, act }: { item: OrderItem; vendor: Vendor | 
   );
 }
 
-export function OrderPanel({ order, desk, services, open, onClose, act }: Shelf & { order: DeskOrder | null; open: boolean; onClose: () => void; act: (o: DeskOrder, serviceId: string, m: OrderMove) => Promise<unknown> }) {
+export type VendorBill = { amountPaise: number; paidVia: ExpensePaidVia; vendor: string; notes: string };
+const carName = (v: Vehicle): string => [v.make, v.model].filter(Boolean).join(" ") || "Car";
+
+/** The customer changed their car: the same product, for another of their cars. The server checks that it fits. */
+function OtherCar({ order, cars, move }: { order: DeskOrder; cars: (customerId: string) => Promise<Vehicle[]>; move: (vehicleId: string) => Promise<unknown> }) {
+  const [open, setOpen] = useState(false), [list, setList] = useState<Vehicle[] | null>(null);
+  const { busy, said, run } = useSaving();
+  useEffect(() => { if (open) cars(order.customerId).then(setList, () => setList([])); }, [open, order.customerId]);
+  const others = (list ?? []).filter((v) => v.registrationNumber !== order.plate);
+  return <>
+    <Rows>
+      <Row onPress={() => setOpen(!open)} title="Another car" sub="They changed their car. The product stays the same" end={open ? "Close" : "Change"} />
+      {open ? others.map((v) => <Row key={v.id} onPress={() => { if (!busy) void run(() => move(v.id), "Moved. The customer is told.").then((ok) => { if (ok) setOpen(false); }); }} title={carName(v)} sub={v.registrationNumber ?? ""} end="Move here" tone="act" />) : null}
+    </Rows>
+    {open && list && !others.length ? <p className="of-soft">They have no other car saved. Add it on the customer's page first.</p> : null}
+    <Said said={said} />
+  </>;
+}
+
+export function OrderPanel({ order, desk, services, open, onClose, act, spent, cars, move }: Shelf & { order: DeskOrder | null; open: boolean; onClose: () => void; spent: (b: VendorBill) => Promise<unknown>; cars: (customerId: string) => Promise<Vehicle[]>; move: (o: DeskOrder, vehicleId: string) => Promise<unknown>; act: (o: DeskOrder, serviceId: string, m: OrderMove) => Promise<unknown> }) {
   if (!order) return null;
   const by = order.order.step === "here" ? pickBy(order) : null;
   return (
     <SidePanel open={open} title={carLine(order)} sub={`${formatPaise(order.paidPaise)} of ${formatPaise(order.totalPaise)} paid`} onClose={onClose}>
       {by ? <Note title="They pick a time now">{`Until ${by}. You can pick it for them in the booking.`}</Note> : null}
       <TellHere key={order.order.items.map((i) => i.state).join()} about={[order.bookingId]} onApp={order.hasApp} />
-      {order.order.items.map((i) => <Item key={`${i.serviceId}:${i.state}:${i.expectedDate ?? ""}`} item={i} vendor={vendorFor(i.serviceId, desk, services)} title={productName(i.name, brandOf(services.find((s) => s.id === i.serviceId)))} act={(m) => act(order, i.serviceId, m)} />)}
+      {order.order.items.map((i) => <Item key={`${i.serviceId}:${i.state}:${i.expectedDate ?? ""}`} item={i} vendor={vendorFor(i.serviceId, desk, services)} title={productName(i.name, brandOf(services.find((s) => s.id === i.serviceId)))} act={(m) => act(order, i.serviceId, m)} spent={spent} />)}
       <Sec title="Customer"><Reach phone={order.phone} name={order.customerName} {...(order.hasApp ? { messages: `/customers/${encodeURIComponent(order.customerId)}#messages` } : {})} /></Sec>
+      <OtherCar order={order} cars={cars} move={(id) => move(order, id)} />
       <Rows><Row href={`/bookings/${order.bookingId}`} title="Booking" sub="Time, bill, cancel and refund" end="Open" /></Rows>
     </SidePanel>
   );
