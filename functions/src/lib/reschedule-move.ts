@@ -1,4 +1,4 @@
-import { carStay, orderOnItsWay } from "@autodeck/core";
+import { carStay, dropDayBefore, orderOnItsWay } from "@autodeck/core";
 // Shared transactional reschedule move (basket item 6, stage 2).
 // Extracted from rescheduleBooking so the premium approve path moves the
 // booking with the SAME capacity, freshness and money semantics - not a
@@ -128,6 +128,8 @@ export async function runRescheduleMove(
 
     const newEndDate = utcToLocalDate(params.newEstimatedEndAt, config.timezone);
     const stay = booking.stay ? { stay: carStay(booking.stay.days, params.newDate, newEndDate, config) } : {};
+    // The evening before moves along with the day.
+    const dropOff = freshBooking.dropOffDay && !freshBooking.droppedOffAt ? { dropOffDay: dropDayBefore(params.newDate, config)?.day ?? null } : {};
     // Schedule-only update set: payment, advance, quote and money fields are
     // never touched, so the move cannot duplicate or alter a payment.
     const bookingUpdates: Partial<Booking> = {
@@ -143,6 +145,7 @@ export async function runRescheduleMove(
       missedAt: null,
       missedForScheduledAt: null,
       waitingSince: null,
+      ...dropOff,
       ...(freshBooking.movedByUs ? { movedByUs: false } : {}),
       ...(freshBooking.order ? { order: { ...freshBooking.order, step: "booked" as const } } : {}),
       ...(reservations.length ? { bayReservationIds: reservations.map((r) => r.id) } : freshBooking.bayReservationIds?.length ? { bayReservationIds: [] } : {}),
@@ -164,6 +167,7 @@ export async function runRescheduleMove(
         ...stay,
         bayId: assignedBayId,
         waitingSince: null,
+        ...dropOff,
         ...(job.onOrder ? { onOrder: false } : {}),
         ...(reservations.length ? { bayReservationIds: reservations.map((r) => r.id), bayPlan: reservations.map((r) => ({ serviceId: r.serviceId, bayId: r.bayId, startAt: r.startAt, endAt: r.endAt })) } : freshBooking.bayReservationIds?.length ? { bayReservationIds: [], bayPlan: [] } : {}),
         statusHistory: [

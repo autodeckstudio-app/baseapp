@@ -25,6 +25,7 @@ import { getOffers, offerToCampaign } from "../../lib/offer-service";
 import type { OfferView } from "@autodeck/core";
 import { getStudioInfo, todayIST } from "../../lib/booking-service";
 import { listenToJobsForVehicle } from "../../lib/job-service";
+import { withUsWords } from "../../ui/EveningBefore";
 import { carLook, isOutside, needsNewTime, normalizeSegment, FIRST_STUDIO_ID, JOB_STATUS_LABEL } from "@autodeck/core";
 import { useRouter } from "expo-router";
 import { layout } from "@autodeck/ui/theme";
@@ -212,6 +213,7 @@ export default function HomeScreen() {
       : m.upcomingBooking
         ? upcomingOrder ? { kicker: "Your order", title: upcomingOrder.title, detail: upcomingOrder.sub, onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
         : needsNewTime(m.upcomingBooking) ? { kicker: "Kept for you", title: "Pick a new time", detail: "Your booking waits for you", onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
+        : m.upcomingBooking.droppedOffAt ? { kicker: "With us", ...((w) => ({ title: w.title, detail: w.sub }))(withUsWords(m.upcomingBooking, todayIST())), onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
         : { kicker: "Next visit", title: `${formatDateShort(m.upcomingBooking.scheduledDate)}, ${m.upcomingBooking.scheduledTime}`, day: dayWords(m.upcomingBooking.scheduledDate, todayIST()), detail: m.upcomingBooking.status === "PENDING" ? "Waiting for the studio to confirm" : "Confirmed", onPress: () => router.push(nextId ? { pathname: "/(tabs)/bookings/[id]", params: { id: nextId, returnTo: "home" } } : "/(tabs)/bookings") }
         : null;
   const selectedPast=past.filter(b=>b.vehicleId===carId);

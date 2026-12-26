@@ -144,6 +144,7 @@ export * from "./job-progress.js";
 export * from "./car-step.js";
 export * from "./job-card.js";
 export * from "./car-stay.js";
+export * from "./early-drop.js";
 export * from "./visit-car.js";
 export * from "./car-lead.js";
 export * from "./app-customer.js";

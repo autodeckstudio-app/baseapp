@@ -239,6 +239,13 @@ export async function decideBookingRescheduleRequest(
   )(payload);
 }
 
+/** The evening before: planned or undone for the customer, or the car is here now and waits for its day. */
+export async function earlyDrop(bookingId: string, step: "plan" | "undo" | "here"): Promise<void> {
+  const { httpsCallable } = await import("firebase/functions");
+  const { functions } = await import("./firebase");
+  await httpsCallable(functions, "earlyDrop")({ bookingId, step });
+}
+
 /** "We can't do these": each customer is asked for a new time. `left` are the ones that could not be changed, and why. */
 export async function askNewTime(studioId: string, bookingIds: string[]): Promise<{ asked: string[]; left: { bookingId: string; why: string }[] }> {
   const { httpsCallable } = await import("firebase/functions");

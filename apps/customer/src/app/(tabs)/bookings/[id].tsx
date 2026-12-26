@@ -50,6 +50,7 @@ import { enablePush, pushPermission } from "../../../lib/push";
 import { shouldAskPush, PUSH_ASKED_KEY } from "../../../lib/push-ask";
 import { CancelBooking } from "../../../ui/CancelBooking";
 import { TakenOff, TakeServiceOff } from "../../../ui/TakeServiceOff";
+import { EveningBefore, withUsWords } from "../../../ui/EveningBefore";
 import { LiveJobCard } from "../../../ui/LiveJobCard";
 import { JobTimeline } from "../../../ui/JobTimeline";
 import { clockTime } from "../../../lib/clock";
@@ -412,7 +413,7 @@ export default function BookingDetailScreen() {
   const ready_ = job?.status === "READY_FOR_DELIVERY" && !job.visitId && !bookingClosed ? readyHero({ model: car?.model ?? booking.vehicleSnapshot?.model, readyAt, now: minuteNow }) : null;
   const carLine = [car ? `${car.make} ${car.model}` : (vehicleSnapshotLabel(booking.vehicleSnapshot) || "Your car"), car?.registrationNumber].filter(Boolean).join(", ");
   const look = carLook(car ?? booking.vehicleSnapshot);
-  const showCode = !bookingClosed && !missed && !waits && !ordered && (!job || job.status === "PENDING_VEHICLE");
+  const showCode = !bookingClosed && !booking.droppedOffAt && !missed && !waits && !ordered && (!job || job.status === "PENDING_VEHICLE");
   const hasFacts = booking.durationMinutes > 0 || job?.status === "STANDBY" || (job?.status === "READY_FOR_DELIVERY" && !job.visitId) || !!booking.notes?.trim()
     || (!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase) && !!ready);
   // Any payment on record, or one we could not read, always keeps the bill part and its "do not pay again" words on the page.
@@ -440,6 +441,7 @@ export default function BookingDetailScreen() {
     : ordered ? { picture: "booked", title: ordered.title, sub: ordered.sub, ...(ordered.canPick ? { main: { label: "Pick a time", onPress: () => openReschedule() } } : resumeAllowed && booking.combinedPayment ? { main: { label: `Pay ${rupees(booking.combinedPayment.payNowPaise)}`, onPress: () => void resumePayment() } } : booking.status === "CONFIRMED" ? { main: { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } } : {}) }
     : booking.status === "PENDING" ? { picture: "booked", title: "Not confirmed yet", sub: `${displayDate}, ${displayTime}` }
     : waits ? { picture: "booked", title: "Pick a new time", sub: booking.movedByUs ? "We could not take your car that day" : "Your booking is kept", main: booking.visitId ? { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } : { label: "Pick a time", onPress: () => openReschedule() } }
+    : booking.droppedOffAt ? { picture: "booked", ...withUsWords(booking, todayIST()) }
     : timePassed && !missed ? { picture: "booked", title: "Come in any time today", sub: `Booked for ${displayTime}` }
     : { picture: "booked", title: missed ? "You missed this one" : `See you ${dayWords(booking.scheduledDate, todayIST())}`, sub: missed ? displayTime : `Bring it in at ${displayTime}` };
 
@@ -476,6 +478,7 @@ export default function BookingDetailScreen() {
       </Panel>
       {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" body={`Come in before ${closesAt}, or pick a later time today. After that ${keptForNewTime(booking) ? "your booking waits for a new time" : "the booking ends"}.`} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Later today" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
       <OrderSteps booking={booking} />
+      {!isMock && !walkIn && svcLoaded ? <EveningBefore booking={booking} category={svc?.category} today={todayIST()} /> : null}
       {waits && !ordered && visitPaid(booking) ? <Notice title="What you paid is safe" body={booking.movedByUs ? "It stays with this booking. If no other day suits you, cancel and get everything back." : "It stays with this booking until you come in."} /> : null}
       <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && !timePassed && !waits && !ordered && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
         job?.status === "STANDBY" && { label: "Slot", value: "Waiting for a free bay" },
@@ -506,7 +509,7 @@ export default function BookingDetailScreen() {
       ) : null}
       {pushResult === "on" ? <Notice title="Updates are on" body="You will get a message when the studio confirms and when your car is ready." /> : null}
 
-      {!walkIn && !ordered && !waits && booking.status === "CONFIRMED" && !timePassed ? (
+      {!walkIn && !ordered && !waits && !booking.droppedOffAt && booking.status === "CONFIRMED" && !timePassed ? (
         <Button
           kind="quiet"
           label={calAdded ? "Added to calendar" : "Add to calendar"}
@@ -695,7 +698,7 @@ export default function BookingDetailScreen() {
         <Notice title="This booking ended" facts={[{ label: "Why", text: "The car did not come by closing time that day." }, ...(visitPaid(booking) && !combinedReturn ? [{ label: "Payment", text: "The studio is working out your refund." }] : []), { label: "Next", text: "Book again any time." }]} />
       ) : null}
 
-      {!isMock && !walkIn && !confirmingCancel ? (
+      {!isMock && !walkIn && !confirmingCancel && !booking.droppedOffAt ? (
         <TakeServiceOff booking={booking} job={job} onMove={rescheduleEligibility.eligible ? openReschedule : undefined} onAsk={() => router.navigate("/(tabs)/messages")} onBook={(serviceId) => router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId } })} onDone={() => setRetryTick((n) => n + 1)} />
       ) : null}
       {canCancel ? (

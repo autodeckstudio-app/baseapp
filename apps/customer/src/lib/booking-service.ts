@@ -127,6 +127,11 @@ export async function cancelBooking(
   return (await fn({ bookingId, reason, customerContext: true })).data;
 }
 
+/** "Bring it the evening before": chosen or taken back by the customer. */
+export async function earlyDrop(bookingId: string, step: "plan" | "undo"): Promise<void> {
+  await httpsCallable(functions, "earlyDrop")({ bookingId, step, customerContext: true });
+}
+
 export type RemovalPreview = Pick<RemovalTerms, "serviceId" | "name" | "feePaise" | "refundPaise" | "totalPaise" | "duePaise">;
 
 /** One service off, the rest goes ahead. Without `seen` the server only works out the money; with it, the service comes off when the money is still the same. */

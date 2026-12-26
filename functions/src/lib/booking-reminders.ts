@@ -43,7 +43,7 @@ export async function sendBookingReminders(db: Firestore, nowMs: number = Date.n
     const to = nowMs + h * 60 * MIN, snap = await db.collection(COLLECTIONS.bookings()).where("scheduledAt", ">", new Date(to - REMINDER_WINDOW_MIN * MIN).toISOString()).where("scheduledAt", "<=", new Date(to).toISOString()).limit(500).get();
     for (const d of snap.docs) {
       const b = d.data() as Booking;
-      if (b.status !== "CONFIRMED" || !b.customerId || b.waitingSince || reminderMark(Date.parse(b.scheduledAt) - nowMs, isBiggerVisit(b.cancelCategories ?? [])) !== h) continue;
+      if (b.status !== "CONFIRMED" || !b.customerId || b.waitingSince || b.droppedOffAt || reminderMark(Date.parse(b.scheduledAt) - nowMs, isBiggerVisit(b.cancelCategories ?? [])) !== h) continue;
       await send(b, `bkrem-${b.id}-${Date.parse(b.scheduledAt)}-${h}`, bookingReminderText(h, whenLabel(b.scheduledAt)));
     }
   }

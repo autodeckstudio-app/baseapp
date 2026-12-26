@@ -49,6 +49,7 @@ export { getCustomerRecords, removeTestRecords, restoreTestRecords } from "./fun
 export { purgeTestBookings } from "./functions/booking/purgeTestBookings.js";
 export { getNoShowResolution, recordNoShowContact, previewNoShowResolution, resolveNoShow } from "./functions/booking/noShowReview.js";
 export { askNewTime } from "./functions/booking/askNewTime.js";
+export { earlyDrop } from "./functions/booking/earlyDrop.js";
 export { rescheduleBooking } from "./functions/booking/rescheduleBooking.js";
 export { requestBookingReschedule } from "./functions/booking/requestBookingReschedule.js";
 export { decideBookingRescheduleRequest } from "./functions/booking/decideBookingRescheduleRequest.js";

@@ -91,6 +91,10 @@ export interface ServiceJob {
   bayId: string; // empty while on standby
   /** Same as Booking.waitingSince: not on any day's list until a new time is picked. */
   waitingSince?: string | null;
+  /** They bring it on this earlier day instead (early-drop.ts). The bay is kept for the booked time all the same. */
+  dropOffDay?: string | null;
+  /** The car came before its day and stands with us until its time. */
+  droppedOffAt?: string | null;
   /** We order a product for this car and no time is picked yet (Booking.order). The car did not miss anything. */
   onOrder?: boolean;
   /** Services whose product is kept on the shelf for this car. Empty once the work has started. */

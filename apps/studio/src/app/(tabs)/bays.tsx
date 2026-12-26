@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { formatSpan, jobHoldsBay, nextCarWaits, quoteBlocksWork, visitTiming } from "@autodeck/core";
+import { formatSpan, isKeptOutside, jobHoldsBay, nextCarWaits, quoteBlocksWork, visitTiming } from "@autodeck/core";
 import type { ApprovalRequest, Bay, BayType, ServiceJob, StudioConfig } from "@autodeck/core";
 import { ErrorState } from "@autodeck/ui";
 import { useMinuteNow } from "@autodeck/ui/clock";
@@ -34,7 +34,7 @@ function bayNote(j: ServiceJob, now: number): { text: string; late: boolean } {
   const timing = visitTiming(j, now);
   if (timing.phase === "overrun") return { text: `${formatSpan(timing.minutes)} late`, late: true };
   if (timing.phase === "not_arrived") return { text: "Did not come yet", late: true };
-  if (j.status === "PENDING_VEHICLE") return { text: `Comes ${clock(j.scheduledAt)}`, late: false };
+  if (j.status === "PENDING_VEHICLE") return { text: isKeptOutside(j) ? `Outside, starts ${clock(j.scheduledAt)}` : `Comes ${clock(j.scheduledAt)}`, late: false };
   if (j.status === "READY_FOR_DELIVERY") return { text: "Ready", late: false };
   return { text: timing.phase === "running" ? formatSpan(timing.minutes) : STEP_NOW[carStep(j)], late: false };
 }

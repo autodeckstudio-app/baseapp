@@ -10,11 +10,11 @@ Agreed 26 December 2026. Tick a line only after the screen was opened at 360px w
 - [ ] **Ask for a price**: Same form. The answer says if we have it or must order it.
 - [ ] **Quotes**: Good till a date. Ended price: ask again in one tap. Yes leads to Pay 50% or Pick a time.
 - [x] **Order** (new): Its own page: steps, expected day, message us, cancel. Also “not available”: pick another, wait, or full refund.
-- [ ] **Pick a time**: Earliest time we can take, bring it the evening before, and the day they take the car home.
+- [ ] **Pick a time**: Earliest time we can take, and the day they take the car home.
 - [ ] **Wash and film together** (new): Choice when film must be ordered: wash now and film later, or both together.
 - [ ] **Confirm and pay**: 20% or full. Free until an exact day and time. The charge after that, in rupees. If rules changed meanwhile, they look again.
 - [ ] **Bookings list**: Orders sit above bookings. Clear words for each state.
-- [ ] **Booking page**: Free until, ready time, stays tonight, product on the shelf. Change, cancel, or take one service off.
+- [ ] **Booking page**: Bring it the evening before (seen). Free until, ready time, stays tonight, product on the shelf. Change, cancel, or take one service off.
 - [ ] **Move your visit** (new): Whole visit or one service, on days when it all fits. When it is late: ask us.
 - [x] **Take one service off** (new): New total and refund before they confirm.
 - [ ] **Cancel**: Paid, charge with its reason, refund. Moving is offered first.

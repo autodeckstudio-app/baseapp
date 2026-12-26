@@ -97,6 +97,13 @@ export const rescheduleBookingSchema = z.object({
   idempotencyKey: z.string().min(1).max(128),
 }).strict();
 
+/** Bring it the evening before: "plan" and "undo" are the customer's choice, "here" is the team taking the car in early. */
+export const earlyDropSchema = z.object({
+  customerContext: z.boolean().optional(),
+  bookingId: z.string().min(1).max(128),
+  step: z.enum(["plan", "undo", "here"]),
+}).strict();
+
 /** The studio cannot take these cars on their day: each is asked for a new time. */
 export const askNewTimeSchema = z.object({
   studioId: z.string().min(1),

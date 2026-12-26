@@ -265,6 +265,16 @@ export async function buildNotification(
       };
     }
 
+    case "booking.dropped_off": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      if (!booking?.droppedOffAt || booking.status !== "CONFIRMED") return null;
+      return {
+        userId: booking.customerId, type: "booking_confirmed", title: "Your car is with us",
+        body: `Your ${await vehicleLabel(db, booking.vehicleId)} is parked at the studio. We start on ${formatDateIST(booking.scheduledAt)}.`,
+        entityType: "Booking", entityId: booking.id,
+      };
+    }
+
     case "booking.new_time_asked": {
       const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
       if (!booking?.waitingSince || !booking.movedByUs) return null;

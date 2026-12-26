@@ -10,6 +10,7 @@ import { bookedTimePassed, keptForNewTime, needsNewTime, orderHasNoTime, orderOn
 import { adminCancelBooking, setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
 import { waitsForPrice } from "../experience/booking-needs";
 import { DropPriceRequest } from "./DropRequest";
+import { EveningBefore } from "./early-drop";
 import { ChangeTime } from "./ChangeTime";
 import { CancelBookingPanel } from "./CancelBookingPanel";
 import { RemoveServicePanel } from "./RemoveServicePanel";
@@ -105,6 +106,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
           <span className="of-label">{noTime ? "Pick a time" : needsNewTime(booking) ? (booking.movedByUs ? "Asked for a new time" : "Did not come") : bookedTimePassed(booking, job.status) ? "Running late" : "Change the time"}</span>
           <p className="of-soft">{noTime ? "The product is here. They pick a time in the app, or you pick it here." : needsNewTime(booking) ? "The booking is kept until they pick a new time. They can do it in the app, or you pick it here." : bookedTimePassed(booking, job.status) ? keptForNewTime(booking) ? "Not here yet. If it does not come today, the booking waits for a new time." : "Not here yet. If it does not come by closing time, the booking ends by itself." : "Coming later? Move it to another time."}</p>
           <ChangeTime job={job} />
+          <EveningBefore booking={booking} job={job} />
         </section>
       ) : null}
 

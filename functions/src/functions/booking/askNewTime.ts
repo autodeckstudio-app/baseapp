@@ -36,6 +36,7 @@ export const askNewTime = onCall({ region: "asia-south1", invoker: "public", sec
         if (b.waitingSince) return b.movedByUs ? null : "Already waiting for a new time";
         if (b.visitId) return "A shared visit: move it from its own page";
         if (b.status !== "CONFIRMED") return "Not confirmed any more";
+        if (b.droppedOffAt) return "The car is already here";
         if (unresolvedCancel(b)) return "The customer asked to cancel";
         const jobs = (await tx.get(db.collection(COLLECTIONS.jobs()).where("bookingId", "==", bookingId))).docs;
         if (jobs.some((d) => !["PENDING_VEHICLE", "CANCELLED"].includes((d.data() as ServiceJob).status))) return "The car is already here";

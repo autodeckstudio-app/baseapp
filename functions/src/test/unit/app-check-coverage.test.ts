@@ -281,6 +281,7 @@ const ENFORCED = [
   "studio/updateStudioSettings.ts",
   "studio/saveBookingRules.ts",
   "booking/askNewTime.ts",
+  "booking/earlyDrop.ts",
   "studio/upsertBay.ts",
   "vehicle/archiveVehicle.ts",
   "vehicle/createVehicle.ts",

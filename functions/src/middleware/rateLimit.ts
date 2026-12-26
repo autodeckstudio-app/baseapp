@@ -73,6 +73,7 @@ export type RateLimitAction =
   | "studio.updateSettings"
   | "studio.bookingRules"
   | "booking.askNewTime"
+  | "booking.earlyDrop"
   | "studio.upsertBay"
   | "studio.addHoliday"
   | "vehicle.photoUpload"
@@ -253,6 +254,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "service.setActive": { limit: 60, windowMs: 60_000 },
   "studio.updateSettings": { limit: 30, windowMs: 60_000 },
   "booking.askNewTime": { limit: 20, windowMs: 60_000 },
+  "booking.earlyDrop": { limit: 20, windowMs: 60_000 },
   "studio.bookingRules": { limit: 30, windowMs: 60_000 },
   "studio.upsertBay": { limit: 60, windowMs: 60_000 },
   "studio.addHoliday": { limit: 60, windowMs: 60_000 },

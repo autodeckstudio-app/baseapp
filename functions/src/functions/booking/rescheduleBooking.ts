@@ -2,7 +2,7 @@ import { assertNotice } from "../../lib/booking-notice.js";
 import { assertNotPriorityHeld } from "../../lib/priority-access.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import { earnedGiftProblem, type Booking, type Gift, type StudioConfig, type Service } from "@autodeck/core";
+import { CAR_IS_WITH_US, earnedGiftProblem, type Booking, type Gift, type StudioConfig, type Service } from "@autodeck/core";
 import {
   bookedTimePassed,
   isBookingMissed,
@@ -60,6 +60,7 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
     );
   }
 
+  if (isCustomer && booking.droppedOffAt) throw new HttpsError("failed-precondition", CAR_IS_WITH_US);
   if (orderOnItsWay(booking)) throw new HttpsError("failed-precondition", "Times open once the product is at the studio.");
   const missed = isBookingMissed(booking);
   // The car did not come and the booking was kept: any free time, by the customer, the team or the office (kept-visits.ts).
