@@ -1,4 +1,4 @@
-// Full payment (owner, 13 Dec 2026): washes, detailing and garage are paid in full online.
+// Full payment (owner, 13 Dec 2026): washes and detailing are paid in full online.
 // Other services and staff bookings at the counter may still reserve with the 20% advance.
 import { it, expect } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
@@ -33,8 +33,8 @@ it("a customer can pay a wash in full online", async () => {
   expect(r.booking.id).toBeTruthy();
 });
 
-it("a coating can still be reserved with the 20% advance", async () => {
-  const s = await fixture("coating", "protection");
+it.each([["coating", "protection"], ["garage", "general"]] as const)("%s can be reserved with the 20%% advance", async (category, bay) => {
+  const s = await fixture(category, bay);
   const r = await s.book("studio");
   expect(r.booking.id).toBeTruthy();
 });

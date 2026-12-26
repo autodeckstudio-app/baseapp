@@ -223,6 +223,7 @@ export type AuditAction =
   | "serviceQuote.return_draft"
   | "serviceQuote.reopen"
   | "serviceQuote.close"
+  | "serviceQuote.extend"
   | "serviceQuote.office_answer"
   | "data.old_messages_exported"
   | "data.old_messages_deleted";

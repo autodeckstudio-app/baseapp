@@ -164,11 +164,11 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     for (const e of extras) cancelCategories.push(String((e as { category?: string }).category ?? ""));
     extraLines = priceExtras(extras, { vehicleCategory: data.vehicleCategory, tax: taxFor(config), currency: config.currency });
   }
-  // Washes, detailing and garage work are paid in full; only inspection, quote and other services may reserve with 20%.
+  // Washes and detailing are paid in full; everything else may reserve with 20%.
   const reservesWithAdvance = data.combinedReview ? data.combinedReview.paymentChoice === "advance20" : data.payMode === "studio" && data.giftCode === undefined && data.membershipId === undefined;
   // Staff booking on behalf of a customer use "studio" for pay at the counter; the rule is for customers.
   if (user.claims.role === "customer" && reservesWithAdvance && !advanceAllowed([service, ...cartExtras], { quoteBooking: !!data.quoteJourneyId })) {
-    throw new HttpsError("failed-precondition", "Washes, detailing and garage work are paid in full. Choose Pay in full.");
+    throw new HttpsError("failed-precondition", "Washes and detailing are paid in full. Choose Pay in full.");
   }
   // Mixed-bay visit: services needing different bay types in one booking, held through one reservation per stage.
   const cartTypes = [...new Set([service.requiredBayType, ...cartExtras.map((e) => e.requiredBayType)])].sort();

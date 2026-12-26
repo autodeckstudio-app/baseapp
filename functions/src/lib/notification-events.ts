@@ -216,6 +216,7 @@ export async function buildNotification(
     case "serviceQuote.offer":
     case "serviceQuote.office_answer":
     case "serviceQuote.close":
+    case "serviceQuote.extend":
     case "serviceQuote.reopen": {
       // The customer hears about a price, an answer the office recorded for them, and a quote the office opened again.
       if (log.action === "serviceQuote.reopen" && log.performedByRole === "customer") return null;
@@ -226,6 +227,7 @@ export async function buildNotification(
       const [type, title, body]: [NotificationType, string, string] =
         log.action === "serviceQuote.offer" ? ["quote_ready", "Your price is ready", `Open the price for your ${vehicle} to see the work and say yes or no. Work starts only after you say yes.`]
         : log.action === "serviceQuote.reopen" ? ["quote_ready", "Your quote is open again", `As discussed, the price for your ${vehicle} is open again. Say yes to pick a time.`]
+        : log.action === "serviceQuote.extend" ? ["quote_ready", "Same price, open again", `The price for your ${vehicle} is open again. Say yes to pick a time.`]
         : log.action === "serviceQuote.close" ? ["quote_declined", "We cannot take this one", `We are not able to do this work on your ${vehicle}. Message us if you want to talk about it.`]
         : yes ? ["quote_approved", "Price agreed", `As agreed with our office, ${q.offer?.mustOrder ? "pay half and we order it for" : "pick a time for the work on"} your ${vehicle}.`]
         : ["quote_declined", "Quote closed", `As agreed with our office, we closed the price for your ${vehicle}. You can open it again any time from Quotes.`];
@@ -773,7 +775,7 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
       if (decision === "decline") return { to: "both", title: "Customer said no", body: `The customer said no to quote ${ref}. It stays in their quote history.` };
       return { to: "both", title: "Customer wants an inspection", body: `The customer asked to show the car first (quote ${ref}).` };
     case "serviceQuote.reopen":
-      return log.performedByRole === "customer" ? { to: "both", title: "Quote opened again", body: `The customer opened quote ${ref} again.` } : null;
+      return log.performedByRole === "customer" ? { to: "both", title: "Customer asked again", body: `The customer wants quote ${ref} again.` } : null;
     case "serviceQuote.office_answer":
       return { to: "floor", title: decision === "accept" ? "Office recorded a yes" : "Office recorded a no", body: `The office recorded the customer's answer on quote ${ref}.${note}` };
     case "serviceQuote.close": return { to: "floor", title: "Request closed", body: `The office closed quote ${ref}. No work on it.` };

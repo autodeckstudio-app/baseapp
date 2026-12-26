@@ -2,7 +2,7 @@ import { logger } from "firebase-functions/v2";
 import { onCall } from "firebase-functions/v2/https";
 import { getFirestore, type Query } from "firebase-admin/firestore";
 import { COLLECTIONS, COLLECTION_GROUPS } from "@autodeck/database";
-import { FIRST_STUDIO_ID, noShowNeedsDecision, orderHasNoTime, orderIsLate, runningLow, type Booking, type ProductStock } from "@autodeck/core";
+import { FIRST_STUDIO_ID, noShowNeedsDecision, orderHasNoTime, orderIsLate, priceEnded, runningLow, type Booking, type QuoteJourney, type ProductStock } from "@autodeck/core";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
@@ -95,7 +95,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     or("visitPricesToWrite", 0, () => count(col(COLLECTIONS.visitIntakes()).where("status", "==", "draft"))),
     or("visitPricesUnanswered", 0, () => scan(col(COLLECTIONS.visitIntakes()).where("status", "==", "offered"), (i) => visitPriceWaiting(i, Date.now()))),
     or("carsToList", 0, () => count(col(COLLECTIONS.carRequests()).where("status", "==", "new"))),
-    or("quotesToBook", 0, () => count(col(COLLECTIONS.serviceQuoteJourneys()).where("phase", "==", "accepted"))),
+    or("quotesToBook", 0, () => scan(col(COLLECTIONS.serviceQuoteJourneys()).where("phase", "==", "accepted"), (q) => !priceEnded(q as unknown as QuoteJourney, Date.now()))),
     // The customer can cancel for 7 days, so that is when a call from the office can still help.
     or("accountsLeaving", [] as string[], () => col(COLLECTIONS.accountDeletionRequests()).where("status", "==", "REQUESTED").limit(SCAN).get().then((s) => s.docs.filter((d) => String(d.get("cancelUntil") ?? "") > new Date().toISOString()).map((d) => String(d.get("customerId") ?? d.id)))),
   ]);

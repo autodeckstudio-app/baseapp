@@ -2,7 +2,7 @@
 
 // Prices: what the office must price or check, what customers have to answer, and how each one ended.
 import type { ReactNode } from "react";
-import type { Booking, QuotePhase } from "@autodeck/core";
+import { priceEnded, type Booking, type QuotePhase } from "@autodeck/core";
 import { formatDate, formatPaise, formatTime } from "../lib/format";
 import type { GaragePriceRow } from "../lib/office-queues";
 import type { ServiceQuote } from "../lib/quotes-service";
@@ -25,7 +25,7 @@ export function QuotesView(p: { show: QuoteShow; onShow: (s: QuoteShow) => void;
     ...(sent ?? []).map((b) => <Row key={b.id} onPress={() => p.onOpen({ kind: "sent", id: b.id })} title={p.carOf(b)} sub={`Garage, ${formatPaise(b.totalAmount)}, ${sentAt(b.updatedAt)}`} end="Answer" />),
     ...(p.quotes ?? []).map((q) => (
       <Row key={q.id} onPress={() => p.onOpen({ kind: "service", id: q.id })} title={quoteCar(q)} sub={[quoteWork(q), q.customer?.name ?? "", q.offer ? formatPaise(q.offer.totalPaise) : ""].filter(Boolean).join(", ")}
-        end={p.show === "price" ? (q.draft?.state === "with_office" ? "Check" : "Price") : p.show === "answer" ? "Answer" : q.phase === "accepted" ? "Not booked yet" : q.phase === "visit_booked" ? "Booked" : "Open"} tone={p.show === "price" ? "go" : p.show === "yes" ? (q.phase === "accepted" ? "late" : "ok") : "act"} />
+        end={p.show === "price" ? (q.draft?.state === "with_office" ? "Check" : "Price") : priceEnded(q, Date.now()) ? "Ended" : p.show === "answer" ? "Answer" : q.phase === "accepted" ? "Not booked yet" : q.phase === "visit_booked" ? "Booked" : "Open"} tone={p.show === "price" ? "go" : p.show === "yes" ? (q.phase === "accepted" ? "late" : "ok") : "act"} />
     )),
   ];
   return (

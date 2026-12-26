@@ -67,3 +67,11 @@ it('an accepted price asks for a time, or for half first when we must order the 
  for(const mustOrder of [false,true]){let r:any;await act(async()=>{r=create(<CustomerQuotePanel quote={{...q,scope:{...q.scope,serviceId:'svc'},phase:'accepted',offer:{...q.offer,...(mustOrder?{mustOrder}:{})}}} vehicleCategory="suv" category="ppf" onBooked={()=>{}} onChange={()=>{}}/>)});
  const said=JSON.stringify(r.toJSON());expect(said.includes('HALF NOW')).toBe(mustOrder);expect(said.includes('PICK A TIME')).toBe(!mustOrder);await act(async()=>r.unmount());}
 });
+
+it.each(['offered','accepted'])('an ended %s price cannot be taken or booked, and is asked for again in one tap',async phase=>{
+ const ended={...q,phase,offer:{...q.offer,goodTill:Date.now()-1000}};vi.mocked(updateServiceQuote).mockClear();vi.mocked(updateServiceQuote).mockResolvedValue({...ended,phase:'requested'});
+ for(const compact of[false,true]){let r:any;await act(async()=>{r=create(<CustomerQuotePanel compact={compact} quote={ended} onChange={()=>{}} vehicleCategory="sedan" category="ppf" onBooked={()=>{}}/>)});
+ expect(JSON.stringify(r.toJSON())).toContain('This price has ended');expect(JSON.stringify(r.toJSON())).not.toContain('PICK A TIME');const labels=r.root.findAllByType(Pressable).map((b:any)=>b.props.accessibilityLabel);expect(labels).not.toContain('Accept this quote');
+ await act(async()=>r.root.findAllByType(Pressable).find((b:any)=>/^Ask/.test(b.props.accessibilityLabel??'')).props.onPress());expect(vi.mocked(updateServiceQuote).mock.lastCall?.[2]).toEqual({kind:'reopen'})}
+});
+it('a price that is still good says till when',async()=>{let r:any;await act(async()=>{r=create(<CustomerQuotePanel quote={{...q,offer:{...q.offer,goodTill:Date.now()+864e5}}} onChange={()=>{}}/>)});expect(JSON.stringify(r.toJSON())).toContain('Price is good till')});
