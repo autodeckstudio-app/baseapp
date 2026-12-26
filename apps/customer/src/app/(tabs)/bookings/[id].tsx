@@ -188,9 +188,16 @@ export default function BookingDetailScreen() {
         (e) => { if(!alive)return;setResolvedRoute(id);setFeedError(customerErrorCopy((err ?? e).message,'We could not load this booking. Check your connection and try again.')); setLoading(false); },
       );
     };
-    const stopBooking = listenToBooking(id, (value) => { if(!alive)return;setResolvedRoute(id);if (value) { setResolvedRoute(id); stopJob?.(); stopJob = undefined; setWalkIn(false); setFeedError(null); setBooking(value); setLoading(false); } else fallbackToJob(null); }, (err) => fallbackToJob(err));
-    return () => { alive=false;stopBooking(); stopJob?.();stopQuoteBooking?.(); };
-  }, [id,retryTick]);
+    // A booking just placed: the customer's own copy can be a few seconds behind, so look again before saying it is missing.
+    let stopBooking:(()=>void)|undefined,again:ReturnType<typeof setTimeout>|undefined,looks=0;
+    const open = () => {
+      stopBooking = listenToBooking(id, (value) => { if(!alive)return;setResolvedRoute(id);if (value) { stopJob?.(); stopJob = undefined; setWalkIn(false); setFeedError(null); setBooking(value); setLoading(false); } else fallbackToJob(null); }, (err) => {
+        if (alive && placed === "1" && looks < 12) { looks += 1; again = setTimeout(open, 1500); } else fallbackToJob(err);
+      });
+    };
+    open();
+    return () => { alive=false;clearTimeout(again);stopBooking?.(); stopJob?.();stopQuoteBooking?.(); };
+  }, [id,retryTick,placed]);
 
   useEffect(() => {
     if (!id || !booking || walkIn) return;

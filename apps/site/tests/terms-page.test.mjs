@@ -9,6 +9,7 @@ test('terms page publishes the same cancellation rules the app enforces',()=>{
   assert(terms.includes('If AutoDeck cancels, everything you paid comes back.'));
   assert.equal(rule('freeMoves'),1);assert(terms.includes('Every booking can be moved once in the app within its free time'));
   assert.equal(rule('creditsForgiven'),1);assert(terms.includes('The first one cancelled late or missed is forgiven'));
+  assert(terms.includes(`You pay ${rule('orderPercent')}% first, then we order.`));assert(terms.includes(`more than ${rule('orderLateDays')} days late`));assert(terms.includes(`pick your time within ${rule('waitDays')} days`));
   assert(!/we keep/i.test(terms));
 });
 test('terms page is a real page, not a contact-us placeholder',()=>{

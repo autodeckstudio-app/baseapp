@@ -9,7 +9,7 @@ Agreed 26 December 2026. Tick a line only after the screen was opened at 360px w
 - [ ] **Product page**: What to pay now, and one button: Pick a time or Order.
 - [ ] **Ask for a price**: Same form. The answer says if we have it or must order it.
 - [ ] **Quotes**: Good till a date. Ended price: ask again in one tap. Yes leads to Pay 50% or Pick a time.
-- [ ] **Order** (new): Its own page: steps, expected day, message us, cancel. Also “not available”: pick another, wait, or full refund.
+- [x] **Order** (new): Its own page: steps, expected day, message us, cancel. Also “not available”: pick another, wait, or full refund.
 - [ ] **Pick a time**: Earliest time we can take, bring it the evening before, and the day they take the car home.
 - [ ] **Wash and film together** (new): Choice when film must be ordered: wash now and film later, or both together.
 - [ ] **Confirm and pay**: 20% or full. Free until an exact day and time. The charge after that, in rupees. If rules changed meanwhile, they look again.
@@ -31,7 +31,7 @@ Agreed 26 December 2026. Tick a line only after the screen was opened at 360px w
 ## Office
 
 - [ ] **Today**: Needs you gets Orders, Running low, Tell the customer, and Cars running late.
-- [ ] **Orders** (new): To order, On the way, Here. Ordered, Received, Change the day, Not available, Problem with this.
+- [x] **Orders** (new): To order, On the way, Here. Ordered, Received, Change the day, Not available, Problem with this.
 - [ ] **Vendors** (new): Name, phone, brands, usual days, last price. Order several products in one WhatsApp.
 - [ ] **Stock**: Brand, vendor, on the shelf, held for a car, what one car uses, last date.
 - [ ] **Services, a product**: Vendor, tell me at, our cost, stop selling for now.
@@ -43,7 +43,7 @@ Agreed 26 December 2026. Tick a line only after the screen was opened at 360px w
 - [ ] **Days off and bays**: Shows bookings on that day first. Move them all or refund.
 - [ ] **Booking rules** (new): Every number, and who changed it last.
 - [ ] **How many at once** (new): Film and ceramic cars your team can work on at the same time.
-- [ ] **Tell the customer** (new): Ready words on the job card, booking and order. WhatsApp, Copy, Call.
+- [x] **Tell the customer** (new): Ready words on the job card, booking and order. WhatsApp, Copy, Call.
 - [ ] **Customer page**: Open orders, late visits, Club washes, give one back.
 - [ ] **Payments and refunds**: Money held for orders, charges, return some of the 50%.
 - [ ] **Spending**: A received order adds the vendor bill, if you want.
@@ -65,7 +65,7 @@ Agreed 26 December 2026. Tick a line only after the screen was opened at 360px w
 
 ## Website
 
-- [ ] **Terms**: Paying, orders, moving, cancelling, missed visits, Club, gifts, refunds.
+- [x] **Terms**: Paying, orders, moving, cancelling, missed visits, Club, gifts, refunds.
 - [ ] **Questions**: How do I pay, can I move or cancel, what if you must order it.
-- [ ] **Service pages and prices**: In stock or We order this, from the same stock.
+- [x] **Service pages and prices**: In stock or We order this, from the same stock.
 - [ ] **Club and gift pages**: The late visit rule in one line.

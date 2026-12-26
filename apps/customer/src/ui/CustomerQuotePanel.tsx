@@ -54,7 +54,7 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
   {reference && (!compact || wanted) ? <Panel><PanelRow object="services" title={compact ? "You asked for" : [reference.brand, reference.name].filter(Boolean).join(" ")} sub={wanted} /></Panel> : null}
   {reference && quote.scope.serviceId ? <T role="caption" tone="secondary">The proposed product may differ. Review the product and work below.</T> : null}
   {scopeLine ? <T role="caption" tone="secondary">{scopeLine}</T> : null}
-  {offer ? <Facts rows={[{ label: "Quoted total", value: rupees(offer.totalPaise), strong: true }, { label: "Time to do the work", value: workTime(offer.workingMinutes) }]} /> : null}
+  {offer ? <Facts rows={[{ label: "Quoted total", value: rupees(offer.totalPaise), strong: true }, { label: "Time to do the work", value: workTime(offer.workingMinutes) }, offer.mustOrder && quote.phase !== "accepted" && { label: "We order this for you", value: "Pay half first" }]} /> : null}
   {included.length ? <Section name="Included work"><Panel>{included.map((line, i) => <PanelRow key={i} title={line} />)}</Panel></Section> : null}
   {offer?.lines?.length ? <Section name="What the price covers"><Panel>{offer.lines.map((l, i) => <PanelRow key={i} title={l.label} sub={QUOTE_LINE_KIND_LABEL[l.kind]} value={rupees(l.amountPaise)} />)}</Panel></Section> : null}
   {offer?.excluded ? <T role="caption" tone="secondary">{`Not included: ${offer.excluded}`}</T> : null}

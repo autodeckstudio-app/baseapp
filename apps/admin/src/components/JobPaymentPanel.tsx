@@ -118,7 +118,7 @@ export function JobPaymentPanel({
                   ))}
               </>
             ) : (
-              <p className="of-soft">{membershipCoveredLabel(job) ?? (booking ? membershipCoveredLabel(booking) : null) ?? "No payment started yet"}</p>
+              <p className="of-soft">{membershipCoveredLabel(job) ?? (booking ? membershipCoveredLabel(booking) : null) ?? (job.paymentStatus === "partial" ? "Part paid" : "No payment started yet")}</p>
             )}
             {invoice && (
               <>

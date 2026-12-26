@@ -230,7 +230,7 @@ export default function BookingsScreen() {
         {liveJob ? <Section name="Coming up">{list([next])}</Section> : !nextMissed && !nextOrder && !nextWaits && next.status === "CONFIRMED" ? <Ticket line="Show this at the studio" code={bookingCode(next.id)} /> : null}
         {!liveJob ? <Panel>
           <PanelRow object="garage" title={carName(nextCar)} sub={nextOrder ? visitTitle(nameOf(next)) : nextWaits ? `Was ${formatDateShort(next.scheduledDate)}` : `${formatDateShort(next.scheduledDate)}, ${clockTime(next.scheduledTime)}`} word={nextOrder ? nextOrder.word : nextMissed ? "Missed" : nextWaits ? "Kept" : next.status === "PENDING" && next.payMode === "online" ? "Pay to confirm" : STATUS[next.status]} onPress={() => openVisit(next.id)} />
-          {nextCancel?.canCancel && !confirmCancel ? <PanelRow testID="next-visit-cancel" object="bookings" title="Cannot make it?" word="Cancel" label="Cancel this visit" onPress={() => setConfirmCancel(true)} /> : null}
+          {nextCancel?.canCancel && !confirmCancel ? <PanelRow testID="next-visit-cancel" object="bookings" title={nextOrder ? "Changed your mind?" : "Cannot make it?"} word="Cancel" label={nextOrder ? "Cancel this order" : "Cancel this visit"} onPress={() => setConfirmCancel(true)} /> : null}
         </Panel> : null}
         {nextElig && !nextOrder && !nextElig.eligible && nextElig.reason ? <T role="caption" tone="tertiary">{nextElig.reason}</T> : null}
         {confirmCancel && nextCancel ? <CancelBooking cancel={nextCancel} order={!!orderWords(next)} covered={next.membershipWashUsed || next.settlementKind === "membership_covered" ? "Your Club wash is not charged in money." : next.giftId ? "Your gift stays yours." : null} busy={cancelBusy}
