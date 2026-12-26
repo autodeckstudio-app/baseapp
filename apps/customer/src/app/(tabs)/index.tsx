@@ -11,7 +11,7 @@ import { listOwnerKey } from "../../lib/owner-key";
 import { rateCandidate } from "../../lib/rate-card";
 import { liveTrackTarget, sinceLabel } from "../../lib/bookings-view";
 import { readyBy } from "../../lib/garage-live";
-import { useRegisterReferralCode } from "../../lib/referral-register";
+import { ClubToday } from "../../ui/ClubToday";
 import { useVehiclePrices, servicePriceText } from "../../lib/vehicle-size";
 // Home: vehicle-first, one lead state (spec §6.2). What leads is decided by
 // projectCustomerHome from the customer's own records - never invented here.
@@ -67,7 +67,6 @@ export default function HomeScreen() {
   const { t } = useLang();
   const ownerKey = ready ? listOwnerKey(auth) : null;
   const owner = ready ? `${auth.claims.tenantId}:${auth.user.uid}:${ownerKey?.key ?? ""}` : null;
-  useRegisterReferralCode(auth.status === "ready" ? auth.user.uid : null, auth.status === "ready" ? auth.claims.role : null);
   const home = useCustomerHome(ownerKey ? ownerKey.key : null, ready ? auth.claims.tenantId : null, ready ? auth.user.displayName : null);
   const sharedVisit=useSharedVisit(home.model?.liveJob);
   const sharedProgress=sharedVisit?.data?.status==='grouped'?visitProgress(sharedVisit.data):null;
@@ -246,6 +245,7 @@ export default function HomeScreen() {
     services: catalogue.map((s) => ({ id: s.id, area: areaOf(s), name: s.name, price: servicePriceText(s, pricingVehicle.category, vehiclePrices) ?? "" })),
     reminders,
     live,
+    clubToday: <ClubToday tenantId={auth.claims.tenantId} customerId={auth.customerDocId} jobs={home.jobs} />,
     banner: (usable&&publicSource.failed.length)||catalogueFailed||home.error||rateB?<>{((usable&&publicSource.failed.length)||catalogueFailed)?<Notice title="Some studio details could not refresh" body="Showing the last loaded details where available. Retry to check for updates." action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(n=>n+1)}} />} />:null}{home.error ? <Notice title="Some details are unavailable" body={home.error} action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(n=>n+1)}} />} /> : null}{rateB ? <RateCard key={rateB.id} bookingId={rateB.id} serviceName={catalogue.find((x) => x.id === rateB.serviceId)?.name ?? "visit"} /> : null}</>:null,
     onBell: () => router.navigate("/(tabs)/notifications"),
     onAllServices: () => router.navigate("/(tabs)/catalogue"),

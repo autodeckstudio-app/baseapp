@@ -3,7 +3,7 @@
 // The Club in the side panel: a plan, a member, a payment to confirm, and selling a plan at the desk.
 // Members who already bought keep the terms they paid for.
 import { useEffect, useRef, useState } from "react";
-import type { Membership, MembershipPlan, MembershipRefreshUsage, MembershipTier } from "@autodeck/core";
+import { isNewFriend, normaliseReferralCode, planPriceToday, type Membership, type MembershipPlan, type MembershipRefreshUsage, type MembershipTier, type ServiceJob } from "@autodeck/core";
 import type { PendingMembershipRow } from "../lib/membership-service";
 import type { StorePayInput } from "../lib/store-service";
 import { formatDate, formatPaise } from "../lib/format";
@@ -13,6 +13,7 @@ import { PayFields, payInput } from "./store-parts";
 import { Said, useSaving } from "./use-saving";
 
 export const TIER_NAME: Record<MembershipTier, string> = { starter: "Starter", silver: "Silver", gold: "Gold", platinum: "Platinum" };
+const INVITE = { given: "The friend got a wash", not_new: "No wash given: the phone or car was already known", limit: "No wash given: the friend reached the yearly limit", waiting: "The friend gets a wash after the first one here" };
 export const TIERS = Object.keys(TIER_NAME) as MembershipTier[];
 
 export interface PlanDraft {
@@ -94,6 +95,7 @@ export function MemberPanel(p: { member: Membership | null; name: string; plan: 
           <Rows>
             <Row title="Washes" end={`${m.washesUsed} of ${m.washesTotal} used`} tone="plain" />
             {m.refreshesTotal ? <Row title="Inside cleans" end={`${m.refreshesUsed ?? 0} of ${m.refreshesTotal} used`} tone="plain" /> : null}
+            {m.invitedBy ? <Row href={`/customers/${m.invitedBy.customerId}`} title="Sent by a friend" sub={INVITE[m.invitedBy.result ?? "waiting"]} end="Open" /> : null}
             <Row href={`/customers/${m.customerId}`} title="Everything about them" end="Open" />
           </Rows>
           {m.refreshesTotal ? <RefreshRecords key={m.id} membershipId={m.id} usage={p.usage} restore={p.restore} /> : null}
@@ -143,9 +145,10 @@ export function RefreshRecords({ membershipId, usage, restore }: { membershipId:
   );
 }
 
-export interface ClubBuyer { id: string; name: string }
+export interface ClubBuyer { id: string; name: string; visits?: ServiceJob[] }
+export interface PlanSale { customerId: string; planId: string; pay: StorePayInput; countWash: { jobId: string; toPayPaise: number } | null; friendCode: string | null }
 /** Sell a plan at the desk. It starts once the payment is saved. A new customer is added first, and kept if the sale has to be tried again. */
-export function SellPlanPanel(p: { open: boolean; plans: MembershipPlan[]; onClose: () => void; find: (phone: string) => Promise<ClubBuyer | null>; addCustomer: (c: { name: string; email: string; phone: string }) => Promise<ClubBuyer>; sell: (s: { customerId: string; planId: string; pay: StorePayInput }) => Promise<unknown> }) {
+export function SellPlanPanel(p: { open: boolean; plans: MembershipPlan[]; onClose: () => void; find: (phone: string) => Promise<ClubBuyer | null>; addCustomer: (c: { name: string; email: string; phone: string }) => Promise<ClubBuyer>; sell: (s: PlanSale) => Promise<unknown> }) {
   const [phone, setPhone] = useState("");
   const [buyer, setBuyer] = useState<ClubBuyer | null>(null);
   const [fresh, setFresh] = useState(false);
@@ -160,17 +163,20 @@ export function SellPlanPanel(p: { open: boolean; plans: MembershipPlan[]; onClo
     setPhone(value); setBuyer(null); setFresh(false); looked.current = value;
     if (value.replace(/\D/g, "").length >= 10) p.find(value).then((c) => { if (looked.current === value) { setBuyer(c); setFresh(!c); } }).catch(() => { if (looked.current === value) void run(() => Promise.reject(new Error("Could not look up that number. Check the internet.")), ""); });
   };
-  const ready = !!plan && (buyer || (fresh && name.trim() && /\S+@\S+\.\S+/.test(email)));
+  const visits = buyer?.visits ?? [], today = plan ? planPriceToday(visits, plan) : null;
+  const [friend, setFriend] = useState("");
+  const isNew = (!!buyer || fresh) && isNewFriend(visits), friendCode = isNew ? normaliseReferralCode(friend) : null;
+  const ready = !!plan && !(isNew && friend.trim() && !friendCode) && (buyer || (fresh && name.trim() && /\S+@\S+\.\S+/.test(email)));
   const sell = () => {
     if (!plan || !ready || busy) return;
     void run(async () => {
       const who = buyer ?? await p.addCustomer({ name: name.trim(), email: email.trim(), phone });
       setBuyer(who);
-      await p.sell({ customerId: who.id, planId: plan.id, pay: payInput(pay) });
-    }, `${plan.name} has started.`).then((ok) => { if (ok) { looked.current = ""; setPhone(""); setBuyer(null); setFresh(false); setName(""); setEmail(""); setPay({ method: "cash" }); } });
+      await p.sell({ customerId: who.id, planId: plan.id, pay: payInput(pay), countWash: today?.countWash ?? null, friendCode });
+    }, `${plan.name} has started.`).then((ok) => { if (ok) { looked.current = ""; setPhone(""); setBuyer(null); setFresh(false); setName(""); setEmail(""); setFriend(""); setPay({ method: "cash" }); } });
   };
   return (
-    <SidePanel open={p.open} title="Sell a plan" sub="At the desk" onClose={p.onClose} foot={<button type="button" className="of-go" disabled={busy || !ready} onClick={sell}>{busy ? "Saving" : plan ? `Take ${formatPaise(plan.priceInPaise)}` : "Choose a plan"}</button>}>
+    <SidePanel open={p.open} title="Sell a plan" sub="At the desk" onClose={p.onClose} foot={<button type="button" className="of-go" disabled={busy || !ready} onClick={sell}>{busy ? "Saving" : plan ? `Take ${formatPaise(today?.payPaise ?? plan.priceInPaise)}` : "Choose a plan"}</button>}>
       <Sec title="Who">
         <div className="of-answer">
           <input className="of-field" inputMode="tel" aria-label="Customer mobile number" placeholder="Mobile number" maxLength={16} disabled={busy} value={phone} onChange={(e) => typed(e.target.value)} />
@@ -182,6 +188,8 @@ export function SellPlanPanel(p: { open: boolean; plans: MembershipPlan[]; onClo
         </div>
       </Sec>
       <Sec title="Which plan">{plans.length ? <div className="of-picks of-picks--wrap" role="group" aria-label="Which plan">{plans.map((x) => <button key={x.id} type="button" className="of-chip" disabled={busy} aria-pressed={planId === x.id} onClick={() => setPlanId(x.id)}>{x.name}</button>)}</div> : <Note title="No plan on sale">Add one first.</Note>}</Sec>
+      {plan && today?.countWash ? <Note title="Today's wash counts">{`It is the first of ${plan.includedWashes}. They pay ${formatPaise(today.payPaise)} more.`}</Note> : null}
+      {isNew ? <Named name="A friend's code (optional)"><input className="of-field" maxLength={12} disabled={busy} value={friend} onChange={(e) => setFriend(e.target.value)} /></Named> : null}
       <Sec title="How do they pay?"><PayFields value={pay} disabled={busy} onChange={setPay} /></Sec>
       <Said said={said} />
     </SidePanel>

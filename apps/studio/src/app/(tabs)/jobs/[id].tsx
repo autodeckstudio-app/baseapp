@@ -17,6 +17,7 @@ import { CarPerson } from "../../../components/CarPerson";
 import{CombinedCashReceipt}from "../../../components/CombinedCashReceipt";
 import { FittedSheet, FoundOnCar, WaitingSheet, WorkCard } from "../../../components/WorkCard";
 import { useJobWork } from "../../../lib/use-job-work";
+import { ClubTodayRow } from "../../../components/ClubTodayRow";
 import { Dock, FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section as Block, StageLine, TopBar, TopIcon, Tube, WIDE, heading, panel } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { carFace } from "../../../lib/job-people";
@@ -999,6 +1000,7 @@ export default function JobDetailScreen() {
 
         <Block title="This car">
           <Panel>
+            <ClubTodayRow job={job} />
             <ListRow title={customerName ?? "Customer"} sub={[customerIs, job.isWalkIn ? "Came without booking" : "Booked"].filter(Boolean).join(", ")} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${job.customerId}`)} />
             {garage ? null : <ListRow title="Full check-up" sub={inspection ? (inspection.status === "finalized" ? "Done" : "Started") : closed ? "Not done" : undefined} {...(inspection ? { end: inspection.status === "finalized" ? "See" : "Go on", onPress: openInspection } : closed ? {} : { end: startingInspection ? "Opening" : "Start", onPress: () => void handleStartInspection() })} />}
             <CarArrivalNote job={job} onEdit={() => router.push(`/(tabs)/jobs/arrive/${job.id}`)} />

@@ -66,9 +66,8 @@ export function customerBookingCopy(booking: Doc): Doc {
   // A reschedule decision keeps the customer's own note and the outcome; the deciding staff member and their note stay private.
   const request = booking["rescheduleRequest"] as Doc | null | undefined;
   if (request && typeof request === "object") out["rescheduleRequest"] = omit(request, ["decidedBy", "decisionNote", "decisionIdempotencyKey", "idempotencyKey"]);
-  // A referral free wash: the customer sees that it applied, never the other customer's id.
-  const referral = booking["referral"] as Doc | undefined;
-  if (referral && typeof referral === "object") out["referral"] = { redemptionId: referral["redemptionId"] ?? null };
+  // Bookings from the first weeks of December can still name the friend who sent them.
+  delete out["referral"];
   return out;
 }
 

@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import type { Customer, Membership, MembershipPlan, Payment } from "@autodeck/core";
+import { isNewFriend, normaliseReferralCode, planPriceToday, type Customer, type Membership, type MembershipPlan, type Payment, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { Button, TextInput } from "@autodeck/ui";
 import { db, functions } from "../../lib/firebase";
@@ -64,6 +64,9 @@ export default function MembershipsScreen() {
   const [saleMethod, setSaleMethod] = useState<PaidMethod>("cash");
   const [saleReceipt, setSaleReceipt] = useState<ReceiptBinding | null>(null);
   const [saleRef, setSaleRef] = useState("");
+  // Their visits: a wash paid today counts towards the plan, and only someone new can use a friend's code.
+  const [visits, setVisits] = useState<ServiceJob[]>([]);
+  const [friend, setFriend] = useState("");
 
   const load = useCallback(async () => {
     if (!tenantId) return;
@@ -128,9 +131,12 @@ export default function MembershipsScreen() {
     setSearched(false);
     setSaleReceipt(null);
     setSaleRef("");
+    setVisits([]);
+    setFriend("");
     try {
       const snap = await getDocs(query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), where("phone", "==", normalizePhone(number))));
       const c = snap.docs.map((d) => d.data() as Customer).find((x) => !x.deletedAt) ?? null;
+      if (c) setVisits((await getDocs(query(collection(db, COLLECTIONS.jobs()), where("tenantId", "==", tenantId), where("customerId", "==", c.id)))).docs.map((d) => d.data() as ServiceJob));
       setFound(c);
       setSearched(true);
       if (c && !planId) setPlanId(activePlans()[0]?.id ?? "");
@@ -152,8 +158,12 @@ export default function MembershipsScreen() {
     return plans.filter((p) => p.active);
   }
 
+  const plan = activePlans().find((p) => p.id === planId);
+  const today = (p: MembershipPlan) => planPriceToday(visits, p);
+  const isNew = isNewFriend(visits), friendCode = isNew ? normaliseReferralCode(friend) : null, friendWrong = isNew && friend.trim() !== "" && !friendCode;
+
   function saleBinding(): ReceiptBinding {
-    return { customerKey: normalizePhone(phone), planId, amountPaise: activePlans().find((p) => p.id === planId)?.priceInPaise ?? -1 };
+    return { customerKey: normalizePhone(phone), planId, amountPaise: plan ? today(plan).payPaise : -1 };
   }
 
   async function sell() {
@@ -180,8 +190,9 @@ export default function MembershipsScreen() {
         setMessage("Choose a plan.");
         return;
       }
-      const fn = httpsCallable<{ customerId: string; planId: string; method: PaidMethod; manualReference?: string | undefined }, { membershipId: string }>(functions, "createWalkinMembership");
-      await fn(isUpiClaim ? { customerId, planId, method: saleMethod } : { customerId, planId, method: saleMethod, manualReference: saleRef.trim() || undefined });
+      const fn = httpsCallable<{ customerId: string; planId: string; method: PaidMethod; manualReference?: string | undefined; countWash?: { jobId: string; toPayPaise: number }; friendCode?: string }, { membershipId: string }>(functions, "createWalkinMembership");
+      const count = plan ? today(plan).countWash : null;
+      await fn({ customerId, planId, method: saleMethod, ...(isUpiClaim ? {} : { manualReference: saleRef.trim() || undefined }), ...(count ? { countWash: count } : {}), ...(friendCode ? { friendCode } : {}) });
       setMessage(isUpiClaim
         ? "Sent to the office. The plan starts once they see the money in the account."
         : "Done. The plan is on.");
@@ -192,15 +203,16 @@ export default function MembershipsScreen() {
       setNewEmail("");
       setSaleRef("");
       setSaleReceipt(null);
+      setVisits([]);
+      setFriend("");
       await load();
-    } catch {
-      setMessage("That did not go through. Try again.");
+    } catch (e) {
+      setMessage(/failed-precondition|not-found/.test(String((e as { code?: string }).code)) ? (e as Error).message : "That did not go through. Try again.");
     } finally {
       setBusy(false);
     }
   }
 
-  const plan = activePlans().find((p) => p.id === planId);
   const chosen = (r: PendingRow): PaidMethod => methodById[r.membership.id] ?? ((r.payment?.method as PaidMethod) || "cash");
   return (
     <DeskPage title="Club" sub="Sell a plan or take a payment">
@@ -240,9 +252,11 @@ export default function MembershipsScreen() {
       ) : null}
       {pending && searched ? (
         <Section title="Which plan?">
-          {activePlans().length ? <View style={{ gap: 8 }}>{activePlans().map((p) => <Choice key={p.id} label={`${p.name}, ${rupees(p.priceInPaise)}`} on={planId === p.id} onPress={() => { setPlanId(p.id); setSaleReceipt(null); setSaleRef(""); }} />)}</View> : <Quiet>No plan is on sale. Ask the office.</Quiet>}
-          <MembershipPaymentFields amountPaise={plan?.priceInPaise ?? null} method={saleMethod} onMethod={(m) => { setSaleMethod(m); setSaleReceipt(null); setSaleRef(""); }} verified={receiptMatches(saleReceipt, saleBinding())} onVerified={(v) => setSaleReceipt(v ? saleBinding() : null)} reference={saleRef} onReference={setSaleRef} />
-          <Button label={saleMethod === "upi_manual" ? "Send to the office" : "Start the plan"} onPress={() => void sell()} loading={busy} disabled={busy || !planId} />
+          {activePlans().length ? <View style={{ gap: 8 }}>{activePlans().map((p) => <Choice key={p.id} label={`${p.name}, ${rupees(today(p).payPaise)}`} on={planId === p.id} onPress={() => { setPlanId(p.id); setSaleReceipt(null); setSaleRef(""); }} />)}</View> : <Quiet>No plan is on sale. Ask the office.</Quiet>}
+          {plan && today(plan).countWash ? <Note>{`Today's wash counts as the first of ${plan.includedWashes}. Take ${rupees(today(plan).payPaise)} only.`}</Note> : null}
+          {isNew ? <TextInput label={friendWrong ? "That does not look like a code" : "A friend's code (optional)"} autoCapitalize="characters" value={friend} onChangeText={setFriend} /> : null}
+          <MembershipPaymentFields amountPaise={plan ? today(plan).payPaise : null} method={saleMethod} onMethod={(m) => { setSaleMethod(m); setSaleReceipt(null); setSaleRef(""); }} verified={receiptMatches(saleReceipt, saleBinding())} onVerified={(v) => setSaleReceipt(v ? saleBinding() : null)} reference={saleRef} onReference={setSaleRef} />
+          <Button label={saleMethod === "upi_manual" ? "Send to the office" : "Start the plan"} onPress={() => void sell()} loading={busy} disabled={busy || !planId || friendWrong} />
         </Section>
       ) : null}
     </DeskPage>

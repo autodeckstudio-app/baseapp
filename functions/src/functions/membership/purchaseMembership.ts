@@ -22,6 +22,9 @@ import { membershipPaymentUrl } from "../../lib/membership-payment-url.js";
 import { obtainMembershipPaymentLink } from "../../lib/membership-payment-link.js";
 import { getPaymentProvider } from "../../lib/razorpay-provider.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
+import { freshGrant } from "../../lib/membership-grant.js";
+import { readInvite } from "../../lib/earned-gifts.js";
+import { readCountedWash } from "../../lib/counted-wash.js";
 import { clubLateRule } from "../../lib/club-late-rule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
@@ -131,20 +134,8 @@ export const purchaseMembership = onCall(
       planId: plan.id,
       tier: plan.tier,
       status: "pending",
-      washesTotal: plan.includedWashes,
-      washesUsed: 0,
-      discountPercent: plan.discountPercent,
-      pickupsTotal: plan.freePickups ?? 0,
-      pickupsUsed: 0,
-      prioritySlot: plan.prioritySlot ?? false,
-      refreshesTotal: plan.includedInteriorRefreshes ?? 0,
-      refreshesUsed: 0,
+      ...freshGrant(plan),
       ...lateRule,
-      // Snapshot the plan's wash binding only when it has one (absence =
-      // legacy global-flag behavior; Firestore rejects undefined values).
-      ...(plan.washServiceIds !== undefined
-        ? { washServiceIds: [...plan.washServiceIds] }
-        : {}),
       startDate: null,
       endDate: null,
       activatedAt: null,
@@ -238,6 +229,14 @@ export const purchaseMembership = onCall(
           }
         }
       }
+      const invitedBy = await readInvite(tx, db, { code: data.friendCode, tenantId: user.claims.tenantId, customerId, now: new Date(now) });
+      if (invitedBy) membership.invitedBy = invitedBy;
+      const counted = await readCountedWash(tx, db, { ask: data.countWash, plan, tenantId: user.claims.tenantId, customerId, endsWithDay: true, now: new Date(now) });
+      if (counted) {
+        Object.assign(membership, freshGrant(plan, counted.wash));
+        payment.amount = counted.toPayPaise;
+        tx.update(counted.ref, { clubCountedOn: membershipRef.id, updatedAt: now });
+      }
       tx.set(claimRef, {
         tenantId: user.claims.tenantId,
         customerId,
@@ -258,6 +257,7 @@ export const purchaseMembership = onCall(
           tier: plan.tier,
           priceInPaise: plan.priceInPaise,
           paymentId: paymentRef.id,
+          ...(counted ? { countedJobId: counted.wash.jobId, countedPaise: counted.wash.paise } : {}),
         },
       });
     });

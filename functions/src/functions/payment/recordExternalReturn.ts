@@ -5,7 +5,8 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import type { Payment } from "@autodeck/core";
+import type { Payment, ServiceJob } from "@autodeck/core";
+import { countedWashHold } from "../../lib/counted-wash.js";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser } from "../../middleware/auth.js";
 import { writeAuditLog } from "../../middleware/audit.js";
@@ -50,6 +51,8 @@ export const recordExternalReturn = onCall({ region: "asia-south1", enforceAppCh
     // Either transaction wins; the loser retries and refuses. Never clear an
     // existing claim/request, including failed/ambiguous provider submissions.
     for (const p of payments) {
+      const held = p.jobId ? await countedWashHold(tx, db, (await tx.get(db.collection(COLLECTIONS.jobs()).doc(p.jobId))).data() as ServiceJob | undefined) : null;
+      if (held) throw new HttpsError("failed-precondition", held);
       const claim = await tx.get(db.collection(COLLECTIONS.paymentEvents()).doc(`refund_${p.id}`));
       const requests = await tx.get(db.collection(COLLECTIONS.refundRequests()).where("paymentId", "==", p.id));
       const guard = await tx.get(db.collection(COLLECTIONS.refundRequests()).doc(`active_${p.id}`));

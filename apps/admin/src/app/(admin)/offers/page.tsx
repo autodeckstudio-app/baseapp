@@ -10,7 +10,7 @@ import { getServicesIncludingHidden } from "../../../lib/catalogue-service";
 import { deleteStory, listAllStories, publishStory, updateStory } from "../../../lib/story-service";
 import { listAllOffers, publishOffer, updateOffer } from "../../../lib/offer-service";
 import {
-  confirmMembershipPayment, createMembershipPlan, createWalkinCustomer, createWalkinMembership, findCustomerByPhone, getMembershipPlans, getMembershipUsage,
+  confirmMembershipPayment, createMembershipPlan, createWalkinCustomer, createWalkinMembership, findCustomerByPhone, visitsOf, getMembershipPlans, getMembershipUsage,
   listPendingMemberships, listenToTenantMemberships, normalizePhone, restoreMembershipRefresh, setMembershipPlanActive, updateMembershipPlan, type PendingMembershipRow,
 } from "../../../lib/membership-service";
 import { voidGiftByCode } from "../../../lib/gift-void-service";
@@ -117,9 +117,9 @@ function HomeClubContent() {
       <ClubPaymentPanel key={`pay:${payment?.membership.id ?? ""}`} row={payment} open={at("payment")} onClose={shut}
         confirm={(r, pay) => then(confirmMembershipPayment({ membershipId: r.membership.id, method: pay.method, manualReference: pay.reference }), readPending)} />
       <SellPlanPanel open={at("sell-plan")} plans={plans ?? []} onClose={shut}
-        find={async (phone) => { const c = tenantId ? await findCustomerByPhone(tenantId, normalizePhone(phone)) : null; return c ? { id: c.id, name: nameOf(c) } : null; }}
+        find={async (phone) => { const c = tenantId ? await findCustomerByPhone(tenantId, normalizePhone(phone)) : null; return c && tenantId ? { id: c.id, name: nameOf(c), visits: await visitsOf(tenantId, c.id) } : null; }}
         addCustomer={async (c) => { const { customer } = await createWalkinCustomer({ ...c, phone: normalizePhone(c.phone) }); return { id: customer.id, name: nameOf(customer) }; }}
-        sell={(s) => createWalkinMembership({ customerId: s.customerId, planId: s.planId, method: s.pay.method, manualReference: s.pay.reference })} />
+        sell={(s) => createWalkinMembership({ customerId: s.customerId, planId: s.planId, method: s.pay.method, manualReference: s.pay.reference, countWash: s.countWash, friendCode: s.friendCode })} />
       <SidePanel open={at("gift")} title="Gifts" sub="By the code on the gift" onClose={shut}>
         <GiftVerification lookup={verifyEnteredGift} />
         {claims?.role === "admin" ? <GiftVoid onVoid={voidGiftByCode} /> : null}

@@ -151,7 +151,7 @@ export function CustomerView(p: Props) {
       </div>
       {!at || !panel ? null : at.kind === "details" ? (p.onSave ? <DetailsPanel key={panel.n} {...shell} customer={c} onSave={p.onSave} /> : null)
         : at.kind === "car" ? <CarPanel key={panel.n} {...shell} car={at.car ? d.vehicles.find((v) => v.id === at.car?.id) ?? at.car : null} d={d} today={today} onAddCar={p.onAddCar} onSaveVehicle={p.onSaveVehicle} onArchiveCar={p.onArchiveCar} onUploadCarPhoto={p.onUploadCarPhoto} onResolveDoc={p.onResolveDoc} />
-        : at.kind === "club" ? (sell ? <ClubPanel key={panel.n} {...shell} plans={plans} active={active} now={now} onSell={sell} /> : null)
+        : at.kind === "club" ? (sell ? <ClubPanel key={panel.n} {...shell} plans={plans} active={active} now={now} visits={d.jobs} onSell={sell} /> : null)
         : at.kind === "gift" ? (p.onSellGift ? <GiftPanel key={panel.n} {...shell} onSell={p.onSellGift} /> : null)
         : at.kind === "move" ? (p.onLoadSlots && p.onReschedule ? <MovePanel key={panel.n} {...shell} booking={at.booking} what={`${serviceName(at.booking.serviceId)}, ${carName(carOf(at.booking.vehicleId, at.booking.vehicleSnapshot))}`} onLoadSlots={p.onLoadSlots} onReschedule={p.onReschedule} /> : null)
         : at.kind === "fetch" && p.onRequestPickup ? <FetchPanel key={panel.n} {...shell} booking={at.booking} what={`${formatDateTime(at.booking.scheduledAt)}, ${carName(carOf(at.booking.vehicleId, at.booking.vehicleSnapshot))}`} onAsk={p.onRequestPickup} /> : null}

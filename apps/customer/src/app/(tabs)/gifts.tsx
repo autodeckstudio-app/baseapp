@@ -2,7 +2,7 @@
 // a code you were given, and the gifts you sent. Empty until GIFT_LIVE.
 // A gift is valid 60 days from payment and cannot be refunded; both are said right above the pay button.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Share, View } from "react-native";
+import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { formatGiftCode, GIFT_VALID_DAYS, giftDaysLeft, giftValidityLine, normaliseGiftCode } from "@autodeck/core";
 import { ObjectHeader } from "../../ui/ObjectHeader";
@@ -19,8 +19,7 @@ import { GIFT_LIVE, GIFT_SERVICE_ROUTE, GIFT_STATE_LABEL, setPendingGiftCode } f
 import { claimGift, fetchGiftCode, listMyGifts, startGiftPurchase, requestGiftPaymentLink, type GiftOffer, type GiftView } from "../../lib/gift-service";
 import { checkoutSupported, payOnline } from "../../lib/razorpay-checkout";
 import { NATIVE_GIFT_PAYMENT_ENABLED } from "../../lib/native-gift-availability";
-import { referralCodeFor, referralShareMessage, referralSubtitle } from "../../lib/referral";
-import { useRegisterReferralCode } from "../../lib/referral-register";
+import { GivenWashes } from "../../ui/GivenWashes";
 import { useAuth } from "../../hooks/useAuth";
 
 const msg = (e: unknown, fallback: string) => (e as { message?: string }).message || fallback;
@@ -58,10 +57,7 @@ export default function GiftsScreen() {
     void listMyGifts().then((r) => { if(generation!==loadGeneration.current||ownerRef.current!==loadOwner||ownerEpoch.current!==epoch||!mounted.current)return;setGifts(r.gifts); setOffer(r.offer);setOffers(r.offers??[]);setSelectedId(id=>(r.offers??[]).some(o=>o.serviceId===id)?id:""); }).catch(() => {if(generation===loadGeneration.current&&ownerRef.current===loadOwner&&ownerEpoch.current===epoch&&mounted.current)setLoadFailed(true)}).finally(()=>{if(generation===loadGeneration.current&&ownerRef.current===loadOwner&&ownerEpoch.current===epoch&&mounted.current)setLoading(false)});
   }, [owner]);
   useEffect(() => {setStateOwner(owner);setGifts([]);setOffer(null);setOffers([]);setSelectedId("");setClaimed(null);setCard(null);setCode(linkCode());setInfo(null);setError(null);setCodeError(null);setBusy(false);setGiftAction(null);if (GIFT_LIVE&&owner) load(); return()=>{loadGeneration.current+=1}; }, [load,owner]);
-  const referralCode = auth.status === "ready" ? referralCodeFor(auth.user.uid) : null;
-  useRegisterReferralCode(auth.status === "ready" ? auth.user.uid : null, auth.status === "ready" ? auth.claims.role : null);
-  const invite = referralSubtitle(referralCode);
-  const friendRow = <PanelRow key="friend" testID="share-autodeck" object="club" title="Share AutoDeck" sub={invite !== "Share AutoDeck" ? invite : "Send the app to a friend"} word="Share" onPress={() => void Share.share({ message: referralShareMessage(referralCode) }).catch(() => undefined)} />;
+  const friendRow = <PanelRow key="friend" testID="share-autodeck" object="club" title="Bring a friend to the Club" sub="When they join, a wash is yours" word="Open" onPress={() => router.navigate("/(tabs)/membership")} />;
   const header = <ObjectHeader object="gift" title="Gifts and offers" sub="Give someone a clean car" />;
   const [allGifts, setAllGifts] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
@@ -117,6 +113,7 @@ export default function GiftsScreen() {
   const now = Date.now();
   if(!visible)return <Screen header={header}><T role="caption" tone="secondary">Loading gifts</T></Screen>;
   // The studio may offer many services as gifts: the first few, then the rest on request.
+  const sent = gifts.filter((g) => !g.earned);
   const listed = allGifts ? offers : offers.slice(0, 5);
   const writing = codeOpen || code !== "";
   const canPay = checkoutSupported || NATIVE_GIFT_PAYMENT_ENABLED;
@@ -133,6 +130,7 @@ export default function GiftsScreen() {
       {claimed?.expiresAt ? (
         <Notice title="Your gift is ready" body={`${claimed.serviceName??"Foam wash"}. Any car, one use. ${giftValidityLine(claimed.expiresAt, now)}`} action={<Button label="Book your service" onPress={() => router.push((claimed.serviceId?`/(tabs)/book/${encodeURIComponent(claimed.serviceId)}`:GIFT_SERVICE_ROUTE) as never)} />} />
       ) : null}
+      <GivenWashes gifts={gifts} />
       <OffersNow />
       {loadFailed ? <Notice title="Could not load gifts" body="Check your connection and try again." action={<Button kind="quiet" label="Retry" onPress={load} />} /> : null}
       {loading ? <T role="caption" tone="secondary">Loading gifts</T> : null}
@@ -147,16 +145,16 @@ export default function GiftsScreen() {
         <Field label="Gift code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="GW-XXXX-XXXX" maxLength={14} {...(codeError ? { error: codeError } : {})} />
         <Button label="Use this code" style={{ alignSelf: "flex-end" }} busy={busy&&giftAction==="redeem"} onPress={() => void redeem()} disabled={busy || code.trim() === ""} />
       </View> : null}
-      {gifts.length > 0 ? (
+      {sent.length > 0 ? (
         <Section name="Gifts you sent">
           <Panel testID="gifts-sent">
-            {gifts.map((g) => {
+            {sent.map((g) => {
               const left = g.expiresAt ? giftDaysLeft(g.expiresAt, now) : 0, unused = g.state === "unused";
               const detail = unused && g.expiresAt ? `Not used yet, ${left} ${left === 1 ? "day" : "days"} left` : GIFT_STATE_LABEL[g.state];
               return <PanelRow key={g.id} object="gift" title={`${g.serviceName??"Gift"} ending ${g.tail}`} sub={detail} {...(unused ? { word: "Code", onPress: () => void open(g) } : {})} />;
             })}
           </Panel>
-          <GiftHelp {...(gifts.length === 1 && gifts[0] ? { tail: gifts[0].tail } : {})} />
+          <GiftHelp {...(sent.length === 1 && sent[0] ? { tail: sent[0].tail } : {})} />
         </Section>
       ) : null}
     </Screen>

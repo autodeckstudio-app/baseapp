@@ -19,6 +19,7 @@ export type NotificationType =
   | "invoice_issued"
   | "membership_activated"
   | "membership_expired"
+  | "gift_earned"
   | "approval_requested"
   | "approval_approved"
   | "approval_rejected"
@@ -88,6 +89,7 @@ export function notificationTopic(type: NotificationType): NotificationTopic | n
     case "expiry_reminder":
     case "booking_reminder":
     case "membership_expired":
+    case "gift_earned":
       return "reminders";
     case "payment_successful":
     case "payment_failed":

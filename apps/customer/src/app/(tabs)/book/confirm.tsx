@@ -38,7 +38,6 @@ import { MEMBERSHIP_WASH_LIVE, pickWash, todayInIndia, type WashDecision } from 
 import { getMyMemberships, getMembershipPlans } from "../../../lib/membership-service";
 import { memberSaving } from "../../../lib/member-save";
 import { Button, Field, Loading, Notice, Screen, T, formatPlate, rupees } from "../../../ui/kit";
-import { REFERRAL_LIVE, normaliseReferralCode, referralCodeToSend } from "../../../lib/referral";
 import { describePickupQuote, getDeviceLocation, getPickupQuote, requestPickupDrop } from "../../../lib/pickup-service";
 import {PickupTimeField} from "../../../ui/PickupTimeField";
 import { clockTime } from "../../../lib/clock";
@@ -65,7 +64,6 @@ export default function BookingConfirmScreen() {
   const extraIds=bookingExtras(params.extras),extrasKey=extraIds?.join(",")??"invalid";
   const router = useRouter();
   const auth = useAuth();
-  const [friendCode, setFriendCode] = useState("");
   const [giftCode] = useState(() => (GIFT_LIVE ? takePendingGiftCode(params.serviceId) : null));
 
   const [service, setService] = useState<Service | null>(null);
@@ -116,7 +114,7 @@ export default function BookingConfirmScreen() {
   const idempotencyKey=useRef(generateIdempotencyKey());
   const [pickupPlans,setPickupPlans]=useState<{scope:string;status:'ready'|'error';list:Membership[]}|null>(null);
   useEffect(()=>{if(!COMBINED_CHECKOUT_ENABLED||!COMBINED_PICKUP_BENEFIT_ENABLED)return;let alive=true;setPickupPlans(null);void getMyMemberships().then(list=>{if(alive)setPickupPlans({scope:scopeKey,status:'ready',list})}).catch(()=>{if(alive)setPickupPlans({scope:scopeKey,status:'error',list:[]})});return()=>{alive=false}},[scopeKey]);
-  useEffect(()=>{actionGeneration.current++;confirmBusy.current=false;payBusy.current=false;idempotencyKey.current=generateIdempotencyKey();setBooking(false);setHeld(null);setFriendCode('');setUseWash(false);setWash(null);setPayAtStudio(false);setCombinedChoice(null);setPickupSlot('');setPickupQuoteError(null);setLocating(false);setAdvanceSheet(false);return()=>{actionGeneration.current++}},[scopeKey]);
+  useEffect(()=>{actionGeneration.current++;confirmBusy.current=false;payBusy.current=false;idempotencyKey.current=generateIdempotencyKey();setBooking(false);setHeld(null);setUseWash(false);setWash(null);setPayAtStudio(false);setCombinedChoice(null);setPickupSlot('');setPickupQuoteError(null);setLocating(false);setAdvanceSheet(false);return()=>{actionGeneration.current++}},[scopeKey]);
 
   useEffect(() => {
     let alive=true;setService(null);setVehicle(null);setBreakdown(null);setBookError(null);setHeld(null);if (!extraIds || giftCode&&extraIds.length || !params.serviceId || !params.vehicleId || !params.vehicleCategory) {setLoading(false);setLoadError(true);return;}
@@ -178,8 +176,6 @@ export default function BookingConfirmScreen() {
   // The plan pays for the wash alone. Everything else in the visit keeps its price.
   const washMixed = washOn && extraServices.length > 0;
   const washPaise = !breakdown ? 0 : washId === service?.id || !extraServices.length ? breakdown.basePrice + breakdown.scopeAdjustment : (breakdown.addOns ?? []).find((x) => x.id === washId)?.price ?? 0;
-
-  const sendCode = !giftCode && auth.status === "ready" ? referralCodeToSend(friendCode, auth.user.uid) : null;
 
   const payHow = service && breakdown ? bookingPayment(service, breakdown.total) : { online: false, studioChoice: false };
 
@@ -395,7 +391,6 @@ export default function BookingConfirmScreen() {
         payMode: combinedMode?combinedNoPayment?"online":combinedChoice==="full"?"online":"studio":payNow ? "online" : "studio",
         ...(combinedMode&&combinedReview?{combinedReview:(combinedNoPayment?reviewedCombined("full"):combinedReview).review}:ADVANCE_SPLIT_ENABLED ? { advanceFlowVersion: 1 as const } : {}),
         ...(washOn && washOffer ? { membershipId: washOffer.membershipId } : {}),
-        ...(sendCode ? { referralCode: sendCode } : {}),
         ...(giftCode ? { giftCode } : {}),
         ...(rulesVersion === undefined ? {} : { rulesVersion }),
       });
@@ -519,9 +514,6 @@ export default function BookingConfirmScreen() {
       ]} />
 
       {giftCode ? <Notice title="Covered by your gift" body="You will not pay for this service. The studio confirms the price is covered." /> : null}
-      {REFERRAL_LIVE ? (
-        !giftCode ? <Field label="Have a friend's code? (optional)" value={friendCode} onChangeText={setFriendCode} autoCapitalize="characters" placeholder="AD2K7QX" maxLength={12} error={friendCode.trim() !== "" && !normaliseReferralCode(friendCode) ? "That does not look like a code" : undefined} /> : null
-      ) : null}
 
       {washOffer ? <Panel testID="plan-wash"><PanelRow object="club" title="Use a membership wash" sub={`${washOffer.washesLeft} left in your plan`} word={washOn ? "Using it" : "Use"} label={washOn ? "Using it" : "Use"} onPress={() => {if(!booking&&!held)setUseWash(!useWash)}} /></Panel> : null}
 

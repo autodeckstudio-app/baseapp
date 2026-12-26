@@ -90,7 +90,7 @@ export const changeJobService = onCall({ region: "asia-south1", invoker: "public
     if (set(booking, "priceOnRequest", "inspectionQuoteId", "quoteJourneyId")) fail("This job is priced by quote. Ask the office to review before changing the service.");
 
     if (set(j, "giftId", "membershipWashUsed", "transportSnapshot", "combinedPayment", "combinedSettlement", "settlementKind", "visitCancellationChargeId", "advancePaymentId")) fail(OFFICE_CHARGES);
-    if (set(booking, "giftId", "referral", "membershipId", "membershipDiscountApplied", "membershipWashUsed", "transportSnapshot", "advancePaymentId", "combinedPayment", "settlementKind", "visitCancellationChargeId")) fail(OFFICE_CHARGES);
+    if (set(booking, "giftId", "membershipId", "membershipDiscountApplied", "membershipWashUsed", "transportSnapshot", "advancePaymentId", "combinedPayment", "settlementKind", "visitCancellationChargeId")) fail(OFFICE_CHARGES);
 
     const pb = job.priceBreakdown;
     if ((pb.membershipDiscount ?? 0) !== 0 || pb.membershipDiscountPercent !== null) fail("Membership discounts are not editable here.");

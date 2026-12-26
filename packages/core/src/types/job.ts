@@ -57,6 +57,8 @@ export interface ServiceJob {
   /** Display snapshot only; settlement validates linked consumption server-side. */
   membershipWashUsed?: boolean;
   settlementKind?: "membership_covered";
+  /** The Club plan this paid wash became the first wash of (club-wash-today.ts). It cannot be refunded on its own while that plan is alive. */
+  clubCountedOn?: string;
   invoiceId?: string;
   /** Consolidated unissued obligations, never a legacy job invoice ID. */
   visitInvoiceId?: string;

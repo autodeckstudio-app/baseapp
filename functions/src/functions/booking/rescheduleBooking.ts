@@ -1,7 +1,7 @@
 import { assertNotPriorityHeld } from "../../lib/priority-access.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Booking, StudioConfig, Service } from "@autodeck/core";
+import { earnedGiftProblem, type Booking, type Gift, type StudioConfig, type Service } from "@autodeck/core";
 import {
   bookedTimePassed,
   isBookingMissed,
@@ -121,6 +121,10 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
     config.holidays,
     config.timezone,
   );
+  if (isCustomer && booking.giftId) {
+    const problem = earnedGiftProblem(((await db.collection(COLLECTIONS.gifts()).doc(booking.giftId).get()).data() as Gift | undefined)?.earned, { day: data.newDate });
+    if (problem) throw new HttpsError("failed-precondition", problem);
+  }
   const updatedBooking = await runRescheduleMove(db, user, booking, config, compatibleBays, {
     bookingId: data.bookingId,
     newDate: data.newDate,

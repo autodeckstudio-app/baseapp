@@ -16,6 +16,7 @@ import { formatDate, formatPaise } from "../lib/format";
 import { Note, Row, Rows, Sec, Way } from "./office-kit";
 import { MoneySwitch } from "./MoneyView";
 
+const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export function shiftMonth(m: string, delta: number): string {
   const [y = 0, mo = 1] = m.split("-").map(Number);
   return new Date(Date.UTC(y, mo - 1 + delta, 1)).toISOString().slice(0, 7);
@@ -48,6 +49,8 @@ export function ReportsView(p: {
   const owed = r ? refundsOwedTotalText(r.refundsOwedPaise, r.refundsOwedCount, r.refundsOwedTruncated) : null;
   const top = (list: [string, number][]) => list[0]?.[1] || 1;
   const entries = p.expenses ?? [];
+  const back = r?.comingBack, most = Math.max(0, ...(back?.weekdays ?? []));
+  const busy = back && most ? WEEKDAY[back.weekdays.indexOf(most)] : null;
 
   return (
     <div className="of-page">
@@ -86,6 +89,8 @@ export function ReportsView(p: {
             </Sec>
           </div>
           <div className="of-stack">
+            {back ? <Sec title="Who came back"><div className="of-card of-ways">{back.within.map((w) => <Way key={w.days} name={`Within ${w.days} days${w.open ? ", still counting" : ""}`} end={`${w.people} of ${back.people}`} part={back.people ? w.people / back.people : 0} />)}
+              <p className="of-soft">{`Joined the Club: ${back.clubJoined}. Club washes: ${back.clubWashes}.${busy ? ` Busiest day: ${busy}.` : ""}`}</p></div></Sec> : null}
             {r.billedByKindPaise ? <Sec title="What brought it in">{kinds.length ? <div className="of-card of-ways">{kinds.map(([k, v]) => <Way key={k} name={kindName(k)} end={formatPaise(v)} part={v / top(kinds)} />)}<p className="of-soft">From bills dated this month, so it can differ from money taken.</p></div> : <Note title="No bills this month" />}</Sec> : null}
             {methods.length ? <Sec title="How it was paid"><div className="of-card of-ways">{methods.map(([k, v]) => <Way key={k} name={k} end={formatPaise(v)} part={v / top(methods)} />)}{r.refundsPaidPaise ? <Way name="Given back" end={`- ${formatPaise(r.refundsPaidPaise)}`} part={r.refundsPaidPaise / top(methods)} /> : null}</div></Sec> : null}
             {out.length ? <Sec title="Spent on"><div className="of-card of-ways">{out.map(([k, v]) => <Way key={k} name={SPENT_ON[k as keyof typeof SPENT_ON] ?? "Other"} end={formatPaise(v)} part={v / top(out)} />)}</div></Sec> : null}

@@ -1,5 +1,5 @@
-// Referral (owner, 10 Dec 2026): a customer shares a personal code; a friend's first wash booked with it is free.
-// getMyReferralCode registers the code -> customer link the booking check reads. Codes are derived from the uid
+// Bring a friend to the Club: a customer shares a personal code, checked when the friend buys a plan (lib/earned-gifts).
+// getMyReferralCode registers whose code it is. Codes are derived from the uid
 // (packages/core referralCodeFor), so the app can show the code at once; the server record makes it redeemable.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -12,7 +12,6 @@ import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { COLLECTIONS } from "@autodeck/database";
 
 export const REFERRAL_CODES = "referralCodes";
-export const REFERRAL_REDEMPTIONS = "referralRedemptions";
 
 export const getMyReferralCode = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);

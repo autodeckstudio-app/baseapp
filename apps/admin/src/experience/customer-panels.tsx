@@ -3,7 +3,7 @@
 // What can be changed on a customer's page: their details, a car, a visit's time, a pickup, a Club plan, a gift.
 // Each opens in the side panel and saves one thing.
 import { useEffect, useState } from "react";
-import { carLook, upgradePaysFullPrice, upgradePricePaise, type Booking, type Customer, type Membership, type Vehicle } from "@autodeck/core";
+import { carLook, planPriceToday, upgradePaysFullPrice, upgradePricePaise, type Booking, type Customer, type Membership, type ServiceJob, type Vehicle } from "@autodeck/core";
 import { CarFields, carFieldsSize, type CarWords } from "../components/car-fields";
 import { formatDateTime, formatPaise, formatPlate, formatTime } from "../lib/format";
 import { CarPic, Named, Note, Row, Rows } from "./office-kit";
@@ -18,7 +18,7 @@ export interface NewCar { registrationNumber: string; make: string; model: strin
 export type VehiclePatch = Partial<NewCar>;
 export interface ContactPatch { name?: string; email?: string; phone?: string }
 export type PaidBy = "cash" | "upi_manual" | "bank_transfer";
-export type Plan = { id: string; name: string; priceInPaise: number };
+export type Plan = { id: string; name: string; priceInPaise: number; includedWashes: number; washServiceIds?: string[] };
 export type Slot = { date: string; startTime: string; startAt: string };
 export type PickupAsk = { kind: "pickup" | "drop" | "both"; address: string; note: string };
 export type PrivatePhoto = { kind: "rc"; vehicleId: string; path: string } | { kind: "licence"; path: string };
@@ -173,16 +173,17 @@ export function FetchPanel({ booking: b, what, open, onClose, onAsk }: Shell & {
 
 const PAID_BY = [["cash", "Cash"], ["upi_manual", "UPI"], ["bank_transfer", "Bank transfer"]] as const;
 /** Sell a Club plan, or move an active one up. The money is taken first; this records it. */
-export function ClubPanel({ plans, active, now, open, onClose, onSell }: Shell & { plans: Plan[]; active: Membership | undefined; now: Plan | undefined; onSell: (planId: string, by: PaidBy, ref: string) => Promise<void> }) {
+export function ClubPanel({ plans, active, now, visits, open, onClose, onSell }: Shell & { plans: Plan[]; active: Membership | undefined; now: Plan | undefined; visits: ServiceJob[]; onSell: (planId: string, by: PaidBy, ref: string) => Promise<void> }) {
   const [f, setF] = useState<{ planId: string; by: PaidBy; ref: string }>({ planId: plans[0]?.id ?? "", by: "cash", ref: "" });
   const { busy, said, run } = useSaving();
   const picked = plans.find((p) => p.id === f.planId);
-  const due = active && now && picked ? upgradePricePaise({ currentPlanPricePaise: now.priceInPaise, newPlanPricePaise: picked.priceInPaise, washesUsed: active.washesUsed, pickupsUsed: active.pickupsUsed ?? 0 }) : picked?.priceInPaise ?? null;
+  const due = active && now && picked ? upgradePricePaise({ currentPlanPricePaise: now.priceInPaise, newPlanPricePaise: picked.priceInPaise, washesUsed: active.washesUsed, pickupsUsed: active.pickupsUsed ?? 0 }) : picked ? planPriceToday(visits, picked).payPaise : null;
   const save = () => void run(() => onSell(f.planId, f.by, f.ref.trim()), active && f.by === "upi_manual" ? "Saved. It waits for the UPI payment to be confirmed." : "Saved and marked paid.");
   return (
     <SidePanel open={open} title={active ? "Change plan" : "Sell a Club plan"} sub="Take the money first" onClose={onClose} foot={<button type="button" className="of-go" disabled={busy || due === null || said?.ok} onClick={save}>{busy ? "Saving" : due === null ? "Plan cannot be changed" : `${formatPaise(due)} taken`}</button>}>
       <Rows>{plans.map((p) => <Row key={p.id} onPress={() => setF({ ...f, planId: p.id })} title={p.name} end={p.id === f.planId ? "Chosen" : formatPaise(p.priceInPaise)} tone={p.id === f.planId ? "act" : "plain"} />)}</Rows>
       {active && due !== null ? <Note title={upgradePaysFullPrice(active) ? `They pay the full price, ${formatPaise(due)}` : `They pay the difference, ${formatPaise(due)}`}>{upgradePaysFullPrice(active) ? "They already used a wash or pickup. The plan they have now ends, and washes left on it are not carried over." : "The plan they have now ends."}</Note> : null}
+      {!active && picked && due !== null && due < picked.priceInPaise ? <Note title="Today's wash counts">{`It is the first of ${picked.includedWashes}. They pay ${formatPaise(due)} more.`}</Note> : null}
       <PaidWith by={f.by} options={PAID_BY} onBy={(by) => setF({ ...f, by })} reference={f.ref} onReference={(ref) => setF({ ...f, ref })} />
       <Said said={said} />
     </SidePanel>

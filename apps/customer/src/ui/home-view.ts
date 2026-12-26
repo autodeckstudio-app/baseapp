@@ -38,6 +38,8 @@ export type HomeViewProps = {
   /** One-tap studio contact: Call, WhatsApp, Directions. */
   quick?: Array<{ key: string; label: string; icon: NavIconName; onPress: () => void }>;
   banner?: ReactNode;
+  /** Today's wash can start a plan. Draws nothing when it cannot. */
+  clubToday?: ReactNode;
   /** The story circles: Today first when something was posted in the last 24 hours, then the five areas. */
   stories?: (gutter: number) => ReactNode;
   /** One compact campaign slot. Omit until there is real content. */

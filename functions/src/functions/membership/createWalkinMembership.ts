@@ -19,6 +19,9 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { createWalkinMembershipSchema } from "../../schemas/membership.js";
+import { freshGrant } from "../../lib/membership-grant.js";
+import { readInvite } from "../../lib/earned-gifts.js";
+import { readCountedWash } from "../../lib/counted-wash.js";
 import { clubLateRule } from "../../lib/club-late-rule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
@@ -86,6 +89,8 @@ export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAp
     const nowIso = now.toISOString();
     const { startDate, endDate } = membershipTermDates(now, MEMBERSHIP_DURATION_DAYS);
 
+    const invitedBy = await readInvite(tx, db, { code: data.friendCode, tenantId: user.claims.tenantId, customerId: data.customerId, now });
+    const counted = await readCountedWash(tx, db, { ask: data.countWash, plan, tenantId: user.claims.tenantId, customerId: data.customerId, endsWithDay: false, now });
     const membership: Membership = {
       id: membershipRef.id,
       tenantId: user.claims.tenantId,
@@ -93,20 +98,9 @@ export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAp
       planId: plan.id,
       tier: plan.tier,
       status: upiClaim ? "pending" : "active",
-      washesTotal: plan.includedWashes,
-      washesUsed: 0,
-      discountPercent: plan.discountPercent,
-      pickupsTotal: plan.freePickups ?? 0,
-      pickupsUsed: 0,
-      prioritySlot: plan.prioritySlot ?? false,
-      refreshesTotal: plan.includedInteriorRefreshes ?? 0,
-      refreshesUsed: 0,
+      ...freshGrant(plan, counted?.wash),
+      ...(invitedBy ? { invitedBy } : {}),
       ...lateRule,
-      // Snapshot the plan's wash binding only when it has one (absence =
-      // legacy global-flag behavior; Firestore rejects undefined values).
-      ...(plan.washServiceIds !== undefined
-        ? { washServiceIds: [...plan.washServiceIds] }
-        : {}),
       startDate: upiClaim ? null : startDate,
       endDate: upiClaim ? null : endDate,
       activatedAt: upiClaim ? null : nowIso,
@@ -127,7 +121,7 @@ export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAp
       bookingId: null,
       membershipId: membershipRef.id,
       customerId: data.customerId,
-      amount: plan.priceInPaise,
+      amount: counted?.toPayPaise ?? plan.priceInPaise,
       currency: "INR",
       method: data.method,
       status: upiClaim ? "pending" : "completed",
@@ -150,6 +144,7 @@ export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAp
 
     tx.set(claimRef, { tenantId: user.claims.tenantId, customerId: data.customerId, membershipId: membershipRef.id, updatedAt: nowIso });
     tx.set(membershipRef, membership);
+    if (counted) tx.update(counted.ref, { clubCountedOn: membershipRef.id, updatedAt: nowIso });
     tx.set(paymentRef, payment);
     writeAuditLog(tx, {
       action: "membership.purchased",
@@ -157,7 +152,7 @@ export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAp
       entityId: membershipRef.id,
       user,
       studioId: null,
-      after: { planId: plan.id, tier: plan.tier, priceInPaise: plan.priceInPaise, paymentId: paymentRef.id, via: "walkin" },
+      after: { planId: plan.id, tier: plan.tier, priceInPaise: plan.priceInPaise, paymentId: paymentRef.id, via: "walkin", ...(counted ? { countedJobId: counted.wash.jobId, countedPaise: counted.wash.paise } : {}) },
     });
     if (upiClaim) {
       writeAuditLog(tx, {

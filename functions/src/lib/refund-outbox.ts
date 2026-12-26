@@ -23,6 +23,7 @@ import type { Payment, ServiceJob, Booking } from "@autodeck/core";
 import { needsSecondApproval, secondApprovalBasisPaise } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import type { PaymentProvider } from "./payment-provider.js";
+import { countedWashHold } from "./counted-wash.js";
 import { verifyRefundAccounting } from "./refund-accounting.js";
 import { readMembershipForRefund, deactivateRefundedMembershipInTx, alertMembershipPartialRefundInTx, readUpgradePredecessorForRefund, restoreUpgradedPredecessorInTx } from "./membership-refund.js";
 
@@ -155,10 +156,12 @@ export async function planReserveInTx(
   // open a reservation whose job/booking records are missing, foreign-tenant,
   // or inconsistently linked - broken source records must stop money movement
   // before it starts, not after the provider was called.
+  let paidJob: ServiceJob | undefined, late = !!i.completingInThisTx;
   if (payment.jobId) {
     const jobSnap = await tx.get(db.collection(COLLECTIONS.jobs()).doc(payment.jobId));
     if (!jobSnap.exists) return { ok: false, code: "invalid", reason: `payment ${payment.id} job ${payment.jobId} missing` };
     const job = jobSnap.data() as ServiceJob;
+    paidJob = job;
     if (job.tenantId !== payment.tenantId) return { ok: false, code: "invalid", reason: `payment ${payment.id} job ${payment.jobId} tenant ${job.tenantId} != payment tenant ${payment.tenantId}` };
     if (payment.bookingId && job.bookingId !== payment.bookingId) return { ok: false, code: "invalid", reason: `payment ${payment.id} job ${payment.jobId} booking ${job.bookingId} != payment booking ${payment.bookingId}` };
   }
@@ -168,12 +171,15 @@ export async function planReserveInTx(
     if (!bookingSnap.exists) return { ok: false, code: "invalid", reason: `payment ${payment.id} booking ${payment.bookingId} missing` };
     const booking = bookingSnap.data() as Booking;
     if (booking.tenantId !== payment.tenantId) return { ok: false, code: "invalid", reason: `payment ${payment.id} booking ${payment.bookingId} tenant ${booking.tenantId} != payment tenant ${payment.tenantId}` };
-    if(booking.combinedPayment&&isLateCapture(booking,payment)){if(amount!==payment.amount)return{ok:false,code:'invalid',reason:'Money that arrived after the visit was cancelled goes back whole.'};}
+    if(booking.combinedPayment&&isLateCapture(booking,payment)){late=true;if(amount!==payment.amount)return{ok:false,code:'invalid',reason:'Money that arrived after the visit was cancelled goes back whole.'};}
     else if(booking.combinedPayment){const plan=(booking as Booking&{combinedReturn?:CombinedReturn}).combinedReturn,entry=plan?.entries.find(e=>e.key===i.combinedAllocationApproval?.entryKey);if(!i.combinedAllocationApproval||!plan||plan.status!=='awaiting_admin'||!entry||entry.paymentId!==payment.id||entry.method!=='razorpay_payment_link'||entry.returnPaise!==amount||entry.returnedPaise!==0||entry.requestId) return{ok:false,code:'conflict',reason:'Combined payments require the reviewed original-method allocation approval.'};
       // Rule C on a split visit: the second-admin limit applies to the booking's whole return, not to each payment's share.
       approvalBasisPaise=secondApprovalBasisPaise(amount,plan.refundPaise);}
 
   }
+  // Money that arrived twice always goes back; the money that paid for a wash now inside a Club plan does not.
+  const held = late ? null : await countedWashHold(tx, db, paidJob);
+  if (held) return { ok: false, code: "conflict", reason: held };
   const guardRef = requestsCol(db).doc(`active_${payment.id}`);
   const now = new Date().toISOString();
   // Transactional reads: a losing racer's snapshot conflicts with the

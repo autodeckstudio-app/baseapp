@@ -1,14 +1,14 @@
-import type { MembershipPlan } from "@autodeck/core";
+import type { CountedWash, MembershipPlan } from "@autodeck/core";
 
 /**
- * What a new membership starts with. Always the plan's own numbers, used count zero.
+ * What a new membership starts with. Always the plan's own numbers. Nothing is used yet, unless a wash paid today is its first one.
  * Owner rule (18 Oct): no washes carry forward. Unused washes end when the plan ends,
  * for a renewal and for an upgrade alike. Nothing here takes a previous plan as input on purpose.
  */
-export function freshGrant(plan: Pick<MembershipPlan, "includedWashes" | "freePickups" | "prioritySlot" | "discountPercent" | "includedInteriorRefreshes" | "washServiceIds">) {
+export function freshGrant(plan: Pick<MembershipPlan, "includedWashes" | "freePickups" | "prioritySlot" | "discountPercent" | "includedInteriorRefreshes" | "washServiceIds">, countedWash?: CountedWash | null) {
   return {
     washesTotal: plan.includedWashes,
-    washesUsed: 0,
+    washesUsed: countedWash ? 1 : 0,
     pickupsTotal: plan.freePickups ?? 0,
     pickupsUsed: 0,
     prioritySlot: plan.prioritySlot ?? false,
@@ -20,5 +20,6 @@ export function freshGrant(plan: Pick<MembershipPlan, "includedWashes" | "freePi
     ...(plan.washServiceIds !== undefined
       ? { washServiceIds: [...plan.washServiceIds] }
       : {}),
+    ...(countedWash ? { countedWash } : {}),
   };
 }

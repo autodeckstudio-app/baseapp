@@ -14,6 +14,7 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { getFirestore } from "firebase-admin/firestore";
 import type { AuditLog, Notification } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import { giveEarnedGifts } from "../../lib/earned-gifts.js";
 import { buildNotification, buildStaffAlerts } from "../../lib/notification-events.js";
 
 const FIRESTORE_ALREADY_EXISTS = 6;
@@ -28,6 +29,7 @@ export const onAuditLogCreated = onDocumentCreated(
     const logId = event.params.logId;
     const db = getFirestore();
 
+    await giveEarnedGifts(db, log);
     const draft = await buildNotification(db, log);
     // Staff alerts (e.g. every price edit alerts the office admins) fan out
     // alongside the customer notification; either or both may exist.

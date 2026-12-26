@@ -9,6 +9,7 @@ import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js"
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
+import { releaseCountedWash } from "../../lib/counted-wash.js";
 import { cancelMembershipSchema } from "../../schemas/membership.js";
 
 export const cancelMembership = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -44,6 +45,7 @@ export const cancelMembership = onCall({ region: "asia-south1", enforceAppCheck:
       updatedAt: now,
     });
 
+    releaseCountedWash(tx, db, membership);
     writeAuditLog(tx, {
       action: "membership.cancelled",
       entityType: "Membership",

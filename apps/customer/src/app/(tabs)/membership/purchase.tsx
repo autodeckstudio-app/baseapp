@@ -1,3 +1,4 @@
+import { forgetFriendCode, friendCodeFor } from "../../../lib/friend-code";
 import { rulesChanged, useBookingRules } from "../../../hooks/useBookingRules";
 import {MembershipActivationTerms,MembershipUpgradeTerms} from "../../../ui/MembershipTerms";
 import { useReduceMotion } from "../../../lib/reduce-motion";
@@ -5,17 +6,18 @@ import { useState, useEffect, useRef } from "react";
 import { View, Modal, ScrollView } from "react-native";
 import { PlanHolds } from "../../../ui/ClubPlans";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
-import { Section } from "../../../ui/floor";
+import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
-import { clubWashLine, pickupsLostOnUpgrade, upgradePaysFullPrice, upgradePricePaise, washesLostOnUpgrade, type Membership, type MembershipPlan } from "@autodeck/core";
+import { clubWashLine, pickupsLostOnUpgrade, upgradePaysFullPrice, upgradePricePaise, isNewFriend, normaliseReferralCode, washThatCounts, washesLostOnUpgrade, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
 import { useExperienceTheme } from "@autodeck/ui/native";
-import { Button, InformationFacts, Loading, Notice, Screen, T, rupees , ButtonRow } from "../../../ui/kit";
+import { washesWaiting } from "../../../ui/ClubToday";
+import { Button, Field, InformationFacts, Loading, Notice, Screen, T, rupees , ButtonRow } from "../../../ui/kit";
 import { db } from "../../../lib/firebase";
 import { purchaseMembership, upgradeMembership, generateIdempotencyKey } from "../../../lib/membership-service";
-import { listenToMyMemberships } from "../../../lib/home-service";
+import { listenToMyJobs, listenToMyMemberships } from "../../../lib/home-service";
 import { payWithPaymentLink } from "../../../lib/razorpay-checkout";
 import { useAuth } from "../../../hooks/useAuth";
 import { carryOverLine } from "../../../lib/membership-rules";
@@ -73,6 +75,7 @@ export default function PurchaseMembershipScreen() {
       (memberships) => {
         if(!alive)return;setExisting(memberships.find((m) => m.status === "pending") ?? memberships.find((m) => m.status === "active") ?? null);
         setActive(memberships.find((m) => m.status === "active") ?? null);
+        setHadPlan(memberships.some((m) => m.activatedAt));
       },
       () => undefined,
     );return()=>{alive=false;stop()};
@@ -86,6 +89,18 @@ export default function PurchaseMembershipScreen() {
     return () => { alive = false; };
   }, [active?.planId]);
   const upgradeQuote = plan && active && activePlan ? upgradePricePaise({ currentPlanPricePaise: activePlan.priceInPaise, newPlanPricePaise: plan.priceInPaise, washesUsed: active.washesUsed, pickupsUsed: active.pickupsUsed ?? 0 }) : null;
+  // Today's paid wash is the first one of the plan, and a friend's code counts only for someone new.
+  const [jobs, setJobs] = useState<ServiceJob[] | null>(null), [hadPlan, setHadPlan] = useState(true);
+  useEffect(() => {
+    setJobs(null);if (!uid || !tenantId) return;let alive=true;
+    const stop=listenToMyJobs(tenantId, uid, (rows) => { if (alive) setJobs(rows); }, () => undefined);return()=>{alive=false;stop()};
+  }, [uid, tenantId]);
+  const counted = plan ? (jobs ?? []).flatMap((j) => { const w = washThatCounts(j, plan); return w ? [{ jobId: j.id, ...w }] : []; })[0] ?? null : null;
+  const newHere = jobs !== null && !hadPlan && isNewFriend(jobs);
+  const [friend, setFriend] = useState<string | null>(null);
+  const waiting = auth.status === "ready" ? friendCodeFor(auth.user.uid) : null;
+  const friendText = friend ?? waiting ?? "", friendCode = newHere ? normaliseReferralCode(friendText) : null;
+  const friendWrong = newHere && friendText.trim() !== "" && !friendCode;
   const pendingIsUpgrade = existing?.status === "pending" && Boolean(existing.upgradeFromMembershipId);
 
   // Reachable only from the Confirm upgrade button in the pop-up.
@@ -120,7 +135,8 @@ export default function PurchaseMembershipScreen() {
     setError(null);
     try {
       // A pending upgrade is paid again through the same call (the server replays it, never makes a second one).
-      const result = pendingIsUpgrade ? await upgradeMembership(plan.id, method, idempotencyKey.current, rulesVersion) : await purchaseMembership(plan.id, method, idempotencyKey.current, rulesVersion);
+      const result = pendingIsUpgrade ? await upgradeMembership(plan.id, method, idempotencyKey.current, rulesVersion) : await purchaseMembership(plan.id, method, idempotencyKey.current, rulesVersion, { ...(counted ? { countWash: { jobId: counted.jobId, toPayPaise: counted.toPayPaise } } : {}), ...(friendCode ? { friendCode } : {}) });
+      if (friendCode) forgetFriendCode();
       if(!current())return;
       if (method === "razorpay_payment_link") {
         if (!result.paymentId) throw new Error("Payment is not ready. Please try again.");
@@ -211,10 +227,12 @@ export default function PurchaseMembershipScreen() {
 
   return (
     <Screen header={plate(plan.name, "Pay here, or at the studio")} bottomClearance={DOCK_ROOM}
-      dock={<Dock price={rupees(plan.priceInPaise)} sub="A month"
-        other={{ label: "At studio", busy: purchasing && paymentAction === "cash", disabled: purchasing, onPress: () => void handlePurchase("cash") }}
-        main={{ label: "Pay online", busy: purchasing && paymentAction === "razorpay_payment_link", disabled: purchasing, onPress: () => void handlePurchase("razorpay_payment_link") }} />}>
+      dock={<Dock price={rupees(counted?.toPayPaise ?? plan.priceInPaise)} sub={counted ? "Today only" : "A month"}
+        other={{ label: "At studio", busy: purchasing && paymentAction === "cash", disabled: purchasing || friendWrong, onPress: () => void handlePurchase("cash") }}
+        main={{ label: "Pay online", busy: purchasing && paymentAction === "razorpay_payment_link", disabled: purchasing || friendWrong, onPress: () => void handlePurchase("razorpay_payment_link") }} />}>
+      {counted ? <Panel testID="counted-wash"><PanelRow object="wash" title="Today's wash counts" sub={`It is the first of your ${plan.includedWashes}, and ${washesWaiting(plan.includedWashes - 1)}. Pay today, or the full price applies.`} value={`- ${rupees(counted.paise)}`} /></Panel> : null}
       <Section name="What you get each month"><PlanHolds plan={col} /></Section>
+      {newHere ? <Field label="A friend's code (optional)" value={friendText} onChangeText={setFriend} autoCapitalize="characters" placeholder="AD2K7QX" maxLength={12} {...(friendWrong ? { error: "That does not look like a code" } : {})} /> : null}
       <MembershipActivationTerms rollover={carryOverLine()} discounted={plan.discountPercent>0} late={clubWashLine(rules)}/>
       {error ? <Notice title="Purchase failed" body={error} /> : null}
     </Screen>

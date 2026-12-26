@@ -3,7 +3,7 @@
 import { httpsCallable } from "firebase/functions";
 import { collection, doc, getDoc, getDocs, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
 import { getEffectiveMembershipStatus } from "@autodeck/core";
-import type { Customer, Membership, MembershipPlan, MembershipRefreshUsage, MembershipTier, Payment } from "@autodeck/core";
+import type { Customer, Membership, MembershipPlan, MembershipRefreshUsage, MembershipTier, Payment, ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "./firebase";
 
@@ -127,7 +127,7 @@ export async function confirmMembershipPayment(input: { membershipId: string; me
   await fn(input);
 }
 
-export async function createWalkinMembership(input: { customerId: string; planId: string; method: "cash" | "upi_manual" | "bank_transfer"; manualReference?: string | undefined }): Promise<{ membershipId: string; paymentId: string }> {
+export async function createWalkinMembership(input: { customerId: string; planId: string; method: "cash" | "upi_manual" | "bank_transfer"; manualReference?: string | undefined; countWash?: { jobId: string; toPayPaise: number } | null; friendCode?: string | null }): Promise<{ membershipId: string; paymentId: string }> {
   const fn = httpsCallable<typeof input, { membershipId: string; paymentId: string }>(functions, "createWalkinMembership");
   const result = await fn(input);
   return result.data;
@@ -141,6 +141,11 @@ export async function adminUpgradeMembership(input: { customerId: string; planId
 export async function adminSellGift(input: { customerId: string; method: "cash" | "bank_transfer"; manualReference?: string | undefined }): Promise<{ giftId: string; amountPaise: number; code: string }> {
   const fn = httpsCallable<typeof input, { giftId: string; amountPaise: number; code: string }>(functions, "adminSellGift");
   return (await fn(input)).data;
+}
+
+/** Their visits, to see whether a wash paid today counts towards a plan. */
+export async function visitsOf(tenantId: string, customerId: string): Promise<ServiceJob[]> {
+  return (await getDocs(query(collection(db, COLLECTIONS.jobs()), where("tenantId", "==", tenantId), where("customerId", "==", customerId)))).docs.map((d) => d.data() as ServiceJob);
 }
 
 /** Normalize an Indian mobile entry to the stored "+91..." form. */

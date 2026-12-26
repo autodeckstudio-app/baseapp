@@ -22,11 +22,17 @@ it("a new car needs every detail; a saved car sends only what is written", () =>
   expect(carToSave({ ...empty, reg: "gj 01-ab 1234", year: "2021", make: "Kia", model: "Seltos", color: "Blue" }, true)).toMatchObject({ registrationNumber: "GJ01AB1234", year: 2021, make: "Kia" });
 });
 
-const plans = [{ id: "a", name: "Silver", priceInPaise: 100000 }, { id: "b", name: "Gold", priceInPaise: 250000 }] as never;
+const plans = [{ id: "a", name: "Silver", priceInPaise: 100000, includedWashes: 4 }, { id: "b", name: "Gold", priceInPaise: 250000, includedWashes: 6 }] as never;
+it("a wash paid today is taken off the plan", async () => {
+  const now = new Date().toISOString();
+  const wash = { id: "j", status: "DELIVERED", paymentStatus: "paid", sealedAt: now, statusHistory: [], serviceId: "svc-wash-regular", totalAmount: 60000, priceBreakdown: { basePrice: 60000, scopeAdjustment: 0, addOns: [], subtotal: 60000, membershipDiscount: null, tax: 0, taxRatePercent: 0, pickupFee: 0, dropFee: 0, total: 60000 } } as never;
+  const r = await show(<ClubPanel {...shut} plans={plans} active={undefined} now={undefined} visits={[wash]} onSell={async () => undefined} />);
+  expect(text(r)).toContain("Today's wash counts"); expect(text(r)).toContain("₹400 taken");
+});
 it("moving up a plan costs the difference, or the full price once a wash is used", async () => {
   for (const [washesUsed, due, words] of [[0, "₹1,500", "They pay the difference"], [1, "₹2,500", "They pay the full price"]] as const) {
     const sell = vi.fn(async () => undefined);
-    const r = await show(<ClubPanel {...shut} plans={plans} active={{ planId: "a", washesUsed, pickupsUsed: 0 } as unknown as Membership} now={(plans as { id: string }[])[0] as never} onSell={sell} />);
+    const r = await show(<ClubPanel {...shut} plans={plans} active={{ planId: "a", washesUsed, pickupsUsed: 0 } as unknown as Membership} now={(plans as { id: string }[])[0] as never} visits={[]} onSell={sell} />);
     await press(r, "Gold");
     expect(text(r)).toContain(words);
     await press(r, `${due} taken`);

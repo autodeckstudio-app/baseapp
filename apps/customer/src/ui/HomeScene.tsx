@@ -54,6 +54,7 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
   const press: Record<string, () => void> = { shine: p.book?.onPress ?? p.onBook, protection: () => p.onCategory("paint"), health: () => p.onCategory("garage") };
   const noHistory = !event && (!p.cars.length || (p.care?.every((c) => c.value === null) ?? true));
   return <>
+    {p.clubToday}
     {p.banner ? <View style={{ gap: 12 }}>{p.banner}</View> : null}
     {p.stories ? <View style={{ marginHorizontal: -gutter }}>{p.stories(gutter)}</View> : null}
 

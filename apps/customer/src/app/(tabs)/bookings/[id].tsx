@@ -11,7 +11,9 @@ import{verifyMyCustomerDocId}from'../../../lib/auth-service';
 import { bookingPayOutcomeMessage } from "../../../lib/native-pay-core";
 import { listOwnerKey } from "../../../lib/owner-key";
 import { useMinuteNow } from "@autodeck/ui/clock";
-import { carLook, isToCollect, jobDuePaise, membershipCoveredLabel, visitTiming, customerTimingLine } from "@autodeck/core";
+import { carLook, isToCollect, jobDuePaise, membershipCoveredLabel, nextVisitDay, visitTiming, customerTimingLine } from "@autodeck/core";
+import { formatDateShort } from "@autodeck/ui";
+import { ClubToday } from "../../../ui/ClubToday";
 import { manualRefundNotice } from "../../../lib/manual-refund-notice";
 import { formatServiceTime } from "../../../lib/duration";
 import { invoiceHref } from "../../../lib/invoice-display";
@@ -416,7 +418,12 @@ export default function BookingDetailScreen() {
   const showOff = { label: "Show it off", icon: "share" as const, onPress: () => void showItOff(look, car ? `${car.make} ${car.model}` : "My car").then((r) => setShareNote(r === "saved" ? "Picture saved" : r === "failed" ? "Try again" : null)) };
   const reachedNow = sharedProgress?.status ?? job?.status ?? "";
   const liveMinutes = job && !job.visitId && !stay ? minutesLeft(job.estimatedEndAt, minuteNow) : null;
-  const again = { label: "Book again", onPress: () => { if (mockWriteBlocked()) return; router.push(`/(tabs)/book/${booking.serviceId}`); } };
+  // The next one is a tap away: the same service and car, opened on the day it is likely due.
+  const washing = svc?.category === "washing" || (svc?.category as string | undefined) === "detailing";
+  const doneOn = booking.status === "COMPLETED" ? job?.sealedAt ?? booking.scheduledAt : null;
+  const nextDay = washing ? nextVisitDay(doneOn ? [doneOn] : [], !!booking.membershipWashUsed, minuteNow) : null;
+  const bookNext = () => { if (mockWriteBlocked()) return; router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId: booking.serviceId, vehicleId: booking.vehicleId, ...(nextDay ? { day: nextDay } : {}) } }); };
+  const again = { label: "Book again", onPress: bookNext };
   const words: Pick<Parameters<typeof VisitScene>[0], "picture" | "title" | "sub" | "main" | "other" | "big" | "step" | "reached" | "cover"> =
     // The cover stays the same picture after it came off here, so the car is never drawn twice.
     ready_ && (justNow || !wasUnveiled(booking.id)) ? { picture: "covered", cover: <CoverPull look={look} handle={cover} onOff={() => { rememberUnveiled(booking.id); setUnveiled(booking.id); }} />,
@@ -456,6 +463,8 @@ export default function BookingDetailScreen() {
         />
       ) : null}
       {showCode ? <CheckInCode id={booking.id} /> : null}
+      {job && !job.visitId && authB.status === "ready" ? <ClubToday tenantId={authB.claims.tenantId} customerId={authB.customerDocId} jobs={[job]} /> : null}
+      {job?.status === "READY_FOR_DELIVERY" && !job.visitId && nextDay && svc?.active ? <Panel testID="next-visit"><PanelRow object="bookings" title={`Next ${svc.category === "washing" ? "wash" : "visit"}`} sub={`Around ${formatDateShort(`${nextDay}T06:30:00Z`)}`} word="Book" onPress={bookNext} /></Panel> : null}
       <Panel testID="booking-identity">
         <PanelRow object="bookings" title={svc?.name ?? "Service visit"} sub={`${displayDate}, ${displayTime}`} word={liveStage ? null : missed ? "Missed" : waits ? "Needs a new time" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : undefined} />
         <PanelRow object="garage" title={carLine} sub={`Booking ${bookingCode(booking.id)}`} />

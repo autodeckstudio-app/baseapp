@@ -14,8 +14,11 @@ describe("no washes carry forward (owner rule, 18 Oct)", () => {
   it("a new plan, renewal or upgrade starts from the plan's own numbers", () => {
     expect(freshGrant(plan(540000, 6, 3))).toMatchObject({ washesTotal: 6, washesUsed: 0, pickupsTotal: 3, pickupsUsed: 0 });
   });
-  it("freshGrant takes no previous membership, so nothing can be carried", () => {
-    expect(freshGrant.length).toBe(1);
+  it("freshGrant takes the plan and at most a wash paid today, never a previous membership", () => {
+    expect(freshGrant.length).toBe(2);
+    expect(freshGrant(plan(90000, 2), { jobId: "j", paise: 60000, day: "2026-12-26" } as never)).toMatchObject({ washesTotal: 2, washesUsed: 1 });
+    // An upgrade has a plan to end already: it never counts a wash as well.
+    for (const f of ["upgradeMembership", "adminUpgradeMembership"]) expect(readFileSync(join(__dirname, `../../functions/membership/${f}.ts`), "utf8")).toContain("freshGrant(plan),");
   });
   it("every place that sets washesTotal uses the plan's includedWashes", () => {
     const bad: string[] = [];

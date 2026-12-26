@@ -81,6 +81,6 @@ describe("Club", () => {
     const r = await draw(<SellPlanPanel open plans={[plan()]} onClose={noop} find={async () => null} addCustomer={addCustomer} sell={sell} />);
     await type(r, "Customer mobile number", "9800000123"); await type(r, "Name", "Dev"); await type(r, "Email", "dev@example.test"); await press(r, "Gold");
     await press(r, "Take ₹1,499"); expect(text(r)).toContain("No internet"); await press(r, "Take ₹1,499");
-    expect(addCustomer).toHaveBeenCalledTimes(1); expect(sell).toHaveBeenCalledTimes(2); expect(sell).toHaveBeenLastCalledWith({ customerId: "n", planId: "p", pay: { method: "cash" } });
+    expect(addCustomer).toHaveBeenCalledTimes(1); expect(sell).toHaveBeenCalledTimes(2); expect(sell).toHaveBeenLastCalledWith({ customerId: "n", planId: "p", pay: { method: "cash" }, countWash: null, friendCode: null });
   });
 });

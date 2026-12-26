@@ -1,9 +1,10 @@
-/** Referral codes and rules, shared by the customer app and the server so both compute the same code. */
+// Bring a friend (owner, 26 Dec 2026): when a friend who is new to AutoDeck joins the Club and has the first wash, the
+// person who sent them gets a Regular Wash. Codes are shared by the app and the server so both work out the same one.
+import type { ServiceJob } from "./types/job.js";
+import { membershipDay } from "./membership-calendar.js";
 
-/** The friend's reward: their first booking of a wash service is free (main service only; extras are charged). */
-export const REFERRAL_FRIEND_SERVICE_CATEGORY = "washing" as const;
-/** The sharer's reward once the friend's free wash is delivered: Rs 100 off their next bill (owner, 10 Dec 2026). */
-export const REFERRAL_SHARER_CREDIT_PAISE = 10000;
+/** The most washes one person can earn this way in a year. */
+export const FRIEND_WASHES_A_YEAR = 5;
 
 // No 0, 1, I or O so a code read aloud or typed from a message is hard to get wrong.
 const ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -31,18 +32,11 @@ export function normaliseReferralCode(input: string): string | null {
   return REFERRAL_CODE_RE.test(c) ? c : null;
 }
 
-export type ReferralRedemptionStatus = "redeemed" | "rewarded";
-/** referralRedemptions/{tenantId}__{friendCustomerId}: one free wash per friend, ever. Server only. */
-export interface ReferralRedemption {
-  id: string;
-  tenantId: string;
-  code: string;
-  referrerId: string;
-  friendId: string;
-  bookingId: string;
-  status: ReferralRedemptionStatus;
-  createdAt: string;
-  updatedAt: string;
-}
+/** New to AutoDeck: no finished visit before today. Today's own first wash does not count against them. */
+export const isNewFriend = (visits: readonly Pick<ServiceJob, "status" | "sealedAt" | "createdAt">[], now: Date | number | string = new Date()): boolean =>
+  !visits.some((v) => v.status === "DELIVERED" && membershipDay(v.sealedAt ?? v.createdAt) < membershipDay(now));
+
+/** Kept on the friend's plan until the first wash is done. `result` says what happened, for the office. */
+export interface ClubInvite { code: string; customerId: string; result?: "given" | "not_new" | "limit" }
 /** referralCodes/{code}: which customer owns a code. Server only. */
 export interface ReferralCodeRecord { code: string; tenantId: string; customerId: string; uid: string; createdAt: string }

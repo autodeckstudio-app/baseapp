@@ -4,7 +4,7 @@ import type { Membership, MembershipPlan, MembershipUsage, PaymentMethod } from 
 
 type GetMembershipPlansOutput = { plans: MembershipPlan[] };
 
-type PurchaseMembershipInput = { planId: string; method: PaymentMethod; idempotencyKey: string; rulesVersion?: number | undefined };
+type PurchaseMembershipInput = { planId: string; method: PaymentMethod; idempotencyKey: string; rulesVersion?: number | undefined; countWash?: { jobId: string; toPayPaise: number }; friendCode?: string };
 type PurchaseMembershipOutput = { membershipId: string; paymentId: string; paymentUrl: string | null };
 
 type GetMyMembershipsOutput = { memberships: Membership[] };
@@ -26,17 +26,19 @@ export async function purchaseMembership(
   method: PaymentMethod,
   idempotencyKey: string,
   rulesVersion?: number,
+  /** Today's paid wash to count, with the price shown, and the code of the friend who sent them. The server checks both. */
+  extra: Pick<PurchaseMembershipInput, "countWash" | "friendCode"> = {},
 ): Promise<PurchaseMembershipOutput> {
   const fn = httpsCallable<PurchaseMembershipInput, PurchaseMembershipOutput>(
     functions,
     "purchaseMembership",
   );
-  try { return (await fn({ planId, method, idempotencyKey, rulesVersion })).data; }
+  try { return (await fn({ planId, method, idempotencyKey, rulesVersion, ...extra })).data; }
   catch (error) {
     if ((error as {code?: string}).code !== "functions/already-exists") throw error;
     // A competing first request may have committed this customer's pending record.
     // Replay the same request once to read its IDs instead of showing a false failure.
-    return (await fn({ planId, method, idempotencyKey, rulesVersion })).data;
+    return (await fn({ planId, method, idempotencyKey, rulesVersion, ...extra })).data;
   }
 }
 

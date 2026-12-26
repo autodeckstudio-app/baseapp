@@ -1,4 +1,4 @@
-// Gift a wash, client side. Off until the functions, index and payment keys are live (see docs/SERVER-DEPLOY-CHECKLIST.md).
+// Gift a wash, client side.
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { GIFT_SERVICE_ID, type GiftState } from "@autodeck/core";
 

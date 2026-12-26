@@ -9,7 +9,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { z } from "zod";
 import type { Customer, Payment } from "@autodeck/core";
-import { giftExpiry } from "@autodeck/core";
+import { giftBookedByMessage, giftExpiry } from "@autodeck/core";
 import {
   GIFT_PRICE_CATEGORY, GIFT_SERVICE_ID, giftState, type Gift, type Service, type StudioConfig,
 } from "@autodeck/core";
@@ -54,7 +54,7 @@ export async function giftPricePaise(db: FirebaseFirestore.Firestore, tenantId: 
 
 /** What a client may see of a gift. Never the hash. */
 function view(g: Gift, now: number) {
-  return { id: g.id, serviceId:g.serviceId, serviceName:g.serviceName ?? (g.serviceId===GIFT_SERVICE_ID?"Foam wash":"Gifted service"), state: giftState(g, now), tail: g.codeTail, amountPaise: g.amountPaise, expiresAt: g.expiresAt, purchasedAt: g.purchasedAt, redeemedAt: g.redeemedAt, refundRequested: g.refundRequested, refundable: false };
+  return { id: g.id, serviceId:g.serviceId, serviceName:g.serviceName ?? (g.serviceId===GIFT_SERVICE_ID?"Foam wash":"Gifted service"), state: giftState(g, now), tail: g.codeTail, amountPaise: g.amountPaise, expiresAt: g.expiresAt, purchasedAt: g.purchasedAt, redeemedAt: g.redeemedAt, refundRequested: g.refundRequested, refundable: false, earned: g.earned ? { why: g.earned.why, fromDay: g.earned.fromDay ?? null, vehicleId: g.earned.vehicleId ?? null, weekdaysOnly: !!g.earned.weekdaysOnly } : null, byMessage: giftBookedByMessage(g) };
 }
 
 /** Buyer starts a gift. Makes the gift and its payment (both unpaid) and returns the payment id for checkout. The code is made now but

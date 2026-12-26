@@ -28,7 +28,7 @@ describe("customer booking copy", () => {
     expect(copy).toMatchObject({ id: "b1", status: "CONFIRMED", totalAmount: 70000, notes: "Please call before" });
     expect(copy["quoteAnsweredByOffice"]).toEqual({ channel: "phone", at: "2026-12-20T10:00:00Z" });
     expect(copy["rescheduleRequest"]).toMatchObject({ status: "declined", note: "can we move it", requestedDate: "2026-12-24" });
-    expect(copy["referral"]).toEqual({ redemptionId: "r1" });
+    expect(copy["referral"]).toBeUndefined();
   });
 });
 

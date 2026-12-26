@@ -21,6 +21,7 @@ import type {
   AdminApprovalRequest,
   AuditLog,
   Booking,
+  Gift,
   ServiceJob,
   Payment,
   Invoice,
@@ -358,6 +359,21 @@ export async function buildNotification(
         body: `Your ${cap(membership.tier)} membership is active.`,
         entityType: "Membership",
         entityId: membership.id,
+      };
+    }
+
+    case "gift.earned": {
+      const gift = (await db.collection(COLLECTIONS.gifts()).doc(log.entityId).get()).data() as Gift | undefined;
+      if (!gift?.earned) return null;
+      const until = gift.expiresAt ? formatDateIST(gift.expiresAt) : "";
+      return {
+        userId: gift.buyerId,
+        type: "gift_earned",
+        ...(gift.earned.why === "care"
+          ? { title: "Your care wash is ready to book", body: `One ${gift.serviceName ?? "wash"} for the car we protected, from ${formatDateIST(`${gift.earned.fromDay}T06:30:00Z`)} to ${until}.` }
+          : { title: "Your friend joined the Club", body: `A ${gift.serviceName ?? "wash"} is yours. Book it Monday to Friday, until ${until}.` }),
+        entityType: "Gift",
+        entityId: gift.id,
       };
     }
 
