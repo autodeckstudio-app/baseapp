@@ -3,7 +3,7 @@ import { httpsCallable } from "firebase/functions";
 import { collection, query, where, orderBy, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import type { ApprovalRequest, Service } from "@autodeck/core";
+import type { ApprovalRequest, Service, Supply } from "@autodeck/core";
 
 type CreateApprovalInput = { jobId: string; reason: string; quantity?: number } & ({ serviceId: string } | { lines: { kind: "part" | "labour"; label: string; amountPaise: number }[]; workMinutes?: number });
 type CreateApprovalOutput = { approvalId: string };
@@ -81,7 +81,7 @@ export async function getActiveServices(options?:{catalogueOnly?:boolean}): Prom
 }
 
 /** Accepted, price-safe publication for new work, also when Admin signs in to Studio. */
-export async function getPublishedServices():Promise<{services:Service[];publishId:string|null}>{
- const result=await httpsCallable<{staffPublication:true},{services:Service[];cataloguePublication?:{publishId:string}}>(functions,'getServiceCatalogue')({staffPublication:true});
- return {services:alignedCustomerServices(result.data.services).filter(s=>s.catalogueEntryKind!=='enquiry'),publishId:result.data.cataloguePublication?.publishId??null};
+export async function getPublishedServices():Promise<{services:Service[];publishId:string|null;supply:Record<string,Supply>}>{
+ const result=await httpsCallable<{staffPublication:true},{services:Service[];supply?:Record<string,Supply>;cataloguePublication?:{publishId:string}}>(functions,'getServiceCatalogue')({staffPublication:true});
+ return {services:alignedCustomerServices(result.data.services).filter(s=>s.catalogueEntryKind!=='enquiry'),publishId:result.data.cataloguePublication?.publishId??null,supply:result.data.supply??{}};
 }

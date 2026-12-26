@@ -14,7 +14,8 @@ export function vendorFor(serviceId: string, desk: Pick<OrdersDesk, "stock" | "v
   return desk.vendors.find((v) => v.id === set) ?? (brand ? desk.vendors.find((v) => v.active && v.brands.some((b) => sameBrand(b, brand))) : undefined) ?? null;
 }
 /** "Garware Premium", without saying the brand twice. */
-export const productName = (name: string, brand: string | null): string => (brand && !name.toLowerCase().startsWith(brand.toLowerCase()) ? `${brand} ${name}` : name);
+const plain = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+export const productName = (name: string, brand: string | null): string => (brand && !plain(name).startsWith(plain(brand)) ? `${brand} ${name}` : name);
 
 export type ToBuy = { vendor: Vendor | null; orders: OrderLine[]; low: ProductStock[] };
 /** One group for each vendor, so several products go in one message. Work without a vendor yet comes last. */

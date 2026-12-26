@@ -37,20 +37,26 @@ export async function saveCarSize(vehicleId: string, category: VehicleCategory):
   await httpsCallable<{ vehicleId: string; category: VehicleCategory }, unknown>(functions, "updateVehicle")({ vehicleId, category });
 }
 
-type CalculateServicePriceInput = { serviceId: string; vehicleCategory: VehicleCategory };
+type CalculateServicePriceInput = { serviceId: string; vehicleCategory: VehicleCategory; extraServiceIds?: string[] };
 type CalculateServicePriceOutput = { breakdown: PriceBreakdown; snapshot: PriceSnapshot };
 
 // Reuses the exact same pricing engine as bookings — never computed client-side.
 export async function previewServicePrice(
   serviceId: string,
   vehicleCategory: VehicleCategory,
+  extraServiceIds: string[] = [],
 ): Promise<CalculateServicePriceOutput> {
   const fn = httpsCallable<CalculateServicePriceInput, CalculateServicePriceOutput>(
     functions,
     "calculateServicePrice",
   );
-  const result = await fn({ serviceId, vehicleCategory });
+  const result = await fn({ serviceId, vehicleCategory, ...(extraServiceIds.length ? { extraServiceIds } : {}) });
   return result.data;
+}
+
+/** None on the shelf: half is paid in cash now and it goes on the Office's list to order. The time is picked once it is here. */
+export async function orderForWalkin(input: { serviceId: string; extraServiceIds?: string[]; vehicleId: string; vehicleCategory: VehicleCategory; studioId: string; idempotencyKey: string; notes?: string; expectedTotalPaise: number; expectedPayNowPaise: number; rulesVersion: number; counter: { customerId: string; method: "cash" } }): Promise<void> {
+  await httpsCallable(functions, "orderProduct")(input);
 }
 
 // createWalkinJob already exists in studio-service.ts — reused from there,

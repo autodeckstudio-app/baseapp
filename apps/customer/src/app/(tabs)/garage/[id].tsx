@@ -1,3 +1,4 @@
+import { orderWords } from "../../../lib/order-words";
 import { StatePanel } from "../../../ui/StatePanel";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
@@ -594,7 +595,7 @@ export default function VehicleDetailScreen() {
       ) : null}
       {!editing && upcomingBookings.length > 0 ? (
         <Section name="Next visits"><Panel>
-          {upcomingBookings.map((b) => <PanelRow key={b.id} object="bookings" title={needsNewTime(b) ? "Pick a new time" : `${formatDate(b.scheduledDate)}, ${b.scheduledTime}`} sub={[(b.lines ?? []).map((l) => l.name).filter(Boolean).join(" + "), BOOKING_WORD[b.status]].filter(Boolean).join(", ")} word="Open" onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} />)}
+          {upcomingBookings.map((b) => <PanelRow key={b.id} object="bookings" title={orderWords(b)?.title ?? (needsNewTime(b) ? "Pick a new time" : `${formatDate(b.scheduledDate)}, ${b.scheduledTime}`)} sub={[(b.lines ?? []).map((l) => l.name).filter(Boolean).join(" + "), orderWords(b)?.word ?? BOOKING_WORD[b.status]].filter(Boolean).join(", ")} word="Open" onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} />)}
         </Panel></Section>
       ) : !editing ? bookingsReady===contextKey ? <StatePanel icon="bookings" title="No visit booked" body="Pick a service when you are ready." /> : <T role="caption" tone="secondary">Checking your next visits…</T> : null}
       {!editing && !vehicle.category ? (

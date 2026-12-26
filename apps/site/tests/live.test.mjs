@@ -22,6 +22,8 @@ test("the menu is grouped by kind of work and shows the lowest price", async () 
   assert.equal(live.startsAt(list, "sprayed-film"), "Price after a look");
   assert.equal(live.startsAt(list, "glass"), "Price after a look");
   assert.equal(live.startsAt(list, "wash"), "");
+  answer({ services: [row("a", "₹1", "PPF"), row("b", "₹2", "PPF"), row("c", "₹3", "PPF")], supply: { a: "stock", b: "order", c: 4 } });
+  assert.deepEqual((await live.liveServices(true)).map((s) => s.supply), ["stock", "order", null]);
 });
 test("a menu that cannot be read is an error, never an empty menu, and the next try starts fresh", async () => {
   answer({}, false); await assert.rejects(live.liveServices(true));

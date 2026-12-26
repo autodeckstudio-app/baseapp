@@ -1,7 +1,7 @@
 // One service: the result first, then what you get, who it is for, what fits next to it, how the visit goes, and one
 // button. Everything longer waits behind a word. The bay time of a service is never shown (owner, 12 Nov).
 import { View } from "react-native";
-import { SERVICE_GUIDES, goesWith, levelOfService, sameBrand, serviceBrand, paintOfLook, pricedByRequest, serviceKind, visitAfterCare, visitClash, visitQuestions, type CarLook, type Service } from "@autodeck/core";
+import { SERVICE_GUIDES, goesWith, levelOfService, sameBrand, serviceBrand, paintOfLook, pricedByRequest, serviceKind, visitAfterCare, visitClash, visitQuestions, type CarLook, type Service, type Supply } from "@autodeck/core";
 import type { VisitCart } from "../../hooks/useVisitCart";
 import type { VisitPrice } from "../../hooks/useVisitPrice";
 import { visitTips } from "../../lib/after-visit";
@@ -27,6 +27,8 @@ export interface ServiceViewProps {
   visit: VisitPrice;
   /** The price for this car in paise when it is already known. */
   amount: number | null;
+  /** We have the product, we order it, or null when the studio does not count it. */
+  supply: Supply | null;
   /** The price on the menu, shown while the server confirms and to guests. */
   menuPrice: string | null;
   price: (s: Service) => string | null;
@@ -82,7 +84,7 @@ export function serviceDock(p: ServiceViewProps): { price: string | null; sub: s
   return {
     price: total === null ? p.menuPrice : rupees(total),
     sub: count > 1 && inVisit ? `${count} services, one visit` : month ? month.replace(/^a/, "A") : p.car ? `For your ${p.car.model}` : null,
-    main: { label: "Pick a time", onPress: () => (inVisit && cart.state.scopeIssue ? p.onReview() : p.onBook(inVisit ? cart.ids : [s.id])), disabled: total === null },
+    main: { label: p.supply === "order" ? "Order it" : "Pick a time", onPress: () => (inVisit && cart.state.scopeIssue ? p.onReview() : p.onBook(inVisit ? cart.ids : [s.id])), disabled: total === null },
     other: leave,
   };
 }
@@ -105,6 +107,7 @@ export function ServiceView(p: ServiceViewProps) {
   return <Screen bottomClearance={DOCK_ROOM} onBack={p.onBack} scene={({ bar, gutter }) => <WorkScene testID="service-scene" picture={words.picture} look={p.look} title={headlineOf(s)} sub={own ? `${name}, ${s.brand} ${product}` : level && brand ? `${name}, ${brand} ${level.name}` : name} gutter={gutter} bar={bar} />}
     dock={<Dock testID="service-dock" price={dock.price} sub={dock.sub} main={dock.main} other={dock.other} note={cart.note ? <SayLine text={swap ? `${cart.note} ${p.price(swap.better) ?? ""}`.trim() : cart.note} onClose={cart.hush} action={swap ? { label: "Swap", onPress: cart.takeSwap } : null} /> : null} />}>
     <Section name="What you get"><Ticks items={what.top} /></Section>
+    {p.supply ? <Panel testID="service-supply"><PanelRow object="layers" title={p.supply === "stock" ? "In stock" : "We order this for your car"} sub={p.supply === "stock" ? "Ready for your car" : "You pick a time once it is here"} /></Panel> : null}
     <FitBoxes yes={fits.yes} no={fits.no} />
     {facts.length ? <Section name="Check this first"><Panel>{facts.map((q) => <PanelRow key={q.text} title={q.text} />)}</Panel></Section> : null}
     {extras.length ? <Section name="While it is here" testID="service-extras"><Panel>{extras.map((x) => <ExtraRow key={x.service.id} object={kindWords(serviceKind(x.service)).object} title={plainName(x.service)} sub={x.why} price={p.price(x.service)} on={cart.has(x.service.id)} onPress={() => extra(x.service)} />)}</Panel></Section> : null}

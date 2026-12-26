@@ -76,6 +76,6 @@ it('customers without the app: the words are ready, and opening WhatsApp takes t
   const r = await mount(<TellPanel open onClose={() => {}} />);
   expect(wordsFor(one)).toBe('Hello Asha, this is AutoDeck. It is here. Pick your time.');
   expect(links(r).some((l) => l.includes('wa.me/910000000000?text=Hello Asha'))).toBe(true);
-  await press(r, 'Open WhatsApp');
+  await press(r, 'WhatsApp');
   expect(h.calls).toEqual([['sent', 'n1']]);
 });

@@ -12,7 +12,7 @@ import { CarThumb } from "../../../ui/CarThumb";
 import {useVehiclePreference} from "../../../lib/active-vehicle";
 import { useState, useEffect, useRef } from "react";
 import { View } from "react-native";
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { collapseStaleBookEntries } from "../../../lib/back-nav";
 import { pickDay, comboFor } from "../../../lib/booking-ideas";
 import { useAuth } from "../../../hooks/useAuth";
@@ -24,7 +24,7 @@ import type { Service, Vehicle, VehicleCategory } from "@autodeck/core";
 // is the correct, intentional value here, unlike tenantId which must always
 // come from the authenticated user's own claims (see Phase 3G HANDOFF).
 import { FIRST_STUDIO_ID, normalizeSegment } from "@autodeck/core";
-import { calculateServicePrice, getServiceCatalogue } from "../../../lib/catalogue-service";
+import { calculateServicePrice, getServiceCatalogue, supplyFor } from "../../../lib/catalogue-service";
 import { Button, Loading, Notice, Screen, T, formatPlate, rupees } from "../../../ui/kit";
 
 export default function BookServiceScreen() {
@@ -162,6 +162,8 @@ export default function BookServiceScreen() {
   if(serviceOnlineBookingIssue(service))return <Screen appBar="Service information"><T role="title">{service.customerMenu?.bookingMode==='walk_in'?'Walk in for a first look':'Confirm timing with the studio'}</T><T>{service.customerMenu?.bookingMode==='walk_in'?'This initial check is free and walk-in only. Further diagnosis is separate.':'This service needs specialist coordination. No online slot is reserved here.'}</T><Button label="View service details" onPress={()=>router.replace({pathname:"/(tabs)/catalogue/[id]",params:{id:service.id}})}/></Screen>;
   if(pricedByRequest(service))return <Screen><Notice title="This one needs a price first" body="Answer two quick questions and we send your price." action={<Button label="Ask for a price" onPress={()=>router.replace({pathname:"/(tabs)/quote-request",params:{serviceId:service.id}})}/>}/></Screen>;
   if(service.priceOnRequest===true||service.customerMenu?.priceMode==="inspection")return <Screen appBar="Studio inspection"><T role="title">Bring your car for inspection</T><T>Agree the work and final price at the studio before service.</T><Button label="Studio details" onPress={()=>router.navigate("/(tabs)/help")}/></Screen>;
+  // None on the shelf: it is ordered first, and the time is picked once it is here.
+  if ([service.id, ...extraIds].some((x) => supplyFor(x) === "order")) return <Redirect href={{ pathname: "/(tabs)/book/order", params: { serviceId: service.id, ...(extraIds.length ? { extras: extraIds.join(",") } : {}), ...(requestedVehicleId ? { vehicleId: requestedVehicleId } : {}), ...(visitNote ? { notes: visitNote } : {}) } }} />;
   const names = [service.name, ...extraIds.map((id) => catalogue.find((s) => s.id === id)?.name ?? "Service unavailable")];
   const open = slots.filter((slot) => Date.parse(slot.startAt) > Date.now());
   const sameDay = open.length > 0 && open.every((slot) => slot.estimatedEndDate === slot.date);

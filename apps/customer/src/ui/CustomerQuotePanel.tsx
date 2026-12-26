@@ -6,6 +6,7 @@ import { stage } from "@autodeck/ui/tokens";
 import { getQuoteInspectionTerms, quoteOperationId, SERVICE_QUOTE_JOURNEY_READY, updateServiceQuote, type CustomerQuote } from "../lib/service-quote";
 import { Facts } from "./choices";
 import { Panel, PanelRow, Section } from "./floor";
+import { HalfNow } from "./HalfNow";
 import { Button, Loading, Notice, T, rupees } from "./kit";
 import { QuoteHighlight, QuoteInspectionHours } from "./QuoteHighlights";
 import { QuoteRequestCard } from "./QuoteRequestCard";
@@ -47,7 +48,7 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
    {offer ? <View accessible accessibilityLabel={`Quote version ${offer.revision}`} style={{ flexShrink: 0, paddingTop: 2 }}><T role="caption" tone="secondary">{`Version ${offer.revision}`}</T></View> : null}
   </View>
   {quote.phase === "accepted" ? (quote.scope.serviceId && SERVICE_QUOTE_JOURNEY_READY && vehicleCategory && category && onBooked
-   ? <QuoteSchedule quote={quote} vehicleCategory={vehicleCategory} category={category} onBooked={onBooked} />
+   ? offer?.mustOrder ? <HalfNow quote={quote} vehicleCategory={vehicleCategory} /> : <QuoteSchedule quote={quote} vehicleCategory={vehicleCategory} category={category} onBooked={onBooked} />
    : <Notice title="Now pick a time" body="Nothing is booked yet. Call or message the studio to choose when." />) : null}
   {compact && expanded ? <Button kind="quiet" label="Hide details" onPress={() => setExpanded(false)} /> : null}
   {reference && (!compact || wanted) ? <Panel><PanelRow object="services" title={compact ? "You asked for" : [reference.brand, reference.name].filter(Boolean).join(" ")} sub={wanted} /></Panel> : null}

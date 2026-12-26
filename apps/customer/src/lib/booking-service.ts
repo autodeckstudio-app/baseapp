@@ -13,7 +13,7 @@ import {
 } from "firebase/firestore";
 import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import { isBookingMissed, bookingMissedAt, type Booking, type CarStay, type RemovalTerms } from "@autodeck/core";
+import { isBookingMissed, bookingMissedAt, type Booking, type CarStay, type RemovalTerms, type VehicleCategory } from "@autodeck/core";
 
 export function customerBookingState(booking: Booking): Booking {
   return isBookingMissed(booking) ? { ...booking, status: "CANCELLED", cancelledAt: new Date(bookingMissedAt(booking.scheduledAt)).toISOString(), cancellationReason: "Auto-cancelled: vehicle did not arrive by studio close." } : booking;
@@ -108,6 +108,12 @@ export async function createBooking(input: CreateBookingInput): Promise<Booking>
   );
   const result = await fn(input);
   return result.data.booking;
+}
+
+export interface OrderInput { serviceId: string; extraServiceIds?: string[]; vehicleId: string; vehicleCategory: VehicleCategory; studioId: string; idempotencyKey: string; notes?: string; expectedTotalPaise: number; expectedPayNowPaise: number; rulesVersion: number; quote?: { id: string; revision: number; termsVersion: string } }
+/** Work we order a product for: a booking without a time. Half is paid now, and the time is picked once the product is here. */
+export async function orderProduct(input: OrderInput): Promise<Booking> {
+  return (await httpsCallable<OrderInput, CreateBookingOutput>(functions, "orderProduct")(input)).data.booking;
 }
 
 export async function cancelBooking(

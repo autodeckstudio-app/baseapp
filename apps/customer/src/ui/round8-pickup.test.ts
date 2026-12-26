@@ -5,7 +5,7 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("round 8 fix 2: reschedule hidden on the post-booking landing view", () => {
   const detail = read("src/app/(tabs)/bookings/[id].tsx");
   it("the reschedule section stays hidden only when opened with placed=1", () => {
-    expect(detail).toContain('const showRescheduleSection = placed !== "1" &&');
+    expect(detail).toContain('const showRescheduleSection = !orderWords(booking) && placed !== "1" &&');
   });
   it("the cancel flow offers another time instead", () => {
     expect(detail).toContain("onMove={rescheduleEligibility.eligible");

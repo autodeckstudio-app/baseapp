@@ -5,7 +5,7 @@ import { Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { randomUUID } from "expo-crypto";
 import type { Customer, PriceBreakdown, ProtectionCosmeticKind, Service, ServiceJob, StudioConfig, Vehicle, VehicleCategory, VisitIntakeRead } from "@autodeck/core";
-import { PROTECTION_LEVELS, brandsOf, levelOfService, VISIT_SERVICES_MAX, visitClash, alignedCustomerPriceLabel, jobHoldsBay, normalizeSegment, segmentLabel, servicePlacement } from "@autodeck/core";
+import { PROTECTION_LEVELS, brandsOf, orderPayment, rulesInForce, levelOfService, VISIT_SERVICES_MAX, visitClash, alignedCustomerPriceLabel, jobHoldsBay, normalizeSegment, segmentLabel, servicePlacement } from "@autodeck/core";
 import { Button, LoadingState, TextInput, formatPaise } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { Choice, NewCarFields, QUARTER, SizeChoices, THIRD } from "../../components/NewCarFields";
@@ -19,7 +19,7 @@ import { filterDirectory, loadCustomerDirectory, type CustomerDirectory } from "
 import { NO_CAR, NO_PERSON, WORK_AREAS, carInput, carProblem, draftSize, personInput, personProblem, plateOk, platesLike, samePlate, type CarDraft, type PersonDraft, type WorkArea } from "../../lib/new-car";
 import { createWalkinJob, getStudioConfig, listenToJobsByDate } from "../../lib/studio-service";
 import { prepareVisitIntake } from "../../lib/visit-intake-service";
-import { createVehicleForCustomer, getVehiclesForCustomer, issueClaimCode, previewServicePrice, registerWalkinCustomer, saveCarSize } from "../../lib/walkin-service";
+import { createVehicleForCustomer, getVehiclesForCustomer, issueClaimCode, orderForWalkin, previewServicePrice, registerWalkinCustomer, saveCarSize } from "../../lib/walkin-service";
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const said = (err: unknown) => (err instanceof Error && err.message ? err.message : "Please try again.");
@@ -71,6 +71,9 @@ export default function NewCarScreen() {
   const [feedError, setFeedError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [estimate, setEstimate] = useState<VisitIntakeRead | null>(null);
+  // None on the shelf when the car was saved, although the list said so a moment ago.
+  const [gone, setGone] = useState<string | null>(null);
+  const [halfPaid, setHalfPaid] = useState<number | null>(null);
   const operation = useRef<string | null>(null);
   // What to tell a person who is new with us: shown once, before the next page opens.
   const [tell, setTell] = useState<{ email: string; code: string | null } | null>(null);
@@ -96,6 +99,8 @@ export default function NewCarScreen() {
   const clash = visitClash(chosen);
   // Work priced after a look: the car waits in the free area, and gets a bay once the customer says yes.
   const lookFirst = !multi && first?.priceOnRequest === true;
+  // A product we must order: half is paid today, the car goes home, and the bay waits until the product is here.
+  const toOrder = chosen.filter((s) => catalogue.supply[s.id] === "order" || s.id === gone), ordering = toOrder.length > 0;
   const savedSize = normalizeSegment(vehicle?.category ?? null);
   const carSize = vehicle ? savedSize ?? size : draftSize(draft);
 
@@ -109,17 +114,17 @@ export default function NewCarScreen() {
   useEffect(() => {
     let on = true;
     setPrice(null);
-    if (!first || multi || lookFirst || !carSize || catalogue.loading || catalogue.error) { setPricing(false); return undefined; }
+    if (!first || (multi && !ordering) || chosen.some((s) => s.priceOnRequest) || !carSize || catalogue.loading || catalogue.error) { setPricing(false); return undefined; }
     setPricing(true);
-    void previewServicePrice(first.id, carSize).then(({ breakdown }) => { if (on) setPrice(breakdown); }).catch(() => { if (on) setPrice(null); }).finally(() => { if (on) setPricing(false); });
+    void previewServicePrice(first.id, carSize, picked.slice(1)).then(({ breakdown }) => { if (on) setPrice(breakdown); }).catch(() => { if (on) setPrice(null); }).finally(() => { if (on) setPricing(false); });
     return () => { on = false; };
-  }, [first?.id, multi, lookFirst, carSize, catalogue.revision, catalogue.loading, catalogue.error]);
+  }, [picked.join(), ordering, lookFirst, carSize, catalogue.revision, catalogue.loading, catalogue.error]);
 
   // Free bays of the right kind. The server checks again when the car is saved.
   const taken = new Set(jobs.filter((j) => jobHoldsBay(j) || (j.status === "CANCELLED" && j.heldAfterCancel === true)).map((j) => j.bayId));
   const free = (config?.bays ?? []).filter((b) => b.active && first && b.bayType === first.requiredBayType && !taken.has(b.id));
   const freeKey = free.map((b) => b.id).join(",");
-  const needsBay = first !== null && !multi && !lookFirst;
+  const needsBay = first !== null && !multi && !lookFirst && !ordering;
   useEffect(() => {
     if (!needsBay || (bayId && free.some((b) => b.id === bayId))) return;
     setBayId(pickFreeBay(free.map((b) => b.id), params.bayId));
@@ -128,7 +133,7 @@ export default function NewCarScreen() {
   function startOver() {
     setBusy(false); setCustomer(null); setVehicles([]); setVehicleId(null); setDraft(NO_CAR); setPerson(NO_PERSON); setSize(null); setChipKey(null);
     setArea(null); setPicked([]); setAdding(false); setNotes(""); setNoteOpen(false); setPrice(null); setBayId(null); setBayOpen(false);
-    setError(null); setEstimate(null); operation.current = null; setTell(null); setNextJob(null);
+    setError(null); setEstimate(null); operation.current = null; setTell(null); setNextJob(null); setGone(null); setHalfPaid(null);
     loadDirectory();
   }
   function leave() {
@@ -166,9 +171,11 @@ export default function NewCarScreen() {
     setAdding(false); setBayId(null); setBayOpen(false); operation.current = null;
   }
 
+  const rules = config && ordering ? rulesInForce(config) : null, half = rules && price && price.total > 0 ? orderPayment(price.total, rules) : null;
   const problem = catalogue.error ?? (catalogue.loading ? null : feedError);
   const missing = (!vehicle ? carProblem(draft) : null) ?? (!customer ? personProblem(person) : null) ?? (!first ? "Choose what it is here for." : null) ?? clash
-    ?? (!carSize ? "Choose the size of the car." : null) ?? (needsBay && !bayId ? "No bay is free for this work right now." : null);
+    ?? (!carSize ? "Choose the size of the car." : null) ?? (needsBay && !bayId ? "No bay is free for this work right now." : null)
+    ?? (ordering && chosen.some((s) => s.priceOnRequest) ? "Order the product on its own. The other work needs a look first." : null) ?? (ordering && !half ? "The price is still loading." : null);
 
   async function carIsHere() {
     if (lock.current || busy || !studioId || !tenantId) return;
@@ -193,13 +200,21 @@ export default function NewCarScreen() {
         setVehicles([...own.filter((v) => v.id !== saved.id), saved]); setVehicleId(saved.id);
       }
       if (live.current !== began) return;
-      if (multi) {
+      if (multi || ordering) {
         if (!normalizeSegment(car.category ?? null)) {
           await saveCarSize(car.id, carSize);
           const sized = { ...car, category: carSize };
           setVehicles((old) => old.map((v) => (v.id === sized.id ? sized : v)));
         }
         operation.current ??= randomUUID();
+        if (ordering && half && rules) {
+          await orderForWalkin({
+            serviceId: first.id, ...(multi ? { extraServiceIds: picked.slice(1) } : {}), vehicleId: car.id, vehicleCategory: normalizeSegment(car.category ?? null) ?? carSize, studioId, idempotencyKey: operation.current, ...(notes.trim() ? { notes: notes.trim() } : {}),
+            expectedTotalPaise: half.totalPaise, expectedPayNowPaise: half.payNowPaise, rulesVersion: rules.version, counter: { customerId: owner.id, method: "cash" },
+          });
+          if (live.current === began) setHalfPaid(half.payNowPaise);
+          return;
+        }
         const saved = await prepareVisitIntake({ operationId: operation.current, studioId, customerId: owner.id, vehicleId: car.id, serviceIds: picked, ...(notes.trim() ? { notes: notes.trim() } : {}) });
         if (live.current === began) setEstimate(saved);
         return;
@@ -208,7 +223,9 @@ export default function NewCarScreen() {
       setNextJob(result.job.id);
     } catch (err) {
       if (live.current !== began) return;
-      const m = said(err);
+      const m = said(err), code = (err as { details?: { code?: string } } | null)?.details?.code;
+      if (code === "must_order") { setGone(first.id); setError("The last one was just taken. We order it for this car."); return; }
+      if (code === "in_stock" || code === "price_changed" || code === "booking_rules_changed") { setPicked([]); setGone(null); operation.current = null; setRetry((n) => n + 1); setError("This just changed. Pick the work once more."); return; }
       // Someone else took the bay in the meantime: another free one is picked for the next try.
       if (m.toLowerCase().includes("occupied")) { setBayId(null); setBayOpen(true); setError("That bay was just taken. Look at the new bay and tap again."); }
       else setError(m);
@@ -233,7 +250,7 @@ export default function NewCarScreen() {
   const brands = area === "paint" && level ? brandsOf(list) : [], askBrand = brands.length > 1;
   const shown = area === "unsure" && !list.length ? bookable : askBrand ? brands.find((b) => (b.name ?? "Other") === brand)?.products ?? [] : list;
   const bay = free.find((b) => b.id === bayId);
-  const go = multi ? "Ask the customer" : "Car is here";
+  const go = ordering ? half ? `${formatPaise(half.payNowPaise)} paid in cash` : "Take half now" : multi ? "Ask the customer" : "Car is here";
   const button = <Button label={go} fullWidth loading={busy} disabled={busy || Boolean(problem) || catalogue.loading} onPress={() => void carIsHere()} />;
   const alert = error ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null;
 
@@ -257,6 +274,24 @@ export default function NewCarScreen() {
               {estimate.totalAmount !== null ? <ListRow title="Total" end={formatPaise(estimate.totalAmount)} tone="ink" /> : null}
             </Panel>
             <Quiet>No work started and no bay kept yet.</Quiet>
+          </Section>
+          <Button label="Next car" onPress={startOver} />
+        </FloorPage>
+        <TellSheet tell={tell} onClose={() => setTell(null)} />
+      </View>
+    );
+  }
+
+  if (halfPaid !== null) {
+    return (
+      <View style={{ flex: 1 }}>
+        <FloorPage label="New car" hall={hall} docked>
+          <Section title="On the list to order">
+            <Panel>
+              {toOrder.map((s) => <ListRow key={s.id} title={s.name} sub="The Office orders it" />)}
+              <ListRow title="Paid in cash" end={formatPaise(halfPaid)} tone="ink" />
+            </Panel>
+            <Quiet>The car can go home. The customer hears when it is here and picks a time.</Quiet>
           </Section>
           <Button label="Next car" onPress={startOver} />
         </FloorPage>
@@ -295,14 +330,15 @@ export default function NewCarScreen() {
         {chosen.length && !adding ? (
           <Section title="What is it here for?">
             <Panel>
-              {chosen.map((s) => <ListRow key={s.id} title={s.name} sub={multi ? undefined : lookFirst ? "We look first, then write the price" : price ? "GST included" : pricing ? "Checking the price" : carSize ? "Price did not load" : "Price after the size"} end={multi ? "Remove" : lookFirst ? "Free look" : price ? formatPaise(price.total) : "Change"} tone={multi || (!lookFirst && !price) ? "link" : "ink"}
+              {chosen.map((s) => <ListRow key={s.id} title={s.name} sub={toOrder.includes(s) ? "We must order this" : multi ? undefined : catalogue.supply[s.id] === "stock" ? "Product is on the shelf" : lookFirst ? "We look first, then write the price" : price ? "GST included" : pricing ? "Checking the price" : carSize ? "Price did not load" : "Price after the size"} end={multi ? "Remove" : lookFirst ? "Free look" : price ? formatPaise(price.total) : "Change"} tone={multi || (!lookFirst && !price) ? "link" : "ink"}
                 onPress={busy ? undefined : () => { operation.current = null; setPicked((old) => (multi ? old.filter((id) => id !== s.id) : [])); }} />)}
               <ListRow title="Something else too?" end="Add" onPress={busy || picked.length >= VISIT_SERVICES_MAX ? undefined : () => { setAdding(true); setArea(null); }} />
               {needsBay ? bay ? <ListRow title={bay.name} sub="Free now" end="Change" onPress={() => setBayOpen(true)} /> : <ListRow title="No bay is free" sub="For this work, right now" end="Look again" onPress={() => setRetry((n) => n + 1)} /> : lookFirst ? <ListRow title="Waits in the free area" sub="A bay comes after the customer's yes" /> : null}
               {noteOpen ? null : <ListRow title="Add a note" sub={notes || undefined} end="Write" onPress={() => setNoteOpen(true)} />}
             </Panel>
             {clash ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.late }}>{clash}</Text> : null}
-            {multi ? <Quiet>The customer sees one price for all of it and says yes first.</Quiet> : null}
+            {ordering && half ? <Panel><ListRow title="Total" end={formatPaise(half.totalPaise)} tone="ink" /><ListRow title="Take now" sub="Pays for the product" end={formatPaise(half.payNowPaise)} tone="ink" /><ListRow title="Before the car is taken" end={formatPaise(half.balancePaise)} tone="ink" /></Panel> : null}
+            {ordering ? <Quiet>Once ordered, this half is not refunded if they cancel. Tell them first. For UPI, ask the Office.</Quiet> : multi ? <Quiet>The customer sees one price for all of it and says yes first.</Quiet> : null}
             {noteOpen ? <TextInput label="Note" multiline value={notes} onChangeText={setNotes} /> : null}
           </Section>
         ) : (

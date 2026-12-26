@@ -223,7 +223,7 @@ describe("at the counter", () => {
 
   it("without the app, the newest words wait for the Office until they are sent", async () => {
     const s = await studio(0), c = await s.customer(), { booking } = await call(orderProduct, s.staff, orderData(s, c, { counter: { customerId: c.id, method: "cash" } })) as unknown as { booking: Booking };
-    const save = async (type: string, title: string, createdAt: string) => { const n = await withWords(db, { id: `${title}-${c.id}`, tenantId: s.id, userId: c.id, auditLogId: "a", type, title, body: "Text", entityType: "Booking", entityId: booking.id, createdAt, readAt: null } as never); await db.collection("notifications").doc(n.id).set(n); return n; };
+    const save = async (type: string, title: string, createdAt: string) => { const note = await withWords(db, { id: `${title}-${c.id}`, tenantId: s.id, userId: c.id, auditLogId: "a", type, title, body: "Text", entityType: "Booking", entityId: booking.id, createdAt, readAt: null } as never); await db.collection("notifications").doc(note.id).set(note); return note; };
     expect((await save("invoice_issued", "Bill", new Date().toISOString())).toTell).toBeUndefined();
     await save("order_update", "Ordered", new Date(Date.now() - 60_000).toISOString());
     await save("order_update", "Here", new Date().toISOString());

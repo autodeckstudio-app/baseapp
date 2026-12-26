@@ -6,6 +6,7 @@ const { createElement } = React;
 import { DashboardView, needsYou, withCustomers } from "./DashboardView";
 import { refundsOwedShort } from "../lib/refund-owed-copy";
 import { failedLately } from "../lib/office-money";
+vi.mock("../lib/customer-words-service", () => ({ customerWords: async () => [] }));
 vi.mock("../lib/car-list", () => ({ useCarList: () => undefined, loadCarList: async () => undefined }));
 
 // TEST. The dashboard must not say "Nothing needs you" while refunds are owed: the owed line is an attention row.

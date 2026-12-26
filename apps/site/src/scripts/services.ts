@@ -12,6 +12,7 @@ const kinds = one("[data-kinds]");
 function product(s: LiveService): HTMLElement {
   const li = make("li"), a = make("a", "line"), words = make("span");
   words.append(make("strong", "", s.name));
+  if (s.supply) words.append(make("small", "", s.supply === "stock" ? "In stock, ready for your car" : "We order this for your car"));
   if (s.points.length) words.append(make("small", "", s.points.slice(0, 4).join(", ")));
   a.dataset.app = `/catalogue/${encodeURIComponent(s.id)}`;
   a.href = appLink(a.dataset.app, carForApp(myCar()));

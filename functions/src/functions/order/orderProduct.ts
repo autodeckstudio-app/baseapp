@@ -105,7 +105,7 @@ export const orderProduct = onCall({ region: "asia-south1", invoker: "public", e
       notes: data.notes ?? null, idempotencyKey: data.idempotencyKey, rescheduleCount: 0, confirmedAt: counter ? nowIso : null, cancelledAt: null, cancellationReason: null,
     };
     const job: ServiceJob = {
-      ...shared, paymentStatus: paid.paymentStatus, id: jobRef.id, bookingId: bookingRef.id, status: "PENDING_VEHICLE", statusHistory: [{ status: "PENDING_VEHICLE", changedAt: nowIso, changedBy: user.uid, notes: null }],
+      ...shared, onOrder: true, paymentStatus: paid.paymentStatus, id: jobRef.id, bookingId: bookingRef.id, status: "PENDING_VEHICLE", statusHistory: [{ status: "PENDING_VEHICLE", changedAt: nowIso, changedBy: user.uid, notes: null }],
       ...(offer?.lines?.length ? { workLines: offer.lines.map((l) => ({ kind: l.kind, label: l.label, amountPaise: l.amountPaise })) } : {}),
       ...(counter ? { combinedSettlement: { advancePaymentId: advanceId, advanceCapturedPaise: payment.payNowPaise, balanceDuePaise: payment.balancePaise, settlementPaymentId: null, settledAt: null } } : {}),
       estimatedDurationMinutes: durationMinutes, studioNotes: data.notes ?? null, additionalWorkDelta: 0, isWalkIn: false, sealedAt: null,

@@ -106,7 +106,7 @@ export function ProductPanel({ service, desk, services, open, onClose, save, onV
         <Sec title={s.onTheWay ? "On the way" : "Buy more"}>
           <div className="of-card of-answer">
             {s.onTheWay ? <p className="of-soft">{[`For ${s.onTheWay.cars} ${s.onTheWay.cars === 1 ? "car" : "cars"}`, s.onTheWay.expectedDate ? `expected ${formatDate(s.onTheWay.expectedDate)}` : ""].filter(Boolean).join(", ")}</p> : vendor ? <VendorReach vendor={vendor} items={Array.from({ length: n || 1 }, () => title)} /> : <button type="button" className="of-btn" onClick={onVendors}>Add its vendor</button>}
-            <div className="of-pair">
+            <div className="of-pair of-pair--dates">
               <Named name="Cars"><input className="of-field" inputMode="numeric" disabled={busy} value={more} onChange={(e) => setMore(e.target.value)} /></Named>
               {s.onTheWay ? null : <Day name="Expected here" value={day} onChange={setDay} disabled={busy} />}
             </div>

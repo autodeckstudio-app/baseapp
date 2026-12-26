@@ -1,3 +1,4 @@
+import { orderWords } from "../../lib/order-words";
 import { areaOf } from "../../lib/services-area";
 import {useSharedVisit} from '../../hooks/useSharedVisit';
 import {visitProgress} from '@autodeck/core';
@@ -197,6 +198,7 @@ export default function HomeScreen() {
   const liveId = liveTrackTarget(m.liveJob, null);
   const nextId = liveTrackTarget(null, m.upcomingBooking?.id);
   const quoted = waitingStudioQuotes(home.bookings)[0];
+  const upcomingOrder = m.upcomingBooking ? orderWords(m.upcomingBooking) : null;
   const live: HomeLive | null = m.pendingApproval
     ? { kicker: "Needs your OK", title: m.pendingApproval.serviceName, detail: m.pendingApproval.reason, onPress: () => router.push({ pathname: "/(tabs)/approvals/[id]", params: { id: m.pendingApproval!.id, returnTo: "home" } }) }
     : quoted
@@ -208,7 +210,8 @@ export default function HomeScreen() {
       : m.toPay
         ? { kicker: "Still to pay", title: `${rupees(m.toPay.duePaise)} to pay`, detail: "Pay at the studio", onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.toPay!.targetId, returnTo: "home" } }) }
       : m.upcomingBooking
-        ? needsNewTime(m.upcomingBooking) ? { kicker: "Kept for you", title: "Pick a new time", detail: "Your booking waits for you", onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
+        ? upcomingOrder ? { kicker: "Your order", title: upcomingOrder.title, detail: upcomingOrder.sub, onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
+        : needsNewTime(m.upcomingBooking) ? { kicker: "Kept for you", title: "Pick a new time", detail: "Your booking waits for you", onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
         : { kicker: "Next visit", title: `${formatDateShort(m.upcomingBooking.scheduledDate)}, ${m.upcomingBooking.scheduledTime}`, day: dayWords(m.upcomingBooking.scheduledDate, todayIST()), detail: m.upcomingBooking.status === "PENDING" ? "Waiting for the studio to confirm" : "Confirmed", onPress: () => router.push(nextId ? { pathname: "/(tabs)/bookings/[id]", params: { id: nextId, returnTo: "home" } } : "/(tabs)/bookings") }
         : null;
   const selectedPast=past.filter(b=>b.vehicleId===carId);

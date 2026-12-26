@@ -61,7 +61,7 @@ describe("ordering a product for a car", () => {
   });
   it("charges the half when the ordered service itself is taken off", () => {
     const b = order([item({ state: "here" })], { waitingSince: null, scheduledAt: "2027-02-04T07:00:00Z" });
-    const t = (serviceId: string) => removalTerms({ ...b, lines: b.lines! }, { serviceId, by: "customer", paidPaise: b.combinedPayment!.payNowPaise, scheduledAtMs: Date.parse(b.scheduledAt), nowMs: now });
+    const t = (serviceId: string) => removalTerms({ ...b, lines: b.lines ?? [] }, { serviceId, by: "customer", paidPaise: b.combinedPayment?.payNowPaise ?? 0, scheduledAtMs: Date.parse(b.scheduledAt), nowMs: now });
     expect(t("film").feePaise).toBe(R(57_501));
     expect(t("wash").feePaise).toBe(0);
   });

@@ -21,7 +21,7 @@ export function WordsCard({ words, named = false, onTold }: { words: CustomerWor
       {named ? <b>{words.name}</b> : null}
       <p>{text}</p>
       <div className="of-reach" role="group" aria-label={`Tell ${words.name}`}>
-        <a href={`https://wa.me/${words.phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" onClick={() => told("told")}>Open WhatsApp</a>
+        <a href={`https://wa.me/${words.phone.replace(/\D/g, "")}?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer" onClick={() => told("told")}>WhatsApp</a>
         <button type="button" onClick={() => void copy()}>Copy words</button>
         <a href={`tel:${words.phone}`}>Call</a>
       </div>

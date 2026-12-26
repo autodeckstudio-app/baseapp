@@ -23,7 +23,7 @@ describe("mock sample route neutralizes writes explicitly", () => {
     expect(src).not.toMatch(/onPress=\{\(\) => router\.push\(`\/\(tabs\)\/book\//);
     expect(src).toContain("!isMock && !walkIn");
     // the cancel affordance itself is hidden, not just handler-guarded
-    expect(src).toContain('!isMock ? <Button label="Cancel booking"');
+    expect(src).toContain('!isMock ? <Button label={ordered ? "Cancel order" : "Cancel booking"}');
   });
   it("the signed-out dev bypass in _layout stays __DEV__-gated and mock-scoped", () => {
     const guard = r("src/ui/NavigationGuard.tsx");

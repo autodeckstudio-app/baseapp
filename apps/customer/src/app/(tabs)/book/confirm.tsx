@@ -437,6 +437,12 @@ export default function BookingConfirmScreen() {
         if(current()){transportUpdate({kind:null,address:'',where:null,quote:null});router.replace({pathname:"/(tabs)/bookings/[id]",params:{id:dup.bookingId,already:"1"}});}
         return;
       }
+      // Someone took the last one while this page was open: it is ordered instead, and nothing was booked or paid.
+      if ((dup as { code?: string } | undefined)?.code === "must_order") {
+        await getServiceCatalogue(undefined, { fresh: true }).catch(() => undefined);
+        if (current()) router.replace({ pathname: "/(tabs)/book/order", params: { serviceId: params.serviceId, vehicleId: params.vehicleId, ...(extraIds.length ? { extras: extraIds.join(",") } : {}), ...(params.notes ? { notes: params.notes } : {}) } });
+        return;
+      }
       if (rulesChanged(err)) { reloadRules(); if (current()) setBookError(RULES_CHANGED_COPY); return; }
       console.warn("create booking failed", err);
       if(current())setBookError(created ? combinedNoPayment?"We could not verify this booking. Check your bookings before trying again.":"We could not open the payment. Please retry." : "We could not send your request. Check your bookings first - if it reached the studio, it appears there.");

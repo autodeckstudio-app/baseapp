@@ -57,7 +57,7 @@ export const updateProductOrder = onCall({ region: "asia-south1", invoker: "publ
     const wait = noTime && step === "here" ? { waitingSince: nowIso } : !noTime && order.step !== "booked" ? { waitingSince: nowIso, bayId: "", ...(reserved.length ? { bayReservationIds: [] } : {}) } : {};
     const both = { ...wait, shelf: [...kept], updatedAt: nowIso };
     tx.update(ref, { ...both, order });
-    tx.update(jobDoc.ref, both);
+    tx.update(jobDoc.ref, { ...both, ...(order.step === "booked" ? {} : { onOrder: true }) });
     releaseReservations(tx, reserved, user.uid, nowIso);
     writeAuditLog(tx, { action: "order.updated", entityType: "Booking", entityId: b.id, user, studioId: b.studioId, before: { state: item.state, expectedDate: item.expectedDate }, after: { step: data.step, orderStep: order.step, serviceId: item.serviceId, serviceName: item.name, expectedDate: next.expectedDate }, metadata: { customerId: b.customerId } });
     return { order };

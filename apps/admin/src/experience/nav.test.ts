@@ -40,10 +40,11 @@ describe("five icons (owner, 24 Dec 2026)", () => {
 describe("accountant page", () => { it("is on no staff menu", () => { expect([...SECTIONS.flatMap((s) => s.links.map((l) => l.href))]).not.toContain("/accountant"); }); });
 
 describe("compact menu (owner, 23 Dec 2026)", () => {
-  it("has 15 items, and each merged page lights up its item", () => {
-    expect(SECTIONS.flatMap((s) => s.links)).toHaveLength(15);
+  it("has 16 items, and each merged page lights up its item", () => {
+    expect(SECTIONS.flatMap((s) => s.links)).toHaveLength(16);
     const owner = (h: string) => SECTIONS.flatMap((s) => s.links).find((l) => hrefsOf(l).includes(h))?.label;
     expect(owner("/bookings")).toBe("Bookings");
+    expect(owner("/orders")).toBe("Orders");
     expect(owner("/garage-prices")).toBe("Quotes");
     expect(owner("/papers")).toBe("Car records");
     expect(owner("/staff")).toBe("Team");

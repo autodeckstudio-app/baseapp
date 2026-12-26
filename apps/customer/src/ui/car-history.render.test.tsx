@@ -2,7 +2,7 @@ import React from 'react';
 import { create, act } from 'react-test-renderer';
 import { it, expect, vi } from 'vitest';
 
-vi.mock('./QuoteSchedule', () => ({ QuoteSchedule: () => null }));
+vi.mock('./HalfNow',()=>({HalfNow:()=>null}));vi.mock('./QuoteSchedule', () => ({ QuoteSchedule: () => null }));
 vi.mock('../lib/service-quote', () => ({ getQuoteInspectionTerms: vi.fn(), updateServiceQuote: vi.fn(), quoteOperationId: () => 'operation', SERVICE_QUOTE_JOURNEY_READY: true }));
 
 import { CustomerQuotePanel } from './CustomerQuotePanel';

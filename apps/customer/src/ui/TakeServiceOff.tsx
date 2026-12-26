@@ -35,7 +35,7 @@ export function TakeServiceOff({ booking, job, onMove, onAsk, onDone }: { bookin
   if (look) return (
     <Notice title={`Take ${look.name} off?`} body="The rest of your visit goes ahead." action={
       <View style={{ gap: space.breath }}>
-        {look.feePaise > 0 ? <Row title="Cancellation charge" detail={`${CHARGE_REASON.time}.`} trailing={<T role="bodyStrong">{rupees(look.feePaise)}</T>} /> : <Row title="Cancellation charge" trailing={<T role="bodyStrong">None</T>} />}
+        {look.feePaise > 0 ? <Row title="Cancellation charge" detail={`${booking.order?.items.some((x) => x.serviceId === look.serviceId) ? CHARGE_REASON.order : CHARGE_REASON.time}.`} trailing={<T role="bodyStrong">{rupees(look.feePaise)}</T>} /> : <Row title="Cancellation charge" trailing={<T role="bodyStrong">None</T>} />}
         {look.refundPaise > 0 ? <Row title="Your refund" detail="Back to the way you paid, once the studio approves it." trailing={<T role="bodyStrong">{rupees(look.refundPaise)}</T>} /> : null}
         <Row title="New total" detail={look.duePaise > 0 ? `${rupees(look.duePaise)} left to pay.` : undefined} trailing={<T role="bodyStrong">{rupees(look.totalPaise)}</T>} />
         {look.feePaise > 0 ? <Button label={onMove ? "Pick another time instead" : "Ask to move it instead"} kind="primary" onPress={onMove ?? onAsk} /> : null}

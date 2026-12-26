@@ -22,7 +22,7 @@ describe("pending online payment copy", () => {
     expect(detail).toContain('job && showLiveVisit && jobStage(job.status)');
     expect(detail).toContain('const showLiveVisit=!bookingClosed||!!job?.visitId&&![');
     expect(detail).toContain('["CANCELLED","EXPIRED"].includes(booking.status)');
-    expect(detail).toContain('title="Slot held until"');
+    expect(detail).toContain('"Slot held until"');
     expect(detail).toContain('detail="After verified payment."');
     expect(detail).not.toContain("until the payment goes through");
   });

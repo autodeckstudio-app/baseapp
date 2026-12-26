@@ -9,7 +9,7 @@ function fakeDb(rows: Record<string, unknown>[]) {
   const notes = new Map<string, unknown>();
   const db = { collection: () => ({
     where: () => ({ where: () => ({ limit: () => ({ get: async () => ({ docs: rows.map((r) => ({ data: () => r })) }) }) }) }),
-    doc: (id: string) => ({ create: async (n: unknown) => { if (notes.has(id)) throw Object.assign(new Error("x"), { code: 6 }); notes.set(id, n); } }),
+    doc: (id: string) => ({ get: async () => ({ data: () => undefined }), create: async (n: unknown) => { if (notes.has(id)) throw Object.assign(new Error("x"), { code: 6 }); notes.set(id, n); } }),
   }) };
   return { db: db as never, notes };
 }

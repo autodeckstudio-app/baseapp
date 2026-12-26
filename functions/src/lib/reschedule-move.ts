@@ -163,6 +163,7 @@ export async function runRescheduleMove(
         ...stay,
         bayId: assignedBayId,
         waitingSince: null,
+        ...(job.onOrder ? { onOrder: false } : {}),
         ...(reservations.length ? { bayReservationIds: reservations.map((r) => r.id), bayPlan: reservations.map((r) => ({ serviceId: r.serviceId, bayId: r.bayId, startAt: r.startAt, endAt: r.endAt })) } : freshBooking.bayReservationIds?.length ? { bayReservationIds: [], bayPlan: [] } : {}),
         statusHistory: [
           ...job.statusHistory,
