@@ -34,11 +34,10 @@ describe("sameDayMoveDate: later the same day until closing", () => {
 
 describe("noShowNeedsDecision", () => {
   const missed = { status: "CANCELLED" as const, missedAt: "2026-10-05T15:30:00Z", advancePaidAt: "2026-10-04T06:00:00Z" };
-  it("nothing to decide when they were told it is not refunded, or nothing was paid", () => {
-    expect(noShowNeedsDecision(b({ ...missed, noShowRule: "all" }))).toBe(false);
+  it("nothing to decide when nothing was paid", () => {
     expect(noShowNeedsDecision(b({ ...missed, advancePaidAt: null } as Partial<Booking>))).toBe(false);
   });
-  it("bookings paid under the earlier 20% promise still wait for the admin", () => {
+  it("a paid visit that ended waits for the admin to approve the refund", () => {
     expect(noShowNeedsDecision(b(missed))).toBe(true);
   });
 });

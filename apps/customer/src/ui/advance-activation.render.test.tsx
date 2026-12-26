@@ -8,7 +8,8 @@ import {writeFileSync,readFileSync} from "node:fs";
 import {space} from "@autodeck/ui/theme";
 import {Icon} from "@autodeck/ui/native";
 import {Button,Kicker,Pane,Row,T} from "./kit";
-import {ADVANCE_SPLIT_ENABLED,advanceDisclosureLines} from "../lib/advance-booking";
+import {BOOKING_RULES,chargeLine} from "@autodeck/core";
+import {ADVANCE_SPLIT_ENABLED,ADVANCE_SPLIT_LINE} from "../lib/advance-booking";
 const studioAdvanceAvailable=ADVANCE_SPLIT_ENABLED,washOn=false,giftCode=null,held=null,payHow={online:true},setPayAtStudio=(_value:boolean)=>{};
 function Payment({advanceDue,payNow,payAtStudio}:{advanceDue:boolean,payNow:boolean,payAtStudio:boolean}){return (<>
       {washOn || giftCode ? null : <View style={{ gap: space.line }}>
@@ -25,14 +26,8 @@ function Payment({advanceDue,payNow,payAtStudio}:{advanceDue:boolean,payNow:bool
           {/* Disclose the policy for the effective payment route only. */}
           {ADVANCE_SPLIT_ENABLED && (advanceDue || payNow) ? (
             <View style={{ paddingHorizontal: space.line, paddingTop: space.line, paddingBottom: space.line }}>
-              {advanceDue ? (
-                <>
-                  <T role="caption" tone="secondary">{advanceDisclosureLines().split}</T>
-                  <T role="caption" tone="secondary">{advanceDisclosureLines().noShow}</T>
-                </>
-              ) : (
-                <T role="caption" tone="secondary">{advanceDisclosureLines().noShowFullOnline}</T>
-              )}
+              {advanceDue ? <T role="caption" tone="secondary">{ADVANCE_SPLIT_LINE}</T> : null}
+              <T role="caption" tone="secondary">{chargeLine(BOOKING_RULES.bigFreeHours, 200000)}</T>
             </View>
           ) : null}
         </Pane>
@@ -42,11 +37,10 @@ function Payment({advanceDue,payNow,payAtStudio}:{advanceDue:boolean,payNow:bool
 </>);}
 it("renders the actual effective payment selection subtree for visual inspection",()=>{
 const src=readFileSync("src/app/(tabs)/book/confirm.tsx","utf8");
-expect(src).toContain('paymentTerms={ADVANCE_SPLIT_ENABLED && !combinedMode'); expect(src).toContain('!washOn && !giftCode && (advanceDue || payNow)');
+expect(src).toContain('paymentLine={!combinedMode && advanceDue ? ADVANCE_SPLIT_LINE');
 for(const [name,advanceDue] of [["studio",true],["online",false]] as const){
 const body=renderToStaticMarkup(<Payment advanceDue={advanceDue} payNow={!advanceDue} payAtStudio={advanceDue}/>);
-if (ADVANCE_SPLIT_ENABLED) expect(body).toContain(advanceDue ? "The advance you paid stays with it and is not refunded" : "What you paid stays with it and is not refunded");
-else { expect(body).not.toContain("is not refunded"); expect(body).toContain("Confirm your slot below. Pay when you collect your car."); }
+expect(body).toContain("After that the cancellation charge is ₹2,000"); expect(body).not.toContain("not refunded");
 const css=(StyleSheet as any).getSheet().textContent;
 writeFileSync(`/tmp/activation-${name}.html`,`<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}html,body{margin:0;background:#101216}body{padding:20px;box-sizing:border-box;font-family:Arial}#preview{display:flex;flex-direction:column;gap:24px;max-width:480px;margin:0 auto}</style><div id="preview">${body}</div>`);
 }

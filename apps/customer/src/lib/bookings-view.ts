@@ -48,15 +48,6 @@ export function groupByMonth<B extends { scheduledDate: string; scheduledAt: str
   return out;
 }
 
-/** "Today", "Tomorrow", "In 3 days", or "Overdue" for a date. today and date are YYYY-MM-DD. */
-export function daysUntilLabel(date: string, today: string): string {
-  const d = Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
-  if (d < 0) return "Date has passed";
-  if (d === 0) return "Today";
-  if (d === 1) return "Tomorrow";
-  return `In ${d} days`;
-}
-
 /** "Since 11:29 am" for a job started today, "Since 9 Oct, 11:29 am" for an older one, so a stale job never looks like it began this morning. */
 export function sinceLabel(iso: string, now: Date = new Date()): string {
   const d = new Date(iso);

@@ -19,20 +19,20 @@ describe("resolved no-show copy", () => {
     for (const key of ["reserved", "submitted", "accepted", "ambiguous", "projected", "failed"]) {
       expect(panel).toContain(`${key}:`);
     }
-    expect(panel).toContain("Queued, not yet sent to the payment provider");
-    expect(panel).toContain("Unclear at the payment provider - needs a manual check");
+    expect(panel).toContain("Ready, not sent yet");
+    expect(panel).toContain("Unclear. Check it in Razorpay");
     // No label may claim completion: the integration only observes the
     // provider's refund.created (acceptance) event, never terminal settlement.
     const labels = panel.slice(panel.indexOf("REFUND_STATE_LABEL"), panel.indexOf("};", panel.indexOf("REFUND_STATE_LABEL")));
     expect(labels).not.toContain("Completed");
-    expect(labels).toContain("recorded in the books");
+    expect(labels).toContain("in your books");
   });
   it("labels unknown or failed status lookups conservatively", () => {
     expect(panel).toContain("Refund recorded; status unavailable right now.");
     expect(panel).toContain("Checking the refund status...");
   });
   it("header reflects the no-show resolution instead of a bare no-fee line", () => {
-    expect(page).toContain("No-show charge");
-    expect(page).toContain("kept.");
+    expect(page).toContain("Cancellation charge");
+    expect(page).toContain("Everything was refunded.");
   });
 });

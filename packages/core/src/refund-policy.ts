@@ -2,9 +2,7 @@
  * Refund rules the owner approved on 13 Dec 2026 (refund design doc, rules A to E).
  * One place for the numbers; Terms, screens and functions read from here.
  *
- * A. No-show on a paid booking (owner, 25 Dec 2026): what was paid is not refunded, unless the admin decides otherwise.
- *    Bookings paid before the customer was told this (no noShowRule on the booking) keep the earlier promise:
- *    the studio keeps 20% of the service price, the rest and unused pickup and drop are refunded.
+ * A. A paid booking that ends because the car did not come: the late charge of its own rules (cancel-charge.ts), the rest goes back.
  * B. Every refund is approved by an admin. Nothing refunds on its own.
  * C. A refund above Rs 5,000 waits in Refunds until the admin confirms it again with a typed note
  *    (owner, 23 Dec 2026: only the admin approves refunds, so the second step is the same role, not a second person).
@@ -12,18 +10,10 @@
  * E. Customers ask for a refund by calling or messaging the studio on WhatsApp, not in the app.
  * Money is held in paise as integers. Nothing here moves money.
  */
-export const NO_SHOW_RETAIN_PERCENT = 20;
 export const SECOND_APPROVAL_ABOVE_PAISE = 500_000;
 export const REFUND_START_WORKING_DAYS = 2;
-export const REFUND_REQUEST_CHANNEL = "call_or_whatsapp" as const;
 /** Who created a refund request when no person did (a capture returned automatically for a booking that was already cancelled). */
 export const SYSTEM_REFUND_ACTOR = "system";
-
-/** Share of the service price kept on a no-show (rule A). Rounded to the nearest paisa; never more than the service price. */
-export function noShowRetainedPaise(servicePaise: number): number {
-  if (!Number.isInteger(servicePaise) || servicePaise <= 0) return 0;
-  return Math.min(servicePaise, Math.round((servicePaise * NO_SHOW_RETAIN_PERCENT) / 100));
-}
 
 /** Rule C: a person-made refund above the threshold waits for a second confirmation. Automatic system returns do not. */
 export function needsSecondApproval(amountPaise: number, createdBy: string): boolean {

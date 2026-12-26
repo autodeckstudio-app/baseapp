@@ -42,7 +42,7 @@ const PLAIN: PriceQuestions = { pick: [], write: { ask: "What do you need?", exa
 export function priceQuestions(kind: ServiceKind): PriceQuestions {
   if (kind === "tint") return TINT;
   if (kind === "colour-film" || kind === "wrap") return COLOUR;
-  if (["film", "sprayed-film", "ceramic", "film-coating", "sealant", "top-up"].includes(kind)) return PROTECT;
+  if (["film", "sprayed-film", "ceramic", "ppc", "film-coating", "sealant", "top-up"].includes(kind)) return PROTECT;
   return PLAIN;
 }
 export const priceQuestionsFor = (s: MapService): PriceQuestions => priceQuestions(serviceKind(s));

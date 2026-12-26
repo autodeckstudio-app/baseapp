@@ -1,12 +1,15 @@
 import { assertNotPriorityHeld } from "../../lib/priority-access.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Booking, StudioConfig, Service } from "@autodeck/core";
+import { earnedGiftProblem, type Booking, type Gift, type StudioConfig, type Service } from "@autodeck/core";
 import {
   bookedTimePassed,
   isBookingMissed,
   needsNewTime,
-  rescheduleRule,
+  orderOnItsWay,
+  canMoveFree,
+  moveFreeUntil,
+  rulesOf,
   sameDayMoveDate,
 } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
@@ -56,6 +59,7 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
     );
   }
 
+  if (orderOnItsWay(booking)) throw new HttpsError("failed-precondition", "Times open once the product is at the studio.");
   const missed = isBookingMissed(booking);
   // The car did not come and the booking was kept: any free time, by the customer, the team or the office (kept-visits.ts).
   const waiting = needsNewTime(booking);
@@ -79,24 +83,14 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
     throw new HttpsError("failed-precondition", "This booking ended at closing time. Make a new booking.");
   }
 
-  // Category-aware customer rules (basket item 6): wash services get one free
-  // move up to 4 hours ahead; every other category keeps the legacy 2/24h
-  // rule until the premium request-and-approve flow is reviewed and activated.
-  const rule = rescheduleRule(service.category);
+  // One free move for every booking, any kind of work, until the free time of its longest service ends.
   if (isCustomer && !sameDay && !waiting) {
-    if (booking.rescheduleCount >= rule.maxCount) {
-      throw new HttpsError(
-        "failed-precondition",
-        `Maximum reschedules (${rule.maxCount}) reached. Contact the studio to reschedule.`,
-      );
-    }
-    const scheduledAt = new Date(booking.scheduledAt);
-    const hoursUntil = (scheduledAt.getTime() - Date.now()) / 3600000;
-    if (hoursUntil < rule.cutoffHours) {
-      throw new HttpsError(
-        "failed-precondition",
-        `Reschedules within ${rule.cutoffHours} hours of the appointment must be made by contacting the studio directly.`,
-      );
+    const rules = rulesOf(booking), kinds = booking.cancelCategories?.length ? booking.cancelCategories : [service.category];
+    const lines = kinds.map((category) => ({ category })), scheduledAtMs = Date.parse(booking.scheduledAt);
+    if (booking.rescheduleCount >= rules.freeMoves) throw new HttpsError("failed-precondition", "You have used your free change. Message us and we will find a new time.");
+    if (!canMoveFree({ lines, scheduledAtMs, nowMs: Date.now(), movesUsed: booking.rescheduleCount, rules })) {
+      const hours = Math.round((scheduledAtMs - moveFreeUntil(lines, scheduledAtMs, rules)) / 3_600_000);
+      throw new HttpsError("failed-precondition", `Changes in the app are open until ${hours} hours before your time. Message us and we will help.`);
     }
   }
 
@@ -105,7 +99,6 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
   const config = configSnap.data() as StudioConfig;
   assertTenant(user, service.tenantId);
   assertTenant(user, config.tenantId);
-  if (!service.active || service.catalogueEntryKind==='enquiry') throw new HttpsError("failed-precondition", "Service is not currently available.");
 
   const newStart = localToUTC(data.newDate, data.newTime, config.timezone);
   if (newStart <= new Date()) {
@@ -114,7 +107,7 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
 
   await assertNotPriorityHeld(db, { isCustomer, customerId: booking.customerId, date: data.newDate, time: data.newTime, serviceDurationMinutes: visitMinutes, config, now: new Date() });
 
-  const stages = waiting ? await moreThanOneBay(db, booking, service) : null;
+  const stages = await moreThanOneBay(db, booking, service);
   const types = stages ? [...new Set(stages.map((s) => s.requiredBayType))] : [service.requiredBayType];
   const compatibleBays = config.bays.filter((b) => b.active && types.includes(b.bayType));
   if (types.some((t) => !compatibleBays.some((b) => b.bayType === t))) {
@@ -130,6 +123,10 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
     config.holidays,
     config.timezone,
   );
+  if (isCustomer && booking.giftId) {
+    const problem = earnedGiftProblem(((await db.collection(COLLECTIONS.gifts()).doc(booking.giftId).get()).data() as Gift | undefined)?.earned, { day: data.newDate });
+    if (problem) throw new HttpsError("failed-precondition", problem);
+  }
   const updatedBooking = await runRescheduleMove(db, user, booking, config, compatibleBays, {
     bookingId: data.bookingId,
     newDate: data.newDate,

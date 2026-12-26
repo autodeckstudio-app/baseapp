@@ -1,6 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import {studioClock} from "@autodeck/core";
+import {rulesInForce,studioClock} from "@autodeck/core";
 import type { StudioConfig } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { z } from "zod";
@@ -32,5 +32,6 @@ export const getStudioInfo = onCall({ region: "asia-south1" , enforceAppCheck: s
     slotIntervalMinutes: c.slotIntervalMinutes,
     maxAdvanceBookingDays: c.maxAdvanceBookingDays,
     cancellationWindowHours: c.cancellationWindowHours,
+    bookingRules: rulesInForce(c),
   };
 });

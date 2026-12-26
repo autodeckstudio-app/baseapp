@@ -1,7 +1,7 @@
 /**
  * Emulator tests for the cancel and refund arithmetic as it actually runs (adminCancelBooking.runCancel),
  * with documents seeded directly so the time to the slot is exact. Local only: cash payments, no provider call.
- * Covers: early cancel full refund with no processing deduction, the Rs 100 / 20% bands, studio cancel with
+ * Covers: early cancel full refund with no processing deduction, the late charge of the work, studio cancel with
  * full actual-paid refund and no new compensation obligation, goodwill waive kept distinct from a studio cancel,
  * idempotency and the admin-only guard.
  */
@@ -74,11 +74,11 @@ describe("cancel and refund money (cash only, no provider)", () => {
     expect(await booking(s.bookingId)).toMatchObject({ cancellationFeePaise: 10000, cancellationFeeStatus: "withheld", manualRefundDuePaise: 90000 });
   });
 
-  it("bigger service (PPF) 30h before: free, full refund; 20h before: 20% withheld and 80% refunded", async () => {
+  it("bigger service (PPF) 30h before: free, full refund; 20h before: 10% is the charge", async () => {
     const early = await seed({ category: "ppf", hoursBefore: 30, totalPaise: 500000, paidPaise: 500000 });
     expect(await cancel(early.bookingId, "charge")).toMatchObject({ feePaise: 0, refundPaise: 500000 });
     const late = await seed({ category: "ppf", hoursBefore: 20, totalPaise: 500000, paidPaise: 500000 });
-    expect(await cancel(late.bookingId, "charge")).toMatchObject({ policyFeePaise: 100000, feePaise: 100000, refundPaise: 400000 });
+    expect(await cancel(late.bookingId, "charge")).toMatchObject({ policyFeePaise: 50000, feePaise: 50000, refundPaise: 450000 });
   });
 
   it("second cancel of the same booking changes nothing (idempotent)", async () => {

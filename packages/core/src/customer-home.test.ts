@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Booking, Vehicle, ServiceJob, ApprovalRequest, Invoice, Protection, Membership } from "./index.js";
-import { projectCustomerHome, sanitizeFirstName, greetingFor, pickActiveVehicle, type CustomerHomeInput } from "./customer-home.js";
+import { projectCustomerHome, pickActiveVehicle, type CustomerHomeInput } from "./customer-home.js";
 
 const now = new Date("2026-09-24T10:00:00+05:30");
 const car = (id: string, updatedAt = "2026-01-01T00:00:00Z", extra: Partial<Vehicle> = {}): Vehicle =>
@@ -62,14 +62,7 @@ describe("active vehicle", () => {
 });
 
 describe("greeting", () => {
-  it("never renders undefined", () => {
-    expect(sanitizeFirstName(undefined)).toBeUndefined();
-    expect(sanitizeFirstName("   ")).toBeUndefined();
-    expect(sanitizeFirstName("<script>")).toBe("script");
-    expect(greetingFor(new Date("2026-09-24T09:00:00"), undefined)).toBe("Good morning");
-    expect(greetingFor(new Date("2026-09-24T15:00:00"), "Meet")).toBe("Good afternoon, Meet");
-  });
-  it("uses only the first name", () => {
+    it("uses only the first name", () => {
     expect(projectCustomerHome(input()).customer.firstName).toBe("Meet");
   });
 });

@@ -92,6 +92,15 @@ describe("advanceJobStatus DELIVERED protection declaration (real emulator, call
     expect(rec.revision).toBe(1);
   });
 
+  it.each(["ceramic", "ppc", "pps", "ppf"] as const)("a %s handover is saved as its own kind on the car", async (kind) => {
+    const { id, vehicleId } = await seedDeliverable();
+    await advanceJobStatus.run({
+      data: { jobId: id, protectionWork: [{ action: "install", kind, coverage: "full_body", brand: null, warrantyYears: null }] },
+      auth: studioAuth("pd-staff-1"),
+    } as never);
+    expect((await protections(vehicleId).doc(`job-${id}-ev0`).get()).data()).toMatchObject({ kind, lifecycle: "current", source: "autodeck" });
+  });
+
   it("replace supersedes the named current record (history kept, revision bumped) and installs the successor like-for-like", async () => {
     const { id, vehicleId } = await seedDeliverable();
     await protections(vehicleId).doc("pd-old").set({

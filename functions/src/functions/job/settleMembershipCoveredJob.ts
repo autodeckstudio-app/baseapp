@@ -1,7 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { z } from "zod";
-import type { Invoice, ServiceJob } from "@autodeck/core";
+import { removedFromPayment, type Invoice, type Payment, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertStudio } from "../../middleware/auth.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
@@ -44,7 +44,9 @@ export const settleMembershipCoveredJob = onCall({ region: "asia-south1" , enfor
           .where("status", "in", ["pending", "approved"]),
       ),
     ]);
-    if (!pays.empty || !approvals.empty)
+    // Money that only paid for a service taken off since is not money for this wash, and a closed link never was.
+    const paying = pays.docs.map((d) => d.data() as Payment).filter((p) => p.status !== "failed" && p.status !== "cancelled" && !(removedFromPayment(booking, p.id).owedPaise >= p.amount));
+    if (paying.length || !approvals.empty)
       throw new HttpsError(
         "failed-precondition",
         "A payment or additional work exists. Check this visit before membership settlement.",

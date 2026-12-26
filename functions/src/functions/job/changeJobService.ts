@@ -21,6 +21,7 @@ import { buildOccupiedInterval, hasConflict, type OccupiedInterval } from "../..
 import { computeScheduleEnd, utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
 import { activeReservationsForBays } from "../../lib/bay-reservations.js";
 import { readBayTypeLocks, writeBayTypeLocks, runCapacityTransaction } from "../../lib/bay-type-lock.js";
+import { Shelf, mayUseProduct } from "../../lib/product-stock.js";
 import { TURNOVER_BUFFER_MINUTES } from "@autodeck/core";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
@@ -90,7 +91,7 @@ export const changeJobService = onCall({ region: "asia-south1", invoker: "public
     if (set(booking, "priceOnRequest", "inspectionQuoteId", "quoteJourneyId")) fail("This job is priced by quote. Ask the office to review before changing the service.");
 
     if (set(j, "giftId", "membershipWashUsed", "transportSnapshot", "combinedPayment", "combinedSettlement", "settlementKind", "visitCancellationChargeId", "advancePaymentId")) fail(OFFICE_CHARGES);
-    if (set(booking, "giftId", "referral", "membershipId", "membershipDiscountApplied", "membershipWashUsed", "transportSnapshot", "advancePaymentId", "combinedPayment", "settlementKind", "visitCancellationChargeId")) fail(OFFICE_CHARGES);
+    if (set(booking, "giftId", "membershipId", "membershipDiscountApplied", "membershipWashUsed", "transportSnapshot", "advancePaymentId", "combinedPayment", "settlementKind", "visitCancellationChargeId")) fail(OFFICE_CHARGES);
 
     const pb = job.priceBreakdown;
     if ((pb.membershipDiscount ?? 0) !== 0 || pb.membershipDiscountPercent !== null) fail("Membership discounts are not editable here.");
@@ -159,11 +160,20 @@ export const changeJobService = onCall({ region: "asia-south1", invoker: "public
       }
     }
 
+    // The old product goes back on the shelf and one of the new is kept.
+    const shelf = await Shelf.read(tx, db, job.tenantId, [job.serviceId, ...(mayUseProduct(service!) ? [service!.id] : [])]);
+    const kept = (job.shelf ?? []).filter((id) => id !== job.serviceId);
+    if (job.shelf?.includes(job.serviceId)) shelf.release(job.serviceId);
+    if (mayUseProduct(service!) && shelf.counted(service!.id)) { shelf.hold(service!.id); kept.push(service!.id); }
+    const keeps = kept.length || job.shelf?.length ? { shelf: kept } : {};
+
     const nowIso = new Date().toISOString();
+    shelf.write(tx, nowIso);
     const endDate = utcToLocalDate(newEnd, config!.timezone);
     // The new work decides how long the car stays; what was booked alongside still counts.
     const stay = carStay(stayDays([service!, ...alongside.flatMap((s) => (s.exists ? [s.data() as Service] : []))]), job.scheduledDate, endDate, config!);
     tx.update(jobRef, {
+      ...keeps,
       serviceId: plan.serviceId,
       lines: plan.lines,
       estimatedDurationMinutes: plan.estimatedDurationMinutes,
@@ -176,6 +186,7 @@ export const changeJobService = onCall({ region: "asia-south1", invoker: "public
     });
     if (bookingRef && booking) {
       tx.update(bookingRef, {
+        ...keeps,
         serviceId: plan.serviceId,
         lines: plan.lines,
         priceBreakdown: plan.priceBreakdown,

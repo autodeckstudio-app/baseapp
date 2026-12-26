@@ -1,3 +1,4 @@
+import { orderWords } from "../../lib/order-words";
 import { areaOf } from "../../lib/services-area";
 import {useSharedVisit} from '../../hooks/useSharedVisit';
 import {visitProgress} from '@autodeck/core';
@@ -11,7 +12,7 @@ import { listOwnerKey } from "../../lib/owner-key";
 import { rateCandidate } from "../../lib/rate-card";
 import { liveTrackTarget, sinceLabel } from "../../lib/bookings-view";
 import { readyBy } from "../../lib/garage-live";
-import { useRegisterReferralCode } from "../../lib/referral-register";
+import { ClubToday } from "../../ui/ClubToday";
 import { useVehiclePrices, servicePriceText } from "../../lib/vehicle-size";
 // Home: vehicle-first, one lead state (spec §6.2). What leads is decided by
 // projectCustomerHome from the customer's own records - never invented here.
@@ -24,7 +25,7 @@ import { getOffers, offerToCampaign } from "../../lib/offer-service";
 import type { OfferView } from "@autodeck/core";
 import { getStudioInfo, todayIST } from "../../lib/booking-service";
 import { listenToJobsForVehicle } from "../../lib/job-service";
-import { carLook, isOutside, needsNewTime, normalizeSegment, FIRST_STUDIO_ID, JOB_STATUS_LABEL, IN_STUDIO_LABEL } from "@autodeck/core";
+import { carLook, isOutside, needsNewTime, normalizeSegment, FIRST_STUDIO_ID, JOB_STATUS_LABEL } from "@autodeck/core";
 import { useRouter } from "expo-router";
 import { layout } from "@autodeck/ui/theme";
 import { formatDateShort } from "@autodeck/ui";
@@ -33,7 +34,7 @@ import { useCustomerHome } from "../../hooks/useCustomerHome";
 import { listenToMyNotifications } from "../../lib/notification-service";
 import { listenToVehiclePapers, daysUntil, type MyPaper } from "../../lib/paper-service";
 import { listenToVehicleWarranties } from "../../lib/warranty-service";
-import type { Service, Booking } from "@autodeck/core";
+import type { Service } from "@autodeck/core";
 import { getServiceCatalogue} from "../../lib/catalogue-service";
 import { getStories, type StoryGroup } from "../../lib/story-service";
 import { homeStoryGroups, seenKeyOf } from "../../lib/story-groups";
@@ -67,7 +68,6 @@ export default function HomeScreen() {
   const { t } = useLang();
   const ownerKey = ready ? listOwnerKey(auth) : null;
   const owner = ready ? `${auth.claims.tenantId}:${auth.user.uid}:${ownerKey?.key ?? ""}` : null;
-  useRegisterReferralCode(auth.status === "ready" ? auth.user.uid : null, auth.status === "ready" ? auth.claims.role : null);
   const home = useCustomerHome(ownerKey ? ownerKey.key : null, ready ? auth.claims.tenantId : null, ready ? auth.user.displayName : null);
   const sharedVisit=useSharedVisit(home.model?.liveJob);
   const sharedProgress=sharedVisit?.data?.status==='grouped'?visitProgress(sharedVisit.data):null;
@@ -198,6 +198,7 @@ export default function HomeScreen() {
   const liveId = liveTrackTarget(m.liveJob, null);
   const nextId = liveTrackTarget(null, m.upcomingBooking?.id);
   const quoted = waitingStudioQuotes(home.bookings)[0];
+  const upcomingOrder = m.upcomingBooking ? orderWords(m.upcomingBooking) : null;
   const live: HomeLive | null = m.pendingApproval
     ? { kicker: "Needs your OK", title: m.pendingApproval.serviceName, detail: m.pendingApproval.reason, onPress: () => router.push({ pathname: "/(tabs)/approvals/[id]", params: { id: m.pendingApproval!.id, returnTo: "home" } }) }
     : quoted
@@ -209,7 +210,8 @@ export default function HomeScreen() {
       : m.toPay
         ? { kicker: "Still to pay", title: `${rupees(m.toPay.duePaise)} to pay`, detail: "Pay at the studio", onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.toPay!.targetId, returnTo: "home" } }) }
       : m.upcomingBooking
-        ? needsNewTime(m.upcomingBooking) ? { kicker: "Kept for you", title: "Pick a new time", detail: "Your booking waits for you", onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
+        ? upcomingOrder ? { kicker: "Your order", title: upcomingOrder.title, detail: upcomingOrder.sub, onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
+        : needsNewTime(m.upcomingBooking) ? { kicker: "Kept for you", title: "Pick a new time", detail: "Your booking waits for you", onPress: () => router.push({ pathname: "/(tabs)/bookings/[id]", params: { id: m.upcomingBooking!.id, returnTo: "home" } }) }
         : { kicker: "Next visit", title: `${formatDateShort(m.upcomingBooking.scheduledDate)}, ${m.upcomingBooking.scheduledTime}`, day: dayWords(m.upcomingBooking.scheduledDate, todayIST()), detail: m.upcomingBooking.status === "PENDING" ? "Waiting for the studio to confirm" : "Confirmed", onPress: () => router.push(nextId ? { pathname: "/(tabs)/bookings/[id]", params: { id: nextId, returnTo: "home" } } : "/(tabs)/bookings") }
         : null;
   const selectedPast=past.filter(b=>b.vehicleId===carId);
@@ -246,6 +248,7 @@ export default function HomeScreen() {
     services: catalogue.map((s) => ({ id: s.id, area: areaOf(s), name: s.name, price: servicePriceText(s, pricingVehicle.category, vehiclePrices) ?? "" })),
     reminders,
     live,
+    clubToday: <ClubToday tenantId={auth.claims.tenantId} customerId={auth.customerDocId} jobs={home.jobs} />,
     banner: (usable&&publicSource.failed.length)||catalogueFailed||home.error||rateB?<>{((usable&&publicSource.failed.length)||catalogueFailed)?<Notice title="Some studio details could not refresh" body="Showing the last loaded details where available. Retry to check for updates." action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(n=>n+1)}} />} />:null}{home.error ? <Notice title="Some details are unavailable" body={home.error} action={<Button kind="quiet" icon="refresh" label="Retry" onPress={()=>{home.refresh();setRetryTick(n=>n+1)}} />} /> : null}{rateB ? <RateCard key={rateB.id} bookingId={rateB.id} serviceName={catalogue.find((x) => x.id === rateB.serviceId)?.name ?? "visit"} /> : null}</>:null,
     onBell: () => router.navigate("/(tabs)/notifications"),
     onAllServices: () => router.navigate("/(tabs)/catalogue"),

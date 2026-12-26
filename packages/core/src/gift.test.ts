@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { giftState, giftExpiry, normaliseGiftCode, formatGiftCode, giftLockedUntil, giftRefundable, giftShareMessage, giftRedeemLink, giftDaysLeft, giftValidityLine, giftReminderText, GIFT_TERMS, GIFT_VALID_DAYS, GIFT_MAX_FAILED_ATTEMPTS } from "./gift";
+import { giftState, giftExpiry, normaliseGiftCode, formatGiftCode, giftLockedUntil, giftShareMessage, giftRedeemLink, giftDaysLeft, giftValidityLine, giftReminderText, GIFT_TERMS, GIFT_VALID_DAYS, GIFT_MAX_FAILED_ATTEMPTS } from "./gift";
 const now = Date.parse("2026-10-16T00:00:00Z");
 describe("gift state", () => {
   it("derives states, expiring by date", () => {
@@ -9,12 +9,7 @@ describe("gift state", () => {
     expect(giftState({ status: "VOID", expiresAt: null }, now)).toBe("void");
     expect(giftState({ status: "PENDING_PAYMENT", expiresAt: null }, now)).toBe("pending");
   });
-  it("no gift is ever refundable (Meet: non-refundable)", () => {
-    expect(giftRefundable({ status: "ACTIVE", expiresAt: "2027-10-16T00:00:00Z" }, now)).toBe(false);
-    expect(giftRefundable({ status: "REDEEMED", expiresAt: "2027-10-16T00:00:00Z" }, now)).toBe(false);
-    expect(giftRefundable({ status: "REFUNDED", expiresAt: "2027-10-16T00:00:00Z" }, now)).toBe(false);
   });
-});
 describe("expiry", () => {
   it("is exactly 60 days after payment", () => {
     expect(GIFT_VALID_DAYS).toBe(60);

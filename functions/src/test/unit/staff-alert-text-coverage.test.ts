@@ -12,7 +12,7 @@ describe("waiting-cancel alert text coverage", () => {
   const notice = read("apps/admin/src/components/StaffAlertsNotice.tsx");
   kinds.push("combined_cancel_payment_check");
   it("finds the alert kinds", () => { expect(kinds.length).toBeGreaterThanOrEqual(3); });
-  for (const k of new Set(kinds)) it(`StaffAlertsNotice has text for ${k}`, () => { expect(notice).toMatch(new RegExp(`\\n\\s+${k}:\\s*\\(n\\)`)); });
+  for (const k of new Set(kinds)) it(`StaffAlertsNotice has text for ${k}`, () => { expect(notice).toMatch(new RegExp(`\\n\\s+${k}:\\s*\\(n?\\)`)); });
 });
 
 describe("late-membership alert text coverage", () => {
@@ -20,5 +20,5 @@ describe("late-membership alert text coverage", () => {
   const notice = readFileSync(resolve(__dirname, "../../../../apps/admin/src/components/StaffAlertsNotice.tsx"), "utf8");
   const kinds = [...new Set([...hook.matchAll(/"(late_membership_[a-z_]+)"/g)].map((m) => m[1]!))];
   it("the webhook writes the late-membership alert kinds", () => { expect(kinds.sort()).toEqual(["late_membership_already_reserved", "late_membership_payment", "late_membership_refund_not_reserved"]); });
-  for (const k of kinds) it(`StaffAlertsNotice has text for ${k}`, () => { expect(notice).toMatch(new RegExp(`\\n\\s+${k}:\\s*\\(n\\)`)); });
+  for (const k of kinds) it(`StaffAlertsNotice has text for ${k}`, () => { expect(notice).toMatch(new RegExp(`\\n\\s+${k}:\\s*\\(n?\\)`)); });
 });

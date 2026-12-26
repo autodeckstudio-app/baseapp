@@ -3,6 +3,7 @@ import {carStay,customerServiceName,hasReleasedBay,normalizeSegment,segmentLabel
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { Service, StudioConfig, ServiceJob, Vehicle, Customer, Booking } from "@autodeck/core";
+import { Shelf, mayUseProduct } from "../../lib/product-stock.js";
 import { jobHoldsBay } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
@@ -139,6 +140,10 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
     if(currentVehicle.tenantId!==user.claims.tenantId || currentVehicle.ownerId!==data.customerId)throw new HttpsError("permission-denied","Vehicle does not belong to this customer.");
     if(currentVehicle.deletedAt)throw new HttpsError("failed-precondition","Restore this car before starting a visit.");
 
+    // The product comes off the shelf when the work starts; until then it is kept for this car.
+    const shelf = await Shelf.read(tx, db, user.claims.tenantId, !waiting && mayUseProduct(service) ? [data.serviceId] : []), onShelf = shelf.counted(data.serviceId);
+    if (shelf.mustOrder(data.serviceId)) throw new HttpsError("failed-precondition", "None on the shelf. Take half now and we order it, or ask the Office to correct the count.", { code: "must_order", serviceId: data.serviceId });
+
     // Waiting area: no bay is held, so only the studio-wide standby lock is touched (same lock standbyBooking uses).
     let typeLocks: Awaited<ReturnType<typeof readBayTypeLocks>> | null = null;
     let bayLockRef: FirebaseFirestore.DocumentReference | null = null;
@@ -215,6 +220,7 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       serviceId: data.serviceId,
       lines,
       bayId: waiting ? "" : bayId,
+      ...(onShelf ? { shelf: [data.serviceId] } : {}),
       assignedEmployeeId: null,
       ...lead,
       status: waiting ? "STANDBY" : "VEHICLE_RECEIVED",
@@ -255,6 +261,8 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
         auditQuoteStep(tx,user,null,q,'requested',{source:'inspection',jobId:jobRef.id});
       }
       tx.set(quoteBookingRef,b);}
+    if (onShelf) shelf.hold(data.serviceId);
+    shelf.write(tx, nowIso);
     tx.set(jobRef, walkinJob);
     // Write the bay lock read above — forces Firestore to detect a conflict
     // and retry a genuinely concurrent second caller racing for this bay.

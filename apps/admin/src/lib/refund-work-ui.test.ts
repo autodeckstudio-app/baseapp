@@ -19,11 +19,11 @@ describe("admin refund recovery surface", () => {
     expect(panel).toContain("On hold");
     expect(panel).toContain("Send ready refunds");
     expect(panel).toContain("lastError");
-    expect(panel).toContain("Check invoice");
-    expect(panel).toContain("captured");
-    expect(panel).toContain("Send reserved refunds to Razorpay?");
+    expect(panel).toContain("Check the bill");
+    expect(panel).toContain("paid`");
+    expect(panel).toContain("Send the ready refunds now?");
     expect(panel).toContain("/bookings/");
-    expect(page).toContain("held for review");
+    expect(page).toContain("on hold");
     expect(panel).not.toContain("—");
   });
   it("surfaces retained legacy claims with a reconciliation-only action, scan progress and accumulation", () => {
@@ -31,7 +31,7 @@ describe("admin refund recovery surface", () => {
     expect(service).toContain("legacyScanComplete");
     expect(panel).toContain("Check refund record");
     expect(panel).toContain("Check status");
-    expect(panel).toContain("never submits a new refund");
+    expect(panel).toContain("never sends a new refund");
     expect(panel).toContain("Load older records");
     expect(panel).toContain("legacyScanComplete?'':'+'");
     expect(panel).toContain("reconcileNote");
@@ -39,7 +39,7 @@ describe("admin refund recovery surface", () => {
     expect(cycle).toContain("mergeWorkIntoAccum");
     expect(page).toContain("reconciling");
     expect(page).toContain("handleReconcileClaims");
-    expect(page).toContain("held for review");
+    expect(page).toContain("still to look at");
   });
   it("keeps continue-scan list-only, refreshes known rows authoritatively, wires the payment link and truthful counts", () => {
     // continue-scan must not reconcile: it re-lists only
@@ -62,7 +62,7 @@ describe("admin refund recovery surface", () => {
     // Next 15 production build: useSearchParams under a Suspense boundary
     expect(page).toContain("<Suspense");
     // truthful accounted count includes already-accounted
-    expect(page).toContain("already recorded");
+    expect(page).toContain("r.alreadyAccounted");
   });
   it("is mounted on the payments page and refreshes after a run", () => {
     expect(page).toContain("<RefundWorkPanel");
@@ -82,7 +82,7 @@ describe("admin refund recovery surface", () => {
     expect(service).toContain("refundActionsEnabled = true");
     expect(service).not.toContain("failed-precondition");
     expect(panel).toContain("actionsEnabled");
-    expect(panel).toContain("Refund actions unavailable");
+    expect(panel).toContain("Refunds cannot be sent right now");
     expect(panel).toContain("!p.actionsEnabled");
   });
 });

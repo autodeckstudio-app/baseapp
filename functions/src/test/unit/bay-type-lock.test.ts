@@ -35,7 +35,6 @@ describe("bay-type lock helper", () => {
   it("every capacity-changing path takes the type lock before its per-bay lock and occupancy read", () => {
     const paths: Array<[string, RegExp | null, RegExp]> = [
       ["src/functions/booking/createBooking.ts", /__\$\{assignedBayId\}`/, /where\("bayId", "==", bay\.id\)/],
-      ["src/lib/reschedule-move.ts", null, /where\("bayId", "==", bay\.id\)/],
       ["src/functions/job/assignBay.ts", /__\$\{data\.bayId\}`\);/, /where\("bayId", "==", data\.bayId\)/],
       ["src/functions/job/createWalkinJob.ts", /__\$\{bayId\}`\);/, /where\("bayId", "==", bayId\)/],
       ["src/functions/job/standbyBooking.ts", /const bayLock = db\.collection/, /const allJobs = await tx\.get/],
@@ -51,6 +50,14 @@ describe("bay-type lock helper", () => {
       if (perBay) expect(lock, file + " per-bay").toBeLessThan(s.search(perBay));
       expect(lock, file + " occupancy").toBeLessThan(s.search(occupancy));
       expect(s, file).toMatch(/writeBayTypeLocks\(tx/);
+    }
+    // A booking that changes its own time or work: one shared read takes the lock first, both callers write it back.
+    const shared = readFileSync(resolve(process.cwd(), "src/lib/bay-occupancy.ts"), "utf8");
+    expect(shared).toMatch(/readBayTypeLocks\(tx[\s\S]*physicallyHeldBayIds\(\(q\)[\s\S]*where\("bayId", "==", id\)/);
+    for (const file of ["src/lib/reschedule-move.ts", "src/lib/remove-service.ts"]) {
+      const s = readFileSync(resolve(process.cwd(), file), "utf8");
+      expect(s, file).toMatch(/readBayOccupancy\(tx[\s\S]*writeBayTypeLocks\(tx/);
+      expect(s, file).not.toMatch(/where\("bayId"/);
     }
   });
 

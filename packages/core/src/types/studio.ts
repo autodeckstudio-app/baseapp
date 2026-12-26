@@ -1,3 +1,4 @@
+import type { BookingRuleSet } from "../booking-rule-set.js";
 import type { StaffPayTerms } from "../staff-pay.js";
 import type { StaffWork } from "../staff-work.js";
 import type { InvoiceIssuer } from "../invoice-issuer.js";
@@ -36,6 +37,8 @@ export interface StudioConfig {
   maxAdvanceBookingDays: number;
   cancellationWindowHours: number;
   bays: Bay[];
+  /** Booking and payment rules saved by Office (booking-rule-set.ts). Absent = the starting set. */
+  bookingRules?: BookingRuleSet;
   updatedAt: string; // ISO timestamp — last admin mutation
 }
 

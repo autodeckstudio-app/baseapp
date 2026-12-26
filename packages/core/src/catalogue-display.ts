@@ -1,7 +1,7 @@
 
 // Display projection mirrored from the final Customer catalogue. No persisted service changes.
 import type { Service } from './types/service';
-import { uniqueServices, type ServiceHomeKey } from './service-homes';
+import { isPpc, uniqueServices, type ServiceHomeKey } from './service-homes';
 import { customerOfferingVisible } from './customer-offering-visibility';
 import { customerCatalogueEligible } from './customer-catalogue-eligibility';
 import sharedReferences from './brand-enquiries.json';
@@ -17,6 +17,7 @@ export const HOME_COPY: Record<ServiceHomeKey, string> = {
 /** Short category summaries. Exact products, coverage and terms stay on the detail page. */
 export const FAMILY_COPY: Record<string, string> = {
   Ceramic: "Ceramic paint coatings",
+  PPC: "One thicker layer over the paint",
   PPF: "Film fitting, removal or replacement",
   PPS: "Spray-on paint protection",
   "Colour PPF": "Coloured and black protection films",
@@ -47,7 +48,8 @@ export const FAMILY_COPY: Record<string, string> = {
 export function servicePlacement(
   s: Pick<Service, "id" | "name" | "category" | "description" | "customerMenu">,
 ): { home: ServiceHomeKey; family: string } | null {
-  if(s.customerMenu)return {home:s.customerMenu.home,family:s.customerMenu.family};
+  // A paint protection coating filed under Ceramic on the menu is still its own kind of work.
+  if(s.customerMenu)return {home:s.customerMenu.home,family:s.customerMenu.home==="paint"&&s.customerMenu.family==="Ceramic"&&isPpc(s.name)?"PPC":s.customerMenu.family};
   const n = s.name.toLowerCase(),
     d = (s.description ?? "").toLowerCase();
   if (s.category === "pickup") return null;
@@ -94,6 +96,7 @@ export function servicePlacement(
   if (s.category === "ppf") return { home: "paint", family: "PPF" };
   if (/\bpps\b|spray.on paint protection/.test(n))
     return { home: "paint", family: "PPS" };
+  if (["ceramic", "coating"].includes(s.category) && isPpc(s.name)) return { home: "paint", family: "PPC" };
   if (s.category === "ceramic") return { home: "paint", family: "Ceramic" };
   if (s.category === "coating") {
     const family = /fabric/.test(n)
@@ -129,6 +132,7 @@ export function referencePlacement(r: BrandEnquiry): {
 } {
   // Owner taxonomy (5 Nov): black/white/colour films live under
   // Modifications & Wraps > Colour PPF, not under Paint Protection.
+  if((r.customerMenu?r.customerMenu.home==="paint"&&r.customerMenu.family==="Ceramic":r.group==="coatings"&&!r.surface)&&isPpc(r.name))return{home:"paint",family:"PPC"};
   if(r.customerMenu)return r.customerMenu;
   if (r.surface === "colour-ppf")
     return { home: "modifications", family: "Colour PPF" };

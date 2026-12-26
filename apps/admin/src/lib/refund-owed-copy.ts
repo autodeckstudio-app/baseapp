@@ -24,3 +24,10 @@ export function owedFromBookings(bookings: { status: string; manualRefundDuePais
   }
   return { paise, count, truncated: listFull || bad };
 }
+
+/** The same total as one short line for Today. */
+export function refundsOwedShort(paise: number, count: number, truncated: boolean): string | null {
+  if (!Number.isFinite(paise) || !Number.isFinite(count)) return "Look through cancelled bookings";
+  if (paise <= 0 && !truncated) return null;
+  return `${formatPaise(paise)}${truncated ? " or more" : ""}, ${count} cancelled ${count === 1 ? "booking" : "bookings"}`;
+}

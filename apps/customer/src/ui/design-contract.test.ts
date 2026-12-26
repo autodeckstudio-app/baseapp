@@ -355,13 +355,11 @@ describe("membership wash", () => {
   });
 });
 
-describe("referral wording", () => {
-  it("every Bring a friend button uses the one share message", () => {
-    for (const f of ["src/app/(tabs)/gifts.tsx"]) {
-      const s = read(f);
-      expect(s).toContain("referralSubtitle(referralCode)");
-      expect(s).not.toContain("Book on https://app.autodeck.in");
-    }
+describe("bring a friend", () => {
+  it("is shared from the Club page only, with the one message", () => {
+    expect(read("src/app/(tabs)/membership/index.tsx")).toContain("friendShareMessage(referralCodeFor(auth.user.uid))");
+    expect(read("src/app/(tabs)/gifts.tsx")).not.toContain("Share.share");
+    expect(read("src/app/(tabs)/book/confirm.tsx")).not.toContain("friend's code");
   });
 });
 
@@ -419,15 +417,6 @@ describe("nav order and drawer", () => {
   });
 });
 
-describe("referral code stays dark", () => {
-  it("the Have a code field and the sent code are both gated by REFERRAL_LIVE", () => {
-    const c = read("src/app/(tabs)/book/confirm.tsx");
-    expect(c).toContain("{REFERRAL_LIVE ? (");
-    expect(c).toContain("referralCodeToSend(friendCode");
-    expect(read("src/lib/referral.ts")).toContain("export const REFERRAL_LIVE = false");
-  });
-});
-
 describe("care map is gone", () => {
   it("has no Care map code, route or label in the customer app", () => {
     const { execSync } = require("node:child_process");
@@ -446,7 +435,11 @@ it("lists every stock image in the imagery register",()=>{
 
 it("profile settings are flat rows, Help in header only, no repeated tab links",()=>{
   const p=read("src/app/(tabs)/profile.tsx");
-  expect(p).not.toContain("Appearance");expect(p).toContain('title="Driving licence"');expect(read("src/ui/AccountSection.tsx")).toContain("<LicenceSection");expect(readFileSync(resolve(".", "src/ui/LicenceSection.tsx"), "utf8")).toContain('title="Driving licence"');
+  expect(p).not.toContain("Appearance");expect(p).toContain('title="Driving licence"');expect(read("src/app/(tabs)/licence.tsx")).toContain("<LicenceSection");
+  // Every row on You opens a page of its own: no two rows share one, and none repeats the tab bar.
+  const rows=[...p.matchAll(/<PanelRow[^\n]*go\("([^"]+)"\)/g)].map(m=>m[1]);
+  expect(rows.length).toBeGreaterThan(5);expect(new Set(rows).size).toBe(rows.length);
+  for(const tab of["bookings","catalogue","garage","profile"])expect(rows).not.toContain(`/(tabs)/${tab}`);
   expect(p).not.toContain("glassPane"); // rows sit on the page, no box (owner, 23 Dec 2026)
   expect(p).not.toContain('title="Help & contact"');
   expect(read("src/ui/AppBarView.tsx")).toContain('accessibilityLabel="Help & contact"');

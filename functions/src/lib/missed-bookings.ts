@@ -1,11 +1,12 @@
 // At closing time, for every booking whose car did not come (owner, 25 Dec 2026; the rule is kept-visits.ts):
 // - an unpaid wash or detail is cancelled, and every credit it held goes back once;
 // - anything paid, and all protection, garage and modification work, stays booked without a time. Its bay is freed, it
-//   asks for no payment, and it waits until the customer picks a new time or decides to cancel. Nothing is refunded here.
+//   asks for no payment, and it waits until the customer picks a new time or decides to cancel;
+// - a second miss, or no new time within the days of its rules (60), ends it. Paid money then waits for the admin's yes.
 // Transaction reads protect arrivals, cancellations and moves that happen at the same moment.
 import type { DocumentReference, Firestore, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
-import { isBookingMissed, needsNewTime, type Booking, type Payment, type Service, type ServiceJob } from "@autodeck/core";
+import { isBookingMissed, missedOutcome, orderIsHere, orderOnItsWay, needsNewTime, rulesOf, type Booking, type Payment, type Service, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import type { AuthorizedUser } from "@autodeck/auth";
 import { readCancelReads, writeCancelRestores } from "./cancel-booking.js";
@@ -13,9 +14,13 @@ import { activeReservationRefsForBooking, releaseReservations } from "./bay-rese
 import { isOpenOnline, readOldIntent, settledIntent, writeClosedPayment, writeSettledIntent } from "./close-open-payments.js";
 import { getPaymentProvider } from "./razorpay-provider.js";
 import { unresolvedCancel } from "./waiting-cancel.js";
+import { bookingKinds } from "./booking-kinds.js";
 
-/** Its closing time has passed and nothing was done about it yet. */
-const toSettle = (b: Booking, nowMs: number): boolean => !b.waitingSince && (isBookingMissed(b, nowMs) || needsNewTime(b, nowMs));
+/** One free new time after the first miss, within the days of the booking's own rules. */
+const canStillWait = (b: Booking, nowMs: number): boolean =>
+  missedOutcome({ missesBefore: b.waitingSince ? 0 : b.missCount ?? 0, waitingSinceMs: b.waitingSince ? Date.parse(b.waitingSince) : nowMs, nowMs, rules: rulesOf(b) }) === "pick_time";
+/** Its closing time has passed and nothing was done about it yet, or it has waited too long for a new time. */
+const toSettle = (b: Booking, nowMs: number): boolean => !orderOnItsWay(b) && (b.waitingSince ? !canStillWait(b, nowMs) : isBookingMissed(b, nowMs) || needsNewTime(b, nowMs));
 
 export async function flagMissedBookings(db: Firestore, nowMs: number = Date.now(), closeLink = (id: string): Promise<unknown> => getPaymentProvider().cancelPaymentLink(id)): Promise<{ flagged: number; kept: number; failed: number }> {
   const now = new Date(nowMs).toISOString();
@@ -37,10 +42,9 @@ export async function flagMissedBookings(db: Firestore, nowMs: number = Date.now
         if (jobs.docs.some((d) => d.data()["status"] !== "PENDING_VEHICLE" && d.data()["status"] !== "CANCELLED")) return null;
         const open = (await tx.get(db.collection(COLLECTIONS.payments()).where("bookingId", "==", doc.id).limit(50))).docs.map((d) => d.data() as Payment).filter(isOpenOnline);
         const system = { uid: "system", email: null, displayName: "AutoDeck", claims: { tenantId: b.tenantId, role: "system", studioId: b.studioId ?? null } } as unknown as AuthorizedUser;
-        // Bookings from before the service kinds were saved on them: ask the service.
-        const kinds = b.cancelCategories?.length || !b.serviceId ? b.cancelCategories : [String(((await tx.get(db.collection(COLLECTIONS.services()).doc(b.serviceId))).data() as Service | undefined)?.category ?? "")];
+        const kinds = await bookingKinds(db, b, (ref) => tx.get(ref));
         // Someone who had already asked to cancel is not kept waiting for a new time.
-        const keep = !unresolvedCancel(b) && needsNewTime({ ...b, cancelCategories: kinds ?? [] }, nowMs);
+        const keep = !unresolvedCancel(b) && needsNewTime({ ...b, cancelCategories: kinds }, nowMs) && canStillWait(b, nowMs);
         const write = keep ? await planKeep(tx, db, doc.ref, b, jobs.docs, system, now) : await planEnd(tx, db, doc.ref, b, jobs.docs, system, now);
         for (const p of open) { writeClosedPayment(tx, db, p, system, now); if (p.razorpayPaymentLinkId) links.push(p.razorpayPaymentLinkId); }
         write();
@@ -82,7 +86,7 @@ async function planKeep(tx: Transaction, db: Firestore, ref: DocumentReference, 
     // An unanswered request for another day is over too: every free time is open to them now.
     const asked = b.rescheduleRequest?.status === "pending" ? { rescheduleRequest: { ...b.rescheduleRequest, status: "expired" as const, decidedAt: now } } : {};
     const waiting = { waitingSince: now, bayId: "", ...(reserved.length ? { bayReservationIds: [] } : {}), updatedAt: now };
-    tx.update(ref, { ...waiting, ...asked });
+    tx.update(ref, { ...waiting, ...asked, missCount: (b.missCount ?? 0) + 1 });
     for (const d of jobs) if ((d.data() as ServiceJob).status === "PENDING_VEHICLE") tx.update(d.ref, waiting);
     releaseReservations(tx, reserved, "system", now);
     audit();
@@ -93,7 +97,7 @@ async function planEnd(tx: Transaction, db: Firestore, ref: DocumentReference, b
   // Every credit the booking held (wash, member pickup, gift) goes back once; the pickup request is closed.
   const reads = await readCancelReads(tx, db, b, ref.id);
   const oldIntent = await readOldIntent(tx, db, b);
-  const reason = "Auto-cancelled: vehicle did not arrive by studio close.";
+  const reason = orderIsHere(b) && !b.missCount ? "Ended: no time was picked." : b.waitingSince ? "Ended: no new time was picked." : "Auto-cancelled: vehicle did not arrive by studio close.";
   const audit = await auditOnce(tx, db, `auto-cancel-${ref.id}-${Date.parse(b.scheduledAt)}`, {
     tenantId: b.tenantId, studioId: b.studioId ?? null, action: "booking.cancelled", entityType: "Booking", entityId: ref.id,
     performedBy: "system", performedByRole: "system", before: { status: b.status }, after: { status: "CANCELLED", cancellationReason: reason },
@@ -106,7 +110,7 @@ async function planEnd(tx: Transaction, db: Firestore, ref: DocumentReference, b
       if (job.status === "PENDING_VEHICLE") tx.update(d.ref, { status: "CANCELLED", statusHistory: [...(job.statusHistory ?? []), { status: "CANCELLED", changedAt: now, changedBy: "system", notes: reason }], updatedAt: now });
     }
     writeSettledIntent(tx, oldIntent, "system", now);
-    writeCancelRestores(tx, reads, b, ref.id, system, now, reason, false);
+    writeCancelRestores(tx, reads, b, ref.id, system, now, reason, false, "late");
     audit();
   };
 }

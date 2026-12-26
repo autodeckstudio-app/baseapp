@@ -2,6 +2,7 @@ import { heldAfterCancelFields } from "../../lib/bay-type-lock.js";
 import {checkVisitCancellation} from '../../lib/visit-cancellation.js';
 import {decideCombinedReturn} from '../../lib/combined-return.js';
 import { transactionRead } from "../../lib/transaction-read.js";
+import { cancelJoinedBooking } from "../../lib/joined-cancel.js";
 import {cancelOfflineVisit} from "../../lib/offline-cancel.js";
 import { closeOpenPayments, isOpenOnline, readOldIntent, readOpenPayments, settledIntent, writeClosedPayment, writeSettledIntent } from "../../lib/close-open-payments.js";
 // Admin-only cancel for a booking, with the fee and any refund decided here on the server.
@@ -15,7 +16,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { z } from "zod";
 import type { Booking, ServiceJob, Payment, Invoice } from "@autodeck/core";
-import { bookedTimePassed, needsNewTime, visitPaid, cancellationTerms } from "@autodeck/core";
+import { needsNewTime, visitPaid, cancelTerms } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
@@ -25,7 +26,8 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { planReserveInTx, applyReserveInTx, runRefundOutbox } from "../../lib/refund-outbox.js";
 import { getPaymentProvider } from "../../lib/razorpay-provider.js";
-import { planRefund, readCancelReads, writeCancelRestores } from "../../lib/cancel-booking.js";
+import { planRefund, readCancelReads, visitEnd, writeCancelRestores } from "../../lib/cancel-booking.js";
+import { bookingKinds } from "../../lib/booking-kinds.js";
 
 const adminCancelSchema = z.object({
   bookingId: z.string().min(1),
@@ -59,7 +61,6 @@ export async function runCancel(
     if (!snap.exists) throw new HttpsError("not-found", "Booking not found.");
     const booking = snap.data() as Booking;
     assertTenant(user, booking.tenantId);
-  if(booking.visitId)throw new HttpsError('failed-precondition','Review this shared visit before cancelling through the office payment flow.');
     assertStudio(user, booking.studioId, "Booking");
     if (actor === "customer") {
       if (booking.customerId !== customerDocId) throw new HttpsError("permission-denied", "Cannot cancel another customer's booking.");
@@ -68,12 +69,12 @@ export async function runCancel(
     // interrupted projection. Detect it before ANY provider/combined branch.
     const initialJobs = await db.collection(COLLECTIONS.jobs()).where("bookingId", "==", data.bookingId).limit(2).get();
     if(initialJobs.size>1)throw new HttpsError('failed-precondition','Booking jobs need review before cancellation.');
-    if(initialJobs.docs.some(d=>d.data()["visitId"]))throw new HttpsError('failed-precondition','Review this shared visit before cancelling through the office payment flow.');
-    // After the booked time a paid visit is moved to later that day or it ends at closing time; the customer cannot cancel it for money back.
-    if (actor === "customer" && booking.noShowRule === "all" && (booking.advancePaidAt || booking.paymentStatus !== "unpaid") && bookedTimePassed(booking, initialJobs.docs[0]?.data()["status"] as string | undefined)) {
-      throw new HttpsError("failed-precondition", "Your time has passed. Your booking stays and what you paid stays with it. Pick a new time, or ask us about your payment.");
+    // One of several bookings joined for the same car: the office can drop it in one step while no money is on it.
+    if (booking.visitId || initialJobs.docs.some((d) => d.data()["visitId"])) {
+      if (actor === "admin") return cancelJoinedBooking(db, user, data);
+      throw new HttpsError("failed-precondition", "This booking is part of a bigger visit. Message us and we will cancel it for you.");
     }
-    // A kept visit holds no bay, so letting it go costs nothing. Money already paid follows the promise it was paid under.
+    // A kept visit holds no bay, so letting it go costs nothing. Paid, it costs the late charge of its rules and the rest goes back.
     if (actor === "customer" && needsNewTime(booking) && !visitPaid(booking)) data = { ...data, feeAction: "waive" };
     if (booking.combinedPayment) {
       if (data.preview || booking.status === "CANCELLED") return decideCombinedReturn(db, user, data, actor, "cancellation");
@@ -105,12 +106,8 @@ export async function runCancel(
     }
     const payment = completed[0]?.data() as Payment | undefined;
 
-    let categories = booking.cancelCategories ?? [];
-    if (!categories.length) {
-      const svc = await db.collection(COLLECTIONS.services()).doc(booking.serviceId).get();
-      categories = svc.exists ? [String((svc.data() as { category?: string }).category ?? "")] : [];
-    }
-    const terms = cancellationTerms({ categories, totalPaise: booking.totalAmount, scheduledAtMs: Date.parse(booking.scheduledAt), nowMs: Date.now() });
+    const categories = await bookingKinds(db, booking);
+    const terms = cancelTerms(booking, { categories, scheduledAtMs: Date.parse(booking.scheduledAt), nowMs: Date.now() });
     const plan = planRefund({ paidPaise: payment?.amount ?? 0, feePaise: terms.feePaise, waive: data.feeAction === "waive" });
     const summary = { paidPaise: plan.paidPaise, policyFeePaise: terms.feePaise, feePaise: plan.feePaise, feeStatus: plan.feeStatus, refundPaise: plan.refundPaise, method: payment?.method ?? null };
     if (data.preview) return { preview: true, ...summary };
@@ -196,12 +193,8 @@ export async function runCancel(
       // sized from the caller's pre-transaction reads.
       const txPaymentRef = txCompleted[0]?.ref ?? null;
       const freshPayment = txCompleted[0]?.data() as Payment | undefined;
-      let txCategories = fresh.cancelCategories ?? [];
-      if (!txCategories.length) {
-        const svcSnap = await tx.get(db.collection(COLLECTIONS.services()).doc(fresh.serviceId));
-        txCategories = svcSnap.exists ? [String((svcSnap.data() as { category?: string }).category ?? "")] : [];
-      }
-      const txTerms = cancellationTerms({ categories: txCategories, totalPaise: fresh.totalAmount, scheduledAtMs: Date.parse(fresh.scheduledAt), nowMs: Date.now() });
+      const txCategories = await bookingKinds(db, fresh, (ref) => tx.get(ref));
+      const txTerms = cancelTerms(fresh, { categories: txCategories, scheduledAtMs: Date.parse(fresh.scheduledAt), nowMs: Date.now() });
       const txPlan = planRefund({ paidPaise: freshPayment?.amount ?? 0, feePaise: txTerms.feePaise, waive: data.feeAction === "waive" });
       const txNeedsRefund = txPlan.refundPaise > 0 && !!freshPayment && !!txPaymentRef;
       const txProviderRefund = txNeedsRefund && freshPayment?.method === "razorpay_payment_link";
@@ -282,7 +275,7 @@ export async function runCancel(
         else if (p.status === "pending") tx.update(d.ref, { status: "cancelled", updatedAt: now });
       }
       writeSettledIntent(tx, oldIntent, user.uid, now);
-      writeCancelRestores(tx, reads, fresh, data.bookingId, user, now, `Booking cancelled by ${actor}: ${data.bookingId}`);
+      writeCancelRestores(tx, reads, fresh, data.bookingId, user, now, `Booking cancelled by ${actor}: ${data.bookingId}`, true, visitEnd(data.feeAction, txTerms.free));
 
       // Cash/UPI/bank (manual) refunds settle outside the provider by hand.
       // TRUTHFUL PROJECTION (Booking.manualRefundDuePaise contract): at

@@ -13,7 +13,7 @@ import {
 } from "firebase/firestore";
 import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import { isBookingMissed, bookingMissedAt, type Booking, type CarStay } from "@autodeck/core";
+import { isBookingMissed, bookingMissedAt, type Booking, type CarStay, type RemovalTerms, type VehicleCategory } from "@autodeck/core";
 
 export function customerBookingState(booking: Booking): Booking {
   return isBookingMissed(booking) ? { ...booking, status: "CANCELLED", cancelledAt: new Date(bookingMissedAt(booking.scheduledAt)).toISOString(), cancellationReason: "Auto-cancelled: vehicle did not arrive by studio close." } : booking;
@@ -53,15 +53,13 @@ type CreateBookingInput = {
   notes?: string;
   /** The plan to take one included wash from. The server re-checks everything and prices the wash at zero. */
   membershipId?: string;
-  /** A friend's personal code. Held until the server can validate it and redeem the first wash; only sent while REFERRAL_LIVE is true. */
-  referralCode?: string;
   /** A claimed gift code. The server checks and uses it; only sent while GIFT_LIVE is true. */
   giftCode?: string;
   /** online holds the slot 15 minutes until paid; studio confirms at once. */
   payMode?: "online" | "studio";
   advanceFlowVersion?: 1;
-  /** The rule shown next to the payment choice before booking. */
-  noShowRule?: "all";
+  /** The booking rules shown on this screen (hooks/useBookingRules.ts). */
+  rulesVersion?: number;
 };
 type CreateBookingOutput = { booking: Booking };
 
@@ -112,6 +110,12 @@ export async function createBooking(input: CreateBookingInput): Promise<Booking>
   return result.data.booking;
 }
 
+export interface OrderInput { serviceId: string; extraServiceIds?: string[]; vehicleId: string; vehicleCategory: VehicleCategory; studioId: string; idempotencyKey: string; notes?: string; expectedTotalPaise: number; expectedPayNowPaise: number; rulesVersion: number; quote?: { id: string; revision: number; termsVersion: string } }
+/** Work we order a product for: a booking without a time. Half is paid now, and the time is picked once the product is here. */
+export async function orderProduct(input: OrderInput): Promise<Booking> {
+  return (await httpsCallable<OrderInput, CreateBookingOutput>(functions, "orderProduct")(input)).data.booking;
+}
+
 export async function cancelBooking(
   bookingId: string,
   reason: string,
@@ -123,6 +127,14 @@ export async function cancelBooking(
   return (await fn({ bookingId, reason, customerContext: true })).data;
 }
 
+export type RemovalPreview = Pick<RemovalTerms, "serviceId" | "name" | "feePaise" | "refundPaise" | "totalPaise" | "duePaise">;
+
+/** One service off, the rest goes ahead. Without `seen` the server only works out the money; with it, the service comes off when the money is still the same. */
+export async function removeBookingService(bookingId: string, serviceId: string, seen?: RemovalPreview): Promise<RemovalPreview> {
+  const fn = httpsCallable<object, RemovalPreview>(functions, "removeBookingService");
+  return (await fn({ customerContext: true, bookingId, serviceId, ...(seen ? { expected: { feePaise: seen.feePaise, refundPaise: seen.refundPaise, totalPaise: seen.totalPaise } } : { preview: true }) })).data;
+}
+
 export async function rescheduleBooking(
   bookingId: string,
   newDate: string,
@@ -132,20 +144,6 @@ export async function rescheduleBooking(
   const fn = httpsCallable<RescheduleBookingInput & { customerContext: boolean }, RescheduleBookingOutput>(
     functions,
     "rescheduleBooking",
-  );
-  const result = await fn({ bookingId, newDate, newTime, idempotencyKey, customerContext: true });
-  return result.data.booking;
-}
-
-export async function requestBookingReschedule(
-  bookingId: string,
-  newDate: string,
-  newTime: string,
-  idempotencyKey: string,
-): Promise<Booking> {
-  const fn = httpsCallable<{ bookingId: string; newDate: string; newTime: string; idempotencyKey: string; customerContext: boolean }, { booking: Booking }>(
-    functions,
-    "requestBookingReschedule",
   );
   const result = await fn({ bookingId, newDate, newTime, idempotencyKey, customerContext: true });
   return result.data.booking;

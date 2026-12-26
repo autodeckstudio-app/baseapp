@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { advanceSplit, ADVANCE_PERCENT, NO_SHOW_ADVANCE_DISCLOSURE, NO_SHOW_FULL_ONLINE_DISCLOSURE } from "./advance-split.js";
+import { advanceSplit, ADVANCE_PERCENT } from "./advance-split.js";
 
 describe("advanceSplit", () => {
   it("adopted percent is 20", () => {
@@ -45,13 +45,5 @@ describe("advanceSplit", () => {
   it("rejects non-integer or negative inputs", () => {
     expect(() => advanceSplit(-1, 0, "service_total_only", "round")).toThrow();
     expect(() => advanceSplit(100.5, 0, "service_total_only", "round")).toThrow();
-  });
-});
-
-describe("what the customer is told about a visit they do not come to (owner, 25 Dec 2026)", () => {
-  it.each([NO_SHOW_ADVANCE_DISCLOSURE, NO_SHOW_FULL_ONLINE_DISCLOSURE])("%s", (line) => {
-    expect(line).toContain("waits for a new time");
-    expect(line).toContain("not refunded");
-    expect(line.toLowerCase()).not.toContain("cancel");
   });
 });

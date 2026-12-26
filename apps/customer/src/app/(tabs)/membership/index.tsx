@@ -1,7 +1,9 @@
 // The Club: without a plan, slide through the plates and join; with one, what is left and the way to use it.
 import { useState, useEffect, useCallback, useRef } from "react";
+import { Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import type { Membership, MembershipPlan } from "@autodeck/core";
+import { referralCodeFor, washThatCounts, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
+import { friendShareMessage, useRegisterFriendCode } from "../../../lib/friend-code";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { ObjectScene } from "../../../ui/ObjectScene";
 import { StageWords } from "../../../ui/stage";
@@ -15,7 +17,7 @@ import { getMembershipPlans, getMembershipUsage } from "../../../lib/membership-
 import { cardState, compareCols, daysLabel, reconcileRedeemed, valueRedeemed } from "../../../lib/membership-view";
 import { MEMBERSHIP_WASH_LIVE, todayInIndia } from "../../../lib/membership-wash";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
-import { listenToMyMemberships } from "../../../lib/home-service";
+import { listenToMyJobs, listenToMyMemberships } from "../../../lib/home-service";
 import { useAuth } from "../../../hooks/useAuth";
 
 export default function MembershipScreen() {
@@ -73,10 +75,20 @@ export default function MembershipScreen() {
     );return()=>{alive=false;stop()};
   }, [uid, tenantId,retryTick]);
 
+  const [jobs, setJobs] = useState<ServiceJob[]>([]);
+  useEffect(() => {
+    setJobs([]);if (!uid || !tenantId) return;let alive=true;
+    const stop=listenToMyJobs(tenantId, uid, (rows) => { if (alive) setJobs(rows); }, () => undefined);return()=>{alive=false;stop()};
+  }, [uid, tenantId]);
+  // Only someone who has been here can send a friend: the server says the same.
+  const canInvite = auth.status === "ready" && jobs.some((j) => j.status === "DELIVERED");
+  useRegisterFriendCode(canInvite ? auth.user.uid : null);
+
   const currentId = current?.status === "active" ? current.id : null;
   const washBinding = current?.status === "active" ? current.washServiceIds : undefined;
   const washBindingKey = washBinding?.join("|") ?? "";
-  const washesUsedNow = current?.washesUsed ?? 0;
+  // The wash that started the plan is on it too, but it was paid for: it is not value given back.
+  const washesUsedNow = (current?.washesUsed ?? 0) - (current?.countedWash ? 1 : 0);
   useEffect(() => {
     if (!currentId) { setRedeemed(null); return; }
     let alive = true;
@@ -112,6 +124,8 @@ export default function MembershipScreen() {
   const buy = (planId: string) => router.push({ pathname: "/(tabs)/membership/purchase", params: { planId } });
   const washReady = active && MEMBERSHIP_WASH_LIVE && washIds.length > 0;
   const chosen = current ? null : cols.find((c) => c.id === picked) ?? cols[0] ?? null;
+  const chosenPlan = chosen ? plans.find((p) => p.id === chosen.id) : undefined;
+  const counted = chosenPlan ? jobs.map((j) => washThatCounts(j, chosenPlan)).find(Boolean) ?? null : null;
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long" });
   const words = current ? {
     title: `${current.tier.charAt(0).toUpperCase()}${current.tier.slice(1)} plan`,
@@ -122,12 +136,12 @@ export default function MembershipScreen() {
   } : ended ? {
     title: `Your ${ended.tier} plan ended`, sub: ended.endDate ? `On ${day(ended.endDate)}` : null,
     main: ended.planId ? { label: `Renew ${ended.tier}`, onPress: () => buy(ended.planId!) } : null, other: null,
-  } : { title: "AutoDeck Club", sub: "Washes, looked after for you", main: null, other: null };
+  } : { title: "AutoDeck Club", sub: counted && chosenPlan ? "Only today: your wash counts" : "Washes, looked after for you", main: null, other: null };
 
   return (
     <Screen onBack={originBack} bottomClearance={chosen ? DOCK_ROOM : 96}
       scene={({ bar, gutter }) => <ObjectScene picture="club" bar={bar} gutter={gutter} testID="scene-club"><StageWords {...words} /></ObjectScene>}
-      dock={chosen ? <Dock price={rupees(chosen.price)} sub={monthLine(chosen)} main={{ label: "Join", onPress: () => buy(chosen.id) }} /> : null}
+      dock={chosen ? <Dock price={rupees(counted?.toPayPaise ?? chosen.price)} sub={counted ? "More, today only" : monthLine(chosen)} main={{ label: "Join", onPress: () => buy(chosen.id) }} /> : null}
     >
       {current ? <MembershipCard membership={current} today={today} /> : null}
       {active && redeemed && redeemed.total > 0 ? <Panel><PanelRow object="document" title="Value used so far" sub={[`${redeemed.washes} ${redeemed.washes === 1 ? "wash" : "washes"}`, redeemed.discountValue > 0 ? `${rupees(redeemed.discountValue)} off other services` : null].filter(Boolean).join(", ")} value={rupees(redeemed.total)} /></Panel> : null}
@@ -135,6 +149,7 @@ export default function MembershipScreen() {
         <StatePanel compact icon="wash" title="No plans right now" body="Plans show here when the studio offers them." />
       ) : <Section name={current ? "All plans" : "Pick a plan"}><ClubPlans cols={cols} picked={chosen?.id ?? null} onPick={current ? buy : setPicked} /></Section>}
       {chosen ? <Section name={`${chosen.name}, every month`}><PlanHolds plan={chosen} /></Section> : null}
+      {canInvite ? <Panel testID="bring-a-friend"><PanelRow object="gift" title="Bring a friend" sub="When they join and have their first wash, a Regular Wash is yours" word="Share" onPress={() => void Share.share({ message: friendShareMessage(referralCodeFor(auth.user.uid)) }).catch(() => undefined)} /></Panel> : null}
     </Screen>
   );
 }

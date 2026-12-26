@@ -59,10 +59,21 @@ export const officeQueueSchema = z.object({
   staffAsks: z.number().int().nonnegative(),
   /** The car did not come and the booking is kept: the customer has not picked a new time yet. */
   waitingForTime: z.number().int().nonnegative(),
+  /** Products to order, or late, or not available; products here whose customer has not picked a time; products running low. */
+  /** Customers without the app who still have to hear something. */
+  customersToTell: z.number().int().nonnegative(),
+  ordersToDo: z.number().int().nonnegative(),
+  ordersHere: z.number().int().nonnegative(),
+  stockLow: z.number().int().nonnegative(),
   refundsSecondAdmin: z.number().int().nonnegative(),
+  /** A customer took a service off a paid booking: the refund waits for a yes. */
+  serviceRefunds: z.number().int().nonnegative(),
   noShowsToResolve: z.number().int().nonnegative(),
   /** Customer-added protections (PPF, ceramic...) not checked yet, and up to 5 of their cars to open. */
   protectionsToCheck: z.number().int().nonnegative(),
   protectionVehicleIds: z.array(z.string()).max(5),
 }).strict();
 export type OfficeQueue = z.infer<typeof officeQueueSchema>;
+
+// The office is done with one "check by hand" notice.
+export const clearStaffAlertSchema = z.object({ alertId: z.string().regex(/^[A-Za-z0-9_-]{1,200}$/) }).strict();

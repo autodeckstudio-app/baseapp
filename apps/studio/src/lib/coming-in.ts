@@ -34,8 +34,8 @@ export function arrivals(day: string, jobs: ServiceJob[], visits: VisitRequestRe
   return list.sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id));
 }
 
-/** Kept bookings: the car did not come, and the customer has not picked a new time yet. Longest wait first. */
-export const waitingForTime = (jobs: ServiceJob[]): ServiceJob[] => jobs.filter((j) => j.status === "PENDING_VEHICLE" && !!j.waitingSince).sort((a, b) => a.waitingSince!.localeCompare(b.waitingSince!) || a.id.localeCompare(b.id));
+/** Kept bookings: the car did not come, and the customer has not picked a new time yet. Longest wait first. A product on order is the Office's to follow. */
+export const waitingForTime = (jobs: ServiceJob[]): ServiceJob[] => jobs.filter((j) => j.status === "PENDING_VEHICLE" && !!j.waitingSince && !j.onOrder).sort((a, b) => a.waitingSince!.localeCompare(b.waitingSince!) || a.id.localeCompare(b.id));
 
 export interface DayRest { here: ServiceJob[]; done: ServiceJob[]; cancelled: ServiceJob[]; missed: VisitRequestRead[]; came: VisitRequestRead[] }
 /** Everything else that day, so nothing booked ever disappears from view. */

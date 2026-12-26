@@ -2,7 +2,7 @@ import {checkVisitCancellation} from '../../lib/visit-cancellation.js';
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type { Booking, ServiceJob } from "@autodeck/core";
-import { cancellationTerms } from "@autodeck/core";
+import { cancelTerms } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { heldAfterCancelFields } from "../../lib/bay-type-lock.js";
 import { extractCustomerUser, extractUser, assertTenant, assertStudio } from "../../middleware/auth.js";
@@ -11,9 +11,10 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { cancelBookingSchema } from "../../schemas/booking.js";
 import { runCancel } from "./adminCancelBooking.js";
-import { readCancelReads, writeCancelRestores } from "../../lib/cancel-booking.js";
+import { readCancelReads, type VisitEnd, writeCancelRestores } from "../../lib/cancel-booking.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { bookingKinds } from "../../lib/booking-kinds.js";
 
 export const cancelBooking = onCall({ region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"] , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const data = validate(cancelBookingSchema, request.data);
@@ -67,16 +68,11 @@ export const cancelBooking = onCall({ region: "asia-south1", secrets: ["RAZORPAY
     );
   }
 
-  // Customers can cancel up to the start. Inside the free window a fee applies (cancellation-policy.ts); it is recorded on the booking and the studio settles it. No money moves here.
-  // The fee also applies after studio close (a missed visit cancelled late costs the normal tier fee).
-  let cancellationFeePaise = 0;
+  // Nothing was paid on a booking that ends here, so there is nothing to charge. Late still counts for a Club wash or a gift.
+  let end: VisitEnd = isCustomer ? "in_time" : "autodeck";
   if (isCustomer) {
-    let categories = (booking as { cancelCategories?: string[] }).cancelCategories ?? [];
-    if (!categories.length) {
-      const svcSnap = await db.collection(COLLECTIONS.services()).doc(booking.serviceId).get();
-      categories = svcSnap.exists ? [String((svcSnap.data() as { category?: string }).category ?? "")] : [];
-    }
-    cancellationFeePaise = cancellationTerms({ categories, totalPaise: booking.totalAmount, scheduledAtMs: new Date(booking.scheduledAt).getTime(), nowMs: Date.now() }).feePaise;
+    const categories = await bookingKinds(db, booking);
+    if (!cancelTerms(booking, { categories, scheduledAtMs: Date.parse(booking.scheduledAt), nowMs: Date.now() }).free) end = "late";
   }
 
   const now = new Date().toISOString();
@@ -113,14 +109,13 @@ export const cancelBooking = onCall({ region: "asia-south1", secrets: ["RAZORPAY
     }
 
     for (const p of paymentsOnJob?.docs ?? []) tx.update(p.ref, { status: "cancelled", updatedAt: now });
-    writeCancelRestores(tx, reads, fresh, data.bookingId, user, now, `Booking cancelled: ${data.bookingId}`);
+    writeCancelRestores(tx, reads, fresh, data.bookingId, user, now, `Booking cancelled: ${data.bookingId}`, true, end);
     tx.update(bookingRef, {
       status: "CANCELLED",
       cancelledAt: now,
       cancelledBy: isCustomer ? "customer" : "admin",
       cancellationReason: data.reason,
-      cancellationFeePaise,
-      ...(cancellationFeePaise > 0 ? { cancellationFeeStatus: "due" } : {}),
+      cancellationFeePaise: 0,
       updatedAt: now,
     });
     if (jobDoc && job) {
@@ -139,7 +134,7 @@ export const cancelBooking = onCall({ region: "asia-south1", secrets: ["RAZORPAY
       user,
       studioId: booking.studioId,
       before: { status: fresh.status },
-      after: { status: "CANCELLED", cancellationReason: data.reason, cancellationFeePaise },
+      after: { status: "CANCELLED", cancellationReason: data.reason, cancellationFeePaise: 0 },
     });
     return { alreadyCancelled: false };
   });

@@ -1,27 +1,24 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 const terms=fs.readFileSync(new URL('../src/data/redesign/terms.html',import.meta.url),'utf8');
-const core=fs.readFileSync(new URL('../../../packages/core/src/cancellation-policy.ts',import.meta.url),'utf8');
-test('terms page publishes the same cancellation numbers the app enforces',()=>{
-  const short=core.match(/CANCEL_SHORT = \{ freeUntilHours: (\d+), feePaise: ([\d_]+)/),big=core.match(/CANCEL_BIGGER = \{ freeUntilHours: (\d+), feePercent: (\d+)/);
-  assert(short&&big);
-  assert(terms.includes(`free until ${short[1]} hours before`));
-  assert(terms.includes(`&#8377;${Number(short[2].replace(/_/g,""))/100} fee`));
-  assert(terms.includes(`free until ${big[1]} hours before`));
-  assert(terms.includes(`${big[2]}% of the service total`));
+const read=(p)=>fs.readFileSync(new URL(`../../../packages/core/src/${p}`,import.meta.url),'utf8');
+const rules=read('booking-rule-set.ts').match(/BOOKING_RULES[^=]*= \{([\s\S]*?)\n\};/)[1],rule=(name)=>Number(rules.match(new RegExp(`${name}: ([\\d_]+)`))[1].replaceAll('_',''));
+test('terms page publishes the same cancellation rules the app enforces',()=>{
+  assert(terms.includes(`Free to move or cancel until ${rule('dailyFreeHours')} hours before. After that, a ${rule('dailyLatePercent')}% cancellation charge.`));
+  assert(terms.includes(`Free to move or cancel until ${rule('bigFreeHours')} hours before. After that, a ${rule('bigLatePercent')}% cancellation charge, never more than &#8377;${(rule('bigLateMaxPaise')/100).toLocaleString('en-IN')}.`));
+  assert(terms.includes(`waits up to ${rule('waitDays')} days`));
+  assert(terms.includes('If AutoDeck cancels, everything you paid comes back.'));
+  assert.equal(rule('freeMoves'),1);assert(terms.includes('Every booking can be moved once in the app within its free time'));
+  assert.equal(rule('creditsForgiven'),1);assert(terms.includes('The first one cancelled late or missed is forgiven'));
+  assert(terms.includes(`You pay ${rule('orderPercent')}% first, then we order.`));assert(terms.includes(`more than ${rule('orderLateDays')} days late`));assert(terms.includes(`pick your time within ${rule('waitDays')} days`));
+  assert(!/we keep/i.test(terms));
 });
 test('terms page is a real page, not a contact-us placeholder',()=>{
   assert(!terms.includes('please contact AutoDeck before confirming'));
   assert(terms.includes('href="tel:+919898679711"'));
   for(const h of ['Cancelling','Refunds','Warranties','AutoDeck Club','Gifts'])assert(terms.includes(`<h3>${h}</h3>`),h);
 });
-test('terms page publishes the reschedule limits and advance rules the app enforces',()=>{
-  const resched=fs.readFileSync(new URL('../../../packages/core/src/reschedule-policy.ts',import.meta.url),'utf8');
-  const consts=fs.readFileSync(new URL('../../../packages/core/src/constants.ts',import.meta.url),'utf8');
-  const advance=fs.readFileSync(new URL('../../../packages/core/src/advance-split.ts',import.meta.url),'utf8');
-  const washCut=resched.match(/RESCHEDULE_WASH_CUTOFF_HOURS = (\d+)/)[1],washMax=resched.match(/RESCHEDULE_WASH_MAX_COUNT = (\d+)/)[1];
-  const max=consts.match(/MAX_CUSTOMER_RESCHEDULES = (\d+)/)[1],cut=consts.match(/CANCELLATION_FREE_WINDOW_HOURS = (\d+)/)[1];
-  assert.equal(washMax,'1');assert.equal(max,'1');
-  assert(terms.includes(`Every booking can be moved once from the booking screen: washes up to ${washCut} hours before the slot, other bookings up to ${cut} hours before`));
+test('terms page publishes the advance rules the app enforces',()=>{
+  const advance=read('advance-split.ts');
   assert(terms.includes(`${advance.match(/ADVANCE_PERCENT = (\d+)/)[1]}% advance`));
   assert(terms.includes('Washes, detailing and garage work are paid in full online'));
   assert(terms.includes('The studio may set a different price for your car or your visit'));
@@ -39,10 +36,9 @@ test('terms page names the grievance officer, jurisdiction and brand-only warran
 test('terms page publishes the refund rules the backend enforces (refund-policy.ts, rules A to E)',()=>{
   const terms=fs.readFileSync(new URL('../src/data/redesign/terms.html',import.meta.url),'utf8');
   const policy=fs.readFileSync(new URL('../../../packages/core/src/refund-policy.ts',import.meta.url),'utf8');
-  const second=Number(policy.match(/SECOND_APPROVAL_ABOVE_PAISE = ([\d_]+)/)[1].replace(/_/g,''))/100,days=policy.match(/REFUND_START_WORKING_DAYS = (\d+)/)[1];
-  assert(terms.includes('What you paid stays with that booking and is not refunded.'));
-  assert(terms.includes('A booking keeps the terms you were shown when you paid.'));
-  assert(terms.includes(`Refunds above &#8377;${second.toLocaleString('en-IN')} are checked by a second person`));
+  const days=policy.match(/REFUND_START_WORKING_DAYS = (\d+)/)[1];
+  assert(terms.includes('A booking keeps the terms you were shown when you made it.'));
+  assert(terms.includes('Every refund is approved by the studio.'));assert(!terms.includes('second person'));
   assert(terms.includes(`within ${days} working days of approval`));
   assert(terms.includes('call the studio or message us on WhatsApp'));
 });

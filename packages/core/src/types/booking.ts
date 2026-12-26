@@ -1,3 +1,6 @@
+import type { BookingRuleSet } from "../booking-rule-set.js";
+import type { BookingOrder } from "../product-order.js";
+import type { ServiceRemoval } from "../remove-service.js";
 import type { SentQuote } from "../quote-draft.js";
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
 import type { CarStay } from "../car-stay.js";
@@ -37,6 +40,14 @@ export type QuoteStatus = "requested" | "quoted" | "approved" | "declined";
 
 export interface Booking {
   combinedPayment?:CombinedPaymentSnapshot;
+  /** Services taken off this booking while the rest goes on, with the money that goes back for each. */
+  serviceRemovals?: ServiceRemoval[];
+  /** We order a product for this booking first. No time can be picked until it is here (product-order.ts). */
+  order?: BookingOrder;
+  /** Services whose product is kept on the shelf for this booking. */
+  shelf?: string[];
+  /** Money for a removed service waits for the admin's yes. */
+  serviceRefundWaiting?: boolean;
   transportSnapshot?:Readonly<BookingTransportSnapshot>|null;
   settlementKind?: "membership_covered";
   invoiceId?: string;
@@ -65,7 +76,8 @@ export interface Booking {
   vehicleSnapshot?: VehicleSnapshot;
   serviceId: string;
   /** Set when the visit has more than one service: main service first, then the extras. Prices are paise snapshots. */
-  lines?: Array<{ serviceId: string; name: string; price: number; durationMinutes: number }>;
+  /** category: the kind of work, which decides its free time. Absent on bookings made before 26 Dec 2026. */
+  lines?: Array<{ serviceId: string; name: string; price: number; durationMinutes: number; category?: string }>;
   vehicleCategory: VehicleCategory;
   scheduledAt: string; // ISO UTC — slot start time
   scheduledDate: string; // "YYYY-MM-DD" in studio TZ — for date-scoped queries
@@ -87,8 +99,6 @@ export interface Booking {
   totalAmount: number; // paise — equals priceBreakdown.total
   /** Set when this visit is a redeemed gift wash (paid for by the buyer, so the total here is 0). */
   giftId?: string | null;
-  /** Set when a friend's referral code made the main service free (referralRedemptions/{redemptionId}). */
-  referral?: { redemptionId: string; referrerId: string };
   /** Garage inspection since 11 Dec 2026: the quote for this visit lives on serviceQuoteJourneys/{inspectionQuoteId}. */
   inspectionQuoteId?: string;
   membershipId: string | null; // set when a membership benefit was applied at booking creation
@@ -168,12 +178,14 @@ export interface Booking {
   waitingSince?: string | null;
   missedAt?: string | null; // persisted by the 9pm scheduler; cleared on reschedule
   missedForScheduledAt?: string | null; // identifies the missed slot
-  /** "all" = the customer was told before paying that a visit they do not come to is not refunded. Absent = the earlier promise: 20% kept, the rest refunded. */
-  noShowRule?: "all";
+  /** Times the car did not come and the booking was kept. */
+  missCount?: number;
+  /** The booking and payment rules this booking was made under. Absent = made before 26 Dec 2026: the earlier fees apply. */
+  bookingRules?: BookingRuleSet;
   confirmedAt: string | null;
   cancelledAt: string | null;
   cancellationReason: string | null;
-  /** Fee in paise for a customer cancel inside the free window (cancellation-policy.ts). Recorded only; the studio settles it. Absent or 0 = no fee. */
+  /** Fee in paise for a customer cancel inside the free window (cancel-charge.ts). Recorded only; the studio settles it. Absent or 0 = no fee. */
   cancellationFeePaise?: number;
   /** Who settles the fee and how it ended: "due" until the studio marks it, then "collected", "withheld" (kept from a refund) or "waived". */
   cancellationFeeStatus?: "due" | "collected" | "withheld" | "waived";

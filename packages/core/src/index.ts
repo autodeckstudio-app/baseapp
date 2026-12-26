@@ -3,7 +3,6 @@ export * from "./constants.js";
 export * from "./membership-status.js";
 export * from "./membership-calendar.js";
 export * from "./customer-home.js";
-export * from "./pricing-category.js";
 export * from "./invoice-display.js";
 export * from "./booking-code.js";
 export * from "./customer-search.js";
@@ -11,8 +10,12 @@ export * from "./forgiving-search.js";
 export * from "./menu.js";
 export * from "./pickup-zone.js";
 export * from "./pay-online.js";
-export * from "./cancellation-policy.js";
-export * from "./reschedule-policy.js";
+export * from "./bigger-work.js";
+export * from "./cancel-charge.js";
+export * from "./booking-rule-set.js";
+export * from "./remove-service.js";
+export * from "./product-order.js";
+export * from "./rule-words.js";
 export * from "./arrival-policy.js";
 export * from "./kept-visits.js";
 export * from "./advance-split.js";
@@ -32,12 +35,13 @@ export * from "./occupancy.js";
 export * from "./visit-plan.js";
 export * from "./bay-reservations.js";
 export * from "./winback.js";
+export * from "./coming-back.js";
 export * from "./gift.js";
 export * from "./referral.js";
 export * from "./membership-upgrade.js";
+export * from "./club-wash-today.js";
 export * from "./expiry-reminder.js";
 export * from "./car-segments.js";
-export * from "./shop-order";
 export * from "./store.js";
 export * from "./car-report.js";
 export * from "./duration.js";
@@ -55,6 +59,7 @@ export * from "./customer-catalogue-eligibility.js";
 export * from "./quote-journey.js";
 
 export * from "./service-homes.js";
+export * from "./paint-protection.js";
 export * from "./service-guides.js";
 
 export * from "./customer-job.js";
@@ -67,7 +72,6 @@ export {customerOfferingVisible} from "./customer-offering-visibility";
 
 export * from "./invoice-issuer.js";
 
-export * from "./warranty-display.js";
 export * from "./performed-work.js";
 
 export * from "./work-coverage-view.js";

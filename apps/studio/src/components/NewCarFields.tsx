@@ -1,7 +1,7 @@
 // A car we have not seen before: brand, model, colour, year, and the size only when our list does not know it.
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
-import { carLook, STAFF_SEGMENTS, carPaint, coloursFor, findCarMake, findCarModel, segmentKey, suggestCarMakes, suggestCarModels, type VehicleCategory } from "@autodeck/core";
+import { carLook, STAFF_SEGMENTS, coloursFor, findCarMake, findCarModel, segmentKey, suggestCarMakes, suggestCarModels, type VehicleCategory } from "@autodeck/core";
 import { TextInput } from "@autodeck/ui";
 import { PickRow } from "@autodeck/ui/native";
 import { floor } from "@autodeck/ui/tokens";
@@ -20,6 +20,7 @@ export function Choice({ label, spoken, on, onPress, width }: { label: string; s
   );
 }
 export const THIRD = "calc((100% - 16px) / 3)";
+export const QUARTER = "calc((100% - 24px) / 4)";
 
 export function SizeChoices({ value, chipKey, onPick }: { value: VehicleCategory | null; chipKey: string | null; onPick: (value: VehicleCategory, key: string) => void }) {
   return (

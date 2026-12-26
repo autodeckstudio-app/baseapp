@@ -3,7 +3,7 @@ import{quoteDraftProblem,quoteDraftSubtotal,type QuoteDraftLine}from'./quote-dra
 export type QuotePhase='requested'|'offered'|'inspection_requested'|'inspection_confirmed'|'inspection_arrived'|'inspection_completed'|'accepted'|'declined'|'visit_booked';
 export type QuoteActor={uid:string;tenantId:string;role:'customer'|'admin'|'staff';studioIds:readonly string[]};
 export type QuoteScope={serviceId:string|null;productKey:string|null;vehicleId:string;coverage:string};
-export type QuoteOffer={revision:number;totalPaise:number;workingMinutes:number;included:string;excluded:string;termsVersion:string;/** Approved part and labour lines; totalPaise is their sum. */lines?:QuoteDraftLine[]};
+export type QuoteOffer={revision:number;totalPaise:number;workingMinutes:number;included:string;excluded:string;termsVersion:string;/** We must order the product: the customer pays half first and picks a time once it is here. */mustOrder?:boolean;/** Approved part and labour lines; totalPaise is their sum. */lines?:QuoteDraftLine[]};
 /** Staff quote on an inspected car, waiting for the office. Never shown to the customer until the office sends it as the offer. */
 export type JourneyDraft={revision:number;state:'with_office'|'returned'|'sent';lines:QuoteDraftLine[];findings:string;returnNote:string|null;submittedBy:string;submittedAt:number};
 export type QuoteHistoryEntry={at:number;by:QuoteActor['role'];event:QuoteCommand['kind'];note?:string};
@@ -13,9 +13,9 @@ export type QuoteEventKind=QuoteCommand['kind']|'requested';
 export type QuoteTimelineEntry={at:number;by:string;event:QuoteEventKind;note?:string};
 /** One line per quote step, so the studio, the office and the customer read the same words. */
 export const QUOTE_PHASE_LABEL:Record<QuotePhase,string>={requested:'Needs a quote',inspection_requested:'Walk-in requested',inspection_confirmed:'Inspection expected',inspection_arrived:'Car with the team',inspection_completed:'Inspection complete',offered:'Awaiting the customer',accepted:'Accepted',declined:'Declined',visit_booked:'Service booked'};
-export const QUOTE_EVENT_LABEL:Record<QuoteEventKind,string>={requested:'Quote requested',request_inspection:'Inspection requested',confirm_inspection:'Free walk-in confirmed',arrive:'Car arrived for inspection',findings:'Findings shared',draft:'Staff quote sent to the office',return_draft:'Quote sent back to staff',offer:'Price sent to the customer',answer:'Customer answered',office_answer:'Office recorded the answer',reopen:'Quote reopened',record_booking:'Service time booked'};
+export const QUOTE_EVENT_LABEL:Record<QuoteEventKind,string>={requested:'Quote requested',request_inspection:'Inspection requested',confirm_inspection:'Free walk-in confirmed',arrive:'Car arrived for inspection',findings:'Findings shared',draft:'Staff quote sent to the office',return_draft:'Quote sent back to staff',offer:'Price sent to the customer',answer:'Customer answered',office_answer:'Office recorded the answer',reopen:'Quote reopened',close:'Closed by the office',record_booking:'Service time booked'};
 /** The customer's timeline label for the same step, in their words. */
-export const QUOTE_CUSTOMER_EVENT_LABEL:Record<QuoteEventKind,string>={...QUOTE_EVENT_LABEL,offer:'Your price is ready',office_answer:'Studio recorded your answer',findings:'What we found'};
+export const QUOTE_CUSTOMER_EVENT_LABEL:Record<QuoteEventKind,string>={...QUOTE_EVENT_LABEL,offer:'Your price is ready',office_answer:'Studio recorded your answer',findings:'What we found',close:'Closed by the studio'};
 export const QUOTE_CHANNEL_LABEL={phone:'On the phone',whatsapp:'On WhatsApp',in_person:'At the counter'} as const;
 export type InspectionAgreement={version:string;feePaise:0;hoursText:string;hoursValidUntil:number};
 export type QuoteReference={surface?:string;requestedWork?:string;key:string;brand:string|null;name:string;group:'ppf'|'coatings'};
@@ -30,6 +30,8 @@ export type QuoteCommand=
  |{kind:'draft';draftRevision:number;lines:QuoteDraftLine[];findings:string}
  |{kind:'return_draft';draftRevision:number;note:string}
  |{kind:'reopen';note?:string}
+ /** The office will not do this work: no price, or the price is taken back. The customer cannot open it again; the office can still send a price later. */
+ |{kind:'close'}
  |{kind:'office_answer';decision:'accept'|'decline';offerRevision:number;channel:'phone'|'whatsapp'|'in_person';note:string};
 export class QuoteJourneyError extends Error{constructor(public code:'permission-denied'|'conflict'|'invalid'|'failed-precondition',message:string){super(message)}}
 const fail=(code:QuoteJourneyError['code'],message:string):never=>{throw new QuoteJourneyError(code,message)};
@@ -48,6 +50,8 @@ export function createInspectionQuote(input:{id:string;tenantId:string;studioId:
  if(!text(input.id,120)||!text(input.studioId,120)||!text(input.customerId,120)||!text(input.scope.serviceId,120)||!text(input.scope.vehicleId,120)||!text(input.scope.coverage)||input.scope.productKey!==null&&!text(input.scope.productKey,160)||!text(input.inspectionBookingId,120))fail('invalid','Exact service, car and inspection visit required');
  return{id:input.id,tenantId:input.tenantId,studioId:input.studioId,customerId:input.customerId,scope:{...input.scope},version:1,phase:'inspection_arrived',offer:null,inspection:null,findings:null,acceptedRevision:null,bookingId:null,operations:{},inspectionBookingId:input.inspectionBookingId,history:[{at:now,by:actor.role,event:'arrive'}]};
 }
+/** The office said no to this one, not the customer. */
+export const closedByOffice=(q:{phase:string;history?:readonly{event:string}[]|undefined}):boolean=>q.phase==='declined'&&q.history?.[q.history.length-1]?.event==='close';
 /** Authority and identities must be resolved by the server adapter, never client-supplied claims. */
 export function transitionQuote(q:QuoteJourney,a:QuoteActor,expectedVersion:number,operationId:string,command:QuoteCommand,now:number):{journey:QuoteJourney;replayed:boolean}{
  access(q,a);if(!Number.isFinite(now)||!text(operationId,120)||['__proto__','prototype','constructor'].includes(operationId))fail('invalid','Valid operation and time required');
@@ -66,7 +70,8 @@ export function transitionQuote(q:QuoteJourney,a:QuoteActor,expectedVersion:numb
  case'record_booking':role(a,'admin');if(q.phase!=='accepted'||!q.offer||q.acceptedRevision!==q.offer.revision||command.offerRevision!==q.offer.revision||command.acceptedTermsVersion!==q.offer.termsVersion||!text(command.bookingId,120))fail('failed-precondition','Accepted current offer and canonical booking required');next.bookingId=command.bookingId;next.phase='visit_booked';break;
  case'draft':{role(a,'staff','admin');if(!['inspection_arrived','inspection_completed','declined'].includes(q.phase))fail('failed-precondition','The car must be inspected before a quote, and a sent quote changes only after a no');if(command.draftRevision!==(q.draft?.revision??0))fail('conflict','Someone else updated this quote. Refresh and check it.');const lines=command.lines.map(l=>({kind:l.kind,label:typeof l.label==='string'?l.label.trim():'',amountPaise:l.amountPaise}));const findings=typeof command.findings==='string'?command.findings.trim():'';const problem=quoteDraftProblem(lines,findings);if(problem)fail('invalid',problem);next.draft={revision:(q.draft?.revision??0)+1,state:'with_office',lines,findings,returnNote:null,submittedBy:a.uid,submittedAt:now};next.findings=findings;next.phase='inspection_completed';break}
  case'return_draft':role(a,'admin');if(!q.draft||q.draft.state!=='with_office'||command.draftRevision!==q.draft.revision)fail('conflict','Review the current staff quote first');if(!text(command.note,500))fail('invalid','Say what staff should change');next.draft={...(q.draft as JourneyDraft),state:'returned',returnNote:command.note.trim()};break;
- case'reopen':role(a,'customer','admin');if(q.phase!=='declined'||!q.offer)fail('failed-precondition','Only a quote the customer said no to can be reopened');if(command.note!==undefined&&!text(command.note,500))fail('invalid','Keep the note short');next.phase='offered';next.acceptedRevision=null;next.officeAnswer=null;break;
+ case'reopen':role(a,'customer','admin');if(a.role==='customer'&&closedByOffice(q))fail('failed-precondition','The studio closed this request. Message us if you still want it.');if(q.phase!=='declined'||!q.offer)fail('failed-precondition','Only a quote the customer said no to can be reopened');if(command.note!==undefined&&!text(command.note,500))fail('invalid','Keep the note short');next.phase='offered';next.acceptedRevision=null;next.officeAnswer=null;break;
+ case'close':role(a,'admin');if(['declined','visit_booked'].includes(q.phase)||q.bookingId)fail('failed-precondition','This request is already closed or booked');next.phase='declined';next.acceptedRevision=null;break;
  case'office_answer':role(a,'admin');if(q.phase!=='offered'||!q.offer||command.offerRevision!==q.offer.revision)fail('conflict','Review the current offer first');if(!['phone','whatsapp','in_person'].includes(command.channel)||!text(command.note,300)||command.note.trim().length<3)fail('invalid','Say how and when the customer answered');if(command.decision==='accept'){next.phase='accepted';next.acceptedRevision=command.offerRevision}else if(command.decision==='decline')next.phase='declined';else fail('invalid','Unknown decision');next.officeAnswer={channel:command.channel,note:command.note.trim(),by:a.uid,at:now};break;
  default:fail('invalid','Unknown command');
  }

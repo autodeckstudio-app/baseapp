@@ -4,20 +4,6 @@ import { COLLECTIONS } from "@autodeck/database";
 import type { Customer, Vehicle, ServiceJob } from "@autodeck/core";
 import { customerMatches, plateIndex, normalizePlate } from "@autodeck/core";
 
-const NAME_SEARCH_LIMIT = 200;
-
-// Bounded tenant-wide fetch + client-side substring filter — same approach
-// as the admin app's customer list (Phase 3E). Firestore has no native
-// case-insensitive "contains" query; at V1 tenant scale a bounded fetch is
-// simpler and safer than standing up a search index for this.
-export async function searchCustomersByName(tenantId: string, nameQuery: string): Promise<Customer[]> {
-  const q = query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), limit(NAME_SEARCH_LIMIT));
-  const snap = await getDocs(q);
-  const needle = nameQuery.trim().toLowerCase();
-  return snap.docs
-    .map((d) => d.data() as Customer)
-    .filter((c) => c.name.toLowerCase().includes(needle));
-}
 
 // Reuses the existing tenantId+registrationNumber index (see
 // apps/admin/src/lib/protection-service.ts's findVehicleByRegistration —

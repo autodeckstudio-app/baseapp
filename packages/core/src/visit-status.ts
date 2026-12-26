@@ -8,7 +8,7 @@
 //   job DELIVERED        -> booking COMPLETED
 // Before arrival the booking owns its own status (PENDING hold, CONFIRMED,
 // EXPIRED, CANCELLED); cancel paths cancel the job and the booking together.
-import { BOOKING_STATUS_TRANSITIONS, JOB_STATUS_TRANSITIONS } from "./constants.js";
+import { BOOKING_STATUS_TRANSITIONS } from "./constants.js";
 import type { BookingStatus } from "./types/booking.js";
 import type { JobStatus } from "./types/job.js";
 
@@ -18,10 +18,6 @@ export function bookingStatusAfterJob(nextJobStatus: JobStatus): BookingStatus |
   if (nextJobStatus === "VEHICLE_RECEIVED") return "ACTIVE";
   if (nextJobStatus === "DELIVERED") return "COMPLETED";
   return null;
-}
-
-export function isJobTransition(from: JobStatus, to: JobStatus): boolean {
-  return (JOB_STATUS_TRANSITIONS[from] ?? []).includes(to);
 }
 
 export function isBookingTransition(from: BookingStatus, to: BookingStatus): boolean {

@@ -144,6 +144,9 @@ describe("ambiguous submit reconciliation", () => {
     expect(data["payments"]!["pay1"]).toMatchObject({ status: "partially_refunded", refundAmount: 50000 });
     // A second pass submits nothing more.
     const r2 = await runRefundOutbox(db, counting as never);
+    // The customer hears about this refund once, with this refund's own amount.
+    expect(Object.keys(data["auditLog"] ?? {})).toEqual(["refund-rr_pay1_1"]);
+    expect(data["auditLog"]!["refund-rr_pay1_1"]).toMatchObject({ action: "payment.refunded", after: { amountPaise: 50000, providerRefundId: "mock_rfnd_rr_pay1_1" } });
     expect(submits).toBe(1);
     expect(r2).toEqual({ submitted: 0, projected: 0, failed: 0 });
   });

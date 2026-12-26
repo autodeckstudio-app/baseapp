@@ -17,11 +17,13 @@ import {combinedReturnTotals,isLateCapture,type CombinedReturn} from './combined
 // Held, deliberately: the issued-invoice/credit-note/tax treatment of a
 // refund (owner's accountant decides) — the runner never voids an invoice and
 // marks the hold explicitly instead.
+import type { AuditLog } from "@autodeck/core";
 import type { Firestore } from "firebase-admin/firestore";
-import type { Payment, ServiceJob, Booking } from "@autodeck/core";
+import type { Payment, ServiceJob, Booking, ServiceRemoval } from "@autodeck/core";
 import { needsSecondApproval, secondApprovalBasisPaise } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import type { PaymentProvider } from "./payment-provider.js";
+import { countedWashHold } from "./counted-wash.js";
 import { verifyRefundAccounting } from "./refund-accounting.js";
 import { readMembershipForRefund, deactivateRefundedMembershipInTx, alertMembershipPartialRefundInTx, readUpgradePredecessorForRefund, restoreUpgradedPredecessorInTx } from "./membership-refund.js";
 
@@ -107,7 +109,7 @@ export type ReservePlan =
 export async function planReserveInTx(
   tx: FirebaseFirestore.Transaction,
   db: Firestore,
-  i: { payment: Payment; amountPaise: number; reason: string; createdBy: string; expectedBookingId?: string | null; expectedJobId?: string | null; completingInThisTx?: boolean; combinedAllocationApproval?:{entryKey:string} },
+  i: { payment: Payment; amountPaise: number; reason: string; createdBy: string; expectedBookingId?: string | null; expectedJobId?: string | null; completingInThisTx?: boolean; combinedAllocationApproval?:{entryKey:string}; /** Money for a service taken off a booking that goes on (serviceRemovals). */ serviceRemovalId?: string },
 ): Promise<ReservePlan> {
   const amount = Math.round(i.amountPaise);
   if (!Number.isInteger(amount) || amount <= 0) return { ok: false, reason: "refund amount must be a positive integer (paise)", code: "invalid" };
@@ -154,10 +156,12 @@ export async function planReserveInTx(
   // open a reservation whose job/booking records are missing, foreign-tenant,
   // or inconsistently linked - broken source records must stop money movement
   // before it starts, not after the provider was called.
+  let paidJob: ServiceJob | undefined, late = !!i.completingInThisTx;
   if (payment.jobId) {
     const jobSnap = await tx.get(db.collection(COLLECTIONS.jobs()).doc(payment.jobId));
     if (!jobSnap.exists) return { ok: false, code: "invalid", reason: `payment ${payment.id} job ${payment.jobId} missing` };
     const job = jobSnap.data() as ServiceJob;
+    paidJob = job;
     if (job.tenantId !== payment.tenantId) return { ok: false, code: "invalid", reason: `payment ${payment.id} job ${payment.jobId} tenant ${job.tenantId} != payment tenant ${payment.tenantId}` };
     if (payment.bookingId && job.bookingId !== payment.bookingId) return { ok: false, code: "invalid", reason: `payment ${payment.id} job ${payment.jobId} booking ${job.bookingId} != payment booking ${payment.bookingId}` };
   }
@@ -167,12 +171,20 @@ export async function planReserveInTx(
     if (!bookingSnap.exists) return { ok: false, code: "invalid", reason: `payment ${payment.id} booking ${payment.bookingId} missing` };
     const booking = bookingSnap.data() as Booking;
     if (booking.tenantId !== payment.tenantId) return { ok: false, code: "invalid", reason: `payment ${payment.id} booking ${payment.bookingId} tenant ${booking.tenantId} != payment tenant ${payment.tenantId}` };
-    if(booking.combinedPayment&&isLateCapture(booking,payment)){if(amount!==payment.amount)return{ok:false,code:'invalid',reason:'Money that arrived after the visit was cancelled goes back whole.'};}
+    if (i.serviceRemovalId) {
+      const removal = booking.serviceRemovals?.find((r) => r.id === i.serviceRemovalId), entry = removal?.entries.find((e) => e.paymentId === payment.id);
+      if (!removal || !entry || entry.returnPaise !== amount || entry.returnedPaise !== 0 || payment.method !== "razorpay_payment_link") return { ok: false, code: "conflict", reason: "This refund no longer matches the service that was taken off." };
+      approvalBasisPaise = secondApprovalBasisPaise(amount, removal.refundPaise);
+    }
+    else if(booking.combinedPayment&&isLateCapture(booking,payment)){late=true;if(amount!==payment.amount)return{ok:false,code:'invalid',reason:'Money that arrived after the visit was cancelled goes back whole.'};}
     else if(booking.combinedPayment){const plan=(booking as Booking&{combinedReturn?:CombinedReturn}).combinedReturn,entry=plan?.entries.find(e=>e.key===i.combinedAllocationApproval?.entryKey);if(!i.combinedAllocationApproval||!plan||plan.status!=='awaiting_admin'||!entry||entry.paymentId!==payment.id||entry.method!=='razorpay_payment_link'||entry.returnPaise!==amount||entry.returnedPaise!==0||entry.requestId) return{ok:false,code:'conflict',reason:'Combined payments require the reviewed original-method allocation approval.'};
       // Rule C on a split visit: the second-admin limit applies to the booking's whole return, not to each payment's share.
       approvalBasisPaise=secondApprovalBasisPaise(amount,plan.refundPaise);}
 
   }
+  // Money that arrived twice always goes back; the money that paid for a wash now inside a Club plan does not.
+  const held = late ? null : await countedWashHold(tx, db, paidJob);
+  if (held) return { ok: false, code: "conflict", reason: held };
   const guardRef = requestsCol(db).doc(`active_${payment.id}`);
   const now = new Date().toISOString();
   // Transactional reads: a losing racer's snapshot conflicts with the
@@ -416,13 +428,24 @@ async function projectRefund(db: Firestore, request: RefundRequest & { ref: Fire
       if (job.tenantId !== payment.tenantId) throw new Error(`refund projection rejected: job ${fresh.jobId} tenant ${job.tenantId} != payment tenant ${payment.tenantId}`);
       if (fresh.bookingId && job.bookingId !== fresh.bookingId) throw new Error(`refund projection rejected: job ${fresh.jobId} booking ${job.bookingId} != request booking ${fresh.bookingId}`);
     }
+    let removals: ServiceRemoval[] | null = null;
     let lateCapture=false;let combinedProjection:null|{plan:CombinedReturn;totals:ReturnType<typeof combinedReturnTotals>;jobId:string}=null;
     if (fresh.bookingId) {
       const bookingSnap = await tx.get(db.collection(COLLECTIONS.bookings()).doc(fresh.bookingId));
       if (!bookingSnap.exists) throw new Error(`refund projection rejected: booking ${fresh.bookingId} missing`);
       const booking = bookingSnap.data() as Booking;
       if (booking.tenantId !== payment.tenantId) throw new Error(`refund projection rejected: booking ${fresh.bookingId} tenant ${booking.tenantId} != payment tenant ${payment.tenantId}`);
-      if(booking.combinedPayment&&isLateCapture(booking,payment))lateCapture=true;
+      const removal = booking.serviceRemovals?.find((r) => r.entries.some((e) => e.requestId === fresh.id));
+      if (removal) {
+        const entry = removal.entries.find((e) => e.requestId === fresh.id);
+        if (!entry || entry.paymentId !== payment.id || entry.returnPaise !== fresh.amountPaise || entry.returnedPaise !== 0) throw new Error("Refund does not match the service that was taken off.");
+        removals = (booking.serviceRemovals ?? []).map((r) => {
+          if (r.id !== removal.id) return r;
+          const entries = r.entries.map((e) => (e.requestId === fresh.id ? { ...e, returnedPaise: e.returnPaise } : e));
+          return { ...r, entries, status: entries.every((e) => e.returnedPaise === e.returnPaise) ? "returned" : r.status };
+        });
+      }
+      else if(booking.combinedPayment&&isLateCapture(booking,payment))lateCapture=true;
       else if(booking.combinedPayment){
         const plan=(booking as Booking&{combinedReturn?:CombinedReturn}).combinedReturn;
         const entry=plan?.entries.find(e=>e.paymentId===payment.id&&e.requestId===fresh.id);
@@ -479,18 +502,21 @@ async function projectRefund(db: Firestore, request: RefundRequest & { ref: Fire
       // Invoiced payments keep needing invoice review after a refund; a
       // no-invoice flag (e.g. a late capture on a cancelled booking) is
       // resolved BY this refund, so it clears and leaves the review queue.
-      invoiceReviewNeeded: payment.invoiceId ? true : false,
+      // A service taken off already changed the bill, so nothing is left to review.
+      invoiceReviewNeeded: payment.invoiceId && !removals ? true : false,
       updatedAt: now,
     });
     // Late money never counted towards the visit, so sending it back changes nothing on the visit or its job.
-    if (fresh.jobId && !combinedProjection && !lateCapture) {
+    if (fresh.jobId && !combinedProjection && !lateCapture && !removals) {
       tx.update(db.collection(COLLECTIONS.jobs()).doc(fresh.jobId), {
         paymentStatus: check.label === "refunded" ? "refunded" : "partial",
         updatedAt: now,
       });
     }
     if(combinedProjection&&fresh.bookingId){const c=combinedProjection;tx.update(db.collection(COLLECTIONS.bookings()).doc(fresh.bookingId),{combinedReturn:c.plan,refundedPaise:c.totals.returned,manualRefundDuePaise:c.totals.cashDue,paymentStatus:c.totals.paymentStatus,refundStatus:c.totals.refundStatus,updatedAt:now});tx.update(db.collection(COLLECTIONS.jobs()).doc(c.jobId),{paymentStatus:c.totals.paymentStatus,updatedAt:now});}
-    if (fresh.bookingId && !combinedProjection && !lateCapture) {
+    // The visit goes on and stays paid: only the service that came off is marked as given back.
+    if (removals && fresh.bookingId) tx.update(db.collection(COLLECTIONS.bookings()).doc(fresh.bookingId), { serviceRemovals: removals, updatedAt: now });
+    if (fresh.bookingId && !combinedProjection && !lateCapture && !removals) {
       // Requested -> processed: projection happens ONLY on exact provider
       // "processed" evidence, so the booking now carries the real refunded
       // amount and the provider refund id - never a planned figure.
@@ -519,6 +545,16 @@ async function projectRefund(db: Firestore, request: RefundRequest & { ref: Fire
       } else alertMembershipPartialRefundInTx(tx, db, payment, now);
     }
     tx.update(request.ref, { status: "projected", projectionNeeded: false, updatedAt: now });
+    // The customer is told the money is sent only here, once the provider says it is processed.
+    // One event per refund request, so one refund can never message twice.
+    const eventId = `refund-${fresh.id}`;
+    const event: AuditLog = {
+      id: eventId, tenantId: payment.tenantId, studioId: payment.studioId, action: "payment.refunded", entityType: "Payment", entityId: payment.id,
+      performedBy: "system", performedByName: "AutoDeck", performedByRole: "system", targetLabel: "", before: null,
+      after: { status: check.label, refundAmount: newRefunded, amountPaise: fresh.amountPaise, providerRefundId: fresh.providerRefundId ?? null, requestId: fresh.id },
+      metadata: { customerId: payment.customerId, bookingId: fresh.bookingId ?? null }, createdAt: now,
+    };
+    tx.set(db.collection(COLLECTIONS.auditLog()).doc(eventId), event);
     if (releaseActiveGuard) tx.delete(activeGuardRef);
     if (releaseTombstone) tx.delete(tombRef);
     return true;

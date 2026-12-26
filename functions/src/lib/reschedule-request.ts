@@ -4,9 +4,11 @@
 // pure guards so they can be unit-tested without the emulator. The callable and
 // the approve/decline path keep their own runtime checks; nothing here moves a
 // slot, touches payment fields, or mutates state.
-import { isBiggerService, PREMIUM_REQUEST_CUTOFF_HOURS } from "@autodeck/core";
+import { isBiggerService } from "@autodeck/core";
 
-export { PREMIUM_REQUEST_CUTOFF_HOURS };
+/** The app no longer asks this way: every booking moves once by itself (core booking-rule-set.ts). Kept for one release, for
+ *  requests already waiting and phones still on the earlier app. */
+export const PREMIUM_REQUEST_CUTOFF_HOURS = 24;
 
 export type RescheduleRequestState = {
   status: string;

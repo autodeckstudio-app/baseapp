@@ -5,7 +5,10 @@ import { COLLECTIONS } from "@autodeck/database";
 const fail=():never=>{throw new HttpsError('failed-precondition','Original online service return needs reconciliation.');};
 export type VisitRefundEvidence={id:string;paymentId:string;amountPaise:number;currency:'INR';referenceId:string;status:'processed'|'pending'|'failed'};
 export type VisitOnlineReturn={ingressEventIds?:string[];id:string;kind:'visit_original_online_return';tenantId:string;studioId:string;customerId:string;vehicleId:string;visitId:string;jobId:string;bookingId:string;returnId:string;entryKey:string;reviewHash:string;approvalHash:string;providerPaymentId:string;originalReceiptId:string|null;paymentId:string|null;amountPaise:number;captureAmountPaise:number;currency:'INR';state:'reserved'|'submitting'|'review_required'|'returned';candidateId:string|null;evidence:VisitRefundEvidence|null;createdAt:string;createdBy:string;updatedAt:string};
-export const visitOnlineReturnId=(returnId:string,entryKey:string)=>'vor_'+visitReturnHash([returnId,entryKey]);
+/** 40 characters: it is also the refund's receipt at Razorpay. */
+export const visitOnlineReturnId=(returnId:string,entryKey:string)=>'vor_'+visitReturnHash([returnId,entryKey]).slice(0,36);
+/** Razorpay said no to the request itself (a plain 4xx), so no refund was made and the same request may be sent again. */
+export class VisitRefundNotSent extends Error{}
 export const visitOnlineReturnCaptureId=(paymentId:string)=>'vrc_'+visitReturnHash(paymentId);
 export function exactVisitRefundEvidence(r:VisitOnlineReturn,raw:unknown):VisitRefundEvidence{
  const e=raw as VisitRefundEvidence|null;

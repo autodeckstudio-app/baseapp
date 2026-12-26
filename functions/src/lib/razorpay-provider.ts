@@ -185,6 +185,17 @@ export class RazorpayProvider implements PaymentProvider {
     throw new Error(`Razorpay cancelPaymentLink failed: ${response.status}${reason ? ` (${reason})` : ""}`);
   }
 
+  /** Raw refund calls for joined bookings (visit-refund-port.ts). A lost or slow answer throws and is checked later, never sent again. */
+  async refundRequest(request: { method: "GET" | "POST"; path: string; headers?: Record<string, string>; body?: Record<string, unknown> }): Promise<{ status: number; body: unknown }> {
+    const response = await fetch(`${this.baseUrl}${request.path}`, {
+      method: request.method,
+      headers: { ...request.headers, Authorization: this.authHeader, ...(request.body ? { "Content-Type": "application/json" } : {}) },
+      ...(request.body ? { body: JSON.stringify(request.body) } : {}),
+      signal: AbortSignal.timeout(20_000),
+    });
+    return { status: response.status, body: await response.json().catch(() => null) };
+  }
+
   async initiateRefund(params: InitiateRefundParams): Promise<RefundResult> {
     const response = await fetch(
       `${this.baseUrl}/payments/${params.providerPaymentId}/refund`,

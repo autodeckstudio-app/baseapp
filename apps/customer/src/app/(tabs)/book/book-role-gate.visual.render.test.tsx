@@ -35,7 +35,7 @@ vi.mock('../../../lib/payment-service', () => ({ initiatePayment: vi.fn(), reque
 vi.mock('../../../lib/razorpay-checkout', () => ({ payOnline: vi.fn(), payWithPaymentLink: vi.fn() }));
 vi.mock('../../../lib/gift', () => ({ GIFT_LIVE: false, takePendingGiftCode: () => null }));
 vi.mock('../../../lib/advance-booking', () => ({ ADVANCE_SPLIT_ENABLED: false, advanceDisclosureLines: () => ({}), advancePreviewFromParts: () => null, needsBookingAdvance: () => false }));
-vi.mock('../../../lib/referral', () => ({ REFERRAL_LIVE: false, normaliseReferralCode: () => null, referralCodeToSend: () => null }));
+
 vi.mock('../../../lib/membership-wash', () => ({ MEMBERSHIP_WASH_LIVE: false, pickWash: () => null, todayInIndia: () => '' }));
 vi.mock('../../../lib/membership-service', () => ({ getMyMemberships: async () => [], getMembershipPlans: async () => [] }));
 vi.mock('../../../lib/pickup-service', () => ({ getDeviceLocation: async () => null, getPickupQuote: vi.fn(), requestPickupDrop: vi.fn(), describePickupQuote: () => '' }));

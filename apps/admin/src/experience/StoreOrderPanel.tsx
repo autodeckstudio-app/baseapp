@@ -13,10 +13,10 @@ import { Named, Note, Reach, Row, Rows, Sec, Tick } from "./office-kit";
 import { SidePanel } from "./SidePanel";
 import { Said, useSaving } from "./use-saving";
 
-export type OrderStep = Exclude<AdminStoreOrder["status"], "placed">;
+export type StoreStep = Exclude<AdminStoreOrder["status"], "placed">;
 /** Every step returns when the server has saved it. */
 export interface OrderActions {
-  step: (o: AdminStoreOrder, to: OrderStep) => Promise<unknown>;
+  step: (o: AdminStoreOrder, to: StoreStep) => Promise<unknown>;
   pay: (o: AdminStoreOrder, payment: StorePayInput, finish: boolean) => Promise<unknown>;
   link: (o: AdminStoreOrder, jobId: string | null) => Promise<unknown>;
   refund: (o: AdminStoreOrder, r: { reason: StoreRefundReason; note: string; lines?: StoreLineInput[]; clientKey: string }) => Promise<unknown>;
@@ -99,7 +99,7 @@ export function StoreOrderPanel(p: { order: AdminStoreOrder | null; products: St
   const o = p.order;
   if (!o) return null;
   const steps = storeOrderNextSteps(o), open = steps.length > 0, fitted = storeOrderNeedsFitting(o);
-  const next = steps.find((s): s is OrderStep => s !== "placed" && s !== "cancelled");
+  const next = steps.find((s): s is StoreStep => s !== "placed" && s !== "cancelled");
   const finish = steps.includes("completed") && !fitted;
   const canCancel = open && !o.paid;
   const canRefund = p.isAdmin && o.paid && o.status !== "cancelled" && o.lines.some((l) => storeLineQtyLeft(l) > 0);

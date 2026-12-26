@@ -4,7 +4,3 @@
 /** Text roles allowed to be orange. Anything bigger renders neutral even if a call site asks for the accent tone. */
 export const ACCENT_TEXT_ROLES: readonly string[] = ["label", "caption"];
 
-/** Fill for a progress bar or a done step: neutral, never orange. */
-export function progressFill(colors: { textPrimary: string }): string {
-  return colors.textPrimary;
-}

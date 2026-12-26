@@ -50,12 +50,6 @@ export function peekVisit(owner: string | null, routeId: string | null | undefin
   return null;
 }
 
-/** Everything remembered for this customer, for screens that only suggest and must not add reads of their own. */
-export function rememberedVisits(owner: string | null): { bookings: Booking[]; jobs: ServiceJob[] } {
-  if (!owner || store?.owner !== owner) return { bookings: [], jobs: [] };
-  return { bookings: [...store.bookings.values()], jobs: [...store.jobs.values()] };
-}
-
 /** Sign-out, or a test: drop every copy. */
 export function forgetVisits(): void {
   store = null;

@@ -1,3 +1,4 @@
+import { orderWords } from "../../../lib/order-words";
 import { StatePanel } from "../../../ui/StatePanel";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
@@ -24,7 +25,7 @@ import * as Crypto from "expo-crypto";
 import { doc, getDocFromServer, onSnapshot } from "firebase/firestore"; // getDocFromServer: protection save read-back
 import type { Service, VehicleCategory, Invoice, Vehicle, ServiceJob, Protection, Warranty, Booking } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import { FIRST_STUDIO_ID, needsNewTime, carSizeLabel, recordedReadyAt } from "@autodeck/core";
+import { isPaintProtection, FIRST_STUDIO_ID, needsNewTime, carSizeLabel, recordedReadyAt } from "@autodeck/core";
 import { CarColourField, CarNameFields, CarSizeField } from "../../../ui/CarNameFields";
 import { space } from "@autodeck/ui/theme";
 import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
@@ -35,10 +36,10 @@ import { metrics } from "../../../lib/metrics";
 import { HeadRow } from "../../../ui/stage";
 import { CarThumb } from "../../../ui/CarThumb";
 import { listenToJobsForVehicle } from "../../../lib/job-service";
-import { isCalendarDate, listenToVehicleProtections, updateMyProtection } from "../../../lib/protection-service";
-import { reconcileProtectionReadback, upsertProtection } from "../../../lib/protection-readback";
+import { listenToVehicleProtections, updateMyProtection } from "../../../lib/protection-service";
+import { upsertProtection } from "../../../lib/protection-readback";
 import { ProtectionSaveFlow } from "../../../lib/protection-save-flow";
-import { PROTECTION_KIND_LABELS, hasVerificationEvidence, protectionChip, protectionChipFor,
+import { protectionKindName, hasVerificationEvidence, protectionChip, protectionChipFor,
   protectionRecordTitle, protectionDetail, isCustomerEditable, isCurrentProtection, protectionLifecycleLabel, sortProtectionHistory } from "../../../lib/protection-display";
 import { listenToVehicleWarranties, warrantyCertificateUrl } from "../../../lib/warranty-service";
 import { listenToVehiclePapers, listenToCustomerPapers, submitMyPaper, updateMyPaper, deleteMyPaper, daysUntil, resolvePaperEvidenceUrl, type MyPaper, type PaperPhotoPayload } from "../../../lib/paper-service";
@@ -59,10 +60,6 @@ import { eWarrantyCards, protectionMilestones, type DeclaredInput, type Warranty
 import { EWarrantyCard } from "../../../ui/EWarrantyCard";
 import { savePapersCopy, savedCopyOwner } from "../../../lib/saved-copy";
 import {customerErrorCopy} from '../../../lib/server-error';
-
-
-
-
 
 const BOOKING_WORD: Partial<Record<Booking["status"], string>> = { PENDING: "waiting for payment", CONFIRMED: "booked", ACTIVE: "at the studio" };
 const DOC_WORD: Record<"RC" | "INSURANCE" | "PUC" | "OTHER", string> = { RC: "RC", INSURANCE: "Insurance", PUC: "PUC", OTHER: "Other" };
@@ -552,7 +549,7 @@ export default function VehicleDetailScreen() {
   const activeWarranties = warranties.filter((w) => w.revokedAt === null);
   // Protection plan: AutoDeck warranties plus PPF/ceramic the customer reported. Feeds the e-warranty cards and the Coming up timeline.
   const warrantyInputs: WarrantyInput[] = activeWarranties.map((w) => ({ id: w.id, label: w.warrantyLabel, serviceName: w.serviceName, category: serviceCats[w.serviceId] ?? "", startDate: w.startDate, endDate: w.endDate, hasCertificate: !!w.certificatePath, revokedAt: w.revokedAt }));
-  const declaredInputs: DeclaredInput[] = protections.filter(isCurrentProtection).filter((p) => p.source === "customer" && (p.kind === "ppf" || p.kind === "ceramic")).map((p) => ({ id: p.id, kind: p.kind, brand: p.provider, startDate: p.startDate, warrantyYears: p.warrantyYears }));
+  const declaredInputs: DeclaredInput[] = protections.filter(isCurrentProtection).filter((p) => p.source === "customer" && isPaintProtection(p.kind)).map((p) => ({ id: p.id, kind: p.kind, brand: p.provider, startDate: p.startDate, warrantyYears: p.warrantyYears }));
   const warrantyCards = eWarrantyCards({ warranties: warrantyInputs, declared: declaredInputs });
   const expiredDocs = papers.filter((p) => { const l = daysUntil(p.expiresOn); return l !== null && l < 0; });
   const mostRecentJob = lastFinishedJob(jobs);
@@ -598,7 +595,7 @@ export default function VehicleDetailScreen() {
       ) : null}
       {!editing && upcomingBookings.length > 0 ? (
         <Section name="Next visits"><Panel>
-          {upcomingBookings.map((b) => <PanelRow key={b.id} object="bookings" title={needsNewTime(b) ? "Pick a new time" : `${formatDate(b.scheduledDate)}, ${b.scheduledTime}`} sub={[(b.lines ?? []).map((l) => l.name).filter(Boolean).join(" + "), BOOKING_WORD[b.status]].filter(Boolean).join(", ")} word="Open" onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} />)}
+          {upcomingBookings.map((b) => <PanelRow key={b.id} object="bookings" title={orderWords(b)?.title ?? (needsNewTime(b) ? "Pick a new time" : `${formatDate(b.scheduledDate)}, ${b.scheduledTime}`)} sub={[(b.lines ?? []).map((l) => l.name).filter(Boolean).join(" + "), orderWords(b)?.word ?? BOOKING_WORD[b.status]].filter(Boolean).join(", ")} word="Open" onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} />)}
         </Panel></Section>
       ) : !editing ? bookingsReady===contextKey ? <StatePanel icon="bookings" title="No visit booked" body="Pick a service when you are ready." /> : <T role="caption" tone="secondary">Checking your next visits…</T> : null}
       {!editing && !vehicle.category ? (
@@ -779,12 +776,12 @@ export default function VehicleDetailScreen() {
                   {reportedProtections.map((p, i) => (
                     <Row
                       key={p.id}
-                      title={PROTECTION_KIND_LABELS[p.kind] ?? p.kind}
+                      title={protectionKindName(p)}
                       detail={<RecordDetails text={protectionDetail(p, formatDate)} />}
                       trailing={
                         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                           <Chip label={protectionChipFor(p, effUid ?? (auth.status === "ready" ? auth.user.uid : null))} tone="neutral" />
-                          {isCustomerEditable(p, effUid ?? (auth.status === "ready" ? auth.user.uid : null)) ? <IconAction kind="edit" label={`Edit ${PROTECTION_KIND_LABELS[p.kind] ?? p.kind}`} onPress={() => openProtectionEdit(p)} /> : null}
+                          {isCustomerEditable(p, effUid ?? (auth.status === "ready" ? auth.user.uid : null)) ? <IconAction kind="edit" label={`Edit ${protectionKindName(p)}`} onPress={() => openProtectionEdit(p)} /> : null}
                         </View>
                       }
                       last={i === reportedProtections.length - 1}
@@ -801,7 +798,7 @@ export default function VehicleDetailScreen() {
           {actionError ? <Notice title="Could not complete that" body={actionError} /> : null}
           {protEdit ? (
             <Pane pad="inset">
-              <T role="label" tone="tertiary">{`Edit ${PROTECTION_KIND_LABELS[protEdit.protection.kind] ?? protEdit.protection.kind}`}</T>
+              <T role="label" tone="tertiary">{`Edit ${protectionKindName(protEdit.protection)}`}</T>
               <T role="caption" tone="secondary">Marked as added by you - AutoDeck has not verified it. Warranty years alone do not create an expiry date.</T>
               <View pointerEvents={protBusy ? "none" : "auto"} accessibilityState={{ busy: protBusy }} style={{gap:20,...(protBusy?{opacity:.6}:{})}}>
                 {/* Handlers are guarded too: pointer-events alone does not

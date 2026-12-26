@@ -10,14 +10,14 @@ describe("admin cancel UI", () => {
     expect(topLevel).toEqual([]);
     expect(panel).toContain('await import("../lib/firebase")');
   });
-  it("shows the paid, fee and refund numbers (preview) before the confirm button exists", () => {
+  it("shows the paid, fee and refund numbers (preview) before the cancel button exists", () => {
     expect(panel).toContain("preview: true");
-    expect(panel.indexOf("Review")).toBeLessThan(panel.indexOf("Confirm cancel"));
-    expect(panel).toContain("Refund to customer");
+    expect(panel.indexOf("preview: true")).toBeLessThan(panel.indexOf('cancel("waive")'));
+    expect(panel).toContain("They paid ${formatPaise(");
   });
   it("offers collect and waive for a due fee, and no em dashes", () => {
-    expect(panel).toContain("Mark fee collected");
-    expect(panel).toContain("Waive fee");
+    expect(panel).toContain("They paid the fee");
+    expect(panel).toContain("Let it go");
     expect(panel).not.toContain("\u2014");
   });
   it("is on the booking and job pages and the pickups page can set a no-pin fee", () => {

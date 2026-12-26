@@ -8,7 +8,7 @@ import { useCataloguePublication } from "../../../hooks/useCataloguePublication"
 import { useVisitCart } from "../../../hooks/useVisitCart";
 import { useVisitPrice } from "../../../hooks/useVisitPrice";
 import { getAvailability, todayIST } from "../../../lib/booking-service";
-import { applyBrandWarranty, getServiceCatalogue } from "../../../lib/catalogue-service";
+import { applyBrandWarranty, getServiceCatalogue, supplyFor } from "../../../lib/catalogue-service";
 import { customerOfferingVisible } from "../../../lib/customer-offering-visibility";
 import { detailHomeBack } from "../../../lib/home-service-navigation";
 import { requireSignIn } from "../../../lib/require-sign-in";
@@ -85,7 +85,7 @@ export default function ServiceDetailScreen() {
   const ask = () => router.push({ pathname: "/(tabs)/quote-request", params: { serviceId: service.id } });
   return <>
     <CarPicker visible={carPicker} cars={cars.vehicles} selectedId={car?.id ?? null} onPick={cars.choose} onAdd={addCar} onClose={() => setCarPicker(false)} />
-    <ServiceView key={service.id} service={service} menu={list} cart={cart} visit={visit} price={price} menuPrice={guest ? alignedCustomerPriceLabel(service) : price(service)} guest={guest} amount={service.customerMenu?.priceMode === "fixed" ? service.basePrice : cars.category ? shown[service.id] ?? null : null}
+    <ServiceView key={service.id} service={service} supply={supplyFor(service.id)} menu={list} cart={cart} visit={visit} price={price} menuPrice={guest ? alignedCustomerPriceLabel(service) : price(service)} guest={guest} amount={service.customerMenu?.priceMode === "fixed" ? service.basePrice : cars.category ? shown[service.id] ?? null : null}
       look={carLook(car)} car={car ? { model: car.model || "car", sized: size !== null, colour: car.color || null } : null} reviews={reviews} onBack={onBack}
       onOpen={(s) => router.push({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id } })}
       onPath={(p: ServicesPath) => router.push({ pathname: "/(tabs)/catalogue", params: pathParams(p) })}

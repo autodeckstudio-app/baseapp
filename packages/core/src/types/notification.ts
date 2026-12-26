@@ -15,9 +15,11 @@ export type NotificationType =
   | "job_completed"
   | "payment_successful"
   | "payment_failed"
+  | "refund_sent"
   | "invoice_issued"
   | "membership_activated"
   | "membership_expired"
+  | "gift_earned"
   | "approval_requested"
   | "approval_approved"
   | "approval_rejected"
@@ -34,6 +36,7 @@ export type NotificationType =
   | "office_message"
   | "price_changed"
   | "service_changed"
+  | "order_update"
   | "price_alert_staff"
   | "quote_alert_staff"
   | "floor_alert_staff"
@@ -63,6 +66,10 @@ export interface Notification {
   entityId: string | null;
   createdAt: string;
   readAt: string | null;
+  /** The customer has no app: the Office still has to send these words (customer-words.ts). */
+  toTell?: boolean;
+  toldAt?: string;
+  toldBy?: string;
 }
 
 
@@ -87,9 +94,11 @@ export function notificationTopic(type: NotificationType): NotificationTopic | n
     case "expiry_reminder":
     case "booking_reminder":
     case "membership_expired":
+    case "gift_earned":
       return "reminders";
     case "payment_successful":
     case "payment_failed":
+    case "refund_sent":
     case "invoice_issued":
     case "approval_requested":
     case "approval_approved":

@@ -27,7 +27,6 @@ export function countedMinutes(d: Day, nowMs: number): number {
 
 /** Choices for extra time, in minutes. */
 export const OVERTIME_CHOICES: readonly number[] = [30, 60, 90, 120, 180, 240];
-export const OVERTIME_MAX = 8 * 60;
 /** "2 h", "1 h 30 min", "45 min". */
 export function timeText(min: number): string {
   const h = Math.floor(min / 60), m = min % 60;

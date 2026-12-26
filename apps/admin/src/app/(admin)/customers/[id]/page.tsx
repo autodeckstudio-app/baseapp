@@ -3,8 +3,8 @@
 import { goBackOrTo } from "../../../../lib/go-back";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { onTheApp } from "@autodeck/core";
-import type { Service, Customer, Vehicle, Booking, ServiceJob, Membership, Payment, Invoice, Warranty, Protection, Notification, AuditLog } from "@autodeck/core";
+import { onTheApp, planPriceToday } from "@autodeck/core";
+import type { Service, Customer, Vehicle, Booking, ServiceJob, Membership, MembershipPlan, Payment, Invoice, Warranty, Protection, Notification, AuditLog } from "@autodeck/core";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import {
   listenToAccountLeaving,
@@ -52,8 +52,8 @@ function CustomerDetailBody() {
   const [warranties, setWarranties] = useState<Warranty[]>([]);
   const [protections, setProtections] = useState<Array<Protection & { vehicleId: string }>>([]);
   const [services, setServices] = useState<Service[]>([]);
-  const [plans, setPlans] = useState<Array<{ id: string; name: string; priceInPaise: number; active?: boolean }>>([]);
-  useEffect(() => { void getMembershipPlans().then((l) => setPlans(l.filter((p) => (p as { active?: boolean }).active !== false))).catch(() => setPlans([])); }, []);
+  const [plans, setPlans] = useState<MembershipPlan[]>([]);
+  useEffect(() => { void getMembershipPlans().then((l) => setPlans(l.filter((p) => p.active !== false))).catch(() => setPlans([])); }, []);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { void getServicesIncludingHidden().then(setServices).catch(() => setServices([])); }, []);
@@ -104,7 +104,7 @@ function CustomerDetailBody() {
       d={{ customer, vehicles, bookings, jobs, memberships, payments, invoices, notifications, audit, warranties, protections }}
       services={services}
       plans={claims && ['admin'].includes(claims.role) ? plans : undefined}
-      onSellMembership={claims && ['admin'].includes(claims.role) ? async (planId, method, reference) => { await createWalkinMembership({ customerId: id, planId, method, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
+      onSellMembership={claims && ['admin'].includes(claims.role) ? async (planId, method, reference) => { const plan = plans.find((x) => x.id === planId); await createWalkinMembership({ customerId: id, planId, method, countWash: plan ? planPriceToday(jobs, plan).countWash : null, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
       onUpgradeMembership={claims && ['admin'].includes(claims.role) ? async (planId, method, reference) => { await adminUpgradeMembership({ customerId: id, planId, method, ...(reference ? { manualReference: reference } : {}) }); } : undefined}
       onSellGift={claims && ['admin'].includes(claims.role) ? async (method, reference) => adminSellGift({ customerId: id, method, ...(reference ? { manualReference: reference } : {}) }) : undefined}
       onLoadSlots={claims && ['admin'].includes(claims.role) ? async (b) => {

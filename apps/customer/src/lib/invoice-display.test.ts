@@ -37,6 +37,13 @@ describe("buildInvoiceHtml", () => {
     subtotal: 400000, discount: 0, discountDescription: null, taxRatePercent: 18, taxDescription: "GST 18%", tax: 72000, total: 472000,
   } as unknown as Invoice;
   const html = buildInvoiceHtml({ invoice: inv, catalogue: cat, studio: { name: "AutoDeck", address: "Addr" } });
+  it("shows a service that was taken off and the new total, without touching the billed total", () => {
+    const h = buildInvoiceHtml({ invoice: { ...inv, removedLines: [{ serviceId: "svc-wash", name: "Signature Wash", amountPaise: 72000, at: "2026-10-10T10:00:00Z" }] } as Invoice, catalogue: cat, studio: { name: "AutoDeck", address: "Addr" } });
+    expect(h).toContain("<span>Signature Wash, taken off</span><b>− ₹720.00</b>");
+    expect(h).toContain("<span>Total</span><b>₹4,720.00</b>");
+    expect(h).toContain("<span>New total</span><b>₹4,000.00</b>");
+    expect(html).not.toContain("New total");
+  });
   it("is a real A4 document with every line, escaped, no app chrome", () => {
     expect(html).toContain("size: A4 portrait");
     expect(html).toContain("Signature Wash");

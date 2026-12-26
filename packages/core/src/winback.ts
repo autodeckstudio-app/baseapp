@@ -1,31 +1,44 @@
-/** A customer whose last delivered visit is this many days old gets one plain "we miss you" nudge. Config, not law. */
-export const WINBACK_DAYS = 90;
-/** After a nudge, wait at least this long before the next one. */
-export const WINBACK_COOLDOWN_DAYS = 90;
+// When a customer is likely to want the next visit. Used for the one reminder and for the day "Book your next visit" opens on.
+/** One reminder once someone has been away this long. Earlier for people who come more often than that. */
+export const WINBACK_DAYS = 60;
+const SOONEST_DAYS = 30, GRACE_DAYS = 7, DAY = 86_400_000;
 
-const DAY = 86_400_000;
+/** How often this person comes: the middle of the gaps between visits. Null until there are three visits on different days. */
+export function usualGapDays(visits: readonly string[]): number | null {
+  const at = [...new Set(visits.map((v) => Date.parse(v)).filter((t) => !Number.isNaN(t)).map((t) => Math.floor((t + 330 * 60_000) / DAY)))].sort((a, b) => a - b);
+  if (at.length < 3) return null;
+  const gaps = at.slice(1).map((t, i) => t - (at[i] ?? t)).sort((a, b) => a - b);
+  return gaps[Math.floor(gaps.length / 2)] ?? null;
+}
+
+/** Days after the last visit to send the reminder: a week past their own habit, between 30 and 60. */
+export const reminderAfterDays = (visits: readonly string[]): number => {
+  const gap = usualGapDays(visits);
+  return gap === null ? WINBACK_DAYS : Math.min(WINBACK_DAYS, Math.max(SOONEST_DAYS, gap + GRACE_DAYS));
+};
+
+/** The day to open for the next wash, counted from the last one: their own habit, two weeks for a Club member, otherwise a month. Never in the past. */
+export function nextVisitDay(visits: readonly string[], member: boolean, now: number): string {
+  const days = Math.min(WINBACK_DAYS, Math.max(7, usualGapDays(visits) ?? (member ? 14 : 30)));
+  const last = Math.max(...visits.map((v) => Date.parse(v)).filter((t) => !Number.isNaN(t)), 0) || now;
+  return new Date(Math.max(now, last + days * DAY) + 330 * 60_000).toISOString().slice(0, 10);
+}
 
 export interface WinbackInput {
-  /** customerId -> ISO time of their most recent DELIVERED visit. */
-  lastVisit: Record<string, string>;
-  /** customerIds with a booking that is still open (pending, confirmed, in the studio). They are already coming back. */
-  hasOpenBooking: Set<string>;
-  /** customerId -> ISO time of the last win-back nudge. */
+  /** customerId -> ISO times of their finished visits. */
+  visits: Record<string, string[]>;
+  /** People we already have a reason to hear from or write to: an open booking, a running plan, a wash waiting. */
+  skip: Set<string>;
+  /** customerId -> ISO time of the last reminder. */
   lastNudge: Record<string, string>;
   now: number;
 }
 
-/** Who to nudge now. A customer is skipped if they have an open booking, were nudged recently, or visited inside the window. */
-export function selectWinbackTargets(i: WinbackInput, days = WINBACK_DAYS, cooldownDays = WINBACK_COOLDOWN_DAYS): string[] {
-  const out: string[] = [];
-  for (const [id, last] of Object.entries(i.lastVisit)) {
-    const t = Date.parse(last);
-    if (Number.isNaN(t) || i.now - t < days * DAY) continue;
-    if (i.hasOpenBooking.has(id)) continue;
-    const nudged = i.lastNudge[id];
-    const n = nudged ? Date.parse(nudged) : NaN;
-    if (!Number.isNaN(n) && i.now - n < cooldownDays * DAY) continue;
-    out.push(id);
-  }
-  return out.sort();
+/** Who to write to now. One reminder for each time away: nothing more until they have been here again. */
+export function selectWinbackTargets(i: WinbackInput): string[] {
+  return Object.entries(i.visits).flatMap(([id, visits]) => {
+    const last = Math.max(...visits.map((v) => Date.parse(v)).filter((t) => !Number.isNaN(t)));
+    if (!Number.isFinite(last) || i.skip.has(id) || i.now - last < reminderAfterDays(visits) * DAY) return [];
+    return Date.parse(i.lastNudge[id] ?? "") > last ? [] : [id];
+  }).sort();
 }

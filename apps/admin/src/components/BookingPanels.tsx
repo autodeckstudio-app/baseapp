@@ -6,10 +6,13 @@
 // cancel/settle callables inside CancelBookingPanel.
 import { useEffect, useRef, useState } from "react";
 import type { Booking, ServiceJob, Service } from "@autodeck/core";
-import { bookedTimePassed, keptForNewTime, needsNewTime, formatDuration, intentKey } from "@autodeck/core";
-import { setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
+import { bookedTimePassed, keptForNewTime, needsNewTime, orderHasNoTime, orderOnItsWay, formatDuration, intentKey } from "@autodeck/core";
+import { adminCancelBooking, setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
+import { waitsForPrice } from "../experience/booking-needs";
+import { DropPriceRequest } from "./DropRequest";
 import { ChangeTime } from "./ChangeTime";
 import { CancelBookingPanel } from "./CancelBookingPanel";
+import { RemoveServicePanel } from "./RemoveServicePanel";
 import { StaffQuoteDraftPanel } from "./StaffQuoteDraftPanel";
 import { OfficeQuoteAnswer } from "./OfficeQuoteAnswer";
 import { NoShowPanel } from "./NoShowPanel";
@@ -19,7 +22,7 @@ import { formatPaise, formatDayLong, formatTime } from "../lib/format";
 
 export function BookingPanels({ booking, job, service, bayName, onError, compact = false }: { booking: Booking; job: ServiceJob | null; service: Service | null; bayName: string; onError: (m: string | null) => void; compact?: boolean }) {
   const setError = onError;
-  const pb = booking.priceBreakdown;
+  const pb = booking.priceBreakdown, noTime = orderHasNoTime(booking);
   const [quoteRupees, setQuoteRupees] = useState("");
   const [decisionBusy, setDecisionBusy] = useState(false);
   const [decisionNote, setDecisionNote] = useState("");
@@ -62,19 +65,21 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
     } finally { setQuoteBusy(false); }
   }
 
+  // An unpaid price request is ended with "Say no", so the cancel row would only repeat it.
+  const canDrop = booking.priceOnRequest === true && !job?.visitBayPause && booking.quoteStatus !== "approved" && booking.quoteStatus !== "declined" && ["PENDING", "CONFIRMED"].includes(booking.status) && (!booking.paymentStatus || booking.paymentStatus === "unpaid") && (!job || job.status === "PENDING_VEHICLE" || job.status === "STANDBY");
   // A cancellation that needs a decision comes first; the plain cancel option stays last.
   const cancelWaits = booking.status === "CANCELLED";
   const cancel = <CancelBookingPanel booking={booking} job={job} compact={compact} />;
 
   return (
     <>
-      <BookingReference compact={compact} title={compact?"Original booking slot":"Slot"}>
+      {noTime ? null : <BookingReference compact={compact} title={compact?"Original booking slot":"Slot"}>
         <div className="of-kv"><span>Date</span><span>{formatDayLong(booking.scheduledDate)}</span></div>
         <div className="of-kv"><span>Time</span><span>{formatTime(booking.scheduledAt)} to {formatTime(booking.estimatedEndAt)}</span></div>
         <div className="of-kv"><span>Length</span><span>{formatDuration(booking.durationMinutes)}</span></div>
         {needsNewTime(booking) ? null : <div className="of-kv"><span>Bay</span><span>{bayName || "Assigned bay"}</span></div>}
         {booking.rescheduleCount > 0 && <div className="of-kv"><span>Moved</span><span>{booking.rescheduleCount} {booking.rescheduleCount === 1 ? "time" : "times"}</span></div>}
-      </BookingReference>
+      </BookingReference>}
 
       {booking.rescheduleRequest ? (
         <section className="of-card of-block">
@@ -95,37 +100,39 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         </section>
       ) : null}
 
-      {!compact && job?.status === "PENDING_VEHICLE" && booking.status === "CONFIRMED" && !job.visitId ? (
+      {!compact && job?.status === "PENDING_VEHICLE" && booking.status === "CONFIRMED" && !job.visitId && !orderOnItsWay(booking) ? (
         <section className="of-card of-block">
-          <span className="of-label">{needsNewTime(booking) ? "Did not come" : bookedTimePassed(booking, job.status) ? "Running late" : "Change the time"}</span>
-          <p className="of-soft">{needsNewTime(booking) ? "The booking is kept until they pick a new time. They can do it in the app, or you pick it here." : bookedTimePassed(booking, job.status) ? keptForNewTime(booking) ? "Not here yet. If it does not come today, the booking waits for a new time." : "Not here yet. If it does not come by closing time, the booking ends by itself." : "Coming later? Move it to another time."}</p>
+          <span className="of-label">{noTime ? "Pick a time" : needsNewTime(booking) ? "Did not come" : bookedTimePassed(booking, job.status) ? "Running late" : "Change the time"}</span>
+          <p className="of-soft">{noTime ? "The product is here. They pick a time in the app, or you pick it here." : needsNewTime(booking) ? "The booking is kept until they pick a new time. They can do it in the app, or you pick it here." : bookedTimePassed(booking, job.status) ? keptForNewTime(booking) ? "Not here yet. If it does not come today, the booking waits for a new time." : "Not here yet. If it does not come by closing time, the booking ends by itself." : "Coming later? Move it to another time."}</p>
           <ChangeTime job={job} />
         </section>
       ) : null}
 
+      <RemoveServicePanel booking={booking} job={job} />
       {cancelWaits ? cancel : null}
 
       {NO_SHOW_REVIEW_ENABLED && booking.status === "CANCELLED" && (booking as { missedAt?: string }).missedAt ? <NoShowPanel booking={booking} onError={onError} /> : null}
 
       {booking.priceOnRequest === true && (
         <section className="of-card of-block">
-          <span className="of-label">Quote</span>
-          <div className="of-kv"><span>{service?.brand ? `${service.brand} · ` : ""}{service?.name ?? "Product"}</span><span>{booking.quoteStatus === "approved" ? "Customer approved" : booking.quoteStatus === "quoted" ? "Waiting for customer" : booking.quoteStatus === "declined" ? "Customer declined" : "Needs a price"}</span></div>
+          <span className="of-label">Price</span>
+          <div className="of-kv"><span>{service?.brand ? `${service.brand} · ` : ""}{service?.name ?? "Product"}</span><span>{booking.quoteStatus === "approved" ? "They said yes" : booking.quoteStatus === "quoted" ? "Waiting for their answer" : booking.quoteStatus === "declined" ? "They said no" : "Needs a price"}</span></div>
           {booking.quoteStatus !== "approved" && (
             <div className="of-acts">
-              <input className="of-field" inputMode="decimal" aria-label="Price in rupees, before tax" placeholder="Price in ₹" value={quoteRupees} onChange={(e) => setQuoteRupees(e.target.value)} />
-              <button type="button" className="of-btn of-btn--main" disabled={quoteBusy} onClick={() => void submitQuote()}>{booking.quoteStatus === "quoted" ? "Update quote" : "Send quote"}</button>
+              <input className="of-field" inputMode="decimal" aria-label="Price in rupees, before tax" placeholder="₹ Price" value={quoteRupees} onChange={(e) => setQuoteRupees(e.target.value)} />
+              <button type="button" className="of-btn of-btn--main" disabled={quoteBusy} onClick={() => void submitQuote()}>{booking.quoteStatus === "quoted" ? "Send new price" : "Send price"}</button>
             </div>
           )}
+          {canDrop ? <DropPriceRequest bookingId={booking.id} drop={adminCancelBooking} /> : null}
           <StaffQuoteDraftPanel bookingId={booking.id} quoteStatus={booking.quoteStatus} />
           <OfficeQuoteAnswer booking={booking} />
-          <p className="of-soft">A price stays open for 7 days. Work waits for their yes.</p>
-          {booking.quoteStatus === "quoted" && <><p className="of-soft">{booking.quoteExpiresAt ? `Valid until ${new Date(booking.quoteExpiresAt).toLocaleString("en-IN")}` : "Reissue this quote to add its validity date."}</p><p><a className="of-btn" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Their approval page</a></p><p className="of-soft">Share this link. They sign in and answer there.</p></>}
+          {booking.quoteStatus === "quoted" && <><p className="of-soft">{booking.quoteExpiresAt ? `Open until ${formatDayLong(booking.quoteExpiresAt.slice(0, 10))}.` : "Send it again to give it an end date."}</p><p><a className="of-btn" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Their answer page</a></p></>}
 
         </section>
       )}
 
-      <BookingReference compact={compact} title={compact?"Original booking price":"Price"}>
+      {/* No price yet: the block above asks for it, so an empty sum adds nothing. */}
+      {waitsForPrice(booking) ? null : <BookingReference compact={compact} title={compact?"Original booking price":"Price"}>
         {!pb ? (
           <>
             <div className="of-kv"><span>Price breakdown</span><span>Not available</span></div>
@@ -134,10 +141,11 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         ) : (<>
         <div className="of-kv"><span>{service?.name ?? "Service"}</span><span>{formatPaise(pb.basePrice)}</span></div>
         {pb.scopeAdjustment !== 0 && <div className="of-kv"><span>Size and scope</span><span>{formatPaise(pb.scopeAdjustment)}</span></div>}
+        {(pb.addOns ?? []).map((a) => <div className="of-kv" key={a.id}><span>{a.name}</span><span>{formatPaise(a.price)}</span></div>)}
         {typeof pb.membershipDiscount === "number" && Number.isFinite(pb.membershipDiscount) && (
           <div className="of-kv"><span>Club</span><span>-{formatPaise(pb.membershipDiscount)}</span></div>
         )}
-        <div className="of-kv"><span>Subtotal</span><span>{formatPaise(pb.subtotal)}</span></div>
+        {pb.subtotal !== pb.total ? <div className="of-kv"><span>Subtotal</span><span>{formatPaise(pb.subtotal)}</span></div> : null}
         {pb.roundOffPaise ? <div className="of-kv"><span>Round off</span><span>{formatPaise(pb.roundOffPaise)}</span></div> : null}
         {pb.tax > 0 ? <div className="of-kv"><span>{pb.taxDescription}</span><span>{formatPaise(pb.tax)}</span></div> : null}
         <div className="of-kv"><span>Total</span><span>{formatPaise(pb.total)}</span></div>
@@ -145,9 +153,9 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         {booking.membershipDiscountApplied && (
           <p className="of-soft">{booking.membershipWashUsed ? booking.totalAmount > 0 ? "The wash is paid with the Club. The rest is paid as usual." : "Paid with a Club wash." : "Club discount taken off."}</p>
         )}
-      </BookingReference>
+      </BookingReference>}
 
-      {cancelWaits ? null : cancel}
+      {cancelWaits || canDrop ? null : cancel}
     </>
   );
 }

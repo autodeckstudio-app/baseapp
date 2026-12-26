@@ -22,6 +22,7 @@ export type RateLimitAction =
   | "booking.create"
   | "booking.cancel"
   | "booking.adminCancel"
+  | "booking.removeService"
   | "booking.settleFee"
   | "booking.purgeTest"
   | "office.records"
@@ -30,6 +31,7 @@ export type RateLimitAction =
   | "quote.draft"
   | "customer.message"
   | "review.reply"
+  | "office.alertDone"
   | "message.toOffice"
   | "message.read"
   | "booking.quoteRespond"
@@ -69,6 +71,7 @@ export type RateLimitAction =
   | "service.update"
   | "service.setActive"
   | "studio.updateSettings"
+  | "studio.bookingRules"
   | "studio.upsertBay"
   | "studio.addHoliday"
   | "vehicle.photoUpload"
@@ -195,6 +198,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "auth.resolveClaims": { limit: 20, windowMs: 60_000 },
   "booking.create": { limit: 10, windowMs: 60_000 },
   "booking.cancel": { limit: 10, windowMs: 60_000 },
+  "booking.removeService": { limit: 20, windowMs: 60_000 },
   "booking.adminCancel": { limit: 20, windowMs: 60_000 },
   "booking.settleFee": { limit: 30, windowMs: 60_000 },
   "office.records": { limit: 20, windowMs: 60_000 },
@@ -204,6 +208,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "quote.draft": { limit: 60, windowMs: 60_000 },
   "customer.message": { limit: 30, windowMs: 60_000 },
   "review.reply": { limit: 30, windowMs: 60_000 },
+  "office.alertDone": { limit: 60, windowMs: 60_000 },
   "message.toOffice": { limit: 10, windowMs: 60_000 },
   "message.read": { limit: 60, windowMs: 60_000 },
   "booking.quoteRespond": { limit: 20, windowMs: 60_000 },
@@ -246,6 +251,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "service.update": { limit: 60, windowMs: 60_000 },
   "service.setActive": { limit: 60, windowMs: 60_000 },
   "studio.updateSettings": { limit: 30, windowMs: 60_000 },
+  "studio.bookingRules": { limit: 30, windowMs: 60_000 },
   "studio.upsertBay": { limit: 60, windowMs: 60_000 },
   "studio.addHoliday": { limit: 60, windowMs: 60_000 },
   "studio.removeHoliday": { limit: 60, windowMs: 60_000 },

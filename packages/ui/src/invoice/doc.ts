@@ -20,6 +20,8 @@ export interface InvoiceDoc {
   tax: { label: string; paise: number }[] | null;
   roundOffPaise: number;
   totalPaise: number;
+  /** Services taken off after the bill was made, with what goes back for each. The billed total itself never changes. */
+  takenOff?: { name: string; paise: number }[] | undefined;
   voidReason?: string | null | undefined;
   /** Older invoices issued before snapshots: shown as a copy, never as a verified original. */
   historical?: boolean;
@@ -46,7 +48,7 @@ const STATUS: Record<InvoiceDocStatus, { label: string; note: string }> = {
   draft: { label: "Draft", note: "Not issued" },
 };
 
-const HISTORICAL = "Historical copy - issuer or customer/vehicle details were not fully snapshotted. Not verified for PDF issuance.";
+const HISTORICAL = "A copy of an older bill. Some details may be missing.";
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@600&display=swap');
@@ -100,6 +102,9 @@ table.items{width:100%;border-collapse:collapse;margin-top:4px}
 export function renderInvoiceDoc(d: InvoiceDoc, appearance: "screen" | "print" = "print"): string {
   const date = d.issuedAt ? new Date(d.issuedAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : "Not issued";
   const s = STATUS[d.status];
+  const off = d.takenOff ?? [];
+  const net = d.totalPaise - off.reduce((n, o) => n + o.paise, 0);
+  const after = off.length ? off.map((o) => `<div><span>${esc(o.name)}, taken off</span><b>− ${inr(o.paise)}</b></div>`).join("") + `<div class="total"><span>New total</span><b>${inr(net)}</b></div>` : "";
   const lines = d.lines.map((l, i) => `<tr><td class="i">${i + 1}</td><td class="s">${esc(l.name)}<small>${l.quantity} × ${inr(l.unitPaise)}</small></td><td class="n q">${l.quantity}</td><td class="n r">${inr(l.unitPaise)}</td><td class="n a">${inr(l.totalPaise)}</td></tr>`).join("");
   const rows = [
     `<div><span>Subtotal</span><b>${inr(d.subtotalPaise)}</b></div>`,
@@ -114,7 +119,7 @@ export function renderInvoiceDoc(d: InvoiceDoc, appearance: "screen" | "print" =
 <div><dl class="meta"><dt>Invoice no.</dt><dd>${esc(d.number)}</dd><dt>Date</dt><dd>${esc(date)}</dd><dt>Status</dt><dd><span class="stamp ${d.status}">${s.label}</span></dd></dl></div></section>
 <section class="grid"><div><p class="label">Bill to</p><p class="name">${esc(d.billedTo || "Customer")}</p></div>${d.vehicle ? `<div><p class="label">Vehicle</p>${d.vehicle.name ? `<p>${esc(d.vehicle.name)}</p>` : ""}<p class="plate">${esc(d.vehicle.plate)}</p></div>` : ""}</section>
 <table class="items"><thead><tr><th class="i">#</th><th>Description</th><th class="n q">Qty</th><th class="n r">Rate</th><th class="n a">Amount</th></tr></thead><tbody>${lines}</tbody></table>
-<section class="end"><div><p class="label">Amount in words</p><p class="words">${esc(invoiceWords(d.totalPaise))}</p><p class="status">${esc(s.note)}.</p>${d.status === "void" && d.voidReason ? `<p class="void-note">Reason: ${esc(d.voidReason)}</p>` : ""}${d.historical ? `<p class="copy">${HISTORICAL}</p>` : ""}</div><div class="sum">${rows}<div class="total"><span>Total</span><b>${inr(d.totalPaise)}</b></div></div></section>
+<section class="end"><div><p class="label">Amount in words</p><p class="words">${esc(invoiceWords(net))}</p><p class="status">${esc(s.note)}.</p>${d.status === "void" && d.voidReason ? `<p class="void-note">Reason: ${esc(d.voidReason)}</p>` : ""}${d.historical ? `<p class="copy">${HISTORICAL}</p>` : ""}</div><div class="sum">${rows}<div class="total"><span>Total</span><b>${inr(d.totalPaise)}</b></div>${after}</div></section>
 <div class="spacer"></div>
 <footer class="foot"><span>Thank you for choosing ${esc(d.studio.name)}.</span><span>This is a computer-generated invoice and needs no signature.</span></footer>
 </article>${d.historical ? `<div class="copy-footer">${esc(d.number)} | ${HISTORICAL}</div>` : ""}</body></html>`;

@@ -1,5 +1,7 @@
 import{jobDelayNotification}from'./job-delay-notification.js';
+import { orderBookingWords, orderStepWords } from "./order-notification.js";
 import{visitScheduleNotification}from'./visit-schedule-notification.js';
+import { cancelMoneyText, joinedCancelNotification, moneyBackNotification, serviceRemovedNotification } from "./money-back-notification.js";
 import {visitIntakeNotification} from './visit-intake-notification.js';
 import {visitNotification} from './visit-notification.js';
 // Maps an AuditLog entry to a customer-facing Notification, or null if the
@@ -20,6 +22,7 @@ import type {
   AdminApprovalRequest,
   AuditLog,
   Booking,
+  Gift,
   ServiceJob,
   Payment,
   Invoice,
@@ -31,7 +34,7 @@ import type {
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
-import { timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
+import { timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, orderHasNoTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface NotificationDraft {
@@ -126,7 +129,8 @@ export async function buildNotification(
       // A held online booking is not confirmed yet: it is confirmed (and notified) when the payment lands.
       if (log.action === "booking.created" && booking.status === "PENDING") return null;
       const vehicle = await vehicleLabel(db, booking.vehicleId);
-      const paidOnline = log.action === "booking.confirmed";
+      const paidOnline = log.action === "booking.confirmed", order = orderHasNoTime(booking) ? orderBookingWords("confirmed", vehicle) : null;
+      if (order) return { userId: booking.customerId, type: order[0], title: order[1], body: order[2], entityType: "Booking", entityId: booking.id, dedupeKey: `booking-confirmed-${booking.id}` };
       return {
         userId: booking.customerId,
         type: "booking_confirmed",
@@ -147,13 +151,22 @@ export async function buildNotification(
       return {
         userId: booking.customerId,
         type: "booking_cancelled",
-        title: "Slot released",
-        body: `Payment for your ${vehicle} booking was not completed in 15 minutes, so we released the slot. Book again whenever you like.`,
+        title: (booking.order && orderBookingWords("expired", vehicle)?.[1]) || "Slot released",
+        body: (booking.order && orderBookingWords("expired", vehicle)?.[2]) || `Payment for your ${vehicle} booking was not completed in 15 minutes, so we released the slot. Book again whenever you like.`,
         entityType: "Booking",
         entityId: booking.id,
         dedupeKey: `booking-expired-${booking.id}`,
       };
     }
+
+    case "visit.serviceCancelled": {
+      const visit = (await db.collection(COLLECTIONS.carVisits()).doc(log.entityId).get()).data() as { vehicleId?: string } | undefined;
+      return joinedCancelNotification(db, log, visit?.vehicleId ? await vehicleLabel(db, visit.vehicleId) : null);
+    }
+
+    case "payment.refunded":
+    case "payment.offline_returned":
+      return moneyBackNotification(db, log);
 
     case "booking.cancelled": {
       const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as
@@ -161,15 +174,30 @@ export async function buildNotification(
         | undefined;
       if (!booking) return null;
       const vehicle = await vehicleLabel(db, booking.vehicleId);
+      if (log.metadata?.["visitId"]) return joinedCancelNotification(db, log, vehicle);
+      const auto = !!log.metadata?.["autoCancelled"], money = cancelMoneyText(log.after);
+      const ended = auto && booking.order && !booking.missCount ? orderBookingWords("ended", vehicle) : null;
+      if (ended) return { userId: booking.customerId, type: ended[0], title: ended[1], body: ended[2], entityType: "Booking", entityId: booking.id };
       return {
         userId: booking.customerId,
         type: "booking_cancelled",
-        title: log.metadata?.["autoCancelled"] ? "We missed you today" : Number(log.after?.["refundedPaise"] ?? 0) > 0 ? "Booking cancelled, refund started" : "Booking cancelled",
-        body: log.metadata?.["autoCancelled"] ? `Your ${vehicle} did not make it in, so we released the slot. Pick a new time whenever you like.` : Number(log.after?.["refundedPaise"] ?? 0) > 0 ? `Your ${vehicle} booking is cancelled. ${formatPaise(Number(log.after?.["refundedPaise"]))} will reach your original payment method in 5-7 working days.` : `Your ${vehicle} booking is cancelled. Rebook whenever it suits you.`,
+        title: auto ? "We missed you today" : "Booking cancelled",
+        body: auto ? `Your ${vehicle} did not make it in, so we released the slot. Pick a new time whenever you like.` : `Your ${vehicle} booking is cancelled. ${money || "Rebook whenever it suits you."}`,
         dedupeKey: `booking-cancelled-${booking.id}`,
         entityType: "Booking",
         entityId: booking.id,
       };
+    }
+
+    case "order.updated": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      const words = booking ? orderStepWords(log, booking, await vehicleLabel(db, booking.vehicleId)) : null;
+      return booking && words ? { userId: booking.customerId, type: words[0], title: words[1], body: words[2], entityType: "Booking", entityId: booking.id, dedupeKey: `${log.id}-customer` } : null;
+    }
+
+    case "booking.service_removed": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      return booking ? serviceRemovedNotification(log, booking, await vehicleLabel(db, booking.vehicleId)) : null;
     }
 
     case "quote.draft_sent":
@@ -187,6 +215,7 @@ export async function buildNotification(
 
     case "serviceQuote.offer":
     case "serviceQuote.office_answer":
+    case "serviceQuote.close":
     case "serviceQuote.reopen": {
       // The customer hears about a price, an answer the office recorded for them, and a quote the office opened again.
       if (log.action === "serviceQuote.reopen" && log.performedByRole === "customer") return null;
@@ -197,7 +226,8 @@ export async function buildNotification(
       const [type, title, body]: [NotificationType, string, string] =
         log.action === "serviceQuote.offer" ? ["quote_ready", "Your price is ready", `Open the price for your ${vehicle} to see the work and say yes or no. Work starts only after you say yes.`]
         : log.action === "serviceQuote.reopen" ? ["quote_ready", "Your quote is open again", `As discussed, the price for your ${vehicle} is open again. Say yes to pick a time.`]
-        : yes ? ["quote_approved", "Price agreed", `As agreed with our office, pick a time for the work on your ${vehicle}.`]
+        : log.action === "serviceQuote.close" ? ["quote_declined", "We cannot take this one", `We are not able to do this work on your ${vehicle}. Message us if you want to talk about it.`]
+        : yes ? ["quote_approved", "Price agreed", `As agreed with our office, ${q.offer?.mustOrder ? "pay half and we order it for" : "pick a time for the work on"} your ${vehicle}.`]
         : ["quote_declined", "Quote closed", `As agreed with our office, we closed the price for your ${vehicle}. You can open it again any time from Quotes.`];
       return { userId: q.customerId, type, title, body, entityType: "Quote", entityId: q.id, dedupeKey: `${log.id}-customer` };
     }
@@ -347,6 +377,21 @@ export async function buildNotification(
       };
     }
 
+    case "gift.earned": {
+      const gift = (await db.collection(COLLECTIONS.gifts()).doc(log.entityId).get()).data() as Gift | undefined;
+      if (!gift?.earned) return null;
+      const until = gift.expiresAt ? formatDateIST(gift.expiresAt) : "";
+      return {
+        userId: gift.buyerId,
+        type: "gift_earned",
+        ...(gift.earned.why === "care"
+          ? { title: "Your care wash is ready to book", body: `One ${gift.serviceName ?? "wash"} for the car we protected, from ${formatDateIST(`${gift.earned.fromDay}T06:30:00Z`)} to ${until}.` }
+          : { title: "Your friend joined the Club", body: `A ${gift.serviceName ?? "wash"} is yours. Book it Monday to Friday, until ${until}.` }),
+        entityType: "Gift",
+        entityId: gift.id,
+      };
+    }
+
     case "membership.expired": {
       const membership = (await db.collection(COLLECTIONS.memberships()).doc(log.entityId).get()).data() as
         | Membership
@@ -413,7 +458,7 @@ export async function buildNotification(
         userId: approval.customerId,
         type: "approval_requested",
         title: "Quick approval needed",
-        body: `The studio suggests ${approval.serviceName} for your ${vehicle}, ${formatPaise(approval.priceImpact)} extra. It only goes ahead if you approve it in the app.`,
+        body: `The studio suggests ${approval.serviceName} for your ${vehicle}, ${formatPaise(approval.priceImpact)} extra. It only goes ahead if you say yes.`,
         entityType: "Approval",
         entityId: approval.id,
       };
@@ -663,7 +708,7 @@ export async function buildStaffAlerts(
   } else if (customerAsk(log)) {
     const ask = customerAsk(log)!;
     title = ask.title; body = ask.body; entityType = ask.entityType; entityId = ask.entityId;
-    if (log.action === "store.order_cancelled" || log.action.startsWith("booking.quote_")) {
+    if (log.action === "store.order_cancelled" || log.action === "booking.service_removed" || log.action.startsWith("booking.quote_")) {
       const floor = await floorStaffAlerts(db, log);
       const office = (await staffUids(db, log, "office")).filter((uid) => !floor.some((f) => f.userId === uid));
       return [...floor, ...office.map((uid) => ({ userId: uid, type: "quote_alert_staff" as NotificationDraft["type"], title, body, entityType, entityId, dedupeKey: `${log.id}-staff-${uid}` }))];
@@ -696,6 +741,10 @@ export function customerAsk(log: AuditLog): { title: string; body: string; entit
     case "booking.reschedule_requested": return say("New time asked", "A customer wants to move a booking. Say yes or no in Bookings.", "Booking");
     case "booking.quote_approved": return say("Customer said yes", "The price is agreed. The work can start.", "Booking");
     case "booking.quote_declined": return say("Customer said no", "The price is declined. Call them, or give the car back.", "Booking");
+    case "booking.service_removed": {
+      const back = Number(log.after?.["refundPaise"] ?? 0), what = String(log.after?.["serviceName"] ?? "A service");
+      return back > 0 ? say("Refund to approve", `The customer took ${what} off a paid booking. ${formatPaise(back)} goes back when you say yes.`, "Booking") : say("Service taken off", `The customer took ${what} off a booking. The rest goes ahead.`, "Booking");
+    }
     case "visit.requested": return say("Visit planned", "A customer planned a visit for several services.");
     case "visit.coordination_requested": return say("Visit question", "A customer wants several services in one visit and needs an answer.");
     case "carListing.submitted": return say("Car to approve", "A customer wants to sell a car. Check it before it goes on sale.");
@@ -727,6 +776,7 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
       return log.performedByRole === "customer" ? { to: "both", title: "Quote opened again", body: `The customer opened quote ${ref} again.` } : null;
     case "serviceQuote.office_answer":
       return { to: "floor", title: decision === "accept" ? "Office recorded a yes" : "Office recorded a no", body: `The office recorded the customer's answer on quote ${ref}.${note}` };
+    case "serviceQuote.close": return { to: "floor", title: "Request closed", body: `The office closed quote ${ref}. No work on it.` };
     case "serviceQuote.record_booking": return { to: "both", title: "Quote booked", body: `The customer booked a time for quote ${ref}.` };
     default: return null;
   }
@@ -734,7 +784,7 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
 
 /** What the floor hears about a day-to-day event, from facts already read. Pure, so it is easy to test. */
 export type FloorFacts =
-  | { kind: "booking"; status: string; when: string; vehicle: string }
+  | { kind: "booking"; status: string; when: string; vehicle: string; service?: string }
   | { kind: "approval"; serviceName: string; vehicle: string }
   | { kind: "pickup"; status: string; legs: "pickup" | "drop" | "both"; when: string | null }
   | { kind: "store"; number: string; fulfilment: string }
@@ -749,6 +799,7 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
     if (action === "booking.quote_approved" || action === "booking.quote_approved_by_office") return { title: "Price agreed", body: `Start the work on the ${f.vehicle}.` };
     if (action === "booking.quote_declined") return { title: "Customer said no", body: `No work on the ${f.vehicle}. Get it ready to give back.` };
     if (action === "booking.cancelled") return { title: "Booking cancelled", body: `${cap(f.vehicle)}, ${f.when} is cancelled. The slot is free.` };
+    if (action === "booking.service_removed") return { title: "Service taken off", body: `${f.service ?? "One service"} is off the ${f.vehicle}, ${f.when}. The rest goes ahead.` };
     if (action === "booking.rescheduled" || action === "booking.reschedule_decided") return { title: "Booking moved", body: `${cap(f.vehicle)} now comes ${f.when}.` };
     return null;
   }
@@ -770,7 +821,7 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
   return null;
 }
 
-const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.rescheduled", "booking.reschedule_decided", "booking.quote_approved", "booking.quote_approved_by_office", "booking.quote_declined", "store.order_placed", "store.order_cancelled", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office", "job.pay_later_allowed"]);
+const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.service_removed", "booking.rescheduled", "booking.reschedule_decided", "booking.quote_approved", "booking.quote_approved_by_office", "booking.quote_declined", "store.order_placed", "store.order_cancelled", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office", "job.pay_later_allowed"]);
 
 /** Floor alerts (studio staff at the event's studio): new, moved or cancelled bookings, the customer's answer on
  *  extra work, pickups to do and new store orders to pack. Nobody is alerted about their own step. */
@@ -801,7 +852,7 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
     const b = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
     if (!b || b.tenantId !== log.tenantId) return [];
     studioId = b.studioId;
-    facts = { kind: "booking", status: b.status, when: `${formatDateIST(b.scheduledAt)} at ${formatTimeIST(b.scheduledAt)}`, vehicle: await vehicleLabel(db, b.vehicleId) };
+    facts = { kind: "booking", status: b.status, when: `${formatDateIST(b.scheduledAt)} at ${formatTimeIST(b.scheduledAt)}`, vehicle: await vehicleLabel(db, b.vehicleId), ...(typeof log.after?.["serviceName"] === "string" ? { service: log.after["serviceName"] } : {}) };
   } else if (log.action.startsWith("approval.")) {
     const a = (await db.collection(COLLECTIONS.approvals()).doc(log.entityId).get()).data() as ApprovalRequest | undefined;
     if (!a || a.tenantId !== log.tenantId) return [];

@@ -11,7 +11,7 @@ import {acceptedServiceQuote,acceptedQuoteBreakdown} from "../../lib/accepted-se
 import { advanceAllowed } from "@autodeck/core";
 import type {QuoteJourney} from "@autodeck/core";
 import {QUOTE_HISTORY_LIMIT} from "@autodeck/core";
-import {carStay, hasReleasedBay, stayDays, isReservationBackedPending} from "@autodeck/core";
+import {carStay, hasReleasedBay, rulesInForce, giftBookedByMessage, stayDays, isReservationBackedPending} from "@autodeck/core";
 import { customerServiceName, normalizeSegment, segmentLabel } from "@autodeck/core";
 import { bookingStartState } from "../../lib/booking-hold.js";
 import { advancePaymentEnabled } from "../../lib/advance-payment.js";
@@ -49,9 +49,9 @@ import { activeReservationsForBays, createBayReservations } from "../../lib/bay-
 import { inWorkOrder, planStages, reservationsFromPlan, visitStages, type BayReservation } from "@autodeck/core";
 import { hashGiftCode } from "../../lib/gift-code.js";
 import { findGiftByHash, giftBlockReason } from "../../lib/gift-store.js";
-import { REFERRAL_FRIEND_SERVICE_CATEGORY, type ReferralCodeRecord, type ReferralRedemption } from "@autodeck/core";
-import { REFERRAL_CODES, REFERRAL_REDEMPTIONS } from "../customer/referral.js";
+import { assertEarnedGift } from "../../lib/earned-gifts.js";
 import { addExtrasToBreakdown, extrasProblem, priceExtras, totalMinutes, type BookingLine } from "../../lib/booking-lines.js";
+import { Shelf, mayUseProduct } from "../../lib/product-stock.js";
 import { localToUTC, utcToLocalDate, utcToLocalTime, addDays, computeScheduleEnd } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId, resolveCustomerDocId } from "../../lib/customer-identity.js";
@@ -166,9 +166,8 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   }
   // Washes, detailing and garage work are paid in full; only inspection, quote and other services may reserve with 20%.
   const reservesWithAdvance = data.combinedReview ? data.combinedReview.paymentChoice === "advance20" : data.payMode === "studio" && data.giftCode === undefined && data.membershipId === undefined;
-  // A referral wash is free, so there is nothing to pay in full or in part.
   // Staff booking on behalf of a customer use "studio" for pay at the counter; the rule is for customers.
-  if (user.claims.role === "customer" && reservesWithAdvance && data.referralCode === undefined && !advanceAllowed([service, ...cartExtras], { quoteBooking: !!data.quoteJourneyId })) {
+  if (user.claims.role === "customer" && reservesWithAdvance && !advanceAllowed([service, ...cartExtras], { quoteBooking: !!data.quoteJourneyId })) {
     throw new HttpsError("failed-precondition", "Washes, detailing and garage work are paid in full. Choose Pay in full.");
   }
   // Mixed-bay visit: services needing different bay types in one booking, held through one reservation per stage.
@@ -198,13 +197,6 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     if (data.membershipId !== undefined) throw new HttpsError("failed-precondition", "A gift cannot be combined with a membership.");
     giftHash = hashGiftCode(data.giftCode);
     if (!giftHash) throw new HttpsError("not-found", "That gift code did not work.");
-  }
-
-  // Referral: a friend's code makes the main service of their FIRST wash booking free. It never stacks with another benefit.
-  if (data.referralCode !== undefined) {
-    if (data.giftCode !== undefined || data.membershipId !== undefined || data.quoteJourneyId || data.combinedReview || onBehalfCustomerId)
-      throw new HttpsError("failed-precondition", "A friend's code cannot be used with a gift, a membership or a quote.");
-    if (service.category !== REFERRAL_FRIEND_SERVICE_CATEGORY) throw new HttpsError("failed-precondition", "A friend's code works on a wash only.");
   }
 
   // Membership pre-validation (cheap, non-transactional fail-fast). The
@@ -307,6 +299,10 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     const freshExtras=await Promise.all(selectedExtraPreimages.map(p=>tx.get(p.ref)));
     if(freshExtras.some((s,index)=>!isDeepStrictEqual(s.data(),selectedExtraPreimages[index]!.value)))throw new HttpsError('aborted','A selected extra service changed. Review again.');
     if(!isDeepStrictEqual(freshService.data(),service)||!isDeepStrictEqual(freshConfig.data(),config))throw new HttpsError('aborted','Service pricing or studio settings changed. Review again.');
+    // The booking keeps the rules the customer read. An app that does not send them yet stays on the earlier fees.
+    const rulesNow = rulesInForce(config), byCustomer = user.claims.role === "customer";
+    if (byCustomer && data.rulesVersion !== undefined && data.rulesVersion !== rulesNow.version) throw new HttpsError("aborted", "The booking terms were just updated. Look at them again before confirming.", { code: "booking_rules_changed" });
+    const agreedRules = !byCustomer || data.rulesVersion !== undefined ? rulesNow : null;
     if(data.combinedReview){
       if(transportRef){
         transportQuote=(await tx.get(transportRef)).data();
@@ -337,6 +333,11 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     if (txService?.requiredBayType !== service.requiredBayType || txBayIds.join("|") !== candidateBays.map((b) => b.id).sort().join("|")) {
       throw new HttpsError("aborted", "Studio bays or the service's bay type changed. Please choose a time again.");
     }
+    // One car's worth of each product stays on the shelf for this booking. With none left it has to be ordered (functions/order).
+    const cartServices = [{ ...service, id: serviceSnap.id }, ...cartExtras].filter(mayUseProduct), shelf = await Shelf.read(tx, db, user.claims.tenantId, cartServices.map((s) => s.id));
+    if (acceptedOffer?.mustOrder) throw new HttpsError("failed-precondition", "We order this for your car first. Pay half, and pick a time once it is here.", { code: "must_order", serviceId: data.serviceId });
+    const onShelf = cartServices.filter((s) => shelf.counted(s.id)).map((s) => s.id);
+    for (const id of onShelf) shelf.hold(id);
     // Type lock first (before any occupancy read), then physical holds: a vehicle still in a bay keeps it whatever
     // its estimate says, so that bay is not a candidate.
     const typeLocks = await readBayTypeLocks(tx, db, user.claims.tenantId, data.studioId, cartTypes);
@@ -437,30 +438,9 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       if (reason) throw new HttpsError("failed-precondition", reason);
       if (gift.claimedBy !== customerDocId) throw new HttpsError("failed-precondition", "Enter the gift code first.");
       if (gift.serviceId !== data.serviceId) throw new HttpsError("failed-precondition", "This gift is for a different wash.");
+      if (user.claims.role === "customer" && giftBookedByMessage(gift)) throw new HttpsError("failed-precondition", "Your gift is safe. Message us and we book it for you.", { code: "gift_by_message" });
+      await assertEarnedGift(tx, db, gift, { day: data.scheduledDate, vehicleId: data.vehicleId });
       giftToUse = { ref: gd.ref, gift };
-    }
-
-    // Referral reads (before any write): the code is real, not the friend's own, and this is the friend's first booking.
-    // One redemption per friend, ever; a redemption whose booking was cancelled or expired can be used again.
-    let referralToUse: { ref: FirebaseFirestore.DocumentReference; code: ReferralCodeRecord } | null = null;
-    if (data.referralCode !== undefined) {
-      const tenantId = user.claims.tenantId;
-      const codeSnap = await tx.get(db.collection(REFERRAL_CODES).doc(data.referralCode));
-      const code = codeSnap.exists ? (codeSnap.data() as ReferralCodeRecord) : null;
-      if (!code || code.tenantId !== tenantId) throw new HttpsError("not-found", "That friend's code did not work.");
-      if (code.customerId === customerDocId || code.uid === user.uid) throw new HttpsError("failed-precondition", "You cannot use your own code.");
-      const redemptionRef = db.collection(REFERRAL_REDEMPTIONS).doc(`${tenantId}__${customerDocId}`);
-      const prior = await tx.get(redemptionRef);
-      if (prior.exists) {
-        const used = prior.data() as ReferralRedemption;
-        const usedBooking = await tx.get(db.collection(COLLECTIONS.bookings()).doc(used.bookingId));
-        const usedStatus = usedBooking.exists ? String((usedBooking.data() as Booking).status) : "CANCELLED";
-        if (used.status !== "redeemed" || !["CANCELLED", "EXPIRED"].includes(usedStatus)) throw new HttpsError("failed-precondition", "You have already used a friend's code.");
-      }
-      const earlier = await tx.get(db.collection(COLLECTIONS.bookings()).where("tenantId", "==", tenantId).where("customerId", "==", customerDocId).limit(10));
-      if (earlier.docs.some((d) => !["CANCELLED", "EXPIRED"].includes(String((d.data() as Booking).status))))
-        throw new HttpsError("failed-precondition", "A friend's code works on your first booking only.");
-      referralToUse = { ref: redemptionRef, code };
     }
 
     // Membership benefit — re-validated against a FRESH read inside the
@@ -548,20 +528,12 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       writeAuditLog(tx, { action: "gift.redeemed", entityType: "Gift", entityId: giftToUse.gift.id, user, studioId: data.studioId, after: { bookingId: bookingRef.id } });
     }
 
-    if (referralToUse) {
-      // The friend's first wash: the main service is free, like a gift. Extras added below are still charged.
-      finalBreakdown = { ...breakdown, tax: 0, total: 0, subtotal: 0 };
-      const redemption: ReferralRedemption = { id: referralToUse.ref.id, tenantId: user.claims.tenantId, code: referralToUse.code.code, referrerId: referralToUse.code.customerId, friendId: customerDocId, bookingId: bookingRef.id, status: "redeemed", createdAt: nowIso, updatedAt: nowIso };
-      tx.set(referralToUse.ref, redemption);
-      writeAuditLog(tx, { action: "referral.redeemed", entityType: "Booking", entityId: bookingRef.id, user, studioId: data.studioId, after: { code: redemption.code, referrerId: redemption.referrerId, freePaise: breakdown.total } });
-    }
-
     // Extra services ride on the same booking. Any membership benefit stays on the main service only.
     finalBreakdown = addExtrasToBreakdown(finalBreakdown, extraLines);
     const combined=data.combinedReview?(()=>{try{return reviewCombinedBooking(finalBreakdown,data.combinedReview,transportQuote,{tenantId:user.claims.tenantId,customerId:customerDocId,nowMs:Date.now()},reservedPickup!==null)}catch(e){throw new HttpsError('failed-precondition',e instanceof Error?e.message:'Review checkout again.')}})():null;
     if(combined)finalBreakdown=combined.breakdown;
     if(reservedPickup)tx.update(reservedPickup.ref,{pickupsUsed:(reservedPickup.membership.pickupsUsed??0)+1,updatedAt:nowIso});
-    const lines = [{ serviceId: data.serviceId, name: customerServiceName(service.name), price: breakdown.subtotal, durationMinutes: acceptedOffer?.workingMinutes??service.estimatedDurationMinutes }, ...extraLines];
+    const lines = [{ serviceId: data.serviceId, name: customerServiceName(service.name), price: breakdown.subtotal, durationMinutes: acceptedOffer?.workingMinutes??service.estimatedDurationMinutes }, ...extraLines].map((l) => { const category = [service, ...cartExtras].find((s) => s.id === l.serviceId)?.category; return category ? { ...l, category } : l; });
 
     // Accepted quotes keep the existing pay path (no advance hold) until the quote advance flow ships.
     // R3: with the advance flag ON, pay-at-studio goes through the existing
@@ -605,6 +577,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       estimatedEndTime: utcToLocalTime(estimatedEndAt, config.timezone),
       durationMinutes: visitMinutes,
       bayId: assignedBayId,
+      ...(onShelf.length ? { shelf: onShelf } : {}),
       ...(stageReservations.length ? { bayReservationIds: stageReservations.map((r) => r.id) } : {}),
       assignedEmployeeId: null,
       status: start.status,
@@ -617,7 +590,6 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       totalAmount: finalBreakdown.total,
       membershipId: data.membershipId ?? null,
       ...(giftToUse ? { giftId: giftToUse.gift.id } : {}),
-      ...(referralToUse ? { referral: { redemptionId: referralToUse.ref.id, referrerId: referralToUse.code.customerId } } : {}),
       cancelCategories: cancelCategories.filter(Boolean),
       membershipDiscountApplied,
       membershipWashUsed,
@@ -625,7 +597,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       notes: data.notes ?? null,
       idempotencyKey: data.idempotencyKey,
       rescheduleCount: 0,
-      ...(data.noShowRule && user.claims.role === "customer" ? { noShowRule: data.noShowRule } : {}),
+      ...(agreedRules ? { bookingRules: agreedRules } : {}),
       confirmedAt: start.status === "CONFIRMED" ? nowIso : null,
       cancelledAt: null,
       cancellationReason: null,
@@ -643,6 +615,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       vehicleId: data.vehicleId,
       serviceId: data.serviceId,
       bayId: assignedBayId,
+      ...(onShelf.length ? { shelf: onShelf } : {}),
       ...(stageReservations.length ? { bayReservationIds: stageReservations.map((r) => r.id), bayPlan: stageReservations.map((r) => ({ serviceId: r.serviceId, bayId: r.bayId, startAt: r.startAt, endAt: r.endAt })) } : {}),
       // The lines the customer approved become the garage's list on the job card.
       ...(acceptedOffer?.lines?.length ? { workLines: acceptedOffer.lines.map((l) => ({ kind: l.kind, label: l.label, amountPaise: l.amountPaise })) } : {}),
@@ -701,6 +674,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
         status:'REQUESTED',staffNote:'',agreedPickupAt:null,agreedDropAt:null,createdAt:nowIso,updatedAt:nowIso,
       });
     }
+    shelf.write(tx, nowIso);
     tx.set(bookingRef, booking);
     tx.set(jobRef, job);
     tx.set(intentRef, {

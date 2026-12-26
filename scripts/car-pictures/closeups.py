@@ -1,5 +1,5 @@
 # python closeups.py <car glb> <prefix> <spp>: the close-ups on the Services pages of one real car, in white and in black paint.
-import sys,os; S='/work/cars'
+import sys,os; S='/tmp/claude-0/s/562818171296/scratchpad/rc'
 car,pre,spp=sys.argv[1:4]; sys.argv=['stage.py',car,pre,spp,'']
 src=open(S+'/stage.py').read(); src=src[:src.index("if 'pic' in what")]; exec(src)
 mode(True)
@@ -31,6 +31,6 @@ def water(T=2500):
     print('BEADS',len(got)); return made
 w_,h_=int(780*K),int(700*K); tags=(('w',(1,1,1,1)),('b',(0,0,0,1)))[:int(os.environ.get('TAGS','2'))]
 for v in os.environ.get('ONLY','front,wheel,glass,paint').split(','):
-    c_,t_,ln=SCN[v]; wet=water() if v=='paint' else []
+    c_,t_,ln=SCN[v]; wet=[]
     for tag,col in tags: paint_all(col,tag); shoot(f'{pre}_svc-{v}_{tag}',at(c_),at(t_),ln,w_,h_,(0,0),None,int(spp))
 print('OK',pre,[round(x,2) for x in (L,W,H)])

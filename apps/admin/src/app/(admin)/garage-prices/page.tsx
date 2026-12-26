@@ -1,14 +1,15 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FIRST_STUDIO_ID, type Booking, type Customer, type QuoteCommand, type QuotePhase, type Service, vehicleSnapshotLabel } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { decideQuoteDraft, officeAnswerQuote } from "../../../lib/bookings-service";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { listenToGaragePrices, type GaragePriceRow } from "../../../lib/office-queues";
-import { getQuoteHistory, getQuotes, listenToSentPrices, sendQuoteCommand, type QuoteCursor, type ServiceQuote } from "../../../lib/quotes-service";
+import { getQuoteHistory, getQuotes, listenToAskedPrices, listenToSentPrices, sendQuoteCommand, type QuoteCursor, type ServiceQuote } from "../../../lib/quotes-service";
+import { orderAcceptedPrice } from "../../../lib/orders-service";
 import { useRecords } from "../../../lib/use-labels";
 import { Reach } from "../../../experience/office-kit";
 import { QUOTE_PHASES, QuotesView, type QuoteOpen, type QuoteShow } from "../../../experience/QuotesView";
@@ -21,10 +22,12 @@ const nobody = () => ({ name: "", phone: "" });
 function QuotesContent() {
   const { claims } = useAdminAuth();
   const params = useSearchParams();
+  const router = useRouter();
   const studioId = claims?.studioId ?? FIRST_STUDIO_ID;
   const [show, setShow] = useState<QuoteShow>("price");
   const [garage, setGarage] = useState<GaragePriceRow[] | null>(null);
   const [sent, setSent] = useState<Booking[] | null>(null);
+  const [asked, setAsked] = useState<Booking[] | null>(null);
   const [quotes, setQuotes] = useState<ServiceQuote[] | null>(null);
   const [next, setNext] = useState<Partial<Record<QuotePhase, QuoteCursor>>>({});
   const [services, setServices] = useState<Service[]>([]);
@@ -39,7 +42,7 @@ function QuotesContent() {
   useEffect(() => {
     if (!claims) return undefined;
     const failed = () => setError("Garage prices could not load. Refresh to try again.");
-    const stops = [listenToGaragePrices(claims.tenantId, setGarage, failed), listenToSentPrices(claims.tenantId, setSent, failed)];
+    const stops = [listenToGaragePrices(claims.tenantId, setGarage, failed), listenToSentPrices(claims.tenantId, setSent, failed), listenToAskedPrices(claims.tenantId, setAsked, failed)];
     void getServiceCatalogue().then((all) => setServices(all.filter((s) => s.active))).catch(() => undefined);
     return () => stops.forEach((stop) => stop());
   }, [claims]);
@@ -60,11 +63,13 @@ function QuotesContent() {
   }, [show, studioId]);
   useEffect(() => { if (claims) void load(); }, [claims, load]);
 
-  const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => (sent ?? []).map((b) => b.vehicleId), [sent]), carFromRecord, noCar);
+  const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => [...(sent ?? []), ...(asked ?? [])].map((b) => b.vehicleId), [sent, asked]), carFromRecord, noCar);
   const people = useRecords(COLLECTIONS.customers(), useMemo(() => [at.sent?.customerId ?? "", at.service?.customerId ?? ""], [at]), phoneFrom, nobody);
   const carOf = (b: Booking) => vehicleSnapshotLabel(b.vehicleSnapshot ?? cars[b.vehicleId]) || "Car";
   const reach = (id: string | undefined) => { const c = id ? people[id] : undefined; return c?.phone ? <Reach phone={c.phone} name={c.name || "the customer"} /> : null; };
   const pick = (o: QuoteOpen) => {
+    // A booking is priced on its own page, where its car and time are.
+    if (o.kind === "asked") { router.push(`/bookings/${o.id}`); return; }
     setOpen(o); setShown(true);
     setAt({ garage: o.kind === "garage" ? garage?.find((r) => r.draft.id === o.id) ?? null : null, sent: o.kind === "sent" ? sent?.find((b) => b.id === o.id) ?? null : null, service: o.kind === "service" ? quotes?.find((q) => q.id === o.id) ?? null : null });
   };
@@ -77,11 +82,11 @@ function QuotesContent() {
   const key = `${open?.kind ?? ""}:${open?.id ?? ""}`;
   return (
     <>
-      <QuotesView show={show} onShow={setShow} garage={garage} sent={sent} carOf={carOf} quotes={quotes} more={Object.values(next).some(Boolean)} onMore={() => void load(next)} error={error} onOpen={pick} />
+      <QuotesView show={show} onShow={setShow} garage={garage} sent={sent} asked={asked} carOf={carOf} quotes={quotes} more={Object.values(next).some(Boolean)} onMore={() => void load(next)} error={error} onOpen={pick} />
       <GaragePricePanel key={`g${key}`} row={at.garage} open={shown && open?.kind === "garage"} onClose={shut} decide={(r, decision, note) => decideQuoteDraft({ bookingId: r.draft.bookingId, revision: r.draft.revision, decision, ...(note ? { note } : {}) })} />
       <SentPricePanel key={`b${key}`} booking={at.sent} car={at.sent ? carOf(at.sent) : ""} reach={reach(at.sent?.customerId)} open={shown && open?.kind === "sent"} onClose={shut}
         save={(b, yes, channel, note) => officeAnswerQuote({ bookingId: b.id, expectedTotalPaise: b.totalAmount, expectedUpdatedAt: b.updatedAt, decision: yes ? "approved" : "declined", channel, note })} />
-      <ServiceQuotePanel key={`s${key}`} quote={at.service} services={services} reach={reach(at.service?.customerId)} open={shown && open?.kind === "service"} onClose={shut} send={send} load={(k) => getQuoteHistory(studioId, k)} />
+      <ServiceQuotePanel key={`s${key}`} quote={at.service} services={services} reach={reach(at.service?.customerId)} open={shown && open?.kind === "service"} onClose={shut} order={async (q, method) => { await orderAcceptedPrice(q, method); await load(); }} send={send} load={(k) => getQuoteHistory(studioId, k)} />
     </>
   );
 }

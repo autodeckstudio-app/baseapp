@@ -6,10 +6,10 @@
 // Nothing supersedes or removes a record unless a declared event names it;
 // history ("superseded"/"removed") and provenance (owner, source) are
 // preserved forever.
-import type { Protection, ServiceJob } from "@autodeck/core";
+import { isPaintProtection, type Protection, type ProtectionCosmeticKind, type ServiceJob } from "@autodeck/core";
 
 export type ProtectionInstallSpec = {
-  kind: "ppf" | "ceramic";
+  kind: ProtectionCosmeticKind;
   coverage: "full_body" | "full_front" | "high_impact";
   brand: string | null;
   warrantyYears: number | null;
@@ -98,7 +98,7 @@ export function planProtectionEvents(params: {
       // A remove/replace event can never retire an insurance, FastTag, PUC,
       // RC or warranty record - those are legal/financial documents with
       // their own lifecycle, and no UI path offers them as targets.
-      if (target.kind !== "ppf" && target.kind !== "ceramic") {
+      if (!isPaintProtection(target.kind)) {
         throw new Error(`Declared ${ev.action} target ${target.id} is a ${target.kind} record, not cosmetic protection. Delivery declarations manage PPF/ceramic records only.`);
       }
     }

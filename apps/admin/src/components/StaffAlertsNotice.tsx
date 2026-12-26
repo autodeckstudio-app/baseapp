@@ -1,8 +1,11 @@
 "use client";
 
+// What an automatic step could not finish: said in plain words, with a way to open it and a way to clear it.
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useAdminAuth } from "../lib/auth-context";
-import { listenToStaffAlerts, type StaffAlert } from "../lib/staff-alerts-service";
+import { formatDate } from "../lib/format";
+import { clearStaffAlert, listenToStaffAlerts, type StaffAlert } from "../lib/staff-alerts-service";
 
 export function useStaffAlerts(): StaffAlert[] {
   const { claims } = useAdminAuth();
@@ -14,43 +17,78 @@ export function useStaffAlerts(): StaffAlert[] {
   return alerts;
 }
 
-/** Count only: no customer details. Persistent, read-only. */
+const PEOPLE = ["customer_duplicate_contact", "customer_no_gmail", "account_deletion_failed"];
+export type AlertPlace = "money" | "people";
+/** Profile notices belong to Customers, the rest to Money. */
+export const alertsFor = (alerts: readonly StaffAlert[], place: AlertPlace): StaffAlert[] => alerts.filter((a) => PEOPLE.includes(a.kind) === (place === "people"));
+
+/** One kind, in plain words. Counts only: no customer details. */
 const TEXT: Record<string, (n: number) => string> = {
-  customer_duplicate_contact: (n) => `${n === 1 ? "1 customer profile shares" : `${n} customer profiles share`} contact details with another profile. Check People for duplicates.`,
-  customer_no_gmail: (n) => `${n === 1 ? "1 customer profile has" : `${n} customer profiles have`} no Gmail login. Check People.`,
-  account_deletion_failed: (n) => `${n === 1 ? "1 account deletion" : `${n} account deletions`} could not be finished. It is tried again every night. If this stays, a manual check is needed.`,
-  shared_visit_cancel_capture_review: (n) => `${n} shared-visit captures · Review cancellation · No automatic refund`,
-  unmatched_payment_capture: (n) => `${n} verified payment capture(s) could not be matched to a payment record. Reconcile in Razorpay before collecting again.`,
-  membership_manual_review: (n) => `${n} membership payment(s) need a provider check before another payment link can be opened.`,
-  gift_manual_review: (n) => `${n} gift payment(s) need a provider check before another payment link can be opened.`,
-  waiting_cancel_link_terminal_processing: (n) => `${n} cancellation request(s) have a closed payment link, but a payment already started may still arrive. Booked times remain held and cancel automatically if a payment arrives. Check the link in the Razorpay dashboard.`,
-  combined_cancel_payment_check: (n) => `${n} combined cancellation(s) await a payment check. Booked times stay held. No automatic refund.`,
-  combined_cancel_capture_review: (n) => `${n} combined cancellation payment(s) arrived. Review cancellation, then approve original-method returns.`,
-  waiting_cancel_review: (n) => `${n} cancellation request(s) still await the online payment. Booked times remain held; a manual check is needed.`,
-  waiting_cancel_refund_not_reserved: (n) => `${n} payment(s) arrived for a waiting cancellation but the full refund was NOT reserved. Booked times remain held; manual action is required.`,
-  ambiguous_payment_link: (n) => `${n === 1 ? "1 online payment notice matched" : `${n} online payment notices matched`} more than one payment, so ${n === 1 ? "it was" : "they were"} not applied automatically. A manual check is needed.`,
-  late_membership_payment: (n) => `${n === 1 ? "1 payment arrived" : `${n} payments arrived`} for a membership that was already cancelled or expired. A full refund request was recorded.`,
-  late_membership_already_reserved: (n) => `${n === 1 ? "1 payment arrived" : `${n} payments arrived`} for a membership that was already cancelled or expired. A matching full refund request already existed.`,
-  refund_event_pending: (n) => `${n === 1 ? "1 refund update" : `${n} refund updates`} from Razorpay ${n === 1 ? "is" : "are"} waiting to be matched to our refund record. Nothing was changed. If this stays, a manual check is needed.`,
-  refund_pending_truncated: (n) => `${n === 1 ? "1 payment has" : `${n} payments have`} more waiting Razorpay refund updates than were checked at once. The rest are still waiting. A manual check is needed.`,
-  refund_processed_unmatched: (n) => `${n === 1 ? "1 refund" : `${n} refunds`} reported as processed by Razorpay did not match our stored refund record. Nothing was changed. A manual check is needed.`,
-  late_membership_refund_not_reserved: (n) => `Refund owed, NOT reserved: ${n === 1 ? "1 payment arrived" : `${n} payments arrived`} for a membership that was already cancelled or expired, and a different refund request blocks the full refund. Manual action is required; nothing resolves this automatically.`,
+  customer_duplicate_contact: (n) => (n === 1 ? "A customer may be saved twice, with the same contact." : `${n} customers may be saved twice, with the same contact.`),
+  customer_no_gmail: (n) => (n === 1 ? "A customer has no Google sign-in." : `${n} customers have no Google sign-in.`),
+  account_deletion_failed: (n) => `${n === 1 ? "An account" : `${n} accounts`} could not be deleted. It is tried again every night.`,
+  shared_visit_cancel_capture_review: () => "A payment came in for a booking they wanted to cancel. Open it and cancel, or keep the booking.",
+  unmatched_payment_capture: () => "Money came in that we could not match to a bill. Find it in Razorpay before you ask anyone to pay again.",
+  membership_manual_review: () => "A Club payment is unclear. Check it in Razorpay before you send a new link.",
+  gift_manual_review: () => "A gift payment is unclear. Check it in Razorpay before you send a new link.",
+  waiting_cancel_link_terminal_processing: () => "They asked to cancel while a payment was still open. Open it and cancel the booking.",
+  combined_cancel_payment_check: () => "They asked to cancel while a payment was still open. Open it and cancel the booking.",
+  combined_cancel_capture_review: () => "A payment came in after they asked to cancel. Open it, cancel, then approve the refund.",
+  waiting_cancel_review: () => "They asked to cancel and we still wait for the payment. Open it and cancel the booking.",
+  waiting_cancel_refund_not_reserved: () => "A payment came in after they asked to cancel, and the refund did not start. Open it and give the money back.",
+  ambiguous_payment_link: () => "An online payment fits more than one bill, so it was not counted. Check it in Razorpay.",
+  late_membership_payment: () => "Money came in for a Club plan that had ended. A full refund was started.",
+  late_membership_already_reserved: () => "Money came in for a Club plan that had ended. Its refund had already started.",
+  refund_overdue: (n) => (n === 1 ? "A refund has not gone out for two working days. Open it and send it." : `${n} refunds have not gone out for two working days. Open them and send them.`),
+  spare_product_sold: () => "A product left over from a cancelled order was used for another car. You can give that customer some of their 50% back.",
+  refund_books_mismatch: () => "A refund at Razorpay does not match our record. Compare the two.",
+  refund_event_pending: () => "Razorpay sent a refund update we could not match yet. Check it if this stays.",
+  refund_pending_truncated: () => "Razorpay sent more refund updates than we could read at once. Check them if this stays.",
+  refund_processed_unmatched: () => "Razorpay says a refund went through, but it does not match our record. Compare the two.",
+  late_membership_refund_not_reserved: () => "Money came in for a Club plan that had ended, and the refund did not start. Give it back yourself.",
 };
 
-/** Count per kind only: no customer details. Persistent, read-only. */
-export function StaffAlertsNotice() {
+/** The booking a notice is about, when its own id says so. */
+export const alertBooking = (a: StaffAlert): string | null => a.bookingId ?? (a.id.startsWith("waiting_cancel_") ? a.id.slice("waiting_cancel_".length) : null);
+
+export function StaffAlertsNotice({ place }: { place: AlertPlace }) {
+  const router = useRouter();
   const alerts = useStaffAlerts();
-  return <StaffAlertsContent alerts={alerts} />;
+  const open = (a: StaffAlert) => { const id = alertBooking(a); router.push(a.jobId ? `/jobs/${encodeURIComponent(a.jobId)}` : id ? `/bookings/${encodeURIComponent(id)}` : `/payments?search=${encodeURIComponent(a.paymentId)}`); };
+  return <StaffAlertsContent alerts={alertsFor(alerts, place)} capped={alerts.length >= 50} onOpen={open} onDone={clearStaffAlert} />;
 }
 
-export function StaffAlertsContent({ alerts }: { alerts: StaffAlert[] }) {
+export function StaffAlertsContent({ alerts, capped = false, onOpen, onDone }: { alerts: StaffAlert[]; capped?: boolean; onOpen: (a: StaffAlert) => void; onDone: (id: string) => Promise<unknown> }) {
+  const [busy, setBusy] = useState("");
+  const [problem, setProblem] = useState("");
   if (alerts.length === 0) return null;
+  async function done(id: string) {
+    if (busy) return;
+    setBusy(id); setProblem("");
+    try { await onDone(id); } catch { setProblem("That was not saved. Try again."); } finally { setBusy(""); }
+  }
   const kinds = Array.from(new Set(alerts.map((a) => a.kind)));
   return (
-    <div className="of-card of-note" role="status" data-testid="staff-alerts-notice">
-      <b>Check by hand</b>
-      {alerts.length >= 50 ? <p>Showing the 50 newest notices. Older ones may still need a check.</p> : null}
-      {kinds.map((k) => <p key={k}>{(TEXT[k] ?? (() => "An automatic step needs a manual check."))(alerts.filter((a) => a.kind === k).length)}</p>)}
-    </div>
+    <section className="of-card of-checks" aria-label="Check these" data-testid="staff-alerts-notice">
+      {kinds.map((k) => {
+        const same = alerts.filter((a) => a.kind === k);
+        return (
+          <div key={k}>
+            <p>{(TEXT[k] ?? (() => "Something could not finish by itself. Please check it."))(same.length)}</p>
+            {same.map((a) => (
+              <div key={a.id} className="of-strip">
+                <small>{formatDate(a.createdAt)}</small>
+                <span className="of-btns">
+                  {a.jobId || alertBooking(a) || a.paymentId ? <button type="button" className="of-btn of-btn--small" onClick={() => onOpen(a)}>Open</button> : null}
+                  <button type="button" className="of-btn of-btn--small" disabled={busy === a.id} onClick={() => void done(a.id)}>{busy === a.id ? "Saving" : "Done"}</button>
+                </span>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+      {capped ? <p className="of-soft">These are the 50 newest notices. Clear some to see older ones.</p> : null}
+      {problem ? <p role="alert" className="of-error">{problem}</p> : null}
+    </section>
   );
 }

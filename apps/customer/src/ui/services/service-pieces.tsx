@@ -79,6 +79,13 @@ export function ProductMark({ id, object }: { id: string; object: FloatingObject
   return <View style={{ width: 32, height: 32, borderRadius: 8, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: media.pack ? stage.field : media.background }}><Image source={source} resizeMode="contain" accessibilityIgnoresInvertColors style={media.pack ? { width: 32, height: 32 } : { width: 26, height: 26 }} /></View>;
 }
 
+/** The brand's own logo where we have it, else the object for this kind of work. */
+export function BrandMark({ id, object }: { id: string; object: FloatingObjectName }) {
+  const media = choiceMedia(id);
+  if (!media?.logo) return <View style={{ width: 32, alignItems: "center" }}><FloatingObject name={object} size={30} /></View>;
+  return <View style={{ width: 32, height: 32, borderRadius: 8, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: media.background }}><Image source={media.logo} resizeMode="contain" accessibilityIgnoresInvertColors style={{ width: 26, height: 26 }} /></View>;
+}
+
 /** An extra for the same visit, on or off. */
 export function ExtraRow({ object, title, sub, price, on, onPress }: { object: FloatingObjectName; title: string; sub: string; price: string | null; on: boolean; onPress: () => void }) {
   return <Pressable accessibilityRole="switch" accessibilityLabel={[title, sub, price].filter(Boolean).join(", ")} accessibilityState={{ checked: on }} onPress={onPress} style={{ flexDirection: "row", alignItems: "center", gap: 11, minHeight: 50, paddingVertical: 7 }}>

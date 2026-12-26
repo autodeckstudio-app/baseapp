@@ -7,7 +7,7 @@ export const TAB_ROOTS: ReadonlySet<string> = new Set(["", "index", "bookings", 
 // Parent for a cold load of a secondary screen, by the place customers normally open it from.
 export const SUB_ROOTS: Record<string, string> = {
   visit: "/(tabs)/catalogue", "quote-request": "/(tabs)/catalogue", quotes: "/(tabs)/catalogue", studio: "/(tabs)", membership: "/(tabs)/profile",
-  notifications: "/(tabs)", cars: "/(tabs)", help: "/(tabs)", gifts: "/(tabs)", settings: "/(tabs)/profile", offers: "/(tabs)/profile",
+  notifications: "/(tabs)", cars: "/(tabs)", help: "/(tabs)", gifts: "/(tabs)", settings: "/(tabs)/profile", licence: "/(tabs)/profile", offers: "/(tabs)/profile",
   search: "/(tabs)/catalogue", messages: "/(tabs)/profile", store: "/(tabs)/profile", repairs: "/(tabs)/garage", checkup: "/(tabs)/garage",
 };
 // Route folders with no index screen: a cold load of their child must not fall back to a route that does not exist.

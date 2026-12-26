@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const at = (p) => new URL(`../${p}`, import.meta.url), text = (p) => readFileSync(at(p), "utf8");
-const SLUGS = ["paint-protection", "ceramic-coating", "detailing", "washing", "garage", "modifications"];
+const SLUGS = ["paint-protection", "ceramic-coating", "paint-protection-coating", "sprayed-film", "detailing", "washing", "garage", "modifications"];
 const schemas = (h) => [...h.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
 const plain = (s) => s.replace(/<[^>]+>/g, " ").replace(/&#39;|&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 
@@ -32,8 +32,8 @@ test("the visit uses the stage names the app uses", () => {
   assert.deepEqual(steps, ["Car is here", "Working on it", "Final check", "Ready", "Handed over"]);
 });
 test("answers about cancelling follow the rules the app enforces", () => {
-  const core = text("../../packages/core/src/cancellation-policy.ts"), q = text("src/data/questions.ts");
-  assert(q.includes(`free to cancel until ${core.match(/CANCEL_SHORT = \{ freeUntilHours: (\d+)/)[1]} hours before`));
-  assert(q.includes(`free to cancel until ${core.match(/CANCEL_BIGGER = \{ freeUntilHours: (\d+)/)[1]} hours before`));
+  const core = text("../../packages/core/src/booking-rule-set.ts"), q = text("src/data/questions.ts");
+  assert(q.includes(`free until ${core.match(/dailyFreeHours: (\d+)/)[1]} hours before`));
+  assert(q.includes(`free until ${core.match(/bigFreeHours: (\d+)/)[1]} hours before`));
   assert(q.includes(`${text("../../packages/core/src/advance-split.ts").match(/ADVANCE_PERCENT = (\d+)/)[1]}% advance`));
 });

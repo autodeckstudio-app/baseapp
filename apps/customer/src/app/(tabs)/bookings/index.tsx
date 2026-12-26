@@ -1,3 +1,4 @@
+import { orderWords } from "../../../lib/order-words";
 import { clockTime } from "../../../lib/clock";
 import {VisitEstimatesSection} from '../../../ui/VisitEstimatesSection';
 import {useVisitEstimates} from '../../../hooks/useVisitEstimates';
@@ -15,7 +16,6 @@ import { bookingSuggestions, dueSoonFor, lastServiceFor } from "../../../lib/boo
 import { carLook, bookingCode, isBookingMissed, needsNewTime, vehicleSnapshotLabel, type Booking } from "@autodeck/core";
 import { formatDateShort } from "@autodeck/ui";
 import { listOwnerKey } from "../../../lib/owner-key";
-import { space } from "@autodeck/ui/theme";
 import { useAuth } from "../../../hooks/useAuth";
 import { listenToMyVehicles } from "../../../lib/vehicle-service";
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
@@ -33,7 +33,8 @@ import { CarThumb } from "../../../ui/CarThumb";
 import type { ApprovalRequest, ServiceJob } from "@autodeck/core";
 import { listenToApprovalsForJob } from "../../../lib/approval-service";
 import { cancelBooking } from "../../../lib/booking-service";
-import { getRescheduleEligibility, cancelState, cancelConfirmBody } from "../../../lib/booking-rules";
+import { CancelBooking } from "../../../ui/CancelBooking";
+import { getRescheduleEligibility, cancelState } from "../../../lib/booking-rules";
 import { liveJobOf, recentDistinctServices, groupByMonth } from "../../../lib/bookings-view";
 import { dryingStage, jobStage, readyIsAhead, quoteLine } from "../../../ui/job-stage";
 import { loadServiceNames, missingNameIds } from "../../../lib/service-names";
@@ -149,11 +150,11 @@ export default function BookingsScreen() {
   const list = (items: Booking[]) => <Panel>
     {items.map((b) => {
       const car = cars[b.vehicleId] ?? (b.vehicleSnapshot ? { ...b.vehicleSnapshot, photoUrl: null, category: b.vehicleCategory } : undefined);
-      const waits = needsNewTime(b), missed = isBookingMissed(b), svc = svcs[b.serviceId];
+      const ordered = orderWords(b), waits = needsNewTime(b), missed = isBookingMissed(b), svc = svcs[b.serviceId];
       // The car's own bill counts work agreed to during the visit; the booking keeps the first price.
-      const word = missed ? "Missed" : waits ? "Pick a time" : b.status === "COMPLETED" ? rupees(jobs.find((j) => j.bookingId === b.id)?.totalAmount ?? b.totalAmount) : b.status === "PENDING" && b.payMode === "online" ? "Pay to confirm" : STATUS[b.status];
+      const word = ordered ? ordered.word : missed ? "Missed" : waits ? "Pick a time" : b.status === "COMPLETED" ? rupees(jobs.find((j) => j.bookingId === b.id)?.totalAmount ?? b.totalAmount) : b.status === "PENDING" && b.payMode === "online" ? "Pay to confirm" : STATUS[b.status];
       return <PanelRow key={b.id} testID="visit-row" onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} mark={<View style={{ width: 40, height: 40, borderRadius: 11, overflow: "hidden" }}>{svc ? <ServicePhoto service={svc} height={40} width={40} /> : <CarThumb car={car} height={40} width={40} radius={0} />}</View>}
-        title={visitTitle(nameOf(b))} sub={[waits ? "Kept for you" : dayAndTime(b), visitAlso(nameOf(b)), carList.length > 1 || !cars[b.vehicleId] ? carName(car) : null].filter(Boolean).join(", ")} {...(missed || b.status !== "COMPLETED" ? { word } : { value: word })} />;
+        title={visitTitle(nameOf(b))} sub={[ordered ? ordered.title : waits ? "Kept for you" : dayAndTime(b), visitAlso(nameOf(b)), carList.length > 1 || !cars[b.vehicleId] ? carName(car) : null].filter(Boolean).join(", ")} {...(missed || b.status !== "COMPLETED" ? { word } : { value: word })} />;
     })}
   </Panel>;
 
@@ -197,7 +198,8 @@ export default function BookingsScreen() {
   const liveId = liveJob ? liveJob.bookingId ?? liveJob.id : null;
   const minutes = liveJob && !liveJob.visitId && !done && !stay ? minutesLeft(liveJob.estimatedEndAt) : null;
   const stageCar = liveJob ? cars[liveJob.vehicleId] ?? liveBooking?.vehicleSnapshot : next ? cars[next.vehicleId] ?? next.vehicleSnapshot : selCar;
-  const nextWaits = !!next && needsNewTime(next);
+  const nextOrder = next ? orderWords(next) : null;
+  const nextWaits = !!next && !nextOrder && needsNewTime(next);
   const nextMissed = !!next && isBookingMissed(next);
   // One scene for the page: the car in the studio wins, then the next visit, then nothing booked.
   const words: Pick<Parameters<typeof VisitScene>[0], "picture" | "title" | "sub" | "main" | "other" | "big" | "step" | "reached"> =
@@ -205,6 +207,7 @@ export default function BookingsScreen() {
     : liveJob && stage && done ? { picture: "covered", title: "It is ready", main: { label: "Unveil it", onPress: () => openVisit(liveId!) } }
     : liveJob && stage && liveQuote === "quoted" ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: "See it", onPress: () => openVisit(liveId!) } }
     : liveJob && stage ? { picture: "live", title: minutes ? `${minutes} min to go` : stage.headline, big: !!minutes, sub: minutes ? stage.headline : liveQuote === "requested" || liveQuote === "quoted" ? stage.line : readyText ?? stage.line, step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: "Watch it", icon: "watch", onPress: () => openVisit(liveId!) }, other: { label: "Message us", icon: "chat", onPress: () => router.navigate("/(tabs)/messages") } }
+    : next && nextOrder ? { picture: "booked", title: nextOrder.title, sub: nextOrder.sub, main: nextOrder.canPick ? { label: "Pick a time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : { label: next.status === "PENDING" ? "Pay to order" : "See your order", onPress: () => openVisit(next.id) } }
     : next && nextWaits ? { picture: "booked", title: "Pick a new time", sub: `${visitTitle(nameOf(next))} is kept for you`, main: nextElig?.eligible ? { label: "Pick a time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) } }
     : next ? { picture: "booked", title: nextMissed ? "You missed this one" : next.status === "PENDING" ? "Not confirmed yet" : `See you ${dayWords(next.scheduledDate, todayIst)}`, sub: [clockTime(next.scheduledTime), visitTitle(nameOf(next))].join(", "), main: { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) }, other: nextElig?.eligible ? { label: "Change the time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : null }
     : nothing ? { picture: "none", title: "Nothing booked", main: { label: "Book now", onPress: () => router.navigate("/(tabs)/catalogue") } }
@@ -224,18 +227,14 @@ export default function BookingsScreen() {
       </Panel> : null}
 
       {next ? <View testID="bookings-upcoming" style={{ gap: 12 }}>
-        {liveJob ? <Section name="Coming up">{list([next])}</Section> : !nextMissed && !nextWaits && next.status === "CONFIRMED" ? <Ticket line="Show this at the studio" code={bookingCode(next.id)} /> : null}
+        {liveJob ? <Section name="Coming up">{list([next])}</Section> : !nextMissed && !nextOrder && !nextWaits && next.status === "CONFIRMED" ? <Ticket line="Show this at the studio" code={bookingCode(next.id)} /> : null}
         {!liveJob ? <Panel>
-          <PanelRow object="garage" title={carName(nextCar)} sub={nextWaits ? `Was ${formatDateShort(next.scheduledDate)}` : `${formatDateShort(next.scheduledDate)}, ${clockTime(next.scheduledTime)}`} word={nextMissed ? "Missed" : nextWaits ? "Kept" : next.status === "PENDING" && next.payMode === "online" ? "Pay to confirm" : STATUS[next.status]} onPress={() => openVisit(next.id)} />
-          {nextCancel?.canCancel && !confirmCancel ? <PanelRow testID="next-visit-cancel" object="bookings" title="Cannot make it?" word="Cancel" label="Cancel this visit" onPress={() => setConfirmCancel(true)} /> : null}
+          <PanelRow object="garage" title={carName(nextCar)} sub={nextOrder ? visitTitle(nameOf(next)) : nextWaits ? `Was ${formatDateShort(next.scheduledDate)}` : `${formatDateShort(next.scheduledDate)}, ${clockTime(next.scheduledTime)}`} word={nextOrder ? nextOrder.word : nextMissed ? "Missed" : nextWaits ? "Kept" : next.status === "PENDING" && next.payMode === "online" ? "Pay to confirm" : STATUS[next.status]} onPress={() => openVisit(next.id)} />
+          {nextCancel?.canCancel && !confirmCancel ? <PanelRow testID="next-visit-cancel" object="bookings" title={nextOrder ? "Changed your mind?" : "Cannot make it?"} word="Cancel" label={nextOrder ? "Cancel this order" : "Cancel this visit"} onPress={() => setConfirmCancel(true)} /> : null}
         </Panel> : null}
-        {nextElig && !nextElig.eligible && nextElig.reason ? <T role="caption" tone="tertiary">{nextElig.reason}</T> : null}
-        {confirmCancel ? <Notice title="Cancel this booking?"
-          body={nextCancel ? cancelConfirmBody(nextCancel, !next.membershipWashUsed && next.settlementKind !== "membership_covered" && (next.paymentStatus === "paid" || next.paymentStatus === "partial")) : ""}
-          action={<View style={{ gap: space.breath }}>
-            <Button label="Hold to cancel booking" hold kind="danger" busy={cancelBusy} onPress={() => void doCancel()} />
-            <Button label="Keep it" kind="quiet" onPress={() => setConfirmCancel(false)} />
-          </View>} /> : null}
+        {nextElig && !nextOrder && !nextElig.eligible && nextElig.reason ? <T role="caption" tone="tertiary">{nextElig.reason}</T> : null}
+        {confirmCancel && nextCancel ? <CancelBooking cancel={nextCancel} order={!!orderWords(next)} covered={next.membershipWashUsed || next.settlementKind === "membership_covered" ? "Your Club wash is not charged in money." : next.giftId ? "Your gift stays yours." : null} busy={cancelBusy}
+          onCancel={() => void doCancel()} onKeep={() => setConfirmCancel(false)} onMove={nextElig?.eligible ? () => { setConfirmCancel(false); router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }); } : undefined} /> : null}
         {cancelError ? <Notice title="Cancellation not confirmed" body={cancelError} /> : null}
         {upcoming.length > 1 ? <Section name="Also coming up">{list(upcoming.slice(1))}</Section> : null}
       </View> : null}

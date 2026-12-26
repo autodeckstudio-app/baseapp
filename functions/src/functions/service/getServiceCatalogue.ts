@@ -1,5 +1,6 @@
 import { TENANT_ID } from '../../lib/tenant.js';
 import {readPublicCatalogue} from './getPublicCatalogue.js';
+import { readSupply } from "../../lib/product-stock.js";
 import { customerCatalogueEligible, customerRatingPrivacy } from "@autodeck/core";
 import { onCall, HttpsError, type CallableRequest } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -47,12 +48,12 @@ async function guestCatalogue(request: CallableRequest) {
   const data = validate(getServiceCatalogueSchema, request.data);
   if (data.customerPublication || data.staffPublication || data.includeInactive) throw new HttpsError("unauthenticated", "Authentication required.");
   await enforcePublicRateLimit(request.rawRequest, "read.catalogue");
-  const published = await readPublicCatalogue(GUEST_CATALOGUE_TENANT);
+  const [published, supply] = await Promise.all([readPublicCatalogue(GUEST_CATALOGUE_TENANT), readSupply(getFirestore(), GUEST_CATALOGUE_TENANT)]);
   const services = published.services.filter((s) => data.category === undefined || s.category === data.category);
   const cataloguePublication = { publishId: published.publishId, hash: published.hash };
   return data.vehicleCategory === undefined
-    ? { services, references: published.references, cataloguePublication }
-    : { services, references: published.references, displayTotals: catalogueDisplayTotals(services, data.vehicleCategory), cataloguePublication };
+    ? { services, references: published.references, supply, cataloguePublication }
+    : { services, references: published.references, supply, displayTotals: catalogueDisplayTotals(services, data.vehicleCategory), cataloguePublication };
 }
 
 export const getServiceCatalogue = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -71,7 +72,7 @@ export const getServiceCatalogue = onCall({ region: "asia-south1" , enforceAppCh
     const published=await readPublicCatalogue(user.claims.tenantId);
     return {services:published.services,references:published.references,cataloguePublication:{publishId:published.publishId,hash:published.hash}};
   }
-  if(data.staffPublication&&user.claims.tenantId===TENANT_ID){const published=await readPublicCatalogue(user.claims.tenantId);return{services:published.services.filter(s=>data.category===undefined||s.category===data.category),references:published.references,cataloguePublication:{publishId:published.publishId,hash:published.hash}};}
+  if(data.staffPublication&&user.claims.tenantId===TENANT_ID){const [published,supply]=await Promise.all([readPublicCatalogue(user.claims.tenantId),readSupply(db,user.claims.tenantId)]);return{supply,services:published.services.filter(s=>data.category===undefined||s.category===data.category),references:published.references,cataloguePublication:{publishId:published.publishId,hash:published.hash}};}
   if(data.includeInactive && !isAdmin) throw new HttpsError("permission-denied", "Staff catalogue access required");
   // Preserve existing indexed query shapes; no new tenant+order-only index is assumed.
   const queryFor=(active:boolean)=>{
@@ -106,5 +107,6 @@ export const getServiceCatalogue = onCall({ region: "asia-south1" , enforceAppCh
   // Booking confirm still prices server-side at write time.
   const displayTotals = data.vehicleCategory === undefined ? undefined : catalogueDisplayTotals(services, data.vehicleCategory);
 
-  return displayTotals === undefined ? { services, references, cataloguePublication } : { services, references, displayTotals, cataloguePublication };
+  const supply = await readSupply(db, user.claims.tenantId);
+  return displayTotals === undefined ? { services, references, supply, cataloguePublication } : { services, references, supply, displayTotals, cataloguePublication };
 });

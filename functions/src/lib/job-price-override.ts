@@ -1,7 +1,7 @@
 // Staff/admin price edit on one job, before any payment or invoice exists.
 // Pure: takes the stored job and approved extras, returns the new snapshot.
 // Never reads the catalogue. The server function re-checks every money guard.
-import { roundedCombinedBreakdown, type PriceBreakdown } from "@autodeck/core";
+import { REMOVAL_FEE_PREFIX, roundedCombinedBreakdown, type PriceBreakdown } from "@autodeck/core";
 import { calculateTax } from "./pricing.js";
 
 export const PRICE_EDIT_MAX_PAISE = 100_000_000; // Rs 10 lakh per line
@@ -71,6 +71,8 @@ export function applyPriceEdit(job: PriceEditJob, approvals: PriceEditApproval[]
   const addOns = pb.addOns.map((a) => {
     const to = addOnEdits.get(a.id);
     if (to === undefined || to === a.price) return a;
+    // The customer agreed to this charge when a service came off. Office can lower it, never raise it.
+    if (a.id.startsWith(REMOVAL_FEE_PREFIX) && to > a.price) bad("A cancellation charge can only go down.");
     changes.push({ label: a.name, fromPaise: a.price, toPaise: to });
     return { ...a, price: to };
   });

@@ -34,7 +34,7 @@ export const standbyBookingSchema = z.object({
 // no record is superseded or removed unless a declared event names it. No
 // arbitrary count cap - performed work must never be dropped by a limit.
 const installSpec = {
-  kind: z.enum(["ppf", "ceramic"]),
+  kind: z.enum(["ceramic", "ppc", "pps", "ppf"]),
   coverage: z.enum(["full_body", "full_front", "high_impact"]),
   brand: z.string().trim().min(1).max(80).nullable().optional(),
   warrantyYears: z.number().int().min(0).max(30).nullable().optional(),

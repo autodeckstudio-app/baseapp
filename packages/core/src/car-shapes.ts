@@ -6,7 +6,7 @@ import { normalizeSegment } from "./car-segments.js";
  * The cars we have real pictures of. Every other car shows the one here with
  * the same body, in the customer's own colour, until its own picture is made.
  */
-export const CAR_SHAPES = ["punch", "swift", "swift22", "city", "creta", "seltos", "scorpio", "roxx", "innova", "fronx"] as const;
+export const CAR_SHAPES = ["punch", "swift", "city", "creta", "seltos", "scorpio", "roxx", "innova", "fronx"] as const;
 export type CarShape = (typeof CAR_SHAPES)[number];
 /** A car picture: which car, in which paint. File names start with it. */
 export type CarLook = `${CarShape}-${CarPaint}`;
@@ -28,14 +28,11 @@ const OWN: Array<[RegExp, CarShape]> = [
   [/^mahindra bolero/, "scorpio"],
 ];
 const BY_SIZE: Record<string, CarShape> = { hatchback: "swift", sedan: "city", "compact-suv": "punch", suv: "creta", van: "innova", commercial: "innova" };
-/** The Swift changed shape in 2024. */
-const NEW_SWIFT = 2024;
 
 export function carShape(car: CarLike | null | undefined): CarShape {
   const make = car?.make?.trim() ?? "", model = car?.model?.trim() ?? "";
   const known = findCarModel(make, model);
   const name = `${known?.make ?? make} ${known?.model ?? model}`.toLowerCase();
-  if (name === "maruti suzuki swift") return car?.year && car.year < NEW_SWIFT ? "swift22" : "swift";
   const own = OWN.find(([is]) => is.test(name));
   if (own) return own[1];
   return BY_SIZE[known?.sizeKey ?? normalizeSegment(car?.category) ?? ""] ?? "punch";

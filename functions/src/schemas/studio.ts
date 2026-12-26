@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BOOKING_RULE_LIMITS } from "@autodeck/core";
 
 const bayTypeEnum = z.enum(["wash", "protection", "general"]);
 
@@ -25,6 +26,22 @@ export const updateStudioSettingsSchema = z.object({
   operatingHours: z.array(operatingHoursSchema).length(7).optional(),
   taxRatePercent: z.number().min(0).max(100).optional(),
   taxDescription: z.string().min(1).max(100).trim().optional(),
+}).strict();
+
+const rule = (key: keyof typeof BOOKING_RULE_LIMITS) => z.number().int().min(BOOKING_RULE_LIMITS[key][0]).max(BOOKING_RULE_LIMITS[key][1]);
+export const saveBookingRulesSchema = z.object({
+  studioId: z.string().min(1),
+  /** The version Office was looking at. A newer one means someone else saved first. */
+  expectedVersion: z.number().int().min(0),
+  rules: z.object({
+    dailyFreeHours: rule("dailyFreeHours"), dailyLatePercent: rule("dailyLatePercent"),
+    bigFreeHours: rule("bigFreeHours"), bigLatePercent: rule("bigLatePercent"), bigLateMaxPaise: rule("bigLateMaxPaise"),
+    reservePercent: rule("reservePercent"), orderPercent: rule("orderPercent"), smallWorkMinutes: rule("smallWorkMinutes"),
+    freeMoves: rule("freeMoves"), waitDays: rule("waitDays"), creditsForgiven: rule("creditsForgiven"),
+    priceDays: rule("priceDays"), orderLateDays: rule("orderLateDays"),
+    finishLateMinutes: rule("finishLateMinutes"), dailyNoticeMinutes: rule("dailyNoticeMinutes"), bigNoticeMinutes: rule("bigNoticeMinutes"),
+    finishDays: rule("finishDays"),
+  }).strict(),
 }).strict();
 
 export const addHolidaySchema = z.object({

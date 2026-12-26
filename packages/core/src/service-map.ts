@@ -9,7 +9,7 @@ import type { Service } from "./types/service.js";
 
 export type ServiceKind =
   | "film" | "sprayed-film" | "colour-film" | "wrap"
-  | "ceramic" | "film-coating" | "sealant" | "top-up"
+  | "ceramic" | "ppc" | "film-coating" | "sealant" | "top-up"
   | "wash" | "inside" | "full-detail"
   | "glass" | "tint" | "leather" | "fabric" | "wheels" | "tyres" | "trim" | "lights" | "underbody"
   | "repair" | "other";
@@ -18,14 +18,14 @@ export type ServicePlace = "skin" | "top" | "wash" | "inside" | "glass" | "tint"
 export type MapService = Pick<Service, "name" | "category" | "customerMenu" | "description"> & { id?: string };
 
 const KIND_OF_FAMILY: Readonly<Record<string, ServiceKind>> = {
-  PPF: "film", PPS: "sprayed-film", "Colour PPF": "colour-film", Wraps: "wrap", Ceramic: "ceramic",
+  PPF: "film", PPS: "sprayed-film", "Colour PPF": "colour-film", Wraps: "wrap", Ceramic: "ceramic", PPC: "ppc",
   "Film aftercare": "film-coating", "Paint sealant": "sealant", Maintenance: "top-up",
   "Exterior wash": "wash", "Interior cleaning": "inside", "Complete wash": "full-detail",
   Glass: "glass", "Window tint": "tint", Leather: "leather", Fabric: "fabric", "Wheels & trim": "wheels",
   "Tyres & rubber": "tyres", "Trim restoration": "trim", "Headlight restoration": "lights", Underbody: "underbody",
 };
 const PLACE: Readonly<Record<ServiceKind, ServicePlace>> = {
-  film: "skin", "sprayed-film": "skin", "colour-film": "skin", wrap: "skin",
+  film: "skin", "sprayed-film": "skin", "colour-film": "skin", wrap: "skin", ppc: "skin",
   ceramic: "top", "film-coating": "top", sealant: "top", "top-up": "top",
   wash: "wash", inside: "inside", "full-detail": "wash",
   glass: "glass", tint: "tint", leather: "leather", fabric: "fabric", wheels: "wheels", tyres: "tyres", trim: "trim",
@@ -40,6 +40,7 @@ export function serviceKind(s: MapService): ServiceKind {
   const at = servicePlacement({ ...s, id: s.id ?? "" });
   const byFamily = at ? KIND_OF_FAMILY[at.family] : undefined;
   // The stored category decides film and ceramic; the menu family only says which film.
+  if (byFamily === "ppc") return "ppc";
   if (s.category === "ceramic") return "ceramic";
   if (s.category === "ppf") return byFamily && PLACE[byFamily] === "skin" ? byFamily : "film";
   if (byFamily) return byFamily;
@@ -54,7 +55,7 @@ export function bayAndHours(s: MapService & Pick<Service, "requiredBayType" | "e
   // Inside & Out Detail is 4 hours of work in a wash bay (owner, 24 Dec 2026).
   if (kind === "full-detail") return s.estimatedDurationMinutes > 0 && s.estimatedDurationMinutes !== 240 ? { requiredBayType: s.requiredBayType, estimatedDurationMinutes: 240 } : null;
   if (["wash", "inside", "repair", "other"].includes(kind)) return null;
-  const hours = kind === "film" || kind === "sprayed-film" ? 480 : kind === "ceramic" ? 360 : null;
+  const hours = kind === "film" || kind === "sprayed-film" ? 480 : kind === "ceramic" || kind === "ppc" ? 360 : null;
   // No time yet means the price and time come after a look. That stays.
   const next = { requiredBayType: "protection" as const, estimatedDurationMinutes: hours && s.estimatedDurationMinutes > 0 ? hours : s.estimatedDurationMinutes };
   return next.requiredBayType === s.requiredBayType && next.estimatedDurationMinutes === s.estimatedDurationMinutes ? null : next;
@@ -75,11 +76,14 @@ export function samePlace<S extends MapService>(services: readonly S[]): { a: S;
     if (place === PLACE[kb]) {
       if (ka === kb && (ka === "film" || ka === "sprayed-film")) return { a, b, text: `${both} are alternative paint protection films. Choose one for this booking.` };
       if (ka === kb && ka === "ceramic") return { a, b, text: `${both} are alternative ceramic coatings. Choose one for this booking.` };
+      if (ka === kb && ka === "ppc") return { a, b, text: `${both} are alternative paint protection coatings. Choose one for this booking.` };
       if (place === "skin") return { a, b, text: `${both} both cover the paint. Choose one.` };
       if (place === "top") return { a, b, text: `${both} are both the top layer on the paint. Choose one.` };
       const label = ONE_OF[place];
       if (label) return { a, b, text: `${both} are choices for ${label}. Choose one option for this treatment. You can add other services.` };
     }
+    // PPC is one thick layer that stays the top layer: nothing is coated over it the same day.
+    if ((ka === "ppc" && PLACE[kb] === "top") || (kb === "ppc" && place === "top")) return { a, b, text: `${both} both finish the paint. Choose one.` };
     // A coat needs bare, clean paint or film: wax or sealant from the same day would sit under it.
     const [coat, wash] = place === "top" ? [a, b] : [b, a];
     if (PLACE[serviceKind(coat)] === "top" && serviceKind(coat) !== "ceramic" && endsInWax(wash))
@@ -115,6 +119,7 @@ export function visitQuestions(services: readonly MapService[], car: CarOnRecord
     if (kind === "ceramic" && !isMatte(s) && matteCar) ask("Your paint is matte. A matte coating keeps the look.");
     if (PLACE[kind] === "skin" && isMatte(s) && !matteCar) ask("This film turns shiny paint matte. Is that the look you want?");
     if (PLACE[kind] === "skin" && car.film) ask("Your car already has film. We check it before anything goes on.");
+    else if (kind === "ppc" && car.ceramic) ask("Your car has a coating. It comes off first, so we check it with you.");
     else if (PLACE[kind] === "skin" && car.ceramic) ask("Your car has a coating. Film needs it taken off first, so we check it with you.");
   });
   return out;
@@ -124,6 +129,7 @@ const GOES_WITH: Partial<Record<ServiceKind, readonly (readonly [ServiceKind, st
   film: [["film-coating", "Keeps the film clean"], ["glass", "Rain rolls off"], ["wheels", "Brake dust rinses off"]],
   "sprayed-film": [["glass", "Rain rolls off"], ["wheels", "Brake dust rinses off"], ["leather", "Spills wipe off"]],
   ceramic: [["glass", "Rain rolls off"], ["wheels", "Brake dust rinses off"], ["inside", "The cabin to match"]],
+  ppc: [["glass", "Rain rolls off"], ["wheels", "Brake dust rinses off"], ["inside", "The cabin to match"]],
   "colour-film": [["tint", "A cooler cabin"], ["wheels", "Brake dust rinses off"], ["lights", "Clear lights again"]],
   wrap: [["tint", "A cooler cabin"], ["trim", "Black trim, black again"], ["lights", "Clear lights again"]],
   inside: [["leather", "Spills wipe off"], ["fabric", "Resists stains"], ["glass", "Rain rolls off"]],
@@ -156,6 +162,7 @@ export const SETTLE_DAYS: Partial<Record<ServiceKind, { days: number; text: stri
   film: { days: 3, text: "No wash for 3 days" },
   "colour-film": { days: 3, text: "No wash for 3 days" },
   ceramic: { days: 7, text: "No wash for 7 days" },
+  ppc: { days: 7, text: "No wash for 7 days" },
   "film-coating": { days: 7, text: "No wash for 7 days" },
   tint: { days: 5, text: "Windows stay up for 5 days" },
 };

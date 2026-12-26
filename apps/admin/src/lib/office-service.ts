@@ -2,7 +2,7 @@
 import type{VisitReturnTotalsRead}from'../components/VisitReturnTotals';
 
 import { httpsCallable } from "firebase/functions";
-import type { DailyClose } from "@autodeck/core";
+import type { ComingBack, DailyClose } from "@autodeck/core";
 import { functions } from "./firebase";
 
 export interface DayAggregates {
@@ -66,6 +66,8 @@ export interface OfficeReport {
   jobsCreated: number;
   jobsCompleted: number;
   jobsCancelled: number;
+  /** Who came again, and the Club. Missing until the matching backend is live. */
+  comingBack?: ComingBack & { clubJoined: number };
   /** Money paid back in this period. Missing until the matching backend is live. */
   refundsPaidPaise?: number;
   cashRefundsPaidPaise?: number;

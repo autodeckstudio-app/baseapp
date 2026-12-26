@@ -4,7 +4,7 @@
 // (insurance, FASTag, PUC, RC, warranty), how long each has left, and what can be corrected.
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { carLook, type Vehicle, type Protection, type ProtectionKind, type ProtectionStatus, type PaperVerification, type PaperKind, type PaperStatus } from "@autodeck/core";
+import { PAINT_PROTECTION, carLook, type Vehicle, type Protection, type ProtectionKind, type ProtectionStatus, type PaperVerification, type PaperKind, type PaperStatus } from "@autodeck/core";
 import { formatDate, formatPlate } from "../lib/format";
 import { CarPic, Named, Note, Row, Rows, Sec } from "./office-kit";
 import { SidePanel } from "./SidePanel";
@@ -15,8 +15,10 @@ export const KIND_LABEL: Record<ProtectionKind, string> = {
   puc: "PUC certificate",
   rc: "Registration (RC)",
   extended_warranty: "Extended warranty",
-  ppf: "Paint protection film (PPF)",
   ceramic: "Ceramic coating",
+  ppc: "Paint protection coating (PPC)",
+  pps: "Sprayed film (PPS)",
+  ppf: "Paint protection film (PPF)",
   other: "Other",
 };
 const KINDS = Object.keys(KIND_LABEL) as ProtectionKind[];
@@ -71,7 +73,7 @@ export const COVERAGE_LABEL: Record<CoverageLevel, string> = {
   full_front: "Full front",
   high_impact: "High-impact kit",
 };
-const CORRECTABLE_KINDS: ProtectionKind[] = ["ppf", "ceramic"];
+const CORRECTABLE_KINDS: ProtectionKind[] = [...PAINT_PROTECTION];
 export function lifecycleLabel(lifecycle: Protection["lifecycle"]): string {
   // Malformed legacy values render as neutral history, never a guessed
   // "Removed".

@@ -1,4 +1,4 @@
-import { askedWork } from "@autodeck/core";
+import { askedWork, closedByOffice } from "@autodeck/core";
 import type { CustomerQuote } from "../lib/service-quote";
 import { Panel, PanelRow } from "./floor";
 import { rupees } from "./kit";
@@ -15,6 +15,6 @@ export function QuoteRequestCard({ quote, title, vehicleLabel, busy, onInspect, 
   return <Panel>
     <PanelRow object="document" title={title} sub={[vehicleLabel, answers].filter(Boolean).join(". ")} value={quote.offer ? rupees(quote.offer.totalPaise) : (STATUS[quote.phase] ?? "Request")} label={`View request details: ${title}`} onPress={onDetails} />
     {quote.phase === "requested" ? <PanelRow title="Rather show us the car?" sub="The check is free" word="Inspect first" label="Inspect my car first" onPress={press(onInspect)} /> : null}
-    {quote.phase === "declined" && onReopen ? <PanelRow title="Changed your mind?" word="Ask again" label="Ask again" onPress={press(onReopen)} /> : null}
+    {closedByOffice(quote) ? <PanelRow title="We cannot do this one" sub="Message us if you want to talk about it" /> : quote.phase === "declined" && onReopen ? <PanelRow title="Changed your mind?" word="Ask again" label="Ask again" onPress={press(onReopen)} /> : null}
   </Panel>;
 }

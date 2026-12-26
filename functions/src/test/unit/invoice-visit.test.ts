@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { calculatePrice } from "../../lib/pricing.js";
 import { buildInvoice, netFromGross } from "../../lib/invoice-builder.js";
 import { prepareJobInvoice, invoiceIdForJob } from "../../lib/job-invoice.js";
-import { displayLineItemName } from "@autodeck/core";
+
 import { fakeFirestore } from "./fake-firestore.js";
 
 const pb = calculatePrice({ serviceCategory: "ppf", basePrice: 500000, vehicleCategory: "hatchback", vehicleCategoryPricing: [] });
@@ -132,17 +132,5 @@ describe("prepareJobInvoice: identity, idempotency, snapshots", () => {
     const r = await prepareJobInvoice(db, tx, job({ vehicleSnapshot: snapshot }), "p");
     if (r.existing) throw new Error("x");
     expect(r.invoice.vehicleSnapshot).toEqual(snapshot);
-  });
-});
-
-describe("displayLineItemName (older invoices)", () => {
-  it("hides legacy raw-id labels, keeps real names", () => {
-    expect(displayLineItemName("Service 4fK9aQ2xLmN0pR7sTuVw")).toBe("Service");
-    expect(displayLineItemName("Service svc_12345")).toBe("Service");
-    expect(displayLineItemName("4fK9aQ2xLmN0pR7sTuVw")).toBe("Service");
-    expect(displayLineItemName("")).toBe("Service");
-    expect(displayLineItemName(undefined)).toBe("Service");
-    expect(displayLineItemName("Ceramic Coating")).toBe("Ceramic Coating");
-    expect(displayLineItemName("Service Package")).toBe("Service Package");
   });
 });

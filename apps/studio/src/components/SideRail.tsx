@@ -1,6 +1,6 @@
 import { useLang } from "../lib/language";
 import { Pressable, View } from "react-native";
-import { colors, isNightPalette } from "@autodeck/ui";
+import { colors } from "@autodeck/ui";
 import { Icon, Monogram } from "@autodeck/ui/native";
 import { railActive } from "../lib/rail-active";
 

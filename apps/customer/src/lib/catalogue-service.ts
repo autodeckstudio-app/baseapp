@@ -10,7 +10,7 @@ import { primeVisuals } from "./imagery";
 import { customerCatalogueEligible, customerRatingPrivacy, MENU_SEED, sizePricingForCategory, isSizePriced } from "@autodeck/core";
 import type { MenuSeed } from "@autodeck/core";
 import { applyBrandWarranty } from "./warranty-labels";
-import type { Service, ServiceCategory, VehicleCategory, PriceBreakdown, PriceSnapshot } from "@autodeck/core";
+import type { Service, ServiceCategory, Supply, VehicleCategory, PriceBreakdown, PriceSnapshot } from "@autodeck/core";
 
 // Dev-only: ?mock=1 on web renders the real screens from the seeded menu (no Firebase session needed).
 const devMock = (): Service[] | null => {
@@ -23,6 +23,10 @@ const previewEligible=(row:{id:string;brand?:string|null})=>customerOfferingVisi
 const KEY = "autodeck.catalogue.v1";
 const TTL_MS = 5 * 60 * 1000;
 let catalogueRevision=0;
+// Which products we have and which we order. Never kept on the phone: yesterday's answer could be wrong today.
+let supply: Record<string, Supply> = {};
+/** Known only for products the studio counts. Read it after the catalogue has loaded; the server checks again. */
+export const supplyFor = (serviceId: string): Supply | null => supply[serviceId] ?? null;
 let memo: { at: number; scope:string; p: Promise<Service[]> } | null = null;
 /** Explicit refresh only invalidates display reads, never booked/quoted snapshots. */
 export function invalidateCatalogueDisplayReads(){catalogueRevision++;memo=null;totalsMemo.clear();totalsEpoch.clear();priceCache.clear();}
@@ -53,7 +57,7 @@ export function peekCatalogue(): Service[] | null {
 
 async function fetchCatalogue(category?: ServiceCategory): Promise<Service[]> {
   const revision=catalogueRevision,scope=priceCache.scopeKey();
-  const fn = httpsCallable<{ category?: ServiceCategory }, { services: Service[];references?:BrandEnquiry[] }>(
+  const fn = httpsCallable<{ category?: ServiceCategory }, { services: Service[];references?:BrandEnquiry[];supply?:Record<string,Supply> }>(
     functions,
     "getServiceCatalogue",
   );
@@ -61,6 +65,7 @@ async function fetchCatalogue(category?: ServiceCategory): Promise<Service[]> {
   const list = result.data.services.filter(previewEligible).map(customerRatingPrivacy).map(applyBrandWarranty);
   if (category === undefined && revision===catalogueRevision && scope===priceCache.scopeKey()) {
     setCatalogueReferences(result.data.references);
+    supply = result.data.supply ?? {};
     primeVisuals(list);
     try { store()?.setItem(KEY, JSON.stringify({services:list,references:result.data.references})); } catch { /* storage full or blocked */ }
   }

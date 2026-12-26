@@ -3,7 +3,7 @@ import {readVisitOnlineLedger,visitOnlineLedgerTotals} from '../../lib/visit-onl
 import {readOfflineLedger,offlineLedgerTotals} from "../../lib/offline-ledger.js";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import { spentAs, type Expense, type ServiceJob } from "@autodeck/core";
+import { comingBack, spentAs, type Expense, type Membership, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertStudio } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -30,7 +30,7 @@ export const getOfficeReport = onCall({ region: "asia-south1" , enforceAppCheck:
 
   // Jobs are read by date alone (built-in indexes) and scoped below, so an old month is never cut short.
   const period = istPeriod(data.month);
-  const [payments, refunds, expensesSnap, createdSnap, changedSnap] = await Promise.all([
+  const [payments, refunds, expensesSnap, createdSnap, changedSnap, joinedSnap] = await Promise.all([
     readReceivedPayments(db, tenantId, data.studioId, data.month),
     readRefundsPaid(db, tenantId, data.studioId, data.month),
     db.collection(COLLECTIONS.expenses())
@@ -41,6 +41,7 @@ export const getOfficeReport = onCall({ region: "asia-south1" , enforceAppCheck:
       .get(),
     db.collection(COLLECTIONS.jobs()).where("createdAt", ">=", period.from).where("createdAt", "<", period.to).limit(PAYMENT_MONEY_CAP + 1).get(),
     db.collection(COLLECTIONS.jobs()).where("updatedAt", ">=", period.from).limit(PAYMENT_MONEY_CAP + 1).get(),
+    db.collection(COLLECTIONS.memberships()).where("activatedAt", ">=", period.from).where("activatedAt", "<", period.to).limit(PAYMENT_MONEY_CAP).get(),
   ]);
   if ([expensesSnap, createdSnap, changedSnap].some((s) => s.size > PAYMENT_MONEY_CAP)) {
     throw new HttpsError("resource-exhausted", "Too many records for one report. No part total is shown.");
@@ -126,5 +127,7 @@ export const getOfficeReport = onCall({ region: "asia-south1" , enforceAppCheck:
     jobsCreated,
     jobsCompleted,
     jobsCancelled,
+    // Every visit finished since the month began has changed since then, so the read above holds them all.
+    comingBack: { ...comingBack(ours(changedSnap.docs), data.month, Date.now()), clubJoined: joinedSnap.docs.filter((d) => (d.data() as Membership).tenantId === tenantId).length },
   };
 });

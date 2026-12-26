@@ -17,13 +17,6 @@
 //   its own (visit planning always passes the existing TURNOVER_BUFFER_MINUTES).
 import type { BayType, Service } from "./types/service.js";
 
-/** Customer/staff labels for the stored bay types. The stored enum is unchanged (no migration). */
-export const RESOURCE_LABEL: Readonly<Record<BayType, string>> = {
-  wash: "Wash Bay",
-  protection: "Detailing Bay",
-  general: "Garage",
-};
-
 export interface Stage {
   serviceId: string;
   /** Always "main": the application schedules only bookable main work. Preparation is staff-managed, never a stage. */

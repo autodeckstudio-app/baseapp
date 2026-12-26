@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { REFERRAL_CODE_RE } from "@autodeck/core";
 
 const tierEnum = z.enum(["starter", "silver", "gold", "platinum"]);
 
@@ -38,16 +39,26 @@ export const setMembershipPlanActiveSchema = z.object({
   active: z.boolean(),
 }).strict();
 
+/** Today's paid wash counts as the first wash of the plan (club-wash-today.ts). The app sends what it showed to pay. */
+const countedWashSchema = z.object({ jobId: z.string().min(1).max(128), toPayPaise: z.number().int().positive() }).strict();
+
 export const purchaseMembershipSchema = z.object({
   planId: z.string().min(1),
   method: z.enum(["razorpay_payment_link", "cash", "upi_manual", "bank_transfer"]),
   idempotencyKey: z.string().min(1).max(128),
+  /** The Club terms the customer was shown (booking rules version). Older apps leave it out and keep the earlier promise. */
+  rulesVersion: z.number().int().min(0).nullish(),
+  countWash: countedWashSchema.nullish(),
+  /** The code of the friend who sent them (referral.ts). */
+  friendCode: z.string().regex(REFERRAL_CODE_RE).nullish(),
 }).strict();
 
 export const upgradeMembershipSchema = z.object({
   planId: z.string().min(1),
   method: z.enum(["razorpay_payment_link", "cash", "upi_manual", "bank_transfer"]),
   idempotencyKey: z.string().min(1).max(128),
+  /** The Club terms the customer was shown (booking rules version). Older apps leave it out and keep the earlier promise. */
+  rulesVersion: z.number().int().min(0).nullish(),
 }).strict();
 
 export const activateMembershipSchema = z.object({
@@ -68,8 +79,6 @@ export const getMyMembershipsSchema = z.object({
 export const getMembershipUsageSchema = z.object({
   membershipId: z.string().min(1),
 }).strict();
-
-export const expireStaleMembershipsSchema = z.object({}).strict();
 
 // One interior refresh per visit job: the (membershipId, jobId) pair is the
 // idempotency key, so no separate key is needed.
@@ -95,6 +104,9 @@ export const createWalkinMembershipSchema = z.object({
   planId: z.string().min(1),
   method: z.enum(["cash", "upi_manual", "bank_transfer"]),
   manualReference: z.string().trim().max(100).nullish(),
+  countWash: countedWashSchema.nullish(),
+  /** The code of the friend who sent them (referral.ts). */
+  friendCode: z.string().regex(REFERRAL_CODE_RE).nullish(),
 }).strict();
 
 export type CreateMembershipPlanInput = z.infer<typeof createMembershipPlanSchema>;

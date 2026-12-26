@@ -5,7 +5,7 @@
 import {glacierGround} from "./customer-glacier";
 import { Platform, type ViewStyle } from "react-native";
 import { stageArt } from "@autodeck/ui/tokens";
-import { lightColors, nightColors, material as baseMaterial, DAY_ATMOSPHERE, materialNightGround as nightGround, reduceWebTransparency } from "@autodeck/ui/theme";
+import { lightColors, nightColors, material as baseMaterial, reduceWebTransparency } from "@autodeck/ui/theme";
 
 const web = Platform.OS === "web";
 export type Mode = "light" | "night" | "dark";

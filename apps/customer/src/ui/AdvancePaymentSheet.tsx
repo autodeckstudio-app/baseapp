@@ -3,7 +3,7 @@ import { Modal, Pressable, View } from "react-native";
 import { useExperienceTheme } from "@autodeck/ui/native";
 import { Button, T, rupees } from "./kit";
 import { PaymentSheetFrame } from "./PaymentSheetFrame";
-import { advanceDisclosureLines } from "../lib/advance-booking";
+import { ADVANCE_SPLIT_LINE } from "../lib/advance-booking";
 
 /** Pay-at-studio advance offer, shown BEFORE the booking is created.
  *  Presentation follows the collected design reference (Gauri mockup 8 Nov
@@ -13,8 +13,8 @@ import { advanceDisclosureLines } from "../lib/advance-booking";
  *  action and a Go back action. Money rules are owner-adopted (2 Nov 2026):
  *  the advance is 20% of the discounted service price including GST excluding
  *  pickup/drop, rounded up to the whole rupee; the balance is the exact
- *  remainder (packages/core/src/advance-split.ts). The no-show rule is
- *  disclosed before payment, as adopted. Rendered only when the caller's
+ *  remainder (packages/core/src/advance-split.ts). The cancellation
+ *  terms are said before payment. Rendered only when the caller's
  *  advance flow is enabled - ADVANCE_SPLIT_ENABLED stays OFF in this branch. */
 export type AdvancePaymentSheetProps = {
   visible: boolean;
@@ -28,6 +28,8 @@ export type AdvancePaymentSheetProps = {
   balancePaise: number;
   /** When true, note that pickup/drop charges come on top at the studio. */
   pickupFees: boolean;
+  /** The free time and the charge after it, said before paying. */
+  terms: string;
   busy: boolean;
   onPayAdvance: () => void;
   onGoBack: () => void;
@@ -45,7 +47,6 @@ function SheetMoneyRow({ label, value, last }: { label: string; value: string; l
 
 export function AdvancePaymentSheet(p: AdvancePaymentSheetProps) {
   const { colors } = useExperienceTheme();
-  const d = advanceDisclosureLines();
   useEffect(() => {
     const doc = (globalThis as { document?: { addEventListener: (t: string, l: (e: { key?: string }) => void) => void; removeEventListener: (t: string, l: (e: { key?: string }) => void) => void } }).document;
     if (!p.visible || !doc) return;
@@ -66,8 +67,8 @@ export function AdvancePaymentSheet(p: AdvancePaymentSheetProps) {
             <SheetMoneyRow label="Service balance at studio" value={rupees(p.balancePaise)} last />
           </View>
           <View style={{ gap: 6 }}>
-            <T role="caption" tone="secondary">{d.split}</T>
-            <T role="caption" tone="secondary">{d.noShow}</T>
+            <T role="caption" tone="secondary">{ADVANCE_SPLIT_LINE}</T>
+            <T role="caption" tone="secondary">{p.terms}</T>
             {p.pickupFees ? <T role="caption" tone="secondary">Pickup and drop charges are added to what you pay at the studio.</T> : null}
           </View>
           <Button style={{alignSelf:"stretch",marginBottom:0}} label={`Pay ${rupees(p.advancePaise)} advance`} busy={p.busy} disabled={p.busy} onPress={p.onPayAdvance} />

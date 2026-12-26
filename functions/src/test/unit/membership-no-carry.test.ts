@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { freshGrant } from "../../lib/membership-grant.js";
-import { upgradePricePaise, upgradePaysFullPrice, washesLostOnUpgrade, pickupsLostOnUpgrade, UPGRADE_PRICING_CONFIRMED } from "@autodeck/core";
+import { upgradePricePaise, upgradePaysFullPrice, washesLostOnUpgrade, pickupsLostOnUpgrade } from "@autodeck/core";
 
 const plan = (price: number, washes: number, pickups = 0) => ({ priceInPaise: price, includedWashes: washes, freePickups: pickups, prioritySlot: false, discountPercent: 0 });
 
@@ -14,8 +14,11 @@ describe("no washes carry forward (owner rule, 18 Oct)", () => {
   it("a new plan, renewal or upgrade starts from the plan's own numbers", () => {
     expect(freshGrant(plan(540000, 6, 3))).toMatchObject({ washesTotal: 6, washesUsed: 0, pickupsTotal: 3, pickupsUsed: 0 });
   });
-  it("freshGrant takes no previous membership, so nothing can be carried", () => {
-    expect(freshGrant.length).toBe(1);
+  it("freshGrant takes the plan and at most a wash paid today, never a previous membership", () => {
+    expect(freshGrant.length).toBe(2);
+    expect(freshGrant(plan(90000, 2), { jobId: "j", paise: 60000, day: "2026-12-26" } as never)).toMatchObject({ washesTotal: 2, washesUsed: 1 });
+    // An upgrade has a plan to end already: it never counts a wash as well.
+    for (const f of ["upgradeMembership", "adminUpgradeMembership"]) expect(readFileSync(join(__dirname, `../../functions/membership/${f}.ts`), "utf8")).toContain("freshGrant(plan),");
   });
   it("every place that sets washesTotal uses the plan's includedWashes", () => {
     const bad: string[] = [];
@@ -52,7 +55,6 @@ describe("upgrade price (owner rule: difference only if nothing used, else full 
     expect(washesLostOnUpgrade({ washesTotal: 4, washesUsed: 1 })).toBe(3); expect(washesLostOnUpgrade({ washesTotal: 4, washesUsed: 9 })).toBe(0);
     expect(pickupsLostOnUpgrade({ pickupsTotal: 3, pickupsUsed: 1 })).toBe(2); expect(pickupsLostOnUpgrade({})).toBe(0);
   });
-  it("is marked confirmed", () => { expect(UPGRADE_PRICING_CONFIRMED).toBe(true); });
 });
 
 describe("upgrade wiring", () => {

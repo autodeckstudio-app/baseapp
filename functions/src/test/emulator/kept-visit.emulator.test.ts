@@ -48,7 +48,7 @@ async function missed(kinds: ("washing" | "ppf")[], paid: boolean) {
   const [main, ...extra] = await Promise.all(kinds.map(service));
   const { booking } = (await createBooking.run({ data: { serviceId: main!.id, ...(extra.length ? { extraServiceIds: extra.map((s) => s.id) } : {}), vehicleId: car, vehicleCategory: "suv", studioId: STUDIO, scheduledDate: day(20 + (seq % 8)), scheduledTime: "11:00", idempotencyKey: uid("idem") }, auth: customer(who) } as never)) as { booking: Booking };
   const old = { scheduledAt: new Date(Date.now() - 1.5 * DAY).toISOString(), scheduledDate: day(-2), estimatedEndAt: new Date(Date.now() - 1.4 * DAY).toISOString(), estimatedEndDate: day(-2) };
-  const money = paid ? { noShowRule: "all", paymentStatus: "partial", advancePaidAt: new Date().toISOString() } : { paymentStatus: "unpaid", advancePaidAt: null, advancePaymentId: null };
+  const money = paid ? { paymentStatus: "partial", advancePaidAt: new Date().toISOString() } : { paymentStatus: "unpaid", advancePaidAt: null, advancePaymentId: null };
   await db.collection("bookings").doc(booking.id).update({ ...old, ...money });
   await db.collection("jobs").doc((await jobOf(booking.id)).id).update(old);
   if (!paid) for (const p of (await db.collection("payments").where("bookingId", "==", booking.id).get()).docs) await p.ref.delete();
@@ -81,13 +81,19 @@ describe("a car that did not come", () => {
     const b = await booking(v.id);
     expect(b.status).toBe("CANCELLED"); expect(b.cancellationFeePaise ?? 0).toBe(0);
   });
-  it("a paid wash waits too: nothing is refunded by itself, the customer cannot cancel it for money back, and staff can give it a time", async () => {
+  it("a paid wash waits too: nothing is refunded by itself, and staff can give it a time", async () => {
     const v = await missed(["washing"], true);
     expect(await booking(v.id)).toMatchObject({ status: "CONFIRMED", waitingSince: expect.any(String) });
-    await expect(cancelBooking.run({ data: { bookingId: v.id, reason: "Money back" }, auth: customer(v.who) } as never)).rejects.toThrow(/stays with it/);
     expect((await db.collection("refundRequests").where("bookingId", "==", v.id).get()).empty).toBe(true);
     await move(v.id, staff, 5);
     expect(await booking(v.id)).toMatchObject({ scheduledDate: day(5), waitingSince: null, bayId: "kept-wash" });
+  });
+  it("paid and kept: the customer can end it too, at the same charge as a late cancel", async () => {
+    const v = await missed(["ppf"], true);
+    await db.collection("payments").doc(`adv-${v.id}`).set({ id: `adv-${v.id}`, tenantId: TENANT, studioId: STUDIO, customerId: v.who, targetType: "booking", bookingId: v.id, jobId: null, amount: 20000, currency: "INR", status: "completed", method: "razorpay_payment_link", razorpayPaymentId: "pay_fixture", refundAmount: null });
+    await db.collection("bookings").doc(v.id).update({ advancePaymentId: `adv-${v.id}` });
+    await cancelBooking.run({ data: { bookingId: v.id, reason: "Not needed any more" }, auth: customer(v.who) } as never);
+    expect(await booking(v.id)).toMatchObject({ status: "CANCELLED", cancellationFeeStatus: "withheld", cancellationFeePaise: 10000 });
   });
   it("a visit in two kinds of bays gives both back, and gets both again with the new time", async () => {
     const v = await missed(["washing", "ppf"], true);

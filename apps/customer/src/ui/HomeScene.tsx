@@ -4,7 +4,6 @@
 import { useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { stage } from "@autodeck/ui/tokens";
-import { L } from "../lib/i18n";
 import { homeStage, type HomeAct, type HomeStep } from "../lib/home-stage";
 import { carShot, paintOf } from "../lib/car-shots";
 import type { HomeViewProps } from "./home-view";
@@ -55,6 +54,7 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
   const press: Record<string, () => void> = { shine: p.book?.onPress ?? p.onBook, protection: () => p.onCategory("paint"), health: () => p.onCategory("garage") };
   const noHistory = !event && (!p.cars.length || (p.care?.every((c) => c.value === null) ?? true));
   return <>
+    {p.clubToday}
     {p.banner ? <View style={{ gap: 12 }}>{p.banner}</View> : null}
     {p.stories ? <View style={{ marginHorizontal: -gutter }}>{p.stories(gutter)}</View> : null}
 

@@ -58,7 +58,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
           <div className="of-kv" key={r.key}>
             <span className="of-label">{r.label}</span>
             <span className="of-acts">
-              ₹{rupees(r.current)}
+              {formatPaise(r.current)}
               <button type="button" aria-label={`Edit ${r.label} price`} title="Edit price" className="of-link" onClick={() => setOpen(r.key)}>Change</button>
             </span>
           </div>
@@ -73,7 +73,7 @@ export function JobPriceEditor({ job, approvals }: { job: ServiceJob; approvals:
       <p className="of-soft">Only for this visit. {partialPaid ? `The customer has already paid ${formatPaise(j.offlineSettlement!.appliedPaise)}. You can only raise the price, and they pay the difference.` : "You can change it until they pay."} Now {formatPaise(job.totalAmount)}.</p>
       {parsed.map((r) => (
         <label className="of-named" key={r.key}>
-          <span className="of-label">{r.label} (now ₹{rupees(r.current)})</span>
+          <span className="of-label">{r.label} (now {formatPaise(r.current)})</span>
           <input inputMode="decimal" autoFocus={r.key === open} value={vals[r.key] ?? ""} placeholder={rupees(r.current)} onChange={(e) => setVals((v) => ({ ...v, [r.key]: e.target.value }))} aria-label={`${r.label} price in rupees`} />
           {r.bad ? <span className="of-error" role="alert">Enter an amount in rupees.</span> : null}
         </label>

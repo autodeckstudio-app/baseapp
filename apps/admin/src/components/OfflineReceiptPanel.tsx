@@ -10,7 +10,7 @@ type Obligation = { id: string; status: string; amountPaise: number; kind?: stri
 type Review = { cancelled: boolean; receipts: Receipt[]; obligations: Obligation[]; balanceDuePaise: number; officeReturnDuePaise: number };
 const METHOD: Record<Method, string> = { cash: "cash", upi_manual: "UPI", bank_transfer: "bank transfer" };
 /** Actual receipt register only. No provider collection, refund or automatic credit. */
-export function OfflineReceiptPanel({ jobId }: { jobId: string }) {
+export function OfflineReceiptPanel({ jobId, onlyIfUsed = false }: { jobId: string; /** A joined visit takes its money in one place, so this shows only what was already written here. */ onlyIfUsed?: boolean }) {
  const { user, claims } = useAdminAuth();
  const scope = [jobId, user?.uid, claims?.tenantId, claims?.role].join("|");
  const liveScope = useRef(scope); liveScope.current = scope;
@@ -68,6 +68,7 @@ export function OfflineReceiptPanel({ jobId }: { jobId: string }) {
  if (!allowed) return null;
  if (current && !error && current.balanceDuePaise <= 0 && !current.receipts.length && current.officeReturnDuePaise <= 0) return null; // nothing was or can be paid in parts
  const toSort = !!error || !!current && (current.receipts.length > 0 || current.officeReturnDuePaise > 0);
+ if (onlyIfUsed && !toSort) return null;
  return <details className="of-card of-block" open={toSort || undefined}>
   <summary>Paid in parts</summary>
   {error && <p role="alert">{error}</p>}

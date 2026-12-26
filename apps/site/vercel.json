@@ -2,6 +2,21 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [
     {
+      "source": "/services/pps",
+      "destination": "/services/sprayed-film",
+      "statusCode": 301
+    },
+    {
+      "source": "/services/ppf",
+      "destination": "/services/paint-protection",
+      "statusCode": 301
+    },
+    {
+      "source": "/services/ppc",
+      "destination": "/services/paint-protection-coating",
+      "statusCode": 301
+    },
+    {
       "source": "/services/paint-protection-film",
       "destination": "/services/paint-protection",
       "statusCode": 301

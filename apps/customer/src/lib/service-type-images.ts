@@ -14,6 +14,7 @@ const generated: Record<string, ImageSourcePropType> = {
   "Film aftercare": require("../../assets/imagery/service-types/film-aftercare.jpg"),
   "Paint sealant": require("../../assets/imagery/service-types/paint-sealant.jpg"),
   Ceramic: require("../../assets/imagery/service-types/ceramic.jpg"),
+  PPC: require("../../assets/imagery/service-types/ceramic.jpg"),
   PPF: require("../../assets/imagery/service-types/ppf.jpg"),
   PPS: require("../../assets/imagery/service-types/pps.jpg"),
   "Colour PPF": require("../../assets/imagery/service-types/colour-ppf.jpg"),

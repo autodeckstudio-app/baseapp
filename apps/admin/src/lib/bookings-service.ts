@@ -3,7 +3,7 @@
 import { collection, query, where, orderBy, limit, doc, getDoc, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { db } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Customer, Vehicle, Service, QuoteDraft } from "@autodeck/core";
+import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Customer, Vehicle, Service, QuoteDraft, RemovalTerms } from "@autodeck/core";
 
 const LIST_LIMIT = 300;
 export const BOOKINGS_LIST_LIMIT = LIST_LIMIT;
@@ -154,6 +154,21 @@ export async function adminCancelBooking(input: { bookingId: string; reason: str
   return res.data;
 }
 
+export type RemovalSummary = Pick<RemovalTerms, "serviceId" | "name" | "pricePaise" | "feePaise" | "refundPaise" | "totalPaise" | "duePaise"> & { refundWaiting?: boolean };
+
+/** Takes one service off a booking that goes on. `preview` only works out the money. */
+export async function removeBookingService(input: { bookingId: string; serviceId: string; feeAction: "charge" | "waive"; preview?: true; expected?: { feePaise: number; refundPaise: number; totalPaise: number } }): Promise<RemovalSummary> {
+  const { httpsCallable } = await import("firebase/functions");
+  const { functions } = await import("./firebase");
+  return (await httpsCallable<typeof input, RemovalSummary>(functions, "removeBookingService")(input)).data;
+}
+
+export async function approveServiceRefund(bookingId: string, removalId: string): Promise<void> {
+  const { httpsCallable } = await import("firebase/functions");
+  const { functions } = await import("./firebase");
+  await httpsCallable(functions, "approveServiceRefund")({ bookingId, removalId });
+}
+
 /** Admin-only: the office physically returned the money (cash/UPI by hand)
  * and records that fact. The callable clears the booking's refund-owed
  * obligation and marks the payment refunded - no provider money moves. */
@@ -171,7 +186,7 @@ export async function settleCancellationFee(bookingId: string, action: "collecte
 }
 
 export interface NoShowCandidate { key: string; chargePaise: number; refundPaise: number }
-export interface NoShowPreview { bookingId: string; capturedPaise: number; rule?: "all"; candidates: NoShowCandidate[]; policyNote: string }
+export interface NoShowPreview { bookingId: string; capturedPaise: number; candidates: NoShowCandidate[]; policyNote: string }
 
 export async function recordNoShowContact(bookingId: string, channel: "phone" | "whatsapp" | "in_person", note: string): Promise<void> {
   const { httpsCallable } = await import("firebase/functions");

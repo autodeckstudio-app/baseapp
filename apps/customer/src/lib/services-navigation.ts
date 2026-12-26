@@ -1,6 +1,7 @@
 import {
   SERVICE_HOMES,
   customerOfferingVisible,
+  isPpc,
   uniqueServices,
   type Service,
   type ServiceHomeKey,
@@ -22,6 +23,7 @@ export const HOME_COPY: Record<ServiceHomeKey, string> = {
 /** Short category summaries. Exact products, coverage and terms stay on the detail page. */
 export const FAMILY_COPY: Record<string, string> = {
   Ceramic: "Ceramic paint coatings",
+  PPC: "One thicker layer over the paint",
   PPF: "Film fitting, removal or replacement",
   PPS: "Spray-on paint protection",
   "Colour PPF": "Coloured and black protection films",
@@ -49,21 +51,12 @@ export const FAMILY_COPY: Record<string, string> = {
   "Paint sealant": "Paint sealants for shine and care",
   "Surface care": "Care for your car's surfaces",
 };
-export function familySummary(family: string): string {
-  return FAMILY_COPY[family] ?? `${family} for your car`;
-}
-/** Work-first detailing pages (owner-approved 12 Nov, refined same day): every detailing
- *  family page is the service itself - AutoDeck's fixed price is primary, and brand
- *  products that apply to the service sit inside the same page as Get quote options until
- *  the owner supplies brand prices. Presentation only; each record keeps its own target. */
-export function workFirstFamily(home: ServiceHomeKey | undefined, family: string | null | undefined): boolean {
-  return home === "detailing" && !!family;
-}
 /** Display grouping only. Product identity, price, eligibility and scope remain on the original record. */
 export function servicePlacement(
   s: Pick<Service, "id" | "name" | "category" | "description" | "customerMenu">,
 ): { home: ServiceHomeKey; family: string } | null {
-  if(s.customerMenu)return {home:s.customerMenu.home,family:s.customerMenu.family};
+  // A paint protection coating filed under Ceramic on the menu is still its own kind of work.
+  if(s.customerMenu)return {home:s.customerMenu.home,family:s.customerMenu.home==="paint"&&s.customerMenu.family==="Ceramic"&&isPpc(s.name)?"PPC":s.customerMenu.family};
   const n = s.name.toLowerCase(),
     d = (s.description ?? "").toLowerCase();
   if (s.category === "pickup") return null;
@@ -110,6 +103,7 @@ export function servicePlacement(
   if (s.category === "ppf") return { home: "paint", family: "PPF" };
   if (/\bpps\b|spray.on paint protection/.test(n))
     return { home: "paint", family: "PPS" };
+  if (["ceramic", "coating"].includes(s.category) && isPpc(s.name)) return { home: "paint", family: "PPC" };
   if (s.category === "ceramic") return { home: "paint", family: "Ceramic" };
   if (s.category === "coating") {
     const family = /fabric/.test(n)
@@ -145,6 +139,7 @@ export function referencePlacement(r: BrandEnquiry): {
 } {
   // Owner taxonomy (5 Nov): black/white/colour films live under
   // Modifications & Wraps > Colour PPF, not under Paint Protection.
+  if((r.customerMenu?r.customerMenu.home==="paint"&&r.customerMenu.family==="Ceramic":r.group==="coatings"&&!r.surface)&&isPpc(r.name))return{home:"paint",family:"PPC"};
   if(r.customerMenu)return r.customerMenu;
   if (r.surface === "colour-ppf")
     return { home: "modifications", family: "Colour PPF" };
@@ -192,29 +187,6 @@ export function referenceChoices(
             norm(s.name) === norm(`${r.brand ?? ""} ${r.name}`)),
       ),
   );
-}
-export function familyChoices(
-  home: ServiceHomeKey,
-  xs: Service[],
-  refs: BrandEnquiry[],
-): string[] {
-  return [
-    ...new Set([
-      ...(home === "paint"
-        ? ["Ceramic", "PPF", "PPS"]
-        : home === "modifications"
-          ? ["Colour PPF", "Wraps", "Window tint", "Accessories & styling"]
-          : []),
-      ...xs
-        .map(servicePlacement)
-        .filter((p) => p?.home === home)
-        .map((p) => p!.family),
-      ...refs
-        .map(referencePlacement)
-        .filter((p) => p.home === home)
-        .map((p) => p.family),
-    ]),
-  ];
 }
 export function routePath(
   params: Record<string, string | undefined>,
@@ -296,10 +268,4 @@ export function parentPath(path: ServicesPath): ServicesPath {
   }
   if (path.family) return { home: path.home };
   return {};
-}
-export function serviceSearch(s: Service, q: string): boolean {
-  const p = servicePlacement(s);
-  return `${s.name} ${s.brand ?? ""} ${p?.home ?? ""} ${p?.family ?? ""} ${s.description ?? ""}`
-    .toLowerCase()
-    .includes(q.trim().toLowerCase());
 }

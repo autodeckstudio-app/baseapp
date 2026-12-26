@@ -6,7 +6,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Protection } from "@autodeck/core";
+import { isPaintProtection, type Protection } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -69,7 +69,7 @@ export const updateProtection = onCall({ region: "asia-south1", enforceAppCheck:
     }
     // Scope repair is cosmetic-only: an insurance/FastTag/PUC/RC/warranty
     // record's legal scope is never edited through this path.
-    if (data.coverage !== undefined && existing.kind !== "ppf" && existing.kind !== "ceramic") {
+    if (data.coverage !== undefined && !isPaintProtection(existing.kind)) {
       throw new HttpsError("failed-precondition", "Coverage scope can only be corrected on PPF/ceramic records.");
     }
 

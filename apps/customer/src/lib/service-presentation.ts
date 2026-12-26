@@ -30,5 +30,3 @@ export function presentationCare(s:Source){
 }
 /** True when Good to know holds reviewed tips; false when it falls back to the service's exclusions. */
 export function presentationCareIsTips(s:Source){const row=reviewedPresentation(s);return !!(row&&Array.isArray((row as {care_notes?:string[]}).care_notes)&&(row as {care_notes?:string[]}).care_notes!.length)}
-export const presentationTitle=(s:Source)=>reviewedPresentation(s)?.proposed_title??s.name??'';
-export const presentationSummary=(s:Source)=>presentationScope(s).summary;

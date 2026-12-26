@@ -55,7 +55,8 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   }
   if(!moving&&serviceOnlineBookingIssue(service))throw new HttpsError('failed-precondition',service.customerMenu?.bookingMode==='walk_in'?'This check is walk-in only. No online slot is created.':'The studio must coordinate this service. Confirm timing before work.');
   if (!moving&&service.customerMenu?.priceMode==='inspection'&&!data.quoteJourneyId) throw new HttpsError('failed-precondition','Bring your car to the studio for inspection. Agree work and price before service.');
-  if (!service.active || service.catalogueEntryKind==='enquiry') {
+  // A visit already booked can still move when its service was priced after a look or is no longer sold.
+  if (!moving && (!service.active || service.catalogueEntryKind==='enquiry')) {
     throw new HttpsError("failed-precondition", "Service is not currently available.");
   }
 

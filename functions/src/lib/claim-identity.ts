@@ -44,8 +44,3 @@ export function hashClaimCode(normalized: string): string {
   return createHash("sha256").update(normalized, "utf8").digest("hex");
 }
 
-/** Deterministic idempotency key shared by counter intake and self-serve
- * signup: at most one customer identity per (tenant, email) can be created. */
-export function walkinEmailKeyId(tenantId: string, email: string): string {
-  return createHash("sha256").update(`${tenantId}\n${email}`, "utf8").digest("hex");
-}

@@ -14,6 +14,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { adminUpgradeMembershipSchema } from "../../schemas/membership.js";
 import { freshGrant } from "../../lib/membership-grant.js";
 import { endUpgradedMembership } from "../../lib/membership-upgrade.js";
+import { clubLateRule } from "../../lib/club-late-rule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const adminUpgradeMembership = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -27,6 +28,7 @@ export const adminUpgradeMembership = onCall({ region: "asia-south1", enforceApp
   const paymentRef = db.collection(COLLECTIONS.payments()).doc();
   const upiClaim = data.method === "upi_manual";
 
+  const lateRule = await clubLateRule(db, user.claims.tenantId, "staff");
   return db.runTransaction(async (tx) => {
     const customerSnap = await tx.get(db.collection(COLLECTIONS.customers()).doc(data.customerId));
     if (!customerSnap.exists) throw new HttpsError("not-found", "Customer not found.");
@@ -72,6 +74,7 @@ export const adminUpgradeMembership = onCall({ region: "asia-south1", enforceApp
       tier: plan.tier,
       status: upiClaim ? "pending" : "active",
       ...freshGrant(plan),
+      ...lateRule,
       upgradeFromMembershipId: current.id,
       startDate: upiClaim ? null : startDate,
       endDate: upiClaim ? null : endDate,

@@ -12,7 +12,7 @@ import { CarThumb } from "../../../ui/CarThumb";
 import {useVehiclePreference} from "../../../lib/active-vehicle";
 import { useState, useEffect, useRef } from "react";
 import { View } from "react-native";
-import { useLocalSearchParams, useNavigation, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useNavigation, useRouter } from "expo-router";
 import { collapseStaleBookEntries } from "../../../lib/back-nav";
 import { pickDay, comboFor } from "../../../lib/booking-ideas";
 import { useAuth } from "../../../hooks/useAuth";
@@ -24,7 +24,7 @@ import type { Service, Vehicle, VehicleCategory } from "@autodeck/core";
 // is the correct, intentional value here, unlike tenantId which must always
 // come from the authenticated user's own claims (see Phase 3G HANDOFF).
 import { FIRST_STUDIO_ID, normalizeSegment } from "@autodeck/core";
-import { calculateServicePrice, getServiceCatalogue } from "../../../lib/catalogue-service";
+import { calculateServicePrice, getServiceCatalogue, supplyFor } from "../../../lib/catalogue-service";
 import { Button, Loading, Notice, Screen, T, formatPlate, rupees } from "../../../ui/kit";
 
 export default function BookServiceScreen() {
@@ -34,6 +34,10 @@ export default function BookServiceScreen() {
   const [choosingVehicle,setChoosingVehicle]=useState(false);
   const [vehiclesLoaded,setVehiclesLoaded]=useState(false);
   const [dayMissed, setDayMissed] = useState(false);
+  // A real date opens the week that starts there (next visit, care wash). Anything else opens this week.
+  const later = typeof day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(day) && day > todayIST() ? day : null;
+  const [sooner, setSooner] = useState(false);
+  const from = later && !sooner ? later : todayIST();
   const router = useRouter();
   const navigation = useNavigation();
   useEffect(() => { const reset = collapseStaleBookEntries(navigation.getState() as never); if (reset) navigation.dispatch({ type: "RESET", payload: reset } as never); }, []);
@@ -91,22 +95,22 @@ export default function BookServiceScreen() {
   useEffect(() => {
     if (!extraIds || !serviceId || !service || service.priceOnRequest===true || serviceOnlineBookingIssue(service)) return;
     const ids=extraIds;
-    const warm = peekAvailability(serviceId, FIRST_STUDIO_ID, todayIST(), 7, ids);
+    const warm = peekAvailability(serviceId, FIRST_STUDIO_ID, from, 7, ids);
     if (warm) setSlots(warm.filter(s=>Date.parse(s.startAt)>Date.now()));
     setSlotsLoading(!warm);
     setSlotsError(false);
     setPickedSlot(null);
     let alive = true;
-    void getAvailability(serviceId, FIRST_STUDIO_ID, todayIST(), 7, ids)
+    void getAvailability(serviceId, FIRST_STUDIO_ID, from, 7, ids)
       .then((r) => { if (alive) setSlots(r.filter(s=>Date.parse(s.startAt)>Date.now())); })
       .catch(() => { if (alive) setSlotsError(true); })
       .finally(() => { if (alive) setSlotsLoading(false); });
     return () => { alive = false; };
-  }, [serviceId, service, retryTick,extrasKey]);
+  }, [serviceId, service, retryTick,extrasKey,from]);
 
   useEffect(()=>{
-    const want = day ? pickDay([...new Set(slots.map(s=>s.date))], day, todayIST()) : null;
-    setDayMissed(!!day && slots.length>0 && !want);
+    const want = day && !later ? pickDay([...new Set(slots.map(s=>s.date))], day, todayIST()) : null;
+    setDayMissed(!!day && !later && slots.length>0 && !want);
     setSelectedDate(cur=>want ?? (slots.some(s=>s.date===cur)?cur:slots[0]?.date??null));
   },[slots,day]);
 
@@ -158,6 +162,8 @@ export default function BookServiceScreen() {
   if(serviceOnlineBookingIssue(service))return <Screen appBar="Service information"><T role="title">{service.customerMenu?.bookingMode==='walk_in'?'Walk in for a first look':'Confirm timing with the studio'}</T><T>{service.customerMenu?.bookingMode==='walk_in'?'This initial check is free and walk-in only. Further diagnosis is separate.':'This service needs specialist coordination. No online slot is reserved here.'}</T><Button label="View service details" onPress={()=>router.replace({pathname:"/(tabs)/catalogue/[id]",params:{id:service.id}})}/></Screen>;
   if(pricedByRequest(service))return <Screen><Notice title="This one needs a price first" body="Answer two quick questions and we send your price." action={<Button label="Ask for a price" onPress={()=>router.replace({pathname:"/(tabs)/quote-request",params:{serviceId:service.id}})}/>}/></Screen>;
   if(service.priceOnRequest===true||service.customerMenu?.priceMode==="inspection")return <Screen appBar="Studio inspection"><T role="title">Bring your car for inspection</T><T>Agree the work and final price at the studio before service.</T><Button label="Studio details" onPress={()=>router.navigate("/(tabs)/help")}/></Screen>;
+  // None on the shelf: it is ordered first, and the time is picked once it is here.
+  if ([service.id, ...extraIds].some((x) => supplyFor(x) === "order")) return <Redirect href={{ pathname: "/(tabs)/book/order", params: { serviceId: service.id, ...(extraIds.length ? { extras: extraIds.join(",") } : {}), ...(requestedVehicleId ? { vehicleId: requestedVehicleId } : {}), ...(visitNote ? { notes: visitNote } : {}) } }} />;
   const names = [service.name, ...extraIds.map((id) => catalogue.find((s) => s.id === id)?.name ?? "Service unavailable")];
   const open = slots.filter((slot) => Date.parse(slot.startAt) > Date.now());
   const sameDay = open.length > 0 && open.every((slot) => slot.estimatedEndDate === slot.date);
@@ -187,12 +193,13 @@ export default function BookServiceScreen() {
       {vehiclesLoaded&&!vehiclesError&&!selectedVehicle&&vehicles.length>0?<Notice title="Choose a car before choosing a time" body={requestedVehicleId?"The car from this suggestion is no longer available. Choose one of your current saved cars to continue.":"Select the car for this booking."}/>:null}
       {selectedVehicle && !selectedVehicle.category ? <Notice title="Your car's size is missing" body="Add it once and every price fits your car." action={<Button label="Add car type" kind="quiet" onPress={() => router.push(`/(tabs)/garage/${selectedVehicle.id}`)} />} /> : null}
 
+      {later && !sooner && open.length > 0 ? <Button kind="quiet" label="See this week" style={{ alignSelf: "flex-end" }} onPress={() => setSooner(true)} /> : null}
       {dayMissed ? <T role="caption" tone="secondary">No free time {day === "weekend" ? "this weekend" : day} for this service. Showing the earliest day instead.</T> : null}
       {slotsError ? <Notice title="Can't load times" body="Check your connection and try again." action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} /> : null}
       {slotsLoading ? (
         <View style={{ gap: 12 }}><Ghost height={20} width={60} /><Ghost height={66} /><Ghost height={20} width={110} /><Ghost height={96} /></View>
       ) : slotsError ? null : open.length === 0 ? (
-        <Notice title="Fully booked this week" body="No free times in the next 7 days. Try again tomorrow or call the studio." />
+        <Notice title={from === todayIST() ? "Fully booked this week" : "No free times that week"} {...(from === todayIST() ? { body: "No free times in the next 7 days. Try again tomorrow or call the studio." } : { action: <Button kind="quiet" label="See this week" onPress={() => setSooner(true)} /> })} />
       ) : (
         <ServiceTimePicker key={selectedDate??'available'} slots={open} picked={pickedSlot} titled initialDate={selectedDate} onDayChange={date=>{setSelectedDate(date);setPickedSlot(null)}} onPick={slot=>{setPickedSlot(slot);setSizeError(null)}}/>
       )}

@@ -1,4 +1,3 @@
-export const KERAMIK_COMPARISON_SOURCE='https://keramikcarcare.com/';
 export const keramikSpecRows=[
  {key:'material',label:'What it is'},
  {key:'layer',label:'Layer'},

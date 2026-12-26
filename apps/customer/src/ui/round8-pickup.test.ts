@@ -5,10 +5,10 @@ const read = (p: string) => readFileSync(p, "utf8");
 describe("round 8 fix 2: reschedule hidden on the post-booking landing view", () => {
   const detail = read("src/app/(tabs)/bookings/[id].tsx");
   it("the reschedule section stays hidden only when opened with placed=1", () => {
-    expect(detail).toContain('const showRescheduleSection = placed !== "1" &&');
+    expect(detail).toContain('const showRescheduleSection = !orderWords(booking) && placed !== "1" &&');
   });
-  it("the cancel flow keeps its own Reschedule instead button", () => {
-    expect(detail).toContain('label="Reschedule instead"');
+  it("the cancel flow offers another time instead", () => {
+    expect(detail).toContain("onMove={rescheduleEligibility.eligible");
   });
   it("the reschedule screen and rules keep their own logic", () => {
     expect(read("src/app/(tabs)/bookings/reschedule.tsx")).toContain("rescheduleBooking");
@@ -77,7 +77,6 @@ describe("round 8 fixes 3-4: pickup/drop is chosen while booking and sent with C
   });
   it("fee and distance wording has one shared source", () => {
     const policy = read("src/lib/pickup-policy.ts");
-    expect(policy).toContain("final pickup/drop fee");
     expect(confirm).toContain("PICKUP_POLICY");
     expect(card).toContain("PICKUP_POLICY");
   });

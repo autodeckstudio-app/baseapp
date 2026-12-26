@@ -5,6 +5,7 @@ import { collection, onSnapshot, query, where, type Unsubscribe } from "firebase
 import { httpsCallable } from "firebase/functions";
 import type { Booking, QuoteCommand, QuoteJourney, QuotePhase } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import { waitsForPrice } from "../experience/booking-needs";
 import { db, functions } from "./firebase";
 
 export type ServiceQuote = Pick<QuoteJourney, "requestedReference" | "id" | "customerId" | "studioId" | "scope" | "phase" | "offer" | "version" | "findings" | "draft" | "history" | "officeAnswer"> & {
@@ -23,6 +24,12 @@ export async function getQuoteHistory(studioId: string, key: { vehicleId: string
 export async function sendQuoteCommand(q: ServiceQuote, command: QuoteCommand): Promise<ServiceQuote> {
   const r = await httpsCallable<unknown, ServiceQuote>(functions, "updateServiceQuote")({ id: q.id, expectedVersion: q.version, operationId: crypto.randomUUID(), command });
   return { ...q, ...r.data };
+}
+
+/** Bookings that wait for a first price. Equality filters only, so no composite index. */
+export function listenToAskedPrices(tenantId: string, onData: (rows: Booking[]) => void, onError: () => void): Unsubscribe {
+  return onSnapshot(query(collection(db, COLLECTIONS.bookings()), where("tenantId", "==", tenantId), where("priceOnRequest", "==", true)), (s) =>
+    onData(s.docs.map((d) => d.data() as Booking).filter(waitsForPrice).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))), onError);
 }
 
 /** Garage prices sent to customers who have not said yes or no. Equality filters only, so no composite index. */

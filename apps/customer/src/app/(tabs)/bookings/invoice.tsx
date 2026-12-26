@@ -143,7 +143,7 @@ export default function InvoiceScreen() {
   }
 
   const { split: gstSplitOn, cgst, sgst } = gstSplit(invoice);
-  const paid = invoiceIsPaid(invoice);
+  const paid = invoiceIsPaid(invoice), net = invoice.total - (invoice.removedLines ?? []).reduce((n, l) => n + l.amountPaise, 0);
   const statusLabel = invoice.settlementKind === "membership_covered" ? "Membership-covered" : invoice.status === "void" ? "Void" : paid ? "Paid" : "Issued";
 
   const docInput = { invoice, catalogue, studio: { name: STUDIO_INFO.name, address: STUDIO_INFO.address, phone: STUDIO_INFO.phone }, customer, vehicle };
@@ -153,7 +153,7 @@ export default function InvoiceScreen() {
         <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
           <View style={{ gap: 2 }}>
             <T role="caption" tone="secondary">{invoice.invoiceNumber}</T>
-            <T role="title">{rupees(invoice.total)}</T>
+            <T role="title">{rupees(net)}</T>
           </View>
           <Chip label={statusLabel} tone={paid ? "premium" : "neutral"} />
         </View>
@@ -164,7 +164,7 @@ export default function InvoiceScreen() {
         // Server PDF when this bill has one, else the bill in its own tab with Save as PDF.
         const id = invoice.id;
         setPdfBusy(true);
-        void downloadInvoiceWeb(buildInvoiceHtml(docInput), invoice.pdfStatus === "ready" ? () => getInvoicePdfUrl(id) : null).finally(() => setPdfBusy(false));
+        void downloadInvoiceWeb(buildInvoiceHtml(docInput), invoice.pdfStatus === "ready" && !invoice.removedLines?.length ? () => getInvoicePdfUrl(id) : null).finally(() => setPdfBusy(false));
       }} />
       <Button kind="quiet" icon="share" label="Share" onPress={() => {
         const text = invoiceShareText({ number: invoice.invoiceNumber, totalPaise: invoice.total, studioName: STUDIO_INFO.name, studioPhone: STUDIO_INFO.phone });
@@ -180,7 +180,7 @@ export default function InvoiceScreen() {
 
   return (
     <Screen onBack={originBack} header={<ObjectHeader object="document" title="Bill"/>}>
-      <Pane pad="inset"><View style={{gap:10}}><T role="caption" tone="secondary">{invoice.invoiceNumber}</T><T role="title">{rupees(invoice.total)}</T><View style={{alignSelf:"flex-start"}}><Chip label={statusLabel} tone={paid ? "premium" : "neutral"}/></View></View></Pane>
+      <Pane pad="inset"><View style={{gap:10}}><T role="caption" tone="secondary">{invoice.invoiceNumber}</T><T role="title">{rupees(net)}</T><View style={{alignSelf:"flex-start"}}><Chip label={statusLabel} tone={paid ? "premium" : "neutral"}/></View></View></Pane>
       <View style={{ backgroundColor: IVORY, borderRadius: 24, padding: compact?20:28, gap: 20, width: "100%", maxWidth: 720, alignSelf: "center" }}>
         {/* Header: brand left, invoice identity right */}
         <View style={{ flexDirection: "column", alignItems: "flex-start", gap: 16 }}>

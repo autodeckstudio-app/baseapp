@@ -1,7 +1,7 @@
 import type{Firestore,Transaction,DocumentReference}from'firebase-admin/firestore';
 import type{AuthorizedUser}from'@autodeck/auth';
 import { COLLECTIONS } from "@autodeck/database";
-import{cancellationTerms,visitCancellationFee,type ServiceJob}from'@autodeck/core';
+import{visitCancellationFee,type ServiceJob}from'@autodeck/core';
 import{HttpsError}from'firebase-functions/v2/https';
 import{z}from'zod';
 import{assertRole}from'../middleware/auth.js';
@@ -21,9 +21,8 @@ export async function readVisitCoveredCancellationReview(tx:Transaction,db:Fires
     !['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED'].includes(target.job.status)||target.job.settlementKind!=='membership_covered'||
     line.amountPaise!==0||line.appliedPaise!==0||!line.invoiceId||scope.visit.transportJobId===jobId||
     target.member.transportRequested||target.member.pickupFee||target.member.dropFee||target.booking['combinedReturn']||target.booking['visitServiceReturnId'])return fail();
-  let categories=target.booking['cancelCategories']??[];if(!categories.length){const service=(await tx.get(db.collection(COLLECTIONS.services()).doc(target.job.serviceId))).data();categories=[String(service?.['category']??'')];}
   const scheduledAtMs=Date.parse(target.booking['scheduledAt']);if(!Number.isFinite(scheduledAtMs))return fail();
-  const policy=cancellationTerms({categories,totalPaise:0,scheduledAtMs,nowMs:Date.now()}),fee=visitCancellationFee(scope.visit,scope.members.map(m=>m.member),jobId,policy.feePaise);
+  const fee=visitCancellationFee(scope.visit,scope.members.map(m=>m.member),jobId,0);
   if(fee.feePaise>0)return fail();
   const linked=await readCoveredLink(db,tx,target.job),membershipRef=db.collection(COLLECTIONS.memberships()).doc(linked.membershipId),membership=(await tx.get(membershipRef)).data();
   const usages=await tx.get(membershipRef.collection('usage').where('jobId','==',jobId).limit(3));

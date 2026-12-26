@@ -57,7 +57,7 @@ describe("Home Track target", () => {
   });
 });
 
-import { groupByMonth, daysUntilLabel } from "./bookings-view";
+import { groupByMonth } from "./bookings-view";
 describe("past visits by month", () => {
   const b = (d: string) => ({ scheduledDate: d, scheduledAt: `${d}T10:00:00Z` });
   it("groups newest month first, newest visit first inside", () => {
@@ -67,15 +67,6 @@ describe("past visits by month", () => {
   });
   it("gives nothing for no visits", () => expect(groupByMonth([])).toEqual([]));
 });
-describe("days until a visit", () => {
-  it("names today, tomorrow and later", () => {
-    expect(daysUntilLabel("2026-10-17", "2026-10-17")).toBe("Today");
-    expect(daysUntilLabel("2026-10-18", "2026-10-17")).toBe("Tomorrow");
-    expect(daysUntilLabel("2026-10-22", "2026-10-17")).toBe("In 5 days");
-    expect(daysUntilLabel("2026-10-10", "2026-10-17")).toBe("Date has passed");
-  });
-});
-
 describe("booking rows name the booked service", () => {
   it("never print a bare Service visit on a row", () => {
     const s = read("app/(tabs)/bookings/index.tsx");

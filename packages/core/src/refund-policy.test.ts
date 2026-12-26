@@ -1,15 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { canConfirmLargeRefund, needsSecondApproval, secondApprovalBasisPaise, noShowRetainedPaise, refundStartDeadline, refundStartOverdue, SECOND_APPROVAL_ABOVE_PAISE } from "./refund-policy.js";
+import { canConfirmLargeRefund, needsSecondApproval, secondApprovalBasisPaise, refundStartDeadline, refundStartOverdue, SECOND_APPROVAL_ABOVE_PAISE } from "./refund-policy.js";
 
-describe("refund policy (rules A to E)", () => {
-  it("A: keeps 20% of the service price on a no-show", () => {
-    expect(noShowRetainedPaise(60_000)).toBe(12_000);
-    expect(noShowRetainedPaise(1_200_000)).toBe(240_000);
-    expect(noShowRetainedPaise(333)).toBe(67);
-    expect(noShowRetainedPaise(0)).toBe(0);
-    expect(noShowRetainedPaise(-5)).toBe(0);
-    expect(noShowRetainedPaise(10.5)).toBe(0);
-  });
+describe("refund policy (rules B to E)", () => {
   it("C: only person-made refunds above Rs 5,000 need a second confirmation", () => {
     expect(SECOND_APPROVAL_ABOVE_PAISE).toBe(500_000);
     expect(needsSecondApproval(500_000, "admin-1")).toBe(false);

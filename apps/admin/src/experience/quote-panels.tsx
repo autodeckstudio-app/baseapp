@@ -3,13 +3,16 @@
 // One price in the side panel: what the team found, the price, and what the customer said. Nothing here
 // works out a price: the server adds up the lines, and the customer's yes is for that exact price.
 import { useState, type ReactNode } from "react";
-import { QUOTE_CHANNEL_LABEL, QUOTE_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, askedWork, quoteDraftSubtotal, referenceServiceFamily, type Booking, type QuoteCommand, type QuoteDraftLine, type QuoteTimelineEntry, type Service } from "@autodeck/core";
+import { closedByOffice, QUOTE_CHANNEL_LABEL, QUOTE_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, askedWork, quoteDraftSubtotal, referenceServiceFamily, type Booking, type QuoteCommand, type QuoteDraftLine, type QuoteTimelineEntry, type Service } from "@autodeck/core";
 import { formatPaise } from "../lib/format";
 import type { GaragePriceRow } from "../lib/office-queues";
+import type { HalfPaid } from "../lib/orders-service";
 import type { ServiceQuote } from "../lib/quotes-service";
+import { DropRequest } from "../components/DropRequest";
 import { AnswerCard } from "./office-answer";
 import { sentAt } from "./garage-quotes";
-import { Fold, Named, Note, Row, Rows, Sec } from "./office-kit";
+import { Fold, Named, Note, Row, Rows, Sec, Tick } from "./office-kit";
+import { TakeHalf } from "./TakeHalf";
 import { SidePanel } from "./SidePanel";
 import { Said, useSaving } from "./use-saving";
 import { WORK_TIMES } from "./write-price";
@@ -100,7 +103,7 @@ export function PastQuotes({ quote, load }: { quote: Pick<ServiceQuote, "id" | "
   );
 }
 
-type Draft = { price: string; minutes: string; included: string; excluded: string; serviceId: string };
+type Draft = { price: string; minutes: string; included: string; excluded: string; serviceId: string; mustOrder?: boolean };
 /** The offer as the server expects it, or the first thing to fix. */
 export function offerFrom(q: ServiceQuote, d: Draft, services: Service[]): { command: QuoteCommand } | { error: string } {
   const lines = q.draft?.state === "with_office" ? q.draft.lines.map((l) => ({ kind: l.kind, label: l.label, amountPaise: l.amountPaise })) : null;
@@ -112,13 +115,13 @@ export function offerFrom(q: ServiceQuote, d: Draft, services: Service[]): { com
   if (!d.included.trim()) return { error: "Say what the price includes." };
   return { command: {
     kind: "offer", ...(!lines && q.scope.serviceId === null && chosen ? { binding: { serviceId: chosen.id, productKey: chosen.productKey ?? null, coverage: chosen.name } } : {}),
-    offer: { revision: (q.offer?.revision ?? 0) + 1, totalPaise: lines ? quoteDraftSubtotal(lines) : Math.round(Number(text) * 100), workingMinutes: Number(d.minutes), included: d.included.trim(), excluded: d.excluded.trim(), termsVersion: TERMS, ...(lines ? { lines } : {}) },
+    offer: { revision: (q.offer?.revision ?? 0) + 1, totalPaise: lines ? quoteDraftSubtotal(lines) : Math.round(Number(text) * 100), workingMinutes: Number(d.minutes), included: d.included.trim(), excluded: d.excluded.trim(), termsVersion: TERMS, ...(lines ? { lines } : {}), ...(d.mustOrder ? { mustOrder: true } : {}) },
   } };
 }
 
 function OfferForm({ quote: q, services, busy, onSend, label }: { quote: ServiceQuote; services: Service[]; busy: boolean; onSend: (c: QuoteCommand) => void; label: string }) {
   const lines = q.draft?.state === "with_office" ? q.draft.lines : null;
-  const [d, setD] = useState<Draft>({ price: "", minutes: "", included: lines ? lines.map((l) => l.label).join(", ") : q.offer?.included ?? "", excluded: q.offer?.excluded ?? "", serviceId: "" });
+  const [d, setD] = useState<Draft>({ price: "", minutes: "", included: lines ? lines.map((l) => l.label).join(", ") : q.offer?.included ?? "", excluded: q.offer?.excluded ?? "", serviceId: "", mustOrder: q.offer?.mustOrder === true });
   const [problem, setProblem] = useState("");
   const family = q.requestedReference ? referenceServiceFamily(q.requestedReference) : "ceramic";
   const time = <select className="of-field" aria-label="How long the work takes" disabled={busy} value={d.minutes} onChange={(e) => setD({ ...d, minutes: e.target.value })}><option value="">How long</option>{WORK_TIMES.map(([m, w]) => <option key={m} value={m}>{w}</option>)}</select>;
@@ -128,6 +131,8 @@ function OfferForm({ quote: q, services, busy, onSend, label }: { quote: Service
       {lines ? time : <div className="of-price-time"><input className="of-field" inputMode="decimal" aria-label="Full price in rupees" placeholder="₹ Full price" disabled={busy} value={d.price} onChange={(e) => setD({ ...d, price: e.target.value })} />{time}</div>}
       <Named name="What it includes"><textarea className="of-field" rows={2} maxLength={2000} disabled={busy} value={d.included} onChange={(e) => setD({ ...d, included: e.target.value })} /></Named>
       <Named name="Not included"><input className="of-field" maxLength={2000} disabled={busy} value={d.excluded} placeholder="Old damage, extra parts" onChange={(e) => setD({ ...d, excluded: e.target.value })} /></Named>
+      <Tick on={d.mustOrder === true} label="We must order something for this" disabled={busy} onChange={(v) => setD({ ...d, mustOrder: v })} />
+      {d.mustOrder ? <p className="of-soft">They pay 50% after they say yes. They pick a time once it is here.</p> : null}
       {problem ? <p role="alert" className="of-error">{problem}</p> : null}
       <button type="submit" className="of-go" disabled={busy}>{busy ? "Sending" : label}</button>
     </form>
@@ -139,7 +144,7 @@ export const quoteCar = (q: ServiceQuote) => [q.vehicle?.make, q.vehicle?.model]
 export const quoteWork = (q: ServiceQuote) => (q.requestedReference ? [q.requestedReference.brand, q.requestedReference.name].filter(Boolean).join(" ") : q.service?.name ?? askedWork(q.scope.coverage).work);
 
 /** A price a customer asked for. */
-export function ServiceQuotePanel({ quote: q, services, open, onClose, send, load, reach }: { quote: ServiceQuote | null; services: Service[]; open: boolean; onClose: () => void; send: (q: ServiceQuote, c: QuoteCommand) => Promise<unknown>; load: (key: HistoryKey) => Promise<PastQuote[]>; reach?: ReactNode }) {
+export function ServiceQuotePanel({ quote: q, services, open, onClose, send, load, reach, order }: { quote: ServiceQuote | null; /** Said yes to work we must order: the Office takes the half. */ order?: (q: ServiceQuote, method: HalfPaid) => Promise<unknown>; services: Service[]; open: boolean; onClose: () => void; send: (q: ServiceQuote, c: QuoteCommand) => Promise<unknown>; load: (key: HistoryKey) => Promise<PastQuote[]>; reach?: ReactNode }) {
   const { busy, said, run } = useSaving();
   if (!q) return null;
   const act = (c: QuoteCommand, done: string) => void run(() => send(q, c), done);
@@ -153,12 +158,14 @@ export function ServiceQuotePanel({ quote: q, services, open, onClose, send, loa
       {(draft?.findings || q.findings) ? <Note title="What the team found">{draft?.findings || q.findings}</Note> : null}
       {waiting && draft ? <PriceLines lines={draft.lines} /> : q.offer?.lines?.length ? <PriceLines lines={q.offer.lines} /> : q.offer ? <div className="of-card of-sum"><div className="of-sum-all"><span>{q.phase === "offered" ? "Price sent" : "Last price"}</span><b>{formatPaise(q.offer.totalPaise)}</b></div></div> : null}
       <Said said={said} />
+      {q.phase === "accepted" && q.offer?.mustOrder && order ? <TakeHalf totalPaise={q.offer.totalPaise} take={(method) => order(q, method)} /> : null}
       {waiting && draft ? <>{form("Send to the customer")}<SendBack busy={busy} onSend={(note) => act({ kind: "return_draft", draftRevision: draft.revision, note }, "Sent back to the team.")} /></>
         : q.phase === "requested" || q.phase === "inspection_completed" ? form("Send the price")
         : q.phase === "offered" && q.offer ? <><AnswerCard amount={q.offer.totalPaise} save={(yes, channel, note) => send(q, { kind: "office_answer", decision: yes ? "accept" : "decline", offerRevision: q.offer?.revision ?? 0, channel, note })} /><Fold title="Send a new price">{form("Send the new price")}</Fold></>
-        : q.phase === "declined" ? <><Rows><Row onPress={() => { if (!busy) act({ kind: "reopen" }, "Asked again, at the same price."); }} title="They changed their mind?" sub="Same price, nothing starts yet" end="Ask again" /></Rows><Fold title="Send a new price">{form("Send the new price")}</Fold></> : null}
+        : q.phase === "declined" ? <>{q.offer && !closedByOffice(q) ? <Rows><Row onPress={() => { if (!busy) act({ kind: "reopen" }, "Asked again, at the same price."); }} title="They changed their mind?" sub="Same price, nothing starts yet" end="Ask again" /></Rows> : null}<Fold title={q.offer ? "Send a new price" : "Send a price after all"}>{form("Send the new price")}</Fold></> : null}
       {draft?.state === "returned" && draft.returnNote ? <Note title="Sent back to the team">{draft.returnNote}</Note> : null}
-      {q.officeAnswer ? <Note title={`Answered ${QUOTE_CHANNEL_LABEL[q.officeAnswer.channel].toLowerCase()}`}>{q.officeAnswer.note}</Note> : null}
+      {q.officeAnswer ? <Note title={`Answered ${QUOTE_CHANNEL_LABEL[q.officeAnswer.channel].toLowerCase()}`}>{q.officeAnswer.note !== QUOTE_CHANNEL_LABEL[q.officeAnswer.channel] ? q.officeAnswer.note : null}</Note> : null}
+      {q.phase !== "declined" && q.phase !== "visit_booked" ? <DropRequest word="Say no" ask="The request closes and the customer is told. You can still send a price later." yes="Yes, say no" done="Closed. The customer is told." act={() => send(q, { kind: "close" })} /> : null}
       <Rows><Row href={`/customers/${q.customerId}`} title={q.customer?.name ?? "Customer"} sub="Calls, messages, bills" end="Open" /></Rows>
       {q.history?.length ? <Fold title="Step by step"><QuoteTimeline history={q.history} /></Fold> : null}
       <PastQuotes quote={q} load={load} />

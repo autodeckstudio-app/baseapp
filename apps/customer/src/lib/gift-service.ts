@@ -2,7 +2,7 @@ import { httpsCallable } from "firebase/functions";
 import type { GiftState } from "@autodeck/core";
 import { functions } from "./firebase";
 
-export interface GiftView { id: string; serviceId?:string;serviceName?:string|undefined; state: GiftState; tail: string; amountPaise: number; expiresAt: string | null; purchasedAt: string | null; redeemedAt: string | null; refundRequested: boolean; refundable: boolean }
+export interface GiftView { id: string; serviceId?:string;serviceName?:string|undefined; state: GiftState; tail: string; amountPaise: number; expiresAt: string | null; purchasedAt: string | null; redeemedAt: string | null; refundRequested: boolean; refundable: boolean; earned?: { why: "care" | "friend"; fromDay: string | null; vehicleId: string | null; weekdaysOnly: boolean } | null; byMessage?: boolean }
 /** What a gift costs today. Set by the server; the app only shows it. */
 export interface GiftOffer { amountPaise: number;serviceId?:string;serviceName?:string|undefined;home?:"washing"|"detailing" }
 

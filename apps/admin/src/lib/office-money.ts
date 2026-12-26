@@ -20,6 +20,11 @@ export const SPENT_WITH: Record<ExpensePaidVia, string> = { CASH: "Cash", UPI: "
 export const isWaiting = (p: Payment): boolean => p.status === "pending" || p.status === "processing";
 /** Only a UPI payment the customer says they made needs the owner to look in the account. */
 export const needsConfirm = (p: Payment): boolean => isWaiting(p) && p.method === "upi_manual";
+/** Online payments that did not go through in the last 2 days and were not paid another way since. Older ones need nothing. */
+export const failedLately = (payments: Payment[], now: number): number => {
+  const same = (a: Payment, b: Payment) => (["jobId", "bookingId", "membershipId", "giftId", "storeOrderId"] as const).some((k) => !!a[k] && a[k] === b[k]);
+  return payments.filter((p) => p.status === "failed" && now - Date.parse(p.createdAt) < 48 * 3600_000 && !payments.some((x) => x.status === "completed" && x.createdAt >= p.createdAt && same(p, x))).length;
+};
 export const wasReturned = (p: Payment): boolean => p.status === "refunded" || p.status === "partially_refunded" || !!p.externalReturnRecordId;
 
 /** "Went home today", "Waiting 3 days". */

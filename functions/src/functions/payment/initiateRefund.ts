@@ -6,7 +6,8 @@ import { randomUUID } from "node:crypto";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { getFirestore } from "firebase-admin/firestore";
-import type { Payment } from "@autodeck/core";
+import type { Payment, ServiceJob } from "@autodeck/core";
+import { countedWashHold } from "../../lib/counted-wash.js";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -119,6 +120,8 @@ export const initiateRefund = onCall({ region: "asia-south1", secrets: ["RAZORPA
       throw new HttpsError("permission-denied", "Cross-tenant access denied.");
     }
     if(freshPayment.bookingId){const linked=(await tx.get(db.collection(COLLECTIONS.bookings()).doc(freshPayment.bookingId))).data();if(linked?.['combinedPayment']&&!isLateCapture(linked,freshPayment))throw new HttpsError('failed-precondition','Combined payments require the original-method allocation review.');}
+    const held = freshPayment.jobId ? await countedWashHold(tx, db, (await tx.get(db.collection(COLLECTIONS.jobs()).doc(freshPayment.jobId))).data() as ServiceJob | undefined) : null;
+    if (held) throw new HttpsError("failed-precondition", held);
     if (freshPayment.externalReturnRecordId) {
       throw new HttpsError("failed-precondition", "Owner-reported external return recorded; provider refunds are blocked for reconciliation.");
     }

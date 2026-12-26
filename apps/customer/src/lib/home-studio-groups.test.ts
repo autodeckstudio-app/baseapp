@@ -22,7 +22,6 @@ describe("Home studio, club and follow groups", () => {
     expect(h).toContain('icon: "call"');
     expect(h).toContain('icon: "whatsapp"');
   });
-  it("legacy phone name maps to call, not the chat bubble", () => expect(read("ui/NavIcon.tsx")).toContain('name === "phone") return "call"'));
 });
 
 it("home studio card omits address only, canonical help/directions source remains",()=>{const home=read("ui/HomeScene.tsx");expect(home).not.toContain("{p.studio.address}");expect(home).toContain("p.studio.hours");expect(home).toContain("onPress={b.onPress}");});

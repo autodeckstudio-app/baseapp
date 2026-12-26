@@ -29,6 +29,6 @@ export const settleOfflineReturn=onCall(options,async request=>{
   const now=new Date().toISOString();tx.create(record,{id:record.id,receiptId:data.receiptId,jobId:o.jobId,tenantId:o.tenantId,studioId:o.studioId,customerId:o.customerId,amountPaise:o.amountPaise,method:data.method,note:data.note,recordedBy:user.uid,createdAt:now});
   if(bookingRef&&booking)tx.update(bookingRef,{manualRefundDuePaise:0,refundedPaise:(booking.refundedPaise??0)+o.amountPaise,updatedAt:now});
   tx.update(ref,{status:'returned',returnedAt:now});tx.update(jobRef,{offlineSettlement:{...job.offlineSettlement,officeReturnDuePaise:job.offlineSettlement.officeReturnDuePaise-o.amountPaise},updatedAt:now});
-  writeAuditLog(tx,{action:'payment.offline_returned',entityType:'Payment',entityId:record.id,user,studioId:o.studioId,after:{amountPaise:o.amountPaise,note:data.note}});return{alreadyReturned:false};
+  writeAuditLog(tx,{action:'payment.offline_returned',entityType:'Payment',entityId:record.id,user,studioId:o.studioId,after:{amountPaise:o.amountPaise,note:data.note},metadata:{customerId:o.customerId,bookingId:o.bookingId??job.bookingId??null}});return{alreadyReturned:false};
  });
 });

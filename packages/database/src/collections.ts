@@ -54,6 +54,12 @@ export const COLLECTIONS = {
   expenses: () => "expenses",
   inventoryItems: () => "inventoryItems",
   inventoryTxns: () => "inventoryTxns",
+  // Products we sell and buy from a vendor, counted in cars (doc id == serviceId). Office only: default-deny rules.
+  productStock: () => "productStock",
+  // productSupply/{tenantId}: per service, in stock or ordered for the car. Never a count. Read by functions only.
+  productSupply: () => "productSupply",
+  // Who we buy from. Office only: default-deny rules.
+  vendors: () => "vendors",
   papers: () => "papers",
   // Customer copy of each car paper (doc id == paperId), without reviewer, staff notes or staff transcriptions.
   customerPapers: () => "customerPapers",

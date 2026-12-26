@@ -3,7 +3,7 @@
 // Bookings: what waits for the office first, then one day or every date, with how full the week is beside it.
 import type { ReactNode } from "react";
 import type { BookingStatus } from "@autodeck/core";
-import { StaffAlertsNotice } from "../components/StaffAlertsNotice";
+import { DropPriceRequest } from "../components/DropRequest";
 import { formatDayLong, shiftDay } from "../lib/format";
 import { statusLabel } from "../lib/status-label";
 import { Seg, VisitRows, type VisitRow } from "./floor-view";
@@ -13,9 +13,9 @@ import { OfficeIcon } from "./OfficeIcon";
 export const BOOKING_STATUSES: BookingStatus[] = ["PENDING", "CONFIRMED", "ACTIVE", "COMPLETED", "CANCELLED", "EXPIRED"];
 export type BookingFilters = { status: BookingStatus | ""; date: string; serviceId: string; search: string };
 
-export function BookingsView({ today, filters: f, onFilter, services, waiting, rows, cancelled, codeNote, older, onOpen, onOlder, onAdd, children }: {
+export function BookingsView({ today, filters: f, onFilter, services, waiting, onDrop, rows, cancelled, codeNote, older, onOpen, onOlder, onAdd, children }: {
   today: string; filters: BookingFilters; onFilter: (next: Partial<BookingFilters>) => void; services: [string, string][];
-  waiting: { id: string; title: string; sub: string; need: string }[]; rows: VisitRow[]; cancelled: VisitRow[]; codeNote: string | null; older: boolean;
+  waiting: { id: string; title: string; sub: string; need: string; /** An unpaid price request the office can say no to here. */ canDrop?: boolean }[]; onDrop: (input: { bookingId: string; reason: string; feeAction: "waive" }) => Promise<unknown>; rows: VisitRow[]; cancelled: VisitRow[]; codeNote: string | null; older: boolean;
   onOpen: (id: string) => void; onOlder: () => void; onAdd: () => void; /** The week plan. */ children: ReactNode;
 }) {
   const day = f.date !== "", narrowed = !!(f.status || f.serviceId || f.search.trim());
@@ -27,8 +27,7 @@ export function BookingsView({ today, filters: f, onFilter, services, waiting, r
         <input className="of-field of-find of-find--last" type="search" aria-label="Search" placeholder="Name, plate or booking ID" value={f.search} onChange={(e) => onFilter({ search: e.target.value })} />
         <button type="button" className="of-go of-go--small" onClick={onAdd}>Add booking</button>
       </div>
-      <StaffAlertsNotice />
-      {waiting.length ? <Sec title="Waiting for you"><Rows>{waiting.map((w) => <Row key={w.id} onPress={() => onOpen(w.id)} title={w.title} sub={w.sub} end={w.need} tone="late" />)}</Rows></Sec> : null}
+      {waiting.length ? <Sec title="Waiting for you"><Rows>{waiting.map((w) => <div key={w.id} className="of-asks"><Row onPress={() => onOpen(w.id)} title={w.title} sub={w.sub} end={w.canDrop ? "Price" : w.need} tone={w.canDrop ? "go" : "late"} />{w.canDrop ? <DropPriceRequest bookingId={w.id} drop={onDrop} /> : null}</div>)}</Rows></Sec> : null}
       <div className="of-cols">
         <div className="of-stack">
           <div className="of-filters">

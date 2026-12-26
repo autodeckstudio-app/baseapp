@@ -172,16 +172,3 @@ export function planVisit(input: VisitPlanInput): VisitPlan | null {
   if (collectionEstimateAt === null) throw new Error("A planned visit has no collection estimate.");
   return { arrivalAt: input.arrivalAt.toISOString(), lines, collectionEstimateAt };
 }
-
-/** Latest estimated completion among the retained lines of an EXISTING plan, at the times already planned.
- *  Read-only: it does not replan, move or reassign the remaining stages, release capacity, or apply any fee,
- *  refund or cancellation rule. Replanning after a cart change is a separate planVisit call. Null when no line is
- *  retained; throws on a removed id that is not in the plan. */
-export function visitCollectionEstimate(plan: VisitPlan, removedServiceIds: readonly string[]): string | null {
-  const inPlan = new Set(plan.lines.map((l) => l.serviceId));
-  for (const id of removedServiceIds) {
-    if (!inPlan.has(id)) throw new RangeError(`Service ${id} is not in this plan.`);
-  }
-  const removed = new Set(removedServiceIds);
-  return collectionEstimate(plan.lines.map((l) => ({ estimatedEndAt: l.estimatedCompletionAt, retained: !removed.has(l.serviceId) })));
-}

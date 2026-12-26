@@ -1,6 +1,6 @@
 # python stage.py <car glb> <prefix> <spp> <what,..>: the customer app's studio scenes of one real car.
 # hero, side: lit and dark, each in white and in black paint (any colour is mixed later). cover: the orange cover coming off.
-import sys,os; S='/work/cars'
+import sys,os; S='/tmp/claude-0/s/562818171296/scratchpad/rc'
 car,pre,spp,what=sys.argv[1:5]; K=float(os.environ.get('K','1')); sys.argv=['render.py',car,pre,spp,'']
 src=open(S+'/render.py').read(); src=src[:src.index("V={'three'")]; exec(src)
 from bpy_extras.object_utils import world_to_camera_view as wv
@@ -14,7 +14,7 @@ def paint_all(c,tag):
 BASE={o.name:(o.data.energy) for o in bpy.data.objects if o.type=='LIGHT'}; BG=s.world.node_tree.nodes['Background'].inputs[1].default_value
 def mode(on):
     for n,e in BASE.items():
-        if n in bpy.data.objects: bpy.data.objects[n].data.energy=e if on else {'rim':46,'rim2':34}.get(n,.6 if n in('top','side','front') else 0)
+        if n in bpy.data.objects: bpy.data.objects[n].data.energy=e if on else {'rim':80,'rim2':55,'fill':16}.get(n,.6 if n in('top','side','front') else 0)
     s.world.node_tree.nodes['Background'].inputs[1].default_value=BG if on else .008
     for i in range(10): bpy.data.materials['Tube%d'%i].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value=7 if on else 0
 bpy.context.view_layer.update()

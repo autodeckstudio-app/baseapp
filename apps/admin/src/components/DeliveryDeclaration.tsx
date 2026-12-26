@@ -1,7 +1,7 @@
 "use client";
 import { statusLabel } from "../lib/status-label";
 import type { HandoverReview } from "../lib/visit-service";
-import {jobStageCommand} from "@autodeck/core";
+import {jobStageCommand, levelOfRecord} from "@autodeck/core";
 import type {VisitRead} from '@autodeck/core';
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,17 +9,17 @@ import { collection, getDocs, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { SUBCOLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../lib/auth-context";
-import { buildProtectionWork, newInstallDraft, newRemoveDraft, newReplaceDraft, selectTarget, targetableRecords, type DeclarationDraft, type DraftEvent, type Protection, type ProtectionCoverageScope, type ProtectionCosmeticKind, type ProtectionWorkEvent, type ServiceJob } from "@autodeck/core";
+import { buildProtectionWork, newInstallDraft, newRemoveDraft, newReplaceDraft, selectTarget, targetableRecords, type DeclarationDraft, type DraftEvent, type Protection, type ProtectionCoverageScope, type ProtectionCosmeticKind, type ServiceJob } from "@autodeck/core";
 import{getStaffJobWorkCoverage}from"../lib/work-coverage-service";
 import type{JobWorkCoverage}from"@autodeck/core";
 import { db, functions } from "../lib/firebase";
 
-const KIND_LABELS: Record<ProtectionCosmeticKind, string> = { ppf: "PPF", ceramic: "Ceramic" };
+const KIND_LABELS: Record<ProtectionCosmeticKind, string> = { ceramic: "Ceramic", ppc: "PPC", pps: "PPS", ppf: "PPF" };
 const SCOPE_LABELS: Record<ProtectionCoverageScope, string> = { full_body: "Full body", full_front: "Full front", high_impact: "High impact" };
 /** Same distinguishing label as the studio panel: kind, scope, on-record
  * date, source and unique ref, so staff know WHICH old record they name. */
 const recordLabel = (p: Protection) => {
-  const kind = p.kind === "ceramic" ? "Ceramic" : p.kind === "ppf" ? "PPF" : "Protection";
+  const kind = levelOfRecord(p)?.name ?? "Protection";
   const scope = p.coverage ? (SCOPE_LABELS[p.coverage as ProtectionCoverageScope] ?? p.coverage) : "scope not on record";
   const date = (p.startDate ?? p.createdAt ?? "").slice(0, 10) || "date not on record";
   const source = p.source === "customer" ? "customer entry" : "studio record";

@@ -10,6 +10,7 @@ import{readVisitBilling}from'./visit-billing.js';
 import{readVisitRetainedTransportChargeCandidate}from'./visit-service-return-review.js';
 import{visitReturnHash}from'./visit-service-return-state.js';
 import{writeAuditLog}from'../middleware/audit.js';
+import { bookingKinds } from "./booking-kinds.js";
 const id=z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),token=z.string().regex(/^[a-f0-9]{64}$/),schema=z.object({visitId:id,jobId:id,operationId:z.string().uuid(),reviewToken:token,note:z.string().trim().min(3).max(500),transport:z.object({reviewToken:token,unusedLegs:z.array(z.enum(['pickup','drop'])).max(2)}).strict(),confirmed:z.literal(true)}).strict();
 const fail=():never=>{throw new HttpsError('failed-precondition','Review the original unpaid retained journey charge.');};
 /** Compound cancellation and separate original obligation. Only the region
@@ -30,7 +31,7 @@ export async function cancelVisitRetainedCharge(db:Firestore,user:AuthorizedUser
   const scope=await readVisitBilling(tx,db,d.visitId),target=scope.members.find(m=>m.job.id===d.jobId);if(!target?.booking||target.job.totalAmount<=r.paidPaise)return fail();
   const[retention,oldReturn]=await Promise.all([tx.get(db.collection(COLLECTIONS.visitTransportRetentions()).doc(d.jobId)),tx.get(db.collection(COLLECTIONS.visitServiceReturns()).doc(d.jobId))]);if(retention.exists||oldReturn.exists)return fail();
   const originalPayments=await tx.get(db.collection(COLLECTIONS.payments()).where('bookingId','==',target.job.bookingId).limit(21));if(originalPayments.size>20)return fail();for(const pEntry31 of originalPayments.docs)if(pEntry31.data()['status']==='completed'&&(await tx.get(db.collection(COLLECTIONS.paymentEvents()).doc('refund_'+pEntry31.id))).exists)return fail();
-  let categories=target.booking['cancelCategories']??[];if(!categories.length){const service=(await tx.get(db.collection(COLLECTIONS.services()).doc(target.job.serviceId))).data();categories=[String(service?.['category']??'')];}
+  const categories = await bookingKinds(db, { ...target.booking, serviceId: target.job.serviceId }, (ref) => tx.get(ref));
   const now=new Date().toISOString(),revision=v['revision']+1;if(!Number.isSafeInteger(revision))return fail();
   const reviewHash=visitReturnHash(r),record={id:d.jobId,version:2,kind:'visit_cancellation_charge',currency:'INR',tenantId:v['tenantId'],studioId:v['studioId'],customerId:v['customerId'],vehicleId:v['vehicleId'],visitId:d.visitId,jobId:d.jobId,bookingId:target.job.bookingId,revision,amountPaise:r.feePaise+r.transportRetainedPaise,feePaise:r.feePaise,transportPaise:r.transportRetainedPaise,originalAppliedPaise:r.paidPaise,moneyToken:c.moneyToken,sourceToken:c.sourceToken,sourceReview:r,basis:c.basis,candidateFunding:c.funding,reviewHash,command:d,commandHash:visitReturnHash(d),planId:'vcc_'+visitReturnHash([v['tenantId'],d.visitId,d.jobId]),categories,scheduledAt:target.booking['scheduledAt'],combinedPayment:!!target.booking['combinedPayment'],reason:d.note,createdAt:now,createdBy:user.uid,cancelledAt:now,cancelledBy:user.uid};
   tx.create(rootRef,{...record,recordHash:visitReturnHash(record)});

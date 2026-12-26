@@ -16,7 +16,6 @@ export const customerRecordSchema = z.object({
   team: z.boolean(), cars: z.array(z.string()), visits: z.array(visitRecordSchema), paidPaise: paise, onlinePaise: paise, bills: z.number().int().nonnegative(),
 }).strict();
 export const removalSchema = z.object({ id: z.string(), at: z.string(), names: z.array(z.string()), records: z.number().int(), state: z.enum(["removing", "removed", "restored"]) }).strict();
-export const customerRecordsSchema = z.object({ customers: z.array(customerRecordSchema), removals: z.array(removalSchema) }).strict();
 export type CustomerRecord = z.infer<typeof customerRecordSchema>;
 export type VisitRecord = z.infer<typeof visitRecordSchema>;
 export type Removal = z.infer<typeof removalSchema>;

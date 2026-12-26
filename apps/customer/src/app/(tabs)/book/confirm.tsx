@@ -22,12 +22,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../../../lib/firebase";
 import { GIFT_LIVE, takePendingGiftCode } from "../../../lib/gift";
-import { ADVANCE_SPLIT_ENABLED, advanceDisclosureLines, advancePreviewFromParts, needsBookingAdvance } from "../../../lib/advance-booking";
+import { ADVANCE_SPLIT_ENABLED, ADVANCE_SPLIT_LINE, advancePreviewFromParts, needsBookingAdvance } from "../../../lib/advance-booking";
 import { createBooking, generateIdempotencyKey, getStudioInfo } from "../../../lib/booking-service";
 import { calculateServicePrice, getServiceCatalogue } from "../../../lib/catalogue-service";
 import type { Service, Vehicle, VehicleCategory, PriceBreakdown as PriceBreakdownData } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { FIRST_STUDIO_ID, bookingPayment } from "@autodeck/core";
+import { FIRST_STUDIO_ID, bookingPayment, bookingVisitCharge, chargeLine } from "@autodeck/core";
+import { RULES_CHANGED_COPY, rulesChanged, useBookingRules } from "../../../hooks/useBookingRules";
 import { getJobIdForBooking } from "../../../lib/job-service";
 import { initiatePayment, requestAdvancePayment } from "../../../lib/payment-service";
 import { payOnline, payWithPaymentLink } from "../../../lib/razorpay-checkout";
@@ -37,7 +38,6 @@ import { MEMBERSHIP_WASH_LIVE, pickWash, todayInIndia, type WashDecision } from 
 import { getMyMemberships, getMembershipPlans } from "../../../lib/membership-service";
 import { memberSaving } from "../../../lib/member-save";
 import { Button, Field, Loading, Notice, Screen, T, formatPlate, rupees } from "../../../ui/kit";
-import { REFERRAL_LIVE, normaliseReferralCode, referralCodeToSend } from "../../../lib/referral";
 import { describePickupQuote, getDeviceLocation, getPickupQuote, requestPickupDrop } from "../../../lib/pickup-service";
 import {PickupTimeField} from "../../../ui/PickupTimeField";
 import { clockTime } from "../../../lib/clock";
@@ -64,7 +64,6 @@ export default function BookingConfirmScreen() {
   const extraIds=bookingExtras(params.extras),extrasKey=extraIds?.join(",")??"invalid";
   const router = useRouter();
   const auth = useAuth();
-  const [friendCode, setFriendCode] = useState("");
   const [giftCode] = useState(() => (GIFT_LIVE ? takePendingGiftCode(params.serviceId) : null));
 
   const [service, setService] = useState<Service | null>(null);
@@ -115,7 +114,7 @@ export default function BookingConfirmScreen() {
   const idempotencyKey=useRef(generateIdempotencyKey());
   const [pickupPlans,setPickupPlans]=useState<{scope:string;status:'ready'|'error';list:Membership[]}|null>(null);
   useEffect(()=>{if(!COMBINED_CHECKOUT_ENABLED||!COMBINED_PICKUP_BENEFIT_ENABLED)return;let alive=true;setPickupPlans(null);void getMyMemberships().then(list=>{if(alive)setPickupPlans({scope:scopeKey,status:'ready',list})}).catch(()=>{if(alive)setPickupPlans({scope:scopeKey,status:'error',list:[]})});return()=>{alive=false}},[scopeKey]);
-  useEffect(()=>{actionGeneration.current++;confirmBusy.current=false;payBusy.current=false;idempotencyKey.current=generateIdempotencyKey();setBooking(false);setHeld(null);setFriendCode('');setUseWash(false);setWash(null);setPayAtStudio(false);setCombinedChoice(null);setPickupSlot('');setPickupQuoteError(null);setLocating(false);setAdvanceSheet(false);return()=>{actionGeneration.current++}},[scopeKey]);
+  useEffect(()=>{actionGeneration.current++;confirmBusy.current=false;payBusy.current=false;idempotencyKey.current=generateIdempotencyKey();setBooking(false);setHeld(null);setUseWash(false);setWash(null);setPayAtStudio(false);setCombinedChoice(null);setPickupSlot('');setPickupQuoteError(null);setLocating(false);setAdvanceSheet(false);return()=>{actionGeneration.current++}},[scopeKey]);
 
   useEffect(() => {
     let alive=true;setService(null);setVehicle(null);setBreakdown(null);setBookError(null);setHeld(null);if (!extraIds || giftCode&&extraIds.length || !params.serviceId || !params.vehicleId || !params.vehicleCategory) {setLoading(false);setLoadError(true);return;}
@@ -178,8 +177,6 @@ export default function BookingConfirmScreen() {
   const washMixed = washOn && extraServices.length > 0;
   const washPaise = !breakdown ? 0 : washId === service?.id || !extraServices.length ? breakdown.basePrice + breakdown.scopeAdjustment : (breakdown.addOns ?? []).find((x) => x.id === washId)?.price ?? 0;
 
-  const sendCode = !giftCode && auth.status === "ready" ? referralCodeToSend(friendCode, auth.user.uid) : null;
-
   const payHow = service && breakdown ? bookingPayment(service, breakdown.total) : { online: false, studioChoice: false };
 
   const payNow = !giftCode && payHow.online && !payAtStudio && !washOn;
@@ -195,6 +192,7 @@ export default function BookingConfirmScreen() {
   // booking engine used to offer this slot. While that record loads, after a
   // failed fetch, or on a closed day there is no list and no invented
   // default; the booking and the pickup request stand either way.
+  const { rules, rulesVersion, reload: reloadRules } = useBookingRules();
   const [studioHours, setStudioHours] = useState<PickupDayHours>({ status: "loading" });
   useEffect(() => {
     let alive = true;
@@ -393,10 +391,8 @@ export default function BookingConfirmScreen() {
         payMode: combinedMode?combinedNoPayment?"online":combinedChoice==="full"?"online":"studio":payNow ? "online" : "studio",
         ...(combinedMode&&combinedReview?{combinedReview:(combinedNoPayment?reviewedCombined("full"):combinedReview).review}:ADVANCE_SPLIT_ENABLED ? { advanceFlowVersion: 1 as const } : {}),
         ...(washOn && washOffer ? { membershipId: washOffer.membershipId } : {}),
-        ...(sendCode ? { referralCode: sendCode } : {}),
         ...(giftCode ? { giftCode } : {}),
-        // Said next to the payment choice: a paid visit they miss waits for a new time, with no refund.
-        noShowRule: "all",
+        ...(rulesVersion === undefined ? {} : { rulesVersion }),
       });
       if(!current())return;
       created = true;
@@ -441,6 +437,13 @@ export default function BookingConfirmScreen() {
         if(current()){transportUpdate({kind:null,address:'',where:null,quote:null});router.replace({pathname:"/(tabs)/bookings/[id]",params:{id:dup.bookingId,already:"1"}});}
         return;
       }
+      // Someone took the last one while this page was open: it is ordered instead, and nothing was booked or paid.
+      if ((dup as { code?: string } | undefined)?.code === "must_order") {
+        await getServiceCatalogue(undefined, { fresh: true }).catch(() => undefined);
+        if (current()) router.replace({ pathname: "/(tabs)/book/order", params: { serviceId: params.serviceId, vehicleId: params.vehicleId, ...(extraIds.length ? { extras: extraIds.join(",") } : {}), ...(params.notes ? { notes: params.notes } : {}) } });
+        return;
+      }
+      if (rulesChanged(err)) { reloadRules(); if (current()) setBookError(RULES_CHANGED_COPY); return; }
       console.warn("create booking failed", err);
       if(current())setBookError(created ? combinedNoPayment?"We could not verify this booking. Check your bookings before trying again.":"We could not open the payment. Please retry." : "We could not send your request. Check your bookings first - if it reached the studio, it appears there.");
     } finally {
@@ -467,6 +470,9 @@ export default function BookingConfirmScreen() {
   // Pickup/drop fee rides inside the shown total once the server quote exists; the fee
   // itself is still paid at the studio (PICKUP_POLICY), never added to the online charge.
   const pickupFeePaise = pickupQuoteInfo ? pickupQuoteInfo.feePaise : null;
+  // What a late change of this very visit would cost, said before it is booked. A price that is not known yet, a gift or a Club wash costs nothing.
+  const visitTerms = bookingVisitCharge({ rules, breakdown: breakdown && !service?.priceOnRequest && !giftCode ? breakdown : null, serviceId: params.serviceId, services: [service, ...extraServices].flatMap((s) => (s ? [{ id: s.id, name: s.name, category: s.category, durationMinutes: s.estimatedDurationMinutes }] : [])) });
+  const terms = chargeLine(visitTerms.freeHours, visitTerms.chargePaise);
   const visitTotal = combinedMode?combinedReview?.breakdown.total??null:breakdown ? breakdown.total + (pickupFeePaise ?? 0) : null;
   const shownBreakdown=combinedMode&&combinedReview?combinedReview.breakdown:breakdown;
 
@@ -514,9 +520,6 @@ export default function BookingConfirmScreen() {
       ]} />
 
       {giftCode ? <Notice title="Covered by your gift" body="You will not pay for this service. The studio confirms the price is covered." /> : null}
-      {REFERRAL_LIVE ? (
-        !giftCode ? <Field label="Have a friend's code? (optional)" value={friendCode} onChangeText={setFriendCode} autoCapitalize="characters" placeholder="AD2K7QX" maxLength={12} error={friendCode.trim() !== "" && !normaliseReferralCode(friendCode) ? "That does not look like a code" : undefined} /> : null
-      ) : null}
 
       {washOffer ? <Panel testID="plan-wash"><PanelRow object="club" title="Use a membership wash" sub={`${washOffer.washesLeft} left in your plan`} word={washOn ? "Using it" : "Use"} label={washOn ? "Using it" : "Use"} onPress={() => {if(!booking&&!held)setUseWash(!useWash)}} /></Panel> : null}
 
@@ -557,7 +560,7 @@ export default function BookingConfirmScreen() {
 
       {combinedMode && (combinedReviewError || combinedAdvance) ? <Section name={combinedNoPayment ? undefined : "Pay"}>
         {combinedReviewError ? <T role="caption" tone="secondary">{combinedReviewError}</T> : null}
-        <CombinedPaymentOptions advanceAllowed={advanceOk} transportIncluded={freePickupMembership!==null} coveredService={giftCode?"gift":washOn&&!washMixed?"membership":undefined} choice={combinedChoice} total={combinedReviewError ? null : combinedAdvance?.payment ?? null} disabled={!!combinedReviewError||booking||held!==null} onChange={setCombinedChoice}/>
+        <CombinedPaymentOptions terms={terms} advanceAllowed={advanceOk} transportIncluded={freePickupMembership!==null} coveredService={giftCode?"gift":washOn&&!washMixed?"membership":undefined} choice={combinedChoice} total={combinedReviewError ? null : combinedAdvance?.payment ?? null} disabled={!!combinedReviewError||booking||held!==null} onChange={setCombinedChoice}/>
       </Section> : null}
 
       {combinedMode||service?.priceOnRequest === true || washOn || giftCode ? null : <Section name="Pay">
@@ -571,7 +574,7 @@ export default function BookingConfirmScreen() {
 
       {saving !== null ? <Panel testID="club-saving"><PanelRow object="club" title={`Members save ${rupees(saving)} on this wash`} word="See Club" label="Join Club" onPress={() => router.navigate("/(tabs)/membership")} /></Panel> : null}
 
-      <BookingTerms key={scopeKey} combinedMode={combinedMode} paymentTerms={ADVANCE_SPLIT_ENABLED && !combinedMode && service?.priceOnRequest!==true && !washOn && !giftCode && (advanceDue || payNow) ? advanceDue ? [advanceDisclosureLines().split,advanceDisclosureLines().noShow] : [advanceDisclosureLines().noShowFullOnline] : []} onHelp={()=>router.navigate("/(tabs)/help")}/>
+      <BookingTerms key={scopeKey} rules={rules} visit={visitTerms} combinedMode={combinedMode} paymentLine={!combinedMode && advanceDue ? ADVANCE_SPLIT_LINE : undefined} onHelp={()=>router.navigate("/(tabs)/help")}/>
       {combinedMode&&combinedChoice&&combinedReview&&!combinedNoPayment?<CombinedPaymentSheet visible={combinedSheetVisible} serviceName={service?.name??"Service"} summary={washMixed?"Your wash is included. This total is for the rest of your visit.":giftCode||washOn?"Your service is included. Any selected payable pickup/drop is in this total.":freePickupMembership?"Your pickup/drop benefit is included. This total is for your service.":"Includes your service and selected pickup/drop."} choice={combinedChoice} totalPaise={combinedReview.payment.totalPaise} payNowPaise={combinedReview.payment.payNowPaise} balancePaise={combinedReview.payment.balancePaise} busy={booking} onPay={payCombinedReview} onGoBack={()=>setCombinedSheetKey(null)}/>:null}
       {!combinedMode&&ADVANCE_SPLIT_ENABLED && advancePreview ? (
         <AdvancePaymentSheet
@@ -582,6 +585,7 @@ export default function BookingConfirmScreen() {
           advancePaise={advancePreview.advancePaise}
           balancePaise={advancePreview.serviceTotalPaise - advancePreview.advancePaise}
           pickupFees={Boolean(pickupKind)}
+          terms={terms}
           busy={booking}
           onPayAdvance={() => { setAdvanceSheet(false); void handleConfirm(); }}
           onGoBack={() => setAdvanceSheet(false)}

@@ -1,7 +1,6 @@
 "use client";
 import {JobDelayControl} from '../../../../components/JobDelayControl';
 import { JobCancelControl } from '../../../../components/JobCancelControl';
-import{VisitOriginalMoneyControl}from"../../../../components/VisitOriginalMoneyControl";
 import{VisitCancelControl}from'../../../../components/VisitCancelControl';
 import{VisitReceiptControl}from'../../../../components/VisitReceiptControl';
 import { PayLaterControl } from "../../../../components/PayLaterControl";
@@ -9,7 +8,7 @@ import{useVisitBill}from'../../../../lib/use-visit-bill';
 import{visitFundingLabel}from'@autodeck/core';
 import{VisitCharges}from"../../../../components/VisitCharges";
 import {useSharedVisit} from "../../../../lib/use-shared-visit";
-import { carLook, customerKind, visitReviewedServiceStage } from "@autodeck/core";
+import { carLook, customerKind, onTheApp, visitReviewedServiceStage } from "@autodeck/core";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
 import{CashReconciliationPanel}from "../../../../components/CashReconciliationPanel";
 import{CASH_RECONCILIATION_ENABLED}from "../../../../lib/backend-features";
@@ -38,6 +37,7 @@ import { listenToJob, getWarrantyForJob, listenToInspectionForJob } from "../../
 import { listenToBooking, listenToApprovalsForJob, listenToPaymentForJob, listenToInvoiceForJob, getCustomer, getVehicle, getService } from "../../../../lib/bookings-service";
 import { getStudioConfig } from "../../../../lib/studio-service";
 import { ExtraWork } from "../../../../components/ExtraWork";
+import { TellHere } from "../../../../experience/tell-customer";
 import { CarPic, Fold, Head, Note, Reach, Row, Rows, Sec } from "../../../../experience/office-kit";
 import { formatPaise, formatPlate, formatDateTime, formatDate } from "../../../../lib/format";
 import { statusLabel } from "../../../../lib/status-label";
@@ -63,7 +63,7 @@ export default function JobDetailPage() {
   const [job, setJob] = useState<ServiceJob | null | undefined>(undefined);
   const sharedVisit=useSharedVisit(job);
   const visitFunding=useVisitBill(sharedVisit.data);
-  const groupedPaymentLabel=job?.visitId?(visitFundingLabel(sharedVisit.data,visitFunding.bill,job.id,visitFunding.error)??'Checking visit bill'):null;
+  const groupedPaymentLabel=job?.visitId?(visitFundingLabel(sharedVisit.data,visitFunding.bill,job.id,visitFunding.error)??'Loading the bill'):null;
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
   const [serviceEdit, setServiceEdit] = useState<{ jobId: string; open: boolean; msg: string | null }>({ jobId: "", open: false, msg: null });
   const [payment, setPayment] = useState<Payment | null | undefined>(undefined); // undefined = not loaded yet (never show "no payment" before the listener answers)
@@ -191,7 +191,7 @@ export default function JobDetailPage() {
             <div className="of-card"><b>{outside ? STEP_NOW.dry : statusLabel(job.visitId?visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error):job.status)}</b><small>{job.status === "STANDBY" ? "No bay yet" : outside ? `Goes home ${dayWords(goesHomeOn(job))}` : bayName || "Bay not chosen"}</small></div>
             <div className="of-card"><b>{formatPaise(job.totalAmount)}</b><small>{statusLabel(paid)}</small></div>
           </div>
-          {job.visitId&&sharedVisit.progress?<p className="of-soft">Visit · {sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
+          {job.visitId&&sharedVisit.progress?<p className="of-soft">{sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
           {job.visitId&&!sharedVisit.progress?<p className="of-soft" role="status">{sharedVisit.error?"Visit unavailable":"Checking visit"}</p>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} />}
           <JobControls job={job} routeId={id} />
           <CarPerson key={`who:${job.id}`} job={job} />
@@ -201,8 +201,7 @@ export default function JobDetailPage() {
           <VisitCharges view={sharedVisit.data} funding={visitFunding}/>
           {job.visitId?<>
             <VisitReceiptControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onRecorded={sharedVisit.refresh}/>
-            <VisitOriginalMoneyControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId,job.id])} visitId={job.visitId} jobId={job.id} onChanged={()=>{sharedVisit.refresh();setAttempt(n=>n+1)}}/>
-            <VisitCancelControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])+"cancel"} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onCancelled={()=>setAttempt(n=>n+1)}/>
+            <VisitCancelControl key={JSON.stringify([user?.uid,claims?.tenantId,job.visitId])+"cancel"} visitId={job.visitId} view={sharedVisit.data} bill={visitFunding.bill} onCancelled={()=>{sharedVisit.refresh();setAttempt(n=>n+1)}}/>
           </>:null}
           <MembershipSettlement job={job} booking={booking ?? null} />
           {CASH_RECONCILIATION_ENABLED&&currentScope&&currentPayment&&['admin'].includes(claims?.role??'')&&(Boolean((job as ServiceJob&{cashReconciliationId?:string}).cashReconciliationId)||(currentPayment.method==='razorpay_payment_link'&&['pending','processing'].includes(currentPayment.status)))?<CashReconciliationPanel key={[job.id,user?.uid,claims?.tenantId].join('|')} jobId={job.id} paymentId={currentPayment.id}/>:null}
@@ -226,7 +225,7 @@ export default function JobDetailPage() {
             onConfirmCashPayment={() => void handleConfirmCashPayment()}
             onOpenInvoice={(invoiceId) => router.push(`/invoices/${invoiceId}`)}
           />
-          {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id}/> : null}
+          {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id} onlyIfUsed={!!job.visitId}/> : null}
           <PayLaterControl key={`later:${job.id}`} job={job} />
           <JobPriceEditor job={job} approvals={approvals} />
           {approvals.length > 0 ? <ExtraWork approvals={approvals} /> : null}
@@ -236,6 +235,7 @@ export default function JobDetailPage() {
         <div className="of-stack">
           <div className="of-stand"><CarPic look={carLook(vehicle ?? job.vehicleSnapshot)} view="three" /></div>
           <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
+          <TellHere about={[job.id, job.bookingId]} onApp={customer ? onTheApp(customer) : undefined} />
           <Rows>
             <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub={[customer ? customerKind(customer) : "", job.isWalkIn ? "Came without booking" : "Booked"].filter(Boolean).join(", ")} end="Open" />
             <Row title="Started" end={job.status === "STANDBY" ? "Waiting" : formatDateTime(job.scheduledAt)} tone="plain" />

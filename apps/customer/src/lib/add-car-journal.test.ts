@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { addCarAbandonAllowed, addCarEditsFrozen, createAddCarJournal, guardSavedTargetEdit, runAddCarJournal, journalPending, type AddCarJournalDeps, type JournalEntry, type JournalPhoto } from "./add-car-journal";
+import { addCarAbandonAllowed, addCarEditsFrozen, createAddCarJournal, runAddCarJournal, journalPending, type AddCarJournalDeps, type JournalEntry, type JournalPhoto } from "./add-car-journal";
 
 const entry = (id: string): JournalEntry => ({ kind: "ppf", entry: { brand: "Garware", years: "5", applied: "2024-01-15", declarationId: id } });
 const photo: JournalPhoto = { blob: new Blob(["x"], { type: "image/png", lastModified: 0 }), contentType: "image/png" };
@@ -152,22 +152,3 @@ describe("add-car freeze/abandon contract", () => {
   });
 });
 
-describe("guarded saved-target edit callbacks", () => {
-  it("a frozen callback no-ops for every input path shape; unfrozen it fires", () => {
-    const fieldEdit = vi.fn();
-    const sizeSelect = vi.fn();
-    const protectionEdit = vi.fn();
-    const photoPick = vi.fn();
-    const frozen = true;
-    guardSavedTargetEdit(frozen, (v: string) => fieldEdit(v))("MH12AB1234");
-    guardSavedTargetEdit(frozen, (v: string) => sizeSelect(v))("suv");
-    guardSavedTargetEdit(frozen, (k: string, f: string, v: string) => protectionEdit(k, f, v))("ppf", "brand", "X");
-    guardSavedTargetEdit(frozen, (f: { blob: Blob; type: string } | null) => photoPick(f))(null);
-    expect(fieldEdit).not.toHaveBeenCalled();
-    expect(sizeSelect).not.toHaveBeenCalled();
-    expect(protectionEdit).not.toHaveBeenCalled();
-    expect(photoPick).not.toHaveBeenCalled();
-    guardSavedTargetEdit(false, (v: string) => sizeSelect(v))("suv");
-    expect(sizeSelect).toHaveBeenCalledWith("suv");
-  });
-});

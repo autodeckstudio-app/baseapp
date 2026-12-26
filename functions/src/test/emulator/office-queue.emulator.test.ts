@@ -26,12 +26,12 @@ it("counts every request that waits on the office, and nothing that is already h
     put("bookings", "q2", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, priceOnRequest: true, quoteStatus: "quoted" }),
     put("bookings", "q3", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, priceOnRequest: true }),
     put("bookings", "n1", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, advancePaidAt: at }),
-    // Told before paying that it is not refunded, or nothing paid: nothing to decide.
-    put("bookings", "n3", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, advancePaidAt: at, noShowRule: "all" }),
+    // Nothing paid: nothing to decide.
     put("bookings", "n4", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at }),
     put("bookings", "n2", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, noShowResolution: "waive" }),
     // Kept without a time counts; one that moved or was cancelled does not.
     put("bookings", "t1", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, waitingSince: at }), put("bookings", "t2", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, waitingSince: null }), put("bookings", "t3", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, waitingSince: at }),
+    put("bookings", "k1", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, serviceRefundWaiting: true }), put("bookings", "k2", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, serviceRefundWaiting: false }),
     put("serviceQuoteJourneys", "j1", { phase: "requested" }), put("serviceQuoteJourneys", "j2", { phase: "offered" }),
     put("visitIntakes", "w1", { status: "draft" }), put("visitIntakes", "w2", { status: "accepted" }), put("visitIntakes", "w3", { status: "offered", lastOfferedAt: at, expiresAt: "2099-01-01T00:00:00Z" }), put("visitIntakes", "w4", { status: "offered", lastOfferedAt: "2026-01-01T00:00:00Z", expiresAt: "2099-01-01T00:00:00Z" }), put("visitIntakes", "w5", { status: "offered", lastOfferedAt: at, expiresAt: "2026-01-01T00:00:00Z" }),
     put("carRequests", "y1", { status: "new" }), put("carRequests", "y2", { status: "added" }),
@@ -55,10 +55,10 @@ it("counts every request that waits on the office, and nothing that is already h
   expect(await call({}, as("admin", t))).toMatchObject({ storeOrdersToPack: 0, pickupRequests: 1 });
   vi.stubEnv("STORE_RELEASE_ENABLED", "true");
   expect(await call({}, as("admin", t))).toEqual({
-    failed: [], quotesToBook: 1, accountsLeaving: 1, accountsLeavingIds: ["c-leaving"],
+    failed: [], quotesToBook: 1, ordersToDo: 0, ordersHere: 0, stockLow: 0, customersToTell: 0, accountsLeaving: 1, accountsLeavingIds: ["c-leaving"],
     carsToList: 1, listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, visitPricesToWrite: 1, visitPricesUnanswered: 2, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1, staffAsks: 0, waitingForTime: 1,
-    refundsSecondAdmin: 1, noShowsToResolve: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],
+    refundsSecondAdmin: 1, serviceRefunds: 1, noShowsToResolve: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],
   });
 });
 

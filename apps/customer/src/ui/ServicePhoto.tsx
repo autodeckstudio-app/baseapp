@@ -81,11 +81,13 @@ export function ServicePhoto({
     overflow: "hidden" as const,
     minWidth: 0,
   };
+  const tiny = height !== undefined && height < 80 && (!source || status === "failed");
   if (
-    !mapped &&
+    tiny ||
+    (!mapped &&
     !service.imageUrl &&
     ((/fabric|upholstery/i.test(service.name) && !v.bottle) ||
-      (service.category === "garage" && !hasGaragePhoto(service.name)))
+      (service.category === "garage" && !hasGaragePhoto(service.name))))
   )
     return (
       <View
@@ -99,9 +101,9 @@ export function ServicePhoto({
         ]}
       >
         <Icon
-          name={garageIconFor(` ${service.name} `)}
+          name={tiny && service.category !== "garage" ? "car" : garageIconFor(` ${service.name} `)}
           color={colors.textSecondary}
-          size={40}
+          size={tiny ? 20 : 40}
         />
       </View>
     );

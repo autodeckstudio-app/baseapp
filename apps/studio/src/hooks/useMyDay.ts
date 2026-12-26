@@ -16,7 +16,6 @@ const CALL: Record<DayAction, [string, string]> = {
   out: ["checkOutAttendance", "Checked out. See you tomorrow."],
 };
 
-const hhmm = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }) : "-");
 
 /** The signed-in staff member's attendance for today, live, with the same four actions the Account page has. */
 export function useMyDay() {

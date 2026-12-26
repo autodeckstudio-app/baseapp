@@ -3,7 +3,7 @@
 import { collection, query, where, orderBy, limit, doc, getDoc, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import type { ServiceJob, Warranty, AuditLog, Inspection } from "@autodeck/core";
+import type { ServiceJob, Warranty, Inspection } from "@autodeck/core";
 
 import { OPEN_JOB_STATUSES, mergeJobFeeds } from "./jobs-merge";
 
@@ -110,19 +110,3 @@ export function listenToInspectionForJob(
   );
 }
 
-export function listenToAuditForEntity(
-  tenantId: string,
-  entityType: string,
-  entityId: string,
-  onData: (entries: AuditLog[]) => void,
-  onError: (err: Error) => void,
-): Unsubscribe {
-  const q = query(
-    collection(db, COLLECTIONS.auditLog()),
-    where("tenantId", "==", tenantId),
-    where("entityType", "==", entityType),
-    where("entityId", "==", entityId),
-    orderBy("createdAt", "desc"),
-  );
-  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as AuditLog)), onError);
-}

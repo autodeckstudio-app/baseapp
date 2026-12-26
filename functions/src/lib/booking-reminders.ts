@@ -2,6 +2,7 @@
 // One notification per booking, slot time and distance (deterministic id), so a retry, a second run or an overlap never repeats it,
 // and a reschedule (new slot time) gets fresh reminders. A booking made inside the window gets no "24 hours" reminder: it only fires in the
 // 15 minutes around the mark. Cancelled, missed and unconfirmed bookings are skipped.
+import { withWords } from "./customer-words.js";
 import type { Firestore } from "firebase-admin/firestore";
 import { bookingReminderText, type Booking, type Notification } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
@@ -33,7 +34,7 @@ export async function sendBookingReminders(db: Firestore, nowMs: number = Date.n
     const text = bookingReminderText(h, whenLabel(b.scheduledAt));
     const id = `bkrem-${b.id}-${Date.parse(b.scheduledAt)}-${h}`;
     const n: Notification = { id, tenantId: b.tenantId, userId: b.customerId, auditLogId: id, type: "booking_reminder", title: text.title, body: text.body, entityType: "Booking", entityId: b.id, createdAt: new Date(nowMs).toISOString(), readAt: null };
-    try { await db.collection(COLLECTIONS.notifications()).doc(id).create(n); sent++; } catch (e) { if ((e as { code?: number }).code !== 6) throw e; }
+    try { await db.collection(COLLECTIONS.notifications()).doc(id).create(await withWords(db, n)); sent++; } catch (e) { if ((e as { code?: number }).code !== 6) throw e; }
   }
   return { sent };
 }

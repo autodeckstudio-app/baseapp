@@ -1,7 +1,7 @@
 # python cover-mix.py <prefix> <hex> : the cover frames over the car in one colour (a look at what the phone draws), and the strip itself
-import sys; pre,hx=sys.argv[1:3]; sys.argv=['x']; src=open('/work/cars/mix.py').read(); exec(src[:src.index("if __name__")])
+import sys; pre,hx=sys.argv[1:3]; sys.argv=['x']; src=open('/tmp/claude-0/s/562818171296/scratchpad/rc/mix.py').read(); exec(src[:src.index("if __name__")])
 import glob,re
-D='/work/cars/stage/'
+D='/tmp/claude-0/s/562818171296/scratchpad/rc/stage/'
 def disp(a):
     p=D+'_t_'+pre+'.png'; i=bpy.data.images.new('t',a.shape[1],a.shape[0],alpha=True,float_buffer=True); i.pixels.foreach_set(a.ravel()); i.save_render(p,scene=s); bpy.data.images.remove(i); i=bpy.data.images.load(p); r=np.empty(a.size,dtype=np.float32); i.pixels.foreach_get(r); bpy.data.images.remove(i); return r.reshape(a.shape)[...,:3]
 def soft(a,n=3):

@@ -1,18 +1,173 @@
 "use client";
-import{VisitCancellationChargeReceipt}from'./VisitCancellationChargeReceipt';
-import{assertConnectedVisitTarget}from'../lib/connected-visit-release';
-import{useEffect,useRef,useState}from'react';import{httpsCallable}from'firebase/functions';import{RETAINED_TRANSPORT_PREVIEW}from'../lib/use-retained-transport-preview';import{useAdminAuth}from'../lib/auth-context';import{formatPaise}from'../lib/format';
-import{parseOriginalMoneyReview,parseOriginalMoneyCommand,type OriginalMoneyReview as Review}from'../lib/original-money-review';
-export function VisitOriginalMoneyControl({visitId,jobId,onChanged}:{visitId:string;jobId:string;onChanged:()=>void}){
- const{claims,user}=useAdminAuth(),allowed=RETAINED_TRANSPORT_PREVIEW&&!!user&&!!claims&&['admin'].includes(claims.role),identity=allowed?JSON.stringify([user.uid,claims.tenantId,visitId,jobId]):null,current=useRef<{identity:string|null;active:boolean}>({identity,active:true});if(current.current.identity!==identity)current.current={identity,active:true};
- const[r,setR]=useState<Review|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null),[note,setNote]=useState(''),[action,setAction]=useState<string|null>(null),[confirmed,setConfirmed]=useState(false),[pending,setPending]=useState<any>(null),[storageReady,setStorageReady]=useState(false),[unusedLegs,setUnusedLegs]=useState<('pickup'|'drop')[]>([]),[retired,setRetired]=useState(false);const lock=useRef(false);
- const storageKey=identity?'autodeck.local-original-money.'+identity:null;
- useEffect(()=>{const generation=current.current;generation.active=true;lock.current=false;setBusy(false);setStorageReady(false);setR(null);setRetired(false);setUnusedLegs([]);setAction(null);setPending(null);setNote('');setConfirmed(false);setError(null);if(storageKey)try{const raw=localStorage.getItem(storageKey);if(raw)setPending(parseOriginalMoneyCommand(JSON.parse(raw),visitId,jobId));setStorageReady(true);}catch{setError('Saved decision needs review');}return()=>{generation.active=false}},[identity]);
- async function connection(){const s=await import('../lib/firebase');if(!allowed)throw Error();assertConnectedVisitTarget(s);return s.functions;}
- async function review(transportLegs?:('pickup'|'drop')[]){if(!identity||!storageReady||pending||lock.current)return;const key=current.current;lock.current=true;setBusy(true);setError(null);setR(null);setAction(null);setConfirmed(false);try{const f=await connection();if((current.current!==key||!key.active))return;const v=parseOriginalMoneyReview((await httpsCallable(f,'reviewVisitService')({visitId,jobId,...(transportLegs?{unusedLegs:transportLegs}:{})})).data,visitId,jobId);if((current.current===key&&key.active))setR(v);}catch{if((current.current===key&&key.active))setError('Original money needs review');}finally{if((current.current===key&&key.active)){lock.current=false;setBusy(false)}}}
- async function execute(){if(!identity||!storageReady||lock.current||!pending&&(!r||!action||!confirmed||note.trim().length<3))return;const key=current.current;lock.current=true;setBusy(true);setError(null);try{const f=await connection();if((current.current!==key||!key.active))return;const c=pending??{visitId,jobId,note:note.trim(),confirmed:true,...(['cancel','cancel_retained','cancel_charge','cancel_covered','cancel_gift'].includes(action??'')?{action,reviewToken:r!.reviewToken,operationId:crypto.randomUUID(),...(r!.transport?{transport:r!.transport}:{})}:action==='approve'?{action,progressToken:r!.progressToken}:{action:'record_manual',progressToken:r!.progressToken,entryKey:action})};parseOriginalMoneyCommand(c,visitId,jobId);if(!pending){if(!storageKey)throw Error();localStorage.setItem(storageKey,JSON.stringify(c));setPending(c);}const response=(await httpsCallable(f,pending?'reconcileVisitService':'executeVisitService')(c)).data as any;if((current.current!==key||!key.active))return;if(pending){if(!response||response.visitId!==visitId||response.jobId!==jobId||!['completed','retired'].includes(response.state))throw Error();if(response.state==='retired'){setRetired(true);setError('Source changed · Saved decision stopped');return;}}if(storageKey)localStorage.removeItem(storageKey);setPending(null);setR(null);setAction(null);setConfirmed(false);onChanged();}catch{if((current.current===key&&key.active))setError('Not confirmed · Check saved decision');}finally{if((current.current===key&&key.active)){lock.current=false;setBusy(false)}}}
- if(!allowed)return null;
- const benefitAction=action==='cancel_covered'||action==='cancel_gift',benefitText=r?.benefit==='covered'?'Restore one original wash':r?.decision==='restore_original_gift'?'Restore original gift':r?.decision==='keep_refunded'?'Gift stays refunded':'Gift stays void';
- const manual=r?.entries?.filter(e=>e.method!=='razorpay_payment_link'&&e.returnPaise>0&&e.returnedPaise===0)??[],names:Record<string,string>={cash:'cash',upi_manual:'manual UPI',bank_transfer:'bank transfer'};
- return<section className="of-card of-block" aria-label="Original money review"><span className="of-label">Original money review</span>{error?<div className="of-soft" role="alert">{error}</div>:null}{!storageReady?null:pending?<><div className="of-soft">{['cancel','cancel_retained','cancel_charge','cancel_covered','cancel_gift'].includes(pending.action)?'Saved cancellation':pending.action==='approve'?'Saved return approval':'Saved actual return'} · Do not start another</div>{retired?<button className="of-btn" disabled={busy} onClick={()=>{try{if(!storageKey)throw Error();localStorage.removeItem(storageKey);setPending(null);setRetired(false);setR(null);setAction(null);setConfirmed(false);setError(null);onChanged();}catch{setError('Saved decision needs review')}}}>Review changed source</button>:<button className="of-btn" disabled={busy} onClick={()=>void execute()}>Check saved decision</button>}</>:<><button className="of-btn" disabled={busy} onClick={()=>void review()}>Review original money</button>{r?.kind==='charge_cancellation_review'?<><div className="of-kv"><span>Cancellation fee</span><span>{formatPaise(r.feePaise!)}</span></div><div className="of-kv"><span>Original journey kept</span><span>{formatPaise(r.transportPaise!)}</span></div><div className="of-kv"><span>Original funding retained</span><span>{formatPaise(r.originalAppliedPaise!)}</span></div><div className="of-kv"><strong>Separate charge due</strong><strong>{formatPaise(r.balancePaise!)}</strong></div>{r.allocation==='unallocated_fee_and_transport'?<div className="of-soft">Fee + journey funding unallocated</div>:null}<div className="of-soft">No money returned · No new journey</div><label className="of-label">Review note<textarea aria-label="Unpaid journey review note" className="of-field" rows={2} maxLength={500} value={note} disabled={busy} onChange={e=>{setNote(e.target.value);setConfirmed(false)}}/></label><label className="of-tick"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>{setConfirmed(e.target.checked);setAction('cancel_charge')}}/><span>Cancel selected service · Keep reviewed original charge</span></label><button className="of-btn" disabled={busy||!confirmed||note.trim().length<3} onClick={()=>void execute()}>Confirm charge cancellation</button></>:r?.kind==='charge_review'?<VisitCancellationChargeReceipt review={r} onChanged={()=>{setR(null);onChanged()}}/>:r?.kind==='benefit_result'?<><div className="of-soft">Service cancelled</div><div className="of-soft">{r.benefit==='covered'?'One original wash restored':r.decision==='restore_original_gift'?'Original gift restored':benefitText}</div><div className="of-soft">Original expiry kept · No money returned</div></>:r?.kind==='benefit_review'?<><div className="of-soft">{benefitText}</div><div className="of-soft">Original expiry kept · No money returned</div><button className="of-btn" disabled={busy} onClick={()=>{setAction(r.benefit==='covered'?'cancel_covered':'cancel_gift');setConfirmed(false)}}>Review benefit cancellation</button>{benefitAction?<><label className="of-label">Review note<textarea aria-label="Original money review note" className="of-field" rows={2} maxLength={500} value={note} disabled={busy} onChange={e=>{setNote(e.target.value);setConfirmed(false)}}/></label><label className="of-tick"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/><span>Cancel selected service · {benefitText}</span></label><button className="of-btn" disabled={busy||!confirmed||note.trim().length<3} onClick={()=>void execute()}>Confirm benefit cancellation</button></>:null}</>:r?.kind==='transport_choice'?<><div className="of-soft">Original journey · Choose unused legs</div>{r.retainedLegs?.map(leg=><label key={leg} className="of-tick"><input type="checkbox" checked={unusedLegs.includes(leg)} disabled={busy||r.completedLegs?.includes(leg)} onChange={e=>setUnusedLegs(v=>e.target.checked?[...v,leg]:v.filter(l=>l!==leg))}/><span>{leg==='pickup'?'Pickup':'Drop'} · {r.completedLegs?.includes(leg)?'Completed':unusedLegs.includes(leg)?'Unused for review':'Keep original journey'}</span></label>)}<div className="of-soft">No automatic leg closure or return</div><button className="of-btn" disabled={busy} onClick={()=>void review(unusedLegs)}>Review transport choice</button></>:r?<><div className="of-kv"><span>Originally received</span><span>{formatPaise(r.paidPaise)}</span></div><div className="of-kv"><span>Retained</span><span>{formatPaise(r.retainedPaise)}</span></div><div className="of-kv"><span>Return review</span><span>{formatPaise(r.returnPaise)}</span></div><div className="of-kv"><span>Actually returned</span><span>{formatPaise(r.returnedPaise)}</span></div>{r.kind==='cancellation_review'?<><div className="of-kv"><span>Cancellation fee</span><span>{formatPaise(r.feePaise??0)}</span></div><div className="of-soft">Cancel service only · No automatic return</div>{r.transport?<><div className="of-kv"><span>Unused leg review</span><span>{r.transport.unusedLegs.length?r.transport.unusedLegs.join(' + '):'None'}</span></div><div className="of-kv"><span>Original journey kept</span><span>{r.transportDetails?.retainedLegs.join(' + ')||'None'}</span></div><div className="of-kv"><span>Journey charge retained</span><span>{formatPaise(r.transportDetails?.retainedPaise??0)}</span></div></>:null}{r.feeDuePaise?<div className="of-soft">Outstanding fee review needed</div>:<button className="of-btn" disabled={busy} onClick={()=>{setAction(r.execution==='retained_partial'?'cancel_retained':'cancel');setConfirmed(false)}}>Review funded cancellation</button>}</>:<><div className="of-soft">{r.status==='awaiting_admin'?'Awaiting Admin approval':r.status==='returned'?'Returned':'Original-method return'}</div>{r.status==='awaiting_admin'?<button className="of-btn" disabled={busy} onClick={()=>{setAction('approve');setConfirmed(false)}}>Review return approval</button>:manual.map(e=><button key={e.key} className="of-btn" disabled={busy} onClick={()=>{setAction(e.key);setConfirmed(false)}}>Record returned {names[e.method]??e.method} {formatPaise(e.returnPaise)}</button>)}{(r.onlineDuePaise??0)>0?<div className="of-soft">Online return held · {formatPaise(r.onlineDuePaise!)}</div>:null}{r.accountingReviewNeeded?<div className="of-soft">Accountant review needed</div>:null}</>}{action?<>{!['cancel','cancel_retained','approve'].includes(action)?<div className="of-kv"><span>Actual return</span><strong>{names[manual.find(e=>e.key===action)?.method??'']??'Original method'} · {formatPaise(manual.find(e=>e.key===action)?.returnPaise??0)}</strong></div>:null}<label className="of-label">Review note<textarea aria-label="Original money review note" className="of-field" rows={2} maxLength={500} value={note} disabled={busy} onChange={e=>{setNote(e.target.value);setConfirmed(false)}}/></label><label className="of-tick"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/><span>{['cancel','cancel_retained'].includes(action)?'Cancel selected service only':action==='approve'?'Approve original-method return · No money returned':'Actual original-method money returned'}</span></label><button className="of-btn" disabled={busy||!confirmed||note.trim().length<3} onClick={()=>void execute()}>{['cancel','cancel_retained'].includes(action)?'Confirm funded cancellation':action==='approve'?'Confirm return approval':'Confirm actual return'}</button></>:null}</>:null}</>}</section>;
+
+// Money on one service of a joined booking: cancel it, and give back what was paid the way it was paid.
+// The exact decision is saved before it is sent, so a lost answer is checked, never sent as a new one.
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { httpsCallable } from "firebase/functions";
+import { VisitCancellationChargeReceipt } from "./VisitCancellationChargeReceipt";
+import { assertConnectedVisitTarget } from "../lib/connected-visit-release";
+import { RETAINED_TRANSPORT_PREVIEW } from "../lib/use-retained-transport-preview";
+import { useAdminAuth } from "../lib/auth-context";
+import { formatPaise } from "../lib/format";
+import { parseOriginalMoneyCommand, parseOriginalMoneyReview, type OriginalMoneyReview as Review } from "../lib/original-money-review";
+
+type Leg = "pickup" | "drop";
+type Online = { returnedPaise: number; waitingPaise: number; notSentPaise: number };
+const HOW: Record<string, string> = { cash: "in cash", upi_manual: "by UPI", bank_transfer: "by bank transfer" };
+const NOTE = { cancel: "Cancelled by the office", approve: "Refund approved by the office", manual: "Money handed back by the office" };
+const legWord = (leg: Leg) => (leg === "pickup" ? "Pickup" : "Drop");
+const online = (raw: unknown): Online | null => {
+  const o = raw as Online | null | undefined;
+  return o && [o.returnedPaise, o.waitingPaise, o.notSentPaise].every((n) => Number.isSafeInteger(n) && n >= 0) ? o : null;
+};
+
+export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service", others = "", onBack, onChanged }: {
+  visitId: string; jobId: string; name?: string; others?: string; onBack?: () => void; onChanged: () => void;
+}) {
+  const { claims, user } = useAdminAuth();
+  const allowed = RETAINED_TRANSPORT_PREVIEW && !!user && !!claims && claims.role === "admin";
+  const identity = allowed ? JSON.stringify([user.uid, claims.tenantId, visitId, jobId]) : null;
+  const current = useRef<{ identity: string | null; active: boolean }>({ identity, active: true });
+  if (current.current.identity !== identity) current.current = { identity, active: true };
+  const [r, setR] = useState<Review | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState<any>(null);
+  const [ready, setReady] = useState(false);
+  const [retired, setRetired] = useState(false);
+  const [unusedLegs, setUnusedLegs] = useState<Leg[]>([]);
+  const [sent, setSent] = useState<Online | null>(null);
+  const lock = useRef(false);
+  const storageKey = identity ? "autodeck.local-original-money." + identity : null;
+
+  useEffect(() => {
+    const mine = current.current;
+    mine.active = true; lock.current = false;
+    setBusy(false); setReady(false); setR(null); setRetired(false); setUnusedLegs([]); setPending(null); setError(null); setSent(null);
+    if (storageKey) {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        const saved = raw ? parseOriginalMoneyCommand(JSON.parse(raw), visitId, jobId) : null;
+        setPending(saved); setReady(true);
+        if (!saved) void run(async (live) => { await look(live); });
+      } catch { setError("We could not read the last step on this computer. Try another browser."); }
+    }
+    return () => { mine.active = false; };
+  }, [identity]);
+
+  /** One thing at a time, and nothing from an earlier person or car lands here. */
+  async function run(work: (live: () => boolean) => Promise<void>, problem = "That did not load. Try again.") {
+    if (!identity || lock.current) return;
+    const mine = current.current, live = () => current.current === mine && mine.active;
+    lock.current = true; setBusy(true); setError(null);
+    try { await work(live); } catch { if (live()) setError(problem); } finally { if (live()) { lock.current = false; setBusy(false); } }
+  }
+  async function call(name_: string, data: unknown): Promise<any> {
+    const sdk = await import("../lib/firebase");
+    if (!allowed) throw Error("Not allowed");
+    assertConnectedVisitTarget(sdk);
+    return (await httpsCallable(sdk.functions, name_)(data)).data;
+  }
+  async function look(live: () => boolean, legs?: Leg[]): Promise<Review | null> {
+    setR(null);
+    const next = parseOriginalMoneyReview(await call("reviewVisitService", { visitId, jobId, ...(legs ? { unusedLegs: legs } : {}) }), visitId, jobId);
+    if (!live()) return null;
+    setR(next);
+    return next;
+  }
+  /** Save the exact decision, send it, then forget it only once the server said yes. */
+  async function send(live: () => boolean, extra: Record<string, unknown>) {
+    if (!storageKey) throw Error("No place to save");
+    const command = parseOriginalMoneyCommand({ visitId, jobId, confirmed: true, ...extra }, visitId, jobId);
+    localStorage.setItem(storageKey, JSON.stringify(command));
+    setPending(command);
+    const answer = await call("executeVisitService", command);
+    if (!live()) return false;
+    localStorage.removeItem(storageKey);
+    setPending(null);
+    const o = online(answer?.online);
+    if (o) setSent(o);
+    return true;
+  }
+  const LOST = "We did not get an answer. Check it before you try again.";
+  const approve = (live: () => boolean, review: Review) => send(live, { action: "approve", progressToken: review.progressToken, note: NOTE.approve });
+
+  const cancel = (action: string) => void run(async (live) => {
+    if (!r) return;
+    if (!(await send(live, { action, reviewToken: r.reviewToken, operationId: crypto.randomUUID(), note: NOTE.cancel, ...(r.transport ? { transport: r.transport } : {}) }))) return;
+    // The button said how much goes back, so the refund is approved with the same tap.
+    const after = await look(live);
+    if (after?.kind === "return_review" && after.status === "awaiting_admin" && after.returnPaise === r.returnPaise && await approve(live, after)) await look(live);
+    if (live()) onChanged();
+  }, LOST);
+  const giveBack = () => void run(async (live) => { if (r && await approve(live, r)) { await look(live); if (live()) onChanged(); } }, LOST);
+  const handed = (entryKey: string) => void run(async (live) => {
+    if (r && await send(live, { action: "record_manual", progressToken: r.progressToken, entryKey, note: NOTE.manual })) { await look(live); if (live()) onChanged(); }
+  }, LOST);
+  const checkOnline = () => void run(async (live) => {
+    const o = online(await call("sendVisitRefund", { visitId, jobId, confirmed: true }));
+    if (!live()) return;
+    setSent(o); await look(live); if (live()) onChanged();
+  }, "Razorpay did not answer. Try again.");
+  const checkSaved = () => void run(async (live) => {
+    const answer = await call("reconcileVisitService", pending);
+    if (!live()) return;
+    if (!answer || answer.visitId !== visitId || answer.jobId !== jobId || !["completed", "retired"].includes(answer.state)) throw Error("Unclear");
+    if (answer.state === "retired") { setRetired(true); return; }
+    if (storageKey) localStorage.removeItem(storageKey);
+    setPending(null); await look(live); if (live()) onChanged();
+  }, LOST);
+  const startAgain = () => void run(async (live) => {
+    if (storageKey) localStorage.removeItem(storageKey);
+    setPending(null); setRetired(false); await look(live); if (live()) onChanged();
+  });
+
+  if (!allowed) return null;
+  const goesOn = others ? ` ${others} goes on.` : "";
+  const ask = (text: string, yes: string, go: () => void) => <>
+    <p className="of-soft">{text}</p>
+    <div className="of-reach of-reach--main">{onBack ? <button type="button" disabled={busy} onClick={onBack}>Keep it</button> : null}<button type="button" data-main disabled={busy} onClick={go}>{busy ? "Saving" : yes}</button></div>
+  </>;
+
+  let body: ReactNode = null;
+  if (!ready) body = null;
+  else if (pending && !busy) body = retired
+    ? ask("Something changed, so that was not done.", "Look again", startAgain)
+    : ask("We are not sure the last step went through.", "Check now", checkSaved);
+  else if (!r) body = busy ? <p className="of-soft">Checking</p> : <button type="button" className="of-btn" onClick={() => void run(async (live) => { await look(live); })}>Try again</button>;
+  else if (r.kind === "charge_cancellation_review") {
+    const why = [r.feePaise ? `${formatPaise(r.feePaise)} late fee` : "", r.transportPaise ? `${formatPaise(r.transportPaise)} for the trip` : ""].filter(Boolean).join(" and ");
+    body = ask(`Cancel ${name}? They still pay ${why}.${r.receivedPaise ? ` ${formatPaise(r.receivedPaise)} is already paid.` : ""}${goesOn}`, "Yes, cancel", () => cancel("cancel_charge"));
+  } else if (r.kind === "charge_review") body = <VisitCancellationChargeReceipt key={r.reviewToken} review={r} onChanged={() => { void run(async (live) => { await look(live); }); onChanged(); }} />;
+  else if (r.kind === "benefit_result" || r.kind === "benefit_review") {
+    const done = r.kind === "benefit_result";
+    const back = r.benefit === "covered" ? (done ? "Their free wash is back in the Club." : "Their free wash goes back to the Club.")
+      : r.decision === "restore_original_gift" ? (done ? "They can use the gift again." : "They can use the gift again after this.")
+      : r.decision === "keep_refunded" ? "The gift was already refunded." : "The gift is no longer valid, so nothing goes back.";
+    body = done ? <p className="of-soft">{`Cancelled. ${back}`}</p> : ask(`Cancel ${name}? ${back}${goesOn}`, "Yes, cancel", () => cancel(r.benefit === "covered" ? "cancel_covered" : "cancel_gift"));
+  } else if (r.kind === "transport_choice") body = <>
+    <p className="of-soft">Which trip is not needed now?</p>
+    {(r.retainedLegs ?? []).map((leg) => {
+      const past = !!r.completedLegs?.includes(leg);
+      return <label key={leg} className="of-tick"><input type="checkbox" checked={unusedLegs.includes(leg)} disabled={busy || past} onChange={(e) => setUnusedLegs((v) => (e.target.checked ? [...v, leg] : v.filter((l) => l !== leg)))} /><span>{legWord(leg)}{past ? ", already done" : ""}</span></label>;
+    })}
+    <div className="of-reach of-reach--main">{onBack ? <button type="button" disabled={busy} onClick={onBack}>Keep it</button> : null}<button type="button" data-main disabled={busy} onClick={() => void run(async (live) => { await look(live, unusedLegs); })}>Next</button></div>
+  </>;
+  else if (r.kind === "cancellation_review") {
+    const kept = [r.feePaise ? `${formatPaise(r.feePaise)} late fee` : "", r.transportDetails?.retainedPaise ? `${formatPaise(r.transportDetails.retainedPaise)} for the trip` : ""].filter(Boolean).join(" and ");
+    const says = r.returnPaise > 0 ? `${formatPaise(r.returnPaise)} goes back to them.${kept ? ` The charge is ${kept}.` : ""}` : `Nothing goes back.${kept ? ` The charge is ${kept}.` : ""}`;
+    body = r.feeDuePaise
+      ? <p className="of-soft">{`They still owe a ${formatPaise(r.feeDuePaise)} fee on ${name}. Take that first.`}</p>
+      : ask(`Cancel ${name}? ${says}${goesOn}`, r.returnPaise > 0 ? `Cancel, give back ${formatPaise(r.returnPaise)}` : "Yes, cancel", () => cancel(r.execution === "retained_partial" ? "cancel_retained" : "cancel"));
+  } else if (r.status === "awaiting_admin") body = <div className="of-strip"><b>{`${formatPaise(r.returnPaise)} to give back`}</b><button type="button" className="of-btn of-btn--small" disabled={busy} onClick={giveBack}>{busy ? "Sending" : "Give it back"}</button></div>;
+  else {
+    const byHand = (r.entries ?? []).filter((e) => e.method !== "razorpay_payment_link" && e.returnPaise > 0 && e.returnedPaise === 0);
+    const waiting = r.onlineDuePaise ?? 0;
+    body = <>
+      {r.returnedPaise > 0 ? <p className="of-soft">{`${formatPaise(r.returnedPaise)} given back.`}</p> : null}
+      {byHand.map((e) => <div className="of-strip" key={e.key}><b>{`${formatPaise(e.returnPaise)} to give back ${HOW[e.method] ?? "by hand"}`}</b><button type="button" className="of-btn of-btn--small" disabled={busy} onClick={() => handed(e.key)}>I gave it back</button></div>)}
+      {waiting > 0 ? <div className="of-strip"><span><b>{`${formatPaise(waiting)} online`}</b><small>{sent?.notSentPaise ? "Razorpay did not take it. Check your Razorpay balance." : "Razorpay has not confirmed it yet."}</small></span><button type="button" className="of-btn of-btn--small" disabled={busy} onClick={checkOnline}>{busy ? "Checking" : sent?.notSentPaise ? "Send again" : "Check now"}</button></div> : null}
+    </>;
+  }
+  return <>{error ? <p role="alert" className="of-error">{error}</p> : null}{body}</>;
 }

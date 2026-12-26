@@ -2,8 +2,8 @@ import React from 'react';
 import { create, act } from 'react-test-renderer';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ claims: { tenantId: 't', role: 'admin' }, calls: [] as any[], byPhase: {} as Record<string, any[]>, garage: [] as any[], sent: [] as any[], history: [] as any[], cursor: null as any, services: [] as any[], decided: [] as any[], answered: [] as any[] }));
-vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams() }));
+const h = vi.hoisted(() => ({ claims: { tenantId: 't', role: 'admin' }, calls: [] as any[], byPhase: {} as Record<string, any[]>, garage: [] as any[], sent: [] as any[], asked: [] as any[], history: [] as any[], cursor: null as any, services: [] as any[], decided: [] as any[], answered: [] as any[] }));
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(), useRouter: () => ({ push: (to: string) => h.calls.push({ to }) }) }));
 vi.mock('next/link', () => ({ default: ({ href, children }: any) => <a href={href}>{children}</a> }));
 vi.mock('./SidePanel', () => ({ SidePanel: ({ title, sub, foot, open, children }: any) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));
 vi.mock('@autodeck/ui/car-list', () => ({ carColorHex: () => '', CarPicture: () => null }));
@@ -16,7 +16,8 @@ vi.mock('../lib/bookings-service', () => ({ decideQuoteDraft: async (x: any) => 
 vi.mock('../lib/quotes-service', () => ({
   getQuotes: async (studioId: string, phase: string, cursor: any) => { h.calls.push({ studioId, phase, cursor }); return { quotes: cursor ? [] : h.byPhase[phase] ?? [], nextCursor: cursor ? null : h.cursor, limited: false }; },
   getQuoteHistory: async (_s: string, key: any) => { h.calls.push(key); return h.history; },
-  sendQuoteCommand: async (q: any, command: any) => { h.calls.push({ command }); return { ...q, version: q.version + 1, phase: command.kind === 'offer' || command.kind === 'reopen' ? 'offered' : command.kind === 'office_answer' ? 'accepted' : q.phase, ...(command.offer ? { offer: command.offer } : {}) }; },
+  sendQuoteCommand: async (q: any, command: any) => { h.calls.push({ command }); return { ...q, version: q.version + 1, phase: command.kind === 'offer' || command.kind === 'reopen' ? 'offered' : command.kind === 'office_answer' ? 'accepted' : command.kind === 'close' ? 'declined' : q.phase, ...(command.offer ? { offer: command.offer } : {}) }; },
+  listenToAskedPrices: (_t: string, cb: any) => { cb(h.asked); return () => {}; },
   listenToSentPrices: (_t: string, cb: any) => { cb(h.sent); return () => {}; },
 }));
 import Page from '../app/(admin)/garage-prices/page';
@@ -35,7 +36,7 @@ const draft = { revision: 1, state: 'with_office', lines, findings: 'Pads worn t
 const offer = { revision: 1, totalPaise: 150000, workingMinutes: 240, included: 'Pads', excluded: '', termsVersion: 'v1', lines };
 const quote = { id: 'q', customerId: 'c1', studioId: 's', version: 1, phase: 'inspection_completed', scope: { coverage: 'Brake work', productKey: null, serviceId: 'svc', vehicleId: 'car1' }, offer: null, findings: null, draft, history: [{ at: 1, by: 'staff', event: 'draft' }], customer: { name: 'Sample person' }, vehicle: { make: 'Tata', model: 'Nexon', registrationNumber: null }, service: { name: 'Brakes' } };
 
-beforeEach(() => { Object.assign(h, { calls: [], byPhase: {}, garage: [], sent: [], history: [], cursor: null, services: [], decided: [], answered: [] }); });
+beforeEach(() => { Object.assign(h, { calls: [], byPhase: {}, garage: [], sent: [], asked: [], history: [], cursor: null, services: [], decided: [], answered: [] }); });
 
 it('sends a garage price from the team, or sends it back with what to change', async () => {
   h.garage = [{ draft: { id: 'b1', bookingId: 'b1', revision: 3, lines, findings: 'Pads worn', submittedAt: '2026-12-10T09:00:00Z' }, car: 'Hyundai Creta', subtotalPaise: 150000 }];
@@ -79,11 +80,10 @@ it('records a yes from a call, for a garage price and for an asked price', async
   h.byPhase = { offered: [{ ...quote, phase: 'offered', offer, draft: { ...draft, state: 'sent' } }] };
   const r = await mount();
   await press(r, 'With customers'); await press(r, 'Kia Seltos');
-  await press(r, 'They said yes'); expect(h.answered).toEqual([]); // who said it is needed
-  await type(r, 'Who said it and when', 'Wife, 4 pm'); await press(r, 'They said yes');
-  expect(h.answered).toEqual([{ bookingId: 'b2', expectedTotalPaise: 250000, expectedUpdatedAt: '2026-12-10T09:00:00Z', decision: 'approved', channel: 'phone', note: 'Wife, 4 pm' }]);
-  await press(r, 'Tata Nexon'); await type(r, 'Who said it and when', 'Rakesh, 5 pm'); await press(r, 'They said yes');
-  expect(command()).toEqual({ kind: 'office_answer', decision: 'accept', offerRevision: 1, channel: 'phone', note: 'Rakesh, 5 pm' });
+  await press(r, 'They said yes'); // one tap, nothing to type
+  expect(h.answered).toEqual([{ bookingId: 'b2', expectedTotalPaise: 250000, expectedUpdatedAt: '2026-12-10T09:00:00Z', decision: 'approved', channel: 'phone', note: 'On the phone' }]);
+  await press(r, 'Tata Nexon'); await press(r, 'They said yes');
+  expect(command()).toEqual({ kind: 'office_answer', decision: 'accept', offerRevision: 1, channel: 'phone', note: 'On the phone' });
 });
 
 it('asks again at the same price after a no, and shows each step', async () => {
@@ -108,4 +108,17 @@ it('loads earlier quotes from where the list stopped', async () => {
   h.byPhase = { offered: [{ ...quote, phase: 'offered', offer }] }; h.cursor = { id: 'q', createdAt: 'day' };
   const r = await mount(); await press(r, 'With customers'); await press(r, 'Show earlier');
   expect(h.calls.at(-1)).toMatchObject({ phase: 'offered', cursor: { id: 'q' } }); expect(text(r)).toContain('Tata Nexon');
+});
+
+it('says no to a price request in two taps, with nothing to type', async () => {
+  h.byPhase = { requested: [{ ...quote, phase: 'requested', draft: null }] };
+  const r = await mount(); await press(r, 'Tata Nexon'); await press(r, 'Say no');
+  expect(command()).toBeUndefined();
+  await press(r, 'Yes, say no'); expect(command()).toEqual({ kind: 'close' });
+  expect(text(r)).toContain('No prices to send');
+});
+
+it('a booking that waits for a price is in To price, and opens where it is priced', async () => {
+  h.asked = [{ id: 'b9', customerId: 'c1', vehicleId: 'v', scheduledAt: '2026-12-26T05:00:00Z', vehicleSnapshot: { make: 'Maruti', model: 'Brezza' } }];
+  const r = await mount(); await press(r, 'Maruti'); expect(h.calls.at(-1)).toEqual({ to: '/bookings/b9' });
 });

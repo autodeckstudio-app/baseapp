@@ -1,5 +1,4 @@
-// referral-register reaches the Firebase client at import; these screens only need its hook to be inert here.
-vi.mock('../../ui/OffersNow',()=>({OffersNow:'OffersNow'}));vi.mock('../../ui/Dock',()=>import('../../../test/stubs/dock'));vi.mock("../../lib/referral-register",()=>({useRegisterReferralCode:()=>undefined}));
+vi.mock('../../ui/OffersNow',()=>({OffersNow:'OffersNow'}));vi.mock('../../ui/Dock',()=>import('../../../test/stubs/dock'));
 vi.mock('../../ui/GiftHelp',()=>({GiftHelp:'GiftHelp'}));
 import React from'react';import{it,expect,vi}from'vitest';import{create,act}from'react-test-renderer';
 const h=vi.hoisted(()=>({list:vi.fn(),claim:vi.fn(),pending:vi.fn(),fetch:vi.fn(),renders:[] as string[],owner:'one'}));

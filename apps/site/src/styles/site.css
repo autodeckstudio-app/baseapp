@@ -220,6 +220,7 @@ summary::-webkit-details-marker { display: none; }
 .kind > *:not(summary) { margin-inline: 18px; }
 .kind[open] { padding-bottom: 8px; }
 .kind .line, .kind .fits { border-top: 1px solid var(--line); }
+.brand[open] > ul { margin: 0 0 8px; padding-left: 14px; border-left: 2px solid var(--line); }
 .fits { display: grid; gap: 8px; padding: 12px 0; }
 .fits div { display: grid; grid-template-columns: 76px 1fr; gap: 12px; font-size: 14px; }
 .fits dt { color: var(--soft); }

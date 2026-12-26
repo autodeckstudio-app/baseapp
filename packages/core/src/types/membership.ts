@@ -1,3 +1,6 @@
+import type { CountedWash } from "../club-wash-today.js";
+import type { ClubInvite } from "../referral.js";
+
 export type MembershipTier = "starter" | "silver" | "gold" | "platinum";
 export type MembershipStatus = "pending" | "active" | "expired" | "cancelled";
 
@@ -51,6 +54,14 @@ export interface Membership {
   // (Service.membershipWashEligible decides), preserving entitlements of
   // memberships bought before plan-level binding existed.
   washServiceIds?: string[];
+  /** Late or missed Club washes forgiven before one counts as used. Absent on plans bought before 26 Dec 2026: there, a cancelled wash always goes back. */
+  creditsForgiven?: number;
+  /** Late or missed Club washes on this plan so far. */
+  lateVisits?: number;
+  /** The wash paid on the day of joining that is the first wash of this plan. The plan payment is that much smaller. */
+  countedWash?: CountedWash;
+  /** Who sent this member to us, when they joined with a friend's code. */
+  invitedBy?: ClubInvite;
   startDate: string | null; // ISO date
   endDate: string | null; // ISO date
   activatedAt: string | null;

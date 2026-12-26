@@ -11,10 +11,6 @@ export function missingNameIds(ids: string[], known: Record<string, string>): st
   return [...new Set(ids)].filter((id) => id && !known[id] && !cache.has(id));
 }
 
-export function cachedName(id: string): string | null {
-  return cache.get(id) ?? null;
-}
-
 export async function loadServiceNames(ids: string[], call = httpsCallable<{ ids: string[] }, { names: Record<string, string> }>(functions, "getServiceNames")): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const ask = [...new Set(ids)].filter((id) => id && !cache.has(id));

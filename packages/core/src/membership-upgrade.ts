@@ -1,11 +1,4 @@
-/**
- * Upgrade price. ONE place, used by the server callable and the app, so they cannot disagree.
- *
- * Owner rule (relayed by the parent, 18 Oct): pay only the price difference when NOTHING has been used on the current
- * plan (zero washes and zero pickups). If any wash or pickup was used, pay the full new plan price. Either way the old
- * plan ends when the upgrade is paid and unused washes and pickups are forfeited (no credit, no carry-over).
- */
-export const UPGRADE_PRICING_CONFIRMED = true;
+
 
 export interface UpgradePriceInput {
   currentPlanPricePaise: number;

@@ -124,13 +124,20 @@ describe("mixed-bay availability", () => {
 });
 
 describe("mixed-bay rescheduling and cancellation", () => {
-  it("a mixed booking cannot be rescheduled; the studio coordinates the visit", async () => {
+  it("a mixed booking moves as one visit, once: every stage gets the new day and the old bays are free again", async () => {
     const s = await seedStudio([{ id: "wash-1", bayType: "wash" }, { id: "ppf-1", bayType: "protection" }]);
+    const [wash, ppf] = [await seedService("wash", 30, "Wash"), await seedService("protection", 120, "PPF")];
     const date = futureDate();
-    const { booking, customerId } = await bookCart([await seedService("wash", 30, "Wash"), await seedService("protection", 120, "PPF")], s.studioId, date);
+    const { booking, customerId } = await bookCart([wash, ppf], s.studioId, date);
     const newDate = new Date(Date.parse(`${date}T00:00:00.000Z`) + 86_400_000).toISOString().slice(0, 10);
-    await expect(rescheduleBooking.run({ data: { bookingId: booking.id, newDate, newTime: "11:00", idempotencyKey: uid("idem") }, auth: customerAuth(customerId) } as never)).rejects.toThrow(/more than one bay/);
-    expect((await reservationsOf(booking.id)).every((r) => r["status"] === "active")).toBe(true);
+    const move = (day: string) => rescheduleBooking.run({ data: { bookingId: booking.id, newDate: day, newTime: "11:00", idempotencyKey: uid("idem") }, auth: customerAuth(customerId) } as never);
+    await move(newDate);
+    const held = (await reservationsOf(booking.id)).filter((r) => r["status"] === "active");
+    expect(held.map((r) => String(r["bayId"]).slice(`${s.studioId}-`.length)).sort()).toEqual(["ppf-1", "wash-1"]);
+    expect(held.every((r) => String(r["startAt"]).startsWith(newDate))).toBe(true);
+    expect(await slotTimes([wash.id, ppf.id], s.studioId, date)).toContain("11:00");
+    expect(await slotTimes([wash.id, ppf.id], s.studioId, newDate)).not.toContain("11:00");
+    await expect(move(date)).rejects.toThrow(/used your free change/);
   });
 
   it("cancelling the whole booking releases all its reservations, and their bays are bookable again", async () => {

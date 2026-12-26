@@ -53,4 +53,3 @@ export function navIconMarkup(name: NavIconName, color: string, size: number, fi
   );
 }
 
-export const NAV_ICON_NAMES = Object.keys(ART) as NavIconName[];

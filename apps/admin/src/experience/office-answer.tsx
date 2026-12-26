@@ -9,14 +9,13 @@ import { formatPaise } from "../lib/format";
 /** Yes or no to one price, with who said it. `save` throws when it was not stored. */
 export function AnswerCard({ amount, save }: { amount: number; save: (yes: boolean, channel: AnswerChannel, note: string) => Promise<unknown> }) {
   const [channel, setChannel] = useState<AnswerChannel>("phone");
-  const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   async function answer(yes: boolean) {
     if (busy) return;
-    if (note.trim().length < 3) { setProblem("Write who said it and when."); return; }
     setBusy(true); setProblem("");
-    try { await save(yes, channel, note.trim()); setNote(""); }
+    // The server keeps who saved it and when; how they answered is the note.
+    try { await save(yes, channel, QUOTE_CHANNEL_LABEL[channel]); }
     catch (e) { setProblem(e instanceof Error && e.message ? e.message : "That was not saved. Refresh and try again."); }
     finally { setBusy(false); }
   }
@@ -26,7 +25,6 @@ export function AnswerCard({ amount, save }: { amount: number; save: (yes: boole
       <select className="of-field" aria-label="How they answered" value={channel} onChange={(e) => setChannel(e.target.value as AnswerChannel)}>
         {Object.entries(QUOTE_CHANNEL_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
       </select>
-      <input className="of-field" aria-label="Who said it and when" placeholder="Who said it and when" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="of-reach">
         <button type="button" disabled={busy} onClick={() => void answer(false)}>They said no</button>
         <button type="button" data-main disabled={busy} onClick={() => void answer(true)}>{busy ? "Saving" : "They said yes"}</button>

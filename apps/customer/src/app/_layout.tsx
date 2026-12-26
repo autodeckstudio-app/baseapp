@@ -2,6 +2,7 @@ import "../lib/boot-theme";
 import "../lib/webAlert";
 // Before the router and the sign-in guard read the address: keeps a gift link code and takes it out of the URL.
 import "../lib/gift-link";
+import "../lib/friend-code";
 // Same place: remembers the car picked on autodeck.in.
 import "../lib/car-from-site";
 import { useEffect, useState } from "react";

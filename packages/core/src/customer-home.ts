@@ -12,6 +12,7 @@ import type { Invoice } from "./types/payment.js";
 import type { Protection } from "./types/protection.js";
 import type { Membership } from "./types/membership.js";
 import { needsNewTime } from "./constants.js";
+import { orderHasNoTime } from "./product-order.js";
 import { toCollect } from "./money-to-collect.js";
 
 export type CustomerHeroState =
@@ -99,13 +100,6 @@ export function sanitizeFirstName(name?: string | null): string | undefined {
   return clean.length > 0 ? clean : undefined;
 }
 
-/** Local-device greeting only; never affects business state. */
-export function greetingFor(now: Date, firstName?: string): string {
-  const h = now.getHours();
-  const part = h < 5 ? "Good evening" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-  return firstName ? `${part}, ${firstName}` : part;
-}
-
 function lastActivity(v: Vehicle, bookings: Booking[], jobs: ServiceJob[]): string {
   let latest = v.updatedAt;
   for (const b of bookings) if (b.vehicleId === v.id && b.scheduledAt > latest) latest = b.scheduledAt;
@@ -187,10 +181,11 @@ export function projectCustomerHome(input: CustomerHomeInput): CustomerHomeModel
   const readyJob = jobs
     .filter((j) => j.status === "READY_FOR_DELIVERY")
     .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt))[0];
+  const noTime = (b: Booking): boolean => orderHasNoTime(b) || needsNewTime(b, Date.parse(nowIso));
   const upcomingBooking = mine(input.bookings)
-    .filter((b) => UPCOMING_BOOKING.has(b.status) && (b.scheduledAt >= nowIso || needsNewTime(b, Date.parse(nowIso))))
+    .filter((b) => UPCOMING_BOOKING.has(b.status) && (b.scheduledAt >= nowIso || noTime(b)))
     // A kept booking without a time comes after the ones with a time.
-    .sort((a, b) => Number(needsNewTime(a, Date.parse(nowIso))) - Number(needsNewTime(b, Date.parse(nowIso))) || a.scheduledAt.localeCompare(b.scheduledAt))[0];
+    .sort((a, b) => Number(noTime(a)) - Number(noTime(b)) || a.scheduledAt.localeCompare(b.scheduledAt))[0];
   const protections = mine(input.protections)
     .map((p) => protectionAttention(p, now))
     .sort((a, b) => (a.daysLeft ?? Infinity) - (b.daysLeft ?? Infinity));

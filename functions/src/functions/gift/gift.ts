@@ -9,7 +9,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { z } from "zod";
 import type { Customer, Payment } from "@autodeck/core";
-import { giftExpiry } from "@autodeck/core";
+import { giftBookedByMessage, giftExpiry } from "@autodeck/core";
 import {
   GIFT_PRICE_CATEGORY, GIFT_SERVICE_ID, giftState, type Gift, type Service, type StudioConfig,
 } from "@autodeck/core";
@@ -54,7 +54,7 @@ export async function giftPricePaise(db: FirebaseFirestore.Firestore, tenantId: 
 
 /** What a client may see of a gift. Never the hash. */
 function view(g: Gift, now: number) {
-  return { id: g.id, serviceId:g.serviceId, serviceName:g.serviceName ?? (g.serviceId===GIFT_SERVICE_ID?"Foam wash":"Gifted service"), state: giftState(g, now), tail: g.codeTail, amountPaise: g.amountPaise, expiresAt: g.expiresAt, purchasedAt: g.purchasedAt, redeemedAt: g.redeemedAt, refundRequested: g.refundRequested, refundable: false };
+  return { id: g.id, serviceId:g.serviceId, serviceName:g.serviceName ?? (g.serviceId===GIFT_SERVICE_ID?"Foam wash":"Gifted service"), state: giftState(g, now), tail: g.codeTail, amountPaise: g.amountPaise, expiresAt: g.expiresAt, purchasedAt: g.purchasedAt, redeemedAt: g.redeemedAt, refundRequested: g.refundRequested, refundable: false, earned: g.earned ? { why: g.earned.why, fromDay: g.earned.fromDay ?? null, vehicleId: g.earned.vehicleId ?? null, weekdaysOnly: !!g.earned.weekdaysOnly } : null, byMessage: giftBookedByMessage(g) };
 }
 
 /** Buyer starts a gift. Makes the gift and its payment (both unpaid) and returns the payment id for checkout. The code is made now but
@@ -240,16 +240,3 @@ export const voidGift = onCall({ region: "asia-south1" , enforceAppCheck: should
   return { ok: true };
 });
 
-/** Same rule the verified-payment path applies, as a standalone call. Safe to call twice. Throws when the gift cannot be activated. */
-export async function activateGift(db: FirebaseFirestore.Firestore, giftId: string, paymentId: string, paidPaise: number): Promise<void> {
-  const ref = db.collection(COLLECTIONS.gifts()).doc(giftId);
-  await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    if (!snap.exists) throw new HttpsError("not-found", "Gift not found.");
-    const g = snap.data() as Gift;
-    if (g.status !== "PENDING_PAYMENT") return;
-    const plan = planGiftActivation(g, { id: paymentId, amount: paidPaise, customerId: g.buyerId, tenantId: g.tenantId }, new Date().toISOString());
-    if (!plan.activate) throw new HttpsError("failed-precondition", "Paid amount does not match the gift price.");
-    tx.update(ref, plan.patch);
-  });
-}

@@ -2,7 +2,7 @@ import React from 'react';
 import { create, act } from 'react-test-renderer';
 import { it, expect, vi } from 'vitest';
 
-vi.mock('./QuoteSchedule', () => ({ QuoteSchedule: () => null }));
+vi.mock('./HalfNow',()=>({HalfNow:()=>null}));vi.mock('./QuoteSchedule', () => ({ QuoteSchedule: () => null }));
 vi.mock('../lib/service-quote', () => ({ getQuoteInspectionTerms: vi.fn(), updateServiceQuote: vi.fn(), quoteOperationId: () => 'operation', SERVICE_QUOTE_JOURNEY_READY: true }));
 
 import { CustomerQuotePanel } from './CustomerQuotePanel';
@@ -61,5 +61,14 @@ it('a declined quote offers the customer a reopen, which sends only the reopen s
   await act(async () => r.root.findAllByType(Button).find((b: any) => b.props.label === 'Ask the studio to reopen this quote').props.onPress());
   expect(updateServiceQuote).toHaveBeenCalledWith(declined, 'operation', { kind: 'reopen' });
   expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ phase: 'offered' }));
+  await act(async () => r.unmount());
+});
+
+it('a request the studio closed says so plainly, with nothing to reopen', async () => {
+  const closed = { ...quote, phase: 'declined', offer: null, history: [{ at: 1, by: 'office', event: 'close' }] };
+  let r: any;
+  await act(async () => { r = create(<CustomerQuotePanel quote={closed as any} onChange={vi.fn()} />); });
+  expect(textOf(r)).toContain('We are not able to do this one.'); expect(textOf(r)).not.toContain('You said no');
+  expect(r.root.findAllByType(Button).some((b: any) => String(b.props.label).includes('reopen'))).toBe(false);
   await act(async () => r.unmount());
 });

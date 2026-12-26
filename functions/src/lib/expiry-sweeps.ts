@@ -12,7 +12,8 @@ import { membershipDay } from "@autodeck/core";
 // than double-processing or double-auditing the same document.
 import type { Firestore } from "firebase-admin/firestore";
 import type { Membership, ApprovalRequest, Payment, Tenant } from "@autodeck/core";
-import { MEMBERSHIP_PENDING_EXPIRY_HOURS } from "@autodeck/core";
+import { countedWashOver, MEMBERSHIP_PENDING_EXPIRY_HOURS } from "@autodeck/core";
+import { releaseCountedWash } from "./counted-wash.js";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface SweepActor {
@@ -132,7 +133,7 @@ export async function sweepStalePendingMemberships(
   for (const doc of snap.docs) {
     const membership = doc.data() as Membership;
     const hours = await expiryHoursFor(membership.tenantId);
-    if (nowMs - Date.parse(membership.createdAt) >= hours * 3600000) {
+    if (countedWashOver(membership, nowMs) || nowMs - Date.parse(membership.createdAt) >= hours * 3600000) {
       stale.push({ ref: doc.ref, membership });
     }
   }
@@ -147,6 +148,7 @@ export async function sweepStalePendingMemberships(
       cancellationReason: "pending_payment_expired",
       updatedAt: now,
     });
+    releaseCountedWash(batch, db, membership);
     const openPayments = await db
       .collection(COLLECTIONS.payments())
       .where("membershipId", "==", membership.id)

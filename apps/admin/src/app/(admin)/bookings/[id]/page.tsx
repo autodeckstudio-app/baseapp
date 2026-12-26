@@ -1,11 +1,11 @@
 "use client";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
-import { carLook, customerKind, membershipCoveredLabel } from "@autodeck/core";
+import { carLook, customerKind, membershipCoveredLabel, onTheApp } from "@autodeck/core";
 
 import { goBackOrTo, replaceWithoutCounting } from "../../../../lib/go-back";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { bookingCode, isBookingMissed, needsNewTime, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
+import { bookingCode, isBookingMissed, needsNewTime, orderHasNoTime, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import {
   listenToBooking,
@@ -21,8 +21,10 @@ import { getStudioConfig } from "../../../../lib/studio-service";
 import Link from "next/link";
 import { ExtraWork } from "../../../../components/ExtraWork";
 import { CarPic, Head, Note, Reach, Row, Rows } from "../../../../experience/office-kit";
+import { TellHere } from "../../../../experience/tell-customer";
 import { BookingPanels } from "../../../../components/BookingPanels";
 import { formatPaise, formatPlate, formatDayLong, formatTime } from "../../../../lib/format";
+import { orderWord, waitsForPrice } from "../../../../experience/booking-needs";
 import { statusLabel } from "../../../../lib/status-label";
 
 export default function BookingDetailPage() {
@@ -95,7 +97,7 @@ export default function BookingDetailPage() {
   const pay = membershipCoveredLabel(booking) ?? statusLabel(booking.paymentStatus);
   const fees = booking as { missedAt?: string; noShowResolution?: string; noShowChargePaise?: number | null };
   const by = booking.cancelledBy === "admin" ? " by the studio" : booking.cancelledBy === "system" ? ". They did not arrive" : " by the customer";
-  const feeWord = booking.cancellationFeeStatus === "due" || !booking.cancellationFeeStatus ? "to collect or waive" : booking.cancellationFeeStatus === "withheld" ? "kept from the refund" : booking.cancellationFeeStatus === "collected" ? "collected" : "waived";
+  const feeWord = booking.cancellationFeeStatus === "due" || !booking.cancellationFeeStatus ? "to collect or waive" : booking.cancellationFeeStatus === "withheld" ? "taken from the refund" : booking.cancellationFeeStatus === "collected" ? "collected" : "waived";
 
   return (
     <div className="of-page">
@@ -104,14 +106,14 @@ export default function BookingDetailPage() {
       </Head>
       {booking.status === "CANCELLED" ? (
         <Note title={fees.noShowResolution || fees.missedAt ? "Cancelled. They did not arrive" : `Cancelled${by}`}>
-          {fees.noShowResolution ? fees.noShowResolution === "waive" ? "No-show charge waived." : `No-show charge ${formatPaise(fees.noShowChargePaise ?? 0)} kept.` : booking.cancellationFeePaise ? `Cancellation fee ${formatPaise(booking.cancellationFeePaise)}, ${feeWord}.` : fees.missedAt ? "The car was not here by closing time." : "No cancellation fee."}
+          {fees.noShowResolution ? fees.noShowResolution === "waive" ? "Everything was refunded." : `Cancellation charge ${formatPaise(fees.noShowChargePaise ?? 0)}.` : booking.cancellationFeePaise ? `Cancellation charge ${formatPaise(booking.cancellationFeePaise)}, ${feeWord}.` : fees.missedAt ? "The car was not here by closing time." : "No cancellation fee."}
         </Note>
       ) : null}
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
           <div className="of-facts-row">
-            <div className="of-card"><b>{isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? "Needs a new time" : statusLabel(booking.status)}</b><small>{formatDayLong(booking.scheduledDate)}, {formatTime(booking.scheduledAt)}</small></div>
-            <div className="of-card"><b>{formatPaise(booking.totalAmount)}</b><small>{pay}</small></div>
+            <div className="of-card"><b>{orderWord(booking) ?? (isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? "Needs a new time" : statusLabel(booking.status))}</b><small>{orderHasNoTime(booking) ? "No time picked yet" : `${formatDayLong(booking.scheduledDate)}, ${formatTime(booking.scheduledAt)}`}</small></div>
+            <div className="of-card"><b>{waitsForPrice(booking) ? "No price yet" : formatPaise(booking.totalAmount)}</b><small>{waitsForPrice(booking) ? "They are waiting" : pay}</small></div>
           </div>
           {booking.id===id&&booking.tenantId===claims?.tenantId&&booking.status==='COMPLETED'?<VisitFeedback target={{bookingId:booking.id}}/>:null}
           <BookingPanels booking={booking} job={job} service={service} bayName={bayName} onError={setError} />
@@ -120,10 +122,12 @@ export default function BookingDetailPage() {
         <div className="of-stack">
           <div className="of-stand"><CarPic look={carLook(vehicle)} view="three" /></div>
           <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
+          <TellHere about={[booking.id, job?.id]} onApp={customer ? onTheApp(customer) : undefined} />
+          {booking.order && booking.status === "CONFIRMED" && booking.order.step !== "booked" ? <Rows><Row href={`/orders?order=${encodeURIComponent(booking.id)}`} title="Order" sub={booking.order.items.map((i) => i.name).join(", ")} end="Open" /></Rows> : null}
           <Rows>
             <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub={customer ? customerKind(customer) : "Calls, visits, bills"} end="Open" />
             <Row title="Car size" end={statusLabel(booking.vehicleCategory)} tone="plain" />
-            {payment === undefined && job ? <Row title="Payment" end="Loading payment" tone="plain" /> : payment ? <Row title="Payment" sub={statusLabel(payment.method)} end={statusLabel(payment.status)} tone="plain" /> : <Row title="Payment" end={membershipCoveredLabel(booking) ?? "No payment started yet"} tone="plain" />}
+            {payment === undefined && job ? <Row title="Payment" end="Loading payment" tone="plain" /> : payment ? <Row title="Payment" sub={statusLabel(payment.method)} end={statusLabel(payment.status)} tone="plain" /> : <Row title="Payment" end={membershipCoveredLabel(booking) ?? (booking.paymentStatus === "partial" ? "Part paid" : "No payment started yet")} tone="plain" />}
             {invoice ? <Row href={`/invoices/${invoice.id}`} title="Bill" sub={invoice.invoiceNumber ?? statusLabel(invoice.status)} end="Open" /> : null}
           </Rows>
           {job ? null : <p className="of-soft">The visit opens when the car is checked in.</p>}

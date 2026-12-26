@@ -10,6 +10,20 @@ export const GIFT_VALID_DAYS = 60;
 export const GIFT_MAX_FAILED_ATTEMPTS = 5;
 export const GIFT_LOCK_MINUTES = 15;
 
+/** A wash AutoDeck gives, not one somebody bought: after a full protection job, or for bringing a friend to the Club. */
+export const EARNED_GIFT_SERVICE_ID = "svc-wash-regular";
+export interface EarnedGift {
+  why: "care" | "friend";
+  /** care: the protection visit. It must stay paid, and the wash is for that car. */
+  jobId?: string;
+  vehicleId?: string;
+  /** friend: the plan the friend bought. It must stay paid. */
+  membershipId?: string;
+  /** First studio day it can be used, once the new coat or film may be washed. */
+  fromDay?: string;
+  weekdaysOnly?: boolean;
+}
+
 export type GiftStatus = "PENDING_PAYMENT" | "ACTIVE" | "REDEEMED" | "VOID" | "REFUNDED";
 
 export interface Gift {
@@ -37,6 +51,10 @@ export interface Gift {
   paymentId: string | null;
   redeemedAt: string | null;
   bookingId: string | null;
+  /** Absent on a gift somebody bought. */
+  earned?: EarnedGift;
+  /** Visits with this gift that were cancelled late or missed. The gift stays theirs; after one, AutoDeck books it for them. */
+  lateVisits?: number;
   voidedAt: string | null;
   voidReason: string | null;
 }
@@ -58,6 +76,22 @@ export function giftExpiry(purchasedAtIso: string): string {
   return new Date(Date.parse(purchasedAtIso) + GIFT_VALID_DAYS * 86_400_000).toISOString();
 }
 
+/** After one late or missed visit the customer messages us to book the gift (owner, 26 Dec 2026). */
+export const giftBookedByMessage = (g: Pick<Gift, "lateVisits">): boolean => (g.lateVisits ?? 0) > 0;
+
+/** Why an earned wash cannot be booked for this day and car, or null. A bought gift has no such limits. */
+export function earnedGiftProblem(e: EarnedGift | undefined, visit: { day: string; vehicleId?: string }): string | null {
+  if (!e) return null;
+  if (e.vehicleId && visit.vehicleId !== undefined && visit.vehicleId !== e.vehicleId) return "This care wash is for the car we protected.";
+  if (e.fromDay && visit.day < e.fromDay) return `The new layer needs time to settle. Pick ${istDate(`${e.fromDay}T00:00:00+05:30`)} or later.`;
+  if (e.weekdaysOnly && [0, 6].includes(new Date(`${visit.day}T00:00:00Z`).getUTCDay())) return "This wash can be used Monday to Friday.";
+  return null;
+}
+
+/** When AutoDeck cancels, the days the gift was tied to that visit are added back. */
+export const giftExpiryAfterOurCancel = (g: Pick<Gift, "expiresAt" | "redeemedAt">, nowMs: number): string | null =>
+  g.expiresAt && g.redeemedAt ? new Date(Date.parse(g.expiresAt) + Math.max(0, nowMs - Date.parse(g.redeemedAt))).toISOString() : g.expiresAt;
+
 /** Whole days left, rounded up, never below 0. */
 export function giftDaysLeft(expiresAtIso: string | null, now: number): number {
   if (!expiresAtIso) return 0;
@@ -68,7 +102,7 @@ const istDate = (iso: string): string => new Date(iso).toLocaleDateString("en-IN
 
 /** The terms, in one place so the buy screen, the card, the redeem screen and the share message cannot drift apart. */
 export const GIFT_TERMS = {
-  validity: `Valid for ${GIFT_VALID_DAYS} days from the day you buy it. It expires after that and cannot be extended.`,
+  validity: `Valid for ${GIFT_VALID_DAYS} days from the day you buy it. It expires after that. If we cancel your visit, we add those days back.`,
   nonRefundable: "Gifts cannot be refunded, exchanged for cash or transferred after payment.",
   oneWash: "One foam wash for any car. One use only.",
 } as const;
@@ -104,9 +138,6 @@ export function giftLockedUntil(failedAtIso: string[], now: number): number | nu
   if (recent.length < GIFT_MAX_FAILED_ATTEMPTS) return null;
   return (recent[recent.length - GIFT_MAX_FAILED_ATTEMPTS] ?? 0) + windowMs;
 }
-
-/** Gifts are not refundable. Kept as a function so a screen or a function that asks always gets no. */
-export const giftRefundable = (_g: Pick<Gift, "status" | "expiresAt">, _now: number): boolean => false;
 
 /** Where a shared gift link opens: the customer app's Friends & gifts page, with the code filled in. */
 export const GIFT_REDEEM_URL = "https://app.autodeck.in/gifts";

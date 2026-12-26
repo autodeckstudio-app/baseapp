@@ -24,6 +24,7 @@ export const SERVICE_GUIDES: Readonly<Record<ServiceHomeKey, ServiceGuide>> = {
     ],
     questions: [
       { ask: "Coating or film: which one do I need?", answer: "A ceramic coating makes paint easier to clean and helps it shine. Film is a physical layer that takes small stone chips and scuffs. Many owners put film on the front and coating on the rest." },
+      { ask: "What is PPC?", answer: "Paint protection coating: one clear layer on the paint, thicker than a ceramic coating. It sits between ceramic and film. For stone chips, film still protects better." },
       { ask: "Does it stop every scratch?", answer: "No. A coating is not scratch proof, and film can be cut by a hard knock. Both reduce everyday wear." },
       { ask: "Can an older car get it?", answer: "Yes. The studio checks the paint first and tells you if it needs polishing before the work." },
       PRICE,

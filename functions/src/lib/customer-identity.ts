@@ -1,7 +1,5 @@
 import { HttpsError } from "firebase-functions/v2/https";
 
-/** Counter data is contact data, never proof of email ownership. */
-export function assertCustomerProfileIdentity(existing:{id:string;authUid:string;tenantId:string;deletedAt?:string|null;email?:string|null},uid:string,tenantId:string){if(existing.id!==uid||existing.authUid!==uid||existing.tenantId!==tenantId||existing.deletedAt)throw Error('Customer identity needs review');}
 export function verifiedCustomerEmail(token:Record<string,unknown>):string|null{if(typeof token['email']!=='string'||!token['email'])return null;if(token['email_verified']!==true)throw Error('Verified email ownership required');return token['email'].trim().toLowerCase();}
 
 /**

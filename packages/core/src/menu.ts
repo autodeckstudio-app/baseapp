@@ -34,26 +34,6 @@ export function menuGroupOf(category: ServiceCategory): MenuGroup {
   return MENU_GROUPS.find((g) => g.categories.includes(category)) ?? (MENU_GROUPS[3] as MenuGroup);
 }
 
-/** Garage sections, in display order. Services are placed by id so no stored data changes. */
-export const GARAGE_SECTIONS = ["Health checks", "Wheels and tyres", "Repairs"] as const;
-const GARAGE_SECTION_BY_ID: Record<string, (typeof GARAGE_SECTIONS)[number]> = {
-  "menu-garage-inspection": "Health checks",
-  "menu-garage-ac": "Health checks",
-  "menu-garage-battery": "Health checks",
-  "menu-garage-alignment": "Wheels and tyres",
-  "menu-garage-repairs": "Repairs",
-};
-/** Repairs is quote only: inspection first, quote after. Unknown garage services land in Health checks. */
-export function garageSectionOf(serviceId: string): (typeof GARAGE_SECTIONS)[number] {
-  return GARAGE_SECTION_BY_ID[serviceId] ?? "Health checks";
-}
-
-/** Popular-services chips: the six menu groups except pickup. */
-export const MENU_CHIPS: MenuGroupKey[] = ["wash", "coatings", "ppf", "garage", "mods"];
-
-export const COATING_BRANDS = ["Fireball", "Kovalent", "3M", "AutoDeck Care"] as const;
-export const PPF_BRANDS = ["Garware", "XPEL", "LLumar", "3M"] as const;
-
 export const COVERAGE_LEVELS: Array<{ key: CoverageLevel; label: string; blurb: string }> = [
   { key: "high_impact", label: "High-impact kit", blurb: "Bonnet, bumper, mirrors and the panels that take stone chips." },
   { key: "full_front", label: "Full front", blurb: "Bonnet, bumper, fenders, mirrors and headlights." },
@@ -88,27 +68,6 @@ export function sizePricingFor(basePaise: number) {
     const tier = SIZE_TIERS.find((t) => t.vehicles.includes(v)) ?? (SIZE_TIERS[0] as (typeof SIZE_TIERS)[number]);
     return { vehicleCategory: v, additionalPricePaise: Math.round((basePaise * tier.uplift) / 100) * 100, additionalMinutes: 0 };
   });
-}
-
-/** Shown under every coating and PPF price. */
-export const PAINT_INSPECTION_NOTE = "Final price confirmed after paint inspection.";
-
-/** Does a service carry the inspection note? Coatings and PPF do; consult items are quoted anyway. */
-export function needsInspectionNote(category: ServiceCategory): boolean {
-  return category === "ceramic" || category === "coating" || category === "ppf";
-}
-
-/** Menu price line for a service, given the viewer's size tier (null = unknown, show the hatchback entry price). */
-export function menuPriceText(
-  s: { category: ServiceCategory; basePrice: number; priceOnRequest?: boolean | undefined; priceFrom?: boolean | undefined; vehicleCategoryPricing?: Array<{ vehicleCategory: VehicleCategory; additionalPricePaise: number }> | undefined },
-  vehicle: VehicleCategory | null | undefined,
-  rupees: (paise: number) => string,
-): { text: string; consult: boolean; note: string | null } {
-  if (s.priceOnRequest === true) return { text: "Consult", consult: true, note: null };
-  const extra = vehicle && isSizePriced(s.category) ? (s.vehicleCategoryPricing?.find((p) => p.vehicleCategory === vehicle)?.additionalPricePaise ?? 0) : 0;
-  const amount = rupees(s.basePrice + extra);
-  const from = s.priceFrom === true || !vehicle;
-  return { text: from ? `From ${amount}` : amount, consult: false, note: needsInspectionNote(s.category) ? PAINT_INSPECTION_NOTE : null };
 }
 
 // ---------------------------------------------------------------------------

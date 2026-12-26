@@ -1,4 +1,4 @@
-// You: the Club first, then who you are and one list of everything that is yours. The account itself is in Settings.
+// You: the Club first, then who you are and one list of everything that is yours. Every row opens its own page.
 import { useCallback, useEffect, useState } from "react";
 import { useFocusEffect, useRouter } from "expo-router";
 import type { Membership } from "@autodeck/core";
@@ -12,6 +12,7 @@ import { listOwnerKey } from "../../lib/owner-key";
 import { useAuth } from "../../hooks/useAuth";
 import { ProfileHero } from "../../ui/ProfileHero";
 import { InstallPrompt } from "../../ui/InstallPrompt";
+import { NameForm } from "../../ui/NameForm";
 import { LegalLinks } from "../../ui/LegalLinks";
 import { ObjectScene } from "../../ui/ObjectScene";
 import { Panel, PanelRow, Section } from "../../ui/floor";
@@ -28,9 +29,9 @@ export default function YouScreen() {
   // Both are extras: hidden until they load, and they stay hidden if they cannot (offline).
   const [counts, setCounts] = useState<{ key: string; counts: YouCounts } | null>(null);
   const [plan, setPlan] = useState<{ key: string; plan: Membership | null } | null>(null);
-  const [, seen] = useState(0);
-  // The name may have been changed in Settings.
-  useFocusEffect(useCallback(() => seen((n) => n + 1), []));
+  const [naming, setNaming] = useState(false);
+  // Leaving the page closes the name form.
+  useFocusEffect(useCallback(() => () => setNaming(false), []));
   useEffect(() => {
     if (!ownerId || !tenantId) return;
     let active = true;
@@ -43,8 +44,6 @@ export default function YouScreen() {
   const mine = plan?.key === key ? plan.plan : null;
   const washes = mine ? cardState(mine, todayInIndia()) : null;
   const go = (path: string) => () => router.navigate(path as never);
-  // Straight to the right form in Settings; the time makes a second visit open it again.
-  const edit = (what: "name" | "licence") => () => router.navigate({ pathname: "/(tabs)/settings", params: { open: `${what}-${Date.now()}` } });
   return (
     <Screen tab appBar="You" scene={({ bar, gutter }) => <ObjectScene picture="club" bar={bar} gutter={gutter} testID="you-scene">
       <StageWords title="AutoDeck Club" sub={washes ? `${washes.left} of ${washes.total} washes left` : "Washes, looked after for you"} main={{ label: mine ? "See your plan" : "See the Club", onPress: go("/(tabs)/membership") }} />
@@ -54,18 +53,19 @@ export default function YouScreen() {
         name={auth.user.displayName ?? "AutoDeck member"}
         photoUrl={auth.user.photoURL ?? auth.user.providerData?.find((p) => p.providerId === "google.com")?.photoURL ?? null}
         email={auth.user.email}
-        onEdit={edit("name")}
+        onEdit={() => setNaming(true)}
       />
+      {naming ? <NameForm key={key} onDone={() => setNaming(false)} /> : null}
       <Section name="Yours">
         <Panel>
-          <PanelRow testID="you-bills" object="bookings" title="Bills and visits" sub={counts?.key === key ? youLine(counts.counts) : null} word="Open" onPress={go("/(tabs)/bookings")} />
+          <PanelRow testID="you-bills" object="bookings" title="Bills and past visits" sub={counts?.key === key ? youLine(counts.counts) : null} word="Open" onPress={go("/(tabs)/garage/history")} />
           <PanelRow testID="you-quotes" object="document" title="Prices you asked for" word="Open" onPress={go("/(tabs)/quotes")} />
-          <PanelRow testID="you-licence" object="club" title="Driving licence" sub="Private photo for the studio" word="Open" onPress={edit("licence")} />
+          <PanelRow testID="you-licence" object="club" title="Driving licence" sub="Private photo for the studio" word="Open" onPress={go("/(tabs)/licence")} />
           <PanelRow testID="you-gifts" object="gift" title="Gifts and offers" sub="Give a clean car" word="Open" onPress={go("/(tabs)/gifts")} />
           {STORE_RELEASE_ENABLED ? <PanelRow testID="you-store" object="wash" title="Store" sub="The studio shelf and your orders" word="Open" onPress={go("/(tabs)/store")} /> : null}
           <PanelRow testID="you-cars" object="garage" title="Buy and sell cars" sub="Checked by the studio" word="Open" onPress={go("/(tabs)/cars")} />
           <PanelRow testID="you-help" object="surface" title="Help" sub="A person replies" word="Open" onPress={go("/(tabs)/help")} />
-          <PanelRow testID="you-settings" object="tools" title="Settings" sub="Name, alerts, sign out" word="Open" onPress={go("/(tabs)/settings")} />
+          <PanelRow testID="you-settings" object="tools" title="Settings" sub="Alerts, sign out" word="Open" onPress={go("/(tabs)/settings")} />
         </Panel>
       </Section>
       <InstallPrompt />

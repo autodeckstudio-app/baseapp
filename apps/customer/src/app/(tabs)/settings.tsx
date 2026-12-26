@@ -1,10 +1,9 @@
 import { ObjectHeader } from "../../ui/ObjectHeader";
-// Settings: your name and licence, which alerts to send, sign out. The in-app list
+// Settings: which alerts to send, sign out, delete the account. The in-app list
 // under Notifications always keeps every message; these switches only decide
 // which ones also arrive as a phone alert.
 import { useEffect, useState } from "react";
 import { View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
 import { useAuth } from "../../hooks/useAuth";
 import { enablePush, pushPermission } from "../../lib/push";
 import { loadNotificationPrefs, saveNotificationPrefs, TOPIC_ROWS, type NotificationPrefs } from "../../lib/notification-prefs";
@@ -16,7 +15,6 @@ import { Panel, PanelRow, Section } from "../../ui/floor";
 import { Loading, Notice, Screen, T, SectionTitle } from "../../ui/kit";
 
 export default function SettingsScreen() {
-  const { open } = useLocalSearchParams<{ open?: string }>();
   const auth = useAuth();
   const { lang } = useLang();
   const customerId = auth.status === "ready" ? auth.customerDocId : null;
@@ -58,17 +56,15 @@ export default function SettingsScreen() {
 
   return (
     <Screen appBar="Settings" header={header}>
-      <AccountSection open={open}>
-        {!customerId ? <Notice title="Your profile is still linking" body="Your alerts show here in a moment." />
-          : failed === "load" ? <Notice title="Alerts could not load" body="Check your connection and open this page again." />
-            : prefs ? <Section name="Tell me about">
-              {failed === "save" ? <Notice title="Not saved" body="Your change did not save. Check your connection and try again." /> : null}
-              <Panel>
-                {TOPIC_ROWS.map((row) => <PanelRow key={row.key} title={row.title} sub={row.detail} trailing={toggle(prefs.topics[row.key], row.title, (v) => void change({ ...prefs, topics: { ...prefs.topics, [row.key]: v } }))} />)}
-              </Panel>
-              <Panel><PanelRow title="Alerts on this phone" sub={permission === "denied" ? "Blocked in your browser settings" : permission === "unavailable" ? "Not available on this browser" : "Everything also stays under the bell"} trailing={toggle(prefs.push && !blocked, "Alerts on this phone", (v) => void setPush(v), blocked)} /></Panel>
-            </Section> : null}
-      </AccountSection>
+      {!customerId ? <Notice title="Your profile is still linking" body="Your alerts show here in a moment." />
+        : failed === "load" ? <Notice title="Alerts could not load" body="Check your connection and open this page again." />
+          : prefs ? <Section name="Tell me about">
+            {failed === "save" ? <Notice title="Not saved" body="Your change did not save. Check your connection and try again." /> : null}
+            <Panel>
+              {TOPIC_ROWS.map((row) => <PanelRow key={row.key} title={row.title} sub={row.detail} trailing={toggle(prefs.topics[row.key], row.title, (v) => void change({ ...prefs, topics: { ...prefs.topics, [row.key]: v } }))} />)}
+            </Panel>
+            <Panel><PanelRow title="Alerts on this phone" sub={permission === "denied" ? "Blocked in your browser settings" : permission === "unavailable" ? "Not available on this browser" : "Everything also stays under the bell"} trailing={toggle(prefs.push && !blocked, "Alerts on this phone", (v) => void setPush(v), blocked)} /></Panel>
+          </Section> : null}
       {LANGS.length > 1 ? <View style={{ gap: 12 }}>
         <SectionTitle>Language</SectionTitle>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -76,6 +72,7 @@ export default function SettingsScreen() {
         </View>
         <T role="caption" tone="tertiary">{lang === "en" ? "Prices, dates and bills stay the same in every language." : "Preview: some words are translated so far. Prices, dates and bills stay the same."}</T>
       </View> : null}
+      <AccountSection />
     </Screen>
   );
 }

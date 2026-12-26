@@ -32,6 +32,7 @@ export interface CustomerHomeState {
   model: CustomerHomeModel | null;
   bookings: Booking[];
   error: string | null;
+  jobs: ServiceJob[];
   refresh: () => void;
   selectVehicle: (id: string) => void;
 }
@@ -147,5 +148,5 @@ export function useCustomerHome(uid: string | null, tenantId: string | null, fir
     if (!uid || !tenantId || !vehicles?.some(v => v.id === id && v.deletedAt === null)) return;
     void setActiveVehicle(id,uid,tenantId).catch(() => setError("Car selected for this screen, but the choice could not be saved on this device."));
   };
-  return { model, bookings:stateOwner===owner?bookings:[], error, refresh: () => setTick((t) => t + 1), selectVehicle };
+  return { model, bookings:stateOwner===owner?bookings:[], jobs:stateOwner===owner?jobs:[], error, refresh: () => setTick((t) => t + 1), selectVehicle };
 }

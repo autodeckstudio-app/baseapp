@@ -1,4 +1,4 @@
-import {carStay, hasReleasedBay, isReservationBackedPending} from "@autodeck/core";
+import { carStay, orderOnItsWay } from "@autodeck/core";
 // Shared transactional reschedule move (basket item 6, stage 2).
 // Extracted from rescheduleBooking so the premium approve path moves the
 // booking with the SAME capacity, freshness and money semantics - not a
@@ -10,14 +10,15 @@ import {carStay, hasReleasedBay, isReservationBackedPending} from "@autodeck/cor
 import { HttpsError } from "firebase-functions/v2/https";
 import type { Firestore } from "firebase-admin/firestore";
 import type { Booking, ServiceJob, StudioConfig, AuditAction } from "@autodeck/core";
-import { MAX_SERVICE_SPAN_DAYS, planStages, reservationsFromPlan, visitStages, type BayReservation, type Service } from "@autodeck/core";
+import { planStages, reservationsFromPlan, visitStages, type BayReservation, type Service } from "@autodeck/core";
 import type { AuthorizedUser } from "@autodeck/auth";
 import { COLLECTIONS } from "@autodeck/database";
 import { writeAuditLog } from "../middleware/audit.js";
-import { buildOccupiedInterval, generateDaySlots, type OccupiedInterval } from "./availability.js";
-import { computeScheduleEnd, utcToLocalDate, utcToLocalTime, addDays } from "./schedule.js";
-import { readBayTypeLocks, writeBayTypeLocks, physicallyHeldBayIds, addPhysicalHolds } from "./bay-type-lock.js";
-import { activeReservationsForBays, BAY_RESERVATIONS } from "./bay-reservations.js";
+import { generateDaySlots } from "./availability.js";
+import { computeScheduleEnd, utcToLocalDate, utcToLocalTime } from "./schedule.js";
+import { writeBayTypeLocks } from "./bay-type-lock.js";
+import { readBayOccupancy } from "./bay-occupancy.js";
+import { releaseReservations, BAY_RESERVATIONS } from "./bay-reservations.js";
 
 export type RescheduleMoveParams = {
   bookingId: string;
@@ -28,7 +29,7 @@ export type RescheduleMoveParams = {
   visitMinutes: number;
   /** A kept visit, a missed one, or a move to later the same day does not use up a change. */
   missed: boolean;
-  /** A waiting visit that needs more than one kind of bay: its services in work order. compatibleBays then holds the bays of every kind. */
+  /** A visit that needs more than one kind of bay: its services in work order. compatibleBays then holds the bays of every kind. */
   stages?: Service[] | null;
   auditAction: AuditAction;
   auditExtra?: { before?: Record<string, unknown>; after?: Record<string, unknown> };
@@ -57,8 +58,10 @@ export async function runRescheduleMove(
       throw new HttpsError("failed-precondition", "Booking changed. Reload it before rescheduling.");
     }
     if(freshBooking.visitId)throw new HttpsError('failed-precondition','Move this visit with the studio so its services stay together.');
-    // Mixed-bay booking (several bays held by stage reservations): no partial reschedule or replanning in this stage.
-    if(freshBooking.bayReservationIds?.length)throw new HttpsError("failed-precondition","This visit uses more than one bay. The studio will coordinate any change to it.");
+    // Several bays: the whole visit is planned again as one. Without its plan it cannot move by itself. `null` says one bay
+    // now does it all (a service came off), so the saved stage times are dropped and the visit holds its bay like any other.
+    if(freshBooking.bayReservationIds?.length&&params.stages===undefined)throw new HttpsError("failed-precondition","This visit uses more than one bay. The studio will coordinate any change to it.");
+    if (orderOnItsWay(freshBooking)) throw new HttpsError("failed-precondition", "Times open once the product is at the studio.");
     params.extraFreshnessCheck?.(freshBooking);
 
     const jobsSnap = await tx.get(
@@ -84,39 +87,7 @@ export async function runRescheduleMove(
     if (txBayIds.join("|") !== compatibleBays.map((b) => b.id).sort().join("|") || txConfig?.bays.find((b) => b.id === freshBooking.bayId)?.bayType !== bookedType) {
       throw new HttpsError("aborted", "Studio bays changed. Reload before rescheduling.");
     }
-    // Type lock before any occupancy read; a bay a vehicle is physically in is not a candidate.
-    const typeLocks = await readBayTypeLocks(tx, db, booking.tenantId, booking.studioId, types);
-    const heldBays = await physicallyHeldBayIds((q) => tx.get(q), db, booking.studioId, compatibleBays.map((b) => b.id), jobDoc ? [jobDoc.id] : []);
-    // Re-validate availability for the new slot inside the transaction,
-    // widened to a MAX_SERVICE_SPAN_DAYS range for multi-day jobs.
-    const rangeStartDate = addDays(params.newDate, -MAX_SERVICE_SPAN_DAYS);
-    const rangeEndDate = addDays(params.newDate, MAX_SERVICE_SPAN_DAYS);
-    const bayOccupancy = new Map<string, OccupiedInterval[]>();
-    for (const bay of compatibleBays) {
-      const jobsOnBay = await tx.get(
-        db
-          .collection(COLLECTIONS.jobs())
-          .where("studioId", "==", booking.studioId)
-          .where("bayId", "==", bay.id)
-          .where("scheduledDate", ">=", rangeStartDate)
-          .where("scheduledDate", "<=", rangeEndDate),
-      );
-      const intervals: OccupiedInterval[] = [];
-      for (const doc of jobsOnBay.docs) {
-        const j = doc.data() as ServiceJob;
-        // Exclude the current booking's own job from conflict check
-        if (j.bookingId === params.bookingId) continue;
-        if (hasReleasedBay(j)||j.status === "CANCELLED" || j.status === "DELIVERED" || isReservationBackedPending(j)) continue;
-        intervals.push(buildOccupiedInterval(j.scheduledAt, j.estimatedEndAt));
-      }
-      bayOccupancy.set(bay.id, intervals);
-    }
-
-    // Other bookings' stage reservations are planned occupancy; this booking's own are being moved.
-    const reservedByBay = await activeReservationsForBays((q) => tx.get(q), db, booking.studioId, compatibleBays.map((b) => b.id), params.bookingId);
-    for (const [reservedBayId, list] of reservedByBay) bayOccupancy.set(reservedBayId, [...(bayOccupancy.get(reservedBayId) ?? []), ...list]);
-    // A car physically in a bay blocks it for the rest of today; later days stay bookable.
-    addPhysicalHolds(bayOccupancy, heldBays, new Date(), config.timezone);
+    const { typeLocks, occupied: bayOccupancy } = await readBayOccupancy(tx, db, { tenantId: booking.tenantId, studioId: booking.studioId, bookingId: params.bookingId, jobId: jobDoc?.id ?? null, bays: compatibleBays, date: params.newDate, timezone: config.timezone });
     let assignedBayId: string | null = null;
     let minJobs = Infinity;
     let reservations: BayReservation[] = [];
@@ -172,7 +143,8 @@ export async function runRescheduleMove(
       missedAt: null,
       missedForScheduledAt: null,
       waitingSince: null,
-      ...(reservations.length ? { bayReservationIds: reservations.map((r) => r.id) } : {}),
+      ...(freshBooking.order ? { order: { ...freshBooking.order, step: "booked" as const } } : {}),
+      ...(reservations.length ? { bayReservationIds: reservations.map((r) => r.id) } : freshBooking.bayReservationIds?.length ? { bayReservationIds: [] } : {}),
       updatedAt: now,
       ...params.extraBookingUpdates,
     };
@@ -191,7 +163,8 @@ export async function runRescheduleMove(
         ...stay,
         bayId: assignedBayId,
         waitingSince: null,
-        ...(reservations.length ? { bayReservationIds: reservations.map((r) => r.id), bayPlan: reservations.map((r) => ({ serviceId: r.serviceId, bayId: r.bayId, startAt: r.startAt, endAt: r.endAt })) } : {}),
+        ...(job.onOrder ? { onOrder: false } : {}),
+        ...(reservations.length ? { bayReservationIds: reservations.map((r) => r.id), bayPlan: reservations.map((r) => ({ serviceId: r.serviceId, bayId: r.bayId, startAt: r.startAt, endAt: r.endAt })) } : freshBooking.bayReservationIds?.length ? { bayReservationIds: [], bayPlan: [] } : {}),
         statusHistory: [
           ...job.statusHistory,
           {
@@ -205,7 +178,8 @@ export async function runRescheduleMove(
       });
     }
 
-    // Same id for each service of this booking: the bays it gave up while waiting are written over.
+    // Same id for each service of this booking: the bays it held before are written over, and any left behind is freed.
+    releaseReservations(tx, (freshBooking.bayReservationIds ?? []).filter((id) => !reservations.some((r) => r.id === id)).map((id) => db.collection(BAY_RESERVATIONS).doc(id)), user.uid, now);
     for (const r of reservations) tx.set(db.collection(BAY_RESERVATIONS).doc(r.id), r);
 
     writeAuditLog(tx, {

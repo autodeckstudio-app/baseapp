@@ -20,10 +20,3 @@ export function canMarkLeg(r: LegReq, leg: LegName): boolean {
 export function legPayload(requestId: string, leg: LegName) {
   return { requestId, status: "CONFIRMED" as const, markLegCompleted: leg };
 }
-export function outstandingNote(r: LegReq): string | null {
-  if (r.status !== "CONFIRMED") return null;
-  const open = legsFor(r).filter((l) => l.doneAt === null);
-  if (open.length === 0) return "Both legs are done. Mark the request done when you are ready.";
-  if (open.length === legsFor(r).length) return null;
-  return `${open.map((l) => l.label).join(" and ")} still to do.`;
-}

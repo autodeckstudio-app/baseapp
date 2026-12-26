@@ -35,7 +35,7 @@ export function buildCarePlan(input: { jobs: PlanJob[]; services: Record<string,
     const dueAt = new Date(at.getTime() + rule.days * DAY);
     const days = Math.round((dueAt.getTime() - now) / DAY);
     due.push({ name: svc.name, label: rule.label, dueAt, days });
-    if ((svc.category === "ceramic" || svc.category === "coating") && (!nextCoat || dueAt < nextCoat.dueAt)) nextCoat = { name: svc.name, dueAt, days };
+    if (rule.label === "Maintenance coat" && (!nextCoat || dueAt < nextCoat.dueAt)) nextCoat = { name: svc.name, dueAt, days };
   }
   due.sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
   const warranties: CarePlan["warranties"] = [];

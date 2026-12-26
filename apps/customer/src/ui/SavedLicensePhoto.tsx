@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useState} from 'react';
 import {Image,View} from 'react-native';
 import {isMissingPrivatePhoto,readPrivatePhoto} from '../lib/private-photo-service';
 import {Button,Loading,T} from './kit';

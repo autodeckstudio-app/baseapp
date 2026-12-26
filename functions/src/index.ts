@@ -39,6 +39,11 @@ export { getAvailability } from "./functions/booking/getAvailability.js";
 export { getStudioInfo } from "./functions/studio/getStudioInfo.js";
 export { createBooking } from "./functions/booking/createBooking.js";
 export { cancelBooking } from "./functions/booking/cancelBooking.js";
+export { removeBookingService, approveServiceRefund } from "./functions/booking/removeBookingService.js";
+export { orderProduct } from "./functions/order/orderProduct.js";
+export { updateProductOrder } from "./functions/order/updateProductOrder.js";
+export { customerWords } from "./functions/customer/customerWords.js";
+export { getOrdersDesk, saveProductStock, saveVendor } from "./functions/order/orders-desk.js";
 export { adminCancelBooking, settleCancellationFee } from "./functions/booking/adminCancelBooking.js";
 export { getCustomerRecords, removeTestRecords, restoreTestRecords } from "./functions/office/test-records.js";
 export { purgeTestBookings } from "./functions/booking/purgeTestBookings.js";
@@ -104,6 +109,7 @@ export { expireStaleMembershipsScheduled } from "./functions/membership/expireSt
 
 // âââ Studio Settings (Admin) ââââââââââââââââââââââââââââââââââââââââââââââââ
 export { updateStudioSettings } from "./functions/studio/updateStudioSettings.js";
+export { saveBookingRules } from "./functions/studio/saveBookingRules.js";
 export { addHoliday } from "./functions/studio/addHoliday.js";
 export { removeHoliday } from "./functions/studio/removeHoliday.js";
 export { upsertBay } from "./functions/studio/upsertBay.js";
@@ -211,6 +217,7 @@ export { listOffers } from "./functions/offer/listOffers.js";
 // âââ Office dashboard & reports (M6 Automodz Office) âââââââââââââââââââââââ
 export { getOfficeDashboard } from "./functions/office/getOfficeDashboard.js";
 export { getOfficeQueue } from "./functions/office/getOfficeQueue.js";
+export { clearStaffAlert } from "./functions/office/clearStaffAlert.js";
 export { getOfficeReport } from "./functions/office/getOfficeReport.js";
 export { getMonthBills } from "./functions/office/getMonthBills.js";
 export { getAccountantMoney } from "./functions/office/getAccountantMoney.js";
@@ -312,7 +319,7 @@ export {onVisitInvoiceCreatedPdf} from "./functions/invoice/onVisitInvoiceCreate
 // Default-off connected-visit operations. Runtime gate is checked before reads/effects.
 export{getRetainedTransportList}from'./functions/visit/getRetainedTransportList.js';
 export{reviewRetainedTransport,executeRetainedTransport}from'./functions/visit/retainedTransportOperations.js';
-export{reviewVisitService,executeVisitService,reconcileVisitService}from'./functions/visit/visitServiceOperations.js';
+export{reviewVisitService,executeVisitService,reconcileVisitService,sendVisitRefund}from'./functions/visit/visitServiceOperations.js';
 
 export{recordVisitCancellationCharge}from'./functions/visit/recordVisitCancellationCharge.js';
 export {getVisitSeparateInvoicePdf} from './functions/visit/getVisitSeparateInvoicePdf.js';

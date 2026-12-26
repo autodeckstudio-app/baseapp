@@ -3,7 +3,8 @@
 // One customer on one page: what is next, their cars, visits, bills, Club and messages.
 // Anything that changes something opens in the side panel (customer-panels.tsx).
 import { useState, type ReactNode } from "react";
-import { needsNewTime, carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
+import { orderWord } from "./booking-needs";
+import { needsNewTime, orderHasNoTime, carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
 import { customerServiceBalance } from "../lib/customer-money-summary";
 import { formatDate, formatDateTime, formatPaise, formatPlate, studioToday } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
@@ -57,7 +58,7 @@ export function CustomerView(p: Props) {
   const serviceName = (id: string) => p.services?.find((s) => s.id === id)?.name ?? "Service";
   const carOf = (id: string, snap?: { registrationNumber?: string | null; make?: string | null; model?: string | null; color?: string | null } | null) => d.vehicles.find((x) => x.id === id) ?? snap ?? null;
   const carName = (v: { make?: string | null; model?: string | null } | null) => [v?.make, v?.model].filter(Boolean).join(" ") || "Car";
-  const upcoming = d.bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status) && (Date.parse(b.scheduledAt) > Date.now() || needsNewTime(b))).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  const upcoming = d.bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status) && (Date.parse(b.scheduledAt) > Date.now() || orderHasNoTime(b) || needsNewTime(b))).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   const next = new Set(upcoming.map((b) => b.id));
   // One row per visit: a booking that became a job shows once, as the job. Walk-ins are jobs with no booking.
   const asJob = new Set(d.jobs.map((j) => j.bookingId).filter(Boolean) as string[]);
@@ -96,7 +97,7 @@ export function CustomerView(p: Props) {
                 const car = carOf(b.vehicleId, b.vehicleSnapshot);
                 return (
                   <div key={b.id} className="of-card of-visit">
-                    <Row href={`/bookings/${b.id}`} pic={<CarPic look={carLook(car)} />} title={needsNewTime(b) ? "Needs a new time" : formatDateTime(b.scheduledAt)} sub={`${serviceName(b.serviceId)}, ${carName(car)}`} end="Open" />
+                    <Row href={`/bookings/${b.id}`} pic={<CarPic look={carLook(car)} />} title={orderWord(b) ?? (needsNewTime(b) ? "Needs a new time" : formatDateTime(b.scheduledAt))} sub={`${serviceName(b.serviceId)}, ${carName(car)}`} end="Open" />
                     <div className="of-reach">
                       {p.onLoadSlots && p.onReschedule ? <button type="button" onClick={() => show({ kind: "move", booking: b })}>Change time</button> : null}
                       {p.onRequestPickup ? <button type="button" onClick={() => show({ kind: "fetch", booking: b })}>Pickup</button> : null}
@@ -151,7 +152,7 @@ export function CustomerView(p: Props) {
       </div>
       {!at || !panel ? null : at.kind === "details" ? (p.onSave ? <DetailsPanel key={panel.n} {...shell} customer={c} onSave={p.onSave} /> : null)
         : at.kind === "car" ? <CarPanel key={panel.n} {...shell} car={at.car ? d.vehicles.find((v) => v.id === at.car?.id) ?? at.car : null} d={d} today={today} onAddCar={p.onAddCar} onSaveVehicle={p.onSaveVehicle} onArchiveCar={p.onArchiveCar} onUploadCarPhoto={p.onUploadCarPhoto} onResolveDoc={p.onResolveDoc} />
-        : at.kind === "club" ? (sell ? <ClubPanel key={panel.n} {...shell} plans={plans} active={active} now={now} onSell={sell} /> : null)
+        : at.kind === "club" ? (sell ? <ClubPanel key={panel.n} {...shell} plans={plans} active={active} now={now} visits={d.jobs} onSell={sell} /> : null)
         : at.kind === "gift" ? (p.onSellGift ? <GiftPanel key={panel.n} {...shell} onSell={p.onSellGift} /> : null)
         : at.kind === "move" ? (p.onLoadSlots && p.onReschedule ? <MovePanel key={panel.n} {...shell} booking={at.booking} what={`${serviceName(at.booking.serviceId)}, ${carName(carOf(at.booking.vehicleId, at.booking.vehicleSnapshot))}`} onLoadSlots={p.onLoadSlots} onReschedule={p.onReschedule} /> : null)
         : at.kind === "fetch" && p.onRequestPickup ? <FetchPanel key={panel.n} {...shell} booking={at.booking} what={`${formatDateTime(at.booking.scheduledAt)}, ${carName(carOf(at.booking.vehicleId, at.booking.vehicleSnapshot))}`} onAsk={p.onRequestPickup} /> : null}

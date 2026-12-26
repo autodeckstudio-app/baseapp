@@ -1,5 +1,5 @@
 import {studioOpenStatus} from '@autodeck/core';
-import { cancellationPolicySummary, CANCEL_SHORT, CANCEL_BIGGER } from "@autodeck/core";
+import { BOOKING_RULES as RULES, missedLine, movesLine, type BookingRuleSet } from "@autodeck/core";
 // Public contact details shown on the Help screen. Fill these in once with the
 // studio's real details; any empty value hides its button. No private data here.
 export const STUDIO_INFO = {
@@ -17,23 +17,20 @@ const faq=(q:string,facts:FaqFact[],searchText?:string):FaqItem=>({q,facts,a:sea
 export const FAQ:FaqItem[]=[
  faq("How do I book a service?",[{label:"Start",detail:"Services: choose the work."},{label:"Car & time",detail:"Pick your car and a time."},{label:"Review",detail:"Review. Request the booking."}]),
  faq("Change or cancel?",[
-  {label:"Change options",detail:"Open booking for options."},
-  {label:"Change approval",detail:"Wait for studio approval."},
-  {label:"Short jobs: free cancel",detail:`Until ${CANCEL_SHORT.freeUntilHours} hours before.`},
-  {label:"Short jobs: late fee",detail:`₹${(CANCEL_SHORT.feePaise/100).toLocaleString("en-IN")} inside that window.`},
-  {label:"Bigger jobs: free cancel",detail:`Until ${CANCEL_BIGGER.freeUntilHours} hours before.`},
-  {label:"Bigger jobs: late fee",detail:`${CANCEL_BIGGER.feePercent}% of the booking total.`},{label:"Transport fee basis",detail:"Unused pickup/drop excluded."},
-  {label:"Missed slot",detail:"Valid that day in open hours."},
-  {label:"Did not come: wash or detail",detail:"Ends that day if unpaid."},
-  {label:"Paid, or bigger work",detail:"Kept until you pick a new time."},
- ],`Open your booking to see the change options available for that service. Studio approval is required. ${cancellationPolicySummary(true)} A missed slot stays valid that day during studio hours, and can move to a later time that day. Not here by closing: an unpaid wash or detail ends. Anything paid, and all protection, garage and modification work, is kept until you pick a new time. What you paid stays with the booking and is not refunded.`),
+  {label:"Washing, detailing",detail:`Free until ${RULES.dailyFreeHours} hours before.`},
+  {label:"All other work",detail:`Free until ${RULES.bigFreeHours} hours before.`},
+  {label:"Later than that",detail:"See the charge, then decide."},
+  {label:"Running late",detail:"Come in before we close."},
+  {label:"Did not come",detail:"A paid booking waits for you."},
+  {label:"If we cancel",detail:"Everything you paid comes back."},
+ ],`Change, move, cancel or reschedule from your booking. Free until ${RULES.dailyFreeHours} hours before for washing and detailing, ${RULES.bigFreeHours} hours for all other work. After that your booking shows the cancellation charge and your refund before you decide. ${movesLine(RULES)} ${missedLine(RULES)}`),
  faq("Is my car ready?",[{label:"Progress",detail:"See each step on your booking."},{label:"Updates",detail:"Check Notifications."}]),
  faq("Bill and warranty?",[{label:"Bill",detail:"Open the booking."},{label:"Warranty & papers",detail:"Open your car in My cars."}]),
  faq("Other services?",[{label:"Help",detail:"Call or WhatsApp above."}]),
 ];
 
 // Live studio info from the same record the booking engine uses (read-only public subset).
-export type LiveStudioInfo = { name?:string; timezone?:string; operatingHours: Array<{ dayOfWeek: number; open: string; close: string; closed: boolean }>; holidays: string[] };
+export type LiveStudioInfo = { name?:string; timezone?:string; operatingHours: Array<{ dayOfWeek: number; open: string; close: string; closed: boolean }>; holidays: string[]; bookingRules?: BookingRuleSet };
 
 function clock(t: string): string {
   const [hh = "0", mm = "0"] = t.split(":");

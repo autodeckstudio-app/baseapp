@@ -3,11 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { httpsCallable } from "firebase/functions";
-import { carLook, type Customer, type Membership, type Service, type Vehicle, type PriceBreakdown } from "@autodeck/core";
+import { BOOKING_RULES, carLook, orderPayment, rulesInForce, type BookingRuleSet, type Customer, type Membership, type Service, type Vehicle, type PriceBreakdown } from "@autodeck/core";
 import { useAdminAuth } from "../../../../../lib/auth-context";
 import { functions } from "../../../../../lib/firebase";
 import { listenToCustomer, listenToCustomerVehicles, listenToCustomerMemberships } from "../../../../../lib/customers-service";
-import { getServiceCatalogue, calculateServicePrice } from "../../../../../lib/catalogue-service";
+import { mustOrderIds, getServiceCatalogue, calculateServicePrice } from "../../../../../lib/catalogue-service";
+import { orderForCustomer, type HalfPaid } from "../../../../../lib/orders-service";
+import { getStudioConfig } from "../../../../../lib/studio-service";
+import { TakeHalf } from "../../../../../experience/TakeHalf";
 import { formatDayLong, formatPaise, formatPlate, formatTime } from "../../../../../lib/format";
 import { statusLabel } from "../../../../../lib/status-label";
 import { CarPic, Head, Named, Note, Row, Rows, Sec } from "../../../../../experience/office-kit";
@@ -41,6 +44,8 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
   const [giftCode, setGiftCode] = useState("");
   const [notes, setNotes] = useState("");
   const [prices, setPrices] = useState<Record<string, PriceBreakdown>>({});
+  const [orderIds, setOrderIds] = useState<string[]>([]);
+  const [rules, setRules] = useState<BookingRuleSet>(BOOKING_RULES);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const keyRef = useRef(`admin-${id}-${Math.random().toString(36).slice(2)}`);
@@ -52,11 +57,15 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
       listenToCustomerMemberships(id, tenantId, setMemberships, () => undefined),
     ];
     void getServiceCatalogue().then((l) => setServices(l.filter((s) => s.active && !s.priceOnRequest))).catch(() => setServices([]));
+    void mustOrderIds().then(setOrderIds).catch(() => undefined);
+    if (studioId) void getStudioConfig(studioId).then((c) => { if (c) setRules(rulesInForce(c)); }).catch(() => undefined);
     return () => stops.forEach((s) => s());
-  }, [id, tenantId]);
+  }, [id, tenantId, studioId]);
 
   const vehicle = vehicles.find((v) => v.id === vehicleId);
   const extraIds = extraId ? [extraId] : [];
+  // None on the shelf: it is ordered with half paid, and has no time until it is here.
+  const mustOrder = [serviceId, extraId].some((sid) => orderIds.includes(sid));
   useEffect(() => { setPicked(""); setSlots(null); }, [serviceId, extraId, date]);
   useEffect(() => {
     if (!serviceId || !studioId) return;
@@ -82,6 +91,13 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
   const activeMemberships = useMemo(() => memberships.filter((m) => m.status === "active"), [memberships]);
   const ready = Boolean(vehicle?.category && serviceId && slot && studioId);
 
+  const order = async (method: HalfPaid) => {
+    if (!vehicle?.category || estimated === null) throw new Error("Choose a car and a service first.");
+    const pay = orderPayment(estimated, rules);
+    const bookingId = await orderForCustomer({ serviceId, ...(extraIds.length ? { extraServiceIds: extraIds } : {}), vehicleId: vehicle.id, vehicleCategory: vehicle.category, studioId, idempotencyKey: keyRef.current, expectedTotalPaise: pay.totalPaise, expectedPayNowPaise: pay.payNowPaise, rulesVersion: rules.version, ...(notes.trim() ? { notes: notes.trim() } : {}), counter: { customerId: id, method } });
+    router.push(`/orders?order=${encodeURIComponent(bookingId)}`);
+  };
+
   async function book() {
     if (!ready || !vehicle || !slot || !vehicle.category) return;
     setBusy(true); setMsg(null);
@@ -96,6 +112,9 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
       });
       router.push(`/customers/${id}`);
     } catch (e) {
+      // The last one went to someone else a moment ago: offer the order instead.
+      const first = (e as { details?: { code?: string; serviceId?: string } }).details;
+      if (first?.code === "must_order" && first.serviceId) setOrderIds((all) => [...all, first.serviceId!]);
       setMsg((e as { message?: string }).message || "Could not book. Nothing was booked.");
     } finally { setBusy(false); }
   }
@@ -121,7 +140,7 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
               <Named name="Gift code" hint={`Only one ${first} has already added in the app.`}><input className="of-field" value={giftCode} onChange={(e) => setGiftCode(e.target.value)} /></Named>
             </div>
           </Sec>
-          <Sec title="Day and time">
+          {mustOrder ? null : <Sec title="Day and time">
             <div className="of-card of-write">
               <Named name="Day"><input className="of-field" type="date" value={date} min={ymd(new Date())} onChange={(e) => setDate(e.target.value)} /></Named>
               {!serviceId ? <p className="of-soft">Choose a service to see times.</p> : slots === null ? <p className="of-soft" role="status">Loading</p> : slots.length === 0 ? <p className="of-soft">{slotMsg ?? "No free time that day."}</p> : (
@@ -129,20 +148,20 @@ function Body({ id, tenantId, studioId }: { id: string; tenantId: string; studio
               )}
               <label className="of-named"><span>{BOOK_ON_BEHALF_NOTE_LABEL}</span><input className="of-field" value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} /></label>
             </div>
-          </Sec>
+          </Sec>}
         </div>
         <div className="of-stack of-stick">
-          <Sec title="Check and book">
+          <Sec title={mustOrder ? "We order this for the car" : "Check and book"}>
             <div className="of-write">
               <Rows>
                 {lines.map((l) => <Row key={l.sid} title={l.name} end={l.price ? formatPaise(l.price.total) : "Choose a car"} tone="plain" />)}
                 {estimated !== null ? <Row title="Total" sub="A Club wash or gift is taken off when you book" end={formatPaise(estimated)} tone="plain" /> : null}
-                <Row title="Time" end={slot ? `${formatDayLong(slot.date)}, ${formatTime(slot.startAt)}` : "Not chosen"} tone="plain" />
-                <Row title="Payment" end="At the studio" tone="plain" />
+                {mustOrder ? null : <><Row title="Time" end={slot ? `${formatDayLong(slot.date)}, ${formatTime(slot.startAt)}` : "Not chosen"} tone="plain" />
+                <Row title="Payment" end="At the studio" tone="plain" /></>}
               </Rows>
               {msg ? <p className="of-error" role="alert">{msg}</p> : null}
-              <button type="button" className="of-go" disabled={!ready || busy} onClick={() => void book()}>{busy ? "Booking" : `Book for ${first}`}</button>
-              <p className="of-soft">{first} gets the normal confirmation.</p>
+              {mustOrder ? (estimated === null ? <p className="of-soft">Choose a car to see the price.</p> : <TakeHalf key={estimated} totalPaise={estimated} rules={rules} take={order} />) : <><button type="button" className="of-go" disabled={!ready || busy} onClick={() => void book()}>{busy ? "Booking" : `Book for ${first}`}</button>
+              <p className="of-soft">{first} gets the normal confirmation.</p></>}
             </div>
           </Sec>
         </div>

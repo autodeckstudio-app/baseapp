@@ -3,8 +3,8 @@
 // Money: today in one list, with a panel for each line. Month and Bills are the other two sides of the switch.
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import type { Expense, ExpenseCategory, ExpensePaidVia, Payment, ServiceJob, ToCollectEntry } from "@autodeck/core";
-import { collectMessage, expensePatch, isWaiting, MONEY_FILTERS, needsConfirm, paidFor, SPENT_ON, SPENT_WITH, spendKinds, waitingWords, wasReturned, type ExpensePatch, type Spent, type MoneyFilter, type MoneyRow } from "../lib/office-money";
+import type { Payment, ServiceJob, ToCollectEntry } from "@autodeck/core";
+import { collectMessage, isWaiting, MONEY_FILTERS, needsConfirm, paidFor, waitingWords, wasReturned, type MoneyFilter, type MoneyRow } from "../lib/office-money";
 import { workName } from "../lib/office-board";
 import { formatDate, formatDateTime, formatPaise } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
@@ -83,8 +83,7 @@ export function DuePanel({ entry, car, person, now, open, onClose }: { entry: To
 export type PaymentActions = { confirm: (p: Payment) => Promise<unknown>; /** Says what happened: large refunds ask once more. */ refund: (p: Payment, reason: string) => Promise<string> };
 export function PaymentPanel({ payment, name, car, bill, open, onClose, act }: { payment: Payment | null; name: string; car: string; bill: string; open: boolean; onClose: () => void; act: PaymentActions }) {
   const { busy, said, run } = useSaving();
-  const [step, setStep] = useState<"confirm" | "refund" | null>(null);
-  const [reason, setReason] = useState("");
+  const [step, setStep] = useState<"refund" | null>(null);
   if (!payment) return null;
   const p = payment;
   const back = wasReturned(p);
@@ -101,9 +100,7 @@ export function PaymentPanel({ payment, name, car, bill, open, onClose, act }: {
       {p.externalReturnRecordId ? <Note title="Check return before refunding">Reported by owner. Linked payments share one return record. Provider capture and refund amounts are unchanged, and further refunds are blocked.</Note> : null}
       <Said said={said} />
       {needsConfirm(p) ? (
-        step === "confirm"
-          ? <Sec title="Is the money in your account?"><div className="of-pair"><button type="button" className="of-btn" disabled={busy} onClick={() => setStep(null)}>Not yet</button><button type="button" className="of-go" disabled={busy} onClick={() => void run(() => act.confirm(p), p.membershipId ? "Confirmed. Their Club plan is on." : "Confirmed. The bill is made.").then(() => setStep(null))}>{busy ? "Saving" : "Yes, it is"}</button></div></Sec>
-          : <button type="button" className="of-go" onClick={() => setStep("confirm")}>Confirm this payment</button>
+        <Sec title="Is the money in your account?"><button type="button" className="of-go" disabled={busy} onClick={() => void run(() => act.confirm(p), p.membershipId ? "Confirmed. Their Club plan is on." : "Confirmed. The bill is made.")}>{busy ? "Saving" : "Yes, it is"}</button></Sec>
       ) : null}
       <Rows>
         {p.invoiceId ? <Row href={`/invoices/${p.invoiceId}`} title={bill || "Bill"} sub="See, send or print" end="Open" /> : null}
@@ -113,10 +110,7 @@ export function PaymentPanel({ payment, name, car, bill, open, onClose, act }: {
       </Rows>
       {p.status === "completed" && !p.externalReturnRecordId && step === "refund" ? (
         <Sec title={`Give ${formatPaise(p.amount)} back?`}>
-          <form className="of-card of-answer" onSubmit={(e) => { e.preventDefault(); if (!busy && reason.trim()) void run(() => act.refund(p, reason.trim()), (words) => words).then((ok) => { if (ok) { setStep(null); setReason(""); } }); }}>
-            <input className="of-field" aria-label="Reason for giving money back" placeholder="Why" maxLength={300} disabled={busy} value={reason} onChange={(e) => setReason(e.target.value)} />
-            <div className="of-pair"><button type="button" className="of-btn" disabled={busy} onClick={() => { setStep(null); setReason(""); }}>Keep it</button><button type="submit" className="of-go" disabled={busy || !reason.trim()}>{busy ? "Sending" : "Give it back"}</button></div>
-          </form>
+          <div className="of-pair"><button type="button" className="of-btn" disabled={busy} onClick={() => setStep(null)}>Keep it</button><button type="button" className="of-go" disabled={busy} onClick={() => { if (!busy) void run(() => act.refund(p, "Given back by the office"), (words) => words).then((ok) => { if (ok) setStep(null); }); }}>{busy ? "Sending" : "Give it back"}</button></div>
         </Sec>
       ) : null}
     </SidePanel>

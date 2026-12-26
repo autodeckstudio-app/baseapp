@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, Image, View, Text, Platform } from 'react-native';
+import { AppState, Image, View, Platform } from 'react-native';
 import { useExperienceTheme } from '@autodeck/ui/native';
-import { textStyle } from './kit';
 import { studioPhotoPeriod } from '../lib/studio-photo-time';
 import dayOriginal from '../../assets/studio/studio-front-day-grey.png';
 import dayWeb from '../../assets/studio/studio-front-day-grey.webp';

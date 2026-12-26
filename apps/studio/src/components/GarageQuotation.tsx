@@ -2,7 +2,7 @@
 // approves and sends it, the customer approves, then Start work unlocks. Staff never price for the customer
 // directly; the server totals the lines and adds tax when the office sends.
 import { useEffect, useMemo, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Text, TextInput, View } from "react-native";
 import { colors, spacing, radius, typography, Button } from "@autodeck/ui";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
 import { quoteDraftProblem, quoteDraftSubtotal, rupeesToPaise, QUOTE_LINE_KIND_LABEL, type Booking, type QuoteDraft, type QuoteLineKind } from "@autodeck/core";

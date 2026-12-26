@@ -4,7 +4,7 @@ import { getEffectiveMembershipStatus } from "@autodeck/core";
 import { collection, query, where, orderBy, limit, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { db } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import type { ApprovalRequest, AttendanceRecord, InventoryItem, Membership, PaperVerification } from "@autodeck/core";
+import type { ApprovalRequest, AttendanceRecord, InventoryItem, Membership } from "@autodeck/core";
 
 // Reuses the existing tenantId+status(+expiresAt) approvals index as a prefix
 // match (equality-only query, no orderBy) - no new index required. No

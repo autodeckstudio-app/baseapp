@@ -1,11 +1,12 @@
 // One quote: what it covers, what it costs, and the customer's answer.
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { askedWork, QUOTE_CUSTOMER_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, type Booking, type InspectionAgreement, type VehicleCategory } from "@autodeck/core";
+import { askedWork, closedByOffice, QUOTE_CUSTOMER_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, type Booking, type InspectionAgreement, type VehicleCategory } from "@autodeck/core";
 import { stage } from "@autodeck/ui/tokens";
 import { getQuoteInspectionTerms, quoteOperationId, SERVICE_QUOTE_JOURNEY_READY, updateServiceQuote, type CustomerQuote } from "../lib/service-quote";
 import { Facts } from "./choices";
 import { Panel, PanelRow, Section } from "./floor";
+import { HalfNow } from "./HalfNow";
 import { Button, Loading, Notice, T, rupees } from "./kit";
 import { QuoteHighlight, QuoteInspectionHours } from "./QuoteHighlights";
 import { QuoteRequestCard } from "./QuoteRequestCard";
@@ -47,13 +48,13 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
    {offer ? <View accessible accessibilityLabel={`Quote version ${offer.revision}`} style={{ flexShrink: 0, paddingTop: 2 }}><T role="caption" tone="secondary">{`Version ${offer.revision}`}</T></View> : null}
   </View>
   {quote.phase === "accepted" ? (quote.scope.serviceId && SERVICE_QUOTE_JOURNEY_READY && vehicleCategory && category && onBooked
-   ? <QuoteSchedule quote={quote} vehicleCategory={vehicleCategory} category={category} onBooked={onBooked} />
+   ? offer?.mustOrder ? <HalfNow quote={quote} vehicleCategory={vehicleCategory} /> : <QuoteSchedule quote={quote} vehicleCategory={vehicleCategory} category={category} onBooked={onBooked} />
    : <Notice title="Now pick a time" body="Nothing is booked yet. Call or message the studio to choose when." />) : null}
   {compact && expanded ? <Button kind="quiet" label="Hide details" onPress={() => setExpanded(false)} /> : null}
   {reference && (!compact || wanted) ? <Panel><PanelRow object="services" title={compact ? "You asked for" : [reference.brand, reference.name].filter(Boolean).join(" ")} sub={wanted} /></Panel> : null}
   {reference && quote.scope.serviceId ? <T role="caption" tone="secondary">The proposed product may differ. Review the product and work below.</T> : null}
   {scopeLine ? <T role="caption" tone="secondary">{scopeLine}</T> : null}
-  {offer ? <Facts rows={[{ label: "Quoted total", value: rupees(offer.totalPaise), strong: true }, { label: "Time to do the work", value: workTime(offer.workingMinutes) }]} /> : null}
+  {offer ? <Facts rows={[{ label: "Quoted total", value: rupees(offer.totalPaise), strong: true }, { label: "Time to do the work", value: workTime(offer.workingMinutes) }, offer.mustOrder && quote.phase !== "accepted" && { label: "We order this for you", value: "Pay half first" }]} /> : null}
   {included.length ? <Section name="Included work"><Panel>{included.map((line, i) => <PanelRow key={i} title={line} />)}</Panel></Section> : null}
   {offer?.lines?.length ? <Section name="What the price covers"><Panel>{offer.lines.map((l, i) => <PanelRow key={i} title={l.label} sub={QUOTE_LINE_KIND_LABEL[l.kind]} value={rupees(l.amountPaise)} />)}</Panel></Section> : null}
   {offer?.excluded ? <T role="caption" tone="secondary">{`Not included: ${offer.excluded}`}</T> : null}
@@ -82,7 +83,7 @@ export function CustomerQuotePanel({quote,onChange,vehicleCategory,category,onBo
   </> : null}
   {quote.phase === "inspection_arrived" ? <T>Your car is with the team. What they find, and the price, show here.</T> : null}
   {quote.phase === "inspection_completed" ? <T>Inspection complete. Your new price is on its way.</T> : null}
-  {quote.phase === "declined" ? <><T>You said no. No work or booking was started.</T><Button kind="quiet" label="Ask the studio to reopen this quote" disabled={busy} onPress={() => void answer({ kind: "reopen" })} /></> : null}
+  {closedByOffice(quote) ? <T>We are not able to do this one. Message us if you want to talk about it.</T> : quote.phase === "declined" ? <><T>You said no. No work or booking was started.</T><Button kind="quiet" label="Ask the studio to reopen this quote" disabled={busy} onPress={() => void answer({ kind: "reopen" })} /></> : null}
   {quote.phase === "visit_booked" ? <T>{`Your visit is booked. Reference: ${quote.bookingId}`}</T> : null}
   {customerTimeline.length ? <Section name="History"><Panel>{customerTimeline.map((h, i) => <PanelRow key={i} title={QUOTE_CUSTOMER_EVENT_LABEL[h.event] ?? "Quote updated"} value={new Date(h.at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} />)}</Panel></Section> : null}
   {otherCarQuotes.length ? <Section name="Earlier quotes on this car"><Panel>{otherCarQuotes.map((o) => <PanelRow key={o.id} title={askedWork(o.scope.coverage).work || "Service request"} sub={QUOTE_PHASE_LABEL[o.phase]} value={o.offer ? rupees(o.offer.totalPaise) : "No price yet"} />)}</Panel></Section> : null}

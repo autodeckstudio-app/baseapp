@@ -59,6 +59,26 @@ it("areas change in place, so Back still leaves Services", async () => {
   expect(h.router.setParams).toHaveBeenCalledWith(expect.objectContaining({ family: undefined }));
   expect(h.router.push).not.toHaveBeenCalled();
 });
+it("the open protection is in the address, so Back from a brand returns to it", async () => {
+  h.params = { home: "paint" };
+  await mount();
+  expect(h.area.view.level).toBe("ppf");
+  await act(async () => h.area.onLevel("ceramic"));
+  expect(h.router.setParams).toHaveBeenLastCalledWith({ level: "ceramic" });
+  h.params = { home: "paint", level: "ceramic" };
+  await mount();
+  expect(h.area.view.level).toBe("ceramic");
+  h.params = { home: "paint", level: "nonsense" };
+  await mount();
+  expect(h.area.view.level).toBe("ppf");
+});
+it("a brand opens on its own page, under its name", async () => {
+  h.params = { home: "paint", family: "PPF", brand: "Garware" };
+  const r = await mount();
+  expect(r.root.findByType("h1").props.children).toBe("Garware");
+  expect(h.list).toMatchObject({ brand: "Garware", list: { kinds: ["film"] } });
+  expect(h.list.asks.every((a: any) => a.sub === "Garware")).toBe(true);
+});
 it("a full list opened from Home goes back to Home", async () => {
   h.params = { home: "paint", family: "Ceramic", returnTo: "home", homeEntry: "coat" };
   const r = await mount();

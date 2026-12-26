@@ -4,6 +4,8 @@
 import { finalChecksForServices, type FinalCheckTick } from "./final-checks.js";
 import type { QuoteDraftLine } from "./quote-draft.js";
 import { inWorkOrder, serviceKind, type MapService, type ServiceKind } from "./service-map.js";
+import { protectionLevel } from "./paint-protection.js";
+import type { ProtectionCosmeticKind } from "./types/protection.js";
 import type { CarStep } from "./car-step.js";
 
 export type JobTeam = "studio" | "garage";
@@ -28,14 +30,14 @@ export interface WorkPart {
   team: JobTeam;
   trade: WorkTrade;
   /** Set when the car's history must say what went on the paint. */
-  fits: { kind: "ppf" | "ceramic"; area: FittedArea } | null;
+  fits: { kind: ProtectionCosmeticKind; area: FittedArea } | null;
   steps: WorkStep[];
 }
 /** One tick, or a part that is still on its way. */
 export interface WorkTick extends FinalCheckTick { waiting?: string }
 export type WorkTicks = Record<string, WorkTick>;
 /** What was really fitted on one line, answered once when the film or coating is done. */
-export interface FittedWork { name: string; kind: "ppf" | "ceramic"; area: FittedArea; replaces: { id: string; revision: number } | null; at: string; by: string; byName: string }
+export interface FittedWork { name: string; kind: ProtectionCosmeticKind; area: FittedArea; replaces: { id: string; revision: number } | null; at: string; by: string; byName: string }
 
 export type CardService = MapService & { coverageLevel?: string | null };
 export interface CardExtra { id: string; serviceId: string; serviceName: string; status: string; lines?: readonly QuoteDraftLine[] }
@@ -109,11 +111,12 @@ function plan(s: CardService | undefined, title: string): { trade: WorkTrade; te
     case "wash": return studio("wash", washSteps(name));
     case "inside": return studio("wash", insideSteps(name));
     case "full-detail": return studio("wash", [["foam", "Outside washed, wheels and jambs", "det_exterior"], ["inside", "Inside deep cleaned", "det_interior"], ["engine", "Engine bay and underbody, if booked", "det_engine_under"]]);
-    case "sprayed-film": return studio("film", [["prep", "Washed and masked"], ["spray", "Sprayed, all coats", "pps_even"], ["unmask", "Masking off, edges clean"]], { kind: "ppf", area });
+    case "sprayed-film": return studio("film", [["prep", "Washed and masked"], ["spray", "Sprayed, all coats", "pps_even"], ["unmask", "Masking off, edges clean"]], { kind: "pps", area });
     case "film": return studio("film", [PREP, ...PANELS[area]], { kind: "ppf", area });
     case "colour-film": case "wrap": return studio("film", [PREP, ...PANELS[area]]);
     case "tint": return studio("film", [["prep", "Glass cleaned, inside covered"], ["front", "Front windows"], ["back", "Rear windows"], ["rear", "Rear glass"]]);
     case "ceramic": return studio("coat", [["prep", "Washed and clay cleaned"], ["polish", "Paint polished", "cer_polished"], ["wipe", "Wiped down, no oil left"], ["coat", "Coating on every panel"]], { kind: "ceramic", area });
+    case "ppc": return studio("coat", [["prep", "Washed and clay cleaned"], ["polish", "Paint polished", "cer_polished"], ["wipe", "Wiped down, no oil left"], ["coat", "PPC on every panel", "ppc_even"]], { kind: "ppc", area });
     case "film-coating": case "sealant": case "top-up": return studio("coat", [["prep", "Washed and ready", "mc_prep"], ["coat", "Coating on every panel", "mc_even"]]);
     case "repair": return { trade: "garage", team: "garage", items: garageSteps(name, title), fits: null };
     case "other": return s.category === "garage" || s.category === "inspection" ? { trade: "garage", team: "garage", items: garageSteps(name, title), fits: null } : studio("other", [["main", title]]);
@@ -172,7 +175,8 @@ export function checksAnswered(parts: readonly WorkPart[], services: ReadonlyArr
 }
 
 const TRADE_WORD: Record<WorkTrade, string> = { wash: "Wash", film: "Film", coat: "Coating", garage: "Work", other: "Work" };
-export const partDone = (part: WorkPart): string => (part.fits?.kind === "ceramic" ? "Ceramic done" : `${TRADE_WORD[part.trade]} done`);
+const partWord = (p: WorkPart): string => (p.fits ? protectionLevel(p.fits.kind).name : TRADE_WORD[p.trade]);
+export const partDone = (part: WorkPart): string => `${partWord(part)} done`;
 
 export interface CardStep { label: string; state: "done" | "now" | "next" }
 /** The thin line under the car: where this car is in its own kind of work. */
@@ -183,8 +187,8 @@ export function cardTrack(parts: readonly WorkPart[], ticks: WorkTicks | undefin
   if (mixed) return at(["Garage", "Studio", "Ready"], ended ? 3 : ["final", "dry"].includes(step) ? 2 : cardTeam(parts, ticks) === "garage" ? 0 : 1);
   const only = parts.length === 1 ? parts[0] ?? null : null;
   if (parts.length > 1 && parts[0]?.team === "studio") {
-    const words = [...new Set(parts.map((p) => (p.fits?.kind === "ceramic" ? "Ceramic" : TRADE_WORD[p.trade])))];
-    const now = currentPart(parts, ticks), word = now ? (now.fits?.kind === "ceramic" ? "Ceramic" : TRADE_WORD[now.trade]) : null;
+    const words = [...new Set(parts.map(partWord))];
+    const now = currentPart(parts, ticks), word = now ? partWord(now) : null;
     return at([...words, "Check"], ended ? words.length + 1 : step === "final" || step === "dry" ? words.length : waiting ? 0 : word ? words.indexOf(word) : words.length);
   }
   const trade = only?.trade ?? parts[0]?.trade ?? "other";

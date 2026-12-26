@@ -15,10 +15,6 @@ import heroHome from "../../assets/imagery/stock/x-polish-red.jpg";
 import loginHero from "../../assets/imagery/studio-login.jpg";
 import heroAlt from "../../assets/imagery/stock/x-polish-red.jpg";
 import membership from "../../assets/imagery/stock/g-styling.jpg";
-import serviceWashing from "../../assets/imagery/generated/ai-wash-foam.jpg";
-import serviceCeramic from "../../assets/imagery/generated/ai-polish.jpg";
-import serviceCoating from "../../assets/imagery/generated/ai-coat-apply.jpg";
-import servicePpf from "../../assets/imagery/category/paint-protection.jpg";
 import serviceTinting from "../../assets/imagery/generated/mods-tint.jpg";
 import serviceInspection from "../../assets/imagery/generated/ai-underbody.jpg";
 import serviceOther from "../../assets/imagery/category/detailing.jpg";
@@ -173,36 +169,9 @@ export function serviceVisual(s: Svc, variant = 0): ServiceVisual {
   return { photo };
 }
 
-/** Brand banner photo, only where the brand's own site gave a usable image. */
-export function brandHero(_name: string): ImageSourcePropType | null {
-  // Category tile supplies the matching subject; do not substitute brand car ads.
-  return null;
-}
-
 /** True when a garage service has its own matching photo, so it shows the photo instead of the icon tile. */
 export function hasGaragePhoto(name: string): boolean {
   return GARAGE_PHOTO_TOPICS.includes(topicOf({ name, category: "garage" }));
-}
-
-/**
- * Photo for a Services type tile, by type key. These are the licensed placeholder photos already in the app (see assets/imagery/REGISTER.md),
- * used only where the picture really shows that work. A type with no honest match returns null and its tile shows a plain icon panel,
- * never a stock image of something else. Swap an entry for a studio photo when one exists.
- */
-const TYPE_TOPIC: Record<string, string | [string, number]> = {
-  glass: "glass", matte: "coating", decon: "decon", "glass-clean": "glass", odour: "odour", rust: "rust", audio: "audio", cameras: "camera", mats: "mats", "interior-style": "interior", "exterior-style": "styling",
-  "trim-restore": "trimRestore", trim: "trimRestore", exterior: "washExt", interior: "interior", complete: "roof", polish: "polish", "leather-care": "interior", "wheel-clean": "wheel", lamps: "headlight",
-  ceramic: "coating", graphene: "coating", wheels: "wheel", tyre: "wheel", leather: "interior", fabric: "interior", dashboard: "interior", "maintenance-coating": "coating",
-  "ppf-coat": "ppf",
-  "brand-film": "ppf", "matte-ppf": ["ppf", 1], colour: "wrap",
-  checks: "gInspect", periodic: "periodic", battery: "battery", ac: "ac", tyres: "align", brakes: "wheel", suspension: "inspection", repairs: "repair",
-  wraps: "wrap", styling: "styling", film: "tint", alloys: "wheel", seats: "interior",
-};
-export function typePhoto(key: string): ImageSourcePropType | null {
-  if (key === "complete") return detailingImage;
-  const t = TYPE_TOPIC[key];
-  if (!t) return null;
-  return Array.isArray(t) ? pooledPhoto(t[0], t[1]) ?? null : TOPICS[t] ?? null;
 }
 
 export {BRAND_LOGOS} from "./brand-logos";

@@ -3,7 +3,7 @@ import{VisitScheduleControl}from'./VisitScheduleControl';
 import {VisitBayControl} from "./VisitBayControl";
 import {JoinVisit} from "./JoinVisit";
 import { ChangeTime } from "./ChangeTime";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
 import {STEP_BUTTON,isOutside,jobStageCommand,mayGoHomeUnpaid} from "@autodeck/core";
 import type { ServiceJob, StudioConfig } from "@autodeck/core";

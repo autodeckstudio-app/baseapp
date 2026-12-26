@@ -265,7 +265,7 @@ export const requestAdvancePayment = onCall(
         },
         {
           bookingId: booking.id,
-          description: "Advance for your AutoDeck booking (balance payable at the studio)",
+          description: booking.order ? "Half of your AutoDeck order (the rest before you take the car)" : "Advance for your AutoDeck booking (balance payable at the studio)",
           customerName: customer?.name || "Customer",
           customerPhone: customer?.phone ?? "",
           referenceId: paymentRef.id,

@@ -1,16 +1,6 @@
 import { it, expect } from "vitest";
 import type { Service } from "@autodeck/core";
-import {
-  currentServices,
-  familyChoices,
-  servicePlacement,
-  referencePlacement,
-  referenceChoices,
-  routePath,
-  parentPath,
-  pathParams,
-  serviceSearch,
-} from "./services-navigation";
+import { currentServices, servicePlacement, referencePlacement, referenceChoices, routePath, parentPath, pathParams } from "./services-navigation";
 import fixture from "./service-selection-live-fixture.json";
 import { BRAND_ENQUIRIES } from "./brand-enquiries";
 const s = (id: string, name: string, category: string, more = {}) =>
@@ -55,36 +45,6 @@ it("film aftercare is not film installation, surface coatings never become ceram
   expect(
     servicePlacement(s("x", "CarPro CQUARTZ BlackOut 2.0", "coating"))?.family,
   ).toBe("Tyres & rubber");
-});
-it("paint has all three service TYPES even with no confirmed film/spray stock, modifications retains colour-film service type", () => {
-  expect(familyChoices("paint", [], [])).toEqual(["Ceramic", "PPF", "PPS"]);
-  expect(familyChoices("modifications", [], [])).toContain("Colour PPF");
-  // Film-group references: the confirmed brand-less PPS concept plus one
-  // brand-level entry per owner-confirmed film brand; Rodim added per owner
-  // iMessage 8 Nov 2026 (phonemsg-01M6X2TC77V8A9Q9JA99ZQ9SH9); named ranges stay held.
-  expect(referenceChoices([]).filter((r) => r.group === "ppf").map((r) => r.key)).toEqual(["pps-spray", "llumar-ppf", "garware-ppf", "xpel-ppf", "avery-dennison-ppf", "avvyx-ppf", "nar-ppf", "gswf-ppf", "rodim-ppf"]);
-  // Owner taxonomy (5 Nov): a colour/black film record places under
-  // Modifications & Wraps > Colour PPF; a clear film record stays under Paint
-  // Protection > PPF. Placement is structural, independent of visibility.
-  expect(
-    referencePlacement({
-      key: "colour-film-x",
-      group: "ppf",
-      surface: "colour-ppf",
-      brand: "Garware",
-      name: "Black PPF",
-      note: "",
-    } as (typeof BRAND_ENQUIRIES)[number]),
-  ).toEqual({ home: "modifications", family: "Colour PPF" });
-  expect(
-    referencePlacement({
-      key: "clear-film-x",
-      group: "ppf",
-      brand: "XPEL",
-      name: "Clear PPF",
-      note: "",
-    } as (typeof BRAND_ENQUIRIES)[number]),
-  ).toEqual({ home: "paint", family: "PPF" });
 });
 it("same published range does not reappear as a reference; no similar-tier merge", () => {
   const xs = [
@@ -149,17 +109,4 @@ it("URL params and Back preserve real family/work/brand hierarchy and remove dee
   });
   expect(parentPath({ home: "paint" })).toEqual({});
 });
-it("global search finds the same exact offering by actual product, brand or canonical family", () => {
-  const x = s("x", "CarPro DQUARTZ GForce", "coating", { brand: "CarPro" });
-  for (const q of ["GForce", "carpro", "Glass"])
-    expect(serviceSearch(x, q)).toBe(true);
-  expect(serviceSearch(x, "film installation")).toBe(false);
-});
-
-import {FAMILY_COPY as summaries,familySummary as summary} from './services-navigation';
-it('all category summaries describe the offering rather than option counts',()=>{
-  for(const key of ['Ceramic','PPF','PPS','Colour PPF','Wraps','Window tint','Accessories & styling','Exterior wash','Interior cleaning','Complete wash','Headlight restoration','Wheels & tyres','Battery & electrical','AC care','Repairs','Inspection','Fabric','Leather','Glass','Film aftercare','Lights & plastics','Tyres & rubber','Wheels & trim','Trim restoration','Maintenance','Paint sealant','Surface care']){
-    expect(summaries[key]).toBeTruthy();expect(summary(key).length).toBeLessThanOrEqual(40);expect(summary(key)).not.toMatch(/current option|\d/);
-  }
-  expect(summary('Custom care')).toBe('Custom care for your car');
-});
+import { FAMILY_COPY as summaries } from './services-navigation';
