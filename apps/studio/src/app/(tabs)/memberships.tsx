@@ -155,7 +155,7 @@ export default function MembershipsScreen() {
   }, [from, tenantId]);
 
   function activePlans(): MembershipPlan[] {
-    return plans.filter((p) => p.active);
+    return plans.filter((p) => p.active).sort((a, b) => a.priceInPaise - b.priceInPaise);
   }
 
   const plan = activePlans().find((p) => p.id === planId);

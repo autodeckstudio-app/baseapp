@@ -4,7 +4,6 @@ import { Share } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { referralCodeFor, washThatCounts, type Membership, type MembershipPlan, type ServiceJob } from "@autodeck/core";
 import { friendShareMessage, useRegisterFriendCode } from "../../../lib/friend-code";
-import { washesWaiting } from "../../../ui/ClubToday";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { ObjectScene } from "../../../ui/ObjectScene";
 import { StageWords } from "../../../ui/stage";
@@ -137,7 +136,7 @@ export default function MembershipScreen() {
   } : ended ? {
     title: `Your ${ended.tier} plan ended`, sub: ended.endDate ? `On ${day(ended.endDate)}` : null,
     main: ended.planId ? { label: `Renew ${ended.tier}`, onPress: () => buy(ended.planId!) } : null, other: null,
-  } : { title: "AutoDeck Club", sub: counted && chosenPlan ? `Today's wash counts, and ${washesWaiting(chosenPlan.includedWashes - 1)}` : "Washes, looked after for you", main: null, other: null };
+  } : { title: "AutoDeck Club", sub: counted && chosenPlan ? "Only today: your wash counts" : "Washes, looked after for you", main: null, other: null };
 
   return (
     <Screen onBack={originBack} bottomClearance={chosen ? DOCK_ROOM : 96}
