@@ -1,5 +1,5 @@
 // The day's arrivals in one list, whichever way the customer booked. Pure, so the order and the words can be tested.
-import { VISIT_WINDOW_HOURS, visitNotStarted, type Booking, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
+import { isKeptOutside, VISIT_WINDOW_HOURS, visitNotStarted, type Booking, type ServiceJob, type VisitRequestRead } from "@autodeck/core";
 
 export type Arrival =
   | { kind: "job"; id: string; at: string; job: ServiceJob }
@@ -22,12 +22,14 @@ export function clock(iso: string): string {
   return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", minute: "2-digit" }).replace(/\s?(am|pm)$/i, "");
 }
 const WINDOW_WORD: Record<VisitRequestRead["window"], string> = { morning: "Morning", afternoon: "Afternoon", evening: "Evening" };
-export const arrivalTime = (a: Arrival) => (a.kind === "visit" && visitNotStarted(a.visit) ? "Continue" : a.kind === "visit" ? WINDOW_WORD[a.visit.window] : clock(a.at));
+/** Booked for a later day, and coming this evening. */
+const tonight = (a: Arrival, day: string) => a.kind === "job" && a.job.dropOffDay === day && a.job.scheduledDate > day;
+export const arrivalTime = (a: Arrival, day: string) => (tonight(a, day) ? "This evening" : a.kind === "visit" && visitNotStarted(a.visit) ? "Continue" : a.kind === "visit" ? WINDOW_WORD[a.visit.window] : clock(a.at));
 
 /** Cars still to come that day, earliest first; a car that is here with nothing saved yet leads the list. A multi-day job that started earlier is already here, so it is not listed. */
 export function arrivals(day: string, jobs: ServiceJob[], visits: VisitRequestRead[], bookings: Booking[]): Arrival[] {
   const list: Arrival[] = [
-    ...jobs.filter((j) => j.status === "PENDING_VEHICLE" && !j.waitingSince).map((job) => ({ kind: "job" as const, id: job.id, at: job.scheduledAt, job })),
+    ...jobs.filter((j) => j.status === "PENDING_VEHICLE" && !j.waitingSince && !isKeptOutside(j)).map((job) => ({ kind: "job" as const, id: job.id, at: job.scheduledAt, job })),
     ...visits.filter((v) => v.status === "expected" || visitNotStarted(v)).map((visit) => ({ kind: "visit" as const, id: visit.id, at: visitNotStarted(visit) ? `${day}T00:00:00+05:30` : `${day}T${VISIT_WINDOW_HOURS[visit.window].start}:00+05:30`, visit })),
     ...bookings.map((booking) => ({ kind: "booking" as const, id: booking.id, at: booking.scheduledAt, booking })),
   ];
@@ -41,7 +43,7 @@ export interface DayRest { here: ServiceJob[]; done: ServiceJob[]; cancelled: Se
 /** Everything else that day, so nothing booked ever disappears from view. */
 export function dayRest(jobs: ServiceJob[], visits: VisitRequestRead[]): DayRest {
   return {
-    here: jobs.filter((j) => !["PENDING_VEHICLE", "DELIVERED", "CANCELLED"].includes(j.status)),
+    here: jobs.filter((j) => isKeptOutside(j) || !["PENDING_VEHICLE", "DELIVERED", "CANCELLED"].includes(j.status)),
     done: jobs.filter((j) => j.status === "DELIVERED"),
     cancelled: jobs.filter((j) => j.status === "CANCELLED"),
     missed: visits.filter((v) => v.status === "no_show" || v.status === "withdrawn"),

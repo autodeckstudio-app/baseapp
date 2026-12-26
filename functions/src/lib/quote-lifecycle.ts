@@ -1,5 +1,7 @@
+import { priceGoodTill, rulesInForce, type StudioConfig } from '@autodeck/core';
 import { HttpsError } from 'firebase-functions/v2/https';
-export const QUOTE_VALID_MS = 7 * 24 * 60 * 60 * 1000;
+/** How long a price we send now stays good: the days Office set in the booking rules. */
+export const goodTillIso = (config: Pick<StudioConfig, 'bookingRules'> | undefined, nowMs: number): string => new Date(priceGoodTill(nowMs, rulesInForce(config ?? {}))).toISOString();
 /** Expiry applies to an unanswered offer, not already approved work. Legacy
  * unanswered offers without a recorded expiry fail closed and need reissue. */
 type QuoteOffer = { status?: unknown; quoteStatus?: unknown; totalAmount?: unknown; updatedAt?: unknown; quoteExpiresAt?: string | null | undefined };

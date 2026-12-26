@@ -12,14 +12,14 @@
 import { bookingMissedAt } from "./constants.js";
 import { orderHasNoTime, type BookingOrder } from "./product-order.js";
 
-interface Booked { status: string; scheduledAt: string; standbyArrivedAt?: string | null; waitingSince?: string | null; order?: BookingOrder }
+interface Booked { status: string; scheduledAt: string; standbyArrivedAt?: string | null; waitingSince?: string | null; droppedOffAt?: string | null; order?: BookingOrder }
 
 const NOT_HERE_JOB = new Set<string | null | undefined>([undefined, null, "PENDING_VEHICLE"]);
 const IST_MS = 330 * 60_000;
 const istDate = (ms: number) => new Date(ms + IST_MS).toISOString().slice(0, 10);
 
 function notHere(b: Booked, jobStatus?: string | null): boolean {
-  return (b.status === "CONFIRMED" || b.status === "PENDING") && !b.standbyArrivedAt && NOT_HERE_JOB.has(jobStatus);
+  return (b.status === "CONFIRMED" || b.status === "PENDING") && !b.standbyArrivedAt && !b.droppedOffAt && NOT_HERE_JOB.has(jobStatus);
 }
 
 /** The booked time has passed and the car has not come. No online payment may be started or shown. */

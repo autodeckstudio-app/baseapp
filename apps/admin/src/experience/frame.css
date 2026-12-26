@@ -118,6 +118,7 @@ button.of-row { cursor: pointer; }
 .of-seg a[aria-current] { background: var(--of-on-ink); color: var(--of-ink); box-shadow: 0 1px 3px rgba(26,32,43,.2); }
 .of-go--small.of-go--small, button.of-go--small.of-go--small[type] { flex: none; min-height: 44px; padding: 0 20px; border-radius: 22px; font-size: 13px; } .of-tools-row--ends { justify-content: space-between; }
 .of-go:disabled, button.of-go[type]:disabled { background: var(--of-track); color: var(--of-soft); cursor: default; }
+.of-board h2 .of-link { margin-left: auto; }
 /* which team, at the far end of the line that picks the view */ .of-tools-row > .of-seg + .of-seg { order: 1; margin-left: auto; }
 .of-seg--wide { width: 100%; display: flex; } .of-seg--wide button { flex: 1; min-width: 0; }
 .of-find { flex: 1 1 0; min-width: 0; display: flex; }
@@ -163,6 +164,7 @@ button.of-row { cursor: pointer; }
 .of-tiles--wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 18px; } .of-photo--none { display: grid !important; place-items: center; color: var(--of-soft); font-size: 13px; }
 .of-shots { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; } .of-shots::-webkit-scrollbar { display: none; } .of-shots img { flex: 0 0 88%; height: 210px; object-fit: cover; border-radius: 18px; background: var(--of-track); scroll-snap-align: start; } .of-shots img:only-child { flex-basis: 100%; }
 .of-story-whole .of-photo { max-height: 52vh; }
+.of-rule label { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; } .of-rule label > span { display: grid; gap: 2px; } .of-rule b { font-size: 14px; font-weight: 600; } .of-rule small { font-size: 12px; color: var(--of-soft); } .of-rule small.of-error { color: var(--of-late); } .of-rule .of-field { width: 84px; min-height: 40px; flex: none; text-align: center; }
 .of-day { justify-content: space-between; } .of-day > span { flex: none; display: flex; gap: 8px; } .of-day .of-field { width: 108px; min-height: 40px; padding: 0 8px; font-size: 13px; } .of-code { margin: 0; max-height: 320px; overflow: auto; font: 400 12px/1.5 ui-monospace, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .of-count { flex: none; display: flex; align-items: center; } .of-count b { min-width: 28px; text-align: center; } .of-count button { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--of-ground); color: var(--of-ink); font: 600 20px/1 var(--ad-font-body), sans-serif; cursor: pointer; } .of-count button:disabled { color: var(--of-choice); } .of-under { margin-top: 12px; }
 .of-strip { display: flex; justify-content: space-between; align-items: center; gap: 12px; } .of-strip > div { min-width: 0; } .of-strip p { margin: 0; } .of-changes:empty { display: none; } .of-below { margin-top: 24px; }
@@ -274,3 +276,4 @@ details.of-block > summary, .of-quiet > summary { min-height: 44px; display: fle
 .of-drop { justify-self: start; } .of-drop-ask { display: grid; gap: 8px; } .of-drop-ask p { margin: 0; }
 .of-choices { display: grid; gap: 8px; } .of-choices button { min-height: 48px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--of-track); color: var(--of-ink); display: flex; justify-content: space-between; align-items: center; gap: 12px; font: inherit; text-align: left; cursor: pointer; } .of-choices b { font-weight: 600; } .of-choices span { color: var(--of-soft); font-size: 13px; text-align: right; }
 .of-checks { display: grid; gap: 12px; } .of-checks p { margin: 0; } .of-checks > div { display: grid; gap: 6px; } .of-checks > div + div { padding-top: 12px; border-top: 1px solid var(--of-line); } .of-checks small { color: var(--of-soft); font-size: 12px; }
+.of-asked { margin-top: 10px; }

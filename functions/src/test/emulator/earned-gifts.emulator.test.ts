@@ -9,7 +9,10 @@ import { getMyReferralCode } from "../../functions/customer/referral.js";
 import { getGiftCode, listMyGifts } from "../../functions/gift/gift.js";
 import { createWalkinMembership } from "../../functions/membership/createWalkinMembership.js";
 import { purchaseMembership } from "../../functions/membership/purchaseMembership.js";
+import { giveBack } from "../../functions/membership/giveBack.js";
 import { giveEarnedGifts } from "../../lib/earned-gifts.js";
+import { generateGiftCode, hashGiftCode } from "../../lib/gift-code.js";
+import { buildNotification } from "../../lib/notification-events.js";
 
 const db = getFirestore(), T = "earned-gifts", STUDIO = "eg-studio", WASH = "svc-wash-regular";
 let n = 0;
@@ -126,5 +129,29 @@ describe("a friend joins the Club", () => {
     for (let i = 0; i < FRIEND_WASHES_A_YEAR; i++) await db.doc(`gifts/seed-${s.id}-${i}`).set({ id: `seed-${s.id}-${i}`, tenantId: T, buyerId: s.id, createdAt: iso(-i * 30), codeHash: uid("h"), earned: { why: "friend" } });
     const f = await person(), m = await join(f.id, await delivered(f, WASH, 60000), s.code);
     expect((await activate(m["membershipId"])).invitedBy?.result).toBe("limit");
+  });
+});
+
+describe("the Office gives something back", () => {
+  it("one Club wash, once per look, and never below none used", async () => {
+    const id = uid("m"), ref = db.doc(`memberships/${id}`), give = (washesUsed: number, who = as("admin", "a")) => run(giveBack, { what: "wash", membershipId: id, washesUsed }, who);
+    await ref.set({ id, tenantId: T, customerId: "c", tier: "silver", status: "active", washesUsed: 1, washesTotal: 8 });
+    await expect(give(1, as("studio", "s"))).rejects.toMatchObject({ code: "permission-denied" });
+    expect(await give(1)).toEqual({ washesUsed: 0 });
+    await expect(give(1)).rejects.toMatchObject({ code: "aborted" });
+    await expect(give(0)).rejects.toMatchObject({ code: "invalid-argument" });
+    const told = (await db.collection("auditLog").where("entityId", "==", id).get()).docs[0]!.data();
+    expect(await buildNotification(db, told as never)).toMatchObject({ userId: "c", body: "You have 8 washes left on your plan." });
+  });
+  it("30 more days on a gift, also after its last day, and they can book by themselves again; not while it is on a booking", async () => {
+    const code = generateGiftCode(), id = uid("g"), ref = db.doc(`gifts/${id}`), give = () => run<{ expiresAt: string }>(giveBack, { what: "gift", code }, as("admin", "a"));
+    await ref.set({ id, tenantId: T, buyerId: "b", claimedBy: "friend", codeHash: hashGiftCode(code), codeTail: code.slice(-4), status: "ACTIVE", expiresAt: iso(-3), lateVisits: 1 });
+    const first = await give();
+    expect(Math.round((Date.parse(first.expiresAt) - Date.now()) / 86_400_000)).toBe(30);
+    expect(await gift(id)).toMatchObject({ expiresAt: first.expiresAt, lateVisits: 0 });
+    const told = (await db.collection("auditLog").where("entityId", "==", id).get()).docs[0]!.data();
+    expect(await buildNotification(db, told as never)).toMatchObject({ userId: "friend", title: "More time for your gift" });
+    await ref.update({ status: "REDEEMED" });
+    await expect(give()).rejects.toMatchObject({ code: "failed-precondition" });
   });
 });

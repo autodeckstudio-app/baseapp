@@ -1,6 +1,6 @@
 // The Cars board: every car of one day in four columns, from coming in to ready. Pure, and on the same steps
 // and times as Today and the Team app.
-import { carLook, type CarLook, todayCar, vehicleSnapshotLabel, visitNotStarted, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead, type VisitIntakeRead, type VisitWindow } from "@autodeck/core";
+import { carLook, earlyToday, isKeptOutside, startsWord, type CarLook, todayCar, vehicleSnapshotLabel, visitNotStarted, type ServiceJob, type VehicleSnapshot, type VisitQuoteStatus, type VisitRequestRead, type VisitIntakeRead, type VisitWindow } from "@autodeck/core";
 import { shiftDay, studioToday } from "./format";
 
 export type BoardKey = "coming" | "waiting" | "working" | "ready";
@@ -34,7 +34,7 @@ export function isOnBoard(j: ServiceJob, day: string, today: string): boolean {
   if (j.waitingSince) return false; // no time yet: it is on the Bookings page
   if (day !== today) return j.status === "PENDING_VEHICLE" && j.scheduledDate === day;
   if (j.status === "DELIVERED") return studioToday(new Date(j.updatedAt)) === today;
-  return j.status !== "CANCELLED" && (j.status !== "PENDING_VEHICLE" || j.scheduledDate <= today);
+  return j.status !== "CANCELLED" && (j.status !== "PENDING_VEHICLE" || j.scheduledDate <= today || earlyToday(j, today));
 }
 
 const COLUMN: Record<string, BoardKey> = { come: "coming", price: "waiting", ok: "waiting", bay: "waiting", start: "waiting", work: "working", dry: "working", final: "working", give: "ready", done: "ready" };
@@ -44,9 +44,10 @@ export function jobCard(j: ServiceJob, quote: VisitQuoteStatus, today: string, n
   const base = { key: j.id, car: carName(j), look: carLook(j.vehicleSnapshot), work: workName(j), progress: t.progress, job: j, column: COLUMN[t.step] ?? "working", order: j.scheduledAt } satisfies Partial<BoardCard>;
   const paid = j.paymentStatus === "paid" || j.totalAmount === 0;
   if (t.step === "done") return { ...base, note: paid ? "Handed over, paid" : "Handed over, to pay", tone: paid ? "ok" : "late", order: `z${j.updatedAt}` };
+  if (j.dropOffDay === today && j.scheduledDate > today && t.step === "come") return { ...base, note: "This evening", tone: "plain", order: "119:00" };
   if (t.step === "come") return { ...base, note: j.scheduledDate < today ? `Was due ${shortDay(j.scheduledDate)}` : t.note, tone: j.scheduledDate < today ? "late" : "plain", order: j.scheduledDate < today ? `0${j.scheduledDate}` : `1${time24(j.scheduledAt)}` };
   if (t.late) return { ...base, note: t.note, tone: "late", order: `0${j.estimatedEndAt}` };
-  const words = { price: "Price needed", ok: "Customer is deciding", bay: "Waiting for a bay", start: "Not started", dry: t.note, final: "Final check", give: paid ? "Ready, paid" : "Ready, to pay", work: t.note || "Working" }[t.step];
+  const words = { price: "Price needed", ok: "Customer is deciding", bay: isKeptOutside(j) ? startsWord(j, now) : "Waiting for a bay", start: "Not started", dry: t.note, final: "Final check", give: paid ? "Ready, paid" : "Ready, to pay", work: t.note || "Working" }[t.step];
   return { ...base, note: words, tone: t.step === "price" ? "act" : t.step === "give" && paid ? "ok" : "plain", order: `1${j.estimatedEndAt}` };
 }
 

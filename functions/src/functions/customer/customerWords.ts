@@ -13,7 +13,7 @@ import { validate } from "../../middleware/validate.js";
 const schema = z.object({ /** This one was just sent. */ sent: z.string().min(1).max(300).optional() }).strict();
 export interface CustomerWords { id: string; customerId: string; name: string; phone: string; title: string; body: string; entityType: string | null; entityId: string | null; createdAt: string }
 
-export const customerWords = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<{ words: CustomerWords[] }> => {
+export const customerWords = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<{ words: CustomerWords[] }> => {
   const user = extractUser(request);
   assertRole(user, "admin");
   const { sent } = validate(schema, request.data ?? {});

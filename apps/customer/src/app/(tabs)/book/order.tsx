@@ -10,7 +10,7 @@ import { kindOf, kindWords } from "../../../lib/services-area";
 import { usePricingVehicle } from "../../../lib/vehicle-size";
 import { CarPicker } from "../../../ui/CarPicker";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
-import { Facts } from "../../../ui/choices";
+import { Choice, Facts } from "../../../ui/choices";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { Button, Loading, Notice, Screen, T, formatPlate, rupees } from "../../../ui/kit";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
@@ -19,7 +19,10 @@ import { VisitSteps } from "../../../ui/services/service-pieces";
 
 export default function OrderScreen() {
   const params = useLocalSearchParams<{ serviceId: string; extras?: string; vehicleId?: string; notes?: string }>();
-  const extraIds = bookingExtras(params.extras) ?? [], extrasKey = extraIds.join(",");
+  // Work we have the things for can go first: then only the product is ordered here, and the rest gets its own time.
+  const [apart, setApart] = useState(false);
+  const all = [params.serviceId, ...(bookingExtras(params.extras) ?? [])], ordered = all.filter((id) => supplyFor(id) === "order");
+  const [serviceId = params.serviceId, ...extraIds] = apart ? ordered : all, extrasKey = extraIds.join(",");
   const router = useRouter(), auth = useAuth(), cars = usePricingVehicle();
   const [menu, setMenu] = useState<Service[] | "failed" | null>(null), [tries, setTries] = useState(0);
   const [picked, setPicked] = useState<string | null>(params.vehicleId ?? null), [choosing, setChoosing] = useState(false);
@@ -28,33 +31,36 @@ export default function OrderScreen() {
   useEffect(() => { let alive = true; setMenu(null); getServiceCatalogue().then((m) => { if (alive) setMenu(m); }, () => { if (alive) setMenu("failed"); }); return () => { alive = false; }; }, [tries]);
 
   const car = picked ? cars.vehicles.find((v) => v.id === picked) ?? null : cars.vehicle, size = car?.category ?? null;
-  const key = JSON.stringify([params.serviceId, extrasKey, size, tries]);
+  const key = JSON.stringify([serviceId, extrasKey, size, tries]);
   useEffect(() => {
-    if (!params.serviceId || !size) return;
+    if (!serviceId || !size) return;
     let alive = true;
-    calculateServicePrice(params.serviceId, size, extraIds, FIRST_STUDIO_ID).then((r) => { if (alive) setPrice({ key, breakdown: r.breakdown }); }, () => { if (alive) setPrice({ key, breakdown: null }); });
+    calculateServicePrice(serviceId, size, extraIds, FIRST_STUDIO_ID).then((r) => { if (alive) setPrice({ key, breakdown: r.breakdown }); }, () => { if (alive) setPrice({ key, breakdown: null }); });
     return () => { alive = false; };
   }, [key]);
 
   if (auth.status === "loading" || menu === null) return <Loading label="Opening your order" />;
   if (auth.status !== "ready") return <Screen><Notice title="Sign in to order" body="Your account session could not be verified." action={<Button label="Sign in" onPress={() => router.push("/login")} />} /></Screen>;
   if (menu === "failed") return <Screen><Notice title="This did not load" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={again} />} /></Screen>;
-  const work = [params.serviceId, ...extraIds].map((id) => menu.find((s) => s.id === id)), service = work[0];
+  const work = [serviceId, ...extraIds].map((id) => menu.find((s) => s.id === id)), service = work[0];
   if (!service || work.some((s) => !s)) return <Screen><Notice title="Not on the menu" body="This service may have been taken off." action={<Button kind="quiet" label="See services" onPress={() => router.navigate("/(tabs)/catalogue")} />} /></Screen>;
 
   const now = price?.key === key ? price : null, b = now?.breakdown ?? null, pay = b && b.total > 0 ? orderPayment(b.total, order.rules) : null;
-  // What we have needs no wait: it can be booked on its own today.
-  const others = work.filter((s): s is Service => !!s && supplyFor(s.id) !== "order");
+  const ready = all.filter((id) => !ordered.includes(id)).flatMap((id) => menu.find((s) => s.id === id) ?? []), readyNames = ready.map((s) => s.name).join(" and ");
   return (
     <Screen bottomClearance={DOCK_ROOM} header={<ObjectHeader object="layers" title="We order this for you" sub="You pick a time once it is here" />}
       dock={<Dock testID="order-dock" price={pay ? rupees(pay.payNowPaise) : null} sub={pay ? `Now, of ${rupees(pay.totalPaise)}` : size ? "Getting your price" : null}
         note={order.problem ? <Notice title="Not ordered yet" body={order.problem} /> : null}
-        main={{ label: `Pay ${order.rules.orderPercent}% now`, busy: order.busy, disabled: !pay || !car || !order.ready, onPress: () => { if (car && size && b) void order.place({ serviceId: service.id, extraIds, vehicleId: car.id, vehicleCategory: size, totalPaise: b.total, ...(params.notes?.trim() ? { notes: params.notes.trim().slice(0, 500) } : {}) }); } }} />}>
+        main={{ label: `Pay ${order.rules.orderPercent}% now`, busy: order.busy, disabled: !pay || !car || !order.ready, onPress: () => { if (car && size && b) void order.place({ serviceId: service.id, extraIds, vehicleId: car.id, vehicleCategory: size, totalPaise: b.total, ...(apart && ready[0] ? { next: ready.map((s) => s.id) } : {}), ...(params.notes?.trim() ? { notes: params.notes.trim().slice(0, 500) } : {}) }); } }} />}>
       <CarPicker visible={choosing} cars={cars.vehicles} selectedId={car?.id ?? null} onPick={(id) => { setPicked(id); setChoosing(false); }} onAdd={() => router.push("/(tabs)/garage/add")} onClose={() => setChoosing(false)} />
       <Panel testID="order-work">
         <PanelRow object={kindWords(kindOf(service)).object} title={service.name} sub={work.length > 1 ? `With ${work.slice(1).map((s) => s?.name).join(", ")}` : service.brand} />
         {car ? <PanelRow object="garage" title={`${car.make} ${car.model}`} sub={formatPlate(car.registrationNumber)} {...(cars.vehicles.length > 1 ? { word: "Change", label: "Change car", onPress: () => setChoosing(true) } : {})} /> : null}
       </Panel>
+      {ready.length && ordered.length ? <Section name="When do you want it?" testID="order-apart">
+        <Choice title={`${readyNames} now`} sub={`${ordered.map((id) => menu.find((s) => s.id === id)?.name).join(" and ")} when it is here. Two visits.`} on={apart} onPress={() => setApart(true)} />
+        <Choice title="Everything together" sub="One visit, once it is here" on={!apart} onPress={() => setApart(false)} />
+      </Section> : null}
       {!car ? <Notice title="Add your car first" body="We price and order for your car." action={<Button label="Add a car" onPress={() => router.push("/(tabs)/garage/add")} />} />
         : !size ? <Notice title="Your car's size is missing" body="Add it once and every price fits your car." action={<Button label="Add car type" kind="quiet" onPress={() => router.push(`/(tabs)/garage/${car.id}`)} />} />
         : now && !b ? <Notice title="The price did not load" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={again} />} /> : null}
@@ -67,7 +73,6 @@ export default function OrderScreen() {
         ]} />
         <HalfNowTerms rules={order.rules} />
       </Section> : null}
-      {others.length ? <Panel testID="order-sooner">{others.map((s) => <PanelRow key={s.id} object={kindWords(kindOf(s)).object} title={`Want the ${s.name} sooner?`} sub="Book it on its own" word="Book" onPress={() => router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId: s.id, ...(car ? { vehicleId: car.id } : {}) } })} />)}</Panel> : null}
       {!order.ready ? <T role="caption" tone="secondary">Checking our terms</T> : null}
     </Screen>
   );

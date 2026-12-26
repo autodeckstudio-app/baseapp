@@ -192,6 +192,23 @@ describe("ordering a product for a car", () => {
   });
 });
 
+describe("the customer changed their car", () => {
+  it("the order moves to another of their cars of the same size, and the money stays", async () => {
+    const s = await studio(0), { c, id: bookingId } = await ordered(s), second = `v2-${c.id}`, big = `v3-${c.id}`;
+    const toCar = (vehicleId: string, auth: object = s.admin) => call(updateProductOrder, auth, { bookingId, step: "car", vehicleId });
+    const base = (await db.collection("vehicles").doc(c.vehicleId).get()).data()!;
+    for (const [id, category] of [[second, "sedan"], [big, "suv"]] as const) await db.collection("vehicles").doc(id).set({ ...base, id, model: "Second", category });
+    const other = await s.customer(), was = await doc<Booking>("bookings", bookingId);
+    await expect(toCar(big)).rejects.toThrow("does not fit");
+    await expect(toCar(other.vehicleId)).rejects.toThrow("this customer's cars");
+    await expect(toCar(second, s.staff)).rejects.toMatchObject({ code: "permission-denied" });
+    await toCar(second);
+    const b = await doc<Booking>("bookings", bookingId), job = (await db.collection("jobs").where("bookingId", "==", bookingId).get()).docs[0]!.data();
+    expect(b).toMatchObject({ vehicleId: second, vehicleSnapshot: { model: "Second" }, totalAmount: was.totalAmount, paymentStatus: was.paymentStatus, order: was.order });
+    expect(job["vehicleId"]).toBe(second);
+  });
+});
+
 describe("at the counter", () => {
   it("the team takes half in cash and the car goes home; UPI is for the Office", async () => {
     const s = await studio(0), c = await s.customer(), data = orderData(s, c, { counter: { customerId: c.id, method: "cash" } });

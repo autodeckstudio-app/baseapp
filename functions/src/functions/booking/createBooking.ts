@@ -15,6 +15,7 @@ import {carStay, hasReleasedBay, rulesInForce, giftBookedByMessage, stayDays, is
 import { customerServiceName, normalizeSegment, segmentLabel } from "@autodeck/core";
 import { bookingStartState } from "../../lib/booking-hold.js";
 import { advancePaymentEnabled } from "../../lib/advance-payment.js";
+import { assertNotice } from "../../lib/booking-notice.js";
 import { assertNotPriorityHeld } from "../../lib/priority-access.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -164,11 +165,11 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     for (const e of extras) cancelCategories.push(String((e as { category?: string }).category ?? ""));
     extraLines = priceExtras(extras, { vehicleCategory: data.vehicleCategory, tax: taxFor(config), currency: config.currency });
   }
-  // Washes, detailing and garage work are paid in full; only inspection, quote and other services may reserve with 20%.
+  // Washes and detailing are paid in full; everything else may reserve with 20%.
   const reservesWithAdvance = data.combinedReview ? data.combinedReview.paymentChoice === "advance20" : data.payMode === "studio" && data.giftCode === undefined && data.membershipId === undefined;
   // Staff booking on behalf of a customer use "studio" for pay at the counter; the rule is for customers.
   if (user.claims.role === "customer" && reservesWithAdvance && !advanceAllowed([service, ...cartExtras], { quoteBooking: !!data.quoteJourneyId })) {
-    throw new HttpsError("failed-precondition", "Washes, detailing and garage work are paid in full. Choose Pay in full.");
+    throw new HttpsError("failed-precondition", "Washes and detailing are paid in full. Choose Pay in full.");
   }
   // Mixed-bay visit: services needing different bay types in one booking, held through one reservation per stage.
   const cartTypes = [...new Set([service.requiredBayType, ...cartExtras.map((e) => e.requiredBayType)])].sort();
@@ -242,6 +243,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
   // its start day (Phase 5 — multi-day booking; single source of truth used
   // by both booking and job records below, and re-derived identically by
   // rescheduleBooking).
+  assertNotice({ isCustomer: user.claims.role === "customer", start: requestedStart, kinds: cancelCategories, config, now });
   await assertNotPriorityHeld(db, { isCustomer: user.claims.role === "customer", customerId: customerDocId, date: data.scheduledDate, time: data.scheduledTime, serviceDurationMinutes: visitMinutes, config, now });
   const estimatedEndAt = computeScheduleEnd(
     requestedStart,

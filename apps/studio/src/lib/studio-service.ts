@@ -15,7 +15,7 @@ import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import type { FittedArea, Protection, ProtectionWorkEvent, ServiceJob, StudioConfig, Booking } from "@autodeck/core";
 import { waitingForTime } from "./coming-in";
 import { dayRangeIST } from "./calendar-bookings";
-import { mergeFloorJobs, OPEN_FLOOR_STATUSES } from "@autodeck/core";
+import { earlyToday, mergeFloorJobs, OPEN_FLOOR_STATUSES } from "@autodeck/core";
 import { MAX_SERVICE_SPAN_DAYS } from "@autodeck/core";
 
 // Returns "YYYY-MM-DD" for N days after/before the given local date string.
@@ -228,6 +228,8 @@ export function listenToJobsByDate(
   date: string,
   onData: (jobs: ServiceJob[]) => void,
   onError: (err: Error) => void,
+  /** Also the cars promised for this evening, and the ones already here for a later day (core early-drop.ts). */
+  early = false,
 ): Unsubscribe {
   const rangeStart = addDaysLocal(date, -MAX_SERVICE_SPAN_DAYS);
   const q = query(
@@ -242,7 +244,7 @@ export function listenToJobsByDate(
   let openJobs: ServiceJob[] = [];
   let gotWindow = false;
   let gotOpen = !carry;
-  const emit = () => { if (gotWindow && gotOpen) onData(mergeFloorJobs(windowJobs, openJobs, date, carry)); };
+  const emit = () => { if (gotWindow && gotOpen) onData([...mergeFloorJobs(windowJobs, openJobs, date, carry), ...(early ? openJobs.filter((j) => earlyToday(j, date)) : [])]); };
   const unsubWindow = onSnapshot(
     q,
     (snap) => { windowJobs = snap.docs.map((d) => d.data() as ServiceJob); gotWindow = true; emit(); },

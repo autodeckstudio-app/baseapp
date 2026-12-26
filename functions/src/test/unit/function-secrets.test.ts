@@ -15,7 +15,7 @@ describe("function secret bindings", () => {
     const bound = [...(/secrets:\s*\[([^\]]*)\]/.exec(src)?.[1] ?? "").matchAll(/"([A-Z0-9_]+)"/g)].map((m) => m[1]!);
     const needs = new Set<string>();
     for (const m of src.matchAll(/process\.env\[\s*"([A-Z0-9_]+(?:SECRET|KEY))"\s*\]/g)) needs.add(m[1]!);
-    if (/getPaymentProvider\(/.test(src)) { needs.add("RAZORPAY_KEY_ID"); needs.add("RAZORPAY_KEY_SECRET"); }
+    if (/(getPaymentProvider|closeOpenPayments|sweepExpiredBookingHolds)\(/.test(src)) { needs.add("RAZORPAY_KEY_ID"); needs.add("RAZORPAY_KEY_SECRET"); }
     for (const n of needs) it(`${f.slice(root.length + 1)} binds ${n}`, () => expect(bound).toContain(n));
   }
 });

@@ -40,19 +40,21 @@ export function bookingMissedAt(scheduledAt: string): number {
   const dayStart = Math.floor((start + offset) / 86400000) * 86400000 - offset;
   return dayStart + bookingCloseHour(scheduledAt) * 3600000;
 }
-type PlannedVisit = WaitingVisit & { scheduledAt: string; standbyArrivedAt?: string | null; order?: BookingOrder };
+type PlannedVisit = WaitingVisit & { scheduledAt: string; standbyArrivedAt?: string | null; droppedOffAt?: string | null; order?: BookingOrder };
 const notHereAtClosing = (b: PlannedVisit, now: number): boolean =>
-  !orderHasNoTime(b) && !b.standbyArrivedAt && (b.status === "CONFIRMED" || b.status === "PENDING") && now >= bookingMissedAt(b.scheduledAt);
+  !orderHasNoTime(b) && !b.standbyArrivedAt && !b.droppedOffAt && (b.status === "CONFIRMED" || b.status === "PENDING") && now >= bookingMissedAt(b.scheduledAt);
 /** The car did not come and the booking is over. */
 export function isBookingMissed(b: PlannedVisit, now: number = Date.now()): boolean {
   return notHereAtClosing(b, now) && !keptForNewTime(b);
 }
-/** The customer picks a time: the car did not come and the booking stayed (kept-visits.ts), or the product we ordered is here. */
+/** The customer picks a time: the car did not come and the booking stayed (kept-visits.ts), we asked for another day
+ * (even before the old one has passed), or the product we ordered is here. */
 export function needsNewTime(b: PlannedVisit, now: number = Date.now()): boolean {
-  return b.status === "CONFIRMED" && orderIsHere(b) || notHereAtClosing(b, now) && keptForNewTime(b);
+  const asked = Boolean(b.waitingSince) && !orderHasNoTime(b) && !b.standbyArrivedAt;
+  return b.status === "CONFIRMED" && (orderIsHere(b) || asked) || notHereAtClosing(b, now) && keptForNewTime(b);
 }
-export function isBookingLateToday(b: { status: string; scheduledAt: string; standbyArrivedAt?: string | null; order?: BookingOrder; waitingSince?: string | null }, now: number = Date.now()): boolean {
-  return !orderHasNoTime(b) && (b.status === "CONFIRMED" || b.status === "PENDING") &&
+export function isBookingLateToday(b: PlannedVisit, now: number = Date.now()): boolean {
+  return !orderHasNoTime(b) && !b.waitingSince && !b.droppedOffAt && (b.status === "CONFIRMED" || b.status === "PENDING") &&
     now >= Date.parse(b.scheduledAt) && now < bookingMissedAt(b.scheduledAt);
 }
 

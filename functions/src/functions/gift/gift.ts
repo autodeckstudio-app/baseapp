@@ -31,7 +31,7 @@ const empty = z.object({}).strict();
 const purchaseSchema = z.object({serviceId:z.string().min(1).max(150).optional()}).strict();
 const codeSchema = z.object({ code: z.string().min(1).max(40) }).strict();
 const idSchema = z.object({ giftId: z.string().min(1) }).strict();
-const voidSchema = z.object({ giftId: z.string().min(1), reason: z.string().min(1).max(300) }).strict();
+const voidSchema = z.object({ giftId: z.string().min(1), reason: z.string().max(300).optional() }).strict();
 
 /** The price of the gift: the server catalogue's gifted wash at the flat any-car rate. Clients never send a price. */
 export async function giftPricePaise(db: FirebaseFirestore.Firestore, tenantId: string, serviceId = GIFT_SERVICE_ID): Promise<number> {
@@ -234,8 +234,8 @@ export const voidGift = onCall({ region: "asia-south1" , enforceAppCheck: should
     assertTenant(user, g.tenantId);
     if (g.status === "REDEEMED") throw new HttpsError("failed-precondition", "This gift was already used.");
     if (g.status === "VOID" || g.status === "REFUNDED") throw new HttpsError("failed-precondition", "This gift is already void.");
-    tx.update(ref, { status: "VOID", voidedAt: new Date().toISOString(), voidReason: data.reason });
-    writeAuditLog(tx, { action: "gift.voided", entityType: "Gift", entityId: g.id, user, studioId: null, after: { reason: data.reason, tail: g.codeTail } });
+    tx.update(ref, { status: "VOID", voidedAt: new Date().toISOString(), voidReason: data.reason || "Stopped by the Office" });
+    writeAuditLog(tx, { action: "gift.voided", entityType: "Gift", entityId: g.id, user, studioId: null, after: { ...(data.reason ? { reason: data.reason } : {}), tail: g.codeTail } });
   });
   return { ok: true };
 });

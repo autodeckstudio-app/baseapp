@@ -1,6 +1,6 @@
 // Reschedule and cancel rules for a customer booking, shared by the booking page and the Bookings list.
 import type { Booking } from "@autodeck/core";
-import { sameDayMoveDate, isBookingMissed, needsNewTime, orderOnItsWay, visitPaid, cancelTerms, canMoveFree, freeHours, rulesOf, settle } from "@autodeck/core";
+import { CAR_IS_WITH_US, sameDayMoveDate, isBookingMissed, needsNewTime, orderOnItsWay, visitPaid, cancelTerms, canMoveFree, freeHours, rulesOf, settle } from "@autodeck/core";
 
 const NON_RESCHEDULABLE_STATUS_REASONS: Record<string, string> = {
   PENDING: "This booking is still awaiting studio confirmation.",
@@ -25,6 +25,7 @@ export function getRescheduleEligibility(booking: Booking, category?: string | n
 
 /** One free change for every booking, with one service or several, until its longest free time ends (core booking-rule-set.ts). */
 function ordinaryChange(booking: Booking, category?: string | null): { eligible: boolean; reason: string | null } {
+  if (booking.droppedOffAt) return { eligible: false, reason: CAR_IS_WITH_US };
   if (orderOnItsWay(booking)) return { eligible: false, reason: "You pick your time once the product is here." };
   if (booking.visitId) return { eligible: false, reason: "Message us to move this visit, so its services stay together." };
   if (isBookingMissed(booking)) return { eligible: false, reason: "This booking ended at closing time. Book again any time." };
@@ -52,8 +53,8 @@ export interface CancelState { canCancel: boolean; lateToCancel: boolean; freeUn
  *  Once the car is at the studio (ACTIVE) there is no online cancel: call the studio. */
 export function cancelState(booking: Booking, now = Date.now(), category?: string | null): CancelState {
   const missed = isBookingMissed(booking, now);
-  const canCancel = !missed && (booking.status === "CONFIRMED" || booking.status === "PENDING");
-  const lateToCancel = !missed && booking.status === "ACTIVE";
+  const canCancel = !missed && !booking.droppedOffAt && (booking.status === "CONFIRMED" || booking.status === "PENDING");
+  const lateToCancel = !missed && (booking.status === "ACTIVE" || (booking.status === "CONFIRMED" && Boolean(booking.droppedOffAt)));
   const terms = cancelTerms(booking, { categories: kindsOf(booking, category), scheduledAtMs: Date.parse(booking.scheduledAt), nowMs: now }), paid = paidPaise(booking);
   // Kept for a new time with nothing paid: there is no slot left to charge for.
   const due = needsNewTime(booking, now) && !visitPaid(booking) ? 0 : terms.feePaise, money = settle(paid ?? due, due);

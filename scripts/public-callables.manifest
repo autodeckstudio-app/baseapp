@@ -48,3 +48,20 @@ getservicequote
 getofficequeue
 # 25 Dec 2026: the website shelf. Read-only, no sign-in; declares invoker: "public" in code.
 getpublicstore
+# 26 Dec 2026: 11 callables new in release 8915f067. Every one checks sign-in and role inside. The five order ones
+# declared invoker: "public" in code; the other six declare it from the next deploy.
+approveservicerefund
+clearstaffalert
+customerwords
+getordersdesk
+orderproduct
+removebookingservice
+savebookingrules
+saveproductstock
+savevendor
+sendvisitrefund
+updateproductorder
+asknewtime
+earlydrop
+giveback
+givefreecheck

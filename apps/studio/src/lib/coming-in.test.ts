@@ -10,12 +10,19 @@ describe("Coming in", () => {
   it("puts every kind of booking in one list, earliest first", () => {
     const list = arrivals(day, [job("j", "PENDING_VEHICLE"), job("here", "IN_PROGRESS")], [visit("pm", "afternoon"), visit("am", "morning"), visit("gone", "morning", "arrived")], [{ id: "b", scheduledAt: "2026-12-24T11:00:00Z" } as Booking]);
     expect(list.map((a) => a.id)).toEqual(["am", "j", "pm", "b"]);
-    expect(list.map(arrivalTime)).toEqual(["Morning", "11:00", "Afternoon", "4:30"]);
+    expect(list.map((a) => arrivalTime(a, day))).toEqual(["Morning", "11:00", "Afternoon", "4:30"]);
+  });
+  it("a car booked for tomorrow that comes this evening is listed today, and is here once it is with us", () => {
+    const early = { ...job("early", "PENDING_VEHICLE"), scheduledDate: "2099-01-02", dropOffDay: day } as ServiceJob;
+    const list = arrivals(day, [early], [], []);
+    expect(list.map((a) => arrivalTime(a, day))).toEqual(["This evening"]);
+    const here = { ...early, droppedOffAt: "x" } as ServiceJob;
+    expect(arrivals(day, [here], [], [])).toEqual([]); expect(dayRest([here], []).here).toHaveLength(1);
   });
   it("a car that is here with nothing saved leads the list until its work is saved", () => {
     const came = (started: boolean) => ({ ...visit("came", "evening", "arrived"), started }) as VisitRequestRead;
     const list = arrivals(day, [], [visit("am", "morning"), came(false)], []);
-    expect(list.map((a) => [a.id, arrivalTime(a)])).toEqual([["came", "Continue"], ["am", "Morning"]]);
+    expect(list.map((a) => [a.id, arrivalTime(a, day)])).toEqual([["came", "Continue"], ["am", "Morning"]]);
     expect(arrivals(day, [], [came(true)], [])).toEqual([]);
     expect(dayRest([], [came(false)]).came).toEqual([]); expect(dayRest([], [came(true)]).came).toHaveLength(1);
   });

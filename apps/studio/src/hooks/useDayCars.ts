@@ -21,7 +21,7 @@ export function useDayCars(tenantId: string | null, studioId: string | null, day
     setFailed(null);
     const bad = () => setFailed(scope);
     const stops = [
-      listenToJobsByDate(tenantId, studioId, day, (rows) => setJobs({ scope, rows }), bad),
+      listenToJobsByDate(tenantId, studioId, day, (rows) => setJobs({ scope, rows }), bad, true),
       listenToBookingsByDate(tenantId, studioId, day, (rows) => setBookings({ scope, rows }), bad),
     ];
     return () => stops.forEach((stop) => stop());

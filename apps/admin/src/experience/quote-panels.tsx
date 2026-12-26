@@ -3,8 +3,8 @@
 // One price in the side panel: what the team found, the price, and what the customer said. Nothing here
 // works out a price: the server adds up the lines, and the customer's yes is for that exact price.
 import { useState, type ReactNode } from "react";
-import { closedByOffice, QUOTE_CHANNEL_LABEL, QUOTE_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, askedWork, quoteDraftSubtotal, referenceServiceFamily, type Booking, type QuoteCommand, type QuoteDraftLine, type QuoteTimelineEntry, type Service } from "@autodeck/core";
-import { formatPaise } from "../lib/format";
+import { closedByOffice, priceEnded, QUOTE_CHANNEL_LABEL, QUOTE_EVENT_LABEL, QUOTE_LINE_KIND_LABEL, QUOTE_PHASE_LABEL, askedWork, quoteDraftSubtotal, referenceServiceFamily, type Booking, type QuoteCommand, type QuoteDraftLine, type QuoteTimelineEntry, type Service } from "@autodeck/core";
+import { formatDate, formatPaise } from "../lib/format";
 import type { GaragePriceRow } from "../lib/office-queues";
 import type { HalfPaid } from "../lib/orders-service";
 import type { ServiceQuote } from "../lib/quotes-service";
@@ -149,6 +149,9 @@ export function ServiceQuotePanel({ quote: q, services, open, onClose, send, loa
   if (!q) return null;
   const act = (c: QuoteCommand, done: string) => void run(() => send(q, c), done);
   const draft = q.draft, waiting = draft?.state === "with_office", form = (label: string) => <OfferForm key={`${q.id}:${q.version}`} quote={q} services={services} busy={busy} onSend={(c) => act(c, "Sent. They answer in the app, or you call them.")} label={label} />;
+  const now = Date.now(), ended = priceEnded(q, now), isOut = q.phase === "offered" || q.phase === "accepted";
+  /** They asked again after it ended: the old price can go out as it is. */
+  const again = !!q.offer && (q.phase === "requested" || q.phase === "inspection_completed") && !(waiting && draft && JSON.stringify(draft.lines) !== JSON.stringify(q.offer.lines));
   const asked = q.requestedReference?.requestedWork ?? (askedWork(q.scope.coverage).answers || (q.scope.coverage !== quoteWork(q) ? q.scope.coverage : ""));
   return (
     <SidePanel open={open} title={quoteCar(q)} sub={[q.customer?.name ?? "Customer", QUOTE_PHASE_LABEL[q.phase]].join(", ")} onClose={onClose}>
@@ -157,7 +160,9 @@ export function ServiceQuotePanel({ quote: q, services, open, onClose, send, loa
       {q.requestedReference && q.scope.serviceId ? <Note title="Not the one they asked for">They are told it is a different product before they say yes.</Note> : null}
       {(draft?.findings || q.findings) ? <Note title="What the team found">{draft?.findings || q.findings}</Note> : null}
       {waiting && draft ? <PriceLines lines={draft.lines} /> : q.offer?.lines?.length ? <PriceLines lines={q.offer.lines} /> : q.offer ? <div className="of-card of-sum"><div className="of-sum-all"><span>{q.phase === "offered" ? "Price sent" : "Last price"}</span><b>{formatPaise(q.offer.totalPaise)}</b></div></div> : null}
+      {q.offer?.goodTill && isOut ? <p className="of-soft">{ended ? "Ended" : "Good till"} {formatDate(new Date(q.offer.goodTill).toISOString())}</p> : null}
       <Said said={said} />
+      {ended || again ? <Rows><Row onPress={() => { if (!busy) act({ kind: "extend" }, "Open again. They are told."); }} title={again ? "Same price is fine?" : "Keep this price?"} sub="It opens for a fresh set of days" end={again ? "Send it again" : "Keep it"} /></Rows> : null}
       {q.phase === "accepted" && q.offer?.mustOrder && order ? <TakeHalf totalPaise={q.offer.totalPaise} take={(method) => order(q, method)} /> : null}
       {waiting && draft ? <>{form("Send to the customer")}<SendBack busy={busy} onSend={(note) => act({ kind: "return_draft", draftRevision: draft.revision, note }, "Sent back to the team.")} /></>
         : q.phase === "requested" || q.phase === "inspection_completed" ? form("Send the price")

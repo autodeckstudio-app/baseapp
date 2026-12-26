@@ -13,6 +13,7 @@ import { View } from "react-native";
 import { useRouter, useFocusEffect, useLocalSearchParams } from "expo-router";
 import {useVehiclePreference} from "../../../lib/active-vehicle";
 import { bookingSuggestions, dueSoonFor, lastServiceFor } from "../../../lib/booking-ideas";
+import { withUsWords } from "../../../ui/EveningBefore";
 import { carLook, bookingCode, isBookingMissed, needsNewTime, vehicleSnapshotLabel, type Booking } from "@autodeck/core";
 import { formatDateShort } from "@autodeck/ui";
 import { listOwnerKey } from "../../../lib/owner-key";
@@ -154,7 +155,7 @@ export default function BookingsScreen() {
       // The car's own bill counts work agreed to during the visit; the booking keeps the first price.
       const word = ordered ? ordered.word : missed ? "Missed" : waits ? "Pick a time" : b.status === "COMPLETED" ? rupees(jobs.find((j) => j.bookingId === b.id)?.totalAmount ?? b.totalAmount) : b.status === "PENDING" && b.payMode === "online" ? "Pay to confirm" : STATUS[b.status];
       return <PanelRow key={b.id} testID="visit-row" onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} mark={<View style={{ width: 40, height: 40, borderRadius: 11, overflow: "hidden" }}>{svc ? <ServicePhoto service={svc} height={40} width={40} /> : <CarThumb car={car} height={40} width={40} radius={0} />}</View>}
-        title={visitTitle(nameOf(b))} sub={[ordered ? ordered.title : waits ? "Kept for you" : dayAndTime(b), visitAlso(nameOf(b)), carList.length > 1 || !cars[b.vehicleId] ? carName(car) : null].filter(Boolean).join(", ")} {...(missed || b.status !== "COMPLETED" ? { word } : { value: word })} />;
+        title={visitTitle(nameOf(b))} sub={[ordered ? ordered.title : waits ? (b.checkOf ? "Free check, nothing to pay" : "Kept for you") : dayAndTime(b), visitAlso(nameOf(b)), carList.length > 1 || !cars[b.vehicleId] ? carName(car) : null].filter(Boolean).join(", ")} {...(missed || b.status !== "COMPLETED" ? { word } : { value: word })} />;
     })}
   </Panel>;
 
@@ -208,7 +209,8 @@ export default function BookingsScreen() {
     : liveJob && stage && liveQuote === "quoted" ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: "See it", onPress: () => openVisit(liveId!) } }
     : liveJob && stage ? { picture: "live", title: minutes ? `${minutes} min to go` : stage.headline, big: !!minutes, sub: minutes ? stage.headline : liveQuote === "requested" || liveQuote === "quoted" ? stage.line : readyText ?? stage.line, step: stage.index, reached: lightReached(sharedProgress?.status ?? liveJob.status), main: { label: "Watch it", icon: "watch", onPress: () => openVisit(liveId!) }, other: { label: "Message us", icon: "chat", onPress: () => router.navigate("/(tabs)/messages") } }
     : next && nextOrder ? { picture: "booked", title: nextOrder.title, sub: nextOrder.sub, main: nextOrder.canPick ? { label: "Pick a time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : { label: next.status === "PENDING" ? "Pay to order" : "See your order", onPress: () => openVisit(next.id) } }
-    : next && nextWaits ? { picture: "booked", title: "Pick a new time", sub: `${visitTitle(nameOf(next))} is kept for you`, main: nextElig?.eligible ? { label: "Pick a time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) } }
+    : next && nextWaits ? { picture: "booked", title: next.checkOf ? "Pick a time" : "Pick a new time", sub: next.checkOf ? "Your free check, nothing to pay" : next.movedByUs ? "We could not take your car that day" : `${visitTitle(nameOf(next))} is kept for you`, main: nextElig?.eligible ? { label: "Pick a time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) } }
+    : next?.droppedOffAt ? { picture: "booked", ...withUsWords(next, todayIst), main: { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) } }
     : next ? { picture: "booked", title: nextMissed ? "You missed this one" : next.status === "PENDING" ? "Not confirmed yet" : `See you ${dayWords(next.scheduledDate, todayIst)}`, sub: [clockTime(next.scheduledTime), visitTitle(nameOf(next))].join(", "), main: { label: "See the visit", icon: "bookings", onPress: () => openVisit(next.id) }, other: nextElig?.eligible ? { label: "Change the time", icon: "clock", onPress: () => router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }) } : null }
     : nothing ? { picture: "none", title: "Nothing booked", main: { label: "Book now", onPress: () => router.navigate("/(tabs)/catalogue") } }
     : { picture: "none", title: failed ? "This did not load" : "Your visits" };

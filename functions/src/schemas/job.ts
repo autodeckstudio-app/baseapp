@@ -74,6 +74,8 @@ export const cancelWalkinJobSchema = z.object({
 export const cancelStartedJobSchema = z.object({
   jobId: z.string().min(1),
   reason: z.string().trim().min(3).max(300),
+  /** What they pay for the work done and the product used. Left out or 0: nothing, and all money goes back. */
+  payPaise: z.number().int().min(0).max(1_000_000_000).optional(),
 }).strict();
 
 /** Let a customer take the car now and pay later, or take that back before the car leaves. */
@@ -120,6 +122,8 @@ export const saveJobWorkSchema = z.object({
     area: z.enum(["full_body", "full_front", "high_impact"]),
     /** The record on this car that was taken off first. Same kind and same area only. */
     replaces: z.object({ id: z.string().min(1).max(120), revision: z.number().int().min(0) }).strict().nullable(),
+    /** The number printed on the roll or bottle, when there is one. */
+    roll: z.string().trim().max(60).optional(),
   }).strict().optional(),
 }).strict().refine((d) => d.tick.length + d.untick.length > 0 || d.waiting !== undefined || d.fitted !== undefined, { message: "Nothing to save." });
 export type SaveJobWorkInput = z.infer<typeof saveJobWorkSchema>;

@@ -14,7 +14,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { validate } from "../../middleware/validate.js";
 import { approveServiceRefundSchema, removeBookingServiceSchema } from "../../schemas/booking.js";
 
-const options = { region: "asia-south1", secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() };
+const options = { region: "asia-south1", invoker: "public" as const, secrets: ["RAZORPAY_KEY_ID", "RAZORPAY_KEY_SECRET", "RAZORPAY_WEBHOOK_SECRET"], enforceAppCheck: shouldEnforceAppCheck() };
 
 /** The yes is saved first. If sending fails here, the request stays reserved and the refund list shows it. */
 async function sendRefund(db: Firestore, user: AuthorizedUser, i: { bookingId: string; removalId: string }): Promise<void> {

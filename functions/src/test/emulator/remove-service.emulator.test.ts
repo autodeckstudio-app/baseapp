@@ -8,11 +8,14 @@ vi.mock("../../lib/combined-booking.js", async (orig) => ({ ...(await orig<objec
 vi.mock("../../lib/advance-payment.js", async (orig) => ({ ...(await orig<object>()), advancePaymentEnabled: () => true }));
 vi.mock("../../lib/razorpay-provider.js", () => ({ getPaymentProvider: () => h.provider }));
 
+import { createApproval } from "../../functions/approval/createApproval.js";
+import { respondToApproval } from "../../functions/approval/respondToApproval.js";
 import { adminCancelBooking } from "../../functions/booking/adminCancelBooking.js";
 import { cancelBooking } from "../../functions/booking/cancelBooking.js";
 import { createBooking } from "../../functions/booking/createBooking.js";
 import { approveServiceRefund, removeBookingService } from "../../functions/booking/removeBookingService.js";
 import { rescheduleBooking } from "../../functions/booking/rescheduleBooking.js";
+import { cancelStartedJob } from "../../functions/job/cancelStartedJob.js";
 import { settleMembershipCoveredJob } from "../../functions/job/settleMembershipCoveredJob.js";
 import { getOfficeQueue } from "../../functions/office/getOfficeQueue.js";
 import { approveCombinedReturn, getCombinedReturnReview } from "../../functions/payment/combinedReturnReview.js";
@@ -30,6 +33,7 @@ const SERVICES = {
   ceramic: { name: "Ceramic Coat", category: "ceramic", basePrice: 2_000_000, estimatedDurationMinutes: 360, requiredBayType: "protection" },
   wash: { name: "Regular Wash", category: "washing", basePrice: 60_000, estimatedDurationMinutes: 45, requiredBayType: "wash", standaloneExteriorWash: true, membershipWashEligible: true },
   glass: { name: "Glass Polish", category: "washing", basePrice: 150_000, estimatedDurationMinutes: 90, requiredBayType: "protection" },
+  film: { name: "Fixture Film", category: "ppf", basePrice: 4_000_000, estimatedDurationMinutes: 480, requiredBayType: "protection", vehicleCategoryPricing: [{ vehicleCategory: "suv", additionalPricePaise: 1_000_000, additionalMinutes: 0 }] },
   seats: { name: "Seat Clean", category: "washing", basePrice: 100_000, estimatedDurationMinutes: 60, requiredBayType: "protection" },
 };
 type Key = keyof typeof SERVICES;
@@ -238,5 +242,112 @@ describe("bays, times and who may do it", () => {
     const review = await getCombinedReturnReview.run({ auth: x.admin, data: { bookingId: x.bookingId } } as never) as unknown as { reviewToken: string };
     await approveCombinedReturn.run({ auth: x.admin, data: { bookingId: x.bookingId, reviewToken: review.reviewToken, approved: true } } as never); await settle(x);
     expect((await db.collection("payments").where("jobId", "==", x.jobId).get()).docs[0]!.data()).toMatchObject({ status: "refunded", refundAmount: 2_100_000 });
+  });
+});
+
+describe("extra work on a visit paid when booking", () => {
+  const more = (x: { admin: object; jobId: string }, data: object) => createApproval.run({ auth: x.admin, data: { jobId: x.jobId, ...data } } as never) as unknown as Promise<{ approvalId: string; asked: boolean; lessPaise?: number }>;
+  const say = (auth: object, approvalId: string, extra: object = {}) => respondToApproval.run({ auth, data: { approvalId, decision: "approved", ...extra } } as never);
+  const paint = { lines: [{ kind: "labour", label: "Paint correction", amountPaise: 300_000 }], reason: "The paint has deep marks" };
+
+  it.each(["full", "advance20"] as const)("only the extra is left to pay, and one bill holds everything (%s)", async (choice) => {
+    const x = await book(["ceramic"], choice), first = x.cp.payNowPaise;
+    const { approvalId } = await more(x, paint);
+    expect((await x.j()).totalAmount).toBe(2_000_000);
+    await say(x.auth, approvalId);
+    const left = 2_300_000 - first;
+    expect(await x.j()).toMatchObject({ totalAmount: 2_300_000, additionalWorkDelta: 300_000, paymentStatus: "partial", combinedSettlement: { advanceCapturedPaise: first, balanceDuePaise: left } });
+    expect(await x.b()).toMatchObject({ status: "CONFIRMED", totalAmount: 2_000_000, paymentStatus: "partial" });
+    // A second extra goes on top the same way.
+    await say(x.auth, (await more(x, { ...paint, reason: "One more panel" })).approvalId);
+    const last = await payOnline(x);
+    expect((await doc<{ amount: number }>("payments", last)).amount).toBe(left + 300_000);
+    await capture(last);
+    expect(await x.j()).toMatchObject({ paymentStatus: "paid", totalAmount: 2_600_000, combinedSettlement: { balanceDuePaise: 0 } });
+    const bills = await invoices(x);
+    expect(bills.filter((i) => i["status"] !== "void")).toMatchObject([{ total: 2_600_000, status: "issued", paymentAllocation: { advancePaidPaise: first, settlementPaidPaise: left + 300_000 } }]);
+    expect(bills.length).toBe(choice === "full" ? 2 : 1);
+    await expect(more(x, paint)).rejects.toThrow("already settled");
+  });
+
+  it("a bigger car costs the difference after a yes; the car keeps its size and nothing is added to the work", async () => {
+    const x = await book(["film"], "advance20");
+    expect(await more(x, { carSize: "hatchback" })).toMatchObject({ asked: false });
+    expect(await x.j()).toMatchObject({ carSize: "hatchback", totalAmount: 4_000_000 });
+    const { approvalId } = await more(x, { carSize: "suv" });
+    expect(await doc("approvals", approvalId)).toMatchObject({ status: "pending", serviceName: "SUV size", priceImpact: 1_000_000, newTotal: 5_000_000 });
+    await expect(more(x, { carSize: "van" })).rejects.toThrow("already asked");
+    await say(x.auth, approvalId);
+    expect(await x.j()).toMatchObject({ carSize: "suv", totalAmount: 5_000_000 });
+    expect((await db.collection("vehicles").doc(`v-${x.id}`).get()).get("category")).toBe("suv");
+    expect(await more(x, { carSize: "hatchback" })).toMatchObject({ asked: false, lessPaise: 1_000_000, refundPaise: 0 });
+    expect(await x.j()).toMatchObject({ carSize: "hatchback", totalAmount: 4_000_000, additionalWorkDelta: 0, combinedSettlement: { balanceDuePaise: 4_000_000 - x.cp.payNowPaise } });
+  });
+
+  it("staff record the yes of a customer without the app; Office can for anyone", async () => {
+    const x = await book(["ceramic"], "advance20"), team = { uid: `t-${x.id}`, token: { role: "studio", tenantId: x.id, studioId: x.studioId } };
+    const { approvalId } = await more(x, paint);
+    await expect(say(team, approvalId, { forCustomer: true })).rejects.toThrow("answers in the app");
+    await db.collection("customers").doc(`c-${x.id}`).update({ appSince: null });
+    await say(team, approvalId, { forCustomer: true });
+    expect((await x.j()).totalAmount).toBe(2_300_000);
+    await db.collection("customers").doc(`c-${x.id}`).update({ appSince: "2026-01-01" });
+    await say(x.admin, (await more(x, { ...paint, reason: "One more panel" })).approvalId, { forCustomer: true });
+    expect((await x.j()).totalAmount).toBe(2_600_000);
+  });
+
+  it("a lower price comes off what is left to pay, and one bill shows it", async () => {
+    const x = await book(["ceramic"], "advance20"), first = x.cp.payNowPaise;
+    await expect(createApproval.run({ auth: { uid: `t-${x.id}`, token: { role: "studio", tenantId: x.id, studioId: x.studioId } }, data: { jobId: x.jobId, lessPaise: 100 } } as never)).rejects.toThrow();
+    await expect(more(x, { lessPaise: 2_000_000 - first })).rejects.toThrow("what is left to pay");
+    expect(await more(x, { lessPaise: 200_000 })).toMatchObject({ asked: false, lessPaise: 200_000, refundPaise: 0 });
+    await capture(await payOnline(x));
+    expect(await x.j()).toMatchObject({ paymentStatus: "paid", totalAmount: 1_800_000 });
+    expect((await invoices(x)).map((i) => i["total"])).toEqual([1_800_000]);
+  });
+
+  it("a lower price on a paid visit goes back after the admin's yes, and the visit can still be cancelled whole", async () => {
+    const x = await book(["ceramic"], "full"), r = await more(x, { lessPaise: 200_000 }) as unknown as { refundPaise: number; removalId: string };
+    expect(r).toMatchObject({ asked: false, refundPaise: 200_000 });
+    expect(await x.b()).toMatchObject({ serviceRefundWaiting: true, totalAmount: 2_000_000 });
+    expect((await invoices(x))[0]).toMatchObject({ total: 2_000_000, refundedPaise: 200_000 });
+    await approve(x, r.removalId); await settle(x);
+    expect(await x.b()).toMatchObject({ serviceRefundWaiting: false, serviceRemovals: [{ status: "returned", refundPaise: 200_000 }] });
+    expect(await x.j()).toMatchObject({ paymentStatus: "paid", totalAmount: 1_800_000 });
+    const seen = await cancelBooking.run({ auth: x.auth, data: { bookingId: x.bookingId, reason: "Plans changed", customerContext: true } } as never);
+    expect(seen).toMatchObject({ refundPaise: 1_800_000 });
+  });
+});
+
+describe("work that stops midway", () => {
+  const start = (x: { jobId: string }, status = "IN_PROGRESS") => db.collection("jobs").doc(x.jobId).update({ status });
+  const stop = (x: { admin: object; jobId: string }, payPaise?: number) => cancelStartedJob.run({ auth: x.admin, data: { jobId: x.jobId, reason: "Work stopped early", ...(payPaise === undefined ? {} : { payPaise }) } } as never);
+
+  it("they pay for the work done and the rest goes back the way it was paid", async () => {
+    const x = await book(["ceramic"], "full"); await start(x);
+    await expect(stop(x, 2_100_000)).rejects.toThrow("They agreed to ₹20,000");
+    expect(await stop(x, 500_000)).toMatchObject({ refundPaise: 1_500_000, leftPaise: 0 });
+    expect(await x.j()).toMatchObject({ status: "CANCELLED" });
+    expect(await x.b()).toMatchObject({ status: "CANCELLED", cancelledBy: "admin", combinedReturn: { stopped: true, feePaise: 500_000, refundPaise: 1_500_000, status: "awaiting_admin" } });
+  });
+
+  it("nothing to pay: a booking paid online never loses its money", async () => {
+    const x = await book(["ceramic"], "advance20"); await start(x);
+    expect(await stop(x)).toMatchObject({ refundPaise: x.cp.payNowPaise });
+    expect((await x.b())).toMatchObject({ combinedReturn: { feePaise: 0, refundPaise: x.cp.payNowPaise } });
+  });
+
+  it("not enough paid yet: the price comes down to the work done and the car is handed over as usual", async () => {
+    const x = await book(["ceramic"], "advance20"), first = x.cp.payNowPaise; await start(x);
+    expect(await stop(x, 1_200_000)).toMatchObject({ refundPaise: 0, leftPaise: 1_200_000 - first });
+    expect(await x.j()).toMatchObject({ status: "IN_PROGRESS", totalAmount: 1_200_000, combinedSettlement: { balanceDuePaise: 1_200_000 - first } });
+    const last = await payOnline(x); await capture(last);
+    expect(await x.j()).toMatchObject({ paymentStatus: "paid" });
+    expect((await invoices(x)).filter((i) => i["status"] !== "void")).toMatchObject([{ total: 1_200_000 }]);
+  });
+
+  it("finished work is not stopped any more", async () => {
+    const x = await book(["ceramic"], "full"); await start(x, "READY_FOR_DELIVERY");
+    await expect(stop(x, 500_000)).rejects.toThrow("The work is finished");
   });
 });

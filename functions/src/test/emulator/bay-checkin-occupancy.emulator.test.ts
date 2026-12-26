@@ -319,6 +319,23 @@ describe("late check-in actual occupancy (real emulator)", () => {
   });
 });
 
+describe("a car that comes late", () => {
+  it("gets a new ready time; one that comes on time keeps the time it was told", async () => {
+    const lateId = uid("bco-late"), earlyId = uid("bco-early"), now = Date.now();
+    const lines = [{ serviceId: SERVICE_ID, name: "Wash", price: 1000, durationMinutes: 60, category: "washing" }];
+    const told = new Date(now + 90 * 60000).toISOString();
+    await db.collection(COLLECTIONS.jobs()).doc(lateId).set(jobDoc(lateId, { lines, scheduledDate: new Date(now).toISOString().slice(0, 10), scheduledAt: new Date(now - 50 * 60000).toISOString(), estimatedEndAt: new Date(now + 10 * 60000).toISOString(), estimatedDurationMinutes: 60 }));
+    await db.collection(COLLECTIONS.jobs()).doc(earlyId).set(jobDoc(earlyId, { lines, bayId: "bco-wash-2", scheduledDate: new Date(now).toISOString().slice(0, 10), scheduledAt: new Date(now + 30 * 60000).toISOString(), estimatedEndAt: told, estimatedDurationMinutes: 60 }));
+    for (const jobId of [lateId, earlyId]) await advanceJobStatus.run({ data: { jobId }, auth: studioAuth(uid("staff")) } as never);
+    const read = async (id: string) => (await db.collection(COLLECTIONS.jobs()).doc(id).get()).data() as ServiceJob;
+    expect(Date.parse((await read(lateId)).estimatedEndAt)).toBeGreaterThanOrEqual(now + 60 * 60000);
+    expect((await read(earlyId)).estimatedEndAt).toBe(told);
+    // Only the late one is told about it.
+    const logged = async (id: string) => (await db.collection("auditLog").where("entityId", "==", id).get()).docs.map((d) => d.data()["after"]?.readyAt).find(Boolean);
+    expect([await logged(lateId), await logged(earlyId)]).toEqual([(await read(lateId)).estimatedEndAt, undefined]);
+  });
+});
+
 describe("concurrent same-bay check-in (bayLocks write serialization)", () => {
   it("two simultaneous check-ins for one bay with non-overlapping windows: exactly one wins", async () => {
     // Both jobs are booked LATER today (3h/4h out) and both attempt an

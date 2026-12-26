@@ -3,15 +3,16 @@ import { useEffect, useRef, useState } from "react";
 import { Text, View, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
-import { jobStageCommand, type ServiceJob, type Vehicle } from "@autodeck/core";
+import { cameBeforeItsDay, jobStageCommand, type ServiceJob, type Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { Button, ErrorState, LoadingState, TextInput } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { db } from "../../../../lib/firebase";
 import { advanceJobStatus } from "../../../../lib/studio-service";
-import { arrivesHere, checkArrival, kmWarning, saveCarArrival, type Marks } from "../../../../lib/car-arrival";
+import { arrivesHere, checkArrival, keepForItsDay, kmWarning, saveCarArrival, type Marks } from "../../../../lib/car-arrival";
 import { uploadJobPhoto } from "../../../../lib/job-photo-upload";
 import { carFace } from "../../../../lib/job-people";
+import { useStudioDay } from "../../../../hooks/useStudioDay";
 import { CarPhotoField } from "../../../../components/CarPhotoField";
 import { Dock, FloorPage, Hall, HallCar, HallWords, Quiet, Section, Segment, TopBar, WIDE } from "../../../../components/floor-kit";
 
@@ -20,6 +21,7 @@ const MARKS: { id: Exclude<Marks, null>; label: string }[] = [{ id: "none", labe
 export default function CarArrivalScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
   const router = useRouter();
+  const today = useStudioDay();
   const wide = useWindowDimensions().width >= WIDE;
   const [job, setJob] = useState<ServiceJob | null | undefined>(undefined);
   const [car, setCar] = useState<Vehicle | null>(null);
@@ -61,7 +63,10 @@ export default function CarArrivalScreen() {
   const moves = arrivesHere(job);
   const open = () => router.replace(`/(tabs)/jobs/${job.id}`);
 
-  async function save() {
+  // Here before its day: it waits outside, so its bay is not taken from the cars booked now.
+  const early = cameBeforeItsDay(job, today), itsDay = new Date(job.scheduledAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long" });
+
+  async function save(startNow = true) {
     if (!job || busy) return;
     const check = checkArrival({ km, marks, damage, photo });
     if (!check.ok) { setError(check.error); return; }
@@ -72,7 +77,8 @@ export default function CarArrivalScreen() {
         if (photo && sent.current?.photo !== photo) sent.current = { photo, path: await uploadJobPhoto("issueCarPhotoUploadUrl", job.id, photo) };
         updatedAt = (await saveCarArrival(job.id, { ...check.input, photo: photo ? sent.current!.path : null })).updatedAt;
       }
-      if (moves) await advanceJobStatus(job.id, undefined, undefined, undefined, undefined, undefined, jobStageCommand({ status: job.status, updatedAt }));
+      if (early && !startNow && job.bookingId) await keepForItsDay(job.bookingId);
+      else if (moves) await advanceJobStatus(job.id, undefined, undefined, undefined, undefined, undefined, jobStageCommand({ status: job.status, updatedAt }));
       open();
     } catch (err) {
       setError(err instanceof Error && err.message && !/^internal$/i.test(err.message) ? err.message : "Not saved. Check your internet and try again.");
@@ -86,7 +92,8 @@ export default function CarArrivalScreen() {
   const buttons = (
     <View style={{ gap: 8 }}>
       {error ? <Text accessibilityRole="alert" style={{ fontSize: 13, lineHeight: 20, fontWeight: "600", color: floor.late }}>{error}</Text> : null}
-      <Button label={moves ? "Car is here" : "Save"} fullWidth loading={busy} disabled={busy} onPress={() => void save()} />
+      <Button label={early ? `Keep it for ${itsDay}` : moves ? "Car is here" : "Save"} fullWidth loading={busy} disabled={busy} onPress={() => void save(!early)} />
+      {early ? <Button label="Start today instead" variant="ghost" disabled={busy} onPress={() => void save()} /> : null}
       {moves || job.arrival ? null : <Button label="Skip" variant="ghost" disabled={busy} onPress={open} />}
     </View>
   );

@@ -16,6 +16,8 @@ export type WarrantyInput = {
   id: string;
   label: string;
   serviceName: string;
+  /** Printed on the roll or bottle that went on this car. */
+  roll?: string | null;
   category: string;
   startDate: string | null;
   endDate: string | null;
@@ -93,7 +95,7 @@ export function eWarrantyCards(i: { warranties: WarrantyInput[]; declared: Decla
   for (const w of i.warranties) {
     if (w.revokedAt) continue;
     const start = iso(w.startDate), end = iso(w.endDate);
-    out.push({ ...card({ key: `w-${w.id}`, kind: kindOf(w.category, w.serviceName), title: w.label, product: w.serviceName, start, end, certificateFor: w.hasCertificate ? w.id : null, source: "autodeck", now }), at: start ?? 0 });
+    out.push({ ...card({ key: `w-${w.id}`, kind: kindOf(w.category, w.serviceName), title: w.label, product: w.roll ? `${w.serviceName}, number ${w.roll}` : w.serviceName, start, end, certificateFor: w.hasCertificate ? w.id : null, source: "autodeck", now }), at: start ?? 0 });
   }
   for (const d of i.declared) {
     const kind = kindOf(d.kind, d.brand ?? "");

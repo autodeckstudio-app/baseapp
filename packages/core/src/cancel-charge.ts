@@ -9,7 +9,7 @@ import { linePaidPaise } from "./remove-service.js";
 import { orderEndChargePaise, orderHasNoTime } from "./product-order.js";
 import type { Booking } from "./types/booking.js";
 
-export type ChargedBooking = Pick<Booking, "bookingRules" | "serviceId" | "lines" | "priceBreakdown" | "totalAmount" | "order" | "waitingSince">;
+export type ChargedBooking = Pick<Booking, "bookingRules" | "serviceId" | "lines" | "priceBreakdown" | "totalAmount" | "order" | "waitingSince" | "movedByUs">;
 export interface CancelTerms {
   bigger: boolean;
   /** Free to move or cancel until this moment. */
@@ -55,7 +55,8 @@ function orderLines(b: ChargedBooking): RuleLine[] {
 export function cancelTerms(b: ChargedBooking, i: { categories: ReadonlyArray<string | null | undefined>; scheduledAtMs: number; nowMs: number }): CancelTerms {
   const rules = rulesOf(b), serviceTotalPaise = serviceTotal(b), taken = b.priceBreakdown ? removalFeesPaise(b.priceBreakdown) : 0;
   // A product we ordered follows the order rule and leaves the time rule. While the order has no time yet, nothing can be late.
-  const orderPaise = b.order ? orderEndChargePaise(b, i.nowMs) : 0, noTime = orderHasNoTime(b);
+  // When we asked for the new time ourselves, letting it go costs nothing, the product we ordered included.
+  const ours = Boolean(b.movedByUs && b.waitingSince), orderPaise = b.order && !ours ? orderEndChargePaise(b, i.nowMs) : 0, noTime = ours || orderHasNoTime(b);
   const lines = b.order ? orderLines(b) : chargeLines(b, i.categories, Math.max(0, serviceTotalPaise - taken));
   const freeUntilMs = noTime ? i.nowMs : moveFreeUntil(lines, i.scheduledAtMs, rules);
   const latePaise = noTime ? 0 : lateChargePaise({ lines, scheduledAtMs: i.scheduledAtMs, nowMs: i.nowMs, by: "customer", rules, chargedPaise: taken });

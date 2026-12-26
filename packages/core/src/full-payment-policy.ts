@@ -1,9 +1,8 @@
-// Which bookings must be paid in full online (owner decision, 13 Dec 2026):
-// washes, detailing and garage work are paid in full. Inspection and
-// quote-on-request bookings, and every other service (protection, coatings,
-// modifications), may reserve with the 20% advance.
+// Which bookings must be paid in full online (owner, 25 Dec 2026): washes and
+// detailing. All other work (protection, coatings, repairs, modifications) may
+// be reserved with the 20% advance.
 
-export const FULL_PAYMENT_HOMES = ["washing", "detailing", "garage"] as const;
+export const FULL_PAYMENT_HOMES = ["washing", "detailing"] as const;
 
 export type PaymentPolicyService = {
   category?: string | null;

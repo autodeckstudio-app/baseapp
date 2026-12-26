@@ -11,6 +11,8 @@ import { rescheduleBooking } from "../../functions/booking/rescheduleBooking.js"
 import { cancelBooking } from "../../functions/booking/cancelBooking.js";
 import { standbyBooking } from "../../functions/job/standbyBooking.js";
 import { advanceJobStatus } from "../../functions/job/advanceJobStatus.js";
+import { askNewTime } from "../../functions/booking/askNewTime.js";
+import { earlyDrop } from "../../functions/booking/earlyDrop.js";
 import { flagMissedBookings } from "../../lib/missed-bookings.js";
 
 const db = getFirestore();
@@ -111,5 +113,53 @@ describe("a car that did not come", () => {
     expect(await booking(v.id)).toMatchObject({ status: "ACTIVE", waitingSince: null });
     await standbyBooking.run({ data: { jobId: job.id, action: "admit", bayId: "kept-ppf" }, auth: staff } as never);
     expect(await jobOf(v.id)).toMatchObject({ status: "VEHICLE_RECEIVED", bayId: "kept-ppf", waitingSince: null });
+  });
+  it("we cannot take the car: the customer is asked for a new time, and letting it go gives everything back", async () => {
+    const admin = { uid: "kept-admin", token: { role: "admin", tenantId: TENANT, studioId: null } };
+    const ask = (ids: string[], auth: unknown = admin) => askNewTime.run({ data: { studioId: STUDIO, bookingIds: ids }, auth } as never) as Promise<{ asked: string[]; left: { bookingId: string }[] }>;
+    const a = await missed(["ppf"], true), b = await missed(["washing"], true);
+    // Both get a time again; the first is only two hours away, so its own cancel would cost.
+    for (const v of [a, b]) await move(v.id, staff, 7 + (v === b ? 1 : 0));
+    const soon = new Date(Date.now() + 2 * 3_600_000).toISOString();
+    await db.collection("bookings").doc(a.id).update({ scheduledAt: soon });
+    await db.collection("payments").doc(`adv-${a.id}`).set({ id: `adv-${a.id}`, tenantId: TENANT, studioId: STUDIO, customerId: a.who, targetType: "booking", bookingId: a.id, jobId: null, amount: 20000, currency: "INR", status: "completed", method: "razorpay_payment_link", razorpayPaymentId: "pay_ask", refundedAmount: 0, createdAt: soon, updatedAt: soon });
+    await db.collection("bookings").doc(a.id).update({ advancePaymentId: `adv-${a.id}` });
+    const misses = (await booking(a.id)).missCount;
+    await expect(ask([a.id], staff)).rejects.toThrow();
+    const said = await ask([a.id, b.id, "nobody"]);
+    expect(said.asked).toEqual([a.id, b.id]); expect(said.left.map((l) => l.bookingId)).toEqual(["nobody"]);
+    expect(await booking(a.id)).toMatchObject({ status: "CONFIRMED", bayId: "", movedByUs: true, waitingSince: expect.any(String), paymentStatus: "partial", missCount: misses });
+    expect(await jobOf(b.id)).toMatchObject({ status: "PENDING_VEHICLE", bayId: "" });
+    await cancelBooking.run({ data: { bookingId: a.id, reason: "No other day works" }, auth: customer(a.who) } as never);
+    const gone = await booking(a.id);
+    expect(gone.status).toBe("CANCELLED"); expect(gone.cancellationFeePaise ?? 0).toBe(0);
+    await move(b.id, customer(b.who), 9);
+    expect(await booking(b.id)).toMatchObject({ waitingSince: null, movedByUs: false, bayId: "kept-wash" });
+  });
+  it("the car comes the evening before: it waits outside, keeps its time and bay, and the customer can no longer change it alone", async () => {
+    const step = (id: string, what: string, auth: unknown) => earlyDrop.run({ data: { bookingId: id, step: what, ...(auth === staff ? {} : { customerContext: true }) }, auth } as never);
+    const film = await missed(["ppf"], true), wash = await missed(["washing"], true);
+    for (const v of [film, wash]) await move(v.id, staff, v === film ? 12 : 13);
+    const before = await booking(film.id);
+    await expect(step(wash.id, "plan", customer(wash.who))).rejects.toThrow(/cannot come in early/);
+    await expect(step(film.id, "plan", customer(wash.who))).rejects.toThrow(/someone else/);
+    expect(await step(film.id, "plan", customer(film.who))).toMatchObject({ dropOffDay: day(11), droppedOffAt: null });
+    expect(await jobOf(film.id)).toMatchObject({ dropOffDay: day(11), status: "PENDING_VEHICLE" });
+    // A new day takes the evening before along.
+    await move(film.id, staff, 14);
+    expect(await booking(film.id)).toMatchObject({ dropOffDay: day(13) });
+    await step(film.id, "undo", customer(film.who));
+    expect(await booking(film.id)).toMatchObject({ dropOffDay: null });
+    await expect(step(film.id, "here", customer(film.who))).rejects.toThrow(/studio takes the car in/);
+    await step(film.id, "here", staff);
+    const now = await booking(film.id), job = await jobOf(film.id);
+    expect(now).toMatchObject({ status: "CONFIRMED", scheduledDate: day(14), bayId: before.bayId, totalAmount: before.totalAmount, droppedOffAt: expect.any(String) });
+    expect(job).toMatchObject({ status: "PENDING_VEHICLE", bayId: before.bayId, droppedOffAt: now.droppedOffAt });
+    await expect(cancelBooking.run({ data: { bookingId: film.id, reason: "x" }, auth: customer(film.who) } as never)).rejects.toThrow(/car is with us/);
+    await expect(move(film.id, customer(film.who), 15)).rejects.toThrow(/car is with us/);
+    // Its day passes and it was never started: the car is here, so nothing is missed or asked for again.
+    await db.collection("bookings").doc(film.id).update({ scheduledAt: new Date(Date.now() - 1.5 * DAY).toISOString(), scheduledDate: day(-2) });
+    await flagMissedBookings(db);
+    expect(await booking(film.id)).toMatchObject({ status: "CONFIRMED", waitingSince: null });
   });
 });

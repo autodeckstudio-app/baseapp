@@ -3,9 +3,10 @@ import{VisitScheduleControl}from'./VisitScheduleControl';
 import {VisitBayControl} from "./VisitBayControl";
 import {JoinVisit} from "./JoinVisit";
 import { ChangeTime } from "./ChangeTime";
+import { KeepForItsDay } from "./early-drop";
 import { useRef, useState } from "react";
 import { httpsCallable } from "firebase/functions";
-import {STEP_BUTTON,isOutside,jobStageCommand,mayGoHomeUnpaid} from "@autodeck/core";
+import {isKeptOutside,STEP_BUTTON,isOutside,jobStageCommand,mayGoHomeUnpaid} from "@autodeck/core";
 import type { ServiceJob, StudioConfig } from "@autodeck/core";
 import { doc, getDoc } from "firebase/firestore";
 import { COLLECTIONS } from "@autodeck/database";
@@ -75,7 +76,7 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
     catch (err) { setError(err instanceof Error ? err.message : "Could not update the stage."); }
     finally { setBusy(false); }
   }
-  const next = isOutside(job) && job.status === "IN_PROGRESS" ? STEP_BUTTON.dry : NEXT[job.status];
+  const next = isOutside(job) && job.status === "IN_PROGRESS" ? STEP_BUTTON.dry : isKeptOutside(job) ? "Put in its bay" : NEXT[job.status];
   const paidOrLater = job.paymentStatus === "paid" || mayGoHomeUnpaid(job);
   if (!next && job.status !== "STANDBY") return null;
   return <section className="of-card of-block">
@@ -93,6 +94,7 @@ export function JobControls({ job, routeId }: { job: ServiceJob; routeId?: strin
     {job.status === "PENDING_VEHICLE" && job.bookingId ? <button className="of-btn" disabled={busy || Date.parse(job.scheduledAt) > Date.now()} onClick={() => setOperation("enqueue")}>Here, waiting for a bay</button> : null}
     {job.status === "READY_FOR_DELIVERY" && !paidOrLater ? <p role="status">{job.totalAmount === 0 ? "Close the Club visit before handing over." : "Take the payment before handing over."}</p> : null}
     {next&&!job.visitBayPause&&!(job.visitId&&job.status==='PENDING_VEHICLE') ? <>{advanceConfirm ? (job.status === "READY_FOR_DELIVERY" ? <DeliveryDeclaration key={`${job.id}:${job.vehicleId}`} job={job} onDelivered={() => setAdvanceConfirm(null)} onCancel={() => setAdvanceConfirm(null)} /> : <div className="of-in"><p>{next}? The customer sees it too.</p><button className="of-btn of-btn--main" disabled={busy} onClick={() => void advance()}>Yes</button><button className="of-btn" disabled={busy} onClick={() => setAdvanceConfirm(null)}>Cancel</button></div>) : <button className="of-btn of-btn--main" disabled={busy || (job.status === "READY_FOR_DELIVERY" && !paidOrLater)} onClick={() => job.status === "READY_FOR_DELIVERY" ? setAdvanceConfirm({ route: routeId, jobId: job.id, status: job.status, epoch: advanceEpoch.current }) : void advance()}>{next}</button>}</> : null}
+    <KeepForItsDay job={job} />
     {!job.visitId&&job.status === "PENDING_VEHICLE" && job.bookingId ? <ChangeTime job={job} /> : null}
     {!job.visitBayPause&&job.status === "QUALITY_CHECK" ? <button type="button" className="of-link" disabled={busy} onClick={() => setOperation("rework")}>Not good enough? Send it back</button> : null}
     {advanceConfirm ? null : <JoinVisit job={job}/>}

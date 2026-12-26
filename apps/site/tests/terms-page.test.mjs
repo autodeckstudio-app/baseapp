@@ -20,10 +20,10 @@ test('terms page is a real page, not a contact-us placeholder',()=>{
 test('terms page publishes the advance rules the app enforces',()=>{
   const advance=read('advance-split.ts');
   assert(terms.includes(`${advance.match(/ADVANCE_PERCENT = (\d+)/)[1]}% advance`));
-  assert(terms.includes('Washes, detailing and garage work are paid in full online'));
+  assert(terms.includes('Washes and detailing are paid in full online'));
   assert(terms.includes('The studio may set a different price for your car or your visit'));
   const policy=fs.readFileSync(new URL('../../../packages/core/src/full-payment-policy.ts',import.meta.url),'utf8');
-  assert(policy.includes('"washing", "detailing", "garage"'),'Terms wording follows FULL_PAYMENT_HOMES');
+  assert(policy.includes('["washing", "detailing"] as const'),'Terms wording follows FULL_PAYMENT_HOMES');
   assert(!/GST/.test(terms),'no GST claim until a GSTIN is published');
 });
 test('terms page names the grievance officer, jurisdiction and brand-only warranty',()=>{

@@ -50,7 +50,7 @@ export default function RescheduleBookingScreen() {
   if(!svcCategory)return <Screen header={<ObjectHeader object="bookings" title="Change the time" />}><Notice title="Service terms unavailable" body="This service's current reschedule terms could not be verified. Refresh before choosing a new time." action={<Button kind="quiet" label="Retry" onPress={loadBooking}/>}/></Screen>;
 
   const entry = rescheduleEntry(booking, svcCategory);
-  const keptOne = entry.mode === "new-time", ordered = orderIsHere(booking);
+  const keptOne = entry.mode === "new-time", check = Boolean(booking.checkOf && booking.waitingSince), ordered = orderIsHere(booking) || check;
   // Later today: the visit's own day until closing, for every service. Other days follow the ordinary rules.
   const today = entry.mode === "today" ? entry.date : null;
   const shown = today ? slots.filter((s) => s.date === today && Date.parse(s.startAt) > Date.parse(booking.scheduledAt)) : slots;
@@ -99,10 +99,10 @@ export default function RescheduleBookingScreen() {
 
   if (doneLabel) {
     return (
-      <Screen header={<ObjectHeader object="bookings" title={booking.order ? "Your time is set" : "Your new time is set"} />}>
+      <Screen header={<ObjectHeader object="bookings" title={booking.order || booking.checkOf ? "Your time is set" : "Your new time is set"} />}>
         <Notice
           title="See you then"
-          facts={[{label:booking.order ? 'Your time' : 'New time',text:doneLabel}]}
+          facts={[{label:booking.order || booking.checkOf ? 'Your time' : 'New time',text:doneLabel}]}
           action={<Button label="Done" onPress={() => router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings")} />}
         />
       </Screen>
@@ -111,14 +111,14 @@ export default function RescheduleBookingScreen() {
 
   const leave = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings"));
   return (
-    <Screen header={<ObjectHeader object="bookings" title={today ? "Later today" : ordered ? "Pick your time" : "Pick a new time"} sub={ordered ? "Your product is at the studio" : keptOne ? `Was ${currentDisplay}` : `Now ${currentDisplay}`} />} bottomClearance={DOCK_ROOM}
+    <Screen header={<ObjectHeader object="bookings" title={today ? "Later today" : ordered ? "Pick your time" : "Pick a new time"} sub={check ? "Your free check, nothing to pay" : ordered ? "Your product is at the studio" : keptOne ? `Was ${currentDisplay}` : `Now ${currentDisplay}`} />} bottomClearance={DOCK_ROOM}
       dock={<Dock price={null} sub={pendingSlot ? formatSlot(new Date(pendingSlot.startAt)) : today ? "Pick a time" : "Pick a day and a time"} other={{ label: ordered ? "Not now" : "Keep it", onPress: leave, disabled: submitting }} main={{ label: ordered ? "Confirm this time" : "Confirm new time", busy: submitting, disabled: !pendingSlot, onPress: () => void handleConfirm() }} />}>
       {actionError ? <Notice title="Not changed" body={actionError} /> : null}
       {slotsLoading ? <Loading label="Checking the studio's calendar" />
         : slotsError ? <Notice title="Times could not load" body={slotsError} action={<Button label="Try again" kind="quiet" onPress={loadSlots} />} />
         : !shown.length ? <Notice title="No free times" body={today ? "Nothing free later today. Come in before closing, or call us." : "Nothing in the next 14 days. Try tomorrow, or call the studio."} />
         : <ServiceTimePicker titled slots={shown} picked={pendingSlot} onDayChange={() => setPendingSlot(null)} onPick={(slot) => { if (!submitting) setPendingSlot(slot); }} />}
-      {pendingSlot ? <Facts rows={[{ label: "Price", value: "Stays the same" }]} /> : null}
+      {pendingSlot ? <Facts rows={[...((booking.lines?.length ?? 0) > 1 ? [{ label: "Moves together", value: `All ${booking.lines!.length} services` }] : []), { label: "Price", value: "Stays the same" }]} /> : null}
     </Screen>
   );
 }

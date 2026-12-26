@@ -79,7 +79,7 @@ vi.mock("../../../lib/push", () => ({
   pushSupported: false,
 }));
 vi.mock("../../../lib/firebase", () => ({ db: {}, functions: {} }));
-vi.mock("../../../lib/booking-service", () => ({
+vi.mock("../../../lib/booking-service", () => ({getStudioInfo:async()=>({operatingHours:[],holidays:[]}),
   todayIST: () => "2026-11-04",
   getMyBookings: async (c: any, t: any) => {
     h.queries.push(["bookings", c, t]);

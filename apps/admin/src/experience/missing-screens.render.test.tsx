@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 vi.mock('./SidePanel', () => ({ SidePanel: ({ title, sub, foot, open, children }: { title: string; sub?: string; foot?: unknown; open: boolean; children: unknown }) => open ? <section><h2>{title}</h2>{sub}{children as never}{foot as never}</section> : null }));
 vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: unknown }) => <a href={href}>{children as never}</a> }));
 import {PapersView,paperPatch} from './PapersView';
-import {GiftVoid} from './GiftVoid';
+import {GiftChange} from './GiftChange';
 
 const text=(r:any)=>JSON.stringify(r.toJSON());
 const btn=(r:any,label:string)=>r.root.findAllByType('button').find((b:any)=>b.children.some((c:any)=>typeof c==='string'&&c.includes(label)));
@@ -23,25 +23,19 @@ it('document correction warns that a reviewed paper goes back to review',async()
  expect(text(r)).not.toContain('Save changes');
 });
 
-it('gift void needs a valid code and a reason, asks twice, and shows only the tail',async()=>{
- const onVoid=vi.fn().mockResolvedValue({ok:true,tail:'2345'});let r:any;
- await act(async()=>{r=create(<GiftVoid onVoid={onVoid}/>)});
- const inputs=()=>r.root.findAllByType('input');
+it('a gift changes by its code: more days in one tap, stopping asks once more',async()=>{
+ const stop=vi.fn().mockResolvedValue({ok:true,text:'Gift ending 2345 is stopped.'}),more=vi.fn().mockResolvedValue({ok:true,text:'Gift ending 2345 is good until 30 Jan.'});let r:any;
+ await act(async()=>{r=create(<GiftChange stop={stop} more={more}/>)});
+ const type=()=>act(async()=>r.root.findByType('input').props.onChange({target:{value:'gw-abcd-2345'}}));
  expect(btn(r,'Stop this gift').props.disabled).toBe(true);
- await act(async()=>inputs()[0].props.onChange({target:{value:'gw-abcd-2345'}}));
- await act(async()=>inputs()[1].props.onChange({target:{value:'Bought twice by mistake'}}));
+ await type();
+ await act(async()=>btn(r,'Add 30 days').props.onClick());
+ expect(more).toHaveBeenCalledWith('GWABCD2345');
+ expect(text(r)).toContain('good until 30 Jan');
+ await type();
  await act(async()=>btn(r,'Stop this gift').props.onClick());
- expect(onVoid).not.toHaveBeenCalled();
+ expect(stop).not.toHaveBeenCalled();
  expect(text(r)).toContain('cannot be undone');
  await act(async()=>btn(r,'Yes, stop it').props.onClick());
- expect(onVoid).toHaveBeenCalledWith('GWABCD2345','Bought twice by mistake');
- expect(text(r)).toContain('Gift ending 2345 is stopped');
-});
-
-it('void panel stays separate from the read-only gift checker',()=>{
- const verify=readFileSync(new URL('./GiftVerification.tsx',import.meta.url),'utf8');
- const voidUi=readFileSync(new URL('./GiftVoid.tsx',import.meta.url),'utf8');
- expect(verify).not.toContain('voidGift');
- expect(voidUi).not.toContain('httpsCallable');
- expect(voidUi).not.toMatch(/giftId|buyerId/);
+ expect(stop).toHaveBeenCalledWith('GWABCD2345');
 });

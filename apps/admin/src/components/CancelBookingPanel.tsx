@@ -104,7 +104,8 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
   const keep = money?.charge && money.charge.feePaise > 0 ? money.charge : null;
   const byHand = (m: CancelSummary) => m.refundPaise > 0 && m.method !== "razorpay_payment_link" && m.method !== "combined_original_methods";
 
-  if (started) return <section className="of-card of-strip"><p className="of-soft">Work has started on this job, so it cannot be cancelled from here.</p></section>;
+  // The car's own page stops started work.
+  if (started) return compact ? null : <section className="of-card of-strip"><b>Work has started</b><a className="of-btn of-btn--small" href={`/jobs/${encodeURIComponent(job.id)}`}>Open the car</a></section>;
   if (!open) return <section className="of-card of-strip"><b>{msg ?? "Cancel this booking"}</b>{msg ? null : <button type="button" className="of-btn of-btn--small" onClick={look}>Cancel</button>}</section>;
   return (
     <section className="of-card of-block" aria-label="Cancel this booking">

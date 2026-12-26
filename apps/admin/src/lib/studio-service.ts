@@ -2,7 +2,7 @@
 
 import { doc, getDoc } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import type { StudioConfig } from "@autodeck/core";
+import type { BookingRuleSet, StudioConfig } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "./firebase";
 
@@ -27,6 +27,12 @@ export async function updateStudioSettings(input: UpdateStudioSettingsInput): Pr
     "updateStudioSettings",
   );
   await fn(input);
+}
+
+/** Every save is a new version. Bookings already made keep the rules they were made under. */
+export async function saveBookingRules(studioId: string, rules: BookingRuleSet): Promise<void> {
+  const { version, dailyLateMaxPaise: _old, ...numbers } = rules;
+  await httpsCallable(functions, "saveBookingRules")({ studioId, expectedVersion: version, rules: numbers });
 }
 
 export async function addHoliday(studioId: string, date: string, reason?: string): Promise<void> {

@@ -34,7 +34,7 @@ it("nothing to charge: one answer only, and a refusal is shown", async () => {
   expect(says(r)).toContain("The amount changed");
 });
 it("a refund the customer waits for is approved in one tap, also after the booking was cancelled; single-service bookings show nothing", async () => {
-  const r = await show(booking({ status: "CANCELLED", serviceRemovals: [{ id: "off_1", name: "Seat Clean", status: "awaiting_admin", refundPaise: 100_000, feePaise: 0 }] }));
+  const r = await show(booking({ status: "CANCELLED", serviceRemovals: [{ id: "off_1", serviceId: "s", name: "Seat Clean", status: "awaiting_admin", refundPaise: 100_000, feePaise: 0 }] }));
   expect(button(r, "Choose")).toBeUndefined();
   await tap(r, "Approve");
   expect(h.approved).toEqual([["b", "off_1"]]);

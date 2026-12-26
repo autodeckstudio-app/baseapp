@@ -3,10 +3,11 @@ import { httpsCallable } from "firebase/functions";
 import { collection, query, where, orderBy, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import type { ApprovalRequest, Service, Supply } from "@autodeck/core";
+import type { ApprovalRequest, Service, Supply, VehicleCategory } from "@autodeck/core";
 
-type CreateApprovalInput = { jobId: string; reason: string; quantity?: number } & ({ serviceId: string } | { lines: { kind: "part" | "labour"; label: string; amountPaise: number }[]; workMinutes?: number });
-type CreateApprovalOutput = { approvalId: string };
+type CreateApprovalInput = { jobId: string; photos?: string[] } & ({ carSize: VehicleCategory } | { reason: string; serviceId: string } | { reason: string;  lines: { kind: "part" | "labour"; label: string; amountPaise: number }[]; workMinutes?: number });
+/** `asked` is false when the car size was saved at once because nothing more is to pay. */
+type CreateApprovalOutput = { approvalId: string; asked: boolean; lessPaise?: number; refundPaise?: number };
 
 type CancelApprovalInput = { approvalId: string };
 type CancelApprovalOutput = { approvalId: string };
@@ -21,6 +22,11 @@ export async function cancelApproval(approvalId: string): Promise<CancelApproval
   const fn = httpsCallable<CancelApprovalInput, CancelApprovalOutput>(functions, "cancelApproval");
   const result = await fn({ approvalId });
   return result.data;
+}
+
+/** The customer has no app and said it here or on the phone. */
+export async function answerForCustomer(approvalId: string, decision: "approved" | "rejected"): Promise<void> {
+  await httpsCallable(functions, "respondToApproval")({ approvalId, decision, forCustomer: true });
 }
 
 // Filters by jobId + tenantId — the /approvals rule requires

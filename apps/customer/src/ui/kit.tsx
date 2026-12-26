@@ -21,7 +21,6 @@ import {
   TextInput,
   View,
   useWindowDimensions,
-  type ImageSourcePropType,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
@@ -32,7 +31,7 @@ import { useReduceTransparency, type GlassProps, useExperienceTheme, ExperienceT
 import { stage, stageArt } from "@autodeck/ui/tokens";
 import { Floor, SectionName, panelBox } from "./floor";
 import { Ghost, HeadRow, StageHead } from "./stage";
-import { material, fontFamily, layout, motion, radius, space, type as typeScale, type TypeRole } from "@autodeck/ui/theme";
+import { material, fontFamily, layout, radius, space, type as typeScale, type TypeRole } from "@autodeck/ui/theme";
 
 const FALLBACK: Record<TypeRole["family"], string> = {
   display: Platform.select({ web: "Montserrat, Inter, 'Noto Sans Gujarati', 'Noto Sans Devanagari', system-ui, sans-serif", default: "System" }) ?? "System",

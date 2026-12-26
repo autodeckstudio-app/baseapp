@@ -22,6 +22,14 @@ export const clubWashLine = (r: Pick<BookingRuleSet, "creditsForgiven">): string
   r.creditsForgiven === 0 ? "A wash cancelled late or missed counts as used."
     : `Cancel in time and your wash comes back. The first ${r.creditsForgiven === 1 ? "one" : r.creditsForgiven} cancelled late or missed ${r.creditsForgiven === 1 ? "is" : "are"} forgiven, then it counts as used.`;
 
+/** On the member's own plan: where they stand. Null when the plan is from before the rule, where a cancelled wash always goes back. */
+export function clubStandingLine(m: { creditsForgiven?: number; lateVisits?: number }): string | null {
+  if (m.creditsForgiven === undefined) return null;
+  const late = m.lateVisits ?? 0;
+  if (late === 0 || late < m.creditsForgiven) return clubWashLine({ creditsForgiven: m.creditsForgiven });
+  return `${late === 1 ? "One late or missed wash was forgiven" : "Your late or missed washes were forgiven"}. The next one counts as used.`;
+}
+
 /** In the customer app: the free time and the amount for this visit, never a percentage (owner, 26 Dec 2026). */
 export const chargeLine = (freeHoursBefore: number, chargePaise: number): string =>
   `Free to move or cancel until ${hours(freeHoursBefore)} before.${chargePaise > 0 ? ` After that the cancellation charge is ${rupees(chargePaise)}, because your bay and team are reserved.` : ""}`;

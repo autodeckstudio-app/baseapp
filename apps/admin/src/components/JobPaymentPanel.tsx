@@ -1,6 +1,6 @@
 "use client";
 import type { Booking, Customer, Invoice, Payment, PaymentMethod, ServiceJob } from "@autodeck/core";
-import { bookedTimePassed, membershipCoveredLabel } from "@autodeck/core";
+import { bookedTimePassed, isFreeCheck, membershipCoveredLabel } from "@autodeck/core";
 import { canOfferPayment, coveredSettlePanelVisible, coveredVisitSettlementNote, paymentPanelMode } from "../lib/payment-panel-state";
 import { formatPaise } from "../lib/format";
 import { statusLabel } from "../lib/status-label";
@@ -75,7 +75,7 @@ export function JobPaymentPanel({
   if(job.visitId)return null;
   if(job.cashReconciliationId && job.paymentStatus!=="paid")return <section className="of-card of-block"><span className="of-label">Payment</span><div role="status" className="of-error">Cash receipt under review</div><p className="of-soft">Do not collect or share the online link.</p>{onRefreshPayment?<button type="button" className="of-btn" onClick={onRefreshPayment}>Check payment again</button>:null}</section>;
   if(job.offlineSettlement && job.paymentStatus!=="paid")return <section className="of-card of-block"><span className="of-label">Offline receipt balance</span><p className="of-soft">Actual receipts already exist. Use the receipt register to record only new money actually received. Do not collect or record the full invoice total again.</p><div className="of-kv"><span>Balance due</span><span>{formatPaise(Math.max(0,job.totalAmount-(job.combinedSettlement?.advanceCapturedPaise??0)-job.offlineSettlement.appliedPaise))}</span></div></section>;
-  if (coveredSettlePanelVisible(job, booking)) return null;
+  if (coveredSettlePanelVisible(job, booking) || isFreeCheck(job)) return null;
 
   const payable=job.combinedPayment?(job.combinedSettlement?.balanceDuePaise??job.combinedPayment.payNowPaise):job.totalAmount;
   const combinedReady=!job.combinedPayment||job.combinedPayment.choice==="full"||Boolean(job.combinedSettlement?.advancePaymentId);

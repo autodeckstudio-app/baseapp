@@ -34,7 +34,7 @@ import type {
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
-import { timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, orderHasNoTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
+import { rulesOf, waitEndsAt, timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, orderHasNoTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface NotificationDraft {
@@ -129,6 +129,7 @@ export async function buildNotification(
       // A held online booking is not confirmed yet: it is confirmed (and notified) when the payment lands.
       if (log.action === "booking.created" && booking.status === "PENDING") return null;
       const vehicle = await vehicleLabel(db, booking.vehicleId);
+      if (booking.checkOf && booking.waitingSince) return { userId: booking.customerId, type: "booking_confirmed", title: "Your free check", body: `We will look at your ${vehicle} and put it right. Pick your time, there is nothing to pay.`, entityType: "Booking", entityId: booking.id, dedupeKey: `booking-confirmed-${booking.id}` };
       const paidOnline = log.action === "booking.confirmed", order = orderHasNoTime(booking) ? orderBookingWords("confirmed", vehicle) : null;
       if (order) return { userId: booking.customerId, type: order[0], title: order[1], body: order[2], entityType: "Booking", entityId: booking.id, dedupeKey: `booking-confirmed-${booking.id}` };
       return {
@@ -216,6 +217,7 @@ export async function buildNotification(
     case "serviceQuote.offer":
     case "serviceQuote.office_answer":
     case "serviceQuote.close":
+    case "serviceQuote.extend":
     case "serviceQuote.reopen": {
       // The customer hears about a price, an answer the office recorded for them, and a quote the office opened again.
       if (log.action === "serviceQuote.reopen" && log.performedByRole === "customer") return null;
@@ -226,6 +228,7 @@ export async function buildNotification(
       const [type, title, body]: [NotificationType, string, string] =
         log.action === "serviceQuote.offer" ? ["quote_ready", "Your price is ready", `Open the price for your ${vehicle} to see the work and say yes or no. Work starts only after you say yes.`]
         : log.action === "serviceQuote.reopen" ? ["quote_ready", "Your quote is open again", `As discussed, the price for your ${vehicle} is open again. Say yes to pick a time.`]
+        : log.action === "serviceQuote.extend" ? ["quote_ready", "Same price, open again", `The price for your ${vehicle} is open again. Say yes to pick a time.`]
         : log.action === "serviceQuote.close" ? ["quote_declined", "We cannot take this one", `We are not able to do this work on your ${vehicle}. Message us if you want to talk about it.`]
         : yes ? ["quote_approved", "Price agreed", `As agreed with our office, ${q.offer?.mustOrder ? "pay half and we order it for" : "pick a time for the work on"} your ${vehicle}.`]
         : ["quote_declined", "Quote closed", `As agreed with our office, we closed the price for your ${vehicle}. You can open it again any time from Quotes.`];
@@ -252,14 +255,34 @@ export async function buildNotification(
         | undefined;
       // Skip if the customer already rescheduled or cancelled before this was processed.
       if (!booking || !needsNewTime(booking) || (log.metadata?.["scheduledAt"] && log.metadata["scheduledAt"] !== booking.scheduledAt)) return null;
-      const vehicle = await vehicleLabel(db, booking.vehicleId);
+      const vehicle = await vehicleLabel(db, booking.vehicleId), until = new Date(waitEndsAt(Date.parse(booking.waitingSince ?? booking.scheduledAt), rulesOf(booking))).toISOString();
       return {
         userId: booking.customerId,
         type: "booking_missed",
         title: "Your booking is kept",
-        body: `Your ${vehicle} did not come in on ${formatDateIST(booking.scheduledAt)}. Your booking stays. Pick a new time when you are ready.`,
+        body: `Your ${vehicle} did not come in on ${formatDateIST(booking.scheduledAt)}. Pick a new time by ${formatDateIST(until)}, it is free.`,
         entityType: "Booking",
         entityId: booking.id,
+      };
+    }
+
+    case "booking.dropped_off": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      if (!booking?.droppedOffAt || booking.status !== "CONFIRMED") return null;
+      return {
+        userId: booking.customerId, type: "booking_confirmed", title: "Your car is with us",
+        body: `Your ${await vehicleLabel(db, booking.vehicleId)} is parked at the studio. We start on ${formatDateIST(booking.scheduledAt)}.`,
+        entityType: "Booking", entityId: booking.id,
+      };
+    }
+
+    case "booking.new_time_asked": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      if (!booking?.waitingSince || !booking.movedByUs) return null;
+      return {
+        userId: booking.customerId, type: "booking_missed", title: "We need to change your day",
+        body: `Sorry, we cannot take your ${await vehicleLabel(db, booking.vehicleId)} on ${formatDateIST(booking.scheduledAt)}. Pick a new time, or cancel and get everything back.`,
+        entityType: "Booking", entityId: booking.id,
       };
     }
 
@@ -284,6 +307,18 @@ export async function buildNotification(
 
     case "job.status_advanced": {
       const nextStatus = (log.after?.["status"] as string | undefined) ?? null;
+      // They came late, so the car is ready later than we first said.
+      const readyAt = log.after?.["readyAt"];
+      if (nextStatus === "VEHICLE_RECEIVED" && typeof readyAt === "string") {
+        const late = (await db.collection(COLLECTIONS.jobs()).doc(log.entityId).get()).data() as ServiceJob | undefined;
+        if (!late || late.status === "CANCELLED") return null;
+        const until = late.stay?.until;
+        return {
+          userId: late.customerId, type: "job_delayed", title: "Your car is with us",
+          body: `We started later than booked, so your ${await vehicleLabel(db, late.vehicleId)} ${until ? `goes home ${formatDateIST(`${until}T06:30:00Z`)}` : `will be ready ${formatDateIST(readyAt)} at ${formatTimeIST(readyAt)}`}.`,
+          entityType: late.bookingId ? "Booking" : null, entityId: late.bookingId,
+        };
+      }
       // Owner-approved quiet job updates: all stages remain in the app,
       // only ready status notifies. Delay needs its own customer-time source.
       if (nextStatus !== "READY_FOR_DELIVERY") return null;
@@ -377,6 +412,21 @@ export async function buildNotification(
       };
     }
 
+    // The Office gave a wash back, or more days on a gift. A wash that came back with a cancel is told in that message.
+    case "membership.wash_restored": {
+      if (log.after?.["byOffice"] !== true) return null;
+      const m = (await db.collection(COLLECTIONS.memberships()).doc(log.entityId).get()).data() as Membership | undefined;
+      if (!m) return null;
+      const left = Math.max(0, m.washesTotal - m.washesUsed);
+      return { userId: m.customerId, type: "membership_activated", title: "One Club wash is back", body: `You have ${left} ${left === 1 ? "wash" : "washes"} left on your plan.`, entityType: "Membership", entityId: log.entityId };
+    }
+
+    case "gift.days_added": {
+      const gift = (await db.collection(COLLECTIONS.gifts()).doc(log.entityId).get()).data() as Gift | undefined;
+      if (!gift?.expiresAt) return null;
+      return { userId: gift.claimedBy ?? gift.buyerId, type: "gift_earned", title: "More time for your gift", body: `Your ${gift.serviceName ?? "gift wash"} can now be booked until ${formatDateIST(gift.expiresAt)}.`, entityType: "Gift", entityId: gift.id };
+    }
+
     case "gift.earned": {
       const gift = (await db.collection(COLLECTIONS.gifts()).doc(log.entityId).get()).data() as Gift | undefined;
       if (!gift?.earned) return null;
@@ -416,7 +466,8 @@ export async function buildNotification(
       const after = Number(log.after?.["totalAmount"] ?? job.totalAmount);
       const vehicle = await vehicleLabel(db, job.vehicleId);
       const paid = Number(log.metadata?.["paidPaise"] ?? 0);
-      const body = paid > 0
+      const back = Number(log.metadata?.["refundPaise"] ?? 0);
+      const body = back > 0 ? `The total for your ${vehicle} is now ${formatPaise(after)}. ${formatPaise(back)} goes back the way you paid.` : paid > 0
         ? `The new total for your ${vehicle} is ${formatPaise(after)}. You have paid ${formatPaise(paid)}; the balance is due at pickup.`
         : `The total for your ${vehicle} is now ${formatPaise(after)} (was ${formatPaise(before)}).`;
       return {
@@ -458,7 +509,8 @@ export async function buildNotification(
         userId: approval.customerId,
         type: "approval_requested",
         title: "Quick approval needed",
-        body: `The studio suggests ${approval.serviceName} for your ${vehicle}, ${formatPaise(approval.priceImpact)} extra. It only goes ahead if you say yes.`,
+        body: approval.carSize ? `${approval.reason} The price for this size is ${formatPaise(approval.newTotal)}, ${formatPaise(approval.priceImpact)} more. Work starts after your yes.`
+          : `The studio suggests ${approval.serviceName} for your ${vehicle}, ${formatPaise(approval.priceImpact)} extra. It only goes ahead if you say yes.`,
         entityType: "Approval",
         entityId: approval.id,
       };
@@ -473,7 +525,7 @@ export async function buildNotification(
         userId: approval.customerId,
         type: "approval_approved",
         title: "Approved",
-        body: `${approval.serviceName} is added. New total ${formatPaise(approval.newTotal)}.`,
+        body: `${approval.carSize ? "Thank you. The price now fits your car." : `${approval.serviceName} is added.`} New total ${formatPaise(approval.newTotal)}.`,
         entityType: "Approval",
         entityId: approval.id,
       };
@@ -488,7 +540,7 @@ export async function buildNotification(
         userId: approval.customerId,
         type: "approval_rejected",
         title: "Noted",
-        body: `We will skip ${approval.serviceName} and carry on with the rest.`,
+        body: approval.carSize ? "We will talk to you before any work starts." : `We will skip ${approval.serviceName} and carry on with the rest.`,
         entityType: "Approval",
         entityId: approval.id,
       };
@@ -637,7 +689,7 @@ export async function buildStaffAlerts(
     const after = Number(log.after?.["totalAmount"] ?? 0);
     const who = log.performedByName ?? log.performedBy;
     const reason = String(log.metadata?.["reason"] ?? "").trim();
-    const mode = log.metadata?.["mode"] === "raise_after_partial_payment" ? "raise after part payment" : "price edit";
+    const mode = log.metadata?.["mode"] === "raise_after_partial_payment" ? "raise after part payment" : log.metadata?.["mode"] === "price_off" ? "lower price" : "price edit";
     title = `Price changed: ${formatPaise(before)} to ${formatPaise(after)}`;
     body = `${who} made a ${mode} on job ${log.entityId.slice(0, 8)}.${reason ? ` Reason: ${reason}.` : ""}`;
     entityType = "Job";
@@ -773,7 +825,7 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
       if (decision === "decline") return { to: "both", title: "Customer said no", body: `The customer said no to quote ${ref}. It stays in their quote history.` };
       return { to: "both", title: "Customer wants an inspection", body: `The customer asked to show the car first (quote ${ref}).` };
     case "serviceQuote.reopen":
-      return log.performedByRole === "customer" ? { to: "both", title: "Quote opened again", body: `The customer opened quote ${ref} again.` } : null;
+      return log.performedByRole === "customer" ? { to: "both", title: "Customer asked again", body: `The customer wants quote ${ref} again.` } : null;
     case "serviceQuote.office_answer":
       return { to: "floor", title: decision === "accept" ? "Office recorded a yes" : "Office recorded a no", body: `The office recorded the customer's answer on quote ${ref}.${note}` };
     case "serviceQuote.close": return { to: "floor", title: "Request closed", body: `The office closed quote ${ref}. No work on it.` };
@@ -785,7 +837,7 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
 /** What the floor hears about a day-to-day event, from facts already read. Pure, so it is easy to test. */
 export type FloorFacts =
   | { kind: "booking"; status: string; when: string; vehicle: string; service?: string }
-  | { kind: "approval"; serviceName: string; vehicle: string }
+  | { kind: "approval"; serviceName: string; vehicle: string; size?: boolean }
   | { kind: "pickup"; status: string; legs: "pickup" | "drop" | "both"; when: string | null }
   | { kind: "store"; number: string; fulfilment: string }
   | { kind: "payLater"; duePaise: number; vehicle: string };
@@ -810,8 +862,8 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
     return null;
   }
   if (f.kind === "approval") {
-    if (action === "approval.approved") return { title: "Customer said yes", body: `Go ahead with ${f.serviceName} on the ${f.vehicle}.` };
-    if (action === "approval.rejected") return { title: "Customer said no", body: `Skip ${f.serviceName} on the ${f.vehicle}. Carry on with the rest.` };
+    if (action === "approval.approved") return { title: "Customer said yes", body: f.size ? `The price now fits the ${f.vehicle}. Start the work.` : `Go ahead with ${f.serviceName} on the ${f.vehicle}.` };
+    if (action === "approval.rejected") return { title: "Customer said no", body: f.size ? `They do not want the new price for the ${f.vehicle}. Do not start. Ask the office.` : `Skip ${f.serviceName} on the ${f.vehicle}. Carry on with the rest.` };
     return null;
   }
   if ((action === "pickup.updated" && f.status === "CONFIRMED") || action === "pickup.requested_by_office") {
@@ -851,6 +903,7 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
   } else if (log.action.startsWith("booking.")) {
     const b = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
     if (!b || b.tenantId !== log.tenantId) return [];
+    if (log.action === "booking.created" && b.waitingSince) return []; // no time yet: the floor hears when it is picked
     studioId = b.studioId;
     facts = { kind: "booking", status: b.status, when: `${formatDateIST(b.scheduledAt)} at ${formatTimeIST(b.scheduledAt)}`, vehicle: await vehicleLabel(db, b.vehicleId), ...(typeof log.after?.["serviceName"] === "string" ? { service: log.after["serviceName"] } : {}) };
   } else if (log.action.startsWith("approval.")) {
@@ -858,7 +911,7 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
     if (!a || a.tenantId !== log.tenantId) return [];
     studioId = a.studioId;
     entityType = "Job"; entityId = a.jobId;
-    facts = { kind: "approval", serviceName: a.serviceName, vehicle: await vehicleLabel(db, a.vehicleId) };
+    facts = { kind: "approval", serviceName: a.serviceName, vehicle: await vehicleLabel(db, a.vehicleId), size: Boolean(a.carSize) };
   } else {
     const r = (await db.collection(COLLECTIONS.pickupRequests()).doc(log.entityId).get()).data() as (PickupRequestForNotification & { tenantId?: string }) | undefined;
     if (!r || (r.tenantId !== undefined && r.tenantId !== log.tenantId)) return [];

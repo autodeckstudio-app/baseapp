@@ -167,7 +167,11 @@ export function creditAfter(i: { by: "customer" | "autodeck"; late: boolean; lat
 
 /** The last moment to pick a time after a missed visit, or after the product arrived. */
 export const waitEndsAt = (sinceMs: number, r: BookingRuleSet): number => sinceMs + r.waitDays * DAY;
-export const priceEndsAt = (sentAtMs: number, r: BookingRuleSet): number => sentAtMs + r.priceDays * DAY;
+/** A price is good till the end of its last day in India, so the app can name the day. */
+export const priceGoodTill = (sentAtMs: number, r: BookingRuleSet): number => {
+  const india = 5.5 * HOUR;
+  return (Math.floor((sentAtMs + r.priceDays * DAY + india) / DAY) + 1) * DAY - india - 1000;
+};
 
 /** First miss: a new time, free. After that, or when the days are over, the booking ends. */
 export const missedOutcome = (i: { missesBefore: number; waitingSinceMs: number; nowMs: number; rules: BookingRuleSet }): "pick_time" | "ends" =>

@@ -1,12 +1,13 @@
 "use client";
 // Add a booking for a customer who called or messaged: the same day-and-window plan customers make in the app.
+import { productName } from "../../../../experience/order-desk";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FIRST_STUDIO_ID, VISIT_PROBLEM_MAX, VISIT_SERVICES_MAX, VISIT_WINDOW_ISSUE_TEXT, VISIT_WINDOW_LABEL, canPlanVisit, visitClash, isFreeInspection, type Service, type Vehicle, type VisitWindow } from "@autodeck/core";
 import { CustomerCarPicker, type PickedCustomer } from "../../../../components/customer-car-picker";
 import { Head, Named, Row, Rows, Sec, Tick } from "../../../../experience/office-kit";
 import { useAdminAuth } from "../../../../lib/auth-context";
-import { getServiceCatalogue } from "../../../../lib/catalogue-service";
+import { getServiceCatalogue, mustOrderIds } from "../../../../lib/catalogue-service";
 import { formatDayLong, formatPlate } from "../../../../lib/format";
 import { getVisitWindows, planVisitForCustomer, type OfficeVisitPlan } from "../../../../lib/office-queues";
 
@@ -20,6 +21,7 @@ export default function AddBookingPage() {
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [services, setServices] = useState<Service[] | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [orderIds, setOrderIds] = useState<string[]>([]);
   const [find, setFind] = useState("");
   const [days, setDays] = useState<Days | null>(null);
   const [day, setDay] = useState("");
@@ -35,6 +37,7 @@ export default function AddBookingPage() {
     if (!claims) return undefined;
     let alive = true;
     setError("");
+    mustOrderIds().then((ids) => { if (alive) setOrderIds(ids); }, () => undefined);
     Promise.all([getServiceCatalogue(), getVisitWindows(studioId)]).then(([all, d]) => {
       if (!alive) return;
       setServices(all.filter(canPlanVisit));
@@ -49,7 +52,10 @@ export default function AddBookingPage() {
   }, [services, find, picked]);
   const windows = days?.find((d) => d.day === day)?.windows ?? [];
   const clash = useMemo(() => visitClash((services ?? []).filter((s) => picked.includes(s.id))), [services, picked]);
-  const ready = !!customer && !!vehicle && picked.length > 0 && !clash && !!day && !!window && !busy;
+  // None on the shelf: it is ordered with half paid, and has no day until it is here.
+  const toOrder = picked.filter((id) => orderIds.includes(id)), others = picked.filter((id) => !toOrder.includes(id));
+  const orderHref = toOrder.length && customer && vehicle ? `/customers/${encodeURIComponent(customer.id)}/book?${new URLSearchParams({ car: vehicle.id, service: toOrder[0]!, ...(toOrder[1] ?? others[0] ? { extra: (toOrder[1] ?? others[0])! } : {}) })}` : null;
+  const ready = !toOrder.length && !!customer && !!vehicle && picked.length > 0 && !clash && !!day && !!window && !busy;
 
   async function book() {
     if (!ready || !customer || !vehicle || !window) return;
@@ -78,12 +84,12 @@ export default function AddBookingPage() {
           <Sec title="Services">
             <div className="of-card of-write">
               <input className="of-field" type="search" aria-label="Find a service" placeholder="Type a service name" value={find} onChange={(e) => setFind(e.target.value)} />
-              {shown.map((s) => <Tick key={s.id} on={picked.includes(s.id)} disabled={!picked.includes(s.id) && picked.length >= VISIT_SERVICES_MAX} onChange={(on) => setPicked((old) => (on ? [...old, s.id] : old.filter((x) => x !== s.id)))} label={`${[s.brand, s.name].filter(Boolean).join(" ")}${isFreeInspection(s) ? ", free check-up first" : ""}`} />)}
+              {shown.map((s) => <Tick key={s.id} on={picked.includes(s.id)} disabled={!picked.includes(s.id) && picked.length >= VISIT_SERVICES_MAX} onChange={(on) => setPicked((old) => (on ? [...old, s.id] : old.filter((x) => x !== s.id)))} label={`${productName(s.name, s.brand ?? null)}${isFreeInspection(s) ? ", free check-up first" : ""}`} />)}
               {clash ? <p role="alert" className="of-error">{clash}</p> : null}
               {find.trim() && services && !shown.length ? <p className="of-soft">No service with that name.</p> : null}
             </div>
           </Sec>
-          <Sec title="Day and time">
+          {toOrder.length ? null : <Sec title="Day and time">
             <div className="of-write">
               <div className="of-picks" role="radiogroup" aria-label="Day">
                 {(days ?? []).map((d) => <button key={d.day} type="button" role="radio" aria-checked={d.day === day} className="of-chip" disabled={d.windows.every((w) => w.issue)} onClick={() => { setDay(d.day); setWindow(null); }}>{formatDayLong(d.day)}</button>)}
@@ -95,21 +101,26 @@ export default function AddBookingPage() {
               ) : null}
               <Named name="What is wrong, if anything"><textarea className="of-field" value={problem} maxLength={VISIT_PROBLEM_MAX} rows={2} onChange={(e) => setProblem(e.target.value)} /></Named>
             </div>
-          </Sec>
+          </Sec>}
         </div>
         <div className="of-stack of-stick">
-          <Sec title="Check and book">
+          <Sec title={toOrder.length ? "We order this for the car" : "Check and book"}>
             <div className="of-write">
               <Rows>
                 <Row title="Customer" end={customer?.name ?? "Not chosen"} tone="plain" />
                 <Row title="Car" end={vehicle?.registrationNumber ? formatPlate(vehicle.registrationNumber) : "Not chosen"} tone="plain" />
-                <Row title="Services" sub={names.join(", ")} end={picked.length || "Not chosen"} tone="plain" />
-                <Row title="Day" sub={window ? VISIT_WINDOW_LABEL[window] : ""} end={day ? formatDayLong(day) : "Not chosen"} tone="plain" />
+                <Row title="Services" end={names.join(", ") || "Not chosen"} tone="plain" />
+                {toOrder.length ? null : <Row title="Day" sub={window ? VISIT_WINDOW_LABEL[window] : ""} end={day ? formatDayLong(day) : "Not chosen"} tone="plain" />}
               </Rows>
               {error ? <p className="of-error" role="alert">{error}</p> : null}
               {error && !services ? <button type="button" className="of-btn" onClick={() => setAttempt((n) => n + 1)}>Try again</button> : null}
-              <button type="button" className="of-go" disabled={!ready} onClick={() => void book()}>{busy ? "Saving" : "Book visit"}</button>
-              <p className="of-soft">Tell them the time yourself. It also shows in their app if they use it.</p>
+              {toOrder.length ? (
+                <>
+                  <button type="button" className="of-go" disabled={!orderHref} onClick={() => { if (orderHref) router.push(orderHref); }}>Take the first payment</button>
+                  <p className="of-soft">{picked.length > 2 ? "One order takes two services. Book the others on their own." : "They pick a day when it is here."}</p>
+                </>
+              ) : <><button type="button" className="of-go" disabled={!ready} onClick={() => void book()}>{busy ? "Saving" : "Book visit"}</button>
+              <p className="of-soft">Tell them the time yourself. It also shows in their app if they use it.</p></>}
             </div>
           </Sec>
         </div>

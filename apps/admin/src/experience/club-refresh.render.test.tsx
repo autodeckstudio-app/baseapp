@@ -17,6 +17,7 @@ vi.mock("firebase/functions", () => ({ httpsCallable: (_f: unknown, name: string
   if (name === "getMembershipPlans") return { data: { plans: [] } };
   if (name === "getMembershipUsage") return { data: { usage: [], refreshUsage: [{ id: "r", jobId: "j", usedAt: "2026-11-19", restoredAt: null }] } };
   if (name === "restoreMembershipRefresh") { h.sends.push(args); return { data: {} }; }
+  if (name === "giveBack") { h.sends.push(args); return { data: { washesUsed: 2 } }; }
   if (name === "listStories") return { data: { stories: [] } };
   return { data: {} };
 } }));
@@ -27,18 +28,13 @@ const text = (r: ReactTestRenderer) => JSON.stringify(r.toJSON());
 const words = (n: unknown): string => (typeof n === "string" || typeof n === "number" ? String(n) : Array.isArray(n) ? n.map(words).join("") : n && typeof n === "object" && "props" in n ? words((n as { props: { children?: unknown } }).props.children) : "");
 const button = (r: ReactTestRenderer, w: string) => r.root.findAllByType("button").find((b) => words(b.props.children).includes(w))!;
 const page = async () => { let r: ReactTestRenderer | undefined; await act(async () => { r = create(<Page />); }); return r as ReactTestRenderer; };
-const why = (r: ReactTestRenderer, value: string) => act(async () => { r.root.findAll((n) => n.type === "input" && n.props["aria-label"] === "Why give it back")[0]!.props.onChange({ target: { value } }); });
-
-it("gives an inside clean back only with a reason, and the balance changes only when the record does", async () => {
+it("gives an inside clean back in one tap, and the balance changes only when the record does", async () => {
   h.sends = []; h.used = 1;
   const r = await page(); await snap();
   await act(async () => { button(r, "Synthetic member").props.onClick(); });
   expect(text(r)).toContain("1 of 1 used");
   await act(async () => { button(r, "Give back").props.onClick(); });
-  expect(button(r, "Give it back").props.disabled).toBe(true);
-  await why(r, " Synthetic duplicate record ");
-  await act(async () => { r.root.findAllByType("form").at(-1)!.props.onSubmit({ preventDefault() {} }); });
-  expect(h.sends).toEqual([{ membershipId: "m", refreshUsageId: "r", reason: "Synthetic duplicate record" }]);
+  expect(h.sends).toEqual([{ membershipId: "m", refreshUsageId: "r" }]);
   expect(text(r)).toContain("Given back."); expect(text(r)).toContain("1 of 1 used");
   h.used = 0; await snap(); expect(text(r)).toContain("0 of 1 used");
 });
@@ -46,9 +42,8 @@ it("drops a late press after the panel has gone", async () => {
   const restore = vi.fn(async () => undefined), usage = async () => [{ id: "r", jobId: "j", usedAt: "2026-11-19", restoredAt: null }] as never;
   let r: ReactTestRenderer | undefined; await act(async () => { r = create(<RefreshRecords membershipId="m" usage={usage} restore={restore} />); });
   const g = r as ReactTestRenderer;
-  await act(async () => { button(g, "Give back").props.onClick(); }); await why(g, "Synthetic");
-  const late = g.root.findByType("form").props.onSubmit;
-  await act(async () => { g.unmount(); }); await act(async () => { late({ preventDefault() {} }); });
+  const late = button(g, "Give back").props.onClick;
+  await act(async () => { g.unmount(); }); await act(async () => { late(); });
   expect(restore).not.toHaveBeenCalled();
 });
 it("another business never sees the former one's members, even from a late answer", async () => {
@@ -58,4 +53,11 @@ it("another business never sees the former one's members, even from a late answe
   await act(async () => { old({ docs: [{ data: () => member({ planId: "PRIVATE" }) }] }); });
   expect(text(r)).not.toContain("Synthetic member");
   await snap({ tenantId: "new" }); expect(text(r)).toContain("Synthetic member"); h.tenant = "t";
+});
+it("gives one Club wash back in one tap, with the number that was on screen", async () => {
+  h.sends = []; h.used = 0; const r = await page(); await snap({ washesUsed: 3 });
+  await act(async () => { button(r, "Synthetic member").props.onClick(); });
+  await act(async () => { button(r, "Give one wash back").props.onClick(); });
+  expect(h.sends).toEqual([{ what: "wash", membershipId: "m", washesUsed: 3 }]);
+  expect(text(r)).toContain("Given back. They are told.");
 });

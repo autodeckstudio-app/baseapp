@@ -3,7 +3,7 @@
 // team makes on the floor, so there is nothing to write down or lock here (owner, 25 Dec 2026).
 import { useState } from "react";
 import { httpsCallable } from "firebase/functions";
-import { AREA_LABEL, goesHomeOn, hasPlannedEnd, mayGoHomeUnpaid, partProgress, workParts, type ApprovalRequest, type Booking, type ServiceJob, type WorkPart } from "@autodeck/core";
+import { isFreeCheck, AREA_LABEL, goesHomeOn, hasPlannedEnd, mayGoHomeUnpaid, partProgress, workParts, type ApprovalRequest, type Booking, type ServiceJob, type WorkPart } from "@autodeck/core";
 import { Row, Rows, Sec } from "../experience/office-kit";
 import { formatDate, formatPaise } from "../lib/format";
 import { functions } from "../lib/firebase";
@@ -21,7 +21,7 @@ export function JobWorkCard({ job, approvals, booking }: { job: ServiceJob; appr
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!services) return <p className="of-soft" role="status">Loading the work</p>;
-  const parts = workParts({ serviceId: job.serviceId, lines: job.lines, workLines: job.workLines ?? (booking?.quoteStatus === "approved" ? booking.sentQuote?.lines : undefined) }, (id) => services.get(id), approvals);
+  const parts = workParts({ serviceId: job.serviceId, lines: job.lines, checkOf: job.checkOf, workLines: job.workLines ?? (booking?.quoteStatus === "approved" ? booking.sentQuote?.lines : undefined) }, (id) => services.get(id), approvals);
   const amounts = [
     ...(job.lines?.length ? job.lines : [{ name: services.get(job.serviceId)?.name ?? "Service", price: job.priceBreakdown?.subtotal ?? job.totalAmount - job.additionalWorkDelta }]).map((l, i) => ({ id: `l${i}`, name: l.name, paise: l.price })),
     ...agreed.map((a) => ({ id: a.id, name: a.serviceName, paise: a.priceImpact })),
@@ -65,7 +65,7 @@ export function JobWorkCard({ job, approvals, booking }: { job: ServiceJob; appr
         <Rows>
           {amounts.map((a) => <Row key={a.id} title={a.name} end={formatPaise(a.paise)} tone="plain" />)}
           {rest !== 0 ? <Row title={rest > 0 ? "Tax and pickup" : "Offers and Club"} end={formatPaise(rest)} tone="plain" /> : null}
-          <Row title="Total" sub={job.paymentStatus === "paid" ? "Paid" : mayGoHomeUnpaid(job) ? "Pays later" : "Not paid"} end={formatPaise(job.totalAmount)} tone="plain" />
+          <Row title="Total" sub={job.paymentStatus === "paid" ? "Paid" : isFreeCheck(job) ? "Free check" : mayGoHomeUnpaid(job) ? "Pays later" : job.paymentStatus === "partial" && job.combinedSettlement ? `${formatPaise(job.combinedSettlement.balanceDuePaise)} left to pay` : "Not paid"} end={formatPaise(job.totalAmount)} tone="plain" />
           {hasPlannedEnd(job) && !["DELIVERED", "CANCELLED"].includes(job.status) ? <Row title="Goes home" end={formatDate(goesHomeOn(job))} tone="plain" /> : null}
         </Rows>
       </Sec>}

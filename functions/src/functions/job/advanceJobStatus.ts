@@ -4,7 +4,7 @@ import {readVisitHandoverMember} from '../../lib/visit-handover.js';
 import {readVisitWorkReadiness} from "../../lib/visit-work-readiness.js";
 import {readRecordedHandover} from "../../lib/recorded-work-handover.js";
 import {prepareWorkRecord,warrantedServices} from "../../lib/finish-work-record.js";
-import {hasReleasedBay} from "@autodeck/core";
+import {carStay, hasReleasedBay} from "@autodeck/core";
 import { Shelf } from "../../lib/product-stock.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -31,7 +31,7 @@ import {
   readCoveredLink,
   exactCoveredInvoice,
 } from "../../lib/membership-covered.js";
-import { computeScheduleEnd } from "../../lib/schedule.js";
+import { readyFrom, utcToLocalDate, utcToLocalTime } from "../../lib/schedule.js";
 import { buildOccupiedInterval, hasConflict } from "../../lib/availability.js";
 import { buildWarranty } from "../../lib/warranty-builder.js";
 import {
@@ -234,6 +234,9 @@ export const advanceJobStatus = onCall(
       // window, so an on-time check-in is never blocked by a later
       // non-overlapping booking or an expired no-show. The holding job is
       // named for the operator; it is never auto-closed here.
+      let newReady: Partial<Pick<ServiceJob, "estimatedEndAt" | "estimatedEndDate" | "stay">> = {}, newReadyTime: string | null = null;
+      /** Set when the car came late enough to move its ready time by half an hour or more: the customer is told. */
+      let tellReadyAt: string | null = null;
       if (nextStatus === "VEHICLE_RECEIVED" && freshJob.bayId) {
         // Serialize on the deterministic bayLocks document. Unlike assignBay's
         // read-only touch, this WRITES the lock so two concurrent check-ins for
@@ -268,26 +271,21 @@ export const advanceJobStatus = onCall(
             ]),
         );
         const nowMs = Date.parse(now);
-        // Physical occupancy runs from the actual check-in instant for the
-        // service's full duration - same computation standby admission uses
-        // (standbyBooking): computeScheduleEnd(now, duration, operating hours,
-        // holidays). The job's stored scheduledAt/estimatedEndAt are NOT
-        // rewritten (they remain the customer-facing booked times); using the
-        // stale window here would UNDERSTATE occupancy for a late check-in
-        // and silently admit a colliding future reservation.
+        // The bay is taken from the moment the car really comes, for the full work time, as for a car let in from standby.
+        // A car that comes late gets a new ready time below; one that comes early keeps the time it was told.
         const configSnap = await tx.get(
           db.collection(COLLECTIONS.studioConfig()).doc(freshJob.studioId),
         );
         if (!configSnap.exists)
           throw new HttpsError("not-found", "Studio config not found.");
         const config = configSnap.data() as StudioConfig;
-        const effectiveEnd = computeScheduleEnd(
-          new Date(now),
-          freshJob.estimatedDurationMinutes,
-          config.operatingHours,
-          config.holidays,
-          config.timezone,
-        );
+        const effectiveEnd = readyFrom(new Date(now), freshJob.estimatedDurationMinutes, config, (freshJob.lines ?? []).map((l) => l.category));
+        if (effectiveEnd.getTime() > Date.parse(freshJob.estimatedEndAt)) {
+          const estimatedEndDate = utcToLocalDate(effectiveEnd, config.timezone);
+          newReady = { estimatedEndAt: effectiveEnd.toISOString(), estimatedEndDate, ...(freshJob.stay ? { stay: carStay(freshJob.stay.days, utcToLocalDate(new Date(now), config.timezone), estimatedEndDate, config) } : {}) };
+          newReadyTime = utcToLocalTime(effectiveEnd, config.timezone);
+          if (effectiveEnd.getTime() - Date.parse(freshJob.estimatedEndAt) >= 30 * 60_000) tellReadyAt = effectiveEnd.toISOString();
+        }
         const holder = bayJobsSnap.docs
           .map((d) => ({ ...(d.data() as ServiceJob), id: d.id }))
           .find((other) => {
@@ -478,16 +476,17 @@ export const advanceJobStatus = onCall(
           tx.get(db.collection(COLLECTIONS.services()).doc(freshJob.serviceId)),
           tx.get(warrantyRef),
         ]);
-        if (serviceSnap.exists && !warrantySnap.exists && data.recordedWorkRevision === undefined) {
+        if (freshJob.checkOf) { /* a free check starts no new warranty */ } else if (serviceSnap.exists && !warrantySnap.exists && data.recordedWorkRevision === undefined) {
           warranties = [buildWarranty({
             job: freshJob,
             service: serviceSnap.data() as Service,
             sealedAt: now,
+            lineId: "booked-0",
           })].filter((w) => w !== null);
         } else if (!warrantySnap.exists && data.recordedWorkRevision !== undefined) {
           // A visit with a work record: one warranty for each film or coating that was really fitted. The first keeps
           // the job's own id, so a repeat of this command can never issue twice.
-          const fitted = (await warrantedServices(tx, db, jobId)).flatMap(({ lineId, service }) => { const w = buildWarranty({ job: { ...freshJob, id: jobId }, service, sealedAt: now }); return w ? [{ lineId, w }] : []; });
+          const fitted = (await warrantedServices(tx, db, jobId)).flatMap(({ lineId, service }) => { const w = buildWarranty({ job: { ...freshJob, id: jobId }, service, sealedAt: now, lineId }); return w ? [{ lineId, w }] : []; });
           warranties = fitted.map(({ lineId, w }, i) => (i === 0 ? w : { ...w, id: `${jobId}-${lineId}` }));
         }
 
@@ -566,6 +565,7 @@ export const advanceJobStatus = onCall(
       shelf.write(tx, now);
       tx.update(db.collection(COLLECTIONS.jobs()).doc(data.jobId), {
         ...(usesNow.length ? { shelf: [] } : {}),
+        ...newReady,
         ...(nextStatus === "IN_PROGRESS" ? takeIfFree(freshJob, lead) : {}),
         status: nextStatus,
         statusHistory: [...freshJob.statusHistory, newHistoryEntry],
@@ -577,7 +577,7 @@ export const advanceJobStatus = onCall(
 
       // Sync booking status
       if (freshJob.bookingId) {
-        const bookingUpdate: Record<string, unknown> = { updatedAt: now, ...(usesNow.length ? { shelf: [] } : {}) };
+        const bookingUpdate: Record<string, unknown> = { updatedAt: now, ...(usesNow.length ? { shelf: [] } : {}), ...newReady, ...(newReadyTime ? { estimatedEndTime: newReadyTime } : {}) };
         const bookingStatus = bookingStatusAfterJob(nextStatus as JobStatus);
         if (bookingStatus) bookingUpdate["status"] = bookingStatus;
         if (Object.keys(bookingUpdate).length > 1) {
@@ -680,7 +680,7 @@ export const advanceJobStatus = onCall(
         user,
         studioId: freshJob.studioId,
         before: { status: freshJob.status },
-        after: { status: nextStatus, ...(nextStatus === "DELIVERED" && jobDuePaise(freshJob) > 0 ? { toCollectPaise: jobDuePaise(freshJob) } : {}) },
+        after: { status: nextStatus, ...(tellReadyAt ? { readyAt: tellReadyAt } : {}), ...(nextStatus === "DELIVERED" && jobDuePaise(freshJob) > 0 ? { toCollectPaise: jobDuePaise(freshJob) } : {}) },
       });
 
       return { previousStatus: freshJob.status, newStatus: nextStatus };

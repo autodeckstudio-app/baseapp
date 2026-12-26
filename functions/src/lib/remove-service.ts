@@ -2,6 +2,7 @@
 //  - The money comes from core/remove-service.ts: small work is free, longer work follows its own free time.
 //  - The bill, the length, the bays, the day the car goes home and a free Club wash all follow in one transaction.
 //  - Money that goes back waits for the admin's yes on the booking (serviceRefundWaiting), then uses the refund outbox.
+import { CAR_IS_WITH_US } from "@autodeck/core";
 import type { BayReservation, Booking, Invoice, Membership, Payment, RemovalTerms, Service, ServiceJob, ServiceRemoval, StudioConfig } from "@autodeck/core";
 import { FieldValue, type DocumentReference, type Firestore, type Transaction } from "firebase-admin/firestore";
 import { HttpsError } from "firebase-functions/v2/https";
@@ -82,6 +83,7 @@ async function run(tx: Transaction, db: Firestore, user: AuthorizedUser, ask: Re
   const b = (await tx.get(ref)).data() as (Booking & { quoteJourneyId?: string }) | undefined;
   if (!b) throw new HttpsError("not-found", "Booking not found.");
   if (b.tenantId !== user.claims.tenantId || (user.claims.studioId && user.claims.studioId !== b.studioId) || (ask.customerId && b.customerId !== ask.customerId)) throw new HttpsError("permission-denied", "This booking is not yours to change.");
+  if (ask.customerId && b.droppedOffAt) return fail(CAR_IS_WITH_US);
   const jobs = await tx.get(db.collection(COLLECTIONS.jobs()).where("bookingId", "==", b.id).limit(2)), jobDoc = jobs.docs[0];
   if (jobs.size !== 1 || !jobDoc) return fail("This booking needs a look before it can change.");
   const job = jobDoc.data() as ServiceJob, nowMs = Date.now(), now = new Date(nowMs).toISOString();
@@ -204,7 +206,7 @@ export async function approveRemovalRefund(db: Firestore, user: AuthorizedUser, 
       if (e.requestId && (await tx.get(db.collection(COLLECTIONS.refundRequests()).doc(e.requestId))).data()?.["status"] !== "failed") continue;
       const payment = (await tx.get(db.collection(COLLECTIONS.payments()).doc(e.paymentId))).data() as Payment | undefined;
       if (!payment) return fail("The payment for this refund was not found.");
-      const plan = await planReserveInTx(tx, db, { payment, amountPaise: e.returnPaise, reason: `${removal.name} taken off the booking`, createdBy: user.uid, expectedBookingId: b.id, expectedJobId: payment.jobId, serviceRemovalId: removal.id });
+      const plan = await planReserveInTx(tx, db, { payment, amountPaise: e.returnPaise, reason: removal.serviceId.startsWith("price:") ? `Lower price: ${removal.name}` : `${removal.name} taken off the booking`, createdBy: user.uid, expectedBookingId: b.id, expectedJobId: payment.jobId, serviceRemovalId: removal.id });
       if (!plan.ok) return fail(plan.code === "conflict" ? "An earlier refund for this booking is still on its way. Try again when it has arrived." : plan.reason);
       reserves.push({ paymentId: e.paymentId, plan });
     }

@@ -11,7 +11,7 @@ const timeOf = (at: string) => say(at, { hour: "numeric", minute: "2-digit" });
 const Chip = ({ on, busy, text, onPress }: { on: boolean; busy: boolean; text: string; onPress: () => void }) => <button type="button" className="of-chip" aria-pressed={on} disabled={busy} onClick={onPress}>{text}</button>;
 
 /** Move a booked car that has not come yet: later the same day, or another day. A kept booking (the car did not come) gets its new time here too. */
-export function ChangeTime({ job }: { job: Pick<ServiceJob, "id" | "bookingId" | "serviceId" | "studioId"> }) {
+export function ChangeTime({ job, first = false }: { job: Pick<ServiceJob, "id" | "bookingId" | "serviceId" | "studioId">; /** It never had a time. */ first?: boolean }) {
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -43,7 +43,7 @@ export function ChangeTime({ job }: { job: Pick<ServiceJob, "id" | "bookingId" |
   return <>
     {error ? <p role="alert">{error}</p> : null}
     {done ? <p role="status">{done}</p> : null}
-    {!open ? <button type="button" className="of-btn" disabled={busy} onClick={() => void loadSlots()}>Change the time</button> : <div className="of-in">
+    {!open ? <button type="button" className="of-btn" disabled={busy} onClick={() => void loadSlots()}>{first ? "See the times" : "Change the time"}</button> : <div className="of-in">
       {busy && !slots.length ? <p role="status">Loading</p> : null}
       {!busy && !error && !slots.length ? <p>No free time in the next 14 days.</p> : null}
       {slots.length ? <>

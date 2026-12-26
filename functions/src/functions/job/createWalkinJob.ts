@@ -16,7 +16,7 @@ import {
   hasConflict,
   type OccupiedInterval,
 } from "../../lib/availability.js";
-import { utcToLocalDate, utcToLocalTime, addDays, computeScheduleEnd } from "../../lib/schedule.js";
+import { utcToLocalDate, utcToLocalTime, addDays, readyFrom } from "../../lib/schedule.js";
 import { readBayTypeLocks, writeBayTypeLocks, runCapacityTransaction, cancelledHeldJobIds } from "../../lib/bay-type-lock.js";
 import { isReservationBackedPending } from "@autodeck/core";
 import { activeReservationsForBays } from "../../lib/bay-reservations.js";
@@ -116,13 +116,7 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
   // restricted to short services, so this must use the same calculation as
   // createBooking/rescheduleBooking (single source of truth). Buffer-free —
   // matches ServiceJob.estimatedEndAt's contract.
-  const estimatedEndAt = computeScheduleEnd(
-    now,
-    service.estimatedDurationMinutes,
-    config.operatingHours,
-    config.holidays,
-    config.timezone,
-  );
+  const estimatedEndAt = readyFrom(now, service.estimatedDurationMinutes, config, [service.category]);
   const estimatedEndDate = utcToLocalDate(estimatedEndAt, config.timezone);
   const stay = carStay(stayDays([service]), scheduledDate, estimatedEndDate, config);
   const jobRef = db.collection(COLLECTIONS.jobs()).doc();
@@ -209,7 +203,7 @@ export const createWalkinJob = onCall({ region: "asia-south1" , enforceAppCheck:
       }
     }
 
-    const lines=[{serviceId:data.serviceId,name:customerServiceName(service.name),price:priceBreakdown.subtotal,durationMinutes:service.estimatedDurationMinutes}];
+    const lines=[{serviceId:data.serviceId,name:customerServiceName(service.name),price:priceBreakdown.subtotal,durationMinutes:service.estimatedDurationMinutes,category:service.category}];
     const walkinJob: ServiceJob = {
       id: jobRef.id,
       tenantId: user.claims.tenantId,

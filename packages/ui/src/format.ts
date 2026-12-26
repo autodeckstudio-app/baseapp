@@ -2,7 +2,7 @@
 export function formatPaise(paise: number): string {
   // Display guard: a missing or non-finite amount prints "-" instead of "₹NaN". Finite values are unchanged.
   if (typeof paise !== "number" || !Number.isFinite(paise)) return "-";
-  return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 === 0 ? 0 : 2, maximumFractionDigits: paise % 100 === 0 ? 0 : 2 })}`;
+  return `${paise < 0 ? "-" : ""}₹${(Math.abs(paise) / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 === 0 ? 0 : 2, maximumFractionDigits: paise % 100 === 0 ? 0 : 2 })}`;
 }
 
 /** Formats an ISO instant as a short India-locale date, e.g. "Tue, 18 Aug". */

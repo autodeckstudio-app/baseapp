@@ -2,14 +2,15 @@
 import type { ServiceJob } from "./types/job.js";
 import { formatSpan, GOES_TODAY, quoteBlocksWork, visitTiming, type VisitQuoteStatus } from "./visit-timing.js";
 import { isOutside } from "./car-stay.js";
+import { isKeptOutside, startsWord } from "./early-drop.js";
 import { jobTimeProgress } from "./job-progress.js";
 
 export type CarStep = "come" | "price" | "ok" | "bay" | "start" | "work" | "dry" | "final" | "give" | "done";
 
 /** The step a car is on, in the floor's own order. A quote that is not approved comes before any bay or work. */
-export function carStep(job: Pick<ServiceJob, "status" | "bayReleasedAt" | "bayReleasedBy">, quote?: VisitQuoteStatus): CarStep {
+export function carStep(job: Pick<ServiceJob, "status" | "bayReleasedAt" | "bayReleasedBy" | "droppedOffAt">, quote?: VisitQuoteStatus): CarStep {
   if (job.status === "DELIVERED" || job.status === "CANCELLED") return "done";
-  if (job.status === "PENDING_VEHICLE") return "come";
+  if (job.status === "PENDING_VEHICLE") return isKeptOutside(job) ? "bay" : "come";
   if (job.status === "READY_FOR_DELIVERY") return "give";
   if (quoteBlocksWork(quote)) return quote === "requested" ? "price" : "ok";
   if (job.status === "IN_PROGRESS" && isOutside(job)) return "dry";
@@ -50,6 +51,7 @@ export function todayCar(job: ServiceJob, quote: VisitQuoteStatus, now: number):
   const late = over && timing.minutes >= 1;
   const since = clock(job.standbyArrivedAt ?? job.createdAt);
   const note = step === "done" ? ""
+    : isKeptOutside(job) && !late ? startsWord(job, now)
     : late && isOutside(job) ? timing.label
     : timing.phase === "drying" ? timing.label
     : late ? `${formatSpan(timing.minutes)} late`

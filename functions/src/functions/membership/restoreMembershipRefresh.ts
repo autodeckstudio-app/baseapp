@@ -84,7 +84,7 @@ export const restoreMembershipRefresh = onCall(
         after: {
           refreshUsageId: row.id,
           jobId: row.jobId,
-          reason: data.reason,
+          ...(data.reason ? { reason: data.reason } : {}),
           refreshesRemaining: Math.max(0, total - (used - 1)),
         },
       });

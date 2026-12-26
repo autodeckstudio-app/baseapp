@@ -4,7 +4,7 @@ import { cancelTerms } from "./cancel-charge.js";
 import { checkedCombinedPayment } from "./combined-checkout.js";
 import { isBookingMissed, needsNewTime } from "./constants.js";
 import { bookedTimePassed } from "./arrival-policy.js";
-import { freeCars, orderExpected, orderIsLate, orderPayment, orderStep, supplyOf, type OrderItem } from "./product-order.js";
+import { freeCars, noTimeYet, orderExpected, orderIsLate, orderPayment, orderStep, supplyOf, type OrderItem } from "./product-order.js";
 import { removalTerms } from "./remove-service.js";
 import type { Booking } from "./types/booking.js";
 
@@ -71,4 +71,12 @@ describe("what customers may know about the shelf", () => {
   it("counts what is promised as gone", () => {
     expect([freeCars({ cars: 2, held: 1 }), supplyOf({ cars: 2, held: 1 }), supplyOf({ cars: 1, held: 1 }), supplyOf({ cars: 0, held: 1 })]).toEqual([1, "stock", "order", "order"]);
   });
+});
+
+it("a free check has no time until one is picked; one they missed did have a time", () => {
+  const check = { checkOf: "j", waitingSince: "2026-12-26T10:00:00Z" };
+  expect(noTimeYet(check)).toBe(true);
+  expect(noTimeYet({ ...check, missCount: 1 })).toBe(false);
+  expect(noTimeYet({ checkOf: "j", waitingSince: null })).toBe(false);
+  expect(noTimeYet({ waitingSince: check.waitingSince })).toBe(false);
 });

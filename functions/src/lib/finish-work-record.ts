@@ -7,7 +7,7 @@
 import { createHash } from "node:crypto";
 import { HttpsError } from "firebase-functions/v2/https";
 import type { Firestore, Transaction } from "firebase-admin/firestore";
-import { partProgress, protectionLifecycleTarget, reviewPerformedWork, visitWorkReadiness, type LifecycleTarget, type Service, type ServiceJob, type WorkFact, type WorkLedger } from "@autodeck/core";
+import { isAgreedWork, partProgress, protectionLifecycleTarget, reviewPerformedWork, visitWorkReadiness, type LifecycleTarget, type Service, type ServiceJob, type WorkFact, type WorkLedger } from "@autodeck/core";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import type { AuthorizedUser } from "@autodeck/auth";
 import { writeAuditLog } from "../middleware/audit.js";
@@ -24,7 +24,7 @@ export async function prepareWorkRecord(tx: Transaction, db: Firestore, job: Ser
   const [saved, card] = await Promise.all([tx.get(ref), readJobCard(tx, db, job)]);
   if (card.approvals.length > 100) throw changed();
   if (card.approvals.some((a) => a.status === "pending")) throw new HttpsError("failed-precondition", "Customer approval pending");
-  const extras = card.approvals.filter((a) => a.status === "approved");
+  const extras = card.approvals.filter(isAgreedWork);
   const rawLines = Array.isArray(job.lines) ? job.lines : [{ serviceId: job.serviceId, name: (job as ServiceJob & { serviceName?: string }).serviceName ?? "Service" }];
   if (!saved.exists && !job.visitId && rawLines.length === 1 && extras.length === 0 && !Object.keys(job.fitted ?? {}).length) return null;
 

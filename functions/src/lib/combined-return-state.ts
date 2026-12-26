@@ -1,6 +1,6 @@
 import {HttpsError} from 'firebase-functions/v2/https';
 export type ReturnEntry={key:string;paymentId:string|null;method:string;capturedPaise:number;retainedPaise:number;returnPaise:number;returnedPaise:number;requestId:string|null};
-export type CombinedReturn={version:2;kind:'cancellation'|'no_show';jobId:string;paidPaise:number;feePaise:number;refundPaise:number;entries:ReturnEntry[];status:'awaiting_admin'|'approved'|'returned';reason:string;createdAt:string;approvedBy:string|null;approvedAt:string|null};
+export type CombinedReturn={version:2;kind:'cancellation'|'no_show';jobId:string;paidPaise:number;feePaise:number;refundPaise:number;entries:ReturnEntry[];status:'awaiting_admin'|'approved'|'returned';reason:string;createdAt:string;approvedBy:string|null;approvedAt:string|null;/** Work stopped midway: the amount kept is for the work done. */stopped?:true};
 function fail(message:string):never{throw new HttpsError('failed-precondition',message);}
 function amount(n:unknown):n is number{return typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;}
 /** Approved fee uses the advance first; every remainder stays on its original funding method. No money moves. */

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/link", () => ({ default: ({ children, ...p }: { children: unknown }) => <a {...(p as object)}>{children as never}</a> }));
 vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }: Record<string, never>) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));
 import { BayPanel, DaysOffPanel, HoursPanel, StudioView } from "./StudioView";
+import { BookingRulesPanel } from "./BookingRulesPanel";
 import { AuditView, differences, priceChange } from "./AuditView";
 
 const text = (r: ReactTestRenderer) => JSON.stringify(r.toJSON());
@@ -39,6 +40,13 @@ describe("Studio", () => {
     expect(add).toHaveBeenCalledWith("2027-01-26");
     const save = vi.fn(ok); const b = await draw(<BayPanel bay={{ id: "b", name: "Wash 1", bayType: "wash", active: true } as never} open onClose={noop} save={save} />);
     await press(b, "Take it out of use"); expect(save).toHaveBeenCalledWith({ bayId: "b", name: "Wash 1", bayType: "wash", active: false });
+  });
+  it("saves changed booking rules as one new set, and refuses a number outside the limits", async () => {
+    const save = vi.fn(ok); const r = await draw(<BookingRulesPanel config={config} open onClose={noop} save={save} />);
+    expect(button(r, "Save rules")!.props.disabled).toBe(true);
+    await type(r, "Protection, garage, modifications: Charge after that", "90"); expect(text(r)).toContain("From 0 to 50"); expect(button(r, "Save rules")!.props.disabled).toBe(true);
+    await type(r, "Protection, garage, modifications: Charge after that", "15"); await type(r, "Protection, garage, modifications: Never more than", "6000"); await press(r, "Save rules");
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ bigLatePercent: 15, bigLateMaxPaise: 600_000, dailyFreeHours: 4, version: 0 }));
   });
 });
 
