@@ -29,7 +29,7 @@ export async function executeLocalVisitService(request:CallableRequest){const us
 const sendCommand=scope.extend({confirmed:z.literal(true)});
 /** An approved online share that did not go out, or that Razorpay is still working on. Never sends the same refund twice. */
 export async function sendLocalVisitRefund(request:CallableRequest){const user=local(request),parsed=sendCommand.safeParse(request.data);if(!parsed.success)throw new HttpsError('invalid-argument','Choose the exact service.');return sendVisitOnlineReturns(getFirestore(),user,parsed.data.visitId,parsed.data.jobId,getVisitRefundPort());}
-export const sendVisitRefund=onCall({region:'asia-south1',secrets:REFUND_SECRETS,enforceAppCheck:shouldEnforceAppCheck()},async request=>{const user=local(request);await enforceRateLimit(subjectFrom(user),'payment.recordManual');return sendLocalVisitRefund(request);});
+export const sendVisitRefund=onCall({region:'asia-south1',invoker:'public',secrets:REFUND_SECRETS,enforceAppCheck:shouldEnforceAppCheck()},async request=>{const user=local(request);await enforceRateLimit(subjectFrom(user),'payment.recordManual');return sendLocalVisitRefund(request);});
 export const reviewVisitService=onCall({region:'asia-south1',enforceAppCheck:shouldEnforceAppCheck()},async request=>{const user=local(request);await enforceRateLimit(subjectFrom(user),'payment.recordManual');return reviewLocalVisitService(request);});
 export const executeVisitService=onCall({region:'asia-south1',secrets:REFUND_SECRETS,enforceAppCheck:shouldEnforceAppCheck()},async request=>{const user=local(request);await enforceRateLimit(subjectFrom(user),'payment.recordManual');return executeLocalVisitService(request);});
 

@@ -11,7 +11,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { saveBookingRulesSchema } from "../../schemas/studio.js";
 
-export const saveBookingRules = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<{ bookingRules: BookingRuleSet }> => {
+export const saveBookingRules = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<{ bookingRules: BookingRuleSet }> => {
   const user = extractUser(request);
   assertRole(user, "admin");
   const data = validate(saveBookingRulesSchema, request.data);

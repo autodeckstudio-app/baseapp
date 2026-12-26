@@ -17,7 +17,7 @@ import { getPaymentProvider } from "../../lib/razorpay-provider.js";
 
 type Left = { bookingId: string; why: string };
 
-export const askNewTime = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<{ asked: string[]; left: Left[] }> => {
+export const askNewTime = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<{ asked: string[]; left: Left[] }> => {
   const user = extractUser(request);
   assertRole(user, "admin");
   const data = validate(askNewTimeSchema, request.data);
