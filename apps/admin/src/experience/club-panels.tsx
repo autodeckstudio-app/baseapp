@@ -86,18 +86,21 @@ export function ClubPaymentPanel(p: { row: PendingMembershipRow | null; open: bo
   );
 }
 
-export function MemberPanel(p: { member: Membership | null; name: string; plan: string; open: boolean; onClose: () => void; usage: (membershipId: string) => Promise<MembershipRefreshUsage[]>; restore: (membershipId: string, usageId: string, reason: string) => Promise<unknown> }) {
+export function MemberPanel(p: { member: Membership | null; name: string; plan: string; open: boolean; onClose: () => void; usage: (membershipId: string) => Promise<MembershipRefreshUsage[]>; restore: (membershipId: string, usageId: string) => Promise<unknown>; washBack: (membershipId: string, washesUsed: number) => Promise<unknown> }) {
   const m = p.member;
+  const { busy, said, run } = useSaving();
   return (
     <SidePanel open={p.open && !!m} title={p.name} sub={m ? `${p.plan}, ${memberEnds(m).toLowerCase()}` : ""} onClose={p.onClose}>
       {m ? (
         <>
           <Rows>
             <Row title="Washes" end={`${m.washesUsed} of ${m.washesTotal} used`} tone="plain" />
+            {m.status === "active" && m.washesUsed > 0 ? <Row onPress={() => { if (!busy) void run(() => p.washBack(m.id, m.washesUsed), "Given back. They are told."); }} title="Give one wash back" sub="For a late or missed visit, or any time you like" end={busy ? "Saving" : "Give back"} /> : null}
             {m.refreshesTotal ? <Row title="Inside cleans" end={`${m.refreshesUsed ?? 0} of ${m.refreshesTotal} used`} tone="plain" /> : null}
             {m.invitedBy ? <Row href={`/customers/${m.invitedBy.customerId}`} title="Sent by a friend" sub={INVITE[m.invitedBy.result ?? "waiting"]} end="Open" /> : null}
             <Row href={`/customers/${m.customerId}`} title="Everything about them" end="Open" />
           </Rows>
+          <Said said={said} />
           {m.refreshesTotal ? <RefreshRecords key={m.id} membershipId={m.id} usage={p.usage} restore={p.restore} /> : null}
         </>
       ) : null}
@@ -106,13 +109,11 @@ export function MemberPanel(p: { member: Membership | null; name: string; plan: 
 }
 export const memberEnds = (m: Membership) => (m.status === "active" ? (m.endDate ? `Ends ${formatDate(m.endDate)}` : "Not started") : m.status.charAt(0).toUpperCase() + m.status.slice(1));
 
-/** Inside cleans used, and giving one back with a reason. Mount with a key per membership: a late answer for another one is dropped. */
-export function RefreshRecords({ membershipId, usage, restore }: { membershipId: string; usage: (id: string) => Promise<MembershipRefreshUsage[]>; restore: (id: string, usageId: string, reason: string) => Promise<unknown> }) {
+/** Inside cleans used, and giving one back in one tap. Mount with a key per membership: a late answer for another one is dropped. */
+export function RefreshRecords({ membershipId, usage, restore }: { membershipId: string; usage: (id: string) => Promise<MembershipRefreshUsage[]>; restore: (id: string, usageId: string) => Promise<unknown> }) {
   const [rows, setRows] = useState<MembershipRefreshUsage[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [again, setAgain] = useState(0);
-  const [giving, setGiving] = useState<string | null>(null);
-  const [reason, setReason] = useState("");
   const { busy, said, run } = useSaving();
   const live = useRef(true);
   useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
@@ -123,23 +124,17 @@ export function RefreshRecords({ membershipId, usage, restore }: { membershipId:
     return () => { on = false; };
   }, [membershipId, usage, again]);
   const give = (row: MembershipRefreshUsage) => {
-    if (busy || !live.current || row.restoredAt || !reason.trim()) return;
+    if (busy || !live.current || row.restoredAt) return;
     void run(async () => {
-      await restore(membershipId, row.id, reason.trim());
-      if (live.current) { setRows((r) => r?.map((x) => (x.id === row.id ? { ...x, restoredAt: new Date().toISOString() } : x)) ?? null); setGiving(null); setReason(""); }
+      await restore(membershipId, row.id);
+      if (live.current) setRows((r) => r?.map((x) => (x.id === row.id ? { ...x, restoredAt: new Date().toISOString() } : x)) ?? null);
     }, "Given back.");
   };
   if (failed) return <Note title="Could not load the inside cleans"><button type="button" className="of-link" onClick={() => setAgain((n) => n + 1)}>Try again</button></Note>;
   if (!rows) return <p className="of-soft" role="status">Loading</p>;
   return (
     <Sec title="Inside cleans used">
-      {rows.length ? <Rows>{rows.map((r) => r.restoredAt ? <Row key={r.id} title={formatDate(r.usedAt)} end={`Given back ${formatDate(r.restoredAt)}`} tone="plain" /> : <Row key={r.id} onPress={() => { setGiving(r.id); setReason(""); }} title={formatDate(r.usedAt)} end="Give back" />)}</Rows> : <Note title="None used yet" />}
-      {rows.filter((r) => r.id === giving).map((r) => (
-        <form key={r.id} className="of-write of-under" onSubmit={(e) => { e.preventDefault(); give(r); }}>
-          <input className="of-field" aria-label="Why give it back" placeholder="Why give it back?" maxLength={300} disabled={busy} value={reason} onChange={(e) => setReason(e.target.value)} />
-          <button type="submit" className="of-go" disabled={busy || !reason.trim()}>{busy ? "Saving" : "Give it back"}</button>
-        </form>
-      ))}
+      {rows.length ? <Rows>{rows.map((r) => r.restoredAt ? <Row key={r.id} title={formatDate(r.usedAt)} end={`Given back ${formatDate(r.restoredAt)}`} tone="plain" /> : <Row key={r.id} onPress={() => give(r)} title={formatDate(r.usedAt)} end="Give back" />)}</Rows> : <Note title="None used yet" />}
       <Said said={said} />
     </Sec>
   );

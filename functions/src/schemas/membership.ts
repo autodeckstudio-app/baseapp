@@ -90,8 +90,14 @@ export const recordMembershipRefreshSchema = z.object({
 export const restoreMembershipRefreshSchema = z.object({
   membershipId: z.string().min(1),
   refreshUsageId: z.string().min(1),
-  reason: z.string().min(1).max(500),
+  reason: z.string().max(500).optional(),
 }).strict();
+
+/** The Office gives something back: one Club wash, or 30 more days on a gift. What the Office saw goes with it, so a second tap changes nothing. */
+export const giveBackSchema = z.discriminatedUnion("what", [
+  z.object({ what: z.literal("wash"), membershipId: z.string().min(1).max(128), washesUsed: z.number().int().min(1) }).strict(),
+  z.object({ what: z.literal("gift"), code: z.string().min(1).max(40) }).strict(),
+]);
 
 export const confirmMembershipPaymentSchema = z.object({
   membershipId: z.string().min(1),

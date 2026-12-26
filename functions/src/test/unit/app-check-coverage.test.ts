@@ -214,6 +214,7 @@ const ENFORCED = [
   "membership/createMembershipPlan.ts",
   "membership/recordMembershipRefresh.ts",
   "membership/restoreMembershipRefresh.ts",
+  "membership/giveBack.ts",
   "membership/createWalkinMembership.ts",
   "membership/expireStaleMemberships.ts",
   "membership/getMembershipPlans.ts",

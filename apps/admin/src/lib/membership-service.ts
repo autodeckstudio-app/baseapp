@@ -71,11 +71,14 @@ export async function getMembershipUsage(membershipId: string): Promise<{ usage:
   return result.data;
 }
 
+/** The Office gives one Club wash back. `washesUsed` is the number on screen, so a second tap changes nothing. */
+export const giveWashBack = async (membershipId: string, washesUsed: number) =>
+  (await httpsCallable<{ what: "wash"; membershipId: string; washesUsed: number }, { washesUsed: number }>(functions, "giveBack")({ what: "wash", membershipId, washesUsed })).data;
+
 // Admin-only correction: return one recorded interior refresh credit.
 export async function restoreMembershipRefresh(input: {
   membershipId: string;
   refreshUsageId: string;
-  reason: string;
 }): Promise<{ alreadyRestored: boolean; refreshesUsed: number }> {
   const fn = httpsCallable<typeof input, { alreadyRestored: boolean; refreshesUsed: number }>(
     functions,

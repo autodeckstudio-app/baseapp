@@ -102,6 +102,7 @@ export { cancelMembership } from "./functions/membership/cancelMembership.js";
 export { getMyMemberships } from "./functions/membership/getMyMemberships.js";
 export { getMembershipUsage } from "./functions/membership/getMembershipUsage.js";
 export { recordMembershipRefresh } from "./functions/membership/recordMembershipRefresh.js";
+export { giveBack } from "./functions/membership/giveBack.js";
 export { restoreMembershipRefresh } from "./functions/membership/restoreMembershipRefresh.js";
 export { expireStaleMemberships } from "./functions/membership/expireStaleMemberships.js";
 export { expirePendingBookingsScheduled } from "./functions/booking/expirePendingBookingsScheduled.js";

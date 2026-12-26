@@ -203,6 +203,7 @@ export type AuditAction =
   | "testdata.removed"
   | "testdata.restored"
   | "gift.voided"
+  | "gift.days_added"
   | "gift.cancel_requested"
   | "offer.created"
   | "offer.updated"

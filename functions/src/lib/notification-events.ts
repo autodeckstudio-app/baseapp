@@ -412,6 +412,21 @@ export async function buildNotification(
       };
     }
 
+    // The Office gave a wash back, or more days on a gift. A wash that came back with a cancel is told in that message.
+    case "membership.wash_restored": {
+      if (log.after?.["byOffice"] !== true) return null;
+      const m = (await db.collection(COLLECTIONS.memberships()).doc(log.entityId).get()).data() as Membership | undefined;
+      if (!m) return null;
+      const left = Math.max(0, m.washesTotal - m.washesUsed);
+      return { userId: m.customerId, type: "membership_activated", title: "One Club wash is back", body: `You have ${left} ${left === 1 ? "wash" : "washes"} left on your plan.`, entityType: "Membership", entityId: log.entityId };
+    }
+
+    case "gift.days_added": {
+      const gift = (await db.collection(COLLECTIONS.gifts()).doc(log.entityId).get()).data() as Gift | undefined;
+      if (!gift?.expiresAt) return null;
+      return { userId: gift.claimedBy ?? gift.buyerId, type: "gift_earned", title: "More time for your gift", body: `Your ${gift.serviceName ?? "gift wash"} can now be booked until ${formatDateIST(gift.expiresAt)}.`, entityType: "Gift", entityId: gift.id };
+    }
+
     case "gift.earned": {
       const gift = (await db.collection(COLLECTIONS.gifts()).doc(log.entityId).get()).data() as Gift | undefined;
       if (!gift?.earned) return null;
