@@ -10,6 +10,7 @@ import{enforceRateLimit,subjectFrom}from'../../middleware/rateLimit.js';
 import{writeAuditLog}from'../../middleware/audit.js';
 import{requireCustomerDocId}from'../../lib/customer-identity.js';
 import{calculatePrice,taxFor}from'../../lib/pricing.js';
+import{Shelf,mayUseProduct}from'../../lib/product-stock.js';
 import{goodTillIso}from'../../lib/quote-lifecycle.js';
 import{freezeConsultQuoteApproval}from'../../lib/consult-approval-binding.js';
 import{computeScheduleEnd,utcToLocalDate,utcToLocalTime}from'../../lib/schedule.js';
@@ -44,6 +45,9 @@ export const prepareWalkinVisitIntake=onCall({region:'asia-south1',enforceAppChe
   if(!cfg||cfg.tenantId!==user.claims.tenantId)throw new HttpsError('not-found','Studio unavailable.');
   const services=await Promise.all(d.serviceIds.map(async serviceId=>{const s=(await tx.get(db.collection(COLLECTIONS.services()).doc(serviceId))).data() as Service|undefined;if(!s||s.id!==serviceId||s.tenantId!==user.claims.tenantId||!s.active||s.catalogueEntryKind==='enquiry'||!!s.customerMenu?.bookingMode)throw new HttpsError('failed-precondition','Selected service unavailable.');return s}));
   const clash=visitClash(services);if(clash)throw new HttpsError('failed-precondition',clash);
+  // The same answer as a single walk-in: a product that has run out is ordered first, with half paid.
+  const shelf=await Shelf.read(tx,db,user.claims.tenantId,services.filter(mayUseProduct).map(s=>s.id)),out=services.find(s=>shelf.mustOrder(s.id));
+  if(out)throw new HttpsError('failed-precondition','None on the shelf. Take half now and we order it, or ask the Office to correct the count.',{code:'must_order',serviceId:out.id});
   const lines:VisitIntakeLine[]=services.map((s,index)=>({id:`line_${index}`,serviceId:s.id,name:s.name,workingMinutes:s.priceOnRequest?s.estimatedDurationMinutes||TIME_UNTIL_CHECKED:s.estimatedDurationMinutes,priceKind:s.priceOnRequest?'quote':'fixed',price:s.priceOnRequest?null:calculatePrice({basePrice:s.basePrice,vehicleCategory:car.category!,serviceCategory:s.category,vehicleCategoryPricing:s.vehicleCategoryPricing,...taxFor(cfg),currency:cfg.currency}),offeredBy:null}));
   const now=new Date().toISOString(),intake:StoredIntake={id:intakeId,tenantId:user.claims.tenantId,studioId:d.studioId,customerId:d.customerId,vehicleId:d.vehicleId,revision:1,status:'draft',notes:d.notes??null,lines,expiresAt:null,createdAt:now,createdBy:user.uid,updatedAt:now,acceptedAt:null,visitId:null,vehicleCategory:car.category,sourceHash};
   const issue=visitIntakeIssue(intake);if(issue&&issue!=='quote_needed')throw new HttpsError('failed-precondition','Selected service estimate needs office review.');

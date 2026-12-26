@@ -30,6 +30,8 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
   const current = useRef<{ identity: string | null; active: boolean }>({ identity, active: true });
   if (current.current.identity !== identity) current.current = { identity, active: true };
   const [r, setR] = useState<Review | null>(null);
+  /** The same cancel when it is our side: nothing is charged. Only read when the customer would pay something. */
+  const [ours, setOurs] = useState<Review | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<any>(null);
@@ -43,7 +45,7 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
   useEffect(() => {
     const mine = current.current;
     mine.active = true; lock.current = false;
-    setBusy(false); setReady(false); setR(null); setRetired(false); setUnusedLegs([]); setPending(null); setError(null); setSent(null);
+    setBusy(false); setReady(false); setR(null); setOurs(null); setRetired(false); setUnusedLegs([]); setPending(null); setError(null); setSent(null);
     if (storageKey) {
       try {
         const raw = localStorage.getItem(storageKey);
@@ -69,10 +71,11 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
     return (await httpsCallable(sdk.functions, name_)(data)).data;
   }
   async function look(live: () => boolean, legs?: Leg[]): Promise<Review | null> {
-    setR(null);
-    const next = parseOriginalMoneyReview(await call("reviewVisitService", { visitId, jobId, ...(legs ? { unusedLegs: legs } : {}) }), visitId, jobId);
+    setR(null); setOurs(null);
+    const ask_ = async (our: boolean) => parseOriginalMoneyReview(await call("reviewVisitService", { visitId, jobId, ...(legs ? { unusedLegs: legs } : {}), ...(our ? { ours: true } : {}) }), visitId, jobId);
+    const next = await ask_(false), free = next.kind === "cancellation_review" && next.feePaise ? await ask_(true) : null;
     if (!live()) return null;
-    setR(next);
+    setR(next); setOurs(free);
     return next;
   }
   /** Save the exact decision, send it, then forget it only once the server said yes. */
@@ -92,12 +95,12 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
   const LOST = "We did not get an answer. Check it before you try again.";
   const approve = (live: () => boolean, review: Review) => send(live, { action: "approve", progressToken: review.progressToken, note: NOTE.approve });
 
-  const cancel = (action: string) => void run(async (live) => {
-    if (!r) return;
-    if (!(await send(live, { action, reviewToken: r.reviewToken, operationId: crypto.randomUUID(), note: NOTE.cancel, ...(r.transport ? { transport: r.transport } : {}) }))) return;
+  const cancel = (action: string, review = r) => void run(async (live) => {
+    if (!review) return;
+    if (!(await send(live, { action, reviewToken: review.reviewToken, operationId: crypto.randomUUID(), note: NOTE.cancel, ...(review.transport ? { transport: review.transport } : {}), ...(review === ours ? { ours: true } : {}) }))) return;
     // The button said how much goes back, so the refund is approved with the same tap.
     const after = await look(live);
-    if (after?.kind === "return_review" && after.status === "awaiting_admin" && after.returnPaise === r.returnPaise && await approve(live, after)) await look(live);
+    if (after?.kind === "return_review" && after.status === "awaiting_admin" && after.returnPaise === review.returnPaise && await approve(live, after)) await look(live);
     if (live()) onChanged();
   }, LOST);
   const giveBack = () => void run(async (live) => { if (r && await approve(live, r)) { await look(live); if (live()) onChanged(); } }, LOST);
@@ -136,8 +139,7 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
     : ask("We are not sure the last step went through.", "Check now", checkSaved);
   else if (!r) body = busy ? <p className="of-soft">Checking</p> : <button type="button" className="of-btn" onClick={() => void run(async (live) => { await look(live); })}>Try again</button>;
   else if (r.kind === "charge_cancellation_review") {
-    const why = [r.feePaise ? `${formatPaise(r.feePaise)} late fee` : "", r.transportPaise ? `${formatPaise(r.transportPaise)} for the trip` : ""].filter(Boolean).join(" and ");
-    body = ask(`Cancel ${name}? They still pay ${why}.${r.receivedPaise ? ` ${formatPaise(r.receivedPaise)} is already paid.` : ""}${goesOn}`, "Yes, cancel", () => cancel("cancel_charge"));
+    body = ask(`Cancel ${name}? They still pay ${formatPaise(r.transportPaise ?? 0)} for the trip.${r.receivedPaise ? ` ${formatPaise(r.receivedPaise)} is already paid.` : ""}${goesOn}`, "Yes, cancel", () => cancel("cancel_charge"));
   } else if (r.kind === "charge_review") body = <VisitCancellationChargeReceipt key={r.reviewToken} review={r} onChanged={() => { void run(async (live) => { await look(live); }); onChanged(); }} />;
   else if (r.kind === "benefit_result" || r.kind === "benefit_review") {
     const done = r.kind === "benefit_result";
@@ -154,11 +156,18 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
     <div className="of-reach of-reach--main">{onBack ? <button type="button" disabled={busy} onClick={onBack}>Keep it</button> : null}<button type="button" data-main disabled={busy} onClick={() => void run(async (live) => { await look(live, unusedLegs); })}>Next</button></div>
   </>;
   else if (r.kind === "cancellation_review") {
-    const kept = [r.feePaise ? `${formatPaise(r.feePaise)} late fee` : "", r.transportDetails?.retainedPaise ? `${formatPaise(r.transportDetails.retainedPaise)} for the trip` : ""].filter(Boolean).join(" and ");
-    const says = r.returnPaise > 0 ? `${formatPaise(r.returnPaise)} goes back to them.${kept ? ` The charge is ${kept}.` : ""}` : `Nothing goes back.${kept ? ` The charge is ${kept}.` : ""}`;
+    const trip = r.transportDetails?.retainedPaise ? ` The trip costs ${formatPaise(r.transportDetails.retainedPaise)}.` : "";
+    const go = (review: Review) => cancel(review.execution === "retained_partial" ? "cancel_retained" : "cancel", review);
     body = r.feeDuePaise
-      ? <p className="of-soft">{`They still owe a ${formatPaise(r.feeDuePaise)} fee on ${name}. Take that first.`}</p>
-      : ask(`Cancel ${name}? ${says}${goesOn}`, r.returnPaise > 0 ? `Cancel, give back ${formatPaise(r.returnPaise)}` : "Yes, cancel", () => cancel(r.execution === "retained_partial" ? "cancel_retained" : "cancel"));
+      ? <p className="of-soft">{`They still owe ${formatPaise(r.feeDuePaise)} for the trip on ${name}. Take that first.`}</p>
+      : ours ? <>
+        <p className="of-soft">{`Cancel ${name}? They paid ${formatPaise(r.paidPaise)}.${trip}${goesOn} Who is cancelling?`}</p>
+        <div className="of-choices">
+          <button type="button" disabled={busy} onClick={() => go(ours)}><b>We are</b><span>{`Refund ${formatPaise(ours.returnPaise)}`}</span></button>
+          <button type="button" disabled={busy} onClick={() => go(r)}><b>The customer is</b><span>{`Charge ${formatPaise(r.feePaise ?? 0)}, refund ${formatPaise(r.returnPaise)}`}</span></button>
+        </div>
+        {onBack ? <button type="button" className="of-text" disabled={busy} onClick={onBack}>Keep it</button> : null}
+      </> : ask(`Cancel ${name}? ${r.returnPaise > 0 ? `${formatPaise(r.returnPaise)} goes back to them.` : "Nothing goes back."}${trip}${goesOn}`, r.returnPaise > 0 ? `Cancel, give back ${formatPaise(r.returnPaise)}` : "Yes, cancel", () => go(r));
   } else if (r.status === "awaiting_admin") body = <div className="of-strip"><b>{`${formatPaise(r.returnPaise)} to give back`}</b><button type="button" className="of-btn of-btn--small" disabled={busy} onClick={giveBack}>{busy ? "Sending" : "Give it back"}</button></div>;
   else {
     const byHand = (r.entries ?? []).filter((e) => e.method !== "razorpay_payment_link" && e.returnPaise > 0 && e.returnedPaise === 0);

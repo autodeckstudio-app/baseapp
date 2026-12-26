@@ -40,6 +40,16 @@ export interface CancelReads {
   order?: DocumentReference;
 }
 
+export type HeldWork = Pick<CancelReads, "reservations" | "shelf" | "order">;
+/** What the work itself holds: its stage reservations and its products. */
+export async function readHeldWork(tx: Transaction, db: Firestore, booking: Booking, bookingId: string): Promise<HeldWork> {
+  // Approved: a mixed-bay booking's stage reservations end with the booking. Read here, in every caller's read phase; a
+  // single-bay booking has no bayReservationIds and adds no read.
+  const reservations = booking.bayReservationIds?.length ? await activeReservationRefsForBooking(tx, db, bookingId) : [];
+  const products = shelfServices(booking), shelf = products.length ? { shelf: await Shelf.read(tx, db, booking.tenantId, products) } : {};
+  return { reservations, ...shelf, ...(booking.order ? { order: db.collection(COLLECTIONS.bookings()).doc(bookingId) } : {}) };
+}
+
 export async function readCancelReads(tx: Transaction, db: Firestore, booking: Booking & { id?: string }, bookingId: string): Promise<CancelReads> {
   const read = async (ref: DocumentReference) => ({ ref, snap: await tx.get(ref) });
   const membership = booking.membershipId ? await read(db.collection(COLLECTIONS.memberships()).doc(booking.membershipId)) : null;
@@ -58,11 +68,16 @@ export async function readCancelReads(tx: Transaction, db: Firestore, booking: B
   const pickupMembership = heldId && heldId !== booking.membershipId
     ? await read(db.collection(COLLECTIONS.memberships()).doc(heldId))
     : null;
-  // Approved: a mixed-bay booking's stage reservations end with the booking. Read here, in every caller's read phase; a
-  // single-bay booking has no bayReservationIds and adds no read.
-  const reservations = booking.bayReservationIds?.length ? await activeReservationRefsForBooking(tx, db, bookingId) : [];
-  const products = shelfServices(booking), shelf = products.length ? { shelf: await Shelf.read(tx, db, booking.tenantId, products) } : {};
-  return { membership, gift, giftPayment, pickup: { ref: pRef, snap: pSnap }, pickupMembership, reservations, ...shelf, ...(booking.order ? { order: db.collection(COLLECTIONS.bookings()).doc(bookingId) } : {}) };
+  return { membership, gift, giftPayment, pickup: { ref: pRef, snap: pSnap }, pickupMembership, ...(await readHeldWork(tx, db, booking, bookingId)) };
+}
+
+/** Frees it. `late`: the customer pays for a product we ordered, so Office is reminded if somebody else buys it. */
+export function releaseHeldWork(tx: Transaction, reads: HeldWork, booking: Booking, bookingId: string, uid: string, now: string, late: boolean): void {
+  releaseReservations(tx, reads.reservations ?? [], uid, now);
+  // Unused products go back on the shelf by themselves (lib/product-stock.ts).
+  reads.shelf?.end({ ...booking, id: bookingId }, now, late && orderEndChargePaise(booking, Date.parse(now)) > 0);
+  reads.shelf?.write(tx, now);
+  if (reads.order) tx.update(reads.order, { "order.step": "ended", shelf: [] });
 }
 
 /** Why a visit ended: inside its free time, late or missed, or because AutoDeck ended it. */
@@ -77,11 +92,7 @@ export const visitEnd = (feeAction: "charge" | "waive", free: boolean): VisitEnd
  * Closes any open pickup request. Each restore is tied to a stored marker on the booking/pickup/gift, so a second call changes nothing.
  */
 export function writeCancelRestores(tx: Transaction, reads: CancelReads, booking: Booking, bookingId: string, user: AuthorizedUser, now: string, note: string, audit = true, end: VisitEnd = "in_time"): void {
-  releaseReservations(tx, reads.reservations ?? [], user.uid, now);
-  // Unused products go back on the shelf by themselves (lib/product-stock.ts).
-  reads.shelf?.end({ ...booking, id: bookingId }, now, end === "late" && orderEndChargePaise(booking, Date.parse(now)) > 0);
-  reads.shelf?.write(tx, now);
-  if (reads.order) tx.update(reads.order, { "order.step": "ended", shelf: [] });
+  releaseHeldWork(tx, reads, booking, bookingId, user.uid, now, end === "late");
   const memberUpdates = new Map<string, { ref: DocumentReference; m: Membership; washes: number; pickups: number; late?: boolean }>();
   const bump = (ref: DocumentReference, snap: DocumentSnapshot | undefined) => {
     if (!snap?.exists) return null;

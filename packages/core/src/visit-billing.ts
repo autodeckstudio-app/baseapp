@@ -1,3 +1,4 @@
+import {cancelTerms} from './cancel-charge.js';
 import type {SharedVisit, VisitMember} from './shared-visit';
 
 const money=(n:unknown):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;
@@ -22,16 +23,21 @@ export function allocateVisitReceipt(review:VisitCollectionReview,receivedPaise:
  return{visitId:review.visitId,revision:review.revision,receivedPaise,appliedPaise:Number(applied),unappliedPaise:receivedPaise-Number(applied),balancePaise:Number(total-applied),entries:entries.map(l=>({jobId:l.jobId,appliedPaise:Number(l.amount)})).sort((a,b)=>a.jobId<b.jobId?-1:a.jobId>b.jobId?1:0)};
 }
 
-/** Owner ruling 15 Nov: removing a service has no cancellation fee while
- * another booked service still goes ahead. A completed/delivered service
- * counts as going ahead; a cancelled service does not. Exact membership is
- * required, so missing or contradictory records cannot manufacture a waiver.
- * This computes fee eligibility only, never authorizes cancellation/refund. */
-export function visitCancellationFee(visit:SharedVisit,members:readonly VisitMember[],cancelJobId:string,existingPolicyFeePaise:number){
- if(!money(existingPolicyFeePaise)||!Number.isSafeInteger(visit.revision)||visit.revision<1||!Array.isArray(visit.jobIds)||!visit.jobIds.length||visit.jobIds.length>20||new Set(visit.jobIds).size!==visit.jobIds.length||members.length!==visit.jobIds.length||new Set(members.map(m=>m.id)).size!==members.length)return fail();
+/** The services that still go ahead when one is cancelled. Exact membership is required, so missing or contradictory
+ * records cannot invent one. A delivered service counts as going ahead, a cancelled one does not. */
+export function visitAfterCancel(visit:SharedVisit,members:readonly VisitMember[],cancelJobId:string){
+ if(!Number.isSafeInteger(visit.revision)||visit.revision<1||!Array.isArray(visit.jobIds)||!visit.jobIds.length||visit.jobIds.length>20||new Set(visit.jobIds).size!==visit.jobIds.length||members.length!==visit.jobIds.length||new Set(members.map(m=>m.id)).size!==members.length)return fail();
  const statuses=['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED','IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY','DELIVERED','CANCELLED'];
  if(members.some(m=>!visit.jobIds.includes(m.id)||m.visitId!==visit.id||!statuses.includes(m.status)||(['tenantId','studioId','customerId','vehicleId']as const).some(k=>m[k]!==visit[k])||m.cancellationPending||m.quotePending))return fail();
  const target=members.find(m=>m.id===cancelJobId);if(!target||['CANCELLED','DELIVERED'].includes(target.status))return fail();
  const continuingJobIds=members.filter(m=>m.id!==cancelJobId&&m.status!=='CANCELLED').map(m=>m.id);
- return{feePaise:continuingJobIds.length?0:existingPolicyFeePaise,reason:continuingJobIds.length?'another_service_continues' as const:'last_service_policy' as const,continuingJobIds,visitId:visit.id,revision:visit.revision};
+ return{reason:continuingJobIds.length?'another_service_continues' as const:'last_service_policy' as const,continuingJobIds,visitId:visit.id,revision:visit.revision};
+}
+
+/** What cancelling one service of a joined visit costs (owner, 26 Dec 2026): its own rules, like a booking of its own.
+ * Small work comes off free while the visit goes on, the highest charge is for the whole visit, and it is never more than
+ * what is paid for this service. When AutoDeck cancels it costs nothing. */
+export function visitServiceCharge(b:Parameters<typeof cancelTerms>[0],i:{categories:ReadonlyArray<string|null|undefined>;scheduledAtMs:number;nowMs:number;othersGoOn:boolean;chargedPaise:number;paidPaise:number;ours:boolean}):number{
+ if(![i.chargedPaise,i.paidPaise].every(money)||!Number.isFinite(i.scheduledAtMs)||!Number.isFinite(i.nowMs))return fail();
+ return i.ours?0:Math.min(i.paidPaise,cancelTerms(b,i).feePaise);
 }

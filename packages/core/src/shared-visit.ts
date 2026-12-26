@@ -1,6 +1,6 @@
 import type {JobStatus} from './types/job';
 export type SharedVisit={activeHandoverId?:string;id:string;tenantId:string;studioId:string;customerId:string;vehicleId:string;jobIds:string[];transportJobId:string|null;revision:number;createdAt:string;createdBy:string;updatedAt:string;updatedBy:string};
-export type VisitMember={id:string;tenantId:string;studioId:string;customerId:string;vehicleId:string;visitId?:string;status:JobStatus;updatedAt:string;totalAmount:number;paymentStatus:string;scheduledDate:string;pickupFee:number;dropFee:number;transportRequested:boolean;paymentInFlight:boolean;cancellationPending?:boolean;quotePending:boolean;/** The booking holds stage reservations (a mixed-bay booking): it is never joined to a shared visit. */stageReservations?:boolean};
+export type VisitMember={id:string;tenantId:string;studioId:string;customerId:string;vehicleId:string;visitId?:string;status:JobStatus;updatedAt:string;totalAmount:number;paymentStatus:string;scheduledDate:string;pickupFee:number;dropFee:number;transportRequested:boolean;paymentInFlight:boolean;cancellationPending?:boolean;quotePending:boolean;/** The booking holds stage reservations (a mixed-bay booking): it is never joined to a shared visit. */stageReservations?:boolean;/** No time picked yet: an order, a missed visit or a free check. */waitingForTime?:boolean};
 export type SharedVisitState='expected'|'working'|'ready'|'handover_incomplete'|'delivered'|'cancelled'|'needs_review';
 /** Grouping is explicit only. The caller supplies exactly the member IDs
  * stored in the visit, never cars matched by plate, date or customer name. */
@@ -19,7 +19,7 @@ export function sharedVisitState(visit:SharedVisit,members:readonly VisitMember[
 export function visitServiceLabel(status:JobStatus):string{
  return ({PENDING_VEHICLE:'Not started',STANDBY:'Waiting for bay',VEHICLE_RECEIVED:'Car is here',IN_PROGRESS:'Working on it',QUALITY_CHECK:'Final check',READY_FOR_DELIVERY:'Ready',DELIVERED:'Handed over',CANCELLED:'Cancelled'} as const)[status];
 }
-export type VisitJoinProblem='scope_changed'|'terminal_member'|'already_joined'|'payment_in_flight'|'transport_conflict'|'invalid_amount'|'schedule_review'|'duplicate_member'|'cancellation_pending'|'stage_reservations';
+export type VisitJoinProblem='scope_changed'|'terminal_member'|'already_joined'|'payment_in_flight'|'transport_conflict'|'invalid_amount'|'schedule_review'|'duplicate_member'|'cancellation_pending'|'stage_reservations'|'no_time_yet';
 /** Approved: shown when a booking with stage reservations is offered for a shared visit. */
 export const VISIT_JOIN_STAGE_RESERVATIONS_MESSAGE='This booking uses more than one bay, so it cannot join a shared visit. The studio must coordinate it separately.';
 /** Joining never edits amounts, approvals, payment allocations or issued
@@ -33,6 +33,8 @@ export function visitJoinProblem(members:readonly VisitMember[],existingVisitId?
  if(members.some(j=>j.visitId&&j.visitId!==existingVisitId))return 'already_joined';
  // Approved: visit flows do not move or release a mixed-bay booking's stage reservations, so it never joins.
  if(members.some(j=>j.stageReservations===true))return 'stage_reservations';
+ // An order, a missed visit or a free check without a time cannot be joined: there is no day to come in yet.
+ if(members.some(j=>j.waitingForTime))return 'no_time_yet';
  if(members.some(j=>j.cancellationPending))return 'cancellation_pending';
  if(members.some(j=>j.paymentInFlight))return 'payment_in_flight';
  if(members.some(j=>![j.totalAmount,j.pickupFee,j.dropFee].every(n=>Number.isSafeInteger(n)&&n>=0)))return 'invalid_amount';

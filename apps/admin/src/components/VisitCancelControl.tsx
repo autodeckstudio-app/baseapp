@@ -5,7 +5,7 @@ import{useAdminAuth}from'../lib/auth-context';
 import{reviewVisitCancellation}from'../lib/visit-cancel-service';
 import{createVisitCancelJournal}from'../lib/visit-cancel-journal';
 import{VisitOriginalMoneyControl}from'./VisitOriginalMoneyControl';
-import{formatPaise}from'../lib/format';import{RETAINED_TRANSPORT_PREVIEW}from'../lib/use-retained-transport-preview';
+import{RETAINED_TRANSPORT_PREVIEW}from'../lib/use-retained-transport-preview';
 const holdLabel=(value:string)=>value.includes('return review')?'Money was paid on this one, so it cannot be cancelled here.':value.includes('transport')?'Pickup or drop is on this one. Change that first.':value.includes('benefit')?'A Club wash or gift is used on this one. Take it off first.':value.includes('handover')?'The car is being handed over. Finish that first.':'Work has started on this one.';
 /** Money, a trip, a Club wash or a gift is on it: the money steps take over, once joined bookings are switched on. */
 const needsMoneySteps=(hold:string|null)=>RETAINED_TRANSPORT_PREVIEW&&!!hold&&['return review','transport','benefit'].some(w=>hold.includes(w));
@@ -37,7 +37,7 @@ export function VisitCancelControl({visitId,view,bill,onCancelled}:{visitId:stri
   {!active?(state.error?null:<p className="of-soft">Loading</p>)
    :state.pending?<><p className="of-soft">{`We are not sure ${nameOf(state.pending.jobId)} was cancelled. Check it before you cancel another.`}</p><button className="of-btn" type="button" disabled={busy} onClick={retry}>Check now</button></>
    :jobId?<>
-     <p className="of-soft">{!visibleReview?(busy?'Checking':`${nameOf(jobId)} was not checked.`):visibleReview.cancellation.hold?holdLabel(visibleReview.cancellation.hold):visibleReview.cancellation.feePaise>0?`Cancel ${nameOf(jobId)}? The fee is ${formatPaise(visibleReview.cancellation.feePaise)}.`:visibleReview.cancellation.continuingJobIds.length?`Cancel ${nameOf(jobId)}? No fee. ${visibleReview.cancellation.continuingJobIds.map(nameOf).join(' and ')} goes on.`:`Cancel ${nameOf(jobId)}? No fee.`}</p>
+     <p className="of-soft">{!visibleReview?(busy?'Checking':`${nameOf(jobId)} was not checked.`):visibleReview.cancellation.hold?holdLabel(visibleReview.cancellation.hold):visibleReview.cancellation.continuingJobIds.length?`Cancel ${nameOf(jobId)}? No fee. ${visibleReview.cancellation.continuingJobIds.map(nameOf).join(' and ')} goes on.`:`Cancel ${nameOf(jobId)}? No fee.`}</p>
      <div className="of-reach"><button type="button" disabled={busy} onClick={back}>Keep it</button>{visibleReview&&!visibleReview.cancellation.hold?<button type="button" data-main disabled={busy} onClick={submit}>{busy?'Cancelling':'Yes, cancel'}</button>:null}</div>
     </>
    :options.map(m=><div className="of-strip" key={m.jobId}><b>{nameOf(m.jobId)}</b><button type="button" className="of-btn of-btn--small" aria-label={`Cancel ${nameOf(m.jobId)}`} disabled={busy||!bill} onClick={()=>inspect(m.jobId)}>Cancel</button></div>)}

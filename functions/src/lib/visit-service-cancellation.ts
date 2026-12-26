@@ -1,3 +1,5 @@
+import{heldAfterCancelFields}from'./bay-type-lock.js';import{readHeldWork,releaseHeldWork}from'./cancel-booking.js';
+import type{Booking,ServiceJob}from'@autodeck/core';
 import { isDeepStrictEqual } from 'node:util';
 import type { Firestore,DocumentReference } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
@@ -6,12 +8,10 @@ import { z } from 'zod';
 import { assertRole } from '../middleware/auth.js';
 import { writeAuditLog } from '../middleware/audit.js';
 import { assertCustomerNotErasing } from './customer-erasure-guard.js';
-import { readCurrentVisitServiceReturnPlan } from './visit-service-return-plan.js';
+import { commandSchema, readCurrentVisitServiceReturnPlan } from './visit-service-return-plan.js';
 import { visitReturnHash } from './visit-service-return-state.js';
 import { COLLECTIONS } from "@autodeck/database";
-const id = z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/);
-const schema = z.object({ visitId:id,jobId:id,operationId:z.string().uuid(),reviewToken:z.string().regex(/^[a-f0-9]{64}$/),
-  reason:z.string().min(3).max(500).refine(s=>s.trim()===s),reviewed:z.literal(true),transport:z.object({reviewToken:z.string().regex(/^[a-f0-9]{64}$/),unusedLegs:z.array(z.enum(['pickup','drop'])).max(2)}).strict().optional(),cancelled:z.literal(true) }).strict();
+const schema = commandSchema.extend({ cancelled:z.literal(true) }).strict();
 const fail = (message='Service cancellation needs a fresh original-method review.'): never => { throw new HttpsError('failed-precondition',message); };
 
 /** No production route imports this writer. Local preview is explicit. Records a reviewed service
@@ -51,6 +51,7 @@ export async function cancelReviewedVisitService(db:Firestore,user:AuthorizedUse
       tx.get(db.collection(COLLECTIONS.payments()).where('bookingId','==',job['bookingId']).limit(21)),
     ]);
     const originalPayments=[...new Map([...jobPayments.docs,...bookingPayments.docs].map(d=>[d.id,d])).values()].filter(d=>d.data()['status']==='completed');
+    const held=await readHeldWork(tx,db,booking as Booking,job['bookingId']);
     const now=new Date().toISOString(),revision=visit['revision']+1;
     if(!Number.isSafeInteger(revision))return fail();
     const result={visitId:command.visitId,jobId:command.jobId,revision,returnId:command.jobId,
@@ -61,6 +62,7 @@ export async function cancelReviewedVisitService(db:Firestore,user:AuthorizedUse
       visitId:plan.visitId,jobId:plan.jobId,bookingId:job['bookingId'],revision,
       planId:plan.id,preparedBy:plan.preparedBy,commandHash,reviewHash:plan.reviewHash,
       reason:command.reason,cancelledBy:user.uid,cancelledAt:now,result,resultHash:visitReturnHash(result)};
+    releaseHeldWork(tx,held,booking as Booking,job['bookingId'],user.uid,now,review.feePaise>0);
     tx.create(returnRef,record);
     if(review.transport)tx.create(db.collection(COLLECTIONS.visitTransportRetentions()).doc(plan.jobId),{
       id:plan.jobId,kind:'visit_original_transport_retention',tenantId:plan.tenantId,studioId:plan.studioId,
@@ -75,7 +77,7 @@ export async function cancelReviewedVisitService(db:Firestore,user:AuthorizedUse
       kind:'visit_service_return_owned',paymentId:p.id,tenantId:plan.tenantId,visitId:plan.visitId,
       jobId:plan.jobId,bookingId:job['bookingId'],returnId:record.id,reviewHash:plan.reviewHash,claimedAt:now,
     });
-    tx.update(jobRef,{status:'CANCELLED',visitServiceReturnId:record.id,
+    tx.update(jobRef,{...heldAfterCancelFields(job as ServiceJob,now),status:'CANCELLED',visitServiceReturnId:record.id,
       statusHistory:[...(job['statusHistory']??[]),{status:'CANCELLED',changedAt:now,changedBy:user.uid,notes:command.reason}],updatedAt:now});
     tx.update(bookingRef,{status:'CANCELLED',visitServiceReturnId:record.id,cancelledAt:now,cancelledBy:'admin',
       cancellationReason:command.reason,cancellationFeePaise:review.feePaise,cancellationFeeStatus:review.feePaise?'collected':'none',

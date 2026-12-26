@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { manualRefundNotice } from "./manual-refund-notice";
 describe("manual refund notice", () => {
   it("uses the owed server field, not the booking total", () => {
-    expect(manualRefundNotice({ status: "CANCELLED", manualRefundDuePaise: 90000 })).toEqual({ title: "Refund owed by the studio", body: "₹900 to come back to you. Not returned yet. Call the studio." });
+    expect(manualRefundNotice({ status: "CANCELLED", manualRefundDuePaise: 90000 })).toEqual({ title: "Refund at the studio", body: "₹900 to come back to you. Not returned yet. Call the studio." });
   });
   it("shows paid minus Rs100 for the late-window fixture", () => {
     const paid = 100000, policyFee = 10000;
