@@ -206,7 +206,7 @@ export async function approveRemovalRefund(db: Firestore, user: AuthorizedUser, 
       if (e.requestId && (await tx.get(db.collection(COLLECTIONS.refundRequests()).doc(e.requestId))).data()?.["status"] !== "failed") continue;
       const payment = (await tx.get(db.collection(COLLECTIONS.payments()).doc(e.paymentId))).data() as Payment | undefined;
       if (!payment) return fail("The payment for this refund was not found.");
-      const plan = await planReserveInTx(tx, db, { payment, amountPaise: e.returnPaise, reason: `${removal.name} taken off the booking`, createdBy: user.uid, expectedBookingId: b.id, expectedJobId: payment.jobId, serviceRemovalId: removal.id });
+      const plan = await planReserveInTx(tx, db, { payment, amountPaise: e.returnPaise, reason: removal.serviceId.startsWith("price:") ? `Lower price: ${removal.name}` : `${removal.name} taken off the booking`, createdBy: user.uid, expectedBookingId: b.id, expectedJobId: payment.jobId, serviceRemovalId: removal.id });
       if (!plan.ok) return fail(plan.code === "conflict" ? "An earlier refund for this booking is still on its way. Try again when it has arrived." : plan.reason);
       reserves.push({ paymentId: e.paymentId, plan });
     }

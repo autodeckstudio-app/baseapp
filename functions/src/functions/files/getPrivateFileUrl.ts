@@ -8,7 +8,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { z } from "zod";
-import type { CarArrival, Customer, PaperVerification, Vehicle } from "@autodeck/core";
+import type { ApprovalRequest, CarArrival, Customer, PaperVerification, Vehicle } from "@autodeck/core";
 import { VISIT_REQUESTS } from "../visit/visitRequests.js";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractUser, assertRole, assertTenant, assertStudio } from "../../middleware/auth.js";
@@ -44,6 +44,8 @@ export const getPrivateFileUrl = onCall({ region: "asia-south1", invoker: "publi
     if (!snap.exists) throw new HttpsError("not-found", onJob ? "Visit not found." : "Inspection not found.");
     const record = snap.data() as { tenantId: string; customerId: string; vehicleId: string; photos?: string[]; arrival?: CarArrival; readyPhoto?: { path: string } };
     const inspection = { ...record, photos: onJob ? [record.arrival?.photo, record.readyPhoto?.path] : record.photos };
+    // A photo sent with a request for more work is read under the same visit.
+    if (onJob && data.path && !inspection.photos?.includes(data.path)) inspection.photos = (await db.collection(COLLECTIONS.approvals()).where("jobId", "==", data.id).limit(101).get()).docs.flatMap((d) => (d.data() as ApprovalRequest).photos ?? []);
     assertTenant(user, inspection.tenantId);
     if (!data.path || !Array.isArray(inspection.photos) || !inspection.photos.includes(data.path) || !data.path.startsWith(`${inspection.tenantId}/jobs/${data.id}/photos/`)) throw new HttpsError("permission-denied", "Not this inspection's photo.");
     if (user.claims.role === "customer") {

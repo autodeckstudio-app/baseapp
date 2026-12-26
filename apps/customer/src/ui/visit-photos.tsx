@@ -6,7 +6,7 @@ import type { ServiceJob } from "@autodeck/core";
 import { readPrivatePhoto } from "../lib/private-photo-service";
 import { Kicker, Pane, Skeleton, T } from "./kit";
 
-function VisitPhoto({ jobId, path, label }: { jobId: string; path: string; label: string }) {
+export function VisitPhoto({ jobId, path, label }: { jobId: string; path: string; label: string }) {
   const { colors } = useExperienceTheme();
   const [state, setState] = useState<{ path: string; url: string | null } | null>(null);
   useEffect(() => {

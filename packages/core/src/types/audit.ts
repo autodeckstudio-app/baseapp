@@ -70,6 +70,7 @@ export type AuditAction =
   | "refund.second_approval_given" | "refund.second_approval_declined" | "refund.second_approval_required"
   | "invoice.generated"
   | "approval.created"
+  | "job.size_corrected"
   | "job.price_overridden"
   | "job.service_changed"
   | "approval.approved"

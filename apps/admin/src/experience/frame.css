@@ -276,3 +276,4 @@ details.of-block > summary, .of-quiet > summary { min-height: 44px; display: fle
 .of-drop { justify-self: start; } .of-drop-ask { display: grid; gap: 8px; } .of-drop-ask p { margin: 0; }
 .of-choices { display: grid; gap: 8px; } .of-choices button { min-height: 48px; padding: 8px 14px; border: 0; border-radius: 14px; background: var(--of-track); color: var(--of-ink); display: flex; justify-content: space-between; align-items: center; gap: 12px; font: inherit; text-align: left; cursor: pointer; } .of-choices b { font-weight: 600; } .of-choices span { color: var(--of-soft); font-size: 13px; text-align: right; }
 .of-checks { display: grid; gap: 12px; } .of-checks p { margin: 0; } .of-checks > div { display: grid; gap: 6px; } .of-checks > div + div { padding-top: 12px; border-top: 1px solid var(--of-line); } .of-checks small { color: var(--of-soft); font-size: 12px; }
+.of-asked { margin-top: 10px; }

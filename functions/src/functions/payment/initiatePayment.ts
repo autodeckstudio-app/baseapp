@@ -1,6 +1,6 @@
 import{readCombinedPaymentBasis,assertCombinedSettlementPayment}from "../../lib/combined-settlement.js";
 import{requireCustomerDocId}from "../../lib/customer-identity.js";
-import{checkedCombinedPayment}from'@autodeck/core';
+import{bookedTotal,checkedCombinedPayment}from'@autodeck/core';
 import{combinedCheckoutEnabled}from'../../lib/combined-booking.js';
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
@@ -32,7 +32,7 @@ export const initiatePayment = onCall({ region: "asia-south1", secrets: ["RAZORP
     if(job.visitId)throw new HttpsError('failed-precondition','Use the current itemized visit bill, not a separate job payment.');
   if(job.combinedPayment){
     if(!combinedCheckoutEnabled())throw new HttpsError("failed-precondition","Combined payments are not active.");
-    try{checkedCombinedPayment(job.combinedPayment,job.totalAmount)}catch{throw new HttpsError("failed-precondition","Combined price changed. Review the booking before paying.")}
+    try{checkedCombinedPayment(job.combinedPayment,bookedTotal(job))}catch{throw new HttpsError("failed-precondition","Combined price changed. Review the booking before paying.")}
 
   }
   if((job as ServiceJob & {cashReconciliationId?:string}).cashReconciliationId)throw new HttpsError('failed-precondition','Cash reconciliation is held. Do not collect again.');

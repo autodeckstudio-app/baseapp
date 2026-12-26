@@ -438,7 +438,8 @@ export async function buildNotification(
       const after = Number(log.after?.["totalAmount"] ?? job.totalAmount);
       const vehicle = await vehicleLabel(db, job.vehicleId);
       const paid = Number(log.metadata?.["paidPaise"] ?? 0);
-      const body = paid > 0
+      const back = Number(log.metadata?.["refundPaise"] ?? 0);
+      const body = back > 0 ? `The total for your ${vehicle} is now ${formatPaise(after)}. ${formatPaise(back)} goes back the way you paid.` : paid > 0
         ? `The new total for your ${vehicle} is ${formatPaise(after)}. You have paid ${formatPaise(paid)}; the balance is due at pickup.`
         : `The total for your ${vehicle} is now ${formatPaise(after)} (was ${formatPaise(before)}).`;
       return {
@@ -480,7 +481,8 @@ export async function buildNotification(
         userId: approval.customerId,
         type: "approval_requested",
         title: "Quick approval needed",
-        body: `The studio suggests ${approval.serviceName} for your ${vehicle}, ${formatPaise(approval.priceImpact)} extra. It only goes ahead if you say yes.`,
+        body: approval.carSize ? `${approval.reason} The price for this size is ${formatPaise(approval.newTotal)}, ${formatPaise(approval.priceImpact)} more. Work starts after your yes.`
+          : `The studio suggests ${approval.serviceName} for your ${vehicle}, ${formatPaise(approval.priceImpact)} extra. It only goes ahead if you say yes.`,
         entityType: "Approval",
         entityId: approval.id,
       };
@@ -495,7 +497,7 @@ export async function buildNotification(
         userId: approval.customerId,
         type: "approval_approved",
         title: "Approved",
-        body: `${approval.serviceName} is added. New total ${formatPaise(approval.newTotal)}.`,
+        body: `${approval.carSize ? "Thank you. The price now fits your car." : `${approval.serviceName} is added.`} New total ${formatPaise(approval.newTotal)}.`,
         entityType: "Approval",
         entityId: approval.id,
       };
@@ -510,7 +512,7 @@ export async function buildNotification(
         userId: approval.customerId,
         type: "approval_rejected",
         title: "Noted",
-        body: `We will skip ${approval.serviceName} and carry on with the rest.`,
+        body: approval.carSize ? "We will talk to you before any work starts." : `We will skip ${approval.serviceName} and carry on with the rest.`,
         entityType: "Approval",
         entityId: approval.id,
       };
@@ -659,7 +661,7 @@ export async function buildStaffAlerts(
     const after = Number(log.after?.["totalAmount"] ?? 0);
     const who = log.performedByName ?? log.performedBy;
     const reason = String(log.metadata?.["reason"] ?? "").trim();
-    const mode = log.metadata?.["mode"] === "raise_after_partial_payment" ? "raise after part payment" : "price edit";
+    const mode = log.metadata?.["mode"] === "raise_after_partial_payment" ? "raise after part payment" : log.metadata?.["mode"] === "price_off" ? "lower price" : "price edit";
     title = `Price changed: ${formatPaise(before)} to ${formatPaise(after)}`;
     body = `${who} made a ${mode} on job ${log.entityId.slice(0, 8)}.${reason ? ` Reason: ${reason}.` : ""}`;
     entityType = "Job";
@@ -807,7 +809,7 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
 /** What the floor hears about a day-to-day event, from facts already read. Pure, so it is easy to test. */
 export type FloorFacts =
   | { kind: "booking"; status: string; when: string; vehicle: string; service?: string }
-  | { kind: "approval"; serviceName: string; vehicle: string }
+  | { kind: "approval"; serviceName: string; vehicle: string; size?: boolean }
   | { kind: "pickup"; status: string; legs: "pickup" | "drop" | "both"; when: string | null }
   | { kind: "store"; number: string; fulfilment: string }
   | { kind: "payLater"; duePaise: number; vehicle: string };
@@ -832,8 +834,8 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
     return null;
   }
   if (f.kind === "approval") {
-    if (action === "approval.approved") return { title: "Customer said yes", body: `Go ahead with ${f.serviceName} on the ${f.vehicle}.` };
-    if (action === "approval.rejected") return { title: "Customer said no", body: `Skip ${f.serviceName} on the ${f.vehicle}. Carry on with the rest.` };
+    if (action === "approval.approved") return { title: "Customer said yes", body: f.size ? `The price now fits the ${f.vehicle}. Start the work.` : `Go ahead with ${f.serviceName} on the ${f.vehicle}.` };
+    if (action === "approval.rejected") return { title: "Customer said no", body: f.size ? `They do not want the new price for the ${f.vehicle}. Do not start. Ask the office.` : `Skip ${f.serviceName} on the ${f.vehicle}. Carry on with the rest.` };
     return null;
   }
   if ((action === "pickup.updated" && f.status === "CONFIRMED") || action === "pickup.requested_by_office") {
@@ -880,7 +882,7 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
     if (!a || a.tenantId !== log.tenantId) return [];
     studioId = a.studioId;
     entityType = "Job"; entityId = a.jobId;
-    facts = { kind: "approval", serviceName: a.serviceName, vehicle: await vehicleLabel(db, a.vehicleId) };
+    facts = { kind: "approval", serviceName: a.serviceName, vehicle: await vehicleLabel(db, a.vehicleId), size: Boolean(a.carSize) };
   } else {
     const r = (await db.collection(COLLECTIONS.pickupRequests()).doc(log.entityId).get()).data() as (PickupRequestForNotification & { tenantId?: string }) | undefined;
     if (!r || (r.tenantId !== undefined && r.tenantId !== log.tenantId)) return [];

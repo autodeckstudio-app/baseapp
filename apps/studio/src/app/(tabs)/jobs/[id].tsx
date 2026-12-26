@@ -1,7 +1,6 @@
 import { arrivesHere } from "../../../lib/car-arrival";
 import { CarArrivalNote, CarReadyPhoto } from "../../../components/car-condition";
 import { NEXT_STEP_LABEL } from "../../../lib/next-step";
-import{usePublishedServices}from'../../../hooks/usePublishedServices';
 import{JobDelayControl}from'../../../components/JobDelayControl';
 import{VisitReceiptControl}from'../../../components/VisitReceiptControl';
 import{useVisitBill}from'../../../lib/use-visit-bill';
@@ -21,13 +20,14 @@ import { ClubTodayRow } from "../../../components/ClubTodayRow";
 import { Dock, FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section as Block, StageLine, TopBar, TopIcon, Tube, WIDE, heading, panel } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { carFace } from "../../../lib/job-people";
-import { bookedTimePassed, isKeptOutside, startsWord, writesPrices, cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
+import { bookedTimePassed, carSizeOf, isSizePriced, segmentLabel, isKeptOutside, startsWord, writesPrices, cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
 import { clock } from "../../../lib/coming-in";
 import { JobMaterials } from "../../../components/JobMaterials";
 import { JobStoreParts } from "../../../components/JobStoreParts";
 import { GarageQuotation } from "../../../components/GarageQuotation";
 import { InspectionQuote } from "../../../components/InspectionQuote";
-import { GarageExtraWork } from "../../../components/GarageExtraWork";
+import { AskCustomer } from "../../../components/AskCustomer";
+import { CarSizeSheet } from "../../../components/CarSizeSheet";
 import { JobPriceEditor } from "../../../components/JobPriceEditor";
 import { useMyDay } from "../../../hooks/useMyDay";
 import { JobServiceEditor } from "../../../components/JobServiceEditor";
@@ -59,13 +59,11 @@ import {
   listenToInvoiceForJob,
 } from "../../../lib/payment-service";
 import { getCustomerMembership } from "../../../lib/membership-service";
-import { approvalSendButton, pendingApprovalNote } from "../../../lib/approval-send";
-import { createApproval, cancelApproval, listenToApprovalsForJob } from "../../../lib/approval-service";
+import { listenToApprovalsForJob } from "../../../lib/approval-service";
 import { listenToInspection, startInspection } from "../../../lib/inspection-service";
-import type { Vehicle, Customer, ServiceJob, StudioConfig, Payment, Invoice, Booking, Membership, ApprovalRequest, Service, Inspection } from "@autodeck/core";
+import type { Vehicle, Customer, ServiceJob, StudioConfig, Payment, Invoice, Booking, Membership, ApprovalRequest, Service, ServiceCategory, Inspection } from "@autodeck/core";
 import { JOB_STATUS_TRANSITIONS, formatDuration, mayGoHomeUnpaid, orderOnItsWay } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
-import { pickList } from "../../../lib/pick-list";
 import {
   colors,
   spacing,
@@ -80,14 +78,6 @@ import {
   formatPaise,
   formatTime,
 } from "@autodeck/ui";
-
-const APPROVAL_STATUS_LABELS: Record<string, string> = {
-  pending: "Awaiting customer",
-  approved: "Approved",
-  rejected: "Declined",
-  expired: "Expired",
-  cancelled: "Cancelled",
-};
 
 const PAYMENT_STATUS_LABELS: Record<string, string> = {
   pending: "Awaiting confirmation",
@@ -126,7 +116,9 @@ export default function JobDetailScreen() {
   const [startingInspection, setStartingInspection] = useState(false);
   const [vehicle,setVehicle] = useState<Vehicle|null>(null);
   const [customerName,setCustomerName] = useState<string|null>(null);
-  const [customerIs,setCustomerIs] = useState("");
+  const [mainKind,setMainKind] = useState<ServiceCategory|null>(null);
+  const [person,setPerson] = useState<Customer|null>(null);
+  const customerIs = person ? customerKind(person) : "";
   const [serviceName,setServiceName] = useState<string|null>(null);
   const [requiredBayType, setRequiredBayType] = useState<string | null>(null);
   const me = useMyDay().person;
@@ -212,20 +204,8 @@ export default function JobDetailScreen() {
   const [refreshBlockedJobId, setRefreshBlockedJobId] = useState<string | null>(null);
   // Re-read tick: the retry affordance for a failed refresh-usage read.
   const [membershipRetryTick, setMembershipRetryTick] = useState(0);
-  const [cancellingApprovalId, setCancellingApprovalId] = useState<string | null>(null);
-  const [showApprovalForm, setShowApprovalForm] = useState(false);
 
-  const catalogue=usePublishedServices(advanceAuth?staffAuthFingerprint(advanceAuth):null,advanceAuth?.tenantId??null,showApprovalForm);
-  const services=catalogue.services;
-  useEffect(()=>{setSelectedServiceId(null)},[catalogue.revision]);
-  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
-  const [serviceQuery, setServiceQuery] = useState("");
-  const [approvalReason, setApprovalReason] = useState("");
-  const approvalScope=JSON.stringify([id,job?.id,job?.tenantId,staffAuthFingerprint(advanceAuth),catalogue.revision]);const approvalLive=useRef(approvalScope);approvalLive.current=approvalScope;
-  const [creatingApproval, setCreatingApproval] = useState(false);
-  useEffect(()=>{setCreatingApproval(false)},[approvalScope]);
-  const [approvalSent, setApprovalSent] = useState(false);
-  const [approvalsBefore, setApprovalsBefore] = useState(0);
+
   // QA D6: what the floor just did, shown at once until the live record catches up. Display only: every guard
   // and button still reads the real job and payment records, so nothing can be collected or advanced twice.
   // Brief green "Done" on the big button after a stage change (Studio board: the floor sees the customer was told).
@@ -239,7 +219,7 @@ export default function JobDetailScreen() {
     // Route change: clear the previous job and any open confirm pane FIRST -
     // until this route's listener delivers, nothing from the old job may
     // stay on screen (a delivery declaration is about exactly one job).
-    setJob(null);setVehicle(null);setCustomerName(null);setServiceName(null);setConfig(null);setAdvanceConfirm(null);setStaffAction(null);
+    setJob(null);setVehicle(null);setCustomerName(null);setPerson(null);setServiceName(null);setConfig(null);setAdvanceConfirm(null);setStaffAction(null);
     setFeedError(null);setLoading(true);
     let alive=true;
     const unsub = onSnapshot(
@@ -251,8 +231,8 @@ export default function JobDetailScreen() {
           const j = snap.data() as ServiceJob;
           setJob(j);
           void getDoc(doc(db,COLLECTIONS.vehicles(),j.vehicleId)).then(s=>alive&&setVehicle(s.exists()?s.data() as Vehicle:null)).catch(()=>{if(alive)setVehicle(null)});
-          void getDoc(doc(db,COLLECTIONS.customers(),j.customerId)).then(s=>{if(!alive)return;const c=s.data() as Customer|undefined;setCustomerName(c?.name??null);setCustomerIs(c?customerKind(c):"")}).catch(()=>{if(alive)setCustomerName(null)});
-          void getDoc(doc(db, COLLECTIONS.services(), j.serviceId)).then(s => { if(!alive)return;const data=s.data() as Service|undefined; setRequiredBayType(data?.requiredBayType??null);setServiceName(data?.name??null); }).catch(()=>{if(alive)setServiceName(null)});
+          void getDoc(doc(db,COLLECTIONS.customers(),j.customerId)).then(s=>{if(!alive)return;const c=s.data() as Customer|undefined;setCustomerName(c?.name??null);setPerson(c??null)}).catch(()=>{if(alive)setCustomerName(null)});
+          void getDoc(doc(db, COLLECTIONS.services(), j.serviceId)).then(s => { if(!alive)return;const data=s.data() as Service|undefined; setRequiredBayType(data?.requiredBayType??null);setServiceName(data?.name??null);setMainKind(data?.category??null); }).catch(()=>{if(alive)setServiceName(null)});
 
         }
         setLoading(false);
@@ -430,41 +410,6 @@ export default function JobDetailScreen() {
     } finally {
       setStartingInspection(false);
     }
-  }
-
-  async function handleCreateApproval() {
-    if(approvalLive.current!==approvalScope)return;
-    if (!job || quotePaymentHold || creatingApproval || !catalogue.isCurrent() || catalogue.loading || catalogue.error || !selectedServiceId || !services.some(s=>s.id===selectedServiceId) || !approvalReason.trim()) return;
-    const scope=approvalScope;setActionError(null);setApprovalsBefore(approvals.length);setApprovalSent(false);setCreatingApproval(true);
-    try {
-      await createApproval({ jobId: job.id, serviceId: selectedServiceId, reason: approvalReason.trim() });
-      if(approvalLive.current!==scope)return;
-      setApprovalSent(true);
-      setShowApprovalForm(false);
-      setSelectedServiceId(null);
-      setApprovalReason("");
-    } catch (err) {
-      if(approvalLive.current===scope)setActionError(err instanceof Error ? err.message : "Not sent. Try again.");
-    } finally {
-      if(approvalLive.current===scope)setCreatingApproval(false);
-    }
-  }
-
-  async function handleCancelApproval(approvalId: string) {
-    if(cancellingApprovalId) return;
-    setActionError(null);setCancellingApprovalId(approvalId);
-    try {
-      await cancelApproval(approvalId);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Not cancelled. Try again.");
-    } finally {
-      setCancellingApprovalId(null);
-    }
-  }
-
-  function openApprovalForm() {
-    setShowApprovalForm(true);
-
   }
 
   const payBusyRef = useRef(false);
@@ -714,7 +659,7 @@ export default function JobDetailScreen() {
 
   const paymentReview=(payment as (Payment & {invoiceReviewNeeded?:boolean})|null)?.invoiceReviewNeeded===true;
   const paymentSyncing=paymentRead==='ready'&&!paymentReview&&((payment?.status==='completed'&&job.paymentStatus!=='paid')||(job.paymentStatus==='paid'&&payment?.status!=='completed'));
-  const unifiedPaymentLabel=groupedPaymentLabel??(!payment&&paymentRead==='ready'?(job.paymentStatus==='paid'?'No payment record found':'Not paid yet'):paymentReview?'Received, the office is checking':paymentSyncing?'Checking the payment. Do not take money again.':job.paymentStatus==='paid'?'Paid':payment?.status==='completed'?'Checking payment':payment?PAYMENT_STATUS_LABELS[payment.status]??payment.status:job.paymentStatus==='unpaid'?'Not paid yet':job.paymentStatus);
+  const unifiedPaymentLabel=groupedPaymentLabel??(!payment&&paymentRead==='ready'?(job.paymentStatus==='paid'?'No payment record found':job.paymentStatus==='partial'&&job.combinedSettlement?`${formatPaise(job.combinedSettlement.balanceDuePaise)} left to pay`:'Not paid yet'):paymentReview?'Received, the office is checking':paymentSyncing?'Checking the payment. Do not take money again.':job.paymentStatus==='paid'?'Paid':payment?.status==='completed'?'Checking payment':payment?PAYMENT_STATUS_LABELS[payment.status]??payment.status:job.paymentStatus==='unpaid'?'Not paid yet':job.paymentStatus);
   const isMultiDay = job.scheduledDate !== job.estimatedEndDate;
   const dayNo = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / 864e5);
   const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
@@ -827,7 +772,7 @@ export default function JobDetailScreen() {
   const prices = !me || writesPrices(me);
   const quoteBlock = !prices && booking && booking.quoteStatus !== "approved" ? (booking.priceOnRequest === true && job.status !== "CANCELLED" ? <Block title="Price"><Quiet>{me.work === "garage_helper" ? "The garage manager writes the price." : "A detailer or the office writes the price."}</Quiet></Block> : null) : <>
     {booking?.inspectionQuoteId && job.status !== "CANCELLED" ? <Block title="Price"><Box><InspectionQuote quoteId={booking.inspectionQuoteId} jobId={job.id} /></Box></Block> : null}
-    {booking?.priceOnRequest === true && !booking.inspectionQuoteId && job.status !== "CANCELLED" ? <Block title="Price"><Box><GarageQuotation booking={booking} />{prices && booking.quoteStatus === "approved" && !["DELIVERED", "READY_FOR_DELIVERY"].includes(job.status) ? <GarageExtraWork jobId={job.id} /> : null}</Box></Block> : null}
+    {booking?.priceOnRequest === true && !booking.inspectionQuoteId && job.status !== "CANCELLED" ? <Block title="Price"><Box><GarageQuotation booking={booking} />{prices && booking.quoteStatus === "approved" && !["DELIVERED", "READY_FOR_DELIVERY"].includes(job.status) ? <Button label="Add more work" variant="secondary" size="md" onPress={() => openSheet("extra")} /> : null}</Box></Block> : null}
   </>;
 
   const billBlock = (
@@ -932,8 +877,10 @@ export default function JobDetailScreen() {
         </Block></View>
   );
 
+  const bySize = (job.lines?.length ? job.lines.map((l) => l.category) : [mainKind]).some((c) => c && isSizePriced(c as ServiceCategory));
   const more = [
     !closed ? <ListRow key="extra" title="Found something more" sub="The price goes to the customer" end="Add" onPress={() => openSheet("extra")} /> : null,
+    !closed && !waits && bySize && !job.visitId ? <ListRow key="size" title="Car size is wrong" sub={`Booked as ${segmentLabel(carSizeOf(job)) ?? "another size"}`} end="Change" onPress={() => openSheet("size")} /> : null,
     ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK"].includes(job.status) ? <ListRow key="late" title="Running late" sub={job.delayReported ? "The customer knows" : "Tells the customer"} end="Tell" onPress={() => openSheet("late")} /> : null,
     dryNext ? <ListRow key="nodry" title="No drying needed" sub="Goes straight to the final check" end="Skip" onPress={() => { closeSheet(); void finishPart({ skipDry: true }); }} /> : null,
     canDry && !dryNext ? <ListRow key="dry" title="Move the car outside" sub="Frees the bay for the next car" end="Move" onPress={() => { closeSheet(); goDry(); }} /> : null,
@@ -1018,113 +965,8 @@ export default function JobDetailScreen() {
         {open === "more" ? <Panel>{more}</Panel> : null}
         {open === "fitted" && work && askPart ? <FittedSheet key={askPart.lineId} job={job} part={askPart} work={work} onSaved={(version) => { const go = finishing.current; closeSheet(); if (go) void finishPart({ answered: version, skipDry: go.skipDry }); }} /> : null}
         {open === "waiting" && work && askStep ? <WaitingSheet key={askStep.id} step={askStep} work={work} onSaved={closeSheet} /> : null}
-        {open === "extra" ? <View style={{ gap: 12 }}>
-      {pendingApprovalNote(creatingApproval ? "sending" : approvalSent ? "sent" : "idle", approvals.length, approvalsBefore) ? (
-        <Box>
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>{pendingApprovalNote(creatingApproval ? "sending" : approvalSent ? "sent" : "idle", approvals.length, approvalsBefore)}</Text>
-        </Box>
-      ) : null}
-      {approvals.length === 0 && !showApprovalForm && !creatingApproval && !approvalSent && (
-        <Box>
-          <Text style={{ ...typography.caption, color: colors.textMuted }}>Nothing asked yet.</Text>
-        </Box>
-      )}
-      {approvals.map((a) => (
-        <Box key={a.id}>
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
-            <View style={{ flex: 1 }}>
-              <Text style={{ ...typography.bodyMedium, color: colors.textPrimary }}>
-                {a.serviceName}
-                {a.quantity > 1 ? ` ×${a.quantity}` : ""}
-              </Text>
-              <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xxs }}>{a.reason}</Text>
-              <Text style={{ ...typography.caption, color: colors.textMuted, marginTop: spacing.xxs }}>
-                +{formatPaise(a.priceImpact)}, new total {formatPaise(a.newTotal)}
-              </Text>
-            </View>
-            <StatusBadge label={APPROVAL_STATUS_LABELS[a.status] ?? a.status} tone={statusTone(a.status)} />
-          </View>
-          {a.status === "pending" && (
-            <Button
-              label="Cancel request"
-              variant="ghost"
-              size="md"
-              loading={cancellingApprovalId === a.id}
-              onPress={() => void handleCancelApproval(a.id)}
-              style={{ marginTop: spacing.sm }}
-            />
-          )}
-        </Box>
-      ))}
-
-      {quotePaymentHold ? <Text style={{...typography.body,color:colors.textSecondary,marginBottom:spacing.md}}>The customer must say yes to the first price before you ask for more work.</Text> : null}
-      {!quotePaymentHold && job.status !== "DELIVERED" && job.status !== "CANCELLED" && (
-        <>
-          {!showApprovalForm ? (
-            <Button label="Ask the customer" onPress={openApprovalForm} />
-          ) : (
-            <Box>
-              <Text style={{ ...typography.captionMedium, color: colors.textSecondary, marginBottom: spacing.xs }}>
-                What needs doing?
-              </Text>
-              {/* A long catalogue is searched, not shown as a wall of buttons: at most 6 matches, the chosen one first. */}
-              {services.length > 6 ? <TextInput label="Find a service" placeholder="Type a name, e.g. ceramic" value={serviceQuery} onChangeText={setServiceQuery} /> : null}
-              <View style={{ gap: spacing.xs, marginBottom: spacing.sm }}>
-                {catalogue.loading?<Text>Loading services</Text>:null}{catalogue.error?<Text>{catalogue.error}</Text>:null}{catalogue.error?<Button label="Load again" variant="secondary" onPress={catalogue.refresh}/>:null}{pickList(services, serviceQuery, selectedServiceId).map((s) => {
-                  const selected = selectedServiceId === s.id;
-                  return (
-                    <TouchableOpacity
-                      key={s.id}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected }}
-                      onPress={() => setSelectedServiceId(s.id)}
-                      style={{
-                        minHeight: 48,
-                        justifyContent: "center",
-                        paddingHorizontal: spacing.md,
-                        borderRadius: radius.md,
-                        borderWidth: 1.5,
-                        borderColor: selected ? colors.accent : colors.border,
-                        backgroundColor: selected ? colors.accentMuted : colors.surface,
-                      }}
-                    >
-                      <Text style={{ ...typography.body, color: selected ? colors.accentPressed : colors.textPrimary }} numberOfLines={1}>
-                        {s.name}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-                {services.length > 6 && serviceQuery.trim() && pickList(services, serviceQuery, null).length === 0 ? <Text style={{ ...typography.caption, color: colors.textMuted }}>No service matches “{serviceQuery.trim()}”.</Text> : null}
-              </View>
-              <TextInput
-                label="Reason"
-                placeholder="What did you find?"
-                value={approvalReason}
-                onChangeText={setApprovalReason}
-                multiline
-              />
-              <Button
-                label={approvalSendButton(creatingApproval ? "sending" : "idle", !catalogue.loading && !catalogue.error && !!selectedServiceId && services.some(s=>s.id===selectedServiceId) && !!approvalReason.trim()).label}
-                onPress={() => void handleCreateApproval()}
-                loading={creatingApproval}
-                disabled={approvalSendButton(creatingApproval ? "sending" : "idle", !catalogue.loading && !catalogue.error && !!selectedServiceId && services.some(s=>s.id===selectedServiceId) && !!approvalReason.trim()).disabled}
-              />
-              <View style={{ height: spacing.sm }} />
-              <Button
-                label="Cancel"
-                variant="ghost"
-                onPress={() => {
-                  setShowApprovalForm(false);
-                  setSelectedServiceId(null);
-                  setApprovalReason("");
-                  setServiceQuery("");
-                }}
-              />
-            </Box>
-          )}
-        </>
-      )}
-        </View> : null}
+        {open === "extra" ? <AskCustomer key={job.id} job={job} approvals={approvals} person={person} prices={prices} typedFirst={booking?.priceOnRequest === true} blocked={quotePaymentHold} owner={advanceAuth?staffAuthFingerprint(advanceAuth):null} tenantId={advanceAuth?.tenantId??null} /> : null}
+        {open === "size" ? <CarSizeSheet key={job.id} job={job} approvals={approvals} person={person} owner={advanceAuth?staffAuthFingerprint(advanceAuth):null} tenantId={advanceAuth?.tenantId??null} /> : null}
         {open === "late" ? <Box><JobDelayControl key={JSON.stringify([job.id, job.updatedAt])} job={job} /></Box> : null}
         {open === "work" ? <Box><JobServiceEditor key={job.id} job={job} serviceName={serviceName} owner={advanceAuth?staffAuthFingerprint(advanceAuth):null} tenantId={advanceAuth?.tenantId??null} />{prices ? <JobPriceEditor job={job} approvals={approvals} /> : null}</Box> : null}
         {open === "join" ? <Box><JoinVisit key={job.id} job={job} /></Box> : null}
@@ -1166,9 +1008,9 @@ export default function JobDetailScreen() {
   );
 }
 
-type CarSheet = "fitted" | "waiting" | "more" | "extra" | "late" | "bay" | "time" | "wait" | "work" | "join" | "history" | "office" | "again" | "cancel";
+type CarSheet = "fitted" | "waiting" | "more" | "extra" | "size" | "late" | "bay" | "time" | "wait" | "work" | "join" | "history" | "office" | "again" | "cancel";
 const SHEET_TITLE: Partial<Record<CarSheet, string>> = {
-  fitted: "What was fitted?", waiting: "Not here yet", extra: "Found something more", late: "Running late", bay: "Which bay?", time: "Change the time", wait: "No bay is free", work: "Change the work or price", join: "Same car, one more job",
+  fitted: "What was fitted?", waiting: "Not here yet", extra: "Found something more", size: "Car size is wrong", late: "Running late", bay: "Which bay?", time: "Change the time", wait: "No bay is free", work: "Change the work or price", join: "Same car, one more job",
   history: "What happened so far", office: "Ask the office", again: "Something is not right", cancel: "Take this car off?",
 };
 const alertText = { fontSize: 13, lineHeight: 20, fontWeight: "600", color: board.late } as const;

@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
-import { getFirestore } from "firebase-admin/firestore";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
+import type { AuthorizedUser } from "@autodeck/auth";
 import { hasReleasedBay } from "@autodeck/core";
 import type { Booking, Invoice, Payment, ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
@@ -9,6 +10,10 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { cancelStartedJobSchema } from "../../schemas/job.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
+import { closeOpenPayments, readOpenPayments } from "../../lib/close-open-payments.js";
+import { decideCombinedReturn } from "../../lib/combined-return.js";
+import { rupees } from "../../lib/money-back-notification.js";
+import { preparePriceOff, priceOffRequest } from "../../lib/price-off.js";
 
 /** Stages where the car is in the studio, so its bay stays held until staff confirm it has left. */
 const CAR_ON_SITE = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_FOR_DELIVERY"];
@@ -18,6 +23,9 @@ const CAR_ON_SITE = ["VEHICLE_RECEIVED", "IN_PROGRESS", "QUALITY_CHECK", "READY_
  * Money first: a job with a completed or open payment is refused, because the refund path is what
  * moves money and keeps Payments and Day close true. An unpaid bill on the job is voided in the same
  * write so no orphan invoice is left. Every cancel is audit-logged with its reason.
+ *
+ * Work that stops midway (owner, 26 Dec 2026): they pay for the work done and the product used. Paid online already, that
+ * amount is kept and the rest goes back. Not paid enough yet, the price comes down to it and the car is handed over as usual.
  */
 export const cancelStartedJob = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
@@ -27,6 +35,8 @@ export const cancelStartedJob = onCall({ region: "asia-south1", enforceAppCheck:
 
   const db = getFirestore();
   const ref = db.collection(COLLECTIONS.jobs()).doc(data.jobId);
+  const stopped = await stopPaidWork(db, user, data);
+  if (stopped) return stopped;
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists) throw new HttpsError("not-found", "Job not found.");
@@ -76,3 +86,34 @@ export const cancelStartedJob = onCall({ region: "asia-south1", enforceAppCheck:
     return { jobId: data.jobId, alreadyCancelled: false, bayHeld: Boolean(hold.heldAfterCancel) };
   });
 });
+
+/** Money is on the job, or some is to be paid: handled here. Null when the plain cancel below is enough. */
+async function stopPaidWork(db: Firestore, user: AuthorizedUser, data: { jobId: string; reason: string; payPaise?: number | undefined }) {
+  const ref = db.collection(COLLECTIONS.jobs()).doc(data.jobId), job = (await ref.get()).data() as ServiceJob | undefined;
+  if (!job || job.tenantId !== user.claims.tenantId || job.visitId || ["CANCELLED", "DELIVERED", "PENDING_VEHICLE", "STANDBY"].includes(job.status)) return null;
+  const pay = data.payPaise ?? 0, held = job.combinedSettlement;
+  const paid = !job.combinedPayment ? 0 : job.paymentStatus === "paid" ? job.totalAmount : job.paymentStatus === "partial" && held ? job.totalAmount - held.balanceDuePaise : 0;
+  if (pay === 0 && paid === 0) return null;
+  if (pay > job.totalAmount) throw new HttpsError("invalid-argument", `They agreed to ${rupees(job.totalAmount)}. The amount can't be more.`);
+  if (!["VEHICLE_RECEIVED", "IN_PROGRESS"].includes(job.status)) throw new HttpsError("failed-precondition", "The work is finished. Change the total instead.");
+  const asked = await db.collection(COLLECTIONS.approvals()).where("jobId", "==", job.id).where("status", "==", "pending").limit(1).get();
+  if (!asked.empty) throw new HttpsError("failed-precondition", "A customer approval is still open on this job. Resolve it first.");
+
+  if (job.bookingId && pay <= paid) {
+    const cancel = { bookingId: job.bookingId, reason: data.reason, feeAction: pay > 0 ? "charge" as const : "waive" as const }, stop = { payPaise: pay };
+    await decideCombinedReturn(db, user, { ...cancel, preview: true }, "admin", "cancellation", undefined, [], stop);
+    const closed = await closeOpenPayments(await readOpenPayments(db, job.bookingId));
+    const done = await decideCombinedReturn(db, user, cancel, "admin", "cancellation", undefined, closed, stop);
+    return { jobId: job.id, alreadyCancelled: false, bayHeld: Boolean(job.bayId), refundPaise: Number(done["refundPaise"] ?? 0), leftPaise: 0 };
+  }
+  if (pay === job.totalAmount) throw new HttpsError("invalid-argument", "That is the full price. Finish the car as usual.");
+  return db.runTransaction(async (tx) => {
+    const fresh = (await tx.get(ref)).data() as ServiceJob, now = new Date().toISOString(), off = fresh.totalAmount - pay;
+    if (fresh.updatedAt !== job.updatedAt) throw new HttpsError("aborted", "This job just changed. Look again and retry.");
+    const booking = fresh.bookingId ? (await tx.get(db.collection(COLLECTIONS.bookings()).doc(fresh.bookingId))).data() as Booking | undefined : undefined;
+    const row = db.collection(COLLECTIONS.approvals()).doc();
+    const write = await preparePriceOff(tx, db, user, fresh, booking, priceOffRequest({ id: row.id, job: fresh, offPaise: off, name: "Work stopped early", reason: "You pay for the work done and the product used.", requestedBy: user.uid, now }), data.reason, now);
+    write();
+    return { jobId: fresh.id, alreadyCancelled: false, bayHeld: false, refundPaise: 0, leftPaise: pay - paid };
+  });
+}

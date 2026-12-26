@@ -74,6 +74,8 @@ export const cancelWalkinJobSchema = z.object({
 export const cancelStartedJobSchema = z.object({
   jobId: z.string().min(1),
   reason: z.string().trim().min(3).max(300),
+  /** What they pay for the work done and the product used. Left out or 0: nothing, and all money goes back. */
+  payPaise: z.number().int().min(0).max(1_000_000_000).optional(),
 }).strict();
 
 /** Let a customer take the car now and pay later, or take that back before the car leaves. */

@@ -65,7 +65,7 @@ export function JobWorkCard({ job, approvals, booking }: { job: ServiceJob; appr
         <Rows>
           {amounts.map((a) => <Row key={a.id} title={a.name} end={formatPaise(a.paise)} tone="plain" />)}
           {rest !== 0 ? <Row title={rest > 0 ? "Tax and pickup" : "Offers and Club"} end={formatPaise(rest)} tone="plain" /> : null}
-          <Row title="Total" sub={job.paymentStatus === "paid" ? "Paid" : mayGoHomeUnpaid(job) ? "Pays later" : "Not paid"} end={formatPaise(job.totalAmount)} tone="plain" />
+          <Row title="Total" sub={job.paymentStatus === "paid" ? "Paid" : mayGoHomeUnpaid(job) ? "Pays later" : job.paymentStatus === "partial" && job.combinedSettlement ? `${formatPaise(job.combinedSettlement.balanceDuePaise)} left to pay` : "Not paid"} end={formatPaise(job.totalAmount)} tone="plain" />
           {hasPlannedEnd(job) && !["DELIVERED", "CANCELLED"].includes(job.status) ? <Row title="Goes home" end={formatDate(goesHomeOn(job))} tone="plain" /> : null}
         </Rows>
       </Sec>}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { View } from "react-native";
 import { customerErrorCopy } from "../../../lib/server-error";
 import { listenToSafeJobs } from "../../../lib/customer-job-read";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -9,6 +10,7 @@ import { Button, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
 import { Facts } from "../../../ui/choices";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
 import { Section } from "../../../ui/floor";
+import { VisitPhoto } from "../../../ui/visit-photos";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { listenToApproval, respondToApproval } from "../../../lib/approval-service";
 import { db } from "../../../lib/firebase";
@@ -100,34 +102,35 @@ export default function ApprovalDetailScreen() {
     );
   }
 
-  const isPending = approval.status === "pending";
+  const isPending = approval.status === "pending", size = Boolean(approval.carSize);
   const goBack = originBack ?? (() => router.canGoBack() ? router.back() : router.replace("/(tabs)/bookings"));
   const booking = `/(tabs)/bookings/${approval.bookingId??approval.jobId}` as const;
   const blocked = quoteScopeRead !== "ready"
     ? { title: quoteScopeRead === "loading" ? "Checking the original quote" : "Original quote could not load", body: "Your request stays here. Open the booking to check the first quote.", open: booking }
     : initialQuotePending ? { title: "Say yes to the first quote", body: "This extra work comes after it.", open: `/(tabs)/bookings/${linkedBooking!.id}` as const } : null;
   const dock = !isPending ? null
-    : confirming ? <Dock price={confirming === "approved" ? rupees(approval.newTotal) : null} sub={confirming === "approved" ? "New total" : "The rest carries on"} other={{ label: "Back", onPress: () => setConfirming(null), disabled: deciding }}
-        main={{ label: confirming === "approved" ? "Yes, do it" : "Leave it out", busy: deciding, onPress: () => void handleDecision(confirming) }} />
+    : confirming ? <Dock price={confirming === "approved" ? rupees(approval.newTotal) : null} sub={confirming === "approved" ? "New total" : size ? "We will talk to you" : "The rest carries on"} other={{ label: "Back", onPress: () => setConfirming(null), disabled: deciding }}
+        main={{ label: confirming === "approved" ? size ? "Yes, go ahead" : "Yes, do it" : size ? "Say no" : "Leave it out", busy: deciding, onPress: () => void handleDecision(confirming) }} />
     : <Dock price={rupees(approval.priceImpact)} sub="Extra, tax included" other={{ label: "No", onPress: () => setConfirming("rejected") }} main={{ label: "Approve", disabled: !!blocked, onPress: () => setConfirming("approved") }} />;
 
   return (
     <Screen onBack={originBack} bottomClearance={dock ? DOCK_ROOM : 96} dock={dock}
-      header={<ObjectHeader object="tools" title={isPending ? "One more thing found" : "Extra work"} sub={STATUS_LABELS[approval.status] ?? approval.status} />}
+      header={<ObjectHeader object="tools" title={size ? isPending ? "Your car is bigger than booked" : "Car size" : isPending ? "One more thing found" : approval.priceImpact < 0 ? "Lower price" : "Extra work"} sub={size && isPending ? "Nothing changes until you say yes" : STATUS_LABELS[approval.status] ?? approval.status} />}
     >
       {actionError ? <Notice title="Not done" body={actionError} /> : null}
-      {isPending && confirming ? <Notice title={confirming === "approved" ? "Approve this extra work?" : "Leave this out?"} body={confirming === "approved" ? `${approval.serviceName}, ${rupees(approval.priceImpact)} more.` : `We will not do ${approval.serviceName}. Your booked work carries on.`} /> : null}
+      {isPending && confirming ? <Notice title={confirming === "approved" ? size ? "Pay for the right size?" : "Approve this extra work?" : size ? "Say no to the new price?" : "Leave this out?"} body={confirming === "approved" ? `${approval.serviceName}, ${rupees(approval.priceImpact)} more.` : size ? "We will talk to you before any work starts." : `We will not do ${approval.serviceName}. Your booked work carries on.`} /> : null}
       {isPending && blocked && !confirming ? <Notice title={blocked.title} body={blocked.body} action={quoteScopeRead === "loading" ? undefined : <Button kind="quiet" label="Open" onPress={() => router.push(blocked.open as never)} />} /> : null}
       <Section name={approval.serviceName}>
         <T>{approval.reason}</T>
         <T role="caption" tone="secondary">{vehicle ? `${vehicle.make} ${vehicle.model}, asked ${formatWhen(approval.createdAt)}` : `Asked ${formatWhen(approval.createdAt)}`}</T>
       </Section>
+      {approval.jobId && approval.photos?.length ? <View style={{ flexDirection: "row", gap: 10 }}>{approval.photos.map((path) => <VisitPhoto key={path} jobId={approval.jobId} path={path} label="What we found" />)}</View> : null}
       {approval.lines?.length ? <Section name="What it covers">
         <Facts rows={approval.lines.map((l) => ({ label: l.label, value: rupees(l.amountPaise) }))} />
         <T role="caption" tone="secondary">Before GST. The price below includes it.</T>
       </Section> : null}
       <Section name="Price">
-        <Facts rows={[{ label: "Before", value: rupees(approval.originalAmount) }, { label: "Extra", value: `+${rupees(approval.priceImpact)}` }, { label: "New total", value: rupees(approval.newTotal), strong: true }]} />
+        <Facts rows={[{ label: "Before", value: rupees(approval.originalAmount) }, approval.priceImpact < 0 ? { label: "Less to pay", value: rupees(-approval.priceImpact) } : { label: "Extra", value: `+${rupees(approval.priceImpact)}` }, { label: "New total", value: rupees(approval.newTotal), strong: true }]} />
       </Section>
       {isPending ? null : <Button label="Back to booking" kind="quiet" onPress={goBack} />}
     </Screen>

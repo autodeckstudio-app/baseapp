@@ -5,7 +5,7 @@ import type { AuditLog, Booking, Payment, ServiceJob, SharedVisit } from "@autod
 import { COLLECTIONS } from "@autodeck/database";
 import type { NotificationDraft } from "./notification-events.js";
 
-const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
+export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 const paise = (v: unknown): number => (typeof v === "number" && Number.isSafeInteger(v) && v > 0 ? v : 0);
 
 /** The money half of a cancel message, or "" when no money is involved. */
@@ -13,6 +13,7 @@ export function cancelMoneyText(after: AuditLog["after"]): string {
   const a = after ?? {};
   const back = paise(a["refundReviewPaise"]) || paise(a["returnReviewPaise"]) || paise(a["refundRequestedPaise"]) || paise(a["manualRefundDuePaise"]) || paise(a["refundPaise"]);
   const fee = a["feeStatus"] === "waived" ? 0 : paise(a["feePaise"]) || paise(a["cancellationFeePaise"]);
+  if (a["workStopped"]) return [fee ? `You paid ${rupees(fee)} for the work done and the product used.` : "", back ? `${rupees(back)} will come back to you. We tell you when it is sent.` : ""].filter(Boolean).join(" ");
   if (back) return `${rupees(back)} will come back to you${fee ? `, after the ${rupees(fee)} cancellation charge` : ""}. We tell you when it is sent.`;
   return fee ? `A ${rupees(fee)} cancellation charge applies.` : "";
 }

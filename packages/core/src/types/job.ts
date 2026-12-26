@@ -1,6 +1,7 @@
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
 import type { PriceBreakdown } from "./booking.js";
 import type { VehicleSnapshot } from "./customer.js";
+import type { VehicleCategory } from "./service.js";
 import type { CarStay } from "../car-stay.js";
 import type { FinalCheckTicks } from "../final-checks.js";
 import type { FittedWork, WorkTicks } from "../job-card.js";
@@ -128,6 +129,8 @@ export interface ServiceJob {
   // directly since there is no booking. Immutable after creation — this is
   // the historical truth for payment/invoice, independent of bookingId.
   priceBreakdown: PriceBreakdown;
+  /** Set when the car turned out to be another size than booked. */
+  carSize?: VehicleCategory;
   totalAmount: number; // paise — equals priceBreakdown.total
   /** Actual receipt register totals. Excess is a separate manual office-return due,
    * never service revenue, store credit or a provider refund. Amounts in paise. */
@@ -174,7 +177,9 @@ export interface ApprovalRequest {
   timeImpactMinutes: number; // estimatedDurationMinutes * quantity
   originalAmount: number; // paise — job.totalAmount at request creation
   newTotal: number; // paise — originalAmount + priceImpact
-  photos: string[]; // Storage URLs — unused in this build (no Storage/Blaze)
+  /** The car is this size, not the one booked. The request changes the price only: no extra work to do or tick. */
+  carSize?: VehicleCategory;
+  photos: string[]; // Storage paths under the job's own photos
   status: ApprovalStatus;
   respondedAt: string | null;
   respondedBy: string | null; // customerId (approve/reject) or studio/admin uid (cancel)

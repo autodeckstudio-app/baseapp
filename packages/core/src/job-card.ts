@@ -40,7 +40,9 @@ export type WorkTicks = Record<string, WorkTick>;
 export interface FittedWork { name: string; kind: ProtectionCosmeticKind; area: FittedArea; replaces: { id: string; revision: number } | null; at: string; by: string; byName: string }
 
 export type CardService = MapService & { coverageLevel?: string | null };
-export interface CardExtra { id: string; serviceId: string; serviceName: string; status: string; lines?: readonly QuoteDraftLine[] }
+export interface CardExtra { id: string; serviceId: string; serviceName: string; status: string; lines?: readonly QuoteDraftLine[]; carSize?: unknown; priceImpact?: number }
+/** Agreed work to do. A corrected car size is agreed money, never work. */
+export const isAgreedWork = (a: { status: string; carSize?: unknown; priceImpact?: number }): boolean => a.status === "approved" && !a.carSize && (a.priceImpact ?? 0) >= 0;
 export interface CardJob {
   serviceId: string;
   lines?: ReadonlyArray<{ serviceId: string; name: string }> | undefined;
@@ -132,7 +134,7 @@ export function workParts(job: CardJob, serviceOf: (id: string) => CardService |
   const booked = job.lines?.length ? job.lines : [{ serviceId: job.serviceId, name: serviceOf(job.serviceId)?.name ?? "Work" }];
   const rows = [
     ...booked.map((l, i) => ({ lineId: `booked-${i}`, serviceId: l.serviceId, title: l.name, quote: i === 0 ? job.workLines : undefined })),
-    ...extras.filter((e) => e.status === "approved").map((e) => ({ lineId: `extra-${e.id}`, serviceId: e.serviceId, title: e.serviceName, quote: e.lines })),
+    ...extras.filter(isAgreedWork).map((e) => ({ lineId: `extra-${e.id}`, serviceId: e.serviceId, title: e.serviceName, quote: e.lines })),
   ].filter((r) => serviceOf(r.serviceId)?.category !== "pickup");
   const parts = rows.map((r) => {
     const s = serviceOf(r.serviceId);

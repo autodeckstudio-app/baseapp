@@ -36,6 +36,7 @@ import { useAdminAuth } from "../../../../lib/auth-context";
 import { listenToJob, getWarrantyForJob, listenToInspectionForJob } from "../../../../lib/jobs-service";
 import { listenToBooking, listenToApprovalsForJob, listenToPaymentForJob, listenToInvoiceForJob, getCustomer, getVehicle, getService } from "../../../../lib/bookings-service";
 import { getStudioConfig } from "../../../../lib/studio-service";
+import { ChangeTotal } from "../../../../components/ChangeTotal";
 import { ExtraWork } from "../../../../components/ExtraWork";
 import { TellHere } from "../../../../experience/tell-customer";
 import { CarPic, Fold, Head, Note, Reach, Row, Rows, Sec } from "../../../../experience/office-kit";
@@ -228,6 +229,7 @@ export default function JobDetailPage() {
           {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id} onlyIfUsed={!!job.visitId}/> : null}
           <PayLaterControl key={`later:${job.id}`} job={job} />
           <JobPriceEditor job={job} approvals={approvals} />
+          <ChangeTotal key={`total:${job.id}`} job={job} />
           {approvals.length > 0 ? <ExtraWork approvals={approvals} /> : null}
           <JobStoreParts job={job} onOpen={() => router.push("/store?show=orders")} />
         </div>
