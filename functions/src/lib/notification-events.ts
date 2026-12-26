@@ -1,6 +1,6 @@
 import{jobDelayNotification}from'./job-delay-notification.js';
 import{visitScheduleNotification}from'./visit-schedule-notification.js';
-import { cancelMoneyText, joinedCancelNotification, moneyBackNotification } from "./money-back-notification.js";
+import { cancelMoneyText, joinedCancelNotification, moneyBackNotification, serviceRemovedNotification } from "./money-back-notification.js";
 import {visitIntakeNotification} from './visit-intake-notification.js';
 import {visitNotification} from './visit-notification.js';
 // Maps an AuditLog entry to a customer-facing Notification, or null if the
@@ -183,6 +183,11 @@ export async function buildNotification(
         entityType: "Booking",
         entityId: booking.id,
       };
+    }
+
+    case "booking.service_removed": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      return booking ? serviceRemovedNotification(log, booking, await vehicleLabel(db, booking.vehicleId)) : null;
     }
 
     case "quote.draft_sent":
@@ -693,7 +698,7 @@ export async function buildStaffAlerts(
   } else if (customerAsk(log)) {
     const ask = customerAsk(log)!;
     title = ask.title; body = ask.body; entityType = ask.entityType; entityId = ask.entityId;
-    if (log.action === "store.order_cancelled" || log.action.startsWith("booking.quote_")) {
+    if (log.action === "store.order_cancelled" || log.action === "booking.service_removed" || log.action.startsWith("booking.quote_")) {
       const floor = await floorStaffAlerts(db, log);
       const office = (await staffUids(db, log, "office")).filter((uid) => !floor.some((f) => f.userId === uid));
       return [...floor, ...office.map((uid) => ({ userId: uid, type: "quote_alert_staff" as NotificationDraft["type"], title, body, entityType, entityId, dedupeKey: `${log.id}-staff-${uid}` }))];
@@ -726,6 +731,10 @@ export function customerAsk(log: AuditLog): { title: string; body: string; entit
     case "booking.reschedule_requested": return say("New time asked", "A customer wants to move a booking. Say yes or no in Bookings.", "Booking");
     case "booking.quote_approved": return say("Customer said yes", "The price is agreed. The work can start.", "Booking");
     case "booking.quote_declined": return say("Customer said no", "The price is declined. Call them, or give the car back.", "Booking");
+    case "booking.service_removed": {
+      const back = Number(log.after?.["refundPaise"] ?? 0), what = String(log.after?.["serviceName"] ?? "A service");
+      return back > 0 ? say("Refund to approve", `The customer took ${what} off a paid booking. ${formatPaise(back)} goes back when you say yes.`, "Booking") : say("Service taken off", `The customer took ${what} off a booking. The rest goes ahead.`, "Booking");
+    }
     case "visit.requested": return say("Visit planned", "A customer planned a visit for several services.");
     case "visit.coordination_requested": return say("Visit question", "A customer wants several services in one visit and needs an answer.");
     case "carListing.submitted": return say("Car to approve", "A customer wants to sell a car. Check it before it goes on sale.");
@@ -765,7 +774,7 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
 
 /** What the floor hears about a day-to-day event, from facts already read. Pure, so it is easy to test. */
 export type FloorFacts =
-  | { kind: "booking"; status: string; when: string; vehicle: string }
+  | { kind: "booking"; status: string; when: string; vehicle: string; service?: string }
   | { kind: "approval"; serviceName: string; vehicle: string }
   | { kind: "pickup"; status: string; legs: "pickup" | "drop" | "both"; when: string | null }
   | { kind: "store"; number: string; fulfilment: string }
@@ -780,6 +789,7 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
     if (action === "booking.quote_approved" || action === "booking.quote_approved_by_office") return { title: "Price agreed", body: `Start the work on the ${f.vehicle}.` };
     if (action === "booking.quote_declined") return { title: "Customer said no", body: `No work on the ${f.vehicle}. Get it ready to give back.` };
     if (action === "booking.cancelled") return { title: "Booking cancelled", body: `${cap(f.vehicle)}, ${f.when} is cancelled. The slot is free.` };
+    if (action === "booking.service_removed") return { title: "Service taken off", body: `${f.service ?? "One service"} is off the ${f.vehicle}, ${f.when}. The rest goes ahead.` };
     if (action === "booking.rescheduled" || action === "booking.reschedule_decided") return { title: "Booking moved", body: `${cap(f.vehicle)} now comes ${f.when}.` };
     return null;
   }
@@ -801,7 +811,7 @@ export function floorAlertText(action: string, f: FloorFacts): { title: string; 
   return null;
 }
 
-const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.rescheduled", "booking.reschedule_decided", "booking.quote_approved", "booking.quote_approved_by_office", "booking.quote_declined", "store.order_placed", "store.order_cancelled", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office", "job.pay_later_allowed"]);
+const FLOOR_ACTIONS = new Set(["booking.created", "booking.confirmed", "booking.cancelled", "booking.service_removed", "booking.rescheduled", "booking.reschedule_decided", "booking.quote_approved", "booking.quote_approved_by_office", "booking.quote_declined", "store.order_placed", "store.order_cancelled", "approval.approved", "approval.rejected", "pickup.updated", "pickup.requested_by_office", "job.pay_later_allowed"]);
 
 /** Floor alerts (studio staff at the event's studio): new, moved or cancelled bookings, the customer's answer on
  *  extra work, pickups to do and new store orders to pack. Nobody is alerted about their own step. */
@@ -832,7 +842,7 @@ async function floorStaffAlerts(db: Firestore, log: AuditLog): Promise<Notificat
     const b = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
     if (!b || b.tenantId !== log.tenantId) return [];
     studioId = b.studioId;
-    facts = { kind: "booking", status: b.status, when: `${formatDateIST(b.scheduledAt)} at ${formatTimeIST(b.scheduledAt)}`, vehicle: await vehicleLabel(db, b.vehicleId) };
+    facts = { kind: "booking", status: b.status, when: `${formatDateIST(b.scheduledAt)} at ${formatTimeIST(b.scheduledAt)}`, vehicle: await vehicleLabel(db, b.vehicleId), ...(typeof log.after?.["serviceName"] === "string" ? { service: log.after["serviceName"] } : {}) };
   } else if (log.action.startsWith("approval.")) {
     const a = (await db.collection(COLLECTIONS.approvals()).doc(log.entityId).get()).data() as ApprovalRequest | undefined;
     if (!a || a.tenantId !== log.tenantId) return [];

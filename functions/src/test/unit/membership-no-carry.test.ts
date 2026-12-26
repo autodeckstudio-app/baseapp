@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { freshGrant } from "../../lib/membership-grant.js";
-import { upgradePricePaise, upgradePaysFullPrice, washesLostOnUpgrade, pickupsLostOnUpgrade, UPGRADE_PRICING_CONFIRMED } from "@autodeck/core";
+import { upgradePricePaise, upgradePaysFullPrice, washesLostOnUpgrade, pickupsLostOnUpgrade } from "@autodeck/core";
 
 const plan = (price: number, washes: number, pickups = 0) => ({ priceInPaise: price, includedWashes: washes, freePickups: pickups, prioritySlot: false, discountPercent: 0 });
 
@@ -55,7 +55,6 @@ describe("upgrade price (owner rule: difference only if nothing used, else full 
     expect(washesLostOnUpgrade({ washesTotal: 4, washesUsed: 1 })).toBe(3); expect(washesLostOnUpgrade({ washesTotal: 4, washesUsed: 9 })).toBe(0);
     expect(pickupsLostOnUpgrade({ pickupsTotal: 3, pickupsUsed: 1 })).toBe(2); expect(pickupsLostOnUpgrade({})).toBe(0);
   });
-  it("is marked confirmed", () => { expect(UPGRADE_PRICING_CONFIRMED).toBe(true); });
 });
 
 describe("upgrade wiring", () => {

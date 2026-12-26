@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysLeftLabel, docSaveErrorMessage, numberClash, numberKey, paperName } from "./documents";
+import { docSaveErrorMessage, numberClash, numberKey, paperName } from "./documents";
 const d = (id: string, o: Record<string, unknown> = {}) => ({ id, kind: "INSURANCE", reference: `R${id}`, expiresOn: null as string | null, days: null as number | null, ...o });
 describe("documents helpers", () => {
   it("OTHER shows its name; an old OTHER without a name still renders", () => {
@@ -14,12 +14,6 @@ describe("documents helpers", () => {
     expect(numberClash(all, "GJ01AB1234", "a")).toBeNull();
     expect(numberClash(all, "POL9")).toBeNull();
     expect(numberClash(all, "  ")).toBeNull();
-  });
-  it("days-left labels", () => {
-    expect(daysLeftLabel(-3)).toBe("Expired");
-    expect(daysLeftLabel(0)).toBe("Expires today");
-    expect(daysLeftLabel(1)).toBe("1 day left");
-    expect(daysLeftLabel(12)).toBe("12 days left");
   });
   });
 

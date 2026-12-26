@@ -16,7 +16,7 @@ Agreed 26 December 2026. Tick a line only after the screen was opened at 360px w
 - [ ] **Bookings list**: Orders sit above bookings. Clear words for each state.
 - [ ] **Booking page**: Free until, ready time, stays tonight, product on the shelf. Change, cancel, or take one service off.
 - [ ] **Move your visit** (new): Whole visit or one service, on days when it all fits. When it is late: ask us.
-- [ ] **Take one service off** (new): New total and refund before they confirm.
+- [x] **Take one service off** (new): New total and refund before they confirm.
 - [ ] **Cancel**: Paid, charge with its reason, refund. Moving is offered first.
 - [ ] **Missed visit**: Last day to pick a time, and what happens after.
 - [ ] **Approvals**: Car is bigger than booked, or the paint needs work first: price, photos, yes or no.

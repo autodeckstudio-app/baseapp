@@ -55,6 +55,7 @@ export function invoiceDocFromJob({ invoice: inv, catalogue, studio, customer, v
     discount: inv.discount ? { label: inv.discountDescription ?? "Discount", paise: inv.discount } : null,
     tax: inv.tax > 0 ? (split ? [{ label: "CGST 9%", paise: cgst }, { label: "SGST 9%", paise: sgst }] : [{ label: inv.taxDescription, paise: inv.tax }]) : null,
     roundOffPaise: inv.roundOffPaise ?? 0, totalPaise: inv.total,
+    takenOff: inv.removedLines?.map((l) => ({ name: l.name, paise: l.amountPaise })),
     voidReason: inv.status === "void" ? inv.voidedReason ?? null : undefined,
     historical: !inv.issuerSnapshot || (!inv.storeOrderId && (!inv.customerSnapshot || !inv.vehicleSnapshot)),
   };

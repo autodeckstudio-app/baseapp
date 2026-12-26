@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-non-null-assertion -- test fixtures are built so these values exist; a missing value fails the test. */
 import { describe, expect, it } from "vitest";
-import { activeReservationIntervals, bayReservationId, collectionEstimateOnRead, reservationsFromPlan } from "./bay-reservations.js";
+import { activeReservationIntervals, bayReservationId, reservationsFromPlan } from "./bay-reservations.js";
 import { planVisit, type VisitService } from "./visit-plan.js";
 import type { PlanBay } from "./service-stages.js";
 
@@ -41,18 +41,5 @@ describe("bay reservations", () => {
     expect(activeReservationIntervals(rs, "bk1").size).toBe(0);
     expect(activeReservationIntervals(rs.map((r) => ({ ...r, status: "released" as const }))).size).toBe(0);
     expect(() => activeReservationIntervals([{ ...rs[0]!, blockedUntil: "nope" }])).toThrow(RangeError);
-  });
-});
-
-describe("collection estimate derived on read", () => {
-  it("is the latest completion among retained lines, excluding CANCELLED and DELIVERED lines", () => {
-    const lines = [
-      { serviceId: "wash", status: "IN_PROGRESS", estimatedCompletionAt: "2027-01-04T09:30:00.000Z" },
-      { serviceId: "ppf", status: "PENDING_VEHICLE", estimatedCompletionAt: "2027-01-04T18:15:00.000Z" },
-      { serviceId: "ac", status: "CANCELLED", estimatedCompletionAt: "2027-01-04T23:00:00.000Z" },
-    ];
-    expect(collectionEstimateOnRead(lines)).toBe("2027-01-04T18:15:00.000Z");
-    expect(collectionEstimateOnRead(lines.map((l) => (l.serviceId === "ppf" ? { ...l, status: "DELIVERED" } : l)))).toBe("2027-01-04T09:30:00.000Z");
-    expect(collectionEstimateOnRead(lines.map((l) => ({ ...l, status: "CANCELLED" })))).toBeNull();
   });
 });

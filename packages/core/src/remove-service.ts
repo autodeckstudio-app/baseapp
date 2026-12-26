@@ -1,5 +1,6 @@
+import { moveFreeUntil, removalChargePaise, rulesOf } from "./booking-rule-set.js";
 import type { Booking, PriceBreakdown } from "./types/booking.js";
-import { combinedCheckoutAmounts, REMOVAL_FEE_PREFIX, roundedCombinedBreakdown, roundedCombinedCheckoutAmounts, type CombinedPaymentSnapshot } from "./combined-checkout.js";
+import { combinedCheckoutAmounts, REMOVAL_FEE_PREFIX, removalFeesPaise, roundedCombinedBreakdown, roundedCombinedCheckoutAmounts, type CombinedPaymentSnapshot } from "./combined-checkout.js";
 
 /** One service taken off a booking that goes on with the rest. */
 export interface ServiceRemoval {
@@ -8,7 +9,7 @@ export interface ServiceRemoval {
   name: string;
   /** paise: what this service cost on the bill */
   pricePaise: number;
-  /** paise: what pays for a product already ordered. Otherwise 0 (booking-rule-set.ts, removalChargePaise). */
+  /** paise: the cancellation charge that stays on the bill (booking-rule-set.ts, removalChargePaise) */
   feePaise: number;
   /** paise: what goes back to the customer */
   refundPaise: number;
@@ -31,6 +32,61 @@ export function linePaidPaise(pb: PriceBreakdown, mainId: string, serviceId: str
   return Math.max(0, pb.subtotal - others - pb.pickupFee - pb.dropFee - (pb.membershipDiscount ?? 0));
 }
 
+type Removable = Pick<Booking, "status" | "lines" | "scheduledAt" | "visitId" | "giftId" | "waitingSince" | "priceOnRequest" | "requiresPriceApproval" | "inspectionQuoteId" | "quoteStatus">;
+
+/** Why a service cannot come off this booking right now, in words for the person asking. Null when it can. The apps show the button by this, the server checks it again. */
+export function removalProblem(b: Removable & { quoteJourneyId?: string | null }, i: { by: "customer" | "admin"; jobStatus: string | null; joined?: boolean; nowMs: number }): string | null {
+  if (b.status !== "CONFIRMED") return "This booking cannot be changed now.";
+  if ((b.lines ?? []).length < 2) return "There is only one service on this booking. Cancel the booking to let it go.";
+  if (b.visitId || i.joined) return i.by === "admin" ? "This booking is joined with another one. Cancel that one instead." : "This booking is part of a bigger visit. Message us and we will change it for you.";
+  if (b.quoteJourneyId || b.priceOnRequest || b.requiresPriceApproval || b.inspectionQuoteId || b.quoteStatus) return i.by === "admin" ? "This booking has an agreed price. Send a new price instead." : "This booking has an agreed price. Message us and we will change it for you.";
+  if (b.giftId) return "A gift pays for this booking. Cancel it and the gift goes back.";
+  if (b.waitingSince) return "Pick a new time first, then take the service off.";
+  if (i.jobStatus && !["PENDING_VEHICLE", "STANDBY", "VEHICLE_RECEIVED"].includes(i.jobStatus)) return "Work has started, so this cannot come off here.";
+  if (i.by === "customer" && (i.jobStatus !== "PENDING_VEHICLE" || Date.parse(b.scheduledAt) <= i.nowMs)) return "Your booked time has started. Tell our team at the studio.";
+  return null;
+}
+
+export interface RemovalTerms {
+  serviceId: string;
+  name: string;
+  /** paise: what the service cost, with its tax */
+  pricePaise: number;
+  /** Nothing is charged: small work, or still in its free time. */
+  free: boolean;
+  /** Longer work comes off free until this moment. Null for small work, which is free at any time. */
+  freeUntilMs: number | null;
+  /** paise, with tax */
+  feePaise: number;
+  refundPaise: number;
+  /** paise: the bill of what stays */
+  totalPaise: number;
+  /** paise: still to pay for what stays */
+  duePaise: number;
+  after: { serviceId: string; lines: Line[]; breakdown: PriceBreakdown; payment: CombinedPaymentSnapshot | null };
+}
+
+/**
+ * One service comes off and the rest goes on: the charge, the new bill and what goes back. `paidPaise` is what the
+ * customer has paid and not been given back. Nobody who has not paid is charged, and nobody is charged more than they paid.
+ */
+export function removalTerms(b: Pick<Booking, "bookingRules" | "serviceId" | "priceBreakdown" | "combinedPayment"> & { lines: readonly Line[] }, i: { serviceId: string; by: "customer" | "autodeck"; paidPaise: number; scheduledAtMs: number; nowMs: number }): RemovalTerms {
+  const line = b.lines.find((l) => l.serviceId === i.serviceId);
+  if (!line) throw Error("That service is not on this booking.");
+  const rules = rulesOf(b), rate = b.priceBreakdown.taxRatePercent || 0, net = linePaidPaise(b.priceBreakdown, b.serviceId, i.serviceId);
+  const pricePaise = net + Math.round((net * rate) / 100), small = line.durationMinutes <= rules.smallWorkMinutes;
+  // The highest charge is for the whole visit, so what a service taken off earlier cost counts towards it.
+  const charge = removalChargePaise({ by: i.by, line: { category: line.category, paidPricePaise: pricePaise, minutes: line.durationMinutes }, order: null, scheduledAtMs: i.scheduledAtMs, nowMs: i.nowMs, rules, chargedPaise: removalFeesPaise(b.priceBreakdown) });
+  const feePaise = Math.min(charge, Math.max(0, i.paidPaise));
+  const next = priceWithoutService(b, i.serviceId, Math.round((feePaise * 100) / (100 + rate))), totalPaise = next.breakdown.total;
+  return {
+    serviceId: i.serviceId, name: line.name, pricePaise, free: charge === 0,
+    freeUntilMs: small ? null : moveFreeUntil([{ category: line.category }], i.scheduledAtMs, rules),
+    feePaise, refundPaise: Math.max(0, i.paidPaise - totalPaise), totalPaise, duePaise: Math.max(0, totalPaise - i.paidPaise),
+    after: { ...next, payment: b.combinedPayment ? paymentAfterRemoval(b.combinedPayment, totalPaise, i.paidPaise > 0) : null },
+  };
+}
+
 /** The bill without one service. When the main one goes, the next service becomes the main one. */
 export function priceWithoutService(b: { serviceId: string; lines: readonly Line[]; priceBreakdown: PriceBreakdown }, serviceId: string, feePaise: number): { serviceId: string; lines: Line[]; breakdown: PriceBreakdown } {
   const gone = b.lines.find((l) => l.serviceId === serviceId), lines = b.lines.filter((l) => l.serviceId !== serviceId), next = lines[0];
@@ -46,7 +102,7 @@ export function priceWithoutService(b: { serviceId: string; lines: readonly Line
     if (!line) throw Error("Price needs review.");
     out = { ...pb, addOns: pb.addOns.filter((a) => a.id !== serviceId), subtotal: pb.subtotal - line.price };
   }
-  if (feePaise > 0) out = { ...out, addOns: [...out.addOns, { id: `${REMOVAL_FEE_PREFIX}${serviceId}`, name: `Product ordered, ${gone.name}`, price: feePaise }], subtotal: out.subtotal + feePaise };
+  if (feePaise > 0) out = { ...out, addOns: [...out.addOns, { id: `${REMOVAL_FEE_PREFIX}${serviceId}`, name: `Cancellation charge, ${gone.name}`, price: feePaise }], subtotal: out.subtotal + feePaise };
   const taxable = out.subtotal - (out.membershipDiscount ?? 0), tax = Math.round((taxable * out.taxRatePercent) / 100), exact = taxable + tax;
   if (taxable < 0) throw Error("Price needs review.");
   out = { ...out, tax, total: exact };
@@ -54,9 +110,9 @@ export function priceWithoutService(b: { serviceId: string; lines: readonly Line
   return { serviceId: serviceId === b.serviceId ? next.serviceId : b.serviceId, lines, breakdown: out };
 }
 
-/** The payment plan for the smaller bill. An advance already paid stays paid and counts towards what is left. */
-export function paymentAfterRemoval(was: CombinedPaymentSnapshot, totalPaise: number): CombinedPaymentSnapshot {
-  if (was.choice === "full") return was.version === 3 ? roundedCombinedCheckoutAmounts(totalPaise, "full") : combinedCheckoutAmounts(totalPaise, "full");
+/** The payment plan for the smaller bill. An advance already paid stays paid and counts towards what is left; one not paid yet is worked out again. */
+export function paymentAfterRemoval(was: CombinedPaymentSnapshot, totalPaise: number, paid: boolean): CombinedPaymentSnapshot {
+  if (was.choice === "full" || (!paid && was.heldAdvancePaise === undefined)) return was.version === 3 ? roundedCombinedCheckoutAmounts(totalPaise, was.choice) : combinedCheckoutAmounts(totalPaise, was.choice);
   const held = was.heldAdvancePaise ?? was.payNowPaise, payNow = Math.min(held, totalPaise);
   return { version: was.version, choice: "advance20", totalPaise, payNowPaise: payNow, balancePaise: totalPaise - payNow, heldAdvancePaise: held };
 }

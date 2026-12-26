@@ -7,7 +7,7 @@
 // Preparation is staff-managed and never reserved (S1c). No fee, refund or cancellation policy lives here: per-service
 // cancellation is NOT enabled anywhere until an explicit cancellation/refund policy is approved.
 import { TURNOVER_BUFFER_MINUTES } from "./constants.js";
-import { collectionEstimate, type OccupancyInterval } from "./occupancy.js";
+import { type OccupancyInterval } from "./occupancy.js";
 import type { BayType } from "./types/index.js";
 import type { VisitPlan } from "./visit-plan.js";
 
@@ -88,11 +88,4 @@ export interface ServiceLineProgress {
   status: string;
   /** Estimated completion of this line's scheduled main work. */
   estimatedCompletionAt: string;
-}
-
-/** Collection estimate derived on read: the latest estimated completion among retained lines, excluding CANCELLED and
- *  DELIVERED lines. Scheduled main work only (preparation is staff-managed and not scheduled). Null when no line is
- *  retained. Never stored, so it cannot go stale. */
-export function collectionEstimateOnRead(lines: readonly ServiceLineProgress[]): string | null {
-  return collectionEstimate(lines.map((l) => ({ estimatedEndAt: l.estimatedCompletionAt, retained: l.status !== "CANCELLED" && l.status !== "DELIVERED" })));
 }

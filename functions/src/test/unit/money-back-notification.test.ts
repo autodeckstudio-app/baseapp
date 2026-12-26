@@ -16,12 +16,12 @@ const send = (log: Record<string, unknown>, data = seed) => buildNotification(fa
 describe("money back messages", () => {
   it("a paid booking that is cancelled says how much comes back, and what the fee was", async () => {
     expect(await send({ action: "booking.cancelled", entityId: "b1", after: { refundReviewPaise: 390000, feePaise: 10000 } })).toMatchObject({
-      userId: "c", title: "Booking cancelled", body: "Your Creta booking is cancelled. ₹3,900 will come back to you, after the ₹100 late cancellation fee. We tell you when it is sent.",
+      userId: "c", title: "Booking cancelled", body: "Your Creta booking is cancelled. ₹3,900 will come back to you, after the ₹100 cancellation charge. We tell you when it is sent.",
     });
   });
   it.each([
     [{ refundRequestedPaise: 5000 }, "₹50 will come back"], [{ manualRefundDuePaise: 5000 }, "₹50 will come back"], [{ refundPaise: 5050 }, "₹50.50 will come back"],
-    [{ cancellationFeePaise: 10000, feeStatus: "due" }, "A ₹100 late cancellation fee applies."],
+    [{ cancellationFeePaise: 10000, feeStatus: "due" }, "A ₹100 cancellation charge applies."],
   ])("reads each kind of cancel record: %o", (after, text) => expect(cancelMoneyText(after)).toContain(text));
   it("a waived fee or an unpaid booking mentions no money", async () => {
     expect(cancelMoneyText({ cancellationFeePaise: 10000, feeStatus: "waived" })).toBe("");

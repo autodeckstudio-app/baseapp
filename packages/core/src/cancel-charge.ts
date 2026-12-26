@@ -41,13 +41,13 @@ function chargeLines(b: ChargedBooking, categories: ReadonlyArray<string | null 
 }
 
 export function cancelTerms(b: ChargedBooking, i: { categories: ReadonlyArray<string | null | undefined>; scheduledAtMs: number; nowMs: number }): CancelTerms {
-  const rules = rulesOf(b), serviceTotalPaise = serviceTotal(b), ordered = b.priceBreakdown ? removalFeesPaise(b.priceBreakdown) : 0;
-  const lines = chargeLines(b, i.categories, Math.max(0, serviceTotalPaise - ordered)), freeUntilMs = moveFreeUntil(lines, i.scheduledAtMs, rules);
+  const rules = rulesOf(b), serviceTotalPaise = serviceTotal(b), taken = b.priceBreakdown ? removalFeesPaise(b.priceBreakdown) : 0;
+  const lines = chargeLines(b, i.categories, Math.max(0, serviceTotalPaise - taken)), freeUntilMs = moveFreeUntil(lines, i.scheduledAtMs, rules);
   return {
     bigger: isBiggerVisit(lines.map((l) => l.category)),
     freeUntilMs, free: i.nowMs <= freeUntilMs, serviceTotalPaise,
-    // A product already ordered for a service that came off is paid whole, at any time.
-    feePaise: ordered + lateChargePaise({ lines, scheduledAtMs: i.scheduledAtMs, nowMs: i.nowMs, by: "customer", rules }),
+    // The charge for a service taken off earlier is already agreed. It stays, and counts towards the highest charge of the visit.
+    feePaise: taken + lateChargePaise({ lines, scheduledAtMs: i.scheduledAtMs, nowMs: i.nowMs, by: "customer", rules, chargedPaise: taken }),
   };
 }
 

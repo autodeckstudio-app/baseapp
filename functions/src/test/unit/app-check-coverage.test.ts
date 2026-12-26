@@ -124,6 +124,7 @@ const ENFORCED = [
   "auth/setupCustomerProfile.ts",
   "auth/updateCustomerContact.ts",
   "booking/adminCancelBooking.ts",
+  "booking/removeBookingService.ts",
   "booking/cancelBooking.ts",
   "booking/createBooking.ts",
   "booking/getAvailability.ts",

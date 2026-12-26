@@ -108,8 +108,9 @@ export function canMoveFree(i: { lines: readonly Pick<RuleLine, "category">[]; s
  * The time rule: what a late cancel of the whole visit costs. Each service follows its own free time, so a wash is still
  * free on the evening before while the ceramic next to it is not. The highest charge for bigger work is for the visit.
  * An ordered product is left out: its half is settled by the order rule. When AutoDeck cancels there is never a charge.
+ * `chargedPaise`: already charged on this visit for a service taken off. It counts towards that highest charge.
  */
-export function lateChargePaise(i: { lines: readonly RuleLine[]; scheduledAtMs: number; nowMs: number; by: "customer" | "autodeck"; rules: BookingRuleSet }): number {
+export function lateChargePaise(i: { lines: readonly RuleLine[]; scheduledAtMs: number; nowMs: number; by: "customer" | "autodeck"; rules: BookingRuleSet; chargedPaise?: number }): number {
   if (i.by === "autodeck") return 0;
   let daily = 0, big = 0;
   for (const l of i.lines) {
@@ -117,7 +118,7 @@ export function lateChargePaise(i: { lines: readonly RuleLine[]; scheduledAtMs: 
     if (isBiggerService(l.category)) big += share(l.paidPricePaise, i.rules.bigLatePercent);
     else daily += share(l.paidPricePaise, i.rules.dailyLatePercent);
   }
-  return Math.min(daily, i.rules.dailyLateMaxPaise ?? daily) + Math.min(big, i.rules.bigLateMaxPaise);
+  return Math.min(daily, i.rules.dailyLateMaxPaise ?? daily) + Math.min(big, Math.max(0, i.rules.bigLateMaxPaise - (i.chargedPaise ?? 0)));
 }
 
 /** Paid before we order, up to the next whole rupee. */
@@ -147,7 +148,7 @@ export function orderChargePaise(i: OrderEnd): number {
  * One service comes off and at least one stays (owner, 26 Dec 2026). Small work comes off free at any time. Longer work held
  * a bay for hours, so late it costs the same as cancelling it alone. An ordered product follows the order rule instead.
  */
-export function removalChargePaise(i: { by: "customer" | "autodeck"; line: Pick<RuleLine, "category" | "paidPricePaise"> & { minutes: number }; order: Omit<OrderEnd, "by" | "rules" | "nowMs"> | null; scheduledAtMs: number; nowMs: number; rules: BookingRuleSet }): number {
+export function removalChargePaise(i: { by: "customer" | "autodeck"; line: Pick<RuleLine, "category" | "paidPricePaise"> & { minutes: number }; order: Omit<OrderEnd, "by" | "rules" | "nowMs"> | null; scheduledAtMs: number; nowMs: number; rules: BookingRuleSet; chargedPaise?: number }): number {
   if (i.order) return orderChargePaise({ ...i.order, by: i.by, nowMs: i.nowMs, rules: i.rules });
   return i.line.minutes <= i.rules.smallWorkMinutes ? 0 : lateChargePaise({ ...i, lines: [i.line] });
 }

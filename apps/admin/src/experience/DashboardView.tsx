@@ -60,6 +60,7 @@ export function needsYou({ counts: c, ready, refundsOwedText, garageQuote }: Wai
     group("Money", [
       !!c.unpaidDelivered && { title: c.toCollectPaise ? `${formatPaise(c.toCollectPaise)} to collect` : `${n(c.unpaidDelivered, "car", "cars")} to collect for`, sub: `${n(c.unpaidDelivered, "car", "cars")} went home unpaid`, href: "/payments?show=collect", action: "Collect", now: true },
       !!c.paymentsToConfirm && { title: `${n(c.paymentsToConfirm, "UPI payment", "UPI payments")} to confirm`, href: "/payments?show=check", action: "Confirm", now: true },
+      !!q.serviceRefunds && { title: `${n(q.serviceRefunds, "refund", "refunds")} to approve`, sub: "A service was taken off", href: "/bookings", action: "Approve", now: true },
       !!q.refundsSecondAdmin && { title: `${n(q.refundsSecondAdmin, "refund", "refunds")} to confirm`, href: "/payments?show=refunds", action: "Confirm", now: true },
       // Worked out upstream from the bookings that are loaded, so "Nothing needs you" is never said while money is owed.
       !!refundsOwedText && { title: "Refund to give", sub: refundsOwedText, href: "/bookings", action: "See" },

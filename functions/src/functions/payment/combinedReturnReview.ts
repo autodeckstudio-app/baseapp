@@ -3,7 +3,7 @@ import {isDeepStrictEqual} from 'node:util';
 import {onCall,HttpsError} from 'firebase-functions/v2/https';
 import {getFirestore} from 'firebase-admin/firestore';
 import {z} from 'zod';
-import type {Booking,Payment} from '@autodeck/core';
+import {removedFromPayment,type Booking,type Payment} from '@autodeck/core';
 import {extractUser,assertRole,assertStudio} from '../../middleware/auth.js';
 import {validate} from '../../middleware/validate.js';
 import {shouldEnforceAppCheck} from '../../lib/environment.js';
@@ -25,7 +25,7 @@ export const approveCombinedReturn=onCall(options,async request=>{
   if(token(plan)!==data.reviewToken)throw new HttpsError('failed-precondition','Return review changed. Read the fresh allocation.');
   const funding=await readCombinedFunding(db,tx,b!);if(plan.paidPaise!==funding.paidPaise||!isDeepStrictEqual(plan.entries,allocateCombinedReturn(funding.funding,plan.feePaise)))throw new HttpsError('failed-precondition','Funding changed. Do not approve a stale return.');combinedReturnTotals(plan);
   const reserves:{key:string;plan:Extract<ReservePlan,{ok:true}>}[]=[],manual:{ref:FirebaseFirestore.DocumentReference;key:string;paymentId:string}[]=[];
-  for(const e of plan.entries){if(e.returnPaise===0)continue;if(e.method==='razorpay_payment_link'){const payment=funding.sources.get(e.paymentId!);if(!payment)throw new HttpsError('failed-precondition','Original provider payment unavailable.');const reserve=await planReserveInTx(tx,db,{payment,amountPaise:e.returnPaise,reason:plan.reason,createdBy:user.uid,expectedBookingId:b!.id,expectedJobId:payment.jobId,combinedAllocationApproval:{entryKey:e.key}});if(!reserve.ok)throw new HttpsError('failed-precondition',reserve.reason);reserves.push({key:e.key,plan:reserve});}else if(e.paymentId){const marker=db.collection(COLLECTIONS.paymentEvents()).doc(`refund_${e.paymentId}`);if((await tx.get(marker)).exists)throw new HttpsError('failed-precondition','An existing manual return blocks approval.');manual.push({ref:marker,key:e.key,paymentId:e.paymentId});}}
+  for(const e of plan.entries){if(e.returnPaise===0)continue;if(e.method==='razorpay_payment_link'){const payment=funding.sources.get(e.paymentId!);if(!payment)throw new HttpsError('failed-precondition','Original provider payment unavailable.');const reserve=await planReserveInTx(tx,db,{payment,amountPaise:e.returnPaise,reason:plan.reason,createdBy:user.uid,expectedBookingId:b!.id,expectedJobId:payment.jobId,combinedAllocationApproval:{entryKey:e.key}});if(!reserve.ok)throw new HttpsError('failed-precondition',removedFromPayment(b!,payment.id).requestIds.length?'An earlier refund for this booking is still on its way. Try again when it has arrived.':reserve.reason);reserves.push({key:e.key,plan:reserve});}else if(e.paymentId){const marker=db.collection(COLLECTIONS.paymentEvents()).doc(`refund_${e.paymentId}`);if((await tx.get(marker)).exists)throw new HttpsError('failed-precondition','An existing manual return blocks approval.');manual.push({ref:marker,key:e.key,paymentId:e.paymentId});}}
   const entries=plan.entries.map(e=>{const r=reserves.find(candidate=>candidate.key===e.key);return{...e,requestId:r?r.plan.request.id:null};});
   for(const r of reserves)applyReserveInTx(tx,r.plan);
   const now=new Date().toISOString();for(const m of manual)tx.create(m.ref,{kind:'combined_manual_return_owed',paymentId:m.paymentId,bookingId:b!.id,entryKey:m.key,claimedBy:user.uid,claimedAt:now});

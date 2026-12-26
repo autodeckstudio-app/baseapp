@@ -63,7 +63,7 @@ export function InvoiceView(p: {
         </div>
         <div className="of-stack of-noprint">
           {sent ? <a className="of-btn" href={whatsappToCustomer(customerInvoiceMessage({ invoiceNumber: inv.invoiceNumber, totalPaise: inv.total, studioName: p.studioName }), customer?.phone)} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a> : null}
-          {INVOICE_PDF_ENABLED ? <button type="button" className="of-btn" disabled={pdfBusy || inv.pdfStatus !== "ready" || !sent} onClick={() => void downloadPdf()}>{pdfBusy ? "Opening" : "Download PDF"}</button> : null}
+          {INVOICE_PDF_ENABLED ? <button type="button" className="of-btn" disabled={pdfBusy || inv.pdfStatus !== "ready" || Boolean(inv.removedLines?.length) || !sent} onClick={() => void downloadPdf()}>{pdfBusy ? "Opening" : "Download PDF"}</button> : null}
           {pdfError ? <p className="of-error" role="alert">{pdfError}</p> : null}
           <Sec title="Payment">
             {pay === undefined ? <p className="of-soft" role="status">Checking payment</p> : (

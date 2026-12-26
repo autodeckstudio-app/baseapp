@@ -33,7 +33,3 @@ export function docSaveErrorMessage(err: unknown): string {
   return msg || "Could not save the document.";
 }
 
-export function daysLeftLabel(days: number): string {
-  return days < 0 ? "Expired" : days === 0 ? "Expires today" : `${days} day${days === 1 ? "" : "s"} left`;
-}
-

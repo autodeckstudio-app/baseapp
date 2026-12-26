@@ -39,6 +39,7 @@ export { getAvailability } from "./functions/booking/getAvailability.js";
 export { getStudioInfo } from "./functions/studio/getStudioInfo.js";
 export { createBooking } from "./functions/booking/createBooking.js";
 export { cancelBooking } from "./functions/booking/cancelBooking.js";
+export { removeBookingService, approveServiceRefund } from "./functions/booking/removeBookingService.js";
 export { adminCancelBooking, settleCancellationFee } from "./functions/booking/adminCancelBooking.js";
 export { getCustomerRecords, removeTestRecords, restoreTestRecords } from "./functions/office/test-records.js";
 export { purgeTestBookings } from "./functions/booking/purgeTestBookings.js";

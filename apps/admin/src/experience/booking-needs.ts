@@ -14,6 +14,7 @@ type NeedBooking = {
   noShowResolution?: string | null;
   paymentStatus?: string;
   advancePaidAt?: string | null;
+  serviceRefundWaiting?: boolean;
   rescheduleRequest?: { status?: string; requestedDate?: string } | null;
 };
 
@@ -25,6 +26,7 @@ export const waitsForPrice = (b: NeedBooking): boolean => b.priceOnRequest === t
 /** The one thing this booking needs from the office, or null. */
 export function bookingNeed(b: NeedBooking): string | null {
   if (noShowNeedsDecision(b)) return "Decide the refund";
+  if (b.serviceRefundWaiting) return "Approve the refund";
   if (b.scheduledAt && needsNewTime({ ...b, status: String(b.status), scheduledAt: b.scheduledAt })) return "Needs a new time";
   if (b.rescheduleRequest?.status === "pending") return "Asked for a new time";
   if (waitsForPrice(b)) return "Set a price";

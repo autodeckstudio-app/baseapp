@@ -13,7 +13,7 @@ import {
 } from "firebase/firestore";
 import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import { isBookingMissed, bookingMissedAt, type Booking, type CarStay } from "@autodeck/core";
+import { isBookingMissed, bookingMissedAt, type Booking, type CarStay, type RemovalTerms } from "@autodeck/core";
 
 export function customerBookingState(booking: Booking): Booking {
   return isBookingMissed(booking) ? { ...booking, status: "CANCELLED", cancelledAt: new Date(bookingMissedAt(booking.scheduledAt)).toISOString(), cancellationReason: "Auto-cancelled: vehicle did not arrive by studio close." } : booking;
@@ -119,6 +119,14 @@ export async function cancelBooking(
     "cancelBooking",
   );
   return (await fn({ bookingId, reason, customerContext: true })).data;
+}
+
+export type RemovalPreview = Pick<RemovalTerms, "serviceId" | "name" | "feePaise" | "refundPaise" | "totalPaise" | "duePaise">;
+
+/** One service off, the rest goes ahead. Without `seen` the server only works out the money; with it, the service comes off when the money is still the same. */
+export async function removeBookingService(bookingId: string, serviceId: string, seen?: RemovalPreview): Promise<RemovalPreview> {
+  const fn = httpsCallable<object, RemovalPreview>(functions, "removeBookingService");
+  return (await fn({ customerContext: true, bookingId, serviceId, ...(seen ? { expected: { feePaise: seen.feePaise, refundPaise: seen.refundPaise, totalPaise: seen.totalPaise } } : { preview: true }) })).data;
 }
 
 export async function rescheduleBooking(

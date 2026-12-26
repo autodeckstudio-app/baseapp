@@ -12,6 +12,7 @@ import { waitsForPrice } from "../experience/booking-needs";
 import { DropPriceRequest } from "./DropRequest";
 import { ChangeTime } from "./ChangeTime";
 import { CancelBookingPanel } from "./CancelBookingPanel";
+import { RemoveServicePanel } from "./RemoveServicePanel";
 import { StaffQuoteDraftPanel } from "./StaffQuoteDraftPanel";
 import { OfficeQuoteAnswer } from "./OfficeQuoteAnswer";
 import { NoShowPanel } from "./NoShowPanel";
@@ -107,6 +108,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         </section>
       ) : null}
 
+      <RemoveServicePanel booking={booking} job={job} />
       {cancelWaits ? cancel : null}
 
       {NO_SHOW_REVIEW_ENABLED && booking.status === "CANCELLED" && (booking as { missedAt?: string }).missedAt ? <NoShowPanel booking={booking} onError={onError} /> : null}
@@ -139,10 +141,11 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         ) : (<>
         <div className="of-kv"><span>{service?.name ?? "Service"}</span><span>{formatPaise(pb.basePrice)}</span></div>
         {pb.scopeAdjustment !== 0 && <div className="of-kv"><span>Size and scope</span><span>{formatPaise(pb.scopeAdjustment)}</span></div>}
+        {(pb.addOns ?? []).map((a) => <div className="of-kv" key={a.id}><span>{a.name}</span><span>{formatPaise(a.price)}</span></div>)}
         {typeof pb.membershipDiscount === "number" && Number.isFinite(pb.membershipDiscount) && (
           <div className="of-kv"><span>Club</span><span>-{formatPaise(pb.membershipDiscount)}</span></div>
         )}
-        <div className="of-kv"><span>Subtotal</span><span>{formatPaise(pb.subtotal)}</span></div>
+        {pb.subtotal !== pb.total ? <div className="of-kv"><span>Subtotal</span><span>{formatPaise(pb.subtotal)}</span></div> : null}
         {pb.roundOffPaise ? <div className="of-kv"><span>Round off</span><span>{formatPaise(pb.roundOffPaise)}</span></div> : null}
         {pb.tax > 0 ? <div className="of-kv"><span>{pb.taxDescription}</span><span>{formatPaise(pb.tax)}</span></div> : null}
         <div className="of-kv"><span>Total</span><span>{formatPaise(pb.total)}</span></div>

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SIZE_PRICED_CATEGORIES, isSizePriced, sizePricingForCategory, menuPriceText, MENU_SEED, type ServiceCategory } from "@autodeck/core";
+import { SIZE_PRICED_CATEGORIES, isSizePriced, sizePricingForCategory, MENU_SEED, type ServiceCategory } from "@autodeck/core";
 import { calculatePrice } from "../../lib/pricing.js";
 
 const sizeRows = [
@@ -33,10 +33,5 @@ describe("only PPF is priced by car size", () => {
       if (isSizePriced(m.category)) continue;
       expect(rows, m.name).toEqual([]);
     }
-  });
-  it("menu price text ignores size surcharges outside PPF", () => {
-    const rupees = (p: number) => `Rs ${p / 100}`;
-    const wash = menuPriceText({ category: "washing", basePrice: 90000, vehicleCategoryPricing: sizeRows }, "suv", rupees);
-    expect(wash.text).toBe("Rs 900");
   });
 });

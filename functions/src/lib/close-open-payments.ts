@@ -1,4 +1,4 @@
-// Cancelling never waits for an unpaid online payment (owner, 25 Dec 2026). The link is closed first so nobody can
+// Cancelling, or taking a service off, never waits for an unpaid online payment (owner, 25 Dec 2026). The link is closed first so nobody can
 // start paying a cancelled visit, then the visit is cancelled at once. A payment already on its way at the bank can
 // still arrive afterwards: the webhook records it on the cancelled visit and puts it in the Office refund list
 // (invoiceReviewNeeded), where only the admin can send it back. That is the one case where a refund comes up.
@@ -22,14 +22,14 @@ export const isOpenOnline = (p: Pick<Payment, "method" | "status">): boolean =>
 export async function closeOpenPayments(open: ReadonlyArray<Payment>, nowMs = Date.now()): Promise<string[]> {
   for (const p of open) {
     if (p.status === "processing" && nowMs - Date.parse(p.updatedAt) < JUST_PAID_MS) {
-      throw new HttpsError("failed-precondition", "The customer is paying right now. The booking is not cancelled. Try again in a few minutes.");
+      throw new HttpsError("failed-precondition", "The customer is paying right now. Nothing is changed. Try again in a few minutes.");
     }
     if (!p.razorpayPaymentLinkId) continue; // no link was ever sent, so there is nothing to close
     let outcome: string;
     try { outcome = (await getPaymentProvider().cancelPaymentLink(p.razorpayPaymentLinkId)).outcome; }
     catch (e) { outcome = "unverified"; logger.warn("Payment link could not be closed; a late payment goes to the refund list", { paymentId: p.id, error: e instanceof Error ? e.message : String(e) }); }
-    if (outcome === "already_paid") throw new HttpsError("failed-precondition", "The customer has just paid. The booking is not cancelled. Open it again to see the payment, then cancel.");
-    if (outcome === "in_progress") throw new HttpsError("unavailable", "The payment link is still closing. The booking is not cancelled. Try again in a moment.");
+    if (outcome === "already_paid") throw new HttpsError("failed-precondition", "The customer has just paid. Nothing is changed. Open the booking again to see the payment, then try again.");
+    if (outcome === "in_progress") throw new HttpsError("unavailable", "The payment link is still closing. Nothing is changed. Try again in a moment.");
   }
   return open.map((p) => p.id);
 }

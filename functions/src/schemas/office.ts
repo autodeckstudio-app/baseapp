@@ -60,6 +60,8 @@ export const officeQueueSchema = z.object({
   /** The car did not come and the booking is kept: the customer has not picked a new time yet. */
   waitingForTime: z.number().int().nonnegative(),
   refundsSecondAdmin: z.number().int().nonnegative(),
+  /** A customer took a service off a paid booking: the refund waits for a yes. */
+  serviceRefunds: z.number().int().nonnegative(),
   noShowsToResolve: z.number().int().nonnegative(),
   /** Customer-added protections (PPF, ceramic...) not checked yet, and up to 5 of their cars to open. */
   protectionsToCheck: z.number().int().nonnegative(),

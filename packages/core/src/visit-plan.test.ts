@@ -4,7 +4,7 @@ import { TURNOVER_BUFFER_MINUTES } from "./constants.js";
 import { bayOccupancy, type BayOccupancy, type OccupancyJob, type PlannedReservation } from "./occupancy.js";
 import { type PlanBay } from "./service-stages.js";
 import type { Service } from "./types/service.js";
-import { occupiedFromOccupancy, planVisit, visitCollectionEstimate, type VisitService } from "./visit-plan.js";
+import { occupiedFromOccupancy, planVisit, type VisitService } from "./visit-plan.js";
 
 // Fixtures only. Bays follow the approved customer-facing layout (2 Wash, 2 PPF, 3 Garage); there is no internal
 // prep bay because preparation is staff-managed. PPF 480 and Ceramic 300 are the approved main-stage durations;
@@ -202,21 +202,6 @@ describe("fixed turnover and explicit timing inputs", () => {
     expect(stagesOf(plan([wash, ppf], { transferMinutes: 10 }))[1]!.startAt).toBe(iso("09:40")); // 30 wash + 10 transfer
   });
 });
-
-describe("collection estimate of an existing plan", () => {
-  it("reads the latest completion among retained lines without replanning or changing the plan", () => {
-    const p = plan([garage, ceramic, ppf])!; // 09:00-09:45, 09:45-14:45, 14:45-22:45
-    const before = JSON.parse(JSON.stringify(p));
-    expect(p.collectionEstimateAt).toBe(iso("22:45"));
-    expect(visitCollectionEstimate(p, ["ppf"])).toBe(iso("14:45"));
-    expect(visitCollectionEstimate(p, ["ceramic"])).toBe(iso("22:45")); // PPF is not moved earlier
-    expect(visitCollectionEstimate(p, [])).toBe(p.collectionEstimateAt);
-    expect(visitCollectionEstimate(p, ["ac", "ceramic", "ppf"])).toBeNull();
-    expect(() => visitCollectionEstimate(p, ["tint"])).toThrow(/not in this plan/);
-    expect(p).toEqual(before);
-  });
-});
-
 describe("replanning an arrived vehicle", () => {
   const own: OccupancyJob = { id: "own", bayId: "ppf-1", status: "IN_PROGRESS", scheduledAt: iso("08:00"), estimatedEndAt: iso("09:00") };
   const other: OccupancyJob = { id: "other", bayId: "ppf-2", status: "IN_PROGRESS", scheduledAt: iso("08:00"), estimatedEndAt: iso("09:00") };

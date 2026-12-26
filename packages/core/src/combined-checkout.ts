@@ -14,10 +14,10 @@ export function combinedBreakdown<T extends{subtotal:number;pickupFee:number;dro
 
 /** Integrity check only: never substitute the snapshot for captured-payment evidence. */
 export function checkedCombinedPayment(snapshot:CombinedPaymentSnapshot,total:number):CombinedPaymentSnapshot{if(snapshot.heldAdvancePaise!==undefined){const held=snapshot.heldAdvancePaise,payNow=Math.min(held,total);if(snapshot.choice!=='advance20'||![2,3].includes(snapshot.version)||!Number.isSafeInteger(held)||held<=0||!Number.isSafeInteger(total)||total<0||snapshot.version===3&&total%100!==0||snapshot.totalPaise!==total||snapshot.payNowPaise!==payNow||snapshot.balancePaise!==total-payNow)throw Error('Combined payment snapshot needs review.');return{...snapshot}}const checked=snapshot.version===3?roundedCombinedCheckoutAmounts(total,snapshot.choice):combinedCheckoutAmounts(total,snapshot.choice);if(![2,3].includes(snapshot.version)||snapshot.version===3&&total%100!==0||snapshot.totalPaise!==checked.totalPaise||snapshot.payNowPaise!==checked.payNowPaise||snapshot.balancePaise!==checked.balancePaise)throw Error('Combined payment snapshot needs review.');return checked}
-/** The late fee for a service taken off stays on the bill as its own line, told apart by this prefix. */
+/** The cancellation charge for a service taken off stays on the bill as its own line, told apart by this prefix. */
 export const REMOVAL_FEE_PREFIX = "late_fee:";
 type ServicePrice = { subtotal: number; pickupFee: number; dropFee: number; membershipDiscount: number | null; taxRatePercent: number; addOns?: readonly { id: string; price: number }[] };
-/** Late fees already on the bill, with tax. They are kept whole and never charged a second fee. */
+/** Those charges already on the bill, with tax. They are kept whole and never charged a second time. */
 export function removalFeesPaise(pb: ServicePrice): number {
   const fees = (pb.addOns ?? []).filter((a) => a.id.startsWith(REMOVAL_FEE_PREFIX)).reduce((n, a) => n + a.price, 0);
   return fees + Math.round((fees * pb.taxRatePercent) / 100);

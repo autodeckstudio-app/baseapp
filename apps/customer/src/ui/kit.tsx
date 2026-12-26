@@ -434,36 +434,6 @@ export function Row({
   );
 }
 
-/** Photographic banner with the theme's hero-settle motion: one quiet
- *  scale-and-fade as it lands. Reduced-motion users get the still frame. */
-export function HeroImage({ source, aspect = 21 / 9 }: { source: ImageSourcePropType; aspect?: number }) {
-  const progress = useRef(new Animated.Value(1)).current;
-  const still = useReduceMotion();
-  useEffect(() => {
-    progress.stopAnimation();
-    progress.setValue(still ? 1 : 0);
-    if (still) return;
-    const entrance = Animated.timing(progress, {
-      toValue: 1,
-      duration: motion.duration.scene,
-      easing: Easing.bezier(0.22, 1, 0.36, 1),
-      useNativeDriver: Platform.OS !== "web",
-    });
-    entrance.start();
-    return () => { entrance.stop(); progress.stopAnimation(); };
-  }, [progress, still]);
-  const scale = progress.interpolate({ inputRange: [0, 1], outputRange: [motion.heroSettle.scale, 1] });
-  return (
-    <View style={{ width: "100%", aspectRatio: aspect, overflow: "hidden" }}>
-      <Animated.Image
-        source={source}
-        resizeMode="cover"
-        style={{ position: "absolute", top: 0, left: 0, width: "100%", height: "100%", ...(still ? {} : { opacity: progress, transform: [{ scale }] }) }}
-      />
-    </View>
-  );
-}
-
 /** A small inline action: plain underlined text, not a full-width button. For secondary actions that sit inside a row, such as View invoice. */
 export function LinkAction({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   return (

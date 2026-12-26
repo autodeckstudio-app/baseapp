@@ -34,7 +34,7 @@ export interface CarReportLinkState {
 }
 
 type JobIn = { id: string; status: string; sealedAt: string | null; createdAt: string; totalAmount?: number; lines?: { name: string }[] };
-type InvoiceIn = { jobId: string; status: string; total: number; lineItems?: { description?: string; serviceName?: string }[] };
+type InvoiceIn = { jobId: string; status: string; total: number; refundedPaise?: number; lineItems?: { description?: string; serviceName?: string }[] };
 type ProtectionIn = { kind: string; provider?: string | null; expiryDate: string | null; status: string; source?: string };
 
 const FEE = /^(pickup|drop) fee$/i;
@@ -63,7 +63,7 @@ export function buildCarReport(i: {
     .sort((a, b) => b.at.localeCompare(a.at));
   const visits = done.map(({ j, at }) => {
     const inv = i.invoices.find((x) => x.jobId === j.id && x.status !== "void" && x.status !== "draft");
-    const total = inv ? inv.total : typeof j.totalAmount === "number" && Number.isInteger(j.totalAmount) ? j.totalAmount : null;
+    const total = inv ? inv.total - (inv.refundedPaise ?? 0) : typeof j.totalAmount === "number" && Number.isInteger(j.totalAmount) ? j.totalAmount : null;
     return { date: at, services: servicesFor(j, inv), totalPaise: i.showPrices ? total : null };
   });
   const today = i.now.toISOString().slice(0, 10);

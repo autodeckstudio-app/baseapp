@@ -68,6 +68,20 @@ export const cancelBookingSchema = z.object({
   reason: z.string().min(1).max(500),
 }).strict();
 
+/** One service comes off a booking and the rest goes on. preview returns the numbers and writes nothing. */
+export const removeBookingServiceSchema = z.object({
+  customerContext: z.boolean().optional(),
+  bookingId: z.string().min(1).max(128),
+  serviceId: z.string().min(1).max(128),
+  preview: z.boolean().optional(),
+  /** Office only: waive = our side or goodwill, nothing is charged. */
+  feeAction: z.enum(["charge", "waive"]).optional(),
+  /** The numbers the person saw. If they are different now, nothing happens and they see the new ones. */
+  expected: z.object({ feePaise: z.number().int().nonnegative(), refundPaise: z.number().int().nonnegative(), totalPaise: z.number().int().nonnegative() }).strict().optional(),
+}).strict().refine((d) => d.preview === true || d.expected !== undefined, { message: "Check the amount first." });
+
+export const approveServiceRefundSchema = z.object({ bookingId: z.string().min(1).max(128), removalId: z.string().min(1).max(64) }).strict();
+
 export const requestAdvancePaymentSchema = z
   .object({
     bookingId: z.string().min(1),
@@ -102,4 +116,5 @@ export const decideBookingRescheduleRequestSchema = z.object({
 export type GetAvailabilityInput = z.infer<typeof getAvailabilitySchema>;
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
 export type CancelBookingInput = z.infer<typeof cancelBookingSchema>;
+export type RemoveBookingServiceInput = z.infer<typeof removeBookingServiceSchema>;
 export type RescheduleBookingInput = z.infer<typeof rescheduleBookingSchema>;

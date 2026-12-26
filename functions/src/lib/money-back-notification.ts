@@ -13,8 +13,8 @@ export function cancelMoneyText(after: AuditLog["after"]): string {
   const a = after ?? {};
   const back = paise(a["refundReviewPaise"]) || paise(a["returnReviewPaise"]) || paise(a["refundRequestedPaise"]) || paise(a["manualRefundDuePaise"]) || paise(a["refundPaise"]);
   const fee = a["feeStatus"] === "waived" ? 0 : paise(a["feePaise"]) || paise(a["cancellationFeePaise"]);
-  if (back) return `${rupees(back)} will come back to you${fee ? `, after the ${rupees(fee)} late cancellation fee` : ""}. We tell you when it is sent.`;
-  return fee ? `A ${rupees(fee)} late cancellation fee applies.` : "";
+  if (back) return `${rupees(back)} will come back to you${fee ? `, after the ${rupees(fee)} cancellation charge` : ""}. We tell you when it is sent.`;
+  return fee ? `A ${rupees(fee)} cancellation charge applies.` : "";
 }
 
 async function serviceLabel(db: Firestore, booking: Booking | undefined, serviceId: string | undefined): Promise<string> {
@@ -46,6 +46,20 @@ export async function joinedCancelNotification(db: Firestore, log: AuditLog, veh
     entityType: job.bookingId ? "Booking" : null,
     entityId: job.bookingId,
     dedupeKey: `service-cancelled-${job.id}`,
+  };
+}
+
+/** One service came off and the rest goes on. Whoever took it off, the customer reads the same facts. */
+export function serviceRemovedNotification(log: AuditLog, booking: Booking, vehicle: string): NotificationDraft {
+  const money = cancelMoneyText(log.after);
+  return {
+    userId: booking.customerId,
+    type: "service_changed",
+    title: "Service taken off",
+    body: [`${String(log.after?.["serviceName"] ?? "One service")} is off the booking for your ${vehicle}. The rest goes ahead.`, money].filter(Boolean).join(" "),
+    entityType: "Booking",
+    entityId: booking.id,
+    dedupeKey: `service-removed-${booking.id}-${String(log.after?.["removalId"] ?? log.id)}`,
   };
 }
 
