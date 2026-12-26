@@ -34,7 +34,7 @@ import type {
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
-import { timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, orderHasNoTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
+import { rulesOf, waitEndsAt, timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, orderHasNoTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface NotificationDraft {
@@ -255,12 +255,12 @@ export async function buildNotification(
         | undefined;
       // Skip if the customer already rescheduled or cancelled before this was processed.
       if (!booking || !needsNewTime(booking) || (log.metadata?.["scheduledAt"] && log.metadata["scheduledAt"] !== booking.scheduledAt)) return null;
-      const vehicle = await vehicleLabel(db, booking.vehicleId);
+      const vehicle = await vehicleLabel(db, booking.vehicleId), until = new Date(waitEndsAt(Date.parse(booking.waitingSince ?? booking.scheduledAt), rulesOf(booking))).toISOString();
       return {
         userId: booking.customerId,
         type: "booking_missed",
         title: "Your booking is kept",
-        body: `Your ${vehicle} did not come in on ${formatDateIST(booking.scheduledAt)}. Your booking stays. Pick a new time when you are ready.`,
+        body: `Your ${vehicle} did not come in on ${formatDateIST(booking.scheduledAt)}. Pick a new time by ${formatDateIST(until)}, it is free.`,
         entityType: "Booking",
         entityId: booking.id,
       };

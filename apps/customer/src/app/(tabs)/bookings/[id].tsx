@@ -40,7 +40,7 @@ import { getReview, submitReview } from "../../../lib/review-service";
 import { PickupCard } from "../../../ui/PickupCard";
 import { listenToInspection } from "../../../lib/inspection-service";
 import type { Booking, Service, ServiceJob, Payment, ApprovalRequest, Inspection } from "@autodeck/core";
-import { bookedTimePassed, bookingMissedAt, isBookingMissed, keptForNewTime, needsNewTime, visitPaid, isBookingLateToday, bookingCode } from "@autodeck/core";
+import { bookedTimePassed, bookingMissedAt, isBookingMissed, keptForNewTime, needsNewTime, noTimeYet, visitPaid, isBookingLateToday, bookingCode } from "@autodeck/core";
 import type * as BookingDevSample from "../../../lib/booking-dev-sample";
 // Dev-only sample data: required only under __DEV__ so production bundles never contain it (see metro.config.js and scripts/prod-bundle-guard.mjs).
 const devSample = __DEV__ ? (require("../../../lib/booking-dev-sample") as typeof BookingDevSample) : null;
@@ -362,7 +362,7 @@ export default function BookingDetailScreen() {
   if (!booking) return <Screen onBack={originBack}><Notice title="Booking not found" body="It may have been removed, or the link is stale." /></Screen>;
 
   const missed = isBookingMissed(booking);
-  const neverTimed = Boolean(booking.order && booking.waitingSince && booking.order.step !== "booked");
+  const neverTimed = noTimeYet(booking);
   // Work we order a product for: no time, no bay and no code until the product is here and a time is picked.
   const ordered = orderWords(booking);
   // The car did not come and the booking is kept until they pick a new time.
@@ -442,7 +442,7 @@ export default function BookingDetailScreen() {
     : liveStage && reachedNow !== "PENDING_VEHICLE" && booking.quoteStatus === "quoted" && !job?.visitId ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
     : liveStage && reachedNow !== "PENDING_VEHICLE" ? { picture: "live", title: liveMinutes ? `${liveMinutes} min to go` : liveStage.headline, big: !!liveMinutes, sub: liveMinutes ? liveStage.headline : stay && (jobStage(reachedNow)?.index ?? 0) < 3 ? `Goes home ${dayWords(stay.until, todayIST())}` : svc?.name ?? null, step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow), main: { label: "Message us", icon: "chat", onPress: () => router.navigate("/(tabs)/messages") } }
     : booking.status === "COMPLETED" ? { picture: "lit", title: "All done", sub: shareNote ?? displayDate, main: again, other: showOff }
-    : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: neverTimed ? "This was an order" : `${displayDate}, ${displayTime}`, main: again }
+    : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: neverTimed ? (booking.order ? "This was an order" : "Free check") : `${displayDate}, ${displayTime}`, main: again }
     : ordered ? { picture: "booked", title: ordered.title, sub: ordered.sub, ...(ordered.canPick ? { main: { label: "Pick a time", onPress: () => openReschedule() } } : resumeAllowed && booking.combinedPayment ? { main: { label: `Pay ${rupees(booking.combinedPayment.payNowPaise)}`, onPress: () => void resumePayment() } } : booking.status === "CONFIRMED" ? { main: { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } } : {}) }
     : booking.status === "PENDING" ? { picture: "booked", title: "Not confirmed yet", sub: `${displayDate}, ${displayTime}` }
     : waits ? { picture: "booked", title: booking.checkOf ? "Pick a time" : "Pick a new time", sub: booking.checkOf ? "Your free check" : booking.movedByUs ? "We could not take your car that day" : "Your booking is kept", main: booking.visitId ? { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } : { label: "Pick a time", onPress: () => openReschedule() } }

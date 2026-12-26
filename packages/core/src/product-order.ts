@@ -34,6 +34,9 @@ export function orderStep(items: readonly Pick<OrderItem, "state">[]): OrderItem
 
 /** An order that never had a time yet, so none can be late or missed. After a time was picked it is a booking like any other. */
 export const orderHasNoTime = (b: Ordered): boolean => Boolean(b.order && b.waitingSince && b.order.step !== "booked");
+/** No time was ever picked: an order, or a free check we gave. One they missed or we moved did have a time. */
+export const noTimeYet = (b: Ordered & Pick<Booking, "checkOf" | "missCount" | "movedByUs">): boolean =>
+  orderHasNoTime(b) || Boolean(b.checkOf && b.waitingSince && !b.missCount && !b.movedByUs);
 /** Everything is here and the customer can pick a time. */
 export const orderIsHere = (b: Ordered): boolean => orderHasNoTime(b) && b.order?.step === "here";
 /** The product is not here yet: no time can be picked. */

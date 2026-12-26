@@ -7,7 +7,7 @@ import { Row, Rows } from "../experience/office-kit";
 import { Chips } from "../experience/floor-view";
 import { Said, useSaving } from "../experience/use-saving";
 
-const TIMES = [["60", "1 hour"], ["120", "2 hours"], ["240", "Half day"], ["480", "Full day"]] as const;
+const TIMES = [["60", "1 h"], ["120", "2 h"], ["240", "Half day"], ["480", "Full day"]] as const;
 type Minutes = (typeof TIMES)[number][0];
 
 export function FreeCheck({ job, serviceName }: { job: ServiceJob; serviceName: string }) {

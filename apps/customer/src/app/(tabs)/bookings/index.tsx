@@ -155,7 +155,7 @@ export default function BookingsScreen() {
       // The car's own bill counts work agreed to during the visit; the booking keeps the first price.
       const word = ordered ? ordered.word : missed ? "Missed" : waits ? "Pick a time" : b.status === "COMPLETED" ? rupees(jobs.find((j) => j.bookingId === b.id)?.totalAmount ?? b.totalAmount) : b.status === "PENDING" && b.payMode === "online" ? "Pay to confirm" : STATUS[b.status];
       return <PanelRow key={b.id} testID="visit-row" onPress={() => router.push(`/(tabs)/bookings/${b.id}`)} mark={<View style={{ width: 40, height: 40, borderRadius: 11, overflow: "hidden" }}>{svc ? <ServicePhoto service={svc} height={40} width={40} /> : <CarThumb car={car} height={40} width={40} radius={0} />}</View>}
-        title={visitTitle(nameOf(b))} sub={[ordered ? ordered.title : waits ? "Kept for you" : dayAndTime(b), visitAlso(nameOf(b)), carList.length > 1 || !cars[b.vehicleId] ? carName(car) : null].filter(Boolean).join(", ")} {...(missed || b.status !== "COMPLETED" ? { word } : { value: word })} />;
+        title={visitTitle(nameOf(b))} sub={[ordered ? ordered.title : waits ? (b.checkOf ? "Free check, nothing to pay" : "Kept for you") : dayAndTime(b), visitAlso(nameOf(b)), carList.length > 1 || !cars[b.vehicleId] ? carName(car) : null].filter(Boolean).join(", ")} {...(missed || b.status !== "COMPLETED" ? { word } : { value: word })} />;
     })}
   </Panel>;
 

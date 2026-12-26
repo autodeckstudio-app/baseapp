@@ -45,8 +45,8 @@ function Item({ item, vendor, title, act, spent }: { item: OrderItem; vendor: Ve
         {waits ? <Day name="Expected here" value={day} onChange={setDay} disabled={busy} /> : null}
         {waits ? <button type="button" className="of-go" disabled={busy} onClick={() => go({ step: "ordered", ...(day ? { expectedDate: day } : {}) }, "Ordered. The customer is told.")}>{busy ? "Saving" : "Ordered"}</button> : null}
         {item.state === "ordered" ? <>
-          <div className="of-pair">
-            <Named name="Vendor's bill, ₹"><input className="of-field" inputMode="decimal" disabled={busy} value={bill} onChange={(e) => setBill(e.target.value)} placeholder="If you want it in Spending" /></Named>
+          <div className={bill.trim() ? "of-pair" : undefined}>
+            <Named name="Vendor's bill, ₹"><input className="of-field" inputMode="decimal" disabled={busy} value={bill} onChange={(e) => setBill(e.target.value)} placeholder="Optional, goes to Spending" /></Named>
             {bill.trim() ? <Named name="Paid by"><select className="of-field" disabled={busy} value={via} onChange={(e) => setVia(e.target.value as ExpensePaidVia)}>{Object.entries(SPENT_WITH).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></Named> : null}
           </div>
           <button type="button" className="of-go" disabled={busy || !billOk} onClick={received}>{busy ? "Saving" : "Product received"}</button>

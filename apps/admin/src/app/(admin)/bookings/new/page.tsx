@@ -1,5 +1,6 @@
 "use client";
 // Add a booking for a customer who called or messaged: the same day-and-window plan customers make in the app.
+import { productName } from "../../../../experience/order-desk";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FIRST_STUDIO_ID, VISIT_PROBLEM_MAX, VISIT_SERVICES_MAX, VISIT_WINDOW_ISSUE_TEXT, VISIT_WINDOW_LABEL, canPlanVisit, visitClash, isFreeInspection, type Service, type Vehicle, type VisitWindow } from "@autodeck/core";
@@ -83,7 +84,7 @@ export default function AddBookingPage() {
           <Sec title="Services">
             <div className="of-card of-write">
               <input className="of-field" type="search" aria-label="Find a service" placeholder="Type a service name" value={find} onChange={(e) => setFind(e.target.value)} />
-              {shown.map((s) => <Tick key={s.id} on={picked.includes(s.id)} disabled={!picked.includes(s.id) && picked.length >= VISIT_SERVICES_MAX} onChange={(on) => setPicked((old) => (on ? [...old, s.id] : old.filter((x) => x !== s.id)))} label={`${[s.brand, s.name].filter(Boolean).join(" ")}${isFreeInspection(s) ? ", free check-up first" : ""}`} />)}
+              {shown.map((s) => <Tick key={s.id} on={picked.includes(s.id)} disabled={!picked.includes(s.id) && picked.length >= VISIT_SERVICES_MAX} onChange={(on) => setPicked((old) => (on ? [...old, s.id] : old.filter((x) => x !== s.id)))} label={`${productName(s.name, s.brand ?? null)}${isFreeInspection(s) ? ", free check-up first" : ""}`} />)}
               {clash ? <p role="alert" className="of-error">{clash}</p> : null}
               {find.trim() && services && !shown.length ? <p className="of-soft">No service with that name.</p> : null}
             </div>
@@ -108,7 +109,7 @@ export default function AddBookingPage() {
               <Rows>
                 <Row title="Customer" end={customer?.name ?? "Not chosen"} tone="plain" />
                 <Row title="Car" end={vehicle?.registrationNumber ? formatPlate(vehicle.registrationNumber) : "Not chosen"} tone="plain" />
-                <Row title="Services" sub={names.join(", ")} end={picked.length || "Not chosen"} tone="plain" />
+                <Row title="Services" end={names.join(", ") || "Not chosen"} tone="plain" />
                 {toOrder.length ? null : <Row title="Day" sub={window ? VISIT_WINDOW_LABEL[window] : ""} end={day ? formatDayLong(day) : "Not chosen"} tone="plain" />}
               </Rows>
               {error ? <p className="of-error" role="alert">{error}</p> : null}

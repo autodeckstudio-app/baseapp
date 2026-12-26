@@ -5,7 +5,7 @@ import { carLook, customerKind, membershipCoveredLabel, onTheApp } from "@autode
 import { goBackOrTo, replaceWithoutCounting } from "../../../../lib/go-back";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { bookingCode, isBookingMissed, needsNewTime, orderHasNoTime, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
+import { bookingCode, isBookingMissed, needsNewTime, noTimeYet, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import {
   listenToBooking,
@@ -112,8 +112,8 @@ export default function BookingDetailPage() {
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
           <div className="of-facts-row">
-            <div className="of-card"><b>{orderWord(booking) ?? (isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? (booking.checkOf ? "Pick a time" : "Needs a new time") : statusLabel(booking.status))}</b><small>{orderHasNoTime(booking) ? "No time picked yet" : `${formatDayLong(booking.scheduledDate)}, ${formatTime(booking.scheduledAt)}`}</small></div>
-            <div className="of-card"><b>{waitsForPrice(booking) ? "No price yet" : formatPaise(booking.totalAmount)}</b><small>{waitsForPrice(booking) ? "They are waiting" : pay}</small></div>
+            <div className="of-card"><b>{orderWord(booking) ?? (isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? "Needs a new time" : statusLabel(booking.status))}</b><small>{noTimeYet(booking) ? "No time picked yet" : `${formatDayLong(booking.scheduledDate)}, ${formatTime(booking.scheduledAt)}`}</small></div>
+            <div className="of-card"><b>{waitsForPrice(booking) ? "No price yet" : formatPaise(booking.totalAmount)}</b><small>{waitsForPrice(booking) ? "They are waiting" : booking.checkOf && !booking.totalAmount ? "Free check" : pay}</small></div>
           </div>
           {booking.id===id&&booking.tenantId===claims?.tenantId&&booking.status==='COMPLETED'?<VisitFeedback target={{bookingId:booking.id}}/>:null}
           <BookingPanels booking={booking} job={job} service={service} bayName={bayName} onError={setError} />
@@ -127,7 +127,7 @@ export default function BookingDetailPage() {
           <Rows>
             <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub={customer ? customerKind(customer) : "Calls, visits, bills"} end="Open" />
             <Row title="Car size" end={statusLabel(booking.vehicleCategory)} tone="plain" />
-            {payment === undefined && job ? <Row title="Payment" end="Loading payment" tone="plain" /> : payment ? <Row title="Payment" sub={statusLabel(payment.method)} end={statusLabel(payment.status)} tone="plain" /> : <Row title="Payment" end={membershipCoveredLabel(booking) ?? (booking.paymentStatus === "partial" ? "Part paid" : "No payment started yet")} tone="plain" />}
+            {booking.checkOf && !booking.totalAmount ? null : payment === undefined && job ? <Row title="Payment" end="Loading payment" tone="plain" /> : payment ? <Row title="Payment" sub={statusLabel(payment.method)} end={statusLabel(payment.status)} tone="plain" /> : <Row title="Payment" end={membershipCoveredLabel(booking) ?? (booking.paymentStatus === "partial" ? "Part paid" : "No payment started yet")} tone="plain" />}
             {invoice ? <Row href={`/invoices/${invoice.id}`} title="Bill" sub={invoice.invoiceNumber ?? statusLabel(invoice.status)} end="Open" /> : null}
           </Rows>
           {job ? null : <p className="of-soft">The visit opens when the car is checked in.</p>}

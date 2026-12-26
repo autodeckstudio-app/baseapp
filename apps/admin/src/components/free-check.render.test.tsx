@@ -15,7 +15,7 @@ const press = (r: any, label: string) => act(async () => { r.root.findAll((n: an
 
 it('a finished visit gets one free check, for the work and time chosen, then a link to it', async () => {
   const r = await mount(job);
-  await press(r, 'Give a free check'); await press(r, 'Gold Coating'); await press(r, '2 hours'); await press(r, 'Give the free check');
+  await press(r, 'Give a free check'); await press(r, 'Gold Coating'); await press(r, '2 h'); await press(r, 'Give the free check');
   expect(calls).toEqual([{ jobId: 'j1', serviceId: 'coat', minutes: 120 }]);
   expect(r.root.findAllByType('a').map((a: any) => a.props.href)).toEqual(['/bookings/b9']);
 });

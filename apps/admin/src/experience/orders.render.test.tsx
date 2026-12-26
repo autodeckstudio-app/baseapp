@@ -61,7 +61,7 @@ it('ordered, then received, in one tap each', async () => {
 it("the vendor's bill goes to Spending with the same tap, and the order moves to the customer's other car", async () => {
   h.desk = { ...h.desk, orders: [{ ...order('b2', 'ordered'), plate: 'ZZ01' }] }; h.params = 'order=b2';
   const r = await mount();
-  const bill = r.root.findAll((n: any) => n.type === 'input' && n.props.placeholder === 'If you want it in Spending')[0];
+  const bill = r.root.findAll((n: any) => n.type === 'input' && n.props.placeholder === 'Optional, goes to Spending')[0];
   await act(async () => { bill.props.onChange({ target: { value: '4500' } }); });
   await press(r, 'Product received');
   expect(h.calls[0]).toMatchObject(['spent', expect.any(String), { amountPaise: 450_000, category: 'SUPPLIES', paidVia: 'UPI', vendor: 'Sample Films' }]);
