@@ -97,6 +97,12 @@ export const rescheduleBookingSchema = z.object({
   idempotencyKey: z.string().min(1).max(128),
 }).strict();
 
+/** The studio cannot take these cars on their day: each is asked for a new time. */
+export const askNewTimeSchema = z.object({
+  studioId: z.string().min(1),
+  bookingIds: z.array(z.string().min(1).max(128)).min(1).max(40),
+}).strict();
+
 export const requestBookingRescheduleSchema = z.object({
   customerContext: z.boolean().optional(),
   bookingId: z.string().min(1),

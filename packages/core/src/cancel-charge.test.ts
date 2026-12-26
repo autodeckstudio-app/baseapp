@@ -20,6 +20,11 @@ describe("late charge of a booking", () => {
     expect(terms(film, ["ppf"], 1).feePaise).toBe(500_000);
     expect(terms({ ...wash, bookingRules: BOOKING_RULES }, ["washing"], 1).feePaise).toBe(42_000);
   });
+  it("when AutoDeck asked for a new time, letting it go is free while it waits, and the rules return with the new time", () => {
+    const b = booking({ priceBreakdown: pb({ subtotal: 2_000_000 }), movedByUs: true, waitingSince: "2027-01-08T02:00:00Z" });
+    expect(terms(b, ["ceramic"], 1)).toMatchObject({ free: true, feePaise: 0 });
+    expect(terms({ ...b, waitingSince: null }, ["ceramic"], 1).feePaise).toBe(200_000);
+  });
   it("in a visit with several services each follows its own free time", () => {
     const b = booking({
       priceBreakdown: pb({ basePrice: 2_000_000, subtotal: 2_060_000, addOns: [{ id: "wash", name: "Wash", price: 60_000 }] as never }),

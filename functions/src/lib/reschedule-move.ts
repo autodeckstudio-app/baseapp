@@ -143,6 +143,7 @@ export async function runRescheduleMove(
       missedAt: null,
       missedForScheduledAt: null,
       waitingSince: null,
+      ...(freshBooking.movedByUs ? { movedByUs: false } : {}),
       ...(freshBooking.order ? { order: { ...freshBooking.order, step: "booked" as const } } : {}),
       ...(reservations.length ? { bayReservationIds: reservations.map((r) => r.id) } : freshBooking.bayReservationIds?.length ? { bayReservationIds: [] } : {}),
       updatedAt: now,

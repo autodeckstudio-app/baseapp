@@ -11,14 +11,15 @@ import { boardDays, boardOf, isGarageJob, intakeCard, isOnBoard, jobCard, visitC
 import { Board, Chips, Seg, VisitRows, type VisitRow } from "../../../experience/floor-view";
 import { IntakePanel, JobPanel, VisitPanel, type PanelJob } from "../../../experience/car-panels";
 import { Note } from "../../../experience/office-kit";
+import { CantDoPanel } from "../../../experience/CantDoPanel";
 import { bayLabel } from "../../../lib/bay-label";
-import { listenToBookings } from "../../../lib/bookings-service";
+import { askNewTime, listenToBookings } from "../../../lib/bookings-service";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { getExpectedVisits } from "../../../lib/office-queues";
 import { readAllVisitIntakes } from "../../../lib/visit-intake-service";
 import { getStudioConfig } from "../../../lib/studio-service";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { formatDate, formatPaise, formatPlate, studioToday } from "../../../lib/format";
+import { formatDate, formatDayLong, formatPaise, formatPlate, studioToday } from "../../../lib/format";
 import { JOBS_VIEW_KEY, parseSavedJobsView, type SavedJobsView } from "../../../lib/jobs-view-state";
 import { statusLabel } from "../../../lib/status-label";
 import { useRecords } from "../../../lib/use-labels";
@@ -49,6 +50,7 @@ export default function CarsPage() {
   const [limit, setLimit] = useState(PAGE);
   const [picked, setPicked] = useState<string | null>(null);
   const [read, setRead] = useState(false);
+  const [cantDo, setCantDo] = useState(false);
   useEffect(() => {
     const s = saved();
     if (s.view) setView(s.view);
@@ -57,7 +59,7 @@ export default function CarsPage() {
     if (s.source) setSource(s.source);
     // The bookings week grid and a new booking open a day with ?day=YYYY-MM-DD.
     const day = new URLSearchParams(window.location.search).get("day");
-    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) { setPicked(day); setView("board"); }
+    if (day && /^\d{4}-\d{2}-\d{2}$/.test(day)) { setPicked(day); setView("board"); setCantDo(new URLSearchParams(window.location.search).has("move")); }
     setRead(true);
   }, []);
   useEffect(() => { if (read) try { window.sessionStorage.setItem(JOBS_VIEW_KEY, JSON.stringify({ status, when, view, source })); } catch { /* storage unavailable: the view just resets */ } }, [read, status, when, view, source]);
@@ -143,6 +145,7 @@ export default function CarsPage() {
   const show = (kind: "job" | "visit" | "intake", id: string) => { setAt({ kind, id }); setOpen(true); };
   const jobAt = at?.kind === "job" ? withCars(all.filter((j) => j.parts.some((p) => p.id === at.id)), cars)[0] : undefined;
   const panelJob: PanelJob | null = jobAt ? { job: jobAt, quote: quoteOf(jobAt), customer: people[jobAt.customerId] ?? null, bay: bayLabel(jobAt.bayId, bays), covered: jobAt.parts.length === 1 ? membershipCoveredLabel(jobAt) : null } : null;
+  const bookedOn = all.flatMap((j) => (j.bookingId && !j.waitingSince && j.status === "PENDING_VEHICLE" && j.scheduledDate === day ? [j] : []));
   const visitAt = at?.kind === "visit" ? visits.rows?.find((v) => v.id === at.id) ?? null : null;
 
   const intakeAt = at?.kind === "intake" ? intakes.find((i) => i.id === at.id) ?? null : null;
@@ -165,6 +168,7 @@ export default function CarsPage() {
           {intakesFailed ? <Note title="Prices for several services could not load">Refresh to try again.</Note> : null}
           {lost.length ? <Note title={`${lost.length === 1 ? "One price has" : `${lost.length} prices have`} no car or customer any more`}>{lost.map((o) => `${o.customerName}, ${o.totalAmount === null ? "no price yet" : formatPaise(o.totalAmount)}`).join(". ")}</Note> : null}
           {visits.failed ? <Note title="Visits booked in the app could not load">Refresh to try again.</Note> : null}
+          {bookedOn.length ? <p className="of-tools-end"><button type="button" className="of-link" onClick={() => setCantDo(true)}>We can&rsquo;t do these</button></p> : null}
           {jobs ? <Board columns={columns} only={day === today ? undefined : "coming"} onOpen={(c: BoardCard) => show(c.visit ? "visit" : c.intake ? "intake" : "job", c.key)} /> : <p role="status" className="of-soft">Loading cars</p>}
         </>
       ) : (
@@ -182,6 +186,8 @@ export default function CarsPage() {
           {jobs ? <VisitRows rows={rows} more={found.length - rows.length} onOpen={(id) => show("job", id)} onMore={() => setLimit((n) => n + PAGE)} /> : <p role="status" className="of-soft">Loading visits</p>}
         </>
       )}
+      <CantDoPanel open={cantDo && !!jobs} dayLabel={formatDayLong(day)} onClose={() => setCantDo(false)} ask={(ids) => askNewTime(studioId, ids)}
+        cars={withCars(bookedOn, cars).map((j) => ({ bookingId: j.bookingId!, car: carName(j), sub: [people[j.customerId]?.name, workName(j)].filter(Boolean).join(", ") }))} />
       <JobPanel at={panelJob} open={open && at?.kind === "job"} now={now} onClose={() => setOpen(false)} />
       <IntakePanel key={intakeAt?.id ?? "none"} intake={intakeAt} car={intakeAt ? cars[intakeAt.vehicleId] ?? null : null} phone={intakeAt ? people[intakeAt.customerId]?.phone : null} open={open && at?.kind === "intake"} now={now} onClose={() => setOpen(false)} onAnswered={(next) => { const waits = next.status === "offered"; if (!waits) setOpen(false); setIntakes((old) => old.flatMap((i) => (i.id !== next.id ? [i] : waits ? [{ ...i, ...next }] : []))); }} />
       <VisitPanel visit={visitAt} car={visitAt ? cars[visitAt.vehicleId] ?? null : null} open={open && at?.kind === "visit"} onClose={() => setOpen(false)} onChanged={(v) => setVisits((old) => ({ ...old, rows: old.rows?.map((r) => (r.id === v.id ? v : r)) ?? null }))} />

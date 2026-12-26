@@ -48,6 +48,7 @@ export { adminCancelBooking, settleCancellationFee } from "./functions/booking/a
 export { getCustomerRecords, removeTestRecords, restoreTestRecords } from "./functions/office/test-records.js";
 export { purgeTestBookings } from "./functions/booking/purgeTestBookings.js";
 export { getNoShowResolution, recordNoShowContact, previewNoShowResolution, resolveNoShow } from "./functions/booking/noShowReview.js";
+export { askNewTime } from "./functions/booking/askNewTime.js";
 export { rescheduleBooking } from "./functions/booking/rescheduleBooking.js";
 export { requestBookingReschedule } from "./functions/booking/requestBookingReschedule.js";
 export { decideBookingRescheduleRequest } from "./functions/booking/decideBookingRescheduleRequest.js";

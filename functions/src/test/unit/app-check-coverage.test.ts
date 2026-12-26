@@ -280,6 +280,7 @@ const ENFORCED = [
   "studio/removeHoliday.ts",
   "studio/updateStudioSettings.ts",
   "studio/saveBookingRules.ts",
+  "booking/askNewTime.ts",
   "studio/upsertBay.ts",
   "vehicle/archiveVehicle.ts",
   "vehicle/createVehicle.ts",

@@ -265,6 +265,16 @@ export async function buildNotification(
       };
     }
 
+    case "booking.new_time_asked": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      if (!booking?.waitingSince || !booking.movedByUs) return null;
+      return {
+        userId: booking.customerId, type: "booking_missed", title: "We need to change your day",
+        body: `Sorry, we cannot take your ${await vehicleLabel(db, booking.vehicleId)} on ${formatDateIST(booking.scheduledAt)}. Pick a new time, or cancel and get everything back.`,
+        entityType: "Booking", entityId: booking.id,
+      };
+    }
+
     case "booking.rescheduled": {
       const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as
         | Booking

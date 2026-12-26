@@ -126,6 +126,7 @@ export type AuditAction =
   | "booking.reschedule_decided"
   | "booking.expired"
   | "booking.missed"
+  | "booking.new_time_asked"
   | "booking.standby_arrived"
   | "job.walkin_created"
   | "job.past_service_created"

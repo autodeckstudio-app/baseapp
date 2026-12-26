@@ -238,3 +238,10 @@ export async function decideBookingRescheduleRequest(
     "decideBookingRescheduleRequest",
   )(payload);
 }
+
+/** "We can't do these": each customer is asked for a new time. `left` are the ones that could not be changed, and why. */
+export async function askNewTime(studioId: string, bookingIds: string[]): Promise<{ asked: string[]; left: { bookingId: string; why: string }[] }> {
+  const { httpsCallable } = await import("firebase/functions");
+  const { functions } = await import("./firebase");
+  return (await httpsCallable<{ studioId: string; bookingIds: string[] }, { asked: string[]; left: { bookingId: string; why: string }[] }>(functions, "askNewTime")({ studioId, bookingIds })).data;
+}

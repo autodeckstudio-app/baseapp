@@ -178,6 +178,8 @@ export interface Booking {
   waitingSince?: string | null;
   missedAt?: string | null; // persisted by the 9pm scheduler; cleared on reschedule
   missedForScheduledAt?: string | null; // identifies the missed slot
+  /** AutoDeck could not take the car on its day and asked for a new time. While it waits, a cancel gives everything back. */
+  movedByUs?: boolean;
   /** Times the car did not come and the booking was kept. */
   missCount?: number;
   /** The booking and payment rules this booking was made under. Absent = made before 26 Dec 2026: the earlier fees apply. */

@@ -71,13 +71,15 @@ export interface RemovalTerms {
  * One service comes off and the rest goes on: the charge, the new bill and what goes back. `paidPaise` is what the
  * customer has paid and not been given back. Nobody who has not paid is charged, and nobody is charged more than they paid.
  */
-export function removalTerms(b: Pick<Booking, "bookingRules" | "serviceId" | "priceBreakdown" | "combinedPayment" | "order" | "totalAmount"> & { lines: readonly Line[] }, i: { serviceId: string; by: "customer" | "autodeck"; paidPaise: number; scheduledAtMs: number; nowMs: number }): RemovalTerms {
+export function removalTerms(b: Pick<Booking, "bookingRules" | "serviceId" | "priceBreakdown" | "combinedPayment" | "order" | "totalAmount" | "waitingSince" | "movedByUs"> & { lines: readonly Line[] }, i: { serviceId: string; by: "customer" | "autodeck"; paidPaise: number; scheduledAtMs: number; nowMs: number }): RemovalTerms {
+  // We could not take the car on its day: nothing the customer lets go now is charged.
+  const by = b.movedByUs && b.waitingSince ? "autodeck" : i.by;
   const line = b.lines.find((l) => l.serviceId === i.serviceId);
   if (!line) throw Error("That service is not on this booking.");
   const rules = rulesOf(b), rate = b.priceBreakdown.taxRatePercent || 0, net = linePaidPaise(b.priceBreakdown, b.serviceId, i.serviceId);
   const pricePaise = net + Math.round((net * rate) / 100), ordered = b.order?.items.some((x) => x.serviceId === i.serviceId) ?? false, small = !ordered && line.durationMinutes <= rules.smallWorkMinutes;
   // The highest charge is for the whole visit, so what a service taken off earlier cost counts towards it.
-  const charge = ordered ? (i.by === "autodeck" ? 0 : orderEndChargePaise(b, i.nowMs, i.serviceId)) : removalChargePaise({ by: i.by, line: { category: line.category, paidPricePaise: pricePaise, minutes: line.durationMinutes }, order: null, scheduledAtMs: i.scheduledAtMs, nowMs: i.nowMs, rules, chargedPaise: removalFeesPaise(b.priceBreakdown) });
+  const charge = ordered ? (by === "autodeck" ? 0 : orderEndChargePaise(b, i.nowMs, i.serviceId)) : removalChargePaise({ by, line: { category: line.category, paidPricePaise: pricePaise, minutes: line.durationMinutes }, order: null, scheduledAtMs: i.scheduledAtMs, nowMs: i.nowMs, rules, chargedPaise: removalFeesPaise(b.priceBreakdown) });
   const feePaise = Math.min(charge, Math.max(0, i.paidPaise));
   const next = priceWithoutService(b, i.serviceId, Math.round((feePaise * 100) / (100 + rate))), totalPaise = next.breakdown.total;
   return {

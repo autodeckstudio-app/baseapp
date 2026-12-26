@@ -25,7 +25,7 @@ export function hoursProblem(hours: OperatingHours[]): string | null {
   return null;
 }
 
-export type StudioOpen = "hours" | "off" | "bay" | "name" | "bill" | "office";
+export type StudioOpen = "hours" | "off" | "bay" | "rules" | "name" | "bill" | "office";
 export type Names = Record<string, string>;
 
 export function StudioView(p: { config: StudioConfig | null; error: string | null; changes: AuditLog[] | null; who: Names; labels: Names; onOpen: (o: StudioOpen) => void; onBay: (id: string) => void }) {
@@ -47,6 +47,7 @@ export function StudioView(p: { config: StudioConfig | null; error: string | nul
               <Rows>{c.bays.map((b) => <Row key={b.id} onPress={() => p.onBay(b.id)} title={b.name} sub={BAY_NAME[b.bayType]} end={b.active ? "In use" : "Not in use"} tone={b.active ? "plain" : "late"} />)}</Rows>
             </Sec>
             <Rows>
+              <Row onPress={() => p.onOpen("rules")} title="Booking rules" sub="Moving, cancelling, orders and prices" end="Open" />
               <Row onPress={() => p.onOpen("name")} title="Studio name" sub={c.name} end="Change" />
               <Row onPress={() => p.onOpen("bill")} title="Name and address on bills" sub={c.invoiceIssuer?.tradeName || "Not added yet"} end="Change" />
               <Row onPress={() => p.onOpen("office")} title="Office tools" sub="Complaint log, old records" end="Open" />
@@ -85,14 +86,16 @@ export function HoursPanel({ config, open, onClose, save }: { config: StudioConf
 
 export function DaysOffPanel({ days, open, onClose, add, remove }: { days: string[]; open: boolean; onClose: () => void; add: (day: string) => Promise<unknown>; remove: (day: string) => Promise<unknown> }) {
   const [day, setDay] = useState("");
+  const [added, setAdded] = useState<string | null>(null);
   const { busy, said, run } = useSaving();
   return (
     <SidePanel open={open} title="Days off" sub="Nobody can book on these" onClose={onClose}>
-      <form className="of-write of-write--wide" onSubmit={(e) => { e.preventDefault(); if (day && !busy) void run(() => add(day), "Added. Cars already booked that day stay booked.").then((ok) => { if (ok) setDay(""); }); }}>
+      <form className="of-write of-write--wide" onSubmit={(e) => { e.preventDefault(); if (day && !busy) void run(() => add(day), "Added. Nobody new can book that day.").then((ok) => { if (ok) { setAdded(day); setDay(""); } }); }}>
         <Named name="Closed on"><input type="date" className="of-field" disabled={busy} value={day} onChange={(e) => setDay(e.target.value)} /></Named>
         <button type="submit" className="of-go" disabled={busy || !day || days.includes(day)}>{busy ? "Saving" : "Add this day"}</button>
         <Said said={said} />
       </form>
+      {added && days.includes(added) ? <Rows><Row href={`/jobs?day=${added}&move=1`} title="Cars already booked that day" sub="Ask them for a new time" end="Open" /></Rows> : null}
       {days.length ? <Rows>{[...days].sort().map((d) => <Row key={d} onPress={() => { if (!busy) void run(() => remove(d), "Open again that day."); }} title={formatDayLong(d)} end="Open again" />)}</Rows> : null}
     </SidePanel>
   );
