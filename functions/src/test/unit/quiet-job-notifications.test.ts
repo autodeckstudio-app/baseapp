@@ -13,6 +13,12 @@ describe('quiet job-stage notifications',()=>{
   const {db}=fakeFirestore({jobs:{j:{customerId:'c',vehicleId:'v',bookingId:'b',status:'READY_FOR_DELIVERY'}},vehicles:{v:{model:'Nexon'}}});
   expect(await buildNotification(db,{action:'job.status_advanced',entityId:'j',after:{status:'READY_FOR_DELIVERY'}} as never)).toMatchObject({type:'job_completed',userId:'c',entityType:'Booking',entityId:'b'});
  });
+ it('a car that came late is told its new ready time, or the day it goes home',async()=>{
+  const late={action:'job.status_advanced',entityId:'j',after:{status:'VEHICLE_RECEIVED',readyAt:'2026-12-28T11:30:00.000Z'}} as never;
+  const say=async(job:object)=>(await buildNotification(fakeFirestore({jobs:{j:{customerId:'c',vehicleId:'v',bookingId:'b',status:'VEHICLE_RECEIVED',...job}},vehicles:{v:{model:'Nexon'}}}).db,late))?.body;
+  expect(await say({})).toMatch(/Nexon will be ready .*28 Dec at 05:00/);
+  expect(await say({stay:{days:3,until:'2026-12-30'}})).toMatch(/goes home .*30 Dec/);
+ });
  it('keeps unrelated bill notifications',async()=>{
   const {db}=fakeFirestore({invoices:{i:{id:'i',customerId:'c',invoiceNumber:'1',total:100}}});
   expect(await buildNotification(db,{action:'invoice.issued',entityId:'i'} as never)).toMatchObject({type:'invoice_issued'});

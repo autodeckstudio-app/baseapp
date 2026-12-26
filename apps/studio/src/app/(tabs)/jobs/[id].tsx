@@ -718,6 +718,8 @@ export default function JobDetailScreen() {
   // A product on order: nobody missed anything. The Office follows it, and a time is picked once it is here.
   const onOrder = waits && job.onOrder === true, coming = onOrder && (!booking || orderOnItsWay(booking));
   const late = !waits && bookedTimePassed(booking ?? { status: "CONFIRMED", scheduledAt: job.scheduledAt }, job.bookingId ? job.status : "WALK_IN", now);
+  // A gift was paid for by the person who gave it: nobody asks this customer for money.
+  const giftPaid = Boolean(booking?.giftId) && job.totalAmount === 0;
   const canTakePay = !isFreeCheck(job)&&!late&&!waits&&!job.visitId&&!job.cashReconciliationId&&!(MEMBERSHIP_SETTLEMENT_ENABLED && (membershipCoveredLabel(job) || (booking && membershipCoveredLabel(booking)))) && !job.combinedPayment && !cashConfirmLive && !payOptimistic && paymentRead === "ready" && (!payment || (payment.method === "cash" && ["failed","cancelled"].includes(payment.status))) && job.paymentStatus !== "paid" && job.status !== "CANCELLED";
   const canConfirmCash = !job.cashReconciliationId&&!cashConfirmLive && !payOptimistic && paymentRead === "ready" && payment &&
           payment.jobId === job.id &&
@@ -727,7 +729,7 @@ export default function JobDetailScreen() {
           payment.method === "cash";
   const toBill = () => (billRef.current as unknown as { scrollIntoView?: (o: object) => void } | null)?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   const payFirst = needsMoney && !quoteWorkHold;
-  const takePay = <Button label={UPI_RECORD_ENABLED ? "Take payment" : "Take cash"} disabled={quotePaymentHold} onPress={() => { void handleRecordCashPayment(); if (payFirst) toBill(); }} loading={paymentActionLoading} />;
+  const takePay = <Button label={giftPaid ? "Close the gift bill" : UPI_RECORD_ENABLED ? "Take payment" : "Take cash"} disabled={quotePaymentHold} onPress={() => { void handleRecordCashPayment(); if (payFirst) toBill(); }} loading={paymentActionLoading} />;
   const confirmCash = <Button label="I have the cash" onPress={() => { handleConfirmCashPayment(); if (payFirst) toBill(); }} loading={paymentActionLoading} />;
 
   // Finishing a part: say what is left, ask what was fitted, tick the rest, then on to the next part or the next step.
@@ -862,17 +864,17 @@ export default function JobDetailScreen() {
           </Text>
         )}
       {cashConfirm && cashConfirmLive ? <View style={{marginTop:spacing.md,gap:spacing.sm}}>
-        {UPI_RECORD_ENABLED && cashConfirm.mode === "record" && job ? <RecordPaymentFields totalPaise={job.totalAmount} method={payMethod} onMethod={setPayMethod} verified={payVerified} onVerified={setPayVerified} /> : null}
+        {UPI_RECORD_ENABLED && cashConfirm.mode === "record" && job && !giftPaid ? <RecordPaymentFields totalPaise={job.totalAmount} method={payMethod} onMethod={setPayMethod} verified={payVerified} onVerified={setPayVerified} /> : null}
 
-        {cashConfirm.mode === "confirm" ? <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Do you have the cash? This closes the payment and makes the bill.</Text> : UPI_RECORD_ENABLED && payMethod === "upi_manual" ? <Text style={{ fontSize: 12, lineHeight: 18, color: board.soft }}>The office checks the account. The bill stays unpaid until then.</Text> : UPI_RECORD_ENABLED ? null : <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Did the customer pay the full amount in cash?</Text>}
+        {giftPaid ? <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>A gift pays for this. Do not take any money.</Text> : cashConfirm.mode === "confirm" ? <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Do you have the cash? This closes the payment and makes the bill.</Text> : UPI_RECORD_ENABLED && payMethod === "upi_manual" ? <Text style={{ fontSize: 12, lineHeight: 18, color: board.soft }}>The office checks the account. The bill stays unpaid until then.</Text> : UPI_RECORD_ENABLED ? null : <Text style={{ fontSize: 14, lineHeight: 20, color: board.ink }}>Did the customer pay the full amount in cash?</Text>}
         {cashError ? <Text accessibilityRole="alert" style={{color: colors.textPrimary}}>{cashError}</Text> : null}
-        <Button label={cashConfirm.mode === "record" && UPI_RECORD_ENABLED && payMethod === "upi_manual" ? "They paid, tell the office" : cashConfirm.mode === "record" ? `Save ${formatPaise(job.totalAmount)} cash` : "Yes, I have it"} onPress={() => void performCashAction(cashConfirm.armId)} loading={paymentActionLoading} />
+        <Button label={giftPaid ? "Close the bill" : cashConfirm.mode === "record" && UPI_RECORD_ENABLED && payMethod === "upi_manual" ? "They paid, tell the office" : cashConfirm.mode === "record" ? `Save ${formatPaise(job.totalAmount)} cash` : "Yes, I have it"} onPress={() => void performCashAction(cashConfirm.armId)} loading={paymentActionLoading} />
         <Button label="Cancel" variant="secondary" disabled={paymentActionLoading} onPress={() => { setCashConfirm(null); setCashError(null); }} />
       </View> : null}
       </Box>
       {job.status !== "READY_FOR_DELIVERY" || job.paymentStatus === "paid" ? null : isFreeCheck(job) ? <Text style={{ fontSize: 13, color: board.soft }}>A free check. Nothing to pay.</Text> : job.totalAmount > 0 && ADMIN_APPROVAL_ENABLED
         ? <View style={{ display: cashConfirmLive ? "none" : "flex" }}><Box><PayLaterAsk key={`later:${job.id}`} job={job} /></Box></View>
-        : <Text style={{ fontSize: 13, color: board.soft }}>{MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && job.totalAmount === 0 ? "Close the Club visit before giving the car back." : "Take the full payment before giving the car back."}</Text>}
+        : <Text style={{ fontSize: 13, color: board.soft }}>{MEMBERSHIP_SETTLEMENT_ENABLED && booking?.membershipWashUsed && job.totalAmount === 0 ? "Close the Club visit before giving the car back." : giftPaid ? "A gift pays for this. Nothing to take." : "Take the full payment before giving the car back."}</Text>}
           </View>
         </Block></View>
   );

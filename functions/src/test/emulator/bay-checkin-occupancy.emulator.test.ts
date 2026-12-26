@@ -330,6 +330,9 @@ describe("a car that comes late", () => {
     const read = async (id: string) => (await db.collection(COLLECTIONS.jobs()).doc(id).get()).data() as ServiceJob;
     expect(Date.parse((await read(lateId)).estimatedEndAt)).toBeGreaterThanOrEqual(now + 60 * 60000);
     expect((await read(earlyId)).estimatedEndAt).toBe(told);
+    // Only the late one is told about it.
+    const logged = async (id: string) => (await db.collection("auditLog").where("entityId", "==", id).get()).docs.map((d) => d.data()["after"]?.readyAt).find(Boolean);
+    expect([await logged(lateId), await logged(earlyId)]).toEqual([(await read(lateId)).estimatedEndAt, undefined]);
   });
 });
 

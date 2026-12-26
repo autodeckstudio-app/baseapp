@@ -307,6 +307,18 @@ export async function buildNotification(
 
     case "job.status_advanced": {
       const nextStatus = (log.after?.["status"] as string | undefined) ?? null;
+      // They came late, so the car is ready later than we first said.
+      const readyAt = log.after?.["readyAt"];
+      if (nextStatus === "VEHICLE_RECEIVED" && typeof readyAt === "string") {
+        const late = (await db.collection(COLLECTIONS.jobs()).doc(log.entityId).get()).data() as ServiceJob | undefined;
+        if (!late || late.status === "CANCELLED") return null;
+        const until = late.stay?.until;
+        return {
+          userId: late.customerId, type: "job_delayed", title: "Your car is with us",
+          body: `We started later than booked, so your ${await vehicleLabel(db, late.vehicleId)} ${until ? `goes home ${formatDateIST(`${until}T06:30:00Z`)}` : `will be ready ${formatDateIST(readyAt)} at ${formatTimeIST(readyAt)}`}.`,
+          entityType: late.bookingId ? "Booking" : null, entityId: late.bookingId,
+        };
+      }
       // Owner-approved quiet job updates: all stages remain in the app,
       // only ready status notifies. Delay needs its own customer-time source.
       if (nextStatus !== "READY_FOR_DELIVERY") return null;

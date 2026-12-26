@@ -235,6 +235,8 @@ export const advanceJobStatus = onCall(
       // non-overlapping booking or an expired no-show. The holding job is
       // named for the operator; it is never auto-closed here.
       let newReady: Partial<Pick<ServiceJob, "estimatedEndAt" | "estimatedEndDate" | "stay">> = {}, newReadyTime: string | null = null;
+      /** Set when the car came late enough to move its ready time by half an hour or more: the customer is told. */
+      let tellReadyAt: string | null = null;
       if (nextStatus === "VEHICLE_RECEIVED" && freshJob.bayId) {
         // Serialize on the deterministic bayLocks document. Unlike assignBay's
         // read-only touch, this WRITES the lock so two concurrent check-ins for
@@ -282,6 +284,7 @@ export const advanceJobStatus = onCall(
           const estimatedEndDate = utcToLocalDate(effectiveEnd, config.timezone);
           newReady = { estimatedEndAt: effectiveEnd.toISOString(), estimatedEndDate, ...(freshJob.stay ? { stay: carStay(freshJob.stay.days, utcToLocalDate(new Date(now), config.timezone), estimatedEndDate, config) } : {}) };
           newReadyTime = utcToLocalTime(effectiveEnd, config.timezone);
+          if (effectiveEnd.getTime() - Date.parse(freshJob.estimatedEndAt) >= 30 * 60_000) tellReadyAt = effectiveEnd.toISOString();
         }
         const holder = bayJobsSnap.docs
           .map((d) => ({ ...(d.data() as ServiceJob), id: d.id }))
@@ -677,7 +680,7 @@ export const advanceJobStatus = onCall(
         user,
         studioId: freshJob.studioId,
         before: { status: freshJob.status },
-        after: { status: nextStatus, ...(nextStatus === "DELIVERED" && jobDuePaise(freshJob) > 0 ? { toCollectPaise: jobDuePaise(freshJob) } : {}) },
+        after: { status: nextStatus, ...(tellReadyAt ? { readyAt: tellReadyAt } : {}), ...(nextStatus === "DELIVERED" && jobDuePaise(freshJob) > 0 ? { toCollectPaise: jobDuePaise(freshJob) } : {}) },
       });
 
       return { previousStatus: freshJob.status, newStatus: nextStatus };
