@@ -13,6 +13,7 @@ import { Icon } from "./Icon";
 import { Fold, Named, Note, Row, Rows, Sec, Tick } from "./office-kit";
 import { EMPTY_SERVICE, draftFromService, toServicePayload, promoteEnquiryDraft, type ServiceDraft, type ServicePayload } from "./services-draft";
 import { CATEGORY_NAME } from "./service-kind-names";
+import { isShelfProduct } from "./OrdersView";
 import { SidePanel } from "./SidePanel";
 
 // Same order the customer app shows.
@@ -232,6 +233,7 @@ export function ServicesView(p: {
               {draft.internalNotes ? <Named name="Notes"><textarea className="of-field" rows={3} value={draft.internalNotes} readOnly /></Named> : null}
             </Fold>
             {result && !result.ok && draft.name ? <p className="of-error">{result.problem}</p> : null}
+            {live && isShelfProduct(live) ? <Rows><Row href={`/orders?product=${encodeURIComponent(live.id)}`} title="Stock and vendor" sub="On the shelf, tell me at, what it costs us" end="Open" /></Rows> : null}
             {live ? <Rows>{sure
               ? <Row onPress={() => { if (!p.busy) { p.onToggle(live); shut(); } }} title={live.active ? "Take it off the menu?" : "Put it back on the menu?"} sub="Live after you publish. Past bookings and bills stay." end={live.active ? "Yes, take off" : "Yes, put back"} tone={live.active ? "late" : "act"} />
               : <Row onPress={() => setSure(true)} title={live.active ? "On the menu" : "Not on the menu"} end={live.active ? "Take off" : "Put back"} />}</Rows> : null}

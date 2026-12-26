@@ -1,11 +1,11 @@
 "use client";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
-import { carLook, customerKind, membershipCoveredLabel } from "@autodeck/core";
+import { carLook, customerKind, membershipCoveredLabel, onTheApp } from "@autodeck/core";
 
 import { goBackOrTo, replaceWithoutCounting } from "../../../../lib/go-back";
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { bookingCode, isBookingMissed, needsNewTime, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
+import { bookingCode, isBookingMissed, needsNewTime, orderHasNoTime, type Booking, type ServiceJob, type Payment, type Invoice, type ApprovalRequest, type Customer, type Vehicle, type Service } from "@autodeck/core";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import {
   listenToBooking,
@@ -21,9 +21,10 @@ import { getStudioConfig } from "../../../../lib/studio-service";
 import Link from "next/link";
 import { ExtraWork } from "../../../../components/ExtraWork";
 import { CarPic, Head, Note, Reach, Row, Rows } from "../../../../experience/office-kit";
+import { TellHere } from "../../../../experience/tell-customer";
 import { BookingPanels } from "../../../../components/BookingPanels";
 import { formatPaise, formatPlate, formatDayLong, formatTime } from "../../../../lib/format";
-import { waitsForPrice } from "../../../../experience/booking-needs";
+import { orderWord, waitsForPrice } from "../../../../experience/booking-needs";
 import { statusLabel } from "../../../../lib/status-label";
 
 export default function BookingDetailPage() {
@@ -111,7 +112,7 @@ export default function BookingDetailPage() {
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
           <div className="of-facts-row">
-            <div className="of-card"><b>{isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? "Needs a new time" : statusLabel(booking.status)}</b><small>{formatDayLong(booking.scheduledDate)}, {formatTime(booking.scheduledAt)}</small></div>
+            <div className="of-card"><b>{orderWord(booking) ?? (isBookingMissed(booking) ? "Missed" : needsNewTime(booking) ? "Needs a new time" : statusLabel(booking.status))}</b><small>{orderHasNoTime(booking) ? "No time picked yet" : `${formatDayLong(booking.scheduledDate)}, ${formatTime(booking.scheduledAt)}`}</small></div>
             <div className="of-card"><b>{waitsForPrice(booking) ? "No price yet" : formatPaise(booking.totalAmount)}</b><small>{waitsForPrice(booking) ? "They are waiting" : pay}</small></div>
           </div>
           {booking.id===id&&booking.tenantId===claims?.tenantId&&booking.status==='COMPLETED'?<VisitFeedback target={{bookingId:booking.id}}/>:null}
@@ -121,6 +122,8 @@ export default function BookingDetailPage() {
         <div className="of-stack">
           <div className="of-stand"><CarPic look={carLook(vehicle)} view="three" /></div>
           <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
+          <TellHere about={[booking.id, job?.id]} onApp={customer ? onTheApp(customer) : undefined} />
+          {booking.order && booking.status === "CONFIRMED" && booking.order.step !== "booked" ? <Rows><Row href={`/orders?order=${encodeURIComponent(booking.id)}`} title="Order" sub={booking.order.items.map((i) => i.name).join(", ")} end="Open" /></Rows> : null}
           <Rows>
             <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub={customer ? customerKind(customer) : "Calls, visits, bills"} end="Open" />
             <Row title="Car size" end={statusLabel(booking.vehicleCategory)} tone="plain" />

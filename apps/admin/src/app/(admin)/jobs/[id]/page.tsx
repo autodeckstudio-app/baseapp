@@ -8,7 +8,7 @@ import{useVisitBill}from'../../../../lib/use-visit-bill';
 import{visitFundingLabel}from'@autodeck/core';
 import{VisitCharges}from"../../../../components/VisitCharges";
 import {useSharedVisit} from "../../../../lib/use-shared-visit";
-import { carLook, customerKind, visitReviewedServiceStage } from "@autodeck/core";
+import { carLook, customerKind, onTheApp, visitReviewedServiceStage } from "@autodeck/core";
 import{VisitFeedback}from"../../../../components/VisitFeedback";
 import{CashReconciliationPanel}from "../../../../components/CashReconciliationPanel";
 import{CASH_RECONCILIATION_ENABLED}from "../../../../lib/backend-features";
@@ -37,6 +37,7 @@ import { listenToJob, getWarrantyForJob, listenToInspectionForJob } from "../../
 import { listenToBooking, listenToApprovalsForJob, listenToPaymentForJob, listenToInvoiceForJob, getCustomer, getVehicle, getService } from "../../../../lib/bookings-service";
 import { getStudioConfig } from "../../../../lib/studio-service";
 import { ExtraWork } from "../../../../components/ExtraWork";
+import { TellHere } from "../../../../experience/tell-customer";
 import { CarPic, Fold, Head, Note, Reach, Row, Rows, Sec } from "../../../../experience/office-kit";
 import { formatPaise, formatPlate, formatDateTime, formatDate } from "../../../../lib/format";
 import { statusLabel } from "../../../../lib/status-label";
@@ -234,6 +235,7 @@ export default function JobDetailPage() {
         <div className="of-stack">
           <div className="of-stand"><CarPic look={carLook(vehicle ?? job.vehicleSnapshot)} view="three" /></div>
           <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
+          <TellHere about={[job.id, job.bookingId]} onApp={customer ? onTheApp(customer) : undefined} />
           <Rows>
             <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub={[customer ? customerKind(customer) : "", job.isWalkIn ? "Came without booking" : "Booked"].filter(Boolean).join(", ")} end="Open" />
             <Row title="Started" end={job.status === "STANDBY" ? "Waiting" : formatDateTime(job.scheduledAt)} tone="plain" />

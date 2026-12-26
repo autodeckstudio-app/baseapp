@@ -73,7 +73,7 @@ export const SHARED: readonly Key[] = [
 /** Never touched: the studio itself, its team, stock, prices, day closes, the activity log, and what the payment company sent. */
 export const KEPT: readonly Key[] = [
   "tenants", "webVitals", "carRequests", "routingUsage", "staffAlerts", "membershipPlans", "services", "employees", "attendance", "staffAccessRequests",
-  "staffPins", "expenses", "inventoryItems", "inventoryTxns", "dailyClosings", "gallery", "stories", "offers", "giftAttempts", "studioConfig",
+  "staffPins", "expenses", "inventoryItems", "inventoryTxns", "productStock", "productSupply", "vendors", "dailyClosings", "gallery", "stories", "offers", "giftAttempts", "studioConfig",
   "cleanupSnapshots", "auditLog", "invoiceCounters", "paymentEvents", "shopRateLimits", "storeProducts", "storeSettings", "storeCounters", "rateLimits",
   "bayLocks", "carListingSubmissions", "cashReconciliationAttempts", "cashReconciliations", "catalogueCustomerSnapshots", "catalogueDrafts",
   "catalogueNativeDescriptionOperations", "catalogueNativeDescriptionReviews", "cataloguePanelOperations", "cataloguePanelStates", "cataloguePublishLocks",

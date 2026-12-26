@@ -6,7 +6,7 @@
 // cancel/settle callables inside CancelBookingPanel.
 import { useEffect, useRef, useState } from "react";
 import type { Booking, ServiceJob, Service } from "@autodeck/core";
-import { bookedTimePassed, keptForNewTime, needsNewTime, formatDuration, intentKey } from "@autodeck/core";
+import { bookedTimePassed, keptForNewTime, needsNewTime, orderHasNoTime, orderOnItsWay, formatDuration, intentKey } from "@autodeck/core";
 import { adminCancelBooking, setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
 import { waitsForPrice } from "../experience/booking-needs";
 import { DropPriceRequest } from "./DropRequest";
@@ -22,7 +22,7 @@ import { formatPaise, formatDayLong, formatTime } from "../lib/format";
 
 export function BookingPanels({ booking, job, service, bayName, onError, compact = false }: { booking: Booking; job: ServiceJob | null; service: Service | null; bayName: string; onError: (m: string | null) => void; compact?: boolean }) {
   const setError = onError;
-  const pb = booking.priceBreakdown;
+  const pb = booking.priceBreakdown, noTime = orderHasNoTime(booking);
   const [quoteRupees, setQuoteRupees] = useState("");
   const [decisionBusy, setDecisionBusy] = useState(false);
   const [decisionNote, setDecisionNote] = useState("");
@@ -73,13 +73,13 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
 
   return (
     <>
-      <BookingReference compact={compact} title={compact?"Original booking slot":"Slot"}>
+      {noTime ? null : <BookingReference compact={compact} title={compact?"Original booking slot":"Slot"}>
         <div className="of-kv"><span>Date</span><span>{formatDayLong(booking.scheduledDate)}</span></div>
         <div className="of-kv"><span>Time</span><span>{formatTime(booking.scheduledAt)} to {formatTime(booking.estimatedEndAt)}</span></div>
         <div className="of-kv"><span>Length</span><span>{formatDuration(booking.durationMinutes)}</span></div>
         {needsNewTime(booking) ? null : <div className="of-kv"><span>Bay</span><span>{bayName || "Assigned bay"}</span></div>}
         {booking.rescheduleCount > 0 && <div className="of-kv"><span>Moved</span><span>{booking.rescheduleCount} {booking.rescheduleCount === 1 ? "time" : "times"}</span></div>}
-      </BookingReference>
+      </BookingReference>}
 
       {booking.rescheduleRequest ? (
         <section className="of-card of-block">
@@ -100,10 +100,10 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
         </section>
       ) : null}
 
-      {!compact && job?.status === "PENDING_VEHICLE" && booking.status === "CONFIRMED" && !job.visitId ? (
+      {!compact && job?.status === "PENDING_VEHICLE" && booking.status === "CONFIRMED" && !job.visitId && !orderOnItsWay(booking) ? (
         <section className="of-card of-block">
-          <span className="of-label">{needsNewTime(booking) ? "Did not come" : bookedTimePassed(booking, job.status) ? "Running late" : "Change the time"}</span>
-          <p className="of-soft">{needsNewTime(booking) ? "The booking is kept until they pick a new time. They can do it in the app, or you pick it here." : bookedTimePassed(booking, job.status) ? keptForNewTime(booking) ? "Not here yet. If it does not come today, the booking waits for a new time." : "Not here yet. If it does not come by closing time, the booking ends by itself." : "Coming later? Move it to another time."}</p>
+          <span className="of-label">{noTime ? "Pick a time" : needsNewTime(booking) ? "Did not come" : bookedTimePassed(booking, job.status) ? "Running late" : "Change the time"}</span>
+          <p className="of-soft">{noTime ? "The product is here. They pick a time in the app, or you pick it here." : needsNewTime(booking) ? "The booking is kept until they pick a new time. They can do it in the app, or you pick it here." : bookedTimePassed(booking, job.status) ? keptForNewTime(booking) ? "Not here yet. If it does not come today, the booking waits for a new time." : "Not here yet. If it does not come by closing time, the booking ends by itself." : "Coming later? Move it to another time."}</p>
           <ChangeTime job={job} />
         </section>
       ) : null}

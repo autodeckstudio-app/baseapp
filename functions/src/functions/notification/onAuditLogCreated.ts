@@ -14,6 +14,7 @@ import { onDocumentCreated } from "firebase-functions/v2/firestore";
 import { getFirestore } from "firebase-admin/firestore";
 import type { AuditLog, Notification } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
+import { withWords } from "../../lib/customer-words.js";
 import { giveEarnedGifts } from "../../lib/earned-gifts.js";
 import { buildNotification, buildStaffAlerts } from "../../lib/notification-events.js";
 
@@ -55,7 +56,7 @@ export const onAuditLogCreated = onDocumentCreated(
       };
 
       try {
-        await db.collection(COLLECTIONS.notifications()).doc(notificationId).create(notification);
+        await db.collection(COLLECTIONS.notifications()).doc(notificationId).create(await withWords(db, notification));
       } catch (err) {
         const code = (err as { code?: number }).code;
         if (code === FIRESTORE_ALREADY_EXISTS) continue;

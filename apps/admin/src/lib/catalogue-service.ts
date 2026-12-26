@@ -4,6 +4,7 @@ import { alignedCustomerServices } from "@autodeck/core";
 import { httpsCallable } from "firebase/functions";
 import type {
   Service,
+  Supply,
   ServiceCategory,
   VehicleCategory,
   VehicleCategoryPricing,
@@ -21,6 +22,12 @@ export async function getServiceCatalogue(category?: ServiceCategory): Promise<S
   );
   const result = await fn(category !== undefined ? { category } : {});
   return alignedCustomerServices(result.data.services).filter(s=>s.catalogueEntryKind!=='enquiry');
+}
+
+/** What must be ordered first: counted products with none free. Everything else is booked for a time. */
+export async function mustOrderIds(): Promise<string[]> {
+  const { supply } = (await httpsCallable<object, { supply?: Record<string, Supply> }>(functions, "getServiceCatalogue")({})).data;
+  return Object.keys(supply ?? {}).filter((id) => supply?.[id] === "order");
 }
 
 // The callable returns active services only. Hidden ones are read directly so the

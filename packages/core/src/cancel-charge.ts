@@ -6,15 +6,18 @@ import { freeHours, lateChargePaise, moveFreeUntil, rulesOf, type BookingRuleSet
 import { isBiggerService, isBiggerVisit } from "./bigger-work.js";
 import { removalFeesPaise } from "./combined-checkout.js";
 import { linePaidPaise } from "./remove-service.js";
+import { orderEndChargePaise, orderHasNoTime } from "./product-order.js";
 import type { Booking } from "./types/booking.js";
 
-export type ChargedBooking = Pick<Booking, "bookingRules" | "serviceId" | "lines" | "priceBreakdown" | "totalAmount">;
+export type ChargedBooking = Pick<Booking, "bookingRules" | "serviceId" | "lines" | "priceBreakdown" | "totalAmount" | "order" | "waitingSince">;
 export interface CancelTerms {
   bigger: boolean;
   /** Free to move or cancel until this moment. */
   freeUntilMs: number;
   free: boolean;
   feePaise: number;
+  /** The part of it that pays for a product we ordered (product-order.ts). */
+  orderPaise: number;
   serviceTotalPaise: number;
 }
 
@@ -40,14 +43,27 @@ function chargeLines(b: ChargedBooking, categories: ReadonlyArray<string | null 
   return [{ category: categories.find((c) => isBiggerService(c)) ?? categories.find(Boolean) ?? "washing", paidPricePaise: workPaise }];
 }
 
+/** Each service of an order, with the ones we order a product for marked. */
+function orderLines(b: ChargedBooking): RuleLine[] {
+  const rate = b.priceBreakdown.taxRatePercent || 0;
+  return (b.lines ?? []).map((l) => {
+    const net = linePaidPaise(b.priceBreakdown, b.serviceId, l.serviceId);
+    return { category: l.category, paidPricePaise: net + Math.round((net * rate) / 100), ordered: b.order?.items.some((x) => x.serviceId === l.serviceId) ?? false };
+  });
+}
+
 export function cancelTerms(b: ChargedBooking, i: { categories: ReadonlyArray<string | null | undefined>; scheduledAtMs: number; nowMs: number }): CancelTerms {
   const rules = rulesOf(b), serviceTotalPaise = serviceTotal(b), taken = b.priceBreakdown ? removalFeesPaise(b.priceBreakdown) : 0;
-  const lines = chargeLines(b, i.categories, Math.max(0, serviceTotalPaise - taken)), freeUntilMs = moveFreeUntil(lines, i.scheduledAtMs, rules);
+  // A product we ordered follows the order rule and leaves the time rule. While the order has no time yet, nothing can be late.
+  const orderPaise = b.order ? orderEndChargePaise(b, i.nowMs) : 0, noTime = orderHasNoTime(b);
+  const lines = b.order ? orderLines(b) : chargeLines(b, i.categories, Math.max(0, serviceTotalPaise - taken));
+  const freeUntilMs = noTime ? i.nowMs : moveFreeUntil(lines, i.scheduledAtMs, rules);
+  const latePaise = noTime ? 0 : lateChargePaise({ lines, scheduledAtMs: i.scheduledAtMs, nowMs: i.nowMs, by: "customer", rules, chargedPaise: taken });
   return {
     bigger: isBiggerVisit(lines.map((l) => l.category)),
-    freeUntilMs, free: i.nowMs <= freeUntilMs, serviceTotalPaise,
+    freeUntilMs, free: i.nowMs <= freeUntilMs && orderPaise === 0, serviceTotalPaise, orderPaise,
     // The charge for a service taken off earlier is already agreed. It stays, and counts towards the highest charge of the visit.
-    feePaise: taken + lateChargePaise({ lines, scheduledAtMs: i.scheduledAtMs, nowMs: i.nowMs, by: "customer", rules, chargedPaise: taken }),
+    feePaise: taken + orderPaise + latePaise,
   };
 }
 

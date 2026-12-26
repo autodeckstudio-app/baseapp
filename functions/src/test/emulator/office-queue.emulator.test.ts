@@ -55,7 +55,7 @@ it("counts every request that waits on the office, and nothing that is already h
   expect(await call({}, as("admin", t))).toMatchObject({ storeOrdersToPack: 0, pickupRequests: 1 });
   vi.stubEnv("STORE_RELEASE_ENABLED", "true");
   expect(await call({}, as("admin", t))).toEqual({
-    failed: [], quotesToBook: 1, accountsLeaving: 1, accountsLeavingIds: ["c-leaving"],
+    failed: [], quotesToBook: 1, ordersToDo: 0, ordersHere: 0, stockLow: 0, customersToTell: 0, accountsLeaving: 1, accountsLeavingIds: ["c-leaving"],
     carsToList: 1, listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, visitPricesToWrite: 1, visitPricesUnanswered: 2, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1, staffAsks: 0, waitingForTime: 1,
     refundsSecondAdmin: 1, serviceRefunds: 1, noShowsToResolve: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],

@@ -9,6 +9,7 @@ import { decideQuoteDraft, officeAnswerQuote } from "../../../lib/bookings-servi
 import { getServiceCatalogue } from "../../../lib/catalogue-service";
 import { listenToGaragePrices, type GaragePriceRow } from "../../../lib/office-queues";
 import { getQuoteHistory, getQuotes, listenToAskedPrices, listenToSentPrices, sendQuoteCommand, type QuoteCursor, type ServiceQuote } from "../../../lib/quotes-service";
+import { orderAcceptedPrice } from "../../../lib/orders-service";
 import { useRecords } from "../../../lib/use-labels";
 import { Reach } from "../../../experience/office-kit";
 import { QUOTE_PHASES, QuotesView, type QuoteOpen, type QuoteShow } from "../../../experience/QuotesView";
@@ -85,7 +86,7 @@ function QuotesContent() {
       <GaragePricePanel key={`g${key}`} row={at.garage} open={shown && open?.kind === "garage"} onClose={shut} decide={(r, decision, note) => decideQuoteDraft({ bookingId: r.draft.bookingId, revision: r.draft.revision, decision, ...(note ? { note } : {}) })} />
       <SentPricePanel key={`b${key}`} booking={at.sent} car={at.sent ? carOf(at.sent) : ""} reach={reach(at.sent?.customerId)} open={shown && open?.kind === "sent"} onClose={shut}
         save={(b, yes, channel, note) => officeAnswerQuote({ bookingId: b.id, expectedTotalPaise: b.totalAmount, expectedUpdatedAt: b.updatedAt, decision: yes ? "approved" : "declined", channel, note })} />
-      <ServiceQuotePanel key={`s${key}`} quote={at.service} services={services} reach={reach(at.service?.customerId)} open={shown && open?.kind === "service"} onClose={shut} send={send} load={(k) => getQuoteHistory(studioId, k)} />
+      <ServiceQuotePanel key={`s${key}`} quote={at.service} services={services} reach={reach(at.service?.customerId)} open={shown && open?.kind === "service"} onClose={shut} order={async (q, method) => { await orderAcceptedPrice(q, method); await load(); }} send={send} load={(k) => getQuoteHistory(studioId, k)} />
     </>
   );
 }

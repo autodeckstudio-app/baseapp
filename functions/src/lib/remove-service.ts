@@ -17,6 +17,7 @@ import { runCapacityTransaction, writeBayTypeLocks } from "./bay-type-lock.js";
 import { closeOpenPayments, isOpenOnline, readOpenPayments, writeClosedPayment } from "./close-open-payments.js";
 import { readCombinedFunding } from "./combined-return.js";
 import { prepareJobInvoice } from "./job-invoice.js";
+import { Shelf, shelfServices } from "./product-stock.js";
 import { applyReserveInTx, planReserveInTx, type ReservePlan } from "./refund-outbox.js";
 import { computeScheduleEnd, utcToLocalDate, utcToLocalTime } from "./schedule.js";
 
@@ -110,6 +111,7 @@ async function run(tx: Transaction, db: Firestore, user: AuthorizedUser, ask: Re
   const config = (await tx.get(db.collection(COLLECTIONS.studioConfig()).doc(b.studioId))).data() as StudioConfig | undefined;
   if (!config || config.tenantId !== b.tenantId) return fail("Studio not found.");
   const next = terms.after, staying = services.filter((s) => s.id !== ask.serviceId);
+  const shelf = await Shelf.read(tx, db, b.tenantId, shelfServices(b).filter((id) => id === ask.serviceId));
   const bays = await planBays(tx, db, b, job, ask.serviceId, next, staying, config, now);
   const washBack = ask.serviceId === b.serviceId && b.membershipWashUsed && b.membershipId ? await tx.get(db.collection(COLLECTIONS.memberships()).doc(b.membershipId)) : null;
   const bills = await tx.get(db.collection(COLLECTIONS.invoices()).where("jobId", "==", job.id).where("tenantId", "==", b.tenantId));
@@ -149,6 +151,11 @@ async function run(tx: Transaction, db: Firestore, user: AuthorizedUser, ask: Re
     ...(ask.serviceId === b.serviceId && job.membershipWashUsed ? { membershipWashUsed: false } : {}),
     statusHistory: [...(job.statusHistory ?? []), { status: job.status, changedAt: now, changedBy: user.uid, notes: `${terms.name} taken off` }],
   });
+  // Its product goes back on the shelf, and the order goes on without it.
+  shelf.end({ id: b.id, shelf: (b.shelf ?? []).filter((id) => id === ask.serviceId), ...(b.order ? { order: { ...b.order, items: b.order.items.filter((x) => x.serviceId === ask.serviceId) } } : {}) }, now, terms.feePaise > 0);
+  shelf.write(tx, now);
+  if (b.shelf?.length) { const kept = b.shelf.filter((id) => id !== ask.serviceId); tx.update(ref, { shelf: kept }); tx.update(jobDoc.ref, { shelf: kept }); }
+  if (b.order) { const items = b.order.items.filter((x) => x.serviceId !== ask.serviceId); tx.update(ref, { order: items.length ? { ...b.order, items } : FieldValue.delete() }); }
   for (const p of money.open) writeClosedPayment(tx, db, p, user, now);
   releaseReservations(tx, bays.release, user.uid, now);
   for (const r of bays.locks.length ? bays.reservations ?? [] : []) tx.set(db.collection(BAY_RESERVATIONS).doc(r.id), r);

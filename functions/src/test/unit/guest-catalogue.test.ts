@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const h = vi.hoisted(() => ({ limits: [] as any[], reads: [] as string[] }));
 vi.mock("../../middleware/rateLimit.js", () => ({ enforcePublicRateLimit: vi.fn(async (req: any, action: string) => { h.limits.push([req.headers["x-forwarded-for"], action]); }), enforceRateLimit: vi.fn(async (subject: any, action: string) => { h.limits.push([subject, action]); }), subjectFrom: (u: any) => ({ uid: u.uid }) }));
-vi.mock("firebase-admin/firestore", () => ({ getFirestore: () => { throw new Error("guest path must not query services directly"); } }));
+// The only thing read here is what is in stock; the services come from the published menu.
+vi.mock("firebase-admin/firestore", () => ({ getFirestore: () => ({ collection: (name: string) => { if (name !== "productSupply") throw new Error("guest path must not query services directly"); return { doc: () => ({ get: async () => ({ data: () => ({ tenantId: "automodz", services: { ppf: "order" } }) }) }) }; } }) }));
 vi.mock("../../functions/service/getPublicCatalogue.js", () => ({
   readPublicCatalogue: vi.fn(async (tenant: string) => {
     h.reads.push(tenant);
@@ -31,6 +32,7 @@ describe("getServiceCatalogue for signed-out visitors", () => {
     expect(h.reads).toEqual([GUEST_CATALOGUE_TENANT]);
     expect(out.services.map((s: any) => s.id)).toEqual(["wash", "ppf", "wrap"]);
     expect(out.services[0].basePrice).toBe(60000);
+    expect(out.supply).toEqual({ ppf: "order" });
     expect(out.cataloguePublication).toEqual({ publishId: "pub-1", hash: "hash-1" });
     expect(out.displayTotals).toBeUndefined();
     expect(h.limits).toEqual([["203.0.113.9, 10.0.0.1", "read.catalogue"]]);

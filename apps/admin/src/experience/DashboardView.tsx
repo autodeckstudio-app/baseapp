@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { OfficeQueue } from "../lib/office-queue-service";
 import { floorHeadline, type Arrival, type BayGroup } from "../lib/office-today";
 import { formatDayLong, formatPaise } from "../lib/format";
+import { TellPanel } from "./tell-customer";
 import { CarListPanel } from "./CarListPanel";
 import { CarPic, Fold, Note, Row, Rows, Sec } from "./office-kit";
 
@@ -31,7 +32,8 @@ export interface DashboardViewProps {
 }
 
 /** `now` is urgent and drawn as a button. No href: it opens in the side panel here. */
-type Need = { title: string; sub?: string; href: string; action: string; now?: boolean };
+/** A row opens a page, or a side panel here. */
+type Need = { title: string; sub?: string; href?: string; panel?: "cars" | "tell"; action: string; now?: boolean };
 export type NeedGroup = { name: string; needs: Need[] };
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 type Waiting = Pick<DashboardViewProps, "counts" | "ready" | "refundsOwedText" | "garageQuote">;
@@ -68,6 +70,7 @@ export function needsYou({ counts: c, ready, refundsOwedText, garageQuote }: Wai
       !!c.failedPayments && { title: `${n(c.failedPayments, "payment", "payments")} did not go through`, href: "/payments?show=check", action: "See" },
     ]),
     group("Customers", [
+      !!q.customersToTell && { title: `${n(q.customersToTell, "customer", "customers")} to tell`, sub: "They do not have the app", panel: "tell", action: "Tell", now: true },
       !!c.unreadMessages && { title: n(c.unreadMessages, "new message", "new messages"), href: "/customers?show=wrote", action: "Read", now: true },
       !!q.lowReviewsUnanswered && { title: `${n(q.lowReviewsUnanswered, "low rating", "low ratings")} to answer`, href: "/reviews", action: "Reply" },
       !!q.accountsLeaving && { title: `${n(q.accountsLeaving, "customer is", "customers are")} leaving`, sub: "They can change their mind for 7 days", href: q.accountsLeavingIds?.[0] ? `/customers/${encodeURIComponent(q.accountsLeavingIds[0])}` : "/customers", action: "Call" },
@@ -81,8 +84,10 @@ export function needsYou({ counts: c, ready, refundsOwedText, garageQuote }: Wai
       !!c.staffRequests && { title: `${n(c.staffRequests, "request", "requests")} from the team`, href: "/office-requests", action: "Answer", now: true },
       !!q.staffAsks && { title: `${n(q.staffAsks, "ask", "asks")} for time off or extra time`, href: "/staff", action: "Answer" },
       !!q.storeOrdersToPack && { title: `${n(q.storeOrdersToPack, "order", "orders")} to pack`, href: "/store?show=orders", action: "Pack" },
+      !!q.ordersToDo && { title: `${n(q.ordersToDo, "order", "orders")} for you`, sub: "To order, late or not available", href: "/orders", action: "Order", now: true },
+      !!q.stockLow && { title: `${n(q.stockLow, "product", "products")} running low`, sub: "Film and coatings", href: "/orders?show=stock", action: "Restock" },
       !!c.lowStock && { title: `${n(c.lowStock, "item", "items")} running low`, href: "/store?show=workshop", action: "Restock" },
-      !!q.carsToList && { title: `${n(q.carsToList, "new car name", "new car names")} to add`, href: "", action: "Check" },
+      !!q.carsToList && { title: `${n(q.carsToList, "new car name", "new car names")} to add`, panel: "cars", action: "Check" },
     ]),
   ].filter((g) => g.needs.length > 0);
 }
@@ -95,6 +100,7 @@ export function withCustomers({ counts: c }: Waiting): Need[] {
     !!q.visitPricesUnanswered && { title: `${n(q.visitPricesUnanswered, "visit price", "visit prices")} not answered`, href: "/jobs", action: "Call" },
     !!q.quotesToBook && { title: `${n(q.quotesToBook, "customer", "customers")} said yes, no time picked`, href: "/garage-prices?show=yes", action: "Call" },
     !!c.pendingApprovals && { title: `${n(c.pendingApprovals, "extra work", "extra works")} not answered`, href: "/jobs", action: "See" },
+    !!q.ordersHere && { title: `${n(q.ordersHere, "product is", "products are")} here, no time picked`, href: "/orders?show=here", action: "Call" },
     !!q.waitingForTime && { title: `${n(q.waitingForTime, "missed booking", "missed bookings")}, no new time yet`, href: "/bookings", action: "See" },
     !!q.clubPaymentsWaiting && { title: `${n(q.clubPaymentsWaiting, "Club plan", "Club plans")} not paid yet`, href: "/offers?show=club", action: "See" },
     !!c.expiringMemberships && { title: `${n(c.expiringMemberships, "Club plan ends", "Club plans end")} this week`, href: "/offers?show=club", action: "See" },
@@ -103,9 +109,9 @@ export function withCustomers({ counts: c }: Waiting): Need[] {
 }
 
 export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, arrivals = [], notice, onChanged, ...waiting }: DashboardViewProps) {
-  const [carList, setCarList] = useState(false);
+  const [panel, setPanel] = useState<Need["panel"]>();
   const groups = needsYou(waiting), theirs = withCustomers(waiting);
-  const row = (x: Need) => <Row key={x.title} {...(x.href ? { href: x.href } : { onPress: () => setCarList(true) })} title={x.title} {...(x.sub ? { sub: x.sub } : {})} end={x.action} tone={x.now ? "go" : "act"} />;
+  const row = (x: Need) => <Row key={x.title} {...(x.href ? { href: x.href } : { onPress: () => setPanel(x.panel) })} title={x.title} {...(x.sub ? { sub: x.sub } : {})} end={x.action} tone={x.now ? "go" : "act"} />;
   const ways = takenSplit ? ([["UPI", takenSplit.upi], ["Cash", takenSplit.cash], ["Bank", takenSplit.other]] as const).filter(([, paise]) => paise > 0) : [];
   const facts = [n(tiles.bookings, "booking", "bookings"), tiles.walkins ? n(tiles.walkins, "walk-in", "walk-ins") : "", tiles.delivered ? `${tiles.delivered} handed over` : "", tiles.staffPresent ? `${tiles.staffPresent} staff in` : ""].filter(Boolean);
   return (
@@ -134,7 +140,8 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
       </section>
 
       {notice}
-      <CarListPanel open={carList} onClose={() => { setCarList(false); onChanged?.(); }} />
+      <CarListPanel open={panel === "cars"} onClose={() => { setPanel(undefined); onChanged?.(); }} />
+      <TellPanel open={panel === "tell"} onClose={() => { setPanel(undefined); onChanged?.(); }} />
       <div className="of-cols">
         <Sec title="Needs you">
           {groups.length ? (

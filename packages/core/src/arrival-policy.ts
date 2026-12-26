@@ -10,8 +10,9 @@
  *    the late charge applies and the rest goes back once the admin approves it (owner, 26 Dec 2026).
  */
 import { bookingMissedAt } from "./constants.js";
+import { orderHasNoTime, type BookingOrder } from "./product-order.js";
 
-interface Booked { status: string; scheduledAt: string; standbyArrivedAt?: string | null }
+interface Booked { status: string; scheduledAt: string; standbyArrivedAt?: string | null; waitingSince?: string | null; order?: BookingOrder }
 
 const NOT_HERE_JOB = new Set<string | null | undefined>([undefined, null, "PENDING_VEHICLE"]);
 const IST_MS = 330 * 60_000;
@@ -23,12 +24,15 @@ function notHere(b: Booked, jobStatus?: string | null): boolean {
 
 /** The booked time has passed and the car has not come. No online payment may be started or shown. */
 export function bookedTimePassed(b: Booked, jobStatus?: string | null, now: number = Date.now()): boolean {
+  // An order has no time yet, so none has passed.
+  if (orderHasNoTime(b)) return false;
   const start = Date.parse(b.scheduledAt);
   return notHere(b, jobStatus) && Number.isFinite(start) && now >= start;
 }
 
 /** The day this visit can still be moved within, or null: only on the booked day itself, before closing, while the car is not here. */
 export function sameDayMoveDate(b: Booked, jobStatus?: string | null, now: number = Date.now()): string | null {
+  if (orderHasNoTime(b)) return null;
   const start = Date.parse(b.scheduledAt);
   if (b.status !== "CONFIRMED" || !notHere(b, jobStatus) || !Number.isFinite(start) || !(now < bookingMissedAt(b.scheduledAt))) return null;
   const today = istDate(now);

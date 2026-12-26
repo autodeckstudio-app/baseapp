@@ -3,10 +3,11 @@
 // every write in writeCancelRestores, so callers keep Firestore's reads-before-writes rule.
 import { activeReservationRefsForBooking, releaseReservations } from "./bay-reservations.js";
 import type { Firestore, Transaction, DocumentReference, DocumentSnapshot } from "firebase-admin/firestore";
-import { creditAfter, giftExpiryAfterOurCancel, settle, type Booking, type Gift, type Membership } from "@autodeck/core";
+import { creditAfter, giftExpiryAfterOurCancel, orderEndChargePaise, settle, type Booking, type Gift, type Membership } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import type { AuthorizedUser } from "@autodeck/auth";
 import { writeAuditLog } from "../middleware/audit.js";
+import { Shelf, shelfServices } from "./product-stock.js";
 
 export interface RefundPlan {
   /** Paise the customer paid in total. */
@@ -33,6 +34,10 @@ export interface CancelReads {
   pickupMembership: { ref: DocumentReference; snap: DocumentSnapshot } | null;
   /** The booking's active stage reservations (mixed-bay bookings only), released with the whole booking. */
   reservations?: DocumentReference[];
+  /** The products this booking keeps or ordered. */
+  shelf?: Shelf;
+  /** Set for an order, so its page can close. */
+  order?: DocumentReference;
 }
 
 export async function readCancelReads(tx: Transaction, db: Firestore, booking: Booking & { id?: string }, bookingId: string): Promise<CancelReads> {
@@ -56,7 +61,8 @@ export async function readCancelReads(tx: Transaction, db: Firestore, booking: B
   // Approved: a mixed-bay booking's stage reservations end with the booking. Read here, in every caller's read phase; a
   // single-bay booking has no bayReservationIds and adds no read.
   const reservations = booking.bayReservationIds?.length ? await activeReservationRefsForBooking(tx, db, bookingId) : [];
-  return { membership, gift, giftPayment, pickup: { ref: pRef, snap: pSnap }, pickupMembership, reservations };
+  const products = shelfServices(booking), shelf = products.length ? { shelf: await Shelf.read(tx, db, booking.tenantId, products) } : {};
+  return { membership, gift, giftPayment, pickup: { ref: pRef, snap: pSnap }, pickupMembership, reservations, ...shelf, ...(booking.order ? { order: db.collection(COLLECTIONS.bookings()).doc(bookingId) } : {}) };
 }
 
 /** Why a visit ended: inside its free time, late or missed, or because AutoDeck ended it. */
@@ -72,6 +78,10 @@ export const visitEnd = (feeAction: "charge" | "waive", free: boolean): VisitEnd
  */
 export function writeCancelRestores(tx: Transaction, reads: CancelReads, booking: Booking, bookingId: string, user: AuthorizedUser, now: string, note: string, audit = true, end: VisitEnd = "in_time"): void {
   releaseReservations(tx, reads.reservations ?? [], user.uid, now);
+  // Unused products go back on the shelf by themselves (lib/product-stock.ts).
+  reads.shelf?.end({ ...booking, id: bookingId }, now, end === "late" && orderEndChargePaise(booking, Date.parse(now)) > 0);
+  reads.shelf?.write(tx, now);
+  if (reads.order) tx.update(reads.order, { "order.step": "ended", shelf: [] });
   const memberUpdates = new Map<string, { ref: DocumentReference; m: Membership; washes: number; pickups: number; late?: boolean }>();
   const bump = (ref: DocumentReference, snap: DocumentSnapshot | undefined) => {
     if (!snap?.exists) return null;

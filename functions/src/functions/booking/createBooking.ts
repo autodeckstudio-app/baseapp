@@ -51,6 +51,7 @@ import { hashGiftCode } from "../../lib/gift-code.js";
 import { findGiftByHash, giftBlockReason } from "../../lib/gift-store.js";
 import { assertEarnedGift } from "../../lib/earned-gifts.js";
 import { addExtrasToBreakdown, extrasProblem, priceExtras, totalMinutes, type BookingLine } from "../../lib/booking-lines.js";
+import { Shelf, mayUseProduct } from "../../lib/product-stock.js";
 import { localToUTC, utcToLocalDate, utcToLocalTime, addDays, computeScheduleEnd } from "../../lib/schedule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId, resolveCustomerDocId } from "../../lib/customer-identity.js";
@@ -332,6 +333,11 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     if (txService?.requiredBayType !== service.requiredBayType || txBayIds.join("|") !== candidateBays.map((b) => b.id).sort().join("|")) {
       throw new HttpsError("aborted", "Studio bays or the service's bay type changed. Please choose a time again.");
     }
+    // One car's worth of each product stays on the shelf for this booking. With none left it has to be ordered (functions/order).
+    const cartServices = [{ ...service, id: serviceSnap.id }, ...cartExtras].filter(mayUseProduct), shelf = await Shelf.read(tx, db, user.claims.tenantId, cartServices.map((s) => s.id));
+    if (acceptedOffer?.mustOrder) throw new HttpsError("failed-precondition", "We order this for your car first. Pay half, and pick a time once it is here.", { code: "must_order", serviceId: data.serviceId });
+    const onShelf = cartServices.filter((s) => shelf.counted(s.id)).map((s) => s.id);
+    for (const id of onShelf) shelf.hold(id);
     // Type lock first (before any occupancy read), then physical holds: a vehicle still in a bay keeps it whatever
     // its estimate says, so that bay is not a candidate.
     const typeLocks = await readBayTypeLocks(tx, db, user.claims.tenantId, data.studioId, cartTypes);
@@ -571,6 +577,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       estimatedEndTime: utcToLocalTime(estimatedEndAt, config.timezone),
       durationMinutes: visitMinutes,
       bayId: assignedBayId,
+      ...(onShelf.length ? { shelf: onShelf } : {}),
       ...(stageReservations.length ? { bayReservationIds: stageReservations.map((r) => r.id) } : {}),
       assignedEmployeeId: null,
       status: start.status,
@@ -608,6 +615,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       vehicleId: data.vehicleId,
       serviceId: data.serviceId,
       bayId: assignedBayId,
+      ...(onShelf.length ? { shelf: onShelf } : {}),
       ...(stageReservations.length ? { bayReservationIds: stageReservations.map((r) => r.id), bayPlan: stageReservations.map((r) => ({ serviceId: r.serviceId, bayId: r.bayId, startAt: r.startAt, endAt: r.endAt })) } : {}),
       // The lines the customer approved become the garage's list on the job card.
       ...(acceptedOffer?.lines?.length ? { workLines: acceptedOffer.lines.map((l) => ({ kind: l.kind, label: l.label, amountPaise: l.amountPaise })) } : {}),
@@ -666,6 +674,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
         status:'REQUESTED',staffNote:'',agreedPickupAt:null,agreedDropAt:null,createdAt:nowIso,updatedAt:nowIso,
       });
     }
+    shelf.write(tx, nowIso);
     tx.set(bookingRef, booking);
     tx.set(jobRef, job);
     tx.set(intentRef, {

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { carLook, onTheApp, FIRST_STUDIO_ID, isBookingMissed, needsNewTime, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
+import { carLook, onTheApp, FIRST_STUDIO_ID, isBookingMissed, needsNewTime, orderHasNoTime, matchBookingCode, membershipCoveredLabel, vehicleSnapshotLabel, type Booking, type BookingStatus, type Customer, type Service } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { adminCancelBooking, listenToBookings, BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
@@ -12,7 +12,7 @@ import { BOOKINGS_VIEW_KEY, dropListView, loadReturnedListView, saveListView } f
 import { carFromRecord, noCar } from "../../../lib/office-today";
 import { statusLabel } from "../../../lib/status-label";
 import { useLabels, useRecords } from "../../../lib/use-labels";
-import { bookingNeed, waitsForPrice } from "../../../experience/booking-needs";
+import { bookingNeed, orderWord, waitsForPrice } from "../../../experience/booking-needs";
 import { BOOKING_STATUSES, BookingsView, type BookingFilters } from "../../../experience/BookingsView";
 import type { VisitRow } from "../../../experience/floor-view";
 import { WeekWindows } from "../../../experience/WeekWindows";
@@ -57,7 +57,7 @@ export default function BookingsPage() {
   const byCode = matchBookingCode(bookings, search);
   const q = search.trim().toLowerCase().replace(/\s/g, "");
   const found = byCode ? byCode.matches : bookings.filter((b) => {
-    if ((status && b.status !== status) || (date && b.scheduledDate !== date) || (serviceId && b.serviceId !== serviceId)) return false;
+    if ((status && b.status !== status) || (date && (b.scheduledDate !== date || orderHasNoTime(b))) || (serviceId && b.serviceId !== serviceId)) return false;
     return !q || [b.id, vehicleSnapshotLabel(carOf(b)), carOf(b)?.registrationNumber, names[b.customerId]].filter(Boolean).join(" ").toLowerCase().replace(/\s/g, "").includes(q);
   });
   const sorted = [...found].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
@@ -70,7 +70,7 @@ export default function BookingsPage() {
     const waits = needsNewTime(b), missed = isBookingMissed(b), extra = (b.lines?.length ?? 1) - 1;
     return {
       id: b.id, car: vehicleSnapshotLabel(carOf(b)) || "Car", look: carLook(carOf(b)),
-      sub: [date ? formatTime(b.scheduledAt) : `${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, `${works[b.serviceId] ?? "Service"}${extra > 0 ? ` and ${extra} more` : ""}`, nameOf(b), missed ? "Missed" : waits ? "Needs a new time" : b.status === "CONFIRMED" ? "" : statusLabel(b.status)].filter(Boolean).join(", "),
+      sub: [orderWord(b) ? "" : date ? formatTime(b.scheduledAt) : `${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, `${works[b.serviceId] ?? "Service"}${extra > 0 ? ` and ${extra} more` : ""}`, nameOf(b), orderWord(b) ? orderWord(b) : missed ? "Missed" : waits ? "Needs a new time" : b.status === "CONFIRMED" ? "" : statusLabel(b.status)].filter(Boolean).join(", "),
       end: owed ?? (membershipCoveredLabel(b) ? money : formatPaise(b.totalAmount)),
       tone: owed || missed || waits ? "late" : money === "paid" || membershipCoveredLabel(b) ? "ok" : "plain",
     };
@@ -78,7 +78,7 @@ export default function BookingsPage() {
   const open = (id: string) => { saveListView(BOOKINGS_VIEW_KEY, { status, date, serviceId, search }); router.push(`/bookings/${id}`); };
   // Every date, not just the day shown: anything a customer is waiting on the office for.
   const waiting = bookings.flatMap((b) => { const need = bookingNeed(b as Parameters<typeof bookingNeed>[0]); return need ? [{ b, need }] : []; }).sort((x, y) => x.b.scheduledAt.localeCompare(y.b.scheduledAt))
-    .map(({ b, need }) => ({ id: b.id, title: vehicleSnapshotLabel(carOf(b)) || "Car", sub: `${nameOf(b)}, ${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, need, canDrop: waitsForPrice(b) && (!b.paymentStatus || b.paymentStatus === "unpaid") }));
+    .map(({ b, need }) => ({ id: b.id, title: vehicleSnapshotLabel(carOf(b)) || "Car", sub: orderWord(b) ? `${nameOf(b)}, their product is here` : `${nameOf(b)}, ${formatDate(b.scheduledAt).replace(` ${today.slice(0, 4)}`, "")}, ${formatTime(b.scheduledAt)}`, need, canDrop: waitsForPrice(b) && (!b.paymentStatus || b.paymentStatus === "unpaid") }));
 
   if (error) return <p role="alert" className="of-error">Bookings could not load. Refresh to try again.</p>;
   if (loading) return <p role="status" className="of-soft">Loading bookings</p>;
@@ -87,7 +87,7 @@ export default function BookingsPage() {
       rows={sorted.filter((b) => !apart || b.status !== "CANCELLED").map(row)} cancelled={apart ? sorted.filter((b) => b.status === "CANCELLED").map(row) : []}
       codeNote={!byCode ? null : byCode.matches.length === 0 ? "No booking here has this ID. Try older bookings." : byCode.ambiguous ? `${byCode.matches.length} bookings share this ID. Check the name and plate first.` : null}
       older={bookings.length >= max} onOlder={() => setMax((m) => m + BOOKINGS_LIST_LIMIT)} onOpen={open} onAdd={() => router.push("/bookings/new")}>
-      <WeekWindows studioId={claims?.studioId ?? FIRST_STUDIO_ID} today={today} bookings={bookings} />
+      <WeekWindows studioId={claims?.studioId ?? FIRST_STUDIO_ID} today={today} bookings={bookings.filter((b) => !orderHasNoTime(b))} />
     </BookingsView>
   );
 }

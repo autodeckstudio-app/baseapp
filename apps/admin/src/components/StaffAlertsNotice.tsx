@@ -40,6 +40,7 @@ const TEXT: Record<string, (n: number) => string> = {
   late_membership_payment: () => "Money came in for a Club plan that had ended. A full refund was started.",
   late_membership_already_reserved: () => "Money came in for a Club plan that had ended. Its refund had already started.",
   refund_overdue: (n) => (n === 1 ? "A refund has not gone out for two working days. Open it and send it." : `${n} refunds have not gone out for two working days. Open them and send them.`),
+  spare_product_sold: () => "A product left over from a cancelled order was used for another car. You can give that customer some of their 50% back.",
   refund_books_mismatch: () => "A refund at Razorpay does not match our record. Compare the two.",
   refund_event_pending: () => "Razorpay sent a refund update we could not match yet. Check it if this stays.",
   refund_pending_truncated: () => "Razorpay sent more refund updates than we could read at once. Check them if this stays.",
@@ -48,7 +49,7 @@ const TEXT: Record<string, (n: number) => string> = {
 };
 
 /** The booking a notice is about, when its own id says so. */
-export const alertBooking = (a: StaffAlert): string | null => (a.id.startsWith("waiting_cancel_") ? a.id.slice("waiting_cancel_".length) : null);
+export const alertBooking = (a: StaffAlert): string | null => a.bookingId ?? (a.id.startsWith("waiting_cancel_") ? a.id.slice("waiting_cancel_".length) : null);
 
 export function StaffAlertsNotice({ place }: { place: AlertPlace }) {
   const router = useRouter();

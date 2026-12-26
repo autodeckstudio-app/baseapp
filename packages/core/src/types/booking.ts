@@ -1,4 +1,5 @@
 import type { BookingRuleSet } from "../booking-rule-set.js";
+import type { BookingOrder } from "../product-order.js";
 import type { ServiceRemoval } from "../remove-service.js";
 import type { SentQuote } from "../quote-draft.js";
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
@@ -41,6 +42,10 @@ export interface Booking {
   combinedPayment?:CombinedPaymentSnapshot;
   /** Services taken off this booking while the rest goes on, with the money that goes back for each. */
   serviceRemovals?: ServiceRemoval[];
+  /** We order a product for this booking first. No time can be picked until it is here (product-order.ts). */
+  order?: BookingOrder;
+  /** Services whose product is kept on the shelf for this booking. */
+  shelf?: string[];
   /** Money for a removed service waits for the admin's yes. */
   serviceRefundWaiting?: boolean;
   transportSnapshot?:Readonly<BookingTransportSnapshot>|null;

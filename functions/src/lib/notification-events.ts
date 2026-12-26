@@ -1,4 +1,5 @@
 import{jobDelayNotification}from'./job-delay-notification.js';
+import { orderBookingWords, orderStepWords } from "./order-notification.js";
 import{visitScheduleNotification}from'./visit-schedule-notification.js';
 import { cancelMoneyText, joinedCancelNotification, moneyBackNotification, serviceRemovedNotification } from "./money-back-notification.js";
 import {visitIntakeNotification} from './visit-intake-notification.js';
@@ -33,7 +34,7 @@ import type {
   NotificationType,
   NotificationEntityType,
 } from "@autodeck/core";
-import { timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
+import { timeText, isPayLaterRequest, isStaffProblem, staffProblemText, PAY_LATER_PREFIX, needsNewTime, orderHasNoTime, storeOrderNeedsFitting, FIRST_STUDIO_ID } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 export interface NotificationDraft {
@@ -128,7 +129,8 @@ export async function buildNotification(
       // A held online booking is not confirmed yet: it is confirmed (and notified) when the payment lands.
       if (log.action === "booking.created" && booking.status === "PENDING") return null;
       const vehicle = await vehicleLabel(db, booking.vehicleId);
-      const paidOnline = log.action === "booking.confirmed";
+      const paidOnline = log.action === "booking.confirmed", order = orderHasNoTime(booking) ? orderBookingWords("confirmed", vehicle) : null;
+      if (order) return { userId: booking.customerId, type: order[0], title: order[1], body: order[2], entityType: "Booking", entityId: booking.id, dedupeKey: `booking-confirmed-${booking.id}` };
       return {
         userId: booking.customerId,
         type: "booking_confirmed",
@@ -149,8 +151,8 @@ export async function buildNotification(
       return {
         userId: booking.customerId,
         type: "booking_cancelled",
-        title: "Slot released",
-        body: `Payment for your ${vehicle} booking was not completed in 15 minutes, so we released the slot. Book again whenever you like.`,
+        title: (booking.order && orderBookingWords("expired", vehicle)?.[1]) || "Slot released",
+        body: (booking.order && orderBookingWords("expired", vehicle)?.[2]) || `Payment for your ${vehicle} booking was not completed in 15 minutes, so we released the slot. Book again whenever you like.`,
         entityType: "Booking",
         entityId: booking.id,
         dedupeKey: `booking-expired-${booking.id}`,
@@ -174,6 +176,8 @@ export async function buildNotification(
       const vehicle = await vehicleLabel(db, booking.vehicleId);
       if (log.metadata?.["visitId"]) return joinedCancelNotification(db, log, vehicle);
       const auto = !!log.metadata?.["autoCancelled"], money = cancelMoneyText(log.after);
+      const ended = auto && booking.order && !booking.missCount ? orderBookingWords("ended", vehicle) : null;
+      if (ended) return { userId: booking.customerId, type: ended[0], title: ended[1], body: ended[2], entityType: "Booking", entityId: booking.id };
       return {
         userId: booking.customerId,
         type: "booking_cancelled",
@@ -183,6 +187,12 @@ export async function buildNotification(
         entityType: "Booking",
         entityId: booking.id,
       };
+    }
+
+    case "order.updated": {
+      const booking = (await db.collection(COLLECTIONS.bookings()).doc(log.entityId).get()).data() as Booking | undefined;
+      const words = booking ? orderStepWords(log, booking, await vehicleLabel(db, booking.vehicleId)) : null;
+      return booking && words ? { userId: booking.customerId, type: words[0], title: words[1], body: words[2], entityType: "Booking", entityId: booking.id, dedupeKey: `${log.id}-customer` } : null;
     }
 
     case "booking.service_removed": {
@@ -217,7 +227,7 @@ export async function buildNotification(
         log.action === "serviceQuote.offer" ? ["quote_ready", "Your price is ready", `Open the price for your ${vehicle} to see the work and say yes or no. Work starts only after you say yes.`]
         : log.action === "serviceQuote.reopen" ? ["quote_ready", "Your quote is open again", `As discussed, the price for your ${vehicle} is open again. Say yes to pick a time.`]
         : log.action === "serviceQuote.close" ? ["quote_declined", "We cannot take this one", `We are not able to do this work on your ${vehicle}. Message us if you want to talk about it.`]
-        : yes ? ["quote_approved", "Price agreed", `As agreed with our office, pick a time for the work on your ${vehicle}.`]
+        : yes ? ["quote_approved", "Price agreed", `As agreed with our office, ${q.offer?.mustOrder ? "pay half and we order it for" : "pick a time for the work on"} your ${vehicle}.`]
         : ["quote_declined", "Quote closed", `As agreed with our office, we closed the price for your ${vehicle}. You can open it again any time from Quotes.`];
       return { userId: q.customerId, type, title, body, entityType: "Quote", entityId: q.id, dedupeKey: `${log.id}-customer` };
     }
@@ -448,7 +458,7 @@ export async function buildNotification(
         userId: approval.customerId,
         type: "approval_requested",
         title: "Quick approval needed",
-        body: `The studio suggests ${approval.serviceName} for your ${vehicle}, ${formatPaise(approval.priceImpact)} extra. It only goes ahead if you approve it in the app.`,
+        body: `The studio suggests ${approval.serviceName} for your ${vehicle}, ${formatPaise(approval.priceImpact)} extra. It only goes ahead if you say yes.`,
         entityType: "Approval",
         entityId: approval.id,
       };

@@ -1,5 +1,5 @@
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
-import {carStay,hasReleasedBay} from "@autodeck/core";
+import {carStay,hasReleasedBay,orderOnItsWay} from "@autodeck/core";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { jobHoldsBay } from "@autodeck/core";
@@ -37,6 +37,7 @@ export const standbyBooking = onCall({ region: "asia-south1", enforceAppCheck: s
     const booking = bookingSnap.data() as Booking | undefined;
     if (!booking) throw new HttpsError("not-found", "Booking not found.");
     if (booking.priceOnRequest && booking.quoteStatus !== "approved") throw new HttpsError("failed-precondition", "Customer must approve the quote first.");
+    if (orderOnItsWay(booking)) throw new HttpsError("failed-precondition", "The product for this car is not here yet.");
     const lockRef = db.collection(COLLECTIONS.bayLocks()).doc(`${job.tenantId}__${job.studioId}__standby`);
     await tx.get(lockRef);
     const nowDate = new Date();

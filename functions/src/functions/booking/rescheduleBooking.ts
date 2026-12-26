@@ -6,6 +6,7 @@ import {
   bookedTimePassed,
   isBookingMissed,
   needsNewTime,
+  orderOnItsWay,
   canMoveFree,
   moveFreeUntil,
   rulesOf,
@@ -58,6 +59,7 @@ export const rescheduleBooking = onCall({ region: "asia-south1" , enforceAppChec
     );
   }
 
+  if (orderOnItsWay(booking)) throw new HttpsError("failed-precondition", "Times open once the product is at the studio.");
   const missed = isBookingMissed(booking);
   // The car did not come and the booking was kept: any free time, by the customer, the team or the office (kept-visits.ts).
   const waiting = needsNewTime(booking);

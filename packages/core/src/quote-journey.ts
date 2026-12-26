@@ -3,7 +3,7 @@ import{quoteDraftProblem,quoteDraftSubtotal,type QuoteDraftLine}from'./quote-dra
 export type QuotePhase='requested'|'offered'|'inspection_requested'|'inspection_confirmed'|'inspection_arrived'|'inspection_completed'|'accepted'|'declined'|'visit_booked';
 export type QuoteActor={uid:string;tenantId:string;role:'customer'|'admin'|'staff';studioIds:readonly string[]};
 export type QuoteScope={serviceId:string|null;productKey:string|null;vehicleId:string;coverage:string};
-export type QuoteOffer={revision:number;totalPaise:number;workingMinutes:number;included:string;excluded:string;termsVersion:string;/** Approved part and labour lines; totalPaise is their sum. */lines?:QuoteDraftLine[]};
+export type QuoteOffer={revision:number;totalPaise:number;workingMinutes:number;included:string;excluded:string;termsVersion:string;/** We must order the product: the customer pays half first and picks a time once it is here. */mustOrder?:boolean;/** Approved part and labour lines; totalPaise is their sum. */lines?:QuoteDraftLine[]};
 /** Staff quote on an inspected car, waiting for the office. Never shown to the customer until the office sends it as the offer. */
 export type JourneyDraft={revision:number;state:'with_office'|'returned'|'sent';lines:QuoteDraftLine[];findings:string;returnNote:string|null;submittedBy:string;submittedAt:number};
 export type QuoteHistoryEntry={at:number;by:QuoteActor['role'];event:QuoteCommand['kind'];note?:string};

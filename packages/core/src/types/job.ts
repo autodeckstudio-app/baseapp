@@ -91,6 +91,8 @@ export interface ServiceJob {
   bayId: string; // empty while on standby
   /** Same as Booking.waitingSince: not on any day's list until a new time is picked. */
   waitingSince?: string | null;
+  /** Services whose product is kept on the shelf for this car. Empty once the work has started. */
+  shelf?: string[];
   standbyArrivedAt?: string | null;
   standbyAdmittedAt?: string | null;
   /** The staff record of the person who has this car now, see car-lead.ts. */

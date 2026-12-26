@@ -1,4 +1,4 @@
-import { carStay } from "@autodeck/core";
+import { carStay, orderOnItsWay } from "@autodeck/core";
 // Shared transactional reschedule move (basket item 6, stage 2).
 // Extracted from rescheduleBooking so the premium approve path moves the
 // booking with the SAME capacity, freshness and money semantics - not a
@@ -61,6 +61,7 @@ export async function runRescheduleMove(
     // Several bays: the whole visit is planned again as one. Without its plan it cannot move by itself. `null` says one bay
     // now does it all (a service came off), so the saved stage times are dropped and the visit holds its bay like any other.
     if(freshBooking.bayReservationIds?.length&&params.stages===undefined)throw new HttpsError("failed-precondition","This visit uses more than one bay. The studio will coordinate any change to it.");
+    if (orderOnItsWay(freshBooking)) throw new HttpsError("failed-precondition", "Times open once the product is at the studio.");
     params.extraFreshnessCheck?.(freshBooking);
 
     const jobsSnap = await tx.get(
@@ -142,6 +143,7 @@ export async function runRescheduleMove(
       missedAt: null,
       missedForScheduledAt: null,
       waitingSince: null,
+      ...(freshBooking.order ? { order: { ...freshBooking.order, step: "booked" as const } } : {}),
       ...(reservations.length ? { bayReservationIds: reservations.map((r) => r.id) } : freshBooking.bayReservationIds?.length ? { bayReservationIds: [] } : {}),
       updatedAt: now,
       ...params.extraBookingUpdates,

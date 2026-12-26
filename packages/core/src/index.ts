@@ -14,6 +14,7 @@ export * from "./bigger-work.js";
 export * from "./cancel-charge.js";
 export * from "./booking-rule-set.js";
 export * from "./remove-service.js";
+export * from "./product-order.js";
 export * from "./rule-words.js";
 export * from "./arrival-policy.js";
 export * from "./kept-visits.js";

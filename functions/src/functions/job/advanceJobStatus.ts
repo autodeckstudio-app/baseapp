@@ -5,6 +5,7 @@ import {readVisitWorkReadiness} from "../../lib/visit-work-readiness.js";
 import {readRecordedHandover} from "../../lib/recorded-work-handover.js";
 import {prepareWorkRecord,warrantedServices} from "../../lib/finish-work-record.js";
 import {hasReleasedBay} from "@autodeck/core";
+import { Shelf } from "../../lib/product-stock.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import type {
@@ -197,6 +198,9 @@ export const advanceJobStatus = onCall(
         );
       }
       if (nextStatus === "IN_PROGRESS" && !data.rework) await assertFittedPartsPaid(tx, db, freshJob);
+      // The products kept for this car leave the shelf when the work starts.
+      const usesNow = nextStatus === "IN_PROGRESS" && !data.rework && freshJob.shelf?.length ? freshJob.shelf : [];
+      const shelf = await Shelf.read(tx, db, freshJob.tenantId, usesNow);
       if(freshJob.visitId&&nextStatus==='VEHICLE_RECEIVED')throw new HttpsError('failed-precondition','Mark arrived, then admit the shared car with its service bays.');
       if(freshJob.visitBayPause)throw new HttpsError('failed-precondition','Resume this service in a compatible bay before advancing work.');
       // Ready/pickup is a whole-visit outcome, never completion of just one
@@ -558,7 +562,10 @@ export const advanceJobStatus = onCall(
       writeWorkRecord?.();
       tx.create(receiptRef,{id:receiptId,jobId,tenantId:freshJob.tenantId,studioId:freshJob.studioId,actor:user.uid,fingerprint,previousStatus:freshJob.status,newStatus:nextStatus,createdAt:now});
       if(sharedHandover){const outcomes={...sharedHandover.manifest["outcomes"],[jobId]:{status:"delivered",at:now,by:user.uid}};const expected=sharedHandover.manifest["expected"];tx.update(sharedHandover.ref,{outcomes,status:Object.keys(expected).every(id=>outcomes[id]?.status==="delivered")?"complete":"incomplete",updatedAt:now});}
+      for (const id of usesNow) shelf.use(id);
+      shelf.write(tx, now);
       tx.update(db.collection(COLLECTIONS.jobs()).doc(data.jobId), {
+        ...(usesNow.length ? { shelf: [] } : {}),
         ...(nextStatus === "IN_PROGRESS" ? takeIfFree(freshJob, lead) : {}),
         status: nextStatus,
         statusHistory: [...freshJob.statusHistory, newHistoryEntry],
@@ -570,7 +577,7 @@ export const advanceJobStatus = onCall(
 
       // Sync booking status
       if (freshJob.bookingId) {
-        const bookingUpdate: Record<string, unknown> = { updatedAt: now };
+        const bookingUpdate: Record<string, unknown> = { updatedAt: now, ...(usesNow.length ? { shelf: [] } : {}) };
         const bookingStatus = bookingStatusAfterJob(nextStatus as JobStatus);
         if (bookingStatus) bookingUpdate["status"] = bookingStatus;
         if (Object.keys(bookingUpdate).length > 1) {

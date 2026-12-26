@@ -6,7 +6,7 @@
 // Transaction reads protect arrivals, cancellations and moves that happen at the same moment.
 import type { DocumentReference, Firestore, QueryDocumentSnapshot, Transaction } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
-import { isBookingMissed, missedOutcome, needsNewTime, rulesOf, type Booking, type Payment, type Service, type ServiceJob } from "@autodeck/core";
+import { isBookingMissed, missedOutcome, orderIsHere, orderOnItsWay, needsNewTime, rulesOf, type Booking, type Payment, type Service, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import type { AuthorizedUser } from "@autodeck/auth";
 import { readCancelReads, writeCancelRestores } from "./cancel-booking.js";
@@ -20,7 +20,7 @@ import { bookingKinds } from "./booking-kinds.js";
 const canStillWait = (b: Booking, nowMs: number): boolean =>
   missedOutcome({ missesBefore: b.waitingSince ? 0 : b.missCount ?? 0, waitingSinceMs: b.waitingSince ? Date.parse(b.waitingSince) : nowMs, nowMs, rules: rulesOf(b) }) === "pick_time";
 /** Its closing time has passed and nothing was done about it yet, or it has waited too long for a new time. */
-const toSettle = (b: Booking, nowMs: number): boolean => (b.waitingSince ? !canStillWait(b, nowMs) : isBookingMissed(b, nowMs) || needsNewTime(b, nowMs));
+const toSettle = (b: Booking, nowMs: number): boolean => !orderOnItsWay(b) && (b.waitingSince ? !canStillWait(b, nowMs) : isBookingMissed(b, nowMs) || needsNewTime(b, nowMs));
 
 export async function flagMissedBookings(db: Firestore, nowMs: number = Date.now(), closeLink = (id: string): Promise<unknown> => getPaymentProvider().cancelPaymentLink(id)): Promise<{ flagged: number; kept: number; failed: number }> {
   const now = new Date(nowMs).toISOString();
@@ -97,7 +97,7 @@ async function planEnd(tx: Transaction, db: Firestore, ref: DocumentReference, b
   // Every credit the booking held (wash, member pickup, gift) goes back once; the pickup request is closed.
   const reads = await readCancelReads(tx, db, b, ref.id);
   const oldIntent = await readOldIntent(tx, db, b);
-  const reason = b.waitingSince ? "Ended: no new time was picked." : "Auto-cancelled: vehicle did not arrive by studio close.";
+  const reason = orderIsHere(b) && !b.missCount ? "Ended: no time was picked." : b.waitingSince ? "Ended: no new time was picked." : "Auto-cancelled: vehicle did not arrive by studio close.";
   const audit = await auditOnce(tx, db, `auto-cancel-${ref.id}-${Date.parse(b.scheduledAt)}`, {
     tenantId: b.tenantId, studioId: b.studioId ?? null, action: "booking.cancelled", entityType: "Booking", entityId: ref.id,
     performedBy: "system", performedByRole: "system", before: { status: b.status }, after: { status: "CANCELLED", cancellationReason: reason },
