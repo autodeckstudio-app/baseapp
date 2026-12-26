@@ -1,6 +1,5 @@
 import type { Booking, PriceBreakdown } from "./types/booking.js";
 import { combinedCheckoutAmounts, REMOVAL_FEE_PREFIX, roundedCombinedBreakdown, roundedCombinedCheckoutAmounts, type CombinedPaymentSnapshot } from "./combined-checkout.js";
-import { CANCEL_BIGGER, isBiggerService } from "./cancellation-policy.js";
 
 /** One service taken off a booking that goes on with the rest. */
 export interface ServiceRemoval {
@@ -9,7 +8,7 @@ export interface ServiceRemoval {
   name: string;
   /** paise: what this service cost on the bill */
   pricePaise: number;
-  /** paise: the late fee that stays on the bill */
+  /** paise: what pays for a product already ordered. Otherwise 0 (booking-rule-set.ts, removalChargePaise). */
   feePaise: number;
   /** paise: what goes back to the customer */
   refundPaise: number;
@@ -20,16 +19,6 @@ export interface ServiceRemoval {
   removedBy: "customer" | "admin";
   approvedBy: string | null;
   approvedAt: string | null;
-}
-
-/**
- * The fee for taking one service off while the rest goes on. Small services come off free. A big one (ceramic, film,
- * garage) held a bay for hours, so inside the last 24 hours the usual share of its own price stays. The studio pays no fee.
- */
-export function removalFeePaise(i: { category: string | null | undefined; pricePaise: number; scheduledAtMs: number; nowMs: number; by: "customer" | "admin" }): number {
-  if (i.by === "admin" || !isBiggerService(i.category)) return 0;
-  if ((i.scheduledAtMs - i.nowMs) / 3_600_000 >= CANCEL_BIGGER.freeUntilHours) return 0;
-  return Math.round((Math.max(0, i.pricePaise) * CANCEL_BIGGER.feePercent) / 100);
 }
 
 type Line = NonNullable<Booking["lines"]>[number];
@@ -57,7 +46,7 @@ export function priceWithoutService(b: { serviceId: string; lines: readonly Line
     if (!line) throw Error("Price needs review.");
     out = { ...pb, addOns: pb.addOns.filter((a) => a.id !== serviceId), subtotal: pb.subtotal - line.price };
   }
-  if (feePaise > 0) out = { ...out, addOns: [...out.addOns, { id: `${REMOVAL_FEE_PREFIX}${serviceId}`, name: `Late change, ${gone.name}`, price: feePaise }], subtotal: out.subtotal + feePaise };
+  if (feePaise > 0) out = { ...out, addOns: [...out.addOns, { id: `${REMOVAL_FEE_PREFIX}${serviceId}`, name: `Product ordered, ${gone.name}`, price: feePaise }], subtotal: out.subtotal + feePaise };
   const taxable = out.subtotal - (out.membershipDiscount ?? 0), tax = Math.round((taxable * out.taxRatePercent) / 100), exact = taxable + tax;
   if (taxable < 0) throw Error("Price needs review.");
   out = { ...out, tax, total: exact };
