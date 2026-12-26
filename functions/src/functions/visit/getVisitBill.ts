@@ -2,7 +2,7 @@ import{visitCancelHold}from'../../lib/visit-cancel-review.js';
 import {z} from 'zod';
 import {onCall,HttpsError} from 'firebase-functions/v2/https';
 import {getFirestore} from 'firebase-admin/firestore';
-import {allocateVisitReceipt,type Booking,cancelTerms,visitCancellationFee} from '@autodeck/core';
+import {allocateVisitReceipt,visitAfterCancel} from '@autodeck/core';
 import {extractUser,extractCustomerUser,assertRole} from '../../middleware/auth.js';
 import {shouldEnforceAppCheck} from '../../lib/environment.js';
 import {enforceRateLimit,subjectFrom} from '../../middleware/rateLimit.js';
@@ -23,15 +23,13 @@ async function read(request:any,self:boolean){
   if(self){const owner=(await tx.get(db.collection(COLLECTIONS.customers()).doc(customerId!))).data();if(!owner||owner['tenantId']!==user.claims.tenantId||owner['authUid']!==user.uid||owner['deletedAt'])throw new HttpsError('not-found','Visit unavailable.');}
   const billing=await readVisitBilling(tx,db,d.data.visitId);let cancellation:null|{feePaise:number;reason:string;hold:string|null;continuingJobIds:string[];visitId:string;revision:number}=null;
   if(d.data.cancelJobId){const target=billing.members.find(m=>m.job.id===d.data.cancelJobId);if(!target||!target.booking||!['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED'].includes(target.job.status))throw new HttpsError('failed-precondition','Work or booking needs cancellation review.');
-   const b=target.booking;const categories = await bookingKinds(db, { ...target.booking, serviceId: target.job.serviceId }, (ref) => tx.get(ref));
-   const scheduledAtMs=Date.parse(b['scheduledAt']);if(!Number.isFinite(scheduledAtMs))throw new HttpsError('failed-precondition','Booking time needs review.');
-   const terms=cancelTerms(b as Booking,{categories,scheduledAtMs,nowMs:Date.now()});
-   cancellation={...visitCancellationFee(billing.visit,billing.members.map(m=>m.member),target.job.id,terms.feePaise),hold:visitCancelHold(billing,target.job.id)};
+   // Never more than they paid, so nothing paid costs nothing. With money on it the hold sends the office to the money review.
+   cancellation={...visitAfterCancel(billing.visit,billing.members.map(m=>m.member),target.job.id),feePaise:0,hold:visitCancelHold(billing,target.job.id)};
   }
   const allocation=d.data.receiptPaise?allocateVisitReceipt(billing.review,d.data.receiptPaise):null;
   // Project only own-service amounts and lifecycle. Private source, approval,
   // provider and operation evidence stays inside the verified billing reader.
-  const returnReviews=billing.returnReviews.map(r=>({...('retainedInvoice'in r?{retainedInvoice:r.retainedInvoice}:{}),jobId:r.jobId,status:r.status,paidPaise:r.paidPaise,retainedPaise:r.retainedPaise,returnPaise:r.returnPaise,returnedPaise:r.returnedPaise,manualDuePaise:r.manualDuePaise,onlineDuePaise:r.onlineDuePaise,accountingReviewNeeded:r.accountingReviewNeeded}));
+  const returnReviews=billing.returnReviews.map(r=>({...('retainedInvoice'in r?{retainedInvoice:r.retainedInvoice}:{}),feePaise:r.feePaise,jobId:r.jobId,status:r.status,paidPaise:r.paidPaise,retainedPaise:r.retainedPaise,returnPaise:r.returnPaise,returnedPaise:r.returnedPaise,manualDuePaise:r.manualDuePaise,onlineDuePaise:r.onlineDuePaise,accountingReviewNeeded:r.accountingReviewNeeded}));
   return{...billing.review,chargeReviews:billing.chargeReviews.map(c=>c.summary),returnReviews,benefitReviews:billing.benefitReviews,cancellation,allocation,collectionEnabled:false,cancellationEnabled:false};
  });
 }

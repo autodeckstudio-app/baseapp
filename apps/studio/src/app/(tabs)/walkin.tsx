@@ -223,8 +223,8 @@ export default function NewCarScreen() {
       setNextJob(result.job.id);
     } catch (err) {
       if (live.current !== began) return;
-      const m = said(err), code = (err as { details?: { code?: string } } | null)?.details?.code;
-      if (code === "must_order") { setGone(first.id); setError("The last one was just taken. We order it for this car."); return; }
+      const m = said(err), details = (err as { details?: { code?: string; serviceId?: string } } | null)?.details, code = details?.code;
+      if (code === "must_order") { setGone(details?.serviceId ?? first.id); setError("The last one was just taken. We order it for this car."); return; }
       if (code === "in_stock" || code === "price_changed" || code === "booking_rules_changed") { setPicked([]); setGone(null); operation.current = null; setRetry((n) => n + 1); setError("This just changed. Pick the work once more."); return; }
       // Someone else took the bay in the meantime: another free one is picked for the next try.
       if (m.toLowerCase().includes("occupied")) { setBayId(null); setBayOpen(true); setError("That bay was just taken. Look at the new bay and tap again."); }

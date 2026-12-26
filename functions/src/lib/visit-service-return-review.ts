@@ -5,7 +5,7 @@ import {readVisitTransportReturnReview} from './visit-transport-return-review.js
 import { createHash } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { type Booking, cancelTerms, visitCancellationFee } from '@autodeck/core';
+import { type Booking, visitAfterCancel, visitServiceCharge } from '@autodeck/core';
 import { readVisitBilling } from './visit-billing.js';
 import { readVisitOnlineProof } from './visit-online-proof.js';
 import { allocateCombinedReturn } from './combined-return-state.js';
@@ -19,29 +19,27 @@ const fail = (): never => { throw new HttpsError('failed-precondition','Original
  * No provider call, invoice rewrite, reservation or automatic transport removal.
  * Existing benefit and transport decisions stay explicit blockers. */
 type TransportChoice={reviewToken:string;unusedLegs:('pickup'|'drop')[]};
-export async function readVisitServiceReturnReview(tx: Transaction, db: Firestore, visitId: string, jobId: string, nowMs: number, transportChoice?:TransportChoice) {
- return readServiceReturnReview(tx,db,visitId,jobId,nowMs,transportChoice,false);
+export async function readVisitServiceReturnReview(tx: Transaction, db: Firestore, visitId: string, jobId: string, nowMs: number, transportChoice?:TransportChoice,ours=false) {
+ return readServiceReturnReview(tx,db,visitId,jobId,nowMs,transportChoice,false,ours);
 }
 /** DORMANT read-only design candidate. Not accepted by the cancellation plan or
  * writer. It exposes partial/unfunded retained charges for integration work,
  * never enables cancellation, creates debt, approves returns or issues invoices.
  * Parent execution must authenticate scope before calling this private reader. */
-export async function readVisitRetainedTransportChargeCandidate(tx:Transaction,db:Firestore,visitId:string,jobId:string,nowMs:number,transportChoice:TransportChoice){
- const review=await readServiceReturnReview(tx,db,visitId,jobId,nowMs,transportChoice,true),t=review.transport;
+export async function readVisitRetainedTransportChargeCandidate(tx:Transaction,db:Firestore,visitId:string,jobId:string,nowMs:number,transportChoice:TransportChoice,ours=false){
+ const review=await readServiceReturnReview(tx,db,visitId,jobId,nowMs,transportChoice,true,ours),t=review.transport;
  if(!t)return fail();const scope=await readVisitBilling(tx,db,visitId),target=scope.members.find(m=>m.job.id===jobId);if(!target)return fail();
  const basis=retainedTransportChargeBasis(target.job.priceBreakdown,t.review.retainedLegs),retainedFundingPaise=review.entries.reduce((n,e)=>n+e.retainedPaise,0);
- // Final-service policy fee and retained journey remain separate obligations.
- // Without a saved allocation policy for underfunded fee+trip, do not pretend
- // their individual shares are known. Never borrow a sibling's applied money.
- const funding=review.feePaise===0?{state:'exact_transport_only' as const,appliedPaise:retainedFundingPaise,duePaise:basis.amountPaise-retainedFundingPaise}:null;
- if(basis.amountPaise!==review.transportRetainedPaise||funding&&funding.duePaise<0)return fail();
+ // What they paid covers the trip first; the late charge is part of what was left (readServiceReturnReview). Never borrow a sibling's money.
+ const tripPaise=retainedFundingPaise-review.feePaise,funding={state:'exact_transport_only' as const,appliedPaise:tripPaise,duePaise:basis.amountPaise-tripPaise};
+ if(basis.amountPaise!==review.transportRetainedPaise||funding.duePaise<0||tripPaise<0)return fail();
  const candidate={kind:'visit_retained_transport_charge_candidate' as const,status:'review_only' as const,tenantId:scope.visit.tenantId,studioId:scope.visit.studioId,customerId:scope.visit.customerId,vehicleId:scope.visit.vehicleId,visitId,jobId,bookingId:target.job.bookingId,
   sourceToken:scope.review.reviewToken,moneyToken:scope.moneyTokens.get(jobId)!,requestToken:t.review.requestToken,basis,originalInvoiceId:review.invoiceId,
   issuance:review.invoiceId?'already_issued_original' as const:basis.amountPaise===0?'no_positive_charge' as const:'separate_retained_obligation_required' as const,
   funding,policyFeePaise:review.feePaise,totalRetainedFundingPaise:retainedFundingPaise,totalRetainedDuePaise:review.feeDuePaise,returnReview:review};
  return{...candidate,candidateToken:visitReturnHash(candidate)};
 }
-async function readServiceReturnReview(tx: Transaction, db: Firestore, visitId: string, jobId: string, nowMs: number, transportChoice:TransportChoice|undefined,partialTransportCandidateOnly:boolean) {
+async function readServiceReturnReview(tx: Transaction, db: Firestore, visitId: string, jobId: string, nowMs: number, transportChoice:TransportChoice|undefined,partialTransportCandidateOnly:boolean,ours:boolean) {
   const scope = await readVisitBilling(tx,db,visitId), target=scope.members.find(m=>m.job.id===jobId), line=scope.review.lines.find(l=>l.jobId===jobId);
   if (!target || !line || !target.booking || !Number.isFinite(nowMs) || scope.visit.activeHandoverId ||
     !['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED'].includes(target.job.status) || ['CANCELLED','EXPIRED','COMPLETED'].includes(target.booking['status'])) return fail();
@@ -52,11 +50,10 @@ async function readServiceReturnReview(tx: Transaction, db: Firestore, visitId: 
   const originalRequest=transport?(await tx.get(db.collection(COLLECTIONS.pickupRequests()).doc(transport.requestId))).data()!:null;
   const categories = await bookingKinds(db, { ...target.booking, serviceId: target.job.serviceId }, (ref) => tx.get(ref));
   const scheduledAtMs=Date.parse(target.booking['scheduledAt']);if(!Number.isFinite(scheduledAtMs)) return fail();
-  const policy=cancelTerms(target.booking as Booking,{categories,scheduledAtMs,nowMs});
-  const fee=visitCancellationFee(scope.visit,scope.members.map(m=>m.member),jobId,policy.feePaise);
+  const after=visitAfterCancel(scope.visit,scope.members.map(m=>m.member),jobId);
   // A later final-service removal must not strand transport retained by an
   // earlier service cancellation. Re-review unused/future legs explicitly.
-  if(!transport&&fee.continuingJobIds.length===0&&scope.visit.transportJobId&&scope.visit.transportJobId!==jobId){
+  if(!transport&&after.continuingJobIds.length===0&&scope.visit.transportJobId&&scope.visit.transportJobId!==jobId){
     const anchor=scope.members.find(m=>m.job.id===scope.visit.transportJobId);
     if(anchor?.job.status==='CANCELLED'){
       const retained=(await tx.get(db.collection(COLLECTIONS.visitTransportRetentions()).doc(anchor.job.id))).data();
@@ -81,7 +78,11 @@ async function readServiceReturnReview(tx: Transaction, db: Firestore, visitId: 
   const paidPaise=funding.reduce((n,f)=>n+f.capturedPaise,0);
   if(paidPaise!==line.appliedPaise||!Number.isSafeInteger(paidPaise)||funding.some(f=>!Number.isSafeInteger(f.capturedPaise)||f.capturedPaise<=0||f.method==='razorpay_payment_link'&&!f.providerPaymentId))return fail();
   const transportRetainedPaise=transport?.retainedTransportPaise??0;
-  const retainedPaise=Math.min(paidPaise,fee.feePaise+transportRetainedPaise),entries=allocateCombinedReturn(funding,retainedPaise).map(e=>({...e,providerPaymentId:funding.find(f=>f.key===e.key)!.providerPaymentId,originalReceiptId:funding.find(f=>f.key===e.key)!.originalReceiptId}));
-  const review={visitId,jobId,transport:transport?{review:transport,originalRequest}:null,transportRetainedPaise,moneyToken:scope.moneyTokens.get(jobId)!,sourceToken:scope.review.reviewToken,feePaise:fee.feePaise,feeReason:fee.reason,continuingJobIds:fee.continuingJobIds,paidPaise,retainedPaise,feeDuePaise:Math.max(0,fee.feePaise+transportRetainedPaise-retainedPaise),returnPaise:paidPaise-retainedPaise,invoiceId:line.invoiceId,entries};
+  // A trip that was made is paid first. The late charge comes from what is left, so it never becomes a debt. What earlier
+  // cancels on this visit cost is saved with the review: it counts towards the highest charge of the visit.
+  const policy={categories,scheduledAtMs,othersGoOn:after.continuingJobIds.length>0,ours,chargedPaise:scope.members.reduce((n,m)=>n+(m.job.id!==jobId&&m.job.status==='CANCELLED'?m.booking?.['cancellationFeePaise']??0:0),0),paidPaise:Math.max(0,paidPaise-transportRetainedPaise)};
+  const feePaise=visitServiceCharge(target.booking as Booking,{...policy,nowMs});
+  const retainedPaise=Math.min(paidPaise,feePaise+transportRetainedPaise),entries=allocateCombinedReturn(funding,retainedPaise).map(e=>({...e,providerPaymentId:funding.find(f=>f.key===e.key)!.providerPaymentId,originalReceiptId:funding.find(f=>f.key===e.key)!.originalReceiptId}));
+  const review={visitId,jobId,transport:transport?{review:transport,originalRequest}:null,transportRetainedPaise,moneyToken:scope.moneyTokens.get(jobId)!,sourceToken:scope.review.reviewToken,feePaise,...(feePaise||ours?{policy}:{}),feeReason:after.reason,continuingJobIds:after.continuingJobIds,paidPaise,retainedPaise,feeDuePaise:Math.max(0,feePaise+transportRetainedPaise-retainedPaise),returnPaise:paidPaise-retainedPaise,invoiceId:line.invoiceId,entries};
   return{...review,reviewToken:createHash('sha256').update(JSON.stringify(review)).digest('hex')};
 }

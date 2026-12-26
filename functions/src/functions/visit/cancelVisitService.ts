@@ -1,19 +1,17 @@
 import { COLLECTIONS } from "@autodeck/database";
-import{assertConnectedVisitRuntime}from'../../lib/connected-visit-release.js';
-import{visitReturnHash}from'../../lib/visit-service-return-state.js';
+import{heldAfterCancelFields}from'../../lib/bay-type-lock.js';
 import{visitCancelHold}from'../../lib/visit-cancel-review.js';
 import{createHash}from'node:crypto';
 import{z}from'zod';
 import{onCall,HttpsError}from'firebase-functions/v2/https';
 import{getFirestore}from'firebase-admin/firestore';
-import{cancelTerms,visitCancellationFee,type Booking}from'@autodeck/core';
+import{visitAfterCancel,type Booking}from'@autodeck/core';
 import{extractUser,assertRole}from'../../middleware/auth.js';
 import{shouldEnforceAppCheck}from'../../lib/environment.js';
 import{enforceRateLimit,subjectFrom}from'../../middleware/rateLimit.js';
 import{writeAuditLog}from'../../middleware/audit.js';
 import{readVisitBilling}from'../../lib/visit-billing.js';
 import{readCancelReads,writeCancelRestores}from'../../lib/cancel-booking.js';
-import { bookingKinds } from "../../lib/booking-kinds.js";
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/),schema=z.object({visitId:id,jobId:id,reviewToken:z.string().regex(/^[a-f0-9]{64}$/),operationId:z.string().uuid(),expectedFeePaise:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),reason:z.string().trim().min(3).max(500),confirmed:z.literal(true)}).strict();
 const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Admin review only. Unfunded non-transport services can be cancelled now;
@@ -28,23 +26,20 @@ export const cancelVisitService=onCall({region:'asia-south1',enforceAppCheck:sho
   const scope=await readVisitBilling(tx,db,d.visitId);if(scope.review.reviewToken!==d.reviewToken||scope.visit.activeHandoverId)throw new HttpsError('failed-precondition','Visit changed. Review every service again.');
   const target=scope.members.find(m=>m.job.id===d.jobId),line=scope.review.lines.find(l=>l.jobId===d.jobId);
   const hold=visitCancelHold(scope,d.jobId);if(hold||!target?.booking||!line)throw new HttpsError('failed-precondition',hold??'Service unavailable.');
-  const categories = await bookingKinds(db, { ...target.booking, serviceId: target.job.serviceId }, (r) => tx.get(r));
-  const scheduledAtMs=Date.parse(target.booking['scheduledAt']);if(!Number.isFinite(scheduledAtMs))throw new HttpsError('failed-precondition','Booking time needs review.');
-  const terms=cancelTerms(target.booking as Booking,{categories,scheduledAtMs,nowMs:Date.now()});
-  const fee=visitCancellationFee(scope.visit,scope.members.map(m=>m.member),d.jobId,terms.feePaise);if(fee.feePaise!==d.expectedFeePaise)throw new HttpsError('failed-precondition','Cancellation fee changed. Review this service again.');
+  // Never more than they paid, and nothing is paid here (visitCancelHold), so it is always free.
+  if(d.expectedFeePaise!==0)throw new HttpsError('failed-precondition','Cancellation fee changed. Review this service again.');
+  const after=visitAfterCancel(scope.visit,scope.members.map(m=>m.member),d.jobId);
   const restores=await readCancelReads(tx,db,target.booking as Booking,target.job.bookingId!);
-  if(fee.feePaise)assertConnectedVisitRuntime();
   const now=new Date().toISOString(),revision=scope.visit.revision+1;if(!Number.isSafeInteger(revision))throw new HttpsError('failed-precondition','Visit revision needs review.');
-  const result={visitId:d.visitId,jobId:d.jobId,feePaise:fee.feePaise,feeReason:fee.reason,revision};
-  writeCancelRestores(tx,restores,target.booking as Booking,target.job.bookingId!,user,now,'Visit service cancelled');
-  if(fee.feePaise){const charge={id:d.jobId,version:1,kind:'visit_cancellation_charge',currency:'INR',tenantId:scope.visit.tenantId,studioId:scope.visit.studioId,customerId:scope.visit.customerId,vehicleId:scope.visit.vehicleId,visitId:d.visitId,jobId:d.jobId,bookingId:target.job.bookingId,cancellationReceiptId:key,sourceToken:d.reviewToken,moneyToken:scope.moneyTokens.get(d.jobId)!,revision,amountPaise:fee.feePaise,transportPaise:0,categories,scheduledAt:target.booking['scheduledAt'],combinedPayment:!!target.booking['combinedPayment'],reason:d.reason,createdAt:now,createdBy:user.uid};tx.create(db.collection(COLLECTIONS.visitCancellationCharges()).doc(d.jobId),{...charge,recordHash:visitReturnHash(charge)});}
-  tx.update(target.ref,{...(fee.feePaise?{visitCancellationChargeId:d.jobId}:{}),status:'CANCELLED',statusHistory:[...(target.job.statusHistory??[]),{status:'CANCELLED',changedAt:now,changedBy:user.uid,notes:d.reason}],updatedAt:now});
-  tx.update(db.collection(COLLECTIONS.bookings()).doc(target.job.bookingId!),{...(fee.feePaise?{visitCancellationChargeId:d.jobId,cancelledByUid:user.uid}:{}),status:'CANCELLED',cancelledAt:now,cancelledBy:'admin',cancellationReason:d.reason,cancellationFeePaise:fee.feePaise,cancellationFeeStatus:fee.feePaise?'due':'none',visitCancellation:{visitId:d.visitId,reviewToken:d.reviewToken,reason:fee.reason,continuingJobIds:fee.continuingJobIds},updatedAt:now});
+  const result={visitId:d.visitId,jobId:d.jobId,feePaise:0,feeReason:after.reason,revision};
+  writeCancelRestores(tx,restores,target.booking as Booking,target.job.bookingId!,user,now,'Visit service cancelled',true,'autodeck');
+  tx.update(target.ref,{...heldAfterCancelFields(target.job,now),status:'CANCELLED',statusHistory:[...(target.job.statusHistory??[]),{status:'CANCELLED',changedAt:now,changedBy:user.uid,notes:d.reason}],updatedAt:now});
+  tx.update(db.collection(COLLECTIONS.bookings()).doc(target.job.bookingId!),{status:'CANCELLED',cancelledAt:now,cancelledBy:'admin',cancellationReason:d.reason,cancellationFeePaise:0,cancellationFeeStatus:'none',visitCancellation:{visitId:d.visitId,reviewToken:d.reviewToken,reason:after.reason,continuingJobIds:after.continuingJobIds},updatedAt:now});
   // Serializes simultaneous removals: two callers cannot both claim another
   // continuing service from the same obsolete review and waive the final fee.
   tx.update(ref,{revision,updatedAt:now,updatedBy:user.uid});
   tx.create(receiptRef,{payloadHash,tenantId:scope.visit.tenantId,studioId:scope.visit.studioId,result,createdAt:now,createdBy:user.uid});
-  writeAuditLog(tx,{action:'visit.serviceCancelled',entityType:'carVisit',entityId:d.visitId,user,studioId:scope.visit.studioId,after:{jobId:d.jobId,feePaise:fee.feePaise,feeReason:fee.reason,continuingJobIds:fee.continuingJobIds,revision}});
+  writeAuditLog(tx,{action:'visit.serviceCancelled',entityType:'carVisit',entityId:d.visitId,user,studioId:scope.visit.studioId,after:{jobId:d.jobId,feePaise:0,feeReason:after.reason,continuingJobIds:after.continuingJobIds,revision}});
   return{...result,alreadyCancelled:false};
  });
 });

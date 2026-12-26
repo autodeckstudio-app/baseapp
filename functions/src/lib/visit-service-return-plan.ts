@@ -10,12 +10,13 @@ import { visitReturnHash as hash } from './visit-service-return-state.js';
 import { COLLECTIONS } from "@autodeck/database";
 
 const id = z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/);
-const commandSchema = z.object({
+export const commandSchema = z.object({
   visitId: id, jobId: id, operationId: z.string().uuid(),
   reviewToken: z.string().regex(/^[a-f0-9]{64}$/),
   reason: z.string().min(3).max(500).refine(s => s.trim() === s),
   reviewed: z.literal(true),
   transport:z.object({reviewToken:z.string().regex(/^[a-f0-9]{64}$/),unusedLegs:z.array(z.enum(['pickup','drop'])).max(2)}).strict().optional(),
+  ours:z.literal(true).optional(),
 }).strict();
 export type VisitServiceReturnPlanCommand = z.infer<typeof commandSchema>;
 type Review = Awaited<ReturnType<typeof readVisitServiceReturnReview>>;
@@ -64,7 +65,7 @@ export async function prepareVisitServiceReturnPlan(db: Firestore, user: Authori
     const visit = await scopeFor(tx, db, user, command.visitId);
     const ref = db.collection(COLLECTIONS.visitServiceReturnPlans()).doc(key), prior = await tx.get(ref);
     if (prior.exists) return { plan: storedPlan(prior.data(), user, command, visit), alreadyPrepared: true };
-    const review = await readVisitServiceReturnReview(tx, db, command.visitId, command.jobId, Date.now(),command.transport);
+    const review = await readVisitServiceReturnReview(tx, db, command.visitId, command.jobId, Date.now(),command.transport,command.ours);
     if (review.reviewToken !== command.reviewToken) return fail('Service return changed. Review the original funding again.');
     await assertCustomerNotErasing(tx, db, visit['tenantId'], visit['customerId']);
     const plan: VisitServiceReturnPlan = {
@@ -87,7 +88,7 @@ export async function readCurrentVisitServiceReturnPlan(tx: Transaction, db: Fir
   const snap = await tx.get(db.collection(COLLECTIONS.visitServiceReturnPlans()).doc(keyFor(user, command.operationId)));
   const plan = storedPlan(snap.data(), user, command, visit);
   await assertCustomerNotErasing(tx, db, visit['tenantId'], visit['customerId']);
-  const current = await readVisitServiceReturnReview(tx, db, command.visitId, command.jobId, Date.now(),command.transport);
+  const current = await readVisitServiceReturnReview(tx, db, command.visitId, command.jobId, Date.now(),command.transport,command.ours);
   if (!isDeepStrictEqual(current, plan.review)) return fail('Service return changed. Review the original funding again.');
   return plan;
 }
