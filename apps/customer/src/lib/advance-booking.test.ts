@@ -1,22 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { ADVANCE_SPLIT_ENABLED, advanceDisclosureLines } from "./advance-booking";
+import { ADVANCE_SPLIT_ENABLED, ADVANCE_SPLIT_LINE } from "./advance-booking";
 
 describe("advance split disclosure (owner-approved activation)", () => {
   it("is ON (owner approved activation)", () => {
     expect(ADVANCE_SPLIT_ENABLED).toBe(true);
   });
   it("copy states the adopted 20% split without computing an amount (basis/rounding held)", () => {
-    const { split } = advanceDisclosureLines();
-    expect(split).toContain("20%");
-    expect(split).not.toMatch(/₹|rs\.?|paise/i);
-  });
-  it("both lines say plainly what happens if they do not come (owner, 25 Dec 2026)", () => {
-    const { noShow, noShowFullOnline } = advanceDisclosureLines();
-    for (const line of [noShow, noShowFullOnline]) {
-      expect(line).toContain("waits for a new time");
-      expect(line).toContain("not refunded");
-      expect(line.toLowerCase()).not.toContain("cancel");
-    }
+    expect(ADVANCE_SPLIT_LINE).toContain("20%");
+    expect(ADVANCE_SPLIT_LINE).not.toMatch(/₹|rs\.?|paise/i);
   });
 });
 

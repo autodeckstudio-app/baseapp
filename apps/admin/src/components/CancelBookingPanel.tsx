@@ -74,9 +74,9 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
     const st = booking.cancellationFeeStatus;
     return (
       <section className="of-card of-block">
-        <span className="of-label">Cancellation fee</span>
+        <span className="of-label">Cancellation charge</span>
         <div className="of-kv"><span>Fee</span><span>{formatPaise(booking.cancellationFeePaise)}</span></div>
-        <div className="of-kv"><span>Status</span><span>{st === "due" ? "Due" : st === "collected" ? "Collected" : st === "withheld" ? "Kept from the refund" : st === "waived" ? "Waived" : "Due"}</span></div>
+        <div className="of-kv"><span>Status</span><span>{st === "due" ? "Due" : st === "collected" ? "Collected" : st === "withheld" ? "Taken from the refund" : st === "waived" ? "Waived" : "Due"}</span></div>
         {owed > 0 ? <p className="of-soft" data-testid="refund-owed">{refundOwedText(owed)}</p> : null}
         {owed > 0 ? settleBlock : null}
         {typeof booking.refundedPaise === "number" && booking.refundedPaise > 0 ? <div className="of-kv"><span>Refunded</span><span>{formatPaise(booking.refundedPaise)}</span></div> : null}
@@ -101,7 +101,7 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
     return { waive, charge: paid && waive.paidPaise > 0 ? await ask("charge") : null };
   }, setMoney); };
   const cancel = (feeAction: Choice) => run(() => adminCancelBooking({ bookingId: booking.id, reason: REASON[feeAction], feeAction }), () => { setOpen(false); setMoney(null); setMsg("Booking cancelled. The customer is told."); });
-  const keep = money?.charge && money.charge.feePaise > 0 ? money.charge : null, lateFee = !keep && money && !money.waive.paidPaise ? money.waive.policyFeePaise : 0;
+  const keep = money?.charge && money.charge.feePaise > 0 ? money.charge : null;
   const byHand = (m: CancelSummary) => m.refundPaise > 0 && m.method !== "razorpay_payment_link" && m.method !== "combined_original_methods";
 
   if (started) return <section className="of-card of-strip"><p className="of-soft">Work has started on this job, so it cannot be cancelled from here.</p></section>;
@@ -114,8 +114,7 @@ export function CancelBookingPanel({ booking, job, compact = false }: { booking:
           <p className="of-soft">{money.waive.paidPaise > 0 ? `They paid ${formatPaise(money.waive.paidPaise)}. ${keep ? "Who is cancelling?" : "All of it goes back."}` : "Nothing was paid. The time is free again."}</p>
           <div className="of-choices">
             <button type="button" disabled={busy} onClick={() => void cancel("waive")}><b>{keep ? "We are" : "Cancel booking"}</b>{money.waive.paidPaise > 0 ? <span>{`Refund ${formatPaise(money.waive.refundPaise)}`}</span> : null}</button>
-            {keep ? <button type="button" disabled={busy} onClick={() => void cancel("charge")}><b>The customer is</b><span>{`Keep ${formatPaise(keep.feePaise)}, refund ${formatPaise(keep.refundPaise)}`}</span></button> : null}
-            {lateFee > 0 ? <button type="button" disabled={busy} onClick={() => void cancel("charge")}><b>Cancel late</b><span>{`Ask them for ${formatPaise(lateFee)}`}</span></button> : null}
+            {keep ? <button type="button" disabled={busy} onClick={() => void cancel("charge")}><b>The customer is</b><span>{`Charge ${formatPaise(keep.feePaise)}, refund ${formatPaise(keep.refundPaise)}`}</span></button> : null}
           </div>
           {byHand(money.waive) ? <p className="of-soft">It was not paid online, so you give it back by hand.</p> : money.waive.method === "combined_original_methods" ? <p className="of-soft">It goes back the way they paid, after you approve it.</p> : null}
         </>

@@ -1,10 +1,7 @@
 "use client";
 
-// No-show review for a booking the close-time sweep auto-cancelled: contact
-// log, then an explicit resolution. The server surfaces the delegated-policy
-// candidates (flat Rs 100 / 20% / waiver) and preselects none - the admin
-// picks one, sees the exact refund, and confirms. Money moves
-// only through the refund outbox reservation, never inline here.
+// A paid booking whose car never came and that has ended: the calls made, then the refund. The server works out the
+// cancellation charge; the admin picks that or a full refund, and confirms. Money moves only through the refund list.
 import { useEffect, useState } from "react";
 import type { Booking } from "@autodeck/core";
 import { getNoShowResolution, recordNoShowContact, previewNoShowResolution, resolveNoShow, type NoShowResolutionState, type NoShowPreview } from "../lib/bookings-service";
@@ -49,7 +46,7 @@ function ResolvedNoShow({ bookingId, fallbackResolution }: { bookingId: string; 
     <section className="of-card of-block">
       <span className="of-label">No-show</span>
       <div className="of-kv"><span>Resolution</span><span>{resolution}</span></div>
-      {resolution === "charge" ? <div className="of-kv"><span>Charge kept</span><span>{formatPaise(chargePaise)}</span></div> : null}
+      {resolution === "charge" ? <div className="of-kv"><span>Cancellation charge</span><span>{formatPaise(chargePaise)}</span></div> : null}
       {state && hasRefundRequest && state.refundStatus !== null ? (
         <div className="of-kv"><span>Refund</span><span>{state.refundAmountPaise !== null ? `${formatPaise(state.refundAmountPaise)} - ` : ""}{REFUND_STATE_LABEL[state.refundStatus] ?? "Status unavailable right now."}</span></div>
       ) : null}
@@ -102,17 +99,16 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
     finally { setBusy(false); }
   }
 
-  // Paid knowing that a missed visit is not refunded: the money stays unless the admin decides to give it back.
-  const keptAll = preview?.rule === "all";
   const nothingPaid = preview?.capturedPaise === 0;
-  const candidates = (preview?.candidates ?? []).filter((c) => !keptAll || c.key === "waive");
+  // No charge applies: one way only, everything back.
+  const candidates = (preview?.candidates ?? []).filter((c) => c.key === "waive" || c.chargePaise > 0);
 
   if (resolved) return <ResolvedNoShow bookingId={booking.id} fallbackResolution={resolved} />;
 
   return (
     <section className="of-card of-block">
       <span className="of-label">Did not come</span>
-      <p className="of-soft">{nothingPaid ? "The car did not come, so the booking ended at closing time. Nothing was paid online." : keptAll ? `The car did not come, so the booking ended at closing time. ${formatPaise(preview.capturedPaise)} was paid and stays with AutoDeck. Refund it only if you choose to.` : `The car did not come, so the booking ended at closing time. ${preview?.policyNote ?? ""}`}</p>
+      <p className="of-soft">{nothingPaid ? "The car did not come, so the booking ended. Nothing was paid online." : `The car did not come and no new time was picked, so the booking ended.${preview ? ` They paid ${formatPaise(preview.capturedPaise)}.` : ""}`}</p>
 
       {contactLog.length > 0 ? (
         <div className="of-in">
@@ -132,12 +128,12 @@ export function NoShowPanel({ booking, onError }: { booking: Booking; onError: (
         <div className="of-in">
           {candidates.map((c) => (
             <button key={c.key} type="button" className={picked === c.key ? "of-btn of-btn--main" : "of-btn"} aria-pressed={picked === c.key} disabled={busy} onClick={() => setPicked(c.key)}>
-              {keptAll ? `Refund ${formatPaise(c.refundPaise)} anyway` : <>{c.key === "flat_rs100" ? "Charge ₹100" : c.key === "pct_20" ? "Charge 20%" : c.key === "service_20" ? "Keep 20% service only" : "Waive the charge"}: keep {formatPaise(c.chargePaise)}, refund {formatPaise(c.refundPaise)}</>}
+              {c.key === "waive" ? `Refund all ${formatPaise(c.refundPaise)}` : `Charge ${formatPaise(c.chargePaise)}, refund ${formatPaise(c.refundPaise)}`}
             </button>
           ))}
           {picked ? (
             <>
-              <button type="button" className="of-btn of-btn--main" disabled={busy} onClick={() => void confirm()}>{keptAll ? "Yes, refund" : "Yes, save"}</button>
+              <button type="button" className="of-btn of-btn--main" disabled={busy} onClick={() => void confirm()}>{picked === "waive" ? "Yes, refund all" : "Yes, save"}</button>
             </>
           ) : null}
         </div>

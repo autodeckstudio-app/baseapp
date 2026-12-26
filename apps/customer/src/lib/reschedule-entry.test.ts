@@ -1,43 +1,28 @@
 import { describe, expect, it } from "vitest";
 import type { Booking } from "@autodeck/core";
-import { rescheduleEntry } from "./booking-rules";
+import { getRescheduleEligibility, rescheduleEntry } from "./booking-rules";
 
-const future = new Date(Date.now() + 72 * 3600_000).toISOString();
-const base = { status: "CONFIRMED", scheduledAt: future } as unknown as Booking;
+const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
+const base = (o: Record<string, unknown> = {}) => ({ status: "CONFIRMED", scheduledAt: inHours(72), ...o }) as unknown as Booking;
 
-describe("rescheduleEntry (premium request flow, preview)", () => {
-  it("washes and non-premium categories use the direct path", () => {
-    // Premium band = pay-at-studio groups (coatings/ppf/garage/mods); tinting is
-    // in mods, so it is premium - only washing and pickup stay direct.
-    expect(rescheduleEntry(base, "washing")).toEqual({ mode: "direct" });
-    expect(rescheduleEntry(base, "pickup")).toEqual({ mode: "direct" });
-    expect(rescheduleEntry(base, null)).toEqual({ mode: "direct" });
-    expect(rescheduleEntry(base, "tinting")).toEqual({ mode: "request" });
+describe("changing the time", () => {
+  it("every kind of work moves once in the app, also several services together", () => {
+    for (const kind of ["washing", "ceramic", "ppf", "general_service", null]) expect(rescheduleEntry(base(), kind)).toEqual({ mode: "direct" });
+    expect(rescheduleEntry(base({ cancelCategories: ["ceramic", "washing"], lines: [{}, {}], bayReservationIds: ["a", "b"] }), "washing")).toEqual({ mode: "direct" });
+    expect(rescheduleEntry(base({ rescheduleCount: 1 }), "ceramic")).toMatchObject({ mode: "none", reason: expect.stringContaining("used your free change") });
   });
-  it("premium with no request yet offers the request flow", () => {
-    expect(rescheduleEntry(base, "ceramic")).toEqual({ mode: "request" });
+  it("the longest free time on the visit counts", () => {
+    const soon = inHours(30), later = inHours(20);
+    expect(getRescheduleEligibility(base({ scheduledAt: soon, cancelCategories: ["washing", "ppf"] }), "washing").eligible).toBe(true);
+    expect(getRescheduleEligibility(base({ scheduledAt: later, cancelCategories: ["washing"] }), "washing").eligible).toBe(true);
+    const r = getRescheduleEligibility(base({ scheduledAt: later, scheduledDate: "2000-01-01", cancelCategories: ["washing", "ppf"] }), "washing");
+    if (!r.eligible) expect(r.reason).toContain("Less than 24 hours");
   });
-  it("a pending request shows its requested slot, not a button", () => {
-    const b = { ...base, rescheduleRequest: { status: "pending", requestedDate: "2026-11-10", requestedTime: "14:00", baseScheduledAt: future, requestedAt: future, idempotencyKey: "k" }, rescheduleRequestCount: 1 } as Booking;
-    expect(rescheduleEntry(b, "ceramic")).toEqual({ mode: "request-pending", requestedDate: "2026-11-10", requestedTime: "14:00" });
+  it("joined bookings and bookings that are not confirmed say what to do instead", () => {
+    expect(rescheduleEntry(base({ visitId: "v" }), "washing")).toMatchObject({ mode: "none", reason: expect.stringContaining("Message us") });
+    expect(rescheduleEntry(base({ status: "CANCELLED" }), "ceramic").mode).toBe("none");
   });
-  it("a used request (declined or approved) blocks re-requesting", () => {
-    const b = { ...base, rescheduleRequest: { status: "declined", requestedDate: "2026-11-10", requestedTime: "14:00", baseScheduledAt: future, requestedAt: future, idempotencyKey: "k" }, rescheduleRequestCount: 1 } as Booking;
-    expect(rescheduleEntry(b, "ppf")).toEqual({ mode: "request-used" });
-  });
-  it("non-CONFIRMED premium bookings get no online path", () => {
-    const b = { ...base, status: "CANCELLED" } as Booking;
-    expect(rescheduleEntry(b, "ceramic").mode).toBe("none");
-  });
-  it("undefined category is a loading state, not the legacy path", () => {
-    expect(rescheduleEntry(base, undefined)).toEqual({ mode: "loading" });
-    expect(rescheduleEntry(base, null)).toEqual({ mode: "direct" }); // definitively unknown -> legacy
-  });
-  it("missed premium bookings follow the disclosed existing policy (contact studio), flagged UI/server inconsistency NOT silently resolved", () => {
-    // Missed = past the scheduled day's studio close (19:00 Sun / 21:00 other days IST).
-    const yesterday = new Date(Date.now() - 86400000);
-    yesterday.setUTCHours(4, 30, 0, 0); // 10:00 IST yesterday
-    const missed = { ...base, status: "CONFIRMED", scheduledAt: yesterday.toISOString() } as unknown as Booking;
-    expect(rescheduleEntry(missed, "ceramic").mode).toBe("none");
+  it("shows nothing until the services are loaded", () => {
+    expect(rescheduleEntry(base(), undefined)).toEqual({ mode: "loading" });
   });
 });

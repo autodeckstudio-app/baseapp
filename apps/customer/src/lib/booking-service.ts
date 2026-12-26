@@ -60,8 +60,8 @@ type CreateBookingInput = {
   /** online holds the slot 15 minutes until paid; studio confirms at once. */
   payMode?: "online" | "studio";
   advanceFlowVersion?: 1;
-  /** The rule shown next to the payment choice before booking. */
-  noShowRule?: "all";
+  /** The booking rules shown on this screen (hooks/useBookingRules.ts). */
+  rulesVersion?: number;
 };
 type CreateBookingOutput = { booking: Booking };
 
@@ -132,20 +132,6 @@ export async function rescheduleBooking(
   const fn = httpsCallable<RescheduleBookingInput & { customerContext: boolean }, RescheduleBookingOutput>(
     functions,
     "rescheduleBooking",
-  );
-  const result = await fn({ bookingId, newDate, newTime, idempotencyKey, customerContext: true });
-  return result.data.booking;
-}
-
-export async function requestBookingReschedule(
-  bookingId: string,
-  newDate: string,
-  newTime: string,
-  idempotencyKey: string,
-): Promise<Booking> {
-  const fn = httpsCallable<{ bookingId: string; newDate: string; newTime: string; idempotencyKey: string; customerContext: boolean }, { booking: Booking }>(
-    functions,
-    "requestBookingReschedule",
   );
   const result = await fn({ bookingId, newDate, newTime, idempotencyKey, customerContext: true });
   return result.data.booking;

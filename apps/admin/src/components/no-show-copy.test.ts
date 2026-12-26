@@ -11,10 +11,9 @@ describe("no-show copy", () => {
   it("keeps the explicit choice without narrating the approval process", () => {
     expect(panel).not.toMatch(/Owner-delegated|not settled|Studio no-show policy/);
     expect(server).not.toMatch(/Owner-delegated|not settled|Studio no-show policy/);
-    // The choice itself must stay: both charge options and the waiver.
-    expect(panel).toMatch(/Charge ₹100/);
-    expect(panel).toMatch(/Charge 20%/);
-    expect(panel).toMatch(/Waive the charge/);
+    // The choice itself must stay: the charge, or everything back.
+    expect(panel).toContain("`Charge ${formatPaise(c.chargePaise)}, refund");
+    expect(panel).toContain("`Refund all ${");
   });
   it("never implies provider completion for a queued refund", () => {
     expect(panel).not.toMatch(/rest is refunded|refund is on its way|has been refunded/i);

@@ -37,6 +37,8 @@ export interface Gift {
   paymentId: string | null;
   redeemedAt: string | null;
   bookingId: string | null;
+  /** Visits with this gift that were cancelled late or missed. The gift stays theirs; after one, AutoDeck books it for them. */
+  lateVisits?: number;
   voidedAt: string | null;
   voidReason: string | null;
 }
@@ -58,6 +60,13 @@ export function giftExpiry(purchasedAtIso: string): string {
   return new Date(Date.parse(purchasedAtIso) + GIFT_VALID_DAYS * 86_400_000).toISOString();
 }
 
+/** After one late or missed visit the customer messages us to book the gift (owner, 26 Dec 2026). */
+export const giftBookedByMessage = (g: Pick<Gift, "lateVisits">): boolean => (g.lateVisits ?? 0) > 0;
+
+/** When AutoDeck cancels, the days the gift was tied to that visit are added back. */
+export const giftExpiryAfterOurCancel = (g: Pick<Gift, "expiresAt" | "redeemedAt">, nowMs: number): string | null =>
+  g.expiresAt && g.redeemedAt ? new Date(Date.parse(g.expiresAt) + Math.max(0, nowMs - Date.parse(g.redeemedAt))).toISOString() : g.expiresAt;
+
 /** Whole days left, rounded up, never below 0. */
 export function giftDaysLeft(expiresAtIso: string | null, now: number): number {
   if (!expiresAtIso) return 0;
@@ -68,7 +77,7 @@ const istDate = (iso: string): string => new Date(iso).toLocaleDateString("en-IN
 
 /** The terms, in one place so the buy screen, the card, the redeem screen and the share message cannot drift apart. */
 export const GIFT_TERMS = {
-  validity: `Valid for ${GIFT_VALID_DAYS} days from the day you buy it. It expires after that and cannot be extended.`,
+  validity: `Valid for ${GIFT_VALID_DAYS} days from the day you buy it. It expires after that. If we cancel your visit, we add those days back.`,
   nonRefundable: "Gifts cannot be refunded, exchanged for cash or transferred after payment.",
   oneWash: "One foam wash for any car. One use only.",
 } as const;

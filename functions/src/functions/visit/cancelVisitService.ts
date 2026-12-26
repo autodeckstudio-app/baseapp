@@ -6,13 +6,14 @@ import{createHash}from'node:crypto';
 import{z}from'zod';
 import{onCall,HttpsError}from'firebase-functions/v2/https';
 import{getFirestore}from'firebase-admin/firestore';
-import{combinedCancellationTerms,cancellationTerms,visitCancellationFee,type Booking}from'@autodeck/core';
+import{cancelTerms,visitCancellationFee,type Booking}from'@autodeck/core';
 import{extractUser,assertRole}from'../../middleware/auth.js';
 import{shouldEnforceAppCheck}from'../../lib/environment.js';
 import{enforceRateLimit,subjectFrom}from'../../middleware/rateLimit.js';
 import{writeAuditLog}from'../../middleware/audit.js';
 import{readVisitBilling}from'../../lib/visit-billing.js';
 import{readCancelReads,writeCancelRestores}from'../../lib/cancel-booking.js';
+import { bookingKinds } from "../../lib/booking-kinds.js";
 const id=z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/),schema=z.object({visitId:id,jobId:id,reviewToken:z.string().regex(/^[a-f0-9]{64}$/),operationId:z.string().uuid(),expectedFeePaise:z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),reason:z.string().trim().min(3).max(500),confirmed:z.literal(true)}).strict();
 const hash=(v:unknown)=>createHash('sha256').update(JSON.stringify(v)).digest('hex');
 /** Admin review only. Unfunded non-transport services can be cancelled now;
@@ -27,9 +28,9 @@ export const cancelVisitService=onCall({region:'asia-south1',enforceAppCheck:sho
   const scope=await readVisitBilling(tx,db,d.visitId);if(scope.review.reviewToken!==d.reviewToken||scope.visit.activeHandoverId)throw new HttpsError('failed-precondition','Visit changed. Review every service again.');
   const target=scope.members.find(m=>m.job.id===d.jobId),line=scope.review.lines.find(l=>l.jobId===d.jobId);
   const hold=visitCancelHold(scope,d.jobId);if(hold||!target?.booking||!line)throw new HttpsError('failed-precondition',hold??'Service unavailable.');
-  let categories=target.booking['cancelCategories']??[];if(!categories.length){const svc=(await tx.get(db.collection(COLLECTIONS.services()).doc(target.job.serviceId))).data();categories=[String(svc?.['category']??'')];}
+  const categories = await bookingKinds(db, { ...target.booking, serviceId: target.job.serviceId }, (r) => tx.get(r));
   const scheduledAtMs=Date.parse(target.booking['scheduledAt']);if(!Number.isFinite(scheduledAtMs))throw new HttpsError('failed-precondition','Booking time needs review.');
-  const terms=target.booking['combinedPayment']?combinedCancellationTerms(target.job.priceBreakdown,{categories,scheduledAtMs,nowMs:Date.now()}):cancellationTerms({categories,totalPaise:target.job.totalAmount,scheduledAtMs,nowMs:Date.now()});
+  const terms=cancelTerms(target.booking as Booking,{categories,scheduledAtMs,nowMs:Date.now()});
   const fee=visitCancellationFee(scope.visit,scope.members.map(m=>m.member),d.jobId,terms.feePaise);if(fee.feePaise!==d.expectedFeePaise)throw new HttpsError('failed-precondition','Cancellation fee changed. Review this service again.');
   const restores=await readCancelReads(tx,db,target.booking as Booking,target.job.bookingId!);
   if(fee.feePaise)assertConnectedVisitRuntime();

@@ -17,7 +17,7 @@ import { writeAuditLog } from "../middleware/audit.js";
 import { buildOccupiedInterval, generateDaySlots, type OccupiedInterval } from "./availability.js";
 import { computeScheduleEnd, utcToLocalDate, utcToLocalTime, addDays } from "./schedule.js";
 import { readBayTypeLocks, writeBayTypeLocks, physicallyHeldBayIds, addPhysicalHolds } from "./bay-type-lock.js";
-import { activeReservationsForBays, BAY_RESERVATIONS } from "./bay-reservations.js";
+import { activeReservationsForBays, releaseReservations, BAY_RESERVATIONS } from "./bay-reservations.js";
 
 export type RescheduleMoveParams = {
   bookingId: string;
@@ -28,7 +28,7 @@ export type RescheduleMoveParams = {
   visitMinutes: number;
   /** A kept visit, a missed one, or a move to later the same day does not use up a change. */
   missed: boolean;
-  /** A waiting visit that needs more than one kind of bay: its services in work order. compatibleBays then holds the bays of every kind. */
+  /** A visit that needs more than one kind of bay: its services in work order. compatibleBays then holds the bays of every kind. */
   stages?: Service[] | null;
   auditAction: AuditAction;
   auditExtra?: { before?: Record<string, unknown>; after?: Record<string, unknown> };
@@ -57,8 +57,8 @@ export async function runRescheduleMove(
       throw new HttpsError("failed-precondition", "Booking changed. Reload it before rescheduling.");
     }
     if(freshBooking.visitId)throw new HttpsError('failed-precondition','Move this visit with the studio so its services stay together.');
-    // Mixed-bay booking (several bays held by stage reservations): no partial reschedule or replanning in this stage.
-    if(freshBooking.bayReservationIds?.length)throw new HttpsError("failed-precondition","This visit uses more than one bay. The studio will coordinate any change to it.");
+    // Several bays: the whole visit is planned again as one. Without its plan it cannot move by itself.
+    if(freshBooking.bayReservationIds?.length&&!params.stages)throw new HttpsError("failed-precondition","This visit uses more than one bay. The studio will coordinate any change to it.");
     params.extraFreshnessCheck?.(freshBooking);
 
     const jobsSnap = await tx.get(
@@ -205,7 +205,8 @@ export async function runRescheduleMove(
       });
     }
 
-    // Same id for each service of this booking: the bays it gave up while waiting are written over.
+    // Same id for each service of this booking: the bays it held before are written over, and any left behind is freed.
+    releaseReservations(tx, (freshBooking.bayReservationIds ?? []).filter((id) => !reservations.some((r) => r.id === id)).map((id) => db.collection(BAY_RESERVATIONS).doc(id)), user.uid, now);
     for (const r of reservations) tx.set(db.collection(BAY_RESERVATIONS).doc(r.id), r);
 
     writeAuditLog(tx, {

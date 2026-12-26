@@ -32,8 +32,8 @@ test("the visit uses the stage names the app uses", () => {
   assert.deepEqual(steps, ["Car is here", "Working on it", "Final check", "Ready", "Handed over"]);
 });
 test("answers about cancelling follow the rules the app enforces", () => {
-  const core = text("../../packages/core/src/cancellation-policy.ts"), q = text("src/data/questions.ts");
-  assert(q.includes(`free to cancel until ${core.match(/CANCEL_SHORT = \{ freeUntilHours: (\d+)/)[1]} hours before`));
-  assert(q.includes(`free to cancel until ${core.match(/CANCEL_BIGGER = \{ freeUntilHours: (\d+)/)[1]} hours before`));
+  const core = text("../../packages/core/src/booking-rule-set.ts"), q = text("src/data/questions.ts");
+  assert(q.includes(`free until ${core.match(/dailyFreeHours: (\d+)/)[1]} hours before`));
+  assert(q.includes(`free until ${core.match(/bigFreeHours: (\d+)/)[1]} hours before`));
   assert(q.includes(`${text("../../packages/core/src/advance-split.ts").match(/ADVANCE_PERCENT = (\d+)/)[1]}% advance`));
 });

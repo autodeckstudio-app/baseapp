@@ -26,6 +26,7 @@ import { getPaymentProvider } from "../../lib/razorpay-provider.js";
 import { upgradePricePaise } from "@autodeck/core";
 import { freshGrant } from "../../lib/membership-grant.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
+import { clubLateRule } from "../../lib/club-late-rule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const upgradeMembership = onCall(
@@ -140,6 +141,7 @@ export const upgradeMembership = onCall(
         "Choose a plan that costs more than your current one.",
       );
 
+    const lateRule = await clubLateRule(db, user.claims.tenantId, data.rulesVersion ?? undefined);
     const now = new Date().toISOString();
     const membershipRef = db.collection(COLLECTIONS.memberships()).doc();
     const paymentRef = db.collection(COLLECTIONS.payments()).doc();
@@ -156,6 +158,7 @@ export const upgradeMembership = onCall(
       tier: plan.tier,
       status: "pending",
       ...freshGrant(plan),
+      ...lateRule,
       upgradeFromMembershipId: current.id,
       startDate: null,
       endDate: null,

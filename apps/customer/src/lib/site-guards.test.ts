@@ -42,7 +42,7 @@ describe("public site guards", () => {
     for (const x of [t, pr]) expect(x).not.toMatch(/lawyer|Not published|DRAFT|Owner to confirm/i);
     // Dec 2026 (owner, audit follow-up): Terms publishes the enforced bands; numbers are tied to core in apps/site/tests/terms-page.test.mjs.
     expect(t).not.toContain("please contact AutoDeck before confirming your booking");
-    for (const x of ["free until 4 hours before", "free until 24 hours before", "20% of the service total", "30 days"]) expect(t).toContain(x);
+    for (const x of ["until 4 hours before", "until 24 hours before", "20% cancellation charge", "10% cancellation charge", "60 days"]) expect(t).toContain(x);
     expect(t).not.toMatch(/guaranteed|Rs 100/i);
     expect(pr).not.toMatch(/Shalin|proprietor/i);
     for (const x of [t, pr, faq]) expect(x).not.toContain("autodeckstudio@gmail.com");

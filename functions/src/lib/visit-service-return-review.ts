@@ -5,11 +5,12 @@ import {readVisitTransportReturnReview} from './visit-transport-return-review.js
 import { createHash } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { combinedCancellationTerms, cancellationTerms, visitCancellationFee } from '@autodeck/core';
+import { type Booking, cancelTerms, visitCancellationFee } from '@autodeck/core';
 import { readVisitBilling } from './visit-billing.js';
 import { readVisitOnlineProof } from './visit-online-proof.js';
 import { allocateCombinedReturn } from './combined-return-state.js';
 import { COLLECTIONS } from "@autodeck/database";
+import { bookingKinds } from "./booking-kinds.js";
 const fail = (): never => { throw new HttpsError('failed-precondition','Original visit return funding needs review.'); };
 
 /** INTERNAL read-only cancellation review, not a cancellation/refund approval.
@@ -49,10 +50,9 @@ async function readServiceReturnReview(tx: Transaction, db: Firestore, visitId: 
   const transport=transportChoice?await readVisitTransportReturnReview(tx,db,visitId,jobId,transportChoice.unusedLegs):null;
   if(hasTransport&&!transport||!hasTransport&&transportChoice||transport&&(transport.reviewToken!==transportChoice!.reviewToken||transport.needsUnusedLegDecision||!partialTransportCandidateOnly&&line.appliedPaise!==target.job.totalAmount))return fail();
   const originalRequest=transport?(await tx.get(db.collection(COLLECTIONS.pickupRequests()).doc(transport.requestId))).data()!:null;
-  let categories=target.booking['cancelCategories']??[];
-  if (!categories.length) { const svc=(await tx.get(db.collection(COLLECTIONS.services()).doc(target.job.serviceId))).data();categories=[String(svc?.['category']??'')]; }
+  const categories = await bookingKinds(db, { ...target.booking, serviceId: target.job.serviceId }, (ref) => tx.get(ref));
   const scheduledAtMs=Date.parse(target.booking['scheduledAt']);if(!Number.isFinite(scheduledAtMs)) return fail();
-  const policy=(target.booking['combinedPayment']||transport) ? combinedCancellationTerms(target.job.priceBreakdown,{categories,scheduledAtMs,nowMs}) : cancellationTerms({categories,totalPaise:target.job.totalAmount,scheduledAtMs,nowMs});
+  const policy=cancelTerms(target.booking as Booking,{categories,scheduledAtMs,nowMs});
   const fee=visitCancellationFee(scope.visit,scope.members.map(m=>m.member),jobId,policy.feePaise);
   // A later final-service removal must not strand transport retained by an
   // earlier service cancellation. Re-review unused/future legs explicitly.

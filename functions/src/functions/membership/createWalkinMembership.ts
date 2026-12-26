@@ -19,6 +19,7 @@ import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { createWalkinMembershipSchema } from "../../schemas/membership.js";
+import { clubLateRule } from "../../lib/club-late-rule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -35,6 +36,7 @@ export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAp
   // claim only. Any reference the client sent is dropped, never stored.
   const upiClaim = data.method === "upi_manual";
 
+  const lateRule = await clubLateRule(db, user.claims.tenantId, "staff");
   return db.runTransaction(async (tx) => {
     const planSnap = await tx.get(db.collection(COLLECTIONS.membershipPlans()).doc(data.planId));
     if (!planSnap.exists) throw new HttpsError("not-found", "Membership plan not found.");
@@ -99,6 +101,7 @@ export const createWalkinMembership = onCall({ region: "asia-south1" , enforceAp
       prioritySlot: plan.prioritySlot ?? false,
       refreshesTotal: plan.includedInteriorRefreshes ?? 0,
       refreshesUsed: 0,
+      ...lateRule,
       // Snapshot the plan's wash binding only when it has one (absence =
       // legacy global-flag behavior; Firestore rejects undefined values).
       ...(plan.washServiceIds !== undefined

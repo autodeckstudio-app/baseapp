@@ -24,7 +24,6 @@ export const MAX_ADVANCE_BOOKING_DAYS = 30;
 // so they stay index-friendly rather than scanning unbounded history/future
 // (Phase 5 â multi-day booking).
 export const MAX_SERVICE_SPAN_DAYS = 14;
-export const MAX_CUSTOMER_RESCHEDULES = 1; // Owner, 12 Dec 2026: every booking can be moved once.
 export const CANCELLATION_FREE_WINDOW_HOURS = 24;
 /** A booking stays valid until closing time IST on its day; late arrivals are fine. After that it ends, or waits for a
  * new time (kept-visits.ts). */

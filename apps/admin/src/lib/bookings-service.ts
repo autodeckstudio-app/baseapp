@@ -171,7 +171,7 @@ export async function settleCancellationFee(bookingId: string, action: "collecte
 }
 
 export interface NoShowCandidate { key: string; chargePaise: number; refundPaise: number }
-export interface NoShowPreview { bookingId: string; capturedPaise: number; rule?: "all"; candidates: NoShowCandidate[]; policyNote: string }
+export interface NoShowPreview { bookingId: string; capturedPaise: number; candidates: NoShowCandidate[]; policyNote: string }
 
 export async function recordNoShowContact(bookingId: string, channel: "phone" | "whatsapp" | "in_person", note: string): Promise<void> {
   const { httpsCallable } = await import("firebase/functions");

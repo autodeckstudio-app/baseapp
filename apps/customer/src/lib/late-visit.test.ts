@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { membershipCoveredLabel, type Booking } from "@autodeck/core";
 vi.mock("./firebase", () => ({ db: {}, functions: {} }));
 vi.mock("firebase/functions", () => ({ httpsCallable: vi.fn() }));
-import { cancelState, getRescheduleEligibility, laterTodayOnly, paidAndKept, rescheduleEntry } from "./booking-rules";
+import { cancelState, getRescheduleEligibility, laterTodayOnly, rescheduleEntry } from "./booking-rules";
 import { bookingSections } from "./booking-sections";
 import { customerBookingState } from "./booking-service";
 
@@ -33,14 +33,13 @@ describe("later the same day", () => {
 });
 
 describe("money after the booked time", () => {
-  const paid = { noShowRule: "all", paymentStatus: "partial", advancePaidAt: "2026-11-01T05:00:00Z" };
-  it("a paid visit cannot be cancelled for money back once its time has passed; before that it can", () => {
-    at("10:00"); expect(cancelState(booking(paid), Date.now(), "washing").canCancel).toBe(true); expect(paidAndKept(booking(paid))).toBe(false);
-    at("12:00"); expect(cancelState(booking(paid), Date.now(), "washing").canCancel).toBe(false); expect(paidAndKept(booking(paid))).toBe(true);
+  const paid = { paymentStatus: "paid", advancePaidAt: "2026-11-01T05:00:00Z" };
+  it("a paid visit can still be cancelled after its time, at the cancellation charge; the rest comes back", () => {
+    at("10:00"); expect(cancelState(booking(paid), Date.now(), "washing")).toMatchObject({ canCancel: true, feePaise: 10_000 });
+    at("12:00"); expect(cancelState(booking(paid), Date.now(), "washing")).toMatchObject({ canCancel: true, feePaise: 10_000, refundPaise: 90_000 });
   });
-  it("an unpaid visit can still be cancelled, and a booking paid under the earlier promise keeps it", () => {
-    at("12:00"); expect(cancelState(booking(), Date.now(), "washing").canCancel).toBe(true);
-    expect(paidAndKept(booking({ ...paid, noShowRule: undefined }))).toBe(false);
+  it("an unpaid visit costs nothing to cancel", () => {
+    at("12:00"); expect(cancelState(booking(), Date.now(), "washing")).toMatchObject({ canCancel: true, feePaise: 0 });
   });
   it("a cancel left waiting by the earlier version can be cancelled again and ends at closing time", () => {
     const old = booking({ cancelIntent: { state: "waiting", requestedAt: "2026-11-04T05:00:00Z" } });
@@ -64,7 +63,7 @@ describe("money after the booked time", () => {
 
 describe("kept for a new time", () => {
   const next = () => vi.setSystemTime(new Date("2026-11-07T12:00:00+05:30"));
-  const film = { cancelCategories: ["ppf"], rescheduleCount: 9 }, paidWash = { cancelCategories: ["washing"], noShowRule: "all", paymentStatus: "partial", advancePaidAt: "2026-11-01T05:00:00Z" };
+  const film = { cancelCategories: ["ppf"], rescheduleCount: 9 }, paidWash = { cancelCategories: ["washing"], paymentStatus: "partial", advancePaidAt: "2026-11-01T05:00:00Z" };
   it("film with nothing paid, and any wash that is paid, take any free time; an unpaid wash has ended", () => {
     next();
     for (const [b, category] of [[booking(film), "ppf"], [booking(paidWash), "washing"], [booking({ ...film, lines: [{}, {}] }), "ppf"]] as const) {
@@ -75,10 +74,10 @@ describe("kept for a new time", () => {
     expect(rescheduleEntry(booking({ ...film, visitId: "shared" }), "ppf").mode).toBe("none");
     expect(customerBookingState(booking({ cancelCategories: ["washing"] })).status).toBe("CANCELLED");
   });
-  it("with nothing paid it can be cancelled free; a paid one is not cancelled for money back here", () => {
+  it("with nothing paid it can be cancelled free; a paid one at the cancellation charge", () => {
     next();
     expect(cancelState(booking(film), Date.now(), "ppf")).toMatchObject({ canCancel: true, feePaise: 0 });
-    expect(cancelState(booking(paidWash), Date.now(), "washing").canCancel).toBe(false);
+    expect(cancelState(booking({ ...paidWash, paymentStatus: "paid" }), Date.now(), "washing")).toMatchObject({ canCancel: true, feePaise: 10_000, refundPaise: 90_000 });
   });
   it("it comes after the visits that have a time", () => {
     next();

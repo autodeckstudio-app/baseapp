@@ -25,9 +25,9 @@ type Line = NonNullable<Booking["lines"]>[number];
 
 /** What the customer really pays for one line: the main one after its Club discount or free wash. */
 export function linePaidPaise(pb: PriceBreakdown, mainId: string, serviceId: string): number {
-  const extra = pb.addOns.find((a) => a.id === serviceId);
-  if (serviceId !== mainId) return extra?.price ?? 0;
-  const others = pb.addOns.reduce((n, a) => n + a.price, 0);
+  const extras = pb.addOns ?? []; // absent on the oldest bookings
+  if (serviceId !== mainId) return extras.find((a) => a.id === serviceId)?.price ?? 0;
+  const others = extras.reduce((n, a) => n + a.price, 0);
   return Math.max(0, pb.subtotal - others - pb.pickupFee - pb.dropFee - (pb.membershipDiscount ?? 0));
 }
 

@@ -1,11 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { cancellationTerms } from "@autodeck/core";
 import { planRefund, readCancelReads, writeCancelRestores } from "../../lib/cancel-booking.js";
 import { fakeFirestore } from "./fake-firestore.js";
 
+vi.mock("../../middleware/audit.js", () => ({ writeAuditLog: () => undefined }));
 const src = (p: string) => readFileSync(`${__dirname}/../../${p}`, "utf8");
-const H = 3600000;
 
 describe("fee and refund arithmetic", () => {
   it("paid money pays the fee first, the rest goes back", () => {
@@ -14,8 +13,8 @@ describe("fee and refund arithmetic", () => {
   it("the fee is capped at what was paid and the refund floor is 0", () => {
     expect(planRefund({ paidPaise: 5000, feePaise: 10000, waive: false })).toMatchObject({ feePaise: 5000, refundPaise: 0 });
   });
-  it("unpaid: the fee is recorded as due, nothing to refund", () => {
-    expect(planRefund({ paidPaise: 0, feePaise: 10000, waive: false })).toMatchObject({ feePaise: 10000, refundPaise: 0, feeStatus: "due" });
+  it("unpaid: nothing is charged, nothing to refund", () => {
+    expect(planRefund({ paidPaise: 0, feePaise: 10000, waive: false })).toEqual({ paidPaise: 0, feePaise: 0, refundPaise: 0, feeStatus: "none" });
   });
   it("waived: full refund, no fee", () => {
     expect(planRefund({ paidPaise: 100000, feePaise: 10000, waive: true })).toMatchObject({ feePaise: 0, refundPaise: 100000, feeStatus: "waived" });
@@ -33,27 +32,33 @@ describe("fee and refund arithmetic", () => {
   });
 });
 
-describe("policy rules", () => {
-  const at = Date.parse("2026-10-20T10:00:00Z");
-  it("multi-service visit uses the biggest service band", () => {
-    const small = cancellationTerms({ categories: ["washing"], totalPaise: 100000, scheduledAtMs: at, nowMs: at - 10 * H });
-    expect(small.feePaise).toBe(0);
-    const mixed = cancellationTerms({ categories: ["washing", "ppf"], totalPaise: 100000, scheduledAtMs: at, nowMs: at - 10 * H });
-    expect(mixed.feePaise).toBe(20000);
-  });
-});
-
 describe("restores on cancel", () => {
   const booking = { tenantId: "t", studioId: "s", membershipId: "m1", membershipWashUsed: true, giftId: "g1" } as never;
   const user = { uid: "u", claims: { role: "admin", tenantId: "t" } } as never;
-  async function run(seed: Record<string, Record<string, Record<string, unknown>>>) {
+  async function run(seed: Record<string, Record<string, Record<string, unknown>>>, end?: "in_time" | "late" | "autodeck") {
     const { db, data } = fakeFirestore(seed);
     await db.runTransaction(async (tx: never) => {
       const reads = await readCancelReads(tx, db, booking, "b1");
-      writeCancelRestores(tx, reads, booking, "b1", user, "2026-10-18T00:00:00Z", "test", false);
+      writeCancelRestores(tx, reads, booking, "b1", user, "2026-10-18T00:00:00Z", "test", false, end);
     });
     return data;
   }
+  const gift = { status: "REDEEMED", bookingId: "b1", redeemedBy: "c", expiresAt: "2026-11-01T00:00:00.000Z", redeemedAt: "2026-10-08T00:00:00.000Z" };
+  it("a Club wash: the first one late is forgiven, the next one counts as used; a plan bought earlier always gets it back", async () => {
+    const after = async (m: Record<string, unknown>, end: "in_time" | "late" | "autodeck") => (await run({ memberships: { m1: { washesUsed: 2, ...m } } }, end))["memberships"]!["m1"]!;
+    expect(await after({ creditsForgiven: 1 }, "late")).toMatchObject({ washesUsed: 1, lateVisits: 1 });
+    expect(await after({ creditsForgiven: 1, lateVisits: 1 }, "late")).toMatchObject({ washesUsed: 2, lateVisits: 2 });
+    expect(await after({ creditsForgiven: 1, lateVisits: 1 }, "in_time")).toMatchObject({ washesUsed: 1, lateVisits: 1 });
+    expect(await after({ creditsForgiven: 1, lateVisits: 1 }, "autodeck")).toMatchObject({ washesUsed: 1 });
+    expect(await after({ lateVisits: 5 }, "late")).toMatchObject({ washesUsed: 1 });
+  });
+  it("a gift is never lost: late is counted, and days we cost them are added back", async () => {
+    const after = async (end: "in_time" | "late" | "autodeck") => (await run({ gifts: { g1: { ...gift } } }, end))["gifts"]!["g1"]!;
+    expect(await after("late")).toMatchObject({ status: "ACTIVE", lateVisits: 1, expiresAt: gift.expiresAt });
+    expect(await after("in_time")).toMatchObject({ status: "ACTIVE", expiresAt: gift.expiresAt });
+    const ours = await after("autodeck");
+    expect(ours["status"]).toBe("ACTIVE"); expect(String(ours["expiresAt"]) > gift.expiresAt).toBe(true);
+  });
   it("gives back the wash, the member pickup, the gift, and closes the pickup request", async () => {
     const d = await run({
       memberships: { m1: { washesUsed: 2, pickupsUsed: 1 }, m2: { pickupsUsed: 3 } },

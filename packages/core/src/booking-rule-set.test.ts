@@ -32,10 +32,16 @@ describe("order rule", () => {
   it("gives everything back when AutoDeck cancels, even after ordering or receiving", () => { expect(end({ by: "autodeck" })).toBe(0); expect(end({ by: "autodeck", received: true })).toBe(0); });
   it("gives everything back when the order is more than 7 days late", () => { expect(end({ nowMs: at + 7 * D })).toBe(5_750_000); expect(end({ nowMs: at + 7 * D + 1 })).toBe(0); });
   it("does not count as late once the product is here", () => expect(end({ nowMs: at + 30 * D, received: true })).toBe(5_750_000));
-  it("lets a service come off free at any time unless its product was ordered", () => {
-    expect(removalChargePaise({ by: "customer", order: null, nowMs: at, rules: R })).toBe(0);
-    expect(removalChargePaise({ by: "customer", order, nowMs: at, rules: R })).toBe(5_750_000);
-    expect(removalChargePaise({ by: "autodeck", order, nowMs: at, rules: R })).toBe(0);
+  it("small work always comes off free; longer work costs late what cancelling it alone costs; an ordered product follows the order rule", () => {
+    const off = (line: { category: string; paidPricePaise: number; minutes: number }, hours: number, o: typeof order | null = null, by: "customer" | "autodeck" = "customer") => removalChargePaise({ by, line, order: o, scheduledAtMs: at, nowMs: at - hours * H, rules: R });
+    const big = { ...ceramic, minutes: 360 };
+    expect(off({ ...wash, minutes: 60 }, 1)).toBe(0);
+    expect(off({ ...wash, minutes: 240 }, 1)).toBe(20_000);
+    expect(off(big, 25)).toBe(0);
+    expect(off(big, 1)).toBe(200_000);
+    expect(off(big, 1, null, "autodeck")).toBe(0);
+    expect(off(big, 100, order)).toBe(5_750_000);
+    expect(off(big, 1, order, "autodeck")).toBe(0);
   });
 });
 

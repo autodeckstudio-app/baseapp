@@ -36,7 +36,7 @@ export const saveBookingRulesSchema = z.object({
   rules: z.object({
     dailyFreeHours: rule("dailyFreeHours"), dailyLatePercent: rule("dailyLatePercent"),
     bigFreeHours: rule("bigFreeHours"), bigLatePercent: rule("bigLatePercent"), bigLateMaxPaise: rule("bigLateMaxPaise"),
-    reservePercent: rule("reservePercent"), orderPercent: rule("orderPercent"),
+    reservePercent: rule("reservePercent"), orderPercent: rule("orderPercent"), smallWorkMinutes: rule("smallWorkMinutes"),
     freeMoves: rule("freeMoves"), waitDays: rule("waitDays"), creditsForgiven: rule("creditsForgiven"),
     priceDays: rule("priceDays"), orderLateDays: rule("orderLateDays"),
     finishLateMinutes: rule("finishLateMinutes"), dailyNoticeMinutes: rule("dailyNoticeMinutes"), bigNoticeMinutes: rule("bigNoticeMinutes"),

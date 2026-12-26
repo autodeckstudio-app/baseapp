@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { JOB_STATUS_TRANSITIONS, BOOKING_STATUS_TRANSITIONS, MAX_CUSTOMER_RESCHEDULES, CANCELLATION_FREE_WINDOW_HOURS, TURNOVER_BUFFER_MINUTES, SLOT_INTERVAL_MINUTES } from "@autodeck/core";
+import { JOB_STATUS_TRANSITIONS, BOOKING_STATUS_TRANSITIONS, CANCELLATION_FREE_WINDOW_HOURS, TURNOVER_BUFFER_MINUTES, SLOT_INTERVAL_MINUTES } from "@autodeck/core";
 import { calculatePrice } from "../../lib/pricing.js";
 import { hasConflict, buildOccupiedInterval } from "../../lib/availability.js";
 import { localToUTC } from "../../lib/schedule.js";
@@ -129,24 +129,6 @@ describe("Cancellation rules (doc07 §7.9)", () => {
     const scheduledAt = new Date(Date.now() + 23 * 3600000); // 23 hours from now
     const hoursUntil = (scheduledAt.getTime() - Date.now()) / 3600000;
     expect(hoursUntil < CANCELLATION_FREE_WINDOW_HOURS).toBe(true);
-  });
-});
-
-// ─── Reschedule rules ─────────────────────────────────────────────────────────
-
-describe("Reschedule rules (doc07 §7.8)", () => {
-  it("max customer reschedules is 1 (owner, 12 Dec 2026: every booking moves once)", () => {
-    expect(MAX_CUSTOMER_RESCHEDULES).toBe(1);
-  });
-
-  it("customer with rescheduleCount=1 has used the one move", () => {
-    const rescheduleCount = 1;
-    expect(rescheduleCount >= MAX_CUSTOMER_RESCHEDULES).toBe(true);
-  });
-
-  it("customer with rescheduleCount=0 can still move", () => {
-    const rescheduleCount = 0;
-    expect(rescheduleCount < MAX_CUSTOMER_RESCHEDULES).toBe(true);
   });
 });
 

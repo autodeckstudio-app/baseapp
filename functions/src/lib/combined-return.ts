@@ -2,14 +2,15 @@ import{heldAfterCancelFields}from'./bay-type-lock.js';
 import {isDeepStrictEqual} from 'node:util';
 import {HttpsError} from 'firebase-functions/v2/https';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
-import {checkedCombinedPayment,combinedNoShowAmounts,combinedCancellationTerms,type Booking,type ServiceJob,type Payment} from '@autodeck/core';
+import {checkedCombinedPayment,cancelTerms,type Booking,type ServiceJob,type Payment} from '@autodeck/core';
 import type {AuthorizedUser} from '@autodeck/auth';
 import {combinedCheckoutEnabled} from './combined-booking.js';
-import {readCancelReads,writeCancelRestores,planRefund} from './cancel-booking.js';
+import {readCancelReads,visitEnd,writeCancelRestores,planRefund} from './cancel-booking.js';
 import {writeAuditLog} from '../middleware/audit.js';
 import {readOldIntent,settledIntent,writeClosedPayment,writeSettledIntent} from './close-open-payments.js';
 import {allocateCombinedReturn,type CombinedReturn} from './combined-return-state.js';
 import { COLLECTIONS } from "@autodeck/database";
+import { bookingKinds } from "./booking-kinds.js";
 export {allocateCombinedReturn,combinedReturnTotals,type CombinedReturn,type ReturnEntry} from './combined-return-state.js';
 function fail(message:string):never{throw new HttpsError('failed-precondition',message);}
 function amount(n:unknown):n is number{return typeof n==='number'&&Number.isSafeInteger(n)&&n>=0;}
@@ -48,15 +49,15 @@ export async function decideCombinedReturn(db:Firestore,user:AuthorizedUser,data
   const oldIntent=await readOldIntent(tx,db,b);
   // Open links are closed by the caller first (lib/close-open-payments.ts). One that appeared since then stops the cancel, never slips past it.
   const f=await readCombinedFunding(db,tx,b,true);if(!data.preview&&f.openPayments.some(p=>!closed.includes(p.id)))fail('An online payment was just started on this booking. Nothing is cancelled. Try again.');if(b.visitId||f.j.visitId)fail('Review this shared visit before cancelling through the office payment flow.');if(kind==='cancellation'&&!['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED'].includes(f.j.status))fail('Work has started. Admin must review the visit.');
-  let categories=b.cancelCategories??[];if(!categories.length){const service=(await tx.get(db.collection(COLLECTIONS.services()).doc(b.serviceId))).data();categories=[String(service?.['category']??'')];}
-  const policyFeePaise=kind==='no_show'?b.noShowRule==='all'?f.paidPaise:combinedNoShowAmounts(b.priceBreakdown,f.paidPaise).retainedPaise:combinedCancellationTerms(b.priceBreakdown,{categories,scheduledAtMs:Date.parse(b.scheduledAt),nowMs:Date.now()}).feePaise;
-  if(kind==='no_show'&&data.feeAction==='charge'&&chargePaise!==null&&chargePaise!==undefined&&chargePaise!==policyFeePaise)throw new HttpsError('invalid-argument','Keep the amount shown, or refund it all.');
+  const categories = await bookingKinds(db, b, (r) => tx.get(r));
+  const terms=cancelTerms(b,{categories,scheduledAtMs:Date.parse(b.scheduledAt),nowMs:Date.now()}),policyFeePaise=terms.feePaise;
+  if(kind==='no_show'&&data.feeAction==='charge'&&chargePaise!==null&&chargePaise!==undefined&&chargePaise!==policyFeePaise)throw new HttpsError('invalid-argument','Use the charge shown, or refund it all.');
   const financial=planRefund({paidPaise:f.paidPaise,feePaise:policyFeePaise,waive:data.feeAction==='waive'}),entries=allocateCombinedReturn(f.funding,financial.feePaise),now=new Date().toISOString();
   const plan:CombinedReturn={version:2,kind,jobId:f.j.id,paidPaise:f.paidPaise,feePaise:f.paidPaise?financial.feePaise:0,refundPaise:financial.refundPaise,entries,status:'awaiting_admin',reason:data.reason,createdAt:now,approvedBy:null,approvedAt:null};
   const summary={...financial,policyFeePaise,method:'combined_original_methods',manualRefund:entries.some(e=>e.method!=='razorpay_payment_link'&&e.returnPaise>0),allocation:entries};if(data.preview)return{preview:true,...summary};
   const reads=kind==='cancellation'?await readCancelReads(tx,db,b,b.id):null;
   for(const p of f.openPayments)writeClosedPayment(tx,db,p,user,now);writeSettledIntent(tx,oldIntent,user.uid,now);
-  if(reads)writeCancelRestores(tx,reads,b,b.id,user,now,'Combined booking cancelled');
+  if(reads)writeCancelRestores(tx,reads,b,b.id,user,now,'Combined booking cancelled',true,visitEnd(data.feeAction,terms.free));
   tx.update(ref,{...settledIntent(b),combinedReturn:plan,...(kind==='cancellation'?{status:'CANCELLED',cancelledAt:now,cancelledBy:actor,cancellationReason:data.reason,cancellationFeePaise:financial.feePaise,cancellationFeeStatus:financial.feeStatus}:{noShowResolution:data.feeAction==='waive'?'waive':'charge',noShowChargePaise:financial.feePaise,noShowResolvedAt:now,noShowResolvedBy:user.uid,noShowReason:data.reason}),manualRefundDuePaise:entries.filter(e=>e.method!=='razorpay_payment_link').reduce((n,e)=>n+e.returnPaise,0),refundedPaise:0,refundStatus:financial.refundPaise>0?'awaiting_approval':'none',updatedAt:now});
   if(kind==='cancellation')tx.update(f.jobDoc.ref,{...heldAfterCancelFields(f.j,now),status:'CANCELLED',statusHistory:[...(f.j.statusHistory??[]),{status:'CANCELLED',changedAt:now,changedBy:user.uid,notes:data.reason}],updatedAt:now});
   writeAuditLog(tx,{action:kind==='no_show'?'booking.noshow_resolved':'booking.cancelled',entityType:'Booking',entityId:b.id,user,studioId:b.studioId,after:{feePaise:financial.feePaise,refundReviewPaise:financial.refundPaise,originalMethods:true}});

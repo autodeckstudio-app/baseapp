@@ -96,7 +96,7 @@ export default function BookingDetailPage() {
   const pay = membershipCoveredLabel(booking) ?? statusLabel(booking.paymentStatus);
   const fees = booking as { missedAt?: string; noShowResolution?: string; noShowChargePaise?: number | null };
   const by = booking.cancelledBy === "admin" ? " by the studio" : booking.cancelledBy === "system" ? ". They did not arrive" : " by the customer";
-  const feeWord = booking.cancellationFeeStatus === "due" || !booking.cancellationFeeStatus ? "to collect or waive" : booking.cancellationFeeStatus === "withheld" ? "kept from the refund" : booking.cancellationFeeStatus === "collected" ? "collected" : "waived";
+  const feeWord = booking.cancellationFeeStatus === "due" || !booking.cancellationFeeStatus ? "to collect or waive" : booking.cancellationFeeStatus === "withheld" ? "taken from the refund" : booking.cancellationFeeStatus === "collected" ? "collected" : "waived";
 
   return (
     <div className="of-page">
@@ -105,7 +105,7 @@ export default function BookingDetailPage() {
       </Head>
       {booking.status === "CANCELLED" ? (
         <Note title={fees.noShowResolution || fees.missedAt ? "Cancelled. They did not arrive" : `Cancelled${by}`}>
-          {fees.noShowResolution ? fees.noShowResolution === "waive" ? "No-show charge waived." : `No-show charge ${formatPaise(fees.noShowChargePaise ?? 0)} kept.` : booking.cancellationFeePaise ? `Cancellation fee ${formatPaise(booking.cancellationFeePaise)}, ${feeWord}.` : fees.missedAt ? "The car was not here by closing time." : "No cancellation fee."}
+          {fees.noShowResolution ? fees.noShowResolution === "waive" ? "Everything was refunded." : `Cancellation charge ${formatPaise(fees.noShowChargePaise ?? 0)}.` : booking.cancellationFeePaise ? `Cancellation charge ${formatPaise(booking.cancellationFeePaise)}, ${feeWord}.` : fees.missedAt ? "The car was not here by closing time." : "No cancellation fee."}
         </Note>
       ) : null}
       <div className="of-cols of-cols--flat">

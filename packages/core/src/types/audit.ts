@@ -93,6 +93,7 @@ export type AuditAction =
   | "membership.refresh_restored"
   | "membership.discount_applied"
   | "membership.wash_restored"
+  | "membership.wash_counted_used"
   | "membership.restored"
   | "membership.expired"
   | "employee.document_submitted"

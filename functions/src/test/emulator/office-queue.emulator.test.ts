@@ -26,8 +26,7 @@ it("counts every request that waits on the office, and nothing that is already h
     put("bookings", "q2", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, priceOnRequest: true, quoteStatus: "quoted" }),
     put("bookings", "q3", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, priceOnRequest: true }),
     put("bookings", "n1", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, advancePaidAt: at }),
-    // Told before paying that it is not refunded, or nothing paid: nothing to decide.
-    put("bookings", "n3", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, advancePaidAt: at, noShowRule: "all" }),
+    // Nothing paid: nothing to decide.
     put("bookings", "n4", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at }),
     put("bookings", "n2", { studioId: "studio-ahmedabad", status: "CANCELLED", scheduledAt: at, missedAt: at, noShowResolution: "waive" }),
     // Kept without a time counts; one that moved or was cancelled does not.

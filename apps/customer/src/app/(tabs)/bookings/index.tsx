@@ -33,7 +33,8 @@ import { CarThumb } from "../../../ui/CarThumb";
 import type { ApprovalRequest, ServiceJob } from "@autodeck/core";
 import { listenToApprovalsForJob } from "../../../lib/approval-service";
 import { cancelBooking } from "../../../lib/booking-service";
-import { getRescheduleEligibility, cancelState, cancelConfirmBody } from "../../../lib/booking-rules";
+import { CancelBooking } from "../../../ui/CancelBooking";
+import { getRescheduleEligibility, cancelState } from "../../../lib/booking-rules";
 import { liveJobOf, recentDistinctServices, groupByMonth } from "../../../lib/bookings-view";
 import { dryingStage, jobStage, readyIsAhead, quoteLine } from "../../../ui/job-stage";
 import { loadServiceNames, missingNameIds } from "../../../lib/service-names";
@@ -230,12 +231,8 @@ export default function BookingsScreen() {
           {nextCancel?.canCancel && !confirmCancel ? <PanelRow testID="next-visit-cancel" object="bookings" title="Cannot make it?" word="Cancel" label="Cancel this visit" onPress={() => setConfirmCancel(true)} /> : null}
         </Panel> : null}
         {nextElig && !nextElig.eligible && nextElig.reason ? <T role="caption" tone="tertiary">{nextElig.reason}</T> : null}
-        {confirmCancel ? <Notice title="Cancel this booking?"
-          body={nextCancel ? cancelConfirmBody(nextCancel, !next.membershipWashUsed && next.settlementKind !== "membership_covered" && (next.paymentStatus === "paid" || next.paymentStatus === "partial")) : ""}
-          action={<View style={{ gap: space.breath }}>
-            <Button label="Hold to cancel booking" hold kind="danger" busy={cancelBusy} onPress={() => void doCancel()} />
-            <Button label="Keep it" kind="quiet" onPress={() => setConfirmCancel(false)} />
-          </View>} /> : null}
+        {confirmCancel && nextCancel ? <CancelBooking cancel={nextCancel} covered={next.membershipWashUsed || next.settlementKind === "membership_covered" ? "Your Club wash is not charged in money." : next.giftId ? "Your gift stays yours." : null} busy={cancelBusy}
+          onCancel={() => void doCancel()} onKeep={() => setConfirmCancel(false)} onMove={nextElig?.eligible ? () => { setConfirmCancel(false); router.push({ pathname: "/(tabs)/bookings/reschedule", params: { bookingId: next.id } }); } : undefined} /> : null}
         {cancelError ? <Notice title="Cancellation not confirmed" body={cancelError} /> : null}
         {upcoming.length > 1 ? <Section name="Also coming up">{list(upcoming.slice(1))}</Section> : null}
       </View> : null}

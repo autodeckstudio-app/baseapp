@@ -22,6 +22,7 @@ import { membershipPaymentUrl } from "../../lib/membership-payment-url.js";
 import { obtainMembershipPaymentLink } from "../../lib/membership-payment-link.js";
 import { getPaymentProvider } from "../../lib/razorpay-provider.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
+import { clubLateRule } from "../../lib/club-late-rule.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const purchaseMembership = onCall(
@@ -114,6 +115,7 @@ export const purchaseMembership = onCall(
       };
     }
 
+    const lateRule = await clubLateRule(db, user.claims.tenantId, data.rulesVersion ?? undefined);
     const now = new Date().toISOString();
     const membershipRef = db.collection(COLLECTIONS.memberships()).doc();
     const paymentRef = db.collection(COLLECTIONS.payments()).doc();
@@ -137,6 +139,7 @@ export const purchaseMembership = onCall(
       prioritySlot: plan.prioritySlot ?? false,
       refreshesTotal: plan.includedInteriorRefreshes ?? 0,
       refreshesUsed: 0,
+      ...lateRule,
       // Snapshot the plan's wash binding only when it has one (absence =
       // legacy global-flag behavior; Firestore rejects undefined values).
       ...(plan.washServiceIds !== undefined

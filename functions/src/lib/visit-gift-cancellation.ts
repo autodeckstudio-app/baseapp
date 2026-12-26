@@ -1,7 +1,7 @@
 import type{Firestore,Transaction,DocumentReference}from'firebase-admin/firestore';
 import type{AuthorizedUser}from'@autodeck/auth';
 import { COLLECTIONS } from "@autodeck/database";
-import{cancellationTerms,visitCancellationFee}from'@autodeck/core';
+import{visitCancellationFee}from'@autodeck/core';
 import{HttpsError}from'firebase-functions/v2/https';
 import{z}from'zod';
 import{assertRole}from'../middleware/auth.js';
@@ -37,9 +37,8 @@ export async function readVisitGiftCancellationReview(tx:Transaction,db:Firestor
  if(restore&&(gift['refundRequested']||claim.exists||payment['externalReturnRecordId']||refunds.docs.some(d=>d.data()['status']!=='failed')))return fail();
  if(payment['externalReturnRecordId'])return fail(); // unknown external handover is not proof to revive credit
  if(gift['status']==='REFUNDED'&&!hasReturned)return fail();
- let categories=target.booking['cancelCategories']??[];if(!categories.length){const svc=(await tx.get(db.collection(COLLECTIONS.services()).doc(target.job.serviceId))).data();categories=[String(svc?.['category']??'')];}
  const scheduledAtMs=Date.parse(target.booking['scheduledAt']);if(!Number.isFinite(scheduledAtMs))return fail();
- const terms=cancellationTerms({categories,totalPaise:0,scheduledAtMs,nowMs:Date.now()}),fee=visitCancellationFee(scope.visit,scope.members.map(m=>m.member),jobId,terms.feePaise);if(fee.feePaise>0)return fail();
+ const fee=visitCancellationFee(scope.visit,scope.members.map(m=>m.member),jobId,0);if(fee.feePaise>0)return fail();
  const decision=restore?'restore_original_gift':hasReturned?'keep_refunded':'keep_void';
  const evidence={visitId,jobId,bookingId:target.job.bookingId!,giftId,billToken:scope.review.reviewToken,giftHash:visitReturnHash(gift),paymentHash:visitReturnHash(payment),refundsHash:visitReturnHash(refunds.docs.map(d=>({id:d.id,...d.data()}))),decision,feePaise:0,returnedPaise:0};
  return{...evidence,reviewToken:visitReturnHash(evidence)};

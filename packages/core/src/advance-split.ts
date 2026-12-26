@@ -42,11 +42,3 @@ export function advanceSplit(
   // 80% - so advance + balance always equals the full charge exactly.
   return { advancePaise, dueAtStudioPaise: basePaise - advancePaise, basis, rounding };
 }
-
-// What a customer is told BEFORE paying about a visit they do not come to (owner, 25 Dec 2026: the paid booking
-// waits for a new time and nothing is refunded by itself; kept-visits.ts). A booking made after reading this
-// carries noShowRule "all"; earlier bookings keep the 20% promise (refund-policy.ts, rule A).
-export const NO_SHOW_ADVANCE_DISCLOSURE =
-  "If you don't come that day, your booking waits for a new time. The advance you paid stays with it and is not refunded.";
-export const NO_SHOW_FULL_ONLINE_DISCLOSURE =
-  "If you don't come that day, your booking waits for a new time. What you paid stays with it and is not refunded.";

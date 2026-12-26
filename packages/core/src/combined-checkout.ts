@@ -1,4 +1,3 @@
-import{cancellationTerms}from'./cancellation-policy.js';
 import{advanceSplit}from'./advance-split.js';
 export type CombinedPaymentChoice='advance20'|'full';
 export type CombinedPaymentSnapshot={version:2|3;choice:CombinedPaymentChoice;totalPaise:number;payNowPaise:number;balancePaise:number;/** Advance paid before a service was taken off. It stays paid and counts towards the smaller bill. */heldAdvancePaise?:number};
@@ -22,21 +21,4 @@ type ServicePrice = { subtotal: number; pickupFee: number; dropFee: number; memb
 export function removalFeesPaise(pb: ServicePrice): number {
   const fees = (pb.addOns ?? []).filter((a) => a.id.startsWith(REMOVAL_FEE_PREFIX)).reduce((n, a) => n + a.price, 0);
   return fees + Math.round((fees * pb.taxRatePercent) / 100);
-}
-
-/** No-show retention keeps its original service-only basis, independent of the new deposit basis. */
-export function combinedNoShowAmounts(pb: ServicePrice, captured: number) {
-  const service = pb.subtotal - pb.pickupFee - pb.dropFee - (pb.membershipDiscount ?? 0);
-  if (!Number.isSafeInteger(service) || service < 0 || !Number.isSafeInteger(captured) || captured < 0 || !Number.isFinite(pb.taxRatePercent) || pb.taxRatePercent < 0) throw Error("No-show price snapshot needs review.");
-  const serviceTotalPaise = service + Math.round((service * pb.taxRatePercent) / 100), fees = removalFeesPaise(pb);
-  const retainedPaise = Math.min(captured, Math.round((serviceTotalPaise - fees) * 0.2) + fees);
-  return { serviceTotalPaise, retainedPaise, refundReviewPaise: captured - retainedPaise };
-}
-
-/** Combined late cancellation: existing window/rate, approved SERVICE including GST basis only. Used transport needs separate review. */
-export function combinedCancellationTerms(pb: ServicePrice, i: { categories: ReadonlyArray<string | null | undefined>; scheduledAtMs: number; nowMs: number }) {
-  const serviceTotalPaise = combinedNoShowAmounts(pb, 0).serviceTotalPaise, fees = removalFeesPaise(pb);
-  const terms = cancellationTerms({ ...i, totalPaise: serviceTotalPaise - fees });
-  // With fees on the bill the flat wash fee can never be more than what the rest costs.
-  return { ...terms, feePaise: fees ? Math.min(terms.feePaise, serviceTotalPaise - fees) + fees : terms.feePaise, serviceTotalPaise };
 }

@@ -6,7 +6,7 @@
  * new time. So does anything already paid: the money stays with the booking, and only the admin can give it back.
  * A booking that waits holds no bay and asks for no payment.
  */
-import { isBiggerVisit } from "./cancellation-policy.js";
+import { isBiggerVisit } from "./bigger-work.js";
 
 export interface WaitingVisit {
   status: string;

@@ -6,12 +6,10 @@
  *    the same day. That does not use up the customer's one change.
  * 3. Not here by closing time: an unpaid wash or detail is cancelled by itself. Everything else stays booked, without a
  *    time, until the customer picks a new one (kept-visits.ts, functions/src/lib/missed-bookings.ts).
- * 4. Nothing is refunded by itself. What was paid stays with the booking, and only the admin can give it back. Bookings
- *    paid under the earlier promise (20% kept, the rest refunded on a cancel) keep that promise: see noShowRule.
+ * 4. The first time, the new time is free. A second miss, or no new time within the days of the rules (60), ends the booking:
+ *    the late charge applies and the rest goes back once the admin approves it (owner, 26 Dec 2026).
  */
 import { bookingMissedAt } from "./constants.js";
-
-export type NoShowRule = "all";
 
 interface Booked { status: string; scheduledAt: string; standbyArrivedAt?: string | null }
 
@@ -37,8 +35,8 @@ export function sameDayMoveDate(b: Booked, jobStatus?: string | null, now: numbe
   return istDate(start) === today ? today : null;
 }
 
-/** A visit that never came still needs the admin's word only when money was paid under the earlier promise. */
-export function noShowNeedsDecision(b: { status?: unknown; missedAt?: unknown; noShowResolution?: unknown; noShowRule?: unknown; paymentStatus?: unknown; advancePaidAt?: unknown }): boolean {
-  if (b.status !== "CANCELLED" || !b.missedAt || b.noShowResolution || b.noShowRule === "all") return false;
+/** A paid visit that ended because the car did not come waits for the admin to approve the refund. */
+export function noShowNeedsDecision(b: { status?: unknown; missedAt?: unknown; noShowResolution?: unknown; paymentStatus?: unknown; advancePaidAt?: unknown }): boolean {
+  if (b.status !== "CANCELLED" || !b.missedAt || b.noShowResolution) return false;
   return !!b.advancePaidAt || b.paymentStatus === "paid" || b.paymentStatus === "partial";
 }

@@ -71,7 +71,8 @@ export interface Booking {
   vehicleSnapshot?: VehicleSnapshot;
   serviceId: string;
   /** Set when the visit has more than one service: main service first, then the extras. Prices are paise snapshots. */
-  lines?: Array<{ serviceId: string; name: string; price: number; durationMinutes: number }>;
+  /** category: the kind of work, which decides its free time. Absent on bookings made before 26 Dec 2026. */
+  lines?: Array<{ serviceId: string; name: string; price: number; durationMinutes: number; category?: string }>;
   vehicleCategory: VehicleCategory;
   scheduledAt: string; // ISO UTC — slot start time
   scheduledDate: string; // "YYYY-MM-DD" in studio TZ — for date-scoped queries
@@ -174,14 +175,14 @@ export interface Booking {
   waitingSince?: string | null;
   missedAt?: string | null; // persisted by the 9pm scheduler; cleared on reschedule
   missedForScheduledAt?: string | null; // identifies the missed slot
-  /** "all" = the customer was told before paying that a visit they do not come to is not refunded. Absent = the earlier promise: 20% kept, the rest refunded. */
-  noShowRule?: "all";
+  /** Times the car did not come and the booking was kept. */
+  missCount?: number;
   /** The booking and payment rules this booking was made under. Absent = made before 26 Dec 2026: the earlier fees apply. */
   bookingRules?: BookingRuleSet;
   confirmedAt: string | null;
   cancelledAt: string | null;
   cancellationReason: string | null;
-  /** Fee in paise for a customer cancel inside the free window (cancellation-policy.ts). Recorded only; the studio settles it. Absent or 0 = no fee. */
+  /** Fee in paise for a customer cancel inside the free window (cancel-charge.ts). Recorded only; the studio settles it. Absent or 0 = no fee. */
   cancellationFeePaise?: number;
   /** Who settles the fee and how it ended: "due" until the studio marks it, then "collected", "withheld" (kept from a refund) or "waived". */
   cancellationFeeStatus?: "due" | "collected" | "withheld" | "waived";

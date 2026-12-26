@@ -12,7 +12,6 @@ type NeedBooking = {
   quoteStatus?: string | null;
   missedAt?: string | null;
   noShowResolution?: string | null;
-  noShowRule?: string;
   paymentStatus?: string;
   advancePaidAt?: string | null;
   rescheduleRequest?: { status?: string; requestedDate?: string } | null;

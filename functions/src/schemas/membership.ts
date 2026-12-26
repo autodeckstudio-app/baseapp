@@ -42,12 +42,16 @@ export const purchaseMembershipSchema = z.object({
   planId: z.string().min(1),
   method: z.enum(["razorpay_payment_link", "cash", "upi_manual", "bank_transfer"]),
   idempotencyKey: z.string().min(1).max(128),
+  /** The Club terms the customer was shown (booking rules version). Older apps leave it out and keep the earlier promise. */
+  rulesVersion: z.number().int().min(0).nullish(),
 }).strict();
 
 export const upgradeMembershipSchema = z.object({
   planId: z.string().min(1),
   method: z.enum(["razorpay_payment_link", "cash", "upi_manual", "bank_transfer"]),
   idempotencyKey: z.string().min(1).max(128),
+  /** The Club terms the customer was shown (booking rules version). Older apps leave it out and keep the earlier promise. */
+  rulesVersion: z.number().int().min(0).nullish(),
 }).strict();
 
 export const activateMembershipSchema = z.object({

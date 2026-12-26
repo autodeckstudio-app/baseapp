@@ -155,7 +155,7 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
   </>;
   else if (r.kind === "cancellation_review") {
     const kept = [r.feePaise ? `${formatPaise(r.feePaise)} late fee` : "", r.transportDetails?.retainedPaise ? `${formatPaise(r.transportDetails.retainedPaise)} for the trip` : ""].filter(Boolean).join(" and ");
-    const says = r.returnPaise > 0 ? `${formatPaise(r.returnPaise)} goes back to them.${kept ? ` We keep ${kept}.` : ""}` : `Nothing goes back.${kept ? ` We keep ${kept}.` : ""}`;
+    const says = r.returnPaise > 0 ? `${formatPaise(r.returnPaise)} goes back to them.${kept ? ` The charge is ${kept}.` : ""}` : `Nothing goes back.${kept ? ` The charge is ${kept}.` : ""}`;
     body = r.feeDuePaise
       ? <p className="of-soft">{`They still owe a ${formatPaise(r.feeDuePaise)} fee on ${name}. Take that first.`}</p>
       : ask(`Cancel ${name}? ${says}${goesOn}`, r.returnPaise > 0 ? `Cancel, give back ${formatPaise(r.returnPaise)}` : "Yes, cancel", () => cancel(r.execution === "retained_partial" ? "cancel_retained" : "cancel"));

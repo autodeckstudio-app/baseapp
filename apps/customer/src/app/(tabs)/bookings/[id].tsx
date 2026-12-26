@@ -37,16 +37,17 @@ import { Pressable } from "react-native";
 import { PickupCard } from "../../../ui/PickupCard";
 import { listenToInspection } from "../../../lib/inspection-service";
 import type { Booking, Service, ServiceJob, Payment, ApprovalRequest, Inspection } from "@autodeck/core";
-import { MAX_CUSTOMER_RESCHEDULES, bookedTimePassed, bookingMissedAt, isBookingMissed, keptForNewTime, needsNewTime, visitPaid, isBookingLateToday, bookingCode } from "@autodeck/core";
+import { bookedTimePassed, bookingMissedAt, isBookingMissed, keptForNewTime, needsNewTime, visitPaid, isBookingLateToday, bookingCode } from "@autodeck/core";
 import type * as BookingDevSample from "../../../lib/booking-dev-sample";
 // Dev-only sample data: required only under __DEV__ so production bundles never contain it (see metro.config.js and scripts/prod-bundle-guard.mjs).
 const devSample = __DEV__ ? (require("../../../lib/booking-dev-sample") as typeof BookingDevSample) : null;
 import { space } from "@autodeck/ui/theme";
 import { Icon, useExperienceTheme } from "@autodeck/ui/native";
-import { getRescheduleEligibility, rescheduleEntry, paidAndKept, formatStudioLocal, cancelState, expectedReady, readyRowTitle, showsPlannedEnd } from "../../../lib/booking-rules";
+import { getRescheduleEligibility, rescheduleEntry, cancelState, expectedReady, readyRowTitle, showsPlannedEnd } from "../../../lib/booking-rules";
 import { googleCalendarUrl, icsFor } from "../../../lib/calendar-link";
 import { enablePush, pushPermission } from "../../../lib/push";
 import { shouldAskPush, PUSH_ASKED_KEY } from "../../../lib/push-ask";
+import { CancelBooking } from "../../../ui/CancelBooking";
 import { LiveJobCard } from "../../../ui/LiveJobCard";
 import { JobTimeline } from "../../../ui/JobTimeline";
 import { clockTime } from "../../../lib/clock";
@@ -486,7 +487,7 @@ export default function BookingDetailScreen() {
         <PanelRow object="garage" title={carLine} sub={`Booking ${bookingCode(booking.id)}`} />
       </Panel>
       {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" body={`Come in before ${closesAt}, or pick a later time today. After that ${keptForNewTime(booking) ? "your booking waits for a new time" : "the booking ends"}.`} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Later today" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
-      {waits && visitPaid(booking) ? <Notice title="What you paid is safe" body="It stays with this booking until you come in. To stop the booking, call or message us." /> : null}
+      {waits && visitPaid(booking) ? <Notice title="What you paid is safe" body="It stays with this booking until you come in." /> : null}
       <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && !timePassed && !waits && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
         job?.status === "STANDBY" && { label: "Slot", value: "Waiting for a free bay" },
         (stay || booking.durationMinutes > 0) && { label: stay ? "Stays with us" : "Takes", value: stay ? `${stay.days} days` : formatServiceTime(booking.durationMinutes) },
@@ -674,35 +675,16 @@ export default function BookingDetailScreen() {
 
       {showRescheduleSection ? (
         (() => {
-          // Premium bookings use the request-and-approve flow (item 6, PREVIEW);
-          // washes and others keep the direct reschedule below.
           const entry = rescheduleEntry(booking, svcLoaded ? svc?.category ?? null : undefined);
           if (entry.mode === "loading") {
             return null; // catalogue still loading - do not flash the wrong path
           }
           if (entry.mode === "new-time") return null; // it is the main button of the page
           if (entry.mode === "today") return timePassed ? null : <Button label="Later today" kind="quiet" onPress={openReschedule} />;
-          if (entry.mode === "request-pending") {
-            const when = formatStudioLocal(entry.requestedDate, entry.requestedTime);
-            return <T role="caption" tone="secondary">Reschedule request sent for {when}. Your booking stays at its current time until the studio confirms.</T>;
-          }
-          if (entry.mode === "request-used") {
-            return <T role="caption" tone="secondary">You've already used the reschedule request for this booking. Contact the studio to change the time.</T>;
-          }
-          if (entry.mode === "request") {
-            return (
-              <Button
-                label="Request reschedule"
-                kind="quiet"
-                onPress={openReschedule}
-              />
-            );
-          }
           if (entry.mode === "none") {
-            return <T role="caption" tone="secondary">{entry.reason}</T>;
+            return <T role="caption" tone="secondary">{booking.status === "PENDING" ? "You can change the time once this is confirmed." : entry.reason}</T>;
           }
-          if(job?.visitId||booking.visitId)return <Button label="Reschedule visit with studio" kind="quiet" onPress={()=>router.navigate("/(tabs)/studio")}/>;
-          return rescheduleEligibility.eligible ? (
+          return (
           <View style={{ gap: space.breath }}>
             {hasPendingApproval ? (
               <T role="caption" tone="secondary">You have a pending approval on this job - rescheduling won't affect it.</T>
@@ -716,8 +698,6 @@ export default function BookingDetailScreen() {
               onPress={openReschedule}
             />
           </View>
-        ) : (
-          <T role="caption" tone="secondary">{booking.status==="PENDING"&&(Boolean(booking.holdExpiresAt)||booking.payMode==="online")?"You can change the time once this is confirmed.":rescheduleEligibility.reason}</T>
         );
         })()
       ) : null}
@@ -725,27 +705,14 @@ export default function BookingDetailScreen() {
       {!isMock && !walkIn && (RETAINED_TRANSPORT_PREVIEW||booking.status !== "CANCELLED" && booking.status !== "EXPIRED") ? <PickupCard transportScope={authB.status==="ready"?JSON.stringify([authB.user.uid,authB.claims.role,authB.claims.tenantId,authB.claims.studioId]):null} bookingId={booking.id} combinedPayment={Boolean(booking.combinedPayment)} /> : null}
 
       {autoCancelled ? (
-        <Notice title="This booking ended" facts={[{ label: "Why", text: "The car did not come by closing time that day." }, ...(paidAndKept(booking) && !combinedReturn ? [{ label: "Payment", text: "What you paid is not refunded. Call us if something went wrong." }] : []), { label: "Next", text: "Book again any time." }]} />
+        <Notice title="This booking ended" facts={[{ label: "Why", text: "The car did not come by closing time that day." }, ...(visitPaid(booking) && !combinedReturn ? [{ label: "Payment", text: "The studio is working out your refund." }] : []), { label: "Next", text: "Book again any time." }]} />
       ) : null}
 
       {canCancel ? (
         confirmingCancel ? (
-          <Notice
-            title="Cancel this booking?"
-            body="Review the fee and return terms."
-            action={
-              <View style={{ gap: space.breath }}>
-                <Row title="Free cancellation" detail={`Until ${cancel.freeUntilHours} hours before.`}/>
-                <Row title="Fee now" detail={cancel.feePaise>0?rupees(cancel.feePaise):"No fee."}/>
-                {booking.combinedPayment&&cancel.bigger?<><Row title="Fee basis" detail="Discounted service price."/><Row title="Unused pickup/drop" detail="Excluded from the fee."/></>:null}
-                {paidAlready?<Row title="Refund" detail="Back to the way you paid, after the studio approves it."/>:null}
-                <Row title="Cancellation" detail="Cannot be undone."/>
-                <Button label="Hold to cancel booking" hold kind="danger" busy={cancelling} onPress={() => void handleCancelConfirmed()} />
-                {rescheduleEligibility.eligible && (!job||job.status==="PENDING_VEHICLE") ? <Button label="Reschedule instead" kind="primary" onPress={openReschedule} /> : null}
-                <Button label="Keep it" kind="quiet" onPress={() => setConfirmingCancel(false)} />
-              </View>
-            }
-          />
+          <CancelBooking cancel={cancel} covered={membershipCoveredLabel(booking) ? "Your Club wash is not charged in money." : giftCovered ? "Your gift stays yours." : null} busy={cancelling}
+            onCancel={() => void handleCancelConfirmed()} onKeep={() => setConfirmingCancel(false)}
+            onMove={rescheduleEligibility.eligible && (!job || job.status === "PENDING_VEHICLE") ? openReschedule : undefined} />
         ) : (
           !isMock ? <Button label="Cancel booking" kind="danger" onPress={() => setConfirmingCancel(true)} /> : null
         )

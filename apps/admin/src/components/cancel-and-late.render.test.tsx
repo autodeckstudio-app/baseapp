@@ -34,7 +34,7 @@ it("something paid: each answer says what happens to the money, and cancels at o
   let r: any; await act(async () => { r = create(<CancelBookingPanel booking={booking("b", { paymentStatus: "partial", cancelIntent: { state: "needs_review", requestedAt: "2026-11-09T10:00:00Z" } })} job={null} />); });
   expect(says(r)).not.toContain("payment check");
   await act(async () => button(r, "Cancel").props.onClick());
-  expect(says(r)).toContain("Refund ₹231"); expect(says(r)).toContain("Keep ₹100, refund ₹131"); expect(says(r)).toContain("after you approve it");
+  expect(says(r)).toContain("Refund ₹231"); expect(says(r)).toContain("Charge ₹100, refund ₹131"); expect(says(r)).toContain("after you approve it");
   await act(async () => pick(r, "The customer is").props.onClick());
   expect(h.calls.at(-1)).toEqual({ bookingId: "b", reason: "Customer asked to cancel", feeAction: "charge" });
   expect(h.calls.filter((c) => !c.preview)).toHaveLength(1);
@@ -57,13 +57,14 @@ it("a late answer for one booking never shows on another", async () => {
   await act(async () => r.unmount());
 });
 
-it("a missed visit keeps what was paid; a refund is the admin's own choice", async () => {
-  h.preview = { bookingId: "b", capturedPaise: 23100, rule: "all", candidates: [{ key: "keep_all", chargePaise: 23100, refundPaise: 0 }, { key: "waive", chargePaise: 0, refundPaise: 23100 }], policyNote: "" };
+it("a missed visit that ended: the charge or everything back, the admin's own choice", async () => {
+  h.preview = { bookingId: "b", capturedPaise: 23100, candidates: [{ key: "late_charge", chargePaise: 4600, refundPaise: 18500 }, { key: "waive", chargePaise: 0, refundPaise: 23100 }], policyNote: "" };
   let r: any; await act(async () => { r = create(<NoShowPanel booking={booking("b", { status: "CANCELLED", missedAt: "2026-12-25T15:30:00Z" })} onError={vi.fn()} />); });
-  expect(says(r)).toContain("stays with AutoDeck");
-  await act(async () => button(r, "Refund ₹231 anyway").props.onClick());
-  expect(h.resolved).toEqual([]); // the first tap only chooses
-  await act(async () => button(r, "Yes, refund").props.onClick());
+  expect(says(r)).toContain("They paid ₹231."); expect(says(r)).not.toMatch(/[Kk]eep/);
+  await act(async () => button(r, "Charge ₹46, refund ₹185").props.onClick());
+  await act(async () => button(r, "Refund all ₹231").props.onClick());
+  expect(h.resolved).toEqual([]); // a tap only chooses
+  await act(async () => button(r, "Yes, refund all").props.onClick());
   expect(h.resolved).toEqual([{ bookingId: "b", resolution: "waive", chargePaise: 0, reason: "Refunded by the office" }]);
   await act(async () => r.unmount());
 });
@@ -71,7 +72,7 @@ it("a missed visit keeps what was paid; a refund is the admin's own choice", asy
 it("a missed visit with nothing paid asks for no decision", async () => {
   h.preview = { bookingId: "b", capturedPaise: 0, candidates: [{ key: "waive", chargePaise: 0, refundPaise: 0 }], policyNote: "Pick" };
   let r: any; await act(async () => { r = create(<NoShowPanel booking={booking("b", { status: "CANCELLED", missedAt: "2026-12-25T15:30:00Z" })} onError={vi.fn()} />); });
-  expect(says(r)).toContain("Nothing was paid online."); expect(says(r)).not.toContain("Waive");
+  expect(says(r)).toContain("Nothing was paid online."); expect(says(r)).not.toContain("Refund all");
   await act(async () => r.unmount());
 });
 

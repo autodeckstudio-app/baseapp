@@ -68,7 +68,7 @@ export async function cancelJoinedBooking(db: Firestore, user: AuthorizedUser, d
     const now = new Date().toISOString();
     for (const p of s.open) writeClosedPayment(tx, db, p, user, now);
     writeSettledIntent(tx, oldIntent, user.uid, now);
-    writeCancelRestores(tx, reads, s.booking, data.bookingId, user, now, `Booking cancelled by admin: ${data.bookingId}`);
+    writeCancelRestores(tx, reads, s.booking, data.bookingId, user, now, `Booking cancelled by admin: ${data.bookingId}`, true, "autodeck");
     tx.update(s.jobRef, {
       ...heldAfterCancelFields(s.job, now),
       status: "CANCELLED",

@@ -11,7 +11,7 @@ import {acceptedServiceQuote,acceptedQuoteBreakdown} from "../../lib/accepted-se
 import { advanceAllowed } from "@autodeck/core";
 import type {QuoteJourney} from "@autodeck/core";
 import {QUOTE_HISTORY_LIMIT} from "@autodeck/core";
-import {carStay, hasReleasedBay, rulesInForce, stayDays, isReservationBackedPending} from "@autodeck/core";
+import {carStay, hasReleasedBay, rulesInForce, giftBookedByMessage, stayDays, isReservationBackedPending} from "@autodeck/core";
 import { customerServiceName, normalizeSegment, segmentLabel } from "@autodeck/core";
 import { bookingStartState } from "../../lib/booking-hold.js";
 import { advancePaymentEnabled } from "../../lib/advance-payment.js";
@@ -441,6 +441,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       if (reason) throw new HttpsError("failed-precondition", reason);
       if (gift.claimedBy !== customerDocId) throw new HttpsError("failed-precondition", "Enter the gift code first.");
       if (gift.serviceId !== data.serviceId) throw new HttpsError("failed-precondition", "This gift is for a different wash.");
+      if (user.claims.role === "customer" && giftBookedByMessage(gift)) throw new HttpsError("failed-precondition", "Your gift is safe. Message us and we book it for you.", { code: "gift_by_message" });
       giftToUse = { ref: gd.ref, gift };
     }
 
@@ -565,7 +566,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     const combined=data.combinedReview?(()=>{try{return reviewCombinedBooking(finalBreakdown,data.combinedReview,transportQuote,{tenantId:user.claims.tenantId,customerId:customerDocId,nowMs:Date.now()},reservedPickup!==null)}catch(e){throw new HttpsError('failed-precondition',e instanceof Error?e.message:'Review checkout again.')}})():null;
     if(combined)finalBreakdown=combined.breakdown;
     if(reservedPickup)tx.update(reservedPickup.ref,{pickupsUsed:(reservedPickup.membership.pickupsUsed??0)+1,updatedAt:nowIso});
-    const lines = [{ serviceId: data.serviceId, name: customerServiceName(service.name), price: breakdown.subtotal, durationMinutes: acceptedOffer?.workingMinutes??service.estimatedDurationMinutes }, ...extraLines];
+    const lines = [{ serviceId: data.serviceId, name: customerServiceName(service.name), price: breakdown.subtotal, durationMinutes: acceptedOffer?.workingMinutes??service.estimatedDurationMinutes }, ...extraLines].map((l) => { const category = [service, ...cartExtras].find((s) => s.id === l.serviceId)?.category; return category ? { ...l, category } : l; });
 
     // Accepted quotes keep the existing pay path (no advance hold) until the quote advance flow ships.
     // R3: with the advance flag ON, pay-at-studio goes through the existing
@@ -629,7 +630,6 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       notes: data.notes ?? null,
       idempotencyKey: data.idempotencyKey,
       rescheduleCount: 0,
-      ...(data.noShowRule && user.claims.role === "customer" ? { noShowRule: data.noShowRule } : {}),
       ...(agreedRules ? { bookingRules: agreedRules } : {}),
       confirmedAt: start.status === "CONFIRMED" ? nowIso : null,
       cancelledAt: null,

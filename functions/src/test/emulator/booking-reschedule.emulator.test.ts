@@ -10,7 +10,6 @@
 import { describe, it, expect, beforeAll, vi } from "vitest";
 import { getFirestore, Transaction, Query } from "firebase-admin/firestore";
 import type { StudioConfig, Service, Vehicle, Booking, ServiceJob } from "@autodeck/core";
-import { MAX_CUSTOMER_RESCHEDULES } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 
 import { createBooking } from "../helpers/paid-advance-booking.js";
@@ -231,7 +230,7 @@ describe("Customer booking reschedule", () => {
           data: { bookingId: booking.id, newDate: nextDate(), newTime: "12:00", idempotencyKey: uid("idem") },
           auth: customerAuth(customerId),
         } as never),
-      ).rejects.toThrow(/within 4 hours/);
+      ).rejects.toThrow(/open until 4 hours before/);
     } finally { clock.mockRestore(); }
   });
 
@@ -249,16 +248,16 @@ describe("Customer booking reschedule", () => {
     expect(result.booking.rescheduleCount).toBe(1);
   });
 
-  it("rejects reschedule once the max reschedule count is reached", async () => {
+  it("rejects reschedule once the one free change is used", async () => {
     const booking = await makeBooking(customerId, service, vehicle);
-    await db.collection("bookings").doc(booking.id).update({ rescheduleCount: MAX_CUSTOMER_RESCHEDULES });
+    await db.collection("bookings").doc(booking.id).update({ rescheduleCount: 1 });
 
     await expect(
       rescheduleBooking.run({
         data: { bookingId: booking.id, newDate: nextDate(), newTime: "12:00", idempotencyKey: uid("idem") },
         auth: customerAuth(customerId),
       } as never),
-    ).rejects.toThrow(/Maximum reschedules/);
+    ).rejects.toThrow(/free change/);
   });
 
   it("rejects reschedule for a non-CONFIRMED booking", async () => {

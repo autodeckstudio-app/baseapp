@@ -11,12 +11,13 @@ vi.mock("../../middleware/rateLimit.js", () => ({ enforceRateLimit: vi.fn(), sub
 vi.mock("../../middleware/audit.js", () => ({ writeAuditLog: vi.fn() }));
 vi.mock("firebase-admin/firestore", () => ({ getFirestore: () => h.db }));
 
+import { BOOKING_RULES } from "@autodeck/core";
 import { recordNoShowContact, previewNoShowResolution, resolveNoShow } from "../../functions/booking/noShowReview.js";
 
 const missedBooking = {
   id: "b1", tenantId: "t1", studioId: "s1", customerId: "c1", status: "CANCELLED",
   missedAt: "2026-10-22T15:30:00.000Z", cancelledBy: "system",
-  cancellationFeePaise: 10000, cancellationFeeStatus: "due", scheduledAt: "2026-10-22T04:00:00.000Z",
+  cancelCategories: ["washing"], totalAmount: 100000, scheduledAt: "2026-10-22T04:00:00.000Z",
 };
 const paidPayment = {
   id: "pay1", tenantId: "t1", studioId: "s1", targetType: "job", jobId: "job1", bookingId: "b1",
@@ -43,49 +44,24 @@ describe("no-show review", () => {
     expect(h.data["bookings"]!["b1"]!["noShowContactLog"]).toHaveLength(1);
   });
 
-  it("preview returns both delegated-policy candidates plus waiver, preselecting none", async () => {
-    const r: any = await previewNoShowResolution.run(req({ bookingId: "b1" }));
-    expect(r.capturedPaise).toBe(100000);
-    expect(r.candidates).toEqual([
-      { key: "flat_rs100", chargePaise: 10000, refundPaise: 90000 },
-      { key: "pct_20", chargePaise: 20000, refundPaise: 80000 },
-      { key: "waive", chargePaise: 0, refundPaise: 100000 },
-    ]);
-    expect(r).not.toHaveProperty("selected");
+  it("offers the cancellation charge of the work, or everything back", async () => {
+    // Subtotal 1,100 = work 1,000 + pickup 50 + drop 50; 100 discount: the charge is 20% of 900, at most 100 before the new rules.
+    const pb = { vehicleCategory: "suv", basePrice: 100000, scopeAdjustment: 0, addOns: [], subtotal: 110000, membershipDiscount: 10000, membershipDiscountPercent: null, pickupFee: 5000, dropFee: 5000, tax: 0, taxRatePercent: 0, total: 100000 };
+    Object.assign(h.data["bookings"]!["b1"]!, { priceBreakdown: pb, cancelCategories: ["washing"], totalAmount: 100000 });
+    const before: any = await previewNoShowResolution.run(req({ bookingId: "b1" }));
+    expect(before).toMatchObject({ capturedPaise: 100000, mappedDefault: { key: "late_charge", chargePaise: 10000, refundPaise: 90000 } });
+    h.data["bookings"]!["b1"]!["bookingRules"] = BOOKING_RULES;
+    const now: any = await previewNoShowResolution.run(req({ bookingId: "b1" }));
+    expect(now.candidates).toEqual([{ key: "late_charge", chargePaise: 18000, refundPaise: 82000 }, { key: "waive", chargePaise: 0, refundPaise: 100000 }]);
   });
 
-  it("mapped default uses the approved service-only 20% basis, excluding pickup/drop and discount", async () => {
-    // Approved rule (owner yes 2 Nov 21:32 IST): 20% of the discounted service price
-    // including GST, excluding pickup/drop. Fixture: subtotal 110000 = service 100000 +
-    // pickup 5000 + drop 5000, membership discount 10000, no GST -> discounted service
-    // 90000 -> retain 18000. Customer paid the discounted total: 100000.
-    h.data["bookings"]!["b1"]!["priceBreakdown"] = {
-      vehicleCategory: "suv", basePrice: 100000, scopeAdjustment: 0, addOns: [],
-      subtotal: 110000, membershipDiscount: 10000, membershipDiscountPercent: null,
-      pickupFee: 5000, dropFee: 5000, tax: 0, taxRatePercent: 0, total: 100000,
-    };
+  it("the charge never exceeds what was paid, and Office may take less but never more", async () => {
+    Object.assign(h.data["bookings"]!["b1"]!, { bookingRules: BOOKING_RULES, cancelCategories: ["ppf"], totalAmount: 11500000, priceBreakdown: null });
     const r: any = await previewNoShowResolution.run(req({ bookingId: "b1" }));
-    expect(r.capturedPaise).toBe(100000);
-    expect(r.mappedDefault).toEqual({ serviceClass: "service_only", key: "service_20", chargePaise: 18000, refundPaise: 82000 });
-  });
-
-  it("booking without a price snapshot gets NO default - admin reviews explicitly", async () => {
-    // The unapproved historical Rs100/20%-of-total bands must not be recommended.
-    const r: any = await previewNoShowResolution.run(req({ bookingId: "b1" }));
-    expect(r.mappedDefault).toBeNull();
-    // Explicit admin choices remain available.
-    expect(r.candidates.map((c: any) => c.key)).toEqual(["flat_rs100", "pct_20", "waive"]);
-  });
-
-  it("retention is capped at captured; equal capture leaves zero refund for approval", async () => {
-    h.data["bookings"]!["b1"]!["priceBreakdown"] = {
-      vehicleCategory: "suv", basePrice: 500000, scopeAdjustment: 0, addOns: [],
-      subtotal: 500000, membershipDiscount: null, membershipDiscountPercent: null,
-      pickupFee: 0, dropFee: 0, tax: 0, taxRatePercent: 0, total: 100000,
-    };
-    const r: any = await previewNoShowResolution.run(req({ bookingId: "b1" }));
-    // 20% of 500000 service = 100000, capped at the 100000 actually captured.
-    expect(r.mappedDefault).toEqual({ serviceClass: "service_only", key: "service_20", chargePaise: 100000, refundPaise: 0 });
+    expect(r.mappedDefault).toMatchObject({ chargePaise: 100000, refundPaise: 0 });
+    h.data["bookings"]!["b1"]!["totalAmount"] = 100000;
+    await expect(resolveNoShow.run(req({ bookingId: "b1", resolution: "charge", chargePaise: 10001, reason: "more" }))).rejects.toMatchObject({ code: "invalid-argument" });
+    expect(await resolveNoShow.run(req({ bookingId: "b1", resolution: "charge", chargePaise: 5000, reason: "less" }))).toMatchObject({ chargePaise: 5000 });
   });
 
   it("charge resolution reserves exactly captured-minus-charge in the outbox", async () => {

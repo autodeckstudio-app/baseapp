@@ -9,7 +9,7 @@
  * Office can change every number. A booking keeps the rules it was made under (`bookingRules`), so a change never
  * reaches someone who already agreed. Pure: nothing is stored or paid here. All money is whole paise.
  */
-import { isBiggerService } from "./cancellation-policy.js";
+import { isBiggerService } from "./bigger-work.js";
 
 export interface BookingRuleSet {
   /** Goes up by one each time Office saves. 0 is the set below. */
@@ -17,6 +17,8 @@ export interface BookingRuleSet {
   /** Washing and detailing: free to move or cancel until this many hours before. */
   dailyFreeHours: number;
   dailyLatePercent: number;
+  /** Only on bookings made before these rules: their promise was never more than this. */
+  dailyLateMaxPaise?: number;
   /** Protection, garage and modifications. */
   bigFreeHours: number;
   bigLatePercent: number;
@@ -25,6 +27,8 @@ export interface BookingRuleSet {
   reservePercent: number;
   /** Paid before we order a product. */
   orderPercent: number;
+  /** Work up to this long can always come off a visit free, as long as one service stays. */
+  smallWorkMinutes: number;
   /** Changes of time a customer makes in the app without asking. */
   freeMoves: number;
   /** A missed visit, or a product that is here, waits this many days for a time. */
@@ -48,17 +52,17 @@ export const BOOKING_RULES: Readonly<BookingRuleSet> = {
   dailyFreeHours: 4, dailyLatePercent: 20,
   bigFreeHours: 24, bigLatePercent: 10, bigLateMaxPaise: 500_000,
   reservePercent: 20, orderPercent: 50,
-  freeMoves: 1, waitDays: 60, creditsForgiven: 1,
+  smallWorkMinutes: 60, freeMoves: 1, waitDays: 60, creditsForgiven: 1,
   priceDays: 7, orderLateDays: 7,
   finishLateMinutes: 60, dailyNoticeMinutes: 30, bigNoticeMinutes: 180,
   finishDays: 7,
 };
 
 /** What Office may type, lowest and highest. The server refuses anything outside. */
-export const BOOKING_RULE_LIMITS: Readonly<Record<Exclude<keyof BookingRuleSet, "version">, readonly [number, number]>> = {
+export const BOOKING_RULE_LIMITS: Readonly<Record<Exclude<keyof BookingRuleSet, "version" | "dailyLateMaxPaise">, readonly [number, number]>> = {
   dailyFreeHours: [0, 72], dailyLatePercent: [0, 50],
   bigFreeHours: [0, 168], bigLatePercent: [0, 50], bigLateMaxPaise: [0, 5_000_000],
-  reservePercent: [10, 100], orderPercent: [10, 100],
+  reservePercent: [10, 100], orderPercent: [10, 100], smallWorkMinutes: [0, 480],
   freeMoves: [0, 5], waitDays: [7, 365], creditsForgiven: [0, 5],
   priceDays: [1, 60], orderLateDays: [0, 60],
   finishLateMinutes: [0, 180], dailyNoticeMinutes: [0, 1440], bigNoticeMinutes: [0, 10_080],
@@ -77,6 +81,9 @@ export function bookingRulesProblem(r: BookingRuleSet): keyof BookingRuleSet | n
 /** The rules in force at this studio now. A damaged record never sets a price: the starting set is used. */
 export const rulesInForce = (config: { bookingRules?: BookingRuleSet }): BookingRuleSet =>
   config.bookingRules && !bookingRulesProblem(config.bookingRules) ? config.bookingRules : BOOKING_RULES;
+
+/** The rules a booking was made under. One made earlier follows today's rules, and never pays more than it was promised then. */
+export const rulesOf = (b: { bookingRules?: BookingRuleSet }): BookingRuleSet => b.bookingRules ?? { ...BOOKING_RULES, dailyLateMaxPaise: 10_000 };
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const paise = (n: number): number => Math.max(0, Math.round(n));
@@ -110,7 +117,7 @@ export function lateChargePaise(i: { lines: readonly RuleLine[]; scheduledAtMs: 
     if (isBiggerService(l.category)) big += share(l.paidPricePaise, i.rules.bigLatePercent);
     else daily += share(l.paidPricePaise, i.rules.dailyLatePercent);
   }
-  return daily + Math.min(big, i.rules.bigLateMaxPaise);
+  return Math.min(daily, i.rules.dailyLateMaxPaise ?? daily) + Math.min(big, i.rules.bigLateMaxPaise);
 }
 
 /** Paid before we order, up to the next whole rupee. */
@@ -136,9 +143,14 @@ export function orderChargePaise(i: OrderEnd): number {
   return late ? 0 : paise(i.orderPaidPaise);
 }
 
-/** One service comes off and at least one stays: free at any time, unless its product was ordered (owner, 26 Dec 2026). */
-export const removalChargePaise = (i: { by: "customer" | "autodeck"; order: Omit<OrderEnd, "by" | "rules" | "nowMs"> | null; nowMs: number; rules: BookingRuleSet }): number =>
-  i.order ? orderChargePaise({ ...i.order, by: i.by, nowMs: i.nowMs, rules: i.rules }) : 0;
+/**
+ * One service comes off and at least one stays (owner, 26 Dec 2026). Small work comes off free at any time. Longer work held
+ * a bay for hours, so late it costs the same as cancelling it alone. An ordered product follows the order rule instead.
+ */
+export function removalChargePaise(i: { by: "customer" | "autodeck"; line: Pick<RuleLine, "category" | "paidPricePaise"> & { minutes: number }; order: Omit<OrderEnd, "by" | "rules" | "nowMs"> | null; scheduledAtMs: number; nowMs: number; rules: BookingRuleSet }): number {
+  if (i.order) return orderChargePaise({ ...i.order, by: i.by, nowMs: i.nowMs, rules: i.rules });
+  return i.line.minutes <= i.rules.smallWorkMinutes ? 0 : lateChargePaise({ ...i, lines: [i.line] });
+}
 
 /** Never more than they paid. The rest goes back. */
 export function settle(paidPaise: number, chargePaise: number): { chargePaise: number; refundPaise: number } {
@@ -147,7 +159,7 @@ export function settle(paidPaise: number, chargePaise: number): { chargePaise: n
 }
 
 /** A Club wash after a cancel or a missed visit. No money is ever charged for it. */
-export function creditAfter(i: { by: "customer" | "autodeck"; late: boolean; lateBefore: number; rules: BookingRuleSet }): "back" | "forgiven" | "used" {
+export function creditAfter(i: { by: "customer" | "autodeck"; late: boolean; lateBefore: number; rules: Pick<BookingRuleSet, "creditsForgiven"> }): "back" | "forgiven" | "used" {
   if (i.by === "autodeck" || !i.late) return "back";
   return i.lateBefore < i.rules.creditsForgiven ? "forgiven" : "used";
 }

@@ -7,8 +7,8 @@ describe("round 8 fix 2: reschedule hidden on the post-booking landing view", ()
   it("the reschedule section stays hidden only when opened with placed=1", () => {
     expect(detail).toContain('const showRescheduleSection = placed !== "1" &&');
   });
-  it("the cancel flow keeps its own Reschedule instead button", () => {
-    expect(detail).toContain('label="Reschedule instead"');
+  it("the cancel flow offers another time instead", () => {
+    expect(detail).toContain("onMove={rescheduleEligibility.eligible");
   });
   it("the reschedule screen and rules keep their own logic", () => {
     expect(read("src/app/(tabs)/bookings/reschedule.tsx")).toContain("rescheduleBooking");

@@ -1,7 +1,7 @@
 import type{Firestore,Transaction}from'firebase-admin/firestore';
 import { COLLECTIONS } from "@autodeck/database";
 import{HttpsError}from'firebase-functions/v2/https';
-import{combinedCancellationTerms,cancellationTerms,invoiceIssuerProblem}from'@autodeck/core';
+import{type Booking,cancelTerms,invoiceIssuerProblem}from'@autodeck/core';
 import{visitReturnHash}from'./visit-service-return-state.js';
 import{allocateInvoiceNumber}from'./invoice-counter.js';
 const money=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
@@ -15,13 +15,13 @@ export async function readVisitCancellationCharge(tx:Transaction,db:Firestore,in
  if(r['version']===1){
  const receipt=(await tx.get(db.collection(COLLECTIONS.visitCancellationReceipts()).doc(r['cancellationReceiptId']))).data();
  if(!receipt||receipt['tenantId']!==v['tenantId']||receipt['createdAt']!==r['createdAt']||receipt['createdBy']!==r['createdBy']||receipt['result']?.jobId!==j['id']||receipt['result']?.visitId!==v['id']||receipt['result']?.feePaise!==r['amountPaise']||receipt['result']?.feeReason!=='last_service_policy'||receipt['result']?.revision!==r['revision']||b['cancellationFeePaise']!==r['amountPaise']||b['visitCancellation']?.reason!=='last_service_policy'||b['visitCancellation']?.continuingJobIds?.length!==0||b['cancellationReason']!==r['reason'])return fail();
- const policy=r['combinedPayment']?combinedCancellationTerms(j['priceBreakdown'],{categories:r['categories'],scheduledAtMs:Date.parse(r['scheduledAt']),nowMs:Date.parse(r['createdAt'])}):cancellationTerms({categories:r['categories'],totalPaise:j['totalAmount'],scheduledAtMs:Date.parse(r['scheduledAt']),nowMs:Date.parse(r['createdAt'])});
+ const policy=cancelTerms(b as Booking,{categories:r['categories'],scheduledAtMs:Date.parse(r['scheduledAt']),nowMs:Date.parse(r['createdAt'])});
  if(policy.feePaise!==r['amountPaise'])return fail();
  }else{
  const review=r['sourceReview'];
  if(!Array.isArray(review?.entries)||review.entries.some((e:any)=>!money(e.capturedPaise)||e.capturedPaise<=0||e.retainedPaise!==e.capturedPaise||e.returnPaise!==0)||review.entries.reduce((n:number,e:any)=>n+e.capturedPaise,0)!==input.appliedPaise)return fail();
  if(!review||r['reviewHash']!==visitReturnHash(review)||r['commandHash']!==visitReturnHash(r['command'])||r['command']['reviewToken']!==visitReturnHash({...{kind:'visit_retained_transport_charge_candidate',status:'review_only',tenantId:r['tenantId'],studioId:r['studioId'],customerId:r['customerId'],vehicleId:r['vehicleId'],visitId:r['visitId'],jobId:r['jobId'],bookingId:r['bookingId']},sourceToken:r['sourceToken'],moneyToken:r['moneyToken'],requestToken:review.transport?.review?.requestToken,basis:r['basis'],originalInvoiceId:null,issuance:'separate_retained_obligation_required',funding:r['candidateFunding'],policyFeePaise:review.feePaise,totalRetainedFundingPaise:review.retainedPaise,totalRetainedDuePaise:review.feeDuePaise,returnReview:review})||review.moneyToken!==input.moneyToken||review.invoiceId!==null||review.paidPaise!==input.appliedPaise||review.returnPaise!==0||review.retainedPaise!==input.appliedPaise||review.feePaise!==r['feePaise']||review.transportRetainedPaise!==r['transportPaise']||review.feePaise+review.transportRetainedPaise!==r['amountPaise']||review.feeDuePaise!==r['amountPaise']-input.appliedPaise||r['createdAt']!==r['cancelledAt']||r['createdBy']!==r['cancelledBy']||b['cancellationFeePaise']!==r['feePaise']||r['command']['note']!==r['reason']||b['cancellationReason']!==r['reason'])return fail();
- const policy=combinedCancellationTerms(j['priceBreakdown'],{categories:r['categories'],scheduledAtMs:Date.parse(r['scheduledAt']),nowMs:Date.parse(r['createdAt'])});
+ const policy=cancelTerms(b as Booking,{categories:r['categories'],scheduledAtMs:Date.parse(r['scheduledAt']),nowMs:Date.parse(r['createdAt'])});
  if(review.feeReason==='another_service_continues'?r['feePaise']!==0||!review.continuingJobIds?.length:review.feeReason!=='last_service_policy'||review.continuingJobIds?.length!==0||r['feePaise']!==policy.feePaise)return fail();
  const{readRetainedTransportProof}=await import('./visit-transport-retention-state.js'),proof=await readRetainedTransportProof(tx,db,r,review);if(proof.review.retainedTransportPaise!==r['transportPaise'])return fail();
  const{retainedTransportChargeBasis}=await import('./visit-retained-transport-charge-basis.js');if(visitReturnHash(retainedTransportChargeBasis(j['priceBreakdown'],proof.review.retainedLegs))!==visitReturnHash(r['basis']))return fail();
