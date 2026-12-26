@@ -1,6 +1,7 @@
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
 import type { PriceBreakdown } from "./booking.js";
 import type { VehicleSnapshot } from "./customer.js";
+import type { VehicleCategory } from "./service.js";
 import type { CarStay } from "../car-stay.js";
 import type { FinalCheckTicks } from "../final-checks.js";
 import type { FittedWork, WorkTicks } from "../job-card.js";
@@ -74,7 +75,7 @@ export interface ServiceJob {
   vehicleSnapshot?: VehicleSnapshot;
   serviceId: string;
   /** Set when the visit has more than one service: main service first, then the extras. Prices are paise snapshots. */
-  lines?: Array<{ serviceId: string; name: string; price: number; durationMinutes: number }>;
+  lines?: Array<{ serviceId: string; name: string; price: number; durationMinutes: number; category?: string }>;
   /** Explicit unfinished-work pause for one physical shared-visit move. */
   visitBayPause?:{at:string;by:string;fromBayId:string}|null;
   /** Mixed-bay booking: ids of its bayReservations (one per scheduled stage). While the car has not arrived, its planned
@@ -91,6 +92,14 @@ export interface ServiceJob {
   bayId: string; // empty while on standby
   /** Same as Booking.waitingSince: not on any day's list until a new time is picked. */
   waitingSince?: string | null;
+  /** A free look at work we did before: the job it belongs to. Nothing is billed and no new warranty starts. */
+  checkOf?: string;
+  /** The free check given for this finished job, so a second one is not made while it is open. */
+  freeCheck?: { bookingId: string; at: string };
+  /** They bring it on this earlier day instead (early-drop.ts). The bay is kept for the booked time all the same. */
+  dropOffDay?: string | null;
+  /** The car came before its day and stands with us until its time. */
+  droppedOffAt?: string | null;
   /** We order a product for this car and no time is picked yet (Booking.order). The car did not miss anything. */
   onOrder?: boolean;
   /** Services whose product is kept on the shelf for this car. Empty once the work has started. */
@@ -124,6 +133,8 @@ export interface ServiceJob {
   // directly since there is no booking. Immutable after creation — this is
   // the historical truth for payment/invoice, independent of bookingId.
   priceBreakdown: PriceBreakdown;
+  /** Set when the car turned out to be another size than booked. */
+  carSize?: VehicleCategory;
   totalAmount: number; // paise — equals priceBreakdown.total
   /** Actual receipt register totals. Excess is a separate manual office-return due,
    * never service revenue, store credit or a provider refund. Amounts in paise. */
@@ -170,7 +181,9 @@ export interface ApprovalRequest {
   timeImpactMinutes: number; // estimatedDurationMinutes * quantity
   originalAmount: number; // paise — job.totalAmount at request creation
   newTotal: number; // paise — originalAmount + priceImpact
-  photos: string[]; // Storage URLs — unused in this build (no Storage/Blaze)
+  /** The car is this size, not the one booked. The request changes the price only: no extra work to do or tick. */
+  carSize?: VehicleCategory;
+  photos: string[]; // Storage paths under the job's own photos
   status: ApprovalStatus;
   respondedAt: string | null;
   respondedBy: string | null; // customerId (approve/reject) or studio/admin uid (cancel)

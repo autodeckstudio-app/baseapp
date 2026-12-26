@@ -11,7 +11,7 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { standbyBookingSchema } from "../../schemas/job.js";
 import { buildOccupiedInterval, hasConflict } from "../../lib/availability.js";
-import { computeScheduleEnd, utcToLocalDate, utcToLocalTime, getDayOfWeek } from "../../lib/schedule.js";
+import { readyFrom, utcToLocalDate, utcToLocalTime, getDayOfWeek } from "../../lib/schedule.js";
 import { readBayTypeLocks, writeBayTypeLocks } from "../../lib/bay-type-lock.js";
 import { isReservationBackedPending } from "@autodeck/core";
 import { activeReservationsForBays } from "../../lib/bay-reservations.js";
@@ -90,7 +90,7 @@ export const standbyBooking = onCall({ region: "asia-south1", enforceAppCheck: s
     }
     const bayLock = db.collection(COLLECTIONS.bayLocks()).doc(`${job.tenantId}__${job.studioId}__${bay.id}`);
     await tx.get(bayLock);
-    const end = computeScheduleEnd(nowDate, job.estimatedDurationMinutes, config.operatingHours, config.holidays, config.timezone);
+    const end = readyFrom(nowDate, job.estimatedDurationMinutes, config, [service.category, ...(job.lines ?? []).map((l) => l.category ?? service.category)]);
     const occupants = jobs.filter(j => !hasReleasedBay(j)&&j.id !== job.id && j.bayId === bay.id && !["DELIVERED", "CANCELLED", "STANDBY"].includes(j.status) && !(j.status === "PENDING_VEHICLE" && !jobHoldsBay(j, nowDate.getTime())) && !isReservationBackedPending(j));
     // Other bookings' stage reservations on this bay are planned occupancy too.
     const standbyReserved = (await activeReservationsForBays((q) => tx.get(q), db, job.studioId, [bay.id], job.bookingId ?? undefined)).get(bay.id) ?? [];

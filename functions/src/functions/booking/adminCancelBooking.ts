@@ -16,7 +16,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { z } from "zod";
 import type { Booking, ServiceJob, Payment, Invoice } from "@autodeck/core";
-import { needsNewTime, visitPaid, cancelTerms } from "@autodeck/core";
+import { CAR_IS_WITH_US, needsNewTime, visitPaid, cancelTerms } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
@@ -64,6 +64,7 @@ export async function runCancel(
     assertStudio(user, booking.studioId, "Booking");
     if (actor === "customer") {
       if (booking.customerId !== customerDocId) throw new HttpsError("permission-denied", "Cannot cancel another customer's booking.");
+      if (booking.droppedOffAt) throw new HttpsError("failed-precondition", CAR_IS_WITH_US);
     }
     // Group membership may be present only on the linked job in an older or
     // interrupted projection. Detect it before ANY provider/combined branch.

@@ -69,7 +69,7 @@ export default function BookingConfirmScreen() {
   const [service, setService] = useState<Service | null>(null);
   const [extraNames, setExtraNames] = useState<string[]>([]);
   const [extraServices, setExtraServices] = useState<Service[]>([]);
-  // Washes, detailing and garage are paid in full; the server enforces the same rule.
+  // Washes and detailing are paid in full; the server enforces the same rule.
   const [advanceOk, setAdvanceOk] = useState(false);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
   const [breakdown, setBreakdown] = useState<PriceBreakdownData | null>(null);

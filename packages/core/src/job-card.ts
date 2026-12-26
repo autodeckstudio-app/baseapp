@@ -37,15 +37,19 @@ export interface WorkPart {
 export interface WorkTick extends FinalCheckTick { waiting?: string }
 export type WorkTicks = Record<string, WorkTick>;
 /** What was really fitted on one line, answered once when the film or coating is done. */
-export interface FittedWork { name: string; kind: ProtectionCosmeticKind; area: FittedArea; replaces: { id: string; revision: number } | null; at: string; by: string; byName: string }
+export interface FittedWork { name: string; kind: ProtectionCosmeticKind; area: FittedArea; replaces: { id: string; revision: number } | null; /** Printed on the roll or bottle. It goes on the warranty. */ roll?: string; at: string; by: string; byName: string }
 
 export type CardService = MapService & { coverageLevel?: string | null };
-export interface CardExtra { id: string; serviceId: string; serviceName: string; status: string; lines?: readonly QuoteDraftLine[] }
+export interface CardExtra { id: string; serviceId: string; serviceName: string; status: string; lines?: readonly QuoteDraftLine[]; carSize?: unknown; priceImpact?: number }
+/** Agreed work to do. A corrected car size is agreed money, never work. */
+export const isAgreedWork = (a: { status: string; carSize?: unknown; priceImpact?: number }): boolean => a.status === "approved" && !a.carSize && (a.priceImpact ?? 0) >= 0;
 export interface CardJob {
   serviceId: string;
   lines?: ReadonlyArray<{ serviceId: string; name: string }> | undefined;
   /** The approved quote's lines, copied to the job when the repair was booked. */
   workLines?: readonly QuoteDraftLine[] | undefined;
+  /** A free check: look at it and put it right, not the whole job again. */
+  checkOf?: string | undefined;
 }
 
 type Item = readonly [key: string, label: string, check?: string];
@@ -54,6 +58,7 @@ const PANELS: Record<FittedArea, readonly Item[]> = {
   full_front: [["bonnet", "Bonnet"], ["bumper", "Front bumper"], ["fenders", "Fenders and mirrors"], ["lamps", "Headlights"]],
   high_impact: [["bonnet", "Bonnet edge"], ["bumper", "Front bumper"], ["mirrors", "Mirrors"], ["edges", "Door edges and handles"]],
 };
+const CHECK: readonly Item[] = [["look", "Looked at it with the customer"], ["fix", "Put right"]];
 const PREP: Item = ["prep", "Washed and ready to fit"];
 const FOAM: Item = ["foam", "Foam wash and rinse", "wash_exterior"], DRY: Item = ["dry", "Dried with a soft cloth", "wash_dried"];
 const MATS: Item = ["mats", "Mats and inside glass", "wash_mats_glass"], VACUUM: Item = ["vacuum", "Vacuum"];
@@ -132,12 +137,13 @@ export function workParts(job: CardJob, serviceOf: (id: string) => CardService |
   const booked = job.lines?.length ? job.lines : [{ serviceId: job.serviceId, name: serviceOf(job.serviceId)?.name ?? "Work" }];
   const rows = [
     ...booked.map((l, i) => ({ lineId: `booked-${i}`, serviceId: l.serviceId, title: l.name, quote: i === 0 ? job.workLines : undefined })),
-    ...extras.filter((e) => e.status === "approved").map((e) => ({ lineId: `extra-${e.id}`, serviceId: e.serviceId, title: e.serviceName, quote: e.lines })),
+    ...extras.filter(isAgreedWork).map((e) => ({ lineId: `extra-${e.id}`, serviceId: e.serviceId, title: e.serviceName, quote: e.lines })),
   ].filter((r) => serviceOf(r.serviceId)?.category !== "pickup");
   const parts = rows.map((r) => {
     const s = serviceOf(r.serviceId);
+    const freeLook = job.checkOf && r.lineId === "booked-0";
     const quoted = r.quote?.length ? quoteItems(r.lineId, r.quote) : null;
-    const p = plan(s, r.title);
+    const p = freeLook ? { ...plan(s, r.title), items: CHECK, fits: null } : plan(s, r.title);
     // Typed part and labour lines are the garage's own; a studio job priced after a look keeps its studio list.
     const garage = p.team === "garage" || (!s && quoted !== null);
     const steps = garage && quoted ? quoted : p.items.map(([key, label, check]) => ({ id: `${r.lineId}:${key}`, label, ...(check ? { check } : {}) }));

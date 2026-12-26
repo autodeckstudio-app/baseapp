@@ -6,10 +6,12 @@
 // cancel/settle callables inside CancelBookingPanel.
 import { useEffect, useRef, useState } from "react";
 import type { Booking, ServiceJob, Service } from "@autodeck/core";
-import { bookedTimePassed, keptForNewTime, needsNewTime, orderHasNoTime, orderOnItsWay, formatDuration, intentKey } from "@autodeck/core";
+import { bookedTimePassed, keptForNewTime, needsNewTime, noTimeYet, orderOnItsWay, formatDuration, intentKey } from "@autodeck/core";
 import { adminCancelBooking, setBookingQuote, decideBookingRescheduleRequest } from "../lib/bookings-service";
 import { waitsForPrice } from "../experience/booking-needs";
+import { productName } from "../experience/order-desk";
 import { DropPriceRequest } from "./DropRequest";
+import { EveningBefore } from "./early-drop";
 import { ChangeTime } from "./ChangeTime";
 import { CancelBookingPanel } from "./CancelBookingPanel";
 import { RemoveServicePanel } from "./RemoveServicePanel";
@@ -22,7 +24,7 @@ import { formatPaise, formatDayLong, formatTime } from "../lib/format";
 
 export function BookingPanels({ booking, job, service, bayName, onError, compact = false }: { booking: Booking; job: ServiceJob | null; service: Service | null; bayName: string; onError: (m: string | null) => void; compact?: boolean }) {
   const setError = onError;
-  const pb = booking.priceBreakdown, noTime = orderHasNoTime(booking);
+  const pb = booking.priceBreakdown, noTime = noTimeYet(booking), freeCheck = noTime && Boolean(booking.checkOf);
   const [quoteRupees, setQuoteRupees] = useState("");
   const [decisionBusy, setDecisionBusy] = useState(false);
   const [decisionNote, setDecisionNote] = useState("");
@@ -102,9 +104,10 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
 
       {!compact && job?.status === "PENDING_VEHICLE" && booking.status === "CONFIRMED" && !job.visitId && !orderOnItsWay(booking) ? (
         <section className="of-card of-block">
-          <span className="of-label">{noTime ? "Pick a time" : needsNewTime(booking) ? "Did not come" : bookedTimePassed(booking, job.status) ? "Running late" : "Change the time"}</span>
-          <p className="of-soft">{noTime ? "The product is here. They pick a time in the app, or you pick it here." : needsNewTime(booking) ? "The booking is kept until they pick a new time. They can do it in the app, or you pick it here." : bookedTimePassed(booking, job.status) ? keptForNewTime(booking) ? "Not here yet. If it does not come today, the booking waits for a new time." : "Not here yet. If it does not come by closing time, the booking ends by itself." : "Coming later? Move it to another time."}</p>
-          <ChangeTime job={job} />
+          <span className="of-label">{noTime ? "Pick a time" : needsNewTime(booking) ? (booking.movedByUs ? "Asked for a new time" : "Did not come") : bookedTimePassed(booking, job.status) ? "Running late" : "Change the time"}</span>
+          <p className="of-soft">{freeCheck ? "A free check. They pick a time in the app, or you pick it here." : noTime ? "The product is here. They pick a time in the app, or you pick it here." : needsNewTime(booking) ? "The booking is kept until they pick a new time. They can do it in the app, or you pick it here." : bookedTimePassed(booking, job.status) ? keptForNewTime(booking) ? "Not here yet. If it does not come today, the booking waits for a new time." : "Not here yet. If it does not come by closing time, the booking ends by itself." : "Coming later? Move it to another time."}</p>
+          <ChangeTime job={job} first={noTime} />
+          <EveningBefore booking={booking} job={job} />
         </section>
       ) : null}
 
@@ -116,7 +119,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
       {booking.priceOnRequest === true && (
         <section className="of-card of-block">
           <span className="of-label">Price</span>
-          <div className="of-kv"><span>{service?.brand ? `${service.brand} · ` : ""}{service?.name ?? "Product"}</span><span>{booking.quoteStatus === "approved" ? "They said yes" : booking.quoteStatus === "quoted" ? "Waiting for their answer" : booking.quoteStatus === "declined" ? "They said no" : "Needs a price"}</span></div>
+          <div className="of-kv"><span>{service ? productName(service.name, service.brand ?? null) : "Product"}</span><span>{booking.quoteStatus === "approved" ? "They said yes" : booking.quoteStatus === "quoted" ? "Waiting for their answer" : booking.quoteStatus === "declined" ? "They said no" : "Needs a price"}</span></div>
           {booking.quoteStatus !== "approved" && (
             <div className="of-acts">
               <input className="of-field" inputMode="decimal" aria-label="Price in rupees, before tax" placeholder="₹ Price" value={quoteRupees} onChange={(e) => setQuoteRupees(e.target.value)} />

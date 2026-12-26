@@ -4,19 +4,20 @@ import { advanceAllowed } from "./full-payment-policy.js";
 const svc = (home: string, extra: object = {}) => ({ category: home === "detailing" ? "other" : home, customerMenu: { home }, ...extra });
 
 describe("advanceAllowed", () => {
-  it("washes, detailing and garage are paid in full", () => {
+  it("washes and detailing are paid in full", () => {
     expect(advanceAllowed([svc("washing")], { quoteBooking: false })).toBe(false);
     expect(advanceAllowed([svc("detailing")], { quoteBooking: false })).toBe(false);
-    expect(advanceAllowed([svc("garage"), svc("washing")], { quoteBooking: false })).toBe(false);
+    expect(advanceAllowed([svc("detailing"), svc("washing")], { quoteBooking: false })).toBe(false);
   });
-  it("protection and modifications may reserve with 20%", () => {
+  it("protection, repairs and modifications may reserve with 20%", () => {
     expect(advanceAllowed([svc("paint")], { quoteBooking: false })).toBe(true);
+    expect(advanceAllowed([svc("garage")], { quoteBooking: false })).toBe(true);
     expect(advanceAllowed([svc("modifications")], { quoteBooking: false })).toBe(true);
     expect(advanceAllowed([svc("washing"), svc("paint")], { quoteBooking: false })).toBe(true);
   });
   it("inspection and quote bookings are not forced to pay in full", () => {
-    expect(advanceAllowed([svc("garage", { priceOnRequest: true })], { quoteBooking: false })).toBe(true);
-    expect(advanceAllowed([svc("garage", { customerMenu: { home: "garage", priceMode: "inspection" } })], { quoteBooking: false })).toBe(true);
+    expect(advanceAllowed([svc("washing", { priceOnRequest: true })], { quoteBooking: false })).toBe(true);
+    expect(advanceAllowed([svc("detailing", { customerMenu: { home: "detailing", priceMode: "inspection" } })], { quoteBooking: false })).toBe(true);
     expect(advanceAllowed([svc("washing")], { quoteBooking: true })).toBe(true);
   });
   it("a pickup add-on does not unlock the advance for a wash", () => {

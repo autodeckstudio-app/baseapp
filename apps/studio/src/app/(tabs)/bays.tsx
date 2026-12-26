@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, Text, View, useWindowDimensions } from "react-native";
 import { useRouter } from "expo-router";
-import { formatSpan, jobHoldsBay, quoteBlocksWork, visitTiming } from "@autodeck/core";
+import { formatSpan, isKeptOutside, jobHoldsBay, nextCarWaits, quoteBlocksWork, visitTiming } from "@autodeck/core";
 import type { ApprovalRequest, Bay, BayType, ServiceJob, StudioConfig } from "@autodeck/core";
 import { ErrorState } from "@autodeck/ui";
 import { useMinuteNow } from "@autodeck/ui/clock";
@@ -34,7 +34,7 @@ function bayNote(j: ServiceJob, now: number): { text: string; late: boolean } {
   const timing = visitTiming(j, now);
   if (timing.phase === "overrun") return { text: `${formatSpan(timing.minutes)} late`, late: true };
   if (timing.phase === "not_arrived") return { text: "Did not come yet", late: true };
-  if (j.status === "PENDING_VEHICLE") return { text: `Comes ${clock(j.scheduledAt)}`, late: false };
+  if (j.status === "PENDING_VEHICLE") return { text: isKeptOutside(j) ? `Outside, starts ${clock(j.scheduledAt)}` : `Comes ${clock(j.scheduledAt)}`, late: false };
   if (j.status === "READY_FOR_DELIVERY") return { text: "Ready", late: false };
   return { text: timing.phase === "running" ? formatSpan(timing.minutes) : STEP_NOW[carStep(j)], late: false };
 }
@@ -167,6 +167,9 @@ export default function FloorScreen() {
   const off = (config?.bays ?? []).filter((b) => !b.active && (!scope.types || scope.types.includes(b.bayType)));
   const crowded = ready && !tomorrow ? (config?.bays ?? []).filter((b) => b.active && shownZones.includes(b.bayType)).map((b) => ({ bay: b, ...bayOccupancy(jobs, b.id, now) })).filter((x) => x.conflict) : [];
 
+  // The car inside will not be out by the next booked time. The next car can take another bay from its own page.
+  const held = ready && !tomorrow ? (config?.bays ?? []).filter((b) => shownZones.includes(b.bayType)).flatMap((b) => { const next = nextCarWaits(jobs, b.id, now); return next ? [{ bay: b, next }] : []; }) : [];
+
   return (
     <ScrollView accessibilityLabel="Floor" style={{ flex: 1, backgroundColor: tone.ground }} contentContainerStyle={{ paddingBottom: BAR_SPACE, width: "100%", maxWidth: wide ? 1180 : 640, alignSelf: "center" }}>
       <TopBar right={scope.scoped ? <ScopeSwitch showAll={scope.showAll} onChange={scope.setShowAll} /> : null} />
@@ -203,6 +206,12 @@ export default function FloorScreen() {
             <Panel>{x.jobs.map((j) => { const f = people.face(j); return <ListRow key={j.id} look={f.look} title={f.name} sub={`Planned ${clock(j.scheduledAt)}`} end="Check" onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />; })}</Panel>
           </Section>
         ))}
+
+        {held.length ? (
+          <Section title="Bay still busy">
+            <Panel>{held.map(({ bay, next }) => { const f = people.face(next); return <ListRow key={bay.id} look={f.look} title={f.name} sub={`Comes at ${clock(next.scheduledAt)} for ${bay.name}`} end="Change bay" onPress={() => router.push(`/(tabs)/jobs/${next.id}`)} />; })}</Panel>
+          </Section>
+        ) : null}
 
         {ready && !tomorrow ? (
           <Section title="Waiting for a bay">

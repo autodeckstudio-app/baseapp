@@ -1,6 +1,6 @@
 // Schedule and timezone utilities for the booking engine.
 // All slot times are expressed in studio-local time (Asia/Kolkata by default).
-import type { OperatingHours } from "@autodeck/core";
+import { eveningPlan, isBiggerService, rulesInForce, type OperatingHours, type StudioConfig } from "@autodeck/core";
 
 // Returns the UTC offset in minutes for a given timezone at a specific UTC instant.
 // Uses Intl.DateTimeFormat.formatToParts for DST-safe offset computation.
@@ -147,6 +147,18 @@ export function computeScheduleEnd(
   // studio-initiated action. Fall back to naive continuous-time completion —
   // exactly the pre-multi-day behavior — rather than throwing.
   return new Date(startAt.getTime() + durationMinutes * 60000);
+}
+
+/**
+ * When work that starts now is ready. A wash or a detail that would end soon after closing is finished the same night
+ * (owner, 25 Dec 2026); bigger work, and anything longer, carries on when the studio opens again.
+ */
+export function readyFrom(startAt: Date, minutes: number, config: StudioConfig, categories: readonly (string | null | undefined)[]): Date {
+  const end = computeScheduleEnd(startAt, minutes, config.operatingHours, config.holidays, config.timezone);
+  const day = utcToLocalDate(startAt, config.timezone), hours = config.operatingHours.find((h) => h.dayOfWeek === getDayOfWeek(day));
+  if (!hours || hours.closed || isHoliday(day, config.holidays) || !categories.length || categories.some((c) => !c || isBiggerService(c))) return end;
+  const plan = eveningPlan({ startMs: startAt.getTime(), minutes, closesMs: localToUTC(day, hours.close, config.timezone).getTime(), big: false, rules: rulesInForce(config) });
+  return plan === "finish_tonight" ? new Date(startAt.getTime() + minutes * 60000) : end;
 }
 
 /** Open studio minutes between two instants: closed hours, closed days and holidays do not count. */

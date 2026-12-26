@@ -11,21 +11,21 @@ import { deleteStory, listAllStories, publishStory, updateStory } from "../../..
 import { listAllOffers, publishOffer, updateOffer } from "../../../lib/offer-service";
 import {
   confirmMembershipPayment, createMembershipPlan, createWalkinCustomer, createWalkinMembership, findCustomerByPhone, visitsOf, getMembershipPlans, getMembershipUsage,
-  listPendingMemberships, listenToTenantMemberships, normalizePhone, restoreMembershipRefresh, setMembershipPlanActive, updateMembershipPlan, type PendingMembershipRow,
+  listPendingMemberships, listenToTenantMemberships, normalizePhone, giveWashBack, restoreMembershipRefresh, setMembershipPlanActive, updateMembershipPlan, type PendingMembershipRow,
 } from "../../../lib/membership-service";
-import { voidGiftByCode } from "../../../lib/gift-void-service";
+import { addGiftDays, stopGiftByCode } from "../../../lib/gift-change-service";
 import { verifyEnteredGift } from "../../../lib/gift-verification-service";
 import { HomeClubView, type HomeClubOpen, type HomeClubPart } from "../../../experience/HomeClubView";
 import { AddStoryPanel, StoryPanel } from "../../../experience/story-panels";
 import { AddOfferPanel, OfferPanel } from "../../../experience/offer-panels";
 import { ClubPaymentPanel, MemberPanel, PlanPanel, SellPlanPanel, type PlanDraft } from "../../../experience/club-panels";
 import { GiftVerification } from "../../../experience/GiftVerification";
-import { GiftVoid } from "../../../experience/GiftVoid";
+import { GiftChange } from "../../../experience/GiftChange";
 import { SidePanel } from "../../../experience/SidePanel";
 
 const nameOf = (d: unknown) => (d as Customer).name || (d as Customer).phone || "Customer";
 const usageOf = async (id: string) => (await getMembershipUsage(id)).refreshUsage ?? [];
-const giveBack = (membershipId: string, refreshUsageId: string, reason: string) => restoreMembershipRefresh({ membershipId, refreshUsageId, reason });
+const giveBack = (membershipId: string, refreshUsageId: string) => restoreMembershipRefresh({ membershipId, refreshUsageId });
 const ADDS = { story: "new-story", offer: "new-offer", plan: "new-plan", sell: "sell-plan" } as const;
 
 function HomeClubContent() {
@@ -113,7 +113,7 @@ function HomeClubContent() {
       <OfferPanel key={`offer:${offer?.id ?? ""}`} offer={offer} open={at("offer")} onClose={shut} change={(o, c) => then(updateOffer({ offerId: o.id, ...c }), readOffers)} />
       <PlanPanel key={plan ? `plan:${plan.id}` : `new:${plans?.length ?? 0}`} plan={plan} members={(members ?? []).filter((m) => m.planId === plan?.id && m.status === "active").length} open={(at("plan") && !!plan) || at("new-plan")} onClose={shut}
         save={savePlan} sell={(x, on) => then(setMembershipPlanActive(x.id, on), readPlans)} />
-      <MemberPanel member={member} name={member ? names[member.customerId] ?? "Member" : "Member"} plan={plans?.find((x) => x.id === member?.planId)?.name ?? "Club"} open={at("member")} onClose={shut} usage={usageOf} restore={giveBack} />
+      <MemberPanel member={member} name={member ? names[member.customerId] ?? "Member" : "Member"} plan={plans?.find((x) => x.id === member?.planId)?.name ?? "Club"} open={at("member")} onClose={shut} usage={usageOf} restore={giveBack} washBack={giveWashBack} />
       <ClubPaymentPanel key={`pay:${payment?.membership.id ?? ""}`} row={payment} open={at("payment")} onClose={shut}
         confirm={(r, pay) => then(confirmMembershipPayment({ membershipId: r.membership.id, method: pay.method, manualReference: pay.reference }), readPending)} />
       <SellPlanPanel open={at("sell-plan")} plans={plans ?? []} onClose={shut}
@@ -122,7 +122,7 @@ function HomeClubContent() {
         sell={(s) => createWalkinMembership({ customerId: s.customerId, planId: s.planId, method: s.pay.method, manualReference: s.pay.reference, countWash: s.countWash, friendCode: s.friendCode })} />
       <SidePanel open={at("gift")} title="Gifts" sub="By the code on the gift" onClose={shut}>
         <GiftVerification lookup={verifyEnteredGift} />
-        {claims?.role === "admin" ? <GiftVoid onVoid={voidGiftByCode} /> : null}
+        {claims?.role === "admin" ? <GiftChange stop={stopGiftByCode} more={addGiftDays} /> : null}
       </SidePanel>
     </>
   );

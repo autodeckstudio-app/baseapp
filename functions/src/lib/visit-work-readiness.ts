@@ -12,7 +12,7 @@ export async function readVisitWorkReadiness(tx:Transaction,db:Firestore,job:Ser
  const invalid=():VisitWorkReadiness=>({ready:false,reason:'work_changed',total:booked.length,checked:0});
  if(approvals.size>100)return invalid();
  const extras:VisitExtraWork[]=[];
- for(const d of approvals.docs){const a=d.data();if(a['id']!==d.id||Object.entries(scope).some(([k,v])=>a[k]!==v)||typeof a['serviceId']!=='string'||typeof a['serviceName']!=='string'||typeof a['status']!=='string')return invalid();extras.push({id:d.id,serviceId:a['serviceId'],serviceName:a['serviceName'],status:a['status']});}
+ for(const d of approvals.docs){const a=d.data();if(a['id']!==d.id||Object.entries(scope).some(([k,v])=>a[k]!==v)||typeof a['serviceId']!=='string'||typeof a['serviceName']!=='string'||typeof a['status']!=='string')return invalid();if((a['carSize']&&a['status']!=='pending')||a['priceImpact']<0)continue;extras.push({id:d.id,serviceId:a['serviceId'],serviceName:a['serviceName'],status:a['status']});}
  // Preserve untouched single-service legacy visits. Multi-service or recorded
  // visits must establish each line; no backfill pretends old work was checked.
  if(extras.some(a=>!['pending','approved','rejected','expired','cancelled'].includes(a.status)))return invalid();

@@ -122,3 +122,13 @@ it('a booking that waits for a price is in To price, and opens where it is price
   h.asked = [{ id: 'b9', customerId: 'c1', vehicleId: 'v', scheduledAt: '2026-12-26T05:00:00Z', vehicleSnapshot: { make: 'Maruti', model: 'Brezza' } }];
   const r = await mount(); await press(r, 'Maruti'); expect(h.calls.at(-1)).toEqual({ to: '/bookings/b9' });
 });
+
+it('a price that ended says so and can be kept open; one asked for again can go out at the same price', async () => {
+  h.byPhase = { requested: [{ ...quote, phase: 'requested', draft: null, offer: { ...offer, goodTill: 1000 } }], offered: [{ ...quote, id: 'q2', phase: 'offered', draft: null, offer: { ...offer, goodTill: 1000 } }] };
+  const r = await mount();
+  await press(r, 'Tata Nexon'); await press(r, 'Send it again');
+  expect(command()).toEqual({ kind: 'extend' });
+  const s = await mount(); await press(s, 'With customers');
+  expect(text(s)).toContain('Ended'); await press(s, 'Tata Nexon'); await press(s, 'Keep this price?');
+  expect(command()).toEqual({ kind: 'extend' });
+});

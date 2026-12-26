@@ -2,6 +2,7 @@ import{serviceOnlineBookingIssue}from'@autodeck/core';
 import {acceptedServiceQuote} from "../../lib/accepted-service-quote.js";
 import type {QuoteJourney} from "@autodeck/core";
 import {carStay, hasReleasedBay, stayDays, isReservationBackedPending} from "@autodeck/core";
+import { firstStart } from "../../lib/booking-notice.js";
 import { customerHasPriority } from "../../lib/priority-access.js";
 import { heldStartTimes, isPriorityHeld } from "../../lib/priority-hold.js";
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -152,8 +153,9 @@ export const getAvailability = onCall({ region: "asia-south1" , enforceAppCheck:
   });
 
   // Held start times are hidden from customers without a priority slot until the hold ends (18:00 the evening before).
-  // Times already gone today are dropped first, so they never use up the list.
-  const upcoming = slots.filter((s) => Date.parse(s.startAt) > Date.now());
+  // Times already gone today are dropped first, so they never use up the list. A customer also gives us a little notice.
+  const from = user.claims.role === "customer" ? firstStart(moving?.cancelCategories?.length ? moving.cancelCategories : parts.map((p) => p.category), config, Date.now()) : Date.now();
+  const upcoming = slots.filter((s) => Date.parse(s.startAt) > from);
   let visible = upcoming;
   if (user.claims.role === "customer") {
     const now = new Date();

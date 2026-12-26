@@ -79,6 +79,9 @@ export function listenToCustomerVehicles(
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Vehicle).filter((v) => !v.deletedAt)), onError);
 }
 
+export const getCustomerCars = (customerId: string, tenantId: string): Promise<Vehicle[]> =>
+  getDocs(query(collection(db, COLLECTIONS.vehicles()), where("ownerId", "==", customerId), where("tenantId", "==", tenantId))).then((s) => s.docs.map((d) => d.data() as Vehicle).filter((v) => !v.deletedAt));
+
 export function listenToCustomerArchivedVehicles(
   customerId: string,
   tenantId: string,

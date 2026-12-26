@@ -4,7 +4,7 @@
 // Anything that changes something opens in the side panel (customer-panels.tsx).
 import { useState, type ReactNode } from "react";
 import { orderWord } from "./booking-needs";
-import { needsNewTime, orderHasNoTime, carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
+import { needsNewTime, noTimeYet, orderOnItsWay, carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
 import { customerServiceBalance } from "../lib/customer-money-summary";
 import { formatDate, formatDateTime, formatPaise, formatPlate, studioToday } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
@@ -58,15 +58,15 @@ export function CustomerView(p: Props) {
   const serviceName = (id: string) => p.services?.find((s) => s.id === id)?.name ?? "Service";
   const carOf = (id: string, snap?: { registrationNumber?: string | null; make?: string | null; model?: string | null; color?: string | null } | null) => d.vehicles.find((x) => x.id === id) ?? snap ?? null;
   const carName = (v: { make?: string | null; model?: string | null } | null) => [v?.make, v?.model].filter(Boolean).join(" ") || "Car";
-  const upcoming = d.bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status) && (Date.parse(b.scheduledAt) > Date.now() || orderHasNoTime(b) || needsNewTime(b))).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  const upcoming = d.bookings.filter((b) => ["PENDING", "CONFIRMED"].includes(b.status) && (Date.parse(b.scheduledAt) > Date.now() || noTimeYet(b) || needsNewTime(b))).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
   const next = new Set(upcoming.map((b) => b.id));
-  // One row per visit: a booking that became a job shows once, as the job. Walk-ins are jobs with no booking.
+  // One row per visit: a booking that became a job shows once, as the job, and one still to come only under Coming up. Walk-ins are jobs with no booking.
   const asJob = new Set(d.jobs.map((j) => j.bookingId).filter(Boolean) as string[]);
   const line = (x: Booking | ServiceJob, href: string) => {
     const car = carOf(x.vehicleId, x.vehicleSnapshot);
     return { id: href, at: x.scheduledAt, status: x.status as string, amount: x.totalAmount, href, car, title: [serviceName(x.serviceId), ...(x.priceBreakdown?.addOns ?? []).map((a) => a.name)].join(" + ") };
   };
-  const visits = [...d.bookings.filter((b) => !asJob.has(b.id) && !next.has(b.id)).map((b) => line(b, `/bookings/${b.id}`)), ...d.jobs.map((j) => line(j, `/jobs/${j.id}`))].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+  const visits = [...d.bookings.filter((b) => !asJob.has(b.id) && !next.has(b.id)).map((b) => line(b, `/bookings/${b.id}`)), ...d.jobs.filter((j) => j.status !== "PENDING_VEHICLE" || !next.has(j.bookingId ?? "")).map((j) => line(j, `/jobs/${j.id}`))].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
   const log = [
     ...d.audit.map((a) => ({ id: `a-${a.id}`, at: a.createdAt, title: statusLabel(a.action), body: "", who: statusLabel(a.performedByRole) })),
     ...d.notifications.map((n) => ({ id: `n-${n.id}`, at: n.createdAt, title: `Sent: ${fixRupee(n.title) || "message"}`, body: fixRupee(n.body), who: n.readAt ? "Read" : "Not read" })),
@@ -98,10 +98,10 @@ export function CustomerView(p: Props) {
                 return (
                   <div key={b.id} className="of-card of-visit">
                     <Row href={`/bookings/${b.id}`} pic={<CarPic look={carLook(car)} />} title={orderWord(b) ?? (needsNewTime(b) ? "Needs a new time" : formatDateTime(b.scheduledAt))} sub={`${serviceName(b.serviceId)}, ${carName(car)}`} end="Open" />
-                    <div className="of-reach">
-                      {p.onLoadSlots && p.onReschedule ? <button type="button" onClick={() => show({ kind: "move", booking: b })}>Change time</button> : null}
-                      {p.onRequestPickup ? <button type="button" onClick={() => show({ kind: "fetch", booking: b })}>Pickup</button> : null}
-                    </div>
+                    {orderOnItsWay(b) || (noTimeYet(b) && b.status === "PENDING") ? null : <div className="of-reach">
+                      {p.onLoadSlots && p.onReschedule ? <button type="button" onClick={() => show({ kind: "move", booking: b })}>{noTimeYet(b) ? "Pick a time" : "Change time"}</button> : null}
+                      {p.onRequestPickup && !noTimeYet(b) ? <button type="button" onClick={() => show({ kind: "fetch", booking: b })}>Pickup</button> : null}
+                    </div>}
                   </div>
                 );
               })}

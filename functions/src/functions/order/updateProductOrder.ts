@@ -1,6 +1,7 @@
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import { orderHasNoTime, orderStep, type Booking, type BookingOrder, type OrderItem, type ServiceJob } from "@autodeck/core";
+import type { AuthorizedUser } from "@autodeck/auth";
+import { normalizeSegment, orderHasNoTime, orderStep, segmentLabel, type Booking, type BookingOrder, type OrderItem, type ServiceJob, type Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { activeReservationRefsForBooking, releaseReservations } from "../../lib/bay-reservations.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
@@ -9,7 +10,7 @@ import { writeAuditLog } from "../../middleware/audit.js";
 import { assertRole, assertStudio, extractUser } from "../../middleware/auth.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { validate } from "../../middleware/validate.js";
-import { updateProductOrderSchema } from "../../schemas/order.js";
+import { moveOrderCarSchema, updateProductOrderSchema } from "../../schemas/order.js";
 
 const stop = (message: string): never => { throw new HttpsError("failed-precondition", message); };
 /** What each step can follow. "problem" is for something that already arrived. */
@@ -19,6 +20,7 @@ const AFTER: Record<string, readonly OrderItem["state"][]> = { ordered: ["to_ord
 export const updateProductOrder = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request): Promise<{ order: BookingOrder }> => {
   const user = extractUser(request);
   assertRole(user, "admin");
+  if ((request.data as { step?: unknown } | null)?.step === "car") return moveToCar(user, validate(moveOrderCarSchema, request.data));
   const data = validate(updateProductOrderSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "inventory.txn");
   const db = getFirestore(), ref = db.collection(COLLECTIONS.bookings()).doc(data.bookingId);
@@ -63,3 +65,31 @@ export const updateProductOrder = onCall({ region: "asia-south1", invoker: "publ
     return { order };
   });
 });
+
+/** The product stays the same, so only a car of the same size fits. Price, money paid and the order's steps do not change. */
+async function moveToCar(user: AuthorizedUser, data: { bookingId: string; vehicleId: string }): Promise<{ order: BookingOrder }> {
+  await enforceRateLimit(subjectFrom(user), "inventory.txn");
+  const db = getFirestore(), at = (name: string, id: string) => db.collection(name).doc(id), ref = at(COLLECTIONS.bookings(), data.bookingId);
+  return db.runTransaction(async (tx) => {
+    const b = (await tx.get(ref)).data() as Booking | undefined;
+    if (!b || b.tenantId !== user.claims.tenantId) throw new HttpsError("not-found", "Order not found.");
+    assertStudio(user, b.studioId, "Order");
+    if (!b.order) return stop("There is no order on this booking.");
+    if (b.vehicleId === data.vehicleId) return { order: b.order };
+    if (b.status !== "CONFIRMED") stop(b.status === "PENDING" ? "The customer has not paid yet." : "This order is closed.");
+    const [car, jobs, pickup] = await Promise.all([tx.get(at(COLLECTIONS.vehicles(), data.vehicleId)), tx.get(db.collection(COLLECTIONS.jobs()).where("bookingId", "==", b.id).limit(2)), tx.get(at(COLLECTIONS.pickupRequests(), b.id))]);
+    const v = car.data() as Vehicle | undefined, jobDoc = jobs.docs[0], job = jobDoc?.data() as ServiceJob | undefined;
+    if (!v || v.tenantId !== b.tenantId || v.ownerId !== b.customerId || v.deletedAt) return stop("Pick one of this customer's cars.");
+    if (jobs.size !== 1 || !jobDoc || !job || job.visitId) return stop("This booking needs a look before it can change.");
+    if (job.status !== "PENDING_VEHICLE") stop("The car is already here for this work.");
+    if (pickup.exists && !["DONE", "DECLINED", "CANCELLED"].includes(String(pickup.get("status")))) stop("A pickup is planned for the first car. Cancel the pickup first.");
+    const size = normalizeSegment(v.category), booked = normalizeSegment(b.vehicleCategory ?? b.priceBreakdown.vehicleCategory);
+    if (!size) return stop("Set this car's size first, on the customer's page.");
+    if (size !== booked) stop(`The product was ordered for a ${segmentLabel(booked) ?? "different"} size. This car is ${segmentLabel(size) ?? "another size"}, so it does not fit.`);
+    const now = new Date().toISOString();
+    tx.update(ref, { vehicleId: v.id, vehicleSnapshot: { registrationNumber: v.registrationNumber ?? null, make: v.make ?? null, model: v.model ?? null, year: v.year ?? null, color: v.color ?? null, photoUrl: v.photoUrl ?? null }, updatedAt: now });
+    tx.update(jobDoc.ref, { vehicleId: v.id, updatedAt: now });
+    writeAuditLog(tx, { action: "order.updated", entityType: "Booking", entityId: b.id, user, studioId: b.studioId, before: { vehicleId: b.vehicleId }, after: { step: "car", vehicleId: v.id }, metadata: { customerId: b.customerId } });
+    return { order: b.order };
+  });
+}

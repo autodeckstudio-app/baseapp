@@ -8,7 +8,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { waitsForPrice } from "../experience/booking-needs";
 import { db, functions } from "./firebase";
 
-export type ServiceQuote = Pick<QuoteJourney, "requestedReference" | "id" | "customerId" | "studioId" | "scope" | "phase" | "offer" | "version" | "findings" | "draft" | "history" | "officeAnswer"> & {
+export type ServiceQuote = Pick<QuoteJourney, "requestedReference" | "id" | "bookingId" | "customerId" | "studioId" | "scope" | "phase" | "offer" | "version" | "findings" | "draft" | "history" | "officeAnswer"> & {
   customer?: { name: string | null } | null; vehicle?: { make: string | null; model: string | null; registrationNumber: string | null } | null; service?: { name: string | null } | null;
 };
 export type QuoteCursor = { createdAt: string; id: string } | null;

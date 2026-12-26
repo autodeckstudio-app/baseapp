@@ -74,11 +74,11 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
         : loading ? <Panel label="Loading"><ListRow title="Loading" sub="One moment" /></Panel>
         : list.length || more ? (
           <Panel>
-            {list.map((a) => { const w = words(a); return <ListRow key={a.id} look={w.face.look} title={w.face.name} sub={w.sub || undefined} end={arrivalTime(a)} tone={waits(a) ? "link" : "ink"} onPress={() => (a.kind === "job" ? router.push(`/(tabs)/jobs/${a.job.id}`) : a.kind === "visit" && waits(a) ? router.push(walkinFromVisit(a.visit)) : show({ kind: "arrival", arrival: a }))} />; })}
+            {list.map((a) => { const w = words(a); return <ListRow key={a.id} look={w.face.look} title={w.face.name} sub={w.sub || undefined} end={arrivalTime(a, day)} tone={waits(a) ? "link" : "ink"} onPress={() => (a.kind === "job" ? router.push(`/(tabs)/jobs/${a.job.id}`) : a.kind === "visit" && waits(a) ? router.push(walkinFromVisit(a.visit)) : show({ kind: "arrival", arrival: a }))} />; })}
             {more ? <ListRow title={list.length ? "Other cars this day" : "No more cars to come"} sub={more} end="See" onPress={() => show({ kind: "rest" })} /> : null}
           </Panel>
         ) : <Quiet>No cars booked for this day.</Quiet>}
-      {noTime.length ? <Panel><ListRow title="Need a new time" sub={`${noTime.length} did not come, booking kept`} end="See" onPress={() => show({ kind: "waiting" })} /></Panel> : null}
+      {noTime.length ? <Panel><ListRow title="Need a new time" sub={`${noTime.length} ${noTime.length === 1 ? "booking" : "bookings"} kept`} end="See" onPress={() => show({ kind: "waiting" })} /></Panel> : null}
 
       <Sheet open={open !== null} title={arrival ? words(arrival).face.name : open?.kind === "waiting" ? "Need a new time" : "Other cars this day"} onClose={() => setOpen(null)}>
         {arrival?.kind === "visit" ? (
@@ -96,7 +96,7 @@ export function ComingIn({ tenantId, studioId, owner, today, labels, inScope, hi
           </>
         ) : arrival?.kind === "booking" ? (
           <Panel>
-            <ListRow title={service(arrival.booking.serviceId)} sub={words(arrival).face.plate || undefined} end={arrivalTime(arrival)} tone="ink" />
+            <ListRow title={service(arrival.booking.serviceId)} sub={words(arrival).face.plate || undefined} end={arrivalTime(arrival, day)} tone="ink" />
             <ListRow title={labels.bays[arrival.booking.bayId] ?? "Bay not set"} sub="Kept for this car" />
           </Panel>
         ) : open?.kind === "waiting" ? (

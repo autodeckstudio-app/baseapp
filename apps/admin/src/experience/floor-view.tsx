@@ -14,14 +14,14 @@ export function Chips<T extends string>({ label, value, options, onPick }: { lab
   return <div className="of-picks" role="group" aria-label={label}>{options.map(([v, l]) => <button key={v || l} type="button" className="of-chip" aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}</div>;
 }
 
-export function Board({ columns, only, onOpen }: { columns: Record<BoardKey, BoardCard[]>; /** Another day has only cars coming in. */ only?: BoardKey | undefined; onOpen: (c: BoardCard) => void }) {
+export function Board({ columns, only, onOpen, onCantDo }: { columns: Record<BoardKey, BoardCard[]>; /** Another day has only cars coming in. */ only?: BoardKey | undefined; onOpen: (c: BoardCard) => void; /** The day cannot be done: ask its customers for a new time. */ onCantDo?: (() => void) | undefined }) {
   const box = useRef<HTMLDivElement>(null);
   const shown = BOARD.filter((c) => !only || c.key === only);
   return (
     <div ref={box} className="of-board" data-only={only ? "" : undefined}>
       {shown.map((c) => (
         <section key={c.key} aria-label={`${c.label}, ${columns[c.key].length}`}>
-          <h2>{c.label}{columns[c.key].length ? <span>{columns[c.key].length}</span> : null}</h2>
+          <h2>{c.label}{columns[c.key].length ? <span>{columns[c.key].length}</span> : null}{c.key === "coming" && onCantDo ? <button type="button" className="of-link" onClick={onCantDo}>We can’t do these</button> : null}</h2>
           <div>
             {columns[c.key].map((x) => (
               <button key={x.key} type="button" className="of-card of-tile" onClick={() => onOpen(x)}>

@@ -1,5 +1,5 @@
 import { assertNotOnQuoteRecord } from "../../lib/inspection-quote.js";
-import { QUOTE_VALID_MS } from "../../lib/quote-lifecycle.js";
+import { goodTillIso } from "../../lib/quote-lifecycle.js";
 // Admin/studio: set the price on a price-on-request booking. requested -> quoted.
 // Recomputes the booking price snapshot from the quoted base price; the service template stays unpriced.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
@@ -77,7 +77,7 @@ export async function applyBookingQuote(
   for (const j of jobsSnap.docs) {
     tx.update(j.ref, { priceBreakdown: breakdown, totalAmount: breakdown.total, updatedAt: nowIso });
   }
-  tx.update(ref, { priceBreakdown: breakdown, totalAmount: breakdown.total, quoteStatus: "quoted", quoteExpiresAt: new Date(Date.parse(nowIso) + QUOTE_VALID_MS).toISOString(), consultQuoteApproval:null, updatedAt: nowIso, ...(options.extra ?? {}) });
+  tx.update(ref, { priceBreakdown: breakdown, totalAmount: breakdown.total, quoteStatus: "quoted", quoteExpiresAt: goodTillIso(cfg, Date.parse(nowIso)), consultQuoteApproval:null, updatedAt: nowIso, ...(options.extra ?? {}) });
   writeAuditLog(tx, {
     action: "booking.quoted",
     entityType: "Booking",

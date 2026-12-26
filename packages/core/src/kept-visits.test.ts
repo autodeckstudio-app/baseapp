@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isBookingMissed, needsNewTime } from "./constants.js";
+import { isBookingLateToday, isBookingMissed, needsNewTime } from "./constants.js";
 import { carsFinished } from "./car-lead.js";
 import { mergeFloorJobs } from "./floor-jobs.js";
 import { keptForNewTime } from "./kept-visits.js";
@@ -18,6 +18,12 @@ describe("what waits and what ends when the car does not come (owner, 25 Dec 202
     expect(keptForNewTime(b(more))).toBe(kept);
     expect(needsNewTime(b(more), OPEN)).toBe(false); expect(isBookingMissed(b(more), OPEN)).toBe(false);
     expect(needsNewTime(b(more), CLOSED)).toBe(kept); expect(isBookingMissed(b(more), CLOSED)).toBe(!kept);
+  });
+  it("a day we could not do: it needs a new time at once, not only after the old day has passed", () => {
+    const asked = b({ waitingSince: "2026-11-01T05:00:00Z" }), before = Date.parse("2026-11-02T05:00:00Z"), sameDay = Date.parse("2026-11-05T06:00:00Z");
+    expect(needsNewTime(asked, before)).toBe(true); expect(isBookingMissed(asked, CLOSED)).toBe(false);
+    expect(isBookingLateToday(asked, sameDay)).toBe(false); expect(isBookingLateToday(b(), sameDay)).toBe(true);
+    expect(needsNewTime({ ...asked, order: { step: "ordered" } } as never, before)).toBe(false);
   });
   it("a kept booking is on no day's floor", () => {
     const job = { id: "j", status: "PENDING_VEHICLE", scheduledDate: "2026-11-05", estimatedEndDate: "2026-11-05", scheduledAt: "x", statusHistory: [] };

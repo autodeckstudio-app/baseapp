@@ -10,7 +10,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { clearStaffAlertSchema } from "../../schemas/office.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
-export const clearStaffAlert = onCall({ region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
+export const clearStaffAlert = onCall({ region: "asia-south1", invoker: "public", enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "admin");
   const data = validate(clearStaffAlertSchema, request.data);

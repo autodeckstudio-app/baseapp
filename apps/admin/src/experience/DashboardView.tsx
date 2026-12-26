@@ -143,12 +143,12 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
       <CarListPanel open={panel === "cars"} onClose={() => { setPanel(undefined); onChanged?.(); }} />
       <TellPanel open={panel === "tell"} onClose={() => { setPanel(undefined); onChanged?.(); }} />
       <div className="of-cols">
-        <Sec title="Needs you">
+        <Sec title="Needs you"><div className="of-stack of-stack--close">
           {groups.length ? (
             <div className="of-card of-rows of-needs">{groups.map((g) => <div key={g.name} role="group" aria-label={g.name}><h3>{g.name}</h3>{g.needs.map(row)}</div>)}</div>
           ) : <Note title="Nothing needs you">New things show up here.</Note>}
           {theirs.length ? <Fold title={`Waiting for customers, ${theirs.length}`}><Rows>{theirs.map(row)}</Rows></Fold> : null}
-        </Sec>
+        </div></Sec>
         <div className="of-stack">
           <Sec title="Money today" end={<Link href="/payments?close=1">Close the day</Link>}>
             <Link href="/payments" className="of-card of-taken" aria-label={`${formatPaise(revenueToday)} taken today. Open payments`}>
@@ -158,7 +158,7 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
           </Sec>
           <Sec title="Coming in" end={<Link href="/bookings">All bookings</Link>}>
             {arrivals.length ? (
-              <Rows>{arrivals.slice(0, 6).map((a) => <Row key={a.key} href={a.href} pic={<CarPic look={a.look} />} title={a.car} sub={a.work} end={a.when} tone="plain" />)}</Rows>
+              <Rows>{arrivals.slice(0, 6).map((a) => <Row key={a.key} href={a.href} pic={<CarPic look={a.look} />} title={a.car} sub={a.late ? "Its bay is still busy" : a.work} end={a.when} tone={a.late ? "late" : "plain"} />)}</Rows>
             ) : <Note title="No more cars today" />}
           </Sec>
         </div>

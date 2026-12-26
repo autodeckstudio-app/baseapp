@@ -6,6 +6,8 @@ import { it, expect } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import type { StudioConfig, Service, Vehicle, Booking, ServiceJob } from "@autodeck/core";
 import { createBooking } from "../helpers/paid-advance-booking.js";
+import { giveFreeCheck } from "../../functions/booking/giveFreeCheck.js";
+import { rescheduleBooking } from "../../functions/booking/rescheduleBooking.js";
 import { assignBay } from "../../functions/job/assignBay.js";
 import { saveJobWork } from "../../functions/job/saveJobWork.js";
 import { advanceJobStatus } from "./stage-fixture.js";
@@ -110,16 +112,41 @@ it("film and ceramic on one visit give two warranties; a different film gives no
     await ref.update({ status: "IN_PROGRESS" });
     const lines = (await data(ref)).lines!, f = lines.findIndex((l) => l.serviceId === film.id), c = 1 - f;
     await save(auth, { jobId: ref.id, tick: [...["prep", "bonnet", "bumper", "fenders", "left", "right", "roof", "rear"].map((k) => `booked-${f}:${k}`), ...["prep", "polish", "wipe", "coat"].map((k) => `booked-${c}:${k}`)] });
-    await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${f}`, name: filmName, area: "full_body", replaces: null } });
+    await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${f}`, name: filmName, area: "full_body", replaces: null, roll: "R-204" } });
     await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${c}`, name: "Kovalent Graphene", area: "full_body", replaces: null } });
     await ref.update({ status: "QUALITY_CHECK", paymentStatus: "paid" });
     await next(auth, ref.id);
     await db.collection("invoices").doc(uid("inv")).set({ id: "i", tenantId: TENANT, jobId: ref.id, customerId, status: "issued", total: 1 });
     await next(auth, ref.id, { recordedWorkRevision: 1 });
-    return (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => d.data()["serviceName"]).sort();
+    return (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => `${d.data()["serviceName"]} ${d.data()["productBatchNumber"]}`).sort();
   };
-  expect(await run("NAR E190")).toEqual(["Kovalent Graphene", "NAR E190"]);
-  expect(await run("Another film")).toEqual(["Kovalent Graphene"]);
+  expect(await run("NAR E190")).toEqual(["Kovalent Graphene null", "NAR E190 R-204"]);
+  expect(await run("Another film")).toEqual(["Kovalent Graphene null"]);
+});
+
+it("a free check: the customer picks the time, nothing is billed, no new warranty, and one is open at a time", async () => {
+  const s = await seedStudio([{ id: "ppf-1", bayType: "protection" }]);
+  const film = await seedService("protection", 60, "NAR E190", { category: "ppf", warrantyLabel: "3 years", warrantyDurationValue: 3, warrantyDurationUnit: "years" as const });
+  const { booking, customerId } = await bookCart([film], s.studioId, futureDate());
+  const first = await jobOf(booking.id), admin = { uid: uid("admin"), token: { role: "admin", tenantId: TENANT, studioId: null } }, auth = studioAuth(uid("staff"), s.studioId);
+  const give = (by: object = admin) => giveFreeCheck.run({ data: { jobId: first.id, serviceId: film.id, minutes: 60 }, auth: by } as never) as Promise<{ bookingId: string }>;
+  await expect(give()).rejects.toThrow("has not gone home yet");
+  await first.update({ status: "DELIVERED", paymentStatus: "paid" });
+  await expect(give(auth)).rejects.toMatchObject({ code: "permission-denied" });
+  const { bookingId } = await give();
+  expect((await give()).bookingId).toBe(bookingId);
+  const ref = db.collection("bookings").doc(bookingId), job = await jobOf(bookingId);
+  expect((await ref.get()).data()).toMatchObject({ customerId, checkOf: first.id, totalAmount: 0, status: "CONFIRMED", waitingSince: expect.any(String) });
+  await rescheduleBooking.run({ data: { bookingId, newDate: futureDate(), newTime: "15:00", idempotencyKey: uid("mv") }, auth: admin } as never);
+  expect((await data(job)).waitingSince).toBeNull();
+  await job.update({ status: "IN_PROGRESS" });
+  await save(auth, { jobId: job.id, tick: ["booked-0:look", "booked-0:fix"] });
+  await job.update({ status: "QUALITY_CHECK" });
+  await next(auth, job.id);
+  await next(auth, job.id, { protectionWork: [] });
+  expect((await data(job)).status).toBe("DELIVERED");
+  for (const col of ["warranties", "invoices", "payments"]) expect((await db.collection(col).where("jobId", "==", job.id).get()).size).toBe(0);
+  expect((await give()).bookingId).not.toBe(bookingId);
 });
 
 it("the approved quote is the garage's list, and a part can be on its way", async () => {

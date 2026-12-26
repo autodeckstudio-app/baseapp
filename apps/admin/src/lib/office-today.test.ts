@@ -40,7 +40,10 @@ it("the headline is one short line", () => {
   expect([floorHeadline(1, 4), floorHeadline(2, 4), floorHeadline(0, 1), floorHeadline(0, 0)]).toEqual(["1 car late", "2 cars late", "1 car here", "No cars yet"]);
 });
 it("cars still to come are in time order, today only", () => {
-  const rows = arrivalsToday([job("late", "PENDING_VEHICLE", { scheduledAt: "2026-12-24T08:30:00Z" }), job("early", "PENDING_VEHICLE"), job("tomorrow", "PENDING_VEHICLE", { scheduledDate: "2026-12-25" }), job("here", "IN_PROGRESS")], "2026-12-24");
+  const rows = arrivalsToday([job("late", "PENDING_VEHICLE", { scheduledAt: "2026-12-24T08:30:00Z" }), job("early", "PENDING_VEHICLE"), job("tomorrow", "PENDING_VEHICLE", { scheduledDate: "2026-12-25" }), job("here", "IN_PROGRESS")], "2026-12-24", now);
+  const busy = arrivalsToday([job("in", "IN_PROGRESS", { bayId: "w1", estimatedEndAt: "2026-12-24T09:00:00Z" }), job("next", "PENDING_VEHICLE", { bayId: "w1", scheduledAt: "2026-12-24T08:30:00Z", estimatedEndAt: "2026-12-24T10:00:00Z" })], "2026-12-24", now);
+  expect(busy.map((r) => r.late)).toEqual([true]);
+  expect(rows.some((r) => r.late)).toBe(false);
   expect(rows.map((r) => [r.key, r.car, r.work, r.when])).toEqual([["early", "Tata Nexon", "Regular Wash", "10:00"], ["late", "Tata Nexon", "Regular Wash", "2:00"]]);
 });
 it("reads the car a job points at, and falls back to the work when the car cannot be read", () => {

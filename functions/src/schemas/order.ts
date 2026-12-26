@@ -33,6 +33,9 @@ export const updateProductOrderSchema = z.object({
   expectedDate: day.optional(),
 }).strict().refine((v) => !["new_day", "problem"].includes(v.step) || v.expectedDate, { message: "Choose the new day.", path: ["expectedDate"] });
 
+/** The customer changed their car after ordering: the same order, for another of their cars. */
+export const moveOrderCarSchema = z.object({ bookingId: id, step: z.literal("car"), vehicleId: id }).strict();
+
 export const ordersDeskSchema = z.object({}).strict();
 
 export const saveProductStockSchema = z.discriminatedUnion("do", [

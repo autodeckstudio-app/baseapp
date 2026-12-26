@@ -48,6 +48,9 @@ export { adminCancelBooking, settleCancellationFee } from "./functions/booking/a
 export { getCustomerRecords, removeTestRecords, restoreTestRecords } from "./functions/office/test-records.js";
 export { purgeTestBookings } from "./functions/booking/purgeTestBookings.js";
 export { getNoShowResolution, recordNoShowContact, previewNoShowResolution, resolveNoShow } from "./functions/booking/noShowReview.js";
+export { askNewTime } from "./functions/booking/askNewTime.js";
+export { giveFreeCheck } from "./functions/booking/giveFreeCheck.js";
+export { earlyDrop } from "./functions/booking/earlyDrop.js";
 export { rescheduleBooking } from "./functions/booking/rescheduleBooking.js";
 export { requestBookingReschedule } from "./functions/booking/requestBookingReschedule.js";
 export { decideBookingRescheduleRequest } from "./functions/booking/decideBookingRescheduleRequest.js";
@@ -99,6 +102,7 @@ export { cancelMembership } from "./functions/membership/cancelMembership.js";
 export { getMyMemberships } from "./functions/membership/getMyMemberships.js";
 export { getMembershipUsage } from "./functions/membership/getMembershipUsage.js";
 export { recordMembershipRefresh } from "./functions/membership/recordMembershipRefresh.js";
+export { giveBack } from "./functions/membership/giveBack.js";
 export { restoreMembershipRefresh } from "./functions/membership/restoreMembershipRefresh.js";
 export { expireStaleMemberships } from "./functions/membership/expireStaleMemberships.js";
 export { expirePendingBookingsScheduled } from "./functions/booking/expirePendingBookingsScheduled.js";

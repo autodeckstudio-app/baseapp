@@ -10,6 +10,8 @@ export interface BuildWarrantyParams {
   job: ServiceJob;
   service: Service;
   sealedAt: string;
+  /** The line this warranty is for, whose roll number it carries. */
+  lineId: string;
 }
 
 // Calendar-correct addition (not fixed day-counts, to avoid leap-year drift
@@ -37,7 +39,7 @@ function computeEndDate(startDate: string, service: Service): string | null {
 // Returns null when the service carries no warranty (e.g. a plain wash) —
 // no Warranty should be issued for such jobs.
 export function buildWarranty(params: BuildWarrantyParams): Warranty | null {
-  const { job, service, sealedAt } = params;
+  const { job, service, sealedAt, lineId } = params;
   if (!service.warrantyLabel) return null;
 
   const startDate = sealedAt.slice(0, 10);
@@ -57,7 +59,7 @@ export function buildWarranty(params: BuildWarrantyParams): Warranty | null {
     startDate,
     endDate: computeEndDate(startDate, service),
     installerEmployeeId: job.assignedEmployeeId,
-    productBatchNumber: null,
+    productBatchNumber: job.fitted?.[lineId]?.roll ?? null,
     certificateUrl: null,
     qrVerificationToken: null,
     sealedAt,

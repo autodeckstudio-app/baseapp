@@ -3,6 +3,9 @@
 import type { ServiceJob } from "./types/job.js";
 
 type MoneyJob = Pick<ServiceJob, "status" | "paymentStatus" | "totalAmount" | "combinedSettlement" | "offlineSettlement">;
+/** A free check costs nothing, so there is nothing to take and no bill. Extra work agreed during it is paid like any other. */
+export const isFreeCheck = (j: { checkOf?: string | undefined; totalAmount: number }): boolean => Boolean(j.checkOf) && j.totalAmount === 0;
+
 type GoneJob = MoneyJob & Pick<ServiceJob, "id" | "sealedAt" | "statusHistory" | "visitId">;
 
 /** What the customer still has to pay on this job, after an advance and any money already taken at the counter. */
@@ -12,8 +15,8 @@ export function jobDuePaise(j: MoneyJob): number {
   return Number.isSafeInteger(due) && due > 0 ? due : 0;
 }
 
-/** The office said yes and there is still money to come: this car may go home before it is paid for. */
-export const mayGoHomeUnpaid = (j: MoneyJob & Pick<ServiceJob, "payLater">): boolean => !!j.payLater && jobDuePaise(j) > 0;
+/** The office said yes and there is still money to come, or it was a free check: this car may go home without a payment. */
+export const mayGoHomeUnpaid = (j: MoneyJob & Pick<ServiceJob, "payLater" | "checkOf">): boolean => !!j.payLater && jobDuePaise(j) > 0 || isFreeCheck(j);
 
 /** The car has gone home and money is still to come in. */
 export const isToCollect = (j: MoneyJob): boolean => j.status === "DELIVERED" && jobDuePaise(j) > 0;

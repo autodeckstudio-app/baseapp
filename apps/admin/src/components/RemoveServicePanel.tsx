@@ -43,7 +43,7 @@ export function RemoveServicePanel({ booking, job }: { booking: Booking; job: Se
     <>
       {waiting.map((r) => (
         <section key={r.id} className="of-card of-strip" data-testid="service-refund">
-          <span><b>{`Refund ${formatPaise(r.refundPaise)}`}</b><br /><span className="of-soft">{`${r.name} taken off${r.feePaise > 0 ? `, ${formatPaise(r.feePaise)} charged` : ""}`}</span></span>
+          <span><b>{`Refund ${formatPaise(r.refundPaise)}`}</b><br /><span className="of-soft">{`${r.serviceId.startsWith("price:") ? r.name : `${r.name} taken off`}${r.feePaise > 0 ? `, ${formatPaise(r.feePaise)} charged` : ""}`}</span></span>
           <button type="button" className="of-btn of-btn--main of-btn--small" disabled={busy} onClick={() => void send(r.id)}>Approve</button>
         </section>
       ))}

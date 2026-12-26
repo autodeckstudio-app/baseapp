@@ -16,6 +16,7 @@ import { formatDateShort } from "@autodeck/ui";
 import { ClubToday } from "../../../ui/ClubToday";
 import { manualRefundNotice } from "../../../lib/manual-refund-notice";
 import { orderWords } from "../../../lib/order-words";
+import { NextVisit } from "../../../ui/NextVisit";
 import { OrderSteps } from "../../../ui/OrderSteps";
 import { formatServiceTime } from "../../../lib/duration";
 import { invoiceHref } from "../../../lib/invoice-display";
@@ -39,7 +40,7 @@ import { getReview, submitReview } from "../../../lib/review-service";
 import { PickupCard } from "../../../ui/PickupCard";
 import { listenToInspection } from "../../../lib/inspection-service";
 import type { Booking, Service, ServiceJob, Payment, ApprovalRequest, Inspection } from "@autodeck/core";
-import { bookedTimePassed, bookingMissedAt, isBookingMissed, keptForNewTime, needsNewTime, visitPaid, isBookingLateToday, bookingCode } from "@autodeck/core";
+import { bookedTimePassed, bookingMissedAt, isBookingMissed, keptForNewTime, needsNewTime, noTimeYet, visitPaid, isBookingLateToday, bookingCode } from "@autodeck/core";
 import type * as BookingDevSample from "../../../lib/booking-dev-sample";
 // Dev-only sample data: required only under __DEV__ so production bundles never contain it (see metro.config.js and scripts/prod-bundle-guard.mjs).
 const devSample = __DEV__ ? (require("../../../lib/booking-dev-sample") as typeof BookingDevSample) : null;
@@ -50,6 +51,7 @@ import { enablePush, pushPermission } from "../../../lib/push";
 import { shouldAskPush, PUSH_ASKED_KEY } from "../../../lib/push-ask";
 import { CancelBooking } from "../../../ui/CancelBooking";
 import { TakenOff, TakeServiceOff } from "../../../ui/TakeServiceOff";
+import { EveningBefore, withUsWords } from "../../../ui/EveningBefore";
 import { LiveJobCard } from "../../../ui/LiveJobCard";
 import { JobTimeline } from "../../../ui/JobTimeline";
 import { clockTime } from "../../../lib/clock";
@@ -62,7 +64,7 @@ import { NeedAnything } from "../../../ui/need-anything";
 import { AfterVisit } from "../../../ui/after-visit";
 import { CheckInCode } from "../../../ui/check-in-code";
 import { VisitPhotos } from "../../../ui/visit-photos";
-import { problemHref } from "../../../lib/problem-report";
+import { problemHref, tellUsBy } from "../../../lib/problem-report";
 import { readyHero } from "../../../lib/ready-hero";
 import { peekVisit, rememberVisits, visitOwner } from "../../../lib/visit-snapshot";
 import { QuickTrack } from "../../../ui/QuickTrack";
@@ -91,7 +93,7 @@ const BOOKING_STATUS_LABELS: Record<string, string> = {
 // authoritative calendar span is shown separately via "Expected ready").
 
 export default function BookingDetailScreen() {
-  const { id, already, placed, mock, pickup, returnTo } = useLocalSearchParams<{ id: string; already?: string; placed?: string; mock?: string; pickup?: string; returnTo?: string }>();
+  const { id, already, placed, next, mock, pickup, returnTo } = useLocalSearchParams<{ id: string; already?: string; next?: string; placed?: string; mock?: string; pickup?: string; returnTo?: string }>();
   // Opened from Notifications: Back returns to that list, not an unrelated default.
   // Dev preview only (?mock=1/2, __DEV__): sample screens render without a session,
   // but a persisted Firebase session can exist in this browser - so every write and
@@ -360,7 +362,7 @@ export default function BookingDetailScreen() {
   if (!booking) return <Screen onBack={originBack}><Notice title="Booking not found" body="It may have been removed, or the link is stale." /></Screen>;
 
   const missed = isBookingMissed(booking);
-  const neverTimed = Boolean(booking.order && booking.waitingSince && booking.order.step !== "booked");
+  const neverTimed = noTimeYet(booking);
   // Work we order a product for: no time, no bay and no code until the product is here and a time is picked.
   const ordered = orderWords(booking);
   // The car did not come and the booking is kept until they pick a new time.
@@ -368,13 +370,14 @@ export default function BookingDetailScreen() {
   const bookingClosed=["CANCELLED","EXPIRED","COMPLETED"].includes(booking.status);
   const showLiveVisit=!bookingClosed||!!job?.visitId&&!["CANCELLED","EXPIRED"].includes(booking.status);
   const unconfirmedPreArrival=booking.status==="PENDING"&&job?.status==="PENDING_VEHICLE";
-  const combinedReturn=(booking as Booking&{combinedReturn?:{status:string;feePaise:number;refundPaise:number;entries:{method:string;returnPaise:number;returnedPaise:number}[]}}).combinedReturn;
+  const combinedReturn=(booking as Booking&{combinedReturn?:{stopped?:true;status:string;feePaise:number;refundPaise:number;entries:{method:string;returnPaise:number;returnedPaise:number}[]}}).combinedReturn;
   const owedNotice = combinedReturn||(booking as Booking & {visitServiceReturnId?:string}).visitServiceReturnId?null:manualRefundNotice(booking);
   const autoCancelled = booking.status === "CANCELLED" && booking.cancellationReason?.startsWith("Auto-cancelled:");
   const cancel = cancelState(booking, Date.now(), svc?.category);
   const cancelLifecycleOpen=!job||['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED'].includes(job.status);
   const canCancel=cancel.canCancel&&cancelLifecycleOpen;
   const paidAlready = !membershipCoveredLabel(booking) && (booking.paymentStatus === "paid" || booking.paymentStatus === "partial");
+  const freeCheck = Boolean(booking.checkOf) && booking.totalAmount === 0;
   const giftCovered = Boolean(booking.giftId) && booking.priceBreakdown.total === 0;
   const noPaymentDue=booking.totalAmount===0&&booking.priceBreakdown.total===0;
   const displayNoPaymentDue=noPaymentDue&&(!job||job.totalAmount===0&&(!job.combinedSettlement||job.combinedSettlement.balanceDuePaise===0));
@@ -387,6 +390,9 @@ export default function BookingDetailScreen() {
   // bookings list (no placed param) every rule below applies exactly as before.
   const showRescheduleSection = !orderWords(booking) && placed !== "1" && (!job||job.status==="PENDING_VEHICLE") && !walkIn && booking.status !== "CANCELLED" && booking.status !== "COMPLETED" && booking.status !== "EXPIRED";
   const rescheduleEligibility = getRescheduleEligibility(booking, svc?.category);
+  const changed = approvals.filter((a) => a.status === "approved").map((a) => ({ id: a.id, name: a.serviceName, paise: a.priceImpact }));
+  // Until every change has loaded, the sum is shown as one line.
+  const priceChanges = !job?.additionalWorkDelta ? [] : changed.reduce((n, c) => n + c.paise, 0) === job.additionalWorkDelta ? changed : [{ id: "sum", name: job.additionalWorkDelta > 0 ? "Extra work you agreed to" : "Lower price", paise: job.additionalWorkDelta }];
   const hasPendingApproval = approvals.some((a) => a.status === "pending");
 
   const scheduledAt = new Date(booking.scheduledAt);
@@ -412,7 +418,7 @@ export default function BookingDetailScreen() {
   const ready_ = job?.status === "READY_FOR_DELIVERY" && !job.visitId && !bookingClosed ? readyHero({ model: car?.model ?? booking.vehicleSnapshot?.model, readyAt, now: minuteNow }) : null;
   const carLine = [car ? `${car.make} ${car.model}` : (vehicleSnapshotLabel(booking.vehicleSnapshot) || "Your car"), car?.registrationNumber].filter(Boolean).join(", ");
   const look = carLook(car ?? booking.vehicleSnapshot);
-  const showCode = !bookingClosed && !missed && !waits && !ordered && (!job || job.status === "PENDING_VEHICLE");
+  const showCode = !bookingClosed && !booking.droppedOffAt && !missed && !waits && !ordered && (!job || job.status === "PENDING_VEHICLE");
   const hasFacts = booking.durationMinutes > 0 || job?.status === "STANDBY" || (job?.status === "READY_FOR_DELIVERY" && !job.visitId) || !!booking.notes?.trim()
     || (!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase) && !!ready);
   // Any payment on record, or one we could not read, always keeps the bill part and its "do not pay again" words on the page.
@@ -436,10 +442,11 @@ export default function BookingDetailScreen() {
     : liveStage && reachedNow !== "PENDING_VEHICLE" && booking.quoteStatus === "quoted" && !job?.visitId ? { picture: "live", title: "Your price is ready", sub: "We start only after your yes.", step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow) }
     : liveStage && reachedNow !== "PENDING_VEHICLE" ? { picture: "live", title: liveMinutes ? `${liveMinutes} min to go` : liveStage.headline, big: !!liveMinutes, sub: liveMinutes ? liveStage.headline : stay && (jobStage(reachedNow)?.index ?? 0) < 3 ? `Goes home ${dayWords(stay.until, todayIST())}` : svc?.name ?? null, step: jobStage(reachedNow)?.index ?? 0, reached: lightReached(reachedNow), main: { label: "Message us", icon: "chat", onPress: () => router.navigate("/(tabs)/messages") } }
     : booking.status === "COMPLETED" ? { picture: "lit", title: "All done", sub: shareNote ?? displayDate, main: again, other: showOff }
-    : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: neverTimed ? "This was an order" : `${displayDate}, ${displayTime}`, main: again }
+    : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: neverTimed ? (booking.order ? "This was an order" : "Free check") : `${displayDate}, ${displayTime}`, main: again }
     : ordered ? { picture: "booked", title: ordered.title, sub: ordered.sub, ...(ordered.canPick ? { main: { label: "Pick a time", onPress: () => openReschedule() } } : resumeAllowed && booking.combinedPayment ? { main: { label: `Pay ${rupees(booking.combinedPayment.payNowPaise)}`, onPress: () => void resumePayment() } } : booking.status === "CONFIRMED" ? { main: { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } } : {}) }
     : booking.status === "PENDING" ? { picture: "booked", title: "Not confirmed yet", sub: `${displayDate}, ${displayTime}` }
-    : waits ? { picture: "booked", title: "Pick a new time", sub: "Your booking is kept", main: booking.visitId ? { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } : { label: "Pick a time", onPress: () => openReschedule() } }
+    : waits ? { picture: "booked", title: booking.checkOf ? "Pick a time" : "Pick a new time", sub: booking.checkOf ? "Your free check" : booking.movedByUs ? "We could not take your car that day" : "Your booking is kept", main: booking.visitId ? { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } : { label: "Pick a time", onPress: () => openReschedule() } }
+    : booking.droppedOffAt ? { picture: "booked", ...withUsWords(booking, todayIST()) }
     : timePassed && !missed ? { picture: "booked", title: "Come in any time today", sub: `Booked for ${displayTime}` }
     : { picture: "booked", title: missed ? "You missed this one" : `See you ${dayWords(booking.scheduledDate, todayIST())}`, sub: missed ? displayTime : `Bring it in at ${displayTime}` };
 
@@ -471,12 +478,14 @@ export default function BookingDetailScreen() {
       {job && !job.visitId && authB.status === "ready" ? <ClubToday tenantId={authB.claims.tenantId} customerId={authB.customerDocId} jobs={[job]} /> : null}
       {job?.status === "READY_FOR_DELIVERY" && !job.visitId && nextDay && svc?.active ? <Panel testID="next-visit"><PanelRow object="bookings" title={`Next ${svc.category === "washing" ? "wash" : "visit"}`} sub={`Around ${formatDateShort(`${nextDay}T06:30:00Z`)}`} word="Book" onPress={bookNext} /></Panel> : null}
       <Panel testID="booking-identity">
-        <PanelRow object="bookings" title={svc?.name ?? "Service visit"} sub={neverTimed ? "No time picked yet" : `${displayDate}, ${displayTime}`} word={liveStage ? null : ordered ? ordered.word : missed ? "Missed" : waits ? "Needs a new time" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : undefined} />
+        <PanelRow object="bookings" title={svc?.name ?? "Service visit"} sub={neverTimed ? "No time picked yet" : waits ? `Was ${displayDate}` : `${displayDate}, ${displayTime}`} word={liveStage ? null : ordered ? ordered.word : missed ? "Missed" : waits ? "Needs a new time" : booking.status === "PENDING" && (booking.payMode === "online" || Boolean(booking.holdExpiresAt)) ? "Pending payment" : BOOKING_STATUS_LABELS[booking.status] ?? booking.status} tone={missed ? "danger" : undefined} />
         <PanelRow object="garage" title={carLine} sub={`Booking ${bookingCode(booking.id)}`} />
       </Panel>
       {timePassed && isBookingLateToday(booking) ? <Notice title="Running late?" body={`Come in before ${closesAt}, or pick a later time today. After that ${keptForNewTime(booking) ? "your booking waits for a new time" : "the booking ends"}.`} action={rescheduleEligibility.eligible && !job?.visitId ? <Button label="Later today" kind="primary" onPress={openReschedule} /> : undefined} /> : null}
       <OrderSteps booking={booking} />
-      {waits && !ordered && visitPaid(booking) ? <Notice title="What you paid is safe" body="It stays with this booking until you come in." /> : null}
+      {booking.order ? <NextVisit ids={next} vehicleId={booking.vehicleId} /> : null}
+      {!isMock && !walkIn && svcLoaded ? <EveningBefore booking={booking} category={svc?.category} today={todayIST()} /> : null}
+      {waits && !ordered && visitPaid(booking) ? <Notice title="What you paid is safe" body={booking.movedByUs ? "It stays with this booking. If no other day suits you, cancel and get everything back." : "It stays with this booking until you come in."} /> : null}
       <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && !timePassed && !waits && !ordered && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
         job?.status === "STANDBY" && { label: "Slot", value: "Waiting for a free bay" },
         !ordered && (stay || booking.durationMinutes > 0) && { label: stay ? "Stays with us" : "Takes", value: stay ? `${stay.days} days` : formatServiceTime(booking.durationMinutes) },
@@ -506,7 +515,7 @@ export default function BookingDetailScreen() {
       ) : null}
       {pushResult === "on" ? <Notice title="Updates are on" body="You will get a message when the studio confirms and when your car is ready." /> : null}
 
-      {!walkIn && !ordered && booking.status === "CONFIRMED" && !timePassed ? (
+      {!walkIn && !ordered && !waits && !booking.droppedOffAt && booking.status === "CONFIRMED" && !timePassed ? (
         <Button
           kind="quiet"
           label={calAdded ? "Added to calendar" : "Add to calendar"}
@@ -547,7 +556,7 @@ export default function BookingDetailScreen() {
       ) : null}
 
       {ordered ? null : unconfirmedPreArrival ? <Notice title="Please wait before you drive over" body="We tell you as soon as this booking is confirmed." /> : job && showLiveVisit && jobStage(job.status) ? (
-        <LiveJobCard progress={sharedProgress??undefined} visit={job.visitId&&!sharedProgress?<Pane pad="inset"><T role="heading">{sharedVisit?.error?"Visit unavailable":"Checking visit…"}</T></Pane>:undefined} status={sharedProgress?.status??job.status} slotStarted={vt?.phase === "due" || vt?.phase === "not_arrived"} approvals={approvals.filter((a) => a.status === "pending")} busyId={decidingId} error={decideError} onDecide={(approvalId, d) => void handleDecide(approvalId, d)} />
+        <LiveJobCard onSee={(a) => router.push(`/(tabs)/approvals/${a}`)} progress={sharedProgress??undefined} visit={job.visitId&&!sharedProgress?<Pane pad="inset"><T role="heading">{sharedVisit?.error?"Visit unavailable":"Checking visit…"}</T></Pane>:undefined} status={sharedProgress?.status??job.status} slotStarted={vt?.phase === "due" || vt?.phase === "not_arrived"} approvals={approvals.filter((a) => a.status === "pending")} busyId={decidingId} error={decideError} onDecide={(approvalId, d) => void handleDecide(approvalId, d)} />
       ) : job && showLiveVisit && ["STANDBY","CANCELLED"].includes(job.status) ? (
         <Pane pad="inset">
           <View style={{ gap: space.breath }}>
@@ -559,7 +568,7 @@ export default function BookingDetailScreen() {
 
       {job && !["CANCELLED","EXPIRED"].includes(booking.status) ? <VisitPhotos job={job} /> : null}
       {job?.status === "READY_FOR_DELIVERY" || booking.status === "COMPLETED" ? <AfterVisit services={checkSvcs} doneAt={readyAt ?? job?.sealedAt ?? null} now={minuteNow} /> : null}
-      {liveStage || booking.status === "COMPLETED" ? <NeedAnything {...(words.main?.icon==="chat"?{}:{onWrite:()=>router.navigate("/(tabs)/messages")})} onHelp={()=>router.navigate("/(tabs)/help")} onProblem={()=>router.push(problemHref(`${svc?.name ?? "Service visit"}, ${displayDate}, ${bookingCode(booking.id)}`))} /> : null}
+      {liveStage || booking.status === "COMPLETED" ? <NeedAnything {...(words.main?.icon==="chat"?{}:{onWrite:()=>router.navigate("/(tabs)/messages")})} onHelp={()=>router.navigate("/(tabs)/help")} problemBy={booking.status==="COMPLETED"?tellUsBy(job?.sealedAt,minuteNow):null} onProblem={()=>router.push(problemHref(`${svc?.name ?? "Service visit"}, ${displayDate}, ${bookingCode(booking.id)}`))} /> : null}
 
       {job?.status==='READY_FOR_DELIVERY'&&!job.visitId&&!bookingClosed?<Button label="Confirm collection with studio" kind="quiet" onPress={()=>router.navigate('/(tabs)/studio')}/>:null}
       {/* The live card already walks the stages; the timestamped strip is the record once the visit is closed. */}
@@ -617,9 +626,9 @@ export default function BookingDetailScreen() {
           {(booking.priceBreakdown.dropFee??0)>0?<Row title="Drop-off" trailing={<T role="data">{rupees(booking.priceBreakdown.dropFee??0)}</T>}/>:null}
           {booking.priceBreakdown.roundOffPaise ? <Row title="Round off" trailing={<T role="data">{rupees(booking.priceBreakdown.roundOffPaise)}</T>} /> : null}
           {booking.priceBreakdown.tax > 0 ? <Row title={booking.priceBreakdown.taxDescription} trailing={<T role="data">{rupees(booking.priceBreakdown.tax)}</T>} /> : null}
-          {job && job.additionalWorkDelta > 0 ? <Row title="Extra work you agreed to" trailing={<T role="data">+{rupees(job.additionalWorkDelta)}</T>} /> : null}
-          <Row title={<T role="heading">Total</T>} trailing={<T role="heading">{rupees(job && job.additionalWorkDelta > 0 ? job.totalAmount : booking.priceBreakdown.total)}</T>} />
-          <Row detailTone="secondary" title="Payment" detail={groupedPaymentLabel??(timePassed&&booking.paymentStatus==="unpaid"&&payment?.status!=="completed"&&!displayNoPaymentDue?"Pay at the studio when you come":null)??(wentHomeDue&&!payment?"Still to pay":null)??(job?.cashReconciliationId&&job.paymentStatus!=="paid"?"Cash receipt under review - do not pay again":membershipPaymentCopy ?? (noPaymentDue&&!displayNoPaymentDue?"Additional charges may be due - check with the studio":displayNoPaymentDue?giftCovered?"Included with your gift - no payment needed":"No payment needed":job?.offlineSettlement && job.paymentStatus==="partial" ? "Part payment recorded - balance due" : payment?.status==='completed'&&job?.paymentStatus!=='paid'&&!(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?'Payment records syncing - do not pay again':booking.serviceRemovals?.length&&booking.paymentStatus==="paid"&&payment?.status==="partially_refunded"?"Paid":booking.paymentStatus==="partial"&&!payment&&paymentIsCurrent?"Part paid":customerPaymentLabel(payment,paymentIsCurrent||isMock?'ready':paymentOwnerCurrent&&paymentScope===currentPaymentScope?paymentRead:'loading')))} last />
+          {priceChanges.map((c) => <Row key={c.id} title={c.name} trailing={<T role="data">{c.paise < 0 ? "-" : "+"}{rupees(Math.abs(c.paise))}</T>} />)}
+          <Row title={<T role="heading">Total</T>} trailing={<T role="heading">{rupees(job && job.additionalWorkDelta !== 0 ? job.totalAmount : booking.priceBreakdown.total)}</T>} />
+          <Row detailTone="secondary" title="Payment" detail={groupedPaymentLabel??(timePassed&&booking.paymentStatus==="unpaid"&&payment?.status!=="completed"&&!displayNoPaymentDue?"Pay at the studio when you come":null)??(wentHomeDue&&!payment?"Still to pay":null)??(job?.cashReconciliationId&&job.paymentStatus!=="paid"?"Cash receipt under review - do not pay again":membershipPaymentCopy ?? (noPaymentDue&&!displayNoPaymentDue?"Additional charges may be due - check with the studio":displayNoPaymentDue?freeCheck?"Free check, nothing to pay":giftCovered?"Included with your gift - no payment needed":"No payment needed":job?.offlineSettlement && job.paymentStatus==="partial" ? "Part payment recorded - balance due" : payment?.status==='completed'&&job?.paymentStatus!=='paid'&&!(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?'Payment records syncing - do not pay again':booking.serviceRemovals?.length&&booking.paymentStatus==="paid"&&payment?.status==="partially_refunded"?"Paid":booking.paymentStatus==="partial"&&!payment&&paymentIsCurrent?"Part paid":customerPaymentLabel(payment,paymentIsCurrent||isMock?'ready':paymentOwnerCurrent&&paymentScope===currentPaymentScope?paymentRead:'loading')))} last />
           {canPay&&!ordered&&!job?.cashReconciliationId&&booking.combinedPayment?.choice==="advance20"&&booking.paymentStatus==="partial"&&paymentIsCurrent&&(!payment||payment.status==="failed"||payment.status==="cancelled")?<View style={{marginTop:space.line}}><Button label={`Pay balance ${rupees(job?.combinedSettlement?.balanceDuePaise??0)}`} busy={payingNow} disabled={payingNow} onPress={()=>void handlePayNow()}/></View>:null}
           {resumeAllowed&&!ordered?<View style={{gap:space.line,marginTop:space.line}}><Button label="Continue online payment" busy={payingNow} disabled={payingNow} onPress={()=>void resumePayment()}/></View>:null}
           {job?.combinedSettlement&&(job.combinedSettlement.advanceCapturedPaise>0||job.combinedSettlement.balanceDuePaise>0)?<View><Row title={booking.order?"Paid":"Paid when booking"} detail={rupees(job.combinedSettlement.advanceCapturedPaise)}/><Row title={job.offlineSettlement?"Balance after advance":booking.order?"Before you take the car":"Balance due"} detail={rupees(booking.status==="CANCELLED"?0:job.combinedSettlement.balanceDuePaise)}/></View>:null}
@@ -648,7 +657,7 @@ export default function BookingDetailScreen() {
         </Pane>
       ) : null}
       {booking.status === "EXPIRED" ? <Pane><Kicker>{booking.order ? "Not ordered" : "Slot released"}</Kicker><Row title={booking.order ? "Order" : "Booking"} detail={booking.order ? "The payment was not completed, so nothing was ordered." : "Expired. This slot is no longer held."}/><Row title="Next step" detail={paymentRead!=="ready"||payment?.status==="pending"||awaitingLinkId?"Payment is not confirmed yet. Check payment status with the studio before booking or paying again.":"You can book again."} last/></Pane> : null}
-      {combinedReturn?<Pane pad="gap"><Kicker>Your refund</Kicker><Row title="Refund" detail={rupees(combinedReturn.refundPaise)}/>{combinedReturn.feePaise>0?<Row title="Cancellation charge" detail={rupees(combinedReturn.feePaise)}/>:null}<Row title="Status" detail={combinedReturn.status==="awaiting_admin"?"Waiting for studio approval":combinedReturn.status==="returned"?"Refund recorded":"Approved, being sent"}/><Row title="Method" detail={combinedReturn.entries.some(e=>e.method==="cash"&&e.returnPaise>0)?(combinedReturn.entries.some(e=>e.method!=="cash"&&e.returnPaise>0)?"Online part to the way you paid; cash part at the studio":"Cash, at the studio"):"Back to the way you paid"}/>{combinedReturn.status!=="returned"?<Row title="Timing" detail={`Started within ${REFUND_START_WORKING_DAYS} working days of approval`}/>:null}{combinedReturn.entries.some(e=>e.method==="cash"&&e.returnedPaise<e.returnPaise)?<Row title="Cash return" detail="Still owed. Collect it at the studio."/>:null}<Row title="Questions" detail="Call or WhatsApp the studio" last/></Pane>:null}
+      {combinedReturn?<Pane pad="gap"><Kicker>Your refund</Kicker><Row title="Refund" detail={rupees(combinedReturn.refundPaise)}/>{combinedReturn.feePaise>0?<Row title={combinedReturn.stopped?"For the work done and product used":"Cancellation charge"} detail={rupees(combinedReturn.feePaise)}/>:null}<Row title="Status" detail={combinedReturn.status==="awaiting_admin"?"Waiting for studio approval":combinedReturn.status==="returned"?"Refund recorded":"Approved, being sent"}/><Row title="Method" detail={combinedReturn.entries.some(e=>e.method==="cash"&&e.returnPaise>0)?(combinedReturn.entries.some(e=>e.method!=="cash"&&e.returnPaise>0)?"Online part to the way you paid; cash part at the studio":"Cash, at the studio"):"Back to the way you paid"}/>{combinedReturn.status!=="returned"?<Row title="Timing" detail={`Started within ${REFUND_START_WORKING_DAYS} working days of approval`}/>:null}{combinedReturn.entries.some(e=>e.method==="cash"&&e.returnedPaise<e.returnPaise)?<Row title="Cash return" detail="Still owed. Collect it at the studio."/>:null}<Row title="Questions" detail="Call or WhatsApp the studio" last/></Pane>:null}
       {!combinedReturn&&!(booking as Booking&{visitServiceReturnId?:string}).visitServiceReturnId&&(booking.refundStatus === "reserved" || booking.refundStatus === "requested") ? <Notice title="Refund requested" facts={[{"label": "Request", "text": "Your refund request is recorded."}, {"label": "Timing", "text": `Started within ${REFUND_START_WORKING_DAYS} working days of approval.`}, {"label": "Status", "text": "This page shows its status as it changes."}]} /> : null}
       {!combinedReturn&&!(booking as Booking&{visitServiceReturnId?:string}).visitServiceReturnId&&booking.refundStatus === "initiated" ? <Notice title="Refund recorded" facts={[{"label": "Record", "text": "The studio has recorded your refund."}, {"label": "Paid online?", "text": "When it reaches you depends on your bank or payment provider."}]} /> : null}
       {!combinedReturn&&!(booking as Booking&{visitServiceReturnId?:string}).visitServiceReturnId&&booking.refundStatus === "processed" ? <Notice title="Refund processed by Razorpay" facts={[{"label": "Provider status", "text": "Razorpay reports your refund as processed."}, {"label": "Arrival", "text": "When it reaches you depends on your bank or payment provider."}]} /> : null}
@@ -695,8 +704,8 @@ export default function BookingDetailScreen() {
         <Notice title="This booking ended" facts={[{ label: "Why", text: "The car did not come by closing time that day." }, ...(visitPaid(booking) && !combinedReturn ? [{ label: "Payment", text: "The studio is working out your refund." }] : []), { label: "Next", text: "Book again any time." }]} />
       ) : null}
 
-      {!isMock && !walkIn && !confirmingCancel ? (
-        <TakeServiceOff booking={booking} job={job} onMove={rescheduleEligibility.eligible ? openReschedule : undefined} onAsk={() => router.navigate("/(tabs)/messages")} onDone={() => setRetryTick((n) => n + 1)} />
+      {!isMock && !walkIn && !confirmingCancel && !booking.droppedOffAt ? (
+        <TakeServiceOff booking={booking} job={job} onMove={rescheduleEligibility.eligible ? openReschedule : undefined} onAsk={() => router.navigate("/(tabs)/messages")} onBook={(serviceId) => router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId } })} onDone={() => setRetryTick((n) => n + 1)} />
       ) : null}
       {canCancel ? (
         confirmingCancel ? (

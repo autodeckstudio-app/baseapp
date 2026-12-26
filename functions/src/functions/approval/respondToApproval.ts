@@ -1,17 +1,19 @@
 import{assertConnectedVisitRuntime}from'../../lib/connected-visit-release.js';
 import {prepareApprovedExtraWork} from '../../lib/approved-extra-work.js';
-// Customer only. The sole state transition a customer can drive:
-// PENDING -> APPROVED or PENDING -> REJECTED, on their own approval only.
+// The customer's yes or no, on their own approval only: PENDING -> APPROVED or REJECTED.
+// A customer without the app says it at the studio or on the phone and staff record it; Office can record it for anyone.
 // Approving increments ServiceJob.additionalWorkDelta/totalAmount — the
 // original Booking/Job priceBreakdown snapshot is never rewritten
 // (doc06 §6.4 Rule 1). Rejecting authorizes nothing; original work
 // continues unaffected.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
-import { hasPlannedEnd, type ApprovalRequest, type ServiceJob, type StudioConfig } from "@autodeck/core";
+import { hasPlannedEnd, onTheApp, type ApprovalRequest, type Booking, type Customer, type ServiceJob, type StudioConfig } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import {
   extractCustomerUser,
+  extractUser,
+  assertStudio,
   assertRole,
   assertTenant,
 } from "../../middleware/auth.js";
@@ -22,23 +24,20 @@ import { respondToApprovalSchema } from "../../schemas/approval.js";
 import { requireCustomerDocId } from "../../lib/customer-identity.js";
 import { readConsultPaymentBinding } from "../../lib/consult-payment.js";
 import { computeScheduleEnd, utcToLocalDate } from "../../lib/schedule.js";
+import { keepPaidBefore, readPaidBefore } from "../../lib/extra-on-paid.js";
+import { prepareCarSize } from "../../lib/car-size.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 export const respondToApproval = onCall(
   { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck() },
   async (request) => {
-    const user = extractCustomerUser(request);
-    assertRole(user, "customer");
-
     const data = validate(respondToApprovalSchema, request.data);
+    const user = data.forCustomer ? extractUser(request) : extractCustomerUser(request);
+    if (data.forCustomer) assertRole(user, "studio", "admin"); else assertRole(user, "customer");
+
     await enforceRateLimit(subjectFrom(user), "approval.respond");
     const db = getFirestore();
-    const customerId = await requireCustomerDocId(
-      db,
-      COLLECTIONS.customers(),
-      user.claims.tenantId,
-      user.uid,
-    );
+    const ownId = data.forCustomer ? null : await requireCustomerDocId(db, COLLECTIONS.customers(), user.claims.tenantId, user.uid);
     const approvalRef = db
       .collection(COLLECTIONS.approvals())
       .doc(data.approvalId);
@@ -52,6 +51,12 @@ export const respondToApproval = onCall(
       const approval = approvalSnap.data() as ApprovalRequest;
 
       assertTenant(user, approval.tenantId);
+      const customerId = ownId ?? approval.customerId;
+      if (data.forCustomer) {
+        assertStudio(user, approval.studioId, "Approval");
+        const person = (await tx.get(db.collection(COLLECTIONS.customers()).doc(customerId))).data() as Customer | undefined;
+        if (user.claims.role !== "admin" && (!person || onTheApp(person))) throw new HttpsError("failed-precondition", "This customer answers in the app. The office can answer for them.");
+      }
       if (approval.customerId !== customerId) {
         throw new HttpsError(
           "permission-denied",
@@ -119,7 +124,7 @@ export const respondToApproval = onCall(
         ).data();
         if (
           !profile ||
-          profile["authUid"] !== user.uid ||
+          (!data.forCustomer && profile["authUid"] !== user.uid) ||
           profile["tenantId"] !== approval.tenantId ||
           profile["deletedAt"]
         )
@@ -136,22 +141,7 @@ export const respondToApproval = onCall(
           : undefined;
         const binding = await readConsultPaymentBinding(db, tx, job, booking);
 
-        // Re-checked at decision time too — a payment could have been
-        // initiated after the request was created (no recharge/refund model
-        // exists to reconcile that; see createApproval.ts and HANDOFF).
-        const inFlight = await tx.get(
-          db
-            .collection(COLLECTIONS.payments())
-            .where("jobId", "==", approval.jobId)
-            .where("status", "in", ["pending", "processing", "completed"])
-            .limit(1),
-        );
-        if (!inFlight.empty) {
-          throw new HttpsError(
-            "failed-precondition",
-            "This job now has a payment in progress — contact the studio to authorize this work.",
-          );
-        }
+        const paidBefore = await readPaidBefore(tx, db, job, booking as Booking | undefined);
 
         if(job.settlementKind==='membership_covered'&&job.visitId)assertConnectedVisitRuntime();
         // Agreed extra work takes time, so the ready time the customer sees moves with it. A car that stays to dry
@@ -162,7 +152,8 @@ export const respondToApproval = onCall(
         const readyAt = config
           ? computeScheduleEnd(new Date(Math.max(now.getTime(), Date.parse(job.estimatedEndAt))), approval.timeImpactMinutes, config.operatingHours, config.holidays, config.timezone)
           : null;
-        const extraWork = await prepareApprovedExtraWork(tx, db, job, approval);
+        const extraWork = approval.carSize ? null : await prepareApprovedExtraWork(tx, db, job, approval);
+        const saveSize = approval.carSize ? await prepareCarSize(tx, db, job, approval.carSize, nowIso) : null;
         if (binding) {
           if (
             !Number.isSafeInteger(approval.priceImpact) ||
@@ -184,14 +175,17 @@ export const respondToApproval = onCall(
             approvedAt: nowIso,
           });
         }
+        const money = keepPaidBefore(tx, db, job, paidBefore, approval.priceImpact, nowIso);
         tx.update(jobRef, {
-          ...(["READY_FOR_DELIVERY","QUALITY_CHECK"].includes(job.status)?{status:"IN_PROGRESS",statusHistory:[...job.statusHistory,{status:"IN_PROGRESS",changedAt:nowIso,changedBy:user.uid,notes:null}]}:{}),
+          ...money,
+          ...(!approval.carSize&&["READY_FOR_DELIVERY","QUALITY_CHECK"].includes(job.status)?{status:"IN_PROGRESS",statusHistory:[...job.statusHistory,{status:"IN_PROGRESS",changedAt:nowIso,changedBy:user.uid,notes:null}]}:{}),
           ...(job.settlementKind==='membership_covered'&&job.visitId&&approval.priceImpact>0?{paymentStatus:'unpaid'}:{}),
           additionalWorkDelta: job.additionalWorkDelta + approval.priceImpact,
           totalAmount: job.totalAmount + approval.priceImpact,
           ...(config && readyAt ? { estimatedEndAt: readyAt.toISOString(), estimatedEndDate: utcToLocalDate(readyAt, config.timezone) } : {}),
           updatedAt: nowIso,
         });
+        saveSize?.();
         if(extraWork){tx.set(extraWork.ref,extraWork.snapshot);tx.create(extraWork.historyRef,extraWork.snapshot);}
         tx.update(approvalRef, {
           status: "approved",

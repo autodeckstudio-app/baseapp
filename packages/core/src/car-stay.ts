@@ -7,6 +7,10 @@ import type { OperatingHours } from "./types/studio.js";
 /** `days` is what the customer is told. `until` is the day the car goes home, "YYYY-MM-DD" in studio time. */
 export interface CarStay { days: number; until: string }
 
+export interface StudioDays { operatingHours: readonly OperatingHours[]; holidays: readonly string[] }
+export const isStudioOpenDay = (day: string, studio: StudioDays): boolean =>
+  !studio.holidays.includes(day) && studio.operatingHours.some((h) => h.dayOfWeek === new Date(`${day}T12:00:00Z`).getUTCDay() && !h.closed);
+
 /** Paint film, ceramic and PPC stay 2 days. Everything else goes home when the work is done. */
 const STAY_DAYS: Partial<Record<ServiceKind, number>> = { film: 2, "sprayed-film": 2, "colour-film": 2, ceramic: 2, ppc: 2 };
 export const stayDays = (services: readonly MapService[]): number => Math.max(0, ...services.map((s) => STAY_DAYS[serviceKind(s)] ?? 0));
@@ -15,12 +19,11 @@ const shift = (day: string, n: number): string => new Date(Date.parse(`${day}T12
 
 /** The day the car goes home: the promised days after it came in, never the day the work ends, and never on a closed
  *  day. Null when the car does not stay. */
-export function carStay(days: number, cameIn: string, workEnds: string, studio: { operatingHours: readonly OperatingHours[]; holidays: readonly string[] }): CarStay | null {
+export function carStay(days: number, cameIn: string, workEnds: string, studio: StudioDays): CarStay | null {
   if (!(days > 0)) return null;
   const promised = shift(cameIn, days), dry = shift(workEnds, 1);
   const first = promised > dry ? promised : dry;
-  const open = (day: string) => !studio.holidays.includes(day) && studio.operatingHours.some((h) => h.dayOfWeek === new Date(`${day}T12:00:00Z`).getUTCDay() && !h.closed);
-  for (let n = 0; n < 60; n++) if (open(shift(first, n))) return { days, until: shift(first, n) };
+  for (let n = 0; n < 60; n++) if (isStudioOpenDay(shift(first, n), studio)) return { days, until: shift(first, n) };
   return { days, until: first };
 }
 

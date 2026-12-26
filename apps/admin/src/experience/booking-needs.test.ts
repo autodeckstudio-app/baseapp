@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bookingNeed } from "./booking-needs";
+import { bookingNeed, orderWord } from "./booking-needs";
 
 describe("bookingNeed", () => {
   it("names a missed visit only when money was paid and its refund still needs a decision", () => {
@@ -18,5 +18,14 @@ describe("bookingNeed", () => {
   });
   it("leaves ordinary bookings alone", () => {
     expect(bookingNeed({ status: "CONFIRMED" })).toBeNull();
+  });
+  it("an order or a free check without a time is named in words, never with a time", () => {
+    const check = { status: "CONFIRMED", checkOf: "j", waitingSince: "2026-12-26T10:00:00Z" };
+    expect(orderWord(check)).toBe("Pick a time");
+    expect(orderWord({ ...check, missCount: 1 })).toBeNull();
+    const order = { waitingSince: check.waitingSince, order: { step: "ordered", items: [] } as never };
+    expect(orderWord({ ...order, status: "CONFIRMED" })).toBe("On order");
+    expect(orderWord({ ...order, status: "PENDING" })).toBe("Half not paid");
+    expect(orderWord({ status: "CONFIRMED" })).toBeNull();
   });
 });

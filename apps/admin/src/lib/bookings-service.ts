@@ -238,3 +238,24 @@ export async function decideBookingRescheduleRequest(
     "decideBookingRescheduleRequest",
   )(payload);
 }
+
+/** The evening before: planned or undone for the customer, or the car is here now and waits for its day. */
+export async function earlyDrop(bookingId: string, step: "plan" | "undo" | "here"): Promise<void> {
+  const { httpsCallable } = await import("firebase/functions");
+  const { functions } = await import("./firebase");
+  await httpsCallable(functions, "earlyDrop")({ bookingId, step });
+}
+
+/** A free look at finished work. The customer is told and picks the time; the Office can pick it too. */
+export async function giveFreeCheck(input: { jobId: string; serviceId: string; minutes: number }): Promise<{ bookingId: string }> {
+  const { httpsCallable } = await import("firebase/functions");
+  const { functions } = await import("./firebase");
+  return (await httpsCallable<typeof input, { bookingId: string }>(functions, "giveFreeCheck")(input)).data;
+}
+
+/** "We can't do these": each customer is asked for a new time. `left` are the ones that could not be changed, and why. */
+export async function askNewTime(studioId: string, bookingIds: string[]): Promise<{ asked: string[]; left: { bookingId: string; why: string }[] }> {
+  const { httpsCallable } = await import("firebase/functions");
+  const { functions } = await import("./firebase");
+  return (await httpsCallable<{ studioId: string; bookingIds: string[] }, { asked: string[]; left: { bookingId: string; why: string }[] }>(functions, "askNewTime")({ studioId, bookingIds })).data;
+}

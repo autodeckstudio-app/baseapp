@@ -6,7 +6,7 @@ import { z } from "zod";
 // Tenant-configurable regex — this is the default India format
 const INDIA_PLATE_REGEX = /^[A-Z]{2}\d{2}[A-Z]{1,3}\d{4}$/;
 
-const vehicleCategorySchema = z.enum([
+export const vehicleCategorySchema = z.enum([
   "hatchback",
   "sedan",
   "suv",

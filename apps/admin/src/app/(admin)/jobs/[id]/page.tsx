@@ -15,6 +15,7 @@ import{CASH_RECONCILIATION_ENABLED}from "../../../../lib/backend-features";
 import { CarPerson } from "../../../../components/CarPerson";
 import { JobWorkCard } from "../../../../components/JobWorkCard";
 import { JobWorkCoverage } from "../../../../components/JobWorkCoverage";
+import { FreeCheck } from "../../../../components/FreeCheck";
 import { WarrantyCertificateControl } from "../../../../components/WarrantyCertificateControl";
 import {OfflineReceiptPanel} from "../../../../components/OfflineReceiptPanel";
 import {OFFLINE_RECEIPT_REGISTER_ENABLED} from "../../../../lib/backend-features";
@@ -30,12 +31,13 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { httpsCallable } from "firebase/functions";
 import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Warranty, Customer, Vehicle, Service, PaymentMethod, Inspection, InspectionArea } from "@autodeck/core";
-import { STEP_NOW, dayWords, goesHomeOn, hasPlannedEnd, isOutside, vehicleSnapshotLabel } from "@autodeck/core";
+import { STEP_NOW, dayWords, goesHomeOn, hasPlannedEnd, isKeptOutside, isOutside, vehicleSnapshotLabel } from "@autodeck/core";
 import { functions } from "../../../../lib/firebase";
 import { useAdminAuth } from "../../../../lib/auth-context";
 import { listenToJob, getWarrantyForJob, listenToInspectionForJob } from "../../../../lib/jobs-service";
 import { listenToBooking, listenToApprovalsForJob, listenToPaymentForJob, listenToInvoiceForJob, getCustomer, getVehicle, getService } from "../../../../lib/bookings-service";
 import { getStudioConfig } from "../../../../lib/studio-service";
+import { ChangeTotal } from "../../../../components/ChangeTotal";
 import { ExtraWork } from "../../../../components/ExtraWork";
 import { TellHere } from "../../../../experience/tell-customer";
 import { CarPic, Fold, Head, Note, Reach, Row, Rows, Sec } from "../../../../experience/office-kit";
@@ -188,13 +190,14 @@ export default function JobDetailPage() {
       <div className="of-cols of-cols--flat">
         <div className="of-stack">
           <div className="of-facts-row">
-            <div className="of-card"><b>{outside ? STEP_NOW.dry : statusLabel(job.visitId?visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error):job.status)}</b><small>{job.status === "STANDBY" ? "No bay yet" : outside ? `Goes home ${dayWords(goesHomeOn(job))}` : bayName || "Bay not chosen"}</small></div>
+            <div className="of-card"><b>{isKeptOutside(job) ? "Parked with us" : outside ? STEP_NOW.dry : statusLabel(job.visitId?visitReviewedServiceStage(sharedVisit.data,job.id,sharedVisit.error):job.status)}</b><small>{job.status === "STANDBY" ? "No bay yet" : outside ? `Goes home ${dayWords(goesHomeOn(job))}` : bayName || "Bay not chosen"}</small></div>
             <div className="of-card"><b>{formatPaise(job.totalAmount)}</b><small>{statusLabel(paid)}</small></div>
           </div>
           {job.visitId&&sharedVisit.progress?<p className="of-soft">{sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
           {job.visitId&&!sharedVisit.progress?<p className="of-soft" role="status">{sharedVisit.error?"Visit unavailable":"Checking visit"}</p>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} />}
           <JobControls job={job} routeId={id} />
           <CarPerson key={`who:${job.id}`} job={job} />
+          <FreeCheck key={`check:${job.id}`} job={job} serviceName={service?.name ?? "Service"} />
           <JobWorkCard key={`work:${job.id}`} job={job} approvals={approvals} booking={booking} />
           {currentScope&&job.status==='DELIVERED'?<VisitFeedback target={{jobId:job.id}}/>:null}
           <JobFinalChecks key={job.id} job={job} />
@@ -228,6 +231,7 @@ export default function JobDetailPage() {
           {(OFFLINE_RECEIPT_REGISTER_ENABLED||Boolean(job.combinedPayment)) && currentScope && currentPayment !== undefined ? <OfflineReceiptPanel key={[job.id,user?.uid,claims?.tenantId].join("|")} jobId={job.id} onlyIfUsed={!!job.visitId}/> : null}
           <PayLaterControl key={`later:${job.id}`} job={job} />
           <JobPriceEditor job={job} approvals={approvals} />
+          <ChangeTotal key={`total:${job.id}`} job={job} />
           {approvals.length > 0 ? <ExtraWork approvals={approvals} /> : null}
           <JobStoreParts job={job} onOpen={() => router.push("/store?show=orders")} />
         </div>
@@ -244,7 +248,7 @@ export default function JobDetailPage() {
           </Rows>
           {warranty ? (
             <Sec title="Protection">
-              <Rows><Row title={warranty.warrantyLabel} sub={warranty.revokedAt ? `Cancelled. ${warranty.revokedReason ?? ""}` : warranty.endDate ? `Until ${formatDate(warranty.endDate)}` : "No end date"} /></Rows>
+              <Rows><Row title={warranty.warrantyLabel} sub={warranty.revokedAt ? `Cancelled. ${warranty.revokedReason ?? ""}` : warranty.endDate ? `Until ${formatDate(warranty.endDate)}` : "No end date"} {...(warranty.productBatchNumber ? { end: warranty.productBatchNumber } : {})} /></Rows>
               <WarrantyCertificateControl warranty={warranty} onAttached={(path) => setWarranty({ ...warranty, certificatePath: path })} />
             </Sec>
           ) : null}

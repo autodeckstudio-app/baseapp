@@ -75,20 +75,21 @@ async function auditOnce(tx: Transaction, db: Firestore, id: string, line: Recor
   return () => { if (!existing.exists) tx.create(ref, { id, ...line }); };
 }
 
-async function planKeep(tx: Transaction, db: Firestore, ref: DocumentReference, b: Booking, jobs: JobDocs, system: AuthorizedUser, now: string): Promise<() => void> {
+/** `asked`: the admin could not take the car on its day (askNewTime). It is not a miss of the customer. */
+export async function planKeep(tx: Transaction, db: Firestore, ref: DocumentReference, b: Booking, jobs: JobDocs, by: AuthorizedUser, now: string, asked = false): Promise<() => void> {
   const reserved = b.bayReservationIds?.length ? await activeReservationRefsForBooking(tx, db, ref.id) : [];
-  const audit = await auditOnce(tx, db, `kept-${ref.id}-${Date.parse(b.scheduledAt)}`, {
-    tenantId: b.tenantId, studioId: b.studioId ?? null, action: "booking.missed", entityType: "Booking", entityId: ref.id,
-    performedBy: "system", performedByRole: "system", before: { bayId: b.bayId ?? null }, after: { waitingSince: now },
+  const audit = await auditOnce(tx, db, `${asked ? "asked" : "kept"}-${ref.id}-${Date.parse(b.scheduledAt)}`, {
+    tenantId: b.tenantId, studioId: b.studioId ?? null, action: asked ? "booking.new_time_asked" : "booking.missed", entityType: "Booking", entityId: ref.id,
+    performedBy: by.uid, performedByRole: asked ? by.claims.role : "system", before: { bayId: b.bayId ?? null }, after: { waitingSince: now },
     metadata: { scheduledAt: b.scheduledAt }, createdAt: now,
   });
   return () => {
     // An unanswered request for another day is over too: every free time is open to them now.
-    const asked = b.rescheduleRequest?.status === "pending" ? { rescheduleRequest: { ...b.rescheduleRequest, status: "expired" as const, decidedAt: now } } : {};
+    const answered = b.rescheduleRequest?.status === "pending" ? { rescheduleRequest: { ...b.rescheduleRequest, status: "expired" as const, decidedAt: now } } : {};
     const waiting = { waitingSince: now, bayId: "", ...(reserved.length ? { bayReservationIds: [] } : {}), updatedAt: now };
-    tx.update(ref, { ...waiting, ...asked, missCount: (b.missCount ?? 0) + 1 });
+    tx.update(ref, { ...waiting, ...answered, ...(asked ? { movedByUs: true } : { missCount: (b.missCount ?? 0) + 1 }) });
     for (const d of jobs) if ((d.data() as ServiceJob).status === "PENDING_VEHICLE") tx.update(d.ref, waiting);
-    releaseReservations(tx, reserved, "system", now);
+    releaseReservations(tx, reserved, by.uid, now);
     audit();
   };
 }
@@ -110,7 +111,7 @@ async function planEnd(tx: Transaction, db: Firestore, ref: DocumentReference, b
       if (job.status === "PENDING_VEHICLE") tx.update(d.ref, { status: "CANCELLED", statusHistory: [...(job.statusHistory ?? []), { status: "CANCELLED", changedAt: now, changedBy: "system", notes: reason }], updatedAt: now });
     }
     writeSettledIntent(tx, oldIntent, "system", now);
-    writeCancelRestores(tx, reads, b, ref.id, system, now, reason, false, "late");
+    writeCancelRestores(tx, reads, b, ref.id, system, now, reason, false, b.movedByUs ? "autodeck" : "late");
     audit();
   };
 }

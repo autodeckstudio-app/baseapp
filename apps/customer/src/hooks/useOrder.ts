@@ -7,7 +7,7 @@ import { requestAdvancePayment } from "../lib/payment-service";
 import { customerErrorCopy } from "../lib/server-error";
 import { RULES_CHANGED_COPY, rulesChanged, useBookingRules } from "./useBookingRules";
 
-export type OrderWork = { serviceId: string; extraIds?: readonly string[]; vehicleId: string; vehicleCategory: VehicleCategory; totalPaise: number; notes?: string; quote?: OrderInput["quote"]; studioId?: string };
+export type OrderWork = { serviceId: string; extraIds?: readonly string[]; vehicleId: string; vehicleCategory: VehicleCategory; totalPaise: number; notes?: string; /** Work that goes first, on its own visit: its time is picked right after. */ next?: readonly string[]; quote?: OrderInput["quote"]; studioId?: string };
 const codeOf = (e: unknown) => (e as { details?: { code?: string } } | null)?.details?.code;
 
 /** Places the order and opens its page, where the half is paid. The order exists for 15 minutes without a payment. */
@@ -28,7 +28,7 @@ export function useOrder(onPriceChanged: () => void): { rules: BookingRuleSet; r
       });
       // The payment opens from the order's own page, so Back never leads to a second order. If the link is not ready, that page makes it.
       await requestAdvancePayment(made.id, pay.payNowPaise).catch(() => undefined);
-      router.replace({ pathname: "/(tabs)/bookings/[id]", params: { id: made.id, placed: "1", pay: "ready" } });
+      router.replace({ pathname: "/(tabs)/bookings/[id]", params: { id: made.id, placed: "1", pay: "ready", ...(w.next?.length ? { next: w.next.join(",") } : {}) } });
     } catch (e) {
       const code = codeOf(e);
       if (rulesChanged(e)) { reload(); setProblem(RULES_CHANGED_COPY); }

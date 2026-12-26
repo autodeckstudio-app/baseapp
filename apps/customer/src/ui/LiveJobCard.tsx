@@ -9,7 +9,7 @@ import { jobStage } from "./job-stage";
 
 /** What sits under the scene of a car in the studio: each service of a shared visit, and anything waiting on the customer.
  *  A single service is already told by the scene, so it draws no second card. */
-export function LiveJobCard({ status, visit, progress, slotStarted = false, approvals, busyId, error, onDecide }: {
+export function LiveJobCard({ status, visit, progress, slotStarted = false, approvals, busyId, error, onSee, onDecide }: {
   status: string;
   visit?:React.ReactNode;
   progress?:{headline:string;line:string;services:{id:string;name:string;status:string}[]}|undefined;
@@ -17,6 +17,8 @@ export function LiveJobCard({ status, visit, progress, slotStarted = false, appr
   approvals: ApprovalRequest[];
   busyId: string | null;
   error: string | null;
+  /** Opens the request with its pictures. */
+  onSee: (id: string) => void;
   onDecide: (id: string, decision: "approved" | "rejected") => void;
 }) {
   const stage = jobStage(status, slotStarted);
@@ -36,7 +38,8 @@ export function LiveJobCard({ status, visit, progress, slotStarted = false, appr
             <Kicker tone="accent">{facts.label}</Kicker>
             <T role="heading">{a.serviceName}</T>
             {a.reason ? <T role="body" tone="secondary">{a.reason}</T> : null}
-            <Facts rows={[{ label: "Extra", value: rupees(a.priceImpact) }, facts.total !== null && { label: facts.totalLabel!, value: rupees(facts.total), strong: true }]} />
+            {a.photos?.length ? <Button label="See what we found" kind="quiet" onPress={() => onSee(a.id)} /> : null}
+            <Facts rows={[{ label: a.priceImpact < 0 ? "Less to pay" : "Extra", value: rupees(Math.abs(a.priceImpact)) }, facts.total !== null && { label: facts.totalLabel!, value: rupees(facts.total), strong: true }]} />
             {facts.actionable?<View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
               <Button label="No thanks" kind="quiet" disabled={busyId === a.id} onPress={() => onDecide(a.id, "rejected")} />
               <Button label={`Approve +${rupees(a.priceImpact)}`} busy={busyId === a.id} onPress={() => onDecide(a.id, "approved")} />

@@ -22,7 +22,7 @@ export function useJobWork(job: ServiceJob | null, services: ReadonlyMap<string,
     });
   }, [jobId, saved]);
   const workLines = job?.workLines ?? (booking?.quoteStatus === "approved" ? booking.sentQuote?.lines : undefined);
-  const parts = useMemo(() => (job && services ? workParts({ serviceId: job.serviceId, lines: job.lines, workLines }, (id) => services.get(id), approvals) : null), [job?.serviceId, job?.lines, workLines, services, approvals]);
+  const parts = useMemo(() => (job && services ? workParts({ serviceId: job.serviceId, lines: job.lines, workLines, checkOf: job.checkOf }, (id) => services.get(id), approvals) : null), [job?.serviceId, job?.lines, workLines, services, approvals]);
   if (!job || !parts) return null;
   const ticks: WorkTicks = { ...(saved ?? {}) };
   if (held.jobId === job.id) for (const [id, on] of Object.entries(held.steps)) { if (!on) delete ticks[id]; else if (!ticks[id] || ticks[id]!.waiting !== undefined) ticks[id] = { at: "", by: "", byName: "" }; }
