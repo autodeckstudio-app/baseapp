@@ -60,6 +60,8 @@ export const createBookingSchema = z.object({
   advanceFlowVersion: z.literal(1).optional(),
   /** The app showed "not here by closing time, no refund" before this booking. Older apps leave it out and keep the earlier promise. */
   noShowRule: z.literal("all").optional(),
+  /** The version of the booking rules the customer read before confirming (booking-rule-set.ts). */
+  rulesVersion: z.number().int().min(0).optional(),
 }).strict();
 
 export const cancelBookingSchema = z.object({

@@ -11,7 +11,7 @@ import {acceptedServiceQuote,acceptedQuoteBreakdown} from "../../lib/accepted-se
 import { advanceAllowed } from "@autodeck/core";
 import type {QuoteJourney} from "@autodeck/core";
 import {QUOTE_HISTORY_LIMIT} from "@autodeck/core";
-import {carStay, hasReleasedBay, stayDays, isReservationBackedPending} from "@autodeck/core";
+import {carStay, hasReleasedBay, rulesInForce, stayDays, isReservationBackedPending} from "@autodeck/core";
 import { customerServiceName, normalizeSegment, segmentLabel } from "@autodeck/core";
 import { bookingStartState } from "../../lib/booking-hold.js";
 import { advancePaymentEnabled } from "../../lib/advance-payment.js";
@@ -307,6 +307,10 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
     const freshExtras=await Promise.all(selectedExtraPreimages.map(p=>tx.get(p.ref)));
     if(freshExtras.some((s,index)=>!isDeepStrictEqual(s.data(),selectedExtraPreimages[index]!.value)))throw new HttpsError('aborted','A selected extra service changed. Review again.');
     if(!isDeepStrictEqual(freshService.data(),service)||!isDeepStrictEqual(freshConfig.data(),config))throw new HttpsError('aborted','Service pricing or studio settings changed. Review again.');
+    // The booking keeps the rules the customer read. An app that does not send them yet stays on the earlier fees.
+    const rulesNow = rulesInForce(config), byCustomer = user.claims.role === "customer";
+    if (byCustomer && data.rulesVersion !== undefined && data.rulesVersion !== rulesNow.version) throw new HttpsError("aborted", "The booking terms were just updated. Look at them again before confirming.", { code: "booking_rules_changed" });
+    const agreedRules = !byCustomer || data.rulesVersion !== undefined ? rulesNow : null;
     if(data.combinedReview){
       if(transportRef){
         transportQuote=(await tx.get(transportRef)).data();
@@ -626,6 +630,7 @@ export const createBooking = onCall({ region: "asia-south1" , enforceAppCheck: s
       idempotencyKey: data.idempotencyKey,
       rescheduleCount: 0,
       ...(data.noShowRule && user.claims.role === "customer" ? { noShowRule: data.noShowRule } : {}),
+      ...(agreedRules ? { bookingRules: agreedRules } : {}),
       confirmedAt: start.status === "CONFIRMED" ? nowIso : null,
       cancelledAt: null,
       cancellationReason: null,

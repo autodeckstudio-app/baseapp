@@ -74,6 +74,10 @@ export function bookingRulesProblem(r: BookingRuleSet): keyof BookingRuleSet | n
   return null;
 }
 
+/** The rules in force at this studio now. A damaged record never sets a price: the starting set is used. */
+export const rulesInForce = (config: { bookingRules?: BookingRuleSet }): BookingRuleSet =>
+  config.bookingRules && !bookingRulesProblem(config.bookingRules) ? config.bookingRules : BOOKING_RULES;
+
 const HOUR = 3_600_000, DAY = 24 * HOUR;
 const paise = (n: number): number => Math.max(0, Math.round(n));
 const share = (n: number, percent: number): number => Math.round((paise(n) * percent) / 100);

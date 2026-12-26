@@ -1,3 +1,4 @@
+import type { BookingRuleSet } from "../booking-rule-set.js";
 import type { ServiceRemoval } from "../remove-service.js";
 import type { SentQuote } from "../quote-draft.js";
 import type{CombinedPaymentSnapshot,BookingTransportSnapshot}from'../combined-checkout.js';
@@ -175,6 +176,8 @@ export interface Booking {
   missedForScheduledAt?: string | null; // identifies the missed slot
   /** "all" = the customer was told before paying that a visit they do not come to is not refunded. Absent = the earlier promise: 20% kept, the rest refunded. */
   noShowRule?: "all";
+  /** The booking and payment rules this booking was made under. Absent = made before 26 Dec 2026: the earlier fees apply. */
+  bookingRules?: BookingRuleSet;
   confirmedAt: string | null;
   cancelledAt: string | null;
   cancellationReason: string | null;

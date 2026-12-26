@@ -104,6 +104,7 @@ export { expireStaleMembershipsScheduled } from "./functions/membership/expireSt
 
 // âââ Studio Settings (Admin) ââââââââââââââââââââââââââââââââââââââââââââââââ
 export { updateStudioSettings } from "./functions/studio/updateStudioSettings.js";
+export { saveBookingRules } from "./functions/studio/saveBookingRules.js";
 export { addHoliday } from "./functions/studio/addHoliday.js";
 export { removeHoliday } from "./functions/studio/removeHoliday.js";
 export { upsertBay } from "./functions/studio/upsertBay.js";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOOKING_RULES as R, bookingRulesProblem, canMoveFree, creditAfter, earliestStart, eveningPlan, lateChargePaise, missedOutcome, moveFreeUntil, orderChargePaise, orderPaymentPaise, removalChargePaise, settle, waitEndsAt } from "./booking-rule-set.js";
+import { rulesInForce, BOOKING_RULES as R, bookingRulesProblem, canMoveFree, creditAfter, earliestStart, eveningPlan, lateChargePaise, missedOutcome, moveFreeUntil, orderChargePaise, orderPaymentPaise, removalChargePaise, settle, waitEndsAt } from "./booking-rule-set.js";
 
 const H = 3_600_000, D = 24 * H, at = Date.parse("2027-01-08T04:30:00Z");
 const wash = { category: "washing", paidPricePaise: 100_000 }, ceramic = { category: "ceramic", paidPricePaise: 2_000_000 }, film = { category: "ppf", paidPricePaise: 11_500_000 };
@@ -68,5 +68,11 @@ describe("what Office may type", () => {
     expect(bookingRulesProblem(R)).toBeNull();
     expect(bookingRulesProblem({ ...R, bigLatePercent: 80 })).toBe("bigLatePercent");
     expect(bookingRulesProblem({ ...R, waitDays: 7.5 })).toBe("waitDays");
+  });
+  it("uses what Office saved, and the starting set when that is missing or damaged", () => {
+    const saved = { ...R, version: 3, waitDays: 45 };
+    expect(rulesInForce({ bookingRules: saved })).toBe(saved);
+    expect(rulesInForce({})).toBe(R);
+    expect(rulesInForce({ bookingRules: { ...saved, bigLatePercent: 900 } })).toBe(R);
   });
 });
