@@ -7,7 +7,6 @@ import{HttpsError}from'firebase-functions/v2/https';
 import{z}from'zod';
 import{assertRole}from'../middleware/auth.js';
 import{assertCustomerNotErasing}from'./customer-erasure-guard.js';
-import{assertConnectedVisitRuntime}from'./connected-visit-release.js';
 import{readVisitBilling}from'./visit-billing.js';
 import{readVisitRetainedTransportChargeCandidate}from'./visit-service-return-review.js';
 import{visitReturnHash}from'./visit-service-return-state.js';
@@ -19,7 +18,7 @@ const fail=():never=>{throw new HttpsError('failed-precondition','Review the ori
  * there is no return to approve, and no partial fee/trip priority is selected.
  * The existing fully funded original-method return path is unchanged. */
 export async function cancelVisitRetainedCharge(db:Firestore,user:AuthorizedUser,raw:unknown,retirement?:DocumentReference){
- assertRole(user,'admin');assertConnectedVisitRuntime();const p=schema.safeParse(raw);if(!p.success)throw new HttpsError('invalid-argument','Confirm the exact unpaid retained journey cancellation.');const d=p.data;
+ assertRole(user,'admin');const p=schema.safeParse(raw);if(!p.success)throw new HttpsError('invalid-argument','Confirm the exact unpaid retained journey cancellation.');const d=p.data;
  return db.runTransaction(async tx=>{
   if(retirement&&(await tx.get(retirement)).exists)throw new HttpsError('failed-precondition','Saved decision was retired. Review again.');
   const visitRef=db.collection(COLLECTIONS.carVisits()).doc(d.visitId),v=(await tx.get(visitRef)).data();if(!v||v['id']!==d.visitId||v['tenantId']!==user.claims.tenantId)throw new HttpsError('not-found','Visit unavailable.');await assertCustomerNotErasing(tx,db,v['tenantId'],v['customerId']);

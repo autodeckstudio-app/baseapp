@@ -1,41 +1,85 @@
-import{parseRetainedTransportBatch}from'@autodeck/core';
-import type{Firestore}from'firebase-admin/firestore';import type{AuthorizedUser}from'@autodeck/auth';import{HttpsError}from'firebase-functions/v2/https';import{z}from'zod';import{assertRole}from'../middleware/auth.js';import{readScopedRetainedVisitTransportInTransaction}from'./visit-retained-transport-read.js';
+import { parseRetainedTransportBatch, type RetainedTransportBatch } from "@autodeck/core";
+import type { Firestore, Transaction } from "firebase-admin/firestore";
+import type { AuthorizedUser } from "@autodeck/auth";
+import { HttpsError } from "firebase-functions/v2/https";
+import { z } from "zod";
 import { COLLECTIONS } from "@autodeck/database";
-const id=z.string().regex(/^[A-Za-z0-9_-]{1,120}$/),schema=z.object({requestIds:z.array(id).min(1).max(20)}).strict();const fail=():never=>{throw new HttpsError('failed-precondition','Original journey list needs review. No partial list returned.');};
-/** DORMANT exact-row batch. One transaction and max20 unique rows; no implicit
- * pagination, arbitrary tenant scan, partial success or not-found fallback.
- * Caller list must itself be scoped. Revalidates every supplied request before
- * private source retrieval, then returns verified retention or explicit legacy
- * disposition. No callable, direct rules, UI/listener or action authority. */
-export async function readScopedRetainedTransportList(db:Firestore,user:AuthorizedUser,raw:unknown){
- assertRole(user,'customer','studio','admin');const parsed=schema.safeParse(raw);if(!parsed.success)throw new HttpsError('invalid-argument','Choose at most20 exact journey rows.');const ids=parsed.data.requestIds;if(new Set(ids).size!==ids.length)return fail();
- return db.runTransaction(async tx=>{
-  const scoped=[];
-  // Validate the entire audience before any private financial proof is read.
-  for(const requestId of ids){const r=(await tx.get(db.collection(COLLECTIONS.pickupRequests()).doc(requestId))).data();if(!r||r['id']!==requestId||r['bookingId']!==requestId||r['tenantId']!==user.claims.tenantId||user.claims.role==='studio'&&r['studioId']!==user.claims.studioId)throw new HttpsError('not-found','Journey row unavailable.');
-   const b=(await tx.get(db.collection(COLLECTIONS.bookings()).doc(requestId))).data(),c=(await tx.get(db.collection(COLLECTIONS.customers()).doc(r['customerId']))).data();
-   if(!b||b['id']!==requestId||['tenantId','studioId','customerId'].some(k=>b[k]!==r[k])||!c||c['tenantId']!==user.claims.tenantId||c['deletedAt']||c['erasureState']==='purging'||user.claims.role==='customer'&&c['authUid']!==user.uid)throw new HttpsError('not-found','Journey row unavailable.');
-   scoped.push({requestId,r,b});
-  }
-  const rows=[];for(const{requestId,r,b}of scoped){
-   const visitId=b['visitId']??r['visitId'],jobId=r['jobId'];
-   if(b['visitId']&&r['visitId']&&b['visitId']!==r['visitId'])return fail();
-   // Grouped transport requires its exact job identity; never guess an anchor.
-   if(visitId&&(!id.safeParse(visitId).success||!id.safeParse(jobId).success))return fail();
-   if(visitId){const job=(await tx.get(db.collection(COLLECTIONS.jobs()).doc(jobId))).data(),visit=(await tx.get(db.collection(COLLECTIONS.carVisits()).doc(visitId))).data();
-    if(!job||job['id']!==jobId||job['bookingId']!==requestId||job['visitId']!==visitId||!visit||visit['id']!==visitId||visit['transportJobId']!==jobId||
-     ['tenantId','studioId','customerId','vehicleId'].some(k=>job[k]!==b[k]||visit[k]!==b[k]))return fail();
-    if(job['visitServiceReturnId']&&!b['visitServiceReturnId'])return fail();
-   }
-   const returnRoot=jobId?(await tx.get(db.collection(COLLECTIONS.visitServiceReturns()).doc(jobId))).data():null,chargeRoot=jobId?(await tx.get(db.collection(COLLECTIONS.visitCancellationCharges()).doc(jobId))).data():null,root=returnRoot??(chargeRoot?.['version']===2?chargeRoot:null),retention=jobId?(await tx.get(db.collection(COLLECTIONS.visitTransportRetentions()).doc(jobId))).data():null,closure=jobId?(await tx.get(db.collection(COLLECTIONS.visitTransportClosures()).doc(jobId))).data():null;
-   if(root||retention||closure||b['visitCancellationChargeId']||b['visitServiceReturnId']||b['transportReadRevision']){
-    if(!visitId||!root||!retention)return fail();const physical=await readScopedRetainedVisitTransportInTransaction(tx,db,user,visitId);
-    if(physical.requestId!==requestId||physical.jobId!==jobId)return fail();rows.push({requestId,kind:'retained' as const,physical});
-   }else rows.push({requestId,kind:'legacy' as const});
-  }
-  return {batch:parseRetainedTransportBatch({rows},ids),bookings:scoped.map(({requestId,b})=>({requestId,status:typeof b['status']==='string'?b['status']:''}))};
- });
+import { assertRole } from "../middleware/auth.js";
+import { readScopedRetainedVisitTransportInTransaction } from "./visit-retained-transport-read.js";
+
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,120}$/), schema = z.object({ requestIds: z.array(id).min(1).max(20) }).strict();
+type Doc = Record<string, unknown>;
+type Row = RetainedTransportBatch["rows"][number];
+const unavailable = (): never => { throw new HttpsError("not-found", "Journey row unavailable."); };
+
+/**
+ * Pickup and drop requests with what is really left to do on each. One transaction, at most 20 named rows.
+ * A row outside the reader's own studio or account refuses the whole call. A row whose own records do not agree
+ * comes back as `review`: nobody can act on it, it is never passed off as an ordinary row, and the rest still load.
+ */
+export async function readScopedRetainedTransportList(db: Firestore, user: AuthorizedUser, raw: unknown) {
+  assertRole(user, "customer", "studio", "admin");
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) throw new HttpsError("invalid-argument", "Choose at most 20 exact journey rows.");
+  const ids = parsed.data.requestIds, customer = user.claims.role === "customer";
+  if (new Set(ids).size !== ids.length) throw new HttpsError("invalid-argument", "Choose each journey row once.");
+  return db.runTransaction(async (tx) => {
+    const read = async (collection: string, key: string): Promise<Doc | undefined> => (await tx.get(db.collection(collection).doc(key))).data();
+    const scoped: { requestId: string; r: Doc; b: Doc | undefined }[] = [];
+    // The whole audience is checked before any private money record is read.
+    for (const requestId of ids) {
+      const r = await read(COLLECTIONS.pickupRequests(), requestId);
+      if (!r || r["id"] !== requestId || r["bookingId"] !== requestId || r["tenantId"] !== user.claims.tenantId || (user.claims.role === "studio" && r["studioId"] !== user.claims.studioId)) return unavailable();
+      const b = await read(COLLECTIONS.bookings(), requestId);
+      if (b && b["tenantId"] !== r["tenantId"]) return unavailable();
+      if (customer) {
+        const c = typeof r["customerId"] === "string" ? await read(COLLECTIONS.customers(), r["customerId"]) : undefined;
+        if (!b || !c || c["tenantId"] !== user.claims.tenantId || c["deletedAt"] || c["erasureState"] === "purging" || c["authUid"] !== user.uid || b["customerId"] !== r["customerId"]) return unavailable();
+      }
+      scoped.push({ requestId, r, b });
+    }
+    const rows: Row[] = [];
+    for (const { requestId, r, b } of scoped) rows.push(await readRow(tx, db, user, requestId, r, b));
+    return {
+      batch: parseRetainedTransportBatch({ rows }, ids),
+      bookings: scoped.map(({ requestId, b }) => ({ requestId, status: typeof b?.["status"] === "string" ? b["status"] : "" })),
+    };
+  });
 }
 
-/** Original exact physical contract, preserved for existing callers. */
-export async function readScopedRetainedTransportBatch(db:Firestore,user:AuthorizedUser,raw:unknown){return(await readScopedRetainedTransportList(db,user,raw)).batch;}
+async function readRow(tx: Transaction, db: Firestore, user: AuthorizedUser, requestId: string, r: Doc, b: Doc | undefined): Promise<Row> {
+  const legacy: Row = { requestId, kind: "legacy" }, review: Row = { requestId, kind: "review" };
+  if (!b) return legacy;
+  if (b["id"] !== requestId || ["studioId", "customerId"].some((k) => b[k] !== r[k])) return review;
+  const read = async (collection: string, key: string): Promise<Doc | undefined> => (await tx.get(db.collection(collection).doc(key))).data();
+  const visitId = b["visitId"] ?? r["visitId"];
+  // A request made before the booking joined a visit does not name its job, so the booking's own job is looked up.
+  let jobId = r["jobId"];
+  if (!jobId && visitId) {
+    const jobs = await tx.get(db.collection(COLLECTIONS.jobs()).where("bookingId", "==", requestId).limit(2));
+    if (jobs.size !== 1) return review;
+    jobId = jobs.docs[0]?.id;
+  }
+  const signed = !!(b["visitCancellationChargeId"] || b["visitServiceReturnId"] || b["transportReadRevision"]);
+  if (!jobId) return signed ? review : legacy;
+  if (!id.safeParse(jobId).success) return review;
+  const key = String(jobId);
+  const [job, returned, charge, retention, closure] = [
+    await read(COLLECTIONS.jobs(), key), await read(COLLECTIONS.visitServiceReturns(), key), await read(COLLECTIONS.visitCancellationCharges(), key),
+    await read(COLLECTIONS.visitTransportRetentions(), key), await read(COLLECTIONS.visitTransportClosures(), key),
+  ];
+  const root = returned ?? (charge?.["version"] === 2 ? charge : null);
+  if (!root && !retention && !closure && !signed && !job?.["visitServiceReturnId"]) return legacy;
+  if (!root || !retention || !id.safeParse(visitId).success || (r["visitId"] && r["visitId"] !== visitId)) return review;
+  const visit = await read(COLLECTIONS.carVisits(), String(visitId));
+  if (!job || job["id"] !== key || job["bookingId"] !== requestId || job["visitId"] !== visitId || !visit || visit["id"] !== visitId || visit["transportJobId"] !== key ||
+    ["tenantId", "studioId", "customerId", "vehicleId"].some((k) => job[k] !== b[k] || visit[k] !== b[k]) || (job["visitServiceReturnId"] && !b["visitServiceReturnId"])) return review;
+  try {
+    const physical = await readScopedRetainedVisitTransportInTransaction(tx, db, user, String(visitId));
+    return physical.requestId === requestId && physical.jobId === key ? { requestId, kind: "retained", physical: { ...physical, requestId } } : review;
+  } catch (e) {
+    // The money proof said no. Anything else, such as a lost connection, is still an error.
+    if (e instanceof HttpsError) return review;
+    throw e;
+  }
+}

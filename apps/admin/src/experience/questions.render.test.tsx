@@ -62,6 +62,8 @@ it('warns when a pickup fee missed the bill, and never says it did for a kept jo
   const done = { ...req, status: 'CONFIRMED', feePaise: 3000, feeBilled: false };
   const r = await mount(<PickupPanel row={done} state={{ actionable: true, note: null, retained: null }} car="Car" open onClose={() => {}} scope="s" save={go} />);
   expect(text(r)).toContain('This fee is not on the bill'); expect(button(r, 'The car is moved')).toBeTruthy();
+  const off = await mount(<PickupPanel row={done} state={{ actionable: false, note: 'Booking cancelled.', retained: null }} car="Car" open onClose={() => {}} scope="s" save={go} />);
+  expect(text(off)).not.toContain('not on the bill');
   const kept: any = { physicalState: 'open', placement: 'active', neededLegs: [], unusedLegs: ['drop'], requiresExplicitUnusedClosure: true };
   const k = await mount(<PickupPanel row={done} state={{ actionable: false, note: null, retained: kept }} car="Car" open onClose={() => {}} scope="s" save={go} />);
   expect(text(k)).toContain('Original quote'); expect(text(k)).toContain('JOURNEY'); expect(text(k)).not.toContain('not on the bill'); expect(button(k, 'The car is moved')).toBeFalsy(); expect(button(k, 'We cannot do this one')).toBeFalsy();

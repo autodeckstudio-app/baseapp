@@ -4,7 +4,6 @@ import { bookedTimePassed, isFreeCheck, membershipCoveredLabel } from "@autodeck
 import { canOfferPayment, coveredSettlePanelVisible, coveredVisitSettlementNote, paymentPanelMode } from "../lib/payment-panel-state";
 import { formatPaise } from "../lib/format";
 import { statusLabel } from "../lib/status-label";
-import { RETAINED_TRANSPORT_PREVIEW } from "../lib/use-retained-transport-preview";
 
 const METHOD_LABEL: Record<string, string> = { cash: "Cash", upi_manual: "UPI", bank_transfer: "Bank transfer", razorpay_payment_link: "Online (Razorpay)" };
 
@@ -69,8 +68,8 @@ export function JobPaymentPanel({
 
   // Gate ON + covered + unsettled: the MembershipSettlement panel on this page is the
   // single tile for this state (status + one settle action); this panel stays out of the way.
-  // Joined bookings switched on: the money card of the joined visit already shows this service's refund.
-  if(RETAINED_TRANSPORT_PREVIEW&&job.visitId&&job.status==="CANCELLED"&&payment!==undefined&&!(payment as (Payment & {invoiceReviewNeeded?:boolean})|null)?.invoiceReviewNeeded)return null;
+  // The money card of the joined visit already shows this service's refund.
+  if(job.visitId&&job.status==="CANCELLED"&&payment!==undefined&&!(payment as (Payment & {invoiceReviewNeeded?:boolean})|null)?.invoiceReviewNeeded)return null;
   if(job.status==="CANCELLED")return <section className="of-card of-block"><span className="of-label">Payment</span><p className="of-soft">This visit is cancelled. Do not take a payment.</p>{payment===undefined?<p className="of-soft">Loading</p>:payment?<><div className="of-kv"><span>Paid earlier</span><span>{formatPaise(payment.amount)} · {statusLabel(payment.status)}</span></div>{payment.status==="completed"&&job.paymentStatus!=="paid"&&!(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?<p className="of-soft">Payment is recorded, but the job payment status still needs office review. Do not collect again.</p>:null}{(payment as Payment & {invoiceReviewNeeded?:boolean}).invoiceReviewNeeded?<p className="of-soft">Money received, but this payment needs office review.</p>:null}</>:<p className="of-soft">No payment started.</p>}{job.combinedSettlement?<div className="of-kv"><span>Verified advance recorded</span><span>{formatPaise(job.combinedSettlement.advanceCapturedPaise??0)}</span></div>:null}{job.offlineSettlement?<div className="of-kv"><span>Offline receipts recorded</span><span>{formatPaise(job.offlineSettlement.appliedPaise)}</span></div>:null}<div className="of-acts">{invoice?<button type="button" className="of-btn" onClick={()=>onOpenInvoice(invoice.id)}>See the bill</button>:null}{onRefreshPayment?<button type="button" className="of-btn" onClick={onRefreshPayment}>Check payment again</button>:null}</div></section>;
   if(job.visitId)return null;
   if(job.cashReconciliationId && job.paymentStatus!=="paid")return <section className="of-card of-block"><span className="of-label">Payment</span><div role="status" className="of-error">Cash receipt under review</div><p className="of-soft">Do not collect or share the online link.</p>{onRefreshPayment?<button type="button" className="of-btn" onClick={onRefreshPayment}>Check payment again</button>:null}</section>;

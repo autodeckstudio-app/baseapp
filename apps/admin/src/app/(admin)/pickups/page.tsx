@@ -4,12 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { retainedTransportLabel, vehicleSnapshotLabel, type Booking, type Customer } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { listenToBookings, BOOKINGS_LIST_LIMIT } from "../../../lib/bookings-service";
 import { carFromRecord, noCar } from "../../../lib/office-today";
 import { pickupCounts, pickupRowState, pickupTabCount } from "../../../lib/pickup-booking-state";
 import { listenToPickupRequests, setPickupStatus, type PickupRequestRow } from "../../../lib/pickup-service";
 import { useRecords } from "../../../lib/use-labels";
-import { RETAINED_TRANSPORT_PREVIEW, useRetainedTransportPreview } from "../../../lib/use-retained-transport-preview";
+import { useRetainedTransport } from "../../../lib/use-retained-transport";
 import { Chips } from "../../../experience/floor-view";
 import { Note, Reach, Row, Rows } from "../../../experience/office-kit";
 import { formatAgreed, PICKUP_KIND, PickupPanel, type PickupState, type PickupStatus } from "../../../experience/pickup-panel";
@@ -17,7 +16,8 @@ import { formatAgreed, PICKUP_KIND, PickupPanel, type PickupState, type PickupSt
 type Tab = PickupStatus | "ALL";
 const TABS: readonly (readonly [Tab, string])[] = [["REQUESTED", "To answer"], ["CONFIRMED", "Planned"], ["DONE", "Done"], ["DECLINED", "Said no"], ["ALL", "All"]];
 const WORD: Record<PickupStatus, string> = { REQUESTED: "Answer", CONFIRMED: "Planned", DONE: "Done", DECLINED: "Said no" };
-const CAP = RETAINED_TRANSPORT_PREVIEW ? Number.MAX_SAFE_INTEGER : BOOKINGS_LIST_LIMIT;
+const bookingFrom = (d: unknown): Booking | null => d as Booking;
+const noBooking = (): Booking | null => null;
 const phoneFrom = (d: unknown) => ({ name: (d as Customer).name ?? "", phone: (d as Customer).phone ?? "" });
 const nobody = () => ({ name: "", phone: "" });
 
@@ -39,39 +39,36 @@ export default function PickupsPage() {
     return () => { active = false; stop(); };
   }, [claims, scope]);
 
-  // The booking behind each request: whose car it is, and whether the visit still allows a pickup.
-  const [bookings, setBookings] = useState<Booking[] | null>(null);
-  useEffect(() => {
-    if (!claims || RETAINED_TRANSPORT_PREVIEW) return undefined;
-    return listenToBookings(claims.tenantId, setBookings, () => setBookings(null));
-  }, [claims]);
-  const byId = useMemo(() => new Map((bookings ?? []).map((b) => [b.id, b])), [bookings]);
-  const mine = useMemo(() => (rows ?? []).map((r) => byId.get(r.bookingId)).filter((b): b is Booking => !!b), [rows, byId]);
+  // The booking behind each request says whose car it is. Whether it may still go ahead comes from the server.
+  const bookings = useRecords(COLLECTIONS.bookings(), useMemo(() => (rows ?? []).map((r) => r.bookingId), [rows]), bookingFrom, noBooking);
+  const mine = useMemo(() => (rows ?? []).map((r) => bookings[r.bookingId]).filter((b): b is Booking => !!b), [rows, bookings]);
   const cars = useRecords(COLLECTIONS.vehicles(), useMemo(() => mine.map((b) => b.vehicleId), [mine]), carFromRecord, noCar);
   const people = useRecords(COLLECTIONS.customers(), useMemo(() => mine.map((b) => b.customerId), [mine]), phoneFrom, nobody);
 
-  const verified = useRetainedTransportPreview(claims && user ? JSON.stringify([user.uid, claims.role, claims.tenantId, claims.studioId]) : null, rowsScope === scope ? rows?.map((r) => r.id) ?? null : null);
+  const verified = useRetainedTransport(claims && user ? JSON.stringify([user.uid, claims.role, claims.tenantId, claims.studioId]) : null, rowsScope === scope ? rows?.map((r) => r.id) ?? null : null);
   const physical = new Map(verified.status === "ready" ? verified.data.batch.rows.filter((r) => r.kind === "retained").map((r) => [r.requestId, r.physical]) : []);
-  const statuses = RETAINED_TRANSPORT_PREVIEW ? (verified.status === "ready" ? Object.fromEntries(verified.data.bookings.map((b) => [b.requestId, b.status])) : null) : bookings ? Object.fromEntries(bookings.map((b) => [b.id, b.status])) : null;
-  const ready = !RETAINED_TRANSPORT_PREVIEW || (rowsScope === scope && verified.status === "ready");
+  const unclear = new Set(verified.status === "ready" ? verified.data.batch.rows.filter((r) => r.kind === "review").map((r) => r.requestId) : []);
+  const statuses = verified.status === "ready" ? Object.fromEntries(verified.data.bookings.map((b) => [b.requestId, b.status])) : {};
+  const ready = rowsScope === scope && verified.status === "ready";
   const showsAs = (r: PickupRequestRow): PickupStatus => (physical.get(r.id)?.placement === "history" ? "DONE" : r.status);
-  const counts = pickupCounts(ready ? (rows ?? []).filter((r) => !physical.has(r.id)) : [], statuses, CAP);
-  if (RETAINED_TRANSPORT_PREVIEW && ready) for (const r of rows ?? []) { const p = physical.get(r.id); if (p) { counts.ALL++; counts[p.placement === "history" ? "DONE" : r.status]++; } }
+  const counts = pickupCounts(ready ? (rows ?? []).filter((r) => !physical.has(r.id)) : [], statuses);
+  if (ready) for (const r of rows ?? []) { const p = physical.get(r.id); if (p) { counts.ALL++; counts[p.placement === "history" ? "DONE" : r.status]++; } }
 
   const stateOf = (r: PickupRequestRow): PickupState => {
     const retained = physical.get(r.id) ?? null;
+    if (unclear.has(r.id)) return { actionable: false, note: "The records of this visit do not match. Open the visit and check it.", retained: null, locked: true };
     if (retained || (r.status !== "REQUESTED" && r.status !== "CONFIRMED")) return { actionable: !retained, note: null, retained };
-    return { ...pickupRowState(r, r.bookingId, statuses, CAP), retained: null };
+    return { ...pickupRowState(r, r.bookingId, statuses), retained: null };
   };
-  const who = (r: PickupRequestRow) => { const b = byId.get(r.bookingId); return b ? people[b.customerId] : undefined; };
-  const carOf = (r: PickupRequestRow) => { const b = byId.get(r.bookingId); return vehicleSnapshotLabel(b?.vehicleSnapshot ?? (b ? cars[b.vehicleId] : null)) || "Car"; };
+  const who = (r: PickupRequestRow) => { const b = bookings[r.bookingId]; return b ? people[b.customerId] : undefined; };
+  const carOf = (r: PickupRequestRow) => { const b = bookings[r.bookingId]; return vehicleSnapshotLabel(b?.vehicleSnapshot ?? (b ? cars[b.vehicleId] : null)) || "Car"; };
   const when = (r: PickupRequestRow) => (r.status === "REQUESTED" ? r.requestedPickupTime || r.requestedDropTime || r.preferredTime : (r.agreedPickupAt ?? r.agreedDropAt) ? formatAgreed(r.agreedPickupAt ?? r.agreedDropAt ?? "") : "");
   const shown = ready ? (rows ?? []).filter((r) => tab === "ALL" || showsAs(r) === tab) : [];
   const picked = rows?.find((r) => r.id === at) ?? null, person = picked ? who(picked) : undefined;
-  const unavailable = RETAINED_TRANSPORT_PREVIEW && verified.status === "unavailable";
+  const unavailable = verified.status === "unavailable";
 
   async function save(r: PickupRequestRow, a: { status: PickupStatus; note: string; agreed: { agreedPickupAt?: string; agreedDropAt?: string }; feePaise?: number }) {
-    if (RETAINED_TRANSPORT_PREVIEW && (!ready || physical.has(r.id))) throw new Error("This one changed. Close it and look again.");
+    if (!ready || physical.has(r.id) || unclear.has(r.id)) throw new Error("This one changed. Close it and look again.");
     await setPickupStatus(r.id, a.status, a.note, a.agreed, a.feePaise);
   }
   return (

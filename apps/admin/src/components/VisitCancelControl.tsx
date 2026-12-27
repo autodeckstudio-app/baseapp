@@ -5,10 +5,9 @@ import{useAdminAuth}from'../lib/auth-context';
 import{reviewVisitCancellation}from'../lib/visit-cancel-service';
 import{createVisitCancelJournal}from'../lib/visit-cancel-journal';
 import{VisitOriginalMoneyControl}from'./VisitOriginalMoneyControl';
-import{RETAINED_TRANSPORT_PREVIEW}from'../lib/use-retained-transport-preview';
-const holdLabel=(value:string)=>value.includes('return review')?'Money was paid on this one, so it cannot be cancelled here.':value.includes('transport')?'Pickup or drop is on this one. Change that first.':value.includes('benefit')?'A Club wash or gift is used on this one. Take it off first.':value.includes('handover')?'The car is being handed over. Finish that first.':'Work has started on this one.';
-/** Money, a trip, a Club wash or a gift is on it: the money steps take over, once joined bookings are switched on. */
-const needsMoneySteps=(hold:string|null)=>RETAINED_TRANSPORT_PREVIEW&&!!hold&&['return review','transport','benefit'].some(w=>hold.includes(w));
+const holdLabel=(value:string)=>value.includes('handover')?'The car is being handed over. Finish that first.':'Work has started on this one.';
+/** Money, a trip, a Club wash or a gift is on it: the money steps take over. */
+const needsMoneySteps=(hold:string|null)=>!!hold&&['return review','transport','benefit'].some(w=>hold.includes(w));
 type Review=Awaited<ReturnType<typeof reviewVisitCancellation>>;
 export function VisitCancelControl({visitId,view,bill,onCancelled}:{visitId:string;view:VisitRead|null;bill:VisitBillRead|null;onCancelled:()=>void}){
  const{user,claims}=useAdminAuth(),allowed=!!user&&!!claims&&['admin'].includes(claims.role),scope=allowed?JSON.stringify([user.uid,claims.tenantId,visitId]):null;
@@ -26,7 +25,7 @@ export function VisitCancelControl({visitId,view,bill,onCancelled}:{visitId:stri
  if(!allowed)return null;
  const nameOf=(id:string)=>members.find(m=>m.jobId===id)?.lines.map(l=>l.name).join(' + ')??'This service';
  // Services already cancelled whose money is still to go back (or a fee still to come in), and the one being cancelled now.
- const openMoney=RETAINED_TRANSPORT_PREVIEW?[...(bill?.returnReviews??[]).filter(x=>x.returnPaise>0&&x.status!=='returned'),...(bill?.chargeReviews??[]).filter(x=>x.balancePaise>0)].map(x=>x.jobId):[];
+ const openMoney=[...(bill?.returnReviews??[]).filter(x=>x.returnPaise>0&&x.status!=='returned'),...(bill?.chargeReviews??[]).filter(x=>x.balancePaise>0)].map(x=>x.jobId);
  const moneyIds=[...new Set([...(moneyFor?[moneyFor.jobId]:[]),...openMoney])],choosing=!!moneyFor&&options.some(m=>m.jobId===moneyFor.jobId);
  const money=moneyIds.map(id=><section key={id} className="of-card of-block" aria-label={`Money for ${nameOf(id)}`}><p className="of-label">{nameOf(id)}</p><VisitOriginalMoneyControl visitId={visitId} jobId={id} name={nameOf(id)} others={moneyFor?.jobId===id?moneyFor.others:''} {...(choosing&&moneyFor?.jobId===id?{onBack:()=>setMoneyFor(null)}:{})} onChanged={onCancelled}/></section>);
  const back=()=>{setJobId('');setReview(null);setState(s=>({...s,error:null}))};

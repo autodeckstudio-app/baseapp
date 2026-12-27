@@ -1,5 +1,4 @@
 import { COLLECTIONS } from "@autodeck/database";
-import{assertConnectedVisitRuntime}from'../../lib/connected-visit-release.js';
 import{createHash}from'node:crypto';
 import{z}from'zod';
 import{onCall,HttpsError}from'firebase-functions/v2/https';
@@ -40,11 +39,8 @@ export const recordVisitReceipt=onCall({region:'asia-south1',enforceAppCheck:sho
   const allocation=allocateVisitReceipt(current.review,d.receivedPaise);
   if(allocation.unappliedPaise>0)throw new HttpsError('failed-precondition','Excess money needs office return review. No receipt recorded.');
   const final=allocation.balancePaise===0,entries=allocation.entries.filter(e=>e.appliedPaise>0);
-  const prearrival=entries.some(e=>['PENDING_VEHICLE','STANDBY'].includes(current.members.find(m=>m.job.id===e.jobId)!.job.status));
-  if(prearrival)assertConnectedVisitRuntime();
   for(const e of entries){const m=current.members.find(mEntry44=>mEntry44.job.id===e.jobId)!,line=current.review.lines.find(l=>l.jobId===e.jobId)!;
    if(!['PENDING_VEHICLE','STANDBY','VEHICLE_RECEIVED','IN_PROGRESS','QUALITY_CHECK','READY_FOR_DELIVERY'].includes(m.job.status)&&!(m.job.status==='DELIVERED'&&m.job.payLater)||!final&&line.appliedPaise+e.appliedPaise>=line.amountPaise||m.job.settlementKind&&!current.coveredExtras.has(m.job.id)||m.booking?.['membershipId']&&!current.membershipExtras.has(m.job.id)&&!current.coveredExtras.has(m.job.id)||m.booking?.['giftId'])throw new HttpsError('failed-precondition','This service needs final invoice or benefit review. No receipt recorded.');
-   if(current.membershipExtras.has(m.job.id)||current.coveredExtras.has(m.job.id))assertConnectedVisitRuntime();
    if((m.job.offlineSettlement?.receiptCount??0)>=100)throw new HttpsError('failed-precondition','Receipt history needs office review.');
   }
   const applicationRefs=entries.map(e=>db.collection(COLLECTIONS.offlineReceipts()).doc(key+'_'+hash(e.jobId).slice(0,24)));for(const ref of applicationRefs)if((await tx.get(ref)).exists)throw new HttpsError('failed-precondition','Receipt application exists without its original receipt.');
