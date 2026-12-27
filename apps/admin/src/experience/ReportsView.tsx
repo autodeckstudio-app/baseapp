@@ -6,7 +6,6 @@ import { OfficeIcon } from "./OfficeIcon";
 import { useState, type ReactNode } from "react";
 import type { Expense } from "@autodeck/core";
 import { VisitReturnTotals } from "../components/VisitReturnTotals";
-import { LOCAL_VISIT_MONEY_PREVIEW } from "../lib/backend-features";
 import { refundsOwedTotalText } from "../lib/refund-owed-copy";
 import type { OfficeReport } from "../lib/office-service";
 import { expenseRow, SPENT_ON } from "../lib/office-money";
@@ -81,7 +80,7 @@ export function ReportsView(p: {
               <div className="of-card"><b>{r.jobsCompleted ? formatPaise(Math.round(r.totalRevenuePaise / r.jobsCompleted / 100) * 100) : "-"}</b><small>a car, on average</small></div>
               <div className="of-card"><b>{formatPaise(r.netPaise)}</b><small>{r.refundsPaidPaise ? "left after refunds and spending" : "left after spending"}</small></div>
             </div>
-            {LOCAL_VISIT_MONEY_PREVIEW ? <VisitReturnTotals value={r.serviceReturns} /> : null}
+            <VisitReturnTotals value={r.serviceReturns} />
             {owed ? <p className="of-soft" data-testid="refunds-owed-total">{owed}</p> : null}
             <Sec title="What went out" end={<button type="button" className="of-link" onClick={p.onAdd}>Add</button>}>
               {entries.length ? <><Rows>{entries.slice(0, allOut ? entries.length : 8).map((e) => { const x = expenseRow(e); return <Row key={e.id} onPress={() => p.onExpense(e.id)} title={x.title} sub={x.sub} end={x.end} tone="plain" />; })}</Rows>{!allOut && entries.length > 8 ? <button type="button" className="of-more" onClick={() => setAllOut(true)}>{`Show all ${entries.length}`}</button> : null}</>

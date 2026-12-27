@@ -5,8 +5,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { httpsCallable } from "firebase/functions";
 import { VisitCancellationChargeReceipt } from "./VisitCancellationChargeReceipt";
-import { assertConnectedVisitTarget } from "../lib/connected-visit-release";
-import { RETAINED_TRANSPORT_PREVIEW } from "../lib/use-retained-transport-preview";
 import { useAdminAuth } from "../lib/auth-context";
 import { formatPaise } from "../lib/format";
 import { parseOriginalMoneyCommand, parseOriginalMoneyReview, type OriginalMoneyReview as Review } from "../lib/original-money-review";
@@ -25,7 +23,7 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
   visitId: string; jobId: string; name?: string; others?: string; onBack?: () => void; onChanged: () => void;
 }) {
   const { claims, user } = useAdminAuth();
-  const allowed = RETAINED_TRANSPORT_PREVIEW && !!user && !!claims && claims.role === "admin";
+  const allowed = !!user && !!claims && claims.role === "admin";
   const identity = allowed ? JSON.stringify([user.uid, claims.tenantId, visitId, jobId]) : null;
   const current = useRef<{ identity: string | null; active: boolean }>({ identity, active: true });
   if (current.current.identity !== identity) current.current = { identity, active: true };
@@ -67,7 +65,6 @@ export function VisitOriginalMoneyControl({ visitId, jobId, name = "this service
   async function call(name_: string, data: unknown): Promise<any> {
     const sdk = await import("../lib/firebase");
     if (!allowed) throw Error("Not allowed");
-    assertConnectedVisitTarget(sdk);
     return (await httpsCallable(sdk.functions, name_)(data)).data;
   }
   async function look(live: () => boolean, legs?: Leg[]): Promise<Review | null> {

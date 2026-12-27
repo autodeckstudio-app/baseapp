@@ -13,8 +13,8 @@ import { Said, useSaving } from "./use-saving";
 
 export type PickupStatus = PickupRequestRow["status"];
 export const PICKUP_KIND = { pickup: "Pick up", drop: "Drop back", both: "Pick up and drop back" } as const;
-/** What the visit's booking and the journey record say about a request. */
-export type PickupState = { actionable: boolean; note: string | null; retained: Parameters<typeof retainedTransportLabel>[0] | null };
+/** What the visit's booking and the journey record say about a request. Locked: nothing can be answered here. */
+export type PickupState = { actionable: boolean; note: string | null; locked?: boolean; retained: Parameters<typeof retainedTransportLabel>[0] | null };
 export type PickupAnswer = { status: PickupStatus; note: string; agreed: { agreedPickupAt?: string; agreedDropAt?: string }; feePaise?: number };
 
 export function formatAgreed(iso: string): string {
@@ -49,7 +49,7 @@ export function PickupPanel({ row: r, state, car, open, onClose, reach, scope, s
   const [problem, setProblem] = useState("");
   const { busy, said, run } = useSaving();
   if (!r) return null;
-  const kept = state.retained, live = !kept && (r.status === "REQUESTED" || r.status === "CONFIRMED"), fee = feeLine(r, !!kept);
+  const kept = state.retained, live = !kept && !state.locked && (r.status === "REQUESTED" || r.status === "CONFIRMED"), fee = feeLine(r, !!kept);
   const answer = (a: PickupAnswer | { error: string }, done: string) => { if (busy) return; if ("error" in a) { setProblem(a.error); return; } setProblem(""); void run(() => save(r, a), done); };
   const plain = (status: PickupStatus): PickupAnswer => ({ status, note: f.note, agreed: {} });
   const askedPickup = r.requestedPickupTime || r.preferredTime;
@@ -72,7 +72,7 @@ export function PickupPanel({ row: r, state, car, open, onClose, reach, scope, s
         {times.map(([k, v]) => <Row key={k} title={k} end={v} tone="plain" />)}
         <Row title={kept ? "Original quote" : "Fee"} sub={fee.sub} end={fee.fee} tone="plain" />
       </Rows>
-      {fee.missed ? <p className="of-error" role="note">This fee is not on the bill, which was already made or paid. Collect it before you go on.</p> : null}
+      {fee.missed && (state.actionable || r.status === "DONE") ? <p className="of-error" role="note">This fee is not on the bill, which was already made or paid. Collect it before you go on.</p> : null}
       {left ? <p className="of-soft">{left}</p> : null}
       {live && r.status === "REQUESTED" ? (
         <div className="of-write of-write--wide">

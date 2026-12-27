@@ -41,7 +41,6 @@ Each flow below has the four steps (customer acts, office or floor sees it, staf
 | GST on bills | No GSTIN yet (owner, 10 Dec 2026). Prices already include GST. | Owner gives the GSTIN and legal name. |
 | Store and public car history | Kept off by default in PR #185. | `EXPO_PUBLIC_STORE_RELEASE_ENABLED` / `EXPO_PUBLIC_CAR_REPORT_RELEASE_ENABLED` set to `true` in Vercel, after an owner decision. |
 | Online combined checkout for gifts, washes, pickup benefit and quotes | Online money paths; each needs its own payment check. Paying at the studio works today. | Owner decision, then `docs/PAYMENTS-DEPLOY.md`. |
-| Connected visit release (one visit bill across services, retained transport) | Runs on the emulator only. | `*_CONNECTED_VISIT_RELEASE` variables for the live project, after an owner decision. |
 | Hindi | Only about one text in ten is translated. Gujarati was removed (owner, 23 Dec 2026). | All texts translated and checked, then add Hindi to `LANGS` in `packages/ui/src/language/index.ts`. |
 | Referrals | Parked by the owner (11 Dec 2026). | Owner decision. |
 | Native gift payment | Native store builds are not shipped. | A native release. |

@@ -1,4 +1,3 @@
-import{assertConnectedVisitRuntime}from'../../lib/connected-visit-release.js';
 import {prepareApprovedExtraWork} from '../../lib/approved-extra-work.js';
 // The customer's yes or no, on their own approval only: PENDING -> APPROVED or REJECTED.
 // A customer without the app says it at the studio or on the phone and staff record it; Office can record it for anyone.
@@ -143,7 +142,6 @@ export const respondToApproval = onCall(
 
         const paidBefore = await readPaidBefore(tx, db, job, booking as Booking | undefined);
 
-        if(job.settlementKind==='membership_covered'&&job.visitId)assertConnectedVisitRuntime();
         // Agreed extra work takes time, so the ready time the customer sees moves with it. A car that stays to dry
         // keeps its go-home day, and a shared visit is timed as one plan.
         const config = approval.timeImpactMinutes > 0 && !job.visitId && !job.stay && hasPlannedEnd(job)

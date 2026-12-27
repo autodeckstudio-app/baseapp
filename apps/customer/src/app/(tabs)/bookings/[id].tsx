@@ -1,4 +1,3 @@
-import{RETAINED_TRANSPORT_PREVIEW}from'../../../lib/use-retained-transport-preview';
 import{useVisitBill}from'../../../lib/use-visit-bill';
 import{visitFundingLabel}from'@autodeck/core';
 import{VisitCharges}from'../../../ui/VisitCharges';
@@ -711,7 +710,7 @@ export default function BookingDetailScreen() {
         })()
       ) : null}
 
-      {!isMock && !walkIn && !ordered && (RETAINED_TRANSPORT_PREVIEW||booking.status !== "CANCELLED" && booking.status !== "EXPIRED") ? <PickupCard transportScope={authB.status==="ready"?JSON.stringify([authB.user.uid,authB.claims.role,authB.claims.tenantId,authB.claims.studioId]):null} bookingId={booking.id} combinedPayment={Boolean(booking.combinedPayment)} /> : null}
+      {!isMock && !walkIn && !ordered ? <PickupCard transportScope={authB.status==="ready"?JSON.stringify([authB.user.uid,authB.claims.role,authB.claims.tenantId,authB.claims.studioId]):null} bookingId={booking.id} combinedPayment={Boolean(booking.combinedPayment)} /> : null}
 
       {autoCancelled ? (
         <Notice title="This booking ended" facts={[{ label: "Why", text: "The car did not come by closing time that day." }, ...(visitPaid(booking) && !combinedReturn ? [{ label: "Payment", text: "The studio is working out your refund." }] : []), { label: "Next", text: "Book again any time." }]} />

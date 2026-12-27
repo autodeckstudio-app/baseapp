@@ -1,4 +1,4 @@
-import{RETAINED_TRANSPORT_PREVIEW,useRetainedTransportPreview}from'../lib/use-retained-transport-preview';
+import{useRetainedTransport}from'../lib/use-retained-transport';
 import{retainedTransportLabel}from'@autodeck/core';
 import{rupees}from "./kit";
 import { useEffect, useState } from "react";
@@ -42,11 +42,13 @@ export function PickupCard({ bookingId, combinedPayment = false, transportScope 
     return()=>{alive=false;stop()};
   }, [bookingId,transportScope]);
 
-  const verified=useRetainedTransportPreview(transportScope,req?[bookingId]:null);
-  if(RETAINED_TRANSPORT_PREVIEW&&(result?.error||req&&verified.status!=='ready'))return <View style={{gap:space.line}}><Kicker>Pickup and drop</Kicker><Pane pad="gap"><Row title="Status" detail={result?.error||verified.status==='unavailable'?'Requests unavailable':'Checking journey'} last/></Pane></View>;
-  if (!req) return null;
+  const verified=useRetainedTransport(transportScope,req?[bookingId]:null);
   const row=verified.status==='ready'?verified.data.batch.rows[0]:null;
-  const retained=RETAINED_TRANSPORT_PREVIEW&&row?.kind==='retained'?row.physical:null;
+  if(result?.error||req&&(verified.status!=='ready'||row?.kind==='review'))return <View style={{gap:space.line}}><Kicker>Pickup and drop</Kicker><Pane pad="gap"><Row title="Status" detail={result?.error||verified.status!=='loading'?'Not loading right now. Message us for the latest.':'Loading'} last/></Pane></View>;
+  if (!req) return null;
+  const retained=row?.kind==='retained'?row.physical:null;
+  // A closed booking keeps this card only when part of the trip really happened or is still owed.
+  if(!retained&&verified.status==='ready'&&['CANCELLED','EXPIRED'].includes(verified.data.bookings[0]?.status??''))return null;
 
   const wantsPickup = req.kind === "pickup" || req.kind === "both";
   const wantsDrop = req.kind === "drop" || req.kind === "both";
