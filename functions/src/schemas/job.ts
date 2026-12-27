@@ -58,10 +58,10 @@ export const advanceJobStatusSchema = z.object({
   jobId: z.string().min(1),
   rework: z.boolean().optional(),
   notes: z.string().max(500).optional(),
-  // REQUIRED on the DELIVERED transition, rejected on every other (both
-  // enforced in the function): [] means "reviewed - no protection work of
-  // any kind", an absent field means the choice was never made.
+  /** Only an app opened before Dec 2026 still sends this. The car's history now comes from the job itself. */
   protectionWork: z.array(protectionWorkEventSchema).optional(),
+  /** Handover only: old film or coating that was taken off and not replaced by the same kind. */
+  takenOff: z.array(z.object({ targetProtectionId: z.string().min(1).max(120), ...expectedRevision }).strict()).min(1).max(10).optional(),
   recordedWorkRevision: z.number().int().positive().optional(),
   visitHandoverId: z.string().min(1).max(120).regex(/^[A-Za-z0-9_-]+$/).optional(),
 }).strict();
@@ -120,13 +120,21 @@ export const saveJobWorkSchema = z.object({
     lineId: z.string().min(1).max(130),
     name: z.string().trim().min(2).max(120),
     area: z.enum(["full_body", "full_front", "high_impact"]),
-    /** The record on this car that was taken off first. Same kind and same area only. */
-    replaces: z.object({ id: z.string().min(1).max(120), revision: z.number().int().min(0) }).strict().nullable(),
+    /** The record on this car that was taken off first. Same kind and same area only. Left out: the server takes the one on record. */
+    replaces: z.object({ id: z.string().min(1).max(120), revision: z.number().int().min(0) }).strict().nullable().optional(),
     /** The number printed on the roll or bottle, when there is one. */
     roll: z.string().trim().max(60).optional(),
   }).strict().optional(),
 }).strict().refine((d) => d.tick.length + d.untick.length > 0 || d.waiting !== undefined || d.fitted !== undefined, { message: "Nothing to save." });
 export type SaveJobWorkInput = z.infer<typeof saveJobWorkSchema>;
+
+/** How long one film or coating is covered. Null unit: this product has no warranty period. Office only. */
+export const setWarrantyTermSchema = z.object({
+  jobId: z.string().min(1).max(120),
+  lineId: z.string().min(1).max(130),
+  value: z.number().int().min(1).max(50).nullable(),
+  unit: z.enum(["months", "years", "lifetime"]).nullable(),
+}).strict().refine((d) => (d.unit === "months" || d.unit === "years") === (d.value !== null), { message: "Say how many." });
 
 // The car's condition on a visit: one arrival record (km, marks already there, photo) and one photo when it is ready.
 // Photo paths come from issueCarPhotoUploadUrl for the same job.

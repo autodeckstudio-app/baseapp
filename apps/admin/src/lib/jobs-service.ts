@@ -1,9 +1,9 @@
 "use client";
 
-import { collection, query, where, orderBy, limit, doc, getDoc, onSnapshot, type Unsubscribe } from "firebase/firestore";
+import { collection, query, where, orderBy, limit, doc, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import type { ServiceJob, Warranty, Inspection } from "@autodeck/core";
+import type { ServiceJob, Inspection } from "@autodeck/core";
 
 import { OPEN_JOB_STATUSES, mergeJobFeeds } from "./jobs-merge";
 
@@ -91,13 +91,7 @@ export function listenToJob(
   );
 }
 
-// Warranty doc ID == jobId (deterministic, one warranty per job) - direct get, no query.
-export async function getWarrantyForJob(jobId: string): Promise<Warranty | null> {
-  const snap = await getDoc(doc(db, COLLECTIONS.warranties(), jobId));
-  return snap.exists() ? (snap.data() as Warranty) : null;
-}
-
-// Inspection doc ID == jobId (same deterministic pattern as Warranty).
+// Inspection doc ID == jobId (one per job).
 export function listenToInspectionForJob(
   jobId: string,
   onData: (inspection: Inspection | null) => void,

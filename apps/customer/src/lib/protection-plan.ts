@@ -1,6 +1,6 @@
 import type { TimelineItem } from "./car-timeline";
 import { whenText, SOON_DAYS } from "./car-timeline";
-import { isPpc } from "@autodeck/core";
+import { AREA_LABEL, isPaintProtection, isPpc, protectionLevel, warrantyView, type FittedArea, type Warranty } from "@autodeck/core";
 
 // Protection plan for one car: e-warranty cards and the milestones they create.
 // Pure. Every date comes from a sealed AutoDeck warranty or a protection the customer reported;
@@ -12,40 +12,35 @@ export const COAT_EVERY_MONTHS = 6;
 
 export type ProtectionKindLabel = "Ceramic" | "PPC" | "PPF" | "PPS" | "Film" | "Protection";
 
-export type WarrantyInput = {
-  id: string;
-  label: string;
-  serviceName: string;
-  /** Printed on the roll or bottle that went on this car. */
-  roll?: string | null;
-  category: string;
-  startDate: string | null;
-  endDate: string | null;
-  hasCertificate: boolean;
-  revokedAt: string | null;
-};
+/** The card AutoDeck gave, and the kind of service it came from (older cards do not say what was fitted). */
+export type WarrantyInput = Warranty & { category: string };
 
 export type DeclaredInput = {
   id: string;
   kind: string;
   brand: string | null;
+  coverage?: string | null | undefined;
   startDate: string | null;
   warrantyYears: number | null | undefined;
 };
 
 export type EWarrantyCard = {
   key: string;
-  kind: ProtectionKindLabel;
-  title: string;
+  /** "Ceramic coating" */
+  type: string;
   product: string;
+  /** Which part of the car, and the number on the roll or bottle. */
+  detail: string;
+  /** "3 years", "Lifetime", or what is still to come. */
+  covered: string;
   /** "12 Mar 2026 to 12 Mar 2031", or "From 12 Mar 2026" when no end date was recorded. */
   dates: string;
-  /** 0 to 1, share of the cover already used. null when there is no end date. */
-  progress: number | null;
-  /** "4 yr 2 mo left", "45 days left", "Ended", or "Active". */
+  /** 0 to 1, share of the cover still left. null when there is no end date. */
+  left: number | null;
+  /** "4 yr 2 mo left", "45 days left" or "Ended". Empty when there is no end date. */
   status: string;
   active: boolean;
-  /** AutoDeck warranty id when a brand e-warranty card is attached; open it through the server. */
+  /** AutoDeck warranty id when a brand e-warranty is attached; open it through the server. */
   certificateFor: string | null;
   source: "autodeck" | "customer";
 };
@@ -63,6 +58,11 @@ export function kindOf(category: string, name = ""): ProtectionKindLabel {
   return "Protection";
 }
 
+/** The card given in the last two weeks, for a word on Home. */
+export function newWarrantyCard(warranties: readonly Warranty[], now = Date.now()): Warranty | null {
+  return warranties.find((w) => !w.revokedAt && now - Date.parse(w.sealedAt) < 14 * DAY) ?? null;
+}
+
 /** Adds whole calendar months, clamping to the month's last day (31 Jan + 1 month = 28/29 Feb). */
 export function addMonths(ms: number, months: number): number {
   const d = new Date(ms + 5.5 * 3_600_000);
@@ -75,17 +75,17 @@ export function leftText(days: number): string {
   if (days < 0) return "Ended";
   if (days === 0) return "Ends today";
   if (days <= 60) return `${days} day${days === 1 ? "" : "s"} left`;
-  const months = Math.floor(days / 30.44);
+  // A card given today for three years says three years, not two years and eleven months.
+  const months = Math.floor(days / 30.4375 + 0.1);
   const y = Math.floor(months / 12), mo = months % 12;
   return y ? `${y} yr${mo ? ` ${mo} mo` : ""} left` : `${mo} mo left`;
 }
 
-function card(i: { key: string; kind: ProtectionKindLabel; title: string; product: string; start: number | null; end: number | null; certificateFor: string | null; source: "autodeck" | "customer"; now: number }): EWarrantyCard {
-  const { start, end, now } = i;
-  const days = end === null ? null : Math.round((end - now) / DAY);
-  const dates = start !== null && end !== null ? `${fmt(start)} to ${fmt(end)}` : start !== null ? `From ${fmt(start)}` : end !== null ? `Until ${fmt(end)}` : "Dates not recorded";
-  const progress = start !== null && end !== null && end > start ? Math.min(1, Math.max(0, (now - start) / (end - start))) : null;
-  return { key: i.key, kind: i.kind, title: i.title, product: i.product, dates, progress, status: days === null ? "Active" : leftText(days), active: days === null || days >= 0, certificateFor: i.certificateFor, source: i.source };
+const longKind = (kind: ProtectionKindLabel): string => { const key = kind.toLowerCase(); return isPaintProtection(key) ? protectionLevel(key).long : kind; };
+function cover(start: number | null, end: number | null, now: number): Pick<EWarrantyCard, "left" | "status" | "active"> {
+  if (end === null) return { left: null, status: "", active: true };
+  const days = Math.round((end - now) / DAY);
+  return { left: start !== null && end > start ? Math.min(1, Math.max(0, (end - now) / (end - start))) : null, status: leftText(days), active: days >= 0 };
 }
 
 /** One card per AutoDeck warranty (not revoked) and per reported protection with a brand or warranty. Active first, then newest. */
@@ -94,16 +94,14 @@ export function eWarrantyCards(i: { warranties: WarrantyInput[]; declared: Decla
   const out: Array<EWarrantyCard & { at: number }> = [];
   for (const w of i.warranties) {
     if (w.revokedAt) continue;
-    const start = iso(w.startDate), end = iso(w.endDate);
-    out.push({ ...card({ key: `w-${w.id}`, kind: kindOf(w.category, w.serviceName), title: w.label, product: w.roll ? `${w.serviceName}, number ${w.roll}` : w.serviceName, start, end, certificateFor: w.hasCertificate ? w.id : null, source: "autodeck", now }), at: start ?? 0 });
+    const v = warrantyView(w), start = iso(w.startDate);
+    out.push({ key: `w-${w.id}`, type: w.kind ? v.type : longKind(kindOf(w.category, w.serviceName)), product: v.product, detail: v.detail, covered: v.asks && !w.termAt ? "Years being added" : v.covered, dates: v.dates, ...cover(start, iso(w.endDate), now), certificateFor: w.certificatePath ? w.id : null, source: "autodeck", at: start ?? 0 });
   }
   for (const d of i.declared) {
-    const kind = kindOf(d.kind, d.brand ?? "");
     if (!d.brand && !d.warrantyYears) continue;
-    const start = iso(d.startDate);
+    const type = longKind(kindOf(d.kind, d.brand ?? "")), start = iso(d.startDate);
     const end = start !== null && d.warrantyYears ? addMonths(start, d.warrantyYears * 12) : null;
-    const title = `${d.brand ? d.brand + " " : ""}${kind}${d.warrantyYears ? `, ${d.warrantyYears}-year warranty` : ""}`;
-    out.push({ ...card({ key: `d-${d.id}`, kind, title, product: "Reported by you", start, end, certificateFor: null, source: "customer", now }), at: start ?? 0 });
+    out.push({ key: `d-${d.id}`, type, product: d.brand ?? type, detail: [AREA_LABEL[d.coverage as FittedArea], "as you told us"].filter(Boolean).join(", ").replace(/^a/, "A"), covered: d.warrantyYears ? `${d.warrantyYears} year${d.warrantyYears === 1 ? "" : "s"}` : "", dates: start !== null && end !== null ? `${fmt(start)} to ${fmt(end)}` : start !== null ? `From ${fmt(start)}` : "Date not given", ...cover(start, end, now), certificateFor: null, source: "customer", at: start ?? 0 });
   }
   return out.sort((a, b) => Number(b.active) - Number(a.active) || b.at - a.at).map(({ at: _at, ...c }) => c);
 }
@@ -123,7 +121,7 @@ export function protectionMilestones(i: { warranties: WarrantyInput[]; declared:
   for (const w of i.warranties) {
     const end = iso(w.endDate);
     if (w.revokedAt || end === null) continue;
-    push(`wend-${w.id}`, end, `${w.label} ends`, "Brand warranty. Book an inspection before it ends.", 60);
+    push(`wend-${w.id}`, end, `${w.serviceName} warranty ends`, "Book an inspection before it ends.", 60);
   }
   for (const d of i.declared) {
     const start = iso(d.startDate);

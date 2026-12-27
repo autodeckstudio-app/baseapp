@@ -35,11 +35,12 @@ import { useCustomerHome } from "../../hooks/useCustomerHome";
 import { listenToMyNotifications } from "../../lib/notification-service";
 import { listenToVehiclePapers, daysUntil, type MyPaper } from "../../lib/paper-service";
 import { listenToVehicleWarranties } from "../../lib/warranty-service";
-import type { Service } from "@autodeck/core";
+import { newWarrantyCard } from "../../lib/protection-plan";
+import type { Service, Warranty } from "@autodeck/core";
 import { getServiceCatalogue} from "../../lib/catalogue-service";
 import { getStories, type StoryGroup } from "../../lib/story-service";
 import { homeStoryGroups, seenKeyOf } from "../../lib/story-groups";
-import type { HomeLive, HomeViewProps } from "../../ui/home-view";
+import type { HomeLive, HomeReminder, HomeViewProps } from "../../ui/home-view";
 import { HomeScene, HomeStageScene } from "../../ui/HomeScene";
 import { Ghost } from "../../ui/floor";
 import { Scene, StageGhost } from "../../ui/stage";
@@ -155,7 +156,7 @@ export default function HomeScreen() {
   }, [owner, carId]);
   const [paperSource,setPaperSource]=useState<{scope:string;rows:MyPaper[]}>({scope:"",rows:[]});
   const papers=paperSource.scope===carScope?paperSource.rows:[];
-  const [warrantySource,setWarrantySource]=useState<{scope:string;rows:Array<{warrantyLabel:string;endDate:string|null;revokedAt:string|null}>}>({scope:"",rows:[]});
+  const [warrantySource,setWarrantySource]=useState<{scope:string;rows:Warranty[]}>({scope:"",rows:[]});
   const warranties=warrantySource.scope===carScope?warrantySource.rows:[];
   useEffect(() => {
     setPaperSource({scope:carScope,rows:[]});
@@ -165,7 +166,7 @@ export default function HomeScreen() {
   useEffect(() => {
     setWarrantySource({scope:carScope,rows:[]});
     if (!ready || !auth.customerDocId || !carId) return;
-    let alive=true;const stop=listenToVehicleWarranties(carId, auth.claims.tenantId, auth.customerDocId, (v)=>{if(alive)setWarrantySource({scope:carScope,rows:v as never})}, () => undefined);return()=>{alive=false;stop()};
+    let alive=true;const stop=listenToVehicleWarranties(carId, auth.claims.tenantId, auth.customerDocId, (v)=>{if(alive)setWarrantySource({scope:carScope,rows:v})}, () => undefined);return()=>{alive=false;stop()};
   }, [owner, carId]);
 
   const need = carNeed(carJobs, Object.fromEntries(catalogue.map((x) => [x.id, { id: x.id, name: x.name, category: x.category }])));
@@ -184,7 +185,9 @@ export default function HomeScreen() {
   const m = home.model;
   const car = m.activeVehicle;
   const KIND: Record<string, string> = { insurance: "Insurance", fasttag: "FASTag", puc: "PUC", rc: "RC", extended_warranty: "Extended warranty" };
-  const reminders: Array<{ title: string; detail: string; chip: string; danger: boolean }> = [];
+  const reminders: HomeReminder[] = [];
+  const fresh = newWarrantyCard(warranties);
+  if (fresh) reminders.push({ title: "Your warranty card is here", detail: fresh.serviceName, chip: "New", danger: false, tab: "protection" });
   for (const p of papers) {
     const left = daysUntil(p.expiresOn);
     const name = KIND[p.kind.toLowerCase()] ?? "Document";
@@ -193,7 +196,7 @@ export default function HomeScreen() {
   }
   for (const w of warranties) {
     const left = daysUntil(w.endDate);
-    if (!w.revokedAt && left !== null && left >= 0 && left <= 60) reminders.push({ title: w.warrantyLabel, detail: `Ends ${formatDateShort(w.endDate as string)}`, chip: `${left} days`, danger: false });
+    if (!w.revokedAt && left !== null && left >= 0 && left <= 60) reminders.push({ title: `${w.serviceName} warranty`, detail: `Ends ${formatDateShort(w.endDate as string)}`, chip: `${left} days`, danger: false, tab: "protection" });
   }
 
   const liveId = liveTrackTarget(m.liveJob, null);
@@ -259,7 +262,7 @@ export default function HomeScreen() {
     onAddCar: () => router.push("/(tabs)/garage/add"),
     activeCarId: car?.id,
     onSelectCar: home.selectVehicle,
-    onReminders: () => (car ? router.push({ pathname: "/(tabs)/garage/[id]", params: { id: car.id, returnTo: "home" } }) : undefined),
+    onReminders: (r) => (car ? router.push({ pathname: "/(tabs)/garage/[id]", params: { id: car.id, returnTo: "home", tab: r.tab ?? "papers" } }) : undefined),
     cars: vehicles.map((v) => ({ id: v.id, title: `${v.make} ${v.model}`, plate: v.registrationNumber, look: carLook(v), colour: v.color ?? null })),
     onStore: STORE_RELEASE_ENABLED ? () => router.navigate("/(tabs)/store") : undefined,
     onMessage: () => router.navigate("/(tabs)/messages"),

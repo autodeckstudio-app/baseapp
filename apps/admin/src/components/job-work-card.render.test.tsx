@@ -29,13 +29,13 @@ it("shows garage, studio and one bill, with who finished and what is left", asyn
   expect(out).toContain("10,800");
 });
 
-it("the owner can finish a film from the office, and it names the booked film", async () => {
+it("the owner can finish a film from the office: one tap marks every step done", async () => {
   const r = await draw(job());
   const row = r.root.findAll((n: any) => n.type === "button" && n.props.className === "of-row" && typeof n.props.onClick === "function")[0];
   await act(async () => row.props.onClick());
-  expect(text(r)).toContain("Was NAR M190 fitted, full car?");
+  expect(text(r)).toContain("Marks everything on this list as done, in your name.");
   await act(async () => r.root.findAll((n: any) => n.type === "button" && n.props.className === "of-btn")[0].props.onClick());
-  expect(m.send).toHaveBeenCalledWith("saveJobWork", { jobId: "j", tick: ["bonnet", "bumper", "fenders", "left", "right", "roof", "rear"].map((k) => `booked-0:${k}`), fitted: { lineId: "booked-0", name: "NAR M190", area: "full_body", replaces: null } });
+  expect(m.send).toHaveBeenCalledWith("saveJobWork", { jobId: "j", tick: ["bonnet", "bumper", "fenders", "left", "right", "roof", "rear"].map((k) => `booked-0:${k}`) });
 });
 
 it("nothing can be marked before work starts or after the car has gone", async () => {

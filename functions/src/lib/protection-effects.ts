@@ -7,6 +7,7 @@
 // history ("superseded"/"removed") and provenance (owner, source) are
 // preserved forever.
 import { isPaintProtection, type Protection, type ProtectionCosmeticKind, type ServiceJob } from "@autodeck/core";
+import { studioDate } from "./staff-days.js";
 
 export type ProtectionInstallSpec = {
   kind: ProtectionCosmeticKind;
@@ -141,7 +142,7 @@ export function planProtectionEvents(params: {
       kind: ev.kind,
       provider: ev.brand,
       policyNumber: null,
-      startDate: now.slice(0, 10),
+      startDate: studioDate(new Date(now)),
       // expiryDate stays null: no coverage end date is derived from a
       // performed-work declaration.
       expiryDate: null,

@@ -63,30 +63,11 @@ export async function getStudioJobs(
   return result.data;
 }
 
-export async function advanceJobStatus(
-  jobId: string,
-  notes: string|undefined,
-  rework: boolean|undefined,
-  protectionWork: ProtectionWorkEvent[]|undefined,
-  recordedWorkRevision: number|undefined,
-  visitHandoverId:string|undefined,
-  command:Pick<AdvanceJobStatusInput,"expectedStatus"|"expectedUpdatedAt"|"operationId">,
-): Promise<AdvanceJobStatusOutput> {
-  const fn = httpsCallable<AdvanceJobStatusInput, AdvanceJobStatusOutput>(
-    functions,
-    "advanceJobStatus",
-  );
-  const input: AdvanceJobStatusInput = notes !== undefined ? { jobId, notes,...command } : { jobId,...command };
-  if (rework) input.rework = true;
-  // The staff-declared protection-work declaration. Sent ONLY on the
-  // READY_FOR_DELIVERY -> DELIVERED advance (the backend rejects it on any
-  // other transition and requires it on that one).
-  if (protectionWork !== undefined) input.protectionWork = protectionWork;
-  if (recordedWorkRevision !== undefined) input.recordedWorkRevision = recordedWorkRevision;
-  if(visitHandoverId)input.visitHandoverId=visitHandoverId;
-  const result = await fn(input);
-  return result.data;
-}
+type StageCommand = Pick<AdvanceJobStatusInput, "expectedStatus" | "expectedUpdatedAt" | "operationId">;
+const stage = async (input: AdvanceJobStatusInput): Promise<AdvanceJobStatusOutput> => (await httpsCallable<AdvanceJobStatusInput, AdvanceJobStatusOutput>(functions, "advanceJobStatus")(input)).data;
+export const advanceJobStatus = (jobId: string, command: StageCommand, rework?: { notes: string }): Promise<AdvanceJobStatusOutput> => stage({ jobId, ...command, ...(rework ? { rework: true, notes: rework.notes } : {}) });
+/** The car goes home. The server writes its history and gives the warranty card from the job itself. */
+export const handOverCar = (jobId: string, takenOff: { targetProtectionId: string; expectedRevision: number }[], command: StageCommand): Promise<AdvanceJobStatusOutput> => stage({ jobId, ...command, ...(takenOff.length ? { takenOff } : {}) });
 
 /** Current-cycle protection records for one car, for the delivery
  * declaration panel. The tenantId equality filter is required: the

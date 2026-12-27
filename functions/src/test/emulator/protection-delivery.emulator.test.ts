@@ -63,10 +63,10 @@ describe("advanceJobStatus DELIVERED protection declaration (real emulator, call
     expect((await protections(vehicleId).get()).empty).toBe(true);
   });
 
-  it("missing declaration (field absent): rejected, job not delivered, no records", async () => {
+  it("nothing sent on a plain service: it goes home, and nothing is written about its paint", async () => {
     const { id, vehicleId } = await seedDeliverable();
-    await expect(advanceJobStatus.run({ data: { jobId: id }, auth: studioAuth("pd-staff-1") } as never)).rejects.toThrow(/protection work declaration/i);
-    expect((await db.collection("jobs").doc(id).get()).data()!.status).toBe("READY_FOR_DELIVERY");
+    await advanceJobStatus.run({ data: { jobId: id }, auth: studioAuth("pd-staff-1") } as never);
+    expect((await db.collection("jobs").doc(id).get()).data()!.status).toBe("DELIVERED");
     expect((await protections(vehicleId).get()).empty).toBe(true);
   });
 

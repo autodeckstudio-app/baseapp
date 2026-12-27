@@ -33,7 +33,7 @@ export function JobWorkCard({ job, approvals, booking }: { job: ServiceJob; appr
     setBusy(true); setError(null);
     try {
       const left = partProgress(p, job.workSteps).left.map((s) => s.id);
-      await httpsCallable(functions, "saveJobWork")({ jobId: job.id, tick: left, ...(p.fits && !job.fitted?.[p.lineId] ? { fitted: { lineId: p.lineId, name: p.title, area: p.fits.area, replaces: null } } : {}) });
+      await httpsCallable(functions, "saveJobWork")({ jobId: job.id, tick: left });
       setAsk(null);
     } catch (e) { setError(e instanceof Error && e.message ? e.message : "Not saved. Try again."); }
     finally { setBusy(false); }
@@ -41,16 +41,17 @@ export function JobWorkCard({ job, approvals, booking }: { job: ServiceJob; appr
 
   const row = (p: WorkPart) => {
     const at = partProgress(p, job.workSteps), fitted = job.fitted?.[p.lineId];
-    const done = at.finished && (!p.fits || Boolean(fitted));
-    const said = [fitted ? `${fitted.name === p.title ? "" : `${fitted.name}, `}${AREA_LABEL[fitted.area].toLowerCase()}` : "", at.waiting[0] ? `Waiting for ${at.waiting[0].label}` : "", at.last ? `${at.last.byName}, ${when(at.last.at)}` : ""].filter(Boolean).join(". ");
+    // Past the final check the work is done, also when nobody ticked it on the floor.
+    const past = job.status === "READY_FOR_DELIVERY" || job.status === "DELIVERED", done = at.finished || past;
+    const said = [fitted ? `${fitted.name === p.title ? "" : `${fitted.name}, `}${fitted.name === p.title ? AREA_LABEL[fitted.area] : AREA_LABEL[fitted.area].toLowerCase()}` : "", at.waiting[0] ? `Waiting for ${at.waiting[0].label}` : "", at.last ? `${at.last.byName}, ${when(at.last.at)}` : ""].filter(Boolean).join(". ");
     const can = OPEN.includes(job.status) && !done;
     return (
       <div key={p.lineId}>
         <Row title={p.title} sub={said} end={done ? "Done" : at.done > 0 ? `${at.done} of ${at.total}` : can ? "Mark done" : "Not started"} tone={done ? "ok" : can ? "act" : "plain"} {...(can ? { onPress: () => { setError(null); setAsk(ask === p.lineId ? null : p.lineId); } } : {})} />
         {ask === p.lineId ? (
           <div className="of-in">
-            <p className="of-soft">{p.fits && !fitted ? `Was ${p.title} fitted, ${AREA_LABEL[p.fits.area].toLowerCase()}? It goes in this car's history. If another one was used, say so in the Team app.` : "Marks everything on this list as done, in your name."}</p>
-            <button type="button" className="of-btn" disabled={busy} onClick={() => void markDone(p)}>{p.fits && !fitted ? "Yes, fitted and done" : "Yes, all done"}</button>
+            <p className="of-soft">Marks everything on this list as done, in your name.</p>
+            <button type="button" className="of-btn" disabled={busy} onClick={() => void markDone(p)}>Yes, all done</button>
             {error ? <p role="alert" className="of-soft">{error}</p> : null}
           </div>
         ) : null}

@@ -51,7 +51,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
 import { db, functions } from "../../../lib/firebase";
 import { updateStandby, advanceJobStatus, cancelWalkinJob, assignBay, moveOutsideToDry, getStudioConfig, getReslotOptions, reslotBooking, onStaffAuthChanged, staffAuthFingerprint, type ReslotOption, type StaffAuth } from "../../../lib/studio-service";
-import { DeliveryConfirmPane } from "../../../components/DeliveryConfirmPane";
+import { HandOver } from "../../../components/HandOver";
 import {
   recordManualPayment,
   confirmManualPayment,
@@ -70,9 +70,7 @@ import {
   radius,
   typography,
   Button,
-  TextInput,
   StatusBadge,
-  statusTone,
   LoadingState,
   ErrorState,
   formatPaise,
@@ -91,6 +89,8 @@ const PAYMENT_STATUS_LABELS: Record<string, string> = {
 const JOB_STATUS_LABELS: Record<string, string> = JOB_STATUS_LABEL; // one shared name per state
 
 const ADVANCE_ACTION_LABELS: Record<string, string> = NEXT_STEP_LABEL;
+
+const NO_SERVICES: ReadonlyMap<string, Service> = new Map();
 
 export default function JobDetailScreen() {
 
@@ -585,7 +585,7 @@ export default function JobDetailScreen() {
     if (!id || !staffAction || advancing) return;
     setActionError(null);setAdvancing(true);
     try {
-      if (staffAction === "rework") await advanceJobStatus(id, "Sent back for rework", true,undefined,undefined,undefined,jobStageCommand(job!,true));
+      if (staffAction === "rework") await advanceJobStatus(id, jobStageCommand(job!, true), { notes: "Sent back for rework" });
       else await updateStandby(id, staffAction, staffAction === "admit" ? standbyBay : undefined);
       setStaffAction(null); setSheet(null);
     } catch (err) { setActionError(err instanceof Error ? err.message : "Not saved. Try again."); }
@@ -595,7 +595,7 @@ export default function JobDetailScreen() {
     if (!job || !id || advancing) return;
     setActionError(null);setAdvancing(true);
     try {
-      const res = await advanceJobStatus(id,undefined,undefined,undefined,undefined,undefined,jobStageCommand(savedVersion ? { ...job, updatedAt: savedVersion } : job));
+      const res = await advanceJobStatus(id, jobStageCommand(savedVersion ? { ...job, updatedAt: savedVersion } : job));
       if (res && typeof (res as { newStatus?: unknown }).newStatus === "string") { const to = (res as { newStatus: string }).newStatus; setStageSent({ jobId: job.id, from: job.status, updatedAt: job.updatedAt, to }); setTold(to === "READY_FOR_DELIVERY" ? "Done, customer told" : "Done"); }
       setAdvanceConfirm(null);
     } catch (err) {
@@ -915,7 +915,7 @@ export default function JobDetailScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: board.ground }}>
       <FloorPage label={face.name} hall={hall} docked={Boolean(action)}>
-        {advanceConfirm ? <Box>{job.status === "READY_FOR_DELIVERY" ? <DeliveryConfirmPane key={`${job.id}:${job.vehicleId}`} job={job} noProtectionWork={requiredBayType!==null&&requiredBayType!=="protection"} onDelivered={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)}/> : null}</Box> : null}
+        {advanceConfirm ? <>{job.status === "READY_FOR_DELIVERY" ? <HandOver key={`${job.id}:${job.vehicleId}`} job={job} car={[face.name, face.plate].filter(Boolean).join(", ")} parts={work?.parts ?? []} services={jobServices ?? NO_SERVICES} terms={config?.warrantyTerms} onDone={()=>setAdvanceConfirm(null)} onCancel={()=>setAdvanceConfirm(null)} onChange={(p) => { finishing.current = null; setAskPart(p); openSheet("fitted"); }}/> : null}</> : null}
         <View style={{ gap: 24, display: advanceConfirm ? "none" : "flex" }}>
         {actionError && !open ? <Text accessibilityRole="alert" style={alertText}>{actionError}</Text> : null}
         {job.studioNotes?.trim() ? <Block title="Note"><Box><Text testID="job-visit-note" style={{ fontSize: 14, lineHeight: 22, color: board.ink }}>{job.studioNotes.trim()}</Text></Box></Block> : null}

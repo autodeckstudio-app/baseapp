@@ -78,7 +78,7 @@ export default function CarArrivalScreen() {
         updatedAt = (await saveCarArrival(job.id, { ...check.input, photo: photo ? sent.current!.path : null })).updatedAt;
       }
       if (early && !startNow && job.bookingId) await keepForItsDay(job.bookingId);
-      else if (moves) await advanceJobStatus(job.id, undefined, undefined, undefined, undefined, undefined, jobStageCommand({ status: job.status, updatedAt }));
+      else if (moves) await advanceJobStatus(job.id, jobStageCommand({ status: job.status, updatedAt }));
       open();
     } catch (err) {
       setError(err instanceof Error && err.message && !/^internal$/i.test(err.message) ? err.message : "Not saved. Check your internet and try again.");

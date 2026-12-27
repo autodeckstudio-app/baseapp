@@ -1,3 +1,4 @@
+import type { SavedWarrantyTerms } from "../warranty-card.js";
 import type { BookingRuleSet } from "../booking-rule-set.js";
 import type { StaffPayTerms } from "../staff-pay.js";
 import type { StaffWork } from "../staff-work.js";
@@ -39,6 +40,8 @@ export interface StudioConfig {
   bays: Bay[];
   /** Booking and payment rules saved by Office (booking-rule-set.ts). Absent = the starting set. */
   bookingRules?: BookingRuleSet;
+  /** How long each film or coating is covered, by service id, as Office saved it (warranty-card.ts). */
+  warrantyTerms?: SavedWarrantyTerms;
   updatedAt: string; // ISO timestamp — last admin mutation
 }
 

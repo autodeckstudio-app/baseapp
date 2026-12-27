@@ -279,6 +279,7 @@ export {issuePickupHandoverPhotoUploadUrl,recordPickupHandover,getPickupHandover
 
 export {getInvoicePdfUrl} from './functions/invoice/getInvoicePdfUrl.js';
 export { findMyInvoice } from './functions/invoice/findMyInvoice.js';
+export { setWarrantyTerm } from './functions/warranty/setWarrantyTerm.js';
 export { issueWarrantyCertificateUploadUrl, attachWarrantyCertificate, getWarrantyCertificateUrl } from './functions/warranty/certificate.js';
 export {onInvoiceCreatedPdf} from './functions/invoice/onInvoiceCreatedPdf.js';
 

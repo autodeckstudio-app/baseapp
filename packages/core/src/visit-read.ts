@@ -34,3 +34,11 @@ export function parseVisitRead(raw:unknown,jobId:string,self:boolean):VisitRead{
  return{status:'grouped',jobId,visitId:raw.visitId,revision:raw.revision,state:raw.state,transportJobId:raw.transportJobId,bill:{totalAmount:raw.bill.totalAmount,items},members,handover};
 }
 export const sharedVisitLabel=(state:SharedVisitState)=>({expected:'Awaiting car',working:'Working on it',ready:'Ready',handover_incomplete:'Handover incomplete',delivered:'Handed over',cancelled:'Cancelled',needs_review:'Visit needs review'})[state];
+
+type ReviewedJob={jobId:string;expectedUpdatedAt:string;recordedWork:{revision:number;hash:string}|null};
+export type HandoverReview={visitId:string;expectedRevision:number;operationId:string;confirmed:true;members:ReviewedJob[];review?:{priorManifestId:string;members:ReviewedJob[]}};
+/** Hands every job of one visit over together, exactly as it was read a moment ago. An unfinished try is taken up again. */
+export function handoverReview(visit:Extract<VisitRead,{status:'grouped'}>,operationId:string):HandoverReview{
+ const members=visit.members.map(m=>({jobId:m.jobId,expectedUpdatedAt:m.updatedAt??'',recordedWork:m.recordedWork??null}));
+ return{visitId:visit.visitId,expectedRevision:visit.revision,operationId,confirmed:true,members,...(visit.handover?{review:{priorManifestId:visit.handover.manifestId,members}}:{})};
+}

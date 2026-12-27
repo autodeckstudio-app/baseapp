@@ -4,7 +4,7 @@ import { PROTECTION_LEVELS, SERVICE_AREAS, SERVICE_WORDS, isQuickVacuum, service
 import type { FloatingObjectName } from "../ui/FloatingObject";
 import type { Material } from "../ui/floor";
 import { reviewedQuoteRequired } from "./reviewed-starting-prices";
-import { manufacturerWarranty } from "./product-manufacturer-warranty";
+import { makerWarranty } from "@autodeck/core";
 import { productDisplayName } from "./product-display-name";
 import type { ServicesPath } from "./services-navigation";
 
@@ -72,12 +72,12 @@ export function productName(s: Service): string {
 
 /** Years the maker states for this exact product, or null. Never a promise by the studio. */
 export function makerYears(s: Service): number | null {
-  const m = manufacturerWarranty(s.name)?.duration.match(/^(\d+) years?$/);
+  const m = makerWarranty(s.name)?.duration.match(/^(\d+) years?$/);
   return m ? Number(m[1]) : null;
 }
 /** One checkable fact: the maker's warranty, else the reason for this kind of work. */
 export function oneFact(s: Service): string {
-  const years = makerYears(s), term = manufacturerWarranty(s.name)?.duration;
+  const years = makerYears(s), term = makerWarranty(s.name)?.duration;
   if (years) return `${years}-year maker\u2019s warranty`;
   if (term && /lifetime/i.test(term)) return "Maker\u2019s lifetime warranty";
   if (isVacuum(s)) return "Dust and crumbs out";

@@ -58,7 +58,7 @@ export function HomeScene({ p, gutter }: { p: HomeViewProps; gutter: number }) {
     {p.banner ? <View style={{ gap: 12 }}>{p.banner}</View> : null}
     {p.stories ? <View style={{ marginHorizontal: -gutter }}>{p.stories(gutter)}</View> : null}
 
-    {p.reminders.length ? <Panel testID="home-reminders">{p.reminders.slice(0, 2).map((r) => <PanelRow key={r.title} object="document" title={r.title} sub={r.detail} word="See" tone={r.danger ? "danger" : undefined} onPress={p.onReminders} />)}</Panel> : null}
+    {p.reminders.length ? <Panel testID="home-reminders">{p.reminders.slice(0, 2).map((r) => <PanelRow key={r.title} object={r.tab === "protection" ? "ceramic" : "document"} title={r.title} sub={r.detail} word="See" tone={r.danger ? "danger" : undefined} onPress={() => p.onReminders(r)} />)}</Panel> : null}
 
     {noHistory ? <Section name="Start with what you notice" testID="home-start">
       <Panel>

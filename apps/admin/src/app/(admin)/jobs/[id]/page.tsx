@@ -16,7 +16,8 @@ import { CarPerson } from "../../../../components/CarPerson";
 import { JobWorkCard } from "../../../../components/JobWorkCard";
 import { JobWorkCoverage } from "../../../../components/JobWorkCoverage";
 import { FreeCheck } from "../../../../components/FreeCheck";
-import { WarrantyCertificateControl } from "../../../../components/WarrantyCertificateControl";
+import { WarrantyCards } from "../../../../components/WarrantyCards";
+import { useWarrantyCards } from "../../../../lib/use-warranty-cards";
 import {OfflineReceiptPanel} from "../../../../components/OfflineReceiptPanel";
 import {OFFLINE_RECEIPT_REGISTER_ENABLED} from "../../../../lib/backend-features";
 import { MembershipSettlement } from "../../../../components/MembershipSettlement";
@@ -30,11 +31,11 @@ import { goBackOrTo } from "../../../../lib/go-back";
 import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { httpsCallable } from "firebase/functions";
-import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Warranty, Customer, Vehicle, Service, PaymentMethod, Inspection, InspectionArea } from "@autodeck/core";
+import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Customer, Vehicle, Service, PaymentMethod, Inspection, InspectionArea } from "@autodeck/core";
 import { STEP_NOW, dayWords, goesHomeOn, hasPlannedEnd, isKeptOutside, isOutside, vehicleSnapshotLabel } from "@autodeck/core";
 import { functions } from "../../../../lib/firebase";
 import { useAdminAuth } from "../../../../lib/auth-context";
-import { listenToJob, getWarrantyForJob, listenToInspectionForJob } from "../../../../lib/jobs-service";
+import { listenToJob, listenToInspectionForJob } from "../../../../lib/jobs-service";
 import { listenToBooking, listenToApprovalsForJob, listenToPaymentForJob, listenToInvoiceForJob, getCustomer, getVehicle, getService } from "../../../../lib/bookings-service";
 import { getStudioConfig } from "../../../../lib/studio-service";
 import { ChangeTotal } from "../../../../components/ChangeTotal";
@@ -67,11 +68,11 @@ export default function JobDetailPage() {
   const visitFunding=useVisitBill(sharedVisit.data);
   const groupedPaymentLabel=job?.visitId?(visitFundingLabel(sharedVisit.data,visitFunding.bill,job.id,visitFunding.error)??'Loading the bill'):null;
   const [approvals, setApprovals] = useState<ApprovalRequest[]>([]);
+  const warranty = useWarrantyCards(job, approvals, booking);
   const [serviceEdit, setServiceEdit] = useState<{ jobId: string; open: boolean; msg: string | null }>({ jobId: "", open: false, msg: null });
   const [payment, setPayment] = useState<Payment | null | undefined>(undefined); // undefined = not loaded yet (never show "no payment" before the listener answers)
   const [linking, setLinking] = useState(false);
   const [invoice, setInvoice] = useState<Invoice | null>(null);
-  const [warranty, setWarranty] = useState<Warranty | null>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
@@ -100,7 +101,7 @@ export default function JobDetailPage() {
   }, [bookingId, attempt]);
 
   useEffect(() => {
-    setPayment(undefined);setPaymentScope('');setInvoice(null);setApprovals([]);setInspection(null);setWarranty(null);
+    setPayment(undefined);setPaymentScope('');setInvoice(null);setApprovals([]);setInspection(null);
     if(!job||!claims||!user||resolvedPrincipal!==user.uid||job.id!==id||job.tenantId!==claims.tenantId||resolvedId!==id)return;
     let alive=true;const scope=[id,claims.tenantId,user.uid].join('|');const safe=<T,>(set:(v:T)=>void)=>(v:T)=>{if(alive)set(v)};
     const fail=(err:Error)=>{if(alive){setPayment(undefined);setInvoice(null);setError(err.message)}};
@@ -108,7 +109,6 @@ export default function JobDetailPage() {
     const unsubPayment=listenToPaymentForJob(job.id,claims.tenantId,p=>{if(!alive)return;if(p&&(p.jobId!==id||p.tenantId!==claims.tenantId)){fail(Error('Payment record does not match this job.'));return}setPayment(p);setPaymentScope(scope)},fail);
     const unsubInvoice=listenToInvoiceForJob(job.id,claims.tenantId,v=>{if(!alive)return;if(v&&(v.jobId!==id||v.tenantId!==claims.tenantId)){fail(Error('Invoice does not match this job.'));return}setInvoice(v)},fail);
     const unsubInspection=listenToInspectionForJob(job.id,safe(setInspection),()=>{});
-    void getWarrantyForJob(job.id).then(safe(setWarranty)).catch(()=>{if(alive)setWarranty(null)});
     void getCustomer(job.customerId).then(safe(setCustomer)).catch(()=>{if(alive)setCustomer(null)});
     void getVehicle(job.vehicleId).then(safe(setVehicle)).catch(()=>{if(alive)setVehicle(null)});
     void getService(job.serviceId).then(safe(setService)).catch(()=>{if(alive)setService(null)});
@@ -178,6 +178,7 @@ export default function JobDetailPage() {
 
   const plate = vehicle?.registrationNumber ?? job.vehicleSnapshot?.registrationNumber;
   const car = vehicle ? `${vehicle.make} ${vehicle.model}` : vehicleSnapshotLabel(job.vehicleSnapshot) || "Car";
+  const carWords = [car, plate ? formatPlate(plate) : ""].filter(Boolean).join(", ");
   const review = (payment as (Payment & {invoiceReviewNeeded?:boolean})|null|undefined)?.invoiceReviewNeeded;
   const paid = groupedPaymentLabel ?? membershipCoveredLabel(job) ?? (review ? "Received - needs review" : (payment?.status==="completed"&&job.paymentStatus!=="paid")||(job.paymentStatus==="paid"&&payment?.status!=="completed") ? "Payment records syncing" : job.paymentStatus);
   const editing = serviceEdit.jobId === job.id && serviceEdit.open && !serviceChangeLocked(job);
@@ -195,7 +196,8 @@ export default function JobDetailPage() {
           </div>
           {job.visitId&&sharedVisit.progress?<p className="of-soft">{sharedVisit.progress.headline}, {sharedVisit.progress.line}</p>:null}
           {job.visitId&&!sharedVisit.progress?<p className="of-soft" role="status">{sharedVisit.error?"Visit unavailable":"Checking visit"}</p>:<StageTrack current={sharedVisit.progress?.status??job.status} {...(job.visitId?{scope:"visit" as const}:{})} />}
-          <JobControls job={job} routeId={id} />
+          <JobControls job={job} routeId={id} warranty={warranty} car={carWords} />
+          {job.status === "DELIVERED" ? <WarrantyCards job={job} car={carWords} cards={warranty} /> : null}
           <CarPerson key={`who:${job.id}`} job={job} />
           <FreeCheck key={`check:${job.id}`} job={job} serviceName={service?.name ?? "Service"} />
           <JobWorkCard key={`work:${job.id}`} job={job} approvals={approvals} booking={booking} />
@@ -246,12 +248,6 @@ export default function JobDetailPage() {
             <Row title={job.stay ? "Work ends" : "Ready by"} sub={job.scheduledDate !== job.estimatedEndDate ? `Bay kept ${formatDate(job.scheduledDate)} to ${formatDate(job.estimatedEndDate)}` : ""} end={hasPlannedEnd(job) ? formatDateTime(job.estimatedEndAt) : "Not set yet"} tone="plain" />
             {job.sealedAt ? <Row title="Work locked" end={formatDateTime(job.sealedAt)} tone="plain" /> : null}
           </Rows>
-          {warranty ? (
-            <Sec title="Protection">
-              <Rows><Row title={warranty.warrantyLabel} sub={warranty.revokedAt ? `Cancelled. ${warranty.revokedReason ?? ""}` : warranty.endDate ? `Until ${formatDate(warranty.endDate)}` : "No end date"} {...(warranty.productBatchNumber ? { end: warranty.productBatchNumber } : {})} /></Rows>
-              <WarrantyCertificateControl warranty={warranty} onAttached={(path) => setWarranty({ ...warranty, certificatePath: path })} />
-            </Sec>
-          ) : null}
           <div className="of-stack of-stack--close">
             {inspection ? (
               <Fold title="Check-up">

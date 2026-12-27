@@ -28,7 +28,7 @@ import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
 import { isPaintProtection, FIRST_STUDIO_ID, needsNewTime, carSizeLabel, recordedReadyAt } from "@autodeck/core";
 import { CarColourField, CarNameFields, CarSizeField } from "../../../ui/CarNameFields";
 import { space } from "@autodeck/ui/theme";
-import { Button, Chip, Field, Kicker, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
+import { formatPlate, Button, Chip, Field, Kicker, Loading, Notice, Pane, Plate, Row, Screen, T, SectionTitle } from "../../../ui/kit";
 import { TabPills } from "../../../ui/TabPills";
 import { db } from "../../../lib/firebase";
 import { updateVehicle, archiveVehicle, uploadVehiclePhoto, uploadVehicleRc, removeVehicleImage, type VehiclePhotoBody } from "../../../lib/vehicle-service";
@@ -41,7 +41,7 @@ import { upsertProtection } from "../../../lib/protection-readback";
 import { ProtectionSaveFlow } from "../../../lib/protection-save-flow";
 import { protectionKindName, hasVerificationEvidence, protectionChip, protectionChipFor,
   protectionRecordTitle, protectionDetail, isCustomerEditable, isCurrentProtection, protectionLifecycleLabel, sortProtectionHistory } from "../../../lib/protection-display";
-import { listenToVehicleWarranties, warrantyCertificateUrl } from "../../../lib/warranty-service";
+import { listenToVehicleWarranties } from "../../../lib/warranty-service";
 import { listenToVehiclePapers, listenToCustomerPapers, submitMyPaper, updateMyPaper, deleteMyPaper, daysUntil, resolvePaperEvidenceUrl, type MyPaper, type PaperPhotoPayload } from "../../../lib/paper-service";
 import { PAPER_EDIT_ENABLED, VEHICLE_IMAGE_REMOVE_ENABLED } from "../../../lib/backend-features";
 import { paperName, numberClash, docSaveErrorMessage } from "../../../lib/documents";
@@ -548,8 +548,9 @@ export default function VehicleDetailScreen() {
   }
   const activeWarranties = warranties.filter((w) => w.revokedAt === null);
   // Protection plan: AutoDeck warranties plus PPF/ceramic the customer reported. Feeds the e-warranty cards and the Coming up timeline.
-  const warrantyInputs: WarrantyInput[] = activeWarranties.map((w) => ({ id: w.id, label: w.warrantyLabel, serviceName: w.serviceName, roll: w.productBatchNumber, category: serviceCats[w.serviceId] ?? "", startDate: w.startDate, endDate: w.endDate, hasCertificate: !!w.certificatePath, revokedAt: w.revokedAt }));
-  const declaredInputs: DeclaredInput[] = protections.filter(isCurrentProtection).filter((p) => p.source === "customer" && isPaintProtection(p.kind)).map((p) => ({ id: p.id, kind: p.kind, brand: p.provider, startDate: p.startDate, warrantyYears: p.warrantyYears }));
+  const warrantyInputs: WarrantyInput[] = activeWarranties.map((w) => ({ ...w, category: serviceCats[w.serviceId] ?? "" }));
+  const declaredInputs: DeclaredInput[] = protections.filter(isCurrentProtection).filter((p) => p.source === "customer" && isPaintProtection(p.kind)).map((p) => ({ id: p.id, kind: p.kind, brand: p.provider, coverage: p.coverage, startDate: p.startDate, warrantyYears: p.warrantyYears }));
+  const carWords = [`${vehicle.make} ${vehicle.model}`.trim(), formatPlate(vehicle.registrationNumber)].filter(Boolean).join(", ");
   const warrantyCards = eWarrantyCards({ warranties: warrantyInputs, declared: declaredInputs });
   const expiredDocs = papers.filter((p) => { const l = daysUntil(p.expiresOn); return l !== null && l < 0; });
   const mostRecentJob = lastFinishedJob(jobs);
@@ -660,8 +661,8 @@ export default function VehicleDetailScreen() {
       {!editing ? (() => {
         const svc: Record<string, { id: string; name: string; category: string }> = {};
         for (const j of jobs) if (serviceNames[j.serviceId]) svc[j.serviceId] = { id: j.serviceId, name: serviceNames[j.serviceId]!, category: serviceCats[j.serviceId] ?? "" };
-        const plan = buildCarePlan({ jobs, services: svc, warranties: activeWarranties.map((w) => ({ label: w.warrantyLabel, endDate: w.endDate })) });
-        const upcoming = [...buildUpcoming({ plan: { ...plan, warranties: [] }, papers: [] }), ...protectionMilestones({ warranties: warrantyInputs, declared: declaredInputs })].sort((a, b) => a.at - b.at);
+        const plan = buildCarePlan({ jobs, services: svc, warranties: [] });
+        const upcoming = [...buildUpcoming({ plan, papers: [] }), ...protectionMilestones({ warranties: warrantyInputs, declared: declaredInputs })].sort((a, b) => a.at - b.at);
         const waits = carWaits(jobs.filter((j) => j.status === "DELIVERED" || j.status === "READY_FOR_DELIVERY").map((j) => ({ services: menu.filter((m) => m.id === j.serviceId || j.lines?.some((l) => l.serviceId === m.id)), doneAt: j.sealedAt ?? recordedReadyAt(j.statusHistory) })));
         if (upcoming.length + waits.length === 0) return null;
         return <Section name="Coming up"><Panel>{waits.map((w) => <PanelRow key={w.kind} object={w.kind === "wash" ? "wash" : "surface"} title={w.title} sub={w.sub} />)}{upcoming.map((it) => <PanelRow key={it.key} object={/wash/i.test(it.title) ? "wash" : /warranty|coat|ppf|film/i.test(it.title) ? "ceramic" : "tools"} title={it.title} value={it.when} />)}</Panel></Section>;
@@ -727,7 +728,7 @@ export default function VehicleDetailScreen() {
 
       {tab === "protection" && !editing ? (
       <View style={{ gap: space.breath }}>
-        {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} onOpen={async (warrantyId) => { const url = await warrantyCertificateUrl(warrantyId); await Linking.openURL(url); }} />)}
+        {warrantyCards.map((c) => <EWarrantyCard key={c.key} card={c} car={carWords} />)}
         {warrantyCards.length === 0 ? <StatePanel compact icon="ceramic" title="No film or coating yet" body="Warranty cards show here once the car has one." /> : null}
       </View>
       ) : null}

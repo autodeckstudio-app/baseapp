@@ -11,7 +11,6 @@ import { create, act } from "react-test-renderer";
 import { createElement } from "react";
 import type { ServiceJob } from "@autodeck/core";
 
-vi.mock('../../../lib/work-coverage-service',()=>({getStaffJobWorkCoverage:async(jobId:string)=>({jobId,status:'not_recorded',revision:null,workLock:'open',items:[]})}));
 vi.mock('expo-crypto',()=>({randomUUID:()=> '318c5ddc-de7c-4427-b36f-e4981ed97530'}));
 const params = { id: "jA" };
 vi.mock("expo-router", () => ({
@@ -110,15 +109,15 @@ vi.mock("../../../components/JobPriceEditor", () => ({ JobPriceEditor: () => "Pr
 // never even MOUNTS the declaration for a mismatched job/stage/operator,
 // instead of mounting it and cleaning up in an effect afterwards.
 const paneRenders: string[] = [];
-vi.mock("../../../components/DeliveryConfirmPane", async (importOriginal) => {
+vi.mock("../../../components/HandOver", async (importOriginal) => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mod = await importOriginal<any>();
   return {
     ...mod,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    DeliveryConfirmPane: (props: any) => {
+    HandOver: (props: any) => {
       paneRenders.push(`${props.job.id}:${props.job.status}`);
-      return createElement(mod.DeliveryConfirmPane, props);
+      return createElement(mod.HandOver, props);
     },
   };
 });
@@ -192,7 +191,7 @@ beforeEach(() => {
 });
 
 describe("JobDetailScreen route integration", () => {
-  it("route A->B with A's job still on screen: A's delivery declaration never survives the route change", async () => {
+  it("route A->B with A's job still on screen: A's open confirm never survives the route change", async () => {
     let el!: any; // eslint-disable-line @typescript-eslint/no-explicit-any
     act(() => { el = create(createElement(JobDetailScreen)); });
     emitJob("jA", mkJob("jA"));
@@ -200,12 +199,12 @@ describe("JobDetailScreen route integration", () => {
     expect(textOf(el)).toContain("Give car back");
     press(el, "Give car back");
     await flush();
-    expect(textOf(el)).toContain("Protection work on this visit"); // A's declaration open
+    expect(textOf(el)).toContain("The customer sees it in their app at once."); // A's declaration open
     // The route moves to job B BEFORE B's listener has delivered anything.
     params.id = "jB";
     act(() => { el.update(createElement(JobDetailScreen)); });
     await flush();
-    expect(textOf(el)).not.toContain("Protection work on this visit");
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once.");
     expect(textOf(el)).not.toContain("Give car back");
     // B's listener then delivers: B's own controls appear.
     emitJob("jB", mkJob("jB"));
@@ -220,12 +219,12 @@ describe("JobDetailScreen route integration", () => {
     await flush();
     press(el, "Give car back");
     await flush();
-    expect(textOf(el)).toContain("Protection work on this visit"); // declaration open
+    expect(textOf(el)).toContain("The customer sees it in their app at once."); // declaration open
     // The original advance control must not compete with Confirm/Cancel.
     expect(textOf(el)).not.toContain("Give car back");
     press(el, "Not yet");
     await flush();
-    expect(textOf(el)).not.toContain("Protection work on this visit");
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once.");
     expect(textOf(el)).toContain("Give car back"); // exactly one advance control again
   });
 
@@ -236,11 +235,11 @@ describe("JobDetailScreen route integration", () => {
     await flush();
     press(el, "Give car back");
     await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
+    expect(textOf(el)).toContain("The customer sees it in their app at once.");
     // Someone else delivers the job: the listener pushes the stage change.
     emitJob("jA", mkJob("jA", { status: "DELIVERED" }));
     await flush();
-    expect(textOf(el)).not.toContain("Protection work on this visit");
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once.");
     expect(textOf(el)).not.toContain("Give the car back");
   });
 
@@ -251,14 +250,14 @@ describe("JobDetailScreen route integration", () => {
     await flush();
     press(el, "Give car back");
     await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
+    expect(textOf(el)).toContain("The customer sees it in their app at once.");
     expect(paneRenders).toEqual(["jA:READY_FOR_DELIVERY"]);
     // The job is sent back for rework: the confirm token names
     // READY_FOR_DELIVERY, so the mismatched stage must not render the pane -
     // not even once (render-level gate, no mount-then-effect-cleanup).
     emitJob("jA", mkJob("jA", { status: "QUALITY_CHECK" }));
     await flush();
-    expect(textOf(el)).not.toContain("Protection work on this visit");
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once.");
     expect(paneRenders.filter((r) => r !== "jA:READY_FOR_DELIVERY")).toEqual([]);
   });
 
@@ -269,12 +268,12 @@ describe("JobDetailScreen route integration", () => {
     await flush();
     press(el, "Give car back");
     await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
+    expect(textOf(el)).toContain("The customer sees it in their app at once.");
     emitJob("jA", mkJob("jA", { status: "QUALITY_CHECK" })); // killed here
     await flush();
     emitJob("jA", mkJob("jA")); // status returns to READY_FOR_DELIVERY
     await flush();
-    expect(textOf(el)).not.toContain("Protection work on this visit"); // not revived
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once."); // not revived
     expect(paneRenders.filter((r) => r !== "jA:READY_FOR_DELIVERY")).toEqual([]);
     expect(paneRenders).toHaveLength(1); // and the pane never remounted even for A's original stage
   });
@@ -286,11 +285,11 @@ describe("JobDetailScreen route integration", () => {
     await flush();
     press(el, "Give car back");
     await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
+    expect(textOf(el)).toContain("The customer sees it in their app at once.");
     // A different operator signs in: the armed token was bound to u1's scope
     // epoch, so the parent render gate hides the pane immediately.
     fireAuth({ uid: "u2", role: "studio", tenantId: "t", studioId: "s1" });
-    expect(textOf(el)).not.toContain("Protection work on this visit");
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once.");
   });
 
   it("a same-uid scope round-trip (studio s1 -> s2 -> s1) NEVER revives an armed confirm", async () => {
@@ -300,16 +299,16 @@ describe("JobDetailScreen route integration", () => {
     await flush();
     press(el, "Give car back");
     await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
+    expect(textOf(el)).toContain("The customer sees it in their app at once.");
     // Token refresh: SAME uid, re-scoped to another studio - the operator-scope
     // epoch bumps and the armed confirm dies on this render.
     fireAuth({ uid: "u1", role: "studio", tenantId: "t", studioId: "s2" });
-    expect(textOf(el)).not.toContain("Protection work on this visit");
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once.");
     // Back to the original scope: the epoch moved twice, so the old
     // affirmation stays dead - a fresh explicit confirm is required.
     fireAuth({ uid: "u1", role: "studio", tenantId: "t", studioId: "s1" });
     await flush();
-    expect(textOf(el)).not.toContain("Protection work on this visit");
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once.");
     expect(paneRenders).toHaveLength(1); // the pane never remounted
   });
 
@@ -320,14 +319,14 @@ describe("JobDetailScreen route integration", () => {
     await flush();
     press(el, "Give car back");
     await flush();
-    expect(textOf(el)).toContain("Protection work on this visit");
+    expect(textOf(el)).toContain("The customer sees it in their app at once.");
     // The service emits undefined the instant a newer token event arrives:
     // the fingerprint moves to "none", the epoch bumps, the token dies NOW.
     fireAuth(undefined);
-    expect(textOf(el)).not.toContain("Protection work on this visit");
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once.");
     fireAuth(STAFF); // same identity resolves: no revival (epoch moved twice)
     await flush();
-    expect(textOf(el)).not.toContain("Protection work on this visit");
+    expect(textOf(el)).not.toContain("The customer sees it in their app at once.");
   });
 });
 
@@ -636,7 +635,7 @@ it('opening record hides redundant outer action and cash retry is available only
 
 it('actual shared floor badge uses checked member state and service timing never promises whole-car readiness',async()=>{visit.get.mockResolvedValue({status:'grouped',jobId:'jA',visitId:'v',revision:1,state:'working',bill:{totalAmount:20000},members:[{jobId:'jA',status:'READY_FOR_DELIVERY',serviceStatus:'Check work',lines:[{name:'Wash'}],history:[]},{jobId:'jB',status:'IN_PROGRESS',serviceStatus:'In progress',lines:[{name:'Detail'}],history:[]}]});let r:any;await act(async()=>{r=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'one'}));await flush();expect(textOf(r)).toContain('Check work');expect(textOf(r)).not.toContain('Work complete');expect(textOf(r)).toContain('Service estimate');expect(textOf(r)).not.toContain('Expected ready');visit.get.mockRejectedValue(Error('offline'));emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'two'}));await flush();expect(textOf(r)).toContain('This visit did not load');expect(textOf(r)).not.toContain('Work complete');await act(async()=>r.unmount())});
 it('a new cash hold kills an armed counter confirmation and old callbacks cannot collect again',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{paymentStatus:'unpaid'}));await flush();deliverPayment(null);press(el,'Take payment');press(el,'I have ₹100 in cash');const stale=capturePress(el,'Save ₹100 cash');emitJob('jA',mkJob('jA',{paymentStatus:'unpaid',cashReconciliationId:'held'}));expect(textOf(el)).toContain('Cash is being checked. Do not take it again.');act(()=>stale());await flush();expect(svc.recordManualPayment).not.toHaveBeenCalled();expect(textOf(el)).not.toContain('Take payment');await act(async()=>el.unmount())});
-it('one Work done click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![6]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'after-ticks',operationId:'IN_PROGRESS:after-ticks:forward'});await act(async()=>el.unmount())});
+it('one Work done click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![1]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'after-ticks',operationId:'IN_PROGRESS:after-ticks:forward'});await act(async()=>el.unmount())});
 
 describe("the job card", () => {
   const svc = (name: string, category: string, requiredBayType: string) => ({ name, category, requiredBayType, description: "", active: true, tenantId: "t" });
@@ -660,7 +659,7 @@ describe("the job card", () => {
     expect(textOf(el)).toContain("3 not ticked. Tap again if they are done.");
     press(el, "Wash done"); await flush();
     expect(saveJobWork).toHaveBeenLastCalledWith({ jobId: "jA", tick: ["booked-0:foam", "booked-0:dry", "booked-0:mats"] });
-    expect(advanceJobStatus.mock.calls[0]![6]).toMatchObject({ expectedUpdatedAt: "after-ticks" });
+    expect(advanceJobStatus.mock.calls[0]![1]).toMatchObject({ expectedUpdatedAt: "after-ticks" });
     await act(async () => el.unmount());
   });
 

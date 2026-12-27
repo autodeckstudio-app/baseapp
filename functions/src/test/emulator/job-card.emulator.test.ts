@@ -9,8 +9,10 @@ import { createBooking } from "../helpers/paid-advance-booking.js";
 import { giveFreeCheck } from "../../functions/booking/giveFreeCheck.js";
 import { rescheduleBooking } from "../../functions/booking/rescheduleBooking.js";
 import { assignBay } from "../../functions/job/assignBay.js";
+import { setWarrantyTerm } from "../../functions/warranty/setWarrantyTerm.js";
 import { saveJobWork } from "../../functions/job/saveJobWork.js";
 import { advanceJobStatus } from "./stage-fixture.js";
+import { studioDate } from "../../lib/staff-days.js";
 
 const db = getFirestore();
 const TENANT = "card-tenant";
@@ -58,7 +60,7 @@ const data = async (ref: FirebaseFirestore.DocumentReference) => (await ref.get(
 const save = (auth: unknown, input: object) => saveJobWork.run({ data: input, auth } as never) as Promise<{ workSteps: Record<string, unknown>; finalChecks: Record<string, unknown> }>;
 const next = (auth: unknown, jobId: string, extra: object = {}) => advanceJobStatus.run({ data: { jobId, ...extra }, auth });
 
-it("one car, repair then film: garage ticks, moves bay, film is answered, ready writes the record and the warranty", async () => {
+it("one car, repair then film: garage ticks, moves bay, film fills itself, ready writes the record and the warranty", async () => {
   const s = await seedStudio([{ id: "gar-1", bayType: "general" }, { id: "ppf-1", bayType: "protection" }]);
   const repair = await seedService("general", 60, "Brake Pads, Shoes, Discs & Drums", { category: "garage" });
   const film = await seedService("protection", 120, "NAR M190", { category: "ppf", warrantyLabel: "5 years", warrantyDurationValue: 5, warrantyDurationUnit: "years" });
@@ -81,8 +83,6 @@ it("one car, repair then film: garage ticks, moves bay, film is answered, ready 
   expect(kept).toContainEqual([s.bay("ppf-1"), "active"]);
 
   await ref.update({ status: "QUALITY_CHECK", paymentStatus: "paid" });
-  await expect(next(auth, ref.id)).rejects.toThrow("Say what was fitted for NAR M190 first");
-  await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${paint}`, name: "NAR M190", area: "full_body", replaces: null } });
   await save(auth, { jobId: ref.id, tick: ["prep", "bonnet", "bumper", "fenders", "left", "right", "roof", "rear"].map((k) => `booked-${paint}:${k}`) });
   await next(auth, ref.id);
   expect((await data(ref)).status).toBe("READY_FOR_DELIVERY");
@@ -93,16 +93,20 @@ it("one car, repair then film: garage ticks, moves bay, film is answered, ready 
   expect(record["ledger"].facts.every((f: { qcBy: string }) => f.qcBy === auth.uid)).toBe(true);
 
   await db.collection("invoices").doc(uid("inv")).set({ id: "i", tenantId: TENANT, jobId: ref.id, customerId, status: "issued", total: 1 });
-  await next(auth, ref.id, { recordedWorkRevision: 1 });
+  // The product on the card is put right after the car is ready: the record gets a new version, the history keeps both.
+  await save(auth, { jobId: ref.id, fitted: { lineId: `booked-${paint}`, name: "NAR M190", area: "full_body", replaces: null, roll: "M-77" } });
+  expect((await db.collection("jobPerformedWork").doc(ref.id).collection("revisions").get()).size).toBe(2);
+  await expect(save(auth, { jobId: ref.id, untick: [`booked-${paint}:prep`] })).rejects.toThrow("Start the work");
+  await next(auth, ref.id);
   const j = await data(ref);
   expect(j.status).toBe("DELIVERED");
   expect((await db.collection(`vehicles/${j.vehicleId}/protections`).get()).docs.map((d) => [d.data()["kind"], d.data()["coverage"]])).toEqual([["ppf", "full_body"]]);
   const w = (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => d.data());
   expect(w).toHaveLength(1);
-  expect(w[0]).toMatchObject({ id: ref.id, serviceId: film.id, warrantyLabel: "5 years" });
+  expect(w[0]).toMatchObject({ id: ref.id, serviceId: film.id, warrantyLabel: "5 years", kind: "ppf", area: "full_body", productBatchNumber: "M-77", endDate: studioDate(new Date(j.sealedAt!)).replace(/^\d{4}/, (y) => String(Number(y) + 5)) });
 });
 
-it("film and ceramic on one visit give two warranties; a different film gives none for the booked one", async () => {
+it("film and ceramic on one visit give two warranties; a different film never takes the booked one's years", async () => {
   const s = await seedStudio([{ id: "ppf-1", bayType: "protection" }]);
   const years = { warrantyLabel: "3 years", warrantyDurationValue: 3, warrantyDurationUnit: "years" as const };
   const film = await seedService("protection", 60, "NAR E190", { category: "ppf", ...years }), coat = await seedService("protection", 60, "Kovalent Graphene", { category: "ceramic", ...years });
@@ -118,10 +122,47 @@ it("film and ceramic on one visit give two warranties; a different film gives no
     await next(auth, ref.id);
     await db.collection("invoices").doc(uid("inv")).set({ id: "i", tenantId: TENANT, jobId: ref.id, customerId, status: "issued", total: 1 });
     await next(auth, ref.id, { recordedWorkRevision: 1 });
-    return (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => `${d.data()["serviceName"]} ${d.data()["productBatchNumber"]}`).sort();
+    return (await db.collection("warranties").where("jobId", "==", ref.id).get()).docs.map((d) => `${d.data()["serviceName"]} ${d.data()["productBatchNumber"]} ${d.data()["warrantyLabel"]}`).sort();
   };
-  expect(await run("NAR E190")).toEqual(["Kovalent Graphene null", "NAR E190 R-204"]);
-  expect(await run("Another film")).toEqual(["Kovalent Graphene null"]);
+  expect(await run("NAR E190")).toEqual(["Kovalent Graphene null 3 years", "NAR E190 R-204 3 years"]);
+  expect(await run("Another film")).toEqual(["Another film R-204 Paint protection film", "Kovalent Graphene null 3 years"]);
+});
+
+it("ceramic on its own, no years saved: ready fills the record, handover makes the card, Office adds the years once", async () => {
+  const s = await seedStudio([{ id: "ppf-1", bayType: "protection" }]);
+  const coat = await seedService("protection", 60, "Koch Chemie Ceramic Body Cb0.01", { category: "ceramic" });
+  const auth = studioAuth(uid("staff"), s.studioId), admin = { uid: uid("admin"), token: { role: "admin", tenantId: TENANT, studioId: null } };
+  const years = (jobId: string, input: object, by: object = admin) => setWarrantyTerm.run({ data: { jobId, lineId: "booked-0", ...input }, auth: by } as never) as Promise<{ warrantyId: string | null; remembered: boolean }>;
+  const visit = async (time: string, oldReady = false, who?: { customerId: string; vehicle: Vehicle }) => {
+    const { booking, customerId } = await bookCart([coat], s.studioId, futureDate(), time, who), ref = await jobOf(booking.id);
+    // A car made ready before this release has no record at all: handover makes it.
+    await ref.update({ status: oldReady ? "READY_FOR_DELIVERY" : "QUALITY_CHECK", paymentStatus: "paid" });
+    if (!oldReady) await next(auth, ref.id);
+    await db.collection("invoices").doc(uid("inv")).set({ id: "i", tenantId: TENANT, jobId: ref.id, customerId, status: "issued", total: 1 });
+    return ref;
+  };
+  const who = await seedCustomer(), first = await visit("11:00", false, who);
+  expect((await data(first)).fitted).toMatchObject({ "booked-0": { name: coat.name, kind: "ceramic", area: "full_body", replaces: null } });
+  await next(auth, first.id);
+  const card = async (id: string) => (await db.collection("warranties").doc(id).get()).data()!;
+  expect(await card(first.id)).toMatchObject({ serviceName: coat.name, kind: "ceramic", term: null, endDate: null, warrantyLabel: "Ceramic coating" });
+  await expect(years(first.id, { value: 3, unit: "years" }, auth)).rejects.toMatchObject({ code: "permission-denied" });
+  expect(await years(first.id, { value: 3, unit: "years" })).toEqual({ warrantyId: first.id, remembered: true });
+  expect(await card(first.id)).toMatchObject({ warrantyLabel: "3-year warranty", term: { value: 3, unit: "years", by: "studio" }, endDate: expect.any(String) });
+  // A slip is put right the same day; later the years only get longer. The product's own page is not touched.
+  await years(first.id, { value: 2, unit: "years" });
+  await db.collection("warranties").doc(first.id).update({ termAt: "2026-01-01T00:00:00.000Z" });
+  await expect(years(first.id, { value: 1, unit: "years" })).rejects.toThrow("longer, not shorter");
+  await years(first.id, { value: 3, unit: "years" });
+  expect((await card(first.id))["warrantyLabel"]).toBe("3-year warranty");
+  expect((await db.collection("services").doc(coat.id).get()).data()!["updatedAt"]).toBe(coat.updatedAt);
+
+  // The next car needs nobody: the years are known, and the new coat takes the place of the old one on the car's record.
+  const second = await visit("15:00", true, who);
+  await next(auth, second.id);
+  expect(await card(second.id)).toMatchObject({ warrantyLabel: "3-year warranty" });
+  const records = (await db.collection(`vehicles/${who.vehicle.id}/protections`).get()).docs.map((d) => d.data());
+  expect(records.map((r) => [r["lifecycle"], r["provider"], r["warrantyYears"]]).sort()).toEqual([["current", coat.name, 3], ["superseded", coat.name, null]]);
 });
 
 it("a free check: the customer picks the time, nothing is billed, no new warranty, and one is open at a time", async () => {

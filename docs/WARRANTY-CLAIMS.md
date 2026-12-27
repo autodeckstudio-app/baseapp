@@ -3,6 +3,10 @@
 Status: UNCONFIRMED. These were web-researched, not supplied by the owner. Confirm each against the official
 brand page before launch, then record the confirmation date here. Displayed values are unchanged.
 
+The maker's years live in `packages/core/src/maker-warranty.json`. Since Dec 2026 they are also printed on the warranty
+card at handover, after the years saved on the product itself and unless Office picked other years. A product with none
+of these says so, and Office picks the years once.
+
 ## A. Seeded menu (packages/core/src/menu.ts). Source: working market-study placeholders, no brand page cited
 | Card | Shown | Where |
 | --- | --- | --- |

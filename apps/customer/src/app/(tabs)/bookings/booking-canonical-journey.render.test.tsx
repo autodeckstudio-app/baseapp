@@ -1,3 +1,4 @@
+vi.mock('../../../lib/warranty-service',()=>({listenToVehicleWarranties:()=>()=>undefined}));
 vi.mock('react-native',async(load)=>({...await load<any>(),AppState:{currentState:'active',addEventListener:()=>({remove:()=>{}})},TextInput:(p:any)=>React.createElement('input',p)}));
 vi.mock("@react-native-async-storage/async-storage", () => ({
   default: {

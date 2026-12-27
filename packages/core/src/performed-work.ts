@@ -1,5 +1,6 @@
 // Review-only shared contract. No Firestore writes, warranty issuance, payment or permission grants.
 // A purchased or approved item is context, not evidence of performed work.
+import{isPaintProtection}from'./paint-protection.js';
 export type WorkScope={tenantId:string;studioId:string;jobId:string;vehicleId:string;customerId:string};
 export type WorkLine={id:string;serviceId:string;productId:string|null;title:string;source:'booked'|'approved_extra';approvalId:string|null;approvalStatus:'approved'|null};
 export type WorkFact={lineId:string;action:'service'|'install'|'replace'|'remove';productId:string|null;productKind?:string|null;coverage:string|null;targetId:string|null;targetRevision:number|null;performedBy:string;performedAt:string;qcBy:string|null;qcAt:string|null;warranty:{kind:'none';reviewedBy:string}|{kind:'terms';id:string;version:number}|{kind:'unknown'}};
@@ -16,7 +17,7 @@ export type ProtectionTargetRecord={id:string;tenantId:string;vehicleId:string;c
  * revision, so it fails closed. The studio identity comes from the job the
  * review runs against, because Protection records carry no studio field. */
 export function protectionLifecycleTarget(p:ProtectionTargetRecord,studioId:string):LifecycleTarget{
- return{id:p.id,revision:p.revision===null||p.revision===undefined?0:typeof p.revision==='number'&&Number.isInteger(p.revision)&&p.revision>=0?p.revision:-1,productId:typeof p.provider==='string'&&p.provider.trim()?p.provider:null,productKind:p.kind==='ppf'||p.kind==='ceramic'?p.kind:null,coverage:typeof p.coverage==='string'&&p.coverage.trim()?p.coverage:null,current:(p.lifecycle??'current')==='current',scope:{tenantId:p.tenantId,studioId,jobId:typeof p.installedByJobId==='string'?p.installedByJobId:'',vehicleId:p.vehicleId,customerId:p.customerId}};
+ return{id:p.id,revision:p.revision===null||p.revision===undefined?0:typeof p.revision==='number'&&Number.isInteger(p.revision)&&p.revision>=0?p.revision:-1,productId:typeof p.provider==='string'&&p.provider.trim()?p.provider:null,productKind:isPaintProtection(p.kind)?p.kind:null,coverage:typeof p.coverage==='string'&&p.coverage.trim()?p.coverage:null,current:(p.lifecycle??'current')==='current',scope:{tenantId:p.tenantId,studioId,jobId:typeof p.installedByJobId==='string'?p.installedByJobId:'',vehicleId:p.vehicleId,customerId:p.customerId}};
 }
 export type WorkIssue={lineId:string|null;code:string;message:string};
 const same=(a:WorkScope,b:WorkScope)=>Object.keys(a).every(k=>a[k as keyof WorkScope]===b[k as keyof WorkScope]);

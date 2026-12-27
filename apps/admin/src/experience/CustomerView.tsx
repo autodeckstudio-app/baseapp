@@ -4,7 +4,7 @@
 // Anything that changes something opens in the side panel (customer-panels.tsx).
 import { useState, type ReactNode } from "react";
 import { orderWord } from "./booking-needs";
-import { needsNewTime, noTimeYet, orderOnItsWay, carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
+import { warrantyView, needsNewTime, noTimeYet, orderOnItsWay, carLook, type AuditLog, type Booking, type Customer, type Invoice, type Membership, type Notification, type Payment, type Protection, type Service, type ServiceJob, type Vehicle, type Warranty } from "@autodeck/core";
 import { customerServiceBalance } from "../lib/customer-money-summary";
 import { formatDate, formatDateTime, formatPaise, formatPlate, studioToday } from "../lib/format";
 import { methodLabel, statusLabel } from "../lib/status-label";
@@ -141,7 +141,7 @@ export function CustomerView(p: Props) {
               </Rows>
             ) : <Note title="Not a member" />}
           </Sec>
-          {d.warranties.length ? <Sec title="Warranties"><Rows>{d.warranties.map((w) => <Row key={w.id} title={w.warrantyLabel} end={w.endDate ? `Till ${formatDate(w.endDate)}` : "No end date"} tone="plain" />)}</Rows></Sec> : null}
+          {d.warranties.length ? <Sec title="Warranties"><Rows>{d.warranties.map((w) => <Row key={w.id} title={w.serviceName} sub={warrantyView(w).covered} end={w.revokedAt ? "Cancelled" : w.endDate ? `Till ${formatDate(w.endDate)}` : `From ${formatDate(w.startDate)}`} tone="plain" />)}</Rows></Sec> : null}
           {p.archivedCars?.length && p.onRestoreCar ? (
             <Fold title={`Hidden cars, ${p.archivedCars.length}`}>
               <Rows>{p.archivedCars.map((v) => <Row key={v.id} onPress={() => { if (!back.busy) void back.run(() => p.onRestoreCar!(v.id), "The car is back."); }} title={carName(v)} sub={formatPlate(v.registrationNumber ?? "")} end="Bring back" />)}</Rows><Said said={back.said} />
