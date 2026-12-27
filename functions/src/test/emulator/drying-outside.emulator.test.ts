@@ -75,7 +75,8 @@ describe("booking", () => {
   });
   it("a new day moves the going-home day with it, and never onto a closed day", async () => {
     await seed(1);
-    const friday = nextWeekday(5), who = await owner();
+    // A week further on, so the first day is never inside the 24 hours in which the app refuses a change.
+    const friday = shift(nextWeekday(5), 7), who = await owner();
     const b = await book(shift(friday, -4), who);
     const moved = (await rescheduleBooking.run({ data: { bookingId: b.id, newDate: friday, newTime: "09:00", idempotencyKey: uid("idem") }, auth: customer(who.id) } as never)) as { booking: Booking };
     expect(moved.booking.stay).toEqual({ days: 2, until: shift(friday, 3) }); // Sunday is closed, so Monday
