@@ -123,6 +123,16 @@ export class RazorpayProvider implements PaymentProvider {
     };
   }
 
+  async listOrderPayments(providerOrderId: string): Promise<Array<{ id: string; status: string; amount: number; currency: string }>> {
+    // GET /v1/orders/:id/payments. Read only. An unknown order holds no money; any other failure must throw, never read as "not paid".
+    const response = await fetch(`${this.baseUrl}/orders/${encodeURIComponent(providerOrderId)}/payments`, { headers: { Authorization: this.authHeader } });
+    if (response.status === 404) return [];
+    if (!response.ok) throw new Error(`Razorpay listOrderPayments failed: ${response.status}`);
+    const body = (await response.json()) as { items?: Array<{ id: string; status: string; amount: number; currency: string }> };
+    if (!Array.isArray(body.items)) throw new Error("Razorpay listOrderPayments: unexpected answer");
+    return body.items.map(({ id, status, amount, currency }) => ({ id, status, amount, currency }));
+  }
+
   verifyWebhookSignature(params: VerifyWebhookParams): boolean {
     // An unset secret must never validate: HMAC with an empty key is guessable.
     if (!this.webhookSecret || !params.signature) return false;

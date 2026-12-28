@@ -20,7 +20,7 @@ every ZZ-QA suite below. Browser results: see `run-results.md`.
 | A Catalogue | Admin live list agrees with the published menu for every service | yes, emulator | Pass |
 | A Catalogue | Tile price equals price charged, every car size, as customer, staff and admin | yes, emulator | Pass (4 sizes) |
 | A Catalogue | Size-priced services have a price for every size (fixed-price PPF excluded) | yes, emulator | Pass |
-| A Catalogue | A direct admin price edit is refused (must go through Review and publish) | yes, emulator | Pass |
+| A Catalogue | A direct admin price edit is refused (must go through `saveServices`) | yes, emulator | Pass |
 | A Catalogue | Brake, tyre, oil and filter sub-options | no | Not run: the catalogue copy in the repo (19 Nov) has none; needs today's live catalogue (gap G10) |
 | B Price edit | Staff raises one job: catalogue and a second job on the same service unchanged | yes, emulator | Pass |
 | B Price edit | Price down with a reason before payment; payment charges the new total | yes, emulator | Pass |

@@ -51,6 +51,7 @@ export type RateLimitAction =
   | "payment.initiate"
   | "payment.createOrder"
   | "payment.verify"
+  | "payment.clear"
   | "payment.confirmMock"
   | "payment.confirmManual"
   | "payment.refund"
@@ -229,6 +230,7 @@ const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "payment.initiate": { limit: 10, windowMs: 60_000 },
   "payment.createOrder": { limit: 10, windowMs: 60_000 },
   "payment.verify": { limit: 20, windowMs: 60_000 },
+  "payment.clear": { limit: 60, windowMs: 60_000 },
   "payment.confirmMock": { limit: 60, windowMs: 60_000 },
   "payment.confirmManual": { limit: 60, windowMs: 60_000 },
   "payment.refund": { limit: 30, windowMs: 60_000 },

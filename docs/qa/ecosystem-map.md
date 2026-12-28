@@ -72,7 +72,7 @@ Status words used below:
 | Payments and refunds | `/payments` | confirm UPI, refunds | `confirmManualPayment`, `initiateRefund`, `settleManualRefund` |
 | Customers | `/customers`, `/customers/[id]` | cars, documents, notifications | `updateVehicle`, `createVehicle` |
 | Memberships | `/memberships` | plans, sell, upgrade, refund | `createMembershipPlan`, `adminUpgradeMembership`, `cancelMembership` |
-| Pricing and catalogue | `/services`, `/menu`, `/garage-prices` | drafts, Review and publish | `saveCatalogueDraft`, `publishManagedCatalogue` |
+| Pricing and catalogue | `/services`, `/menu`, `/garage-prices` | Save, live at once | `saveServices` |
 | Inventory | `/inventory` | items, stock moves | `addInventoryItem`, `recordInventoryTxn` |
 | Reports | `/daily-close`, `/reports` | office report, money | `getOfficeReport`, `getAccountantMoney` |
 | Daily close | `/daily-close` | close the day | `getDailyClose`, `performDailyClose` |
@@ -300,6 +300,7 @@ Generated from the source (`httpsCallable(functions, "<name>")`).
 | `reviewStaffDocument` | yes |  |  |
 | `reviewVisitService` | yes |  |  |
 | `saveCatalogueDraft` | yes |  |  |
+| `saveServices` | yes |  |  |
 | `sendCustomerMessage` | yes |  |  |
 | `setBookingQuote` | yes |  |  |
 | `setCarLeadStatus` | yes |  |  |

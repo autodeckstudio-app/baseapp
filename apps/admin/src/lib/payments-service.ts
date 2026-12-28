@@ -47,6 +47,19 @@ export async function confirmReceivedPayment(payment: Pick<Payment, "id" | "memb
   await fn({ paymentId: payment.id });
 }
 
+/** What the server found: money that did arrive is saved as paid, the rest leaves the list. */
+const CLEARED: Record<string, string> = {
+  paid: "The money did come. It is saved as paid.",
+  closed: "Cleared. No money had come.",
+  waiting: "Someone may be paying right now. Nothing is changed. Try again in a few minutes.",
+  review: "Money came, but it does not match. Look in Razorpay before you do anything.",
+  done: "This one was already settled.",
+};
+export async function clearPayment(payment: Pick<Payment, "id">): Promise<string> {
+  const fn = httpsCallable<{ paymentId: string }, { result: string }>(functions, "clearPayment");
+  return CLEARED[(await fn({ paymentId: payment.id })).data.result] ?? "Done.";
+}
+
 type InitiateRefundInput = { paymentId: string; reason: string };
 type InitiateRefundOutput = { paymentId?: string; refunded?: boolean; providerRefundId?: string | null; awaitingSecondApproval?: boolean; requestId?: string; message?: string };
 

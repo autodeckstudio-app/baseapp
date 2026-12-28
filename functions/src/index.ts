@@ -76,6 +76,8 @@ export { createCheckoutOrder } from "./functions/payment/createCheckoutOrder.js"
 export { verifyCheckoutPayment } from "./functions/payment/verifyCheckoutPayment.js";
 export { confirmPaymentMock } from "./functions/payment/confirmPaymentMock.js";
 export { recordManualPayment } from "./functions/payment/recordManualPayment.js";
+export { saveServices } from "./functions/service/saveServices.js";
+export { clearPayment } from "./functions/payment/clearPayment.js";
 export { confirmManualPayment } from "./functions/payment/confirmManualPayment.js";
 export { initiateRefund } from "./functions/payment/initiateRefund.js";
 export { settleManualRefund } from "./functions/payment/settleManualRefund.js";
