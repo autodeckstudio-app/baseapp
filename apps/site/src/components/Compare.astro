@@ -1,0 +1,13 @@
+---
+// Four protections side by side. A phone shows one at a time and remembers the row you were reading.
+import { COMPARE, WAYS } from "../data/compare";
+import { SERVICE_PAGES } from "../data/service-pages";
+interface Props { on?: string }
+const { on = "Ceramic" } = Astro.props;
+const href = (way: string) => `/services/${SERVICE_PAGES.find((p) => p.name === way)!.slug}`;
+---
+<div data-compare>
+  <div class="pick" role="group" aria-label="Choose a protection">{WAYS.map((w) => <button type="button" data-way={w} aria-pressed={String(w === on)}>{w}</button>)}</div>
+  <table class="compare"><thead><tr><td></td>{WAYS.map((w) => <th scope="col"><a href={href(w)}>{w}</a></th>)}</tr></thead>
+    <tbody>{COMPARE.map((r) => <tr><th scope="row">{r.ask}</th>{r.says.map((s, i) => <td data-of={WAYS[i]} class:list={{ on: WAYS[i] === on }}>{s}</td>)}</tr>)}</tbody></table>
+</div>

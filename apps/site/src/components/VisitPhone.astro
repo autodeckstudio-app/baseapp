@@ -1,0 +1,25 @@
+---
+// A visit, step by step, on the phone you would hold. The stage names are the app's own.
+import BookButton from "./BookButton.astro";
+import { monogramSvg } from "../../../../packages/ui/src/theme/logo";
+import { site } from "../../../../packages/ui/src/tokens/site";
+import { VISIT_STEPS } from "../data/visit-steps";
+interface Props { first?: boolean }
+const { first = false } = Astro.props;
+const start = VISIT_STEPS[0];
+---
+<section class:list={["visit", { first }]} id="day" data-visit data-tone="steel"><div class="wrap">
+  <div class="visit-words">
+    {first ? <><h1>Your car’s visit, on your phone</h1><p>It opens in your browser. Nothing to download first.</p></> : <h2>You can watch your <span data-car-word>car</span> from anywhere</h2>}
+    <ol class="stages">{VISIT_STEPS.map((s, i) => <li><button type="button" data-step={i} data-screen={s.screen} data-sub={s.sub} data-done={s.done} aria-pressed={String(i === 0)}><b>{s.name}</b><span>{s.line}</span></button></li>)}</ol>
+    <BookButton path={first ? "/" : undefined} text={first ? "Open the app" : undefined} />
+  </div>
+  <div class="phone" role="img" aria-label="Example of the AutoDeck app during a visit"><div class="glass">
+    <Fragment set:html={monogramSvg(site.coal, 30)} />
+    <b data-screen-title>{start.screen}</b>
+    <img src="/pictures/side/creta-white-side.webp" alt="" width="420" height="150" loading="lazy" data-my-side />
+    <i class="meter"><i data-screen-meter style={`transform:scaleX(${start.done / 100})`}></i></i>
+    <p data-screen-sub>{start.sub}</p>
+  </div></div>
+</div>
+<script>import "../scripts/visit";</script></section>

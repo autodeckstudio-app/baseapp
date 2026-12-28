@@ -1,0 +1,5 @@
+---
+interface Props { file: string; alt?: string; at?: string; first?: boolean; width?: number; height?: number; class?: string }
+const { file, alt = "", at, first = false, width = 1000, height = 900, class: name } = Astro.props;
+---
+<img class={name} src={`/pictures/real/${file}.webp`} alt={alt} width={width} height={height} loading={first ? "eager" : "lazy"} fetchpriority={first ? "high" : undefined} decoding="async" style={at && `object-position:${at}`} />

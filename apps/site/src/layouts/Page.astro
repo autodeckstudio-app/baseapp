@@ -1,14 +1,15 @@
 ---
-import "../styles/site.css";
-import "../styles/story.css";
+import "../styles/base.css";
+import "../styles/home.css";
+import "../styles/pages.css";
 import SiteNav from "../components/SiteNav.astro";
 import CarPicker from "../components/CarPicker.astro";
-import Icon from "../components/Icon.astro";
 import { LOGO_HORIZONTAL_ON_DARK_SVG } from "../../../../packages/ui/src/theme/logo";
-import { stage, stageArt } from "../../../../packages/ui/src/tokens/stage";
-import { APP, CITY, HOURS, INSTAGRAM, PHONE, PHONE_TEXT, SITE, STREET } from "../data/studio";
-interface Props { title: string; description: string; /** What the main button at the top opens in the app. */ bookPath?: string; schema?: object[]; index?: boolean }
-const { title, description, bookPath = "/catalogue", schema = [], index = true } = Astro.props;
+import { site, type SiteTone } from "../../../../packages/ui/src/tokens/site";
+import { stageArt } from "../../../../packages/ui/src/tokens/stage";
+import { CITY, HOURS, INSTAGRAM, PHONE, PHONE_TEXT, SITE, STREET } from "../data/studio";
+interface Props { title: string; description: string; /** What Book in the bar opens in the app. */ bookPath?: string; schema?: object[]; index?: boolean; /** Colours of the background, from the top of the page to its end. */ tones?: readonly [SiteTone, SiteTone] }
+const { title, description, bookPath = "/catalogue", schema = [], index = true, tones = ["graphite", "steel"] } = Astro.props;
 const live = process.env.VERCEL_ENV === "production" && index;
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", SITE).href;
 const image = `${SITE}/assets/og.jpg`;
@@ -19,8 +20,10 @@ const business = {
   openingHoursSpecification: HOURS.map((h) => ({ "@type": "OpeningHoursSpecification", dayOfWeek: days[h.dayOfWeek], opens: h.open, closes: h.close })),
   sameAs: [INSTAGRAM],
 };
-// Colours come from the brand tokens the app uses.
-const root = `:root{${Object.entries(stage).map(([k, v]) => `--${k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}:${v}`).join(";")};--floor:${stageArt.floor};--floor-edge:${stageArt.floorEdge};--panel-edge:${stageArt.panelEdge};--water:${stageArt.water};--foam:${stageArt.foam};--steel:${stageArt.steel};--film:${stageArt.film};--lacquer:${stageArt.lacquer};--fill:${stageArt.fill}}`;
+// Colours come from the brand tokens, so the website never keeps its own copy.
+const kebab = (k: string) => k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+const root = `:root{${Object.entries(site).map(([k, v]) => `--${kebab(k)}:${v}`).join(";")};${(["water", "foam", "steel", "film", "lacquer"] as const).map((k) => `--${k}:${stageArt[k]}`).join(";")}}`;
+const more = [["The app", "/app"], ["Guides", "/guides"], ["Questions", "/faq"], ["Store", "/shop"], ["Cars for sale", "/cars"], ["Instagram", INSTAGRAM], ["Terms", "/terms"], ["Privacy", "/privacy"], ["Credits", "/credits"]];
 ---
 <!doctype html>
 <html lang="en">
@@ -30,7 +33,7 @@ const root = `:root{${Object.entries(stage).map(([k, v]) => `--${k.replace(/[A-Z
   <title>{title}</title>
   <meta name="description" content={description} />
   <meta name="robots" content={live ? "index, follow" : "noindex, nofollow"} />
-  <meta name="theme-color" content={stage.deep} />
+  <meta name="theme-color" content={site.floor} />
   <link rel="canonical" href={canonical} />
   <meta property="og:title" content={title} />
   <meta property="og:description" content={description} />
@@ -48,23 +51,16 @@ const root = `:root{${Object.entries(stage).map(([k, v]) => `--${k.replace(/[A-Z
   <script type="application/ld+json" set:html={JSON.stringify(business)} />
   {schema.map((s) => <script type="application/ld+json" set:html={JSON.stringify(s)} />)}
 </head>
-<body>
+<body data-tones={tones.join(" ")}>
   <a class="skip" href="#content">Skip to content</a>
-  <header class="top">
-    <a class="logo" href="/" aria-label="AutoDeck home" set:html={LOGO_HORIZONTAL_ON_DARK_SVG} />
-    <SiteNav />
-    <a class="button light small" data-app={bookPath} href={APP + bookPath}>Book</a>
-  </header>
+  <SiteNav bookPath={bookPath} />
   <main id="content"><slot /></main>
-  <footer class="foot">
-    <div class="wide foot-row">
-      <p>AutoDeck, {STREET}, {CITY}</p>
-      <nav aria-label="More"><a href="/studio">The studio</a><a href="/work">Our work</a><a href="/guides">Guides</a><a href="/app">The app</a><a href="/faq">Questions</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/credits">Credits</a></nav>
-      <span class="foot-icons"><a class="round" href={`tel:${PHONE}`} aria-label={`Call ${PHONE_TEXT}`}><Icon name="call" /></a><a class="round" href={INSTAGRAM} aria-label="AutoDeck on Instagram" rel="noopener"><Icon name="instagram" /></a></span>
-    </div>
-  </footer>
+  <footer><div class="wrap">
+    <a class="foot-logo" href="/" aria-label="AutoDeck, home" set:html={LOGO_HORIZONTAL_ON_DARK_SVG} />
+    <nav aria-label="More">{more.map(([name, href]) => <a href={href} rel={href.startsWith("http") ? "noopener" : undefined}>{name}</a>)}</nav>
+  </div></footer>
   <CarPicker />
-  <div id="icons" hidden><Icon name="proceed" size={18} /><Icon name="check" size={18} /></div>
-  <script>import "../scripts/site";</script>
+  <script>import "../scripts/background";
+  import "../scripts/site";</script>
 </body>
 </html>

@@ -5,7 +5,7 @@ import type { PickedCar } from "./links";
 
 export interface MyCar { make: string; model: string; year?: number; paint: CarPaint; /** False while we only show an example. */ picked: boolean }
 const KEY = "autodeck.myCar.v1";
-export const EXAMPLE: MyCar = { make: "Hyundai", model: "Creta", paint: "red", picked: false };
+const EXAMPLE: MyCar = { make: "Hyundai", model: "Creta", paint: "white", picked: false };
 const listeners = new Set<(car: MyCar, before: MyCar) => void>();
 
 function saved(): MyCar | null {
@@ -27,6 +27,6 @@ export function setMyCar(next: Partial<MyCar>): void {
 }
 export const onMyCar = (f: (car: MyCar, before: MyCar) => void): void => { listeners.add(f); };
 export const lookOf = (car: MyCar): CarLook => carLook({ make: car.make, model: car.model, year: car.year ?? null, color: car.paint });
-export const paintName = (paint: CarPaint): string => paint[0]!.toUpperCase() + paint.slice(1);
+const paintName = (paint: CarPaint): string => paint[0]!.toUpperCase() + paint.slice(1);
 /** Only a car the visitor picked goes to the app, never our example. */
 export const carForApp = (car: MyCar): PickedCar | null => (car.picked ? { make: car.make, model: car.model, colour: paintName(car.paint) } : null);
