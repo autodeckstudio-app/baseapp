@@ -7,7 +7,7 @@ import Building from "../components/Building.astro";
 import VisitPhone from "../components/VisitPhone.astro";
 import FindUs from "../components/FindUs.astro";
 import BookButton from "../components/BookButton.astro";
-import { AREAS, kindsOf, pagesOf } from "../data/service-pages";
+import { AREAS, AREA_LINES, kindsOf, pagesOf } from "../data/service-pages";
 import { jobOf } from "../data/real-work";
 import { SEEN_CARS } from "../data/seen-cars";
 import { servicesPath } from "../lib/links";
@@ -43,7 +43,7 @@ const cars = SEEN_CARS.filter((c) => c.year !== 2022), work = ["carbon", "calipe
     <div class="need" data-need>
       {AREAS.map((area, i) => { const list = pagesOf(area), page = list[0]!, app = servicesPath(page.home), href = `/services/${page.slug}`; return (
         <div class="item">
-          <button type="button" class="pane" style={`grid-column:${i + 1};--x:${strips[area][1]}`} aria-expanded="false" aria-controls={`for-${area}`}><Photo file={strips[area][0]} /><b>{area}</b></button>
+          <button type="button" class="pane" style={`grid-column:${i + 1};--x:${strips[area][1]}`} aria-expanded="false" aria-controls={`for-${area}`}><Photo file={strips[area][0]} /><b>{area}</b><small>{AREA_LINES[area]}</small></button>
           <div class="opts" id={`for-${area}`}><div data-menu-of={area === "Wash" ? "wash" : undefined}>
             {list.length > 1 ? list.map((p) => <Option name={p.name} line={p.line} href={`/services/${p.slug}`} app={servicesPath(p.home, p.family)} kind={p.kinds[0]} />)
               : page.asks ? page.asks.map((a) => <Option {...a} href={href} app={app} />)

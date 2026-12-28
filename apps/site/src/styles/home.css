@@ -39,7 +39,8 @@
 .pane { position: relative; display: block; width: 100%; background: var(--frame); overflow: hidden; text-align: left; }
 .pane img { position: absolute; max-width: none; object-fit: cover; }
 .pane::after { content: ""; position: absolute; inset: auto 0 0; height: 130px; background: linear-gradient(transparent, rgba(11, 11, 12, .72)); }
-.pane b { position: absolute; z-index: 1; left: 18px; bottom: 16px; font: 600 19px/1.2 var(--head); letter-spacing: -.01em; }
+.pane b { position: absolute; z-index: 1; left: 18px; bottom: 16px; font: 500 28px/1.1 var(--head); letter-spacing: -.035em; }
+.pane small { display: none; }
 @media (max-width: 799.9px) {
   .choose { padding-inline: 0; }
   .choose > h2 { padding-inline: var(--side); margin-bottom: 20px; }
@@ -49,12 +50,14 @@
   .mine { display: grid; justify-items: center; }
   .dots { margin-top: 4px; }
   .need { display: grid; gap: 2px; }
-  .pane { height: 88px; transition: height .5s var(--ease); }
+  .pane { height: 96px; transition: height .5s var(--ease); }
   .pane img { left: 0; width: 100%; height: 300px; top: 50%; margin-top: -150px; transition: transform .5s var(--ease); }
   .on > .pane { height: 300px; }
-  .pane[aria-expanded="false"]::after { inset: 0; height: auto; background: linear-gradient(90deg, rgba(11, 11, 12, .72), rgba(11, 11, 12, .05) 70%); }
-  .pane b { bottom: auto; top: 50%; transform: translateY(-50%); left: var(--side); }
-  .on > .pane b { top: auto; bottom: 16px; transform: none; }
+  .pane[aria-expanded="false"]::after { inset: 0; height: auto; background: linear-gradient(90deg, rgba(11, 11, 12, .88), rgba(11, 11, 12, .66) 45%, rgba(11, 11, 12, .05) 85%); }
+  .pane b { left: var(--side); bottom: 42px; transition: transform .5s var(--ease); }
+  .pane small { position: absolute; z-index: 1; left: var(--side); bottom: 21px; display: block; font: 400 13.5px/1.3 var(--text); color: rgba(255, 255, 255, .78); transition: opacity .3s; }
+  .on > .pane b { transform: translateY(24px); }
+  .on > .pane small { opacity: 0; }
   .opts { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease); }
   .opts > div { overflow: hidden; visibility: hidden; padding-inline: var(--side); transition: visibility .5s; }
   .on > .opts { grid-template-rows: 1fr; }
@@ -72,11 +75,12 @@
   .need { grid-column: 1 / -1; display: grid; gap: 0 6px; grid-template-columns: var(--columns, minmax(0, 3.6fr) repeat(4, minmax(0, 1fr))); transition: grid-template-columns .65s var(--ease); }
   .item { display: contents; }
   .pane { grid-row: 1; height: min(500px, 48svh); }
+  .pane b { font-size: clamp(18px, 2vw, 30px); }
   .pane img { top: 0; height: 100%; width: min(46vw, 580px); left: 50%; transform: translateX(calc(-50% + var(--x, 0px))); transition: transform .65s var(--ease); }
   .on > .pane img { transform: translateX(-50%); }
   .item:first-child .pane { border-radius: 16px 0 0 16px; }
   .item:last-child .pane { border-radius: 0 16px 16px 0; }
-  .on > .pane::before { content: ""; position: absolute; z-index: 1; left: 18px; bottom: 46px; width: 22px; height: 3px; border-radius: 2px; background: var(--orange); }
+  .on > .pane::before { content: ""; position: absolute; z-index: 1; left: 18px; bottom: calc(clamp(18px, 2vw, 30px) + 28px); width: 22px; height: 3px; border-radius: 2px; background: var(--orange); }
   .opts { grid-row: 2; grid-column: 1 / -1; display: none; min-height: 176px; padding-top: 14px; }
   .on > .opts { display: block; }
   .opts > div { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
@@ -99,8 +103,9 @@
 .tell .out, .done .tell .in { opacity: 0; visibility: hidden; transform: translateY(10px); }
 .done .tell .out { opacity: 1; visibility: visible; transform: none; }
 @media (max-width: 799.9px) {
-  .frame { inset: 0 0 28%; }
-  .tell { position: absolute; inset: 68% var(--side) 0; }
+  .pin { --tall: min(72svh, 138vw); }
+  .frame { inset: 0 0 auto; height: var(--tall); }
+  .tell { position: absolute; inset: calc(var(--tall) - 4svh) var(--side) 0; }
   .t { left: 0; right: 0; }
 }
 @media (min-width: 800px) {

@@ -5,6 +5,8 @@ import type { ServiceHomeKey } from "../../../../packages/core/src/service-homes
 /** The five words Home starts with. */
 export const AREAS = ["Protect", "Detail", "Wash", "Repair", "Modify"] as const;
 export type Area = (typeof AREAS)[number];
+/** What each area holds, in a few words, under its name on Home. */
+export const AREA_LINES: Record<Area, string> = { Protect: "Ceramic, PPC, PPS, PPF", Detail: "Inside, lights and trim", Wash: "Foam, hand wash, vacuum", Repair: "Checks, battery, AC, wheels", Modify: "Colour film, wraps, sun film" };
 /** One step of the work, with a picture or a clip of it when we have one. */
 export interface Step { name: string; line: string; shot?: string }
 export interface ServicePage {

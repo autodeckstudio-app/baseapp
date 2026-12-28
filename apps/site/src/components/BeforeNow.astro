@@ -1,14 +1,13 @@
 ---
 // The building's own before and after. The handle says what to do; a keyboard moves it too.
 // "Now" is the studio's own design picture, the one the app shows. It is drawn, so it never goes on Our work.
-const sizes = "(min-width: 1184px) 1144px, 160vw";
+const sizes = "(min-width: 1184px) 1144px, 100vw";
 ---
-<div class="slide" data-slide style="--at:50%">
+<div class="slide" data-slide style="--at:50%"><div class="view">
   <img src="/pictures/real/now.webp" srcset="/pictures/real/now-s.webp 1000w, /pictures/real/now.webp 1600w" sizes={sizes} alt="AutoDeck in the evening: the sign lit, two cars inside, the garage and wash bays below" width="1600" height="696" loading="lazy" decoding="async" />
   <img class="was" src="/pictures/real/before.webp" srcset="/pictures/real/before-s.webp 1000w, /pictures/real/before.webp 1600w" sizes={sizes} alt="The same building before AutoDeck: closed shutters and an empty ramp" width="1600" height="696" loading="lazy" decoding="async" />
-  <span class="tape">before</span><span class="tape">now</span>
   <input type="range" min="0" max="100" value="50" aria-label="Slide between before and now" data-slide-input />
-</div>
+</div><span class="tape">before</span><span class="tape">now</span></div>
 <script>
   import { all, one } from "../lib/dom";
   for (const s of all("[data-slide]")) one<HTMLInputElement>("[data-slide-input]", s)!.addEventListener("input", (e) => s.style.setProperty("--at", `${(e.target as HTMLInputElement).value}%`));
