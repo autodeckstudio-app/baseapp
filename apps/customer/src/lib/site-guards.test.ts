@@ -62,7 +62,8 @@ describe("public site guards", () => {
     const base = readFileSync(join(site, "src/layouts/Page.astro"), "utf8");
     for (const p of ["privacy", "terms"]) {
       expect(existsSync(join(site, "src/pages", `${p}.astro`))).toBe(true);
-      expect(base).toContain(`href="/${p}"`);
+      // The footer list; apps/site/tests/build.test.mjs checks the built link on every page.
+      expect(base).toContain(`"/${p}"]`);
     }
   });
   it("keeps the neighbourhood name to the street address only (brand rule)", () => {
