@@ -1,6 +1,6 @@
 "use client";
 
-import { collection, query, where, orderBy, limit, doc, getDoc, onSnapshot, type Unsubscribe } from "firebase/firestore";
+import { collection, query, where, orderBy, limit, doc, getDoc, getDocs, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { db } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
 import type { Booking, ServiceJob, Payment, Invoice, ApprovalRequest, Customer, Vehicle, Service, QuoteDraft, RemovalTerms } from "@autodeck/core";
@@ -24,6 +24,19 @@ export function listenToBookings(
     limit(max),
   );
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Booking)), onError);
+}
+
+/** Cars still booked on one studio day, asked before that day is closed. */
+export async function carsBookedOn(tenantId: string, day: string): Promise<number> {
+  const from = Date.parse(`${day}T00:00:00+05:30`);
+  const snap = await getDocs(query(
+    collection(db, COLLECTIONS.bookings()),
+    where("tenantId", "==", tenantId),
+    where("scheduledAt", ">=", new Date(from).toISOString()),
+    where("scheduledAt", "<", new Date(from + 86_400_000).toISOString()),
+    orderBy("scheduledAt", "desc"),
+  ));
+  return snap.docs.filter((d) => ["PENDING", "CONFIRMED"].includes((d.data() as Booking).status)).length;
 }
 
 export function listenToBooking(

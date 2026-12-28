@@ -9,7 +9,7 @@ import type { NavIconName } from "./NavIcon";
 
 export type HomeCar = { id: string; title: string; plate: string; /** Its studio picture, see carLook. */ look: CarLook; /** The colour as written on the car's record. */ colour?: string | null };
 export type HomeService = { id: string; area: AreaKey; name: string; price: string };
-export type HomeReminder = { title: string; detail: string; chip: string; danger: boolean; /** Where it opens on the car's page. */ tab?: "protection" | "papers" };
+export type HomeReminder = { title: string; detail: string; chip: string; danger: boolean; /** Where it opens on the car's page. */ tab?: "protection" | "papers"; /** Opens its own page instead of the car's. */ open?: () => void };
 export type HomeLive = { kicker: string; title: string; detail: string; onPress: () => void; idle?: boolean; /** Expected ready time, shown only when set and still ahead. */ stays?: boolean; ready?: string | null; /** Minutes until then. */ minutes?: number | null; /** The studio marked it ready. */ done?: boolean; /** "on Friday", for the next visit. */ day?: string | null };
 export type HomeViewProps = {
   /** The one big line when nothing is live. */

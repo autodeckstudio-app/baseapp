@@ -727,7 +727,9 @@ export async function buildStaffAlerts(
       dedupeKey: `${log.id}-staff-${uid}`,
     }));
   } else if (log.action.startsWith("serviceQuote.")) {
-    const alert = quoteStaffAlert(log);
+    if (!quoteStaffAlert(log, "")) return [];
+    const q = (await db.collection(COLLECTIONS.serviceQuoteJourneys()).doc(log.entityId).get()).data() as QuoteJourney | undefined;
+    const alert = quoteStaffAlert(log, q?.scope.vehicleId ? await vehicleLabel(db, q.scope.vehicleId) : "car");
     if (!alert) return [];
     const uids = await staffUids(db, log, alert.to);
     // Nobody is alerted about their own step.
@@ -811,27 +813,26 @@ export function customerAsk(log: AuditLog): { title: string; body: string; entit
 type QuoteAlertTo = "office" | "floor" | "both";
 
 /** Who hears about each garage quote step (docs/GARAGE-QUOTES-PLAN.md). "office" is active admins, "floor" is staff at the quote's studio. */
-export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: string; body: string } | null {
-  const ref = log.entityId.slice(0, 8);
+export function quoteStaffAlert(log: AuditLog, car: string): { to: QuoteAlertTo; title: string; body: string } | null {
   const decision = log.metadata?.["decision"];
   const note = typeof log.metadata?.["note"] === "string" ? ` Note: ${String(log.metadata["note"])}` : "";
   switch (log.action) {
-    case "serviceQuote.requested": return { to: "office", title: "New quote request", body: `A customer asked for a price (quote ${ref}).` };
-    case "serviceQuote.confirm_inspection": return { to: "both", title: "Car coming for inspection", body: `A customer will bring the car in for a free inspection (quote ${ref}).` };
-    case "serviceQuote.draft": return { to: "office", title: "Garage quote to check", body: `Staff sent a quote after the inspection (quote ${ref}). Check it and send it to the customer.` };
-    case "serviceQuote.return_draft": return { to: "floor", title: "Quote sent back", body: `The office sent quote ${ref} back.${note}` };
+    case "serviceQuote.requested": return { to: "office", title: "New quote request", body: `A customer asked for a price for the ${car}.` };
+    case "serviceQuote.confirm_inspection": return { to: "both", title: "Car coming for inspection", body: `The customer brings the ${car} in for a free check.` };
+    case "serviceQuote.draft": return { to: "office", title: "Garage quote to check", body: `The team wrote a price for the ${car}. Check it and send it to the customer.` };
+    case "serviceQuote.return_draft": return { to: "floor", title: "Quote sent back", body: `The office sent the price for the ${car} back.${note}` };
     case "serviceQuote.answer":
-      if (decision === "accept") return { to: "both", title: "Customer said yes", body: `The customer said yes to quote ${ref} and will pick a time.` };
-      if (decision === "decline") return { to: "both", title: "Customer said no", body: `The customer said no to quote ${ref}. It stays in their quote history.` };
-      return { to: "both", title: "Customer wants an inspection", body: `The customer asked to show the car first (quote ${ref}).` };
+      if (decision === "accept") return { to: "both", title: "Customer said yes", body: `They want the work on the ${car}. The next step is with them.` };
+      if (decision === "decline") return { to: "both", title: "Customer said no", body: `They do not want the work on the ${car} at this price.` };
+      return { to: "both", title: "Customer wants an inspection", body: `They want to show us the ${car} first.` };
     case "serviceQuote.reopen":
-      return log.performedByRole === "customer" ? { to: "both", title: "Customer asked again", body: `The customer wants quote ${ref} again.` } : null;
+      return log.performedByRole === "customer" ? { to: "both", title: "Customer asked again", body: `They want the price for the ${car} again.` } : null;
     case "serviceQuote.office_answer":
-      return { to: "floor", title: decision === "accept" ? "Office recorded a yes" : "Office recorded a no", body: `The office recorded the customer's answer on quote ${ref}.${note}` };
+      return { to: "floor", title: decision === "accept" ? "Office recorded a yes" : "Office recorded a no", body: `The office saved the customer's answer for the ${car}.${note}` };
     case "serviceQuote.close": return log.performedByRole === "studio"
-      ? { to: "both", title: "Team said no", body: `The team said no to quote ${ref} after the check. The customer is told.` }
-      : { to: "floor", title: "Request closed", body: `The office closed quote ${ref}. No work on it.` };
-    case "serviceQuote.record_booking": return { to: "both", title: "Quote booked", body: `The customer booked a time for quote ${ref}.` };
+      ? { to: "both", title: "Team said no", body: `We cannot do the work on the ${car}. The customer is told.` }
+      : { to: "floor", title: "Request closed", body: `The office closed the price for the ${car}. No work on it.` };
+    case "serviceQuote.record_booking": return { to: "both", title: "Quote booked", body: `The customer picked a time for the ${car}.` };
     default: return null;
   }
 }

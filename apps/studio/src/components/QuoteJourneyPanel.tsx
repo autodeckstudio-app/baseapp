@@ -17,8 +17,9 @@ import {
   type QuoteJourney,
   type QuoteLineKind,
   type QuoteTimelineEntry,
+  GST_ENABLED,
 } from "@autodeck/core";
-import { ListRow, Panel, Quiet, TextLink, field } from "./floor-kit";
+import { ListRow, Panel, Quiet, TextLink, TickRow, field } from "./floor-kit";
 import { QuoteLines, type QuoteRow } from "./GarageQuotation";
 
 /** The staff view of a quote: the draft, the offer and the timeline, never the customer's copy. */
@@ -37,6 +38,7 @@ export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<QuoteRow[]>([]);
   const [findings, setFindings] = useState("");
+  const [mustOrder, setMustOrder] = useState(false);
   const [story, setStory] = useState(false);
   const [sayNo, setSayNo] = useState(false);
   const editing = open || (mayPrice && draft?.state === "returned");
@@ -46,6 +48,7 @@ export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: {
     if (!editing) return;
     setRows(draft?.lines.length ? draft.lines.map((l, i) => ({ key: i + 1, kind: l.kind, label: l.label, amount: String(l.amountPaise / 100) })) : [{ key: 1, kind: "part" as const, label: "", amount: "" }]);
     setFindings(draft?.findings ?? quote.findings ?? "");
+    setMustOrder(draft?.mustOrder === true);
   }, [editing, draft?.revision]);
 
   const parsed = useMemo(() => rows.map((r) => ({ kind: r.kind, label: r.label.trim(), amountPaise: rupeesToPaise(r.amount) ?? 0 })), [rows]);
@@ -58,12 +61,13 @@ export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: {
     <View style={{ gap: 14 }}>
       {draft?.returnNote ? <Panel><ListRow title="The office sent this back" sub={draft.returnNote} long /></Panel> : null}
 
-      {draft && !editing ? (
+      {draft && !editing && !(quote.offer && draft.state === "sent" && !writable) ? (
         <View style={{ gap: 10 }}>
           <Panel>
             <ListRow title="Our price" sub={draft.state === "with_office" ? "The office is checking it" : draft.state === "returned" ? "Change it and send it again" : "Sent to the customer"} />
             {lineRows(draft.lines)}
-            <ListRow title="Total" sub="Before GST" end={rupees(quoteDraftSubtotal(draft.lines))} tone="ink" />
+            {draft.mustOrder ? <ListRow title="We must order a part" /> : null}
+            <ListRow title="Total" sub={GST_ENABLED ? "Before GST" : undefined} end={rupees(quoteDraftSubtotal(draft.lines))} tone="ink" />
           </Panel>
           {writable && draft.state !== "returned" ? <Button label="Change price" variant="secondary" disabled={busy} onPress={() => setOpen(true)} /> : null}
         </View>
@@ -73,9 +77,10 @@ export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: {
         <View style={{ gap: 10 }}>
           <TextInput accessibilityLabel="What we found" multiline value={findings} onChangeText={setFindings} placeholder="What did you find? The customer reads this." placeholderTextColor={floor.soft} style={{ ...field, minHeight: 104, textAlignVertical: "top" }} />
           <QuoteLines rows={rows} setRows={setRows} input={field} />
-          <Panel><ListRow title="Total" sub="Before GST" end={rupees(quoteDraftSubtotal(parsed))} tone="ink" /></Panel>
+          <Panel><ListRow title="Total" sub={GST_ENABLED ? "Before GST" : undefined} end={rupees(quoteDraftSubtotal(parsed))} tone="ink" /></Panel>
+          <Panel><TickRow first on={mustOrder} label="We must order a part" onPress={() => setMustOrder((v) => !v)} /></Panel>
           {problem && rows.some((r) => r.label || r.amount) ? <Quiet>{problem}</Quiet> : null}
-          <Button label="Send to office" disabled={busy || !!problem} loading={busy} onPress={() => { setOpen(false); onCommand({ kind: "draft", draftRevision: draft?.revision ?? 0, lines: parsed, findings: findings.trim() }); }} />
+          <Button label="Send to office" disabled={busy || !!problem} loading={busy} onPress={() => { setOpen(false); onCommand({ kind: "draft", draftRevision: draft?.revision ?? 0, lines: parsed, findings: findings.trim(), ...(mustOrder ? { mustOrder: true } : {}) }); }} />
           {quote.phase === "inspection_arrived" ? <Button label="Send what we found, price later" variant="secondary" disabled={busy || !findings.trim()} onPress={() => { setOpen(false); onCommand({ kind: "findings", text: findings.trim() }); }} /> : null}
           {open ? <Button label="Cancel" variant="ghost" disabled={busy} onPress={() => setOpen(false)} /> : null}
         </View>

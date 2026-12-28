@@ -55,6 +55,14 @@ describe("active vehicle", () => {
     const vs = [car("v1", "2026-01-01T00:00:00Z"), car("v2", "2026-02-01T00:00:00Z", { deletedAt: "2026-03-01" }), car("v3", "2026-01-05T00:00:00Z")];
     expect(pickActiveVehicle(vs, "v2", [booking("CONFIRMED", "2026-09-30T00:00:00Z", "v1")], [])?.id).toBe("v1");
   });
+  it("opens on the car that waits for a yes, and names it when another car is chosen", () => {
+    const over = { vehicles: [car("v1"), car("v2")], bookings: [booking("CONFIRMED", undefined, "v2")], approvals: [approval("pending")] };
+    expect(projectCustomerHome(input(over)).activeVehicle?.id).toBe("v1");
+    const chosen = projectCustomerHome(input({ ...over, preferredVehicleId: "v2" }));
+    expect(chosen.activeVehicle?.id).toBe("v2");
+    expect(chosen.otherCarWaits).toMatchObject({ vehicle: { id: "v1" }, waits: { for: "yes", targetId: "a-pending" } });
+    expect(projectCustomerHome(input(over)).otherCarWaits).toBeUndefined();
+  });
   it("lists the rest as other vehicles", () => {
     const m = projectCustomerHome(input({ vehicles: [car("v1"), car("v2")], preferredVehicleId: "v1" }));
     expect(m.otherVehicles.map((v) => v.id)).toEqual(["v2"]);

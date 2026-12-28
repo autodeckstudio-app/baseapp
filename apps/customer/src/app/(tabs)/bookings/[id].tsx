@@ -9,12 +9,14 @@ import { cancellationErrorMessage } from "../../../lib/cancellation-error";
 import{verifyMyCustomerDocId}from'../../../lib/auth-service';
 import { bookingPayOutcomeMessage } from "../../../lib/native-pay-core";
 import { listOwnerKey } from "../../../lib/owner-key";
+import { useOnline } from "../../../lib/online";
+import { SavedCopyPanel } from "../../../ui/saved-copy";
 import { useMinuteNow } from "@autodeck/ui/clock";
 import { carLook, isToCollect, rulesOf, jobDuePaise, membershipCoveredLabel, nextVisitDay, visitTiming, customerTimingLine } from "@autodeck/core";
 import { formatDateShort } from "@autodeck/ui";
 import { ClubToday } from "../../../ui/ClubToday";
 import { manualRefundNotice } from "../../../lib/manual-refund-notice";
-import { orderWords } from "../../../lib/order-words";
+import { orderWords, pickBy } from "../../../lib/order-words";
 import { NextVisit } from "../../../ui/NextVisit";
 import { OrderSteps } from "../../../ui/OrderSteps";
 import { formatServiceTime } from "../../../lib/duration";
@@ -109,6 +111,9 @@ export default function BookingDetailScreen() {
   const [retryTick,setRetryTick] = useState(0);
   const [feedError,setFeedError] = useState<string|null>(null);
   const authB = useAuth();
+  // Back online: try the booking again by itself.
+  const online = useOnline();
+  useEffect(() => { if (online && feedError) setRetryTick((n) => n + 1); }, [online]);
   const[resolvedRoute,setResolvedRoute]=useState('');
   const [booking, setBooking] = useState<Booking | null>(null);
   const [walkIn, setWalkIn] = useState(false);
@@ -222,7 +227,7 @@ export default function BookingDetailScreen() {
   useEffect(()=>{let alive=true;setVerifiedOwner('');if(ownerKey&&job)void verifyMyCustomerDocId(job.customerId).then(ok=>{if(alive&&ok)setVerifiedOwner(ownerKey)}).catch(()=>{});return()=>{alive=false};},[ownerKey]);
   const ownerVerified=Boolean(ownerKey)&&verifiedOwner===ownerKey;
   useEffect(()=>{
-    if(!id||!booking||authB.status!=='ready'||booking.tenantId!==authB.claims.tenantId||listOwnerKey(authB)?.key!==booking.customerId||booking?.status!=='COMPLETED'||isMock)return;
+    if(!id||!booking||!ownerVerified||authB.status!=='ready'||booking.tenantId!==authB.claims.tenantId||listOwnerKey(authB)?.key!==booking.customerId||booking?.status!=='COMPLETED'||isMock)return;
     const edit=reviewEdits.current;let alive=true;
     void getReview(id,job?.id).then(r=>{if(alive&&r&&reviewEdits.current===edit){setStars(r.rating);setNote(r.comment);setRated(true);setReviewReply(r.officeReply?.text??null)}}).catch(()=>{});
     return()=>{alive=false};
@@ -368,7 +373,7 @@ export default function BookingDetailScreen() {
   const waitingLive=loading||(!isMock&&resolvedRoute!==id&&!feedError);
   const waitingStage=!waitingLive&&!feedError&&!jobRead&&!job&&!!peek?.job;
   if (waitingLive||waitingStage) return peek ? <QuickTrack booking={booking??peek.booking} job={peek.job} onBack={originBack} /> : <Loading label="Opening your booking" />;
-  if(feedError) return <Screen onBack={originBack}><Notice title="Can't load your booking" body={feedError} action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} /></Screen>;
+  if(feedError) return <Screen onBack={originBack}><Notice title="Can't load your booking" body={feedError} action={<Button icon="refresh" label="Retry" onPress={()=>setRetryTick(n=>n+1)}/>} />{authB.status==="ready"&&listOwnerKey(authB)?<SavedCopyPanel owner={`${authB.claims.tenantId}:${authB.user.uid}:${listOwnerKey(authB)?.key}`} only={id}/>:null}</Screen>;
   if (!booking) return <Screen onBack={originBack}><Notice title="Booking not found" body="It may have been removed, or the link is stale." /></Screen>;
 
   const missed = isBookingMissed(booking);
@@ -429,7 +434,7 @@ export default function BookingDetailScreen() {
   const carLine = [car ? `${car.make} ${car.model}` : (vehicleSnapshotLabel(booking.vehicleSnapshot) || "Your car"), car?.registrationNumber].filter(Boolean).join(", ");
   const look = carLook(car ?? booking.vehicleSnapshot);
   const showCode = !bookingClosed && !booking.droppedOffAt && !missed && !waits && !ordered && (!job || job.status === "PENDING_VEHICLE");
-  const hasFacts = booking.durationMinutes > 0 || job?.status === "STANDBY" || (job?.status === "READY_FOR_DELIVERY" && !job.visitId) || !!booking.notes?.trim()
+  const hasFacts = (booking.durationMinutes > 0 && !bookingClosed) || job?.status === "STANDBY" || (job?.status === "READY_FOR_DELIVERY" && !job.visitId) || !!booking.notes?.trim()
     || (!job?.visitId&&!bookingClosed&&!unconfirmedPreArrival&&showsPlannedEnd(vt?.phase) && !!ready);
   // Any payment on record, or one we could not read, always keeps the bill part and its "do not pay again" words on the page.
   // While the price waits for an answer its own card shows the lines and the total; the bill comes after the yes.
@@ -455,7 +460,7 @@ export default function BookingDetailScreen() {
     : bookingClosed ? { picture: "none", title: booking.status === "EXPIRED" ? "This one ran out" : "Cancelled", sub: neverTimed ? (booking.order ? "This was an order" : "Free check") : `${displayDate}, ${displayTime}`, main: again }
     : ordered ? { picture: "booked", title: ordered.title, sub: ordered.sub, ...(ordered.canPick ? { main: { label: "Pick a time", onPress: () => openReschedule() } } : resumeAllowed && booking.combinedPayment ? { main: { label: `Pay ${rupees(booking.combinedPayment.payNowPaise)}`, onPress: () => void resumePayment() } } : booking.status === "CONFIRMED" ? { main: { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } } : {}) }
     : booking.status === "PENDING" ? { picture: "booked", title: "Not confirmed yet", sub: `${displayDate}, ${displayTime}` }
-    : waits ? { picture: "booked", title: booking.checkOf ? "Pick a time" : "Pick a new time", sub: booking.checkOf ? "Your free check" : booking.movedByUs ? "We could not take your car that day" : "Your booking is kept", main: booking.visitId ? { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } : { label: "Pick a time", onPress: () => openReschedule() } }
+    : waits ? { picture: "booked", title: booking.checkOf ? "Pick a time" : "Pick a new time", sub: booking.checkOf ? "Your free check" : booking.movedByUs ? "We could not take your car that day" : `Your booking is kept until ${pickBy(booking)}`, main: booking.visitId ? { label: "Message us", onPress: () => router.navigate("/(tabs)/messages") } : { label: "Pick a time", onPress: () => openReschedule() } }
     : booking.droppedOffAt ? { picture: "booked", ...withUsWords(booking, todayIST()) }
     : timePassed && !missed ? { picture: "booked", title: "Come in any time today", sub: `Booked for ${displayTime}` }
     : { picture: "booked", title: missed ? "You missed this one" : `See you ${dayWords(booking.scheduledDate, todayIST())}`, sub: missed ? displayTime : `Bring it in at ${displayTime}` };
@@ -495,10 +500,10 @@ export default function BookingDetailScreen() {
       <OrderSteps booking={booking} />
       {booking.order ? <NextVisit ids={next} vehicleId={booking.vehicleId} /> : null}
       {!isMock && !walkIn && svcLoaded ? <EveningBefore booking={booking} category={svc?.category} today={todayIST()} /> : null}
-      {waits && !ordered && visitPaid(booking) ? <Notice title="What you paid is safe" body={booking.movedByUs ? "It stays with this booking. If no other day suits you, cancel and get everything back." : "It stays with this booking until you come in."} /> : null}
+      {waits && !ordered && visitPaid(booking) ? <Notice title="What you paid is safe" body={booking.movedByUs ? "It stays with this booking. If no other day suits you, cancel and get everything back." : `Pick a new time by ${pickBy(booking)}, it is free. After that the booking ends: the cancellation charge applies and the rest comes back to you.`} /> : null}
       <Facts title={job?.visitId ? sharedProgress?.headline ?? (sharedVisit?.error ? "Visit unavailable" : "Checking visit…") : timingLine && !timePassed && !waits && !ordered && vt?.phase !== "ready" && !liveMinutes && !quoteOpen ? timingLine : null} rows={hasFacts ? [
         job?.status === "STANDBY" && { label: "Slot", value: "Waiting for a free bay" },
-        !ordered && (stay || booking.durationMinutes > 0) && { label: stay ? "Stays with us" : "Takes", value: stay ? `${stay.days} days` : formatServiceTime(booking.durationMinutes) },
+        !ordered && !bookingClosed && (stay || booking.durationMinutes > 0) && { label: stay ? "Stays with us" : "Takes", value: stay ? `${stay.days} days` : formatServiceTime(booking.durationMinutes) },
         !job?.visitId && !bookingClosed && !unconfirmedPreArrival && showsPlannedEnd(vt?.phase) && (job?.status === "STANDBY" || !!ready) && { label: job?.status === "READY_FOR_DELIVERY" ? "Planned finish" : readyRowTitle(vt?.phase, !!stay), value: job?.status === "STANDBY" ? "Set once a bay is free" : [displayEndDate, readyClock].filter(Boolean).join(", ") },
         job?.status === "READY_FOR_DELIVERY" && !job.visitId && { label: "Ready since", value: readyAt ? new Date(readyAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "Ask the studio" },
         booking.notes !== null && booking.notes.trim() !== "" && { label: "Your note", value: booking.notes },
@@ -669,7 +674,7 @@ export default function BookingDetailScreen() {
         </Pane>
       ) : null}
       {booking.status === "EXPIRED" ? <Pane><Kicker>{booking.order ? "Not ordered" : "Slot released"}</Kicker><Row title={booking.order ? "Order" : "Booking"} detail={booking.order ? "The payment was not completed, so nothing was ordered." : "Expired. This slot is no longer held."}/><Row title="Next step" detail={paymentRead!=="ready"||payment?.status==="pending"||awaitingLinkId?"Payment is not confirmed yet. Check payment status with the studio before booking or paying again.":"You can book again."} last/></Pane> : null}
-      {combinedReturn?<Pane pad="gap"><Kicker>Your refund</Kicker><Row title="Refund" detail={rupees(combinedReturn.refundPaise)}/>{combinedReturn.feePaise>0?<Row title={combinedReturn.stopped?"For the work done and product used":"Cancellation charge"} detail={rupees(combinedReturn.feePaise)}/>:null}<Row title="Status" detail={combinedReturn.status==="awaiting_admin"?"Waiting for studio approval":combinedReturn.status==="returned"?"Refund recorded":"Approved, being sent"}/><Row title="Method" detail={combinedReturn.entries.some(e=>e.method==="cash"&&e.returnPaise>0)?(combinedReturn.entries.some(e=>e.method!=="cash"&&e.returnPaise>0)?"Online part to the way you paid; cash part at the studio":"Cash, at the studio"):"Back to the way you paid"}/>{combinedReturn.status!=="returned"?<Row title="Timing" detail={`Started within ${REFUND_START_WORKING_DAYS} working days of approval`}/>:null}{combinedReturn.entries.some(e=>e.method==="cash"&&e.returnedPaise<e.returnPaise)?<Row title="Cash return" detail="Still owed. Collect it at the studio."/>:null}<Row title="Questions" detail="Call or WhatsApp the studio" last/></Pane>:null}
+      {combinedReturn?<Pane pad="gap"><Kicker>Your refund</Kicker><Row title="Refund" detail={rupees(combinedReturn.refundPaise)}/>{combinedReturn.feePaise>0?<Row title={combinedReturn.stopped?"For the work done and product used":"Cancellation charge"} detail={rupees(combinedReturn.feePaise)}/>:null}{combinedReturn.refundPaise>0?<><Row title="Status" detail={combinedReturn.status==="awaiting_admin"?"Waiting for studio approval":combinedReturn.status==="returned"?"Refund recorded":"Approved, being sent"}/><Row title="Method" detail={combinedReturn.entries.some(e=>e.method==="cash"&&e.returnPaise>0)?(combinedReturn.entries.some(e=>e.method!=="cash"&&e.returnPaise>0)?"Online part to the way you paid; cash part at the studio":"Cash, at the studio"):"Back to the way you paid"}/>{combinedReturn.status!=="returned"?<Row title="Timing" detail={`Started within ${REFUND_START_WORKING_DAYS} working days of approval`}/>:null}{combinedReturn.entries.some(e=>e.method==="cash"&&e.returnedPaise<e.returnPaise)?<Row title="Cash return" detail="Still owed. Collect it at the studio."/>:null}</>:null}<Row title="Questions" detail="Call or WhatsApp the studio" last/></Pane>:null}
       {!combinedReturn&&!(booking as Booking&{visitServiceReturnId?:string}).visitServiceReturnId&&(booking.refundStatus === "reserved" || booking.refundStatus === "requested") ? <Notice title="Refund requested" facts={[{"label": "Request", "text": "Your refund request is recorded."}, {"label": "Timing", "text": `Started within ${REFUND_START_WORKING_DAYS} working days of approval.`}, {"label": "Status", "text": "This page shows its status as it changes."}]} /> : null}
       {!combinedReturn&&!(booking as Booking&{visitServiceReturnId?:string}).visitServiceReturnId&&booking.refundStatus === "initiated" ? <Notice title="Refund recorded" facts={[{"label": "Record", "text": "The studio has recorded your refund."}, {"label": "Paid online?", "text": "When it reaches you depends on your bank or payment provider."}]} /> : null}
       {!combinedReturn&&!(booking as Booking&{visitServiceReturnId?:string}).visitServiceReturnId&&booking.refundStatus === "processed" ? <Notice title="Refund processed by Razorpay" facts={[{"label": "Provider status", "text": "Razorpay reports your refund as processed."}, {"label": "Arrival", "text": "When it reaches you depends on your bank or payment provider."}]} /> : null}

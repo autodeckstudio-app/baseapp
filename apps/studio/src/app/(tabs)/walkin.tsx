@@ -35,7 +35,7 @@ export default function NewCarScreen() {
   const auth = useAuth();
   const router = useRouter();
   const wide = useWindowDimensions().width >= WIDE;
-  const params = useLocalSearchParams<{ bayId?: string; customerId?: string; vehicleId?: string; services?: string }>();
+  const params = useLocalSearchParams<{ bayId?: string; customerId?: string; vehicleId?: string; services?: string; note?: string }>();
   const ready = auth.status === "ready";
   const tenantId = ready ? auth.claims.tenantId : null;
   const studioId = ready ? auth.claims.studioId : null;
@@ -161,7 +161,7 @@ export default function NewCarScreen() {
     if (!found) return;
     filled.current = plan;
     const wanted = (params.services ?? "").split(",").filter((id) => services.some((s) => s.id === id));
-    void choosePerson(found).then(() => { setVehicleId(params.vehicleId!); setPicked(wanted); });
+    void choosePerson(found).then(() => { setVehicleId(params.vehicleId!); setPicked(wanted); setNotes(params.note ?? ""); });
   }, [params.customerId, params.vehicleId, params.services, directory, catalogue.loading, services, ready]);
 
   function pickService(s: Service) {

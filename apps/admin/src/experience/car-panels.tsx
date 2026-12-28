@@ -3,7 +3,7 @@
 // One car in the side panel: a visit in the studio, or a visit booked in the customer app that has not arrived.
 import { useState } from "react";
 import Link from "next/link";
-import { carLead, carLook, intakeOfferLine, intakeStateLabel, STEP_NOW, todayCar, visitHomeOn, visitReadyAt, vehicleSnapshotLabel, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitIntakeHistoryRow, type VisitIntakeOfficeRow, type VisitIntakeRead, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
+import { carLead, carLook, intakeOfferLine, intakeStateLabel, isPricing, STEP_NOW, todayCar, visitHomeOn, visitReadyAt, vehicleSnapshotLabel, visitServiceLabel, VISIT_WINDOW_LABEL, type VehicleSnapshot, type VisitCar, type VisitIntakeHistoryRow, type VisitIntakeOfficeRow, type VisitIntakeRead, type VisitQuoteStatus, type VisitRequestRead } from "@autodeck/core";
 import { carName, visitCarName, workName } from "../lib/office-board";
 import { cancelVisitForCustomer, getVisitPhotoUrl, markVisitNoShow } from "../lib/office-queues";
 import { formatDate, formatDateTime, formatDayLong, formatPaise, formatPlate } from "../lib/format";
@@ -23,7 +23,7 @@ export function JobPanel({ at, open, now, onClose }: { at: PanelJob | null; open
   const many = job.parts.length > 1;
   const cancelled = job.status === "CANCELLED";
   // Until the price is agreed there is no bill and no ready time yet.
-  const agreed = t.step !== "price" && t.step !== "ok";
+  const agreed = !isPricing(t.step);
   const home = visitHomeOn(job);
   const paid = job.paymentStatus === "paid";
   const who = [...new Set(job.parts.flatMap((p) => carLead(p)?.name ?? []))].join(", ");
@@ -32,7 +32,7 @@ export function JobPanel({ at, open, now, onClose }: { at: PanelJob | null; open
       foot={<Link className="of-go" href={`/jobs/${job.id}`}>Open this visit</Link>}>
       <div className="of-stand"><CarPic look={carLook(job.vehicleSnapshot)} view="three" /></div>
       <div className="of-card of-step">
-        <span className="of-way"><b>{cancelled ? "Cancelled" : STEP_NOW[t.step]}</b><b data-late={t.late || undefined}>{cancelled ? "" : t.note}</b>{cancelled ? null : <u aria-hidden="true"><i style={{ transform: `scaleX(${t.progress})` }} /></u>}</span>
+        <span className="of-way"><b>{cancelled ? (job.priceStage === "over" ? "Free check done" : "Cancelled") : STEP_NOW[t.step]}</b><b data-late={t.late || undefined}>{cancelled ? "" : t.note}</b>{cancelled ? null : <u aria-hidden="true"><i style={{ transform: `scaleX(${t.progress})` }} /></u>}</span>
       </div>
       <Reach phone={customer?.phone} name={customer?.name ?? "the customer"} />
       <div className="of-card of-sum">

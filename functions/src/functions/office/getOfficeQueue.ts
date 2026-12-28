@@ -15,9 +15,9 @@ import { storeReleaseEnabled } from "../../lib/release-gates.js";
 /** How many rows to read when a count needs an in-memory filter. Waiting work stays small. */
 const SCAN = 500;
 
-/** A price-on-request booking the office has not priced yet. */
-export function quoteWaiting(b: { priceOnRequest?: unknown; quoteStatus?: unknown; status?: unknown }): boolean {
-  if (b.priceOnRequest !== true) return false;
+/** A price-on-request booking the office has not priced yet. A car here for a free check is counted by its quote. */
+export function quoteWaiting(b: { priceOnRequest?: unknown; quoteStatus?: unknown; status?: unknown; inspectionQuoteId?: unknown }): boolean {
+  if (b.priceOnRequest !== true || b.inspectionQuoteId) return false;
   if (["CANCELLED", "COMPLETED", "EXPIRED", "DELIVERED", "NO_SHOW"].includes(String(b.status))) return false;
   return b.quoteStatus === undefined || b.quoteStatus === null || b.quoteStatus === "requested";
 }

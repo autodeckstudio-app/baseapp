@@ -6,7 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DailyClose } from "@autodeck/core";
 import { getDailyClose, performDailyClose, type DayAggregates } from "../lib/office-service";
 import { refundsOwedTotalText } from "../lib/refund-owed-copy";
+import type { HeldForOrders } from "../lib/office-money";
 import { formatDateTime, formatDayLong, formatPaise } from "../lib/format";
+import { HeldRow } from "./MoneyView";
 import { Note, Row, Rows } from "./office-kit";
 import { SidePanel } from "./SidePanel";
 import { Said, useSaving } from "./use-saving";
@@ -18,7 +20,7 @@ export function cashDifference(variancePaise: number): { text: string; ok: boole
 }
 
 type Day = { date: string; close: DailyClose | null; live: DayAggregates };
-export function CloseDayPanel({ open, studioId, today, duePaise, onClose, onDue }: { open: boolean; studioId: string; today: string; /** Still to collect; null when not known. */ duePaise: number | null; onClose: () => void; onDue: () => void }) {
+export function CloseDayPanel({ open, studioId, today, duePaise, held, onClose, onDue }: { open: boolean; studioId: string; today: string; /** Still to collect; null when not known. */ duePaise: number | null; held?: HeldForOrders | null; onClose: () => void; onDue: () => void }) {
   const [date, setDate] = useState(today);
   const [day, setDay] = useState<Day | "failed" | null>(null);
   const [counted, setCounted] = useState("");
@@ -65,6 +67,7 @@ export function CloseDayPanel({ open, studioId, today, duePaise, onClose, onDue 
             {line("Given back", live.refundsPaidPaise, true)}{line("Spent", live.expensesPaise, true)}
           </div>
           {duePaise ? <Rows><Row onPress={onDue} title="Still to collect" end={formatPaise(duePaise)} tone="late" /></Rows> : null}
+          <HeldRow held={held} />
           {owed ? <p className="of-soft" data-testid="refunds-owed-total">{owed}</p> : null}
           <p className="of-soft">Money added later counts only if you close again.</p>
         </>

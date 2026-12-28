@@ -55,7 +55,7 @@ export interface WarrantyFace {
   area: FittedArea;
   roll: string | null;
   term: WarrantyTerm | null;
-  /** Office's own words for it, from the service. */
+  /** Office's own words for it, from the service: how long, without the extra words after it. */
   label: string | null;
   /** Office still has to say how long this product lasts. */
   asks: boolean;
@@ -75,7 +75,7 @@ export function warrantyFaces(parts: readonly CardPart[], fitted: Parameters<typ
     // A different product than the booked one never takes the booked one's warranty.
     const asBooked = on.name === part.title && service !== undefined, own = asBooked ? saved?.[service.id] : undefined;
     const term = asBooked ? warrantyTerm(service, own) : null;
-    return [{ lineId: part.lineId, serviceId: part.serviceId, kind: on.kind, type: protectionLevel(on.kind).long, product: on.name, brand: asBooked ? serviceBrand(service) : null, area: on.area, roll: on.roll ?? null, term, label: (asBooked && !own && service.warrantyLabel) || null, asks: asBooked && term === null && own === undefined }];
+    return [{ lineId: part.lineId, serviceId: part.serviceId, kind: on.kind, type: protectionLevel(on.kind).long, product: on.name, brand: asBooked ? serviceBrand(service) : null, area: on.area, roll: on.roll ?? null, term, label: (asBooked && !own && service.warrantyLabel?.split(" \u00b7 ")[0]) || null, asks: asBooked && term === null && own === undefined }];
   });
 }
 /** "Full car, number AB123" */

@@ -226,14 +226,14 @@ describe("at the counter", () => {
   });
 
   it("a price they said yes to is ordered with half, by the Office, once", async () => {
-    const s = await studio(0), c = await s.customer(), id = `q-${c.id}`, offer = { revision: 1, totalPaise: 9_000_000, workingMinutes: 480, included: "Film", excluded: "", termsVersion: "t1", mustOrder: true };
+    const s = await studio(0), c = await s.customer(), id = `q-${c.id}`, offer = { revision: 1, totalPaise: 9_000_000, workingMinutes: 480, included: "Film", excluded: "", termsVersion: "t1", mustOrder: true, lines: [{ kind: "part", label: "Gloss film roll", amountPaise: 8_000_000 }, { kind: "labour", label: "Fitting", amountPaise: 1_000_000 }] };
     await db.collection("services").doc(s.wash).update({ category: "ppf", priceOnRequest: true, requiredBayType: "protection" });
     await db.collection("serviceQuoteJourneys").doc(id).set({ id, tenantId: s.id, customerId: c.id, studioId: s.studioId, version: 3, phase: "accepted", acceptedRevision: 1, offer, scope: { serviceId: s.wash, vehicleId: c.vehicleId, coverage: "Film", productKey: null }, history: [] });
     const pick = { serviceId: s.wash, studioId: s.studioId, vehicleId: c.vehicleId, vehicleCategory: "sedan", scheduledDate: day(5), scheduledTime: "10:00", idempotencyKey: `t-${c.id}`, payMode: "studio", serviceQuoteId: id, quoteRevision: 1, quoteTermsVersion: "t1" };
     await expect(call(createBooking, c.auth, pick)).rejects.toThrow();
     const data = { ...orderData(s, c, { serviceId: s.wash, quote: { id, revision: 1, termsVersion: "t1" }, counter: { customerId: c.id, method: "upi_manual" } }, 9_000_000) };
     const { booking } = await call(orderProduct, s.admin, data) as unknown as { booking: Booking };
-    expect(await doc<Booking>("bookings", booking.id)).toMatchObject({ order: { step: "to_order" }, totalAmount: 9_000_000, paymentStatus: "partial", quoteJourneyId: id, durationMinutes: 480 });
+    expect(await doc<Booking>("bookings", booking.id)).toMatchObject({ order: { step: "to_order", items: [{ name: "Gloss film roll" }] }, totalAmount: 9_000_000, paymentStatus: "partial", quoteJourneyId: id, durationMinutes: 480 });
     expect(await doc("serviceQuoteJourneys", id)).toMatchObject({ phase: "visit_booked", bookingId: booking.id });
     await expect(call(orderProduct, s.admin, { ...data, idempotencyKey: `again-${c.id}` })).rejects.toThrow();
   });

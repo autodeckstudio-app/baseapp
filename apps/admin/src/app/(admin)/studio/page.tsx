@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { carsBookedOn } from "../../../lib/bookings-service";
 import { FIRST_STUDIO_ID, type StudioConfig } from "@autodeck/core";
 import { BayPanel, DaysOffPanel, HoursPanel, StudioNamePanel, StudioView, type StudioOpen } from "../../../experience/StudioView";
 import { BookingRulesPanel } from "../../../experience/BookingRulesPanel";
@@ -34,7 +35,7 @@ export default function StudioPage() {
       {config ? (
         <>
           <HoursPanel config={config} open={open === "hours"} onClose={shut} save={(operatingHours) => then(updateStudioSettings({ studioId, operatingHours }))} />
-          <DaysOffPanel days={config.holidays} open={open === "off"} onClose={shut} add={(d) => then(addHoliday(studioId, d))} remove={(d) => then(removeHoliday(studioId, d))} />
+          <DaysOffPanel booked={(d) => carsBookedOn(config.tenantId, d)} days={config.holidays} open={open === "off"} onClose={shut} add={(d) => then(addHoliday(studioId, d))} remove={(d) => then(removeHoliday(studioId, d))} />
           <BayPanel key={bay?.id ?? `new:${config.bays.length}`} bay={bay} open={open === "bay"} onClose={shut} save={(b) => then(upsertBay({ studioId, ...b }))} />
           <BookingRulesPanel config={config} open={open === "rules"} onClose={shut} save={(rules) => then(saveBookingRules(studioId, rules))} />
           <StudioNamePanel name={config.name} open={open === "name"} onClose={shut} save={(name) => then(updateStudioSettings({ studioId, name }))} />

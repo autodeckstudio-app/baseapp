@@ -33,6 +33,8 @@ import { formatDateShort } from "@autodeck/ui";
 import { useAuth } from "../../hooks/useAuth";
 import { useCustomerHome } from "../../hooks/useCustomerHome";
 import { listenToMyNotifications } from "../../lib/notification-service";
+import { newestPriceNotice, priceWaiting } from "../../lib/price-waiting";
+import { getServiceQuotes, type CustomerQuote } from "../../lib/service-quote";
 import { listenToVehiclePapers, daysUntil, type MyPaper } from "../../lib/paper-service";
 import { listenToVehicleWarranties } from "../../lib/warranty-service";
 import { newWarrantyCard } from "../../lib/protection-plan";
@@ -74,6 +76,8 @@ export default function HomeScreen() {
   const sharedVisit=useSharedVisit(home.model?.liveJob);
   const sharedProgress=sharedVisit?.data?.status==='grouped'?visitProgress(sharedVisit.data):null;
   const [unread, setUnread] = useState(0);
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
+  const [waitingPrice, setWaitingPrice] = useState<CustomerQuote | null>(null);
   const [open, setOpen] = useState<StoryGroup | null>(null);
   const [seen, setSeen] = useState<Set<string>>(new Set());
   const [retryTick,setRetryTick]=useState(0);
@@ -141,9 +145,17 @@ export default function HomeScreen() {
   },[owner,retryTick]);
 
   useEffect(() => {
-    setUnread(0);if (!ready) return;let alive=true;
-    const stop=listenToMyNotifications(auth.claims.tenantId, auth.user.uid, (n) => {if(alive)setUnread(n.filter((x) => x.readAt === null).length)}, () => undefined);return()=>{alive=false;stop()};
+    setUnread(0);setPriceNotice(null);if (!ready) return;let alive=true;
+    const stop=listenToMyNotifications(auth.claims.tenantId, auth.user.uid, (n) => {if(alive){setUnread(n.filter((x) => x.readAt === null).length);setPriceNotice(newestPriceNotice(n,Date.now()))}}, () => undefined);return()=>{alive=false;stop()};
   }, [owner]);
+
+  // Asked again each time Home comes to the front, so an answered price goes away by itself.
+  useEffect(() => {
+    if (!priceNotice) { setWaitingPrice(null); return; }
+    let alive = true;
+    getServiceQuotes().then((r) => { if (alive) setWaitingPrice(priceWaiting(r.quotes, Date.now())); }, () => undefined);
+    return () => { alive = false; };
+  }, [owner, priceNotice, retryTick]);
 
   const carId = ready ? home.model?.activeVehicle?.id ?? null : null;
   const [carJobsSource, setCarJobsSource] = useState<{scope:string;rows:Array<{ serviceId: string; serviceName?: string; status: string; createdAt: string; sealedAt?: string | null }>}>({scope:"",rows:[]});
@@ -186,6 +198,10 @@ export default function HomeScreen() {
   const car = m.activeVehicle;
   const KIND: Record<string, string> = { insurance: "Insurance", fasttag: "FASTag", puc: "PUC", rc: "RC", extended_warranty: "Extended warranty" };
   const reminders: HomeReminder[] = [];
+  if (waitingPrice) reminders.push({ title: waitingPrice.phase === "offered" ? "Your price is ready" : "You said yes, one step left", detail: catalogue.find((x) => x.id === waitingPrice.scope.serviceId)?.name ?? "The work you asked for", chip: "New", danger: false, open: () => router.push("/(tabs)/quotes") });
+  const other = m.otherCarWaits;
+  if (other) reminders.push({ title: other.waits.for === "yes" ? "We need your yes" : "Pick a time", detail: `${other.vehicle.make} ${other.vehicle.model}`, chip: "New", danger: false,
+    open: () => router.push({ pathname: other.waits.for === "yes" ? "/(tabs)/approvals/[id]" : "/(tabs)/bookings/[id]", params: { id: other.waits.targetId, returnTo: "home" } }) });
   const fresh = newWarrantyCard(warranties);
   if (fresh) reminders.push({ title: "Your warranty card is here", detail: fresh.serviceName, chip: "New", danger: false, tab: "protection" });
   for (const p of papers) {

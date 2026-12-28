@@ -37,4 +37,9 @@ it("a screen only shows the signed-in customer's own copy", async () => {
   h.copy = copy;
   expect(text(await show(<SavedCopyPanel owner="someone-else" />))).toBe("");
   expect(text(await show(<SavedCopyPanel owner="me" />))).toContain("Foam wash");
+  // Inside one booking: only that one. An order says where it is, never a time it does not have.
+  h.copy = { ...copy, bookings: [...copy.bookings, { ...copy.bookings[0], id: "o", service: "Film", order: { title: "It is on the way", sub: "We expect it Tue, 5 Jan" } }] };
+  const one = text(await show(<SavedCopyPanel owner="me" only="o" />));
+  expect(one).toContain("We expect it Tue, 5 Jan"); expect(one).not.toContain("Foam wash"); expect(one).not.toContain("10:00");
+  expect(text(await show(<SavedCopyPanel owner="me" only="none" />))).toBe("");
 });

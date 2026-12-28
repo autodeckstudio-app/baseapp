@@ -53,10 +53,10 @@ export default function LookupCustomerScreen() {
   if (auth.status !== "ready" || customer === undefined) return <LoadingState />;
   if (customer === null) return <ErrorState title="Customer not found" />;
 
-  const { here, unpaid, past } = visitRows(jobs);
+  const { here, coming, unpaid, past } = visitRows(jobs);
   const car = (vehicleId: string) => carFace(vehicles.find((v) => v.id === vehicleId) ?? jobs.find((j) => j.vehicleId === vehicleId)?.vehicleSnapshot);
   const work = (j: ServiceJob) => labels.services[j.serviceId] ?? j.lines?.[0]?.name ?? "Visit";
-  const chatJob = here[0] ?? past[0];
+  const chatJob = here[0] ?? coming[0] ?? past[0];
   const back = () => (router.canGoBack() ? router.back() : router.replace("/(tabs)/lookup"));
   return (
     <View style={{ flex: 1 }}>
@@ -67,6 +67,7 @@ export default function LookupCustomerScreen() {
           <ListRow title="Sell a Club plan" sub="Paid at the counter" end="Open" onPress={() => router.push({ pathname: "/(tabs)/memberships", params: customer.phone ? { phone: customer.phone } : {} })} />
         </Panel>
         {here.length ? <Section title="Here now"><VisitList jobs={here} car={car} work={work} /></Section> : null}
+        {coming.length ? <Section title="Coming in"><VisitList jobs={coming} car={car} work={work} /></Section> : null}
         {unpaid.length ? <Section title="To pay"><Panel>{unpaid.map((j) => <ListRow key={j.id} title={work(j)} sub={car(j.vehicleId).name} end={formatPaise(j.totalAmount)} onPress={() => router.push(`/(tabs)/jobs/${j.id}`)} />)}</Panel></Section> : null}
         <Section title="Cars">
           {vehicles.length ? <Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} look={f.look} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel> : <Quiet>No cars yet.</Quiet>}

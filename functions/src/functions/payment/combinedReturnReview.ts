@@ -17,8 +17,27 @@ const token=(plan:CombinedReturn)=>createHash('sha256').update(JSON.stringify(pl
 const base=z.object({bookingId:z.string().min(1)}).strict();
 function scope(user:ReturnType<typeof extractUser>,b:Booking|undefined){if(!b||b.tenantId!==user.claims.tenantId)throw new HttpsError('permission-denied','Return scope unavailable.');assertStudio(user,b.studioId,'Booking');}
 export const getCombinedReturnReview=onCall(options,async request=>{const user=extractUser(request);assertRole(user,'admin');const data=validate(base,request.data);await enforceRateLimit(subjectFrom(user),'payment.refund');const b=(await getFirestore().collection(COLLECTIONS.bookings()).doc(data.bookingId).get()).data()as Booking&{combinedReturn?:CombinedReturn}|undefined;scope(user,b);return{plan:b!.combinedReturn??null,reviewToken:b!.combinedReturn?token(b!.combinedReturn):null};});
+const charge=z.number().int().nonnegative();
+/**
+ * Office gives back more than the rule asks. Decided before the approval, so the refund itself still follows the one approval path.
+ * The charge can only go down: a customer never pays more than what they agreed to.
+ */
+async function lowerCharge(user:ReturnType<typeof extractUser>,data:{bookingId:string;reviewToken:string;chargePaise:number}){
+ const db=getFirestore();
+ return db.runTransaction(async tx=>{
+  const ref=db.collection(COLLECTIONS.bookings()).doc(data.bookingId),b=(await tx.get(ref)).data()as Booking&{combinedReturn?:CombinedReturn}|undefined;scope(user,b);const plan=b!.combinedReturn;
+  if(!plan||b!.status!=='CANCELLED'||plan.status!=='awaiting_admin')throw new HttpsError('failed-precondition','This refund is already decided.');
+  if(token(plan)!==data.reviewToken)throw new HttpsError('failed-precondition','Return review changed. Read the fresh allocation.');
+  if(data.chargePaise>=plan.feePaise)throw new HttpsError('invalid-argument','The charge can only go down.');
+  const funding=await readCombinedFunding(db,tx,b!);if(plan.paidPaise!==funding.paidPaise)throw new HttpsError('failed-precondition','Funding changed. Do not approve a stale return.');
+  const next:CombinedReturn={...plan,feePaise:data.chargePaise,refundPaise:plan.paidPaise-data.chargePaise,entries:allocateCombinedReturn(funding.funding,data.chargePaise)},totals=combinedReturnTotals(next),now=new Date().toISOString();
+  tx.update(ref,{combinedReturn:next,...(plan.kind==='no_show'?{noShowChargePaise:data.chargePaise,noShowResolution:data.chargePaise?'charge':'waive'}:{cancellationFeePaise:data.chargePaise,cancellationFeeStatus:data.chargePaise?'withheld':'waived'}),manualRefundDuePaise:totals.cashDue,refundStatus:'awaiting_approval',updatedAt:now});
+  writeAuditLog(tx,{action:'booking.cancel_charge_lowered',entityType:'Booking',entityId:b!.id,user,studioId:b!.studioId,before:{feePaise:plan.feePaise},after:{feePaise:data.chargePaise}});
+  return{changed:true};
+ });
+}
 export const approveCombinedReturn=onCall(options,async request=>{
- const user=extractUser(request);assertRole(user,'admin');const data=validate(base.extend({reviewToken:z.string().length(64),approved:z.literal(true)}).strict(),request.data);await enforceRateLimit(subjectFrom(user),'payment.refund');const db=getFirestore();
+ const user=extractUser(request);assertRole(user,'admin');const seen=base.extend({reviewToken:z.string().length(64)}),data=validate(z.union([seen.extend({approved:z.literal(true)}).strict(),seen.extend({chargePaise:charge}).strict()]),request.data);await enforceRateLimit(subjectFrom(user),'payment.refund');if('chargePaise'in data)return lowerCharge(user,data);const db=getFirestore();
  return db.runTransaction(async tx=>{
   const ref=db.collection(COLLECTIONS.bookings()).doc(data.bookingId),b=(await tx.get(ref)).data()as Booking&{combinedReturn?:CombinedReturn}|undefined;scope(user,b);const plan=b!.combinedReturn;if(!plan||b!.status!=='CANCELLED')throw new HttpsError('failed-precondition','No return review is available.');
   if(plan.status!=='awaiting_admin')return{alreadyApproved:true,requestIds:plan.entries.flatMap(e=>e.requestId?[e.requestId]:[])};

@@ -202,6 +202,7 @@ export type AuditAction =
   | "gift.restored"
   | "gift.restore_skipped"
   | "booking.cancel_fee_settled"
+  | "booking.cancel_charge_lowered"
   | "booking.test_purged"
   | "testdata.removed"
   | "testdata.restored"

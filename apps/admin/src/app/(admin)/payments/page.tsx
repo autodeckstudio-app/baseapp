@@ -7,12 +7,13 @@ import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { listenToPayments, PAYMENTS_LIST_LIMIT, refundPayment, confirmReceivedPayment, clearPayment } from "../../../lib/payments-service";
 import { createExpense, deleteExpense, listenToExpenses, updateExpense } from "../../../lib/expense-service";
+import { getOrdersDesk } from "../../../lib/orders-service";
 import { useRecords } from "../../../lib/use-labels";
 import { useToCollect } from "../../../lib/to-collect";
 import { StaffAlertsNotice } from "../../../components/StaffAlertsNotice";
 import { studioToday } from "../../../lib/format";
 import { carFromRecord, noCar } from "../../../lib/office-today";
-import { carOfJob, MONEY_FILTERS, moneyRows, payerName, spentOn, takenOn, type BillFacts, type MoneyFilter, type MoneyRow } from "../../../lib/office-money";
+import { carOfJob, heldForOrders, type HeldForOrders, MONEY_FILTERS, moneyRows, payerName, spentOn, takenOn, type BillFacts, type MoneyFilter, type MoneyRow } from "../../../lib/office-money";
 import { DuePanel, MoneyView, PaymentPanel } from "../../../experience/MoneyView";
 import { SpendPanel } from "../../../experience/SpendPanel";
 import { CloseDayPanel } from "../../../experience/CloseDayPanel";
@@ -115,6 +116,9 @@ function PaymentsPageContent() {
 
   useEffect(() => (claims ? listenToExpenses(claims.tenantId, studioId, today.slice(0, 7), setExpenses, () => setExpenses(null)) : undefined), [claims, studioId, today]);
 
+  // Money paid ahead on orders is shown on its own line; without it the page still works.
+  const [held, setHeld] = useState<HeldForOrders | null>(null);
+  useEffect(() => { let on = true; getOrdersDesk().then((d) => { if (on) setHeld(heldForOrders(d.orders)); }).catch(() => undefined); return () => { on = false; }; }, []);
   const toCollect = useToCollect();
   const due = useMemo(() => toCollect.list?.entries ?? [], [toCollect.list]);
   const paid = useMemo(() => payments ?? [], [payments]);
@@ -155,7 +159,7 @@ function PaymentsPageContent() {
     <>
       <MoneyView
         rows={rows} error={failed} filter={filter} onFilter={setFilter} search={search} onSearch={setSearch}
-        taken={takenOn(paid, today)} due={toCollect.list ? toCollect.list.totalPaise : null} spent={spentOn(expenses ?? [], today)}
+        taken={takenOn(paid, today)} due={toCollect.list ? toCollect.list.totalPaise : null} spent={spentOn(expenses ?? [], today)} held={held}
         onOpen={(o) => { setOpen(o); setPanel(o.kind === "out" ? "spend" : "row"); }}
         onAdd={() => { setOpen(null); setPanel("spend"); }}
         onClose={() => setPanel("close")}
@@ -189,7 +193,7 @@ function PaymentsPageContent() {
       <SpendPanel key={expense?.id ?? "new"} entry={expense} today={today} open={panel === "spend"} onClose={shut}
         onAdd={(s) => createExpense(studioId, s)}
         onChange={(e, patch) => updateExpense({ expenseId: e.id, ...patch })} onDelete={(e) => deleteExpense(e.id)} />
-      <CloseDayPanel open={panel === "close"} studioId={studioId} today={today} duePaise={toCollect.list?.totalPaise ?? null} onClose={shut} onDue={() => { shut(); setFilter("collect"); }} />
+      <CloseDayPanel open={panel === "close"} studioId={studioId} today={today} duePaise={toCollect.list?.totalPaise ?? null} held={held} onClose={shut} onDue={() => { shut(); setFilter("collect"); }} />
     </>
   );
 }

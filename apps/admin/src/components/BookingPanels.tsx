@@ -68,7 +68,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
   }
 
   // An unpaid price request is ended with "Say no", so the cancel row would only repeat it.
-  const canDrop = booking.priceOnRequest === true && !job?.visitBayPause && booking.quoteStatus !== "approved" && booking.quoteStatus !== "declined" && ["PENDING", "CONFIRMED"].includes(booking.status) && (!booking.paymentStatus || booking.paymentStatus === "unpaid") && (!job || job.status === "PENDING_VEHICLE" || job.status === "STANDBY");
+  const canDrop = booking.priceOnRequest === true && !booking.inspectionQuoteId && !job?.visitBayPause && booking.quoteStatus !== "approved" && booking.quoteStatus !== "declined" && ["PENDING", "CONFIRMED"].includes(booking.status) && (!booking.paymentStatus || booking.paymentStatus === "unpaid") && (!job || job.status === "PENDING_VEHICLE" || job.status === "STANDBY");
   // A cancellation that needs a decision comes first; the plain cancel option stays last.
   const cancelWaits = booking.status === "CANCELLED";
   const cancel = <CancelBookingPanel booking={booking} job={job} compact={compact} />;
@@ -116,7 +116,13 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
 
       {NO_SHOW_REVIEW_ENABLED && booking.status === "CANCELLED" && (booking as { missedAt?: string }).missedAt ? <NoShowPanel booking={booking} onError={onError} /> : null}
 
-      {booking.priceOnRequest === true && (
+      {booking.priceOnRequest === true && booking.inspectionQuoteId ? (
+        <section className="of-card of-block">
+          <span className="of-label">Price</span>
+          <div className="of-acts"><a className="of-btn" href="/garage-prices">Open in Quotes</a></div>
+        </section>
+      ) : null}
+      {booking.priceOnRequest === true && !booking.inspectionQuoteId && (
         <section className="of-card of-block">
           <span className="of-label">Price</span>
           <div className="of-kv"><span>{service ? productName(service.name, service.brand ?? null) : "Product"}</span><span>{booking.quoteStatus === "approved" ? "They said yes" : booking.quoteStatus === "quoted" ? "Waiting for their answer" : booking.quoteStatus === "declined" ? "They said no" : "Needs a price"}</span></div>

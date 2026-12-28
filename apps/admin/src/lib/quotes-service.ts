@@ -26,10 +26,10 @@ export async function sendQuoteCommand(q: ServiceQuote, command: QuoteCommand): 
   return { ...q, ...r.data };
 }
 
-/** Bookings that wait for a first price. Equality filters only, so no composite index. */
+/** Bookings that wait for a first price. A car here for a free check is in the list by its quote. Equality filters only, so no composite index. */
 export function listenToAskedPrices(tenantId: string, onData: (rows: Booking[]) => void, onError: () => void): Unsubscribe {
   return onSnapshot(query(collection(db, COLLECTIONS.bookings()), where("tenantId", "==", tenantId), where("priceOnRequest", "==", true)), (s) =>
-    onData(s.docs.map((d) => d.data() as Booking).filter(waitsForPrice).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))), onError);
+    onData(s.docs.map((d) => d.data() as Booking).filter((b) => waitsForPrice(b) && !b.inspectionQuoteId).sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))), onError);
 }
 
 /** Garage prices sent to customers who have not said yes or no. Equality filters only, so no composite index. */

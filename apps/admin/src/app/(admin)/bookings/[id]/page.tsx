@@ -25,6 +25,7 @@ import { TellHere } from "../../../../experience/tell-customer";
 import { BookingPanels } from "../../../../components/BookingPanels";
 import { formatPaise, formatPlate, formatDayLong, formatTime } from "../../../../lib/format";
 import { orderWord, waitsForPrice } from "../../../../experience/booking-needs";
+import { CUSTOMER_ASKED } from "../../../../lib/office-money";
 import { statusLabel } from "../../../../lib/status-label";
 
 export default function BookingDetailPage() {
@@ -96,7 +97,7 @@ export default function BookingDetailPage() {
   const car = vehicle ? `${vehicle.make} ${vehicle.model}` : "Car";
   const pay = membershipCoveredLabel(booking) ?? statusLabel(booking.paymentStatus);
   const fees = booking as { missedAt?: string; noShowResolution?: string; noShowChargePaise?: number | null };
-  const by = booking.cancelledBy === "admin" ? " by the studio" : booking.cancelledBy === "system" ? ". They did not arrive" : " by the customer";
+  const by = booking.cancelledBy === "admin" ? (booking.cancellationReason === CUSTOMER_ASKED ? ", the customer asked" : " by the studio") : booking.cancelledBy === "system" ? ". They did not arrive" : " by the customer";
   const feeWord = booking.cancellationFeeStatus === "due" || !booking.cancellationFeeStatus ? "to collect or waive" : booking.cancellationFeeStatus === "withheld" ? "taken from the refund" : booking.cancellationFeeStatus === "collected" ? "collected" : "waived";
 
   return (
@@ -126,6 +127,7 @@ export default function BookingDetailPage() {
           {booking.order && booking.status === "CONFIRMED" && booking.order.step !== "booked" ? <Rows><Row href={`/orders?order=${encodeURIComponent(booking.id)}`} title="Order" sub={booking.order.items.map((i) => i.name).join(", ")} end="Open" /></Rows> : null}
           <Rows>
             <Row href={`/customers/${booking.customerId}`} title={customer?.name ?? "Customer"} sub={customer ? customerKind(customer) : "Calls, visits, bills"} end="Open" />
+            {booking.notes?.trim() ? <Row title="Note" sub={booking.notes.trim()} /> : null}
             <Row title="Car size" end={statusLabel(booking.vehicleCategory)} tone="plain" />
             {booking.checkOf && !booking.totalAmount ? null : payment === undefined && job ? <Row title="Payment" end="Loading payment" tone="plain" /> : payment ? <Row title="Payment" sub={statusLabel(payment.method)} end={statusLabel(payment.status)} tone="plain" /> : <Row title="Payment" end={membershipCoveredLabel(booking) ?? (booking.paymentStatus === "partial" ? "Part paid" : "No payment started yet")} tone="plain" />}
             {invoice ? <Row href={`/invoices/${invoice.id}`} title="Bill" sub={invoice.invoiceNumber ?? statusLabel(invoice.status)} end="Open" /> : null}

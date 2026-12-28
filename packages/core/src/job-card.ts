@@ -6,7 +6,7 @@ import type { QuoteDraftLine } from "./quote-draft.js";
 import { inWorkOrder, serviceKind, type MapService, type ServiceKind } from "./service-map.js";
 import { protectionLevel } from "./paint-protection.js";
 import type { ProtectionCosmeticKind } from "./types/protection.js";
-import type { CarStep } from "./car-step.js";
+import { isPricing, type CarStep } from "./car-step.js";
 
 export type JobTeam = "studio" | "garage";
 /** How the part is worked, which decides its words and its track. */
@@ -189,7 +189,7 @@ export interface CardStep { label: string; state: "done" | "now" | "next" }
 /** The thin line under the car: where this car is in its own kind of work. */
 export function cardTrack(parts: readonly WorkPart[], ticks: WorkTicks | undefined | null, step: CarStep, quoted: boolean): CardStep[] {
   const at = (labels: readonly string[], now: number): CardStep[] => labels.map((label, i) => ({ label, state: i < now ? "done" : i === now ? "now" : "next" }));
-  const ended = step === "give" || step === "done", waiting = ["come", "price", "ok", "bay", "start"].includes(step);
+  const ended = step === "give" || step === "done", waiting = isPricing(step) || ["come", "bay", "start"].includes(step);
   const mixed = parts.some((p) => p.team === "garage") && parts.some((p) => p.team === "studio");
   if (mixed) return at(["Garage", "Studio", "Ready"], ended ? 3 : ["final", "dry"].includes(step) ? 2 : cardTeam(parts, ticks) === "garage" ? 0 : 1);
   const only = parts.length === 1 ? parts[0] ?? null : null;
@@ -199,7 +199,7 @@ export function cardTrack(parts: readonly WorkPart[], ticks: WorkTicks | undefin
     return at([...words, "Check"], ended ? words.length + 1 : step === "final" || step === "dry" ? words.length : waiting ? 0 : word ? words.indexOf(word) : words.length);
   }
   const trade = only?.trade ?? parts[0]?.trade ?? "other";
-  if (trade === "garage") return quoted ? at(["Check car", "Price", "Work", "Test drive"], ended ? 4 : step === "final" ? 3 : step === "price" || step === "ok" ? 1 : step === "come" ? 0 : 2) : at(["Car in", "Work", "Test drive"], ended ? 3 : step === "final" ? 2 : waiting ? 0 : 1);
+  if (trade === "garage") return quoted ? at(["Check car", "Price", "Work", "Test drive"], ended ? 4 : step === "final" ? 3 : isPricing(step) ? 1 : step === "come" ? 0 : 2) : at(["Car in", "Work", "Test drive"], ended ? 3 : step === "final" ? 2 : waiting ? 0 : 1);
   if (trade === "film" || trade === "coat") {
     const prep = only?.steps[0], ready = prep ? isDone(ticks?.[prep.id]) : true;
     return at(["Prepare", trade === "film" ? "Fit" : "Coat", "Dry outside", "Check"], ended ? 4 : step === "final" ? 3 : step === "dry" ? 2 : !waiting && ready ? 1 : 0);

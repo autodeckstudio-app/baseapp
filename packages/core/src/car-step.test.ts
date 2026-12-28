@@ -12,6 +12,11 @@ describe("Today, one car at a time", () => {
     expect(carStep(job("a", "STANDBY"), "approved")).toBe("bay");
     expect(carStep(job("a", "READY_FOR_DELIVERY"), "quoted")).toBe("give");
   });
+  it("a car here for a free check shows who has its price, not what the booking still says", () => {
+    const step = (priceStage: string | null) => carStep(job("a", "STANDBY", { priceStage }), "requested");
+    expect([null, "office", "customer", "over"].map(step)).toEqual(["price", "office", "ok", "leave"]);
+    expect(carStep(job("a", "CANCELLED", { priceStage: "over" }), "requested")).toBe("done");
+  });
   it("shows late cars first, then the car closest to going home", () => {
     const cars = [job("work", "IN_PROGRESS"), job("give", "READY_FOR_DELIVERY"), job("late", "IN_PROGRESS", { estimatedEndAt: "2026-12-24T05:40:00Z" }), job("bay", "STANDBY"), job("gone", "DELIVERED")].map((j) => todayCar(j, undefined, now));
     const { now: first, next } = todayOrder(cars);

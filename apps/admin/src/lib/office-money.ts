@@ -5,6 +5,9 @@ import { workName } from "./office-board";
 import { formatDate, formatPaise, formatTime, studioToday } from "./format";
 import { methodLabel } from "./status-label";
 
+/** Kept on a booking that Office cancelled because the customer asked, so the page can say so. */
+export const CUSTOMER_ASKED = "Customer asked to cancel";
+
 export type MoneyFilter = "all" | "collect" | "check" | "out" | "refunds";
 export const MONEY_FILTERS: readonly (readonly [MoneyFilter, string])[] = [["all", "All"], ["collect", "To collect"], ["check", "To check"], ["out", "Money out"], ["refunds", "Refunds"]];
 export type MoneyRow = { key: string; open: { kind: "due" | "paid" | "out"; id: string }; title: string; sub: string; end: string; tone: "plain" | "late" | "act" };
@@ -115,3 +118,7 @@ export function expensePatch(before: Expense, after: Spent): ExpensePatch {
   if (after.notes !== (before.notes ?? "")) patch.notes = after.notes || null;
   return patch;
 }
+
+/** What customers paid ahead for products that are not fitted yet. */
+export type HeldForOrders = { orders: number; paise: number };
+export const heldForOrders = (orders: readonly { paidPaise: number }[]): HeldForOrders => ({ orders: orders.filter((o) => o.paidPaise > 0).length, paise: orders.reduce((s, o) => s + Math.max(0, o.paidPaise), 0) });

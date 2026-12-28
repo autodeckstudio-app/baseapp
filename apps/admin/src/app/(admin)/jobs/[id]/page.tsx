@@ -244,6 +244,7 @@ export default function JobDetailPage() {
           <TellHere about={[job.id, job.bookingId]} onApp={customer ? onTheApp(customer) : undefined} />
           <Rows>
             <Row href={`/customers/${job.customerId}`} title={customer?.name ?? "Customer"} sub={[customer ? customerKind(customer) : "", job.isWalkIn ? "Came without booking" : "Booked"].filter(Boolean).join(", ")} end="Open" />
+            {job.studioNotes?.trim() ? <Row title="Note" sub={job.studioNotes.trim()} /> : null}
             <Row title="Started" end={job.status === "STANDBY" ? "Waiting" : formatDateTime(job.scheduledAt)} tone="plain" />
             <Row title={job.stay ? "Work ends" : "Ready by"} sub={job.scheduledDate !== job.estimatedEndDate ? `Bay kept ${formatDate(job.scheduledDate)} to ${formatDate(job.estimatedEndDate)}` : ""} end={hasPlannedEnd(job) ? formatDateTime(job.estimatedEndAt) : "Not set yet"} tone="plain" />
             {job.sealedAt ? <Row title="Work locked" end={formatDateTime(job.sealedAt)} tone="plain" /> : null}

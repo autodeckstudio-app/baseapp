@@ -88,7 +88,9 @@ export const orderProduct = onCall({ region: "asia-south1", invoker: "public", e
     // Only a place holder: it has no time until the customer picks one.
     const end = computeScheduleEnd(now, durationMinutes, config.operatingHours, config.holidays, config.timezone), today = utcToLocalDate(now, config.timezone), endDate = utcToLocalDate(end, config.timezone);
     const stay = carStay(stayDays(services), today, endDate, config);
-    const items: OrderItem[] = toOrder.map((s) => ({ serviceId: s.id, name: customerServiceName(s.name), state: "to_order", expectedDate: null, orderedAt: null, hereAt: null }));
+    // The Office buys the parts on the price, so the order is named after them.
+    const parts = (offer?.lines ?? []).filter((l) => l.kind === "part").map((l) => l.label.trim()).filter(Boolean).join(", ").slice(0, 200);
+    const items: OrderItem[] = toOrder.map((s) => ({ serviceId: s.id, name: s.id === main.id && parts ? parts : customerServiceName(s.name), state: "to_order", expectedDate: null, orderedAt: null, hereAt: null }));
     const shared = {
       tenantId, studioId: data.studioId, customerId, vehicleId: data.vehicleId, serviceId: main.id, lines, priceBreakdown, totalAmount: priceBreakdown.total, combinedPayment: payment,
       scheduledAt: nowIso, scheduledDate: today, estimatedEndAt: end.toISOString(), estimatedEndDate: endDate, ...(stay ? { stay } : {}),

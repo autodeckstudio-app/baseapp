@@ -1,7 +1,7 @@
 "use client";
 
 // Studio: open hours, days off, bays, and who changed what. New bookings follow what is saved here.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AuditLog, Bay, BayType, OperatingHours, StudioConfig } from "@autodeck/core";
 import { formatDayLong } from "../lib/format";
 import { ChangeRows } from "./AuditView";
@@ -84,18 +84,29 @@ export function HoursPanel({ config, open, onClose, save }: { config: StudioConf
   );
 }
 
-export function DaysOffPanel({ days, open, onClose, add, remove }: { days: string[]; open: boolean; onClose: () => void; add: (day: string) => Promise<unknown>; remove: (day: string) => Promise<unknown> }) {
+export function DaysOffPanel({ days, open, onClose, add, remove, booked }: { days: string[]; open: boolean; onClose: () => void; booked: (day: string) => Promise<number>; add: (day: string) => Promise<unknown>; remove: (day: string) => Promise<unknown> }) {
   const [day, setDay] = useState("");
   const [added, setAdded] = useState<string | null>(null);
+  const [cars, setCars] = useState<number | null>(null);
   const { busy, said, run } = useSaving();
+  const asked = day || added;
+  useEffect(() => {
+    setCars(null);
+    if (!asked) return;
+    let alive = true;
+    booked(asked).then((n) => { if (alive) setCars(n); }, () => undefined);
+    return () => { alive = false; };
+    // Only a new day asks again; the caller passes a fresh function each time it draws.
+  }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <SidePanel open={open} title="Days off" sub="Nobody can book on these" onClose={onClose}>
       <form className="of-write of-write--wide" onSubmit={(e) => { e.preventDefault(); if (day && !busy) void run(() => add(day), "Added. Nobody new can book that day.").then((ok) => { if (ok) { setAdded(day); setDay(""); } }); }}>
         <Named name="Closed on"><input type="date" className="of-field" disabled={busy} value={day} onChange={(e) => setDay(e.target.value)} /></Named>
+        {asked && cars === 0 ? <p className="of-soft" role="status">No cars are booked that day.</p> : null}
         <button type="submit" className="of-go" disabled={busy || !day || days.includes(day)}>{busy ? "Saving" : "Add this day"}</button>
         <Said said={said} />
       </form>
-      {added && days.includes(added) ? <Rows><Row href={`/jobs?day=${added}&move=1`} title="Cars already booked that day" sub="Ask them for a new time" end="Open" /></Rows> : null}
+      {asked && cars ? <Rows><Row href={`/jobs?day=${asked}&move=1`} title={`${cars} ${cars === 1 ? "car is" : "cars are"} booked that day`} sub="Give them a new time" end="Open" /></Rows> : null}
       {days.length ? <Rows>{[...days].sort().map((d) => <Row key={d} onPress={() => { if (!busy) void run(() => remove(d), "Open again that day."); }} title={formatDayLong(d)} end="Open again" />)}</Rows> : null}
     </SidePanel>
   );

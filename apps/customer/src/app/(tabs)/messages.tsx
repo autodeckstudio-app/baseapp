@@ -64,7 +64,7 @@ export default function MessagesScreen() {
         </View>
       </Section> : null}
       {failed ? <Notice title="Messages could not load" body="Your messages are safe. Come back to try again." /> : null}
-      {thread === null ? <Loading label="Loading messages" /> : thread.length === 0 && !failed && !about ? <T tone="secondary">No messages yet. Ask anything about your car or visit.</T> : (
+      {thread === null ? <Loading inside label="Loading messages" /> : thread.length === 0 && !failed && !about ? <T tone="secondary">No messages yet. Ask anything about your car or visit.</T> : (
         <View style={{ gap: 8 }}>
           {thread.map((m, i) => {
             const mine = m.from === "customer", d = day(m.createdAt), first = i === 0 || day(thread[i - 1]?.createdAt ?? "") !== d;

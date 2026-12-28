@@ -454,9 +454,10 @@ export function Chip({ label, tone = "neutral", onDark, small }: { label: string
   );
 }
 
-export function Loading({ label = "Loading" }: { label?: string }) {
+export function Loading({ label = "Loading", inside }: { label?: string; /** Part of a page that already has its own header. */ inside?: boolean }) {
   const { width } = useWindowDimensions(), gutter = width < 360 ? layout.screenInsetCompact : layout.screenInset;
   const safeTop = (Platform.OS === "web" ? "env(safe-area-inset-top, 0px)" : 0) as unknown as number;
+  if (inside) return <View accessibilityLiveRegion="polite" style={{ gap: 14 }}><T tone="secondary">{label}</T><Ghost height={72} /><Ghost height={132} /></View>;
   // The shape of the page it is about to become: the dark band with one line of words, then rows on the floor.
   return <Ambient><View accessibilityLiveRegion="polite" style={{ flex: 1, paddingTop: safeTop }}>
     <NightBand><StageHead gutter={gutter}><View style={{ height: 116, justifyContent: "flex-end" }}><T tone="secondary">{label}</T></View></StageHead></NightBand>

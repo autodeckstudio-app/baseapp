@@ -90,7 +90,7 @@ export function MemberPanel(p: { member: Membership | null; name: string; plan: 
   const m = p.member;
   const { busy, said, run } = useSaving();
   return (
-    <SidePanel open={p.open && !!m} title={p.name} sub={m ? `${p.plan}, ${memberEnds(m).toLowerCase()}` : ""} onClose={p.onClose}>
+    <SidePanel open={p.open && !!m} title={p.name} sub={m ? `${p.plan}, ${memberEnds(m).replace(/^./, (c) => c.toLowerCase())}` : ""} onClose={p.onClose}>
       {m ? (
         <>
           <Rows>

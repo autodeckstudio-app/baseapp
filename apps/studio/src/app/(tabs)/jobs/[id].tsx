@@ -20,7 +20,7 @@ import { ClubTodayRow } from "../../../components/ClubTodayRow";
 import { Dock, FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section as Block, StageLine, TopBar, TopIcon, Tube, WIDE, heading, panel } from "../../../components/floor-kit";
 import { Sheet } from "../../../components/Sheet";
 import { carFace } from "../../../lib/job-people";
-import { bookedTimePassed, carSizeOf, isSizePriced, segmentLabel, isKeptOutside, startsWord, writesPrices, cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
+import { bookedTimePassed, carSizeOf, isPricing, isSizePriced, segmentLabel, isKeptOutside, startsWord, writesPrices, cardTeam, cardTrack, customerKind, goesHomeOn, hasPlannedEnd, isOutside, partDone, partProgress, STEP_BUTTON, STEP_NOW, todayCar, type WorkPart, type WorkStep } from "@autodeck/core";
 import { clock } from "../../../lib/coming-in";
 import { JobMaterials } from "../../../components/JobMaterials";
 import { JobStoreParts } from "../../../components/JobStoreParts";
@@ -905,8 +905,8 @@ export default function JobDetailScreen() {
         <TopIcon icon="more" label="More" onPress={() => openSheet("more")} />
       </>} />
       {step === "come" ? null : <HallCar look={face.look} name={face.name} />}
-      <HallWords title={face.name} sub={[names.join(", "), face.plate].filter(Boolean).join(", ")} now={job.status === "CANCELLED" ? "Cancelled" : job.visitId ? visitReviewedServiceStage(sharedVisit.data, job.id, sharedVisit.error) : coming ? "Product on order" : onOrder ? "Product is here" : waits ? (booking?.movedByUs ? "We asked for a new day" : "Did not come") : isKeptOutside(job) ? "Parked with us" : STEP_NOW[step]} note={isKeptOutside(job) ? startsWord(job, now) : coming ? "The Office follows it" : onOrder ? "Pick a time, or start now" : waits ? "Kept. It needs a new time" : at.note} late={at.late && !waits}>
-        {work && !job.visitId ? <StageLine garage={garage} steps={cardTrack(work.parts, work.ticks, step, quote !== undefined && quote !== null)} /> : <Tube progress={at.progress} garage={garage} label={STEP_NOW[step]} />}
+      <HallWords title={face.name} sub={[names.join(", "), face.plate].filter(Boolean).join(", ")} now={job.status === "CANCELLED" ? (job.priceStage === "over" ? "Free check done" : "Cancelled") : job.visitId ? visitReviewedServiceStage(sharedVisit.data, job.id, sharedVisit.error) : coming ? "Product on order" : onOrder ? "Product is here" : waits ? (booking?.movedByUs ? "We asked for a new day" : "Did not come") : isKeptOutside(job) ? "Parked with us" : STEP_NOW[step]} note={isKeptOutside(job) ? startsWord(job, now) : coming ? "The Office follows it" : onOrder ? "Pick a time, or start now" : waits ? "Kept. It needs a new time" : at.note} late={at.late && !waits}>
+        {job.status === "CANCELLED" ? null : work && !job.visitId ? <StageLine garage={garage} steps={cardTrack(work.parts, work.ticks, step, quote !== undefined && quote !== null)} /> : <Tube progress={at.progress} garage={garage} label={STEP_NOW[step]} />}
         {wide && action ? <View style={{ marginTop: 16 }}>{action}</View> : null}
       </HallWords>
     </Hall>
@@ -920,11 +920,11 @@ export default function JobDetailScreen() {
         {actionError && !open ? <Text accessibilityRole="alert" style={alertText}>{actionError}</Text> : null}
         {job.studioNotes?.trim() ? <Block title="Note"><Box><Text testID="job-visit-note" style={{ fontSize: 14, lineHeight: 22, color: board.ink }}>{job.studioNotes.trim()}</Text></Box></Block> : null}
 
-        {step === "price" || step === "ok" ? quoteBlock : null}
+        {isPricing(step) ? quoteBlock : null}
 
         {step === "give" && needsMoney ? billBlock : null}
         {step === "final" || step === "give" ? <CarReadyPhoto key={`ready:${job.id}`} job={job} /> : null}
-        {work && !closed && !["come", "price", "ok", "bay"].includes(step) ? <WorkCard work={work} locked={!["IN_PROGRESS", "QUALITY_CHECK"].includes(job.status)} onFitted={(p) => { finishing.current = null; setAskPart(p); openSheet("fitted"); }} onWaiting={(s) => { setAskStep(s); openSheet("waiting"); }} /> : null}
+        {work && !closed && !isPricing(step) && !["come", "bay"].includes(step) ? <WorkCard work={work} locked={!["IN_PROGRESS", "QUALITY_CHECK"].includes(job.status)} onFitted={(p) => { finishing.current = null; setAskPart(p); openSheet("fitted"); }} onWaiting={(s) => { setAskStep(s); openSheet("waiting"); }} /> : null}
         {garage && !["come"].includes(step) && job.status !== "CANCELLED" ? <FoundOnCar inspection={inspection} busy={startingInspection} closed={closed} onOpen={() => (inspection ? openInspection() : void handleStartInspection())} /> : null}
         {showFinalChecks && step !== "work" ? <Block title="Look once more" note={`${finalChecks.length - finalMissing} of ${finalChecks.length}`}><FinalChecklist key={job.id} jobId={job.id} checks={finalChecks} saved={job.finalChecks} onMissing={setFinalMissing} /></Block> : null}
         {!job.visitBayPause && job.status === "QUALITY_CHECK" ? <Panel>{outside
@@ -937,8 +937,8 @@ export default function JobDetailScreen() {
           <Panel>
             <CarPerson job={job} />
             {job.visitId ? <ListRow title={sharedVisit.progress?.headline ?? (sharedVisit.error ? "This visit did not load" : "Checking visit")} sub="One visit, more than one job" /> : null}
-            {(job.visitId && sharedVisit.progress ? sharedVisit.progress.services.map((s) => ({ id: s.id, name: s.name, status: s.status as string | undefined })) : work && !closed && !["come", "price", "ok", "bay"].includes(step) ? [] : names.map((name) => ({ id: name, name, status: undefined }))).map((s) => <ListRow key={s.id} title={s.name} end={s.status} tone="ink" />)}
-            {job.shelf?.length ? <ListRow title="Product is on the shelf" sub="Kept for this car" /> : null}
+            {(job.visitId && sharedVisit.progress ? sharedVisit.progress.services.map((s) => ({ id: s.id, name: s.name, status: s.status as string | undefined })) : work && !closed && !isPricing(step) && !["come", "bay"].includes(step) ? [] : names.map((name) => ({ id: name, name, status: undefined }))).map((s) => <ListRow key={s.id} title={s.name} end={s.status} tone="ink" />)}
+            {job.shelf?.length && !closed ? <ListRow title="Product is on the shelf" sub="Kept for this car" /> : null}
             {waits ? null : job.status === "STANDBY" ? <ListRow title="No bay yet" sub={`Waiting since ${clock(job.standbyArrivedAt ?? job.createdAt)}`} /> : <ListRow title={bayName} sub={isMultiDay && !outside ? `Day ${dayCount.at} of ${dayCount.of}, kept until ${dayWord(job.estimatedEndDate)}` : laterBay ? `Then ${laterBay.name}, kept for this car` : undefined} {...(canMoveBay ? { end: outside ? "Bring back" : "Move", onPress: () => openSheet("bay") } : {})} />}
             {closed || waits ? null : <ListRow title={job.status === "STANDBY" || (job.status !== "PENDING_VEHICLE" && !hasPlannedEnd(job)) ? "Time not set yet" : job.status === "PENDING_VEHICLE" ? (isKeptOutside(job) ? "Starts" : "Comes at") : job.visitId ? "Service estimate" : job.stay ? "Work ends" : "Ready by"} sub={durationLabel} end={job.status === "STANDBY" || (job.status !== "PENDING_VEHICLE" && !hasPlannedEnd(job)) ? undefined : when(job.status === "PENDING_VEHICLE" ? job.scheduledAt : job.estimatedEndAt)} tone="ink" />}
             {closed || !job.stay ? null : <ListRow title="Goes home" sub={`Stays ${job.stay.days} days`} end={dayWord(goesHomeOn(job))} tone="ink" />}
@@ -947,7 +947,7 @@ export default function JobDetailScreen() {
         {step === "give" ? null : billBlock}
         <JobStoreParts orderIds={job.storeOrderIds ?? []} />
         <JobMaterials jobId={job.id} studioId={job.studioId} locked={closed} />
-        {step === "price" || step === "ok" ? null : quoteBlock}
+        {isPricing(step) ? null : quoteBlock}
         {!job.visitId && job.status === "READY_FOR_DELIVERY" ? <Box><ReleaseCompletedBayPane key={`${job.id}:${job.status}:${job.bayReleasedAt??''}`} job={job}/></Box> : null}
 
         <Block title="This car">

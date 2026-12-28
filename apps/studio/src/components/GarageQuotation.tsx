@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { colors, spacing, radius, typography, Button } from "@autodeck/ui";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
-import { quoteDraftProblem, quoteDraftSubtotal, rupeesToPaise, QUOTE_LINE_KIND_LABEL, type Booking, type QuoteDraft, type QuoteLineKind } from "@autodeck/core";
+import { GST_ENABLED, quoteDraftProblem, quoteDraftSubtotal, rupeesToPaise, QUOTE_LINE_KIND_LABEL, type Booking, type QuoteDraft, type QuoteLineKind } from "@autodeck/core";
 import { listenToQuoteDraft, submitQuoteDraft } from "../lib/garage-quote";
 import { Segment, TextLink, field, panel } from "./floor-kit";
 import { floor } from "@autodeck/ui/tokens";
@@ -99,7 +99,7 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
           <TextInput accessibilityLabel="What the inspection found" multiline value={findings} onChangeText={setFindings} placeholder="What did the inspection find? The customer reads this." placeholderTextColor={colors.textMuted} style={{ ...input, minHeight: 88, paddingVertical: spacing.sm, textAlignVertical: "top" }} />
           <QuoteLines rows={rows} setRows={setRows} input={input} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border }}>
-            <Text style={{ ...typography.caption, color: colors.textSecondary }}>Before GST</Text>
+            <Text style={{ ...typography.caption, color: colors.textSecondary }}>{GST_ENABLED ? "Before GST" : "Total"}</Text>
             <Text style={{ ...typography.priceSmall, color: colors.textPrimary }}>{rupees(subtotal)}</Text>
           </View>
           {error ? <Text accessibilityRole="alert" style={{ ...typography.caption, color: colors.error }}>{error}</Text> : null}
@@ -116,7 +116,7 @@ export function GarageQuotation({ booking }: { booking: Pick<Booking, "id" | "qu
             </View>
           ))}
           <View style={{ flexDirection: "row", justifyContent: "space-between", paddingTop: spacing.xs, borderTopWidth: 1, borderTopColor: colors.border }}>
-            <Text style={{ ...typography.caption, color: colors.textSecondary }}>{locked ? "Total with GST" : "Subtotal before GST"}</Text>
+            <Text style={{ ...typography.caption, color: colors.textSecondary }}>{!GST_ENABLED ? "Total" : locked ? "Total with GST" : "Before GST"}</Text>
             <Text style={{ ...typography.priceSmall, color: colors.textPrimary }}>{rupees(locked ? booking.totalAmount : quoteDraftSubtotal(current.lines))}</Text>
           </View>
           <Text style={{ ...typography.caption, color: colors.textSecondary }}>
