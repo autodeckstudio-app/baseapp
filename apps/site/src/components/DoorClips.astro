@@ -1,0 +1,8 @@
+---
+import Clip from "./Clip.astro";
+import { DOOR } from "../data/real-work";
+---
+<section class="door" data-tone="warm"><div class="wrap">
+  <h2>How a black door gets its shine back</h2>
+  <div class="clips" tabindex="0" role="group" aria-label="Three short clips">{DOOR.map((d) => <figure><Clip file={d.file} alt={d.alt} /><figcaption>{d.note}</figcaption></figure>)}</div>
+</div></section>

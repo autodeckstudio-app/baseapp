@@ -1,0 +1,22 @@
+---
+// The building, awake in the evening. Where the phone can draw it, you walk through it by scrolling (scripts/walk.ts);
+// everywhere else, and without scripts, the same rooms stand here as pictures.
+import Photo from "./Photo.astro";
+import BookButton from "./BookButton.astro";
+import { ROOMS } from "../data/rooms";
+interface Props { title?: "h1" | "h2" }
+const { title: Title = "h2" } = Astro.props;
+---
+<section class:list={["house", { first: Title === "h1" }]} data-tone="dusk">
+  <div class="walk" data-walk><div class="deck start">
+    <img class="sky" src="/pictures/real/now.webp" srcset="/pictures/real/now-s.webp 1000w, /pictures/real/now.webp 1600w" sizes="100vw" width="1600" height="696" alt="AutoDeck in the evening: the studio lit upstairs, the garage below and the wash bays beside the ramp" loading="lazy" decoding="async" />
+    <div class="says">
+      <div class="on"><Title>Come in and look around</Title><p>Everything your car needs is in this one building.</p>
+        <div class="doors">{ROOMS.map((r, i) => <button type="button" data-room={i}><b>{r.name}</b><span>{r.short}</span></button>)}</div></div>
+      {ROOMS.map((r) => <div class="room"><Photo file={r.file} alt={r.alt} width={1480} height={1000} /><h3>{r.name}</h3><p>{r.line}</p></div>)}
+      <div class="end"><h3>All under one roof</h3><BookButton /></div>
+    </div>
+    <div class="spots" role="group" aria-label="Go to a part of the building">{ROOMS.map((r, i) => <button type="button" aria-pressed="false" data-room={i}>{r.name}</button>)}</div>
+  </div></div>
+  <script>import "../scripts/walk";</script>
+</section>

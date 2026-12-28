@@ -1,24 +1,23 @@
 ---
-// The same bar as in the app: icons on dark glass, our monogram in the middle, a small light over the open page.
-// Someone who learns it here already knows it there.
+// The same bar as in the app: icons on dark glass, our monogram as home. On a phone it sits under the thumb.
 import Icon from "./Icon.astro";
 import { monogramSvg } from "../../../../packages/ui/src/theme/logo";
-import { stage } from "../../../../packages/ui/src/tokens/stage";
+import { site } from "../../../../packages/ui/src/tokens/site";
+import { APP } from "../data/studio";
+interface Props { bookPath: string }
+const { bookPath } = Astro.props;
 const here = Astro.url.pathname.replace(/\/$/, "") || "/";
 const items = [
-  { href: "/services", name: "Services and prices", icon: "services" },
-  { href: "/shop", name: "Store", icon: "bag" },
-  { href: "/", name: "Home", icon: null },
-  { href: "/cars", name: "Buy and sell cars", icon: "garage" },
-  { href: "/#visit", name: "Visit the studio", icon: "pin" },
+  { href: "/services", name: "Services", icon: "services" },
+  { href: "/work", name: "Our work", icon: "picture" },
+  { href: "/studio", name: "The studio and how to find us", icon: "pin" },
 ] as const;
-const open = (href: string) => (href === "/" ? here === "/" : href.startsWith("/#") ? false : here === href || here.startsWith(`${href}/`));
+const open = (href: string) => here === href || here.startsWith(`${href}/`);
 ---
-<nav class="nav" aria-label="Main">
-  {items.map((i) => (
-    <a href={i.href} aria-label={i.name} aria-current={open(i.href) ? "page" : undefined}>
-      {i.icon ? <Icon name={i.icon} size={21} filled={open(i.href)} /> : <span class="icon" aria-hidden="true" set:html={monogramSvg(stage.onNight, 32)} />}
-      <span class="hint" aria-hidden="true">{i.name}</span>
-    </a>
-  ))}
-</nav>
+<header id="bar">
+  <a class="ad" href="/" aria-label="AutoDeck, home" aria-current={here === "/" ? "page" : undefined} set:html={monogramSvg(site.ink, 38)} />
+  <nav aria-label="Main">
+    {items.map((i) => <a href={i.href} aria-label={i.name} title={i.name} aria-current={open(i.href) ? "page" : undefined}><Icon name={i.icon} size={22} /></a>)}
+  </nav>
+  <a class="btn" data-app={bookPath} href={APP + bookPath}>Book</a>
+</header>

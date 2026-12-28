@@ -29,6 +29,3 @@ if what=='cover':
         for n,f in enumerate(F): st.paste(Image.fromarray((np.clip(np.load(f'{S}stage/{p}_cv{f}.npy'),0,1)*255).astype('uint8'),'RGBA'),(n%7*360,n//7*480))
         st.save(f'{A}customer/public/cars/{p}-cover.webp',quality=70,alpha_quality=80,method=6); Image.open(f'{S}out/{p}-covered.png').convert('RGB').resize((780,1040),Image.LANCZOS).save(f'{A}customer/public/cars/{p}-covered.webp',quality=78,method=6)
         print(p,os.path.getsize(f'{A}customer/public/cars/{p}-cover.webp')//1024,'KB')
-if what=='wide':
-    def one(a): p,c,v=a; Image.open(f'{S}out/{p}-{c}-wide{v}.png').convert('RGB').resize((1600,900),Image.LANCZOS).save(f'{A}site/public/pictures/wide/{p}-{c}{v}.webp',quality=76,method=6)
-    list(ThreadPoolExecutor(3).map(one,[(p,c,v) for p in P for c in C for v in('','-dark')]))

@@ -9,7 +9,7 @@ export const QUESTIONS: ReadonlyArray<{ ask: string; answer: string; link?: { hr
   { ask: "What if you do not have the product for my car?", answer: "We order it. You pay 50%, we tell you when it reaches the studio, and you pick any free day. Until we place the order you can cancel and get everything back.", link: { href: "/services", text: "See the services" } },
   { ask: "What about warranty?", answer: "Film and coating warranties come from the brand, under its own terms. The app keeps the warranty card with your car once it is registered." },
   { ask: "What is AutoDeck Club?", answer: "A plan of washes for 30 days, for any car in your garage. Cancel a wash in time and it goes back to your plan. The first late or missed one is forgiven. You will find the plans in the app." },
-  { ask: "Do you buy and sell cars?", answer: "Cars for sale are listed on this site and in the app, and the studio reviews every listing first. Number plates, owner details and prices stay hidden until you sign in.", link: { href: "/cars", text: "See the cars" } },
-  { ask: "Where are you, and when are you open?", answer: `${STREET}, ${CITY}. Monday to Saturday 10 am to 9 pm, Sunday 10 am to 7 pm.`, link: { href: "/#visit", text: "Find the right door" } },
+  { ask: "Do you buy and sell cars?", answer: "Cars for sale are listed here and in the app, and the studio reviews every listing first. Number plates, owner details and prices stay hidden until you sign in.", link: { href: "/cars", text: "See the cars" } },
+  { ask: "Where are you, and when are you open?", answer: `${STREET}, ${CITY}. Monday to Saturday 10 am to 9 pm, Sunday 10 am to 7 pm.`, link: { href: "/#visit", text: "Find us" } },
   { ask: "I still have a question", answer: `Call or WhatsApp the studio on ${PHONE_TEXT}.` },
 ];

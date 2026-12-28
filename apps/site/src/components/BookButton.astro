@@ -1,0 +1,7 @@
+---
+// The one thing a visitor should do. It opens the app at the work they were looking at, with their car along.
+import { APP } from "../data/studio";
+interface Props { path?: string; text?: string }
+const { path = "/catalogue", text = "Book in the app" } = Astro.props;
+---
+<a class="btn big" data-app={path} href={APP + path}>{text}</a>

@@ -4,7 +4,7 @@ import { liveShelf, type ShelfItem } from "../lib/live";
 import { carForApp, myCar } from "../lib/my-car";
 
 // The shelf fills itself from Office. Until something is on it, the page says so.
-const page = one("[data-shelf]")!, items = one("[data-items]")!, filters = one("[data-departments]")!, box = one<HTMLDialogElement>("#item")!;
+const items = one("[data-items]")!, filters = one("[data-departments]")!, box = one<HTMLDialogElement>("#item")!;
 
 function open(p: ShelfItem): void {
   one("[data-item-name]")!.textContent = p.name;
@@ -24,7 +24,8 @@ function card(p: ShelfItem): HTMLElement {
   b.type = "button";
   tile.dataset.material = p.department;
   words.append(make("strong", "", p.name), make("small", "", p.soldOut ? "Sold out" : p.fitted ? "Fitted at the studio" : p.department));
-  b.append(tile, words, make("b", "", p.price));
+  words.append(make("b", "", p.price));
+  b.append(tile, words);
   b.addEventListener("click", () => { history.replaceState(null, "", `#${p.id}`); open(p); });
   return b;
 }
@@ -32,7 +33,6 @@ box.addEventListener("close", () => history.replaceState(null, "", location.path
 
 liveShelf().then(({ open: isOpen, items: list }) => {
   if (!isOpen || !list.length) return;
-  page.classList.add("stocked");
   one("[data-shelf-note]")!.hidden = true;
   const draw = (d: string) => {
     items.replaceChildren(...list.filter((p) => !d || p.department === d).map(card));

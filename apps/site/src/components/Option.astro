@@ -1,0 +1,11 @@
+---
+// One line you can book: what it is, today's price, and the button. The price is read from the studio's own menu.
+import { APP } from "../data/studio";
+import type { ServiceKind } from "../../../../packages/core/src/service-map";
+interface Props { name: string; line: string; /** Our page about it. */ href: string; /** Where the button goes in the app. */ app: string; kind?: ServiceKind }
+const { name, line, href, app, kind } = Astro.props;
+---
+<div class="opt" data-kind={kind}>
+  <a class="what" href={href}><h3>{name}</h3><p>{line}</p></a>
+  <span class="cost">{kind && <b data-starts={kind}></b>}<a class="go" data-app={app} href={APP + app}><span data-go>Get price</span><span class="sr"> {name}</span></a></span>
+</div>

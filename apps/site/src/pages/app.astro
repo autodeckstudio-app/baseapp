@@ -1,20 +1,18 @@
 ---
 import Page from "../layouts/Page.astro";
-import { APP } from "../data/studio";
+import VisitPhone from "../components/VisitPhone.astro";
+const also = [["Your price first", "See the price for your own car before you book."], ["Move or cancel", "Change the time yourself, from the booking."], ["Warranty card", "Kept with your car after film or coating."], ["AutoDeck Club", "A plan of washes for 30 days."], ["Gifts", "Send a wash or a service to someone."], ["Cars for sale", "Buy or list a car the studio has reviewed."]];
 const phones = [
-  { key: "iphone", name: "iPhone", steps: ["Open the app in Safari", "Tap Share", "Tap Add to Home Screen"] },
-  { key: "android", name: "Android", steps: ["Open the app in Chrome", "Tap the menu, the three dots", "Tap Add to Home screen"] },
+  { key: "iphone", name: "On an iPhone", steps: ["Open the app in Safari", "Tap Share", "Tap Add to Home Screen"] },
+  { key: "android", name: "On Android", steps: ["Open the app in Chrome", "Tap the menu, the three dots", "Tap Add to Home screen"] },
 ];
 ---
-<Page title="The AutoDeck app" description="Book car care, follow the work and keep bills and photos with your car. The AutoDeck app opens in your browser, with nothing to download." bookPath="/">
-  <section class="head"><div class="wide head-row app-head"><div><h1>Your car, in your pocket</h1><p class="lead">Book, follow the work, keep every bill. It opens in your browser, so there is nothing to download.</p><a class="button light" data-app="/" href={APP}>Open the app</a></div><figure class="code"><img src="/assets/app-code.svg" alt="Code that opens app.autodeck.in on your phone" width="132" height="132" /><figcaption>Point your phone here</figcaption></figure></div></section>
-  <div class="floor">
-    <div class="wide install" data-install>
-      <h2>Keep it on your home screen</h2>
-      <div class="install-phones">
-        {phones.map((p) => <section class="panel" data-phone={p.key} aria-label={p.name}><h3>{p.name}</h3><ol>{p.steps.map((s) => <li>{s}</li>)}</ol></section>)}
-      </div>
-    </div>
-  </div>
+<Page title="The AutoDeck app" description="Book car care, follow the work and keep bills and photos with your car. The AutoDeck app opens in your browser, with nothing to download." bookPath="/" tones={["steel", "graphite"]}>
+  <VisitPhone first />
+  <section class="wrap block"><h2>Also in the app</h2><div class="also">{also.map(([a, b]) => <div><h3>{a}</h3><p>{b}</p></div>)}</div></section>
+  <section class="wrap block"><h2>Keep it on your home screen</h2><div class="install" data-install>
+    {phones.map((p) => <section data-phone={p.key} aria-label={p.name}><h3>{p.name}</h3><ol class="steps">{p.steps.map((s) => <li>{s}</li>)}</ol></section>)}
+    <figure class="code"><img src="/assets/app-code.svg" alt="Code that opens app.autodeck.in on your phone" width="132" height="132" loading="lazy" /><figcaption>Point your phone here</figcaption></figure>
+  </div></section>
   <script>import "../scripts/app";</script>
 </Page>

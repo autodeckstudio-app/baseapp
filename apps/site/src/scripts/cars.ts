@@ -4,14 +4,12 @@ import { liveCars, type LiveCar } from "../lib/live";
 
 const list = one("[data-cars]")!, note = one("[data-lot-note]")!, retry = one<HTMLButtonElement>("[data-lot-retry]")!;
 function card(c: LiveCar): HTMLElement {
-  const a = make("a", "lot-car"), frame = make("span", c.photo ? "lot-photo" : "lot-photo none"), words = make("span", "lot-words");
+  const a = make("a", "sale-car"), frame = make("span", "sale-photo"), none = () => make("small", "", "Photos in the app");
   a.href = `${APP}/cars/${encodeURIComponent(c.id)}`;
-  a.setAttribute("aria-label", `Sign in for the price of the ${[c.year, c.name].filter(Boolean).join(" ")}`);
-  if (c.photo) { const i = make("img"); Object.assign(i, { src: c.photo, alt: c.name, loading: "lazy", decoding: "async" }); i.addEventListener("error", () => i.replaceWith(make("small", "", "Photos in the app"))); frame.append(i); }
-  else frame.append(make("small", "", "Photos in the app"));
-  if (c.reserved) frame.append(make("em", "", "Reserved"));
-  words.append(make("strong", "", c.name), make("small", "", [c.year, ...c.facts].filter(Boolean).join(", ")));
-  a.append(frame, words, make("b", "", "Sign in for price"));
+  if (c.photo) { const i = make("img"); Object.assign(i, { src: c.photo, alt: c.name, loading: "lazy", decoding: "async" }); i.addEventListener("error", () => i.replaceWith(none())); frame.append(i); }
+  else frame.append(none());
+  if (c.reserved) frame.append(make("em", "tape", "reserved"));
+  a.append(frame, make("h3", "", c.name), make("p", "", [c.year, ...c.facts].filter(Boolean).join(", ")), make("span", "go", "Sign in for price"));
   return a;
 }
 function say(title: string, line: string, again: boolean): void {

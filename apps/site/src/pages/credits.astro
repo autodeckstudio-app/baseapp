@@ -15,9 +15,9 @@ const cars = [
 ];
 ---
 <Page title="Credits, AutoDeck" description="The makers of the 3D cars filmed for the AutoDeck website and apps.">
-  <section class="head"><div class="wide"><h1>Credits</h1><p class="lead">The people who made the cars you see here.</p></div></section>
-  <div class="floor"><div class="wide reading legal">
+  <section class="wrap head"><h1>Credits</h1><p>The people who made the cars you see here.</p></section>
+  <section class="wrap legal">
     <p>Used under <a href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener">Creative Commons Attribution 4.0 International</a>. Changed by AutoDeck: new paint, glass and tyre finishes, blank number plates, and pictures taken in our own studio light. Car names and badges belong to their makers.</p>
-    <ul class="panel credits">{cars.map(([title, maker, page, model]) => <li><a href={`https://sketchfab.com/3d-models/${model}`} rel="noopener">{title}</a> by <a href={`https://sketchfab.com/${page}`} rel="noopener">{maker}</a></li>)}</ul>
-  </div></div>
+    <ul class="credits">{cars.map(([title, maker, page, model]) => <li><a href={`https://sketchfab.com/3d-models/${model}`} rel="noopener">{title}</a> by <a href={`https://sketchfab.com/${page}`} rel="noopener">{maker}</a></li>)}</ul>
+  </section>
 </Page>
