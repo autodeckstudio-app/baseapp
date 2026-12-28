@@ -38,8 +38,9 @@
 .dots [aria-pressed="true"]::before { outline: 2px solid var(--orange); outline-offset: 3px; }
 .pane { position: relative; display: block; width: 100%; background: var(--frame); overflow: hidden; text-align: left; }
 .pane img { position: absolute; max-width: none; object-fit: cover; }
-.pane::after { content: ""; position: absolute; inset: auto 0 0; height: 130px; background: linear-gradient(transparent, rgba(11, 11, 12, .72)); }
-.pane b { position: absolute; z-index: 1; left: 18px; bottom: 16px; font: 500 28px/1.1 var(--head); letter-spacing: -.035em; }
+.pane::after { content: ""; position: absolute; inset: auto 0 0; height: 130px; background: linear-gradient(transparent, rgba(11, 11, 12, .86)); }
+/* Wide letters, like the badge on a car and the sign over our own door. */
+.pane b { position: absolute; z-index: 1; left: 18px; bottom: 18px; font: 400 clamp(15px, 1.55vw, 24px)/1.1 var(--badge); letter-spacing: -.02em; }
 .pane small { display: none; }
 @media (max-width: 799.9px) {
   .choose { padding-inline: 0; }
@@ -49,14 +50,18 @@
   .cars .chips button { flex: none; }
   .mine { display: grid; justify-items: center; }
   .dots { margin-top: 4px; }
-  .need { display: grid; gap: 2px; }
-  .pane { height: 96px; transition: height .5s var(--ease); }
-  .pane img { left: 0; width: 100%; height: 300px; top: 50%; margin-top: -150px; transition: transform .5s var(--ease); }
+  .item { border-top: 1px solid var(--line); }
+  .item:last-child { border-bottom: 1px solid var(--line); }
+  /* Closed, the photo comes out of the background on the right. Open, it fills the width. */
+  .pane { height: 116px; background: none; transition: height .5s var(--ease); }
+  .pane img { left: 0; width: 100%; height: 300px; top: 50%; margin-top: -150px; transform: translateX(26%); -webkit-mask: linear-gradient(90deg, transparent 5%, black 24%) 0 0 / 300% 100%; mask: linear-gradient(90deg, transparent 5%, black 24%) 0 0 / 300% 100%; transition: transform .5s var(--ease), -webkit-mask-position .5s var(--ease), mask-position .5s var(--ease); }
+  .on > .pane img { transform: none; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
   .on > .pane { height: 300px; }
-  .pane[aria-expanded="false"]::after { inset: 0; height: auto; background: linear-gradient(90deg, rgba(11, 11, 12, .88), rgba(11, 11, 12, .66) 45%, rgba(11, 11, 12, .05) 85%); }
-  .pane b { left: var(--side); bottom: 42px; transition: transform .5s var(--ease); }
-  .pane small { position: absolute; z-index: 1; left: var(--side); bottom: 21px; display: block; font: 400 13.5px/1.3 var(--text); color: rgba(255, 255, 255, .78); transition: opacity .3s; }
-  .on > .pane b { transform: translateY(24px); }
+  .pane::after { opacity: 0; transition: opacity .5s; }
+  .on > .pane::after { opacity: 1; }
+  .pane b { left: var(--side); bottom: 54px; font-size: 29px; transition: transform .5s var(--ease); }
+  .pane small { position: absolute; z-index: 1; left: var(--side); bottom: 27px; display: block; font: 400 14px/1.3 var(--text); color: var(--soft); transition: opacity .3s; }
+  .on > .pane b { transform: translateY(32px); }
   .on > .pane small { opacity: 0; }
   .opts { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .5s var(--ease); }
   .opts > div { overflow: hidden; visibility: hidden; padding-inline: var(--side); transition: visibility .5s; }
@@ -75,12 +80,13 @@
   .need { grid-column: 1 / -1; display: grid; gap: 0 6px; grid-template-columns: var(--columns, minmax(0, 3.6fr) repeat(4, minmax(0, 1fr))); transition: grid-template-columns .65s var(--ease); }
   .item { display: contents; }
   .pane { grid-row: 1; height: min(500px, 48svh); }
-  .pane b { font-size: clamp(18px, 2vw, 30px); }
   .pane img { top: 0; height: 100%; width: min(46vw, 580px); left: 50%; transform: translateX(calc(-50% + var(--x, 0px))); transition: transform .65s var(--ease); }
   .on > .pane img { transform: translateX(-50%); }
+  .pane b { transform-origin: 0 100%; transition: transform .65s var(--ease); }
+  .on > .pane b { transform: scale(1.4); }
   .item:first-child .pane { border-radius: 16px 0 0 16px; }
   .item:last-child .pane { border-radius: 0 16px 16px 0; }
-  .on > .pane::before { content: ""; position: absolute; z-index: 1; left: 18px; bottom: calc(clamp(18px, 2vw, 30px) + 28px); width: 22px; height: 3px; border-radius: 2px; background: var(--orange); }
+  .on > .pane::before { content: ""; position: absolute; z-index: 1; left: 18px; bottom: calc(clamp(21px, 2.17vw, 34px) + 34px); width: 22px; height: 3px; border-radius: 2px; background: var(--orange); }
   .opts { grid-row: 2; grid-column: 1 / -1; display: none; min-height: 176px; padding-top: 14px; }
   .on > .opts { display: block; }
   .opts > div { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; }
@@ -176,7 +182,7 @@
 /* The building. Without the walk: one wide picture, then the three rooms. */
 .house { margin-top: var(--gap); }
 .house.first { margin-top: 0; padding-top: clamp(44px, 9vw, 104px); }
-.sky { width: 100%; height: auto; margin-top: var(--in); aspect-ratio: 16 / 6.96; object-fit: cover; -webkit-mask: linear-gradient(transparent, black 26%, black 80%, transparent); mask: linear-gradient(transparent, black 26%, black 80%, transparent); }
+.sky { width: 100%; height: auto; margin-top: var(--in); -webkit-mask: linear-gradient(transparent, black 24%, black 84%, transparent); mask: linear-gradient(transparent, black 24%, black 84%, transparent); }
 .says { max-width: 1240px; margin: var(--in) auto 0; padding-inline: var(--side); display: grid; gap: 28px 20px; }
 .says p { margin-top: 6px; }
 .says h3 { margin-top: 14px; }

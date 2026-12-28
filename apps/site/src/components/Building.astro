@@ -9,7 +9,7 @@ const { title: Title = "h2" } = Astro.props;
 ---
 <section class:list={["house", { first: Title === "h1" }]} data-tone="dusk">
   <div class="walk" data-walk><div class="deck start">
-    <img class="sky" src="/pictures/real/now.webp" srcset="/pictures/real/now-s.webp 1000w, /pictures/real/now.webp 1600w" sizes="100vw" width="1600" height="696" alt="AutoDeck in the evening: the studio lit upstairs, the garage below and the wash bays beside the ramp" loading="lazy" decoding="async" />
+    <img class="sky" src="/pictures/real/evening.webp" srcset="/pictures/real/evening-s.webp 1000w, /pictures/real/evening.webp 1600w" sizes="100vw" width="1600" height="833" alt="AutoDeck in the evening: the studio lit upstairs, the garage below and the wash bays beside the ramp" loading="lazy" decoding="async" />
     <div class="says">
       <div class="on"><Title>Come in and look around</Title><p>Everything your car needs is in this one building.</p>
         <div class="doors">{ROOMS.map((r, i) => <button type="button" data-room={i}><b>{r.name}</b><span>{r.short}</span></button>)}</div></div>

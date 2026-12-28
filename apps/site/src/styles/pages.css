@@ -8,7 +8,7 @@
 /* Services */
 .area { display: grid; gap: 18px; padding-block: 28px; border-top: 1px solid var(--line); }
 .area:last-child { padding-bottom: 0; }
-.area h2 { font-size: 22px; }
+.area h2 { font: 400 22px/1.2 var(--badge); letter-spacing: -.02em; }
 .area > div { display: grid; gap: 20px; }
 .svc { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; }
 .svc img { width: 112px; height: 92px; object-fit: cover; }
