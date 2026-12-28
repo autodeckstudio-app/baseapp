@@ -828,7 +828,9 @@ export function quoteStaffAlert(log: AuditLog): { to: QuoteAlertTo; title: strin
       return log.performedByRole === "customer" ? { to: "both", title: "Customer asked again", body: `The customer wants quote ${ref} again.` } : null;
     case "serviceQuote.office_answer":
       return { to: "floor", title: decision === "accept" ? "Office recorded a yes" : "Office recorded a no", body: `The office recorded the customer's answer on quote ${ref}.${note}` };
-    case "serviceQuote.close": return { to: "floor", title: "Request closed", body: `The office closed quote ${ref}. No work on it.` };
+    case "serviceQuote.close": return log.performedByRole === "studio"
+      ? { to: "both", title: "Team said no", body: `The team said no to quote ${ref} after the check. The customer is told.` }
+      : { to: "floor", title: "Request closed", body: `The office closed quote ${ref}. No work on it.` };
     case "serviceQuote.record_booking": return { to: "both", title: "Quote booked", body: `The customer booked a time for quote ${ref}.` };
     default: return null;
   }

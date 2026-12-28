@@ -6,7 +6,7 @@ import { Text, View } from "react-native";
 import { httpsCallable } from "firebase/functions";
 import { Button, colors, spacing, typography } from "@autodeck/ui";
 import { readableErrorMessage } from "@autodeck/ui/readable-error";
-import type { QuoteCommand } from "@autodeck/core";
+import { closedByOffice, type QuoteCommand } from "@autodeck/core";
 import { functions } from "../lib/firebase";
 import { cancelWalkinJob } from "../lib/studio-service";
 import { QuoteJourneyPanel, type StudioQuoteRow } from "./QuoteJourneyPanel";
@@ -72,7 +72,7 @@ export function InspectionQuote({ quoteId, jobId, onCollected }: { quoteId: stri
       {done ? (
         <View style={{ gap: spacing.sm }}>
           <Text style={{ ...typography.body, color: colors.textSecondary }}>
-            {quote.phase === "declined" ? "The customer said no. No work was done, so there is no charge." : "The customer said yes and books the work as a new visit."} Mark the car collected when it leaves.
+            {closedByOffice(quote) ? "We said no to this one, and the customer is told. There is no charge." : quote.phase === "declined" ? "The customer said no. No work was done, so there is no charge." : "The customer said yes and books the work as a new visit."} Mark the car collected when it leaves.
           </Text>
           {confirm ? (
             <View style={{ flexDirection: "row", gap: spacing.sm, flexWrap: "wrap" }}>

@@ -53,7 +53,13 @@ describe('inspection quote record (plan step 5, 11 Dec 2026)',()=>{
 
 describe('the office says no to a request (owner, 25 Dec 2026)',()=>{
  it('closes in one step without a reason, from a new request or after a price',()=>{for(const q of[request(),offered()]){const n=move(q,admin,{kind:'close'});expect(n.phase).toBe('declined');expect(closedByOffice(n)).toBe(true)}});
- it('only the office can, and never once it is booked',()=>{for(const a of[customer,staff])expect(()=>move(request(),a,{kind:'close'})).toThrow();expect(()=>move({...offered(),phase:'visit_booked',bookingId:'b'},admin,{kind:'close'})).toThrow()});
+ it('the team can while the free check is theirs, and not once their price is with the office or a price is out',()=>{
+  for(const phase of['inspection_confirmed','inspection_arrived','inspection_completed']as const){const n=move({...request(),phase},staff,{kind:'close'});expect(n.phase).toBe('declined');expect(closedByOffice(n)).toBe(true)}
+  const sent=move({...request(),phase:'inspection_arrived'},staff,{kind:'draft',draftRevision:0,lines:[{kind:'part',label:'Battery',amountPaise:500000}],findings:'Old battery is weak'});
+  expect(()=>move(sent,staff,{kind:'close'})).toThrow('The office has this one now');expect(move(sent,admin,{kind:'close'}).phase).toBe('declined');
+  const back=move(sent,admin,{kind:'return_draft',draftRevision:1,note:'Check it again'});expect(move(back,staff,{kind:'close'}).phase).toBe('declined');
+  for(const q of[request(),offered()])expect(()=>move(q,staff,{kind:'close'})).toThrow('The office has this one now')});
+ it('a customer never can, and nobody once it is booked',()=>{expect(()=>move(request(),customer,{kind:'close'})).toThrow();expect(()=>move({...offered(),phase:'visit_booked',bookingId:'b'},admin,{kind:'close'})).toThrow()});
  it('the customer cannot reopen what the office closed, but can reopen their own no',()=>{expect(()=>move(move(offered(),admin,{kind:'close'}),customer,{kind:'reopen'})).toThrow('closed this request');const own=move(offered(),customer,{kind:'answer',decision:'decline',offerRevision:1});expect(closedByOffice(own)).toBe(false);expect(move(own,customer,{kind:'reopen'}).phase).toBe('offered')});
 });
 

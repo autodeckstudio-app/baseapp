@@ -34,6 +34,8 @@ async function fixture() {
 const lines = [{ kind: "part", label: "Brake pads", amountPaise: 250000 }, { kind: "labour", label: "Fitting", amountPaise: 80000 }];
 const offerFrom = (revision: number) => ({ revision, totalPaise: 330000, workingMinutes: 120, included: "Brake pads and fitting", excluded: "", termsVersion: "garage-v1", lines });
 
+const alertTo = async (log: AuditLog) => (await buildStaffAlerts(db, log)).map((a) => a.userId).sort();
+
 it("inspect, staff quote, office sends it, customer says no, reopens, office records a yes; all audited and alerted", async () => {
   const s = await fixture();
   await s.step("staff", { kind: "draft", draftRevision: 0, lines, findings: "Front pads worn" });
@@ -69,7 +71,6 @@ it("inspect, staff quote, office sends it, customer says no, reopens, office rec
   expect(logs.every((l) => l.entityType === "ServiceQuote" && l.studioId === s.studioId)).toBe(true);
 
   // Alerts: draft goes to the office, sent back goes to the floor, the customer's no goes to both, offer and office answer reach the customer.
-  const alertTo = async (log: AuditLog) => (await buildStaffAlerts(db, log)).map((a) => a.userId).sort();
   expect(await alertTo(logs[0]!)).toEqual([`ua-${s.id}`]);
   expect(await alertTo(logs[1]!)).toEqual([`us-${s.id}`]);
   expect(await alertTo(logs[4]!)).toEqual([`ua-${s.id}`, `us-${s.id}`].sort());
@@ -91,10 +92,21 @@ it("a staff quote cannot be written before the car is inspected, and a replayed 
   expect((await s.audits()).filter((l) => l.action === "serviceQuote.draft")).toHaveLength(1);
 });
 
+it("the team says no after the free check: it closes, the customer and the office are told", async () => {
+  const s = await fixture();
+  await db.collection("serviceQuoteJourneys").doc(s.id).update({ phase: "inspection_arrived" });
+  expect(await s.step("staff", { kind: "close" })).toMatchObject({ phase: "declined", offer: null });
+  const [log] = await s.audits();
+  expect(log).toMatchObject({ action: "serviceQuote.close", performedByRole: "studio" });
+  expect(await buildNotification(db, log!)).toMatchObject({ userId: s.customer.id, title: "We cannot take this one" });
+  expect(await alertTo(log!)).toEqual([`ua-${s.id}`]);
+  await expect(s.step("customer", { kind: "reopen" })).rejects.toThrow("The studio closed this request");
+});
+
 it("the office says no to a request in one step: it leaves the list, the customer is told and cannot reopen it, a price can still follow", async () => {
   const s = await fixture();
   await db.collection("serviceQuoteJourneys").doc(s.id).update({ phase: "requested" });
-  await expect(s.step("staff", { kind: "close" })).rejects.toMatchObject({ code: "permission-denied" });
+  await expect(s.step("staff", { kind: "close" })).rejects.toThrow("The office has this one now");
   await expect(s.step("customer", { kind: "close" })).rejects.toMatchObject({ code: "permission-denied" });
   expect(await s.step("office", { kind: "close" })).toMatchObject({ phase: "declined", offer: null });
   await expect(s.step("customer", { kind: "reopen" })).rejects.toThrow("The studio closed this request");
