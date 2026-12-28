@@ -74,6 +74,11 @@ export async function purgeCustomerData(
   for (const id of new Set([...vehicles, ...deletedVehicles].map((d) => d.id))) await removeFiles(`${tenantId}/vehicles/${id}/`);
   for (const p of papers) await removeFiles(`${tenantId}/vehicles/${p.get("vehicleId")}/paper-${p.id}.`);
   for (const id of ids) await removeFiles(`${tenantId}/customers/${id}/`);
+  // Records joined into this one: the copies kept to take them apart, and the old record's own files.
+  for (const row of await rowsOf(COLLECTIONS.cleanupSnapshots(), "keepId")) {
+    if (row.get("goneId")) await removeFiles(`${tenantId}/customers/${row.get("goneId")}/`);
+    await remove(row.ref);
+  }
   const listings = await rowsOf(COLLECTIONS.carListings(), "sellerId");
   for (const l of listings) for (const path of (l.get("photoPaths") as string[] | undefined) ?? []) if (path.startsWith(`${tenantId}/listings/`)) await removeFiles(path);
 
@@ -91,7 +96,11 @@ export async function purgeCustomerData(
     if ((await token.get()).exists) await remove(token);
   }
 
-  for (const row of vehicles) await blank(row, { photoUrl: null, rcPhotoUrl: null });
+  // Their cars leave every list with them. Old visits and bills keep their own copy of the car.
+  for (const row of vehicles) {
+    await blank(row, { photoUrl: null, rcPhotoUrl: null });
+    if (!row.get("deletedAt")) await row.ref.update({ deletedAt: nowIso, updatedAt: nowIso });
+  }
   for (const row of listings) {
     await blank(row, { sellerName: null, sellerPhone: null, registrationNumber: null, description: null, adminNotes: null, photoPaths: [], ...(row.get("status") === "sold" ? {} : { status: "expired" }) });
   }

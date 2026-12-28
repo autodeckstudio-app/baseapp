@@ -12,7 +12,7 @@ import { httpsCallable } from "firebase/functions";
 import { resolveMyCustomerDocId } from "./auth-service";
 import { auth, db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import type { Vehicle, VehicleCategory } from "@autodeck/core";
+import { liveRecords, type Vehicle, type VehicleCategory } from "@autodeck/core";
 
 export type VehiclePhotoBody = Blob | Uint8Array;
 export async function putVehiclePhoto(url: string, headers: Record<string, string>, body: VehiclePhotoBody): Promise<void> {
@@ -111,8 +111,7 @@ export function listenToMyVehicles(
       // appear immediately, and the listener reconciles with the server next.
       // A null-equality deletedAt filter would hide legacy cars whose records
       // predate the field, so archived cars are dropped client-side instead.
-      const vehicles = snap.docs.map((doc) => doc.data() as Vehicle).filter((v) => !v.deletedAt);
-      onData(vehicles);
+      onData(liveRecords<Vehicle>(snap.docs));
     },
     onError,
   );

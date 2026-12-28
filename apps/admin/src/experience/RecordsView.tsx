@@ -16,8 +16,8 @@ const PAGE = 40;
 const FILTERS: readonly (readonly [RecordFilter, string])[] = [["all", "All"], ["app", "On the app"], ["walkin", "Walk-ins"], ["novisit", "No visits"]];
 const lineOf = (n: number) => `${n} record${n === 1 ? "" : "s"}`;
 
-export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBack }: {
-  data: Records; today: string; onBack: () => void; onCheck: (p: Pick) => Promise<RemovalPlan>; onRemove: (p: Pick, key: string) => Promise<unknown>; onBringBack: (removalId: string) => Promise<unknown>;
+export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBack, onSeparate }: {
+  data: Records; today: string; onBack: () => void; onCheck: (p: Pick) => Promise<RemovalPlan>; onRemove: (p: Pick, key: string) => Promise<unknown>; onBringBack: (removalId: string) => Promise<unknown>; onSeparate: (joinId: string) => Promise<unknown>;
 }) {
   const [filter, setFilter] = useState<RecordFilter>("all");
   const [search, setSearch] = useState("");
@@ -27,6 +27,7 @@ export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBac
   const [open, setOpen] = useState(false);
   const { busy, said, run } = useSaving();
   const rows = useMemo(() => recordsShown(data.customers, filter, search), [data.customers, filter, search]);
+  const here = useMemo(() => data.customers.filter((c) => !c.deleted), [data.customers]);
   const pick = useMemo(() => pickOf(data.customers, ticked), [data.customers, ticked]);
   const words = pickWords(pick);
   const tick = (id: string, on: boolean) => setTicked((old) => { const next = new Set(old); if (on) next.add(id); else next.delete(id); return next; });
@@ -38,7 +39,7 @@ export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBac
 
   return (
     <div className="of-page">
-      <Head title="All records" sub={`${data.customers.length} ${data.customers.length === 1 ? "customer" : "customers"}, ${data.customers.filter((c) => c.onApp).length} on the app`} onBack={onBack} />
+      <Head title="All records" sub={`${here.length} ${here.length === 1 ? "customer" : "customers"}, ${here.filter((c) => c.onApp).length} on the app`} onBack={onBack} />
       <div className="of-tools-row">
         <Chips label="Show" value={filter} options={FILTERS} onPick={(f) => { setFilter(f); setLimit(PAGE); }} />
         <input className="of-field of-find" type="search" aria-label="Find by name, phone, email or plate" placeholder="Name, phone or plate" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} />
@@ -67,6 +68,11 @@ export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBac
         </Rows>
       ) : <Note title="Nobody found">Try fewer letters or another filter.</Note>}
       {rows.length > limit ? <button type="button" className="of-more" onClick={() => setLimit((n) => n + PAGE)}>{`Show ${Math.min(rows.length - limit, PAGE)} more`}</button> : null}
+      {data.joins?.length ? (
+        <Sec title="Joined before">
+          <Rows>{data.joins.map((j) => <Row key={j.id} title={j.names.join(" and ")} sub={formatDate(j.at)} end="Take apart" onPress={() => { if (!busy) void run(() => onSeparate(j.id), "They are two customers again."); }} />)}</Rows>
+        </Sec>
+      ) : null}
       {data.removals.length ? (
         <Sec title="Removed before">
           <Rows>{data.removals.map((r) => <Row key={r.id} title={r.names.join(", ")} sub={`${formatDate(r.at)}, ${lineOf(r.records)}`} {...(r.state === "restored" ? { end: "Back in the list", tone: "plain" as const } : { end: "Bring back", onPress: () => { if (!busy) void run(() => onBringBack(r.id), "Brought back."); } })} />)}</Rows>

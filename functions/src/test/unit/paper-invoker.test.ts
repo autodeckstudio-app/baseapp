@@ -43,8 +43,9 @@ describe("office and visit callables declare public invoker (24 Dec transport fi
     const source = readFileSync(join(__dirname, `../../functions/${file}.ts`), "utf8");
     expect(source).toMatch(new RegExp(`export const ${name} = onCall\\(\\{[^}]*invoker: "public"`));
   });
-  it("taking a service off and sending a visit refund opt in", () => {
+  it("joining customers, taking a service off and sending a visit refund opt in", () => {
     const read = (file: string) => readFileSync(join(__dirname, `../../functions/${file}.ts`), "utf8");
+    expect(read("customer/joinCustomers")).toMatch(/const options = \{[^}]*invoker: "public"[\s\S]*joinCustomers = onCall\(options[\s\S]*keepCustomersApart = onCall\(options/);
     expect(read("booking/removeBookingService")).toMatch(/const options = \{[^}]*invoker: "public"/);
     expect(read("visit/visitServiceOperations")).toMatch(/export const sendVisitRefund=onCall\(\{[^}]*invoker:'public'/);
   });

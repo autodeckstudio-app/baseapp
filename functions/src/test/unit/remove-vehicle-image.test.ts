@@ -14,12 +14,12 @@ vi.mock("firebase-admin/firestore", () => ({ getFirestore: () => ({
     update: (ref: any, d: any) => ref.update(d),
   }),
 }) }));
-vi.mock("@autodeck/database", () => ({ COLLECTIONS: { vehicles: () => "vehicles" } }));
+vi.mock("@autodeck/database", () => ({ COLLECTIONS: { customers: () => "customers", vehicles: () => "vehicles" } }));
 import { removeMyVehicleImage } from "../../functions/vehicle/removeMyVehicleImage.js";
 import { publishVehiclePhoto } from "../../functions/vehicle/publishVehiclePhoto.js";
 const req = (uid: string, data: any): any => ({ data, auth: { uid, token: { role: "customer", tenantId: "t" } } });
 beforeEach(() => {
-  h.rows.clear(); h.storageDeleted.length = 0; h.storageFail = false;
+  h.rows.clear(); h.rows.set("customers/me", { authUid: "me", tenantId: "t", deletedAt: null }); h.storageDeleted.length = 0; h.storageFail = false;
   h.rows.set("vehicles/v1", { ownerId: "me", tenantId: "t", make: "Skoda", photoUrl: "t/vehicles/v1/cover.jpg", rcPhotoUrl: "t/vehicles/v1/rc.jpg" });
   h.rows.set("vehicles/v2", { ownerId: "other", tenantId: "t", photoUrl: "t/vehicles/v2/cover.jpg" });
 });

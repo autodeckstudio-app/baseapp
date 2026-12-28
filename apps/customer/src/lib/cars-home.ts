@@ -1,8 +1,8 @@
 import type { CarListingView } from "@autodeck/core";
 
-/** Every live listing with a real photo, studio stock first (order otherwise unchanged). Empty hides the Home section. */
+/** Every car on sale, studio stock first (order otherwise unchanged), so Home counts the same cars Buy and sell shows. */
 export function homeCars(listings: CarListingView[] | null | undefined): CarListingView[] {
-  const ok = (listings ?? []).filter((l) => l.status === "live" && !!l.photoUrls[0]);
+  const ok = (listings ?? []).filter((l) => l.status === "live");
   return [...ok.filter((l) => l.source === "studio"), ...ok.filter((l) => l.source !== "studio")];
 }
 

@@ -86,10 +86,14 @@ for (const mode of (process.env.GIFT_PREPARED_ARTIFACT_ROOT ? ["source", "prepar
   setup(undefined, { payments: { p: { customerId: "canonical", tenantId: "t", status: "processing", targetType: "gift", razorpayOrderId: "order", ...patch } } });
   await expect(call("verifyCheckoutPayment", { paymentId: "p", razorpay_order_id: "order", razorpay_payment_id: "pay", razorpay_signature: "sig" }, auth("admin"))).rejects.toThrow(); expect(h.complete).not.toHaveBeenCalled();
  });
- it("bad provider signature does not complete and nongift ownership semantics remain unchanged", async () => {
+ it("bad provider signature does not complete and every other bill needs its own customer record too", async () => {
   setup(undefined, { payments: { p: { customerId: "canonical", tenantId: "t", status: "processing", targetType: "gift", razorpayOrderId: "order" } } }); h.signature.mockReturnValue(false);
   await expect(call("verifyCheckoutPayment", { paymentId: "p", razorpay_order_id: "order", razorpay_payment_id: "pay", razorpay_signature: "sig" })).rejects.toMatchObject({ code: "invalid-argument" }); expect(h.complete).not.toHaveBeenCalled();
-  setup(undefined, { payments: { p: { customerId: "canonical", tenantId: "t", status: "processing", targetType: "job", razorpayOrderId: "order" } } });
+  setup(undefined, { payments: { p: { customerId: "someone-else", tenantId: "t", status: "processing", targetType: "job", razorpayOrderId: "order" } } });
   await expect(call("verifyCheckoutPayment", { paymentId: "p", razorpay_order_id: "order", razorpay_payment_id: "pay", razorpay_signature: "sig" })).rejects.toMatchObject({ code: "permission-denied" });
+  // A record made at the counter keeps its id after sign-in, and its owner can still pay.
+  h.signature.mockReturnValue(true);
+  setup(undefined, { payments: { p: { customerId: "canonical", tenantId: "t", status: "processing", targetType: "job", razorpayOrderId: "order" } } });
+  await call("verifyCheckoutPayment", { paymentId: "p", razorpay_order_id: "order", razorpay_payment_id: "pay", razorpay_signature: "sig" }); expect(h.complete).toHaveBeenCalledTimes(1);
  });
 });

@@ -17,20 +17,16 @@ import type {
   Notification,
   AuditLog,
 } from "@autodeck/core";
-import { getEffectiveMembershipStatus } from "@autodeck/core";
+import { getEffectiveMembershipStatus, liveRecords, recordOf } from "@autodeck/core";
 
-const LIST_LIMIT = 300;
-
-/** Live, tenant-wide customer feed. Phone/name/registration-number search is
- * applied client-side (registration-number search cross-references vehicles -
- * see searchVehicleOwner below). */
+/** Every customer, live. Search runs on this list, so a cap here would make people impossible to find. */
 export function listenToCustomers(
   tenantId: string,
   onData: (customers: Customer[]) => void,
   onError: (err: Error) => void,
 ): Unsubscribe {
-  const q = query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), limit(LIST_LIMIT));
-  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Customer)), onError);
+  const q = query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId));
+  return onSnapshot(q, (snap) => onData(liveRecords<Customer>(snap.docs)), onError);
 }
 
 // Registration-number search resolves to an owning customerId, reusing the
@@ -42,8 +38,7 @@ export async function findCustomerIdByRegistration(tenantId: string, registratio
     where("registrationNumber", "==", registrationNumber.toUpperCase()),
   );
   const snap = await getDocs(q);
-  const first = snap.docs[0];
-  return first ? (first.data() as Vehicle).ownerId : null;
+  return liveRecords<Vehicle>(snap.docs)[0]?.ownerId ?? null;
 }
 
 export function listenToCustomer(
@@ -53,7 +48,7 @@ export function listenToCustomer(
 ): Unsubscribe {
   return onSnapshot(
     doc(db, COLLECTIONS.customers(), customerId),
-    (snap) => onData(snap.exists() ? (snap.data() as Customer) : null),
+    (snap) => onData(snap.exists() ? recordOf<Customer>(snap) : null),
     onError,
   );
 }
@@ -76,11 +71,11 @@ export function listenToCustomerVehicles(
   );
   // Archived cars are dropped client-side: a null-equality filter would hide
   // legacy records that predate the deletedAt field.
-  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Vehicle).filter((v) => !v.deletedAt)), onError);
+  return onSnapshot(q, (snap) => onData(liveRecords<Vehicle>(snap.docs)), onError);
 }
 
 export const getCustomerCars = (customerId: string, tenantId: string): Promise<Vehicle[]> =>
-  getDocs(query(collection(db, COLLECTIONS.vehicles()), where("ownerId", "==", customerId), where("tenantId", "==", tenantId))).then((s) => s.docs.map((d) => d.data() as Vehicle).filter((v) => !v.deletedAt));
+  getDocs(query(collection(db, COLLECTIONS.vehicles()), where("ownerId", "==", customerId), where("tenantId", "==", tenantId))).then((s) => liveRecords<Vehicle>(s.docs));
 
 export function listenToCustomerArchivedVehicles(
   customerId: string,
@@ -93,7 +88,7 @@ export function listenToCustomerArchivedVehicles(
     where("ownerId", "==", customerId),
     where("tenantId", "==", tenantId),
   );
-  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Vehicle).filter((v) => !!v.deletedAt)), onError);
+  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => recordOf<Vehicle>(d)).filter((v) => !!v.deletedAt)), onError);
 }
 
 export function listenToCustomerBookings(
@@ -274,5 +269,5 @@ export function listenToProtectionsForVehicles(
 /** Live feed of every car on file (not deleted) for the studio. */
 export function listenToTenantVehicles(tenantId: string, onData: (v: Vehicle[]) => void, onError: (e: Error) => void): Unsubscribe {
   const q = query(collection(db, COLLECTIONS.vehicles()), where("tenantId", "==", tenantId));
-  return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as Vehicle).filter((v) => !v.deletedAt)), onError);
+  return onSnapshot(q, (snap) => onData(liveRecords<Vehicle>(snap.docs)), onError);
 }

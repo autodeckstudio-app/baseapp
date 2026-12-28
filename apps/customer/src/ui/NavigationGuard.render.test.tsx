@@ -60,12 +60,12 @@ it("ready login consumes exact safe return instead of losing it to home", async 
   expect(h.router.replace).toHaveBeenCalledWith("/catalogue?cat=ppf");
   r.unmount();
 });
-it("missing claims goes to setup but staged claim destination remains reachable", async () => {
+it("missing claims goes to setup, and setup is left alone", async () => {
   h.auth = { status: "authenticated_no_claims" };
   const r = await mount();
   expect(h.router.replace).toHaveBeenCalledWith("/(auth)/setup");
   h.router.replace.mockClear();
-  h.segments = ["(auth)", "claim"];
+  h.segments = ["(auth)", "setup"];
   await act(async () =>
     r.update(
       <NavigationGuard>

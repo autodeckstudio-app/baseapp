@@ -4,7 +4,7 @@ import { formatPaise } from "./format";
 
 export type PeopleFilter = "all" | "app" | "walkin" | "owes" | "club" | "wrote";
 export type Person = {
-  id: string; name: string; phone: string; onApp: boolean; cars: Vehicle[]; carLine: string; club: string | null; duePaise: number; unread: number;
+  id: string; name: string; phone: string; email: string; addedAt: string; onApp: boolean; cars: Vehicle[]; carLine: string; club: string | null; duePaise: number; unread: number;
   end: string; tone: "late" | "act" | "plain"; order: string;
 };
 const CLUB: Record<string, string> = { starter: "Starter", silver: "Silver", gold: "Gold", platinum: "Platinum" };
@@ -46,7 +46,7 @@ export function peopleOf(i: { customers: Customer[]; vehicles: Vehicle[]; jobs: 
       : next ? [next === today ? "Coming today" : `Coming ${lastVisitLabel(`${next}T06:30:00Z`, now)}`, "plain", "3"] as const
       : [last ? lastVisitLabel(last, now) : i.jobs ? "New" : "", "plain", "4"] as const;
     return {
-      id: c.id, name: c.name || "No name yet", phone: c.phone ?? "", onApp: customerKind(c) === "App customer", cars: own, club: club.get(c.id) ?? null, duePaise, unread, end, tone,
+      id: c.id, name: c.name || "No name yet", phone: c.phone ?? "", email: c.email ?? "", addedAt: c.createdAt, onApp: customerKind(c) === "App customer", cars: own, club: club.get(c.id) ?? null, duePaise, unread, end, tone,
       carLine: own.length ? `${carLabel(own[0] as Vehicle)}${own.length > 1 ? ` and ${own.length - 1} more` : ""}` : "No car yet",
       order: `${rank}${rank === "4" ? String(9e15 - Date.parse(last ?? c.createdAt)).padStart(16, "0") : rank === "3" ? next : c.name}`,
     };

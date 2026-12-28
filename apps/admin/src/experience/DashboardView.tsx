@@ -76,9 +76,11 @@ export function needsYou({ counts: c, ready, refundsOwedText, garageQuote }: Wai
       !!q.accountsLeaving && { title: `${n(q.accountsLeaving, "customer is", "customers are")} leaving`, sub: "They can change their mind for 7 days", href: q.accountsLeavingIds?.[0] ? `/customers/${encodeURIComponent(q.accountsLeavingIds[0])}` : "/customers", action: "Call" },
       !!q.buyerInterest && { title: n(q.buyerInterest, "buyer to call", "buyers to call"), href: "/cars", action: "Call" },
       !!q.listingsToApprove && { title: `${n(q.listingsToApprove, "car", "cars")} to approve for sale`, href: "/cars", action: "Check" },
+      !!q.listingsOver && { title: `${n(q.listingsOver, "car", "cars")} for sale, time over`, sub: "Buyers no longer see them", href: "/cars", action: "Check" },
       !!c.pendingPapers && { title: `${n(c.pendingPapers, "paper", "papers")} to check`, href: "/papers", action: "Check" },
       !!q.protectionsToCheck && { title: `${n(q.protectionsToCheck, "film or coating", "films or coatings")} to check`, sub: "Added by the customer", href: q.protectionVehicleIds?.[0] ? `/vehicles?vehicle=${encodeURIComponent(q.protectionVehicleIds[0])}` : "/vehicles", action: "Check" },
-      !!c.profilesToCheck && { title: `${n(c.profilesToCheck, "customer", "customers")} to check`, sub: "Saved twice, or could not be deleted", href: "/customers", action: "Check" },
+      !!q.savedTwice && { title: `${n(q.savedTwice, "customer", "customers")} saved twice`, sub: "Same email or mobile", href: "/customers", action: "Check" },
+      !!c.profilesToCheck && { title: `${n(c.profilesToCheck, "account", "accounts")} not deleted`, sub: "It is tried again every night", href: "/customers", action: "Check" },
     ]),
     group("Team and stock", [
       !!c.staffRequests && { title: `${n(c.staffRequests, "request", "requests")} from the team`, href: "/office-requests", action: "Answer", now: true },

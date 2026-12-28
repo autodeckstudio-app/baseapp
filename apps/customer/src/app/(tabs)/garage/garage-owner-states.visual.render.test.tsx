@@ -52,7 +52,6 @@ import Garage from './index';
 
 const STATES: Array<{ label: string; auth: any; expectText: string; params?: Record<string, string> }> = [
   { label: 'owner-error', auth: { status: 'ready', customerDocId: null, customerDocResolution: 'error', user: { uid: 'auth-1' }, claims: { tenantId: 't', role: 'customer' } }, expectText: 'confirm your profile' },
-  { label: 'claim-pending', auth: { status: 'ready', customerDocId: null, customerDocResolution: 'claim-required', user: { uid: 'auth-1' }, claims: { tenantId: 't', role: 'customer' } }, expectText: 'waiting to be claimed' },
   { label: 'customer-absent', auth: { status: 'ready', customerDocId: null, customerDocResolution: 'absent', user: { uid: 'auth-1' }, claims: { tenantId: 't', role: 'customer' } }, expectText: 'find your profile' },
   // Staff layout proof: the dev sample seeds the screen synchronously, so SSR
   // shows the real populated/empty layout (header, cards, nav) for a
@@ -79,7 +78,7 @@ it('staff legacy-self subscribes with the own-uid key; resolved staff with the c
   await act(async () => { r.unmount(); });
   h.vehicleSubs.length = 0;
   // customer role with ANY unresolved state never subscribes
-  for (const resolution of ['absent', 'error', 'claim-required']) {
+  for (const resolution of ['absent', 'error']) {
     h.auth = { status: 'ready', customerDocId: null, customerDocResolution: resolution, user: { uid: 'auth-1' }, claims: { tenantId: 't', role: 'customer' } };
     await act(async () => { r = create(<Garage />); });
     await act(async () => { r.unmount(); });
@@ -112,5 +111,5 @@ it('renders every garage owner state in day and night for pixel inspection', () 
       files.push(file);
     }
   }
-  expect(files).toHaveLength(10);
+  expect(files).toHaveLength(8);
 });

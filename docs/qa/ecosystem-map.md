@@ -20,7 +20,7 @@ Status words used below:
 
 | Area | Screens (route) | Buttons, forms, statuses | Backend |
 | --- | --- | --- | --- |
-| Sign in | `/(auth)/login`, `welcome`, `setup`, `claim`, `staff` | Continue with Google, profile setup, claim a walk-in record with a code | `setupCustomerProfile`, `resolveClaims`, `claimCustomerRecord` |
+| Sign in | `/(auth)/login`, `welcome`, `setup`, `staff` | Continue with Google, profile setup, a record made at the counter opens by its Google email | `setupCustomerProfile`, `resolveClaims` |
 | Home | `/(tabs)/index` | live job card with 4 stages (Car received, Work started, Final checks, Ready), Approve extra work | `getCustomerJobs`, `respondToApproval` |
 | Services journey | `/services`, `catalogue/index` (category), `catalogue/brands` (brand), `catalogue/[id]` (product), `catalogue/enquiry` | car size chips (Hatchback, Sedan, SUV, Compact SUV, MUV / XUV), options, add-ons, price per size | `getServiceCatalogue`, `calculateServicePrice` |
 | Booking | `book/[serviceId]`, `book/confirm` | date, time, extras, pay at studio or 20% advance online, pickup and drop | `getAvailability`, `createBooking`, `requestAdvancePayment`, `getPickupQuote` |
@@ -197,7 +197,6 @@ Generated from the source (`httpsCallable(functions, "<name>")`).
 | `cancelStartedJob` | yes |  |  |
 | `cancelVisitService` | yes |  |  |
 | `cancelWalkinJob` |  | yes |  |
-| `claimCustomerRecord` |  |  | yes |
 | `createApproval` |  | yes |  |
 | `createCheckoutOrder` |  |  | yes |
 | `createExpense` | yes |  |  |
@@ -249,7 +248,6 @@ Generated from the source (`httpsCallable(functions, "<name>")`).
 | `getVisitWindows` |  |  | yes |
 | `initiateRefund` | yes |  |  |
 | `inspectManagedCatalogueRecovery` | yes |  |  |
-| `issueClaimCode` |  | yes |  |
 | `issueInspectionPhotoUploadUrl` |  | yes |  |
 | `listOffers` | yes |  |  |
 | `listRefundWork` | yes |  |  |

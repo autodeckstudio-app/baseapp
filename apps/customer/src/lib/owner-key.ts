@@ -21,7 +21,7 @@ type AuthLike = {
  *
  * "legacy-self" - staff roles only, and only after resolution returned a
  * FOUNDED absent (uid doc + persisted id + own-authUid/tenant discovery
- * query all missed; never on "error" or "claim-required"). The backend's own
+ * query all missed; never on "error"). The backend's own
  * contract: self-service is role-agnostic and staff without a profile fall
  * back to legacy uid-keyed ownership (functions createBooking.ts:50-52;
  * createVehicle defaults ownerId = user.uid). Every query stays scoped to

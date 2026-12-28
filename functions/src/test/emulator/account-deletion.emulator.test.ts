@@ -79,7 +79,7 @@ describe("account deletion", () => {
     expect(sealed["customerSnapshot"]).toEqual({ name: ANONYMISED_NAME });
     expect(sealed["snapshotHash"]).toBe(visitReturnHash({ ...sealed, snapshotHash: undefined }));
     expect(await get("warranties", "w1")).toBeDefined();
-    expect(await get("vehicles", "car1")).toMatchObject({ registrationNumber: "GJ01AA0001", photoUrl: null });
+    expect(await get("vehicles", "car1")).toMatchObject({ registrationNumber: "GJ01AA0001", photoUrl: null, deletedAt: expect.any(String) });
     expect(await get("vehicles", "sold")).toMatchObject({ photoUrl: "u" });
     expect(await get("customers", "other")).toMatchObject({ name: "Ravi" });
     expect(await get("notifications", "n2")).toBeDefined();

@@ -15,11 +15,11 @@ import { useAuth } from "../../hooks/useAuth";
 import { usePublishedServices } from "../../hooks/usePublishedServices";
 import { pickFreeBay } from "../../lib/floor-summary";
 import { carFace } from "../../lib/job-people";
-import { filterDirectory, loadCustomerDirectory, type CustomerDirectory } from "../../lib/lookup-service";
+import { filterDirectory, listenToDirectory, type CustomerDirectory } from "../../lib/lookup-service";
 import { NO_CAR, NO_PERSON, WORK_AREAS, carInput, carProblem, draftSize, personInput, personProblem, plateOk, platesLike, samePlate, type CarDraft, type PersonDraft, type WorkArea } from "../../lib/new-car";
 import { createWalkinJob, getStudioConfig, listenToJobsByDate } from "../../lib/studio-service";
 import { prepareVisitIntake } from "../../lib/visit-intake-service";
-import { createVehicleForCustomer, getVehiclesForCustomer, issueClaimCode, orderForWalkin, previewServicePrice, registerWalkinCustomer, saveCarSize } from "../../lib/walkin-service";
+import { createVehicleForCustomer, getVehiclesForCustomer, orderForWalkin, previewServicePrice, registerWalkinCustomer, saveCarSize } from "../../lib/walkin-service";
 
 const today = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
 const said = (err: unknown) => (err instanceof Error && err.message ? err.message : "Please try again.");
@@ -76,11 +76,10 @@ export default function NewCarScreen() {
   const [halfPaid, setHalfPaid] = useState<number | null>(null);
   const operation = useRef<string | null>(null);
   // What to tell a person who is new with us: shown once, before the next page opens.
-  const [tell, setTell] = useState<{ email: string; code: string | null } | null>(null);
+  const [tell, setTell] = useState<string | null>(null);
   const [nextJob, setNextJob] = useState<string | null>(null);
 
-  const loadDirectory = () => { if (tenantId) void loadCustomerDirectory(tenantId).then(setDirectory).catch(() => setDirectory({ customers: [], plates: new Map() })); };
-  useEffect(loadDirectory, [tenantId]);
+  useEffect(() => (tenantId ? listenToDirectory(tenantId, setDirectory, () => setFeedError("Customers did not load.")) : undefined), [tenantId, retry]);
   useEffect(() => { if (retry) catalogue.refresh(); }, [retry]);
   // A change to the service list on the office side clears the choice, so an old price is never used.
   useEffect(() => {
@@ -134,7 +133,6 @@ export default function NewCarScreen() {
     setBusy(false); setCustomer(null); setVehicles([]); setVehicleId(null); setDraft(NO_CAR); setPerson(NO_PERSON); setSize(null); setChipKey(null);
     setArea(null); setPicked([]); setAdding(false); setNotes(""); setNoteOpen(false); setPrice(null); setBayId(null); setBayOpen(false);
     setError(null); setEstimate(null); operation.current = null; setTell(null); setNextJob(null); setGone(null); setHalfPaid(null);
-    loadDirectory();
   }
   function leave() {
     // Leaving clears the page, so it never opens on the last customer.
@@ -189,8 +187,7 @@ export default function NewCarScreen() {
         const made = await registerWalkinCustomer(personInput(person));
         owner = made.customer;
         setCustomer(owner);
-        // The code can wait for the office; it never stops a car from coming in.
-        if (made.created && owner.email) setTell({ email: owner.email, code: await issueClaimCode(owner.id).then((c) => c.code, () => null) });
+        if (made.created && owner.email) setTell(owner.email);
       }
       let car = vehicle;
       if (!car) {
@@ -369,13 +366,12 @@ export default function NewCarScreen() {
 /** The cars already read for this person, or null when they still have to be read. */
 const carsOf = (vehicles: Vehicle[], owner: Customer): Vehicle[] | null => (vehicles.length && vehicles.every((v) => v.ownerId === owner.id) ? vehicles : null);
 
-function TellSheet({ tell, onClose }: { tell: { email: string; code: string | null } | null; onClose: () => void }) {
+function TellSheet({ tell, onClose }: { tell: string | null; onClose: () => void }) {
   return (
     <Sheet open={tell !== null} title="Tell the customer" onClose={onClose}>
       {tell ? (
         <>
-          <Quiet>{`Open the AutoDeck app and continue with Google using ${tell.email}. This visit is there.`}</Quiet>
-          {tell.code ? <Panel><ListRow title={tell.code} sub="Their code. Shown once, good for 30 days." /></Panel> : null}
+          <Quiet>{`Open the AutoDeck app and continue with Google using ${tell}. This visit is there.`}</Quiet>
           <Button label="Done" onPress={onClose} />
         </>
       ) : null}

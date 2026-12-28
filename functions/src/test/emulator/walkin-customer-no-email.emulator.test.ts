@@ -24,4 +24,12 @@ describe("createWalkinCustomer without email", () => {
     expect(b.customerId).toBe(a.customerId);
     expect(b.created).toBe(false);
   });
+
+  it("a deleted record with the same phone never hides the one in use", async () => {
+    const phone = "+919876500022";
+    await db.collection(COLLECTIONS.customers()).doc("0-left").set({ id: "0-left", tenantId: T, phone, name: "Left", deletedAt: "2026-12-01T00:00:00Z" });
+    const a = await call({ name: "Back Again", phone });
+    expect(a.created).toBe(true);
+    expect((await call({ name: "Back Again", phone })).customerId).toBe(a.customerId);
+  });
 });

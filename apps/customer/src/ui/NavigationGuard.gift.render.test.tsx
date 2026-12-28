@@ -10,7 +10,7 @@ const h = vi.hoisted(() => {
     history: { state: null, replaceState: (_s: unknown, _u: string, url: string) => { const u = new URL(url, "https://app.autodeck.in"); w.location = { pathname: u.pathname, search: u.search, hash: u.hash }; } },
   };
   (globalThis as any).window = w;
-  return { w, storage, auth: { status: "unauthenticated" } as any, segments: ["(tabs)", "gifts"] as string[], replace: vi.fn(), setup: vi.fn(), claim: vi.fn() };
+  return { w, storage, auth: { status: "unauthenticated" } as any, segments: ["(tabs)", "gifts"] as string[], replace: vi.fn(), setup: vi.fn() };
 });
 vi.mock("../hooks/useAuth", () => ({ useAuth: () => h.auth }));
 vi.mock("expo-router", () => ({ useRouter: () => ({ replace: h.replace }), useSegments: () => h.segments, useLocalSearchParams: () => ({}) }));
@@ -19,14 +19,13 @@ vi.mock("react-native", () => ({ View: (p: any) => React.createElement("View", p
 vi.mock("../ui/kit", () => ({ ...Object.fromEntries(["Ambient", "Button", "Kicker", "Loading", "Pane", "T"].map((k) => [k, ({ children, ...p }: any) => React.createElement(k, p, children)])) }));
 vi.mock("../ui/LegalLinks", () => ({ LegalLinks: () => null }));
 vi.mock("@autodeck/ui/native", () => ({ useExperienceTheme: () => ({ colors: {}, name: "light" }) }));
-vi.mock("../lib/auth-service", () => ({ setupCustomerProfile: (...a: unknown[]) => h.setup(...a), claimCustomerRecord: (...a: unknown[]) => h.claim(...a), refreshAuthToken: async () => undefined, rememberMyCustomerDocId: async () => undefined, isClaimRequired: (r: any) => !!r?.claimRequired, signOut: async () => undefined, auth: {} }));
+vi.mock("../lib/auth-service", () => ({ setupCustomerProfile: (...a: unknown[]) => h.setup(...a), refreshAuthToken: async () => undefined, rememberMyCustomerDocId: async () => undefined, setupCustomerId: (r: any) => r?.customerId ?? null, auth: {} }));
 import { NavigationGuard } from "./NavigationGuard";
 import Setup from "../app/(auth)/setup";
-import Claim from "../app/(auth)/claim";
 import { captureGiftLinkFromLocation, peekGiftLinkCode } from "../lib/gift-link";
 
 beforeEach(() => {
-  h.storage.clear(); h.replace.mockReset(); h.setup.mockReset(); h.claim.mockReset();
+  h.storage.clear(); h.replace.mockReset(); h.setup.mockReset();
   h.auth = { status: "unauthenticated" }; h.segments = ["(tabs)", "gifts"];
   h.w.location = { pathname: "/", search: "", hash: "" };
 });
@@ -76,7 +75,7 @@ it("signing in without a gift link still lands on Home", async () => {
 });
 it("a new customer finishing setup goes to the gift, not Home", async () => {
   openLink("https://app.autodeck.in/gifts?code=GW-JW37-PVEU");
-  h.setup.mockResolvedValue({ customerId: "c1" });
+  h.setup.mockResolvedValueOnce({ customer: null, customerId: null }).mockResolvedValue({ customerId: "c1" });
   let r: any; await act(async () => { r = create(<Setup />); });
   await act(async () => r.root.findByType("TextInput").props.onChangeText("Asha"));
   await act(async () => r.root.findAllByType("Button").find((b: any) => b.props.label === "Continue").props.onPress());
@@ -84,19 +83,35 @@ it("a new customer finishing setup goes to the gift, not Home", async () => {
   await act(async () => r.unmount());
 });
 it("a new customer without a gift link finishes setup on Home", async () => {
-  h.setup.mockResolvedValue({ customerId: "c1" });
+  h.setup.mockResolvedValueOnce({ customer: null, customerId: null }).mockResolvedValue({ customerId: "c1" });
   let r: any; await act(async () => { r = create(<Setup />); });
   await act(async () => r.root.findByType("TextInput").props.onChangeText("Asha"));
   await act(async () => r.root.findAllByType("Button").find((b: any) => b.props.label === "Continue").props.onPress());
   expect(h.replace).toHaveBeenCalledWith("/(tabs)");
   await act(async () => r.unmount());
 });
-it("a walk-in customer linking their record goes to the gift, not Home", async () => {
+const words = (r: any) => r.root.findAllByType("T").map((t: any) => [t.props.children, t.children].flat().filter((x: unknown) => typeof x === "string").join("")).join(" ");
+it("someone the team saved at the counter is told their account exists, then goes to the gift", async () => {
   openLink("https://app.autodeck.in/gifts?code=GW-JW37-PVEU");
-  h.claim.mockResolvedValue({ customerId: "c1" }); h.setup.mockResolvedValue({ customerId: "c1" });
-  let r: any; await act(async () => { r = create(<Claim />); });
-  await act(async () => r.root.findByType("TextInput").props.onChangeText("ABCD2345"));
-  await act(async () => r.root.findAllByType("Button").find((b: any) => b.props.label === "Link my record").props.onPress());
+  h.setup.mockResolvedValue({ customerId: "c1", customer: { name: "Asha Patel" }, welcomeBack: true });
+  let r: any; await act(async () => { r = create(<Setup />); });
+  expect(h.setup).toHaveBeenCalledTimes(1);
+  expect(h.setup).toHaveBeenCalledWith({ onlyKnown: true });
+  expect(words(r)).toContain("Welcome back, Asha");
+  expect(r.root.findAllByType("TextInput")).toHaveLength(0);
+  expect(h.replace).not.toHaveBeenCalled();
+  await act(async () => r.root.findByType("Button").props.onPress());
   expect(h.replace).toHaveBeenCalledWith("/gifts");
+  await act(async () => r.unmount());
+});
+it("a customer we already know goes straight in, and an account under another email is explained", async () => {
+  h.setup.mockResolvedValue({ customerId: "c1", customer: { name: "Asha" }, welcomeBack: false });
+  let r: any; await act(async () => { r = create(<Setup />); });
+  expect(h.replace).toHaveBeenCalledWith("/(tabs)");
+  await act(async () => r.unmount());
+  h.replace.mockReset(); h.setup.mockRejectedValue(Object.assign(new Error("You already have an account with us under another Google email. Please sign in with that one."), { code: "functions/failed-precondition" }));
+  await act(async () => { r = create(<Setup />); });
+  expect(words(r)).toContain("another Google email");
+  expect(h.replace).not.toHaveBeenCalled();
   await act(async () => r.unmount());
 });

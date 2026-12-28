@@ -115,34 +115,21 @@ export async function devGoogleSignIn(email: string, name: string): Promise<User
  * staff role (the function uses the shared role resolver). After this call, force-refresh the
  * ID token so the app can access Firestore with correct tenant isolation.
  */
-export type SetupResult =
-  | { customer: Record<string, unknown>; isNew: boolean; customerId?: string }
-  | { claimRequired: true; renewalRequired?: boolean };
+export type SetupResult = {
+  customer: Record<string, unknown> | null; customerId?: string | null; isNew: boolean;
+  /** The team already saved this customer at the counter, and this is their first time in the app. */
+  welcomeBack?: boolean;
+};
 
-export function isClaimRequired(r: SetupResult): r is { claimRequired: true; renewalRequired?: boolean } {
-  return (r as { claimRequired?: boolean }).claimRequired === true;
+/** With onlyKnown the server makes no new record: customerId stays empty for someone we have not met. */
+export async function setupCustomerProfile(input: { name?: string; onlyKnown?: boolean } = {}): Promise<SetupResult> {
+  const fn = httpsCallable<{ name?: string; onlyKnown?: boolean }, SetupResult>(functions, "setupCustomerProfile");
+  return (await fn(input)).data;
 }
 
-export async function setupCustomerProfile(name?: string): Promise<SetupResult> {
-  const fn = httpsCallable<{ name?: string }, SetupResult>(
-    functions,
-    "setupCustomerProfile",
-  );
-  const result = await fn(name !== undefined ? { name } : {});
-  return result.data;
-}
-
-/**
- * Claims the walk-in record the studio created, with the one-time counter
- * code. The server also requires this account's verified Google email to
- * match the record, so the code alone never grants anything. Every failure
- * reads the same ("That code did not work. Check it with the studio.").
- */
-export async function claimCustomerRecord(code: string): Promise<{ customerId: string }> {
-  const fn = httpsCallable<{ code: string }, { customerId: string }>(functions, "claimCustomerRecord");
-  const result = await fn({ code });
-  return result.data;
-}
+/** The record this sign-in opens, or null while there is none yet. */
+export const setupCustomerId = (r: SetupResult): string | null =>
+  r.customerId || (typeof r.customer?.["id"] === "string" ? r.customer["id"] : null);
 
 /**
  * Force-refreshes the ID token (custom claims: role, tenantId) AND reloads
@@ -159,7 +146,7 @@ export async function claimCustomerRecord(code: string): Promise<{ customerId: s
  * uid: a claimed walk-in record keeps its staged doc id. Client list queries
  * on customers are denied by design (per-doc binding rules), so the client
  * cannot discover the doc id on its own - it must come from context (the
- * booking/job it is looking at, or the setup/claim response). This probe
+ * booking/job it is looking at, or the setup response). This probe
  * answers the only question a route needs: "is THIS customer doc id mine?"
  *
  * A readable doc is NOT proof: staff and admins can read tenant customer
@@ -200,27 +187,25 @@ export async function verifyMyCustomerDocId(customerDocId: string): Promise<bool
  * Resolves the canonical customer DOCUMENT id for the signed-in account,
  * for list routes that must key reads by the record id, not the Auth uid.
  * Order: legacy fast path (doc at uid), then the persisted id from this
- * device's setup/claim, then the app's own idempotent setupCustomerProfile
+ * device's setup, then the app's own idempotent setupCustomerProfile
  * call - the same callable the setup screen uses, which returns the existing
  * or claimed record's id (and for a brand-new account performs the app's
- * normal self-serve profile creation; it never merges records). Every
+ * normal self-serve profile creation; the server links the record of the same
+ * verified email first). Every
  * candidate is verified (authUid + tenant + not deleted) before use.
- * claimRequired returns null - the claim screen owns that state. Null must
- * NEVER be used as a reason to create anything.
+ * Null must NEVER be used as a reason to create anything.
  */
 /**
  * Resolution outcome, kept distinct so routes can tell the truth:
  * "resolved" - a verified canonical record id; "absent" - every candidate
- * verifiably missed (for a customer that means pre-setup/claim-pending);
+ * verifiably missed (for a customer that means pre-setup);
  * "error" - a transient read failure, so the record state is UNKNOWN and
- * must never render as genuinely empty; "claim-required" - the server says
- * this email has an unclaimed record, and the claim screen owns that state.
+ * must never render as genuinely empty.
  */
 export type CustomerDocResolution =
   | { outcome: "resolved"; customerDocId: string }
   | { outcome: "absent" }
-  | { outcome: "error" }
-  | { outcome: "claim-required" };
+  | { outcome: "error" };
 
 const DOC_ID_STORAGE_PREFIX = "autodeck.customerDocId.";
 
@@ -294,10 +279,8 @@ async function resolveCustomerDocIdState(allowSetup: boolean): Promise<CustomerD
     if (candidates.length > 1) return { outcome: "error" }; // ambiguous: never pick
     return { outcome: "absent" };
   }
-  // Server semantics (verified in the callable): this returns the CLAIMED
-  // profile for a claimed account, claimRequired for a known unclaimed
-  // email, and only creates a profile for a genuinely new email - the app's
-  // own self-serve path, never a parallel record for an existing email.
+  // The server returns the record of this account, links the one the team
+  // saved for the same verified email, and only creates one for a new email.
   let r: SetupResult;
   try {
     r = await setupCustomerProfile();
@@ -305,12 +288,7 @@ async function resolveCustomerDocIdState(allowSetup: boolean): Promise<CustomerD
     return { outcome: "error" }; // terminal: the hook still reaches ready, the next token event retries
   }
   if (!current()) return { outcome: "error" };
-  if (isClaimRequired(r)) return { outcome: "claim-required" };
-  const id = typeof r.customerId === "string" && r.customerId
-    ? r.customerId
-    : typeof (r.customer as { id?: unknown })?.id === "string"
-      ? (r.customer as { id: string }).id
-      : null;
+  const id = setupCustomerId(r);
   if (id) {
     const probe = await probeMyCustomerDoc(id);
     if (probe === "mine") {
@@ -350,7 +328,7 @@ export async function resolveExistingCustomerDocId(): Promise<CustomerDocResolut
   return resolveCustomerDocIdState(false);
 }
 
-/** Persists the id at the moments the app already knows it (setup/claim). */
+/** Persists the id at the moments the app already knows it (setup). */
 export async function rememberMyCustomerDocId(customerDocId: string): Promise<void> {
   const uid = auth.currentUser?.uid;
   if (!uid || !customerDocId) return;

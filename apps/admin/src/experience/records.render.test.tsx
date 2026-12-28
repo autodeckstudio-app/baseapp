@@ -13,10 +13,10 @@ const says = (n: { children: unknown[] }): string => n.children.map((c) => (type
 const tap = (r: ReactTestRenderer, words: string) => act(async () => { r.root.findAll((n) => n.type === "button" && says(n as never).includes(words))[0]?.props.onClick(); });
 
 const visit = (id: string, kind: "booking" | "walkin" = "booking") => ({ id, kind, what: "Wash", car: "Kia Seltos", date: "2026-12-18", status: "DELIVERED", paidPaise: 50000, onlinePaise: 0, bills: 1 });
-const who = (id: string, over = {}) => ({ id, name: id, phone: "+919800000000", email: "", onApp: false, appSince: null, addedAt: "2026-12-01T00:00:00Z", team: false, cars: ["Kia Seltos, GJ01AA0001"], visits: [], paidPaise: 0, onlinePaise: 0, bills: 0, ...over });
+const who = (id: string, over = {}) => ({ id, name: id, phone: "+919800000000", email: "", onApp: false, deleted: false, appSince: null, addedAt: "2026-12-01T00:00:00Z", team: false, cars: ["Kia Seltos, GJ01AA0001"], visits: [], paidPaise: 0, onlinePaise: 0, bills: 0, ...over });
 const data: Records = { customers: [who("Test", { visits: [visit("b1")], paidPaise: 50000 }), who("Asha", { onApp: true, visits: [visit("b2"), visit("w3", "walkin")] }), who("Owner", { onApp: true, team: true })], removals: [{ id: "r1", at: "2026-12-24T05:00:00Z", names: ["Old test"], records: 4, state: "removed" }] };
 const plan: RemovalPlan = { key: "k", records: 5, counts: [{ what: "Bookings", n: 1 }], onlinePaise: 50000, counterPaise: 0, returnedPaise: 0, stops: [], removalId: null };
-const props = (over = {}) => ({ data, today: "2026-12-25", onBack: vi.fn(), onCheck: vi.fn(async () => plan), onRemove: vi.fn(async () => undefined), onBringBack: vi.fn(async () => undefined), ...over });
+const props = (over = {}) => ({ data, today: "2026-12-25", onBack: vi.fn(), onCheck: vi.fn(async () => plan), onRemove: vi.fn(async () => undefined), onSeparate: vi.fn(async () => undefined), onBringBack: vi.fn(async () => undefined), ...over });
 
 it("a person takes their visits along; one visit can go alone", () => {
   expect(pickOf(data.customers, new Set(["Test", "b1", "b2", "w3"]))).toEqual({ customerIds: ["Test"], bookingIds: ["b2"], walkinIds: ["w3"] });
@@ -46,4 +46,11 @@ it("offers no button when something stops it", async () => {
   await act(async () => { r.root.findAll((n) => n.type === "input" && n.props["aria-label"] === "Choose Asha")[0]!.props["onChange"]({ target: { checked: true } }); });
   await tap(r, "Check what goes");
   expect(text(r)).toContain("A refund is still on its way."); expect(text(r)).not.toContain("Remove 5 records");
+});
+
+it("two joined records can be taken apart again", async () => {
+  const p = props({ data: { ...data, joins: [{ id: "j1", at: "2026-12-28T10:00:00Z", names: ["Asha", "Asha P"] }] } }), r = await draw(<RecordsView {...p} />);
+  expect(text(r)).toContain("Asha and Asha P");
+  await tap(r, "Take apart");
+  expect(p.onSeparate).toHaveBeenCalledWith("j1"); expect(text(r)).toContain("two customers again");
 });

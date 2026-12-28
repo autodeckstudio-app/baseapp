@@ -1,8 +1,8 @@
 // Find: one box for a plate, a phone or a name, and one button for any code a customer shows (Team design, Dec 2026).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
-import type { Customer, ServiceJob, Vehicle } from "@autodeck/core";
+import type { Customer, ServiceJob } from "@autodeck/core";
 import { Button, LoadingState, SearchInput, TextInput } from "@autodeck/ui";
 import { floor } from "@autodeck/ui/tokens";
 import { CodeSheet } from "../../../components/CodeSheet";
@@ -14,27 +14,23 @@ import { useStudioDay } from "../../../hooks/useStudioDay";
 import { carFace } from "../../../lib/job-people";
 import { registerWalkinCustomer } from "../../../lib/walkin-service";
 import { listenToJobsByDate } from "../../../lib/studio-service";
-import { searchCustomersAnyField, searchVehiclesByPlate, loadCustomerDirectory, filterDirectory, type CustomerDirectory } from "../../../lib/lookup-service";
+import { carsByPlate, filterDirectory, listenToDirectory, type CustomerDirectory } from "../../../lib/lookup-service";
 
-const SHORT = 6;
+const SHORT = 6, PAGE = 60;
 
 export default function LookupScreen() {
   const auth = useAuth();
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [searched, setSearched] = useState(false);
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [adding, setAdding] = useState(false);
   const [newCust, setNewCust] = useState({ name: "", email: "", phone: "" });
   const [addMsg, setAddMsg] = useState<string | null>(null);
   const [directory, setDirectory] = useState<CustomerDirectory | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const [shown, setShown] = useState(SHORT);
   const [scan, setScan] = useState(false);
-  const seq = useRef(0);
   const tenantId = auth.status === "ready" ? auth.claims.tenantId : null;
   const studioId = auth.status === "ready" ? auth.claims.studioId : null;
   const today = useStudioDay();
@@ -48,39 +44,23 @@ export default function LookupScreen() {
     return listenToJobsByDate(tenantId, studioId, today, (rows) => setSeen(rows.filter((j) => j.status !== "CANCELLED")), () => setSeen([]));
   }, [tenantId, studioId, today]);
 
-  useEffect(() => { if (tenantId) void loadCustomerDirectory(tenantId).then(setDirectory).catch(() => setDirectory({ customers: [], plates: new Map() })); }, [tenantId, adding]);
-
-  // One box, searches as you type. Customers and cars are looked up together, so staff never choose a mode.
   useEffect(() => {
-    const q = query.trim();
-    if (!tenantId || q.length < 2) { setCustomers([]); setVehicles([]); setSearched(false); setError(null); return; }
-    const mine = ++seq.current;
-    const t = setTimeout(async () => {
-      setSearching(true); setError(null);
-      try {
-        const looksLikePlate = /[a-z]/i.test(q) && /\d/.test(q) && !q.includes("@") && !q.includes(" ");
-        const [c, v] = await Promise.all([
-          searchCustomersAnyField(tenantId, q),
-          looksLikePlate || /^[a-z0-9\s-]{3,}$/i.test(q) ? searchVehiclesByPlate(tenantId, q) : Promise.resolve([] as Vehicle[]),
-        ]);
-        if (mine !== seq.current) return;
-        setCustomers(c); setVehicles(v); setSearched(true);
-      } catch (err) {
-        if (mine === seq.current) setError(err instanceof Error ? err.message : "Please try again.");
-      } finally {
-        if (mine === seq.current) setSearching(false);
-      }
-    }, 280);
-    return () => clearTimeout(t);
-  }, [query, tenantId]);
+    setDirectory(null); setFailed(false);
+    return tenantId ? listenToDirectory(tenantId, (d) => { setDirectory(d); setFailed(false); }, () => setFailed(true)) : undefined;
+  }, [tenantId, attempt]);
+
+  // One box for people and cars together, so staff never choose a mode.
+  const q = query.trim(), typed = q.length >= 2;
+  const customers = useMemo(() => (directory && typed ? filterDirectory(directory, q) : []), [directory, typed, q]);
+  const vehicles = useMemo(() => (directory && typed ? carsByPlate(directory, q) : []), [directory, typed, q]);
 
   if (auth.status !== "ready") return <LoadingState />;
 
-  const typed = query.trim().length >= 2;
-  const none = searched && !error && customers.length === 0 && vehicles.length === 0;
+  const none = typed && !!directory && customers.length === 0 && vehicles.length === 0;
   const person = (c: Customer) => <ListRow key={c.id} title={c.name} sub={c.phone || c.email || "No phone on file"} end="Open" onPress={() => router.push(`/(tabs)/lookup/customer/${c.id}`)} />;
-  const everyone = directory ? filterDirectory(directory, "") : [];
-  const openAdd = () => { const q = query.trim(); setAddMsg(null); setNewCust({ name: "", email: q.includes("@") ? q.toLowerCase() : "", phone: /^[\d\s+]+$/.test(q) ? q : "" }); setShowAdd(true); };
+  const everyone = directory?.customers ?? [];
+  const retry = <Panel><ListRow title="Customers did not load" sub="Check your internet" end="Try again" onPress={() => setAttempt((n) => n + 1)} /></Panel>;
+  const openAdd = () => { setAddMsg(null); setNewCust({ name: "", email: q.includes("@") ? q.toLowerCase() : "", phone: /^[\d\s+]+$/.test(q) ? q : "" }); setShowAdd(true); };
   function save() {
     const email = newCust.email.trim().toLowerCase();
     if (newCust.name.trim().length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { setAddMsg("Write a name and a full email."); return; }
@@ -108,10 +88,9 @@ export default function LookupScreen() {
       <FloorPage label="Find" hall={hall}>
         {typed ? (
           <>
-            {error ? <Panel><ListRow title="Search did not work" sub="Check your internet" end="Try again" onPress={() => setQuery((q) => `${q} `)} /></Panel> : null}
-            {searching && !customers.length && !vehicles.length ? <Quiet>Looking</Quiet> : null}
-            {vehicles.length ? <Section title="Cars"><Panel>{vehicles.map((v) => { const f = carFace(v); return <ListRow key={v.id} look={f.look} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel></Section> : null}
-            {customers.length ? <Section title="People"><Panel>{customers.map(person)}</Panel></Section> : null}
+            {failed ? retry : directory ? null : <Quiet>Looking</Quiet>}
+            {vehicles.length ? <Section title="Cars"><Panel>{vehicles.slice(0, PAGE).map((v) => { const f = carFace(v); return <ListRow key={v.id} look={f.look} title={f.name} sub={f.plate} end="Open" onPress={() => router.push(`/(tabs)/lookup/vehicle/${v.id}`)} />; })}</Panel></Section> : null}
+            {customers.length ? <Section title="People"><Panel>{customers.slice(0, PAGE).map(person)}</Panel></Section> : null}
           </>
         ) : seen.length ? (
           <Section title="Seen today">
@@ -127,10 +106,10 @@ export default function LookupScreen() {
 
         {typed ? null : (
           <Section title="All customers" {...(directory ? { note: String(directory.customers.length) } : {})}>
-            {directory === null ? <Quiet>Loading</Quiet> : everyone.length === 0 ? <Quiet>No customers yet.</Quiet> : (
+            {failed ? retry : directory === null ? <Quiet>Loading</Quiet> : everyone.length === 0 ? <Quiet>No customers yet.</Quiet> : (
               <Panel>
-                {everyone.slice(0, showAll ? 60 : SHORT).map(person)}
-                {everyone.length > SHORT ? <ListRow title={showAll ? "Show fewer" : "Show more"} sub={showAll && everyone.length > 60 ? "First 60 shown. Search for the rest." : undefined} onPress={() => setShowAll((v) => !v)} /> : null}
+                {everyone.slice(0, shown).map(person)}
+                {everyone.length > shown ? <ListRow title="Show more" sub={`${shown} of ${everyone.length}`} onPress={() => setShown((n) => (n === SHORT ? PAGE : n + PAGE))} /> : shown > SHORT ? <ListRow title="Show fewer" onPress={() => setShown(SHORT)} /> : null}
               </Panel>
             )}
           </Section>

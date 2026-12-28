@@ -45,6 +45,7 @@ export { updateProductOrder } from "./functions/order/updateProductOrder.js";
 export { customerWords } from "./functions/customer/customerWords.js";
 export { getOrdersDesk, saveProductStock, saveVendor } from "./functions/order/orders-desk.js";
 export { adminCancelBooking, settleCancellationFee } from "./functions/booking/adminCancelBooking.js";
+export { joinCustomers, keepCustomersApart } from "./functions/customer/joinCustomers.js";
 export { getCustomerRecords, removeTestRecords, restoreTestRecords } from "./functions/office/test-records.js";
 export { purgeTestBookings } from "./functions/booking/purgeTestBookings.js";
 export { getNoShowResolution, recordNoShowContact, previewNoShowResolution, resolveNoShow } from "./functions/booking/noShowReview.js";
@@ -269,8 +270,6 @@ export {releaseCompletedBay} from "./functions/job/releaseCompletedBay.js";
 export { requestServiceQuote, requestReferenceQuote, updateServiceQuote, getServiceQuotes, getServiceQuote, getQuoteInspectionTerms } from './functions/booking/serviceQuoteJourney.js';
 export { getCustomerJobs } from './functions/customer/getCustomerJobs.js';
 
-export { issueClaimCode } from "./functions/auth/issueClaimCode.js";
-export { claimCustomerRecord } from "./functions/auth/claimCustomerRecord.js";
 
 export { recordOfflineReceipt } from "./functions/payment/recordOfflineReceipt.js";
 export { getOfflineReceiptReview, settleOfflineReturn } from "./functions/payment/offlineReceiptReview.js";

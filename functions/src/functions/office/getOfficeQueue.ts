@@ -2,7 +2,7 @@ import { logger } from "firebase-functions/v2";
 import { onCall } from "firebase-functions/v2/https";
 import { getFirestore, type Query } from "firebase-admin/firestore";
 import { COLLECTIONS, COLLECTION_GROUPS } from "@autodeck/database";
-import { FIRST_STUDIO_ID, noShowNeedsDecision, orderHasNoTime, orderIsLate, priceEnded, runningLow, type Booking, type QuoteJourney, type ProductStock } from "@autodeck/core";
+import { FIRST_STUDIO_ID, listingStatusNow, noShowNeedsDecision, orderHasNoTime, orderIsLate, priceEnded, runningLow, samePeople, recordOf, type Booking, type CarListing, type Customer, type QuoteJourney, type ProductStock } from "@autodeck/core";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
@@ -54,8 +54,10 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     try { return await read(); } catch (e) { failed.push(name); logger.error("Office count failed", { name, error: e instanceof Error ? e.message : String(e) }); return none; }
   };
 
-  const [listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, openOrders, stockLow, customersToTell, refundsSecondAdmin, serviceRefunds, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered, carsToList, quotesToBook, leaving] = await Promise.all([
+  const [listingsToApprove, listingsOver, savedTwice, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, openOrders, stockLow, customersToTell, refundsSecondAdmin, serviceRefunds, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered, carsToList, quotesToBook, leaving] = await Promise.all([
     or("listingsToApprove", 0, () => count(col(COLLECTIONS.carListings()).where("status", "==", "pending"))),
+    or("listingsOver", 0, () => scan(col(COLLECTIONS.carListings()).where("status", "in", ["live", "reserved"]), (l) => listingStatusNow(l as unknown as CarListing, Date.now()) === "expired")),
+    or("savedTwice", 0, async () => samePeople((await col(COLLECTIONS.customers()).select("email", "phone", "authUid", "appSince", "createdAt", "deletedAt", "notSameAs").get()).docs.map((d) => recordOf<Customer>(d))).length),
     or("buyerInterest", 0, () => count(col(COLLECTIONS.carLeads()).where("status", "==", "new"))),
     or("rescheduleRequests", 0, () => count(col(COLLECTIONS.bookings()).where("rescheduleRequest.status", "==", "pending"))),
     // Two places ask for a price: the service-quote desk (needs a first or a revised quote)
@@ -99,5 +101,5 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     // The customer can cancel for 7 days, so that is when a call from the office can still help.
     or("accountsLeaving", [] as string[], () => col(COLLECTIONS.accountDeletionRequests()).where("status", "==", "REQUESTED").limit(SCAN).get().then((s) => s.docs.filter((d) => String(d.get("cancelUntil") ?? "") > new Date().toISOString()).map((d) => String(d.get("customerId") ?? d.id)))),
   ]);
-  return { failed, ...openOrders, stockLow, customersToTell, quotesToBook, accountsLeaving: leaving.length, accountsLeavingIds: leaving.slice(0, 5), carsToList, listingsToApprove, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, refundsSecondAdmin, serviceRefunds, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
+  return { failed, ...openOrders, stockLow, customersToTell, quotesToBook, accountsLeaving: leaving.length, accountsLeavingIds: leaving.slice(0, 5), carsToList, listingsToApprove, listingsOver, savedTwice, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, refundsSecondAdmin, serviceRefunds, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
 });

@@ -19,6 +19,7 @@ import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js"
 import { validate } from "../../middleware/validate.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { publishVehiclePhotoSchema } from "../../schemas/vehicle.js";
+import { ownCustomerId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import {
   drainVehiclePhotoReap,
@@ -33,6 +34,7 @@ export const publishVehiclePhoto = onCall({ region: "asia-south1" , enforceAppCh
   assertRole(user, "customer", "studio", "admin");
   const data = validate(publishVehiclePhotoSchema, request.data);
   const db = getFirestore();
+  const customerId = user.claims.role === "customer" ? await ownCustomerId(db, COLLECTIONS.customers(), user) : null;
   const ref = db.collection(COLLECTIONS.vehicles()).doc(data.vehicleId);
   const isRc = data.kind === "rc";
   const field = isRc ? "rcPhotoUrl" : "photoUrl";
@@ -46,7 +48,7 @@ export const publishVehiclePhoto = onCall({ region: "asia-south1" , enforceAppCh
     if (!snap.exists) throw new HttpsError("not-found", "Vehicle not found");
     const vehicle = snap.data() as Vehicle;
     assertTenant(user, vehicle.tenantId);
-    if (user.claims.role === "customer" && vehicle.ownerId !== user.uid) {
+    if (user.claims.role === "customer" && vehicle.ownerId !== customerId) {
       throw new HttpsError("permission-denied", "You do not own this car.");
     }
     const readPrefix = `${vehicle.tenantId}/vehicles/${data.vehicleId}/${isRc ? "rc" : "cover"}.`;
@@ -76,7 +78,7 @@ export const publishVehiclePhoto = onCall({ region: "asia-south1" , enforceAppCh
     if (!snap.exists) throw new HttpsError("not-found", "Vehicle not found");
     const vehicle = snap.data() as Vehicle & Record<string, unknown>;
     assertTenant(user, vehicle.tenantId);
-    if (user.claims.role === "customer" && vehicle.ownerId !== user.uid) {
+    if (user.claims.role === "customer" && vehicle.ownerId !== customerId) {
       throw new HttpsError("permission-denied", "You do not own this car.");
     }
     const prefix = `${vehicle.tenantId}/vehicles/${data.vehicleId}/${isRc ? "rc" : "cover"}.`;

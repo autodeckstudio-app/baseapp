@@ -84,6 +84,26 @@ it("takes one test visit from a real customer and leaves the rest", async () => 
   for (const p of [`customers/${id("asha")}`, `vehicles/${id("asha-car")}`, `bookings/${id("b3")}`, `payments/${id("b3-pay")}`]) expect(await there(p), p).toBe(true);
 });
 
+it("shows the same people and cars as every other list, and someone who left only while a visit is still here", async () => {
+  const { t, id } = await world();
+  await Promise.all([db.doc(`vehicles/${id("asha-car")}`).update({ deletedAt: at }), db.doc(`customers/${id("asha")}`).update({ deletedAt: at }), db.doc(`customers/${id("bir")}`).update({ deletedAt: at })]);
+  const { customers } = await call<{ customers: CustomerRecord[] }>(getCustomerRecords, t);
+  expect(customers.map((c) => [c.name, c.deleted, c.cars.length]).sort()).toEqual([["asha", true, 0], ["test", false, 1]]);
+});
+
+it("takes one car for sale and the people who asked about it, and brings them back", async () => {
+  const { t, id, there } = await world(), pick = { ...base, listingIds: [id("sale")] };
+  await db.doc(`carListings/${id("sale")}`).set({ tenantId: t, sellerId: id("asha"), make: "Tata", model: "Punch", status: "live" });
+  await db.doc(`carLeads/${id("lead")}`).set({ tenantId: t, buyerId: id("bir"), listingId: id("sale") });
+  await expect(call(removeTestRecords, `${t}-other`, pick)).resolves.toMatchObject({ stops: [expect.stringContaining("no longer in the list")] });
+  const plan = await call<RemovalPlan>(removeTestRecords, t, pick);
+  expect(plan).toMatchObject({ records: 2, stops: [] });
+  const done = await call<RemovalPlan>(removeTestRecords, t, { ...pick, key: plan.key });
+  expect([await there(`carListings/${id("sale")}`), await there(`carLeads/${id("lead")}`), await there(`customers/${id("asha")}`)]).toEqual([false, false, true]);
+  expect((await call<{ removals: Removal[] }>(getCustomerRecords, t)).removals).toMatchObject([{ names: ["Tata Punch for sale"] }]);
+  expect(await call(restoreTestRecords, t, { removalId: done.removalId })).toEqual({ restored: 2 });
+});
+
 it("stops for the team, for a shared bill and for a refund on its way", async () => {
   const { t, id, there } = await world(), pick = { ...base, customerIds: [id("asha")] };
   const why = async (p: object = pick) => (await call<RemovalPlan>(removeTestRecords, t, p)).stops.join(" ");

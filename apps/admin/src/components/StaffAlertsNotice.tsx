@@ -17,14 +17,15 @@ export function useStaffAlerts(): StaffAlert[] {
   return alerts;
 }
 
-const PEOPLE = ["customer_duplicate_contact", "customer_no_gmail", "account_deletion_failed"];
+/** An older notice. Customers now lists who is saved twice by itself. */
+const OLD = "customer_duplicate_contact";
+const PEOPLE = ["customer_no_gmail", "account_deletion_failed"];
 export type AlertPlace = "money" | "people";
 /** Profile notices belong to Customers, the rest to Money. */
-export const alertsFor = (alerts: readonly StaffAlert[], place: AlertPlace): StaffAlert[] => alerts.filter((a) => PEOPLE.includes(a.kind) === (place === "people"));
+export const alertsFor = (alerts: readonly StaffAlert[], place: AlertPlace): StaffAlert[] => alerts.filter((a) => a.kind !== OLD && PEOPLE.includes(a.kind) === (place === "people"));
 
 /** One kind, in plain words. Counts only: no customer details. */
 const TEXT: Record<string, (n: number) => string> = {
-  customer_duplicate_contact: (n) => (n === 1 ? "A customer may be saved twice, with the same contact." : `${n} customers may be saved twice, with the same contact.`),
   customer_no_gmail: (n) => (n === 1 ? "A customer has no Google sign-in." : `${n} customers have no Google sign-in.`),
   account_deletion_failed: (n) => `${n === 1 ? "An account" : `${n} accounts`} could not be deleted. It is tried again every night.`,
   shared_visit_cancel_capture_review: () => "A payment came in for a booking they wanted to cancel. Open it and cancel, or keep the booking.",

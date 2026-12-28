@@ -1,6 +1,6 @@
 // Canonical customer-doc-id resolution: ownership is the DATA (authUid +
 // validated tenant claim + not deleted), never readability. Client-order
-// coverage: legacy, stored hit, stored mismatch -> setup, claimRequired,
+// coverage: legacy, stored hit, stored mismatch -> setup, no record yet,
 // setup throw, transient read error (no fall-through to the mutating call),
 // principal switch mid-flight, deletion pending.
 import { describe, expect, it, vi, beforeEach } from "vitest";
@@ -33,7 +33,6 @@ vi.mock("firebase/firestore", () => ({
 vi.mock("firebase/functions", () => ({
   httpsCallable: (_f: unknown, name: string) => async (data?: unknown) => {
     if (name === "setupCustomerProfile") return { data: await h.setup(data) };
-    if (name === "claimCustomerRecord") return { data: { customerId: "staged-1" } };
     return { data: {} };
   },
 }));
@@ -57,7 +56,7 @@ beforeEach(() => {
   h.getDoc.mockReset(); h.getDocs.mockReset(); h.setup.mockReset(); h.token.mockReset();
   h.uid = "uid-1"; h.store.clear();
   h.token.mockResolvedValue({ claims: { tenantId: "automodz" } });
-  h.setup.mockResolvedValue({ claimRequired: true });
+  h.setup.mockResolvedValue({ customer: null, customerId: null });
   h.getDocs.mockResolvedValue({ docs: [] });
 });
 
@@ -115,9 +114,9 @@ describe("resolveMyCustomerDocId", () => {
     expect(h.store.get(KEY)).toBe("staged-9");
   });
 
-  it("claimRequired from setup: null, nothing persisted", async () => {
+  it("no record from setup: null, nothing persisted", async () => {
     h.getDoc.mockResolvedValue(snap(undefined));
-    h.setup.mockResolvedValue({ claimRequired: true, renewalRequired: true });
+    h.setup.mockResolvedValue({ customer: null, customerId: null });
     await expect(resolveMyCustomerDocId()).resolves.toBeNull();
     expect(h.store.has(KEY)).toBe(false);
   });
@@ -144,7 +143,7 @@ describe("resolveMyCustomerDocId", () => {
 
   it("deletion pending: fast path refuses a deleted doc at uid", async () => {
     h.getDoc.mockResolvedValue(snap({ ...mine, deletedAt: "2026-11-01T00:00:00Z" }));
-    h.setup.mockResolvedValue({ claimRequired: true });
+    h.setup.mockResolvedValue({ customer: null, customerId: null });
     await expect(resolveMyCustomerDocId()).resolves.toBeNull();
   });
 

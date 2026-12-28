@@ -2,7 +2,7 @@ import { httpsCallable } from "firebase/functions";
 import { collection, query, where, getDocs, doc, getDoc } from "firebase/firestore";
 import { db, functions } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
-import type { Customer, Vehicle, VehicleCategory, PriceBreakdown, PriceSnapshot } from "@autodeck/core";
+import { liveRecords, recordOf, type Customer, type Vehicle, type VehicleCategory, type PriceBreakdown, type PriceSnapshot } from "@autodeck/core";
 
 export async function getVehiclesForCustomer(tenantId: string, ownerId: string): Promise<Vehicle[]> {
   const q = query(
@@ -11,8 +11,7 @@ export async function getVehiclesForCustomer(tenantId: string, ownerId: string):
     where("tenantId", "==", tenantId),
   );
   const snap = await getDocs(q);
-  // Client-side filter: null-equality would hide legacy cars predating the field.
-  return snap.docs.map((d) => d.data() as Vehicle).filter((v) => !v.deletedAt);
+  return liveRecords<Vehicle>(snap.docs);
 }
 
 interface CreateVehicleForCustomerInput {
@@ -76,16 +75,6 @@ export async function registerWalkinCustomer(input: { name: string; email?: stri
   }
   const snap = await getDoc(doc(db, COLLECTIONS.customers(), result.customerId));
   if (!snap.exists()) throw new Error("Registration did not complete. Please try again.");
-  return { customer: snap.data() as Customer, created: !result.alreadyRegistered };
-}
-
-/**
- * Issues the one-time counter claim code for an UNCLAIMED staged record.
- * The code is returned ONCE here and never stored client-side; show it to
- * the customer in person. Reissues revoke the previous code and are capped.
- */
-export async function issueClaimCode(customerId: string): Promise<{ code: string; expiresAt: string }> {
-  const fn = httpsCallable<{ customerId: string }, { code: string; expiresAt: string }>(functions, "issueClaimCode");
-  return (await fn({ customerId })).data;
+  return { customer: recordOf<Customer>(snap), created: !result.alreadyRegistered };
 }
 
