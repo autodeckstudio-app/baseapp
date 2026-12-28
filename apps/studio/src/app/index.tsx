@@ -1,18 +1,15 @@
-import { isNightPalette as nightMaterial } from "@autodeck/ui";
-import { Platform as NightPlatform } from "react-native";
-import { nightGroundStyle } from "@autodeck/ui/theme";
-import { colors } from "@autodeck/ui";
 import { Redirect } from "expo-router";
-import { View, ActivityIndicator } from "react-native";
+import { Image, View } from "react-native";
 import { useAuth } from "../hooks/useAuth";
 
+// The same quiet wordmark the page itself opens with (public/index.html), so nothing jumps before sign-in or Today.
 export default function Index() {
   const auth = useAuth();
 
   if (auth.status === "loading") {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", backgroundColor: colors.background, ...(NightPlatform.OS === "web" && nightMaterial ? nightGroundStyle : {}) }}>
-        <ActivityIndicator size="large" />
+      <View accessibilityRole="progressbar" accessibilityLabel="Opening AutoDeck Team" style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+        <Image source={{ uri: "/sign-in/wordmark.svg" }} resizeMode="contain" style={{ width: 150, height: 13 }} />
       </View>
     );
   }

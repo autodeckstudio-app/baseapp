@@ -43,6 +43,12 @@
       body {
         overflow: hidden;
       }
+      html {
+        background: #FFFFFF;
+      }
+      .opening {
+        margin: auto;
+      }
       #root {
         display: flex;
         height: 100%;
@@ -64,7 +70,8 @@
   </head>
   <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
-    <div id="root"></div>
+    <!-- Seen only until the app itself has loaded; the app replaces it. -->
+    <div id="root"><img class="opening" src="/sign-in/wordmark.svg" alt="AutoDeck" width="150" height="13" /></div>
     <script id="chunk-recovery">
       // A deploy renames every chunk. If this page asks for one the new build no longer has, reload once
       // with a cache-busting query instead of staying blank. A repeat inside ten seconds shows the message instead.
