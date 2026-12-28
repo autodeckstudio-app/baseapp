@@ -48,7 +48,6 @@
   "container-versions": [],
   "copy-glyphs": [
     "apps/customer/src/ui/PickupTimeField.tsx:✓",
-    "apps/studio/src/components/CombinedCashReceipt.tsx:✓",
     "apps/studio/src/components/JobPriceEditor.tsx:✎",
     "apps/studio/src/components/JoinVisit.tsx:✓",
     "apps/studio/src/components/VisitBayControl.tsx:✓",

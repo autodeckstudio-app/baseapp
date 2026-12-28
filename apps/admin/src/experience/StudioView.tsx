@@ -97,7 +97,7 @@ export function DaysOffPanel({ days, open, onClose, add, remove, booked }: { day
     booked(asked).then((n) => { if (alive) setCars(n); }, () => undefined);
     return () => { alive = false; };
     // Only a new day asks again; the caller passes a fresh function each time it draws.
-  }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [asked]);
   return (
     <SidePanel open={open} title="Days off" sub="Nobody can book on these" onClose={onClose}>
       <form className="of-write of-write--wide" onSubmit={(e) => { e.preventDefault(); if (day && !busy) void run(() => add(day), "Added. Nobody new can book that day.").then((ok) => { if (ok) { setAdded(day); setDay(""); } }); }}>

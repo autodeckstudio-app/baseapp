@@ -198,7 +198,7 @@ export default function HomeScreen() {
   const car = m.activeVehicle;
   const KIND: Record<string, string> = { insurance: "Insurance", fasttag: "FASTag", puc: "PUC", rc: "RC", extended_warranty: "Extended warranty" };
   const reminders: HomeReminder[] = [];
-  if (waitingPrice) reminders.push({ title: waitingPrice.phase === "offered" ? "Your price is ready" : "You said yes, one step left", detail: catalogue.find((x) => x.id === waitingPrice.scope.serviceId)?.name ?? "The work you asked for", chip: "New", danger: false, open: () => router.push("/(tabs)/quotes") });
+  if (waitingPrice) reminders.push({ title: waitingPrice.phase === "offered" ? "Your price is ready" : "You said yes, one step left", detail: catalogue.find((x) => x.id === waitingPrice.scope.serviceId)?.name ?? "The work you asked for", chip: "New", danger: false, open: () => router.navigate("/(tabs)/quotes") });
   const other = m.otherCarWaits;
   if (other) reminders.push({ title: other.waits.for === "yes" ? "We need your yes" : "Pick a time", detail: `${other.vehicle.make} ${other.vehicle.model}`, chip: "New", danger: false,
     open: () => router.push({ pathname: other.waits.for === "yes" ? "/(tabs)/approvals/[id]" : "/(tabs)/bookings/[id]", params: { id: other.waits.targetId, returnTo: "home" } }) });

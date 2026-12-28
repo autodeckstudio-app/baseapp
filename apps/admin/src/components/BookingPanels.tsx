@@ -116,15 +116,10 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
 
       {NO_SHOW_REVIEW_ENABLED && booking.status === "CANCELLED" && (booking as { missedAt?: string }).missedAt ? <NoShowPanel booking={booking} onError={onError} /> : null}
 
-      {booking.priceOnRequest === true && booking.inspectionQuoteId ? (
+      {booking.priceOnRequest === true && (
         <section className="of-card of-block">
           <span className="of-label">Price</span>
-          <div className="of-acts"><a className="of-btn" href="/garage-prices">Open in Quotes</a></div>
-        </section>
-      ) : null}
-      {booking.priceOnRequest === true && !booking.inspectionQuoteId && (
-        <section className="of-card of-block">
-          <span className="of-label">Price</span>
+          {booking.inspectionQuoteId ? <div className="of-acts"><a className="of-btn" href="/garage-prices">Open in Quotes</a></div> : <>
           <div className="of-kv"><span>{service ? productName(service.name, service.brand ?? null) : "Product"}</span><span>{booking.quoteStatus === "approved" ? "They said yes" : booking.quoteStatus === "quoted" ? "Waiting for their answer" : booking.quoteStatus === "declined" ? "They said no" : "Needs a price"}</span></div>
           {booking.quoteStatus !== "approved" && (
             <div className="of-acts">
@@ -136,7 +131,7 @@ export function BookingPanels({ booking, job, service, bayName, onError, compact
           <StaffQuoteDraftPanel bookingId={booking.id} quoteStatus={booking.quoteStatus} />
           <OfficeQuoteAnswer booking={booking} />
           {booking.quoteStatus === "quoted" && <><p className="of-soft">{booking.quoteExpiresAt ? `Open until ${formatDayLong(booking.quoteExpiresAt.slice(0, 10))}.` : "Send it again to give it an end date."}</p><p><a className="of-btn" href={`https://app.autodeck.in/bookings/${encodeURIComponent(booking.id)}`} target="_blank" rel="noopener noreferrer">Their answer page</a></p></>}
-
+          </>}
         </section>
       )}
 
