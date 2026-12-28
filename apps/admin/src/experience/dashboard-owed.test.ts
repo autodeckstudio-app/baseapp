@@ -7,13 +7,14 @@ import { DashboardView, needsYou, withCustomers } from "./DashboardView";
 import { refundsOwedShort } from "../lib/refund-owed-copy";
 import { failedLately } from "../lib/office-money";
 vi.mock("../lib/customer-words-service", () => ({ customerWords: async () => [] }));
+vi.mock("../lib/test-records-service", () => ({ getWaitingRecords: async () => [], takeOut: async () => undefined }));
 vi.mock("../lib/car-list", () => ({ useCarList: () => undefined, loadCarList: async () => undefined }));
 
 // TEST. The dashboard must not say "Nothing needs you" while refunds are owed: the owed line is an attention row.
 const base = {
   today: "2026-10-24", revenueToday: 150000,
   tiles: { bookings: 3, delivered: 0, walkins: 0, staffPresent: 0 }, ready: 0, floor: { groups: [], late: 0, here: 0 },
-  counts: { failedPayments: 0, unpaidDelivered: 0, pendingApprovals: 0, staleJobs: 0, expiringMemberships: 0, lowStock: 0, pendingPapers: 0 },
+  counts: { failedPayments: 0, unpaidDelivered: 0, pendingApprovals: 0, staleJobs: 0, expiringMemberships: 0, lowStock: 0 },
 };
 describe("dashboard owed", () => {
   it("owed text present: shown in Needs you, no Nothing needs you, not netted into Taken today", () => {

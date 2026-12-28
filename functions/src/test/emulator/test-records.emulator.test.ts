@@ -3,7 +3,9 @@ import { beforeAll, expect, it } from "vitest";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAuth } from "firebase-admin/auth";
 import { getCustomerRecords, removeTestRecords, restoreTestRecords } from "../../functions/office/test-records.js";
-import type { CustomerRecord, Removal, RemovalPlan } from "../../schemas/test-data.js";
+import { getWaitingRecords } from "../../functions/office/getWaitingRecords.js";
+import { purgeCustomerData } from "../../lib/purge-customer.js";
+import type { CustomerRecord, Removal, RemovalPlan, WaitingRecord } from "../../schemas/test-data.js";
 
 const db = getFirestore();
 beforeAll(() => { if (!process.env["FIRESTORE_EMULATOR_HOST"] || !process.env["GCLOUD_PROJECT"]?.startsWith("demo-")) throw new Error("demo emulator required"); });
@@ -102,6 +104,43 @@ it("takes one car for sale and the people who asked about it, and brings them ba
   expect([await there(`carListings/${id("sale")}`), await there(`carLeads/${id("lead")}`), await there(`customers/${id("asha")}`)]).toEqual([false, false, true]);
   expect((await call<{ removals: Removal[] }>(getCustomerRecords, t)).removals).toMatchObject([{ names: ["Tata Punch for sale"] }]);
   expect(await call(restoreTestRecords, t, { removalId: done.removalId })).toEqual({ restored: 2 });
+});
+
+it("lists what waits by name, clears the chosen ones in one go, and an account that leaves takes the copies along", async () => {
+  const { t, id, there } = await world(), put = (path: string, d: object) => db.doc(path).set({ tenantId: t, createdAt: at, ...d });
+  await Promise.all([
+    put(`carListings/${id("over")}`, { sellerId: null, year: 2020, make: "Honda", model: "City", status: "live", expiresAt: "2026-01-01T00:00:00Z" }), put(`carListings/${id("on")}`, { make: "Honda", model: "Amaze", status: "live", expiresAt: null }),
+    put(`carLeads/${id("l1")}`, { buyerId: id("bir"), buyerName: "Bir", listingId: id("over"), kind: "interest", status: "new" }), put(`carLeads/${id("l2")}`, { buyerId: id("bir"), buyerName: "Bir", listingId: "gone", kind: "interest", status: "new" }),
+    put(`papers/${id("p1")}`, { id: id("p1"), customerId: id("asha"), vehicleId: id("asha-car"), kind: "PUC", status: "PENDING" }), put(`papers/${id("p2")}`, { id: id("p2"), customerId: id("asha"), vehicleId: "gone", kind: "OTHER", status: "PENDING" }),
+    db.doc(`paperLocks/${id("lock")}`).set({ paperId: id("p2"), kind: "number" }),
+    put(`vehicles/${id("asha-car")}/protections/f`, { customerId: id("asha"), kind: "ppf", status: "unverified" }), put(`vehicles/${id("asha-car")}/protections/w`, { kind: "ceramic", status: "verified" }),
+  ]);
+  const { items } = await call<{ items: WaitingRecord[] }>(getWaitingRecords, t);
+  expect(items.map((x) => [x.kind, x.title, x.sub, x.gone]).sort()).toEqual([
+    ["film", "PPF", "Tata Punch, GJ01AA0002", false], ["lead", "Bir", "Its car was removed", true], ["lead", "Bir", "Wants 2020 Honda City", false],
+    ["listing", "2020 Honda City", "For sale, time over", false], ["paper", "Other paper", "Its car was removed", true], ["paper", "PUC", "Tata Punch, GJ01AA0002", false],
+  ]);
+  await expect(call(getWaitingRecords, t, {}, "studio")).rejects.toThrow();
+  expect((await call<{ items: WaitingRecord[] }>(getWaitingRecords, `${t}-other`)).items).toEqual([]);
+
+  const film = (f: string) => ({ vehicleId: id("asha-car"), id: f });
+  expect((await call<RemovalPlan>(removeTestRecords, t, { ...base, films: [film("w")] })).stops[0]).toContain("already checked");
+  expect((await call<RemovalPlan>(removeTestRecords, `${t}-other`, { ...base, paperIds: [id("p2")] })).stops[0]).toContain("already gone");
+  const pick = { ...base, listingIds: [id("over")], leadIds: [id("l1"), id("l2")], paperIds: [id("p2")], films: [film("f")] };
+  const plan = await call<RemovalPlan>(removeTestRecords, t, pick);
+  expect(plan).toMatchObject({ records: 5, stops: [] });
+  const done = await call<RemovalPlan>(removeTestRecords, t, { ...pick, key: plan.key });
+  const gone = [`carListings/${id("over")}`, `carLeads/${id("l1")}`, `carLeads/${id("l2")}`, `papers/${id("p2")}`, `vehicles/${id("asha-car")}/protections/f`];
+  for (const p of [...gone, `paperLocks/${id("lock")}`]) expect(await there(p), p).toBe(false);
+  for (const p of [`carListings/${id("on")}`, `papers/${id("p1")}`, `vehicles/${id("asha-car")}/protections/w`, `vehicles/${id("asha-car")}`, `customers/${id("asha")}`]) expect(await there(p), p).toBe(true);
+  expect((await call<{ removals: Removal[] }>(getCustomerRecords, t)).removals[0]!.names).toEqual(["Honda City for sale", "2 buyers", "1 paper", "1 film or coating"]);
+
+  const asked: string[] = [], bucket = { getFiles: async ({ prefix }: { prefix: string }): Promise<[[]]> => { asked.push(prefix); return [[]]; } };
+  await purgeCustomerData(db, bucket, { tenantId: t, customerId: id("asha"), authUid: id("asha") }, at);
+  expect(asked).toContain(`${t}/vehicles/gone/paper-${id("p2")}.`);
+  // Asha's paper and film stay away for good; the rest can still come back.
+  expect(await call(restoreTestRecords, t, { removalId: done.removalId })).toEqual({ restored: 3 });
+  expect(await there(`papers/${id("p2")}`)).toBe(false);
 });
 
 it("stops for the team, for a shared bill and for a refund on its way", async () => {

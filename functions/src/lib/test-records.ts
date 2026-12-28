@@ -3,8 +3,9 @@
 // without its copy, and a run that stops half way can simply be run again.
 import { createHash } from "node:crypto";
 import type { DocumentData, DocumentSnapshot, Firestore } from "firebase-admin/firestore";
-import { COLLECTIONS } from "@autodeck/database";
+import { COLLECTIONS, COLLECTION_GROUPS } from "@autodeck/database";
 import { BAY_RESERVATIONS } from "./bay-reservations.js";
+import { PAPER_LOCKS } from "./paper-numbers.js";
 import type { RemovalPlan } from "../schemas/test-data.js";
 
 type Key = keyof typeof COLLECTIONS;
@@ -89,7 +90,7 @@ export const KEPT: readonly Key[] = [
   "visitTransportProgressReceipts", "visitTransportRetentions",
 ];
 
-export interface Chosen { customerIds: string[]; bookingIds: string[]; walkinIds: string[]; listingIds?: string[] | undefined }
+export interface Chosen { customerIds: string[]; bookingIds: string[]; walkinIds: string[]; listingIds?: string[] | undefined; leadIds?: string[] | undefined; paperIds?: string[] | undefined; films?: { vehicleId: string; id: string }[] | undefined }
 export interface Found { docs: Map<string, { snap: DocumentSnapshot; what: string; copy: boolean }>; stops: string[] }
 
 const chunks = <T>(all: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size));
@@ -125,6 +126,13 @@ export async function findTestRecords(db: Firestore, tenantId: string, chosen: C
   for (const v of [...chosen.bookingIds, ...jobs.flatMap((j) => [j.id, String(j.get("bookingId") ?? "")])]) if (v) visits.add(v);
   // A car for sale brings the people who asked about it.
   for (const l of await read(name("carListings"), chosen.listingIds ?? [])) if (take(l, { what: "Cars for sale" })) links.add(l.id); else stops.push("That car is no longer in the list. Refresh and look again.");
+  // One waiting thing at a time: only itself goes. A film the studio has checked is a car's warranty record, so it stays.
+  for (const [key, ids] of [["carLeads", chosen.leadIds], ["papers", chosen.paperIds]] as const) for (const d of await read(name(key), ids ?? [])) if (!take(d, REMOVED[key]!) && !docs.has(d.ref.path)) stops.push("Something you chose is already gone. Refresh and look again.");
+  const films = (chosen.films ?? []).map((f) => db.doc(`${name("vehicles")}/${f.vehicleId}/${COLLECTION_GROUPS.protections}/${f.id}`));
+  for (const f of films.length ? await db.getAll(...films) : []) {
+    if (f.exists && f.get("status") !== "unverified") stops.push("A film or coating you chose is already checked, so it stays with its car.");
+    else if (!take(f, { what: "Films and coatings" })) stops.push("Something you chose is already gone. Refresh and look again.");
+  }
   if (stops.length) return { docs, stops };
 
   const rules = Object.entries(REMOVED) as [Key, Rule][];
@@ -152,6 +160,10 @@ export async function findTestRecords(db: Firestore, tenantId: string, chosen: C
   // What hangs below a record goes with it: a car's protection, a club plan's washes, a quote's steps.
   const parents = [...docs.values()].filter(({ snap }) => ["vehicles", "memberships", "jobs", "jobPerformedWork", "serviceQuoteJourneys"].includes(snap.ref.parent.id));
   for (const some of chunks(parents, 25)) await Promise.all(some.map(async (p) => { for (const col of await p.snap.ref.listCollections()) for (const d of (await col.get()).docs) take(d, { what: p.what }); }));
+
+  // A removed paper gives its number back, so the customer can add it again.
+  const papers = [...docs.values()].filter(({ snap }) => snap.ref.parent.id === name("papers")).map(({ snap }) => snap.id);
+  for (const s of await ask(PAPER_LOCKS, "paperId", papers)) take(s, { what: "Copies", copy: true });
 
   const shared = await Promise.all(SHARED.flatMap((k) => [ask(name(k), "customerId", [...people]), ask(name(k), "jobId", [...visits])]));
   if (shared.flat().some((d) => mine(d.data()))) stops.push("One of these is a visit with several services on one bill. Those cannot be removed here.");

@@ -118,6 +118,13 @@ it('says no to a price request in two taps, with nothing to type', async () => {
   expect(text(r)).toContain('No prices to send');
 });
 
+it('a car here for a free check is listed, and can be told no', async () => {
+  h.byPhase = { inspection_arrived: [{ ...quote, phase: 'inspection_arrived', draft: null }] };
+  const r = await mount(); await press(r, 'Check-ups'); expect(text(r)).toContain('Here');
+  await press(r, 'Tata Nexon'); await press(r, 'Say no'); await press(r, 'Yes, say no');
+  expect(command()).toEqual({ kind: 'close' }); expect(text(r)).toContain('No free check-ups');
+});
+
 it('a booking that waits for a price is in To price, and opens where it is priced', async () => {
   h.asked = [{ id: 'b9', customerId: 'c1', vehicleId: 'v', scheduledAt: '2026-12-26T05:00:00Z', vehicleSnapshot: { make: 'Maruti', model: 'Brezza' } }];
   const r = await mount(); await press(r, 'Maruti'); expect(h.calls.at(-1)).toEqual({ to: '/bookings/b9' });

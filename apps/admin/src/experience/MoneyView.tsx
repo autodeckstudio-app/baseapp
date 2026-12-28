@@ -80,14 +80,14 @@ export function DuePanel({ entry, car, person, now, open, onClose }: { entry: To
   );
 }
 
-export type PaymentActions = { confirm: (p: Payment) => Promise<unknown>; /** Says what happened: large refunds ask once more. */ refund: (p: Payment, reason: string) => Promise<string> };
+export type PaymentActions = { confirm: (p: Payment) => Promise<unknown>; /** Takes a payment nobody finished off the list, and says what was found. */ clear: (p: Payment) => Promise<string>; /** Says what happened: large refunds ask once more. */ refund: (p: Payment, reason: string) => Promise<string> };
 export function PaymentPanel({ payment, name, car, bill, open, onClose, act }: { payment: Payment | null; name: string; car: string; bill: string; open: boolean; onClose: () => void; act: PaymentActions }) {
   const { busy, said, run } = useSaving();
   const [step, setStep] = useState<"refund" | null>(null);
   if (!payment) return null;
   const p = payment;
   const back = wasReturned(p);
-  const state = p.externalReturnRecordId ? "Returned outside Razorpay" : needsConfirm(p) ? "Not confirmed yet" : isWaiting(p) ? "Not paid yet" : p.status === "completed" ? "Paid" : statusLabel(p.status);
+  const state = p.externalReturnRecordId ? "Returned outside Razorpay" : needsConfirm(p) ? "Not confirmed yet" : isWaiting(p) ? "Never finished" : p.status === "completed" ? "Paid" : statusLabel(p.status);
   return (
     <SidePanel open={open} title={formatPaise(p.amount)} sub={[car, name].filter(Boolean).join(", ")} onClose={onClose}>
       <div className="of-card of-sum">
@@ -100,8 +100,10 @@ export function PaymentPanel({ payment, name, car, bill, open, onClose, act }: {
       {p.externalReturnRecordId ? <Note title="Check return before refunding">Reported by owner. Linked payments share one return record. Provider capture and refund amounts are unchanged, and further refunds are blocked.</Note> : null}
       <Said said={said} />
       {needsConfirm(p) ? (
-        <Sec title="Is the money in your account?"><button type="button" className="of-go" disabled={busy} onClick={() => void run(() => act.confirm(p), p.membershipId ? "Confirmed. Their Club plan is on." : "Confirmed. The bill is made.")}>{busy ? "Saving" : "Yes, it is"}</button></Sec>
-      ) : null}
+        <Sec title="Is the money in your account?"><div className="of-pair"><button type="button" className="of-go" disabled={busy} onClick={() => void run(() => act.confirm(p), p.membershipId ? "Confirmed. Their Club plan is on." : "Confirmed. The bill is made.")}>{busy ? "Saving" : "Yes, it is"}</button><button type="button" className="of-btn" disabled={busy} onClick={() => void run(() => act.clear(p), (words) => words)}>No, it never came</button></div></Sec>
+      ) : isWaiting(p) ? (
+        <Sec title="Nobody finished this payment"><button type="button" className="of-go" disabled={busy} onClick={() => void run(() => act.clear(p), (words) => words)}>{busy ? "Checking" : "Check and clear"}</button><p className="of-soft">{p.method === "razorpay_payment_link" ? "We ask Razorpay first. If the money came, it is saved as paid." : "No money is recorded for it."}</p></Sec>
+      ) : p.status === "failed" ? <Note title="Nothing to do">The customer can pay again. This line goes away after 2 days.</Note> : null}
       <Rows>
         {p.invoiceId ? <Row href={`/invoices/${p.invoiceId}`} title={bill || "Bill"} sub="See, send or print" end="Open" /> : null}
         {p.jobId ? <Row href={`/jobs/${p.jobId}`} title="The visit" end="Open" /> : p.bookingId ? <Row href={`/bookings/${p.bookingId}`} title="The booking" end="Open" /> : null}

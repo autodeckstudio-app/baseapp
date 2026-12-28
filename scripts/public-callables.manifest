@@ -68,3 +68,6 @@ givefreecheck
 setwarrantyterm
 joincustomers
 keepcustomersapart
+getwaitingrecords
+clearpayment
+saveservices

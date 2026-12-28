@@ -66,6 +66,7 @@ import {
   markMyListingSold,
   removeMyListingPhoto,
   replaceMyListingPhoto,
+  reviewListing,
   submitMyListing,
 } from "../../functions/carsale/carsale.js";
 
@@ -175,6 +176,21 @@ describe("carsale legacy ownership (staged customer, doc id != auth uid)", () =>
     // A later change of the price does not start the 60 days again.
     await (adminSaveListing as any).run({ ...office, data: { ...editPayload("L4"), status: "live", askingPrice: 430000 } });
     expect((await saved()).expiresAt).toBe(until);
+  });
+
+  it("Office picks how long a car stays, a car comes back whatever it is missing, and a change of details never moves it", async () => {
+    const office = (data: object) => ({ data, auth: { uid: "o", token: { role: "admin", tenantId: "t" } } }), row = (id: string) => h.rows.get(`carListings/${id}`) as any;
+    const { area: _a, colour: _c, ...bare } = { ...listing("L6", null), source: "studio", expiresAt: "2026-01-01T00:00:00.000Z" } as any;
+    h.rows.set("carListings/L6", bare);
+    // Its price changes while its time is over: it stays over.
+    await (adminSaveListing as any).run(office(editPayload("L6"))); expect(row("L6")).toMatchObject({ status: "live", expiresAt: "2026-01-01T00:00:00.000Z" });
+    h.rows.set("carListings/L6", bare);
+    await (reviewListing as any).run(office({ listingId: "L6", decision: "approve" })); expect(row("L6")).toMatchObject({ status: "live", expiresAt: null });
+    h.rows.set("carListings/L6", { ...row("L6"), status: "reserved" });
+    await (reviewListing as any).run(office({ listingId: "L6", decision: "approve", days: 30 })); expect(row("L6").status).toBe("reserved");
+    expect(Math.round((Date.parse(row("L6").expiresAt) - Date.now()) / 86_400_000)).toBe(30);
+    await expect((reviewListing as any).run(office({ listingId: "L6", decision: "approve", days: 7 }))).rejects.toThrow();
+    await expect((adminSaveListing as any).run(office((({ listingId: _id, ...rest }) => rest)(editPayload("L6"))))).rejects.toThrow("Say if buyers can see this car");
   });
 
   it("one old car with missing details never hides the others", async () => {

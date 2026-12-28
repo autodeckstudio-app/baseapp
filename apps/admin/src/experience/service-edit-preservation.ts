@@ -1,5 +1,5 @@
 import type { Service } from "@autodeck/core";
-import { canonicalReview } from "./catalogue-publish-review";
+import { canonical } from "../lib/service-changes";
 import {
   draftFromService,
   toServicePayload,
@@ -20,7 +20,7 @@ export function preserveUneditedServiceFields(
     normalized: unknown,
     before: unknown,
   ): unknown {
-    if (canonicalReview(candidate) === canonicalReview(normalized)) return before;
+    if (canonical(candidate) === canonical(normalized)) return before;
     if (
       candidate &&
       normalized &&

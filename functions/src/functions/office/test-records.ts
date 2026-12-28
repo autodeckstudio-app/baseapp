@@ -71,7 +71,7 @@ export const removeTestRecords = onCall(options, async (request): Promise<Remova
   const data = validate(removeTestRecordsSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "office.removeRecords");
   const db = getFirestore(), tenantId = user.claims.tenantId;
-  const found = await findTestRecords(db, tenantId, { customerIds: data.customerIds, bookingIds: data.bookingIds, walkinIds: data.walkinIds, listingIds: data.listingIds }, user.uid);
+  const found = await findTestRecords(db, tenantId, { customerIds: data.customerIds, bookingIds: data.bookingIds, walkinIds: data.walkinIds, listingIds: data.listingIds, leadIds: data.leadIds, paperIds: data.paperIds, films: data.films }, user.uid);
   const plan = planOf(found);
   if (data.key === undefined) return plan;
   if (plan.stops.length) throw new HttpsError("failed-precondition", plan.stops[0]!);
@@ -80,7 +80,9 @@ export const removeTestRecords = onCall(options, async (request): Promise<Remova
   const names = [...found.docs.values()].filter((d) => d.snap.ref.parent.id === COLLECTIONS.customers()).map((d) => String(d.snap.get("name") || "No name"));
   const visits = data.bookingIds.length + data.walkinIds.length;
   const cars = (data.listingIds ?? []).map((x) => found.docs.get(`${COLLECTIONS.carListings()}/${x}`)?.snap).map((l) => `${l?.get("make")} ${l?.get("model")} for sale`);
-  await ref.set({ kind: "test_removal", tenantId, names: [...names, ...cars, ...(visits ? [visits === 1 ? "1 visit" : `${visits} visits`] : [])], records: plan.records, state: "removing", by: user.uid, createdAt: now });
+  const many = (n: number | undefined, one: string, more: string) => (n ? [`${n} ${n === 1 ? one : more}`] : []);
+  const waiting = [...many(data.leadIds?.length, "buyer", "buyers"), ...many(data.paperIds?.length, "paper", "papers"), ...many(data.films?.length, "film or coating", "films or coatings")];
+  await ref.set({ kind: "test_removal", tenantId, names: [...names, ...cars, ...waiting, ...(visits ? [visits === 1 ? "1 visit" : `${visits} visits`] : [])], records: plan.records, state: "removing", by: user.uid, createdAt: now });
   try { await removeRecords(db, ref.id, tenantId, found); } catch (e) {
     // Each part was copied and removed together, so what went can be brought back and the rest is untouched.
     if ((e as { code?: number }).code === 9) throw new HttpsError("aborted", "Something changed while removing. Refresh and check again.");

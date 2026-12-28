@@ -20,11 +20,14 @@ export const SPENT_WITH: Record<ExpensePaidVia, string> = { CASH: "Cash", UPI: "
 export const isWaiting = (p: Payment): boolean => p.status === "pending" || p.status === "processing";
 /** Only a UPI payment the customer says they made needs the owner to look in the account. */
 export const needsConfirm = (p: Payment): boolean => isWaiting(p) && p.method === "upi_manual";
+/** An online payment nobody finished. It clears by itself after a day (lib/unfinished-payment.ts on the server); one that is still here then needs a tap. */
+export const neverFinished = (p: Payment, now: number): boolean => isWaiting(p) && !needsConfirm(p) && now - Date.parse(p.createdAt) >= 24 * 3600_000;
 /** Online payments that did not go through in the last 2 days and were not paid another way since. Older ones need nothing. */
-export const failedLately = (payments: Payment[], now: number): number => {
+export const failedRows = (payments: Payment[], now: number): Payment[] => {
   const same = (a: Payment, b: Payment) => (["jobId", "bookingId", "membershipId", "giftId", "storeOrderId"] as const).some((k) => !!a[k] && a[k] === b[k]);
-  return payments.filter((p) => p.status === "failed" && now - Date.parse(p.createdAt) < 48 * 3600_000 && !payments.some((x) => x.status === "completed" && x.createdAt >= p.createdAt && same(p, x))).length;
+  return payments.filter((p) => p.status === "failed" && now - Date.parse(p.createdAt) < 48 * 3600_000 && !payments.some((x) => x.status === "completed" && x.createdAt >= p.createdAt && same(p, x)));
 };
+export const failedLately = (payments: Payment[], now: number): number => failedRows(payments, now).length;
 export const wasReturned = (p: Payment): boolean => p.status === "refunded" || p.status === "partially_refunded" || !!p.externalReturnRecordId;
 
 /** "Went home today", "Waiting 3 days". */
@@ -49,7 +52,7 @@ export function paymentRow(p: Payment, i: Pick<MoneyInput, "today" | "names" | "
   const by = `${methodLabel(p.method)}, ${when(back && p.refundedAt ? p.refundedAt : p.createdAt, i.today)}`;
   const row = { key: `p:${p.id}`, open: { kind: "paid" as const, id: p.id }, title: [car, payerName(p, i.names)].filter(Boolean).join(", ") };
   if (needsConfirm(p)) return { ...row, sub: `${formatPaise(p.amount)}, ${by}`, end: "Confirm", tone: "act" };
-  if (isWaiting(p)) return { ...row, sub: `Not paid yet, ${by}`, end: formatPaise(p.amount), tone: "plain" };
+  if (isWaiting(p)) return { ...row, sub: `Never finished, ${by}`, end: formatPaise(p.amount), tone: "plain" };
   if (p.status === "failed") return { ...row, sub: `Did not go through, ${by}`, end: formatPaise(p.amount), tone: "late" };
   if (p.status === "cancelled") return { ...row, sub: `Cancelled, ${by}`, end: formatPaise(p.amount), tone: "plain" };
   if (p.externalReturnRecordId) return { ...row, sub: `Given back outside the app, ${by}`, end: formatPaise(p.amount), tone: "plain" };
@@ -79,7 +82,8 @@ export function moneyRows(i: MoneyInput, filter: MoneyFilter, search = ""): Mone
     ];
   }
   if (filter === "collect") return due;
-  if (filter === "check") return pay((p) => isWaiting(p) || p.status === "failed").sort((a, b) => Number(b.tone === "act") - Number(a.tone === "act"));
+  const failed = new Set(filter === "check" ? failedRows(i.payments, i.now) : []);
+  if (filter === "check") return pay((p) => needsConfirm(p) || neverFinished(p, i.now) || failed.has(p)).sort((a, b) => Number(b.tone === "act") - Number(a.tone === "act"));
   if (filter === "out") return out(() => true);
   if (filter === "refunds") return pay(wasReturned);
   return [

@@ -2,7 +2,7 @@
 
 // Papers customers send (RC, insurance, PUC, FASTag): open one, look at the original, accept it or
 // say why not. The customer is told either way. A paper handed over at the counter is added here too.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { PaperKind, PaperVerification, Vehicle } from "@autodeck/core";
 import { formatDate, formatPlate } from "../lib/format";
 import { Chips } from "./floor-view";
@@ -33,10 +33,14 @@ export function paperPatch(before: PaperVerification, after: { reference: string
   return patch;
 }
 
+const carName = (v: Vehicle | undefined) => (v ? [`${v.make} ${v.model}`, v.registrationNumber ? formatPlate(v.registrationNumber) : ""].filter(Boolean).join(", ") : "Looking for its car");
+
 export function PapersView(p: {
   filter: StatusFilter;
   papers: PaperVerification[];
   vehiclesById: Map<string, Vehicle>;
+  /** Papers whose car was removed. Nobody can check them, so they only wait to be taken out. */
+  orphans?: ReadonlySet<string>;
   loading: boolean;
   busy: boolean;
   error: string | null;
@@ -46,6 +50,8 @@ export function PapersView(p: {
   onResolvePlate: (plate: string) => Promise<Vehicle | null>;
   onSubmit: (input: { vehicleId: string; kind: PaperKind; reference: string; expiresOn: string; notes: string }) => void;
   onReview: (paper: PaperVerification, decision: "VERIFIED" | "REJECTED", reason: string, inspectedPlate?: string) => Promise<boolean>;
+  /** A copy is kept: Customers, All records brings it back. */
+  onRemove: (paperIds: string[]) => Promise<boolean>;
   /** Correct details. Only changed fields are sent; null clears a date or the note. */
   onUpdate?: (paper: PaperVerification, patch: PaperPatch) => Promise<boolean>;
 }) {
@@ -53,7 +59,9 @@ export function PapersView(p: {
   const [open, setOpen] = useState(false);
   const [adding, setAdding] = useState(false);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const carName = (v: Vehicle | undefined) => (v ? `${v.make} ${v.model}, ${formatPlate(v.registrationNumber)}` : "Car not found");
+  const papers = p.papers.filter((x) => !p.orphans?.has(x.id)), left = p.papers.filter((x) => p.orphans?.has(x.id));
+  // One answer opens the next paper, so a pile goes without coming back to the list.
+  const next = () => { const more = papers.filter((x) => x.id !== at?.id && x.status === "PENDING"); if (at?.status === "PENDING" && more[0]) setAt(more[0]); else setOpen(false); };
   const said = <>{p.error ? <p className="of-error" role="alert">{p.error}</p> : null}{p.message ? <p className="of-ok" role="status">{p.message}</p> : null}</>;
   return (
     <div className="of-page">
@@ -63,63 +71,62 @@ export function PapersView(p: {
         <Chips label="Show" value={p.filter} options={FILTERS} onPick={p.onFilter} />
       </Sec>
       {open || adding ? null : said}
-      {p.loading ? <p className="of-soft" role="status">Loading</p> : p.papers.length === 0 ? <Note title={p.filter === "PENDING" ? "Nothing to check" : "None yet"} /> : (
+      {p.loading ? <p className="of-soft" role="status">Loading</p> : papers.length === 0 ? <Note title={p.filter === "PENDING" ? "Nothing to check" : "None yet"} /> : (
         <Rows>
-          {p.papers.map((x) => {
+          {papers.map((x) => {
             const ended = !!x.expiresOn && x.expiresOn < today;
             return <Row key={x.id} onPress={() => { setAt(x); setOpen(true); }} title={KIND_NAME[x.kind]} sub={carName(p.vehiclesById.get(x.vehicleId))} {...(x.status === "PENDING" ? { end: "Check it", tone: "go" as const } : ended ? { end: "Expired", tone: "late" as const } : { end: "Open" })} />;
           })}
         </Rows>
       )}
-      <PaperPanel key={at?.id ?? "none"} p={p} paper={p.papers.find((x) => x.id === at?.id) ?? at} open={open} car={carName(at ? p.vehiclesById.get(at.vehicleId) : undefined)} today={today} said={said} onClose={() => setOpen(false)} />
-      <CounterPaper p={p} open={adding} onClose={() => setAdding(false)} carName={carName} />
+      {left.length ? <Rows><Row onPress={() => { if (!p.busy) void p.onRemove(left.map((x) => x.id)); }} title={left.length === 1 ? "1 paper of a removed car" : `${left.length} papers of removed cars`} sub="Nothing to check here" end={p.busy ? "Removing" : "Remove"} /></Rows> : null}
+      <PaperPanel key={at?.id ?? "none"} p={p} paper={p.papers.find((x) => x.id === at?.id) ?? at} open={open} car={at ? p.vehiclesById.get(at.vehicleId) : undefined} today={today} said={said} onClose={() => setOpen(false)} onNext={next} />
+      <CounterPaper p={p} open={adding} onClose={() => setAdding(false)} />
     </div>
   );
 }
 
 type Props = Parameters<typeof PapersView>[0];
 
-function PaperPanel({ p, paper, open, car, today, said, onClose }: { p: Props; paper: PaperVerification | null; open: boolean; car: string; today: string; said: ReactNode; onClose: () => void }) {
-  const [original, setOriginal] = useState<{ url: string | null; error: string | null; busy: boolean } | null>(null);
-  const [plate, setPlate] = useState("");
-  const [seen, setSeen] = useState(false);
+/** The usual reasons, one tap each. The customer reads these words. */
+const NOT_RIGHT = ["The photo is not clear. Please send it again.", "This paper is for another car.", "This paper has ended. Please send the new one."];
+function PaperPanel({ p, paper, open, car, today, said, onClose, onNext }: { p: Props; paper: PaperVerification | null; open: boolean; car: Vehicle | undefined; today: string; said: ReactNode; onClose: () => void; onNext: () => void }) {
+  const [original, setOriginal] = useState<{ url: string | null; failed: string } | null>(null);
   const [reason, setReason] = useState("");
+  const [gone, setGone] = useState(false);
   const [edit, setEdit] = useState({ reference: paper?.reference ?? "", issuedOn: paper?.issuedOn ?? "", expiresOn: paper?.expiresOn ?? "", notes: paper?.notes ?? "" });
+  const id = paper?.id, look = p.onOpenEvidence;
+  // The photo opens by itself: it is what the answer depends on.
+  useEffect(() => {
+    if (!open || !id) return undefined;
+    let here = true;
+    setOriginal(null);
+    look(id).then((url) => { if (here) setOriginal({ url, failed: "" }); }, (err: { code?: string; message?: string }) => { if (here) setOriginal({ url: null, failed: err?.code === "functions/failed-precondition" && err.message ? err.message : "The photo could not open. Close this and try again." }); });
+    return () => { here = false; };
+  }, [open, id, look]);
   if (!paper) return null;
-  const waiting = paper.status === "PENDING", ended = !!paper.expiresOn && paper.expiresOn < today;
-  const show = () => {
-    setOriginal({ url: null, error: null, busy: true });
-    void p.onOpenEvidence(paper.id)
-      .then((url) => setOriginal({ url, error: url ? null : "No photo was added. Look at the paper itself before you accept it.", busy: false }))
-      .catch((err) => setOriginal({ url: null, error: err instanceof Error ? err.message : "Could not open the photo. Try again.", busy: false }));
-  };
-  const answer = (decision: "VERIFIED" | "REJECTED", why: string, read?: string) => void p.onReview(paper, decision, why, read).then((ok) => { if (ok) onClose(); });
+  const waiting = paper.status === "PENDING", ended = !!paper.expiresOn && paper.expiresOn < today, plate = car?.registrationNumber ? formatPlate(car.registrationNumber) : "";
+  const answer = (decision: "VERIFIED" | "REJECTED", why: string) => void p.onReview(paper, decision, why, decision === "VERIFIED" ? car?.registrationNumber ?? "" : undefined).then((ok) => { if (ok) onNext(); });
   const waitsFor = paper.verificationReason?.replace(/^Needs review:\s*/i, "").trim();
   const state = waiting ? waitsFor : paper.status === "REJECTED" ? paper.rejectionReason ?? "" : paper.verificationMode === "automatic" ? "Checked automatically" : "Checked by the team";
   const patch = paperPatch(paper, { reference: edit.reference.trim(), issuedOn: edit.issuedOn, expiresOn: edit.expiresOn, notes: edit.notes.trim() });
   return (
-    <SidePanel open={open} title={KIND_NAME[paper.kind]} sub={car} onClose={onClose}
-      foot={waiting ? <button type="button" className="of-go" disabled={p.busy || !seen || !plate.trim()} onClick={() => answer("VERIFIED", "", plate.trim())}>{p.busy ? "Saving" : "Accept"}</button> : null}>
+    <SidePanel open={open} title={KIND_NAME[paper.kind]} sub={p.orphans?.has(paper.id) ? "Its car was removed" : carName(car)} onClose={onClose}
+      foot={waiting && plate ? <button type="button" className="of-go" disabled={p.busy || !original || !!original.failed} onClick={() => answer("VERIFIED", "")}>{p.busy ? "Saving" : "It matches, accept"}</button> : null}>
       {said}
-      {state ? <Note title={waiting ? "Why it waits" : paper.status === "REJECTED" ? "Not accepted" : "Accepted"}>{state}</Note> : null}
+      {original?.url ? <a href={original.url} target="_blank" rel="noopener noreferrer" aria-label="Open the photo full size"><img className="of-photo" src={original.url} alt={`${KIND_NAME[paper.kind]} sent by the customer`} /></a> : original?.failed ? <p className="of-error" role="alert">{original.failed}</p> : original ? <Note title="No photo to show">Ask to see the paper itself.</Note> : <p className="of-soft" role="status">Opening the photo</p>}
+      {waiting ? (plate ? <Note title={`Does it say ${plate}?`}>{state}</Note> : car ? <Note title="This car has no number plate saved">Add the plate to the car first, then accept.</Note> : null) : state ? <Note title={paper.status === "REJECTED" ? "Not accepted" : "Accepted"}>{state}</Note> : null}
       <Rows>
         <Row title="Number" end={paper.reference} tone="plain" />
         {paper.expiresOn ? <Row title="Valid till" end={formatDate(paper.expiresOn)} tone={ended ? "late" : "plain"} /> : null}
         {paper.notes ? <Row title="Note" sub={paper.notes} /> : null}
       </Rows>
-      {original?.url ? <a className="of-btn" href={original.url} target="_blank" rel="noopener noreferrer">Open the photo</a> : <button type="button" className="of-btn" disabled={original?.busy} onClick={show}>{original?.busy ? "Opening" : "See the original"}</button>}
-      {original?.error ? <p className="of-error" role="alert">{original.error}</p> : null}
-      {waiting ? (
-        <div className="of-write">
-          <Named name="Plate printed on the paper"><input className="of-field" aria-label="Plate printed on original document" maxLength={30} value={plate} onChange={(e) => setPlate(e.target.value.toUpperCase())} /></Named>
-          <Tick on={seen} label="I saw the original and the plate matches" onChange={setSeen} />
-        </div>
-      ) : null}
       {waiting ? (
         <Fold title="Not right?">
           <div className="of-write">
-            <Named name="Why not?" hint="The customer sees this."><input className="of-field" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} aria-label="Rejection reason" /></Named>
-            <button type="button" className="of-btn" disabled={p.busy || !reason.trim()} onClick={() => answer("REJECTED", reason.trim())}>Send to customer</button>
+            <Rows>{NOT_RIGHT.map((why) => <Row key={why} onPress={() => { if (!p.busy) answer("REJECTED", why); }} title={why} end="Send" />)}</Rows>
+            <Named name="Something else"><input className="of-field" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="The customer sees this" aria-label="Rejection reason" /></Named>
+            {reason.trim() ? <button type="button" className="of-btn" disabled={p.busy} onClick={() => answer("REJECTED", reason.trim())}>Send to customer</button> : null}
           </div>
         </Fold>
       ) : null}
@@ -137,13 +144,16 @@ function PaperPanel({ p, paper, open, car, today, said, onClose }: { p: Props; p
           </div>
         </Fold>
       ) : null}
+      <Rows>{gone
+        ? <Row onPress={() => { if (!p.busy) void p.onRemove([paper.id]).then((ok) => { if (ok) onNext(); }); }} title="Remove this paper?" sub="Customers, All records brings it back" end="Yes, remove" tone="late" />
+        : <Row onPress={() => setGone(true)} title="A test or a mistake" sub="The customer is not told" end="Remove" />}</Rows>
     </SidePanel>
   );
 }
 
 const BLANK = { plate: "", kind: "INSURANCE" as PaperKind, reference: "", expiresOn: "", notes: "" };
 /** A paper the customer hands over in person. */
-function CounterPaper({ p, open, onClose, carName }: { p: Props; open: boolean; onClose: () => void; carName: (v: Vehicle | undefined) => string }) {
+function CounterPaper({ p, open, onClose }: { p: Props; open: boolean; onClose: () => void }) {
   const [f, setF] = useState(BLANK);
   const [found, setFound] = useState<Vehicle | "searching" | "missing" | null>(null);
   const car = found && typeof found === "object" ? found : null;

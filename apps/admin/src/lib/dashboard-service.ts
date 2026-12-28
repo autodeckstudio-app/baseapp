@@ -91,18 +91,3 @@ export function listenToLowStock(
   );
 }
 
-/** Papers awaiting office verification. */
-export function listenToPendingPapers(
-  tenantId: string,
-  studioId: string,
-  onData: (count: number) => void,
-  onError: (err: Error) => void,
-): Unsubscribe {
-  const q = query(
-    collection(db, COLLECTIONS.papers()),
-    where("tenantId", "==", tenantId),
-    where("studioId", "==", studioId),
-    where("status", "==", "PENDING"),
-  );
-  return onSnapshot(q, (snap) => onData(snap.size), onError);
-}

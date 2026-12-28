@@ -1,16 +1,12 @@
 {
   "branch-name": [],
   "brand-tokens": [
-    "font name in apps/admin/src/experience/DescriptionReviewPanel.tsx",
     "font name in apps/customer/src/ui/InstallPrompt.tsx",
     "font name in apps/customer/src/ui/PickupTimeField.tsx",
     "font name in apps/customer/src/ui/inputs.tsx",
     "font name in apps/customer/src/ui/kit.tsx",
     "hex colour in apps/admin/src/app/layout.tsx",
     "hex colour in apps/admin/src/experience/AutoTheme.tsx",
-    "hex colour in apps/admin/src/experience/CataloguePublishInspector.tsx",
-    "hex colour in apps/admin/src/experience/DescriptionReviewPanel.tsx",
-    "hex colour in apps/admin/src/experience/SourcePriceReview.tsx",
     "hex colour in apps/customer/src/app/(auth)/login.tsx",
     "hex colour in apps/customer/src/app/(auth)/setup.tsx",
     "hex colour in apps/customer/src/app/(tabs)/bookings/invoice.tsx",
@@ -51,8 +47,6 @@
   "collections": [],
   "container-versions": [],
   "copy-glyphs": [
-    "apps/admin/src/experience/CatalogueReview.tsx:→",
-    "apps/admin/src/experience/catalogue-publish-review.ts:→",
     "apps/customer/src/ui/PickupTimeField.tsx:✓",
     "apps/studio/src/components/CombinedCashReceipt.tsx:✓",
     "apps/studio/src/components/JobPriceEditor.tsx:✎",

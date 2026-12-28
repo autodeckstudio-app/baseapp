@@ -96,7 +96,6 @@ export function StaffShell({ pathname, office, role, who, home, onSignOut, child
         {sections.map((s, i) => (
           <Link key={s.key} href={s.links[0]!.href} className="of-tab" aria-label={s.label} aria-current={i === at ? "page" : undefined}>
             <OfficeIcon name={s.icon} />
-            <span className="of-tip" aria-hidden="true">{s.label}</span>
           </Link>
         ))}
       </nav>

@@ -65,6 +65,8 @@ const textOf = (n: any): string => {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const allText = (r: ReactTestRenderer): string => textOf(r.toJSON()).replace(/\s+/g, " ");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+const editRow = (r: ReactTestRenderer): any => r.root.findAllByType("button").find((b) => textOf(b).trim().endsWith("Edit"));
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const buttonByText = (r: ReactTestRenderer, label: string): any =>
   r.root.findAllByType("button").find((b) => textOf(b).replace(/\s+/g, " ").trim() === label);
 async function search(r: ReactTestRenderer, plate: string) {
@@ -98,11 +100,11 @@ describe("VehicleLookupPage correction identity + ordering", () => {
     let r!: ReactTestRenderer;
     await act(async () => { r = create(createElement(VehicleLookupPage)); });
     await search(r, "GJ01AB1234");
-    await act(async () => { buttonByText(r, "Correct").props.onClick(); });
+    await act(async () => { editRow(r).props.onClick(); });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await act(async () => { r.root.findAllByType("input").find((i: any) => i.props.type === "radio" && textOf(i.parent).includes("Keep as recorded"))!.props.onChange(); });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const form = r.root.findAllByType("form").find((f: any) => f.findAllByType("button").some((b: any) => textOf(b).trim() === "Save correction"))!;
+    const form = r.root.findAllByType("form").find((f: any) => f.findAllByType("button").some((b: any) => textOf(b).trim() === "Save changes"))!;
     await act(async () => { form.props.onSubmit({ preventDefault: () => {} }); });
     expect(updateProtection).toHaveBeenCalledTimes(1);
     const payload = updateProtection.mock.calls[0]![0] as Record<string, unknown>;
@@ -122,11 +124,11 @@ describe("VehicleLookupPage correction identity + ordering", () => {
     let r!: ReactTestRenderer;
     await act(async () => { r = create(createElement(VehicleLookupPage)); });
     await search(r, "GJ01AB1234");
-    await act(async () => { buttonByText(r, "Correct").props.onClick(); });
+    await act(async () => { editRow(r).props.onClick(); });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await act(async () => { r.root.findAllByType("input").find((i: any) => i.props.type === "radio" && textOf(i.parent).includes("Keep as recorded"))!.props.onChange(); });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const form = r.root.findAllByType("form").find((f: any) => f.findAllByType("button").some((b: any) => textOf(b).trim() === "Save correction"))!;
+    const form = r.root.findAllByType("form").find((f: any) => f.findAllByType("button").some((b: any) => textOf(b).trim() === "Save changes"))!;
     await act(async () => { form.props.onSubmit({ preventDefault: () => {} }); });
     const payload = updateProtection.mock.calls[0]![0] as Record<string, unknown>;
     expect(payload.expectedRevision).toBe(0);
@@ -142,13 +144,13 @@ describe("VehicleLookupPage correction identity + ordering", () => {
     let r!: ReactTestRenderer;
     await act(async () => { r = create(createElement(VehicleLookupPage)); });
     await search(r, "GJ01AB1234");
-    await act(async () => { buttonByText(r, "Correct").props.onClick(); });
+    await act(async () => { editRow(r).props.onClick(); });
     await search(r, "GJ02CD5678"); // navigate away while the form was open
-    expect(allText(r)).toContain("GJ02CD5678");
+    expect(allText(r)).toContain("GJ 02 CD 5678");
     expect(updateProtection).not.toHaveBeenCalled();
     await search(r, "GJ01AB1234"); // back to A: form must not revive
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    expect(r.root.findAllByType("form").filter((f: any) => f.findAllByType("button").some((b: any) => textOf(b).trim() === "Save correction"))).toHaveLength(0);
+    expect(r.root.findAllByType("form").filter((f: any) => f.findAllByType("button").some((b: any) => textOf(b).trim() === "Save changes"))).toHaveLength(0);
     expect(updateProtection).not.toHaveBeenCalled();
   });
 
@@ -163,9 +165,9 @@ describe("VehicleLookupPage correction identity + ordering", () => {
     await act(async () => { r = create(createElement(VehicleLookupPage)); });
     await search(r, "GJ01AB1234"); // in flight, unresolved
     await search(r, "GJ02CD5678"); // B wins the view
-    expect(allText(r)).toContain("GJ02CD5678");
+    expect(allText(r)).toContain("GJ 02 CD 5678");
     await act(async () => { resolveA(A); }); // A lands late - must be dropped
-    expect(allText(r)).toContain("GJ02CD5678");
+    expect(allText(r)).toContain("GJ 02 CD 5678");
     expect(allText(r)).not.toContain("p-vA");
   });
 
@@ -179,16 +181,16 @@ describe("VehicleLookupPage correction identity + ordering", () => {
     let r!: ReactTestRenderer;
     await act(async () => { r = create(createElement(VehicleLookupPage)); });
     await search(r, "GJ01AB1234");
-    await act(async () => { buttonByText(r, "Correct").props.onClick(); });
+    await act(async () => { editRow(r).props.onClick(); });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await act(async () => { r.root.findAllByType("input").find((i: any) => i.props.type === "radio" && textOf(i.parent).includes("Keep as recorded"))!.props.onChange(); });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const form = r.root.findAllByType("form").find((f: any) => f.findAllByType("button").some((b: any) => textOf(b).trim() === "Save correction"))!;
+    const form = r.root.findAllByType("form").find((f: any) => f.findAllByType("button").some((b: any) => textOf(b).trim() === "Save changes"))!;
     await act(async () => { form.props.onSubmit({ preventDefault: () => {} }); });
     expect(updateProtection).toHaveBeenCalledTimes(1); // the save itself fired for A
     await search(r, "GJ02CD5678"); // admin moves on before the ack
     await act(async () => { resolveSave(); });
-    expect(allText(r)).toContain("GJ02CD5678");
+    expect(allText(r)).toContain("GJ 02 CD 5678");
     expect(allText(r)).not.toContain("Correction saved."); // no ghost confirmation in B's view
   });
 
@@ -198,7 +200,7 @@ describe("VehicleLookupPage correction identity + ordering", () => {
     return r.root.findByProps({ today: "2026-10-31" } as never).props.onCorrect as (...a: any[]) => void;
   }
   async function armOnA(r: ReactTestRenderer) {
-    await act(async () => { buttonByText(r, "Correct").props.onClick(); });
+    await act(async () => { editRow(r).props.onClick(); });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     await act(async () => { r.root.findAllByType("input").find((i: any) => i.props.type === "radio" && textOf(i.parent).includes("Keep as recorded"))!.props.onChange(); });
   }
@@ -391,7 +393,7 @@ describe("VehicleLookupPage correction identity + ordering", () => {
     const { StrictMode } = await import("react");
     await act(async () => { r = create(createElement(StrictMode, null, createElement(VehicleLookupPage))); });
     await search(r, "GJ01AB1234");
-    expect(allText(r)).toContain("GJ01AB1234");
+    expect(allText(r)).toContain("GJ 01 AB 1234");
     expect(allText(r)).toContain("Paint protection film");
   });
 

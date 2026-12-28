@@ -1,5 +1,6 @@
 "use client";
 
+import { takeOut } from "../../../lib/test-records-service";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Customer } from "@autodeck/core";
@@ -281,6 +282,19 @@ export default function VehicleLookupPage() {
     }
   }
 
+  async function handleRemoveFilm(p: Protection) {
+    const ep = epochRef.current, g = authGenRef.current;
+    setError(null); setStatus(null);
+    try {
+      await takeOut({ films: [{ vehicleId: p.vehicleId, id: p.id }] });
+      if (!publishable(ep, g)) return;
+      setStatus(`${KIND_LABEL[p.kind]} removed. Customers, All records brings it back.`);
+      await refreshProtections(p.vehicleId, ep, g);
+    } catch (e) {
+      if (publishable(ep, g)) setError(e instanceof Error && e.message ? e.message : "Couldn't remove that.");
+    }
+  }
+
   // Archive hides the car from lists; Delete removes the record and copies its details onto old jobs and bills.
   async function handleRemove(v: Vehicle, how: "archive" | "delete") {
     const g = authGenRef.current;
@@ -315,6 +329,7 @@ export default function VehicleLookupPage() {
       onStatus={(v, prot, next, fp) => void handleStatusChange(v, prot, next, fp)}
       onCorrect={(v, prot, draft, fp) => void handleCorrection(v, prot, draft, fp)}
       onRemove={(v, how) => void handleRemove(v, how)}
+      onRemoveFilm={(film) => void handleRemoveFilm(film)}
     />
   );
 }

@@ -15,7 +15,7 @@ beforeAll(() => { URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = ()
 
 const car = (more = {}) => ({ id: "c1", source: "studio", status: "live", make: "Honda", model: "City", variant: null, year: 2020, kmDriven: 30000, fuel: "petrol", gearbox: "manual", bodyType: "sedan", owners: 1, colour: "White", area: "Bopal", askingPrice: 80000000, description: "Clean", insuranceValidTill: null, photoUrls: ["https://x/a.jpg", "https://x/b.jpg"], photoPaths: ["t/a.jpg", "t/b.jpg"], mine: false, rejectionReason: null, createdAt: "2026-12-01T05:00:00Z", sellerName: "Ravi", sellerPhone: "+919800000009", registrationNumber: "GJ01AB1234", reservePrice: 75000000, adminNotes: "RC seen", expiresAt: null, ...more }) as never;
 const lead = (more = {}) => ({ id: "l1", tenantId: "t", listingId: "c1", kind: "interest", buyerId: "b", buyerName: "Asha", buyerPhone: "+919800000101", note: null, status: "new", createdAt: "2026-12-20T05:00:00Z", updatedAt: "2026-12-20T05:00:00Z", ...more }) as never;
-const acts = () => ({ save: vi.fn(async () => undefined), review: vi.fn(async () => undefined), website: vi.fn(async () => undefined), remove: vi.fn(async () => undefined) });
+const acts = () => ({ save: vi.fn(async () => undefined), review: vi.fn(async () => undefined), website: vi.fn(async () => undefined), remove: vi.fn(async () => undefined), sell: vi.fn(async () => undefined) });
 const noop = () => undefined;
 const panel = (c: never, act_: ReturnType<typeof acts>, more = {}) => <CarSalePanel car={c} leads={[lead()]} open onClose={noop} onLead={noop} act={act_} onSite={undefined} {...more} />;
 
@@ -26,13 +26,28 @@ describe("Cars for sale", () => {
     expect(text(r)).not.toContain("Jazz"); expect(text(r)).not.toContain('"Old"');
     await press(r, "Hidden and sold"); expect(text(r)).toContain("Jazz");
   });
-  it("a car past its 60 days is never called on sale, and goes back in one tap", async () => {
+  it("a car whose time is over is never called on sale, says so, and goes back for as long as the office picks", async () => {
     const over = car({ id: "o", model: "Civic", status: "expired", expiresAt: "2026-12-01T05:00:00Z" });
     const r = await draw(<CarsView listings={[car({ expiresAt: "2027-02-01T05:00:00Z" }), over]} leads={[]} error={null} onOpen={noop} />);
     for (const w of ["Time over", "Civic", "ended 1 Dec", "until 1 Feb"]) expect(text(r)).toContain(w);
     await press(r, "Hidden and sold"); expect(text(r).split("Civic")).toHaveLength(2);
     const a = acts(), p = await draw(panel(over, a));
-    await press(p, "Put it on sale again"); expect(a.save).toHaveBeenCalledWith(expect.objectContaining({ listingId: "o", status: "live" }), []);
+    expect(text(p)).toContain("Buyers do not see it"); expect(text(p)).toContain("Its time ended on 1 Dec");
+    await press(p, "Put it on sale"); expect(a.sell).toHaveBeenLastCalledWith(expect.objectContaining({ id: "o" }), null);
+    await press(p, "30 days"); await press(p, "Put it on sale"); expect(a.sell).toHaveBeenLastCalledWith(expect.anything(), 30);
+    const theirs = await draw(panel(car({ id: "m", source: "customer", status: "expired" }), a));
+    await press(theirs, "Put it on sale"); expect(a.sell).toHaveBeenLastCalledWith(expect.anything(), 60);
+  });
+  it("changing details never puts a car on sale or takes it off, and a car on sale is hidden by its own button", async () => {
+    const a = acts();
+    for (const status of ["expired", "live", "reserved"]) {
+      const r = await draw(panel(car({ status }), a));
+      await press(r, "Change the details"); expect(text(r)).not.toContain("Buyers can see it");
+      await act(async () => { r.root.findByType("form").props.onSubmit({ preventDefault: noop }); });
+      expect((a.save.mock.lastCall as unknown as [object])[0]).not.toHaveProperty("status");
+    }
+    const r = await draw(panel(car(), a)); expect(text(r)).toContain("Until it is sold");
+    await press(r, "Stop showing it"); expect(a.save).toHaveBeenLastCalledWith(expect.objectContaining({ status: "draft" }), []);
   });
   it("a test car goes after one question", async () => {
     const a = acts(), r = await draw(panel(car(), a));

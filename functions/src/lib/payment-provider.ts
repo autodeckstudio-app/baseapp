@@ -129,6 +129,8 @@ export interface PaymentProvider {
    *  caller compares amount/currency before reusing it (advance-link.ts).
    *  Returns null when the provider has no such link. */
   fetchPaymentLink(providerPaymentLinkId: string): Promise<PaymentLinkResult & { status: string; amount: number; currency: string; evidence?: PaymentLinkEvidence } | null>;
+  /** Every attempt Razorpay holds for one of our orders. The only proof of money when a webhook never came. */
+  listOrderPayments(providerOrderId: string): Promise<Array<{ id: string; status: string; amount: number; currency: string }>>;
   verifyWebhookSignature(params: VerifyWebhookParams): boolean;
   parseWebhookEvent(rawBody: string): ProviderWebhookEvent;
   initiateRefund(params: InitiateRefundParams): Promise<RefundResult>;

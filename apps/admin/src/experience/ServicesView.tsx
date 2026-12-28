@@ -1,8 +1,8 @@
 "use client";
 
 // Services: the menu customers book from, one card for each part of it. A tap opens the service in the side panel.
-// What is saved here waits as a change until it is checked and published (CatalogueReview).
-import { Fragment, useEffect, useState, type ReactNode } from "react";
+// Save makes it live at once.
+import { Fragment, useState, type ReactNode } from "react";
 import type { BayType, Service, ServiceCategory, VehicleCategory, WarrantyDurationUnit } from "@autodeck/core";
 import { formatDuration, PROTECTION_LEVELS, brandsOf, levelOfService, sameBrand, serviceBrand, alignedCustomerPriceLabel, alignedCustomerWarranty, SERVICE_HOMES, alignedCustomerServices, isOnCustomerMenu, servicePlacement, referencePlacement, referenceChoices } from "@autodeck/core";
 import type { IconName } from "@autodeck/ui/theme";
@@ -31,22 +31,18 @@ function warranty(s: Service): string | null { return isOnCustomerMenu(s) ? alig
 
 export function ServicesView(p: {
   services: Service[];
-  onOpenLive?:(service?:Service)=>boolean|void;
-  onCloseDraft?:()=>void;
-  incomingDraft?: {key:string;value:ServiceDraft}|null;
   loading: boolean;
   error: string | null;
   message: string | null;
   busy: boolean;
   onSave: (serviceId: string | null, payload: ServicePayload) => void | Promise<boolean>;
   onToggle: (s: Service) => void;
-  /** What waits to be published, above the menu. */
+  /** Anything that needs the owner, above the menu. */
   notices?: ReactNode;
 }) {
   const [cat, setCat] = useState<string>("");
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState<ServiceDraft | null>(null);
-  useEffect(()=>{if(p.incomingDraft)setDraft(p.incomingDraft.value)},[p.incomingDraft?.key]);
   const [sure, setSure] = useState(false);
   const q = search.trim().toLowerCase();
   const menu=alignedCustomerServices(p.services);
@@ -84,8 +80,8 @@ export function ServicesView(p: {
     finally { setPhotoBusy(false); }
   };
 
-  const open = (s?: Service) => { setSure(false); setPhotoError(null); if (!s) { p.onOpenLive?.(); setDraft(EMPTY_SERVICE); } else if (!p.onOpenLive?.(s)) setDraft(draftFromService(s)); };
-  const shut = () => { setDraft(null); p.onCloseDraft?.(); };
+  const open = (s?: Service) => { setSure(false); setPhotoError(null); setDraft(s ? draftFromService(s) : EMPTY_SERVICE); };
+  const shut = () => setDraft(null);
   const live = draft?.serviceId ? p.services.find((s) => s.id === draft.serviceId) : undefined;
   const enquiry = draft?.catalogueEntryKind === "enquiry";
   const looked = draft?.priceMode === "inspection";
@@ -131,8 +127,8 @@ export function ServicesView(p: {
         </div>
       )}
 
-      <SidePanel open={!!draft} title={draft ? draft.name || "New service" : ""} sub="Customers see this after you publish" onClose={shut}
-        foot={draft ? <button type="submit" form="service-editor" className="of-go" disabled={p.busy || !result?.ok}>{p.busy ? "Saving" : "Save changes"}</button> : null}>
+      <SidePanel open={!!draft} title={draft ? draft.name || "New service" : ""} sub="Live as soon as you save" onClose={shut}
+        foot={draft ? <button type="submit" form="service-editor" className="of-go" disabled={p.busy || !result?.ok}>{p.busy ? "Saving" : "Save"}</button> : null}>
         {draft ? (
           <form id="service-editor" className="of-write of-write--wide" onSubmit={async (e) => { e.preventDefault(); if (result?.ok && !p.busy) { const saved = await p.onSave(draft.serviceId, result.payload); if (saved !== false) setDraft(null); } }}>
             {p.error ? <p className="of-error" role="alert">{p.error}</p> : null}
@@ -235,7 +231,7 @@ export function ServicesView(p: {
             {result && !result.ok && draft.name ? <p className="of-error">{result.problem}</p> : null}
             {live && isShelfProduct(live) ? <Rows><Row href={`/orders?product=${encodeURIComponent(live.id)}`} title="Stock and vendor" sub="On the shelf, tell me at, what it costs us" end="Open" /></Rows> : null}
             {live ? <Rows>{sure
-              ? <Row onPress={() => { if (!p.busy) { p.onToggle(live); shut(); } }} title={live.active ? "Take it off the menu?" : "Put it back on the menu?"} sub="Live after you publish. Past bookings and bills stay." end={live.active ? "Yes, take off" : "Yes, put back"} tone={live.active ? "late" : "act"} />
+              ? <Row onPress={() => { if (!p.busy) { p.onToggle(live); shut(); } }} title={live.active ? "Take it off the menu?" : "Put it back on the menu?"} sub="Live at once. Past bookings and bills stay." end={live.active ? "Yes, take off" : "Yes, put back"} tone={live.active ? "late" : "act"} />
               : <Row onPress={() => setSure(true)} title={live.active ? "On the menu" : "Not on the menu"} end={live.active ? "Take off" : "Put back"} />}</Rows> : null}
           </form>
         ) : null}

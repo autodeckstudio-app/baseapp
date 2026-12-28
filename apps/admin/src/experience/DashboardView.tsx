@@ -9,6 +9,7 @@ import { floorHeadline, type Arrival, type BayGroup } from "../lib/office-today"
 import { formatDayLong, formatPaise } from "../lib/format";
 import { TellPanel } from "./tell-customer";
 import { CarListPanel } from "./CarListPanel";
+import { TidyPanel } from "./TidyPanel";
 import { CarPic, Fold, Note, Row, Rows, Sec } from "./office-kit";
 
 export interface DashboardViewProps {
@@ -28,12 +29,12 @@ export interface DashboardViewProps {
   arrivals?: Arrival[];
   /** What the one garage quote is for, when only one waits. */
   garageQuote?: string | undefined;
-  counts: { garagePrices?: number; notStarted?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; failedPayments: number; /** UPI the customer says they sent. An online link nobody paid yet is not one. */ paymentsToConfirm?: number; /** Saved twice, or a deletion that failed. */ profilesToCheck?: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; expiringMemberships: number; lowStock: number; pendingPapers: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
+  counts: { garagePrices?: number; notStarted?: number; staffRequests?: number; awaitingAnswer?: number; toCollect?: number; failedPayments: number; /** UPI the customer says they sent. An online link nobody paid yet is not one. */ paymentsToConfirm?: number; /** Saved twice, or a deletion that failed. */ profilesToCheck?: number; unpaidDelivered: number; toCollectPaise?: number; pendingApprovals: number; staleJobs: number; expiringMemberships: number; lowStock: number; paymentsToReview?: number; unreadMessages?: number; queue?: Partial<OfficeQueue> };
 }
 
 /** `now` is urgent and drawn as a button. No href: it opens in the side panel here. */
 /** A row opens a page, or a side panel here. */
-type Need = { title: string; sub?: string; href?: string; panel?: "cars" | "tell"; action: string; now?: boolean };
+type Need = { title: string; sub?: string; href?: string; panel?: "cars" | "tell" | "tidy"; action: string; now?: boolean };
 export type NeedGroup = { name: string; needs: Need[] };
 const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 type Waiting = Pick<DashboardViewProps, "counts" | "ready" | "refundsOwedText" | "garageQuote">;
@@ -77,7 +78,7 @@ export function needsYou({ counts: c, ready, refundsOwedText, garageQuote }: Wai
       !!q.buyerInterest && { title: n(q.buyerInterest, "buyer to call", "buyers to call"), href: "/cars", action: "Call" },
       !!q.listingsToApprove && { title: `${n(q.listingsToApprove, "car", "cars")} to approve for sale`, href: "/cars", action: "Check" },
       !!q.listingsOver && { title: `${n(q.listingsOver, "car", "cars")} for sale, time over`, sub: "Buyers no longer see them", href: "/cars", action: "Check" },
-      !!c.pendingPapers && { title: `${n(c.pendingPapers, "paper", "papers")} to check`, href: "/papers", action: "Check" },
+      !!q.pendingPapers && { title: `${n(q.pendingPapers, "paper", "papers")} to check`, href: "/papers", action: "Check" },
       !!q.protectionsToCheck && { title: `${n(q.protectionsToCheck, "film or coating", "films or coatings")} to check`, sub: "Added by the customer", href: q.protectionVehicleIds?.[0] ? `/vehicles?vehicle=${encodeURIComponent(q.protectionVehicleIds[0])}` : "/vehicles", action: "Check" },
       !!q.savedTwice && { title: `${n(q.savedTwice, "customer", "customers")} saved twice`, sub: "Same email or mobile", href: "/customers", action: "Check" },
       !!c.profilesToCheck && { title: `${n(c.profilesToCheck, "account", "accounts")} not deleted`, sub: "It is tried again every night", href: "/customers", action: "Check" },
@@ -113,6 +114,7 @@ export function withCustomers({ counts: c }: Waiting): Need[] {
 export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, arrivals = [], notice, onChanged, ...waiting }: DashboardViewProps) {
   const [panel, setPanel] = useState<Need["panel"]>();
   const groups = needsYou(waiting), theirs = withCustomers(waiting);
+  const old = waiting.counts.queue ?? {}, canClear = !!(old.buyerInterest || old.listingsToApprove || old.listingsOver || old.pendingPapers || old.protectionsToCheck);
   const row = (x: Need) => <Row key={x.title} {...(x.href ? { href: x.href } : { onPress: () => setPanel(x.panel) })} title={x.title} {...(x.sub ? { sub: x.sub } : {})} end={x.action} tone={x.now ? "go" : "act"} />;
   const ways = takenSplit ? ([["UPI", takenSplit.upi], ["Cash", takenSplit.cash], ["Bank", takenSplit.other]] as const).filter(([, paise]) => paise > 0) : [];
   const facts = [n(tiles.bookings, "booking", "bookings"), tiles.walkins ? n(tiles.walkins, "walk-in", "walk-ins") : "", tiles.delivered ? `${tiles.delivered} handed over` : "", tiles.staffPresent ? `${tiles.staffPresent} staff in` : ""].filter(Boolean);
@@ -144,8 +146,9 @@ export function DashboardView({ today, revenueToday, takenSplit, tiles, floor, a
       {notice}
       <CarListPanel open={panel === "cars"} onClose={() => { setPanel(undefined); onChanged?.(); }} />
       <TellPanel open={panel === "tell"} onClose={() => { setPanel(undefined); onChanged?.(); }} />
+      <TidyPanel open={panel === "tidy"} onClose={() => { setPanel(undefined); onChanged?.(); }} />
       <div className="of-cols">
-        <Sec title="Needs you"><div className="of-stack of-stack--close">
+        <Sec title="Needs you" end={canClear ? <button type="button" className="of-link" onClick={() => setPanel("tidy")}>Clear old ones</button> : undefined}><div className="of-stack of-stack--close">
           {groups.length ? (
             <div className="of-card of-rows of-needs">{groups.map((g) => <div key={g.name} role="group" aria-label={g.name}><h3>{g.name}</h3>{g.needs.map(row)}</div>)}</div>
           ) : <Note title="Nothing needs you">New things show up here.</Note>}

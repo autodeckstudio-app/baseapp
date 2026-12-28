@@ -1,17 +1,50 @@
-import React from 'react';import {act,create} from 'react-test-renderer';import {it,expect,vi} from 'vitest';
-vi.mock('./SidePanel', () => ({ SidePanel: ({ title, sub, foot, open, children }: { title: string; sub?: string; foot?: unknown; open: boolean; children: unknown }) => open ? <section><h2>{title}</h2>{sub}{children as never}{foot as never}</section> : null }));
-vi.mock('next/link', () => ({ default: ({ href, children }: { href: string; children: unknown }) => <a href={href}>{children as never}</a> }));
-import {PapersView} from './PapersView';
-it('review requires words, original inspection and a plate read from it, with explicit error and retry',async()=>{
- const onReview=vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true),onOpenEvidence=vi.fn().mockResolvedValue(null);
- const paper:any={id:'p',kind:'INSURANCE',reference:'POL1',expiresOn:null,status:'PENDING',vehicleId:'v',verificationMode:'review',verificationReason:'Plate mismatch. Needs review.'};let r:any;
- await act(async()=>{r=create(<PapersView filter="PENDING" papers={[paper]} vehiclesById={new Map()} loading={false} busy={false} error={null} message={null} onFilter={()=>{}} onResolvePlate={async()=>null} onSubmit={()=>{}} onReview={onReview} onOpenEvidence={onOpenEvidence}/>)});
- const btn=(label:string)=>r.root.findAllByType('button').find((b:any)=>b.children.includes(label));
- await act(async()=>r.root.findAllByType('button').find((b:any)=>b.props.className==='of-row').props.onClick());
- await act(async()=>btn('See the original').props.onClick());expect(onOpenEvidence).toHaveBeenCalledWith('p');expect(JSON.stringify(r.toJSON())).toContain('No photo was added');
- expect(onReview).not.toHaveBeenCalled();expect(btn('Accept').props.disabled).toBe(true);
- await act(async()=>r.root.findByProps({'aria-label':'Plate printed on original document'}).props.onChange({target:{value:'GJ01AB1234'}}));expect(btn('Accept').props.disabled).toBe(true);
- await act(async()=>r.root.findAllByType('input').find((i:any)=>i.props.type==='checkbox').props.onChange({target:{checked:true}}));expect(btn('Accept').props.disabled).toBe(false);
- await act(async()=>btn('Accept').props.onClick());expect(onReview).toHaveBeenLastCalledWith(paper,'VERIFIED','','GJ01AB1234');expect(btn('Accept')).toBeTruthy();
- await act(async()=>btn('Accept').props.onClick());expect(onReview).toHaveBeenCalledTimes(2);expect(btn('Accept')).toBeUndefined();await act(async()=>r.unmount());
+import type React from "react";
+import { act, create, type ReactTestRenderer } from "react-test-renderer";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }: Record<string, never>) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));
+vi.mock("next/link", () => ({ default: ({ href, children }: { href: string; children: unknown }) => <a href={href}>{children as never}</a> }));
+import { PapersView } from "./PapersView";
+
+const words = (n: unknown): string => (typeof n === "string" || typeof n === "number" ? String(n) : Array.isArray(n) ? n.map(words).join("") : n && typeof n === "object" && "props" in n ? words((n as { props: { children?: unknown } }).props.children) : "");
+const paper = (id: string, more = {}) => ({ id, kind: "INSURANCE", reference: `POL-${id}`, expiresOn: null, status: "PENDING", vehicleId: "v", verificationMode: "review", ...more }) as never;
+const cars = new Map([["v", { id: "v", make: "Kia", model: "Seltos", registrationNumber: "GJ01AB1234" }]]) as never;
+async function draw(more: object = {}) {
+  const on = { onReview: vi.fn(async () => true), onRemove: vi.fn(async () => true), onOpenEvidence: vi.fn(async (): Promise<string | null> => "https://x/p.jpg") };
+  let r!: ReactTestRenderer;
+  await act(async () => { r = create((<PapersView filter="PENDING" papers={[paper("a"), paper("b")]} vehiclesById={cars} loading={false} busy={false} error={null} message={null} onFilter={() => undefined} onResolvePlate={async () => null} onSubmit={() => undefined} {...on} {...more} />) as React.ReactElement); });
+  const button = (w: string) => r.root.findAllByType("button").find((b) => words(b.props.children).includes(w));
+  return { ...on, ...(more as typeof on), button, text: () => JSON.stringify(r.toJSON()), press: (w: string) => act(async () => { button(w)!.props.onClick(); }) };
+}
+
+describe("Papers", () => {
+  it("shows the photo and the plate, and one tap accepts and opens the next", async () => {
+    const p = await draw(); await p.press("Insurance");
+    expect(p.onOpenEvidence).toHaveBeenCalledWith("a"); expect(p.text()).toContain("https://x/p.jpg"); expect(p.text()).toContain("GJ 01 AB 1234");
+    await p.press("It matches, accept"); expect(p.onReview).toHaveBeenCalledWith(expect.objectContaining({ id: "a" }), "VERIFIED", "", "GJ01AB1234");
+    expect(p.text()).toContain("POL-b");
+  });
+  it("cannot be accepted before the photo has come, or for a car without a plate", async () => {
+    const slow = await draw({ onOpenEvidence: vi.fn(() => new Promise<null>(() => undefined)) }); await slow.press("Insurance");
+    expect(slow.button("It matches, accept")!.props.disabled).toBe(true);
+    const broken = await draw({ onOpenEvidence: vi.fn(async () => { throw new Error("offline"); }) }); await broken.press("Insurance");
+    expect(broken.button("It matches, accept")!.props.disabled).toBe(true);
+    const bare = await draw({ vehiclesById: new Map([["v", { id: "v", make: "Kia", model: "Seltos", registrationNumber: "" }]]) }); await bare.press("Insurance");
+    expect(bare.button("It matches, accept")).toBeUndefined();
+  });
+  it("stays open when an answer was not saved", async () => {
+    const p = await draw({ onReview: vi.fn(async () => false) }); await p.press("Insurance"); await p.press("It matches, accept"); expect(p.text()).toContain("POL-a");
+  });
+  it("says no in one tap", async () => {
+    const p = await draw(); await p.press("Insurance"); await p.press("The photo is not clear");
+    expect(p.onReview).toHaveBeenCalledWith(expect.anything(), "REJECTED", expect.stringContaining("not clear"), undefined);
+  });
+  it("any paper can be removed, after one question", async () => {
+    const p = await draw(); await p.press("Insurance"); await p.press("A test or a mistake"); expect(p.onRemove).not.toHaveBeenCalled();
+    await p.press("Yes, remove"); expect(p.onRemove).toHaveBeenCalledWith(["a"]);
+  });
+  it("papers of removed cars never wait for a check, and go together", async () => {
+    const p = await draw({ orphans: new Set(["a", "b"]) });
+    expect(p.button("Check it")).toBeUndefined(); expect(p.text()).toContain("Nothing to check");
+    await p.press("2 papers of removed cars"); expect(p.onRemove).toHaveBeenCalledWith(["a", "b"]);
+  });
 });

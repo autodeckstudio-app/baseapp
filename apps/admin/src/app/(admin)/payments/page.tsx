@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FIRST_STUDIO_ID, vehicleSnapshotLabel, type Customer, type Expense, type Invoice, type Payment } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { useAdminAuth } from "../../../lib/auth-context";
-import { listenToPayments, PAYMENTS_LIST_LIMIT, refundPayment, confirmReceivedPayment } from "../../../lib/payments-service";
+import { listenToPayments, PAYMENTS_LIST_LIMIT, refundPayment, confirmReceivedPayment, clearPayment } from "../../../lib/payments-service";
 import { createExpense, deleteExpense, listenToExpenses, updateExpense } from "../../../lib/expense-service";
 import { useRecords } from "../../../lib/use-labels";
 import { useToCollect } from "../../../lib/to-collect";
@@ -185,7 +185,7 @@ function PaymentsPageContent() {
       />
       <DuePanel entry={entry} car={entry ? carOfJob(entry.job, cars) : ""} person={entry ? people[entry.job.customerId] : undefined} now={now} open={panel === "row" && !!entry} onClose={shut} />
       <PaymentPanel key={payment?.id ?? "none"} payment={payment} name={payment ? payerName(payment, names) : ""} car={payment?.invoiceId ? bills[payment.invoiceId]?.car ?? "" : ""} bill={payment?.invoiceId ? bills[payment.invoiceId]?.no ?? "" : ""}
-        open={panel === "row" && !!payment} onClose={shut} act={{ confirm: confirmReceivedPayment, refund }} />
+        open={panel === "row" && !!payment} onClose={shut} act={{ confirm: confirmReceivedPayment, clear: clearPayment, refund }} />
       <SpendPanel key={expense?.id ?? "new"} entry={expense} today={today} open={panel === "spend"} onClose={shut}
         onAdd={(s) => createExpense(studioId, s)}
         onChange={(e, patch) => updateExpense({ expenseId: e.id, ...patch })} onDelete={(e) => deleteExpense(e.id)} />

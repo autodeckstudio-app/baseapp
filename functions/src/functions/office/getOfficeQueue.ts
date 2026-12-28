@@ -1,7 +1,7 @@
 import { logger } from "firebase-functions/v2";
 import { onCall } from "firebase-functions/v2/https";
 import { getFirestore, type Query } from "firebase-admin/firestore";
-import { COLLECTIONS, COLLECTION_GROUPS } from "@autodeck/database";
+import { COLLECTIONS } from "@autodeck/database";
 import { FIRST_STUDIO_ID, listingStatusNow, noShowNeedsDecision, orderHasNoTime, orderIsLate, priceEnded, runningLow, samePeople, recordOf, type Booking, type CarListing, type Customer, type QuoteJourney, type ProductStock } from "@autodeck/core";
 import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -9,6 +9,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { getOfficeQueueSchema, type OfficeQueue } from "../../schemas/office.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { wordsToSend } from "../../lib/customer-words.js";
+import { waitingFilms, waitingPapers } from "../../lib/waiting-records.js";
 import { storeReleaseEnabled } from "../../lib/release-gates.js";
 
 /** How many rows to read when a count needs an in-memory filter. Waiting work stays small. */
@@ -54,7 +55,7 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     try { return await read(); } catch (e) { failed.push(name); logger.error("Office count failed", { name, error: e instanceof Error ? e.message : String(e) }); return none; }
   };
 
-  const [listingsToApprove, listingsOver, savedTwice, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, openOrders, stockLow, customersToTell, refundsSecondAdmin, serviceRefunds, noShowsToResolve, protections, visitPricesToWrite, visitPricesUnanswered, carsToList, quotesToBook, leaving] = await Promise.all([
+  const [listingsToApprove, listingsOver, savedTwice, buyerInterest, rescheduleRequests, quoteRequests, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, openOrders, stockLow, customersToTell, refundsSecondAdmin, serviceRefunds, noShowsToResolve, films, pendingPapers, visitPricesToWrite, visitPricesUnanswered, carsToList, quotesToBook, leaving] = await Promise.all([
     or("listingsToApprove", 0, () => count(col(COLLECTIONS.carListings()).where("status", "==", "pending"))),
     or("listingsOver", 0, () => scan(col(COLLECTIONS.carListings()).where("status", "in", ["live", "reserved"]), (l) => listingStatusNow(l as unknown as CarListing, Date.now()) === "expired")),
     or("savedTwice", 0, async () => samePeople((await col(COLLECTIONS.customers()).select("email", "phone", "authUid", "appSince", "createdAt", "deletedAt", "notSameAs").get()).docs.map((d) => recordOf<Customer>(d))).length),
@@ -87,13 +88,9 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     // Only the last 120 days, so an old pile of cancelled bookings never pushes a fresh no-show out of the scan.
     // A start date reads the existing ascending index; newest-first would need another one.
     or("noShowsToResolve", 0, () => scan(col(COLLECTIONS.bookings()).where("studioId", "==", FIRST_STUDIO_ID).where("status", "==", "CANCELLED").where("scheduledAt", ">=", new Date(Date.now() - 120 * 86_400_000).toISOString()), noShowNeedsDecision)),
-    // Customer-added protections wait as "unverified" under each car (collection-group index).
-    or("protectionsToCheck", { n: 0, ids: [] as string[] }, async () => {
-      const q = db.collectionGroup(COLLECTION_GROUPS.protections).where("tenantId", "==", tenantId).where("status", "==", "unverified");
-      const [n, firstFew] = await Promise.all([count(q), q.limit(20).get()]);
-      const ids = [...new Set(firstFew.docs.map((d) => d.ref.parent.parent?.id).filter((id): id is string => !!id))].slice(0, 5);
-      return { n, ids };
-    }),
+    // Customer-added protections and papers count only while their car is here: without it nobody can finish them.
+    or("protectionsToCheck", [] as string[], async () => (await waitingFilms(db, tenantId)).filter((f) => f.car).map((f) => f.vehicleId)),
+    or("pendingPapers", 0, async () => (await waitingPapers(db, tenantId)).filter((x) => x.car).length),
     or("visitPricesToWrite", 0, () => count(col(COLLECTIONS.visitIntakes()).where("status", "==", "draft"))),
     or("visitPricesUnanswered", 0, () => scan(col(COLLECTIONS.visitIntakes()).where("status", "==", "offered"), (i) => visitPriceWaiting(i, Date.now()))),
     or("carsToList", 0, () => count(col(COLLECTIONS.carRequests()).where("status", "==", "new"))),
@@ -101,5 +98,5 @@ export const getOfficeQueue = onCall({ region: "asia-south1", enforceAppCheck: s
     // The customer can cancel for 7 days, so that is when a call from the office can still help.
     or("accountsLeaving", [] as string[], () => col(COLLECTIONS.accountDeletionRequests()).where("status", "==", "REQUESTED").limit(SCAN).get().then((s) => s.docs.filter((d) => String(d.get("cancelUntil") ?? "") > new Date().toISOString()).map((d) => String(d.get("customerId") ?? d.id)))),
   ]);
-  return { failed, ...openOrders, stockLow, customersToTell, quotesToBook, accountsLeaving: leaving.length, accountsLeavingIds: leaving.slice(0, 5), carsToList, listingsToApprove, listingsOver, savedTwice, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, refundsSecondAdmin, serviceRefunds, noShowsToResolve, protectionsToCheck: protections.n, protectionVehicleIds: protections.ids };
+  return { failed, ...openOrders, stockLow, customersToTell, quotesToBook, accountsLeaving: leaving.length, accountsLeavingIds: leaving.slice(0, 5), carsToList, listingsToApprove, listingsOver, savedTwice, buyerInterest, rescheduleRequests, quoteRequests, visitPricesToWrite, visitPricesUnanswered, pickupRequests, storeOrdersToPack, clubPaymentsWaiting, lowReviewsUnanswered, staffDocuments, staffAsks, waitingForTime, refundsSecondAdmin, serviceRefunds, noShowsToResolve, pendingPapers, protectionsToCheck: films.length, protectionVehicleIds: [...new Set(films)].slice(0, 5) };
 });

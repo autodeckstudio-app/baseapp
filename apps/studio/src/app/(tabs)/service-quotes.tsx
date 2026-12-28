@@ -36,12 +36,12 @@ export default function PricesToWrite(){
  async function update(q:Row,command:unknown){
   if(!READY||!identity||!active.current||writeLock.current||busy||loadedKey!==key)return;
   const requestKey=key,epoch=++generation.current;writeLock.current=true;setBusy(true);setError('');setMessage('');
-  try{const r=await httpsCallable<unknown,Row>(functions,'updateServiceQuote')({id:q.id,operationId:`q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,10)}`,expectedVersion:q.version,command});if(current.current===requestKey&&generation.current===epoch){setRows(old=>r.data.phase===phase?old.map(x=>x.id===q.id?{...x,...r.data}:x):old.filter(x=>x.id!==q.id));if(r.data.phase!==phase)setMessage(r.data.phase==='inspection_arrived'?'Saved. The car is now under Here.':r.data.phase==='inspection_completed'?'The customer has it. The car is now under Checked.':'Saved.');}}catch{if(current.current===requestKey&&generation.current===epoch)setError('That was not saved. Tap Refresh, then try again.')}finally{writeLock.current=false;if(active.current&&current.current===requestKey){if(generation.current===epoch)setBusy(false);else void load()}}
+  try{const r=await httpsCallable<unknown,Row>(functions,'updateServiceQuote')({id:q.id,operationId:`q_${Date.now().toString(36)}_${Math.random().toString(36).slice(2,10)}`,expectedVersion:q.version,command});if(current.current===requestKey&&generation.current===epoch){setRows(old=>r.data.phase===phase?old.map(x=>x.id===q.id?{...x,...r.data}:x):old.filter(x=>x.id!==q.id));if(r.data.phase!==phase)setMessage(r.data.phase==='inspection_arrived'?'Saved. The car is now under Here.':r.data.phase==='inspection_completed'?r.data.draft?.state==='with_office'?'The office has your price. The car is now under Checked.':'The customer has it. The car is now under Checked.':r.data.phase==='declined'?'Closed. The customer is told.':'Saved.');}}catch{if(current.current===requestKey&&generation.current===epoch)setError('That was not saved. Tap Refresh, then try again.')}finally{writeLock.current=false;if(active.current&&current.current===requestKey){if(generation.current===epoch)setBusy(false);else void load()}}
  }
  async function loadHistory(filter:HistoryKey):Promise<HistoryQuote[]>{const r=await httpsCallable<unknown,{quotes:HistoryQuote[]}>(functions,'getServiceQuotes')({studioId,...filter});return r.data.quotes}
  const carName=(q:Row)=>[q.vehicle?.make,q.vehicle?.model].filter(Boolean).join(" ")||"Car";
  const asked=(q:Row)=>q.requestedReference?[q.requestedReference.brand,q.requestedReference.name].filter(Boolean).join(" "):q.service?.name??"Service not listed now";
- const shown=loadedKey===key?rows:[];
+ const shown=loadedKey===key?rows:[],mayPrice=!me||writesPrices(me);
  return (
   <DeskPage title="Prices" sub="Cars here for a free check first" right={READY?<TextLink label="Refresh" disabled={busy} onPress={()=>void load()}/>:null} top={<PricesSwitch page="/(tabs)/service-quotes"/>}>
    <Segment label="Which cars to show" disabled={busy} value={phase} options={STAGES} onChange={p=>{setPhase(p);setRows([]);setCursor(null);}}/>
@@ -58,14 +58,13 @@ export default function PricesToWrite(){
       {q.requestedReference?.requestedWork?<ListRow title="They asked for" sub={q.requestedReference.requestedWork} long/>:null}
       {q.findings?<ListRow title="What we found" sub={q.findings} long/>:null}
      </Panel>
-     {q.phase==='inspection_confirmed'?<Button label="Car is here" loading={busy} onPress={()=>void update(q,{kind:'arrive'})}/>:null}
-     {q.phase==='inspection_arrived'?(
+     {q.phase==='inspection_arrived'&&!mayPrice?(
       <View style={{gap:10}}>
        <TextInput multiline accessibilityLabel="What we found, the customer reads this" value={notes[q.id]??''} onChangeText={s=>setNotes(old=>({...old,[q.id]:s}))} placeholder="What did you find? The customer reads this." placeholderTextColor={floor.soft} style={{...field,minHeight:104,textAlignVertical:"top"}}/>
-       <Button label="Tell the customer" variant="secondary" disabled={!notes[q.id]?.trim()} loading={busy} onPress={()=>void update(q,{kind:'findings',text:notes[q.id]})}/>
+       <Button label="Send what we found" disabled={!notes[q.id]?.trim()} loading={busy} onPress={()=>void update(q,{kind:'findings',text:notes[q.id]})}/>
       </View>
      ):null}
-     <QuoteJourneyPanel quote={q} busy={busy} mayPrice={!me||writesPrices(me)} onCommand={c=>void update(q,c)}/>
+     <QuoteJourneyPanel quote={q} busy={busy} mayPrice={mayPrice} onCommand={c=>void update(q,c)}/>
      <QuoteHistory quote={q} busy={busy} load={loadHistory}/>
     </Section>
    ))}

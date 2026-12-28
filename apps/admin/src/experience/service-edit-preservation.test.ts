@@ -1,7 +1,7 @@
 import { it, expect } from "vitest";
 import { preserveUneditedServiceFields } from "./service-edit-preservation";
 import { draftFromService, toServicePayload } from "./services-draft";
-import { catalogueChangeLines } from "./catalogue-publish-review";
+import { changeWords } from "../lib/service-changes";
 const source: any = {
   id: "svc-wash-regular",
   name: "Regular Wash",
@@ -43,9 +43,7 @@ it("price-only edits do not materialize five absent optional defaults or change 
     "priceOnRequest",
   ])
     expect(Object.hasOwn(payload, key)).toBe(false);
-  expect(catalogueChangeLines({ payload } as any, source)).toEqual([
-    "Price: ₹600 → ₹650",
-  ]);
+  expect(changeWords(payload, source)).toBe("Price ₹600 to ₹650");
 });
 it("meaningful description edits remain visible; unedited fixed-mode notes survive family edits", () => {
   const s = {
@@ -85,14 +83,14 @@ it("untouched duplicate-wash flags stay absent; a checked flag is saved and show
   const withFlag = preserveUneditedServiceFields(checked.payload, source);
   expect(withFlag.includesExteriorWash).toBe(true);
   expect(Object.hasOwn(withFlag, "standaloneExteriorWash")).toBe(false);
-  expect(catalogueChangeLines({ payload: withFlag } as any, source)).toEqual(["Includes Exterior Wash: None → Yes"]);
+  expect(changeWords(withFlag, source)).toBe("Wash rules");
 
   const storedTrue = { ...source, standaloneExteriorWash: true };
   const unchecked = toServicePayload({ ...draftFromService(storedTrue), standaloneExteriorWash: false });
   if (!unchecked.ok) throw Error();
   const cleared = preserveUneditedServiceFields(unchecked.payload, storedTrue);
   expect(cleared.standaloneExteriorWash).toBe(false);
-  expect(catalogueChangeLines({ payload: cleared } as any, storedTrue)).toEqual(["Standalone Exterior Wash: Yes → No"]);
+  expect(changeWords(cleared, storedTrue)).toBe("Wash rules");
 });
 
 it("description edits preserve stored currency and activation without inventing absent values",()=>{

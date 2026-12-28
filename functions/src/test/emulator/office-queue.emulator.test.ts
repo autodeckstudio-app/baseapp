@@ -44,6 +44,10 @@ it("counts every request that waits on the office, and nothing that is already h
     put("staffDocuments", "f1", { status: "submitted" }), put("staffDocuments", "f2", { status: "verified" }),
     put("refundRequests", "x1", { status: "awaiting_second_approval" }), put("refundRequests", "x2", { status: "reserved" }),
     // Customer-added protections live under each car; only "unverified" ones wait.
+    // A car that was removed leaves its paper and film behind: nobody can check them, so they never count.
+    put("vehicles", "car1", {}), put("vehicles", "car9", { deletedAt: at }), db.doc(`vehicles/${t}-car8/protections/pr8`).set({ tenantId: t, status: "unverified", source: "customer" }),
+    db.doc(`vehicles/${t}-car1/protections/pr9`).set({ tenantId: t, status: "unverified", source: "customer", lifecycle: "superseded" }),
+    put("papers", "e1", { status: "PENDING", vehicleId: `${t}-car1` }), put("papers", "e2", { status: "PENDING", vehicleId: `${t}-car9` }), put("papers", "e3", { status: "PENDING", vehicleId: "never" }), put("papers", "e4", { status: "VERIFIED", vehicleId: `${t}-car1` }),
     db.doc(`vehicles/${t}-car1/protections/pr1`).set({ tenantId: t, status: "unverified", source: "customer" }),
     db.doc(`vehicles/${t}-car1/protections/pr2`).set({ tenantId: t, status: "verified", source: "customer" }),
     db.doc(`vehicles/${t}-car2/protections/pr3`).set({ tenantId: other, status: "unverified", source: "customer" }),
@@ -59,7 +63,7 @@ it("counts every request that waits on the office, and nothing that is already h
     failed: [], quotesToBook: 1, ordersToDo: 0, ordersHere: 0, stockLow: 0, customersToTell: 0, accountsLeaving: 1, accountsLeavingIds: ["c-leaving"],
     carsToList: 1, listingsToApprove: 1, listingsOver: 1, savedTwice: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, visitPricesToWrite: 1, visitPricesUnanswered: 2, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1, staffAsks: 0, waitingForTime: 1,
-    refundsSecondAdmin: 1, serviceRefunds: 1, noShowsToResolve: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],
+    refundsSecondAdmin: 1, serviceRefunds: 1, noShowsToResolve: 1, pendingPapers: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],
   });
 });
 

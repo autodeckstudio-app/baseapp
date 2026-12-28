@@ -8,7 +8,7 @@ vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }
 vi.mock("../lib/office-service", () => ({ getDailyClose: h.day, performDailyClose: h.close }));
 import { expensePatch, moneyRows, takenOn, type MoneyInput } from "../lib/office-money";
 vi.mock("../lib/staff-service", () => ({ getFloorPeople: async () => [{ id: "e1", name: "Asha", team: "studio", me: false, here: true }] }));
-import { DuePanel, MoneyView, PaymentPanel } from "./MoneyView";
+import { DuePanel, MoneyView, PaymentPanel, type PaymentActions } from "./MoneyView";
 import { SpendPanel } from "./SpendPanel";
 import { CloseDayPanel } from "./CloseDayPanel";
 
@@ -43,6 +43,13 @@ describe("the money list", () => {
     expect(ids("all", "ad-7")).toEqual(["a"]);
     expect(ids("all", "ravi")).toContain("old");
   });
+  it("To check holds only what the owner can finish: not a payment just started, nor a failed one that was paid since or is days old", () => {
+    const now = input().now, at = (hours: number) => new Date(now - hours * 3600_000).toISOString();
+    const open = (id: string, hours: number, more: Partial<Payment> = {}) => pay(id, { status: "pending", method: "razorpay_payment_link", createdAt: at(hours), jobId: id, ...more });
+    const rows = moneyRows(input({ payments: [open("new", 2), open("left", 25), open("failed", 5, { status: "failed" }), open("failed-old", 60, { status: "failed" }), open("retried", 5, { status: "failed", jobId: "same" }), pay("ok", { createdAt: at(4), jobId: "same" })] }), "check");
+    expect(rows.map((r) => r.open.id)).toEqual(["left", "failed"]);
+    expect(rows[0]?.sub).toContain("Never finished");
+  });
   it("says how much, how and who in plain words", () => {
     const [ask, due, paid, back, out] = moneyRows(i, "all");
     expect(ask?.end).toBe("Confirm"); expect(due).toMatchObject({ end: "₹800 due", tone: "late", sub: "Paint film. Waiting 3 days" });
@@ -64,13 +71,21 @@ it("a car that went home unpaid: remind in WhatsApp with the words ready, or tak
 });
 
 describe("one payment", () => {
-  const show = (p: Payment, act1: { confirm: () => Promise<unknown>; refund: () => Promise<string> }) => draw(<PaymentPanel payment={p} name="Ravi Shah" car="" bill="AD-7" open onClose={() => undefined} act={act1} />);
+  const show = (p: Payment, some: Partial<PaymentActions>) => draw(<PaymentPanel payment={p} name="Ravi Shah" car="" bill="AD-7" open onClose={() => undefined} act={{ confirm: vi.fn(), clear: vi.fn(), refund: vi.fn(), ...some }} />);
   it("asks one plain question before it counts as paid, and only when it is a UPI payment waiting", async () => {
     const a = { confirm: vi.fn(async () => undefined), refund: vi.fn(async () => "") };
     const r = await show(pay("p", { status: "pending" }), a);
     expect(text(r)).toContain("Is the money in your account?"); expect(a.confirm).not.toHaveBeenCalled();
     await tap(r, "Yes, it is"); expect(a.confirm).toHaveBeenCalledTimes(1);
     expect(text(await show(pay("p", { status: "pending", method: "razorpay_payment_link" }), a))).not.toContain("Is the money in your account?");
+  });
+  it("UPI money that never came, or an online payment nobody finished, clears in one tap and says what was found", async () => {
+    const clear = vi.fn(async () => "Cleared. No money had come.");
+    const upi = await show(pay("p", { status: "pending" }), { clear });
+    await tap(upi, "No, it never came"); expect(clear).toHaveBeenCalledTimes(1); expect(text(upi)).toContain("Cleared. No money had come.");
+    const online = await show(pay("q", { status: "pending", method: "razorpay_payment_link" }), { clear });
+    expect(text(online)).toContain("We ask Razorpay first");
+    await tap(online, "Check and clear"); expect(clear).toHaveBeenLastCalledWith(expect.objectContaining({ id: "q" }));
   });
   it("goes back after one more yes, with nothing to type, and says when a large refund needs one more yes", async () => {
     const a = { confirm: vi.fn(async () => undefined), refund: vi.fn(async () => "Refunds above ₹5,000 need one more yes.") };

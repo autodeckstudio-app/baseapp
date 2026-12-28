@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { collection, getDocs, query, where, documentId } from "firebase/firestore";
-import { FIRST_STUDIO_ID } from "@autodeck/core";
+import { doc, getDoc } from "firebase/firestore";
+import { FIRST_STUDIO_ID, liveRecords } from "@autodeck/core";
 import type { PaperVerification, Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db } from "../../../lib/firebase";
 import { listenToPapers, findVehicleByPlate, submitPaper, reviewPaper, resolvePaperEvidence, updatePaper } from "../../../lib/papers-service";
 import { useAdminAuth } from "../../../lib/auth-context";
+import { takeOut } from "../../../lib/test-records-service";
 import { PapersView } from "../../../experience/PapersView";
 
 type StatusFilter = "PENDING" | "VERIFIED" | "REJECTED";
@@ -24,6 +25,8 @@ export default function PapersPage() {
   }, []);
   const [papers, setPapers] = useState<PaperVerification[]>([]);
   const [vehiclesById, setVehiclesById] = useState<Map<string, Vehicle>>(new Map());
+  // Cars that were asked for and are not there any more.
+  const [goneCars, setGoneCars] = useState<ReadonlySet<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,23 +47,24 @@ export default function PapersPage() {
     return unsub;
   }, [claims, studioId, filter]);
 
-  // Resolve vehicle labels for the visible papers (chunked documentId IN).
+  // The cars these papers belong to, read one by one: a list read is refused whole as soon as one car in it is gone.
+  // A car that is gone answers "permission-denied" (its rule has no record to look at). Any other failure proves nothing.
   useEffect(() => {
-    if (!claims || papers.length === 0) return;
-    const missing = [...new Set(papers.map((x) => x.vehicleId))].filter((id) => !vehiclesById.has(id));
-    if (missing.length === 0) return;
-    (async () => {
-      const found = new Map(vehiclesById);
-      for (let i = 0; i < missing.length; i += 10) {
-        const chunk = missing.slice(i, i + 10);
-        const snap = await getDocs(
-          query(collection(db, COLLECTIONS.vehicles()), where("tenantId", "==", claims.tenantId), where(documentId(), "in", chunk)),
-        );
-        for (const d of snap.docs) found.set(d.id, d.data() as Vehicle);
-      }
-      setVehiclesById(found);
-    })().catch(() => {});
-  }, [claims, papers, vehiclesById]);
+    if (!claims) return undefined;
+    const wanted = [...new Set(papers.map((x) => x.vehicleId))].filter((id) => !vehiclesById.has(id) && !goneCars.has(id));
+    if (!wanted.length) return undefined;
+    let here = true;
+    void Promise.all(wanted.map((id) => getDoc(doc(db, COLLECTIONS.vehicles(), id)).then(
+      (snap) => ({ id, car: snap.exists() ? liveRecords<Vehicle>([snap])[0] ?? null : null }),
+      (err: { code?: string }) => (err.code === "permission-denied" ? { id, car: null } : null),
+    ))).then((all) => {
+      const read = all.flatMap((x) => (x ? [x] : []));
+      if (!here || !read.length) return;
+      setVehiclesById((old) => new Map([...old, ...read.flatMap((x) => (x.car ? [[x.id, x.car] as const] : []))]));
+      setGoneCars((old) => new Set([...old, ...read.flatMap((x) => (x.car ? [] : [x.id]))]));
+    });
+    return () => { here = false; };
+  }, [claims, papers, vehiclesById, goneCars]);
 
   async function run(action: () => Promise<unknown>, ok: string, fail: string) {
     setBusy(true);
@@ -88,6 +92,8 @@ export default function PapersPage() {
       filter={filter}
       papers={focusedPaper ? papers.filter((paper) => paper.id === focusedPaper) : papers}
       vehiclesById={vehiclesById}
+      orphans={new Set(papers.filter((x) => goneCars.has(x.vehicleId)).map((x) => x.id))}
+      onRemove={(paperIds) => run(() => takeOut({ paperIds }), "Removed. Customers, All records brings it back.", "Couldn't remove that.")}
       loading={loading}
       busy={busy}
       error={error}

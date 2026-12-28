@@ -71,3 +71,33 @@ it('the staff view shows the sent price and every step of the history', async ()
   expect(text).not.toContain('Write price');
   await act(async () => r.unmount());
 });
+
+it('says no in two taps while the check is ours, and never once the office has the price', async () => {
+  const onCommand = vi.fn();
+  let r: any;
+  await act(async () => { r = create(<QuoteJourneyPanel quote={{ ...base, phase: 'inspection_arrived' }} busy={false} onCommand={onCommand} />); });
+  const link = () => r.root.findAll((n: any) => n.props.accessibilityLabel === 'We cannot do this' && typeof n.props.onPress === 'function')[0];
+  const button = (label: string) => r.root.findAllByType('button').find((b: any) => b.props.children === label);
+  await act(async () => link().props.onPress());
+  expect(onCommand).not.toHaveBeenCalled();
+  await act(async () => button('Keep it').props.onClick());
+  await act(async () => link().props.onPress());
+  await act(async () => button('Yes, say no').props.onClick());
+  expect(onCommand).toHaveBeenCalledWith({ kind: 'close' });
+  await act(async () => r.update(<QuoteJourneyPanel quote={{ ...base, draft: { revision: 1, state: 'with_office', lines, findings: 'x', returnNote: null, submittedAt: 1 } }} busy={false} onCommand={onCommand} />));
+  expect(link()).toBeUndefined();
+  await act(async () => r.unmount());
+});
+
+it('can send only what was found, and leave the price for later', async () => {
+  const onCommand = vi.fn();
+  let r: any;
+  await act(async () => { r = create(<QuoteJourneyPanel quote={{ ...base, phase: 'inspection_arrived', findings: null }} busy={false} onCommand={onCommand} />); });
+  const button = (label: string) => r.root.findAllByType('button').find((b: any) => b.props.children === label);
+  await act(async () => button('Write price').props.onClick());
+  expect(button('Send what we found, price later').props.disabled).toBe(true);
+  await act(async () => r.root.findAllByType('input').find((b: any) => b.props['aria-label'] === 'What we found').props.onChange({ target: { value: 'Battery is weak' } }));
+  await act(async () => button('Send what we found, price later').props.onClick());
+  expect(onCommand).toHaveBeenCalledWith({ kind: 'findings', text: 'Battery is weak' });
+  await act(async () => r.unmount());
+});

@@ -27,6 +27,11 @@ export const confirmManualPaymentSchema = z.object({
   paymentId: z.string().min(1),
 }).strict();
 
+/** Office clears a payment that never finished. */
+export const clearPaymentSchema = z.object({
+  paymentId: z.string().min(1).max(200),
+}).strict();
+
 export const initiateRefundSchema = z.object({
   paymentId: z.string().min(1),
   reason: z.string().min(1).max(500),

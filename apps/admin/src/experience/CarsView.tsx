@@ -8,7 +8,7 @@ import { CarFields } from "../components/car-fields";
 import type { AdminListing, ListingInput } from "../lib/carsale-service";
 import { formatDate, formatDateTime, formatPaise, formatPlate } from "../lib/format";
 import { Chips } from "./floor-view";
-import { Fold, Named, Note, Reach, Row, Rows, Sec, Tick } from "./office-kit";
+import { Fold, Named, Note, Reach, Row, Rows, Sec } from "./office-kit";
 import { SidePanel } from "./SidePanel";
 import { Said, useSaving } from "./use-saving";
 
@@ -19,6 +19,10 @@ export const saleName = (l: Pick<AdminListing, "year" | "make" | "model">) => `$
 const asked = (leads: CarLead[], id: string) => leads.filter((x) => x.listingId === id && x.kind === "interest" && x.status !== "closed").length;
 
 type Show = "sale" | "past";
+/** How long buyers see a car. The studio's own cars stay until they are sold, a customer's car 60 days. */
+type Long = "sold" | "30" | "60";
+const LONG = [["sold", "Until sold"], ["30", "30 days"], ["60", "60 days"]] as const;
+const daysOf = (l: Long) => (l === "sold" ? null : (Number(l) as 30 | 60));
 export type CarSaleOpen = { kind: "car" | "lead"; id: string } | { kind: "new" };
 
 export function CarsView(p: { listings: AdminListing[] | null; leads: CarLead[] | null; error: string | null; onOpen: (o: CarSaleOpen) => void }) {
@@ -37,7 +41,7 @@ export function CarsView(p: { listings: AdminListing[] | null; leads: CarLead[] 
       <div className="of-tools-row"><Chips label="Show" value={show} options={[["sale", "On sale"], ["past", "Hidden and sold"]]} onPick={setShow} /></div>
       {p.error ? <p className="of-error" role="alert">{p.error}</p> : null}
       {waiting.length ? <Sec title="Waiting for your yes"><Rows>{waiting.map((l) => <Row key={l.id} onPress={() => p.onOpen({ kind: "car", id: l.id })} {...(l.photoUrls[0] ? { pic: <img className="of-thumb" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> } : {})} title={saleName(l)} sub={`${formatPaise(l.askingPrice)}, from ${l.sellerName ?? "a customer"}`} end="Check" tone="go" />)}</Rows></Sec> : null}
-      {over.length ? <Sec title="Time over"><p className="of-soft">Buyers no longer see these. Open one to put it back for 60 days.</p><Rows>{over.map((l) => <Row key={l.id} onPress={() => p.onOpen({ kind: "car", id: l.id })} {...(l.photoUrls[0] ? { pic: <img className="of-thumb" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> } : {})} title={saleName(l)} sub={[formatPaise(l.askingPrice), l.expiresAt ? `ended ${formatDate(l.expiresAt)}` : ""].filter(Boolean).join(", ")} end="Open" />)}</Rows></Sec> : null}
+      {over.length ? <Sec title="Time over"><p className="of-soft">Buyers no longer see these. Open one to put it back or remove it.</p><Rows>{over.map((l) => <Row key={l.id} onPress={() => p.onOpen({ kind: "car", id: l.id })} {...(l.photoUrls[0] ? { pic: <img className="of-thumb" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> } : {})} title={saleName(l)} sub={[formatPaise(l.askingPrice), l.expiresAt ? `ended ${formatDate(l.expiresAt)}` : ""].filter(Boolean).join(", ")} end="Open" />)}</Rows></Sec> : null}
       <div className="of-pages of-pages--two">
         <Sec title={show === "sale" ? "On sale now" : "Hidden and sold"} end={<button type="button" className="of-link" aria-label="Add a car" onClick={() => p.onOpen({ kind: "new" })}>Add</button>}>
           {!p.listings ? (p.error ? null : wait) : cars.length ? <div className="of-tiles of-tiles--wide">{cars.map((l) => {
@@ -83,7 +87,7 @@ const formOf = (l: AdminListing): Form => ({ make: l.make, model: l.model, varia
 const num = (s: string) => Number(s.replace(/,/g, "") || NaN);
 
 /** The car as the server expects it, or the first thing to fix. */
-export function saleInput(f: Form, status: ListingInput["status"], photoPaths: string[], newPhotos = 0, listingId?: string): { input: ListingInput } | { error: string } {
+export function saleInput(f: Form, status: ListingInput["status"] | null, photoPaths: string[], newPhotos = 0, listingId?: string): { input: ListingInput } | { error: string } {
   if (!f.make.trim() || !f.model.trim()) return { error: "Choose the brand and model." };
   if (!f.colour.trim()) return { error: "Choose the colour." };
   if (!(num(f.price) >= 1000)) return { error: "Type the asking price." };
@@ -92,7 +96,7 @@ export function saleInput(f: Form, status: ListingInput["status"], photoPaths: s
   if (f.reserve.trim() && !(num(f.reserve) > 0)) return { error: "Check the lowest price." };
   if (photoPaths.length + newPhotos === 0) return { error: "Add a photo." };
   return { input: {
-    ...(listingId ? { listingId } : {}), status, make: f.make.trim(), model: f.model.trim(), variant: f.variant.trim() || null, year: num(f.year), kmDriven: num(f.km), fuel: f.fuel, gearbox: f.gearbox,
+    ...(listingId ? { listingId } : {}), ...(status ? { status } : {}), make: f.make.trim(), model: f.model.trim(), variant: f.variant.trim() || null, year: num(f.year), kmDriven: num(f.km), fuel: f.fuel, gearbox: f.gearbox,
     bodyType: (f.body || null) as NonNullable<ListingInput["bodyType"]> | null, owners: num(f.owners), colour: f.colour.trim(), area: f.area.trim(), askingPrice: Math.round(num(f.price) * 100), description: f.description.trim() || null,
     insuranceValidTill: f.insurance || null, photoPaths, sellerName: f.sellerName.trim() || null, sellerPhone: f.sellerPhone.trim() || null, registrationNumber: f.reg.trim() || null,
     reservePrice: f.reserve.trim() ? Math.round(num(f.reserve) * 100) : null, adminNotes: f.notes.trim() || null,
@@ -109,6 +113,8 @@ function useShots(files: File[]): string[] {
 export interface CarSaleActions {
   save: (input: ListingInput, files: File[]) => Promise<unknown>;
   review: (l: AdminListing, yes: boolean, reason?: string) => Promise<unknown>;
+  /** Buyers see it, for this many days or until it is sold (null). */
+  sell: (l: AdminListing, days: 30 | 60 | null) => Promise<unknown>;
   website: (l: AdminListing, photoPath: string) => Promise<unknown>;
   /** A copy is kept: Customers, All records brings it back. */
   remove: (l: AdminListing) => Promise<unknown>;
@@ -120,7 +126,8 @@ export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; op
   const [editing, setEditing] = useState(!car);
   const [form, setForm] = useState<Form>(() => (car ? formOf(car) : blank()));
   const [files, setFiles] = useState<File[]>([]);
-  const [visible, setVisible] = useState(!car || car.status === "live" || car.status === "reserved");
+  const [long, setLong] = useState<Long>(car?.source === "customer" ? "60" : "sold");
+  const [timing, setTiming] = useState(false);
   const [no, setNo] = useState(false);
   const [reason, setReason] = useState("");
   const [sure, setSure] = useState(false);
@@ -129,15 +136,16 @@ export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; op
   const { busy, said, run } = useSaving();
   const shots = useShots(files);
   const saved = car?.photoPaths ?? [];
-  const status: ListingInput["status"] = visible ? (car?.status === "reserved" ? "reserved" : "live") : "draft";
-  const checked = saleInput(form, status, saved, files.length, car?.id);
+  // Changing details never moves a car on or off sale. Only its own buttons do.
+  const checked = saleInput(form, car ? null : "live", saved, files.length, car?.id);
+  const keep = (hidden: boolean) => { if (!busy && "input" in checked) void run(() => p.act.save(hidden ? { ...checked.input, status: "draft" } : checked.input, files), "Saved.").then((ok) => { if (ok) { setFiles([]); if (car) setEditing(false); else p.onClose(); } }); };
   const field = (key: Exclude<keyof Form, "fuel" | "gearbox">, name: string, more: React.InputHTMLAttributes<HTMLInputElement> = {}) => <Named name={name}><input className="of-field" disabled={busy} {...more} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></Named>;
 
   if (editing) {
     return (
       <SidePanel open={p.open} title={car ? saleName(car) : "Add a car"} sub={car ? "Change its details" : "For sale"} onClose={p.onClose}
-        foot={<button type="submit" form="car-sale" className="of-go" disabled={busy || "error" in checked}>{busy ? "Saving" : visible ? (car ? "Save changes" : "Put it on sale") : "Save, hidden"}</button>}>
-        <form id="car-sale" className="of-write of-write--wide" onSubmit={(e) => { e.preventDefault(); if (!busy && "input" in checked) void run(() => p.act.save(checked.input, files), "Saved.").then((ok) => { if (ok) { setFiles([]); if (car) setEditing(false); else p.onClose(); } }); }}>
+        foot={<>{car ? null : <button type="button" className="of-btn" disabled={busy || "error" in checked} onClick={() => keep(true)}>Save hidden</button>}<button type="submit" form="car-sale" className="of-go" disabled={busy || "error" in checked}>{busy ? "Saving" : car ? "Save changes" : "Put it on sale"}</button></>}>
+        <form id="car-sale" className="of-write of-write--wide" onSubmit={(e) => { e.preventDefault(); keep(false); }}>
           <div className="of-photo-pick">
             {shots.length || car?.photoUrls.length ? <div className="of-shots">{[...(car?.photoUrls ?? []).map(thumb), ...shots].map((u, i) => <img key={u} src={u} alt={i === 0 ? "Cover photo" : `Photo ${i + 1}`} />)}</div> : null}
             {saved.length < MAX_PHOTOS ? <label className="of-btn of-file">{files.length ? `${files.length} new, choose again` : saved.length ? "Add photos" : "Choose photos"}<input type="file" multiple accept="image/jpeg,image/png,image/webp" aria-label="Photos" disabled={busy} onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, MAX_PHOTOS - saved.length))} /></label> : null}
@@ -160,7 +168,6 @@ export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; op
             {field("sellerName", "Seller")}{field("sellerPhone", "Seller's number", { inputMode: "tel" })}{field("reg", "Number plate")}
             <Named name="Notes"><textarea className="of-field" rows={2} maxLength={500} disabled={busy} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Named>
           </Fold>
-          <Tick on={visible} label="Buyers can see it" disabled={busy} onChange={setVisible} />
           {"error" in checked && (form.make || files.length) ? <p className="of-soft" role="status">{checked.error}</p> : null}
           <Said said={said} />
         </form>
@@ -170,15 +177,22 @@ export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; op
   if (!car) return null;
   const review = car.status === "pending", selling = car.status === "live" || car.status === "reserved";
   const people = p.leads.filter((d) => d.listingId === car.id && d.status !== "closed");
-  const move = (to: ListingInput["status"], done: string) => { const c = saleInput(formOf(car), to, saved, 0, car.id); if (!busy) void run(() => ("input" in c ? p.act.save(c.input, []) : Promise.reject(new Error(`${c.error} Then try again.`))), done).then((ok) => { if (ok) setSure(false); }); };
+  const sell = () => { if (!busy) void run(() => p.act.sell(car, daysOf(long)), "Buyers see it now.").then((ok) => { if (ok) setTiming(false); }); };
+  const move = (to: NonNullable<ListingInput["status"]>, done: string) => { const c = saleInput(formOf(car), to, saved, 0, car.id); if (!busy) void run(() => ("input" in c ? p.act.save(c.input, []) : Promise.reject(new Error(`${c.error} Then try again.`))), done).then((ok) => { if (ok) setSure(false); }); };
   const facts = [car.variant, `${car.kmDriven.toLocaleString("en-IN")} km`, car.fuel === "cng" ? "CNG" : car.fuel, car.gearbox, `${car.owners} ${car.owners === 1 ? "owner" : "owners"}`, car.colour, car.area].filter(Boolean).join(", ");
   return (
     <SidePanel open={p.open} title={saleName(car)} sub={STATUS[car.status]} onClose={p.onClose}
-      foot={review && !no ? <button type="button" className="of-go" disabled={busy} onClick={() => void run(() => p.act.review(car, true), "It is on sale for 60 days.")}>{busy ? "Saving" : "Put it on sale"}</button> : review || selling ? null : <button type="button" className="of-go" disabled={busy} onClick={() => move("live", "It is on sale for 60 days.")}>{busy ? "Saving" : "Put it on sale again"}</button>}>
+      foot={review && !no ? <button type="button" className="of-go" disabled={busy} onClick={() => void run(() => p.act.review(car, true), "It is on sale for 60 days.")}>{busy ? "Saving" : "Put it on sale"}</button> : review || selling ? null : <button type="button" className="of-go" disabled={busy} onClick={sell}>{busy ? "Saving" : "Put it on sale"}</button>}>
       {car.photoUrls.length ? <div className="of-shots">{car.photoUrls.map((u, i) => <img key={u} src={thumb(u)} alt={`Photo ${i + 1}`} loading="lazy" decoding="async" />)}</div> : <Note title="No photo yet" />}
       <Said said={said} />
       {review ? <Note title="Before you say yes">Check the RC and any open loan.</Note> : null}
       {car.status === "rejected" && car.rejectionReason ? <Note title="Why it was not taken">{car.rejectionReason}</Note> : null}
+      {review || selling ? null : <Sec title="Buyers do not see it"><p className="of-soft">{car.status === "expired" && car.expiresAt ? `Its time ended on ${formatDate(car.expiresAt)}. ` : ""}Put it back for how long?</p><Chips label="On sale for" value={long} options={LONG} onPick={setLong} /></Sec>}
+      {selling ? <Rows>
+        <Row onPress={() => setTiming(!timing)} title="Buyers see it" sub={car.expiresAt ? `Until ${formatDate(car.expiresAt)}` : "Until it is sold"} end={timing ? "Close" : "Change"} />
+        <Row onPress={() => move("draft", "Hidden. Buyers do not see it.")} title="Stop showing it" sub="It stays under Hidden and sold" end="Hide" />
+      </Rows> : null}
+      {selling && timing ? <Sec title="Show it for how long, from today?"><Chips label="On sale for" value={long} options={LONG} onPick={setLong} /><div className="of-under"><button type="button" className="of-btn" disabled={busy} onClick={sell}>{busy ? "Saving" : "Save"}</button></div></Sec> : null}
       <div className="of-card of-sum"><div><span>{facts}</span></div><div className="of-sum-all"><span>Asking price</span><b>{formatPaise(car.askingPrice)}</b></div>{car.reservePrice ? <div><span>Lowest you take</span><span>{formatPaise(car.reservePrice)}</span></div> : null}</div>
       {people.length ? <Sec title="People who asked"><Rows>{people.map((d) => <Row key={d.id} onPress={() => p.onLead(d.id)} title={d.buyerName} sub={d.kind === "report" ? "Reported it" : formatDate(d.createdAt)} end={d.status === "new" ? "Call" : "Called"} tone={d.status === "new" ? "go" : "plain"} />)}</Rows></Sec> : null}
       {car.sellerName || car.sellerPhone || car.registrationNumber || car.adminNotes ? <Sec title="Only you see this"><Rows>{car.sellerName || car.sellerPhone ? <Row title={car.sellerName ?? "Seller"} sub={car.sellerPhone ?? "No number"} /> : null}{car.registrationNumber ? <Row title="Number plate" end={formatPlate(car.registrationNumber)} tone="plain" /> : null}{car.adminNotes ? <Row title="Notes" sub={car.adminNotes} /> : null}</Rows>{car.sellerPhone ? <div className="of-under"><Reach phone={car.sellerPhone} name={car.sellerName ?? "the seller"} /></div> : null}</Sec> : null}
@@ -191,7 +205,7 @@ export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; op
         </Sec>
       ) : <Rows><Row onPress={() => setNo(true)} title="Not this one" sub="The seller is told why" end="Say no" /></Rows>) : (
         <Rows>
-          <Row onPress={() => { setForm(formOf(car)); setVisible(selling); setEditing(true); }} title="Change the details" end="Edit" />
+          <Row onPress={() => { setForm(formOf(car)); setEditing(true); }} title="Change the details" end="Edit" />
           {saved.length ? <Row onPress={() => setSite(!site)} title="Photo on the website" sub={p.onSite ? "Chosen" : "One photo, never the price"} end={site ? "Close" : "Choose"} /> : null}
           {selling ? <Row onPress={() => move(car.status === "reserved" ? "live" : "reserved", car.status === "reserved" ? "Open to buyers again." : "Kept for a buyer.")} title={car.status === "reserved" ? "Kept for a buyer" : "Keep it for a buyer"} end={car.status === "reserved" ? "Open again" : "Keep"} /> : null}
           {selling ? (sure ? <Row onPress={() => move("sold", "Sold.")} title="Mark it sold?" sub="Buyers stop seeing it" end="Yes, sold" tone="late" /> : <Row onPress={() => setSure(true)} title="It is sold" end="Mark sold" />) : null}

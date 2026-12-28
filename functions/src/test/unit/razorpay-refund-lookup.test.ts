@@ -127,3 +127,15 @@ describe("RazorpayProvider.findRefundByReference (bound)", () => {
     expect(body.receipt).toBe("req-123");
   });
 });
+
+describe("payments held on one of our orders", () => {
+  it("returns every attempt, and never reads a failed answer as no money", async () => {
+    stubFetch((url) => ({ ok: url.endsWith("/orders/order_1/payments"), body: { items: [{ id: "pay_1", status: "captured", amount: 100, currency: "INR", email: "x" }] } }));
+    expect(await provider.listOrderPayments("order_1")).toEqual([{ id: "pay_1", status: "captured", amount: 100, currency: "INR" }]);
+    await expect(provider.listOrderPayments("order_2")).rejects.toThrow("500");
+    vi.restoreAllMocks(); stubFetch(() => ({ ok: true, body: {} }));
+    await expect(provider.listOrderPayments("order_1")).rejects.toThrow("unexpected");
+    vi.restoreAllMocks(); vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 404 }));
+    expect(await provider.listOrderPayments("order_1")).toEqual([]);
+  });
+});

@@ -11,13 +11,14 @@ import {
   QUOTE_LINE_KIND_LABEL,
   quoteDraftProblem,
   quoteDraftSubtotal,
+  teamMaySayNo,
   rupeesToPaise,
   type QuoteCommand,
   type QuoteJourney,
   type QuoteLineKind,
   type QuoteTimelineEntry,
 } from "@autodeck/core";
-import { ListRow, Panel, Quiet, field } from "./floor-kit";
+import { ListRow, Panel, Quiet, TextLink, field } from "./floor-kit";
 import { QuoteLines, type QuoteRow } from "./GarageQuotation";
 
 /** The staff view of a quote: the draft, the offer and the timeline, never the customer's copy. */
@@ -30,13 +31,14 @@ const byLabel = (by: string) => (by === "customer" ? "Customer" : by === "staff"
 /** Staff can write a quote once the car is here, and again after the office sends one back. */
 const WRITABLE_PHASES = new Set(["inspection_arrived", "inspection_completed", "declined"]);
 
-export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: { quote: StudioQuoteRow; busy: boolean; /** Washers and garage helpers read a price, they never write one. */ mayPrice?: boolean; onCommand: (command: QuoteCommand) => void }) {
+export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: { quote: StudioQuoteRow; busy: boolean; /** Washers and garage helpers read a price, they never write one or say no. */ mayPrice?: boolean; onCommand: (command: QuoteCommand) => void }) {
   const draft = quote.draft ?? null;
   const writable = mayPrice && WRITABLE_PHASES.has(quote.phase);
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState<QuoteRow[]>([]);
   const [findings, setFindings] = useState("");
   const [story, setStory] = useState(false);
+  const [sayNo, setSayNo] = useState(false);
   const editing = open || (mayPrice && draft?.state === "returned");
 
   // Open the form on the last quote staff wrote, or one empty part line.
@@ -74,11 +76,23 @@ export function QuoteJourneyPanel({ quote, busy, onCommand, mayPrice = true }: {
           <Panel><ListRow title="Total" sub="Before GST" end={rupees(quoteDraftSubtotal(parsed))} tone="ink" /></Panel>
           {problem && rows.some((r) => r.label || r.amount) ? <Quiet>{problem}</Quiet> : null}
           <Button label="Send to office" disabled={busy || !!problem} loading={busy} onPress={() => { setOpen(false); onCommand({ kind: "draft", draftRevision: draft?.revision ?? 0, lines: parsed, findings: findings.trim() }); }} />
+          {quote.phase === "inspection_arrived" ? <Button label="Send what we found, price later" variant="secondary" disabled={busy || !findings.trim()} onPress={() => { setOpen(false); onCommand({ kind: "findings", text: findings.trim() }); }} /> : null}
           {open ? <Button label="Cancel" variant="ghost" disabled={busy} onPress={() => setOpen(false)} /> : null}
         </View>
       ) : null}
 
-      {!draft && writable && !open ? <Button label="Write price" disabled={busy} onPress={() => setOpen(true)} /> : null}
+      {quote.phase === "inspection_confirmed" && !sayNo ? <Button label="Car is here" loading={busy} onPress={() => onCommand({ kind: "arrive" })} /> : null}
+      {!draft && writable && !open && !sayNo ? <Button label="Write price" disabled={busy} onPress={() => setOpen(true)} /> : null}
+
+      {mayPrice && !editing && teamMaySayNo(quote) ? (sayNo ? (
+        <View style={{ gap: 10 }}>
+          <Quiet>The request closes and the customer is told we cannot do this one.</Quiet>
+          <View style={{ flexDirection: "row", gap: 10 }}>
+            <View style={{ flex: 1 }}><Button label="Keep it" variant="secondary" disabled={busy} onPress={() => setSayNo(false)} /></View>
+            <View style={{ flex: 1 }}><Button label="Yes, say no" loading={busy} onPress={() => onCommand({ kind: "close" })} /></View>
+          </View>
+        </View>
+      ) : <TextLink label="We cannot do this" disabled={busy} onPress={() => setSayNo(true)} />) : null}
 
       {quote.offer ? (
         <Panel>

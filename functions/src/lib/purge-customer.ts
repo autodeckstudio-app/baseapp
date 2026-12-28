@@ -79,6 +79,15 @@ export async function purgeCustomerData(
     if (row.get("goneId")) await removeFiles(`${tenantId}/customers/${row.get("goneId")}/`);
     await remove(row.ref);
   }
+  // Things the office took out earlier keep a copy so they can come back. Their papers, cars for sale and enquiries leave with them.
+  for (const field of ["customerId", "ownerId", "sellerId", "buyerId"]) for (const row of await rowsOf(COLLECTIONS.cleanupSnapshots(), `data.${field}`)) {
+    const [kind, id] = String(row.get("path") ?? "").split("/");
+    if (kind !== COLLECTIONS.papers() && kind !== COLLECTIONS.vehicles() && kind !== COLLECTIONS.carListings() && kind !== COLLECTIONS.carLeads()) continue;
+    if (kind === COLLECTIONS.papers()) await removeFiles(`${tenantId}/vehicles/${row.get("data.vehicleId")}/paper-${id}.`);
+    if (kind === COLLECTIONS.vehicles() && String(row.get("path")).split("/").length === 2) await removeFiles(`${tenantId}/vehicles/${id}/`);
+    if (kind === COLLECTIONS.carListings()) for (const path of (row.get("data.photoPaths") as string[] | undefined) ?? []) if (path.startsWith(`${tenantId}/listings/`)) await removeFiles(path);
+    await remove(row.ref);
+  }
   const listings = await rowsOf(COLLECTIONS.carListings(), "sellerId");
   for (const l of listings) for (const path of (l.get("photoPaths") as string[] | undefined) ?? []) if (path.startsWith(`${tenantId}/listings/`)) await removeFiles(path);
 

@@ -58,6 +58,10 @@ export class MockPaymentProvider implements PaymentProvider {
     };
   }
 
+  // Test control: the attempts Razorpay holds for an order.
+  readonly orderPayments = new Map<string, Array<{ id: string; status: string; amount: number; currency: string }>>();
+  async listOrderPayments(providerOrderId: string) { return this.orderPayments.get(providerOrderId) ?? []; }
+
   verifyWebhookSignature(_params: VerifyWebhookParams): boolean {
     // Mock always accepts — never validate signatures in dev
     return true;
