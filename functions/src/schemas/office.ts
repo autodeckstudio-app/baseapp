@@ -39,7 +39,7 @@ export const officeQueueSchema = z.object({
   /** Counts that could not be read this time, by their name below. They read zero, so the office must be told. */
   failed: z.array(z.string()),
   listingsToApprove: z.number().int().nonnegative(),
-  /** Cars whose 60 days on sale are over: buyers no longer see them. */
+  /** Cars whose time on sale is over: buyers no longer see them. */
   listingsOver: z.number().int().nonnegative(),
   /** Customers saved twice, with the same email or mobile. */
   savedTwice: z.number().int().nonnegative(),
@@ -73,6 +73,8 @@ export const officeQueueSchema = z.object({
   /** A customer took a service off a paid booking: the refund waits for a yes. */
   serviceRefunds: z.number().int().nonnegative(),
   noShowsToResolve: z.number().int().nonnegative(),
+  /** Papers customers sent for a car that is still here. */
+  pendingPapers: z.number().int().nonnegative(),
   /** Customer-added protections (PPF, ceramic...) not checked yet, and up to 5 of their cars to open. */
   protectionsToCheck: z.number().int().nonnegative(),
   protectionVehicleIds: z.array(z.string()).max(5),

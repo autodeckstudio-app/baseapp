@@ -40,7 +40,7 @@ export interface CarListing {
   createdAt: string;
   updatedAt: string;
   approvedAt: string | null;
-  expiresAt: string | null; // 60 days after approval
+  expiresAt: string | null; // last day buyers see it; null is until sold
 }
 
 /** What buyers (and a seller looking at their own listing) receive: no private fields. */

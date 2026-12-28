@@ -16,7 +16,8 @@ export type AdminListing = CarListingView & {
 
 export type ListingInput = {
   listingId?: string;
-  status: "draft" | "live" | "reserved" | "sold";
+  /** Left out: the car stays as it is, on sale or not. */
+  status?: "draft" | "live" | "reserved" | "sold";
   make: string; model: string; variant: string | null; year: number; kmDriven: number;
   fuel: "petrol" | "diesel" | "cng" | "electric" | "hybrid"; gearbox: "manual" | "automatic"; bodyType?: "hatchback" | "sedan" | "suv" | "muv" | "coupe" | "other" | null; owners: number;
   colour: string; area: string; askingPrice: number; description: string | null; insuranceValidTill: string | null;
@@ -63,6 +64,10 @@ export async function saveListing(input: ListingInput): Promise<void> {
 }
 export async function reviewListing(listingId: string, decision: "approve" | "reject", reason?: string): Promise<void> {
   await httpsCallable(functions, "reviewListing")({ listingId, decision, ...(reason ? { reason } : {}) });
+}
+/** Puts a car on sale, or gives one on sale a new last day. Null days: until it is sold. */
+export async function sellListing(listingId: string, days: 30 | 60 | null): Promise<void> {
+  await httpsCallable(functions, "reviewListing")({ listingId, decision: "approve", days });
 }
 export async function setLeadStatus(leadId: string, status: "new" | "contacted" | "closed"): Promise<void> {
   await httpsCallable(functions, "setCarLeadStatus")({ leadId, status });

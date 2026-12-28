@@ -83,9 +83,15 @@ export async function reviewPaper(input: {
 }
 
 /** Fresh, short-lived evidence read, never a stored public bearer URL. */
+/** The photo of a paper, or null when none was added. */
 export async function resolvePaperEvidence(paperId: string): Promise<string | null> {
  const fn = httpsCallable<{kind:"paper";id:string},{url:string|null}>(functions,"getPrivateFileUrl");
- return (await fn({kind:"paper",id:paperId})).data.url;
+ try {
+  return (await fn({kind:"paper",id:paperId})).data.url;
+ } catch (err) {
+  if ((err as { code?: string }).code === "functions/not-found") return null;
+  throw err;
+ }
 }
 
 /** Correct a document's details (studio and above). A reviewed document goes back to Needs review. */

@@ -11,7 +11,15 @@ export type Joined = { id: string; at: string; names: string[] };
 export type Records = { customers: CustomerRecord[]; removals: Removal[]; /** Missing until the server is updated. */ joins?: Joined[] };
 /** Mirrors joinPlanSchema in functions/src/schemas/customer.ts. */
 export type JoinPlan = { keep: { id: string; name: string }; gone: { id: string; name: string }; counts: { what: string; n: number }[]; stops: string[]; key: string; joinId: string | null };
-export type Pick = { customerIds: string[]; bookingIds: string[]; walkinIds: string[]; listingIds?: string[] };
+export type Pick = { customerIds: string[]; bookingIds: string[]; walkinIds: string[]; listingIds?: string[]; leadIds?: string[]; paperIds?: string[]; films?: { vehicleId: string; id: string }[] };
+/** One thing that waits for the office, by name. `gone`: its car was removed, so nobody can finish it. */
+export type WaitingRecord = { kind: "listing" | "lead" | "paper" | "film"; id: string; vehicleId: string | null; title: string; sub: string; at: string; gone: boolean };
+export const waitingPick = (all: WaitingRecord[]): Partial<Pick> => {
+  const ids = (k: WaitingRecord["kind"]) => all.filter((x) => x.kind === k).map((x) => x.id);
+  const films = all.flatMap((x) => (x.kind === "film" && x.vehicleId ? [{ vehicleId: x.vehicleId, id: x.id }] : []));
+  // A car for sale takes the people who asked about it along, so naming them twice would do no harm.
+  return Object.fromEntries(Object.entries({ listingIds: ids("listing"), leadIds: ids("lead"), paperIds: ids("paper"), films }).filter(([, v]) => v.length));
+};
 export type RemovalPlan = { key: string; records: number; counts: { what: string; n: number }[]; onlinePaise: number; counterPaise: number; returnedPaise: number; stops: string[]; removalId: string | null };
 
 export type RecordFilter = "all" | "app" | "walkin" | "novisit";

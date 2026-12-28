@@ -28,7 +28,7 @@ const carB = { id: "vB", tenantId: "t", ownerId: "c2", registrationNumber: "GJ02
 type Props = {
   vehicle: Vehicle | null; protections: Protection[]; authorityKey: string;
   onCorrect: (v: Vehicle, p: Protection, d: CorrectionDraft) => void;
-  onStatus: (v: Vehicle, p: Protection, s: ProtectionStatus) => void;
+  onStatus: (v: Vehicle, p: Protection, s: ProtectionStatus) => void; onRemoveFilm: (p: Protection) => void; documents: never[];
 };
 function mountProps(over: Partial<Props> = {}) {
   return {
@@ -56,6 +56,8 @@ const allText = (r: ReactTestRenderer): string => textOf(r.toJSON()).replace(/\s
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const buttons = (r: ReactTestRenderer): any[] => r.root.findAllByType("button");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
+const editRow = (r: ReactTestRenderer): any => buttons(r).find((b) => textOf(b).trim().endsWith("Edit"));
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const buttonByText = (r: ReactTestRenderer, label: string): any =>
   buttons(r).find((b) => textOf(b).replace(/\s+/g, " ").trim() === label);
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -63,7 +65,7 @@ const radioByLabel = (r: ReactTestRenderer, labelPart: string): any =>
   r.root.findAllByType("input").find((i) => i.props.type === "radio" && textOf(i.parent).replace(/\s+/g, " ").includes(labelPart));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const correctionForm = (r: ReactTestRenderer): any =>
-  r.root.findAllByType("form").find((f) => f.findAllByType("button").some((b) => textOf(b).trim() === "Save correction"));
+  r.root.findAllByType("form").find((f) => f.findAllByType("button").some((b) => textOf(b).trim() === "Save changes"));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const submit = (f: any) => act(() => { f.props.onSubmit({ preventDefault: () => {} }); });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -78,7 +80,7 @@ describe("VehiclesView admin correction form", () => {
       prot("rem", { lifecycle: "removed" }),
       prot("bad", { lifecycle: "garbage-legacy" as never }),
     ] });
-    expect(buttons(r).filter((b) => textOf(b).trim() === "Correct")).toHaveLength(1);
+    expect(buttons(r).filter((b) => textOf(b).trim().endsWith("Edit"))).toHaveLength(1);
     const t = allText(r);
     expect(t).toContain("Replaced");
     expect(t).toContain("Removed");
@@ -89,15 +91,15 @@ describe("VehiclesView admin correction form", () => {
   it("opens prefilled (incl. warranty years), keeps Save disabled until an explicit scope choice, and keeps recorded scope on 'keep'", () => {
     const onCorrect = vi.fn();
     const r = mount({ protections: [prot("p1", { coverage: "full_front" })], onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     expect(inputByLabel(r, "Company").props.value).toBe("Garware");
     expect(inputByLabel(r, "Policy or reference number").props.value).toBe("P-1");
     expect(inputByLabel(r, "Warranty in years").props.value).toBe("5");
-    expect(buttonByText(r, "Save correction").props.disabled).toBe(true);
+    expect(buttonByText(r, "Save changes").props.disabled).toBe(true);
     expect(allText(r)).toContain(COVERAGE_LABEL.full_front);
     act(() => { inputByLabel(r, "Company").props.onChange({ target: { value: "XPEL" } }); });
     act(() => { radioByLabel(r, "Keep as recorded").props.onChange(); });
-    expect(buttonByText(r, "Save correction").props.disabled).toBe(false);
+    expect(buttonByText(r, "Save changes").props.disabled).toBe(false);
     submit(correctionForm(r));
     expect(onCorrect).toHaveBeenCalledTimes(1);
     const [v, rec, draft] = onCorrect.mock.calls[0] as [Vehicle, Protection, CorrectionDraft];
@@ -110,7 +112,7 @@ describe("VehiclesView admin correction form", () => {
   it("the submit HANDLER rejects a missing scope election - Enter/direct submit cannot fall back to keep", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     submit(correctionForm(r)); // no scope chosen; direct form submit
     expect(onCorrect).not.toHaveBeenCalled();
     expect(allText(r)).toContain("Choose a coverage scope");
@@ -120,7 +122,7 @@ describe("VehiclesView admin correction form", () => {
   it("sends an explicitly chosen new scope", () => {
     const onCorrect = vi.fn();
     const r = mount({ protections: [prot("p1", { coverage: null })], onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     expect(allText(r)).toContain("not on file");
     act(() => { radioByLabel(r, COVERAGE_LABEL.high_impact).props.onChange(); });
     submit(correctionForm(r));
@@ -131,7 +133,7 @@ describe("VehiclesView admin correction form", () => {
   it("blanked fields become explicit null clears, never silent keeps", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     for (const part of ["Company", "Policy or reference number", "Note", "Warranty in years"]) {
       act(() => { inputByLabel(r, part).props.onChange({ target: { value: "" } }); });
     }
@@ -147,7 +149,7 @@ describe("VehiclesView admin correction form", () => {
   it("rejects a junk warranty-years value in the handler", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     act(() => { inputByLabel(r, "Warranty in years").props.onChange({ target: { value: "abc" } }); });
     act(() => { radioByLabel(r, "Keep as recorded").props.onChange(); });
     submit(correctionForm(r));
@@ -158,7 +160,7 @@ describe("VehiclesView admin correction form", () => {
   it("binds to the record object captured at open, not a later snapshot", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     act(() => { r.update(createElement(VehiclesView, mountProps({
       protections: [prot("p1", { revision: 3, provider: "Changed-elsewhere" })], onCorrect,
     }))); });
@@ -172,7 +174,7 @@ describe("VehiclesView admin correction form", () => {
   it("disarms PERMANENTLY on A->B->A: the frozen correction never retargets to car B and never revives on return", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     expect(correctionForm(r)).toBeTruthy();
     // Navigate to car B (which has a record with the SAME id+revision).
     act(() => { r.update(createElement(VehiclesView, mountProps({ vehicle: carB, protections: [prot("p1", { vehicleId: "vB" })], onCorrect }))); });
@@ -186,10 +188,10 @@ describe("VehiclesView admin correction form", () => {
   it("gives non-cosmetic records no scope UI and stays submittable", () => {
     const onCorrect = vi.fn();
     const r = mount({ protections: [prot("ins", { kind: "insurance", coverage: null, warrantyYears: null })], onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     expect(r.root.findAllByType("input").filter((i: any) => i.props.type === "radio")).toHaveLength(0);
-    expect(buttonByText(r, "Save correction").props.disabled).toBe(false);
+    expect(buttonByText(r, "Save changes").props.disabled).toBe(false);
     submit(correctionForm(r));
     const [, , draft] = onCorrect.mock.calls[0] as [Vehicle, Protection, CorrectionDraft];
     expect(draft.coverage).toBeUndefined();
@@ -198,7 +200,7 @@ describe("VehiclesView admin correction form", () => {
   it("a RETAINED old submit no-ops after Cancel (not just a hidden form)", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     act(() => { radioByLabel(r, "Keep as recorded").props.onChange(); });
     const retainedSubmit = correctionForm(r).props.onSubmit as (e: unknown) => void;
     act(() => { buttonByText(r, "Cancel").props.onClick(); });
@@ -211,7 +213,7 @@ describe("VehiclesView admin correction form", () => {
   it("a RETAINED old submit no-ops after A->B->A even when B's record matches id+revision", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     act(() => { radioByLabel(r, "Keep as recorded").props.onChange(); });
     const retainedSubmit = correctionForm(r).props.onSubmit as (e: unknown) => void;
     act(() => { r.update(createElement(VehiclesView, mountProps({ vehicle: carB, protections: [prot("p1", { vehicleId: "vB" })], onCorrect }))); });
@@ -223,13 +225,13 @@ describe("VehiclesView admin correction form", () => {
   it("a fresh re-arm after Cancel kills the PREVIOUS retained submit", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     // Scope chosen BEFORE capture: the retained closure is otherwise valid,
     // so only the arm guard (not the scope guard) can explain the no-op.
     act(() => { radioByLabel(r, "Keep as recorded").props.onChange(); });
     const retainedSubmit = correctionForm(r).props.onSubmit as (e: unknown) => void;
     act(() => { buttonByText(r, "Cancel").props.onClick(); });
-    act(() => { buttonByText(r, "Correct").props.onClick(); }); // fresh arm
+    act(() => { editRow(r).props.onClick(); }); // fresh arm
     act(() => { retainedSubmit({ preventDefault: () => {} }); }); // stale one
     expect(onCorrect).not.toHaveBeenCalled();
   });
@@ -237,7 +239,7 @@ describe("VehiclesView admin correction form", () => {
   it("an authority change disarms an open correction", () => {
     const onCorrect = vi.fn();
     const r = mount({ onCorrect });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     expect(correctionForm(r)).toBeTruthy();
     act(() => { r.update(createElement(VehiclesView, mountProps({ authorityKey: "u2|t|", onCorrect }))); });
     expect(correctionForm(r)).toBeFalsy();
@@ -249,20 +251,43 @@ describe("VehiclesView admin correction form", () => {
     const onStatus = vi.fn();
     // Stale list: the viewed car is B but the row still belongs to A.
     const r = mount({ vehicle: carB, protections: [prot("p1")], onCorrect, onStatus });
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     expect(correctionForm(r)).toBeFalsy();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sel = r.root.findAllByType("select").find((s: any) => String(s.props["aria-label"]).startsWith("Status of"))!;
-    act(() => { sel.props.onChange({ target: { value: "verified" } }); });
+    act(() => { buttonByText(r, "Yes, it is").props.onClick(); });
     expect(onStatus).not.toHaveBeenCalled();
     expect(onCorrect).not.toHaveBeenCalled();
+  });
+
+  it("lists the customer's papers with their state, and says 'Nothing yet' only when there is nothing at all", () => {
+    const paper = (id: string, status: string) => ({ id, kind: "PUC", status, reference: id, expiresOn: null }) as never;
+    const r = mount({ protections: [], documents: [paper("A1", "PENDING"), paper("A2", "VERIFIED")] });
+    expect(allText(r)).toContain("Papers from the customer"); expect(allText(r)).toContain("Check it"); expect(allText(r)).toContain("Accepted");
+    expect(allText(r)).not.toContain("Nothing yet");
+    expect(allText(mount({ protections: [], documents: [] }))).toContain("Nothing yet");
+  });
+
+  it("asks one plain question about what a customer added, and both answers finish it", () => {
+    const onStatus = vi.fn(), onRemoveFilm = vi.fn();
+    const r = mount({ protections: [prot("p1"), prot("ok", { kind: "ceramic", status: "verified" })], onStatus, onRemoveFilm });
+    expect(allText(r)).toContain("Is this on the car?"); expect(allText(r)).toContain("The customer added this");
+    act(() => { buttonByText(r, "Yes, it is").props.onClick(); });
+    expect(onStatus).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: "p1" }), "verified", expect.any(String));
+    act(() => { buttonByText(r, "No, remove").props.onClick(); });
+    expect(onRemoveFilm).toHaveBeenCalledWith(expect.objectContaining({ id: "p1" }));
+  });
+
+  it("a checked one can be ended from its own details, and only then", () => {
+    const onStatus = vi.fn(), r = mount({ protections: [prot("ok", { status: "verified" })], onStatus });
+    expect(allText(r)).not.toContain("Is this on the car?");
+    act(() => { editRow(r).props.onClick(); }); act(() => { buttonByText(r, "It has ended").props.onClick(); });
+    expect(onStatus).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ id: "ok" }), "expired", expect.any(String));
   });
 
   it("uses one side panel: opening a correction replaces the add form", () => {
     const r = mount({});
     act(() => { buttonByText(r, "Add a paper").props.onClick(); });
     expect(buttonByText(r, "Save")).toBeTruthy();
-    act(() => { buttonByText(r, "Correct").props.onClick(); });
+    act(() => { editRow(r).props.onClick(); });
     expect(correctionForm(r)).toBeTruthy();
     expect(buttonByText(r, "Save")).toBeFalsy();
     act(() => { buttonByText(r, "Cancel").props.onClick(); });

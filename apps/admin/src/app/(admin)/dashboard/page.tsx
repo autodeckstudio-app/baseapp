@@ -14,7 +14,7 @@ import { BoundedJobsNotice } from "../../../components/BoundedJobsNotice";
 import { listenToJobs } from "../../../lib/jobs-service";
 import { listenToPayments } from "../../../lib/payments-service";
 import { failedLately, needsConfirm } from "../../../lib/office-money";
-import { listenToPendingApprovals, listenToExpiringMemberships, listenToTodayAttendance, listenToLowStock, listenToPendingPapers } from "../../../lib/dashboard-service";
+import { listenToPendingApprovals, listenToExpiringMemberships, listenToTodayAttendance, listenToLowStock } from "../../../lib/dashboard-service";
 import { visitCard } from "../../../lib/office-board";
 import { formatPaise, studioToday } from "../../../lib/format";
 import { DashboardView } from "../../../experience/DashboardView";
@@ -50,7 +50,6 @@ export default function DashboardPage() {
   const [expiringMemberships, setExpiringMemberships] = useState<Membership[]>([]);
   const [staffPresent, setStaffPresent] = useState(0);
   const [lowStock, setLowStock] = useState(0);
-  const [pendingPapers, setPendingPapers] = useState(0);
   const [queues, setQueues] = useState({ garagePrices: 0, staffRequests: 0 });
   const [garageQuote, setGarageQuote] = useState<string | undefined>();
   const [unreadMessages, setUnreadMessages] = useState(0);
@@ -85,10 +84,7 @@ export default function DashboardPage() {
       listenToOfficeRequests(claims.tenantId, (r) => setQueues((q) => ({ ...q, staffRequests: r.filter((x) => x.status === "pending").length })), miss("Staff requests")),
     ];
     const studioId = claims.studioId ?? FIRST_STUDIO_ID;
-    // Documents, stock and attendance feed "Needs you". They were imported but never subscribed, so waiting
-    // documents (an RC a customer added) and low stock never reached the office.
     unsubs.push(
-      listenToPendingPapers(claims.tenantId, studioId, setPendingPapers, miss("Documents")),
       listenToLowStock(claims.tenantId, studioId, setLowStock, miss("Low stock")),
       listenToTodayAttendance(claims.tenantId, studioId, studioToday(), setStaffPresent, miss("Staff present")),
     );
@@ -187,7 +183,6 @@ export default function DashboardPage() {
         paymentsToConfirm: stats.paymentsToConfirm,
         expiringMemberships: stats.soonExpiring.length,
         lowStock,
-        pendingPapers,
         unreadMessages,
         queue: officeQueue,
       }}

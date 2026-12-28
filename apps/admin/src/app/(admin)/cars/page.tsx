@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { CarLead } from "@autodeck/core";
-import { approveListingPhoto, listAllListings, listLeads, reviewListing, saveListing, setLeadStatus, uploadListingPhoto, type AdminListing } from "../../../lib/carsale-service";
-import { removeTestRecords } from "../../../lib/test-records-service";
+import { approveListingPhoto, listAllListings, listLeads, reviewListing, saveListing, sellListing, setLeadStatus, uploadListingPhoto, type AdminListing } from "../../../lib/carsale-service";
+import { takeOut } from "../../../lib/test-records-service";
 import { useAdminAuth } from "../../../lib/auth-context";
 import { CarSalePanel, CarsView, LeadPanel, type CarSaleOpen } from "../../../experience/CarsView";
 
@@ -35,11 +35,8 @@ export default function CarsPage() {
         act={{
           save: (input, files) => then((async () => { const added = await Promise.all(files.map(uploadListingPhoto)); await saveListing({ ...input, photoPaths: [...input.photoPaths, ...added] }); })()),
           review: (l, yes, reason) => then(reviewListing(l.id, yes ? "approve" : "reject", reason)),
-          remove: (l) => then((async () => {
-            const chosen = { customerIds: [], bookingIds: [], walkinIds: [], listingIds: [l.id] }, plan = await removeTestRecords(chosen);
-            if (plan.stops[0]) throw new Error(plan.stops[0]);
-            await removeTestRecords(chosen, plan.key);
-          })()),
+          remove: (l) => then(takeOut({ listingIds: [l.id] })),
+          sell: (l, days) => then(sellListing(l.id, days)),
           website: async (l, path) => { await approveListingPhoto(l.id, path); setOnSite((s) => ({ ...s, [l.id]: path })); },
         }} />
       <LeadPanel key={`lead:${lead?.id ?? ""}`} lead={lead} car={listings?.find((l) => l.id === lead?.listingId) ?? null} open={shown && !!lead} onClose={shut} onCar={(id) => pick({ kind: "car", id })} mark={(l, s) => then(setLeadStatus(l.id, s))} />

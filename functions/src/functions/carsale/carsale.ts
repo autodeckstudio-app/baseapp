@@ -30,7 +30,12 @@ import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { requireCustomerDocId, resolveCustomerDocId } from "../../lib/customer-identity.js";
 
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
-const SIXTY_DAYS = 60 * 24 * 3600 * 1000;
+const DAY = 24 * 3600 * 1000;
+/** The studio's own cars stay until they are sold. A customer's car gets 60 days, unless the office picks another length. */
+const lastDay = (source: CarListing["source"], days?: number | null): string | null => {
+  const n = days === undefined ? (source === "customer" ? 60 : null) : days;
+  return n === null ? null : new Date(Date.now() + n * DAY).toISOString();
+};
 const col = () => getFirestore().collection(COLLECTIONS.carListings());
 /** On sale and not past its last day. */
 const buyersSee = (l: CarListing, now: number): boolean => ON_SALE.includes(listingStatusNow(l, now));
@@ -82,7 +87,9 @@ export const adminSaveListing = onCall({ region: "asia-south1" , enforceAppCheck
   if (d.listingId && !snap?.exists) throw new HttpsError("not-found", "Listing not found.");
   const cur = snap?.exists ? (snap.data() as CarListing) : null;
   if (cur) assertTenant(user, cur.tenantId);
-  // The 60 days start when buyers begin to see it: a new car, a hidden one, or one whose time was over.
+  const status = d.status ?? cur?.status;
+  if (!status) throw new HttpsError("invalid-argument", "Say if buyers can see this car.");
+  // Its time starts when buyers begin to see it: a new car, a hidden one, or one whose time was over.
   const goingLive = d.status === "live" && !(cur && buyersSee(cur, Date.now()));
   const listing: CarListing = {
     id: ref.id,
@@ -90,7 +97,7 @@ export const adminSaveListing = onCall({ region: "asia-south1" , enforceAppCheck
     studioId: cur?.studioId ?? FIRST_STUDIO_ID,
     source: cur?.source ?? "studio",
     sellerId: cur?.sellerId ?? null,
-    status: d.status,
+    status,
     make: d.make, model: d.model, variant: d.variant ?? null, year: d.year, kmDriven: d.kmDriven, fuel: d.fuel, gearbox: d.gearbox,
     bodyType: d.bodyType ?? cur?.bodyType ?? null,
     owners: d.owners, colour: d.colour, area: d.area, askingPrice: d.askingPrice, description: d.description ?? null,
@@ -100,11 +107,11 @@ export const adminSaveListing = onCall({ region: "asia-south1" , enforceAppCheck
     registrationNumber: d.registrationNumber ?? cur?.registrationNumber ?? null,
     reservePrice: d.reservePrice ?? cur?.reservePrice ?? null,
     adminNotes: d.adminNotes ?? cur?.adminNotes ?? null,
-    rejectionReason: null,
+    rejectionReason: d.status ? null : cur?.rejectionReason ?? null,
     createdAt: cur?.createdAt ?? now,
     updatedAt: now,
     approvedAt: goingLive ? now : cur?.approvedAt ?? null,
-    expiresAt: goingLive ? new Date(Date.now() + SIXTY_DAYS).toISOString() : cur?.expiresAt ?? null,
+    expiresAt: goingLive ? lastDay(cur?.source ?? "studio") : cur?.expiresAt ?? null,
   };
   await getFirestore().runTransaction(async (tx) => {
     tx.set(ref, listing);
@@ -192,7 +199,6 @@ export const markMyListingSold = onCall({ region: "asia-south1" , enforceAppChec
   return { id: ref.id };
 });
 
-// Admin: approve (goes live for 60 days) or reject with a reason the seller can read.
 // Seller removes one photo from their own listing. Owner only, one photo and its own object, never the listing or other photos.
 // Photos are addressed by position (the seller sees signed URLs, not paths); expectedCount guards against a stale view.
 export const removeMyListingPhoto = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
@@ -262,6 +268,8 @@ export const replaceMyListingPhoto = onCall({ region: "asia-south1" , enforceApp
   return { id: ref.id, oldRemoved };
 });
 
+// Admin: put a car on sale, or say no with a reason the seller can read. A car already on sale only gets a new last day,
+// and one whose time was over comes back as it is, whatever older details it is missing.
 export const reviewListing = onCall({ region: "asia-south1" , enforceAppCheck: shouldEnforceAppCheck() }, async (request) => {
   const user = extractUser(request);
   assertRole(user, "admin");
@@ -275,10 +283,13 @@ export const reviewListing = onCall({ region: "asia-south1" , enforceAppCheck: s
     const cur = snap.data() as CarListing;
     assertTenant(user, cur.tenantId);
     const now = new Date().toISOString();
+    const seen = buyersSee(cur, Date.now());
     tx.update(ref, d.decision === "approve"
-      ? { status: "live", approvedAt: now, expiresAt: new Date(Date.now() + SIXTY_DAYS).toISOString(), rejectionReason: null, updatedAt: now }
+      ? { status: seen ? cur.status : "live", ...(seen ? {} : { approvedAt: now }), expiresAt: lastDay(cur.source, d.days), rejectionReason: null, updatedAt: now }
       : { status: "rejected", rejectionReason: d.reason ?? null, updatedAt: now });
-    writeAuditLog(tx, { action: "carListing.reviewed", entityType: "carListing", entityId: ref.id, user, studioId: cur.studioId, after: { decision: d.decision } });
+    // Only the first answer is news for the seller.
+    if (d.decision === "approve" && cur.status !== "pending") writeAuditLog(tx, { action: "carListing.saved", entityType: "carListing", entityId: ref.id, user, studioId: cur.studioId, after: { status: seen ? cur.status : "live", days: d.days ?? null } });
+    else writeAuditLog(tx, { action: "carListing.reviewed", entityType: "carListing", entityId: ref.id, user, studioId: cur.studioId, after: { decision: d.decision } });
   });
   return { id: ref.id };
 });

@@ -47,6 +47,7 @@ export { getOrdersDesk, saveProductStock, saveVendor } from "./functions/order/o
 export { adminCancelBooking, settleCancellationFee } from "./functions/booking/adminCancelBooking.js";
 export { joinCustomers, keepCustomersApart } from "./functions/customer/joinCustomers.js";
 export { getCustomerRecords, removeTestRecords, restoreTestRecords } from "./functions/office/test-records.js";
+export { getWaitingRecords } from "./functions/office/getWaitingRecords.js";
 export { purgeTestBookings } from "./functions/booking/purgeTestBookings.js";
 export { getNoShowResolution, recordNoShowContact, previewNoShowResolution, resolveNoShow } from "./functions/booking/noShowReview.js";
 export { askNewTime } from "./functions/booking/askNewTime.js";

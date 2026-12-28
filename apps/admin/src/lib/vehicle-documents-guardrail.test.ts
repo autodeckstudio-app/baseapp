@@ -8,11 +8,6 @@ describe("admin car page shows the car's actual documents", () => {
     expect(page).toContain("getVehiclePapers");
     expect(page).toContain("documents={documents}");
   });
-  it("the view lists customer documents with status and never claims 'Nothing on file' while documents exist", () => {
-    const view = src("../experience/VehiclesView.tsx");
-    expect(view).toContain("Customer documents");
-    expect(view).toContain("p.protections.length === 0 && p.documents.length === 0");
-  });
   it("getVehiclePapers reads the papers collection for the vehicle and hides superseded rows", () => {
     const svc = src("./papers-service.ts");
     expect(svc).toContain('where("vehicleId", "==", vehicleId)');

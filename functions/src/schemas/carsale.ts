@@ -27,7 +27,8 @@ export const issueListingPhotoUploadUrlSchema = z.object({ contentType }).strict
 
 export const adminSaveListingSchema = z.object({
   listingId: z.string().min(1).optional(),
-  status: z.enum(["draft", "live", "reserved", "sold"]),
+  /** Left out: the details change and the car stays as it is, on sale or not. */
+  status: z.enum(["draft", "live", "reserved", "sold"]).optional(),
   ...fields,
   sellerName: z.string().max(80).nullable().optional(),
   sellerPhone: z.string().max(20).nullable().optional(),
@@ -49,6 +50,8 @@ export const reviewListingSchema = z.object({
   listingId: z.string().min(1),
   decision: z.enum(["approve", "reject"]),
   reason: z.string().max(300).optional(),
+  /** How long buyers see it. Null: until it is sold. */
+  days: z.union([z.literal(30), z.literal(60)]).nullable().optional(),
 }).strict();
 
 export const listCarListingsSchema = z.object({ includeAll: z.boolean().optional(), mine: z.boolean().optional() }).strict();

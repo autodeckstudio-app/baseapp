@@ -232,6 +232,7 @@ const ENFORCED = [
   "office/getMonthBills.ts",
   "office/getOfficeDashboard.ts",
   "office/getOfficeQueue.ts",
+  "office/getWaitingRecords.ts",
   "office/clearStaffAlert.ts",
   "vehicle/car-list.ts",
   "office/getOfficeReport.ts",

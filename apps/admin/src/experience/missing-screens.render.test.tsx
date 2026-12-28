@@ -14,7 +14,7 @@ it('document correction warns that a reviewed paper goes back to review',async()
  const paper:any={id:'p1',kind:'INSURANCE',reference:'POL1',issuedOn:null,expiresOn:'2026-12-01',notes:null,status:'VERIFIED',vehicleId:'v',verificationMode:'manual'};
  expect(paperPatch(paper,{reference:'POL1',issuedOn:'',expiresOn:'2027-12-01',notes:''})).toEqual({expiresOn:'2027-12-01'});
  const onUpdate=vi.fn().mockResolvedValue(true);let r:any;
- await act(async()=>{r=create(<PapersView filter="VERIFIED" papers={[paper]} vehiclesById={new Map()} loading={false} busy={false} error={null} message={null} onFilter={()=>{}} onResolvePlate={async()=>null} onSubmit={()=>{}} onReview={vi.fn()} onOpenEvidence={vi.fn()} onUpdate={onUpdate}/>)});
+ await act(async()=>{r=create(<PapersView filter="VERIFIED" papers={[paper]} vehiclesById={new Map()} loading={false} busy={false} error={null} message={null} onFilter={()=>{}} onResolvePlate={async()=>null} onSubmit={()=>{}} onRemove={async () => true} onReview={vi.fn()} onOpenEvidence={async()=>null} onUpdate={onUpdate}/>)});
  await act(async()=>r.root.findAllByType('button').find((b:any)=>b.props.className==='of-row').props.onClick());
  expect(text(r)).toContain('back to To check');
  await act(async()=>r.root.findByProps({'aria-label':'Expires on'}).props.onChange({target:{value:'2027-12-01'}}));

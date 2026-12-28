@@ -29,8 +29,11 @@ export type Removal = z.infer<typeof removalSchema>;
 export const removeTestRecordsSchema = z.object({
   customerIds: z.array(id).max(50), bookingIds: z.array(id).max(100), walkinIds: z.array(id).max(100),
   /** Cars for sale. */
-  listingIds: z.array(id).max(50).optional(), key: z.string().max(80).optional(),
-}).strict().refine((d) => d.customerIds.length + d.bookingIds.length + d.walkinIds.length + (d.listingIds?.length ?? 0) > 0, "Choose at least one.");
+  listingIds: z.array(id).max(100).optional(),
+  /** What waits on Today and was never real: buyers, papers, and films or coatings a customer added. */
+  leadIds: z.array(id).max(200).optional(), paperIds: z.array(id).max(200).optional(), films: z.array(z.object({ vehicleId: id, id }).strict()).max(100).optional(),
+  key: z.string().max(80).optional(),
+}).strict().refine((d) => [d.customerIds, d.bookingIds, d.walkinIds, d.listingIds, d.leadIds, d.paperIds, d.films].some((x) => x?.length), "Choose at least one.");
 export const removalPlanSchema = z.object({
   key: z.string(), records: z.number().int(), counts: z.array(z.object({ what: z.string(), n: z.number().int() }).strict()),
   onlinePaise: paise, counterPaise: paise, returnedPaise: paise,
@@ -38,4 +41,12 @@ export const removalPlanSchema = z.object({
   stops: z.array(z.string()), removalId: z.string().nullable(),
 }).strict();
 export type RemovalPlan = z.infer<typeof removalPlanSchema>;
+/** Today, Clear old ones: each thing that waits, by name, so many can go at once. */
+export const getWaitingRecordsSchema = z.object({}).strict();
+export const waitingRecordSchema = z.object({
+  kind: z.enum(["listing", "lead", "paper", "film"]), id, vehicleId: z.string().nullable(), title: z.string(), sub: z.string(), at: z.string(),
+  /** Its car was removed, so nobody can finish it. */
+  gone: z.boolean(),
+}).strict();
+export type WaitingRecord = z.infer<typeof waitingRecordSchema>;
 export const restoreTestRecordsSchema = z.object({ removalId: id }).strict();

@@ -94,7 +94,9 @@ export function expiryWords(date: string | null, today: string): { text: string;
   if (d < 0) return { text: `Ended ${formatDate(date)}`, late: true };
   return { text: d === 0 ? "Ends today" : d <= 30 ? `${days} left` : `Till ${formatDate(date)}`, late: d <= 30 };
 }
-const Left = ({ date, today }: { date: string | null; today: string }) => { const e = expiryWords(date, today); return <small className={e.late ? "of-error" : ""}>{e.text}</small>; };
+const isCurrent = (x: Protection) => (x.lifecycle ?? "current") === "current";
+/** Only what is known: company, number and when it ends. */
+const factsOf = (x: Protection, today: string) => [x.provider, x.policyNumber, isCurrent(x) && x.status === "expired" ? "Ended" : x.expiryDate ? expiryWords(x.expiryDate, today).text : ""].filter(Boolean).join(", ");
 
 /** Cars on file and the papers their owners sent: one page, two lists. */
 export function RecordsSwitch({ at }: { at: "cars" | "papers" }) {
@@ -132,8 +134,10 @@ export function VehiclesView(p: {
   onStatus: (vehicle: Vehicle, prot: Protection, status: ProtectionStatus, capturedFp: string) => void;
   onCorrect: (vehicle: Vehicle, prot: Protection, draft: CorrectionDraft, capturedFp: string) => void;
   onRemove?: (vehicle: Vehicle, how: "archive" | "delete") => void;
+  /** A film or coating the customer added that is not on the car. A copy is kept. */
+  onRemoveFilm?: (film: Protection) => void;
 }) {
-  const [removing, setRemoving] = useState<"archive" | "delete" | null>(null);
+  const [removing, setRemoving] = useState(false);
   // Closed by hand: the car stays read, so the panel can slide away with its content; the next pick opens it again.
   const [shut, setShut] = useState(false);
   const [shown, setShown] = useState(40);
@@ -229,7 +233,10 @@ export function VehiclesView(p: {
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
   const car = p.vehicle, open = !!car && !shut;
   const nameOf = (v: Vehicle) => [v.make, v.model].filter(Boolean).join(" ") || "Car";
-  const close = () => { armRef.current = null; setTarget(null); setAdding(false); setRemoving(null); setShut(true); };
+  const close = () => { armRef.current = null; setTarget(null); setAdding(false); setRemoving(false); setShut(true); };
+  // A stale list from another car can never be answered here.
+  const mark = (x: Protection, status: ProtectionStatus) => { if (p.vehicle && x.vehicleId === p.vehicle.id && x.tenantId === p.vehicle.tenantId) p.onStatus(p.vehicle, x, status, fpOf(p.vehicle)); };
+  const asked = p.protections.filter((x) => isCurrent(x) && x.status === "unverified"), kept = p.protections.filter((x) => !asked.includes(x));
   const said = <>{p.error ? <p className="of-error" role="alert">{p.error}</p> : null}{p.message ? <p className="of-ok" role="status">{p.message}</p> : null}</>;
   const put = <K extends keyof typeof corr>(k: K) => (e: { target: { value: string } }) => setCorr({ ...corr, [k]: e.target.value });
   const write = <K extends keyof ProtectionDraft>(k: K) => (e: { target: { value: string } }) => setDraft({ ...draft, [k]: e.target.value });
@@ -253,13 +260,12 @@ export function VehiclesView(p: {
         </>
       ) : <Note title={f ? "No car matches that" : "No cars yet"}>Type a number plate to start.</Note>}
 
-      <SidePanel open={open} title={car ? nameOf(car) : "Car"} sub={car ? [car.registrationNumber, car.color, car.year].filter(Boolean).join(", ") : ""} onClose={close}
-        foot={live || adding ? null : <button type="button" className="of-go" onClick={() => { armRef.current = null; setTarget(null); setAdding(true); }}>Add a paper</button>}>
+      <SidePanel open={open} title={car ? nameOf(car) : "Car"} sub={car ? [car.registrationNumber ? formatPlate(car.registrationNumber) : "", car.color, car.year].filter(Boolean).join(", ") : ""} onClose={close}>
         {car ? (
           <>
             {said}
             {live ? (
-              <Form title={`Correct ${KIND_LABEL[live.prot.kind].toLowerCase()}`} note="An empty field is removed from the record." onSubmit={submitCorrection}>
+              <Form title={KIND_LABEL[live.prot.kind]} note="An empty field is removed from the record." onSubmit={submitCorrection}>
                 <Named name="Company"><input className="of-field" value={corr.provider} onChange={put("provider")} aria-label="Correct provider" /></Named>
                 <Named name="Policy or reference number"><input className="of-field" value={corr.policyNumber} onChange={put("policyNumber")} aria-label="Correct policy number" /></Named>
                 <div className="of-pair of-pair--dates">
@@ -276,8 +282,9 @@ export function VehiclesView(p: {
                   </fieldset>
                 ) : null}
                 {corrError ? <p className="of-error" role="alert">{corrError}</p> : null}
-                <button type="submit" className="of-go" disabled={CORRECTABLE_KINDS.includes(live.prot.kind) && scopeChoice === null}>Save correction</button>
-                <button type="button" className="of-btn" onClick={() => { armRef.current = null; setTarget(null); }}>Cancel</button>
+                <button type="submit" className="of-go" disabled={CORRECTABLE_KINDS.includes(live.prot.kind) && scopeChoice === null}>Save changes</button>
+                {live.prot.status === "unverified" ? null : <button type="button" className="of-btn" onClick={() => { const x = live.prot; armRef.current = null; setTarget(null); mark(x, x.status === "expired" ? "verified" : "expired"); }}>{live.prot.status === "expired" ? "It is still running" : "It has ended"}</button>}
+                <button type="button" className="of-link" onClick={() => { armRef.current = null; setTarget(null); }}>Cancel</button>
               </Form>
             ) : adding ? (
               <Form title="Add a paper" onSubmit={(e) => { e.preventDefault(); p.onAdd(draft); setDraft(EMPTY); setAdding(false); }}>
@@ -293,49 +300,42 @@ export function VehiclesView(p: {
                 <button type="button" className="of-btn" onClick={() => setAdding(false)}>Cancel</button>
               </Form>
             ) : <div className="of-stand"><CarPic look={carLook(car)} view="three" /></div>}
-            {car.ownerId ? <Rows><Row onPress={() => p.onOpenOwner(car.ownerId)} title={p.ownerNames[car.ownerId] ?? "Owner"} sub="Edit this car, calls, visits" end="Open" /></Rows> : null}
-            {p.protections.length === 0 && p.documents.length === 0 ? <Note title="No papers yet">Add insurance, FASTag, PUC or a warranty. The owner is reminded before it ends.</Note> : null}
-            {p.protections.length > 0 ? (
-              <Sec title="Studio papers">
-                <Rows>
-                  {p.protections.map((x) => (
-                    <div key={x.id} className="of-row of-row--tall">
-                      <span className="of-row-in"><b>{KIND_LABEL[x.kind]}</b><small>{[x.provider, x.policyNumber].filter(Boolean).join(", ") || "No company written"}</small><Left date={x.expiryDate} today={p.today} /></span>
-                      {(x.lifecycle ?? "current") === "current" ? (
-                        <span className="of-paper-do">
-                          <select className="of-field" value={x.status} onChange={(e) => { if (p.vehicle && x.vehicleId === p.vehicle.id && x.tenantId === p.vehicle.tenantId) p.onStatus(p.vehicle, x, e.target.value as ProtectionStatus, fpOf(p.vehicle)); }} aria-label={`Status of ${KIND_LABEL[x.kind]}`}>
-                            <option value="unverified">Not checked</option>
-                            <option value="verified">Checked</option>
-                            <option value="expired">Expired</option>
-                          </select>
-                          <button type="button" className="of-link" onClick={() => openCorrection(x)}>Correct</button>
-                        </span>
-                        // History is evidence and never changes: no Correct on a replaced or removed record.
-                      ) : <em data-tone="plain">{lifecycleLabel(x.lifecycle)}</em>}
+            {car.ownerId ? <Rows><Row onPress={() => p.onOpenOwner(car.ownerId)} title={p.ownerNames[car.ownerId] ?? "Owner"} sub="Owner. Calls, visits and car details" end="Open" /></Rows> : null}
+            {asked.length > 0 ? (
+              <Sec title={asked.length === 1 ? "Is this on the car?" : "Are these on the car?"}>
+                {asked.map((x) => (
+                  <div key={x.id} className="of-card of-write">
+                    <Row title={KIND_LABEL[x.kind]} sub={[x.source === "customer" ? "The customer added this" : "Nobody has checked this yet", factsOf(x, p.today)].filter(Boolean).join(". ")} onPress={() => openCorrection(x)} end="Edit" />
+                    <div className="of-pair">
+                      {p.onRemoveFilm ? <button type="button" className="of-btn" onClick={() => p.onRemoveFilm?.(x)}>No, remove</button> : null}
+                      <button type="button" className="of-btn of-btn--main" onClick={() => mark(x, "verified")}>Yes, it is</button>
                     </div>
-                  ))}
-                </Rows>
+                  </div>
+                ))}
               </Sec>
             ) : null}
+            <Sec title="Protection and papers" end={live || adding ? undefined : <button type="button" className="of-link" onClick={() => { armRef.current = null; setTarget(null); setAdding(true); }}>Add a paper</button>}>
+              {kept.length ? <Rows>{kept.map((x) => {
+                // History is evidence and never changes: no Edit on a replaced or removed record.
+                const now = isCurrent(x), sub = factsOf(x, p.today);
+                return <Row key={x.id} title={KIND_LABEL[x.kind]} {...(sub ? { sub } : {})} {...(now ? { onPress: () => openCorrection(x), end: "Edit" } : { end: lifecycleLabel(x.lifecycle), tone: "plain" as const })} />;
+              })}</Rows> : p.documents.length || asked.length ? <p className="of-soft">Nothing added by the studio yet.</p> : <Note title="Nothing yet">Add insurance, PUC or a warranty. The owner is reminded before it ends.</Note>}
+            </Sec>
             {p.documents.length > 0 ? (
-              <Sec title="Customer documents">
-                <Rows>{p.documents.map((d) => { const e = expiryWords(d.expiresOn, p.today); return <Row key={d.id} href={`/papers?status=${d.status}&paper=${d.id}`} title={docTitle(d)} sub={[d.reference, DOC_STATUS_LABEL[d.status]].filter(Boolean).join(", ")} end={e.text} tone={e.late ? "late" : "plain"} />; })}</Rows>
+              <Sec title="Papers from the customer">
+                <Rows>{p.documents.map((d) => { const e = expiryWords(d.expiresOn, p.today); return <Row key={d.id} href={`/papers?status=${d.status}&paper=${d.id}`} title={docTitle(d)} {...(d.status === "PENDING" ? { sub: [d.reference, d.expiresOn ? e.text : ""].filter(Boolean).join(", "), end: "Check it" } : { sub: [d.reference, DOC_STATUS_LABEL[d.status]].filter(Boolean).join(", "), end: e.text, tone: e.late ? "late" as const : "plain" as const })} />; })}</Rows>
               </Sec>
             ) : null}
             {p.onRemove ? removing ? (
               <div className="of-card of-write">
-                <p>{removing === "archive" ? "Hide this car from lists? You can bring it back." : "Delete this car? Old visits and bills keep its details."}</p>
+                <p>Old visits and bills stay. A hidden car can come back from its owner&apos;s page. A deleted one cannot.</p>
                 <div className="of-pair">
-                  <button type="button" className="of-btn" onClick={() => setRemoving(null)}>Keep it</button>
-                  <button type="button" className="of-btn of-btn--main" onClick={() => { p.onRemove?.(car, removing); setRemoving(null); }}>{removing === "archive" ? "Hide" : "Delete"}</button>
+                  <button type="button" className="of-btn" onClick={() => { p.onRemove?.(car, "archive"); setRemoving(false); }}>Hide it</button>
+                  <button type="button" className="of-btn" onClick={() => { p.onRemove?.(car, "delete"); setRemoving(false); }}>Delete it</button>
                 </div>
+                <button type="button" className="of-link" onClick={() => setRemoving(false)}>Keep it</button>
               </div>
-            ) : (
-              <Rows>
-                <Row onPress={() => setRemoving("archive")} title="Hide this car" sub="Old visits stay" end="Hide" />
-                <Row onPress={() => setRemoving("delete")} title="Delete this car" sub="Old visits and bills keep its details" end="Delete" tone="late" />
-              </Rows>
-            ) : null}
+            ) : <Rows><Row onPress={() => setRemoving(true)} title="Remove this car" sub="Sold, a test or a mistake" end="Remove" tone="late" /></Rows> : null}
           </>
         ) : null}
       </SidePanel>

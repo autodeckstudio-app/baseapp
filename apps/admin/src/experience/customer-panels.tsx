@@ -42,7 +42,7 @@ export function DetailsPanel({ customer: c, open, onClose, onSave }: Shell & { c
       <div className="of-write">
         <Named name="Name"><input className="of-field" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} autoComplete="off" /></Named>
         <Named name="Email"><input className="of-field" inputMode="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="off" /></Named>
-        {c.phone ? <Named name="Mobile" hint="They sign in with this number, so it stays."><input className="of-field" value={c.phone} disabled /></Named>
+        {c.phone ? <Named name="Mobile"><input className="of-field" value={c.phone} disabled /></Named>
           : <Named name="Mobile"><input className="of-field" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} autoComplete="off" /></Named>}
       </div>
       <Said said={said} />
