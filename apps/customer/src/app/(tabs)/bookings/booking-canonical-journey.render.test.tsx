@@ -30,19 +30,16 @@ vi.mock("../../../lib/auth-service", () => ({
   resolveMyCustomerDocId: async () => (h.claimed ? "c" : null),
   resolveMyCustomerDocResolution: async () => (h.claimed ? { outcome: "resolved", customerDocId: "c" } : { outcome: "absent" }),
   resolveExistingCustomerDocId: async () => (h.claimed ? { outcome: "resolved", customerDocId: "c" } : { outcome: "absent" }),
-  claimCustomerRecord: async () => {
+  setupCustomerProfile: async () => {
     h.claimed = true;
-    return { customerId: "c" };
+    return { customerId: "c", customer: { id: "c", name: "Asha" }, isNew: false, welcomeBack: true };
   },
-  setupCustomerProfile: async () => ({
-    customerId: "c",
-    customer: { id: "c" },
-  }),
+  setupCustomerId: (r: any) => r.customerId,
+  auth: {},
   rememberMyCustomerDocId: async (id: any) => {
     h.remember = id;
   },
   refreshAuthToken: async () => {},
-  isClaimRequired: () => false,
   signOut: async () => {},
 }));
 import { Pressable } from 'react-native';
@@ -206,7 +203,7 @@ vi.mock("../../../hooks/useCustomerHome", () => ({
 }));
 vi.mock("../../../ui/LegalLinks", () => ({ LegalLinks: () => null }));
 vi.mock('../../../lib/paper-service', () => ({ listenToVehiclePapers: (_v: any, _t: any, _c: any, fn: any) => { fn([]); return () => {}; }, daysUntil: () => null }));
-import ClaimScreen from "../../(auth)/claim";
+import SetupScreen from "../../(auth)/setup";
 import Bookings from "./index";
 import Garage from "../garage/index";
 import Detail from "./[id]";
@@ -239,21 +236,17 @@ function text(r: any) {
 }
 it("real job-ID consult fallback uses linked booking ID and exact displayed revised total/version, review received never says paid", async () => {
   __params.current = {};
-  let claim: any;
+  // Their first sign-in opens the record the team made at the counter.
+  let setup: any;
   await act(async () => {
-    claim = create(<ClaimScreen />);
+    setup = create(<SetupScreen />);
   });
-  await act(async () =>
-    claim.root
-      .findByProps({ placeholder: "XXXX-XXXX" })
-      .props.onChangeText("ABCD-EFGH"),
-  );
-  await act(async () =>
-    claim.root.findByProps({ testID: "claim-continue" }).props.onPress(),
-  );
   expect(h.remember).toBe("c");
+  await act(async () =>
+    setup.root.findByProps({ testID: "setup-continue" }).props.onPress(),
+  );
   expect(h.routes).toContain("/(tabs)");
-  await act(async () => claim.unmount());
+  await act(async () => setup.unmount());
   let list: any;
   await act(async () => {
     list = create(<Bookings />);

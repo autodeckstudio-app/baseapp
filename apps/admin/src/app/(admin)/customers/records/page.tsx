@@ -6,7 +6,7 @@ import { useAdminAuth } from "../../../../lib/auth-context";
 import type { Records } from "../../../../lib/customer-records";
 import { studioToday } from "../../../../lib/format";
 import { goBackOrTo } from "../../../../lib/go-back";
-import { getCustomerRecords, removeTestRecords, restoreTestRecords } from "../../../../lib/test-records-service";
+import { getCustomerRecords, keepCustomersApart, removeTestRecords, restoreTestRecords } from "../../../../lib/test-records-service";
 import { Note } from "../../../../experience/office-kit";
 import { RecordsView } from "../../../../experience/RecordsView";
 
@@ -22,6 +22,7 @@ export default function RecordsPage() {
     <RecordsView data={data} today={studioToday()} onBack={() => goBackOrTo(router, "/customers")}
       onCheck={(p) => removeTestRecords(p)}
       onRemove={async (p, key) => { await removeTestRecords(p, key); await load(); }}
-      onBringBack={async (id) => { await restoreTestRecords(id); await load(); }} />
+      onBringBack={async (id) => { await restoreTestRecords(id); await load(); }}
+      onSeparate={async (joinId) => { await keepCustomersApart({ joinId }); await load(); }} />
   );
 }

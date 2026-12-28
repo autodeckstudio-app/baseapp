@@ -67,3 +67,8 @@ export async function requireCustomerDocId(
   if (!id) throw new HttpsError("failed-precondition", "Set up your customer profile first.");
   return id;
 }
+
+/** The id this person's records carry: their customer record, or their sign-in while they have no record yet. */
+export async function ownCustomerId(db: Parameters<typeof resolveCustomerDocId>[0], customersCollection: string, user: { uid: string; claims: { tenantId: string } }): Promise<string> {
+  return (await resolveCustomerDocId(db, customersCollection, user.claims.tenantId, user.uid)) ?? user.uid;
+}

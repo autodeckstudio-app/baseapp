@@ -22,7 +22,6 @@ import { startInspection } from "../../functions/inspection/startInspection.js";
 import { updateInspection } from "../../functions/inspection/updateInspection.js";
 import { finalizeInspection } from "../../functions/inspection/finalizeInspection.js";
 import { createWalkinCustomer } from "../../functions/auth/createWalkinCustomer.js";
-import { issueClaimCode } from "../../functions/auth/issueClaimCode.js";
 import { getCustomerJobs } from "../../functions/customer/getCustomerJobs.js";
 import { stageFixture as advanceJobStatus } from "../emulator/stage-fixture.js";
 import { seedQaWorld, quoteWalkIn, auth, call, db, job, booking, paymentsFor, invoicesFor, qaId, type Ctx } from "./qa-fixtures.js";
@@ -173,11 +172,6 @@ describe("QA D: quote-on-request end to end", () => {
     expect(pays[0]!["amount"]).toBe(priced.totalAmount);
   });
 
-  it("D13a a phone-only walk-in cannot be given a sign-up code until staff save an email (current rule)", async () => {
-    const walkin = await call<{ customerId: string }>(createWalkinCustomer, auth.staff(c), { name: "ZZ-QA Phone Only", phone: "+919800000198" });
-    await expect(call(issueClaimCode, auth.staff(c), { customerId: walkin.customerId })).rejects.toThrow(/email/i);
-  });
-
   it("D13 an unregistered walk-in who later signs up sees the same job and price in their app", async () => {
     const walkinEmail = `${qaId("walkin").toLowerCase()}@qa.invalid`;
     const walkin = await call<{ customerId: string }>(createWalkinCustomer, auth.staff(c), { name: "ZZ-QA Walkin Later", phone: "+919800000199", email: walkinEmail });
@@ -191,7 +185,6 @@ describe("QA D: quote-on-request end to end", () => {
     // login, so their history is already theirs (no code needed).
     const rec = (await db().collection("customers").doc(walkin.customerId).get()).data()!;
     expect(typeof rec["authUid"]).toBe("string");
-    await expect(call(issueClaimCode, auth.staff(c), { customerId: walkin.customerId })).rejects.toThrow(/own sign-in/i);
     const signup = { uid: String(rec["authUid"]), token: { email: walkinEmail, email_verified: true, firebase: { sign_in_provider: "google.com" }, tenantId: c.tenantId, role: "customer" } };
     const mine = await call<{ jobs: Array<{ id: string; totalAmount: number }> }>(getCustomerJobs, signup, {});
     const seen = mine.jobs.find((j) => j.id === created.job.id);

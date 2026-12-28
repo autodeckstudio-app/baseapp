@@ -78,13 +78,3 @@ export async function registerWalkinCustomer(input: { name: string; email?: stri
   return { customer: recordOf<Customer>(snap), created: !result.alreadyRegistered };
 }
 
-/**
- * Issues the one-time counter claim code for an UNCLAIMED staged record.
- * The code is returned ONCE here and never stored client-side; show it to
- * the customer in person. Reissues revoke the previous code and are capped.
- */
-export async function issueClaimCode(customerId: string): Promise<{ code: string; expiresAt: string }> {
-  const fn = httpsCallable<{ customerId: string }, { code: string; expiresAt: string }>(functions, "issueClaimCode");
-  return (await fn({ customerId })).data;
-}
-

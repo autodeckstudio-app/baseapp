@@ -11,8 +11,7 @@ import { COLLECTIONS } from "@autodeck/database";
  */
 export type RateLimitAction =
   | "work.record"
-  | "customer.claimIssue"
-  | "customer.claim"
+  | "customer.join"
   | "read.jobs"
   | "quote.create" | "quote.update" | "quote.list"
   | "auth.setupProfile"
@@ -187,8 +186,7 @@ interface RateLimitConfig {
 // assumption true again, not weakened.
 const RATE_LIMITS: Record<RateLimitAction, RateLimitConfig> = {
   "work.record": {limit:60,windowMs:60_000},
-  "customer.claimIssue": { limit: 30, windowMs: 3_600_000 },
-  "customer.claim": { limit: 10, windowMs: 600_000 },
+  "customer.join": { limit: 60, windowMs: 60_000 },
   "read.jobs": {limit:60,windowMs:60_000},
   "quote.create": {limit:10,windowMs:60_000},
   "quote.update": {limit:20,windowMs:60_000},

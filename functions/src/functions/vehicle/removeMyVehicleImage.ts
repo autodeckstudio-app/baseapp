@@ -10,6 +10,7 @@ import { COLLECTIONS } from "@autodeck/database";
 import { extractCustomerUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { removeMyVehicleImageSchema } from "../../schemas/vehicle.js";
+import { ownCustomerId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import {
   drainVehiclePhotoReap,
@@ -23,6 +24,7 @@ export const removeMyVehicleImage = onCall({ region: "asia-south1" , enforceAppC
   assertRole(user, "customer");
   const data = validate(removeMyVehicleImageSchema, request.data);
   const db = getFirestore();
+  const customerId = user.claims.role === "customer" ? await ownCustomerId(db, COLLECTIONS.customers(), user) : null;
   const ref = db.collection(COLLECTIONS.vehicles()).doc(data.vehicleId);
   const isRc = data.kind === "rc";
   const field = isRc ? "rcPhotoUrl" : "photoUrl";
@@ -32,7 +34,7 @@ export const removeMyVehicleImage = onCall({ region: "asia-south1" , enforceAppC
     if (!snap.exists) throw new HttpsError("not-found", "Vehicle not found");
     const vehicle = snap.data() as Vehicle & Record<string, unknown>;
     assertTenant(user, vehicle.tenantId);
-    if (vehicle.ownerId !== user.uid) throw new HttpsError("permission-denied", "You do not own this car.");
+    if (vehicle.ownerId !== customerId) throw new HttpsError("permission-denied", "You do not own this car.");
     const current = (vehicle[field] as string | null) ?? null;
     if (!current) return; // already empty - no-op
     const kindKey = isRc ? "rc" : "cover";

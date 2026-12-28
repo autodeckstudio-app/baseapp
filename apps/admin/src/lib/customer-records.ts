@@ -6,7 +6,11 @@ import { statusLabel } from "./status-label";
 export type VisitRecord = { id: string; kind: "booking" | "walkin"; what: string; car: string; date: string; status: string; paidPaise: number; onlinePaise: number; bills: number };
 export type CustomerRecord = { id: string; name: string; phone: string; email: string; onApp: boolean; appSince: string | null; addedAt: string; team: boolean; deleted: boolean; cars: string[]; visits: VisitRecord[]; paidPaise: number; onlinePaise: number; bills: number };
 export type Removal = { id: string; at: string; names: string[]; records: number; state: "removing" | "removed" | "restored" };
-export type Records = { customers: CustomerRecord[]; removals: Removal[] };
+/** Two records of one person that became one. */
+export type Joined = { id: string; at: string; names: string[] };
+export type Records = { customers: CustomerRecord[]; removals: Removal[]; /** Missing until the server is updated. */ joins?: Joined[] };
+/** Mirrors joinPlanSchema in functions/src/schemas/customer.ts. */
+export type JoinPlan = { keep: { id: string; name: string }; gone: { id: string; name: string }; counts: { what: string; n: number }[]; stops: string[]; key: string; joinId: string | null };
 export type Pick = { customerIds: string[]; bookingIds: string[]; walkinIds: string[]; listingIds?: string[] };
 export type RemovalPlan = { key: string; records: number; counts: { what: string; n: number }[]; onlinePaise: number; counterPaise: number; returnedPaise: number; stops: string[]; removalId: string | null };
 

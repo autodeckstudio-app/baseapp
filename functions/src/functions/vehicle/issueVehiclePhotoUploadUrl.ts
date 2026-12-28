@@ -12,6 +12,7 @@ import { extractUser, assertRole, assertTenant } from "../../middleware/auth.js"
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { issueVehiclePhotoUploadUrlSchema } from "../../schemas/vehicle.js";
+import { ownCustomerId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 const EXT: Record<string, string> = {
@@ -30,13 +31,14 @@ export const issueVehiclePhotoUploadUrl = onCall({ region: "asia-south1" , enfor
   await enforceRateLimit(subjectFrom(user), "vehicle.photoUpload");
 
   const db = getFirestore();
+  const customerId = user.claims.role === "customer" ? await ownCustomerId(db, COLLECTIONS.customers(), user) : null;
   const snap = await db.collection(COLLECTIONS.vehicles()).doc(data.vehicleId).get();
   if (!snap.exists) {
     throw new HttpsError("not-found", "Vehicle not found.");
   }
   const vehicle = snap.data() as Vehicle;
   assertTenant(user, vehicle.tenantId);
-  if (user.claims.role === "customer" && vehicle.ownerId !== user.uid) {
+  if (user.claims.role === "customer" && vehicle.ownerId !== customerId) {
     throw new HttpsError("permission-denied", "You do not own this vehicle.");
   }
 

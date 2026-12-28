@@ -6,6 +6,7 @@ import { extractUser, assertRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { createCheckoutOrderSchema } from "../../schemas/payment.js";
+import { ownCustomerId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { getPaymentProvider } from "../../lib/razorpay-provider.js";
 import { nativeGiftPaymentEnabled } from "../../lib/gift-payment-gate.js";
@@ -19,7 +20,8 @@ export const requestGiftPaymentLink = onCall({ region: "asia-south1", secrets: [
   await enforceRateLimit(subjectFrom(user), "payment.createOrder");
   const db = getFirestore();
   const p = (await db.collection(COLLECTIONS.payments()).doc(data.paymentId).get()).data() as Payment | undefined;
-  if (!p || p.customerId !== user.uid || p.tenantId !== user.claims.tenantId || p.targetType !== "gift") throw new HttpsError("permission-denied", "Cannot pay for this gift.");
+  const customerId = await ownCustomerId(db, COLLECTIONS.customers(), user);
+  if (!p || p.customerId !== customerId || p.tenantId !== user.claims.tenantId || p.targetType !== "gift") throw new HttpsError("permission-denied", "Cannot pay for this gift.");
   try {
     const out = await obtainGiftPaymentLink(db, p, getPaymentProvider(), user.phone ?? "");
     return { paymentId: p.id, paymentUrl: out.outcome === "link_ready" ? out.paymentUrl : null, status: out.outcome };

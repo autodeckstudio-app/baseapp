@@ -2,6 +2,8 @@ import { z } from "zod";
 
 export const setupCustomerProfileSchema = z.object({
   name: z.string().min(2).max(100).trim().optional(),
+  /** Only look: signs in someone we already know, and makes no new record for anyone else. */
+  onlyKnown: z.boolean().optional(),
 }).strict();
 
 export const updateCustomerProfileSchema = z.object({
@@ -28,13 +30,17 @@ export const updateCustomerProfileSchema = z.object({
 export type SetupCustomerProfileInput = z.infer<typeof setupCustomerProfileSchema>;
 export type UpdateCustomerProfileInput = z.infer<typeof updateCustomerProfileSchema>;
 
-export const issueClaimCodeSchema = z.object({
-  customerId: z.string().min(1).max(120),
+const customerId = z.string().min(1).max(128).regex(/^[^/]+$/);
+/** Without `key` nothing changes: the answer says what would move. The key of that answer joins exactly that. */
+export const joinCustomersSchema = z.object({ customerIds: z.tuple([customerId, customerId]), key: z.string().max(80).optional() }).strict();
+const side = z.object({ id: z.string(), name: z.string() }).strict();
+export const joinPlanSchema = z.object({
+  /** The record that stays, and the one that goes into it. */
+  keep: side, gone: side, counts: z.array(z.object({ what: z.string(), n: z.number().int() }).strict()),
+  /** Reasons they cannot be joined. Empty when they can. */
+  stops: z.array(z.string()), key: z.string(), joinId: z.string().nullable(),
 }).strict();
+export type JoinPlan = z.infer<typeof joinPlanSchema>;
 
-export const claimCustomerRecordSchema = z.object({
-  code: z.string().min(8).max(12),
-}).strict();
-
-export type IssueClaimCodeInput = z.infer<typeof issueClaimCodeSchema>;
-export type ClaimCustomerRecordInput = z.infer<typeof claimCustomerRecordSchema>;
+/** Two people after all: either said before joining, or a join that is taken apart again. */
+export const keepCustomersApartSchema = z.union([z.object({ customerIds: z.tuple([customerId, customerId]) }).strict(), z.object({ joinId: customerId }).strict()]);

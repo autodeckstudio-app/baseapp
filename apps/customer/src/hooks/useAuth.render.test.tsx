@@ -111,13 +111,13 @@ describe("useAuth terminal + stale-async behavior", () => {
     expect((last as { customerDocResolution?: unknown }).customerDocResolution).toBe("resolved");
   });
 
-  it("customer claim-required resolves to null id with its own outcome", async () => {
-    h.resolve.mockResolvedValue({ outcome: "claim-required" });
+  it("customer without a profile resolves to null id with its own outcome", async () => {
+    h.resolve.mockResolvedValue({ outcome: "absent" });
     await mount();
     await fire(userA);
     expect(last.status).toBe("ready");
     expect((last as { customerDocId?: unknown }).customerDocId).toBeNull();
-    expect((last as { customerDocResolution?: unknown }).customerDocResolution).toBe("claim-required");
+    expect((last as { customerDocResolution?: unknown }).customerDocResolution).toBe("absent");
   });
 
   it("staff role resolves an existing verified record read-only", async () => {

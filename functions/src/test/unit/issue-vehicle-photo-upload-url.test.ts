@@ -11,12 +11,12 @@ vi.mock("firebase-admin/firestore", () => ({ getFirestore: () => ({
         h.rows.set(path, next); } };
   } }),
 }) }));
-vi.mock("@autodeck/database", () => ({ COLLECTIONS: { vehicles: () => "vehicles" } }));
+vi.mock("@autodeck/database", () => ({ COLLECTIONS: { customers: () => "customers", vehicles: () => "vehicles" } }));
 vi.mock("../../middleware/rateLimit.js", () => ({ enforceRateLimit: async () => {}, subjectFrom: () => "s" }));
 import { issueVehiclePhotoUploadUrl } from "../../functions/vehicle/issueVehiclePhotoUploadUrl.js";
 const req = (uid: string, data: any, role = "customer"): any => ({ data, auth: { uid, token: { role, tenantId: "t" } } });
 beforeEach(() => {
-  h.rows.clear(); h.updates.length = 0;
+  h.rows.clear(); h.rows.set("customers/me", { authUid: "me", tenantId: "t", deletedAt: null }); h.updates.length = 0;
   h.rows.set("vehicles/v1", { ownerId: "me", tenantId: "t", photoUrl: "t/vehicles/v1/cover.a.jpg" });
 });
 describe("issueVehiclePhotoUploadUrl pending write", () => {

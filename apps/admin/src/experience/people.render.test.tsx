@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("next/link", () => ({ default: ({ children, ...p }: { children: unknown }) => <a {...(p as object)}>{children as never}</a> }));
 vi.mock("./SidePanel", () => ({ SidePanel: ({ title, sub, foot, open, children }: Record<string, never>) => (open ? <section><h2>{title}</h2><p>{sub}</p>{children}{foot}</section> : null) }));
 import { PeopleView, PersonPanel } from "./PeopleView";
+import { JoinPanel, SamePeopleRows } from "./JoinPanel";
 import { AddStaffPanel, TeamView } from "./TeamView";
 
 vi.stubGlobal("window", { location: { search: "" } });
@@ -34,6 +35,45 @@ describe("Customers", () => {
     for (const w of ["To pay", "Premium Wash", "₹1,600", "2 new messages", "/customers/Asha/book", "Message", "Everything about them"]) expect(text(r)).toContain(w);
     const off = await draw(<PersonPanel person={person("Asha", { onApp: false })} jobs={[]} plan={null} open onClose={() => undefined} />);
     expect(text(off)).toContain("Walk-in, not on the app"); expect(text(off)).not.toContain("#messages");
+  });
+});
+
+describe("One person saved twice", () => {
+  const asha = person("Asha", { email: "asha@example.com", addedAt: "2026-12-01T10:00:00Z" }), walkin = person("Asha P", { onApp: false, addedAt: "2026-12-02T10:00:00Z" });
+  const plan = { keep: { id: "Asha", name: "Asha" }, gone: { id: "Asha P", name: "Asha P" }, counts: [{ what: "Cars", n: 2 }], stops: [] as string[], key: "k", joinId: null };
+  const panel = (more: object = {}) => {
+    const p = { onLook: vi.fn(async () => plan), onJoin: vi.fn(async () => undefined), onApart: vi.fn(async () => undefined), onClose: vi.fn(), ...more };
+    return { p, el: <JoinPanel first={asha} second={walkin} people={[asha, walkin]} plates={new Map()} open {...p} /> };
+  };
+  it("lists each pair once and opens it", async () => {
+    const onOpen = vi.fn(), one = { a: { id: "a", name: "Asha" }, b: { id: "b", name: "Asha P" }, by: "mobile" };
+    const r = await draw(<SamePeopleRows pairs={[one] as never} onOpen={onOpen} />);
+    for (const w of ["May be the same person", "Asha and Asha P", "Same mobile"]) expect(text(r)).toContain(w);
+    await act(async () => { r.root.findByType("button").props.onClick(); });
+    expect(onOpen).toHaveBeenCalledWith("a", "b");
+    expect((await draw(<SamePeopleRows pairs={[]} onOpen={onOpen} />)).toJSON()).toBeNull();
+  });
+  it("shows what moves, then joins exactly that", async () => {
+    const { p, el } = panel(), r = await draw(el);
+    expect(p.onLook).toHaveBeenCalledTimes(1);
+    for (const w of ["Moves to Asha", "Cars", "asha@example.com"]) expect(text(r)).toContain(w);
+    await act(async () => { button(r, "Same person").props.onClick(); });
+    expect(p.onJoin).toHaveBeenCalledWith("Asha", "Asha P", "k"); expect(p.onClose).toHaveBeenCalled();
+  });
+  it("says why two cannot be joined, and still lets Office say they are different", async () => {
+    const { p, el } = panel({ onLook: vi.fn(async () => ({ ...plan, stops: ["Both have a Club plan."] })) }), r = await draw(el);
+    expect(text(r)).toContain("Both have a Club plan."); expect(button(r, "Same person")).toBeUndefined();
+    await act(async () => { button(r, "Different people").props.onClick(); });
+    expect(p.onApart).toHaveBeenCalledWith("Asha", "Asha P"); expect(p.onClose).toHaveBeenCalled();
+  });
+  it("finds the other record by hand, and a failed look can be tried again", async () => {
+    const onLook = vi.fn().mockRejectedValueOnce(new Error("internal")).mockResolvedValue(plan), { el } = panel({ onLook, second: null }), r = await draw(el);
+    expect(onLook).not.toHaveBeenCalled();
+    await type(r, "Find the other record", "asha p");
+    await act(async () => { r.root.findAllByType("button").find((b) => text(r) && b.findAll((n) => n.children.includes("Asha P")).length)!.props.onClick(); });
+    expect(button(r, "Same person").props.disabled).toBe(true);
+    await act(async () => { button(r, "Look once more").props.onClick(); });
+    expect(text(r)).toContain("Moves to Asha");
   });
 });
 

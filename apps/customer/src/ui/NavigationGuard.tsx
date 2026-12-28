@@ -68,8 +68,7 @@ export function NavigationGuard({ children }: { children: React.ReactNode }) {
         router.replace("/(auth)/login");
       }
     } else if (auth.status === "authenticated_no_claims") {
-      if (!inAuth || (segs[1] !== "setup" && segs[1] !== "claim"))
-        router.replace("/(auth)/setup");
+      if (!inAuth || segs[1] !== "setup") router.replace("/(auth)/setup");
     } else if (inAuth) {
       going.current ??= consumeAuthReturn() ?? homeOrGiftRedeem("/(tabs)");
       router.replace(going.current as never);

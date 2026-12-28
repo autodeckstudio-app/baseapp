@@ -79,7 +79,8 @@ export function needsYou({ counts: c, ready, refundsOwedText, garageQuote }: Wai
       !!q.listingsOver && { title: `${n(q.listingsOver, "car", "cars")} for sale, time over`, sub: "Buyers no longer see them", href: "/cars", action: "Check" },
       !!c.pendingPapers && { title: `${n(c.pendingPapers, "paper", "papers")} to check`, href: "/papers", action: "Check" },
       !!q.protectionsToCheck && { title: `${n(q.protectionsToCheck, "film or coating", "films or coatings")} to check`, sub: "Added by the customer", href: q.protectionVehicleIds?.[0] ? `/vehicles?vehicle=${encodeURIComponent(q.protectionVehicleIds[0])}` : "/vehicles", action: "Check" },
-      !!c.profilesToCheck && { title: `${n(c.profilesToCheck, "customer", "customers")} to check`, sub: "Saved twice, or could not be deleted", href: "/customers", action: "Check" },
+      !!q.savedTwice && { title: `${n(q.savedTwice, "customer", "customers")} saved twice`, sub: "Same email or mobile", href: "/customers", action: "Check" },
+      !!c.profilesToCheck && { title: `${n(c.profilesToCheck, "account", "accounts")} not deleted`, sub: "It is tried again every night", href: "/customers", action: "Check" },
     ]),
     group("Team and stock", [
       !!c.staffRequests && { title: `${n(c.staffRequests, "request", "requests")} from the team`, href: "/office-requests", action: "Answer", now: true },

@@ -17,7 +17,7 @@ it("renders real empty and populated admin review alerts, count only",()=>{
  for(const [name,body] of [["empty",empty],["populated",full],["capped",renderToStaticMarkup(<StaffAlertsContent {...go} alerts={Array.from({length:50},(_,i)=>({...alerts[0]!,id:String(i)}))} capped/>)]])writeFileSync(`/tmp/native-admin-${name}.html`,`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:#f5f4f0;font-family:Arial}main{padding:24px;max-width:960px;margin:auto}h1{font-size:24px}.ax-panel{padding:20px;background:white;border:1px solid #ddd;border-radius:16px}.ax-label{font-weight:600;font-size:12px;text-transform:uppercase}p{font-size:15px;line-height:1.55}</style><main><h1>Studio overview</h1>${renderToStaticMarkup(<ThemeStyle/>)}${body}<p>Today's bookings</p><section class="ax-panel">No bookings need attention.</section></main>`);
 });
 it("a notice opens its booking and goes away with Done; profile notices stay out of Money", async () => {
-  const a = { id: "waiting_cancel_b1", kind: "combined_cancel_payment_check", paymentId: "p", createdAt: "2026-12-20T10:00:00Z" }, person = { ...a, id: "x", kind: "customer_duplicate_contact" };
+  const a = { id: "waiting_cancel_b1", kind: "combined_cancel_payment_check", paymentId: "p", createdAt: "2026-12-20T10:00:00Z" }, person = { ...a, id: "x", kind: "account_deletion_failed" };
   expect(alertsFor([a, person], "money")).toEqual([a]); expect(alertsFor([a, person], "people")).toEqual([person]);
   let r: any; await act(async () => { r = create(<StaffAlertsContent alerts={[a]} {...go} />); });
   const button = (label: string) => r.root.findAllByType("button").find((n: any) => n.children.join("") === label);

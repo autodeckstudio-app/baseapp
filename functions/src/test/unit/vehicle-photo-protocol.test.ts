@@ -17,12 +17,12 @@ vi.mock("firebase-admin/firestore", () => ({ getFirestore: () => ({
   } }),
   runTransaction: async (fn: any) => fn({ get: async (ref: any) => ref.get(), update: (ref: any, d: any) => ref.update(d) }),
 }) }));
-vi.mock("@autodeck/database", () => ({ COLLECTIONS: { vehicles: () => "vehicles" } }));
+vi.mock("@autodeck/database", () => ({ COLLECTIONS: { customers: () => "customers", vehicles: () => "vehicles" } }));
 import { publishVehiclePhoto } from "../../functions/vehicle/publishVehiclePhoto.js";
 const req = (data: any): any => ({ data, auth: { uid: "me", token: { role: "customer", tenantId: "t" } } });
 const P = (n: string) => `t/vehicles/v1/cover.${n}.jpg`;
 beforeEach(() => {
-  h.rows.clear(); h.storageDeleted.length = 0; h.deleteAttempts.length = 0; h.storageFail = false; h.objectMissing = false;
+  h.rows.clear(); h.rows.set("customers/me", { authUid: "me", tenantId: "t", deletedAt: null }); h.storageDeleted.length = 0; h.deleteAttempts.length = 0; h.storageFail = false; h.objectMissing = false;
   h.rows.set("vehicles/v1", { ownerId: "me", tenantId: "t", photoUrl: P("old"), photoProtocol: { cover: 1 }, pendingPhoto: { cover: { path: P("new") } } });
 });
 describe("publishVehiclePhoto photo protocol", () => {

@@ -16,8 +16,8 @@ const PAGE = 40;
 const FILTERS: readonly (readonly [RecordFilter, string])[] = [["all", "All"], ["app", "On the app"], ["walkin", "Walk-ins"], ["novisit", "No visits"]];
 const lineOf = (n: number) => `${n} record${n === 1 ? "" : "s"}`;
 
-export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBack }: {
-  data: Records; today: string; onBack: () => void; onCheck: (p: Pick) => Promise<RemovalPlan>; onRemove: (p: Pick, key: string) => Promise<unknown>; onBringBack: (removalId: string) => Promise<unknown>;
+export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBack, onSeparate }: {
+  data: Records; today: string; onBack: () => void; onCheck: (p: Pick) => Promise<RemovalPlan>; onRemove: (p: Pick, key: string) => Promise<unknown>; onBringBack: (removalId: string) => Promise<unknown>; onSeparate: (joinId: string) => Promise<unknown>;
 }) {
   const [filter, setFilter] = useState<RecordFilter>("all");
   const [search, setSearch] = useState("");
@@ -68,6 +68,11 @@ export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBac
         </Rows>
       ) : <Note title="Nobody found">Try fewer letters or another filter.</Note>}
       {rows.length > limit ? <button type="button" className="of-more" onClick={() => setLimit((n) => n + PAGE)}>{`Show ${Math.min(rows.length - limit, PAGE)} more`}</button> : null}
+      {data.joins?.length ? (
+        <Sec title="Joined before">
+          <Rows>{data.joins.map((j) => <Row key={j.id} title={j.names.join(" and ")} sub={formatDate(j.at)} end="Take apart" onPress={() => { if (!busy) void run(() => onSeparate(j.id), "They are two customers again."); }} />)}</Rows>
+        </Sec>
+      ) : null}
       {data.removals.length ? (
         <Sec title="Removed before">
           <Rows>{data.removals.map((r) => <Row key={r.id} title={r.names.join(", ")} sub={`${formatDate(r.at)}, ${lineOf(r.records)}`} {...(r.state === "restored" ? { end: "Back in the list", tone: "plain" as const } : { end: "Bring back", onPress: () => { if (!busy) void run(() => onBringBack(r.id), "Brought back."); } })} />)}</Rows>

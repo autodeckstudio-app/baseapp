@@ -49,7 +49,6 @@ every ZZ-QA suite below. Browser results: see `run-results.md`.
 | D Quote | Zero, negative and over-limit quote lines refused | yes, emulator | Pass |
 | D Quote | Staff sets the price verbally, work starts, cash for exactly that amount | yes, emulator | Pass |
 | D Quote | Price change after approval refused; cancel before quote, after quote sent; declined quote closes | yes, existing suite | Pass (quote-on-request-walkin) |
-| D Quote | Phone-only walk-in cannot get a sign-up code until staff save an email | yes, emulator | Pass (current rule, see QA-08) |
 | D Quote | Walk-in saved with email signs in later and sees the same job and price | yes, emulator | Pass |
 | D Quote | Offline or slow network | no | Not run (gap G6) |
 | E Roles | Read matrix: 14 documents x 6 roles (customer A, customer B, staff, other studio's staff, admin, signed out) | yes, emulator | Pass (84 cases) |

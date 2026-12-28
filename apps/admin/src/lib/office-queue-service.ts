@@ -10,6 +10,8 @@ export type OfficeQueue = {
   listingsToApprove: number;
   /** Cars whose 60 days on sale are over. */
   listingsOver: number;
+  /** Customers saved twice, with the same email or mobile. */
+  savedTwice: number;
   buyerInterest: number;
   rescheduleRequests: number;
   quoteRequests: number;
@@ -48,7 +50,7 @@ export type OfficeQueue = {
   protectionVehicleIds: string[];
 };
 
-const WORDS: Partial<Record<string, string>> = { listingsToApprove: "Cars to sell", listingsOver: "Cars to sell", staffAsks: "Team requests", buyerInterest: "Buyers", rescheduleRequests: "Time changes", quoteRequests: "Price requests", carsToList: "New car names", ordersToDo: "Orders", stockLow: "Stock", customersToTell: "Customers to tell", visitPricesToWrite: "Visit prices", visitPricesUnanswered: "Visit prices", quotesToBook: "Prices agreed", accountsLeaving: "Accounts leaving", pickupRequests: "Pickups", storeOrdersToPack: "Store orders", clubPaymentsWaiting: "Club payments", lowReviewsUnanswered: "Low ratings", staffDocuments: "Staff documents", refundsSecondAdmin: "Refunds", serviceRefunds: "Refunds", noShowsToResolve: "Missed bookings", protectionsToCheck: "Protections" };
+const WORDS: Partial<Record<string, string>> = { listingsToApprove: "Cars to sell", listingsOver: "Cars to sell", savedTwice: "Customers saved twice", staffAsks: "Team requests", buyerInterest: "Buyers", rescheduleRequests: "Time changes", quoteRequests: "Price requests", carsToList: "New car names", ordersToDo: "Orders", stockLow: "Stock", customersToTell: "Customers to tell", visitPricesToWrite: "Visit prices", visitPricesUnanswered: "Visit prices", quotesToBook: "Prices agreed", accountsLeaving: "Accounts leaving", pickupRequests: "Pickups", storeOrdersToPack: "Store orders", clubPaymentsWaiting: "Club payments", lowReviewsUnanswered: "Low ratings", staffDocuments: "Staff documents", refundsSecondAdmin: "Refunds", serviceRefunds: "Refunds", noShowsToResolve: "Missed bookings", protectionsToCheck: "Protections" };
 export const QUEUE_NAMES: readonly string[] = ["Customer requests", ...Object.values(WORDS).filter((w): w is string => !!w)];
 export const queueMissed = (q: OfficeQueue): string[] => [...new Set((q.failed ?? []).map((k) => WORDS[k] ?? "Customer requests"))];
 

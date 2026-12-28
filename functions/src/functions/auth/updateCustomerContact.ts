@@ -64,7 +64,7 @@ export const updateCustomerContact = onCall({ region: "asia-south1" , enforceApp
   });
   if (outcome.updated) {
     const fresh = (await ref.get()).data() as Customer | undefined;
-    if (fresh) await flagCustomerContact(db as never, { id: fresh.id, tenantId: fresh.tenantId, email: fresh.email ?? null, phone: fresh.phone });
+    if (fresh) await flagCustomerContact(db, { id: fresh.id, tenantId: fresh.tenantId, email: fresh.email ?? null });
   }
   return outcome;
 });

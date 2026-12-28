@@ -11,12 +11,12 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { writeAuditLog } from "../../middleware/audit.js";
 import { markAppCustomers } from "../../lib/app-customers.js";
 import { findTestRecords, planOf, putBack, removeRecords } from "../../lib/test-records.js";
-import { getCustomerRecordsSchema, removeTestRecordsSchema, restoreTestRecordsSchema, type CustomerRecord, type Removal, type RemovalPlan, type VisitRecord } from "../../schemas/test-data.js";
+import { getCustomerRecordsSchema, removeTestRecordsSchema, restoreTestRecordsSchema, type CustomerRecord, type JoinedRecord, type Removal, type RemovalPlan, type VisitRecord } from "../../schemas/test-data.js";
 
 const options = { region: "asia-south1", enforceAppCheck: shouldEnforceAppCheck(), timeoutSeconds: 300, memory: "512MiB" } as const;
 const group = <T>(rows: T[], by: (r: T) => string | null | undefined) => { const m = new Map<string, T[]>(); for (const r of rows) { const k = by(r); if (k) m.set(k, [...(m.get(k) ?? []), r]); } return m; };
 
-export const getCustomerRecords = onCall(options, async (request): Promise<{ customers: CustomerRecord[]; removals: Removal[] }> => {
+export const getCustomerRecords = onCall(options, async (request): Promise<{ customers: CustomerRecord[]; removals: Removal[]; joins: JoinedRecord[] }> => {
   const user = extractUser(request);
   assertRole(user, "admin");
   validate(getCustomerRecordsSchema, request.data ?? {});
@@ -24,7 +24,7 @@ export const getCustomerRecords = onCall(options, async (request): Promise<{ cus
   const db = getFirestore(), tenantId = user.claims.tenantId;
   await markAppCustomers(db);
   const all = async <T>(name: string, ...fields: string[]) => (await db.collection(name).where("tenantId", "==", tenantId).select(...fields).get()).docs.map((d: QueryDocumentSnapshot) => recordOf<T>(d));
-  const [customers, vehicles, bookings, jobs, payments, invoices, services, team, removals] = await Promise.all([
+  const [customers, vehicles, bookings, jobs, payments, invoices, services, team, removals, joins] = await Promise.all([
     all<Customer>(COLLECTIONS.customers(), "name", "phone", "email", "authUid", "appSince", "createdAt", "deletedAt"),
     all<Vehicle>(COLLECTIONS.vehicles(), "ownerId", "make", "model", "registrationNumber", "deletedAt"),
     all<Booking>(COLLECTIONS.bookings(), "customerId", "serviceId", "lines", "vehicleSnapshot", "vehicleId", "scheduledDate", "status"),
@@ -34,6 +34,7 @@ export const getCustomerRecords = onCall(options, async (request): Promise<{ cus
     all<{ id: string; name: string }>(COLLECTIONS.services(), "name"),
     all<{ id: string; authUid?: string }>(COLLECTIONS.employees(), "authUid"),
     db.collection(COLLECTIONS.cleanupSnapshots()).where("kind", "==", "test_removal").get(),
+    db.collection(COLLECTIONS.cleanupSnapshots()).where("kind", "==", "customer_join").get(),
   ]);
   const serviceName = new Map(services.map((s) => [s.id, s.name])), cars = new Map(vehicles.map((v) => [v.id, v]));
   const carWords = (v: { make?: string | null; model?: string | null; registrationNumber?: string | null } | undefined) => [vehicleSnapshotLabel(v ? { make: v.make ?? null, model: v.model ?? null } : null), v?.registrationNumber].filter(Boolean).join(", ");
@@ -59,6 +60,7 @@ export const getCustomerRecords = onCall(options, async (request): Promise<{ cus
       cars: (owned.get(c.id) ?? []).map(carWords).filter(Boolean), visits: (visits.get(c.id) ?? []).map((x) => x.v).sort((a, b) => b.date.localeCompare(a.date)),
       ...sums(paidBy.person.get(c.id) ?? []), bills: billBy.person.get(c.id)?.length ?? 0,
     })).sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
+    joins: joins.docs.filter((d) => d.get("tenantId") === tenantId && d.get("state") === "joined").map((d) => ({ id: d.id, at: String(d.get("createdAt")), names: d.get("names") as string[] })).sort((a, b) => b.at.localeCompare(a.at)),
     removals: removals.docs.filter((d) => d.get("tenantId") === tenantId).map((d) => ({ id: d.id, at: String(d.get("createdAt")), names: d.get("names") as string[], records: Number(d.get("records")), state: d.get("state") as Removal["state"] })).sort((a, b) => b.at.localeCompare(a.at)),
   };
 });

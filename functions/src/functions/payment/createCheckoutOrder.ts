@@ -9,6 +9,7 @@ import { enforceRateLimit, subjectFrom } from "../../middleware/rateLimit.js";
 import { createCheckoutOrderSchema } from "../../schemas/payment.js";
 import { createRazorpayOrder, findRazorpayOrderByReceipt } from "../../lib/razorpay-checkout.js";
 import { obtainCheckoutOrder, CheckoutOrderError } from "../../lib/checkout-order.js";
+import { ownCustomerId } from "../../lib/customer-identity.js";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 
 // Step 1 of Standard Checkout: the customer opens checkout for their own pending payment.
@@ -25,7 +26,9 @@ export const createCheckoutOrder = onCall({ region: "asia-south1", secrets: ["RA
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Payment not found.");
   const payment = snap.data() as Payment;
-  if (payment.customerId !== user.uid || payment.tenantId !== user.claims.tenantId) throw new HttpsError("permission-denied", "Cannot pay for this.");
+  // A record made at the counter keeps its own id after they sign in, so it is not the sign-in id.
+  const customerId = await ownCustomerId(getFirestore(), COLLECTIONS.customers(), user);
+  if (payment.customerId !== customerId || payment.tenantId !== user.claims.tenantId) throw new HttpsError("permission-denied", "Cannot pay for this.");
   if (payment.status !== "pending" && payment.status !== "processing") throw new HttpsError("failed-precondition", "This payment is already closed.");
 
   if (payment.bookingId) await assertBookedTimeOpen(getFirestore(), payment.bookingId, undefined, payment.method);
@@ -37,7 +40,7 @@ export const createCheckoutOrder = onCall({ region: "asia-south1", secrets: ["RA
   if (payment.targetType === "gift") {
     await getFirestore().runTransaction(async tx => {
       const cur = (await tx.get(ref)).data() as Payment;
-      if (cur.customerId !== user.uid || cur.tenantId !== user.claims.tenantId || cur.targetType !== payment.targetType || cur.status !== "pending" || cur.razorpayPaymentLinkId || (cur.linkCreateLeaseId && cur.linkCreateLeaseId !== `${payment.targetType}-standard-checkout`)) throw new HttpsError("failed-precondition", "This payment has another checkout in progress. Complete it there or contact the studio.");
+      if (cur.customerId !== customerId || cur.tenantId !== user.claims.tenantId || cur.targetType !== payment.targetType || cur.status !== "pending" || cur.razorpayPaymentLinkId || (cur.linkCreateLeaseId && cur.linkCreateLeaseId !== `${payment.targetType}-standard-checkout`)) throw new HttpsError("failed-precondition", "This payment has another checkout in progress. Complete it there or contact the studio.");
       tx.update(ref, { linkCreateLeaseId: `${payment.targetType}-standard-checkout`, updatedAt: new Date().toISOString() });
     });
   }

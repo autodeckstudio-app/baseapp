@@ -63,12 +63,10 @@ export default function GarageScreen() {
   const tenantId = auth.status === "ready" ? auth.claims.tenantId : null;
   // Truthful owner states: no owner key is never reported as a connectivity
   // problem, and no cause is ruled out either. "error" = resolution failed,
-  // state UNKNOWN (never show empty); "claim-required" = a claim really is
-  // pending; "absent" for a customer = no profile found (setup/recovery
+  // state UNKNOWN (never show empty); "absent" for a customer = no profile found (setup/recovery
   // needed, nothing is linking in the background). Staff with a founded
   // absent resolution read their own legacy uid-keyed records instead.
   const ownerUnknown = auth.status === "ready" && !owner && auth.customerDocResolution === "error";
-  const ownerLinking = auth.status === "ready" && !owner && auth.customerDocResolution === "claim-required";
   const ownerNoProfile = auth.status === "ready" && !owner && auth.customerDocResolution === "absent" && auth.claims.role === "customer";
   const ownerMissing = auth.status === "ready" && !owner;
   const ownerKey=JSON.stringify([uid,tenantId,auth.status==='ready'?auth.user.uid:null]);const ownerRef=useRef(ownerKey);ownerRef.current=ownerKey;const archiveLock=useRef(false),archiveGeneration=useRef(0);
@@ -172,10 +170,9 @@ export default function GarageScreen() {
       other={list.length > 1 ? { label: "Change car", icon: "swap", onPress: () => setPicking(true), testID: "car-change" } : { label: "Add a car", icon: "plus", onPress: addCar, testID: "garage-add" }} /> } : { header: <ObjectHeader object="garage" title="My cars" /> })}>
       <View style={{ gap: metrics.tabGap }}>
       {ownerUnknown ? <Notice title="Couldn't confirm your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
-      {ownerLinking ? <Notice title="Your profile is waiting to be claimed" body="Claim it to see your cars, bookings and bills here." action={<Button label="Claim your profile" onPress={() => router.push("/(auth)/claim")} />} /> : null}
       {ownerNoProfile ? <Notice title="We couldn't find your profile" body="Try again in a moment." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
       {error ? <Notice title="Can't load your cars" body="Check your connection and try again." action={<Button icon="refresh" label="Try again" onPress={() => { setError(false); setVehicles(null); setRetryTick((t) => t + 1); }} />} /> : null}
-      {list.length === 0 && !error && !ownerUnknown && !ownerLinking && !ownerNoProfile ? (
+      {list.length === 0 && !error && !ownerUnknown && !ownerNoProfile ? (
         <StatePanel icon="garage" title="No cars yet" body="Add your car once. Bookings, bills and papers attach to it from then on." action={<Button label="Add a car" onPress={addCar} testID="garage-add" />} />
       ) : car ? (
         <MyCarsView sub={carSub(car)} car={[name, formatPlate(car.registrationNumber)].filter(Boolean).join(", ")} card={eWarrantyCards({ warranties: covers, declared: [] })[0] ?? null} gutter={gutter} visits={own.filter((j) => finishedAt(j)).length} papers={paperRows(carPapers)}

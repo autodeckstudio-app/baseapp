@@ -16,6 +16,8 @@ export interface Customer {
   };
   /** When they first signed in to the app themselves. null: added by the team and never signed in. Missing: not checked yet. */
   appSince?: string | null;
+  /** Records Office said are other people, though they share an email or mobile. */
+  notSameAs?: string[];
   createdAt: string;
   updatedAt: string;
   /** Storage path of the driving licence photo (private to the customer and studio staff). */
