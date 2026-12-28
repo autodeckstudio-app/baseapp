@@ -1,56 +1,56 @@
 ---
 import Page from "../../layouts/Page.astro";
-import Icon from "../../components/Icon.astro";
-import CarField from "../../components/CarField.astro";
+import BookButton from "../../components/BookButton.astro";
+import Clip from "../../components/Clip.astro";
+import Compare from "../../components/Compare.astro";
+import Option from "../../components/Option.astro";
+import JobCard from "../../components/JobCard.astro";
+import Photo from "../../components/Photo.astro";
 import { APP, SITE } from "../../data/studio";
-import { SERVICE_PAGES } from "../../data/service-pages";
+import { jobOf } from "../../data/real-work";
+import { SERVICE_PAGES, kindsOf, pagesOf } from "../../data/service-pages";
 import { bookPath } from "../../lib/links";
-import { closeUp } from "../../lib/pictures";
-import { SERVICE_SHOTS } from "../../data/real-work";
 import { SERVICE_WORDS, kindFits } from "../../../../../packages/core/src/service-words";
 import { SERVICE_GUIDES } from "../../../../../packages/core/src/service-guides";
 export function getStaticPaths() { return SERVICE_PAGES.map((page) => ({ params: { slug: page.slug }, props: { page } })); }
 const { page } = Astro.props;
-const guide = SERVICE_GUIDES[page.home], url = `${SITE}/services/${page.slug}`, kinds = page.kinds.filter((k) => k !== "other");
+const guide = SERVICE_GUIDES[page.home], url = `${SITE}/services/${page.slug}`, kinds = kindsOf(page), app = bookPath(page.slug);
 const description = `${page.title} in Ahmedabad. ${page.summary} Choices, starting prices and after care.`;
 const schema = [
   { "@context": "https://schema.org", "@type": "Service", name: page.title, serviceType: page.title, description: page.line, url, areaServed: { "@type": "City", name: "Ahmedabad" }, provider: { "@type": "AutoRepair", name: "AutoDeck", url: SITE }, hasOfferCatalog: { "@type": "OfferCatalog", name: page.title, itemListElement: kinds.map((k) => ({ "@type": "Service", name: SERVICE_WORDS[k].name, description: SERVICE_WORDS[k].why })) } },
   { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Services", `${SITE}/services`], [page.title, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
   { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: guide.questions.map((q) => ({ "@type": "Question", name: q.ask, acceptedAnswer: { "@type": "Answer", text: q.answer } })) },
 ];
-const paint = page.slug === "modifications", next = SERVICE_PAGES.filter((p) => p !== page), shot = SERVICE_SHOTS[page.slug];
+const four = pagesOf("Protect"), protects = page.area === "Protect", next = SERVICE_PAGES[(SERVICE_PAGES.indexOf(page) + 1) % SERVICE_PAGES.length]!, seen = page.steps.filter((s) => s.shot);
 ---
-<Page title={`${page.title} in Ahmedabad, AutoDeck`} description={description} bookPath={bookPath(page.slug)} schema={schema}>
-  <section class="scene">
-    <img class="scene-picture" src={closeUp("creta-red", page.picture)} alt="" width="780" height="700" fetchpriority="high" data-my-part={page.picture} />
-    <div class="wide scene-words">
-      <a class="back" href="/services"><Icon name="back" size={18} />Services</a>
-      <h1>{page.title}</h1>
-      <p class="lead">{page.line}</p>
-      <CarField colours={paint} />
-    </div>
-  </section>
-  <div class="floor">
-    <div class="wide service">
-      <section aria-labelledby="choices"><h2 id="choices">Your choices</h2>
-        <div class="kinds" data-kinds>
-          {kinds.map((k) => (
-            <details class="panel kind" id={k} data-kind={k} open={kinds.length === 1}>
-              <summary><span><strong>{SERVICE_WORDS[k].name}</strong><small>{SERVICE_WORDS[k].why}</small></span><b data-starts={k}></b><i class="fold" aria-hidden="true"></i></summary>
-              <dl class="fits"><div><dt>Good for</dt><dd>{kindFits(k).yes}</dd></div><div><dt>Not for</dt><dd>{kindFits(k).no}</dd></div></dl>
-              <ul class="products" data-products></ul>
-              <a class="line ask" data-app={bookPath(page.slug)} href={APP + bookPath(page.slug)} data-ask><span><strong>See it for your car</strong><small>Exact price and times, in the app</small></span><Icon name="proceed" size={18} /></a>
-            </details>
-          ))}
-        </div>
-      </section>
-      <div class="service-side">
-        {shot && <a class="panel here" href={`/work#${shot.job}`}><img src={`/pictures/real/${shot.file}.webp`} alt={shot.alt} width="900" height="700" loading="lazy" style={`object-position:${shot.at}`} /><span><strong>Photographed here</strong><small>{shot.note}</small></span><Icon name="proceed" size={18} /></a>}
-        <section class="panel" aria-labelledby="care"><h2 id="care">After care</h2><ul class="care">{guide.care.map((c) => <li><Icon name="check" size={18} />{c}</li>)}</ul></section>
-        <section class="panel" aria-labelledby="questions"><h2 id="questions">Questions</h2>{guide.questions.map((q) => <details class="ask-row"><summary>{q.ask}<i class="fold" aria-hidden="true"></i></summary><p>{q.answer}</p></details>)}</section>
-      </div>
-      <nav class="next" aria-label="Other services">{next.map((p) => <a href={`/services/${p.slug}`}>{p.name}</a>)}</nav>
-    </div>
-  </div>
+<Page title={`${page.title} in Ahmedabad, AutoDeck`} description={description} bookPath={app} schema={schema}>
+  <section class="svchero"><Photo file={page.photo.file} alt={page.photo.alt} at={page.photo.at} first />
+    <div class="wrap"><h1>{page.title}</h1><p>{page.headline}. {page.line}</p><BookButton path={app} /></div></section>
+  {protects && <nav class="wrap tabs" aria-label="Protection">{four.map((p) => <a href={`/services/${p.slug}`} aria-current={p === page ? "page" : undefined}>{p.name}</a>)}</nav>}
+
+  <section class="wrap block pair"><div><h2>Your choices</h2>{page.time && <p>{page.time}</p>}</div>
+    <div class="kinds" data-kinds>
+      {kinds.map((k, i) => (
+        <details class="kind" id={k} data-kind={k} open={i === 0}>
+          <summary class="opt"><span class="what"><h3>{SERVICE_WORDS[k].name}</h3><p>{SERVICE_WORDS[k].why}</p></span><b data-starts={k}></b><i class="fold" aria-hidden="true"></i></summary>
+          <div class="kind-in">
+            {page.asks?.map((a) => <Option {...a} href={APP + app} app={app} />)}
+            <div data-products></div>
+            <a class="opt" data-app={app} href={APP + app} data-ask><span class="what"><h3>See it for your car</h3><p>Exact price and times, in the app</p></span><span class="go">Open</span></a>
+            <dl class="fits"><div><dt>Good for</dt><dd>{kindFits(k).yes}</dd></div><div><dt>Not for</dt><dd>{kindFits(k).no}</dd></div></dl>
+          </div>
+        </details>
+      ))}
+    </div></section>
+
+  <section class:list={["wrap block goes", { bare: !seen.length }]}>
+    {!!seen.length && <div class="see">{seen.map((s) => (s.shot!.startsWith("door-") ? <Clip file={s.shot!} alt={s.name} /> : <Photo file={s.shot!} alt={s.name} />))}</div>}
+    <div><h2>How it goes</h2><ol class="steps">{page.steps.map((s) => <li><h3>{s.name}</h3><p>{s.line}</p></li>)}</ol></div></section>
+
+  {protects && <section class="wrap block"><h2>Next to the other three</h2><Compare on={page.name} /></section>}
+  {page.job && <section class="wrap block one"><h2>From our studio</h2><JobCard job={jobOf(page.job)} /></section>}
+  <section class="wrap block pair"><h2>After care</h2><ul class="care">{guide.care.map((c) => <li>{c}</li>)}</ul></section>
+  <section class="wrap block pair"><h2>Questions</h2><div class="faq">{guide.questions.map((q) => <details><summary>{q.ask}</summary><p>{q.answer}</p></details>)}</div></section>
+  <a class="next" href={`/services/${next.slug}`}><Photo file={next.photo.file} at={next.photo.at} /><span class="wrap"><b>{next.name}</b>{next.line}</span></a>
   <script>import "../../scripts/services";</script>
 </Page>

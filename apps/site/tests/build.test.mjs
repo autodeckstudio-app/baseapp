@@ -63,10 +63,10 @@ test("light enough for a phone on 4G", () => {
   assert(scripts < 110, `scripts ${scripts} KB`);
   for (const f of files.filter((x) => /\.webp$/.test(x))) assert(kb(f) < 140, `${f} ${kb(f)} KB`);
 });
-test("all cars have every picture the pages ask for", () => {
+test("every car has its picture in every paint", () => {
   const looks = [...text(at("../../packages/core/src/car-shapes.ts")).match(/CAR_SHAPES = \[(.+)\]/)[1].matchAll(/"(\w+)"/g)].flatMap((s) => [...text(at("../../packages/core/src/car-colours.ts")).match(/CAR_PAINTS = \[(.+)\]/)[1].matchAll(/"(\w+)"/g)].map((p) => `${s[1]}-${p[1]}`));
   assert.equal(looks.length, 90);
-  for (const l of looks) for (const p of [`wide/${l}`, `wide/${l}-dark`, `cars/${l}-hero`, `cars/${l}-hero-dark`, `side/${l}-side`, `parts/${l}-front`, `parts/${l}-paint`, `parts/${l}-glass`, `parts/${l}-wheel`]) assert(existsSync(at(`dist/pictures/${p}.webp`)), p);
+  for (const l of looks) assert(existsSync(at(`dist/pictures/side/${l}-side.webp`)), l);
 });
 test("words stay plain: no emoji and no symbol arrows", () => {
   const banned = /[\p{Emoji_Presentation}\p{Extended_Pictographic}\u{FE0E}\u{FE0F}\u{2190}-\u{21FF}\u{2300}-\u{23FF}\u{2B00}-\u{2BFF}\u{2700}-\u{27BF}]/u;

@@ -1,141 +1,76 @@
 ---
 import Page from "../layouts/Page.astro";
-import Icon from "../components/Icon.astro";
-import CarField from "../components/CarField.astro";
-import BeforeNow from "../components/BeforeNow.astro";
-import Clip from "../components/Clip.astro";
-import { DOOR } from "../data/real-work";
-import { CITY_WEAR } from "../data/city";
-import { APP, CITY, MAPS, PHONE, PHONE_TEXT, STREET, whatsapp } from "../data/studio";
-import { PARTS } from "../data/car-parts";
-import { SERVICE_PAGES, kindLink } from "../data/service-pages";
-import { VISIT_STEPS } from "../data/visit-steps";
+import Option from "../components/Option.astro";
+import Photo from "../components/Photo.astro";
+import DoorClips from "../components/DoorClips.astro";
+import Building from "../components/Building.astro";
+import VisitPhone from "../components/VisitPhone.astro";
+import FindUs from "../components/FindUs.astro";
+import BookButton from "../components/BookButton.astro";
+import { AREAS, AREA_LINES, kindsOf, pagesOf } from "../data/service-pages";
+import { jobOf } from "../data/real-work";
+import { SEEN_CARS } from "../data/seen-cars";
+import { servicesPath } from "../lib/links";
+import { CAR_PAINTS } from "../../../../packages/core/src/car-colours";
+import { PAINT_HEX } from "../../../../packages/core/src/car-additions";
 import { SERVICE_WORDS } from "../../../../packages/core/src/service-words";
-import { closeUp, studioPicture, WIDE } from "../lib/pictures";
-const look = "creta-red" as const;
-// Where each door is on the studio's own front, in percent of the picture.
-const doors = [
-  { key: "garage", sign: "Garage", name: "Repair", way: "Down on the left", x: 11, y: 54 },
-  { key: "studio", sign: "Studio", name: "Film, coating, detailing", way: "Up the ramp, through the glass doors", x: 40.5, y: 33 },
-  { key: "store", sign: "Store", name: "Store", way: "On the right, beside the doors", x: 61, y: 33 },
-  { key: "wash", sign: "Wash", name: "Washing", way: "Down on the right", x: 79, y: 54 },
-];
-const page = (slug: string) => SERVICE_PAGES.find((p) => p.slug === slug)!;
-// Three rooms, in the order you meet them from the street.
-const rooms = [
-  { name: "The studio", way: "Up the ramp", picture: "wall", alt: "The tool wall in the studio, lit orange", pages: ["ceramic-coating", "paint-protection-coating", "sprayed-film", "paint-protection", "detailing", "modifications"].map(page) },
-  { name: "The wash bays", way: "Down on the right", picture: "foam", alt: "A Mercedes in foam under the AutoDeck sign", pages: ["washing"].map(page) },
-  { name: "The garage", way: "Down on the left", picture: "garage", at: "40% 50%", alt: "The garage at night, its sign lit, a Mercedes and a Kia inside", pages: ["garage"].map(page) },
-];
+import { LOGO_HORIZONTAL_ON_DARK_SVG } from "../../../../packages/ui/src/theme/logo";
+// What each strip shows, and how far to slide its photo so the subject stays in view while it is narrow.
+const strips = { Protect: ["porsche-out", "0px"], Detail: ["cabin", "70px"], Wash: ["wash", "-40px"], Repair: ["air-new", "-130px"], Modify: ["wrap", "0px"] } as const;
+const cars = SEEN_CARS.filter((c) => c.year !== 2022), work = ["carbon", "calipers", "wash", "ceramic", "service", "ertiga", "roof"].map(jobOf);
 ---
 <Page title="AutoDeck, car care studio in Ahmedabad" description="A car studio and garage in Ahmedabad for paint film, ceramic coating, detailing, washing and repair. See real work, real prices, and book in the app.">
+  <link slot="head" rel="preload" as="image" href="/pictures/real/open.webp" media="(min-width: 800px) and (min-aspect-ratio: 1/1)" />
+  <link slot="head" rel="preload" as="image" href="/pictures/real/open-m.webp" media="(max-width: 799.9px), (max-aspect-ratio: 1/1)" />
 
-  <section class="welcome" aria-labelledby="home-title">
-    <div class="welcome-photo"><BeforeNow lead /></div>
-    <div class="wide welcome-words">
-      <div><h1 id="home-title">The studio your car would choose</h1><p class="lead">Film, coating, detailing, washing and repair, in one building in Ahmedabad.</p></div>
-      <div class="welcome-go"><a class="button light" href="#need">What does my car need?</a><a class="quiet" href="/work">See our work</a></div>
+  <section class="open" data-open data-tone="night">
+    <picture><source media="(max-width: 799.9px), (max-aspect-ratio: 1/1)" srcset="/pictures/real/open-m.webp" /><img src="/pictures/real/open.webp" alt="Headlight and glossy black paint of a car, seen close up" width="2130" height="1200" fetchpriority="high" /></picture>
+    <div class="say">
+      <div class="open-logo" role="img" aria-label="AutoDeck" set:html={LOGO_HORIZONTAL_ON_DARK_SVG} />
+      <h1>The studio your car would choose</h1><p>Protection, detailing, washing, repair and modifications in Ahmedabad.</p>
+      <div class="acts"><BookButton /><span data-open-now></span></div>
     </div>
+    <script>import "../scripts/opening";</script>
   </section>
 
-  <div class="floor">
-    <section class="wide" aria-labelledby="roof-title">
-      <div class="title-row"><h2 id="roof-title">All under one roof</h2><p>Paint, cabin and engine. One visit, one record, no driving between shops.</p></div>
-      <div class="rooms">
-        {rooms.map((r, i) => <section class:list={["panel", "room", { first: i === 0 }]} aria-label={r.name}>
-          <div class="room-photo"><img src={`/pictures/real/${r.picture}.webp`} alt={r.alt} width="900" height="800" loading="lazy" style={r.at && `object-position:${r.at}`} /><div><h3>{r.name}</h3><small>{r.way}</small></div></div>
-          <ul>{r.pages.map((p) => <li><a class="line" href={`/services/${p.slug}`}><span><strong>{p.name}</strong><small>{p.headline}</small></span><b data-starts={p.kinds.join(" ")}></b><Icon name="proceed" size={18} /></a></li>)}</ul>
-        </section>)}
-      </div>
-    </section>
-  </div>
-
-  <section class="night" aria-labelledby="door-title">
-    <div class="wide">
-      <div class="title-row"><div><h2 id="door-title">Watch the scratches leave</h2><p class="lead">One black Creta, before its ceramic coating. Filmed in our studio.</p></div><a class="quiet" href="/work">More real cars</a></div>
-      <ol class="door-film">{DOOR.map((d) => <li><Clip file={d.file} alt={d.alt} /><span>{d.note}</span></li>)}</ol>
+  <section class="wrap choose" id="need" data-tone="graphite">
+    <h2>What does your <span data-car-word>car</span> need?</h2>
+    <div class="cars">
+      <div class="chips" role="group" aria-label="Which car is yours?">{cars.map((c) => <button type="button" data-make={c.make} data-model={c.model} data-year={c.year} aria-pressed="false">{c.model}</button>)}<button type="button" data-pick-car aria-haspopup="dialog">Another car</button></div>
+      <div class="mine"><img src="/pictures/side/creta-white-side.webp" alt="" width="420" height="150" data-my-side />
+        <div class="dots" role="group" aria-label="Colour">{CAR_PAINTS.map((p) => <button type="button" data-paint={p} aria-label={p[0]!.toUpperCase() + p.slice(1)} aria-pressed="false" style={`--k:${PAINT_HEX[p]}`}></button>)}</div></div>
     </div>
-  </section>
-
-  <div class="floor flat">
-    <section class="wide city" aria-labelledby="city-title">
-      <figure><img src="/pictures/real/scratches.webp" alt="Fine scratches on black paint under the studio lights" width="900" height="776" loading="lazy" /><figcaption>Fine scratches, seen under our lights. Dust and dry cloths make these.</figcaption></figure>
-      <div><h2 id="city-title">Ahmedabad is hard on paint</h2>
-        <ul>{CITY_WEAR.map((c, i) => <li><details name="city" open={i === 1}><summary><strong>{c.name}</strong><i class="fold" aria-hidden="true"></i></summary><p>{c.does}</p><a class="line" href={c.href}><span><small>What helps</small>{c.helps}</span><Icon name="proceed" size={18} /></a></details></li>)}</ul>
-        <a class="quiet dark" href="/guides">Read our short guides</a>
-      </div>
-    </section>
-  </div>
-
-  <section class="studio" id="need" data-studio aria-labelledby="need-title">
-    <div class="set" data-set>
-      <picture><source media={WIDE} srcset={studioPicture(look, true, true)} data-dark-wide /><img class="dark" src={studioPicture(look, false, true)} alt="" loading="lazy" data-dark /></picture>
-      <picture><source media={WIDE} srcset={studioPicture(look, true)} data-lit-wide /><img class="lit" src={studioPicture(look, false)} alt="Your car in the AutoDeck studio" loading="lazy" data-lit /></picture>
-      {PARTS.filter((p) => p.key !== "whole").map((p) => <a class="spot" data-part={p.key} href={kindLink(p.troubles[0]!.kind)} aria-label={`${p.name}: ${p.ask}`}><i></i><span>{p.name}</span></a>)}
-    </div>
-    <div class="wide studio-words">
-      <div><h2 id="need-title">What does your car need?</h2>
-      <p class="lead">Tap the part. See the fix and the price.</p></div>
-      <div class="answers">
-        <div class="part-tabs" role="tablist" aria-label="Parts of the car">
-          {PARTS.map((p) => <button type="button" role="tab" id={`tab-${p.key}`} aria-controls="answer" aria-selected="false" data-part={p.key}>{p.name}</button>)}
+    <div class="need" data-need>
+      {AREAS.map((area, i) => { const list = pagesOf(area), page = list[0]!, app = servicesPath(page.home), href = `/services/${page.slug}`; return (
+        <div class="item">
+          <button type="button" class="pane" style={`grid-column:${i + 1};--x:${strips[area][1]}`} aria-expanded="false" aria-controls={`for-${area}`}><Photo file={strips[area][0]} /><b>{area}</b><small>{AREA_LINES[area]}</small></button>
+          <div class="opts" id={`for-${area}`}><div data-menu-of={area === "Wash" ? "wash" : undefined}>
+            {list.length > 1 ? list.map((p) => <Option name={p.name} line={p.line} href={`/services/${p.slug}`} app={servicesPath(p.home, p.family)} kind={p.kinds[0]} />)
+              : page.asks ? page.asks.map((a) => <Option {...a} href={href} app={app} />)
+              : kindsOf(page).map((k) => <Option name={SERVICE_WORDS[k].name} line={SERVICE_WORDS[k].why} href={`${href}#${k}`} app={app} kind={k} />)}
+          </div></div>
         </div>
-        <div id="answer" class="answer" role="tabpanel" tabindex="-1" data-answer hidden>
-          {PARTS.map((p) => (
-            <ul data-answer-for={p.key} hidden>
-              {p.troubles.map((t) => <li data-kind={t.kind}><a class="line" href={kindLink(t.kind)}><span><strong>{t.notice}</strong><small>{SERVICE_WORDS[t.kind].name}</small></span><b data-starts={t.kind}></b><Icon name="proceed" size={18} /></a></li>)}
-            </ul>
-          ))}
-          <p class="unsure">Not sure? <a href={whatsapp("Hi AutoDeck, I am not sure what my car needs.")} rel="noopener">Send us a photo</a></p>
-        </div>
-      </div>
-      <CarField colours />
+      ); })}
     </div>
   </section>
 
-  <section class="night visit-day" aria-labelledby="day-title" data-day>
-    <div class="wide day">
-      <div class="day-words">
-        <h2 id="day-title">Never wonder how it is going</h2>
-        <ol class="day-steps">
-          {VISIT_STEPS.map((s, i) => <li><button type="button" data-step={i} aria-current={i === 1 ? "step" : undefined}><i></i><span><strong>{s.name}</strong><small>{s.line}</small></span></button></li>)}
-        </ol>
-        <a class="button light" data-app="/" href={APP}>Open the app</a>
-      </div>
-      <div class="phone" role="img" aria-label="Example of the AutoDeck app during a visit">
-        <div class="screen">
-          <img src={closeUp(look, "paint")} alt="" loading="lazy" data-phone-shot />
-          <div class="screen-words"><strong data-phone-title>{VISIT_STEPS[1].screen}</strong><small data-phone-sub>{VISIT_STEPS[1].sub}</small><span class="meter"><i data-phone-meter style={`transform:scaleX(${VISIT_STEPS[1].done / 100})`}></i></span></div>
-          <div class="screen-sheet"><small>Your car</small><strong data-phone-car>Hyundai Creta</strong><span>Ceramic coating</span><span>Photos of the work</span></div>
-        </div>
-      </div>
+  <section class="paint" data-paint-story data-tone="midnight"><div class="pin">
+    <div class="frame"><div class="pics"><Photo file="porsche-in" alt="The Porsche's tail in the sun, with round fine scratches in the blue paint" width={1300} height={1717} /><Photo class="after" file="porsche-out" alt="The same Porsche afterwards, with the AutoDeck sign reflected in smooth blue paint" width={1300} height={1941} /></div><span class="tape in">before</span><span class="tape out">after</span></div>
+    <div class="tell">
+      <div class="t in"><h2>It came in with fine scratches</h2><p>Dusty cloths leave them. You only notice when the sun hits the paint.</p></div>
+      <div class="t out"><h2>Now our sign shows in it</h2><p>The same Porsche Cayman S, after its PPC. Look above the tail light.</p><a class="btn" href="/services/paint-protection-coating">See PPC</a></div>
     </div>
+  </div></section>
+
+  <DoorClips />
+
+  <section class="jobs" data-tone="graphite">
+    <div class="wrap title-row"><h2>Fresh from the studio</h2><a class="line" href="/work">All our work</a></div>
+    <div class="strip" tabindex="0" role="group" aria-label="Recent work">{work.map((j) => { const s = j.shots.at(j.id === "service" ? 1 : 0)!; return <a href={`/work#${j.id}`}><Photo file={s.file} alt={s.alt} /><h3>{j.car}</h3><p>{j.did}</p></a>; })}</div>
   </section>
 
-  <div class="floor flat">
-    <section class="wide pair" aria-labelledby="more-title"><h2 id="more-title">When the work is done</h2>
-      <a class="panel gate-panel" data-app="/membership" href={`${APP}/membership`}><Icon name="club" size={22} /><span><strong>AutoDeck Club</strong><small>Washes for 30 days, on one plan</small></span><Icon name="proceed" size={18} /></a>
-      <a class="panel gate-panel" data-app="/gifts" href={`${APP}/gifts`}><Icon name="gift" size={22} /><span><strong>Gifts</strong><small>Give someone a clean car</small></span><Icon name="proceed" size={18} /></a>
-      <a class="panel gate-panel" href="/shop"><Icon name="bag" size={22} /><span><strong>Store</strong><small data-shelf-line>Scents, clothing, car care and mods</small></span><Icon name="proceed" size={18} /></a>
-      <a class="panel gate-panel" href="/cars"><Icon name="garage" size={22} /><span><strong>Buy and sell cars</strong><small data-cars-line>Every listing is reviewed by the studio</small></span><Icon name="proceed" size={18} /></a>
-    </section>
-
-    <section class="wide door" id="visit" aria-labelledby="visit-title">
-      <h2 id="visit-title">Find the right door</h2>
-      <div class="front">
-        <img src="/pictures/real/day.webp" srcset="/pictures/real/day-s.webp 800w, /pictures/real/day.webp 1400w" sizes="(min-width: 1184px) 1144px, 100vw" alt="The AutoDeck studio from the street in the day, with the garage on the left and the wash bays on the right" width="1400" height="700" loading="lazy" />
-        {doors.map((d) => <button type="button" class="door-sign" style={`left:${d.x}%;top:${d.y}%`} data-door={d.key} aria-pressed="false" aria-label={`${d.name}. ${d.way}`}><i></i><span>{d.sign}</span></button>)}
-      </div>
-      <ul class="door-list">
-        {doors.map((d) => <li><button type="button" data-door={d.key} aria-pressed="false"><strong>{d.name}</strong><small>{d.way}</small></button></li>)}
-      </ul>
-      <div class="panel reach">
-        <div><strong>{STREET}</strong><small>{CITY}</small><small class="open-now" data-open-now></small></div>
-        <ul class="week" aria-label="Opening hours"><li data-hours="week"><span>Monday to Saturday</span><small>10 am to 9 pm</small></li><li data-hours="sunday"><span>Sunday</span><small>10 am to 7 pm</small></li></ul>
-        <div class="reach-go"><a class="button" href={MAPS} rel="noopener">Directions</a><a class="round" href={`tel:${PHONE}`} aria-label={`Call ${PHONE_TEXT}`}><Icon name="call" /></a><a class="round" href={whatsapp("Hi AutoDeck")} rel="noopener" aria-label="WhatsApp the studio"><Icon name="whatsapp" /></a></div>
-      </div>
-    </section>
-  </div>
-  <script>import "../scripts/home";
-  import "../scripts/clips";</script>
+  <VisitPhone />
+  <Building />
+  <FindUs />
+  <script>import "../scripts/home";</script>
 </Page>

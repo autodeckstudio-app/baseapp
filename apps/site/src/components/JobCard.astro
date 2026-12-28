@@ -1,0 +1,10 @@
+---
+import Photo from "./Photo.astro";
+import type { Job } from "../data/real-work";
+interface Props { job: Job; id?: string }
+const { job, id } = Astro.props;
+---
+<article class:list={["job", { two: job.shots.length > 1 }]} id={id}>
+  <div class="shots">{job.shots.map((s) => <figure class="shot"><Photo file={s.file} alt={s.alt} />{s.note && <figcaption class="tape">{s.note}</figcaption>}</figure>)}</div>
+  <a href={job.href}><h3>{job.car}</h3><p>{job.did}</p></a>
+</article>

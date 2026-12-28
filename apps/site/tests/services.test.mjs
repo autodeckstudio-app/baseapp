@@ -21,11 +21,10 @@ test("the questions page tells search engines exactly what it shows", () => {
   assert(faq.mainEntity.length >= 8);
   for (const q of faq.mainEntity) assert(body.includes(q.name) && body.includes(q.acceptedAnswer.text), q.name);
 });
-test("every kind of work has exactly one home, and Home only points at kinds that exist", () => {
+test("every kind of work has exactly one home", () => {
   const pages = text("src/data/service-pages.ts"), kinds = [...pages.matchAll(/kinds: \[([^\]]+)\]/g)].flatMap((m) => [...m[1].matchAll(/"([\w-]+)"/g)].map((x) => x[1]));
   const words = text("../../packages/core/src/service-map.ts").match(/export type ServiceKind =([\s\S]*?);/)[1], every = [...words.matchAll(/"([\w-]+)"/g)].map((m) => m[1]);
   assert.deepEqual([...kinds].sort(), [...every].sort());
-  for (const [, k] of text("src/data/car-parts.ts").matchAll(/kind: "([\w-]+)"/g)) assert(kinds.includes(k), k);
 });
 test("the visit uses the stage names the app uses", () => {
   const steps = [...text("src/data/visit-steps.ts").matchAll(/name: "([^"]+)"/g)].map((m) => m[1]);

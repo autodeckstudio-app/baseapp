@@ -1,5 +1,5 @@
 // The one thin-line icon set (1.5px), each with a filled variant for the open page. The customer app and the website draw from it.
-export type NavIconName = "watch" | "plus" | "swap" | "clock" | "grid" | "layers" | "surface" | "home" | "services" | "bookings" | "garage" | "profile" | "club" | "gift" | "bell" | "bag" | "pin" | "chat" | "wash" | "ceramic" | "tools" | "search" | "check" | "call" | "whatsapp" | "instagram" | "channel" | "directions" | "proceed" | "refresh" | "download" | "share" | "edit" | "delete" | "close" | "history" | "back";
+export type NavIconName = "watch" | "plus" | "swap" | "clock" | "grid" | "layers" | "surface" | "home" | "picture" | "services" | "bookings" | "garage" | "profile" | "club" | "gift" | "bell" | "bag" | "pin" | "chat" | "wash" | "ceramic" | "tools" | "search" | "check" | "call" | "whatsapp" | "instagram" | "channel" | "directions" | "proceed" | "refresh" | "download" | "share" | "edit" | "delete" | "close" | "history" | "back";
 
 // body: the main silhouette (filled when active). detail: strokes drawn on top, in the cut-out colour when filled.
 const ART: Record<NavIconName, { body: string; detail: string }> = {
@@ -19,6 +19,7 @@ const ART: Record<NavIconName, { body: string; detail: string }> = {
   close: {body:'<path d="M6 6l12 12M18 6 6 18"/>',detail:""},
   history: {body:'<path d="M3 5v5h5M3 10a9 9 0 1 1 1.3 7M12 7v6l4 2"/>',detail:""},
   proceed: {body:'<path d="M5 12h14M13 6l6 6-6 6"/>',detail:""},
+  picture: { body: '<rect x="3.5" y="5" width="17" height="14" rx="3"/>', detail: '<path d="M4 16l5-5 4 4 2-2 5 4"/>' },
   home: { body: '<path d="M3.5 10.8 12 3.5l8.5 7.3V19.5a1 1 0 0 1-1 1H15v-5.8H9v5.8H4.5a1 1 0 0 1-1-1z"/>', detail: "" },
   services: { body: '<path d="M14.8 3.5a5.2 5.2 0 0 0-5.3 6.7l-6 6a2.3 2.3 0 0 0 3.3 3.3l6-6a5.2 5.2 0 0 0 6.7-5.3l-3.3 2-2.4-2.4 2-3.3z"/>', detail: '' },
   bookings: { body: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/>', detail: '<path d="M3.5 10h17M8 3v4M16 3v4M9 15.2l2.2 2.2 4-4.2"/>' },

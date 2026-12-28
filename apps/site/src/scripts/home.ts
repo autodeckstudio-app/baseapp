@@ -1,98 +1,44 @@
 import { all, calm, one } from "../lib/dom";
-import { liveCars, liveShelf } from "../lib/live";
-import { lookOf, myCar, onMyCar } from "../lib/my-car";
-import { closeUp, showPicture, studioPicture, WIDE, type CarView } from "../lib/pictures";
-import { CAR_PARTS, CAR_PARTS_WIDE, type CarPart } from "../../../../packages/core/src/car-parts";
-import { shapeOfLook } from "../../../../packages/core/src/car-shapes";
-import { openNow } from "../data/studio";
-import { VISIT_STEPS } from "../data/visit-steps";
+import { liveServices } from "../lib/live";
+import { setMyCar } from "../lib/my-car";
+import { byPrice, productRow } from "../lib/rows";
 
-const studio = one("[data-studio]")!, set = one("[data-set]")!, wide = matchMedia(WIDE);
-const lit = one<HTMLImageElement>("[data-lit]")!, dark = one<HTMLImageElement>("[data-dark]")!;
+// 1. Your car, one tap. The full list of cars is behind "Another car".
+for (const b of all("[data-model]")) b.addEventListener("click", () => setMyCar({ make: b.dataset.make!, model: b.dataset.model!, picked: true, ...(b.dataset.year ? { year: Number(b.dataset.year) } : {}) }));
 
-// 1. The studio. Another car means lights out, the car changes, lights on. Another colour only changes the paint.
-function placeSpots(): void {
-  const shape = shapeOfLook(lookOf(myCar())), at = (wide.matches ? CAR_PARTS_WIDE : CAR_PARTS)[shape];
-  for (const s of all("[data-part].spot")) { const [x, y] = at[s.dataset.part as CarPart]; s.style.left = `${x}%`; s.style.top = `${y}%`; }
+// 2. What it needs. A computer always has one part open; a phone opens the part you touch, right where it is.
+const wide = matchMedia("(min-width: 800px)"), need = one("[data-need]")!, items = all(".item", need);
+let open = -1;
+function show(i: number): void {
+  open = i;
+  for (const [k, item] of items.entries()) { item.classList.toggle("on", k === i); one(".pane", item)!.setAttribute("aria-expanded", String(k === i)); }
+  need.style.setProperty("--columns", items.map((_, k) => (k === i ? "minmax(0,3.6fr)" : "minmax(0,1fr)")).join(" "));
 }
-let turn = 0;
-async function park(newCar: boolean): Promise<void> {
-  const mine = ++turn, look = lookOf(myCar()), src = studioPicture(look, wide.matches), night = studioPicture(look, wide.matches, true);
-  const ready = Promise.all([src, night].map((s) => { const i = new Image(); i.src = s; return i.decode().then(() => true, () => false); }));
-  if (newCar) set.classList.add("off");
-  const [came] = await Promise.all([ready, newCar && !calm() ? new Promise((r) => setTimeout(r, 260)) : null]);
-  if (mine !== turn) return;
-  // No connection: the car that is already here stays, with its lights on.
-  if (!came.every(Boolean)) { set.classList.remove("off"); return; }
-  for (const s of all<HTMLSourceElement>("source", set)) s.remove();
-  if (!newCar && !calm()) {
-    // The old paint stays on top and melts away.
-    const old = lit.cloneNode() as HTMLImageElement;
-    old.removeAttribute("data-lit"); old.className = "lit old"; lit.after(old);
-    old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, easing: "ease-out", fill: "forwards" }).finished.then(() => old.remove(), () => old.remove());
-  }
-  await Promise.all([showPicture(lit, src), showPicture(dark, night)]);
-  if (mine !== turn) return;
-  placeSpots();
-  requestAnimationFrame(() => set.classList.remove("off"));
-}
-onMyCar((car, before) => { const next = lookOf(car), was = lookOf(before); if (next !== was) void park(shapeOfLook(next) !== shapeOfLook(was)); });
-wide.addEventListener("change", () => void park(false));
-placeSpots();
-if (lookOf(myCar()) !== "creta-red") void park(true);
-
-// 2. Touch a part and its answers open in one place, whether you touched the car or the word.
-const answer = one("[data-answer]")!, tabs = all<HTMLButtonElement>(".part-tabs [data-part]"), spots = all("[data-part].spot");
-let open = "";
-function show(part: string, fromCar: boolean): void {
-  open = part;
-  answer.hidden = !part;
-  studio.classList.toggle("asking", !!part);
-  for (const t of tabs) { t.setAttribute("aria-selected", String(t.dataset.part === part)); t.tabIndex = !part || t.dataset.part === part ? 0 : -1; }
-  for (const s of spots) s.classList.toggle("on", s.dataset.part === part);
-  for (const l of all("[data-answer-for]", answer)) l.hidden = l.dataset.answerFor !== part;
-  if (!part) return;
-  answer.setAttribute("aria-labelledby", `tab-${part}`);
-  if (!calm()) answer.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 200, easing: "ease-out" });
-  tabs.find((t) => t.dataset.part === part)?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  // On a phone the answers sit under the car: bring them into view without losing the car.
-  if (fromCar && answer.getBoundingClientRect().bottom > innerHeight - 70) answer.scrollIntoView({ block: "end", behavior: calm() ? "auto" : "smooth" });
-}
-for (const s of spots) s.addEventListener("click", (e) => { e.preventDefault(); show(s.dataset.part!, true); });
-for (const [i, t] of tabs.entries()) {
-  t.addEventListener("click", () => show(open === t.dataset.part ? "" : t.dataset.part!, true));
-  t.addEventListener("keydown", (e) => { const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!step) return; e.preventDefault(); const n = tabs[(i + step + tabs.length) % tabs.length]!; show(n.dataset.part!, false); n.focus(); });
-}
-
-// 3. A visit, step by step, on the phone you would hold.
-const shot = one<HTMLImageElement>("[data-phone-shot]")!, steps = all<HTMLButtonElement>("[data-step]");
-let at = 1;
-function step(i: number): void {
-  at = i;
-  const s = VISIT_STEPS[i]!, look = lookOf(myCar());
-  void showPicture(shot, s.shot === "hero" || s.shot === "dark" ? studioPicture(look, false, s.shot === "dark") : closeUp(look, s.shot));
-  shot.classList.toggle("tall", s.shot === "hero" || s.shot === "dark");
-  one("[data-phone-title]")!.textContent = s.screen;
-  one("[data-phone-sub]")!.textContent = s.sub;
-  one("[data-phone-meter]")!.style.transform = `scaleX(${s.done / 100})`;
-  one("[data-phone-car]")!.textContent = `${myCar().make} ${myCar().model}`;
-  for (const b of steps) { const n = Number(b.dataset.step); b.classList.toggle("done", n < i); if (n === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current"); }
-}
-for (const b of steps) b.addEventListener("click", () => step(Number(b.dataset.step)));
-onMyCar(() => step(at));
-step(1);
-
-// 4. The doors: the sign on the building and the line below it are one thing.
-const doors = all("[data-door]");
-for (const d of doors) d.addEventListener("click", () => {
-  const on = d.getAttribute("aria-pressed") !== "true";
-  for (const x of doors) x.setAttribute("aria-pressed", String(on && x.dataset.door === d.dataset.door));
+for (const [i, item] of items.entries()) one(".pane", item)!.addEventListener("click", () => {
+  if (wide.matches) { show(i); return; }
+  show(open === i ? -1 : i);
+  if (open === i) setTimeout(() => { const r = item.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight - 76) scrollTo({ top: scrollY + r.top - 20, behavior: calm() ? "auto" : "smooth" }); }, 520);
 });
-const now = openNow();
-if (now) { const n = one("[data-open-now]")!; n.textContent = now.text; n.classList.toggle("yes", now.open); }
-const today = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" })).getDay();
-one(today === 0 ? "[data-hours=sunday]" : "[data-hours=week]")?.setAttribute("aria-current", "date");
+show(wide.matches ? 0 : -1);
+wide.addEventListener("change", () => show(wide.matches ? Math.max(open, 0) : open));
 
-// 5. What is on the shelf and on the lot today. Silent when the studio cannot be reached.
-liveCars().then((cars) => { if (cars.length) one("[data-cars-line]")!.textContent = `${cars.length} ${cars.length === 1 ? "car" : "cars"} listed now`; }, () => undefined);
-liveShelf().then((s) => { one("[data-shelf-line]")!.textContent = s.open && s.items.length ? `${s.items.length} ${s.items.length === 1 ? "thing" : "things"} on the shelf` : "Opening soon"; }, () => undefined);
+// Today's washes, by name and price.
+liveServices().then((list) => {
+  for (const box of all("[data-menu-of]", need)) {
+    const rows = list.filter((s) => s.kind === box.dataset.menuOf).sort(byPrice);
+    if (rows.length) box.replaceChildren(...rows.slice(0, 6).map(productRow));
+  }
+}).catch(() => undefined);
+
+// 3. The paint changes as you scroll through it.
+const story = one("[data-paint-story]")!, pin = one(".pin", story)!;
+let due = 0;
+function wipe(): void {
+  due = 0;
+  const r = story.getBoundingClientRect(), v = Math.min(1, Math.max(0, (-r.top / (r.height - innerHeight) - 0.18) / 0.5));
+  pin.style.setProperty("--p", v.toFixed(4));
+  pin.classList.toggle("done", v > 0.55);
+}
+addEventListener("scroll", () => { due ||= requestAnimationFrame(wipe); }, { passive: true });
+addEventListener("resize", wipe);
+wipe();

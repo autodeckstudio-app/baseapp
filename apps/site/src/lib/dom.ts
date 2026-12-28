@@ -7,6 +7,4 @@ export function make<K extends keyof HTMLElementTagNameMap>(tag: K, cls = "", te
   if (text) n.textContent = text;
   return n;
 }
-/** Copies an icon that is already on the page, so scripts never build markup from strings. */
-export const icon = (name: string): Node => document.getElementById("icons")!.querySelector(`[data-icon="${name}"]`)!.cloneNode(true);
 export const calm = (): boolean => matchMedia("(prefers-reduced-motion: reduce)").matches;
