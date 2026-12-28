@@ -16,7 +16,7 @@ import { NavIcon } from "./NavIcon";
 import { ObjectHeader } from "./ObjectHeader";
 import { StatePanel } from "./StatePanel";
 
-const STATE: Record<string, string> = { pending: "Waiting for review", live: "On sale", reserved: "Reserved", sold: "Sold", rejected: "Not approved", expired: "Expired", draft: "Draft" };
+const STATE: Record<string, string> = { pending: "Waiting for review", live: "On sale", reserved: "Reserved", sold: "Sold", rejected: "Not approved", expired: "Time over", draft: "Draft" };
 const BUDGETS = [
   { id: "any", label: "Any budget", max: Infinity },
   { id: "5", label: "Under ₹5 lakh", max: 500000 * 100 },

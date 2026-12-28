@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Customer } from "@autodeck/core";
 import { NO_CAR, NO_PERSON, carInput, carProblem, draftSize, personInput, personProblem, plateOk, platesLike } from "./new-car";
 
-const dir = { customers: [{ id: "a", name: "Asha" }, { id: "b", name: "Bharat" }] as Customer[], plates: new Map([["a", ["GJ01AB1234"]], ["b", ["GJ 05 CD 1234", "MH12XY9999"]]]) };
+const dir = { customers: [{ id: "a", name: "Asha" }, { id: "b", name: "Bharat" }] as Customer[], vehicles: [], plates: new Map([["a", ["GJ01AB1234"]], ["b", ["GJ 05 CD 1234", "MH12XY9999"]]]) };
 
 describe("new car", () => {
   it("finds cars already here from part of a plate", () => {

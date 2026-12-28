@@ -41,9 +41,9 @@ export const createWalkinCustomer = onCall({ region: "asia-south1" , enforceAppC
   // The customer can claim it later at the counter once they share an email (issueClaimCode).
   if (!data.email) {
     if (phone) {
-      const same = await db.collection(COLLECTIONS.customers()).where("tenantId", "==", tenantId).where("phone", "==", phone).limit(1).get();
-      const hit = same.docs[0];
-      if (hit && !(hit.data() as Customer).deletedAt) return { customerId: hit.id, existingAccount: false, alreadyRegistered: true, customer: hit.data(), created: false, loginExisted: false };
+      const same = await db.collection(COLLECTIONS.customers()).where("tenantId", "==", tenantId).where("phone", "==", phone).get();
+      const hit = same.docs.find((d) => !(d.data() as Customer).deletedAt);
+      if (hit) return { customerId: hit.id, existingAccount: false, alreadyRegistered: true, customer: hit.data(), created: false, loginExisted: false };
     }
     const ref = db.collection(COLLECTIONS.customers()).doc();
     const now = new Date().toISOString();

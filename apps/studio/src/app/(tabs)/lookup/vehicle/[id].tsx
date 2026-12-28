@@ -10,8 +10,7 @@ import { listenToJobsForVehicleAtStudio } from "../../../../lib/lookup-service";
 import { carFace } from "../../../../lib/job-people";
 import { visitRows } from "../../../../lib/visit-rows";
 import { COLLECTIONS } from "@autodeck/database";
-import { segmentLabel } from "@autodeck/core";
-import type { Vehicle, Customer, ServiceJob } from "@autodeck/core";
+import { recordOf, segmentLabel, type Vehicle, type Customer, type ServiceJob } from "@autodeck/core";
 import { DocPhoto } from "../../../../components/DocPhoto";
 import { VisitList } from "../../../../components/VisitList";
 import { FloorPage, Hall, HallCar, HallWords, ListRow, Panel, Quiet, Section, TopBar } from "../../../../components/floor-kit";
@@ -33,14 +32,14 @@ export default function LookupVehicleScreen() {
   useEffect(() => {
     if (!id || auth.status !== "ready") return;
     void getDoc(doc(db, COLLECTIONS.vehicles(), id))
-      .then((snap) => setVehicle(snap.exists() ? (snap.data() as Vehicle) : null))
+      .then((snap) => setVehicle(snap.exists() ? recordOf<Vehicle>(snap) : null))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load vehicle."));
   }, [id, auth.status]);
 
   useEffect(() => {
     if (!vehicle) return;
     void getDoc(doc(db, COLLECTIONS.customers(), vehicle.ownerId))
-      .then((snap) => setOwner(snap.exists() ? (snap.data() as Customer) : null))
+      .then((snap) => setOwner(snap.exists() ? recordOf<Customer>(snap) : null))
       .catch(() => undefined);
   }, [vehicle]);
 

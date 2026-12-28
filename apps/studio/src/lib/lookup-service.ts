@@ -1,23 +1,9 @@
-import { collection, query, where, orderBy, limit, getDocs, onSnapshot, type Unsubscribe } from "firebase/firestore";
+import { collection, query, where, orderBy, onSnapshot, type Unsubscribe } from "firebase/firestore";
 import { db } from "./firebase";
 import { COLLECTIONS } from "@autodeck/database";
 import type { Customer, Vehicle, ServiceJob } from "@autodeck/core";
-import { customerMatches, plateIndex, normalizePlate } from "@autodeck/core";
+import { customerMatches, liveRecords, normalizePlate, plateIndex } from "@autodeck/core";
 
-
-// Reuses the existing tenantId+registrationNumber index (see
-// apps/admin/src/lib/protection-service.ts's findVehicleByRegistration —
-// same query shape, studio-side copy since apps cannot share RN/web lib code).
-export async function findVehicleByRegistration(tenantId: string, registrationNumber: string): Promise<Vehicle | null> {
-  const q = query(
-    collection(db, COLLECTIONS.vehicles()),
-    where("tenantId", "==", tenantId),
-    where("registrationNumber", "==", registrationNumber.toUpperCase()),
-  );
-  const snap = await getDocs(q);
-  const first = snap.docs[0];
-  return first ? (first.data() as Vehicle) : null;
-}
 
 // Job history scoped to tenant + THIS studio — "relevant to studio", not
 // every studio in the tenant (V1 has one studio, but the query is scoped
@@ -56,44 +42,28 @@ export function listenToJobsForVehicleAtStudio(
   return onSnapshot(q, (snap) => onData(snap.docs.map((d) => d.data() as ServiceJob)), onError);
 }
 
-const VEHICLE_SEARCH_LIMIT = 1000;
+/** Every customer and car on file. Search runs on this, so it is never cut short: a cap would make people impossible to find. */
+export interface CustomerDirectory { customers: Customer[]; vehicles: Vehicle[]; plates: Map<string, string[]> }
 
-async function tenantVehicles(tenantId: string): Promise<Vehicle[]> {
-  const snap = await getDocs(query(collection(db, COLLECTIONS.vehicles()), where("tenantId", "==", tenantId), limit(VEHICLE_SEARCH_LIMIT)));
-  return snap.docs.map((d) => ({ ...d.data(), id: d.id }) as Vehicle).filter((v) => !v.deletedAt);
+/** Live, so someone added in Office or in the customer app shows here at once. */
+export function listenToDirectory(tenantId: string, onData: (d: CustomerDirectory) => void, onError: (err: Error) => void): Unsubscribe {
+  let customers: Customer[] | null = null, vehicles: Vehicle[] | null = null;
+  const tell = () => { if (customers && vehicles) onData({ customers, vehicles, plates: plateIndex(vehicles) }); };
+  const all = (name: string) => query(collection(db, name), where("tenantId", "==", tenantId));
+  const stops = [
+    onSnapshot(all(COLLECTIONS.customers()), (s) => { customers = liveRecords<Customer>(s.docs).sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "en", { sensitivity: "base" })); tell(); }, onError),
+    onSnapshot(all(COLLECTIONS.vehicles()), (s) => { vehicles = liveRecords<Vehicle>(s.docs); tell(); }, onError),
+  ];
+  return () => stops.forEach((stop) => stop());
 }
 
-/** One search box: name, phone (+91, 0 or spaced), email or number plate. */
-export async function searchCustomersAnyField(tenantId: string, rawQuery: string): Promise<Customer[]> {
-  const [custSnap, vehicles] = await Promise.all([
-    getDocs(query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), limit(500))),
-    tenantVehicles(tenantId),
-  ]);
-  const plates = plateIndex(vehicles);
-  return custSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Customer).filter((c) => !c.deletedAt && customerMatches(c, rawQuery, plates));
+/** Name, phone (+91, 0 or spaced), email or number plate. An empty search shows everyone. */
+export function filterDirectory(dir: CustomerDirectory, rawQuery: string): Customer[] {
+  return dir.customers.filter((c) => customerMatches(c, rawQuery, dir.plates));
 }
 
 /** Cars whose plate contains the typed text, ignoring spaces, dashes and case. */
-export async function searchVehiclesByPlate(tenantId: string, rawQuery: string): Promise<Vehicle[]> {
+export function carsByPlate(dir: CustomerDirectory, rawQuery: string): Vehicle[] {
   const target = normalizePlate(rawQuery);
-  if (target.length < 2) return [];
-  return (await tenantVehicles(tenantId)).filter((v) => normalizePlate(v.registrationNumber ?? "").includes(target));
-}
-
-export interface CustomerDirectory { customers: Customer[]; plates: Map<string, string[]> }
-
-/** Everyone in the tenant (name order) plus the plates they own, so lists and search work without a round trip per key press. */
-export async function loadCustomerDirectory(tenantId: string): Promise<CustomerDirectory> {
-  const [custSnap, vehicles] = await Promise.all([
-    getDocs(query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), limit(500))),
-    tenantVehicles(tenantId),
-  ]);
-  const customers = custSnap.docs.map((d) => ({ ...d.data(), id: d.id }) as Customer).filter((c) => !c.deletedAt);
-  customers.sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "", "en", { sensitivity: "base" }));
-  return { customers, plates: plateIndex(vehicles) };
-}
-
-/** An empty search shows everyone. */
-export function filterDirectory(dir: CustomerDirectory, rawQuery: string): Customer[] {
-  return dir.customers.filter((c) => customerMatches(c, rawQuery, dir.plates));
+  return target.length < 2 ? [] : dir.vehicles.filter((v) => normalizePlate(v.registrationNumber ?? "").includes(target));
 }

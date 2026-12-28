@@ -13,7 +13,9 @@ const visitRecordSchema = z.object({
 export const customerRecordSchema = z.object({
   id: z.string(), name: z.string(), phone: z.string(), email: z.string(), onApp: z.boolean(), appSince: z.string().nullable(), addedAt: z.string(),
   /** A team or office login: their own bookings can go, the person cannot. */
-  team: z.boolean(), cars: z.array(z.string()), visits: z.array(visitRecordSchema), paidPaise: paise, onlinePaise: paise, bills: z.number().int().nonnegative(),
+  team: z.boolean(),
+  /** They left. Only shown while a visit or a payment of theirs is still here. */
+  deleted: z.boolean(), cars: z.array(z.string()), visits: z.array(visitRecordSchema), paidPaise: paise, onlinePaise: paise, bills: z.number().int().nonnegative(),
 }).strict();
 export const removalSchema = z.object({ id: z.string(), at: z.string(), names: z.array(z.string()), records: z.number().int(), state: z.enum(["removing", "removed", "restored"]) }).strict();
 export type CustomerRecord = z.infer<typeof customerRecordSchema>;
@@ -22,8 +24,10 @@ export type Removal = z.infer<typeof removalSchema>;
 
 /** Without `key` nothing changes: the answer says what would go. The key of that answer removes exactly that. */
 export const removeTestRecordsSchema = z.object({
-  customerIds: z.array(id).max(50), bookingIds: z.array(id).max(100), walkinIds: z.array(id).max(100), key: z.string().max(80).optional(),
-}).strict().refine((d) => d.customerIds.length + d.bookingIds.length + d.walkinIds.length > 0, "Choose at least one.");
+  customerIds: z.array(id).max(50), bookingIds: z.array(id).max(100), walkinIds: z.array(id).max(100),
+  /** Cars for sale. */
+  listingIds: z.array(id).max(50).optional(), key: z.string().max(80).optional(),
+}).strict().refine((d) => d.customerIds.length + d.bookingIds.length + d.walkinIds.length + (d.listingIds?.length ?? 0) > 0, "Choose at least one.");
 export const removalPlanSchema = z.object({
   key: z.string(), records: z.number().int(), counts: z.array(z.object({ what: z.string(), n: z.number().int() }).strict()),
   onlinePaise: paise, counterPaise: paise, returnedPaise: paise,

@@ -5,7 +5,7 @@ import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { createHash, randomUUID } from "node:crypto";
-import { FIRST_STUDIO_ID, FIRST_TENANT_ID, type CarLead, type CarListing, type CarListingView } from "@autodeck/core";
+import { FIRST_STUDIO_ID, FIRST_TENANT_ID, listingStatusNow, recordOf, type CarLead, type CarListing, type CarListingView } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { extractCustomerUser, extractUser, assertRole, assertTenant } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
@@ -32,6 +32,9 @@ import { requireCustomerDocId, resolveCustomerDocId } from "../../lib/customer-i
 const EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const SIXTY_DAYS = 60 * 24 * 3600 * 1000;
 const col = () => getFirestore().collection(COLLECTIONS.carListings());
+/** On sale and not past its last day. */
+const buyersSee = (l: CarListing, now: number): boolean => ON_SALE.includes(listingStatusNow(l, now));
+const newest = (a: string | undefined, b: string | undefined): number => (b ?? "").localeCompare(a ?? "");
 
 /**
  * Ownership across the customer-identity migration: records written before it
@@ -79,7 +82,8 @@ export const adminSaveListing = onCall({ region: "asia-south1" , enforceAppCheck
   if (d.listingId && !snap?.exists) throw new HttpsError("not-found", "Listing not found.");
   const cur = snap?.exists ? (snap.data() as CarListing) : null;
   if (cur) assertTenant(user, cur.tenantId);
-  const goingLive = d.status === "live" && cur?.status !== "live";
+  // The 60 days start when buyers begin to see it: a new car, a hidden one, or one whose time was over.
+  const goingLive = d.status === "live" && !(cur && buyersSee(cur, Date.now()));
   const listing: CarListing = {
     id: ref.id,
     tenantId: user.claims.tenantId,
@@ -322,9 +326,9 @@ export const approveListingPhoto = onCall({ region: "asia-south1" , enforceAppCh
 
 async function view(l: CarListing, uid: string, authUid?: string): Promise<CarListingView> {
   const bucket = getStorage().bucket();
-  const photoUrls = await Promise.all(l.photoPaths.map(async (p) => (await bucket.file(p).getSignedUrl({ version: "v4", action: "read", expires: Date.now() + 3600 * 1000 }))[0]));
+  const photoUrls = await Promise.all((l.photoPaths ?? []).map(async (p) => (await bucket.file(p).getSignedUrl({ version: "v4", action: "read", expires: Date.now() + 3600 * 1000 }))[0]));
   const mine = ownsId(l.sellerId, uid, authUid ?? uid);
-  return { id: l.id, source: l.source, status: l.status, make: l.make, model: l.model, variant: l.variant, year: l.year, kmDriven: l.kmDriven, fuel: l.fuel, gearbox: l.gearbox, bodyType: l.bodyType ?? null, owners: l.owners, colour: l.colour, area: l.area, askingPrice: l.askingPrice, description: l.description, insuranceValidTill: l.insuranceValidTill, photoUrls, mine, rejectionReason: mine ? l.rejectionReason : null, createdAt: l.createdAt };
+  return { id: l.id, source: l.source, status: listingStatusNow(l, Date.now()), make: l.make, model: l.model, variant: l.variant, year: l.year, kmDriven: l.kmDriven, fuel: l.fuel, gearbox: l.gearbox, bodyType: l.bodyType ?? null, owners: l.owners, colour: l.colour, area: l.area, askingPrice: l.askingPrice, description: l.description, insuranceValidTill: l.insuranceValidTill, photoUrls, mine, rejectionReason: mine ? l.rejectionReason : null, createdAt: l.createdAt };
 }
 
 /** A customer sees the asking price only on their own listing, or after asking the studio for it. Staff always see it. */
@@ -341,15 +345,15 @@ const CLOSED: CarListing["status"][] = ["sold", "rejected", "expired"];
 // seller instead, so sold and expired cars can never push a car on sale, or one waiting for review, off a list.
 async function listingsWithStatus(tenantId: string, statuses: CarListing["status"][], cap?: number): Promise<CarListing[]> {
   const q = col().where("tenantId", "==", tenantId).where("status", "in", statuses);
-  return (await (cap ? q.limit(cap) : q).get()).docs.map((x) => x.data() as CarListing);
+  return (await (cap ? q.limit(cap) : q).get()).docs.map((x) => recordOf<CarListing>(x));
 }
 async function listingsOfSeller(tenantId: string, ids: string[]): Promise<CarListing[]> {
   const snap = await col().where("sellerId", "in", [...new Set(ids)]).get();
-  return snap.docs.map((x) => x.data() as CarListing).filter((l) => l.tenantId === tenantId);
+  return snap.docs.map((x) => recordOf<CarListing>(x)).filter((l) => l.tenantId === tenantId);
 }
 async function listingsForOffice(tenantId: string): Promise<CarListing[]> {
   const [open, closed] = await Promise.all([listingsWithStatus(tenantId, OPEN), listingsWithStatus(tenantId, CLOSED, 300)]);
-  closed.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  closed.sort((a, b) => newest(a.updatedAt, b.updatedAt));
   return [...open, ...closed.slice(0, 100)];
 }
 
@@ -369,13 +373,13 @@ export const listCarListings = onCall({ region: "asia-south1" , enforceAppCheck:
     : d.mine === true ? await listingsOfSeller(user.claims.tenantId, [identityId, user.uid])
     : await listingsWithStatus(user.claims.tenantId, ON_SALE);
   if (staffAll) {
-    all.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-    const out = await Promise.all(all.map(async (l) => ({ ...(await view(l, identityId)), status: l.status, sellerName: l.sellerName, sellerPhone: l.sellerPhone, registrationNumber: l.registrationNumber, reservePrice: l.reservePrice, adminNotes: l.adminNotes, photoPaths: l.photoPaths, expiresAt: l.expiresAt })));
+    all.sort((a, b) => newest(a.updatedAt, b.updatedAt));
+    const out = await Promise.all(all.map(async (l) => ({ ...(await view(l, identityId)), sellerName: l.sellerName, sellerPhone: l.sellerPhone, registrationNumber: l.registrationNumber, reservePrice: l.reservePrice, adminNotes: l.adminNotes, photoPaths: l.photoPaths ?? [], expiresAt: l.expiresAt ?? null })));
     return { listings: out };
   }
   const keep = all
-    .filter((l) => (d.mine === true ? ownsId(l.sellerId, identityId, user.uid) : (l.status === "live" || l.status === "reserved") && (!l.expiresAt || Date.parse(l.expiresAt) > now)))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .filter((l) => (d.mine === true ? ownsId(l.sellerId, identityId, user.uid) : buyersSee(l, now)))
+    .sort((a, b) => newest(a.createdAt, b.createdAt))
     .slice(0, 100);
   // A customer sees an asking price only for their own listings, or after they asked the studio for it (an "interest" lead).
   const asked = new Set<string>();
@@ -412,7 +416,7 @@ export const expressInterest = onCall({ region: "asia-south1" , enforceAppCheck:
   const listing = lsnap.data() as CarListing;
   assertTenant(user, listing.tenantId);
   if (ownsId(listing.sellerId, customerDocId, user.uid)) throw new HttpsError("failed-precondition", "This is your own listing.");
-  if (listing.status !== "live" && listing.status !== "reserved") throw new HttpsError("failed-precondition", "This car is no longer listed.");
+  if (!buyersSee(listing, Date.now())) throw new HttpsError("failed-precondition", "This car is no longer listed.");
   const profile = await getFirestore().collection(COLLECTIONS.customers()).doc(customerDocId).get();
   const pd = (profile.data() ?? {}) as { name?: string; displayName?: string; phone?: string };
   const ref = getFirestore().collection(COLLECTIONS.carLeads()).doc();
@@ -455,8 +459,8 @@ export const listPublicCarListings = onCall({ region: "asia-south1", cors: true 
   await enforcePublicRateLimit(request.rawRequest, "gallery.read");
   const now = Date.now();
   const keep = (await listingsWithStatus(FIRST_TENANT_ID, ON_SALE))
-    .filter((l) => (l.status === "live" || l.status === "reserved") && (!l.expiresAt || Date.parse(l.expiresAt) > now))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .filter((l) => buyersSee(l, now))
+    .sort((a, b) => newest(a.createdAt, b.createdAt))
     .slice(0, 60);
   // Anonymous response is an explicit allowlist (see lib/public-listing.ts): no price, owner info, description or photos.
   // photoUrl is the revocable handler URL, present only while a same-tenant review of a current photo exists;

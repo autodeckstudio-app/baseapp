@@ -2,7 +2,7 @@
 
 import { httpsCallable } from "firebase/functions";
 import { collection, doc, getDoc, getDocs, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
-import { getEffectiveMembershipStatus } from "@autodeck/core";
+import { getEffectiveMembershipStatus, liveRecords } from "@autodeck/core";
 import type { Customer, Membership, MembershipPlan, MembershipRefreshUsage, MembershipTier, Payment, ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "./firebase";
@@ -161,8 +161,7 @@ export async function findCustomerByPhone(tenantId: string, phone: string): Prom
   const snap = await getDocs(
     query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), where("phone", "==", phone)),
   );
-  const d = snap.docs[0];
-  return d && !(d.data() as Customer).deletedAt ? (d.data() as Customer) : null;
+  return liveRecords<Customer>(snap.docs)[0] ?? null;
 }
 
 export async function createWalkinCustomer(input: { name: string; email: string; phone?: string }): Promise<{ customer: Customer; created: boolean }> {

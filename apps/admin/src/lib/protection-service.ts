@@ -4,7 +4,7 @@ import { httpsCallable } from "firebase/functions";
 import { collection, query, where, getDocs } from "firebase/firestore";
 import { db, functions } from "./firebase";
 import { COLLECTIONS, SUBCOLLECTIONS } from "@autodeck/database";
-import type { Vehicle, Protection, ProtectionKind, ProtectionStatus } from "@autodeck/core";
+import { liveRecords, type Vehicle, type Protection, type ProtectionKind, type ProtectionStatus } from "@autodeck/core";
 
 export async function findVehicleByRegistration(
   tenantId: string,
@@ -16,8 +16,7 @@ export async function findVehicleByRegistration(
     where("registrationNumber", "==", registrationNumber.toUpperCase()),
   );
   const snap = await getDocs(q);
-  const first = snap.docs[0];
-  return first ? (first.data() as Vehicle) : null;
+  return liveRecords<Vehicle>(snap.docs)[0] ?? null;
 }
 
 export async function getVehicleProtections(tenantId: string, vehicleId: string): Promise<Protection[]> {

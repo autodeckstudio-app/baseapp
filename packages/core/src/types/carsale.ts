@@ -84,3 +84,7 @@ export interface CarLead {
   createdAt: string;
   updatedAt: string;
 }
+
+/** What a listing is right now. One on sale past its last day is over for buyers, so nobody is told it is still on sale. */
+export const listingStatusNow = (l: Pick<CarListing, "status" | "expiresAt">, now: number): CarListingStatus =>
+  (l.status === "live" || l.status === "reserved") && l.expiresAt && Date.parse(l.expiresAt) <= now ? "expired" : l.status;

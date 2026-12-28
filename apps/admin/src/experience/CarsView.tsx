@@ -26,8 +26,9 @@ export function CarsView(p: { listings: AdminListing[] | null; leads: CarLead[] 
   const [oldLeads, setOldLeads] = useState(false);
   const all = p.listings ?? [], leads = p.leads ?? [];
   const waiting = all.filter((l) => l.status === "pending");
+  const over = all.filter((l) => l.status === "expired");
   const on = (l: AdminListing) => l.status === "live" || l.status === "reserved";
-  const cars = all.filter((l) => l.status !== "pending" && on(l) === (show === "sale"));
+  const cars = all.filter((l) => l.status !== "pending" && l.status !== "expired" && on(l) === (show === "sale"));
   const people = leads.filter((l) => oldLeads || l.status !== "closed").sort((a, b) => Number(b.status === "new") - Number(a.status === "new") || b.createdAt.localeCompare(a.createdAt));
   const wait = <p className="of-soft" role="status">Loading</p>;
   return (
@@ -36,6 +37,7 @@ export function CarsView(p: { listings: AdminListing[] | null; leads: CarLead[] 
       <div className="of-tools-row"><Chips label="Show" value={show} options={[["sale", "On sale"], ["past", "Hidden and sold"]]} onPick={setShow} /></div>
       {p.error ? <p className="of-error" role="alert">{p.error}</p> : null}
       {waiting.length ? <Sec title="Waiting for your yes"><Rows>{waiting.map((l) => <Row key={l.id} onPress={() => p.onOpen({ kind: "car", id: l.id })} {...(l.photoUrls[0] ? { pic: <img className="of-thumb" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> } : {})} title={saleName(l)} sub={`${formatPaise(l.askingPrice)}, from ${l.sellerName ?? "a customer"}`} end="Check" tone="go" />)}</Rows></Sec> : null}
+      {over.length ? <Sec title="Time over"><p className="of-soft">Buyers no longer see these. Open one to put it back for 60 days.</p><Rows>{over.map((l) => <Row key={l.id} onPress={() => p.onOpen({ kind: "car", id: l.id })} {...(l.photoUrls[0] ? { pic: <img className="of-thumb" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> } : {})} title={saleName(l)} sub={[formatPaise(l.askingPrice), l.expiresAt ? `ended ${formatDate(l.expiresAt)}` : ""].filter(Boolean).join(", ")} end="Open" />)}</Rows></Sec> : null}
       <div className="of-pages of-pages--two">
         <Sec title={show === "sale" ? "On sale now" : "Hidden and sold"} end={<button type="button" className="of-link" aria-label="Add a car" onClick={() => p.onOpen({ kind: "new" })}>Add</button>}>
           {!p.listings ? (p.error ? null : wait) : cars.length ? <div className="of-tiles of-tiles--wide">{cars.map((l) => {
@@ -43,7 +45,7 @@ export function CarsView(p: { listings: AdminListing[] | null; leads: CarLead[] 
             return (
               <button key={l.id} type="button" className="of-shot" onClick={() => p.onOpen({ kind: "car", id: l.id })}>
                 {l.photoUrls[0] ? <img className="of-photo" src={thumb(l.photoUrls[0])} alt="" loading="lazy" decoding="async" /> : <span className="of-photo of-photo--none">No photo yet</span>}
-                <b>{saleName(l)}</b><small>{formatPaise(l.askingPrice)}{show === "past" || l.status === "reserved" ? `, ${STATUS[l.status].toLowerCase()}` : n ? `, ${n} asked` : ""}</small>
+                <b>{saleName(l)}</b><small>{formatPaise(l.askingPrice)}{show === "past" || l.status === "reserved" ? `, ${STATUS[l.status].toLowerCase()}` : n ? `, ${n} asked` : l.expiresAt ? `, until ${formatDate(l.expiresAt)}` : ""}</small>
               </button>
             );
           })}</div> : <Note title={show === "sale" ? "No cars on sale" : "Nothing here"}>{show === "sale" ? "Add the first one." : ""}</Note>}
@@ -108,6 +110,8 @@ export interface CarSaleActions {
   save: (input: ListingInput, files: File[]) => Promise<unknown>;
   review: (l: AdminListing, yes: boolean, reason?: string) => Promise<unknown>;
   website: (l: AdminListing, photoPath: string) => Promise<unknown>;
+  /** A copy is kept: Customers, All records brings it back. */
+  remove: (l: AdminListing) => Promise<unknown>;
 }
 
 /** One car: add it, check it, change it or mark it sold. Mount with a new key for each. */
@@ -120,6 +124,7 @@ export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; op
   const [no, setNo] = useState(false);
   const [reason, setReason] = useState("");
   const [sure, setSure] = useState(false);
+  const [gone, setGone] = useState(false);
   const [site, setSite] = useState(false);
   const { busy, said, run } = useSaving();
   const shots = useShots(files);
@@ -169,7 +174,7 @@ export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; op
   const facts = [car.variant, `${car.kmDriven.toLocaleString("en-IN")} km`, car.fuel === "cng" ? "CNG" : car.fuel, car.gearbox, `${car.owners} ${car.owners === 1 ? "owner" : "owners"}`, car.colour, car.area].filter(Boolean).join(", ");
   return (
     <SidePanel open={p.open} title={saleName(car)} sub={STATUS[car.status]} onClose={p.onClose}
-      foot={review && !no ? <button type="button" className="of-go" disabled={busy} onClick={() => void run(() => p.act.review(car, true), "It is on sale for 60 days.")}>{busy ? "Saving" : "Put it on sale"}</button> : review || selling ? null : <button type="button" className="of-go" disabled={busy} onClick={() => move("live", "It is on sale.")}>{busy ? "Saving" : "Put it on sale again"}</button>}>
+      foot={review && !no ? <button type="button" className="of-go" disabled={busy} onClick={() => void run(() => p.act.review(car, true), "It is on sale for 60 days.")}>{busy ? "Saving" : "Put it on sale"}</button> : review || selling ? null : <button type="button" className="of-go" disabled={busy} onClick={() => move("live", "It is on sale for 60 days.")}>{busy ? "Saving" : "Put it on sale again"}</button>}>
       {car.photoUrls.length ? <div className="of-shots">{car.photoUrls.map((u, i) => <img key={u} src={thumb(u)} alt={`Photo ${i + 1}`} loading="lazy" decoding="async" />)}</div> : <Note title="No photo yet" />}
       <Said said={said} />
       {review ? <Note title="Before you say yes">Check the RC and any open loan.</Note> : null}
@@ -192,6 +197,9 @@ export function CarSalePanel(p: { car: AdminListing | null; leads: CarLead[]; op
           {selling ? (sure ? <Row onPress={() => move("sold", "Sold.")} title="Mark it sold?" sub="Buyers stop seeing it" end="Yes, sold" tone="late" /> : <Row onPress={() => setSure(true)} title="It is sold" end="Mark sold" />) : null}
         </Rows>
       )}
+      {no ? null : <Rows>{gone
+        ? <Row onPress={() => { if (!busy) void run(() => p.act.remove(car), "Removed.").then((ok) => { if (ok) p.onClose(); }); }} title="Remove this car?" sub="Customers, All records brings it back" end="Yes, remove" tone="late" />
+        : <Row onPress={() => setGone(true)} title="A test or a mistake" end="Remove" />}</Rows>}
       {site && !review ? (
         <Sec title="Which photo?">
           <p className="of-soft">No plate, people or papers in it.</p>

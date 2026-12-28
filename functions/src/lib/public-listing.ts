@@ -1,4 +1,4 @@
-import type { CarListing } from "@autodeck/core";
+import { listingStatusNow, type CarListing } from "@autodeck/core";
 
 /** The only fields an anonymous visitor ever gets for a car. An explicit allowlist: new listing fields stay private until added here.
  *  No price, owner count, description, insurance date, seller, plate, area or photos (photo files are not plate-redacted, so none are sent). */
@@ -40,8 +40,7 @@ export function canServePublicPhoto(
   now: number,
 ): boolean {
   if (!review) return false;
-  if (listing.status !== "live" && listing.status !== "reserved") return false;
-  if (listing.expiresAt && Date.parse(listing.expiresAt) <= now) return false;
+  if (!["live", "reserved"].includes(listingStatusNow(listing, now))) return false;
   if (review.tenantId !== listing.tenantId) return false;
-  return listing.photoPaths.includes(review.sourcePath);
+  return (listing.photoPaths ?? []).includes(review.sourcePath);
 }

@@ -89,7 +89,7 @@ export const KEPT: readonly Key[] = [
   "visitTransportProgressReceipts", "visitTransportRetentions",
 ];
 
-export interface Chosen { customerIds: string[]; bookingIds: string[]; walkinIds: string[] }
+export interface Chosen { customerIds: string[]; bookingIds: string[]; walkinIds: string[]; listingIds?: string[] | undefined }
 export interface Found { docs: Map<string, { snap: DocumentSnapshot; what: string; copy: boolean }>; stops: string[] }
 
 const chunks = <T>(all: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(all.length / size) }, (_, i) => all.slice(i * size, (i + 1) * size));
@@ -123,6 +123,8 @@ export async function findTestRecords(db: Firestore, tenantId: string, chosen: C
   const jobs = await read(name("jobs"), chosen.walkinIds);
   if (jobs.some((j) => !j.exists || !mine(j.data()!)) || (await read(name("bookings"), chosen.bookingIds)).some((b) => !b.exists || !mine(b.data()!))) stops.push("A visit you chose is no longer in the list. Refresh and look again.");
   for (const v of [...chosen.bookingIds, ...jobs.flatMap((j) => [j.id, String(j.get("bookingId") ?? "")])]) if (v) visits.add(v);
+  // A car for sale brings the people who asked about it.
+  for (const l of await read(name("carListings"), chosen.listingIds ?? [])) if (take(l, { what: "Cars for sale" })) links.add(l.id); else stops.push("That car is no longer in the list. Refresh and look again.");
   if (stops.length) return { docs, stops };
 
   const rules = Object.entries(REMOVED) as [Key, Rule][];

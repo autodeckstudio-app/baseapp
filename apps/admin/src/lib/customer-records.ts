@@ -4,16 +4,16 @@ import { csvText } from "./csv";
 import { statusLabel } from "./status-label";
 
 export type VisitRecord = { id: string; kind: "booking" | "walkin"; what: string; car: string; date: string; status: string; paidPaise: number; onlinePaise: number; bills: number };
-export type CustomerRecord = { id: string; name: string; phone: string; email: string; onApp: boolean; appSince: string | null; addedAt: string; team: boolean; cars: string[]; visits: VisitRecord[]; paidPaise: number; onlinePaise: number; bills: number };
+export type CustomerRecord = { id: string; name: string; phone: string; email: string; onApp: boolean; appSince: string | null; addedAt: string; team: boolean; deleted: boolean; cars: string[]; visits: VisitRecord[]; paidPaise: number; onlinePaise: number; bills: number };
 export type Removal = { id: string; at: string; names: string[]; records: number; state: "removing" | "removed" | "restored" };
 export type Records = { customers: CustomerRecord[]; removals: Removal[] };
-export type Pick = { customerIds: string[]; bookingIds: string[]; walkinIds: string[] };
+export type Pick = { customerIds: string[]; bookingIds: string[]; walkinIds: string[]; listingIds?: string[] };
 export type RemovalPlan = { key: string; records: number; counts: { what: string; n: number }[]; onlinePaise: number; counterPaise: number; returnedPaise: number; stops: string[]; removalId: string | null };
 
 export type RecordFilter = "all" | "app" | "walkin" | "novisit";
 export function recordsShown(all: CustomerRecord[], filter: RecordFilter, search: string): CustomerRecord[] {
   const q = search.trim().toLowerCase().replace(/\s/g, "");
-  return all.filter((c) => (filter === "app" ? c.onApp : filter === "walkin" ? !c.onApp : filter === "novisit" ? !c.visits.length : true)
+  return all.filter((c) => (filter === "app" ? c.onApp && !c.deleted : filter === "walkin" ? !c.onApp && !c.deleted : filter === "novisit" ? !c.visits.length : true)
     && (!q || [c.name, c.phone, c.email, ...c.cars].join(" ").toLowerCase().replace(/\s/g, "").includes(q)));
 }
 
@@ -24,14 +24,15 @@ export function pickOf(all: CustomerRecord[], ticked: ReadonlySet<string>): Pick
 }
 const some = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? "" : "s"}` : "");
 export const pickWords = (p: Pick): string => [some(p.customerIds.length, "customer"), some(p.bookingIds.length + p.walkinIds.length, "visit")].filter(Boolean).join(", ");
-export const recordWords = (c: CustomerRecord): string => [c.onApp ? "App customer" : "Walk-in", some(c.cars.length, "car"), some(c.visits.length, "visit") || "No visits"].filter(Boolean).join(", ");
+const kindOf = (c: CustomerRecord): string => (c.deleted ? "Left AutoDeck" : c.onApp ? "App customer" : "Walk-in");
+export const recordWords = (c: CustomerRecord): string => [kindOf(c), some(c.cars.length, "car"), some(c.visits.length, "visit") || "No visits"].filter(Boolean).join(", ");
 
 const rupees = (paise: number) => paise / 100;
 export const customersCsv = (all: CustomerRecord[]): string => csvText(
   ["Name", "Kind", "Phone", "Email", "Signed in since", "Added", "Cars", "Visits", "Paid (Rs)", "Paid online (Rs)", "Bills"],
-  all.map((c) => [c.name, c.onApp ? "App customer" : "Walk-in", c.phone.replace(/^\+/, ""), c.email, c.appSince?.slice(0, 10) ?? "", c.addedAt.slice(0, 10), c.cars.join("; "), c.visits.length, rupees(c.paidPaise), rupees(c.onlinePaise), c.bills]),
+  all.map((c) => [c.name, kindOf(c), c.phone.replace(/^\+/, ""), c.email, c.appSince?.slice(0, 10) ?? "", c.addedAt.slice(0, 10), c.cars.join("; "), c.visits.length, rupees(c.paidPaise), rupees(c.onlinePaise), c.bills]),
 );
 export const visitsCsv = (all: CustomerRecord[]): string => csvText(
   ["Customer", "Kind", "Phone", "Date", "Work", "Car", "How", "Status", "Paid (Rs)", "Paid online (Rs)", "Bills"],
-  all.flatMap((c) => c.visits.map((v) => [c.name, c.onApp ? "App customer" : "Walk-in", c.phone.replace(/^\+/, ""), v.date, v.what, v.car, v.kind === "booking" ? "Booked" : "Came without booking", statusLabel(v.status), rupees(v.paidPaise), rupees(v.onlinePaise), v.bills])),
+  all.flatMap((c) => c.visits.map((v) => [c.name, kindOf(c), c.phone.replace(/^\+/, ""), v.date, v.what, v.car, v.kind === "booking" ? "Booked" : "Came without booking", statusLabel(v.status), rupees(v.paidPaise), rupees(v.onlinePaise), v.bills])),
 );

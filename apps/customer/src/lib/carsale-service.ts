@@ -9,8 +9,9 @@ export async function getCarListings(mine = false): Promise<CarListingView[]> {
   // Browsing is open: signed-out visitors see the public list. Their own listings need a sign-in.
   if (!auth.currentUser) {
     if (mine) return [];
-    const pub = httpsCallable<Record<string, never>, { listings: CarListingView[] }>(functions, "listPublicCarListings");
-    return (await pub({})).data.listings;
+    const pub = httpsCallable<Record<string, never>, { listings: (CarListingView & { photoUrl?: string | null })[] }>(functions, "listPublicCarListings");
+    // Signed out, a car has at most the one photo the office chose for everyone.
+    return (await pub({})).data.listings.map(({ photoUrl, ...l }) => ({ ...l, photoUrls: photoUrl ? [photoUrl] : [] }));
   }
   const fn = httpsCallable<{ mine: boolean }, { listings: CarListingView[] }>(functions, "listCarListings");
   return (await fn({ mine })).data.listings;

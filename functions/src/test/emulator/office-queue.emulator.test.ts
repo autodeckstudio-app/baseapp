@@ -18,7 +18,7 @@ it("counts every request that waits on the office, and nothing that is already h
   const put = (c: string, id: string, d: object, tenantId = t) => db.collection(c).doc(`${t}-${id}`).set({ tenantId, ...d });
   const at = new Date().toISOString();
   await Promise.all([
-    put("carListings", "l1", { status: "pending" }), put("carListings", "l2", { status: "live" }),
+    put("carListings", "l1", { status: "pending" }), put("carListings", "l2", { status: "live" }), put("carListings", "l3", { status: "live", expiresAt: "2026-01-01T00:00:00.000Z" }),
     put("carLeads", "d1", { status: "new" }), put("carLeads", "d2", { status: "contacted" }),
     put("bookings", "r1", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, rescheduleRequest: { status: "pending" } }),
     put("bookings", "r2", { studioId: "studio-ahmedabad", status: "CONFIRMED", scheduledAt: at, rescheduleRequest: { status: "approved" } }),
@@ -56,7 +56,7 @@ it("counts every request that waits on the office, and nothing that is already h
   vi.stubEnv("STORE_RELEASE_ENABLED", "true");
   expect(await call({}, as("admin", t))).toEqual({
     failed: [], quotesToBook: 1, ordersToDo: 0, ordersHere: 0, stockLow: 0, customersToTell: 0, accountsLeaving: 1, accountsLeavingIds: ["c-leaving"],
-    carsToList: 1, listingsToApprove: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, visitPricesToWrite: 1, visitPricesUnanswered: 2, pickupRequests: 1,
+    carsToList: 1, listingsToApprove: 1, listingsOver: 1, buyerInterest: 1, rescheduleRequests: 1, quoteRequests: 3, visitPricesToWrite: 1, visitPricesUnanswered: 2, pickupRequests: 1,
     storeOrdersToPack: 1, clubPaymentsWaiting: 1, lowReviewsUnanswered: 1, staffDocuments: 1, staffAsks: 0, waitingForTime: 1,
     refundsSecondAdmin: 1, serviceRefunds: 1, noShowsToResolve: 1, protectionsToCheck: 1, protectionVehicleIds: [`${t}-car1`],
   });

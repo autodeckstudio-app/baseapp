@@ -109,7 +109,7 @@ export default function CarDetail() {
   const words = <StageWords title={`${car.make} ${car.model}`} sub={[String(car.year), car.variant, car.status === "live" ? null : car.status === "reserved" ? "Reserved" : null].filter(Boolean).join(", ")} />;
   const canEditPhotos = LISTING_PHOTO_EDIT_ENABLED && car.mine && car.status !== "sold" && car.photoUrls.length > 1;
   const own = car.status === "pending" ? ["Waiting for review", "The studio checks every car before buyers see it."] : car.status === "rejected" ? ["Not approved", car.rejectionReason ?? "Contact the studio about your listing."] : car.status === "sold" ? ["Sold", "Buyers no longer see it."]
-    : car.status === "live" ? ["On sale", "Buyers can see it."] : car.status === "reserved" ? ["Reserved", "A buyer has it on hold."] : car.status === "expired" ? ["Expired", "Buyers no longer see it."] : ["Draft", "Not shown to buyers."];
+    : car.status === "live" ? ["On sale", "Buyers can see it."] : car.status === "reserved" ? ["Reserved", "A buyer has it on hold."] : car.status === "expired" ? ["Time over", "Buyers no longer see it. Ask the studio to put it back."] : ["Draft", "Not shown to buyers."];
   const canSell = car.mine && ["live", "reserved", "pending"].includes(car.status);
   const enquiring = !car.mine && !sent;
   const main = guest ? { label: "Sign in for the price", onPress: () => requireSignIn(router) }

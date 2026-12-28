@@ -455,9 +455,9 @@ it("the car page shows what is coming up, not vague count tiles or a one-row det
 import { homeCars } from "../lib/cars-home";
 describe("Cars entry points (owner: buy and sell must be reachable)", () => {
   const l = (o: Record<string, unknown>) => ({ id: "x", status: "live", source: "customer", photoUrls: ["u"], ...o }) as never;
-  it("Home lists ALL live listings that have a photo, studio first, never a single card", () => {
+  it("Home counts every car on sale, studio first, never a single card", () => {
     expect(homeCars([l({ id: "a" }), l({ id: "b", source: "studio" }), l({ id: "c" })]).map((x) => x.id)).toEqual(["b", "a", "c"]);
-    expect(homeCars([l({ photoUrls: [] }), l({ status: "pending" })])).toEqual([]);
+    expect(homeCars([l({ id: "p", photoUrls: [] }), l({ status: "pending" }), l({ status: "expired" })]).map((x) => x.id)).toEqual(["p"]);
     expect(homeCars(null)).toEqual([]);
   });
   it("Home opens the Cars page, and the Cars page has one Sell button", () => {

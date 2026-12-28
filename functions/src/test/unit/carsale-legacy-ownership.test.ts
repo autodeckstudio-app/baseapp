@@ -59,6 +59,7 @@ vi.mock("firebase-admin/firestore", () => {
 });
 
 import {
+  adminSaveListing,
   expressInterest,
   getMyListingSubmission,
   listCarListings,
@@ -156,6 +157,30 @@ describe("carsale legacy ownership (staged customer, doc id != auth uid)", () =>
     expect(l3.askingPrice).toBe(450000); // asked under the pre-migration buyer key
     expect(l4.askingPrice).toBe(0);
     expect(l4.priceHidden).toBe(true);
+  });
+
+  it("a car past its 60 days says so to its seller and Office, leaves the buyers, and comes back in one save", async () => {
+    const old = { ...listing("L4", OTHER_UID), expiresAt: "2026-01-01T00:00:00.000Z" };
+    h.rows.set("carListings/L4", old);
+    const ids = (out: any) => out.listings.map((l: any) => l.id), office = { data: { includeAll: true }, auth: { uid: "o", token: { role: "admin", tenantId: "t" } } };
+    const saved = async () => (await (listCarListings as any).run(office)).listings.find((l: any) => l.id === "L4");
+    expect(ids(await (listCarListings as any).run(req({})))).not.toContain("L4");
+    expect((await (listCarListings as any).run(req({ mine: true }, OTHER_UID))).listings.find((l: any) => l.id === "L4").status).toBe("expired");
+    expect(await saved()).toMatchObject({ status: "expired", expiresAt: old.expiresAt });
+    await expect((expressInterest as any).run(req({ listingId: "L4", kind: "interest", phone: "9876543210" }))).rejects.toMatchObject({ code: "failed-precondition" });
+    await (adminSaveListing as any).run({ ...office, data: { ...editPayload("L4"), status: "live" } });
+    expect(ids(await (listCarListings as any).run(req({})))).toContain("L4");
+    const until = (await saved()).expiresAt;
+    expect(Date.parse(until)).toBeGreaterThan(Date.now() + 59 * 86_400_000);
+    // A later change of the price does not start the 60 days again.
+    await (adminSaveListing as any).run({ ...office, data: { ...editPayload("L4"), status: "live", askingPrice: 430000 } });
+    expect((await saved()).expiresAt).toBe(until);
+  });
+
+  it("one old car with missing details never hides the others", async () => {
+    const { createdAt: _c, updatedAt: _u, photoPaths: _p, id: _i, ...bare } = listing("L5", null);
+    h.rows.set("carListings/L5", bare);
+    expect((await (listCarListings as any).run(req({}))).listings.map((l: any) => l.id)).toEqual(expect.arrayContaining(["L3", "L4", "L5"]));
   });
 
   it("an office transfer of a legacy uid-keyed record cuts the old owner off and moves it to the new auth", async () => {

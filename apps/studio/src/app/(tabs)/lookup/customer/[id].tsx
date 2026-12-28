@@ -11,7 +11,7 @@ import { listenToJobsForCustomerAtStudio } from "../../../../lib/lookup-service"
 import { carFace } from "../../../../lib/job-people";
 import { visitRows } from "../../../../lib/visit-rows";
 import { COLLECTIONS } from "@autodeck/database";
-import type { Customer, Vehicle, ServiceJob } from "@autodeck/core";
+import { recordOf, type Customer, type Vehicle, type ServiceJob } from "@autodeck/core";
 import { DocPhoto } from "../../../../components/DocPhoto";
 import { VisitList } from "../../../../components/VisitList";
 import { FloorPage, Hall, HallWords, ListRow, Panel, Quiet, Section, TopBar } from "../../../../components/floor-kit";
@@ -33,7 +33,7 @@ export default function LookupCustomerScreen() {
   useEffect(() => {
     if (!id || auth.status !== "ready") return;
     void getDoc(doc(db, COLLECTIONS.customers(), id))
-      .then((snap) => setCustomer(snap.exists() ? (snap.data() as Customer) : null))
+      .then((snap) => setCustomer(snap.exists() ? recordOf<Customer>(snap) : null))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load customer."));
   }, [id, auth.status]);
 

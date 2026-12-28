@@ -2,7 +2,7 @@
 // what would go, removes it, and can bring it back. See lib/test-records.ts.
 import { onCall, HttpsError } from "firebase-functions/v2/https";
 import { getFirestore, type QueryDocumentSnapshot } from "firebase-admin/firestore";
-import { onTheApp, vehicleSnapshotLabel, type Booking, type Customer, type Payment, type ServiceJob, type Vehicle } from "@autodeck/core";
+import { onTheApp, recordOf, vehicleSnapshotLabel, type Booking, type Customer, type Payment, type ServiceJob, type Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { shouldEnforceAppCheck } from "../../lib/environment.js";
 import { extractUser, assertRole } from "../../middleware/auth.js";
@@ -23,10 +23,10 @@ export const getCustomerRecords = onCall(options, async (request): Promise<{ cus
   await enforceRateLimit(subjectFrom(user), "office.records");
   const db = getFirestore(), tenantId = user.claims.tenantId;
   await markAppCustomers(db);
-  const all = async <T>(name: string, ...fields: string[]) => (await db.collection(name).where("tenantId", "==", tenantId).select(...fields).get()).docs.map((d: QueryDocumentSnapshot) => ({ id: d.id, ...d.data() }) as T);
+  const all = async <T>(name: string, ...fields: string[]) => (await db.collection(name).where("tenantId", "==", tenantId).select(...fields).get()).docs.map((d: QueryDocumentSnapshot) => recordOf<T>(d));
   const [customers, vehicles, bookings, jobs, payments, invoices, services, team, removals] = await Promise.all([
-    all<Customer>(COLLECTIONS.customers(), "name", "phone", "email", "authUid", "appSince", "createdAt"),
-    all<Vehicle>(COLLECTIONS.vehicles(), "ownerId", "make", "model", "registrationNumber"),
+    all<Customer>(COLLECTIONS.customers(), "name", "phone", "email", "authUid", "appSince", "createdAt", "deletedAt"),
+    all<Vehicle>(COLLECTIONS.vehicles(), "ownerId", "make", "model", "registrationNumber", "deletedAt"),
     all<Booking>(COLLECTIONS.bookings(), "customerId", "serviceId", "lines", "vehicleSnapshot", "vehicleId", "scheduledDate", "status"),
     all<ServiceJob>(COLLECTIONS.jobs(), "customerId", "bookingId", "lines", "vehicleSnapshot", "vehicleId", "scheduledDate", "status"),
     all<Payment>(COLLECTIONS.payments(), "customerId", "bookingId", "jobId", "amount", "refundAmount", "status", "razorpayPaymentId"),
@@ -50,10 +50,12 @@ export const getCustomerRecords = onCall(options, async (request): Promise<{ cus
   };
   const known = new Set(bookings.map((b) => b.id));
   const visits = group([...bookings.map((b) => ({ who: b.customerId, v: visit(b, "booking", jobsOf.get(b.id) ?? []) })), ...jobs.filter((j) => !j.bookingId || !known.has(j.bookingId)).map((j) => ({ who: j.customerId, v: visit(j, "walkin", [j]) }))], (x) => x.who);
-  const owned = group(vehicles, (v) => v.ownerId);
+  const owned = group(vehicles.filter((v) => !v.deletedAt), (v) => v.ownerId);
+  // The same customers as every other list. Someone who left stays only while a visit or payment of theirs can still be removed.
+  const shown = customers.filter((c) => !c.deletedAt || visits.has(c.id) || paidBy.person.has(c.id));
   return {
-    customers: customers.map((c) => ({
-      id: c.id, name: c.name || "No name", phone: c.phone ?? "", email: c.email ?? "", onApp: onTheApp(c), appSince: c.appSince ?? null, addedAt: c.createdAt ?? "", team: logins.has(c.id) || logins.has(c.authUid),
+    customers: shown.map((c) => ({
+      id: c.id, name: c.name || "No name", phone: c.phone ?? "", email: c.email ?? "", onApp: onTheApp(c), appSince: c.appSince ?? null, addedAt: c.createdAt ?? "", team: logins.has(c.id) || logins.has(c.authUid), deleted: !!c.deletedAt,
       cars: (owned.get(c.id) ?? []).map(carWords).filter(Boolean), visits: (visits.get(c.id) ?? []).map((x) => x.v).sort((a, b) => b.date.localeCompare(a.date)),
       ...sums(paidBy.person.get(c.id) ?? []), bills: billBy.person.get(c.id)?.length ?? 0,
     })).sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
@@ -67,7 +69,7 @@ export const removeTestRecords = onCall(options, async (request): Promise<Remova
   const data = validate(removeTestRecordsSchema, request.data);
   await enforceRateLimit(subjectFrom(user), "office.removeRecords");
   const db = getFirestore(), tenantId = user.claims.tenantId;
-  const found = await findTestRecords(db, tenantId, { customerIds: data.customerIds, bookingIds: data.bookingIds, walkinIds: data.walkinIds }, user.uid);
+  const found = await findTestRecords(db, tenantId, { customerIds: data.customerIds, bookingIds: data.bookingIds, walkinIds: data.walkinIds, listingIds: data.listingIds }, user.uid);
   const plan = planOf(found);
   if (data.key === undefined) return plan;
   if (plan.stops.length) throw new HttpsError("failed-precondition", plan.stops[0]!);
@@ -75,7 +77,8 @@ export const removeTestRecords = onCall(options, async (request): Promise<Remova
   const ref = db.collection(COLLECTIONS.cleanupSnapshots()).doc(), now = new Date().toISOString();
   const names = [...found.docs.values()].filter((d) => d.snap.ref.parent.id === COLLECTIONS.customers()).map((d) => String(d.snap.get("name") || "No name"));
   const visits = data.bookingIds.length + data.walkinIds.length;
-  await ref.set({ kind: "test_removal", tenantId, names: [...names, ...(visits ? [visits === 1 ? "1 visit" : `${visits} visits`] : [])], records: plan.records, state: "removing", by: user.uid, createdAt: now });
+  const cars = (data.listingIds ?? []).map((x) => found.docs.get(`${COLLECTIONS.carListings()}/${x}`)?.snap).map((l) => `${l?.get("make")} ${l?.get("model")} for sale`);
+  await ref.set({ kind: "test_removal", tenantId, names: [...names, ...cars, ...(visits ? [visits === 1 ? "1 visit" : `${visits} visits`] : [])], records: plan.records, state: "removing", by: user.uid, createdAt: now });
   try { await removeRecords(db, ref.id, tenantId, found); } catch (e) {
     // Each part was copied and removed together, so what went can be brought back and the rest is untouched.
     if ((e as { code?: number }).code === 9) throw new HttpsError("aborted", "Something changed while removing. Refresh and check again.");

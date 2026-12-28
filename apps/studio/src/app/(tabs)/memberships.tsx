@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import { collection, doc, getDoc, getDocs, query, where } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import { isNewFriend, normaliseReferralCode, planPriceToday, type Customer, type Membership, type MembershipPlan, type Payment, type ServiceJob } from "@autodeck/core";
+import { isNewFriend, liveRecords, normaliseReferralCode, planPriceToday, type Customer, type Membership, type MembershipPlan, type Payment, type ServiceJob } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { Button, TextInput } from "@autodeck/ui";
 import { db, functions } from "../../lib/firebase";
@@ -135,7 +135,7 @@ export default function MembershipsScreen() {
     setFriend("");
     try {
       const snap = await getDocs(query(collection(db, COLLECTIONS.customers()), where("tenantId", "==", tenantId), where("phone", "==", normalizePhone(number))));
-      const c = snap.docs.map((d) => d.data() as Customer).find((x) => !x.deletedAt) ?? null;
+      const c = liveRecords<Customer>(snap.docs)[0] ?? null;
       if (c) setVisits((await getDocs(query(collection(db, COLLECTIONS.jobs()), where("tenantId", "==", tenantId), where("customerId", "==", c.id)))).docs.map((d) => d.data() as ServiceJob));
       setFound(c);
       setSearched(true);

@@ -15,7 +15,7 @@ beforeAll(() => { URL.createObjectURL = () => "blob:x"; URL.revokeObjectURL = ()
 
 const car = (more = {}) => ({ id: "c1", source: "studio", status: "live", make: "Honda", model: "City", variant: null, year: 2020, kmDriven: 30000, fuel: "petrol", gearbox: "manual", bodyType: "sedan", owners: 1, colour: "White", area: "Bopal", askingPrice: 80000000, description: "Clean", insuranceValidTill: null, photoUrls: ["https://x/a.jpg", "https://x/b.jpg"], photoPaths: ["t/a.jpg", "t/b.jpg"], mine: false, rejectionReason: null, createdAt: "2026-12-01T05:00:00Z", sellerName: "Ravi", sellerPhone: "+919800000009", registrationNumber: "GJ01AB1234", reservePrice: 75000000, adminNotes: "RC seen", expiresAt: null, ...more }) as never;
 const lead = (more = {}) => ({ id: "l1", tenantId: "t", listingId: "c1", kind: "interest", buyerId: "b", buyerName: "Asha", buyerPhone: "+919800000101", note: null, status: "new", createdAt: "2026-12-20T05:00:00Z", updatedAt: "2026-12-20T05:00:00Z", ...more }) as never;
-const acts = () => ({ save: vi.fn(async () => undefined), review: vi.fn(async () => undefined), website: vi.fn(async () => undefined) });
+const acts = () => ({ save: vi.fn(async () => undefined), review: vi.fn(async () => undefined), website: vi.fn(async () => undefined), remove: vi.fn(async () => undefined) });
 const noop = () => undefined;
 const panel = (c: never, act_: ReturnType<typeof acts>, more = {}) => <CarSalePanel car={c} leads={[lead()]} open onClose={noop} onLead={noop} act={act_} onSite={undefined} {...more} />;
 
@@ -25,6 +25,19 @@ describe("Cars for sale", () => {
     for (const w of ["Waiting for your yes", "Amaze", "2020 Honda City", "1 asked", "Asha", "Call"]) expect(text(r)).toContain(w);
     expect(text(r)).not.toContain("Jazz"); expect(text(r)).not.toContain('"Old"');
     await press(r, "Hidden and sold"); expect(text(r)).toContain("Jazz");
+  });
+  it("a car past its 60 days is never called on sale, and goes back in one tap", async () => {
+    const over = car({ id: "o", model: "Civic", status: "expired", expiresAt: "2026-12-01T05:00:00Z" });
+    const r = await draw(<CarsView listings={[car({ expiresAt: "2027-02-01T05:00:00Z" }), over]} leads={[]} error={null} onOpen={noop} />);
+    for (const w of ["Time over", "Civic", "ended 1 Dec", "until 1 Feb"]) expect(text(r)).toContain(w);
+    await press(r, "Hidden and sold"); expect(text(r).split("Civic")).toHaveLength(2);
+    const a = acts(), p = await draw(panel(over, a));
+    await press(p, "Put it on sale again"); expect(a.save).toHaveBeenCalledWith(expect.objectContaining({ listingId: "o", status: "live" }), []);
+  });
+  it("a test car goes after one question", async () => {
+    const a = acts(), r = await draw(panel(car(), a));
+    await press(r, "A test or a mistake"); expect(a.remove).not.toHaveBeenCalled();
+    await press(r, "Yes, remove"); expect(a.remove).toHaveBeenCalledWith(expect.objectContaining({ id: "c1" }));
   });
   it("a no needs a reason the seller can read", async () => {
     const a = acts(); const r = await draw(panel(car({ status: "pending" }), a));

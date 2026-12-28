@@ -1,8 +1,8 @@
 "use client";
 
-import { collection, getDocs, limit, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
+import { collection, getDocs, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
-import type { PaperKind, PaperVerification, Vehicle } from "@autodeck/core";
+import { liveRecords, type PaperKind, type PaperVerification, type Vehicle } from "@autodeck/core";
 import { COLLECTIONS } from "@autodeck/database";
 import { db, functions } from "./firebase";
 
@@ -53,11 +53,9 @@ export async function findVehicleByPlate(
     collection(db, COLLECTIONS.vehicles()),
     where("tenantId", "==", tenantId),
     where("registrationNumber", "==", registrationNumber.trim().toUpperCase()),
-    limit(1),
   );
   const snap = await getDocs(q);
-  if (snap.empty) return null;
-  return snap.docs[0]!.data() as Vehicle;
+  return liveRecords<Vehicle>(snap.docs)[0] ?? null;
 }
 
 export async function submitPaper(input: {

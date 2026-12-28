@@ -27,6 +27,7 @@ export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBac
   const [open, setOpen] = useState(false);
   const { busy, said, run } = useSaving();
   const rows = useMemo(() => recordsShown(data.customers, filter, search), [data.customers, filter, search]);
+  const here = useMemo(() => data.customers.filter((c) => !c.deleted), [data.customers]);
   const pick = useMemo(() => pickOf(data.customers, ticked), [data.customers, ticked]);
   const words = pickWords(pick);
   const tick = (id: string, on: boolean) => setTicked((old) => { const next = new Set(old); if (on) next.add(id); else next.delete(id); return next; });
@@ -38,7 +39,7 @@ export function RecordsView({ data, today, onBack, onCheck, onRemove, onBringBac
 
   return (
     <div className="of-page">
-      <Head title="All records" sub={`${data.customers.length} ${data.customers.length === 1 ? "customer" : "customers"}, ${data.customers.filter((c) => c.onApp).length} on the app`} onBack={onBack} />
+      <Head title="All records" sub={`${here.length} ${here.length === 1 ? "customer" : "customers"}, ${here.filter((c) => c.onApp).length} on the app`} onBack={onBack} />
       <div className="of-tools-row">
         <Chips label="Show" value={filter} options={FILTERS} onPick={(f) => { setFilter(f); setLimit(PAGE); }} />
         <input className="of-field of-find" type="search" aria-label="Find by name, phone, email or plate" placeholder="Name, phone or plate" value={search} onChange={(e) => { setSearch(e.target.value); setLimit(PAGE); }} />

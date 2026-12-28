@@ -15,7 +15,7 @@ import { useAuth } from "../../hooks/useAuth";
 import { usePublishedServices } from "../../hooks/usePublishedServices";
 import { pickFreeBay } from "../../lib/floor-summary";
 import { carFace } from "../../lib/job-people";
-import { filterDirectory, loadCustomerDirectory, type CustomerDirectory } from "../../lib/lookup-service";
+import { filterDirectory, listenToDirectory, type CustomerDirectory } from "../../lib/lookup-service";
 import { NO_CAR, NO_PERSON, WORK_AREAS, carInput, carProblem, draftSize, personInput, personProblem, plateOk, platesLike, samePlate, type CarDraft, type PersonDraft, type WorkArea } from "../../lib/new-car";
 import { createWalkinJob, getStudioConfig, listenToJobsByDate } from "../../lib/studio-service";
 import { prepareVisitIntake } from "../../lib/visit-intake-service";
@@ -79,8 +79,7 @@ export default function NewCarScreen() {
   const [tell, setTell] = useState<{ email: string; code: string | null } | null>(null);
   const [nextJob, setNextJob] = useState<string | null>(null);
 
-  const loadDirectory = () => { if (tenantId) void loadCustomerDirectory(tenantId).then(setDirectory).catch(() => setDirectory({ customers: [], plates: new Map() })); };
-  useEffect(loadDirectory, [tenantId]);
+  useEffect(() => (tenantId ? listenToDirectory(tenantId, setDirectory, () => setFeedError("Customers did not load.")) : undefined), [tenantId, retry]);
   useEffect(() => { if (retry) catalogue.refresh(); }, [retry]);
   // A change to the service list on the office side clears the choice, so an old price is never used.
   useEffect(() => {
@@ -134,7 +133,6 @@ export default function NewCarScreen() {
     setBusy(false); setCustomer(null); setVehicles([]); setVehicleId(null); setDraft(NO_CAR); setPerson(NO_PERSON); setSize(null); setChipKey(null);
     setArea(null); setPicked([]); setAdding(false); setNotes(""); setNoteOpen(false); setPrice(null); setBayId(null); setBayOpen(false);
     setError(null); setEstimate(null); operation.current = null; setTell(null); setNextJob(null); setGone(null); setHalfPaid(null);
-    loadDirectory();
   }
   function leave() {
     // Leaving clears the page, so it never opens on the last customer.
