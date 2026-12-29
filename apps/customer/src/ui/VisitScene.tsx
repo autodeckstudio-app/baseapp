@@ -95,16 +95,16 @@ function VisitSteps({ step }: { step: number }) {
   </View>;
 }
 
-export function VisitScene({ picture, look, gutter, bar, title, sub, main, other, reached = 0, step, big, cover, children, testID }: {
+export function VisitScene({ picture, look, gutter, bar, title, sub, main, other, reached = 0, step, big, done, cover, children, testID }: {
   picture: VisitPicture; look: CarLook; gutter: number; bar?: ReactNode; title: string; sub?: string | null | undefined; main?: StageAction | null | undefined; other?: StageAction | null | undefined;
-  /** 0 to 1, see lightReached. */ reached?: number; /** 0 to 3 while the car is in the studio. */ step?: number | undefined; big?: boolean; /** The cover, when this page is where it comes off. */ cover?: ReactNode; children?: ReactNode; testID?: string;
+  /** 0 to 1, see lightReached. */ reached?: number; /** 0 to 3 while the car is in the studio. */ step?: number | undefined; big?: boolean; /** Booked a moment ago. */ done?: boolean; /** The cover, when this page is where it comes off. */ cover?: ReactNode; children?: ReactNode; testID?: string;
 }) {
   const tall = picture === "covered" || picture === "lit" || picture === "live";
   const back = picture === "live" ? <LitSide look={look} reached={reached} />
     : picture === "covered" ? cover ?? <ScenePhoto src={coveredCar(look)} position="50% 50%" />
       : <ScenePhoto src={carShot(look, picture === "lit" ? "hero" : "side-dark")} position={picture === "lit" ? "50% 50%" : "50% 30%"} />;
   return <Scene testID={testID ?? "visit-scene"} kind={tall ? "show" : "low"} gutter={gutter} bar={bar} back={back}>
-    <StageWords title={title} sub={sub} main={main} other={other} big={!!big}>
+    <StageWords title={title} sub={sub} main={main} other={other} big={!!big} done={!!done}>
       {picture === "live" && step !== undefined ? <View accessible accessibilityRole="progressbar" accessibilityLabel={`Step ${Math.max(step + 1, 0)} of ${VISIT_STEPS.length}, ${VISIT_STEPS[step] ?? "Not here yet"}`} style={{ marginTop: 14 }}>
         <Tube value={reached} onNight />
         <VisitSteps step={step} />

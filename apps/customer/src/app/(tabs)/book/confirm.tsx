@@ -510,7 +510,7 @@ export default function BookingConfirmScreen() {
           {bookError ? <Notice title={held ? "Payment pending" : "Could not confirm the request"} body={bookError} /> : null}
           {heldOver ? <Notice title="Time ran out" body="Payment was not completed in 15 minutes, so the slot was released. Pick a time again." /> : held && !bookError ? <T role="caption" tone="tertiary">Your booking is pending until the payment goes through.</T> : null}
         </> : null}
-        main={heldOver ? { label: "Pick a time", onPress: () => router.back() } : { label: mainLabel, busy: booking, disabled: booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice), onPress: () => { if(combinedMode){openCombinedReview();return;} if (!combinedMode&&advanceDue && !held) { setAdvanceSheet(true); return; } void handleConfirm(); } }} />}>
+        main={heldOver ? { label: "Pick a time", onPress: () => router.back() } : { label: mainLabel, busy: booking, doing: service?.priceOnRequest === true ? "Sending" : "Booking", disabled: booking||combinedMode&&(!combinedReview||!combinedNoPayment&&!combinedChoice), onPress: () => { if(combinedMode){openCombinedReview();return;} if (!combinedMode&&advanceDue && !held) { setAdvanceSheet(true); return; } void handleConfirm(); } }} />}>
       <Facts testID="visit-facts" rows={[
         { label: extraNames.length ? "Services" : "Service", value: [service?.name ?? "-", ...extraNames] },
         { label: "Car", value: vehicle ? [`${vehicle.make} ${vehicle.model}`, formatPlate(vehicle.registrationNumber)] : "-" },

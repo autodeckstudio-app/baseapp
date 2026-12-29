@@ -140,6 +140,14 @@ Ready, Handed over.
 - Home's Club card and service tiles move gently on their own (owner, 23 Dec
   2026): only position and light, stopped off screen and for reduced motion
   (`HomeMotionStyle`). Nowhere else.
+- Six small movements answer a touch (owner, 29 Dec 2026), all in
+  `ui/touches.tsx`: a price rolls to its new figures; the main button changes
+  its words and shows a ring that closes into a tick; the search icon opens
+  into the bar and folds back (the one allowed reveal); rows of a list arrive
+  one after another, only the first time a page opens; an item travels on a
+  curve into the bag, which gives a little; tab icons go from outline to
+  filled. Use these pieces, do not add a seventh. While a new price loads, the
+  old one stays up with the button off.
 - Check every customer screen at 360 and at 430 wide.
 - No live driver map. No photos at every job stage. Never show the number of
   bays. Show the studio photo whole, never cropped. Use the real AutoDeck logo.

@@ -1,11 +1,12 @@
 // The silver floor under the studio scene, and the few pieces every page is made of:
 // a section with a bold name, a light panel with rows, the light tube, the material tiles and the dark ticket.
-import { createElement, type ReactNode } from "react";
+import { createElement, useContext, type ReactNode } from "react";
 import { Platform, Pressable, Text, View, type ViewStyle } from "react-native";
 import { stage, stageArt, stageHeading } from "@autodeck/ui/tokens";
 import { L } from "../lib/i18n";
 import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
 import { FLOOR_LIP } from "./stage";
+import { FreshPage, mv, useRows } from "./touches";
 
 export { Ghost } from "./stage";
 
@@ -14,8 +15,9 @@ const art = (css: string, flat: string): ViewStyle => (web ? ({ backgroundImage:
 const shadow = (css: string): ViewStyle => (web ? ({ boxShadow: css } as ViewStyle) : {});
 
 export function Floor({ children, gutter, gap = 22, bottom, flat = false }: { children: ReactNode; gutter: number; gap?: number; bottom: number; /** Under a pinned bar: no rounded lip. */ flat?: boolean }) {
+  const fresh = useContext(FreshPage);
   return <View testID="floor" style={{ flexGrow: 1, zIndex: 3, marginTop: flat ? 0 : -FLOOR_LIP, borderTopLeftRadius: flat ? 0 : 20, borderTopRightRadius: flat ? 0 : 20, ...art(stageArt.floor, stage.silver), ...(flat ? {} : shadow(stageArt.floorEdge)) }}>
-    <View style={{ width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: gutter, paddingTop: 18, paddingBottom: (web ? `calc(${bottom}px + env(safe-area-inset-bottom))` : bottom) as unknown as number, gap }}>{children}</View>
+    <View {...(fresh ? mv("page") : {})} style={{ width: "100%", maxWidth: 600, alignSelf: "center", paddingHorizontal: gutter, paddingTop: 18, paddingBottom: (web ? `calc(${bottom}px + env(safe-area-inset-bottom))` : bottom) as unknown as number, gap }}>{children}</View>
   </View>;
 }
 
@@ -35,8 +37,9 @@ export function Section({ name, side, children, testID, gap = 9 }: { name?: stri
 /** Rows in one light panel, split by hairlines. Falsy children are skipped. */
 export function Panel({ children, testID }: { children: ReactNode; testID?: string }) {
   const rows = (Array.isArray(children) ? children.flat() : [children]).filter(Boolean) as ReactNode[];
+  const arrive = useRows(rows.length);
   if (!rows.length) return null;
-  return <View testID={testID} style={{ ...panelBox, paddingHorizontal: 12 }}>{rows.map((r, i) => <View key={(r as { key?: string }).key ?? i} style={i ? { borderTopWidth: 1, borderTopColor: stage.line } : null}>{r}</View>)}</View>;
+  return <View testID={testID} style={{ ...panelBox, paddingHorizontal: 12 }}>{rows.map((r, i) => <View key={(r as { key?: string }).key ?? i} {...arrive(i).move} style={[i ? { borderTopWidth: 1, borderTopColor: stage.line } : null, arrive(i).wait]}>{r}</View>)}</View>;
 }
 
 export type PanelRowProps = { object?: FloatingObjectName | undefined; mark?: ReactNode; title: string; sub?: string | null | undefined; /** The orange word on the right: what a press does. */ word?: string | null | undefined; value?: string | null | undefined; onPress?: (() => void) | undefined; label?: string | undefined; testID?: string | undefined; tone?: "danger" | undefined; /** A switch or another small control in place of the word. */ trailing?: ReactNode; children?: ReactNode };

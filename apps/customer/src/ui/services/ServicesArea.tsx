@@ -27,10 +27,10 @@ export interface ServicesPageProps {
 const priceWord = (p: ServicesPageProps, s: Service) => (needsFreeCheck(s) ? { value: "Free check" } : asksForPrice(s) ? { word: "Ask" } : { value: p.price(s) });
 
 /** The scene on top: the customer's own car, in its own colour or the one being tried on. */
-export function ServicesAreaScene({ view, look, tried, gutter, bar, onArea, onTry }: { view: AreaView; look: CarLook; tried: CarPaint | null; gutter: number; bar: ReactNode; onArea: (a: AreaKey) => void; onTry: (p: CarPaint) => void }) {
+export function ServicesAreaScene({ view, look, waiting, tried, gutter, bar, onArea, onTry }: { view: AreaView; look: CarLook; waiting?: boolean; tried: CarPaint | null; gutter: number; bar: ReactNode; onArea: (a: AreaKey) => void; onTry: (p: CarPaint) => void }) {
   const area = AREAS.find((a) => a.key === view.area)!, level = area.key === "protect" ? LEVELS.find((l) => l.key === view.level) : undefined;
   const mods = area.key === "modifications", shown = mods && tried ? inPaint(look, tried) : look;
-  return <WorkScene testID="services-scene" picture={level?.picture ?? area.picture} look={shown} title={level?.headline ?? area.headline} gutter={gutter} bar={bar}>
+  return <WorkScene testID="services-scene" picture={level?.picture ?? area.picture} look={shown} waiting={!!waiting} title={level?.headline ?? area.headline} gutter={gutter} bar={bar}>
     {mods ? <PaintDots value={tried ?? paintOfLook(look)} onChange={onTry} /> : null}
     <AreaTabs areas={AREAS} value={view.area} onChange={onArea} />
   </WorkScene>;

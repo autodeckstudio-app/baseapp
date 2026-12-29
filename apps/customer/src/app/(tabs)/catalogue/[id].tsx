@@ -86,7 +86,7 @@ export default function ServiceDetailScreen() {
   return <>
     <CarPicker visible={carPicker} cars={cars.vehicles} selectedId={car?.id ?? null} onPick={cars.choose} onAdd={addCar} onClose={() => setCarPicker(false)} />
     <ServiceView key={service.id} service={service} supply={supplyFor(service.id)} menu={list} cart={cart} visit={visit} price={price} menuPrice={guest ? alignedCustomerPriceLabel(service) : price(service)} guest={guest} amount={service.customerMenu?.priceMode === "fixed" ? service.basePrice : cars.category ? shown[service.id] ?? null : null}
-      look={carLook(car)} car={car ? { model: car.model || "car", sized: size !== null, colour: car.color || null } : null} reviews={reviews} onBack={onBack}
+      look={carLook(car)} waiting={cars.waiting} car={car ? { model: car.model || "car", sized: size !== null, colour: car.color || null } : null} reviews={reviews} onBack={onBack}
       onOpen={(s) => router.push({ pathname: "/(tabs)/catalogue/[id]", params: { id: s.id } })}
       onPath={(p: ServicesPath) => router.push({ pathname: "/(tabs)/catalogue", params: pathParams(p) })}
       onBook={([first, ...more]) => { if (first) router.push({ pathname: "/(tabs)/book/[serviceId]", params: { serviceId: first, ...(more.length ? { extras: more.join(",") } : {}) } }); }}

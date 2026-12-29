@@ -25,8 +25,8 @@ function ScenePictures({ src }: { src: string }) {
   return <>{stack.map((s, i) => createElement("img", { key: s, src: s, alt: "", "aria-hidden": true, decoding: "async", draggable: false, onLoad: () => setHere(s), className: i === stack.length - 1 ? (here === s ? "st-rise" : "st-off") : undefined, style: { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 0" } }))}</>;
 }
 
-export function WorkScene({ picture, look, title, sub, gutter, bar, children, testID }: { picture: ScenePicture; look: CarLook; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
-  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} back={<ScenePictures src={workShot(look, picture)} />}>
+export function WorkScene({ picture, look, waiting = false, title, sub, gutter, bar, children, testID }: { picture: ScenePicture; look: CarLook; /** The car is not known yet: the empty studio, never another car. */ waiting?: boolean; title: string; sub?: string | null; gutter: number; bar: ReactNode; children?: ReactNode; testID?: string }) {
+  return <Scene testID={testID ?? "work-scene"} kind="low" gutter={gutter} bar={bar} back={waiting ? null : <ScenePictures src={workShot(look, picture)} />}>
     <StageWords title={title} sub={sub}>{children}</StageWords>
   </Scene>;
 }

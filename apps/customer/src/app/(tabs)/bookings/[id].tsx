@@ -470,7 +470,7 @@ export default function BookingDetailScreen() {
   return (
     <Screen
       onBack={originBack}
-      scene={({ bar, gutter }) => <VisitScene testID="booking-identity-header" gutter={gutter} bar={bar} look={look} {...words} />}
+      scene={({ bar, gutter }) => <VisitScene testID="booking-identity-header" gutter={gutter} bar={bar} look={look} {...words} done={placed === "1" && words.picture === "booked" && booking.status === "CONFIRMED"} />}
     >
       {/* A price waiting for a yes comes before everything else on the page. */}
       {(booking.priceOnRequest === true||(booking as Booking & {requiresPriceApproval?:boolean}).requiresPriceApproval===true) && booking.quoteStatus === "quoted" && !["CANCELLED","COMPLETED","EXPIRED"].includes(booking.status) ? (

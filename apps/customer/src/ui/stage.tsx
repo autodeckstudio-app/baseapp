@@ -8,6 +8,7 @@ import { L } from "../lib/i18n";
 import { FloatingObject, type FloatingObjectName } from "./FloatingObject";
 import { NavIcon, type NavIconName } from "./NavIcon";
 import { installStageMotion } from "./stage-motion";
+import { Ring } from "./touches";
 
 installStageMotion();
 const web = Platform.OS === "web";
@@ -57,10 +58,11 @@ export type StageAction = { label: string; onPress: () => void; testID?: string;
 const isIcon = (a: StageAction): a is StageAction & { icon: NavIconName } => !!a.icon;
 
 /** Headline and one short line on the left, the actions beside them on the right. Nothing piles up underneath. */
-export function StageWords({ title, sub, main, other, big = false, children, testID }: { title?: string | null | undefined; sub?: string | null | undefined; main?: StageAction | null | undefined; other?: StageAction | null | undefined; big?: boolean; children?: ReactNode; testID?: string }) {
+export function StageWords({ title, sub, main, other, big = false, done = false, children, testID }: { title?: string | null | undefined; sub?: string | null | undefined; main?: StageAction | null | undefined; other?: StageAction | null | undefined; big?: boolean; /** Just done: a ring closes into a tick before the headline. */ done?: boolean; children?: ReactNode; testID?: string }) {
   const acts = [other, main].filter((a): a is StageAction => !!a), last = acts[acts.length - 1];
   return <View testID={testID} pointerEvents="box-none">
     <View pointerEvents="box-none" style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      {done ? <Ring done size={30} /> : null}
       <View pointerEvents="none" style={{ flex: 1, minWidth: 0 }}>
         {title ? <Text accessibilityRole="header" style={{ ...stageHeading, fontSize: big ? 24 : 22, lineHeight: big ? 28 : 26, color: stage.onNight, ...(web ? ({ textWrap: "balance" } as object) : {}) } as never}>{title}</Text> : null}
         {sub ? <Text numberOfLines={2} style={{ marginTop: 4, fontSize: 13, lineHeight: 18, color: stage.softOnNight }}>{sub}</Text> : null}

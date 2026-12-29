@@ -7,6 +7,7 @@ import { SHELF_OBJECT, Stepper } from "../../../ui/store-bits";
 import { Choice, Choices, Facts } from "../../../ui/choices";
 import { Panel, PanelRow, Section } from "../../../ui/floor";
 import { Dock, DOCK_ROOM } from "../../../ui/Dock";
+import { travel } from "../../../ui/touches";
 import { ObjectHeader } from "../../../ui/ObjectHeader";
 import { Button, Loading, Notice, Screen, T, rupees } from "../../../ui/kit";
 
@@ -47,13 +48,14 @@ export default function StoreItemScreen() {
     if (!variant) return;
     updateBag((b) => addToBag(b, { productId: item.id, variantId: variant, quantity: qty }));
     setAdded(true);
+    travel("dock-main", "bar-bag");
   };
   const choices = item.variants.length > 1 || !!item.variants[0]?.label;
 
   return (
     <Screen bottomClearance={allSold ? 96 : DOCK_ROOM}
       header={<ObjectHeader object={SHELF_OBJECT[item.department]} title={item.name} sub={item.limitedCount ? `Only ${item.limitedCount} made` : item.blurb || null} />}
-      dock={allSold ? null : <Dock price={rupees(item.pricePaise * qty)} sub={item.fittedAtStudio ? "Fitting and tax included" : "Tax included"} main={added ? { label: "See your bag", onPress: seeBag } : { label: "Add to bag", onPress: add, disabled: !variant }} />}
+      dock={allSold ? null : <Dock price={rupees(item.pricePaise * qty)} sub={item.fittedAtStudio ? "Fitting and tax included" : "Tax included"} main={added ? { label: "See your bag", onPress: seeBag, done: true } : { label: "Add to bag", onPress: add, disabled: !variant }} />}
     >
       {item.limitedCount && item.blurb ? <T tone="secondary">{item.blurb}</T> : null}
       {allSold ? <Notice title="Sold out" body="This item is sold out for now." /> : null}
