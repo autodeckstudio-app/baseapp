@@ -51,7 +51,7 @@ const jobAuthListeners = new Set<(a: JobAuthT | null | undefined) => void>();
 const fireAuth = (a: JobAuthT | null | undefined) => act(() => { jobAuthListeners.forEach((l) => l(a)); });
 const advanceJobStatus = vi.fn();
 const moveOutsideToDry = vi.fn(async () => {});
-const saveJobWork = vi.fn(async (_input: any) => ({ updatedAt: "after-ticks" }));
+const saveJobWork = vi.fn(async (_input: any) => ({ updatedAt: "w-after-ticks" }));
 const serviceDocs = vi.hoisted(() => ({ map: new Map<string, unknown>() }));
 const reslotAsked = vi.fn(async (..._a: any[]) => [] as any[]);
 const getStudioConfig=vi.fn(async(..._args:any[])=>null as any);
@@ -635,7 +635,7 @@ it('opening record hides redundant outer action and cash retry is available only
 
 it('actual shared floor badge uses checked member state and service timing never promises whole-car readiness',async()=>{visit.get.mockResolvedValue({status:'grouped',jobId:'jA',visitId:'v',revision:1,state:'working',bill:{totalAmount:20000},members:[{jobId:'jA',status:'READY_FOR_DELIVERY',serviceStatus:'Check work',lines:[{name:'Wash'}],history:[]},{jobId:'jB',status:'IN_PROGRESS',serviceStatus:'In progress',lines:[{name:'Detail'}],history:[]}]});let r:any;await act(async()=>{r=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'one'}));await flush();expect(textOf(r)).toContain('Check work');expect(textOf(r)).not.toContain('Work complete');expect(textOf(r)).toContain('Service estimate');expect(textOf(r)).not.toContain('Expected ready');visit.get.mockRejectedValue(Error('offline'));emitJob('jA',mkJob('jA',{visitId:'v',updatedAt:'two'}));await flush();expect(textOf(r)).toContain('This visit did not load');expect(textOf(r)).not.toContain('Work complete');await act(async()=>r.unmount())});
 it('a new cash hold kills an armed counter confirmation and old callbacks cannot collect again',async()=>{const svc=await import('../../../lib/payment-service');vi.mocked(svc.recordManualPayment).mockClear();let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{paymentStatus:'unpaid'}));await flush();deliverPayment(null);press(el,'Take payment');press(el,'I have ₹100 in cash');const stale=capturePress(el,'Save ₹100 cash');emitJob('jA',mkJob('jA',{paymentStatus:'unpaid',cashReconciliationId:'held'}));expect(textOf(el)).toContain('Cash is being checked. Do not take it again.');act(()=>stale());await flush();expect(svc.recordManualPayment).not.toHaveBeenCalled();expect(textOf(el)).not.toContain('Take payment');await act(async()=>el.unmount())});
-it('one Work done click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![1]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'after-ticks',operationId:'IN_PROGRESS:after-ticks:forward'});await act(async()=>el.unmount())});
+it('one Work done click binds the displayed job version and never advances Ready implicitly',async()=>{advanceJobStatus.mockResolvedValue({newStatus:'QUALITY_CHECK'});let el:any;await act(async()=>{el=create(createElement(JobDetailScreen))});emitJob('jA',mkJob('jA',{status:'IN_PROGRESS',updatedAt:'stage-v2'}));await flush();press(el,'Work done');await flush();expect(advanceJobStatus).toHaveBeenCalledTimes(1);expect(advanceJobStatus.mock.calls[0]![1]).toEqual({expectedStatus:'IN_PROGRESS',expectedUpdatedAt:'w-after-ticks',operationId:'IN_PROGRESS:w-after-ticks:forward'});await act(async()=>el.unmount())});
 
 describe("the job card", () => {
   const svc = (name: string, category: string, requiredBayType: string) => ({ name, category, requiredBayType, description: "", active: true, tenantId: "t" });
@@ -659,7 +659,7 @@ describe("the job card", () => {
     expect(textOf(el)).toContain("3 not ticked. Tap again if they are done.");
     press(el, "Wash done"); await flush();
     expect(saveJobWork).toHaveBeenLastCalledWith({ jobId: "jA", tick: ["booked-0:foam", "booked-0:dry", "booked-0:mats"] });
-    expect(advanceJobStatus.mock.calls[0]![1]).toMatchObject({ expectedUpdatedAt: "after-ticks" });
+    expect(advanceJobStatus.mock.calls[0]![1]).toMatchObject({ expectedUpdatedAt: "w-after-ticks" });
     await act(async () => el.unmount());
   });
 

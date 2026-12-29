@@ -43,6 +43,7 @@ export default defineConfig({
     video: "retain-on-failure",
     trace: "retain-on-failure",
     ...(process.env["QA_CHROME_CHANNEL"] ? { channel: process.env["QA_CHROME_CHANNEL"] } : {}),
+    ...(process.env["QA_CHROME_PATH"] ? { launchOptions: { executablePath: process.env["QA_CHROME_PATH"] } } : {}),
   },
   projects: [
     { name: "phone", use: { ...devices["Pixel 7"], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } },

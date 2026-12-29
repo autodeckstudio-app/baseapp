@@ -77,11 +77,14 @@ if (mode === "e2e-inner") {
     ["admin", "apps/admin", ["exec", "sh", "-c", "next build && next start -p 3001"], 3001],
   ];
   const procs = apps.map(([name, cwd, args]) => {
-    const p = spawn("pnpm", args, { cwd, env: appEnv, stdio: ["ignore", "pipe", "pipe"] });
+    // Each in a process group of its own, so the server a command starts is closed with it and never blocks the next run.
+    const p = spawn("pnpm", args, { cwd, env: appEnv, stdio: ["ignore", "pipe", "pipe"], detached: true });
     p.stdout.on("data", (d) => process.stdout.write(`[${name}] ${d}`));
     p.stderr.on("data", (d) => process.stderr.write(`[${name}] ${d}`));
     return p;
   });
+  const closeApps = () => { for (const p of procs) { try { process.kill(-p.pid, "SIGTERM"); } catch { /* already closed */ } } };
+  for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => { closeApps(); process.exit(1); });
   const up = async (port) => { for (let i = 0; i < 180; i++) { try { const r = await fetch(`http://127.0.0.1:${port}/`); if (r.status < 500) return true; } catch {} await sleep(2000); } return false; };
   const ready = await Promise.all(apps.map(([, , , port]) => up(port)));
   let ok = ready.every(Boolean);
@@ -99,7 +102,7 @@ if (mode === "e2e-inner") {
     });
     ok = code === 0;
   }
-  for (const p of procs) p.kill("SIGTERM");
+  closeApps();
   process.exit(ok ? 0 : 1);
 }
 

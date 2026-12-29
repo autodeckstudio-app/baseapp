@@ -31,6 +31,7 @@ it("work that is not on the price list is typed, by people who write prices only
   await type(t, "Line 1 description", "Paint correction"); await type(t, "Line 1 amount in rupees", "3000"); await type(t, "Why", "Deep marks");
   await press(t, "Send for a yes");
   expect(api.create).toHaveBeenCalledWith({ jobId: "j", reason: "Deep marks", lines: [{ kind: "labour", label: "Paint correction", amountPaise: 300_000 }] });
+  await act(async () => { t.update(h(AskCustomer, { ...base, approvals: [{ id: "a", status: "pending", kind: "work", lines: [], createdAt: "2026-12-29T05:00:00.000Z" }] as any[], person: appUser, prices: true, typedFirst: false, blocked: false })); });
   expect(words(t.toJSON())).toContain("only after they say yes");
 });
 
