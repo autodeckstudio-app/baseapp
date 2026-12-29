@@ -46,7 +46,7 @@ import { membershipCoveredLabel } from "../../../lib/membership-covered-label";
 import { refreshVisitState } from "../../../lib/membership-refresh";
 import { RefreshBenefitPanel } from "../../../components/RefreshBenefitPanel";
 import { floor as board } from "@autodeck/ui";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { View, Text, ScrollView, TouchableOpacity, useWindowDimensions } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { doc, getDoc, onSnapshot } from "firebase/firestore";
@@ -154,7 +154,8 @@ export default function JobDetailScreen() {
   const jobServices = serviceDocs?.key === checkServiceKey ? serviceDocs.map : null;
   const finalChecks: FinalCheck[] = jobServices?.size ? finalChecksForServices([...jobServices.values()].map((d) => ({ name: d.name, category: d.category }))) : [];
   const work = useJobWork(job, jobServices, approvals, booking);
-  const checksOnWay = useRef(onItsWay()).current;
+  // One per car.
+  const checksOnWay = useMemo(() => onItsWay(), [id]);
   // A final check that did not save says so itself. It never keeps a car here.
   const checksSettled = async () => (await checksOnWay.settled()) ?? undefined;
   useEffect(() => { setWarnedMissing(false); }, [finalMissing, job?.status, work?.focus.part?.lineId, work?.focus.part && partProgress(work.focus.part, work.ticks).left.length]);

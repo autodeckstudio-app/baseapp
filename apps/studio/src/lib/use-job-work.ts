@@ -1,6 +1,6 @@
 // The job card's state on this phone: the car's parts, what is ticked, and one way to save. A tick shows at once and
 // goes back if the save fails.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { workFocus, workParts, type ApprovalRequest, type Booking, type FittedWork, type Service, type ServiceJob, type WorkPart, type WorkTicks } from "@autodeck/core";
 import { onItsWay } from "./on-its-way";
 import { saveJobWork, type JobWorkInput } from "./studio-service";
@@ -9,15 +9,16 @@ export interface JobWork {
   parts: WorkPart[]; ticks: WorkTicks; fitted: Record<string, FittedWork>; focus: ReturnType<typeof workFocus>; error: string | null;
   /** Saves and returns the job's new version, or null when it did not save. */
   save: (input: Omit<JobWorkInput, "jobId">) => Promise<string | null>;
-  /** Waits for a tick still on its way: the job's new version, null when it did not save, undefined when nothing was waiting. */
+  /** Waits for a tick still on its way: the job's new version, null when it did not save, undefined when nothing was saved here. */
   settled: () => Promise<string | null | undefined>;
 }
 
 export function useJobWork(job: ServiceJob | null, services: ReadonlyMap<string, Service> | null, approvals: ApprovalRequest[], booking: Booking | null): JobWork | null {
   const [held, setHeld] = useState<{ jobId: string; steps: Record<string, boolean> }>({ jobId: "", steps: {} });
   const [error, setError] = useState<string | null>(null);
-  const way = useRef(onItsWay()).current;
   const jobId = job?.id ?? "", saved = job?.workSteps;
+  // One per car.
+  const way = useMemo(() => onItsWay(), [jobId]);
   // The live record caught up: drop what it now says itself.
   useEffect(() => {
     setHeld((h) => {

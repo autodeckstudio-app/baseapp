@@ -319,7 +319,8 @@ export async function finishWork(team: Page): Promise<void> {
       if (!(await open.filter({ hasText: words }).first().click({ timeout: 2_000 }).then(() => true, () => false))) continue;
       await expect(open.filter({ hasText: words })).toHaveCount(0);
     }
-    await next.click();
+    // Only the button that was read: when the card has moved on by itself, its next button is not this step's to tap.
+    if (!(await next.filter({ hasText: label }).click({ timeout: 5_000 }).then(() => true, () => false))) continue;
     // Film and coatings ask what was really used, for the warranty card.
     const used = team.getByRole("button", { name: /^Yes, this was/ }).filter({ visible: true });
     await expect(async () => { if (await used.count()) await used.click({ timeout: 1_000 }).catch(() => undefined); await expect(next).not.toHaveText(label, { timeout: 500 }); }).toPass({ timeout: 45_000 });
